@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-21T14:18:45.770812+00:00",
-  "commit": "a06d39c5f9c20174077c156a46186a4a28c8e407",
+  "generatedAt": "2026-11-21T14:20:10.835385+00:00",
+  "commit": "c7b7e350a4f40c8f59b4461dd28cf6485866bd5e",
   "branch": "main",
-  "sourceFingerprint": "e0cb3c33ce26a65683b9243adc1cc33ad9a7415832fb43b84f40ae390bbbb980",
+  "sourceFingerprint": "08dcf0d86e003ad5498a0416d1c3719b8e8a467015a2fd3ac1945bdcd92e50cb",
   "summary": {
     "files": 1510,
-    "lines": 324449,
+    "lines": 324474,
     "symbols": 4604
   },
   "symbolIndex": {
@@ -2971,7 +2971,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/AutonomousAffordanceContextTest.kt",
-        "line": 219
+        "line": 244
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterLearningLedgerTest.kt",
@@ -21953,7 +21953,7 @@
     "game": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/AutonomousAffordanceContextTest.kt",
-        "line": 241
+        "line": 266
       }
     ],
     "AutonomousDecisionRecoveryTest": [
@@ -31526,7 +31526,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousAffordanceContext.kt",
       "lines": 180,
-      "sha256": "cfe3a3ad14c9d4c99bd92cddd25250ca97a71f5b00e0f60aa25675dff1a5a8f3",
+      "sha256": "edb097972c04ea18bddd2e11147c138ed29db5e1d9bef0ba0b7acde108af8494",
       "symbols": [
         {
           "name": "recentSoloGames",
@@ -48586,8 +48586,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/AutonomousAffordanceContextTest.kt",
-      "lines": 280,
-      "sha256": "729e0763fb89784ec05091c6c5de5c9c39936ee88df81e2a8754e069589a2eac",
+      "lines": 305,
+      "sha256": "f6420398b23af63b5638f0cb7da5d695948ac73482e734210569e0050105e57c",
       "symbols": [
         {
           "name": "AutonomousAffordanceContextTest",
@@ -48595,11 +48595,11 @@
         },
         {
           "name": "record",
-          "line": 219
+          "line": 244
         },
         {
           "name": "game",
-          "line": 241
+          "line": 266
         }
       ]
     },

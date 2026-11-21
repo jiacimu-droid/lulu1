@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`a06d39c5f9c20174077c156a46186a4a28c8e407`
+- 基准提交：`c7b7e350a4f40c8f59b4461dd28cf6485866bd5e`
 - 分支：`main`
 - 已索引文件：1510
-- 已索引代码/文本行：324449
+- 已索引代码/文本行：324474
 - 已发现符号：4604
 
 | 文件 | 行数 | 符号数 |
@@ -1094,7 +1094,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/AutonomousActionBoundaryIntegrationTest.kt` | 813 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/data/AutonomousActionTraceTest.kt` | 148 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/AutonomousActionWireProtocolTest.kt` | 531 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/AutonomousAffordanceContextTest.kt` | 280 | 3 |
+| `app/src/test/java/com/jiacimu/lulu/data/AutonomousAffordanceContextTest.kt` | 305 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/data/AutonomousDecisionRecoveryTest.kt` | 109 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/AutonomousEncounterCausalChapterTest.kt` | 52 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/AutonomousEncounterChaptersTest.kt` | 59 | 1 |
