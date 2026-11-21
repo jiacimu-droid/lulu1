@@ -2798,6 +2798,10 @@
         "line": 147
       },
       {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterSelfActivityRuntimeTest.kt",
+        "line": 301
+      },
+      {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentDailyContinuityTest.kt",
         "line": 1714
       }
@@ -8509,7 +8513,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMomentSnapshot.kt",
-        "line": 190
+        "line": 195
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterStateHistory.kt",
@@ -8911,19 +8915,19 @@
     "anchoredHistory": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMomentSnapshot.kt",
-        "line": 137
+        "line": 142
       }
     ],
     "latestVoice": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMomentSnapshot.kt",
-        "line": 155
+        "line": 160
       }
     ],
     "latestReflection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMomentSnapshot.kt",
-        "line": 180
+        "line": 185
       }
     ],
     "canonicalInnerLife": [
@@ -22694,6 +22698,12 @@
         "line": 12
       }
     ],
+    "chosen": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterSelfActivityRuntimeTest.kt",
+        "line": 269
+      }
+    ],
     "CharacterSocialActionOpportunitiesTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterSocialActionOpportunitiesTest.kt",
@@ -33222,8 +33232,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMomentSnapshot.kt",
-      "lines": 208,
-      "sha256": "df6be2fc82774e56125e1dcccf554d56ff8158319cbf4302733a7ea078cc01b1",
+      "lines": 213,
+      "sha256": "d828e9656977519febe57d78334e053e8583fbc6e9337b8cb10a2af3af95bd9e",
       "symbols": [
         {
           "name": "reflection",
@@ -33235,19 +33245,19 @@
         },
         {
           "name": "anchoredHistory",
-          "line": 137
+          "line": 142
         },
         {
           "name": "latestVoice",
-          "line": 155
+          "line": 160
         },
         {
           "name": "latestReflection",
-          "line": 180
+          "line": 185
         },
         {
           "name": "entries",
-          "line": 190
+          "line": 195
         }
       ]
     },
@@ -50017,6 +50027,14 @@
         {
           "name": "CharacterSelfActivityRuntimeTest",
           "line": 12
+        },
+        {
+          "name": "chosen",
+          "line": 269
+        },
+        {
+          "name": "choice",
+          "line": 301
         }
       ]
     },
