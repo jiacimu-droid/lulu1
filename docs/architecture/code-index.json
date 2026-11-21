@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-21T14:18:03.937246+00:00",
-  "commit": "77f74416f0d655400582cfc2921687ea18917c7a",
+  "generatedAt": "2026-11-21T14:18:45.770812+00:00",
+  "commit": "a06d39c5f9c20174077c156a46186a4a28c8e407",
   "branch": "main",
-  "sourceFingerprint": "a6f965ee8bbf0900aa5eb75240dbefd7caa73d548cef5bce28bcc5cfeff64b82",
+  "sourceFingerprint": "e0cb3c33ce26a65683b9243adc1cc33ad9a7415832fb43b84f40ae390bbbb980",
   "summary": {
     "files": 1510,
     "lines": 324449,
@@ -32107,7 +32107,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
       "lines": 210,
-      "sha256": "bec2bd4bc9a810847b3fedd9cff47654008a01244960d24ed885501fbd0184f4",
+      "sha256": "928be77819a7134aae7022cb5b2bd57a54418ebaf96f12b191fab44aeac830f7",
       "symbols": [
         {
           "name": "hasAuthoredMomentaryIdea",
