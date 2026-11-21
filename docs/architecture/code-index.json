@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-21T14:17:29.900631+00:00",
-  "commit": "da5c616d131c6e5be96d7930e116cc22ea0a4f59",
+  "generatedAt": "2026-11-21T14:18:03.937246+00:00",
+  "commit": "77f74416f0d655400582cfc2921687ea18917c7a",
   "branch": "main",
-  "sourceFingerprint": "cce63a8b9f2988c2fa6758b3057835aea19c4a5669062b47dc86b1f49488fe6a",
+  "sourceFingerprint": "a6f965ee8bbf0900aa5eb75240dbefd7caa73d548cef5bce28bcc5cfeff64b82",
   "summary": {
     "files": 1510,
-    "lines": 324384,
-    "symbols": 4602
+    "lines": 324449,
+    "symbols": 4604
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -2788,6 +2788,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DConversationPerformance.kt",
         "line": 147
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterSelfActivityRuntimeTest.kt",
+        "line": 301
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentDailyContinuityTest.kt",
@@ -8489,7 +8493,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMomentSnapshot.kt",
-        "line": 190
+        "line": 195
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterStateHistory.kt",
@@ -8891,19 +8895,19 @@
     "anchoredHistory": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMomentSnapshot.kt",
-        "line": 137
+        "line": 142
       }
     ],
     "latestVoice": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMomentSnapshot.kt",
-        "line": 155
+        "line": 160
       }
     ],
     "latestReflection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMomentSnapshot.kt",
-        "line": 180
+        "line": 185
       }
     ],
     "canonicalInnerLife": [
@@ -22590,6 +22594,12 @@
         "line": 12
       }
     ],
+    "chosen": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterSelfActivityRuntimeTest.kt",
+        "line": 269
+      }
+    ],
     "CharacterSocialActionOpportunitiesTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterSocialActionOpportunitiesTest.kt",
@@ -32950,8 +32960,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMomentSnapshot.kt",
-      "lines": 208,
-      "sha256": "df6be2fc82774e56125e1dcccf554d56ff8158319cbf4302733a7ea078cc01b1",
+      "lines": 213,
+      "sha256": "d828e9656977519febe57d78334e053e8583fbc6e9337b8cb10a2af3af95bd9e",
       "symbols": [
         {
           "name": "reflection",
@@ -32963,19 +32973,19 @@
         },
         {
           "name": "anchoredHistory",
-          "line": 137
+          "line": 142
         },
         {
           "name": "latestVoice",
-          "line": 155
+          "line": 160
         },
         {
           "name": "latestReflection",
-          "line": 180
+          "line": 185
         },
         {
           "name": "entries",
-          "line": 190
+          "line": 195
         }
       ]
     },
@@ -49656,12 +49666,20 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterSelfActivityRuntimeTest.kt",
-      "lines": 269,
-      "sha256": "4069f80a0ee8cb5e55ca22746b3aefda43aa062cf29fec64dfdc648fa5b24dba",
+      "lines": 329,
+      "sha256": "eac4de17bf2d25952c34e98cf5f786bd140807d72657be2fd04e07e67c608473",
       "symbols": [
         {
           "name": "CharacterSelfActivityRuntimeTest",
           "line": 12
+        },
+        {
+          "name": "chosen",
+          "line": 269
+        },
+        {
+          "name": "choice",
+          "line": 301
         }
       ]
     },
