@@ -73,13 +73,13 @@ internal object AutonomousAffordanceContext {
         appendLine("这里列出此刻确实存在的行动机会，不是新任务或规定的日常安排；决定做、稍后安排或独处均由本人选择。")
         appendLine("刚才和主人聊天、与朋友的来往、亲手读到的外界内容、自己的疑问或一件生活小事，都可能生出与正在回复的话题不同的私人念头。想发动态不必先玩游戏，也不必等聊天结束；仍由本人按当时心情选择，绝不为凑生活记录而发。主人的私聊原话、照片和秘密不能擅自公开；可以只表达自己不泄露隐私的感受。")
         appendLine("注意：下面的 reading、solo_game、digital_world 是直接决策的 action 类别；未来日程 activityAction 对应已注册的 read_book、play_solo_game、digital_world_action。日程只保存意愿，到点仍须实际执行和取得回执。")
-        appendLine("【兴趣自己向外延伸】可以因人设兴趣、突然冒出的疑问或不熟悉某种已授权工具，自己想试着了解外界；不是只等主人提出问题。想真正读资料可选 web_search(op=search_read,query=具体问题)，也可在聊天同时选择 appraisal.ownActivity={stage:decided,action:research,query:具体问题,whyNow:自己的理由}；找动图才用 image_search。未经使用不要自称已体验；失败要看回执，下一次可换办法或放下。")
+        appendLine("【兴趣自己向外延伸】可以因人设兴趣、突然冒出的疑问或不熟悉某种已授权工具，自己想试着了解外界；不是只等主人提出问题。想真正读资料可选 web_search(op=search_read,query=具体问题)，也可在聊天同时选择 appraisal.ownActivity={stage:decided,action:research,query:具体问题,whyNow:自己的理由}；找动图才用 image_search。只在已配置且授权时操作；未经使用不要自称已体验；失败要看回执，下一次可换办法或放下。")
         if (independentBrowseExamples != null) {
             appendLine("【独处也能逛现实里的App】觉得单调、想看看外界、想追自己的兴趣时，可以选已经授权的独立后台屏。可随手逛推荐，也可因一个具体问题搜笔记或短视频；和阅读、游戏、出门一样，由你自己选择。")
             if (independentBrowseExamples.isNotBlank()) {
                 appendLine("本机实际可启动的浏览示例：$independentBrowseExamples。")
             }
-            appendLine("""想现在逛，可用 action=tool,tool=background_phone,args={"action":"launch","appName":"已安装的准确名称","mode":"independent_virtual_display","reportToUser":false}；也可在聊天同时选 appraisal.ownActivity={stage:decided,action:browse_phone,appName:准确名称,whyNow:自己的好奇或消遣理由}。已核实包名可用 packageName 替代 appName。两种执行路径选一种，勿重复提交同一动作。打开后只看真实画面，再决定搜、继续逛或结束；没实际看到的内容不能写成分享素材。""")
+            appendLine("""想现在逛，可用 action=tool,tool=background_phone,args={"action":"launch","appName":"已安装的准确名称","mode":"independent_virtual_display","reportToUser":false}；也可在聊天同时选 appraisal.ownActivity={stage:decided,action:browse_phone,appName:准确名称,whyNow:自己的好奇或消遣理由}。已核实包名可用 packageName 替代 appName。两种执行路径选一种，勿重复提交同一动作。打开后只看真实画面，再决定搜、继续逛或结束；没实际看到的内容不能写成分享素材；想和主人聊再决定怎么分享。""")
         }
         appendLine("真正读到的结果可以让本人形成新疑问、改变看法、想向别人分享或觉得无趣就放下；可用 plan_personal_activity 安排以后再查。单调感与新鲜感是想法线索，不是必须上网或分享的程序配额。")
         appendLine("- 想把一件真实生活小事、自己的幽默或感受写给好友看：可选 tool=publish_moment,args={text:本人想说的话}，或在聊天时选 appraisal.ownActivity={stage:decided,action:moment,text:本人想发的正文,whyNow:自己的理由}；只选一种执行路径。自己的主观感受可以分享，未亲历的事不能伪称亲历，用户私事不擅自公开。")
