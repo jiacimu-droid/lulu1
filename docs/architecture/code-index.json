@@ -1939,7 +1939,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSelfActivityRuntime.kt",
-        "line": 294
+        "line": 354
       },
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluDisplayFrameBuffer.kt",
@@ -9383,7 +9383,7 @@
     "offer": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSelfActivityRuntime.kt",
-        "line": 169
+        "line": 211
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/CallExternalResultPolicyTest.kt",
@@ -9397,13 +9397,13 @@
     "latestConsideration": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSelfActivityRuntime.kt",
-        "line": 273
+        "line": 328
       }
     ],
     "CharacterSelfActivityWorker": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSelfActivityRuntime.kt",
-        "line": 360
+        "line": 420
       }
     ],
     "CharacterSocialRelationshipSnapshot": [
@@ -31787,8 +31787,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousAffordanceContext.kt",
-      "lines": 179,
-      "sha256": "11e1510122be34030069bde0c17afea0341fd6f9f9bc8c29ff0fc665b8e2700d",
+      "lines": 180,
+      "sha256": "cfe3a3ad14c9d4c99bd92cddd25250ca97a71f5b00e0f60aa25675dff1a5a8f3",
       "symbols": [
         {
           "name": "recentSoloGames",
@@ -33735,8 +33735,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSelfActivityRuntime.kt",
-      "lines": 431,
-      "sha256": "5d4f7421e397a04b01c5536e86f525206c2a31cfddd6f07354b07a117338cf50",
+      "lines": 491,
+      "sha256": "fd147e2d0391aaf3ff4fa073d92c2e14a6502b4bc8b1fc2ad7221141d6715a32",
       "symbols": [
         {
           "name": "parse",
@@ -33744,19 +33744,19 @@
         },
         {
           "name": "offer",
-          "line": 169
+          "line": 211
         },
         {
           "name": "latestConsideration",
-          "line": 273
+          "line": 328
         },
         {
           "name": "latest",
-          "line": 294
+          "line": 354
         },
         {
           "name": "CharacterSelfActivityWorker",
-          "line": 360
+          "line": 420
         }
       ]
     },
