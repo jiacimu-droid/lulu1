@@ -6803,7 +6803,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryRecallUsageStore.kt",
-        "line": 29
+        "line": 33
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldSceneParticipantProfile.kt",
@@ -8255,7 +8255,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryRecallUsageStore.kt",
-        "line": 90
+        "line": 94
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
@@ -12749,7 +12749,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryRecallUsageStore.kt",
-        "line": 96
+        "line": 100
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryValidityStore.kt",
@@ -12847,13 +12847,13 @@
     "stats": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryRecallUsageStore.kt",
-        "line": 48
+        "line": 52
       }
     ],
     "recordSuccessfulInjection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryRecallUsageStore.kt",
-        "line": 65
+        "line": 69
       }
     ],
     "liveEvents": [
@@ -37312,8 +37312,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryRecallUsageStore.kt",
-      "lines": 105,
-      "sha256": "8230e019e97d806ba1302bbd2ea856ead0560849b52175d4bc092eeaf93a5f33",
+      "lines": 109,
+      "sha256": "e92d7b9905c8cf90a0fe14432e16824fa27622533958790b811c581b073bd61a",
       "symbols": [
         {
           "name": "initialize",
@@ -37321,23 +37321,23 @@
         },
         {
           "name": "snapshot",
-          "line": 29
+          "line": 33
         },
         {
           "name": "stats",
-          "line": 48
+          "line": 52
         },
         {
           "name": "recordSuccessfulInjection",
-          "line": 65
+          "line": 69
         },
         {
           "name": "clearCharacter",
-          "line": 90
+          "line": 94
         },
         {
           "name": "removeMemory",
-          "line": 96
+          "line": 100
         }
       ]
     },

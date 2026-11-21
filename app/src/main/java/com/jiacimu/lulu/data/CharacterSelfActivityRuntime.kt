@@ -46,6 +46,48 @@ internal object CharacterSelfActivityRuntime {
         val input = proposal ?: return null
         if (input.optString("stage").lowercase() != "decided") return null
         return when (input.optString("action").lowercase()) {
+            // A genuine self-chosen idea may arise while chatting, not only
+            // inside a scheduled solo-life wake. These use the SAME ToolRouter
+            // as explicit steps, with model-authored recipients/words/targets.
+            "browse_phone" -> {
+                val appName = input.optString("appName").trim()
+                val packageName = input.optString("packageName").trim()
+                if (appName.isBlank() && packageName.isBlank()) return null
+                val args = JSONObject().put("action", "launch")
+                    .put("mode", "independent_virtual_display")
+                    .put("reportToUser", false)
+                if (packageName.isNotBlank()) args.put("packageName", packageName.take(160))
+                else args.put("appName", appName.take(100))
+                Proposal("background_phone", args, "打开已授权的独立手机屏探索")
+            }
+            "research" -> {
+                val query = input.optString("query").trim()
+                if (query.length !in 2..128) return null
+                Proposal("web_search", JSONObject().put("op", "search_read").put("query", query),
+                    "为自己的疑问读取真实外部资料")
+            }
+            "moment" -> {
+                val text = input.optString("text").trim()
+                if (text.isBlank()) return null
+                Proposal("publish_moment", JSONObject().put("text", text.take(2_000)),
+                    "发表一条自己真正想说的朋友圈")
+            }
+            "friend_message" -> {
+                val target = input.optString("targetCharacterId").trim()
+                val text = input.optString("text").trim()
+                if (target.isBlank() || text.isBlank()) return null
+                Proposal("send_character_message", JSONObject()
+                    .put("targetCharacterId", target).put("text", text.take(2_000)),
+                    "给实际认识的人发一条自己的消息")
+            }
+            "group_message" -> {
+                val groupId = input.optString("groupId").trim()
+                val text = input.optString("text").trim()
+                if (groupId.isBlank() || text.isBlank()) return null
+                Proposal("send_group_message", JSONObject()
+                    .put("groupId", groupId).put("text", text.take(2_000)),
+                    "在自己已经加入的群里说话")
+            }
             "reading" -> {
                 val id = input.optString("readingBookId").trim()
                 if (id.isBlank() || id !in realBookIds) null
@@ -187,6 +229,11 @@ internal object CharacterSelfActivityRuntime {
         ) { incidentId, approach ->
             DigitalWorldLifeEventStore.canHandle(characterId, incidentId, approach)
         } ?: return false
+        // Independent display cannot be silently downgraded to the owner's
+        // foreground screen. An absent authorization/pairing leaves the idea
+        // unexecuted rather than switching contexts behind the owner's back.
+        if (candidate.tool == "background_phone" &&
+            CapabilityRegistry.independentBrowseExamples(context, characterId) == null) return false
         intended.optJSONObject("expectation")?.let { candidate.args.put("expectation", it) }
         // Keep an explicit scheduled-plan link even when this activity is executed
         // later via the shared private-life worker rather than a direct tool call.
@@ -247,7 +294,8 @@ internal object CharacterSelfActivityRuntime {
                          intent: JSONObject, evidenceId: String, motiveId: String): Boolean {
         val action = intent.optString("action").trim().lowercase()
         val reason = intent.optString("whyNow").trim().take(180)
-        if (action !in setOf("reading", "solo_game", "game_invite", "digital_world") ||
+        if (action !in setOf("reading", "solo_game", "game_invite", "digital_world",
+                "browse_phone", "research", "moment", "friend_message", "group_message") ||
             !hasRealReason(reason)) return false
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val old = prefs.getString("considering:$characterId", null)
@@ -258,6 +306,13 @@ internal object CharacterSelfActivityRuntime {
             .put("stage", "considering").put("action", action)
             .put("whyNow", reason).put("createdAt", now)
             .put("evidenceId", evidenceId.take(180)).put("motiveId", motiveId)
+        // Keep a possible target/question for the next appraisal. This is
+        // still only a private idea: neither a draft post nor a tool receipt.
+        listOf("appName", "packageName", "query", "targetCharacterId", "groupId").forEach { key ->
+            intent.optString(key).takeIf(String::isNotBlank)?.let {
+                record.put(key, it.take(160))
+            }
+        }
         // Preserve an explicitly imagined game without choosing one for the role.
         if (action == "game_invite") {
             val gameId = intent.optString("gameId").trim().lowercase()
@@ -287,6 +342,11 @@ internal object CharacterSelfActivityRuntime {
             "play_solo_game" -> "solo_game"
             "send_game_invite" -> "game_invite"
             "digital_world_action" -> "digital_world"
+            "background_phone" -> "browse_phone"
+            "web_search" -> "research"
+            "publish_moment" -> "moment"
+            "send_character_message" -> "friend_message"
+            "send_group_message" -> "group_message"
             else -> action
         }
         if (actual == idea.optString("action")) prefs.edit().remove(key).commit()
