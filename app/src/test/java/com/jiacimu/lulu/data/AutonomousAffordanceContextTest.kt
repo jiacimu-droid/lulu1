@@ -25,6 +25,31 @@ class AutonomousAffordanceContextTest {
         assertFalse(unavailable.contains("tool=background_phone"))
     }
 
+    @Test fun conversationCanSparkRealSocialAndResearchActionsWithoutGameGate() {
+        val content = AutonomousAffordanceContext.render(
+            digital = true, location = "", books = emptyList(),
+            groups = listOf("known-group" to "好友群"),
+            friends = listOf("resident:friend" to "真实好友"),
+            independentBrowseExamples = "小红书（verified.package）",
+        )
+        for (action in listOf("browse_phone", "research", "moment",
+                "friend_message", "group_message")) {
+            assertTrue("Missing choice $action", content.contains("action:$action"))
+        }
+        assertTrue(content.contains("聊天"))
+        assertTrue(content.contains("主人"))
+        assertTrue(content.contains("绝不"))
+        assertTrue(content.contains("groupId=known-group"))
+        assertTrue(content.contains("targetCharacterId=resident:friend"))
+        assertTrue(content.contains("只考虑时写 stage=considering 不会执行"))
+        assertTrue(content.contains("不和顶层 action/steps 重复"))
+        val denied = AutonomousAffordanceContext.render(
+            digital = true, location = "", books = emptyList(),
+            groups = emptyList(), independentBrowseExamples = null,
+        )
+        assertFalse(denied.contains("action:browse_phone"))
+    }
+
     @Test fun offersOnlyExistingBookAndGroupsAndExistingWorldIdentifiers() {
         val text = AutonomousAffordanceContext.render(
             digital = true, location = "shared:reading_lounge",
