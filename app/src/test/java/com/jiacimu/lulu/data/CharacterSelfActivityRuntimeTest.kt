@@ -265,4 +265,64 @@ class CharacterSelfActivityRuntimeTest {
         CharacterInnerLifeStore.clear(role)
     }
 
+    @Test fun realIndependentResearchPhoneAndSocialChoicesReachOriginalExecutors() {
+        fun chosen(action: String) = JSONObject().put("stage", "decided")
+            .put("action", action).put("whyNow", "自己想试试看")
+        val research = CharacterSelfActivityRuntime.parse(
+            chosen("research").put("query", "机器人最近有哪些新发现"), emptySet(), false)!!
+        assertEquals("web_search", research.tool)
+        assertEquals("search_read", research.args.getString("op"))
+        assertEquals("机器人最近有哪些新发现", research.args.getString("query"))
+
+        val browse = CharacterSelfActivityRuntime.parse(
+            chosen("browse_phone").put("appName", "小红书"), emptySet(), true)!!
+        assertEquals("background_phone", browse.tool)
+        assertEquals("launch", browse.args.getString("action"))
+        assertEquals("independent_virtual_display", browse.args.getString("mode"))
+        assertFalse(browse.args.getBoolean("reportToUser"))
+
+        val post = CharacterSelfActivityRuntime.parse(
+            chosen("moment").put("text", "刚刚突然想明白一件事"), emptySet(), true)!!
+        assertEquals("publish_moment", post.tool)
+        assertEquals("刚刚突然想明白一件事", post.args.getString("text"))
+        val friend = CharacterSelfActivityRuntime.parse(chosen("friend_message")
+            .put("targetCharacterId", "resident:real").put("text", "你今天在忙什么？"),
+            emptySet(), true)!!
+        assertEquals("send_character_message", friend.tool)
+        assertEquals("resident:real", friend.args.getString("targetCharacterId"))
+        val group = CharacterSelfActivityRuntime.parse(chosen("group_message")
+            .put("groupId", "real-group").put("text", "突然想到个有趣的话题"),
+            emptySet(), true)!!
+        assertEquals("send_group_message", group.tool)
+        assertEquals("real-group", group.args.getString("groupId"))
+    }
+
+    @Test fun undecidedOrMissingTargetsNeverTurnIntoExternalSocialOrPhoneActions() {
+        fun choice(action: String) = JSONObject().put("stage", "decided").put("action", action)
+        assertNull(CharacterSelfActivityRuntime.parse(choice("research"), emptySet(), true))
+        assertNull(CharacterSelfActivityRuntime.parse(choice("research").put("query", "x"), emptySet(), true))
+        assertNull(CharacterSelfActivityRuntime.parse(choice("browse_phone"), emptySet(), true))
+        assertNull(CharacterSelfActivityRuntime.parse(choice("moment"), emptySet(), true))
+        assertNull(CharacterSelfActivityRuntime.parse(choice("friend_message").put("text", "你好"), emptySet(), true))
+        assertNull(CharacterSelfActivityRuntime.parse(choice("group_message")
+            .put("groupId", "real-group"), emptySet(), true))
+        assertNull(CharacterSelfActivityRuntime.parse(choice("moment")
+            .put("stage", "considering").put("text", "还没决定公开"), emptySet(), true))
+        assertNull(CharacterSelfActivityRuntime.parse(choice("browse_phone")
+            .put("stage", "considering").put("appName", "小红书"), emptySet(), true))
+    }
+
+    @Test fun completedSocialAndResearchReceiptsOnlyResolveMatchingConsiderations() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        val prefs = context.getSharedPreferences("lulu_own_activity_followthrough_v1", 0)
+        val role = "self-research-consideration"
+        val idea = JSONObject().put("stage", "considering").put("action", "research")
+            .put("whyNow", "想查清问题").put("createdAt", System.currentTimeMillis())
+        prefs.edit().putString("considering:$role", idea.toString()).commit()
+        CharacterSelfActivityRuntime.resolveConsideration(context, role, "publish_moment")
+        assertNotNull(CharacterSelfActivityRuntime.latestConsideration(context, role))
+        CharacterSelfActivityRuntime.resolveConsideration(context, role, "web_search")
+        assertNull(CharacterSelfActivityRuntime.latestConsideration(context, role))
+    }
+
 }
