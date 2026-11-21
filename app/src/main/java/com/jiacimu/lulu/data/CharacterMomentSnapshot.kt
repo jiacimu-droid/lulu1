@@ -101,6 +101,11 @@ internal object CharacterMomentSnapshot {
                 "solo_game" -> "想自己玩一局"
                 "game_invite" -> "想邀对方一起玩"
                 "digital_world" -> "想去数字世界转转"
+                "browse_phone" -> "想去手机里的真实世界逛逛"
+                "research" -> "想自己查清一个问题"
+                "moment" -> "想写一条自己的朋友圈"
+                "friend_message" -> "想主动找熟人聊聊"
+                "group_message" -> "想在群里说点什么"
                 else -> ""
             }
             if (intent.optString("stage") in setOf("considering", "decided")) add(name)
