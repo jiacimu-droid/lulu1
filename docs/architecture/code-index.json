@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-21T12:08:52.612368+00:00",
-  "commit": "d637b57566a7b2a6a9a0ebe700b7b8f66c252b60",
+  "generatedAt": "2026-11-21T14:17:05.079305+00:00",
+  "commit": "d56129c65371959d34aebacf59531632e2a59690",
   "branch": "main",
-  "sourceFingerprint": "0e079f66933fbf381ac7649681eb4b6b59c575c61f5fdcae1859238e2c5f7f8f",
+  "sourceFingerprint": "cce63a8b9f2988c2fa6758b3057835aea19c4a5669062b47dc86b1f49488fe6a",
   "summary": {
     "files": 1510,
-    "lines": 324323,
+    "lines": 324384,
     "symbols": 4602
   },
   "symbolIndex": {
@@ -1935,7 +1935,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSelfActivityRuntime.kt",
-        "line": 294
+        "line": 354
       },
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluDisplayFrameBuffer.kt",
@@ -9363,7 +9363,7 @@
     "offer": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSelfActivityRuntime.kt",
-        "line": 169
+        "line": 211
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/CallExternalResultPolicyTest.kt",
@@ -9377,13 +9377,13 @@
     "latestConsideration": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSelfActivityRuntime.kt",
-        "line": 273
+        "line": 328
       }
     ],
     "CharacterSelfActivityWorker": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSelfActivityRuntime.kt",
-        "line": 360
+        "line": 420
       }
     ],
     "CharacterSocialRelationshipSnapshot": [
@@ -31515,8 +31515,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousAffordanceContext.kt",
-      "lines": 179,
-      "sha256": "11e1510122be34030069bde0c17afea0341fd6f9f9bc8c29ff0fc665b8e2700d",
+      "lines": 180,
+      "sha256": "cfe3a3ad14c9d4c99bd92cddd25250ca97a71f5b00e0f60aa25675dff1a5a8f3",
       "symbols": [
         {
           "name": "recentSoloGames",
@@ -33463,8 +33463,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSelfActivityRuntime.kt",
-      "lines": 431,
-      "sha256": "5d4f7421e397a04b01c5536e86f525206c2a31cfddd6f07354b07a117338cf50",
+      "lines": 491,
+      "sha256": "fd147e2d0391aaf3ff4fa073d92c2e14a6502b4bc8b1fc2ad7221141d6715a32",
       "symbols": [
         {
           "name": "parse",
@@ -33472,19 +33472,19 @@
         },
         {
           "name": "offer",
-          "line": 169
+          "line": 211
         },
         {
           "name": "latestConsideration",
-          "line": 273
+          "line": 328
         },
         {
           "name": "latest",
-          "line": 294
+          "line": 354
         },
         {
           "name": "CharacterSelfActivityWorker",
-          "line": 360
+          "line": 420
         }
       ]
     },
