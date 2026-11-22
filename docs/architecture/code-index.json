@@ -2369,7 +2369,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentDailyDecision.kt",
-        "line": 2516
+        "line": 2515
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/health/GadgetbridgeHealthStore.kt",
@@ -3517,7 +3517,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1604
+        "line": 1606
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
@@ -7443,7 +7443,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 239
+        "line": 241
       }
     ],
     "Attempt": [
@@ -10127,65 +10127,65 @@
     "sharedDecisionCapabilities": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 117
+        "line": 119
       }
     ],
     "autonomousDiscoveryContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 132
+        "line": 134
       }
     ],
     "world": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1495
+        "line": 1497
       }
     ],
     "requestsPrivateReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1553
+        "line": 1555
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1554
+        "line": 1556
       }
     ],
     "recordedReceiptId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1566
+        "line": 1568
       }
     ],
     "completedEvidence": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1573
+        "line": 1575
       }
     ],
     "firstUnacknowledged": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1587
+        "line": 1589
       }
     ],
     "awaitsPrimaryConversation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1597
+        "line": 1599
       }
     ],
     "requiresCompletion": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1668
+        "line": 1670
       }
     ],
     "availableContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 2046
+        "line": 2048
       }
     ],
     "age": [
@@ -14407,19 +14407,19 @@
     "allowedLeisureLocation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentDailyDecision.kt",
-        "line": 1667
+        "line": 1666
       }
     ],
     "errorOf": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentDailyDecision.kt",
-        "line": 2366
+        "line": 2365
       }
     ],
     "refreshAfterActivityChange": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentDailyDecision.kt",
-        "line": 2510
+        "line": 2509
       }
     ],
     "maxResidents": [
@@ -27109,8 +27109,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldArcadeScreen.kt",
-      "lines": 105,
-      "sha256": "ead49ac164c9d9749b9c0b632bc4bae1e735b825b5f09bdf38823946836e23b8",
+      "lines": 102,
+      "sha256": "5b7dae031da991e1e6dd60c6fd0bcfdb2eb7b3465d4a51ce55a26112704c4dc3",
       "symbols": []
     },
     {
@@ -31890,7 +31890,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousAffordanceContext.kt",
       "lines": 180,
-      "sha256": "ed3469fd688e2f71f7f305b54a04f4c6d5d272b6786934073f23ec720e0cbcc9",
+      "sha256": "6e6845e918060a482d32e523a1bbaa4961058744a3e3ce2139d7a22a2c5b6385",
       "symbols": [
         {
           "name": "recentSoloGames",
@@ -34682,8 +34682,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-      "lines": 2094,
-      "sha256": "9cf7931b3af3fa8128b8e99c602e804f5f7a880a3f7b87bb9ca223850512f0ec",
+      "lines": 2096,
+      "sha256": "1bf6dabec05f637aaafed80a0776d34526b1242d9e40c99afe2f32dcbc745cd8",
       "symbols": [
         {
           "name": "asJson",
@@ -34691,55 +34691,55 @@
         },
         {
           "name": "sharedDecisionCapabilities",
-          "line": 117
+          "line": 119
         },
         {
           "name": "autonomousDiscoveryContext",
-          "line": 132
+          "line": 134
         },
         {
           "name": "capabilityContext",
-          "line": 239
+          "line": 241
         },
         {
           "name": "world",
-          "line": 1495
+          "line": 1497
         },
         {
           "name": "requestsPrivateReply",
-          "line": 1553
+          "line": 1555
         },
         {
           "name": "requestsPrivateReply",
-          "line": 1554
+          "line": 1556
         },
         {
           "name": "recordedReceiptId",
-          "line": 1566
+          "line": 1568
         },
         {
           "name": "completedEvidence",
-          "line": 1573
+          "line": 1575
         },
         {
           "name": "firstUnacknowledged",
-          "line": 1587
+          "line": 1589
         },
         {
           "name": "awaitsPrimaryConversation",
-          "line": 1597
+          "line": 1599
         },
         {
           "name": "from",
-          "line": 1604
+          "line": 1606
         },
         {
           "name": "requiresCompletion",
-          "line": 1668
+          "line": 1670
         },
         {
           "name": "availableContext",
-          "line": 2046
+          "line": 2048
         }
       ]
     },
@@ -38929,8 +38929,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentDailyDecision.kt",
-      "lines": 2582,
-      "sha256": "928e7aa37a33f308f35d8cfcdff09526a971429cb2db20b0418946aa64ae238d",
+      "lines": 2581,
+      "sha256": "2f818a5d9962266afbe02b978085510fcb1172d993f5e811e422960bc7335d66",
       "symbols": [
         {
           "name": "DayRecovery",
@@ -39002,19 +39002,19 @@
         },
         {
           "name": "allowedLeisureLocation",
-          "line": 1667
+          "line": 1666
         },
         {
           "name": "errorOf",
-          "line": 2366
+          "line": 2365
         },
         {
           "name": "refreshAfterActivityChange",
-          "line": 2510
+          "line": 2509
         },
         {
           "name": "schedule",
-          "line": 2516
+          "line": 2515
         }
       ]
     },
@@ -41151,8 +41151,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/AutonomousDuelGames.kt",
-      "lines": 357,
-      "sha256": "7a45e84b1d5d4c14bf99fc67b5ea7888bc67424cc4ecb64a4966a6316484503a",
+      "lines": 372,
+      "sha256": "e48c6cc38137ddb7eb32f7dca2763a0f1109d02a5a3230116a2c79a960a3ab76",
       "symbols": [
         {
           "name": "Match",
@@ -53132,8 +53132,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/games/AutonomousDuelGamesTest.kt",
-      "lines": 174,
-      "sha256": "76ab6962c60fdedd26603b8e891478b469491f97f1c7b46ab55ddb5eb1c395a6",
+      "lines": 187,
+      "sha256": "de5b01d60919568c6825c3c6f973e7d11de84e5c976273c8c8c8be9d2b58b31b",
       "symbols": [
         {
           "name": "AutonomousDuelGamesTest",
