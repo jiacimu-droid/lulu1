@@ -91,8 +91,10 @@ internal fun SoupCaseNote(puzzle: SoupCase, compact: Boolean, onRead: () -> Unit
             verticalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 7.dp),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("汤面  ·  ${puzzle.difficulty}", Modifier.weight(1f), color = Color(0xFF655031),
-                    fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                Text("汤面  ·  ${puzzle.category}  ·  ${puzzle.difficulty}", Modifier.weight(1f),
+                    color = Color(0xFF655031), fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis)
                 Icon(Icons.Outlined.ExpandMore, contentDescription = "查看完整汤面",
                     Modifier.size(18.dp), tint = Color(0xFF655031))
             }
@@ -389,9 +391,15 @@ internal fun SoupSetup(
     onShowOptions: (Boolean) -> Unit,
     onChange: (SoupRoom) -> Boolean,
     onRandom: () -> Unit,
+    onGenerate: (SoupGenerationSpec) -> Unit,
+    generationBusy: Boolean,
     error: String,
 ) {
     var caseSearch by remember(room.id) { mutableStateOf("") }
+    var showGeneration by remember(room.id) { mutableStateOf(false) }
+    var generationTone by remember(room.id) { mutableStateOf("随机") }
+    var generationLogic by remember(room.id) { mutableStateOf("随机") }
+    var generationDifficulty by remember(room.id) { mutableStateOf("随机") }
     var showCases by remember(room.id) { mutableStateOf(false) }
     var custom by remember(room.id) { mutableStateOf(false) }
     var customTitle by remember(room.id) { mutableStateOf(room.customTitle) }
@@ -405,8 +413,53 @@ internal fun SoupSetup(
         Text(players, color = SoupTableColors.muted, fontSize = 13.sp, lineHeight = 20.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             TextButton(onClick = { showCases = true }, colors = soupLinkColors()) { Text("选一碗") }
-            TextButton(onClick = onRandom, colors = soupLinkColors()) { Text("随机换题") }
-            TextButton(onClick = { onShowOptions(!showOptions) }, colors = soupLinkColors()) { Text("规则") }
+            TextButton(onClick = onRandom, enabled = !generationBusy,
+                colors = soupLinkColors()) { Text("题库随机") }
+            TextButton(onClick = { showGeneration = !showGeneration }, enabled = !generationBusy,
+                colors = soupLinkColors()) { Text("AI原创汤") }
+            TextButton(onClick = { onShowOptions(!showOptions) }, enabled = !generationBusy,
+                colors = soupLinkColors()) { Text("规则") }
+        }
+        if (showGeneration) {
+            Text("创作一碗新汤 · 先锁定完整真相，再开始推理",
+                color = SoupTableColors.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            Text("汤型 · 清汤／红汤／黑汤", color = SoupTableColors.muted, fontSize = 12.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                SoupGeneration.tones.forEach { option ->
+                    FilterChip(selected = generationTone == option,
+                        onClick = { generationTone = option }, enabled = !generationBusy,
+                        colors = chipColors, label = { Text(option, fontSize = 12.sp) })
+                }
+            }
+            Text("规则 · 本格是现实推理，变格允许超自然但规则要自洽",
+                color = SoupTableColors.muted, fontSize = 12.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                SoupGeneration.logics.forEach { option ->
+                    FilterChip(selected = generationLogic == option,
+                        onClick = { generationLogic = option }, enabled = !generationBusy,
+                        colors = chipColors, label = { Text(option, fontSize = 12.sp) })
+                }
+            }
+            Text("难度", color = SoupTableColors.muted, fontSize = 12.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                SoupGeneration.difficulties.forEach { option ->
+                    FilterChip(selected = generationDifficulty == option,
+                        onClick = { generationDifficulty = option }, enabled = !generationBusy,
+                        colors = chipColors, label = { Text(option, fontSize = 12.sp) })
+                }
+            }
+            Button(
+                onClick = { onGenerate(SoupGenerationSpec(
+                    generationTone, generationLogic, generationDifficulty,
+                )) },
+                enabled = !generationBusy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = SoupTableColors.green, contentColor = Color.White,
+                ),
+            ) { Text(if (generationBusy) "正在创作并检查汤底…" else "生成这碗原创汤") }
+            Text("生成需要一次游戏模型调用；若生成失败或不合格，会保留当前题目。",
+                color = SoupTableColors.muted, fontSize = 11.sp)
         }
         if (showOptions) {
             Text("主持人", color = SoupTableColors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
