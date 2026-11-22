@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`8351cf85f728081aa2b52b166730cd025abf5261`
+- 基准提交：`a07d2f5d80bc752adf40e5ebad018b41057629ed`
 - 分支：`main`
 - 已索引文件：1518
-- 已索引代码/文本行：327300
-- 已发现符号：4641
+- 已索引代码/文本行：327359
+- 已发现符号：4642
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -725,7 +725,7 @@
 | `app/src/main/java/com/jiacimu/lulu/games/CinematicApocalypseGame.kt` | 809 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/games/ExpeditionRules.kt` | 313 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/games/ExpeditionScreen.kt` | 421 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/games/FormalRoleplayCampaignV2.kt` | 857 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/games/FormalRoleplayCampaignV2.kt` | 916 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/games/GameAmbientAudio.kt` | 238 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/games/GameAtmosphere.kt` | 225 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/GameCharacterPawn.kt` | 156 | 0 |

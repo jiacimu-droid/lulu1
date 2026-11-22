@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-22T07:22:21.052664+00:00",
-  "commit": "8351cf85f728081aa2b52b166730cd025abf5261",
+  "generatedAt": "2026-11-22T07:24:33.912875+00:00",
+  "commit": "a07d2f5d80bc752adf40e5ebad018b41057629ed",
   "branch": "main",
-  "sourceFingerprint": "f2f0d94af71ad9d528b30618f17ee9f8f2a51dce9775e9fd541df68425e336f4",
+  "sourceFingerprint": "4f534ac31c49f9260bb9ad181ec356ccdbdc6bf9bdf70b9968060e44b091636e",
   "summary": {
     "files": 1518,
-    "lines": 327300,
-    "symbols": 4641
+    "lines": 327359,
+    "symbols": 4642
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -1779,7 +1779,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/FormalRoleplayCampaignV2.kt",
-        "line": 206
+        "line": 230
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
@@ -6170,6 +6170,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/VoiceDeliveryLedger.kt",
         "line": 13
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/FormalRoleplayCampaignV2.kt",
+        "line": 212
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
@@ -16059,7 +16063,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/FormalRoleplayCampaignV2.kt",
-        "line": 430
+        "line": 467
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt",
@@ -41242,20 +41246,24 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/FormalRoleplayCampaignV2.kt",
-      "lines": 857,
-      "sha256": "a42684786179452752b017571a569845878225f19c6ae01ea820c9406b33e313",
+      "lines": 916,
+      "sha256": "b44e393e45dada592bee3e54ea591c16d0bf5bf5dce94b45885a59144fb55a4f",
       "symbols": [
         {
           "name": "load",
           "line": 179
         },
         {
+          "name": "interrupt",
+          "line": 212
+        },
+        {
           "name": "save",
-          "line": 206
+          "line": 230
         },
         {
           "name": "perform",
-          "line": 430
+          "line": 467
         }
       ]
     },
