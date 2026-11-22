@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`36d73f078a6a14f8fbc4eb0bc4f01dafe055cfa0`
+- 基准提交：`257d421bb61abc9fb69c96d988bac0ae6ef5b647`
 - 分支：`main`
 - 已索引文件：1515
-- 已索引代码/文本行：325906
-- 已发现符号：4624
+- 已索引代码/文本行：325434
+- 已发现符号：4617
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -552,7 +552,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/LuluConversationParentCompatibility.kt` | 10 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/data/LuluCssRuntime.kt` | 275 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/data/LuluCssStore.kt` | 86 | 5 |
-| `app/src/main/java/com/jiacimu/lulu/data/LuluCssTargets.kt` | 118 | 6 |
+| `app/src/main/java/com/jiacimu/lulu/data/LuluCssTargets.kt` | 116 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/LuluDataBackup.kt` | 291 | 19 |
 | `app/src/main/java/com/jiacimu/lulu/data/LuluExternalMcp.kt` | 456 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/data/MeetingExperienceStore.kt` | 628 | 38 |
@@ -720,7 +720,7 @@
 | `app/src/main/java/com/jiacimu/lulu/games/BlockIslandRules.kt` | 959 | 18 |
 | `app/src/main/java/com/jiacimu/lulu/games/BlockIslandScreen.kt` | 1351 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/games/BoardDiceGames.kt` | 925 | 8 |
-| `app/src/main/java/com/jiacimu/lulu/games/CharacterNarrativeGames.kt` | 662 | 10 |
+| `app/src/main/java/com/jiacimu/lulu/games/CharacterNarrativeGames.kt` | 233 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/games/CharacterSoloWorldPlay.kt` | 374 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/games/CinematicApocalypseGame.kt` | 809 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/games/ExpeditionRules.kt` | 313 | 9 |
@@ -800,7 +800,7 @@
 | `app/src/main/java/com/jiacimu/lulu/games/RelicTreasureArt.kt` | 214 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/games/RelicTreasureGallery.kt` | 174 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/games/RelicVaultPage.kt` | 225 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/games/SkyfallGameScreen.kt` | 571 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/games/SkyfallGameScreen.kt` | 524 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt` | 344 | 14 |
 | `app/src/main/java/com/jiacimu/lulu/games/SkyfallSoundEngine.kt` | 158 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/games/SoupCuratedCases.kt` | 92 | 0 |
@@ -1377,7 +1377,7 @@
 | `app/src/test/java/com/jiacimu/lulu/games/ExplorationPlaytest.kt` | 70 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/GameCoopPacingTest.kt` | 245 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/GameHudLayoutBudgetTest.kt` | 56 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/games/GameInvitationContinuityTest.kt` | 137 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/games/GameInvitationContinuityTest.kt` | 143 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/GameJoystickDirectionTest.kt` | 38 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/GameMicPermissionGateTest.kt` | 38 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/GameOrientationPolicyTest.kt` | 54 | 1 |
