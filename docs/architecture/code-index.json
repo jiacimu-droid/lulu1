@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-22T05:48:56.074661+00:00",
-  "commit": "5e29f8cc17430e0cb0e02b5ec428c23c28f54619",
+  "generatedAt": "2026-11-22T05:51:39.742590+00:00",
+  "commit": "5e3579219255784c5d29364ea876811f9c23dfde",
   "branch": "main",
-  "sourceFingerprint": "f70a1dd6e048d7164ec3d39e3c557c6c402ff808a20713d282682823dad450e9",
+  "sourceFingerprint": "fd5fd602e53ecef2869c7a445538994f19dc7a1c09be5ef51fb11fd8f7ebfbbe",
   "summary": {
     "files": 1516,
-    "lines": 326553,
+    "lines": 326628,
     "symbols": 4631
   },
   "symbolIndex": {
@@ -5003,7 +5003,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SoupGeneration.kt",
-        "line": 107
+        "line": 135
       }
     ],
     "clearAttachment": [
@@ -5929,7 +5929,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SoupGeneration.kt",
-        "line": 101
+        "line": 129
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/MiniTheaterLibrary.kt",
@@ -16399,7 +16399,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SoupGeneration.kt",
-        "line": 83
+        "line": 109
       }
     ],
     "cycle": [
@@ -17721,7 +17721,7 @@
     "items": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SoupGeneration.kt",
-        "line": 108
+        "line": 136
       }
     ],
     "question": [
@@ -43170,8 +43170,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/SoupGeneration.kt",
-      "lines": 142,
-      "sha256": "70e6d5323993e434cca85b6b41a492b94c674bbe5490e314826144ed1cb718ec",
+      "lines": 187,
+      "sha256": "2e52a6208620c564f97a5c3732fcaa1c12215b4da33fb364913f7e4cebb8641b",
       "symbols": [
         {
           "name": "instruction",
@@ -43179,19 +43179,19 @@
         },
         {
           "name": "facts",
-          "line": 83
+          "line": 109
         },
         {
           "name": "parse",
-          "line": 101
+          "line": 129
         },
         {
           "name": "field",
-          "line": 107
+          "line": 135
         },
         {
           "name": "items",
-          "line": 108
+          "line": 136
         }
       ]
     },
@@ -53511,8 +53511,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/games/TurtleSoupRoomTest.kt",
-      "lines": 589,
-      "sha256": "90c6ffd5d754fff48f2585dd60d7fa00511f1585a3477f05103b04e2d67540ed",
+      "lines": 619,
+      "sha256": "0c4ff85d29eeea4701c1c7fdd3728729f4e9d6ed2987d8f45f3ca5de00e8178c",
       "symbols": [
         {
           "name": "TurtleSoupRoomTest",
