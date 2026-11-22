@@ -200,6 +200,7 @@ internal fun SoupComposer(
     onKind: (SoupKind) -> Unit,
     input: String,
     onInput: (String) -> Unit,
+    onTextFocusChanged: (Boolean) -> Unit,
     onSend: () -> Unit,
     onRetry: (() -> Unit)?,
     onVerdict: (String) -> Unit,
@@ -221,8 +222,8 @@ internal fun SoupComposer(
         }
     }
     val hasRuling = room.pendingQuestion >= 0 || room.pendingSolution >= 0
-    val canSend = !busy && !hasRuling && room.pendingSpeech.isEmpty() && input.isNotBlank() &&
-        (kind != SoupKind.QUESTION || room.canAsk)
+    // A teammate's pending model reply must not disable the player's composer.
+    val canSend = SoupTurnPacing.canSendText(room, kind, input)
     Surface(color = SoupTableColors.panel, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth()) {
             HorizontalDivider(color = SoupTableColors.border)
@@ -338,7 +339,10 @@ internal fun SoupComposer(
                         OutlinedTextField(
                             value = input, onValueChange = onInput,
                             modifier = Modifier.weight(1f).focusRequester(inputFocus)
-                                .onFocusChanged { onGameTextFocus(it.isFocused) },
+                                .onFocusChanged {
+                                    onGameTextFocus(it.isFocused)
+                                    onTextFocusChanged(it.isFocused)
+                                },
                             placeholder = { Text(when (kind) {
                                 SoupKind.QUESTION -> "输入是／否问题"
                                 SoupKind.SOLUTION -> "写下完整推理"
