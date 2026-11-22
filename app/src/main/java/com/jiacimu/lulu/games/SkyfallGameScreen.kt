@@ -606,7 +606,7 @@ private fun SkyfallDepthRail(
                 (.16f + .80f * landingProgress).coerceIn(.16f, .96f)
             else {
                 val passed = (distanceMeters - 100).coerceAtLeast(0).toDouble()
-                .16f + .70f * (1f - kotlin.math.exp(-passed / 420.0).toFloat())
+                0.16f + 0.70f * (1f - kotlin.math.exp(-passed / 420.0).toFloat())
             }
             val markerY = top + (bottom - top) * normalized
             drawCircle(Color(0x55FFE2A5), radius = 9.dp.toPx(),
