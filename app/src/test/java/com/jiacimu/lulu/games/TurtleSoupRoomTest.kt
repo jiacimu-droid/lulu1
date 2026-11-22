@@ -32,6 +32,45 @@ class TurtleSoupRoomTest {
         assertTrue(question.pendingSpeech.isEmpty())
     }
 
+    @Test fun draftDefersCompanionAndWritingContinuesWhileHostIsBusy() {
+        val room = SoupRoom(started = true, questionBudget = 12, lines = listOf(
+            SoupLine("你", SoupKind.DISCUSSION, "我有个想法"),
+            SoupLine("同伴", SoupKind.QUESTION, "这是录播吗？"),
+        ))
+        assertEquals(com.jiacimu.lulu.data.OnlineChatBatchStore.QUIET_MILLIS,
+            SoupTurnPacing.POST_MESSAGE_QUIET_MS)
+        assertTrue(SoupTurnPacing.hasActiveDraft("一般来说的话，", true, 1_000L))
+        assertTrue(SoupTurnPacing.hasActiveDraft("还在打字", true, 59_999L))
+        assertFalse(SoupTurnPacing.hasActiveDraft("草稿暂时搁置", true, 60_000L))
+        assertFalse(SoupTurnPacing.hasActiveDraft("键盘关闭", false, 1_000L))
+        assertFalse(SoupTurnPacing.hasActiveDraft("", true, 1_000L))
+        assertEquals(1, room.pendingQuestion)
+        assertTrue(SoupTurnPacing.canSendText(room, SoupKind.DISCUSSION, "我还没说完"))
+        assertTrue(SoupTurnPacing.canSendText(room, SoupKind.QUESTION, "再问一个？"))
+        assertTrue(SoupTurnPacing.canSendText(room, SoupKind.SOLUTION, "我想提交还原"))
+        assertFalse(SoupTurnPacing.canSendText(room, SoupKind.DISCUSSION, " "))
+        assertFalse(SoupTurnPacing.canSendText(room.copy(revealed = true), SoupKind.DISCUSSION, "结束"))
+    }
+
+    @Test fun queuedHostQuestionsResolveOldestFirstAcrossReload() {
+        val pending = SoupRoom(started = true, lines = listOf(
+            SoupLine("你", SoupKind.QUESTION, "第一个问题？"),
+            SoupLine("你", SoupKind.DISCUSSION, "我还想补充"),
+            SoupLine("你", SoupKind.QUESTION, "第二个问题？"),
+            SoupLine("你", SoupKind.SOLUTION, "试着还原"),
+        ))
+        assertEquals(0, pending.pendingQuestion)
+        assertEquals(3, pending.pendingSolution)
+        val afterFirst = pending.copy(lines = pending.lines +
+            SoupLine("主持", SoupKind.ANSWER, "是", 0))
+        assertEquals(2, afterFirst.pendingQuestion)
+        val afterSecond = afterFirst.copy(lines = afterFirst.lines +
+            SoupLine("主持", SoupKind.ANSWER, "否", 2))
+        assertEquals(-1, afterSecond.pendingQuestion)
+        assertEquals(3, afterSecond.pendingSolution)
+        assertEquals(afterSecond, SoupRoom.fromJson(afterSecond.toJson()))
+    }
+
     @Test fun voiceReplyAndTeammateQuestionAreSeparateActions() {
         val turn = requireNotNull(parseSoupSpeechTurn(
             """{"to":"team","reply":"我在。这个细节值得问。","action":"question","move":"门开着吗？"}""",

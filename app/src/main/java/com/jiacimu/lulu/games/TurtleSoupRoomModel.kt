@@ -1,6 +1,7 @@
 package com.jiacimu.lulu.games
 
 import android.content.Context
+import com.jiacimu.lulu.data.OnlineChatBatchStore
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
@@ -152,7 +153,7 @@ internal data class SoupRoom(
     } else requireNotNull(SoupLibrary.find(caseId))
     val hostId: String? get() = if (host == SoupHost.CHARACTER) companions.firstOrNull() else null
     val guessers: List<String> get() = if (host == SoupHost.CHARACTER) companions.drop(1) else companions
-    val pendingQuestion: Int get() = lines.indices.lastOrNull {
+    val pendingQuestion: Int get() = lines.indices.firstOrNull {
         lines[it].kind == SoupKind.QUESTION &&
             lines.indices.none { j -> lines[j].kind == SoupKind.ANSWER && lines[j].questionIndex == it }
     } ?: -1
@@ -171,7 +172,7 @@ internal data class SoupRoom(
     }
     val solutionAttempts: Int get() = lines.count { it.kind == SoupKind.SOLUTION }
     /** Unjudged solutions survive failed network calls and app restarts. */
-    val pendingSolution: Int get() = lines.indices.lastOrNull { i ->
+    val pendingSolution: Int get() = lines.indices.firstOrNull { i ->
         lines[i].kind == SoupKind.SOLUTION &&
             lines.indices.none { j -> lines[j].kind == SoupKind.SOLUTION_RESULT && lines[j].questionIndex == i }
     } ?: -1
@@ -294,6 +295,22 @@ internal data class SoupRoom(
             )
         }.getOrNull()
     }
+}
+
+/**
+ * Share chat pacing with the game's companion turn. Draft activity is local and
+ * never creates another model call on its own.
+ */
+internal object SoupTurnPacing {
+    const val POST_MESSAGE_QUIET_MS = OnlineChatBatchStore.QUIET_MILLIS
+    const val DRAFT_IDLE_FALLBACK_MS = OnlineChatBatchStore.DRAFT_IDLE_FALLBACK_MILLIS
+
+    fun canSendText(room: SoupRoom, kind: SoupKind, input: String): Boolean =
+        room.started && !room.revealed && input.isNotBlank() &&
+            (kind != SoupKind.QUESTION || room.canAsk)
+
+    fun hasActiveDraft(input: String, focused: Boolean, sinceEditMillis: Long): Boolean =
+        focused && input.isNotBlank() && sinceEditMillis.coerceAtLeast(0L) < DRAFT_IDLE_FALLBACK_MS
 }
 
 internal data class SoupEvidence(val questionIndex: Int, val speaker: String, val question: String, val verdict: String)
