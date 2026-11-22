@@ -31,7 +31,7 @@ internal class ArcadeIslandVisitLedger(context: Context) {
     fun active(): ArcadeIslandVisit? {
         ArcadeIslandVisit.read(prefs.getString("active_visit", null))?.let { return it }
         if (prefs.getBoolean("visit_protocol_initialized", false)) return null
-        val existing = BlockIslandState.fromJson(prefs.getString("world", null))
+        val existing = prefs.getString("world", null)?.let(BlockIslandState::fromJson)
         val legacy = existing?.let {
             ArcadeIslandVisit(UUID.randomUUID().toString(), it.world.friends.map { actor -> actor.id }.distinct().take(2))
         }
