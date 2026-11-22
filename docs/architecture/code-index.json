@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-22T07:20:33.205569+00:00",
-  "commit": "972ba4d9e0de232100f4f1be949a8a5af3d2940b",
+  "generatedAt": "2026-11-22T07:21:22.324913+00:00",
+  "commit": "336f6ff9adda2426b3c91147195bce66718a1567",
   "branch": "main",
-  "sourceFingerprint": "7b39df9548436640e5e9cea200e6cd9b3e34807e72c35862402eeb1572c50501",
+  "sourceFingerprint": "0956f0b3d43e8d7cf8d2ea3493f244c12be27f96a5c232c06c0db494f59edeb4",
   "summary": {
     "files": 1517,
-    "lines": 327084,
+    "lines": 327183,
     "symbols": 4640
   },
   "symbolIndex": {
@@ -17105,7 +17105,7 @@
     "stepBack": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
-        "line": 122
+        "line": 125
       }
     ],
     "LuluGamesAppV2": [
@@ -42298,8 +42298,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
-      "lines": 1019,
-      "sha256": "ac9a784fd8e4dad2818d6ab46e8f91a14993bd9c01533a0c4078281c5cfd08ec",
+      "lines": 1118,
+      "sha256": "4f3efef9fe4400ffd35b9c2b0eab1a0eecadf58961a96e32ed96a7d5499445c2",
       "symbols": [
         {
           "name": "Home",
@@ -42351,7 +42351,7 @@
         },
         {
           "name": "stepBack",
-          "line": 122
+          "line": 125
         }
       ]
     },
@@ -43131,7 +43131,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallGameScreen.kt",
       "lines": 854,
-      "sha256": "2e331c6c3dcfe90708e46644e24692f9c58ccb92a085da3e369c5ddb705140f0",
+      "sha256": "1726dc035335ab8b3bd64997ac53496f2975882f7a20e53987cb79381a5cad3b",
       "symbols": [
         {
           "name": "refresh",
