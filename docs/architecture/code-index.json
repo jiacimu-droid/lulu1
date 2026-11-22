@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-22T06:51:20.460918+00:00",
-  "commit": "bfb73346cfd281488e5c37d7efa9bf0d96fc25c3",
+  "generatedAt": "2026-11-22T06:52:29.105415+00:00",
+  "commit": "20ffc66cd06f93f47543ce44472890b592427ed6",
   "branch": "main",
-  "sourceFingerprint": "2e72d7d0f8728d26845bcc4f5ee4dc5247021d3393b382e71080e16db8277892",
+  "sourceFingerprint": "f7928a49c5ec3434749237167b91d3b3ed173876212abcd03932d4d4f0e56b6c",
   "summary": {
     "files": 1516,
-    "lines": 326742,
+    "lines": 326765,
     "symbols": 4632
   },
   "symbolIndex": {
@@ -53025,8 +53025,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/games/GameTeamConversationTimelineTest.kt",
-      "lines": 232,
-      "sha256": "acfd4d87c31310581b3cbc600a5692bac5c357208764fbe405de27c10b448d34",
+      "lines": 255,
+      "sha256": "c153727965864a9f5c23d7cca1668a0c2023aba7e73d8812571c4460b0fc140d",
       "symbols": [
         {
           "name": "GameTeamConversationTimelineTest",

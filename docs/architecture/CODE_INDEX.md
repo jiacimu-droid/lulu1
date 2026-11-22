@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`bfb73346cfd281488e5c37d7efa9bf0d96fc25c3`
+- 基准提交：`20ffc66cd06f93f47543ce44472890b592427ed6`
 - 分支：`main`
 - 已索引文件：1516
-- 已索引代码/文本行：326742
+- 已索引代码/文本行：326765
 - 已发现符号：4632
 
 | 文件 | 行数 | 符号数 |
@@ -1383,7 +1383,7 @@
 | `app/src/test/java/com/jiacimu/lulu/games/GameMicPermissionGateTest.kt` | 38 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/GameOrientationPolicyTest.kt` | 54 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/GameRoleChoiceContractTest.kt` | 112 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/games/GameTeamConversationTimelineTest.kt` | 232 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/games/GameTeamConversationTimelineTest.kt` | 255 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/GameTeamSpeechPressureTest.kt` | 44 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/IslandActorPlayTest.kt` | 174 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/IslandCampRestTest.kt` | 47 | 1 |
