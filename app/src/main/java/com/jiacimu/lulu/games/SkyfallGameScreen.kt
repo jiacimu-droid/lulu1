@@ -105,7 +105,7 @@ internal fun SkyfallGameScreen(store: LuluGameStore) {
     val playing = saved.round
     val awaiting = playing?.endingSince?.let { it > 0 } == true
 
-    LaunchedEffect(playing?.id, playing?.endingSince) {
+    LaunchedEffect(playing?.id, playing?.endingSince, playing?.userJump) {
         val round = playing ?: return@LaunchedEffect
         if (round.endingSince > 0) {
             delay(max(0L, 1_700L - (System.currentTimeMillis() - round.endingSince)))
