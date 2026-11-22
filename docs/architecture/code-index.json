@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-22T04:17:03.004908+00:00",
-  "commit": "57570d96c795b58a91654ed7ed1948947b4da907",
+  "generatedAt": "2026-11-22T04:18:19.266102+00:00",
+  "commit": "766f19ef7f809e6c5e98e69e14e3243a7d156c39",
   "branch": "main",
-  "sourceFingerprint": "ac4805f1d581927713491990a116aa98d8dcbe0398928f62201c9e9f113f7a65",
+  "sourceFingerprint": "5373523823633af07e2268b4d115475bbbb3d15f95dcb1bdfa4532f0e877a2b0",
   "summary": {
     "files": 1514,
-    "lines": 325744,
+    "lines": 325776,
     "symbols": 4625
   },
   "symbolIndex": {
@@ -205,7 +205,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallGameScreen.kt",
-        "line": 110
+        "line": 112
       }
     ],
     "preferredMicrophoneType": [
@@ -3007,7 +3007,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt",
-        "line": 89
+        "line": 113
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/games/YachtMatchContinuityTest.kt",
@@ -43058,12 +43058,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallGameScreen.kt",
-      "lines": 563,
-      "sha256": "0c94c7c9d302571c32f11ad768ae2238a4696fd4e6ecedcff76521ea7240c7ba",
+      "lines": 571,
+      "sha256": "4e085d9fb79446aa72504e97de4bd734cfead546197241310dfc853b341e31b8",
       "symbols": [
         {
           "name": "refresh",
-          "line": 110
+          "line": 112
         }
       ]
     },
@@ -53426,8 +53426,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt",
-      "lines": 107,
-      "sha256": "cd54759c08aef717373c1b3eee8490a47f5f8d376db397b23ed39ec16f9480e3",
+      "lines": 131,
+      "sha256": "985fa34cee46721d30e26b0be33d223c8e93828ff50f3bc52ec74768852495d5",
       "symbols": [
         {
           "name": "SkyfallLedgerTest",
@@ -53435,7 +53435,7 @@
         },
         {
           "name": "record",
-          "line": 89
+          "line": 113
         }
       ]
     },
