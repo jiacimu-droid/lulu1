@@ -126,6 +126,63 @@ jobs:
           echo "::error::No Robolectric SDK mirror passed POM SHA-512 verification; refusing an unverified repository"
           exit 1
 
+      # Robolectric fetches test SDK jars itself after Gradle compilation. On busy
+      # shared runners Maven Central may return HTTP 429 for the *Android 14* jar
+      # even when the Android 11 POM probe above passed. Download this exact
+      # variant before testing, check both artifact hashes, and seed Robolectric's
+      # normal ~/.m2 cache. Do not change/skip the Android 14 tests.
+      - name: Preload checksum-verified Robolectric Android 14 test SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          version='14-robolectric-10818077-i7'
+          artifact="android-all-instrumented-${version}"
+          coordinates="org/robolectric/android-all-instrumented/${version}"
+          destination="${HOME}/.m2/repository/${coordinates}"
+          staging="$(mktemp -d)"
+          trap 'rm -rf "$staging"' EXIT
+          for repository in \
+            "${ROBOLECTRIC_REPOSITORY_URL}" \
+            'https://maven-central.storage-download.googleapis.com/maven2' \
+            'https://repo1.maven.org/maven2'; do
+            echo "Fetching checksum-verified Robolectric Android 14 SDK from ${repository}"
+            rm -f "$staging"/*
+            verified=true
+            for extension in pom jar; do
+              url="${repository}/${coordinates}/${artifact}.${extension}"
+              if ! curl --fail --silent --show-error --location \
+                  --connect-timeout 10 --max-time 240 \
+                  --retry 4 --retry-all-errors --retry-delay 5 \
+                  "$url" -o "$staging/${artifact}.${extension}" || \
+                 ! curl --fail --silent --show-error --location \
+                  --connect-timeout 10 --max-time 60 \
+                  --retry 4 --retry-all-errors --retry-delay 5 \
+                  "${url}.sha512" -o "$staging/${artifact}.${extension}.sha512"; then
+                verified=false
+                break
+              fi
+              expected="$(grep -Eio '[0-9a-f]{128}' "$staging/${artifact}.${extension}.sha512" | head -1 || true)"
+              actual="$(sha512sum "$staging/${artifact}.${extension}" | cut -d' ' -f1)"
+              if [ -z "$expected" ] || [ "${expected,,}" != "$actual" ]; then
+                echo "::warning::Robolectric ${extension} SHA-512 mismatch at ${repository}"
+                verified=false
+                break
+              fi
+            done
+            if [ "$verified" = true ]; then
+              mkdir -p "$destination"
+              for extension in pom jar; do
+                install -m 0644 "$staging/${artifact}.${extension}" "$destination/${artifact}.${extension}"
+                install -m 0644 "$staging/${artifact}.${extension}.sha512" "$destination/${artifact}.${extension}.sha512"
+              done
+              echo "Verified Android 14 Robolectric SDK cached: ${destination}"
+              exit 0
+            fi
+            echo "::warning::Robolectric Android 14 SDK unavailable or unverified at ${repository}"
+          done
+          echo "::error::Cannot obtain verified Android 14 Robolectric SDK from available mirrors; tests are not skipped"
+          exit 1
+
       - name: Test and build phone APK
         # Run the full JVM/Robolectric suite against the same phone variant we ship.
         # Testing debug then assembling phone compiled the large Kotlin app twice.
