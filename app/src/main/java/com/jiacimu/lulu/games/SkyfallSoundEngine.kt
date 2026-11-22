@@ -18,6 +18,8 @@ internal class SkyfallSoundEngine {
     private var wind: AudioTrack? = null
     private var canopy: AudioTrack? = null
     private var impact: AudioTrack? = null
+    private var heartbeat: AudioTrack? = null
+    private var heartbeatRunning = false
     private var windRunning = false
     private var wasLive = false
     private var canopyPlayed = false
@@ -48,12 +50,22 @@ internal class SkyfallSoundEngine {
     }.getOrNull()
 
     private fun synthesize(kind: Int): ShortArray {
-        val n = if (kind == 0) sampleRate * 2 else sampleRate
+        val n = if (kind == 0 || kind == 3) sampleRate * 2 else sampleRate
         val rng = java.util.Random(2031L + kind)
         val output = ShortArray(n)
         var filtered = 0.0
         for (i in 0 until n) {
             val s = i.toDouble() / sampleRate
+            if (kind == 3) {
+                // Two closely spaced deep taps followed by a held breath.
+                val beat = listOf(.10, .39, 1.10, 1.39).sumOf { start ->
+                    val dt = s - start
+                    if (dt in 0.0..0.24) sin(2.0 * PI * 64.0 * dt) *
+                        exp(-dt * 23.0) else 0.0
+                }
+                output[i] = (beat * 10_600).toInt().coerceIn(-32_000, 32_000).toShort()
+                continue
+            }
             val white = rng.nextDouble() * 2.0 - 1.0
             val smoothing = when (kind) { 0 -> .86; 1 -> .72; else -> .62 }
             filtered = filtered * smoothing + white * (1 - smoothing)
@@ -84,15 +96,18 @@ internal class SkyfallSoundEngine {
         if (wind == null) wind = track(synthesize(0), loop = true)
         if (canopy == null) canopy = track(synthesize(1), loop = false)
         if (impact == null) impact = track(synthesize(2), loop = false)
+        if (heartbeat == null) heartbeat = track(synthesize(3), loop = true)
     }
 
     fun update(enabled: Boolean, live: Boolean, opened: Boolean,
-        crashed: Boolean, multiplier: Double) {
+        crashed: Boolean, multiplier: Double, waiting: Boolean = false) {
         if (!enabled) {
             // Global mute must silence even an impact/canopy cue already playing.
             runCatching { wind?.pause() }
             runCatching { canopy?.pause() }
             runCatching { impact?.pause() }
+            runCatching { heartbeat?.pause() }
+            heartbeatRunning = false
             windRunning = false
             return
         }
@@ -103,10 +118,19 @@ internal class SkyfallSoundEngine {
         wasLive = live
         if (!live && !opened && !crashed) {
             runCatching { wind?.pause() }
+            runCatching { heartbeat?.pause() }
+            heartbeatRunning = false
             windRunning = false
             return
         }
         ensureAudio()
+        if (waiting && !crashed && !heartbeatRunning) {
+            heartbeatRunning = true
+            runCatching { heartbeat?.setVolume(.24f); heartbeat?.play() }
+        } else if ((!waiting || crashed) && heartbeatRunning) {
+            heartbeatRunning = false
+            runCatching { heartbeat?.pause() }
+        }
         if (crashed) {
             runCatching { wind?.pause() }
             windRunning = false
@@ -145,13 +169,15 @@ internal class SkyfallSoundEngine {
     }
 
     fun release() {
-        listOf(wind, canopy, impact).forEach { track ->
+        listOf(wind, canopy, impact, heartbeat).forEach { track ->
             runCatching { track?.stop() }
             runCatching { track?.release() }
         }
         wind = null
         canopy = null
         impact = null
+        heartbeat = null
+        heartbeatRunning = false
         windRunning = false
     }
 }
