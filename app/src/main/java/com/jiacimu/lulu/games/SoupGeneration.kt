@@ -75,7 +75,7 @@ internal object SoupGeneration {
         append("世界规则从本格/变格中选择，不能把伪灵异误标为变格。")
         append("随机难度也应主要为中等、较难或进阶，不要儿童脑筋急转弯。\n")
         append("下面是玩过或正在玩的题名，仅用于避重，不代表需要接续故事：")
-        append(previouslyPlayed.takeLast(35).joinToString("、").ifBlank { "暂无" })
+        append(previouslyPlayed.toList().takeLast(35).joinToString("、").ifBlank { "暂无" })
         append("。不能换皮复用这些题的机制；不得沿用同类固定技术解法。\n")
         append("务必在输出前自行检查公平可推性、冲突、高潮落点、提示梯度、类型与难度。")
     }
