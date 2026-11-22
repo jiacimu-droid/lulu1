@@ -261,6 +261,24 @@ class TurtleSoupRoomTest {
         assertNull(parseSoupCompanionDecision("""{"type":"reveal","text":"泄底"}"""))
     }
 
+    @Test fun companionLongSpeechIsPreservedAndIncompleteRepliesAreNotSaved() {
+        val longSpeech = "我还有个疑点，".repeat(55) + "最后一行字幕是播放器停止时出现的吗？"
+        assertTrue(longSpeech.length > 400)
+        assertEquals(SoupCompanionDecision("question", longSpeech),
+            parseSoupCompanionDecision(org.json.JSONObject()
+                .put("type", "question").put("text", longSpeech).toString()))
+        assertNull(parseSoupCompanionDecision(
+            """{"type":"question","text":"是不是因为录播结束时，"}"""))
+        assertNull(parseSoupSpeechTurn(
+            """{"to":"team","reply":"我想到了一个可能，","action":"none","move":""}""", "队友"))
+        assertNull(parseSoupSpeechTurn(
+            """{"to":"team","reply":"","action":"question","move":"是不是因为直播结束后，"}""", "队友"))
+        assertTrue(soupReplyStoppedForLength("length"))
+        assertTrue(soupReplyStoppedForLength("MAX_TOKENS"))
+        assertFalse(soupReplyStoppedForLength("stop"))
+        assertFalse(soupReplyStoppedForLength(null))
+    }
+
     @Test fun originalCasesHaveLockedDistinctExplanationsAndHints() {
         assertTrue(SoupLibrary.cases.size >= 8)
         assertEquals(SoupLibrary.cases.size, SoupLibrary.cases.map { it.id }.distinct().size)
