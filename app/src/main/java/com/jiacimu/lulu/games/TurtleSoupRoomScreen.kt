@@ -716,21 +716,24 @@ internal fun TurtleSoupRoomScreen(store: LuluGameStore) {
                                         fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold)
                                     Text(room.puzzle.truth, fontSize = 15.sp, lineHeight = 24.sp)
                                     Text("${room.questionCount} 问 · $usedHints 条提示 · ${room.solutionAttempts} 次还原", fontSize = 12.sp)
+                                    androidx.compose.material3.Button(
+                                        onClick = { generateOriginal(lastGenerationSpec) },
+                                        enabled = !busy,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = SoupTableColors.green, contentColor = androidx.compose.ui.graphics.Color.White,
+                                        ),
+                                    ) { Text(if (busy) "正在创作新汤…" else "AI生成下一碗原创汤") }
                                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                         TextButton(onClick = { startNew(randomCase().id) },
                                             enabled = !busy,
                                             colors = ButtonDefaults.textButtonColors(contentColor = SoupTableColors.ink)) {
-                                            Text("题库下一碗")
-                                        }
-                                        TextButton(onClick = { generateOriginal(lastGenerationSpec) },
-                                            enabled = !busy,
-                                            colors = ButtonDefaults.textButtonColors(contentColor = SoupTableColors.ink)) {
-                                            Text(if (busy) "正在写汤…" else "AI生成新汤")
+                                            Text("题库随机")
                                         }
                                         TextButton(onClick = { startNew(SoupLibrary.beginnerCase.id) },
                                             enabled = !busy,
                                             colors = ButtonDefaults.textButtonColors(contentColor = SoupTableColors.ink)) {
-                                            Text("返回选题")
+                                            Text("选题与汤型")
                                         }
                                     }
                                 }
