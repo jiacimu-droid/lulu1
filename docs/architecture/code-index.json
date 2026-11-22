@@ -53498,8 +53498,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/games/GameSessionInterruptionTest.kt",
-      "lines": 113,
-      "sha256": "3736ff85238ca8c721371e2cff062cf0bb79814962aa011660558c1d8e3859ba",
+      "lines": 127,
+      "sha256": "1fe860db60da7e30b1fa00470e2bebf10a3c7fa0bcbf6535c5161503fa1bb875",
       "symbols": [
         {
           "name": "GameSessionInterruptionTest",
