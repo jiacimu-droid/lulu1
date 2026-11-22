@@ -558,7 +558,7 @@ private fun GameHallHero() {
                     border = BorderStroke(.7.dp, Color(0xFFD9C9B5)),
                 ) {
                     Text(
-                        if (LuluGameEdition.worldGamesEnabled) "2 座新世界 · 3 款经典游戏" else "3 款可玩游戏",
+                        "已开放 ${GameInvitationCatalog.titles.size} 款游戏 · 均可邀请伙伴",
                         color = Color(0xFF665D54),
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,

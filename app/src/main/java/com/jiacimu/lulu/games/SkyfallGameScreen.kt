@@ -215,7 +215,7 @@ internal fun SkyfallGameScreen(store: LuluGameStore) {
                             runCatching { book.claim("user", "你", daily = false) }
                                 .onSuccess { refresh() }.onFailure { error = it.message.orEmpty() }
                         },
-                        enabled = actor.lastHour < Math.floorDiv(Instant.now().epochSecond, 3600L),
+                        enabled = actor.lastHour < SkyfallRules.currentHourSlot(),
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text("领取本整点 +2,000") }
                     Text("投入游戏币", color = night, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
