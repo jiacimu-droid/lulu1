@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-22T07:32:27.998040+00:00",
-  "commit": "8450c74dd683cd94fe1547b96ed4038baf408f05",
+  "generatedAt": "2026-11-22T07:41:34.011383+00:00",
+  "commit": "6cbb8405fa08bb80d63ecd71813a821bce8b5bab",
   "branch": "main",
-  "sourceFingerprint": "01ebe5346b404254299c2434d4cc39d3520c7e89f47efbd7639a48d17c204892",
+  "sourceFingerprint": "852768535bf3e39f73459bc3718ca4e67650e9be17565827f97175c6e6bbae0b",
   "summary": {
     "files": 1518,
-    "lines": 327384,
+    "lines": 327392,
     "symbols": 4643
   },
   "symbolIndex": {
@@ -1783,7 +1783,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
-        "line": 338
+        "line": 346
       },
       {
         "path": "app/src/main/java/com/wangzan101/mika/core/adb/AdbConnectPort.kt",
@@ -2421,7 +2421,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
-        "line": 215
+        "line": 219
       }
     ],
     "genuinelyConnected": [
@@ -3113,7 +3113,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
-        "line": 336
+        "line": 344
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluMikaTextAccuracy.kt",
@@ -6177,7 +6177,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
-        "line": 349
+        "line": 357
       }
     ],
     "played": [
@@ -11343,7 +11343,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
-        "line": 236
+        "line": 240
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/YachtMatchSnapshot.kt",
@@ -11369,7 +11369,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
-        "line": 267
+        "line": 274
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/YachtMatchSnapshot.kt",
@@ -17795,55 +17795,55 @@
     "canAcceptRuling": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
-        "line": 179
+        "line": 183
       }
     ],
     "receiveSpeech": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
-        "line": 195
+        "line": 199
       }
     ],
     "resolveSpeech": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
-        "line": 200
+        "line": 204
       }
     ],
     "canSendText": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
-        "line": 323
+        "line": 331
       }
     ],
     "hasActiveDraft": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
-        "line": 327
+        "line": 335
       }
     ],
     "displayText": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
-        "line": 377
+        "line": 385
       }
     ],
     "independentTurn": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
-        "line": 406
+        "line": 414
       }
     ],
     "speechRouting": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
-        "line": 416
+        "line": 424
       }
     ],
     "newEvidenceContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
-        "line": 427
+        "line": 435
       }
     ],
     "hostName": [
@@ -43321,8 +43321,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
-      "lines": 519,
-      "sha256": "413dcbbaeaf88003314e6ac87e85e0be02dd034f7e747e1af453c3cd3c5f8d89",
+      "lines": 527,
+      "sha256": "fe6f243254367f4d29f69d67cb00b4ab92660d0fc93e0947904c92633f3b0c59",
       "symbols": [
         {
           "name": "find",
@@ -43330,63 +43330,63 @@
         },
         {
           "name": "canAcceptRuling",
-          "line": 179
+          "line": 183
         },
         {
           "name": "receiveSpeech",
-          "line": 195
+          "line": 199
         },
         {
           "name": "resolveSpeech",
-          "line": 200
+          "line": 204
         },
         {
           "name": "publicContext",
-          "line": 215
+          "line": 219
         },
         {
           "name": "toJson",
-          "line": 236
+          "line": 240
         },
         {
           "name": "fromJson",
-          "line": 267
+          "line": 274
         },
         {
           "name": "canSendText",
-          "line": 323
+          "line": 331
         },
         {
           "name": "hasActiveDraft",
-          "line": 327
+          "line": 335
         },
         {
           "name": "read",
-          "line": 336
+          "line": 344
         },
         {
           "name": "save",
-          "line": 338
+          "line": 346
         },
         {
           "name": "interrupt",
-          "line": 349
+          "line": 357
         },
         {
           "name": "displayText",
-          "line": 377
+          "line": 385
         },
         {
           "name": "independentTurn",
-          "line": 406
+          "line": 414
         },
         {
           "name": "speechRouting",
-          "line": 416
+          "line": 424
         },
         {
           "name": "newEvidenceContext",
-          "line": 427
+          "line": 435
         }
       ]
     },

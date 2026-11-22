@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`8450c74dd683cd94fe1547b96ed4038baf408f05`
+- 基准提交：`6cbb8405fa08bb80d63ecd71813a821bce8b5bab`
 - 分支：`main`
 - 已索引文件：1518
-- 已索引代码/文本行：327384
+- 已索引代码/文本行：327392
 - 已发现符号：4643
 
 | 文件 | 行数 | 符号数 |
@@ -808,7 +808,7 @@
 | `app/src/main/java/com/jiacimu/lulu/games/SoupExpansionCases.kt` | 119 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/SoupGeneration.kt` | 187 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/games/SoupHostGuide.kt` | 32 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt` | 519 | 16 |
+| `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt` | 527 | 16 |
 | `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt` | 808 | 16 |
 | `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupTable.kt` | 557 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/WorldFollowPath.kt` | 56 | 2 |
