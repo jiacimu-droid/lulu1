@@ -1259,7 +1259,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 892
+        "line": 900
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/health/GadgetbridgeHealthStore.kt",
@@ -17046,76 +17046,82 @@
         "line": 316
       }
     ],
-    "memorySoloBestMoves": [
+    "interruptMemoryMatch": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
         "line": 333
       }
     ],
-    "openMemoryCard": [
+    "memorySoloBestMoves": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
         "line": 341
       }
     ],
+    "openMemoryCard": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
+        "line": 349
+      }
+    ],
     "openCharacterMemoryCard": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 346
+        "line": 354
       }
     ],
     "closeUnmatchedCards": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 441
+        "line": 449
       }
     ],
     "resetMemoryMatch": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 462
+        "line": 470
       }
     ],
     "answerMood": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 464
+        "line": 472
       }
     ],
     "resetMoodGuess": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 478
+        "line": 486
       }
     ],
     "recordExternalGame": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 480
+        "line": 488
       }
     ],
     "playAutonomousGame": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 569
+        "line": 577
       }
     ],
     "attachCharacterReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 737
+        "line": 745
       }
     ],
     "clearRecords": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 755
+        "line": 763
       }
     ],
     "LuluGames": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 885
+        "line": 893
       }
     ],
     "Home": [
@@ -42588,56 +42594,60 @@
           "line": 316
         },
         {
-          "name": "memorySoloBestMoves",
+          "name": "interruptMemoryMatch",
           "line": 333
         },
         {
-          "name": "openMemoryCard",
+          "name": "memorySoloBestMoves",
           "line": 341
         },
         {
+          "name": "openMemoryCard",
+          "line": 349
+        },
+        {
           "name": "openCharacterMemoryCard",
-          "line": 346
+          "line": 354
         },
         {
           "name": "closeUnmatchedCards",
-          "line": 441
+          "line": 449
         },
         {
           "name": "resetMemoryMatch",
-          "line": 462
+          "line": 470
         },
         {
           "name": "answerMood",
-          "line": 464
+          "line": 472
         },
         {
           "name": "resetMoodGuess",
-          "line": 478
+          "line": 486
         },
         {
           "name": "recordExternalGame",
-          "line": 480
+          "line": 488
         },
         {
           "name": "playAutonomousGame",
-          "line": 569
+          "line": 577
         },
         {
           "name": "attachCharacterReply",
-          "line": 737
+          "line": 745
         },
         {
           "name": "clearRecords",
-          "line": 755
+          "line": 763
         },
         {
           "name": "LuluGames",
-          "line": 885
+          "line": 893
         },
         {
           "name": "initialize",
-          "line": 892
+          "line": 900
         }
       ]
     },
