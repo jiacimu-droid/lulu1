@@ -371,23 +371,34 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
                     if (series == null || series.complete) {
                         if (series?.complete == true) {
                             val standings = series.standings
-                            val tied = standings.size > 1 &&
-                                java.math.BigInteger.valueOf(standings[0].net).multiply(
+                            if (standings.size == 1) {
+                                Text("单人挑战 · 十跳完成", color = Color(0xFFFFE6AC),
+                                    fontSize = 23.sp, fontWeight = FontWeight.Black)
+                                Text("累计净盈亏 " +
+                                    (if (standings.first().net > 0L) "+" else "") +
+                                    scoreText(standings.first().net) + " 游戏币",
+                                    color = Color.White, fontSize = 14.sp)
+                            } else {
+                                val tied = java.math.BigInteger.valueOf(standings[0].net).multiply(
                                     java.math.BigInteger.valueOf(standings[1].opening)) ==
-                                java.math.BigInteger.valueOf(standings[1].net).multiply(
-                                    java.math.BigInteger.valueOf(standings[0].opening))
-                            Text(if (standings.size == 1) "十轮练习 · 完成" else if (tied)
-                                "十轮赛 · 并列第一" else
-                                "十轮赛冠军 · " + standings.first().name,
-                                color = Color(0xFFFFE6AC), fontSize = 22.sp,
-                                fontWeight = FontWeight.Black)
-                            Text(standings.joinToString("    ") {
-                                it.name + " " + String.format(Locale.US, "%+.1f%%", it.returnPercent)
-                            }, color = Color.White, fontSize = 12.sp)
+                                    java.math.BigInteger.valueOf(standings[1].net).multiply(
+                                        java.math.BigInteger.valueOf(standings[0].opening))
+                                Text(if (tied) "十轮赛 · 并列第一" else
+                                    "十轮赛冠军 · " + standings.first().name,
+                                    color = Color(0xFFFFE6AC), fontSize = 22.sp,
+                                    fontWeight = FontWeight.Black)
+                                Text(standings.joinToString("    ") {
+                                    it.name + " " + String.format(Locale.US, "%+.1f%%", it.returnPercent)
+                                }, color = Color.White, fontSize = 12.sp)
+                            }
                         } else {
-                            Text("十轮跳伞竞技", color = Color.White,
-                                fontSize = 23.sp, fontWeight = FontWeight.Black)
-                            Text("不同本金公平比收益率 · 本场游戏币真实输赢计入财富总榜",
+                            val multiplayer = game.selectedCharacterIds.any { it in allRoles.keys }
+                            Text(if (multiplayer) "十轮跳伞竞技" else "单人自由落体",
+                                color = Color.White, fontSize = 23.sp,
+                                fontWeight = FontWeight.Black)
+                            Text(if (multiplayer)
+                                "不同本金按本场收益率公平竞赛"
+                                else "只有你、飞机和未知的危险点 · 安稳落地才算赢",
                                 color = Color.White.copy(alpha = .82f), fontSize = 12.sp)
                         }
                         Text("我的游戏币 " + scoreText(actor.coins) +
