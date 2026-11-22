@@ -563,6 +563,56 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
     }
 }
 
+/** Left edge rolling depth ruler. The marker advances while the ticks scroll;
+ * its lower end is NOT an advertised ground, nor the hidden crash multiplier.
+ */
+@Composable
+private fun SkyfallDepthRail(
+    distanceMeters: Int, landingProgress: Float?, modifier: Modifier = Modifier,
+) {
+    Box(modifier) {
+        Canvas(Modifier.fillMaxSize()) {
+            val x = size.width * .48f
+            val top = 25.dp.toPx()
+            val bottom = size.height - 35.dp.toPx()
+            if (bottom <= top) return@Canvas
+            drawLine(Brush.verticalGradient(listOf(
+                Color(0x00EAF6F4), Color(0x88EAF6F4),
+                Color(0xB0EAF6F4), Color(0x00EAF6F4))),
+                Offset(x, top), Offset(x, bottom), strokeWidth = 2.dp.toPx())
+            val tickStep = 41.dp.toPx()
+            val offset = ((distanceMeters - 100).coerceAtLeast(0) % 100) / 100f * tickStep
+            for (i in -1..17) {
+                val y = bottom - i * tickStep + offset
+                if (y < top || y > bottom) continue
+                val major = i % 3 == 0
+                drawLine(Color.White.copy(alpha = if (major) .58f else .23f),
+                    Offset(x - (if (major) 10.dp.toPx() else 6.dp.toPx()), y),
+                    Offset(x + 2.dp.toPx(), y),
+                    strokeWidth = if (major) 1.8.dp.toPx() else 1.dp.toPx())
+            }
+            val normalized = if (landingProgress != null)
+                (.16f + .80f * landingProgress).coerceIn(.16f, .96f)
+            else {
+                val passed = (distanceMeters - 100).coerceAtLeast(0).toDouble()
+                .16f + .70f * (1f - kotlin.math.exp(-passed / 420.0).toFloat())
+            }
+            val markerY = top + (bottom - top) * normalized
+            drawCircle(Color(0x55FFE2A5), radius = 9.dp.toPx(),
+                center = Offset(x, markerY))
+            drawCircle(Color(0xFFFFE4AE), radius = 4.5.dp.toPx(),
+                center = Offset(x, markerY))
+            drawLine(Color(0xBFFFF1CE), Offset(x + 8.dp.toPx(), markerY),
+                Offset(x + 20.dp.toPx(), markerY), strokeWidth = 1.2.dp.toPx())
+        }
+        Text("下降", modifier = Modifier.align(Alignment.TopCenter),
+            color = Color(0xE8E2F3F4), fontSize = 10.sp)
+        Text("$distanceMeters m", modifier = Modifier.align(Alignment.BottomCenter),
+            color = Color.White.copy(alpha = .88f), fontSize = 9.sp,
+            maxLines = 1)
+    }
+}
+
 /** One visual seat for each actual wager. A participant's deployment is never another's. */
 private data class SkyfallVisualSeat(val id: String, val name: String, val exit: Double?)
 
