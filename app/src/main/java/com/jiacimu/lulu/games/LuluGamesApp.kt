@@ -424,7 +424,11 @@ private fun GameHome(
         GameLauncher("memory_match", "记忆配对", "单人挑战最少轮次，或选一位角色同桌对战。", Icons.Outlined.GridView, GameRoute.MemoryMatch, 0, 1, Color(0xFF75658C)),
         GameLauncher("turtle_soup", "海龟汤", "提问、推理，和角色一起破解谜题。", Icons.Outlined.HelpOutline, GameRoute.TurtleSoup, 1, 3, Color(0xFF526E86)),
         GameLauncher("yacht_dice", "快艇骰子", "五颗骰子掷三次，可单人也可多人同局。", Icons.Outlined.Casino, GameRoute.YachtDice, 0, 3, Color(0xFF667653)),
-        GameLauncher("skyfall", "极限跳伞", "免费虚拟币 · 自由落体 · 角色自主定开伞时机。", Icons.Outlined.FlightTakeoff, GameRoute.Skyfall, 0, 3, Color(0xFF426984)),
+        GameLauncher("skyfall", "极限跳伞", "从100米持续下坠 · 没有可见地面 · 时刻增长的倍率。", Icons.Outlined.FlightTakeoff, GameRoute.Skyfall, 0, 3, Color(0xFF426984)),
+        GameLauncher("gomoku", "五子棋", "和角色对弈五子连珠。", Icons.Outlined.GridView, GameRoute.Gomoku, 1, 1, Color(0xFF627D87)),
+        GameLauncher("rapport_quiz", "默契问答", "看看你们有多了解彼此。", Icons.Outlined.FavoriteBorder, GameRoute.RapportQuiz, 1, 3, Color(0xFF9B7281)),
+        GameLauncher("perfect_man", "满分男", "角色互动与趣味挑战。", Icons.Outlined.PersonOutline, GameRoute.PerfectMan, 1, 1, Color(0xFF8A6983)),
+        GameLauncher("roleplay", "跑团", "和角色共同进入剧情冒险。", Icons.Outlined.AutoStories, GameRoute.Roleplay, 1, 4, Color(0xFF677D91)),
         GameLauncher("rankings", "荣誉榜", "跳伞当前资产与快艇历史最高分。", Icons.Outlined.EmojiEvents, GameRoute.Rankings, 0, 0, Color(0xFF617C83)),
     )
     var showClassics by remember { mutableStateOf(true) }

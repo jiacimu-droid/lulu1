@@ -16,6 +16,11 @@ class SkyfallLedgerTest {
     private val app get() = RuntimeEnvironment.getApplication() as Context
 
     @Test fun earlyExitCannotGuaranteeFreeCoinsAndDistributionIsConsistent() {
+        assertEquals(100, SkyfallRules.distanceAt(1.0))
+        assertTrue(SkyfallRules.distanceAt(2.0) in 330..332)
+        assertTrue(SkyfallRules.distanceAt(10.0) in 866..868)
+        assertTrue(SkyfallRules.distanceAt(1_000.0) > 2_400)
+        assertTrue(SkyfallRules.payout(100L, 100.0, 200.0) > 5_000L)
         assertEquals(1.0, SkyfallRules.drawCrash(0.0), 0.000001)
         assertEquals(1.0, SkyfallRules.drawCrash(0.04), 0.000001)
         assertEquals(1.9, SkyfallRules.drawCrash(0.5), 0.000001)
