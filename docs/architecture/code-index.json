@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-22T02:23:59.208126+00:00",
-  "commit": "ec5ec33113a77df434528672513b78a350e58ffa",
+  "generatedAt": "2026-11-22T02:26:21.423473+00:00",
+  "commit": "a201ad229625f064641994c70f80d3f2ca6c9cb8",
   "branch": "main",
-  "sourceFingerprint": "bfbe1b76bd4fe942742cba3adc39981a32e2c4a2e9b00f4f494ba22ef9b865b3",
+  "sourceFingerprint": "7a7703ac99420dd410b6cb1566552a370c5b7fbaf53e9edae7b4a6ffc87ecd9c",
   "summary": {
-    "files": 1511,
-    "lines": 324741,
-    "symbols": 4616
+    "files": 1512,
+    "lines": 325163,
+    "symbols": 4619
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -202,6 +202,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentDailyRoutine.kt",
         "line": 127
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallGameScreen.kt",
+        "line": 104
       }
     ],
     "preferredMicrophoneType": [
@@ -17048,40 +17052,52 @@
         "line": 56
       }
     ],
-    "Gomoku": [
+    "Skyfall": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
         "line": 57
       }
     ],
-    "MemoryMatch": [
+    "Rankings": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
         "line": 58
       }
     ],
-    "Records": [
+    "Gomoku": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
         "line": 59
       }
     ],
-    "Replay": [
+    "MemoryMatch": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
         "line": 60
       }
     ],
+    "Records": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
+        "line": 61
+      }
+    ],
+    "Replay": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
+        "line": 62
+      }
+    ],
     "LuluGamesApp": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
-        "line": 104
+        "line": 108
       }
     ],
     "stepBack": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
-        "line": 123
+        "line": 127
       }
     ],
     "LuluGamesAppV2": [
@@ -42168,8 +42184,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
-      "lines": 989,
-      "sha256": "ce8771a0758840bdefc6dde38092bceb2c35208cf01cee9749943d6c51a6b7d9",
+      "lines": 1004,
+      "sha256": "285ab77f9d84ff29437ae469d5c0e46ed6f6c17070dfde3ce0a8a6212adabdbd",
       "symbols": [
         {
           "name": "Home",
@@ -42204,28 +42220,36 @@
           "line": 56
         },
         {
-          "name": "Gomoku",
+          "name": "Skyfall",
           "line": 57
         },
         {
-          "name": "MemoryMatch",
+          "name": "Rankings",
           "line": 58
         },
         {
-          "name": "Records",
+          "name": "Gomoku",
           "line": 59
         },
         {
-          "name": "Replay",
+          "name": "MemoryMatch",
           "line": 60
         },
         {
+          "name": "Records",
+          "line": 61
+        },
+        {
+          "name": "Replay",
+          "line": 62
+        },
+        {
           "name": "LuluGamesApp",
-          "line": 104
+          "line": 108
         },
         {
           "name": "stepBack",
-          "line": 123
+          "line": 127
         }
       ]
     },
@@ -43001,6 +43025,17 @@
       "lines": 225,
       "sha256": "d9048882b77109519ecccb86aa15ccfe8f8b46296a94dd83999b8c6ec34fc997",
       "symbols": []
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallGameScreen.kt",
+      "lines": 407,
+      "sha256": "716542f0f7514a1b91114280ed4eaf29eff703eb232378f6e2f3788c71824524",
+      "symbols": [
+        {
+          "name": "refresh",
+          "line": 104
+        }
+      ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
