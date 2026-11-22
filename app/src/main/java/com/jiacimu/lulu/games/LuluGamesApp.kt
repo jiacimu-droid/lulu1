@@ -119,6 +119,9 @@ fun LuluGamesApp(
     var rankingsVisible by remember(route) { mutableStateOf(false) }
     val bgmEnabled = GameAmbientSoundscape(GameSoundscape.Arcade)
     var pendingRoute by remember { mutableStateOf<GameRoute?>(null) }
+    var endGameConfirmation by remember(route) { mutableStateOf(false) }
+    var endGameError by remember(route) { mutableStateOf("") }
+    val context = LocalContext.current
 
     fun stepBack() {
         if (route == GameRoute.Home || returnToCaller) onBack() else route = GameRoute.Home
@@ -126,7 +129,6 @@ fun LuluGamesApp(
 
     // The game hall is portrait; only the two world-map games opt into landscape.
     // Save the player's per-game manual toggle across orientation configuration changes.
-    val context = LocalContext.current
     val hostActivity = remember(context) { context.gameHostActivity() }
     val landscapeSupported = gameSupportsLandscape(route.savedGameId())
     var landscape by rememberSaveable(route.savedGameId()) { mutableStateOf(true) }
@@ -151,6 +153,76 @@ fun LuluGamesApp(
     }
 
     BackHandler { stepBack() }
+
+    if (endGameConfirmation) {
+        AlertDialog(
+            onDismissRequest = { endGameConfirmation = false; endGameError = "" },
+            title = { Text("确定结束本局？") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text("这会真正中断本局，之后无法再继续原进度。只是返回游戏馆则不会中断。")
+                    if (route == GameRoute.Skyfall) {
+                        Text("跳伞已开始时，你投入本轮的游戏币将作废；未自愿离场的队友退回本轮投注。")
+                    }
+                    Text("已经参与本局的角色会收到「游戏中断」事实通知，不会算成获胜或通关。")
+                    if (endGameError.isNotBlank()) Text(endGameError, color = MaterialTheme.colorScheme.error)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    runCatching {
+                        val receipt: GameInterruptionReceipt? = when (route) {
+                            GameRoute.YachtDice -> store.interruptYachtMatch()?.let {
+                                GameInterruptionReceipt("yacht_dice", it.id, it.companionIds)
+                            }
+                            GameRoute.TurtleSoup -> TurtleSoupRoomArchive(context).interrupt()?.let {
+                                if (it.started && !it.revealed)
+                                    GameInterruptionReceipt("turtle_soup", it.id, it.companions)
+                                else null
+                            }
+                            GameRoute.Skyfall -> SkyfallLedger(context).interruptActiveSession()?.let {
+                                val members = (
+                                    it.round?.bets.orEmpty().mapNotNull { bet ->
+                                        bet.id.removePrefix("role:").takeIf { id ->
+                                            bet.id.startsWith("role:") && id.isNotBlank()
+                                        }
+                                    } + it.series?.seats.orEmpty().mapNotNull { seat ->
+                                        seat.id.removePrefix("role:").takeIf { id ->
+                                            seat.id.startsWith("role:") && id.isNotBlank()
+                                        }
+                                    }
+                                ).distinct()
+                                GameInterruptionReceipt("skyfall",
+                                    it.round?.id ?: requireNotNull(it.series).id, members)
+                            }
+                            GameRoute.MemoryMatch -> {
+                                val match = store.state.value.memoryMatch
+                                store.startMemoryMatch(null)
+                                if (GameSessionExitPolicy.memoryInProgress(match))
+                                    GameInterruptionReceipt("memory_match", match.id,
+                                        listOfNotNull(match.opponentId))
+                                else null
+                            }
+                            else -> null
+                        }
+                        if (receipt != null) check(GameSessionInterruption.record(context, receipt)) {
+                            "中断已经保存，但角色通知尚未确认写入"
+                        }
+                    }.onSuccess {
+                        endGameConfirmation = false
+                        route = GameRoute.Home
+                    }.onFailure { failure ->
+                        endGameError = failure.message ?: "保存中断状态失败，原对局暂未关闭"
+                    }
+                }) { Text("确认结束本局") }
+            },
+            dismissButton = {
+                TextButton(onClick = { endGameConfirmation = false; endGameError = "" }) {
+                    Text("继续玩")
+                }
+            },
+        )
+    }
 
     pendingRoute?.let { target ->
         GameParticipantPickerScreen(
@@ -255,6 +327,11 @@ fun LuluGamesApp(
                     }
                 },
                 actions = {
+                    if (route == GameRoute.Gomoku) {
+                        TextButton(onClick = { endGameConfirmation = true }) {
+                            Text("结束本局", color = GameDesign.ink)
+                        }
+                    }
                     if (route.savedGameId() in GameLocalRankings.supportedIds) {
                         IconButton(onClick = { rankingsVisible = true }) {
                             Icon(Icons.Outlined.EmojiEvents, "本游戏排行榜",
@@ -302,9 +379,19 @@ fun LuluGamesApp(
                 GameRoute.Home -> GameHome(onOpen = { target ->
                     // A notification/chat jump is never a concession: resume the exact same
                     // player roster and scores instead of opening a new participant picker.
-                    if (target == GameRoute.BlockIsland || target == GameRoute.RelicEscape ||
-                        (target == GameRoute.YachtDice && store.yachtMatch()?.completed == false)
-                    ) route = target else pendingRoute = target
+                    val ongoing = when (target) {
+                        GameRoute.BlockIsland, GameRoute.RelicEscape -> true
+                        GameRoute.YachtDice -> store.yachtMatch()?.completed == false
+                        GameRoute.TurtleSoup -> TurtleSoupRoomArchive(context).read()
+                            ?.let { it.started && !it.revealed } == true
+                        GameRoute.Skyfall -> SkyfallLedger(context).snapshot()
+                            .let { it.round != null || it.series?.complete == false }
+                        GameRoute.MemoryMatch -> GameSessionExitPolicy.memoryInProgress(state.memoryMatch)
+                        else -> false
+                    }
+                    // A live round always retains its original roster.
+                    // A different team requires explicit termination first.
+                    if (ongoing) route = target else pendingRoute = target
                 }, onResumeYacht = { matchId ->
                     if (store.resumeSuspendedYachtMatch(matchId)) route = GameRoute.YachtDice
                 })
@@ -340,6 +427,12 @@ fun LuluGamesApp(
                 ) {
                     IconButton(onClick = ::stepBack, modifier = Modifier.size(40.dp)) {
                         Icon(Icons.Outlined.ArrowBack, "返回游戏馆", tint = Color.White)
+                    }
+                    if (route == GameRoute.Skyfall) {
+                        TextButton(onClick = { endGameConfirmation = true },
+                            contentPadding = PaddingValues(horizontal = 3.dp)) {
+                            Text("结束", color = Color.White, fontSize = 11.sp)
+                        }
                     }
                     if (landscapeSupported) {
                         TextButton(onClick = { landscape = !landscape },
@@ -377,6 +470,12 @@ fun LuluGamesApp(
                 ) {
                     IconButton(onClick = ::stepBack) {
                         Icon(Icons.Outlined.ArrowBack, "返回游戏馆", tint = chromeInk)
+                    }
+                    if (route in setOf(GameRoute.TurtleSoup, GameRoute.MemoryMatch, GameRoute.YachtDice)) {
+                        TextButton(onClick = { endGameConfirmation = true },
+                            contentPadding = PaddingValues(horizontal = 4.dp)) {
+                            Text("结束本局", color = chromeInk, fontSize = 12.sp)
+                        }
                     }
                     Text(route.title(), color = chromeInk, fontWeight = FontWeight.Bold,
                         fontSize = 15.sp, modifier = Modifier.weight(1f), maxLines = 1)
