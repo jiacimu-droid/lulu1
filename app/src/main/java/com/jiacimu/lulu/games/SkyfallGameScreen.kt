@@ -65,7 +65,7 @@ private suspend fun skyfallRoleDecision(
         "{\"action\":\"play\",\"stake\":500,\"exit\":2.5,\"say\":\"这把试试。\"}" +
         "或{\"action\":\"skip\",\"say\":\"我先观战。\"}。" +
         "这些数字只是格式例子，不能机械照抄。play的stake必须是100至" +
-        minOf(10_000L, wallet) + "的整数；exit是1.05至" + SkyfallRules.MAX_MULTIPLIER.toLong() + "的数字（仅技术计算限制，玩家看不到终点）。不要预言隐藏线或假装已经玩完。"
+        minOf(SkyfallRules.MAX_STAKE, wallet) + "的整数；exit是1.05至" + SkyfallRules.MAX_MULTIPLIER.toLong() + "的数字（仅技术计算限制，玩家看不到终点）。不要预言隐藏线或假装已经玩完。"
     return LuluAiServices.gateway.generate(
         characterId = id, facts = facts, instruction = instruction,
         source = "游戏·极限跳伞本人策略", title = "跳伞下注与开伞目标",
@@ -111,6 +111,7 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
         ?: SkyfallWallet("user", "你", 0L, "", -1L)
     fun refresh() { saved = book.snapshot() }
     val playing = saved.round
+    val series = saved.series
     val awaiting = playing?.endingSince?.let { it > 0L } == true
     val impactPending = playing != null && awaiting && playing.userJump == null &&
         SkyfallRules.multiplierAt(
@@ -127,7 +128,7 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
     LaunchedEffect(playing?.id, playing?.endingSince, playing?.userJump) {
         val round = playing ?: return@LaunchedEffect
         if (round.endingSince > 0L) {
-            delay(max(0L, 1_700L - (System.currentTimeMillis() - round.endingSince)))
+            delay(max(0L, 3_100L - (System.currentTimeMillis() - round.endingSince)))
             runCatching { book.settle(round.id) }.onSuccess { result ->
                 finished = result
                 result.results.filter { it.id.startsWith("role:") }.forEach { role ->
@@ -168,13 +169,19 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
     }
 
     Box(Modifier.fillMaxSize().background(Color(0xFF081826))) {
+        val visualSeats = if (playing != null) playing.bets.map { seat ->
+            SkyfallVisualSeat(seat.id, seat.name,
+                exit = if (seat.id == "user") playing.userJump else seat.target)
+        } else finished?.results?.map { seat ->
+            SkyfallVisualSeat(seat.id, seat.name, exit = seat.jump)
+        }.orEmpty()
         SkyfallScene(
             multiplier = when {
                 playing != null -> altitudeX
                 finished != null -> finished!!.crash
                 else -> 1.0
             },
-            time = seconds, parachuteOpen = opened, crashed = crashed,
+            time = seconds, seats = visualSeats, crashed = crashed,
             impactProgress = impactProgress,
             modifier = Modifier.fillMaxSize(),
         )
@@ -187,11 +194,18 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
             .padding(start = 23.dp, end = 23.dp, top = 64.dp)) {
             Text(when {
                 crashed -> "IMPACT  /  撞击地面"
+                opened && playing != null -> "CHUTE PULLED  /  开伞判定中"
                 opened -> "PARACHUTE  /  已开伞"
                 playing != null -> "FREEFALL  /  极速下坠"
                 else -> "SKYFALL  /  准备起跳"
             }, color = if (crashed) Color(0xFFFFBEAA) else Color(0xFFE2F5F6),
                 fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.7.sp)
+            if (series != null) {
+                Spacer(Modifier.height(4.dp))
+                Text("第 " + (if (series.complete) 10 else series.rounds + 1) +
+                    " / 10 轮    ·    按本场收益率决胜",
+                    color = Color.White.copy(alpha = .86f), fontSize = 12.sp)
+            }
             Spacer(Modifier.height(4.dp))
             Text(xText(when {
                 playing?.userJump != null -> playing.userJump
@@ -223,7 +237,7 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
                     fontSize = 12.sp, letterSpacing = 3.sp)
             }
         } else if (opened && playing != null) {
-            Text("成功开伞 · 等待同伴", color = Color(0xFFD7FCEF),
+            Text("伞绳已拉动 · 请等判定…", color = Color(0xFFD7FCEF),
                 modifier = Modifier.align(Alignment.Center).padding(top = 150.dp))
         }
 
@@ -236,7 +250,7 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
                     if (playing.bets.size > 1) {
                         Text(playing.bets.filter { it.id != "user" }.joinToString("  ·  ") {
                             it.name + if ((it.target ?: Double.MAX_VALUE) <= altitudeX)
-                                " 已开伞" else " 下坠中"
+                                " 已拉伞绳" else " 下坠中"
                         }, color = Color.White.copy(alpha = .8f), fontSize = 12.sp)
                     }
                     Button(
@@ -258,15 +272,15 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
                     ) {
                         Text(when {
                             awaiting && playing.userJump == null -> "正在确认撞击…"
-                            awaiting -> "正在确认结算…"
-                            playing.userJump != null -> "已开伞 · 等待结算"
+                            awaiting -> "倒数揭晓中 · 心跳继续…"
+                            playing.userJump != null -> "已拉伞绳 · 等待结果"
                             altitudeX < SkyfallRules.MIN_JUMP -> "自由落体加速中…"
                             else -> "立即开伞   " + xText(altitudeX)
                         }, fontSize = 18.sp, fontWeight = FontWeight.Black)
                     }
                     Text(if (playing.userJump == null)
                         "不按开伞就会继续下坠，直到撞上未知危险点。"
-                        else "你按下时的倍率已锁定，同伴继续自己的跳伞。",
+                        else "按下瞬间锁定选择；伞花正在展开，稍后才公布结果。",
                         color = Color.White.copy(alpha = .8f), fontSize = 12.sp,
                         textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                 }
@@ -290,7 +304,7 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
                         shape = RoundedCornerShape(17.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color.White, contentColor = night),
-                    ) { Text("再来一跳", fontWeight = FontWeight.Bold, fontSize = 17.sp) }
+                    ) { Text(if (series?.complete == true) "查看十轮赛总成绩" else "下一回合", fontWeight = FontWeight.Bold, fontSize = 17.sp) }
                 }
                 else -> {
                     Text("地面在哪里？谁也不知道。", color = Color.White,
