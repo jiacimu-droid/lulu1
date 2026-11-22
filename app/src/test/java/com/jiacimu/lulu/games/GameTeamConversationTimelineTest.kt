@@ -122,6 +122,55 @@ class GameTeamConversationTimelineTest {
             stranger, "game-session-turtle_soup-" + room).isEmpty())
     }
 
+    @Test fun soupTruthReachesAllActualPlayersOnlyAfterRevealAndNotWhenChangingPuzzle() {
+        val context = RuntimeEnvironment.getApplication() as android.content.Context
+        val first = "soup-reveal-" + UUID.randomUUID()
+        val second = "soup-reveal-" + UUID.randomUUID()
+        val stranger = "soup-reveal-" + UUID.randomUUID()
+        val run = UUID.randomUUID().toString()
+        val locked = SoupRoom(
+            id = run, started = true, companions = listOf(first, second, first),
+        )
+        val truth = locked.puzzle.truth
+        assertFalse(GameTeamConversationTimeline.recordSoupConclusion(context, locked, skipped = false))
+        assertTrue(SharedExperienceTimeline.sessionEvents(first, "game-session-turtle_soup-" + run).isEmpty())
+
+        val revealed = locked.copy(revealed = true)
+        val at = Instant.now()
+        assertTrue(GameTeamConversationTimeline.recordSoupConclusion(context, revealed, skipped = false, at = at))
+        val session = "game-session-turtle_soup-" + run
+        for (role in listOf(first, second)) {
+            val events = SharedExperienceTimeline.sessionEvents(role, session)
+            assertEquals(1, events.size)
+            assertEquals("game-soup-conclusion", events.single().source)
+            assertEquals(EventEvidenceKind.ToolResult, events.single().evidenceKind)
+            assertTrue(events.single().content.contains("主人点击了「揭晓汤底」"))
+            assertTrue(events.single().content.contains(truth))
+        }
+        assertTrue(SharedExperienceTimeline.sessionEvents(stranger, session).isEmpty())
+        val before = SharedExperienceTimeline.sessionEvents(first, session).single()
+        assertTrue(GameTeamConversationTimeline.recordSoupConclusion(context, revealed, skipped = false, at = at))
+        val after = SharedExperienceTimeline.sessionEvents(first, session).single()
+        assertEquals(before.id, after.id)
+        assertEquals(before.revision, after.revision)
+        assertEquals(before.occurredAt, after.occurredAt)
+
+        val skipRoom = locked.copy(id = UUID.randomUUID().toString(), revealed = true)
+        assertTrue(GameTeamConversationTimeline.recordSoupConclusion(context, skipRoom, skipped = true))
+        for (role in listOf(first, second)) {
+            val result = SharedExperienceTimeline.sessionEvents(
+                role, "game-session-turtle_soup-" + skipRoom.id,
+            ).single().content
+            assertTrue(result.contains("没有揭晓汤底"))
+            assertFalse(result.contains(truth))
+        }
+        val solvedRoom = locked.copy(id = UUID.randomUUID().toString(), revealed = true, solved = true)
+        assertTrue(GameTeamConversationTimeline.recordSoupConclusion(context, solvedRoom, skipped = false))
+        assertTrue(SharedExperienceTimeline.sessionEvents(
+            second, "game-session-turtle_soup-" + solvedRoom.id,
+        ).single().content.contains("成功还原真相"))
+    }
+
     @Test fun sameMillisecondSpeechPreservesActualOrderInBothDirections() {
         val context = RuntimeEnvironment.getApplication() as android.content.Context
         val role = "classic-tie-role-" + UUID.randomUUID()
