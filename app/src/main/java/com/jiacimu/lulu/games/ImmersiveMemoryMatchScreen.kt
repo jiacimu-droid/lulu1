@@ -64,7 +64,7 @@ internal fun ImmersiveMemoryMatchScreen(store: LuluGameStore) {
     val personalBest = store.memorySoloBestMoves()
     val context = LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val roomId = remember(game.cards) { java.util.UUID.randomUUID().toString() }
+    val roomId = game.id // The persisted board and its role timeline share one stable run ID.
     val participants = remember(opponentId) { listOfNotNull(opponentId) }
     val live = rememberGameLiveSession("memory_match", roomId, participants)
     var ownerSpeech by remember(roomId) { mutableStateOf("") }
