@@ -132,7 +132,9 @@ internal fun SkyfallGameScreen(store: LuluGameStore) {
                 val x = SkyfallRules.multiplierAt(
                     (System.currentTimeMillis() - round.openedAt).coerceAtLeast(0) / 1000.0)
                 altitudeX = x.coerceAtMost(round.crash)
-                if (x >= round.crash || x >= SkyfallRules.MAX_MULTIPLIER) {
+                val peersFinished = round.userJump != null && round.bets.filterNot { it.id == "user" }
+                    .all { (it.target ?: SkyfallRules.MAX_MULTIPLIER) <= x }
+                if (x >= round.crash || x >= SkyfallRules.MAX_MULTIPLIER || peersFinished) {
                     // At the 50x ceiling the system opens the safety chute automatically.
                     val capJump = if (round.crash > SkyfallRules.MAX_MULTIPLIER) SkyfallRules.MAX_MULTIPLIER else null
                     runCatching { book.requestEnd(round.id, capJump) }
@@ -176,7 +178,8 @@ internal fun SkyfallGameScreen(store: LuluGameStore) {
                         revealedCrash = if (playing == null) finished?.crash else null,
                         modifier = Modifier.fillMaxWidth().height(175.dp),
                     )
-                    Text(if (awaiting) "开伞指令已保存 · 等待延迟判定"
+                    Text(if (awaiting) "本局落地判定中…" else if (playing?.userJump != null)
+                        "你已开伞 · 同伴继续下落，等待统一结算"
                         else if (playing != null) "危险高度隐藏 · 倍率上升中"
                         else if (finished != null) "上局危险线 " + xText(finished!!.crash)
                         else "越晚开伞倍率越高，但没有绝对安全的高度",
@@ -233,10 +236,11 @@ internal fun SkyfallGameScreen(store: LuluGameStore) {
                                 runCatching { book.requestEnd(playing.id, altitudeX) }
                                     .onSuccess { refresh() }.onFailure { error = it.message.orEmpty() }
                             },
-                            enabled = !awaiting && altitudeX >= SkyfallRules.MIN_JUMP,
+                            enabled = !awaiting && playing.userJump == null && altitudeX >= SkyfallRules.MIN_JUMP,
                             modifier = Modifier.fillMaxWidth().height(52.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = sea),
-                        ) { Text(if (awaiting) "正在判定…" else "立即开伞 · " + xText(altitudeX),
+                        ) { Text(if (awaiting) "正在判定…" else if (playing.userJump != null)
+                            "你已开伞 · 等待同伴降落" else "立即开伞 · " + xText(altitudeX),
                             fontSize = 16.sp, fontWeight = FontWeight.Bold) }
                     } else {
                         Button(
