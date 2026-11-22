@@ -105,6 +105,7 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
     var thinking by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var finished by remember { mutableStateOf<SkyfallHistory?>(null) }
+    var wealthVisible by remember { mutableStateOf(false) }
     val audio = remember { SkyfallSoundEngine() }
     DisposableEffect(audio) { onDispose { audio.release() } }
     val actor = saved.wallets.firstOrNull { it.id == "user" }
@@ -244,6 +245,15 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
         Column(Modifier.fillMaxWidth().align(Alignment.BottomCenter)
             .padding(horizontal = 21.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(if (series != null) "本场竞技榜" else "空中竞技场",
+                    modifier = Modifier.weight(1f),
+                    color = Color.White.copy(alpha = .76f), fontSize = 11.sp)
+                TextButton(onClick = { wealthVisible = true },
+                    contentPadding = PaddingValues(horizontal = 7.dp, vertical = 0.dp)) {
+                    Text("游戏币财富总榜", color = Color(0xFFFFE6AC), fontSize = 12.sp)
+                }
+            }
             if (series != null) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     series.standings.forEachIndexed { index, seat ->
@@ -483,6 +493,32 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
                     }
                 }
             }
+        }
+        if (wealthVisible) {
+            AlertDialog(
+                onDismissRequest = { wealthVisible = false },
+                title = { Text("游戏币 · 财富总榜") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("按每人当前真实游戏币余额排名 · 本设备已有玩家与角色",
+                            fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        LazyColumn(Modifier.heightIn(max = 355.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(saved.wallets) { wallet ->
+                                Row(Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text((saved.wallets.indexOf(wallet) + 1).toString() +
+                                        "  " + wallet.name, fontWeight = FontWeight.Bold)
+                                    Text(scoreText(wallet.coins), fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { wealthVisible = false }) { Text("返回") }
+                },
+            )
         }
     }
 }
