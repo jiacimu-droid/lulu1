@@ -180,6 +180,47 @@ class SkyfallLedgerTest {
         assertFalse(SkyfallRules.validStake(101_000L, 100_000L))
     }
 
+    @Test fun parachuteRevealWaitsForRealLandingBeforeAnyResultIsShown() {
+        val at = 1_800_000_000_000L
+        val waiting = SkyfallRound("safe", at, 8.0,
+            listOf(SkyfallBet("user", "你", 500L)), userJump = 1.40,
+            endingSince = at + 800L, userJumpAt = at + 800L)
+        assertEquals(at + 800L, SkyfallRevealClock.startAt(waiting))
+        assertEquals(0f, SkyfallRevealClock.progress(waiting, at + 799L), 0.001f)
+        assertTrue(SkyfallRevealClock.progress(waiting, at + 2_900L) < 1f)
+        assertEquals(at + 800L + SkyfallRevealClock.SAFE_LANDING_MS,
+            SkyfallRevealClock.earliestResultAt(waiting))
+        assertEquals(1f, SkyfallRevealClock.progress(waiting,
+            SkyfallRevealClock.earliestResultAt(waiting)), 0.001f)
+
+        val crash = SkyfallRound("crash", at, 1.0,
+            listOf(SkyfallBet("user", "你", 500L)), endingSince = at + 400L)
+        assertEquals(0f, SkyfallRevealClock.progress(crash, at + 350L), 0.001f)
+        assertEquals(at + 400L + SkyfallRevealClock.FAILED_LANDING_MS,
+            SkyfallRevealClock.earliestResultAt(crash))
+        assertTrue(SkyfallRevealClock.progress(crash, at + 1_000L) < 1f)
+        assertEquals(1f, SkyfallRevealClock.progress(crash,
+            SkyfallRevealClock.earliestResultAt(crash)), 0.001f)
+    }
+
+    @Test fun actualPullInstantSurvivesRoundPersistence() {
+        app.getSharedPreferences("skyfall_wallets_v1", Context.MODE_PRIVATE)
+            .edit().clear().commit()
+        val book = SkyfallLedger(app)
+        val at = 1_800_000_000_000L
+        book.claim("user", "你", daily = true, now = Instant.ofEpochMilli(at))
+        val round = book.begin(listOf(SkyfallBet("user", "你", 300L)), at)
+        val pullAt = at + 1_000L
+        val clicked = book.requestEnd(round.id, userJump = 1.08, now = pullAt)
+        assertEquals(pullAt, clicked.userJumpAt)
+        val restored = SkyfallLedger(app).snapshot().round!!
+        assertEquals(pullAt, restored.userJumpAt)
+        assertEquals(clicked.userJump, restored.userJump)
+        assertEquals(pullAt + SkyfallRevealClock.SAFE_LANDING_MS,
+            SkyfallRevealClock.earliestResultAt(restored))
+        assertFalse(SkyfallRules.validStake(0L, 20_000L))
+    }
+
     @Test fun yachtBestScoreStaysAfterLowerResultsAndUsesBothRoleIds() {
         app.getSharedPreferences("yacht_all_time_v1", Context.MODE_PRIVATE).edit().clear().commit()
         val board = YachtHighScores(app)

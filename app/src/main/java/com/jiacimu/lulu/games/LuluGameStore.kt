@@ -244,6 +244,25 @@ class LuluGameStore internal constructor(context: Context) {
         return fresh
     }
 
+    /**
+     * Explicit owner cancellation: retire the active unfinished room, but preserve
+     * its original score sheet for audit. Never treat navigation as cancellation.
+     */
+    @Synchronized
+    internal fun interruptYachtMatch(): YachtMatchSnapshot? {
+        val current = yachtMatch() ?: return null
+        if (current.completed) return null
+        val archived = runCatching {
+            JSONArray(prefs.getString(KEY_YACHT_INTERRUPTED, "[]") ?: "[]")
+        }.getOrElse { error("旧中断存档损坏；不允许覆盖") }
+        archived.put(JSONObject(current.toJson()))
+        check(prefs.edit()
+            .putString(KEY_YACHT_INTERRUPTED, archived.toString())
+            .remove(KEY_YACHT_MATCH)
+            .commit()) { "无法保存快艇中断记录，原对局仍可继续" }
+        return current
+    }
+
     /** Unfinished rooms displaced by other invitations, without losing their scores. */
     @Synchronized
     internal fun suspendedYachtMatches(): List<YachtMatchSnapshot> {
@@ -835,6 +854,7 @@ class LuluGameStore internal constructor(context: Context) {
         const val PREFS_NAME = "lulu_games"
         const val KEY_YACHT_MATCH = "yacht_match_snapshot_v1"
         const val KEY_YACHT_SUSPENDED = "yacht_suspended_matches_v1"
+        const val KEY_YACHT_INTERRUPTED = "yacht_interrupted_matches_v1"
         const val KEY_STATE = "state"
         const val MAX_RECORDS = 200
     }

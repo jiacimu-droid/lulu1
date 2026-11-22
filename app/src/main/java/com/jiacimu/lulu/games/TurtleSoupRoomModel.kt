@@ -340,6 +340,24 @@ internal class TurtleSoupRoomArchive(context: Context) {
             "海龟汤对局保存失败，请重试"
         }
     }
+
+    /**
+     * Explicit abandonment preserves the unrevealed transcript as historical
+     * evidence without leaking the hidden truth or marking the room solved.
+     */
+    @Synchronized
+    fun interrupt(): SoupRoom? {
+        val active = read() ?: return null
+        val archived = runCatching {
+            JSONArray(prefs.getString("interrupted_rooms", "[]") ?: "[]")
+        }.getOrElse { error("旧海龟汤中断存档损坏；不允许覆盖") }
+        archived.put(JSONObject(active.toJson()))
+        check(prefs.edit()
+            .putString("interrupted_rooms", archived.toString())
+            .remove("active_room")
+            .commit()) { "无法保存海龟汤中断记录，原对局仍可继续" }
+        return active
+    }
 }
 
 internal fun normalizeSoupVerdict(raw: String): String? {
