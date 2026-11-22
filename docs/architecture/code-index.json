@@ -3041,7 +3041,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 453
+        "line": 455
       }
     ],
     "describe": [
@@ -17829,25 +17829,25 @@
     "requestEnd": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 288
+        "line": 290
       }
     ],
     "settle": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 315
+        "line": 317
       }
     ],
     "settleRoleDuel": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 353
+        "line": 355
       }
     ],
     "ranking": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 487
+        "line": 489
       }
     ],
     "release": [
@@ -43502,8 +43502,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-      "lines": 495,
-      "sha256": "4e3774249b5411662d85843a8bd8b97cce184b7e6c514f4e4d0152c8e50481c1",
+      "lines": 497,
+      "sha256": "70df84dc7fa16c5f8e4c22a76504efc1d52a016943419d21837e56395f8ccc85",
       "symbols": [
         {
           "name": "currentHourSlot",
@@ -43567,23 +43567,23 @@
         },
         {
           "name": "requestEnd",
-          "line": 288
+          "line": 290
         },
         {
           "name": "settle",
-          "line": 315
+          "line": 317
         },
         {
           "name": "settleRoleDuel",
-          "line": 353
+          "line": 355
         },
         {
           "name": "Entry",
-          "line": 453
+          "line": 455
         },
         {
           "name": "ranking",
-          "line": 487
+          "line": 489
         }
       ]
     },

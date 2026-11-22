@@ -197,13 +197,9 @@ fun LuluGamesApp(
                                 GameInterruptionReceipt("skyfall",
                                     it.round?.id ?: requireNotNull(it.series).id, members)
                             }
-                            GameRoute.MemoryMatch -> {
-                                val match = store.state.value.memoryMatch
-                                store.startMemoryMatch(null)
-                                if (GameSessionExitPolicy.memoryInProgress(match))
-                                    GameInterruptionReceipt("memory_match", match.id,
-                                        listOfNotNull(match.opponentId))
-                                else null
+                            GameRoute.MemoryMatch -> store.interruptMemoryMatch()?.let { match ->
+                                GameInterruptionReceipt("memory_match", match.id,
+                                    listOfNotNull(match.opponentId))
                             }
                             else -> null
                         }
