@@ -121,6 +121,46 @@ class TurtleSoupRoomTest {
         assertEquals(companions, user.guessers)
     }
 
+    @Test fun hostJudgesEveryIndependentQuestionAndPersistsAnswers() {
+        val ruling = requireNotNull(parseSoupHostRuling(
+            """{"answers":[{"question":"她还活着吗？","verdict":"是"},{"question":"凶手是男人吗？","verdict":"否"}]}"""
+        ))
+        assertEquals(2, ruling.answers.size)
+        assertEquals("1. 她还活着吗？：是\n2. 凶手是男人吗？：否", ruling.displayText())
+        val room = SoupRoom(started = true, questionBudget = 12,
+            lines = listOf(SoupLine("你", SoupKind.QUESTION, "她还活着吗？凶手是男人吗？")))
+        assertTrue(room.canAcceptRuling(ruling))
+        val judged = room.copy(lines = room.lines + SoupLine(
+            "固定主持人", SoupKind.ANSWER, ruling.displayText(), 0, ruling.answers.size))
+        assertEquals(2, judged.questionCount)
+        assertEquals(-1, judged.pendingQuestion)
+        assertEquals(1, judged.evidence.size)
+        assertTrue(judged.evidence.single().verdict.contains("凶手是男人吗？：否"))
+        assertEquals(judged, SoupRoom.fromJson(judged.toJson()))
+        assertFalse(judged.publicContext().contains(judged.puzzle.truth))
+        assertNull(parseSoupHostRuling("""{"answers":[{"question":"她还活着吗？","verdict":"可能"}]}"""))
+        assertNull(parseSoupHostRuling("""{"answers":[]}"""))
+        val single = requireNotNull(parseSoupHostRuling(
+            """{"answers":[{"question":"这是自杀吗？","verdict":"无关"}]}"""))
+        assertEquals("无关", single.displayText())
+    }
+
+    @Test fun multiQuestionRulingCannotExceedChallengeBudget() {
+        val lines = buildList {
+            repeat(11) { index ->
+                add(SoupLine("你", SoupKind.QUESTION, "问题$index"))
+                add(SoupLine("主持", SoupKind.ANSWER, "否", size - 1))
+            }
+            add(SoupLine("你", SoupKind.QUESTION, "A是真的吗？B是真的吗？"))
+        }
+        val room = SoupRoom(started = true, questionBudget = 12, lines = lines)
+        assertEquals(12, room.questionCount)
+        assertFalse(room.canAcceptRuling(SoupHostRuling(listOf(
+            SoupHostAnswer("A是真的吗？", "是"), SoupHostAnswer("B是真的吗？", "否"),
+        ))))
+        assertTrue(room.canAcceptRuling(SoupHostRuling(listOf(SoupHostAnswer("A是真的吗？", "是")))))
+    }
+
     @Test fun verdictAndCompanionDecisionsHaveClosedOutputContracts() {
         assertEquals("是", normalizeSoupVerdict("是。再想想。"))
         assertEquals("否", normalizeSoupVerdict("不是"))
