@@ -16,13 +16,13 @@ import kotlin.random.Random
  * Players only know exposed memory cards; no model call is purchased for every flip/roll. */
 internal object AutonomousDuelRules {
     const val MEMORY_PAIRS = 12
-    val games = mapOf("yacht_dice" to "快艇骰子", "memory_match" to "记忆配对")
+    val games = mapOf("yacht_dice" to "快艇骰子", "memory_match" to "记忆配对", "skyfall" to "极限跳伞")
     data class Match(val gameId: String, val points: List<Int>, val turns: Int, val details: JSONObject) {
         init { require(points.size == 2) }
     }
 
     fun play(gameId: String, seed: Int): Match {
-        require(gameId in games) { "目前只有快艇骰子与记忆配对支持人物双人对抗" }
+        require(gameId in setOf("yacht_dice", "memory_match")) { "该玩法由独立规则引擎负责结算" }
         val random = Random(seed)
         if (gameId == "yacht_dice") {
             val sheets = List(2) { linkedMapOf<YachtCategory, Int>() }
@@ -190,10 +190,15 @@ internal object AutonomousDuelGames {
     }
 
     @Synchronized fun invite(context: Context, from: String, to: String,
-        gameId: String, text: String, now: Instant = Instant.now()): Invite {
+        gameId: String, text: String, now: Instant = Instant.now(),
+        stake: Long? = null, exit: Double? = null): Invite {
         ResidentSocialMailbox.initialize(context)
         require(gameId in AutonomousDuelRules.games) { "该游戏暂不支持角色间对抗" }
         require(text.isNotBlank()) { "发出邀请须提供本人想说的话" }
+        if (gameId == "skyfall") require(stake != null && stake in 100L..10_000L &&
+            exit != null && exit in SkyfallRules.MIN_JUMP..SkyfallRules.MAX_MULTIPLIER) {
+            "跳伞邀约必须由邀请者本人决定有效投入和开伞倍率"
+        }
         require(ResidentSocialMailbox.canContact(from, to) &&
             DigitalLifeProfileStore.isEnabled(from) &&
             DigitalLifeProfileStore.isEnabled(to)) { "双方必须是真实可联系的数字人物" }
@@ -208,6 +213,7 @@ internal object AutonomousDuelGames {
         val row = JSONObject().put("id", id).put("from", from).put("to", to)
             .put("gameId", gameId).put("text", text.trim().take(240))
             .put("status", "preparing").put("createdAt", now.toString())
+        if (gameId == "skyfall") row.put("stakeFrom", stake).put("exitFrom", exit)
         all.add(row)
         commit(context, all)
         try {
@@ -230,7 +236,8 @@ internal object AutonomousDuelGames {
     /** A reply may be replayed after a crash; deterministic match IDs and record IDs
      * mean partial settlement cannot award/record a second game. */
     @Synchronized fun respond(context: Context, role: String, id: String,
-        decision: String, now: Instant = Instant.now()): String {
+        decision: String, now: Instant = Instant.now(),
+        stake: Long? = null, exit: Double? = null): String {
         require(decision in setOf("accept", "decline")) { "只能由受邀者选择接受或拒绝" }
         val all = entries(context)
         val row = all.firstOrNull { it.optString("id") == id }
@@ -252,6 +259,40 @@ internal object AutonomousDuelGames {
             commit(context, all)
             val summary = "${MigratedDomainStores.characters.get(role).displayName}拒绝了《${AutonomousDuelRules.games[gameId]}》邀约；没有开局。"
             recordOutcome(id, listOf(from, role), summary, now, "duel-invite")
+            return summary
+        }
+        if (gameId == "skyfall") {
+            if (status == "pending") {
+                require(stake != null && stake in 100L..10_000L &&
+                    exit != null && exit in SkyfallRules.MIN_JUMP..SkyfallRules.MAX_MULTIPLIER) {
+                    "跳伞受邀者必须自己决定有效投入和开伞倍率"
+                }
+                row.put("stakeTo", stake).put("exitTo", exit)
+                row.put("status", "accepted")
+                commit(context, all)
+            }
+            val actors = listOf(from, role)
+            val names = actors.map { MigratedDomainStores.characters.get(it).displayName }
+            val bets = listOf(
+                SkyfallBet("role:$from", names[0], row.getLong("stakeFrom"), row.getDouble("exitFrom")),
+                SkyfallBet("role:$role", names[1], row.getLong("stakeTo"), row.getDouble("exitTo")),
+            )
+            val ledger = SkyfallLedger(context)
+            actors.forEachIndexed { index, actor ->
+                ledger.claim("role:$actor", names[index], daily = true, now = now)
+            }
+            val outcome = ledger.settleRoleDuel("duel-$id", bets, now.toEpochMilli())
+            val details = outcome.results.joinToString("；") { result ->
+                val gain = result.payout - result.stake
+                "${result.name}投入${result.stake}枚、计划${String.format(java.util.Locale.US, "%.2f", result.jump)}倍开伞，" +
+                    if (result.payout == 0L) "坠毁损失${result.stake}枚" else "落地拿回${result.payout}枚（净收益${gain}）"
+            }
+            val summary = "《极限跳伞》双人局：$details；本局隐藏危险线" +
+                String.format(java.util.Locale.US, "%.2f", outcome.crash) + "倍。"
+            recordOutcome(id, actors, summary, now, "duel-game")
+            row.put("status", "finished").put("result", summary)
+                .put("resolvedAt", now.toString())
+            commit(context, all)
             return summary
         }
         if (status == "pending") {
