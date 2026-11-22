@@ -550,7 +550,22 @@ class TurtleSoupRoomTest {
                 "门外第五双鞋不属于四位常住居民",
                 "鞋的存在是异世界隔门是否安全的判据",
                 "鞋失踪意味着隔离被突破，封闭出口是为阻止身份交换",
-            ))).toString()
+            )))
+            .put("causal_audit", org.json.JSONObject()
+                .put("motivation", "管理员需要用鞋确认隔门安全，以保护楼内四名居民。")
+                .put("feasibility", "管理员有封闭出入口的权限，并且已知出入口与隔门重合。")
+                .put("information_path", "居民根据先前验证的规则知道第五只鞋代表隔门的状态。")
+                .put("outcome", "鞋子消失说明隔离失效，封闭出口能阻止身份被另一侧夺取。"))
+            .put("clue_proofs", org.json.JSONArray().apply {
+                put(org.json.JSONObject()
+                    .put("surface_fragment", "管理员都要确认第五只鞋仍在门外")
+                    .put("truth_fragment", "门外第五只鞋属于第一位消失的巡夜人")
+                    .put("link", "确认鞋子不只是保管失物，而是在检查隔门的安全状态。"))
+                put(org.json.JSONObject()
+                    .put("surface_fragment", "反而把整栋楼的出口封了起来")
+                    .put("truth_fragment", "出口正好是另一侧用来交换身份的门")
+                    .put("link", "关闭出入口是防止身份交换发生的具体行动，不是单纯防盗。"))
+            }).toString()
         val case = requireNotNull(SoupGeneration.parse(json, spec, emptyList()))
         assertTrue(case.category.contains("黑汤 · 变格"))
         assertEquals(4, case.hints.size)
@@ -559,6 +574,15 @@ class TurtleSoupRoomTest {
         assertNull(SoupGeneration.parse(json, spec, listOf("第五双鞋的主人")))
         assertNull(SoupGeneration.parse(json.replace("鞋的消失代表", " "), spec,
             listOf("第五双鞋的主人")))
+        val noAudit = org.json.JSONObject(json).apply { remove("causal_audit") }.toString()
+        assertNull("缺少因果审稿不能通过完整性检查", SoupGeneration.parse(noAudit, spec, emptyList()))
+        val noClues = org.json.JSONObject(json).apply { remove("clue_proofs") }.toString()
+        assertNull("没有线索兑现证据不能接受", SoupGeneration.parse(noClues, spec, emptyList()))
+        val unrelatedProof = org.json.JSONObject(json).apply {
+            getJSONArray("clue_proofs").getJSONObject(0)
+                .put("surface_fragment", "汤面没有出现的无关线索")
+        }.toString()
+        assertNull("无法对应汤面的随意解释必须拒绝", SoupGeneration.parse(unrelatedProof, spec, emptyList()))
 
         val room = SoupRoom(caseId = CUSTOM_CASE_ID, customTitle = case.title,
             customSurface = case.surface, customTruth = case.truth,
@@ -578,8 +602,14 @@ class TurtleSoupRoomTest {
     @Test fun generatedCasePromptCallsForCoherentOriginalSuspenseRatherThanSimpleTricks() {
         val instruction = SoupGeneration.instruction()
         assertTrue(instruction.contains("心理惊悚"))
-        assertTrue(instruction.contains("在脑中先构思"))
-        assertTrue(instruction.contains("逆向"))
+        assertTrue(instruction.contains("先做可玩的谜，再写故事"))
+        assertTrue(instruction.contains("从真相倒推汤面"))
+        assertTrue(instruction.contains("每个关键行为都要交代"))
+        assertTrue(instruction.contains("人物的动机"))
+        assertTrue(instruction.contains("信息传播路径"))
+        assertTrue(instruction.contains("没有对应可追查的伏笔"))
+        assertTrue(instruction.contains("causal_audit"))
+        assertTrue(instruction.contains("clue_proofs"))
         assertTrue(instruction.contains("四级渐进提示"))
         assertTrue(instruction.contains("不要复制、改写网络上已有的汤面/汤底"))
         assertTrue(SoupGeneration.facts(SoupGenerationSpec(), listOf("旧题名")).contains("旧题名"))

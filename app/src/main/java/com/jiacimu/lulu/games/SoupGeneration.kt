@@ -39,6 +39,19 @@ internal object SoupGeneration {
         现场时间/物证/措辞等切入，至少经过三个因果节点才能抵达核心真相；
         第四遍反向审稿：逐一回答“这个细节为什么出现在汤面”“是否有唯一且
         足够自然的解释”“揭晓后回看它，会不会有原来如此的震动”。
+        【因果审稿：优先于猎奇、惊吓和反转数量】
+        每个关键行为都要交代：人物的动机是什么、当时知道什么、从哪里知道、
+        在场景限制下能不能做到、为什么选择这个行动、行动为何导致这个结果。
+        尤其审查角色是否被监视、禁锢或失去自由：不能一边声称他无法求救，
+        一边凭空允许他把求救信息传到未交代的第三人手里。
+        如果有人明知危险却没有采取最直接的合理行动，必须给出具体可信的阻碍；
+        如果威胁者掌握发布/现场控制权，也要解释为什么关键证据没被拦下。
+        不许靠“工作人员刚好配合”“恰好没被发现”“碰巧有某特殊功能”补洞。
+        排除任何一个幕后新增条件，如果汤底就完全解释不了汤面，检查该条件
+        是否有对应可追查的伏笔；没有就重写，不要用附加设定救场。
+        反事实检查：删去原因，结果是否仍会发生？人物换成普通理性人，
+        是否会做同样选择？玩家问对关键因果是否能得到明确的“是/否”？
+        如果因果经不起追问，不要产出这碗汤；逻辑成立比戏剧效果更优先。
         不要输出创作过程和自评，只输出最终JSON。
         【汤的两条独立分类轴】
         清汤：无需死亡也能有强反转、黑色幽默、感动或惊险；红汤：死亡、悲剧或命案
@@ -72,13 +85,26 @@ internal object SoupGeneration {
            社交心理、民俗规则、密闭空间、失踪、共同秘密、黑色幽默等，
            不要总是智能设备/监控/显示器、比赛计分、技术故障。
         7. 出题者不能事后改真相：题面、汤底、裁定边界、关键点和提示必须相互一致。
+        8. 输出一份只用于内部验收的因果审稿：人物动机、行动可行性、信息传播路径、
+           事件结果，每项都引用或总结汤底已明确写出的事实，不允许在审稿里偷偷
+           补出新设定。再摘录两组“汤面原文片段→汤底原文片段→具体因果解释”：
+           片段必须逐字出现在相应正文里，揭示前后含义转变，不可空泛复述结局。
+           审稿信息不会展示给玩家，也不应成为猜题者可见上下文。
         【输出】严格输出一个JSON对象，不要Markdown或解释：
         {"title":"4-20字有张力的原创题名","tone":"清汤|红汤|黑汤",
          "logic":"本格|变格","flavor":"2-8字风格，如心理惊悚/人性反转/规则怪谈",
          "difficulty":"中等|较难|进阶","surface":"汤面",
          "truth":"完整汤底","hints":["提示1","提示2","提示3","提示4"],
          "boundaries":"至少20字的本局事实边界，说明哪些看似合理的外推不能确定",
-         "milestones":["主持最终还原必须覆盖的关键事实1","关键事实2","关键因果3"]}
+         "milestones":["主持最终还原必须覆盖的关键事实1","关键事实2","关键因果3"],
+         "causal_audit":{"motivation":"人物为何这样做，汤底已有依据",
+          "feasibility":"行动如何在现有限制下做到，汤底已有依据",
+          "information_path":"每个关键人物怎样得知需要的信息，汤底已有依据",
+          "outcome":"为何这个行动造成汤面结果，汤底已有依据"},
+         "clue_proofs":[{"surface_fragment":"汤面逐字原文线索",
+          "truth_fragment":"汤底逐字原文解释","link":"两者之间具体因果解释"},
+          {"surface_fragment":"汤面另一处原文线索",
+          "truth_fragment":"汤底另一处原文解释","link":"两者之间具体因果解释"}]}
     """.trimIndent()
 
     fun facts(spec: SoupGenerationSpec, previouslyPlayed: Collection<String>): String = buildString {
@@ -94,6 +120,8 @@ internal object SoupGeneration {
         append("务必在输出前检查：汤面至少一处小细节在汤底成为关键证据；")
         append("读完汤底会重新理解汤面的一句话或一个动作；不靠平白新加的秘密；")
         append("至少两条不同的问答路径、三个有因果的线索节点、情感或心理余味；")
+        append("逐人物确认动机、信息来源、行动机会和后果，不用未铺垫的巧合补洞；")
+        append("严格提供causal_audit与两组可逐字定位的clue_proofs；")
         append("并核查公平可推性、类型、难度及提示梯度。")
     }
 
@@ -119,6 +147,23 @@ internal object SoupGeneration {
             val hints = items("hints")
             val boundaries = field("boundaries")
             val milestones = items("milestones")
+            val causalAudit = json.getJSONObject("causal_audit")
+            val auditFacts = listOf("motivation", "feasibility", "information_path", "outcome")
+                .map { causalAudit.getString(it).trim() }
+            val proofs = json.getJSONArray("clue_proofs")
+            require(auditFacts.all { it.length in 16..400 })
+            require(proofs.length() in 2..4)
+            val cluePairs = (0 until proofs.length()).map { i ->
+                val proof = proofs.getJSONObject(i)
+                val surfaceFragment = proof.getString("surface_fragment").trim()
+                val truthFragment = proof.getString("truth_fragment").trim()
+                val link = proof.getString("link").trim()
+                require(surfaceFragment.length in 6..100 && surface.contains(surfaceFragment))
+                require(truthFragment.length in 6..140 && truth.contains(truthFragment))
+                require(link.length in 12..240)
+                surfaceFragment to truthFragment
+            }
+            require(cluePairs.distinct().size == cluePairs.size)
             require(tone in tones.drop(1) && logic in logics.drop(1))
             require(difficulty in difficulties.drop(1))
             require(spec.tone == "随机" || tone == spec.tone)
