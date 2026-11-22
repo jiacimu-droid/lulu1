@@ -146,7 +146,7 @@ internal object AutonomousDuelGames {
         // a finished match part of their shared personal history.
         val settled = entries(context).asSequence().filter { row ->
             role in setOf(row.optString("from"), row.optString("to")) &&
-                row.optString("status") in setOf("finished", "declined")
+                row.optString("status") in setOf("finished", "declined", "arranged")
         }.filter { row ->
             val kind = if (row.optString("status") == "finished") "duel-game" else "duel-invite"
             SharedExperienceTimeline.eventsByIds(role,
@@ -162,7 +162,7 @@ internal object AutonomousDuelGames {
             if (pending.isNotEmpty()) {
                 appendLine("本人收到尚未回答的对局邀请：")
                 pending.forEach { invite ->
-                    appendLine("- challengeId=${invite.id}；游戏=${AutonomousDuelRules.games[invite.gameId]}；邀请者=${invite.from}；原话=${invite.text.take(120)}")
+                    appendLine("- challengeId=${invite.id}；游戏=${GameInvitationCatalog.title(invite.gameId)}；邀请者=${invite.from}；原话=${invite.text.take(120)}")
                 }
             }
             if (outgoing.isNotEmpty()) {
@@ -177,10 +177,11 @@ internal object AutonomousDuelGames {
                     val peerId = if (row.optString("from") == role) row.optString("to")
                         else row.optString("from")
                     val peerName = MigratedDomainStores.characters.settings.value[peerId]?.displayName ?: peerId
-                    val gameName = AutonomousDuelRules.games[row.optString("gameId")].orEmpty()
-                    val outcome = if (row.optString("status") == "finished")
-                        row.optString("result").take(240)
-                    else "邀约被拒绝，未开局"
+                    val gameName = GameInvitationCatalog.title(row.optString("gameId")).orEmpty()
+                    val outcome = when (row.optString("status")) {
+                        "finished", "arranged" -> row.optString("result").take(240)
+                        else -> "邀约被拒绝，未开局"
+                    }
                     appendLine("- challengeId=${row.optString("id")}；伙伴=${peerName}($peerId)；${gameName}；${outcome}")
                 }
                 appendLine("这是双方已有的共同经历，不是今天自动发生的新一局；本人可选择谈论、再次邀请或暂时不联系。")
@@ -193,7 +194,7 @@ internal object AutonomousDuelGames {
         gameId: String, text: String, now: Instant = Instant.now(),
         stake: Long? = null, exit: Double? = null): Invite {
         ResidentSocialMailbox.initialize(context)
-        require(gameId in AutonomousDuelRules.games) { "该游戏暂不支持角色间对抗" }
+        require(gameId in GameInvitationCatalog.titles) { "该游戏尚未有真实可进入的游戏馆入口" }
         require(text.isNotBlank()) { "发出邀请须提供本人想说的话" }
         if (gameId == "skyfall") require(stake != null && stake in 100L..10_000L &&
             exit != null && exit in SkyfallRules.MIN_JUMP..SkyfallRules.MAX_MULTIPLIER) {
@@ -245,7 +246,7 @@ internal object AutonomousDuelGames {
         require(row.optString("to") == role) { "不能代其他人答复游戏邀约" }
         val status = row.optString("status")
         if (status == "declined") return "之前已拒绝这份游戏邀请"
-        if (status == "finished") return row.optString("result")
+        if (status == "finished" || status == "arranged") return row.optString("result")
         require(status == "pending" || (status == "accepted" && decision == "accept")) {
             "该邀请尚未送达、已取消或不再接受操作"
         }
@@ -257,7 +258,7 @@ internal object AutonomousDuelGames {
         if (decision == "decline") {
             row.put("status", "declined").put("resolvedAt", now.toString())
             commit(context, all)
-            val summary = "${MigratedDomainStores.characters.get(role).displayName}拒绝了《${AutonomousDuelRules.games[gameId]}》邀约；没有开局。"
+            val summary = "${MigratedDomainStores.characters.get(role).displayName}拒绝了《${GameInvitationCatalog.title(gameId)}》邀约；没有开局。"
             recordOutcome(id, listOf(from, role), summary, now, "duel-invite")
             return summary
         }
@@ -295,6 +296,20 @@ internal object AutonomousDuelGames {
             commit(context, all)
             return summary
         }
+        if (gameId !in AutonomousDuelRules.games) {
+            // All actual interactive routes can be invited. A role-to-role autonomous
+            // outcome only exists for games with a real shared rule engine.
+            val title = requireNotNull(GameInvitationCatalog.title(gameId))
+            val summary = MigratedDomainStores.characters.get(role).displayName +
+                "接受了" + MigratedDomainStores.characters.get(from).displayName +
+                "的《" + title + "》邀约；双方已约定可以一起进入游戏馆，但尚未" +
+                "进入同一真实房间，也没有自动比赛结算、胜负或游戏币变化。"
+            row.put("status", "arranged").put("result", summary)
+                .put("resolvedAt", now.toString())
+            commit(context, all)
+            recordOutcome(id, listOf(from, role), summary, now, "duel-invite")
+            return summary
+        }
         if (status == "pending") {
             row.put("status", "accepted")
             commit(context, all)
@@ -302,7 +317,7 @@ internal object AutonomousDuelGames {
         val match = AutonomousDuelRules.play(gameId, id.hashCode())
         val actors = listOf(from, role)
         val names = actors.map { MigratedDomainStores.characters.get(it).displayName }
-        val title = requireNotNull(AutonomousDuelRules.games[gameId])
+        val title = requireNotNull(GameInvitationCatalog.title(gameId))
         val outcome = when {
             match.points[0] > match.points[1] -> "胜者：${names[0]}"
             match.points[1] > match.points[0] -> "胜者：${names[1]}"
