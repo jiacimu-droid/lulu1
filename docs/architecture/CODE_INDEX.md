@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`4497f10988a903d2a1e0680bdd88a0732fbf878d`
+- 基准提交：`36d73f078a6a14f8fbc4eb0bc4f01dafe055cfa0`
 - 分支：`main`
-- 已索引文件：1514
-- 已索引代码/文本行：325778
-- 已发现符号：4625
+- 已索引文件：1515
+- 已索引代码/文本行：325906
+- 已发现符号：4624
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -733,6 +733,7 @@
 | `app/src/main/java/com/jiacimu/lulu/games/GameInvitationContinuity.kt` | 98 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/games/GameLiveSession.kt` | 326 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/games/GameLobbyScenery.kt` | 288 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/games/GameLocalRankings.kt` | 129 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/games/GameMemoryDecision.kt` | 60 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/GamePlatformHelpers.kt` | 181 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/games/GameSceneDeck.kt` | 607 | 0 |
@@ -768,7 +769,7 @@
 | `app/src/main/java/com/jiacimu/lulu/games/LegacyGameModelConnection.kt` | 52 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/games/LuluConversationParentCompatibility.kt` | 8 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt` | 868 | 31 |
-| `app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt` | 1009 | 16 |
+| `app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt` | 1008 | 13 |
 | `app/src/main/java/com/jiacimu/lulu/games/LuluGamesAppV2.kt` | 935 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/games/RelicActorPlay.kt` | 382 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/games/RelicArsenal.kt` | 94 | 10 |

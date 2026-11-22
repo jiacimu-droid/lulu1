@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-22T05:07:05.489956+00:00",
-  "commit": "4497f10988a903d2a1e0680bdd88a0732fbf878d",
+  "generatedAt": "2026-11-22T05:07:39.296455+00:00",
+  "commit": "36d73f078a6a14f8fbc4eb0bc4f01dafe055cfa0",
   "branch": "main",
-  "sourceFingerprint": "efadda5bb25b5680cd0a6624f8377975cfec0d29d80a08bfed410801c71a4635",
+  "sourceFingerprint": "f151bd2d097f209884fb99d382507ab77285b1c51f583cfc43e1beb9450a9957",
   "summary": {
-    "files": 1514,
-    "lines": 325778,
-    "symbols": 4625
+    "files": 1515,
+    "lines": 325906,
+    "symbols": 4624
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -16330,6 +16330,18 @@
         "line": 135
       }
     ],
+    "typeFor": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/GameLocalRankings.kt",
+        "line": 24
+      }
+    ],
+    "scoredHistory": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/GameLocalRankings.kt",
+        "line": 43
+      }
+    ],
     "attach": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GamePlatformHelpers.kt",
@@ -17030,82 +17042,64 @@
         "line": 51
       }
     ],
-    "PerfectMan": [
+    "Roleplay": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
         "line": 52
       }
     ],
-    "Roleplay": [
+    "TurtleSoup": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
         "line": 53
       }
     ],
-    "TurtleSoup": [
+    "YachtDice": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
         "line": 54
       }
     ],
-    "RapportQuiz": [
+    "Skyfall": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
         "line": 55
       }
     ],
-    "YachtDice": [
+    "Gomoku": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
         "line": 56
       }
     ],
-    "Skyfall": [
+    "MemoryMatch": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
         "line": 57
       }
     ],
-    "Rankings": [
+    "Records": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
         "line": 58
       }
     ],
-    "Gomoku": [
+    "Replay": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
         "line": 59
       }
     ],
-    "MemoryMatch": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
-        "line": 60
-      }
-    ],
-    "Records": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
-        "line": 61
-      }
-    ],
-    "Replay": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
-        "line": 62
-      }
-    ],
     "LuluGamesApp": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
-        "line": 108
+        "line": 102
       }
     ],
     "stepBack": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
-        "line": 127
+        "line": 122
       }
     ],
     "LuluGamesAppV2": [
@@ -41350,6 +41344,21 @@
       "symbols": []
     },
     {
+      "path": "app/src/main/java/com/jiacimu/lulu/games/GameLocalRankings.kt",
+      "lines": 129,
+      "sha256": "524c1f639cb8c73d80c03f2e34d9b1608d60c14a27e03c775881036709957256",
+      "symbols": [
+        {
+          "name": "typeFor",
+          "line": 24
+        },
+        {
+          "name": "scoredHistory",
+          "line": 43
+        }
+      ]
+    },
+    {
       "path": "app/src/main/java/com/jiacimu/lulu/games/GameMemoryDecision.kt",
       "lines": 60,
       "sha256": "f8bd19a8ff657c95de5355ab87750a46889f405c42dbeb432e5c7b21ef6f7c03",
@@ -42214,8 +42223,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
-      "lines": 1009,
-      "sha256": "40edc825622fc13e839231773bb0f4583fb67aafee4958629e0b09e13bd877df",
+      "lines": 1008,
+      "sha256": "35dceb4ac21dfde9b8dfc38437356f6f26ae5afe9a0299bee5489203aee183a6",
       "symbols": [
         {
           "name": "Home",
@@ -42230,56 +42239,44 @@
           "line": 51
         },
         {
-          "name": "PerfectMan",
+          "name": "Roleplay",
           "line": 52
         },
         {
-          "name": "Roleplay",
+          "name": "TurtleSoup",
           "line": 53
         },
         {
-          "name": "TurtleSoup",
+          "name": "YachtDice",
           "line": 54
         },
         {
-          "name": "RapportQuiz",
+          "name": "Skyfall",
           "line": 55
         },
         {
-          "name": "YachtDice",
+          "name": "Gomoku",
           "line": 56
         },
         {
-          "name": "Skyfall",
+          "name": "MemoryMatch",
           "line": 57
         },
         {
-          "name": "Rankings",
+          "name": "Records",
           "line": 58
         },
         {
-          "name": "Gomoku",
+          "name": "Replay",
           "line": 59
         },
         {
-          "name": "MemoryMatch",
-          "line": 60
-        },
-        {
-          "name": "Records",
-          "line": 61
-        },
-        {
-          "name": "Replay",
-          "line": 62
-        },
-        {
           "name": "LuluGamesApp",
-          "line": 108
+          "line": 102
         },
         {
           "name": "stepBack",
-          "line": 127
+          "line": 122
         }
       ]
     },
