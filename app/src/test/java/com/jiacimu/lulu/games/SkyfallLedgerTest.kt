@@ -210,6 +210,12 @@ class SkyfallLedgerTest {
         val at = 1_800_000_000_000L
         book.claim("user", "你", daily = true, now = Instant.ofEpochMilli(at))
         val round = book.begin(listOf(SkyfallBet("user", "你", 300L)), at)
+        // Seed only this isolated fixture's hidden collision threshold, so the
+        // persistence test cannot randomly fail before the user has time to pull.
+        val prefs = app.getSharedPreferences("skyfall_wallets_v1", Context.MODE_PRIVATE)
+        val fixture = JSONObject(prefs.getString("ledger", "{}")!!)
+        fixture.getJSONObject("round").put("crash", 8.0)
+        assertTrue(prefs.edit().putString("ledger", fixture.toString()).commit())
         val pullAt = at + 1_000L
         val clicked = book.requestEnd(round.id, userJump = 1.08, now = pullAt)
         assertEquals(pullAt, clicked.userJumpAt)
