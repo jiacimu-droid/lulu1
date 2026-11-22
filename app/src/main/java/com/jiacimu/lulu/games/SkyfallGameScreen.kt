@@ -115,6 +115,7 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
     var error by remember { mutableStateOf("") }
     var finished by remember { mutableStateOf<SkyfallHistory?>(null) }
     var wealthVisible by remember { mutableStateOf(false) }
+    var animationNow by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val audio = remember { SkyfallSoundEngine() }
     DisposableEffect(audio) { onDispose { audio.release() } }
     val actor = saved.wallets.firstOrNull { it.id == "user" }
@@ -127,23 +128,34 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
     } ?: actor.coins
     val spendable = minOf(actor.coins, matchBudget)
     val awaiting = playing?.endingSince?.let { it > 0L } == true
-    val impactPending = playing != null && awaiting && playing.userJump == null &&
-        SkyfallRules.multiplierAt(
-            (System.currentTimeMillis() - playing.openedAt).coerceAtLeast(0) / 1000.0
-        ) >= playing.crash
     val mine = finished?.results?.firstOrNull { it.id == "user" }
-    val crashed = impactPending || (finished != null && mine?.payout == 0L)
-    val impactProgress by animateFloatAsState(
-        targetValue = if (crashed) 1f else 0f,
-        animationSpec = tween(durationMillis = 560), label = "skyfall-impact")
+    val failedLanding = (playing != null && awaiting && playing.userJump == null) ||
+        (finished != null && mine?.payout == 0L)
+    val landingProgress = when {
+        playing != null -> SkyfallRevealClock.progress(playing, animationNow)
+        finished != null -> 1f
+        else -> 0f
+    }
+    // Only a finished and persisted settlement may announce success or a crash.
+    val crashed = finished != null && mine?.payout == 0L
     val opened = playing?.userJump != null || ((mine?.payout ?: 0L) > 0L)
-    SideEffect { audio.update(soundEnabled, playing != null, opened, crashed, altitudeX,
-        waiting = playing?.userJump != null && !crashed) }
+    val isLanding = playing != null && SkyfallRevealClock.startAt(playing) > 0L
+    SideEffect {
+        audio.update(soundEnabled, playing != null, opened, crashed, altitudeX,
+            waiting = isLanding && landingProgress < 1f)
+    }
 
-    LaunchedEffect(playing?.id, playing?.endingSince, playing?.userJump) {
+    LaunchedEffect(playing?.id, playing?.endingSince, playing?.userJump, playing?.userJumpAt) {
         val round = playing ?: return@LaunchedEffect
         if (round.endingSince > 0L) {
-            delay(max(0L, 3_100L - (System.currentTimeMillis() - round.endingSince)))
+            // Ledger is authoritative; visual suspense cannot settle early and cannot
+            // be bypassed by rotating the screen or reopening the Android process.
+            val revealAt = SkyfallRevealClock.earliestResultAt(round)
+            while (System.currentTimeMillis() < revealAt) {
+                animationNow = System.currentTimeMillis()
+                delay(32)
+            }
+            animationNow = revealAt
             runCatching { book.settle(round.id) }.onSuccess { result ->
                 finished = result
                 result.results.filter { it.id.startsWith("role:") }.forEach { role ->
@@ -168,6 +180,7 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
                 val x = SkyfallRules.multiplierAt(elapsed)
                 altitudeX = x.coerceAtMost(round.crash)
                 seconds = elapsed.toFloat()
+                animationNow = System.currentTimeMillis()
                 val peersFinished = round.userJump != null &&
                     round.bets.filterNot { it.id == "user" }
                         .all { (it.target ?: SkyfallRules.MAX_MULTIPLIER) <= x }
@@ -196,26 +209,33 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
                 finished != null -> finished!!.crash
                 else -> 1.0
             },
-            time = seconds, seats = visualSeats, crashed = crashed,
-            impactProgress = impactProgress,
+            time = seconds, seats = visualSeats, failedLanding = failedLanding,
+            landingProgress = landingProgress,
             modifier = Modifier.fillMaxSize(),
         )
         Box(Modifier.fillMaxWidth().fillMaxHeight(.34f).align(Alignment.TopCenter)
             .background(Brush.verticalGradient(listOf(Color(0xBE071525), Color.Transparent))))
         Box(Modifier.fillMaxWidth().fillMaxHeight(.58f).align(Alignment.BottomCenter)
             .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xF0081524)))))
+        SkyfallDepthRail(
+            distanceMeters = SkyfallRules.distanceAt(altitudeX),
+            landingProgress = if (isLanding || finished != null) landingProgress else null,
+            modifier = Modifier.align(Alignment.CenterStart)
+                .padding(start = 4.dp).width(48.dp).fillMaxHeight(.59f),
+        )
 
         Column(Modifier.align(Alignment.TopStart).fillMaxWidth()
             .padding(start = 23.dp, end = 23.dp, top = 64.dp)) {
             Text(when {
                 crashed -> "IMPACT  /  撞击地面"
-                opened && playing != null -> "CHUTE PULLED  /  开伞判定中"
+                isLanding && failedLanding -> "FREEFALL  /  危急下坠"
+                opened && playing != null -> "DESCENDING  /  降落中"
                 opened -> "PARACHUTE  /  已开伞"
                 playing != null -> "FREEFALL  /  极速下坠"
                 else -> "SKYFALL  /  准备起跳"
             }, color = if (crashed) Color(0xFFFFBEAA) else Color(0xFFE2F5F6),
                 fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.7.sp)
-            if (series != null) {
+            if (series != null && series.seats.size > 1) {
                 Spacer(Modifier.height(4.dp))
                 Text("第 " + (if (series.complete) 10 else series.rounds + 1) +
                     " / 10 轮    ·    按本场收益率决胜",
@@ -244,23 +264,20 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
         }
 
         if (crashed) {
-            Column(Modifier.align(Alignment.Center).padding(bottom = 25.dp),
-                horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("坠  毁", color = Color(0xFFFFD0B9), fontSize = 43.sp,
-                    fontWeight = FontWeight.Black, letterSpacing = 6.sp)
-                Text("GROUND IMPACT", color = Color.White.copy(alpha = .85f),
-                    fontSize = 12.sp, letterSpacing = 3.sp)
-            }
-        } else if (opened && playing != null) {
-            Text("伞绳已拉动 · 请等判定…", color = Color(0xFFD7FCEF),
-                modifier = Modifier.align(Alignment.Center).padding(top = 150.dp))
+            Text("坠  毁", color = Color(0xFFFFD0B9), fontSize = 36.sp,
+                fontWeight = FontWeight.Black, letterSpacing = 5.sp,
+                modifier = Modifier.align(Alignment.Center).padding(top = 100.dp))
+        } else if (isLanding) {
+            Text(if (failedLanding) "正在急速接近地面…" else "伞已展开 · 正在缓缓降落…",
+                color = Color(0xFFD7FCEF), fontSize = 13.sp,
+                modifier = Modifier.align(Alignment.Center).padding(top = 92.dp))
         }
 
         Column(Modifier.fillMaxWidth().align(Alignment.BottomCenter)
             .padding(horizontal = 21.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(if (series != null) "本场竞技榜" else "空中竞技场",
+                Text(if (series != null && series.seats.size > 1) "本场竞技榜" else "极限跳伞",
                     modifier = Modifier.weight(1f),
                     color = Color.White.copy(alpha = .76f), fontSize = 11.sp)
                 TextButton(onClick = { wealthVisible = true },
@@ -268,7 +285,7 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
                     Text("游戏币财富总榜", color = Color(0xFFFFE6AC), fontSize = 12.sp)
                 }
             }
-            if (series != null) {
+            if (series != null && series.seats.size > 1) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     series.standings.forEachIndexed { index, seat ->
                         Column(Modifier.weight(1f)
@@ -315,16 +332,16 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
                         ),
                     ) {
                         Text(when {
-                            awaiting && playing.userJump == null -> "正在确认撞击…"
-                            awaiting -> "倒数揭晓中 · 心跳继续…"
-                            playing.userJump != null -> "已拉伞绳 · 等待结果"
+                            awaiting && playing.userJump == null -> "急速下坠 · 结局待揭晓…"
+                            awaiting -> "伞正在下降 · 暂不揭晓…"
+                            playing.userJump != null -> "平稳下降中 · 请等待着陆"
                             altitudeX < SkyfallRules.MIN_JUMP -> "自由落体加速中…"
                             else -> "立即开伞   " + xText(altitudeX)
                         }, fontSize = 18.sp, fontWeight = FontWeight.Black)
                     }
                     Text(if (playing.userJump == null)
                         "不按开伞就会继续下坠，直到撞上未知危险点。"
-                        else "按下瞬间锁定选择；伞花正在展开，稍后才公布结果。",
+                        else "伞已经打开。安稳落地后才知道这一跳赢了多少。",
                         color = Color.White.copy(alpha = .8f), fontSize = 12.sp,
                         textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                 }
