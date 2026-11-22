@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`a23120269906a37bc88fd78e709dd6619679c3d8`
+- 基准提交：`5bc08b13666b441c3354456529848d0d2fc2d193`
 - 分支：`main`
 - 已索引文件：1516
-- 已索引代码/文本行：326470
+- 已索引代码/文本行：326501
 - 已发现符号：4631
 
 | 文件 | 行数 | 符号数 |
@@ -807,8 +807,8 @@
 | `app/src/main/java/com/jiacimu/lulu/games/SoupExpansionCases.kt` | 119 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/SoupGeneration.kt` | 125 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/games/SoupHostGuide.kt` | 32 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt` | 474 | 15 |
-| `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt` | 803 | 16 |
+| `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt` | 485 | 15 |
+| `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt` | 805 | 16 |
 | `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupTable.kt` | 557 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/WorldFollowPath.kt` | 56 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/games/YachtMatchSnapshot.kt` | 95 | 3 |
@@ -1427,7 +1427,7 @@
 | `app/src/test/java/com/jiacimu/lulu/games/RelicTensionPresentationTest.kt` | 55 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/RelicVaultPersistenceTest.kt` | 44 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt` | 204 | 2 |
-| `app/src/test/java/com/jiacimu/lulu/games/TurtleSoupRoomTest.kt` | 552 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/games/TurtleSoupRoomTest.kt` | 570 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/YachtMatchContinuityTest.kt` | 222 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/study/MiniTheaterLibraryTest.kt` | 94 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/study/PersonalMiniTheaterTest.kt` | 585 | 1 |
