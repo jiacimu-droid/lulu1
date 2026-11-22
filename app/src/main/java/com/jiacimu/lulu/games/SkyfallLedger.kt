@@ -202,6 +202,58 @@ internal class SkyfallLedger(context: Context) {
         result
     }
 
+    /**
+     * Off-screen resident↔resident match: both people chose their own stakes/exit levels
+     * in their separate model-driven invite/accept turns. One hidden crash applies to both.
+     * Atomic debit/credit/history commit makes re-delivery unable to award twice.
+     */
+    fun settleRoleDuel(
+        matchId: String, players: List<SkyfallBet>, now: Long = System.currentTimeMillis(),
+    ): SkyfallHistory = synchronized(lock) {
+        require(players.size == 2 && players.map { it.id }.distinct().size == 2 &&
+            players.all { it.id.startsWith("role:") && it.target != null &&
+                it.target >= SkyfallRules.MIN_JUMP && it.target <= SkyfallRules.MAX_MULTIPLIER }) {
+            "仅能结算两位真实选择了下注及开伞目标的数字角色"
+        }
+        val db = read()
+        val past = db.optJSONArray("history") ?: JSONArray()
+        for (i in 0 until past.length()) {
+            val row = past.optJSONObject(i) ?: continue
+            if (row.optString("id") == matchId) {
+                val results = row.optJSONArray("results") ?: JSONArray()
+                return@synchronized SkyfallHistory(matchId, row.optLong("at"),
+                    row.optDouble("crash"), (0 until results.length()).map { k ->
+                        val p = results.getJSONObject(k)
+                        SkyfallOutcome(p.getString("id"), p.getString("name"),
+                            p.getLong("stake"), p.getLong("payout"),
+                            p.getDouble("jump"))
+                    })
+            }
+        }
+        require(db.optJSONObject("round")?.optString("id") != matchId) { "同一局已存在尚未完成的前台记录" }
+        val accounts = wallets(db)
+        players.forEach { bet ->
+            val account = getWallet(db, bet.id, bet.name)
+            require(SkyfallRules.validStake(bet.stake, account.optLong("coins"))) {
+                bet.name + "本局游戏币不足，仍未开始比赛"
+            }
+        }
+        val crash = SkyfallRules.drawCrash()
+        val results = players.map { bet ->
+            val account = accounts.getJSONObject(bet.id)
+            val prize = SkyfallRules.payout(bet.stake, bet.target!!, crash)
+            account.put("coins", Math.addExact(account.getLong("coins") - bet.stake, prize))
+            account.put("name", bet.name)
+            SkyfallOutcome(bet.id, bet.name, bet.stake, prize, bet.target)
+        }
+        val final = SkyfallHistory(matchId, now, crash, results)
+        val next = JSONArray().put(writeHistory(final))
+        for (i in 0 until min(49, past.length())) next.put(past.get(i))
+        db.put("history", next)
+        save(db)
+        final
+    }
+
     private fun parseRound(o: JSONObject): SkyfallRound {
         val participants = o.optJSONArray("bets") ?: JSONArray()
         return SkyfallRound(o.getString("id"), o.getLong("at"), o.getDouble("crash"),
