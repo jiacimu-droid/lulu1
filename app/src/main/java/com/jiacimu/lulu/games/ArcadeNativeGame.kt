@@ -125,10 +125,15 @@ internal class ArcadeNativeGame(
             RelicLobbyInvitation.ask(id, current).getOrThrow().let { it.accepted to it.speech }
         }
         return synchronized(this) {
-            val joined = accepted && validId(id) && party.size < 2 && party.add(id)
+            // An invitation can finish its model call after the owner started a
+            // round. Revalidate against the persisted run, not the old lobby.
+            val stillPending = if (kind == "island") islandVisits.active() == null
+                else relic()?.phase !in setOf(RelicPhase.EXPLORE, RelicPhase.EXTRACT, RelicPhase.DOWNED)
+            val joined = stillPending && accepted && validId(id) && party.size < 2 && party.add(id)
             if (joined) GameInvitationContinuity.recordPartyJoined(app, id, gameId, partySession)
             JSONObject().put("party", JSONArray(party.toList()))
-                .put("message", speech.ifBlank { if (joined) "接受邀请，已入队。" else "这次先不加入。" })
+                .put("message", if (!stillPending) "本局已经开始，邀请不会再改变参与者。"
+                    else speech.ifBlank { if (joined) "接受邀请，已入队。" else "这次先不加入。" })
         }
     }
 
