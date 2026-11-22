@@ -119,15 +119,24 @@ class GameInvitationContinuityTest {
         assertTrue(SharedExperienceTimeline.eventsByIds("unrelated-character", listOf(
             "game-invite-accepted-$role-$messageId")).isEmpty())
         assertNull(GameInvitationCatalog.title("unknown"))
-        // Off-screen autonomous execution and owner invitations are different.
-        // All actual game routes are inviteable, but sending an invite cannot
-        // claim that its recipient accepted or that any match was completed.
-        assertEquals(setOf("memory_match","yacht_dice","block_island","relic_escape"),
-            AutonomousGameCatalog.gameNames.keys)
-        assertEquals(10, GameInvitationCatalog.titles.size)
-        assertTrue(GameInvitationCatalog.titles.keys.containsAll(setOf(
-            "skyfall", "turtle_soup", "gomoku", "rapport_quiz", "perfect_man", "roleplay"
-        )))
+        // The stable edition offers only the small solo games. The game
+        // edition additionally exposes the two persistent worlds.
+        val expectedSolo = if (LuluGameEdition.worldGamesEnabled)
+            setOf("memory_match", "yacht_dice", "block_island", "relic_escape")
+        else setOf("memory_match", "yacht_dice")
+        assertEquals(expectedSolo, AutonomousGameCatalog.gameNames.keys)
+        assertEquals(if (LuluGameEdition.worldGamesEnabled) 8 else 6,
+            GameInvitationCatalog.titles.size)
+        for (retired in listOf("perfect_man", "rapport_quiz", "rankings")) {
+            assertFalse(LuluGameEdition.available(retired))
+            assertNull("Retired game must not be invited: " + retired,
+                GameInvitationCatalog.title(retired))
+            assertFalse(retired in GameLocalRankings.supportedIds)
+        }
         assertNull(GameInvitationCatalog.title("deep_sea_journey"))
+        if (!LuluGameEdition.worldGamesEnabled) {
+            assertNull(GameInvitationCatalog.title("block_island"))
+            assertNull(GameInvitationCatalog.title("relic_escape"))
+        }
     }
 }
