@@ -132,6 +132,9 @@ internal fun TurtleSoupRoomScreen(store: LuluGameStore) {
             playedWithCharacterOverride = finished.companions.isNotEmpty(),
             recordIdOverride = finished.id,
         )
+        // Public reveal is a game event: the team can know the answer only after settle.
+        // Unlike the generic game summary, this receipt reaches every seated character.
+        GameTeamConversationTimeline.recordSoupConclusion(context, finished, skipped)
         saveGameAsSharedMemory(scope, store, recordId)
     }
 
