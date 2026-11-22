@@ -119,11 +119,15 @@ class GameInvitationContinuityTest {
         assertTrue(SharedExperienceTimeline.eventsByIds("unrelated-character", listOf(
             "game-invite-accepted-$role-$messageId")).isEmpty())
         assertNull(GameInvitationCatalog.title("unknown"))
-        // Two real world engines are now solo-playable as well; the invitation
-        // catalogue is still separate and never proves the owner accepted.
+        // Off-screen autonomous execution and owner invitations are different.
+        // All actual game routes are inviteable, but sending an invite cannot
+        // claim that its recipient accepted or that any match was completed.
         assertEquals(setOf("memory_match","yacht_dice","block_island","relic_escape"),
             AutonomousGameCatalog.gameNames.keys)
-        assertEquals(5, GameInvitationCatalog.titles.size)
+        assertEquals(10, GameInvitationCatalog.titles.size)
+        assertTrue(GameInvitationCatalog.titles.keys.containsAll(setOf(
+            "skyfall", "turtle_soup", "gomoku", "rapport_quiz", "perfect_man", "roleplay"
+        )))
         assertNull(GameInvitationCatalog.title("deep_sea_journey"))
     }
 }
