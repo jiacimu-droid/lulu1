@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-22T02:31:34.505044+00:00",
-  "commit": "a1c7f787ee50ebb9e3e2b3b5d7f0e7135804c90b",
+  "generatedAt": "2026-11-22T02:32:49.067107+00:00",
+  "commit": "2540fb656843e27413dfdc123d801b0d3df052d9",
   "branch": "main",
-  "sourceFingerprint": "44922b1a8e2fd2a3fcba538c52be33aa17061664cfa273f62c7a13457e69a5ce",
+  "sourceFingerprint": "6272ed378648e2e2e4ea72de60028ce45b8078952ed5db33335cb6be51976cac",
   "summary": {
     "files": 1513,
-    "lines": 325369,
+    "lines": 325415,
     "symbols": 4622
   },
   "symbolIndex": {
@@ -3003,7 +3003,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt",
-        "line": 65
+        "line": 84
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/games/YachtMatchContinuityTest.kt",
@@ -43044,8 +43044,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallGameScreen.kt",
-      "lines": 413,
-      "sha256": "b7cd77f5e4b200e40bc45ee36ea7c905df80601565374ce2ef4d0e5027ad09bb",
+      "lines": 440,
+      "sha256": "692187e9eac9051bbd865b5429472428e0c0c09d461c5b6be6214da2e7776370",
       "symbols": [
         {
           "name": "refresh",
@@ -53393,8 +53393,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt",
-      "lines": 83,
-      "sha256": "c122efb3c588f02f7638c4d4d95a2c9e91aea16b4ca54b696f5a6412205b2515",
+      "lines": 102,
+      "sha256": "5eb5cf64d18ab63c2d4d2a6e8a5ce0eb851341fc8f42e33e5f5269042e2ad107",
       "symbols": [
         {
           "name": "SkyfallLedgerTest",
@@ -53402,7 +53402,7 @@
         },
         {
           "name": "record",
-          "line": 65
+          "line": 84
         }
       ]
     },
