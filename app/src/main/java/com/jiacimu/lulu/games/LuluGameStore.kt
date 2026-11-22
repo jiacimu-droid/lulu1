@@ -329,6 +329,14 @@ class LuluGameStore internal constructor(context: Context) {
         }
     }
 
+    /** Only an explicit owner action can retire a running memory board. */
+    fun interruptMemoryMatch(): MemoryMatchState? {
+        val previous = mutableState.value.memoryMatch
+        if (previous.finished) return null
+        mutate { it.copy(memoryMatch = MemoryMatchState()) }
+        return previous.takeIf(GameSessionExitPolicy::memoryInProgress)
+    }
+
     /** Fewest completed turns from the owner's own solo games, not character-only runs. */
     fun memorySoloBestMoves(): Int? = mutableState.value.records.asSequence()
         .filter { it.type == LuluGameType.MemoryMatch && !it.characterSolo && !it.playedWithCharacter }
