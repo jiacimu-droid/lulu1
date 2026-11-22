@@ -188,7 +188,7 @@ class GameTeamConversationTimelineTest {
             recordIdOverride = settled.id,
         )
         val saved = store.state.value.records.first { it.id == recordId }
-        assertTrue(saved.detailsJson.contains(settled.puzzle.truth))
+        assertEquals(settled.puzzle.truth, org.json.JSONObject(saved.detailsJson).getString("locked_truth"))
         val receipt = SharedExperienceTimeline.eventsByIds(role, listOf("game-raw-" + recordId)).single()
         assertTrue(receipt.content.contains("并没有公开答案"))
         assertFalse(receipt.content.contains(settled.puzzle.truth))
