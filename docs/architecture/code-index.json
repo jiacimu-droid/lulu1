@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-22T05:23:01.964464+00:00",
-  "commit": "f310fb91235b6ac6b3f0f817e00ed4d8b3619580",
+  "generatedAt": "2026-11-22T05:31:50.434938+00:00",
+  "commit": "c224fb4e49993cc3e7c0f41d9dda0ceba119956f",
   "branch": "main",
-  "sourceFingerprint": "5f3582094571d44ba439eb240969df062eea184710e60f77585dd6fc776bccf1",
+  "sourceFingerprint": "c7d91204d9c1a9ea6a0d7ca16508612445364558d2c3a45b46b42f1900981929",
   "summary": {
     "files": 1516,
-    "lines": 326291,
+    "lines": 326293,
     "symbols": 4626
   },
   "symbolIndex": {
@@ -53461,8 +53461,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/games/TurtleSoupRoomTest.kt",
-      "lines": 463,
-      "sha256": "736578b9dfdc2042e401ee7251a3d199c4824138aa7639f8445fd84145818200",
+      "lines": 465,
+      "sha256": "ae30d470c10735871ab280f932bc5a35bfe56d63adad5bd09d1999f4631e9693",
       "symbols": [
         {
           "name": "TurtleSoupRoomTest",

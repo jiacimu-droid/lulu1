@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`f310fb91235b6ac6b3f0f817e00ed4d8b3619580`
+- 基准提交：`c224fb4e49993cc3e7c0f41d9dda0ceba119956f`
 - 分支：`main`
 - 已索引文件：1516
-- 已索引代码/文本行：326291
+- 已索引代码/文本行：326293
 - 已发现符号：4626
 
 | 文件 | 行数 | 符号数 |
@@ -1427,7 +1427,7 @@
 | `app/src/test/java/com/jiacimu/lulu/games/RelicTensionPresentationTest.kt` | 55 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/RelicVaultPersistenceTest.kt` | 44 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt` | 204 | 2 |
-| `app/src/test/java/com/jiacimu/lulu/games/TurtleSoupRoomTest.kt` | 463 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/games/TurtleSoupRoomTest.kt` | 465 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/YachtMatchContinuityTest.kt` | 222 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/study/MiniTheaterLibraryTest.kt` | 94 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/study/PersonalMiniTheaterTest.kt` | 585 | 1 |
