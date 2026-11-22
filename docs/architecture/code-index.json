@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-22T07:21:56.732736+00:00",
-  "commit": "b5217e9405d901eebf21a9feb18a4425a3c0042b",
+  "generatedAt": "2026-11-22T07:22:21.052664+00:00",
+  "commit": "8351cf85f728081aa2b52b166730cd025abf5261",
   "branch": "main",
-  "sourceFingerprint": "b5a495627a3c0f610833ac41e5f1141f79b46229b80abb1dad2d269d896707a8",
+  "sourceFingerprint": "f2f0d94af71ad9d528b30618f17ee9f8f2a51dce9775e9fd541df68425e336f4",
   "summary": {
-    "files": 1517,
-    "lines": 327187,
-    "symbols": 4640
+    "files": 1518,
+    "lines": 327300,
+    "symbols": 4641
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -24930,6 +24930,12 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/games/GameRoleChoiceContractTest.kt",
         "line": 11
+      }
+    ],
+    "GameSessionInterruptionTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/games/GameSessionInterruptionTest.kt",
+        "line": 17
       }
     ],
     "GameTeamConversationTimelineTest": [
@@ -53099,6 +53105,17 @@
         {
           "name": "GameRoleChoiceContractTest",
           "line": 11
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/games/GameSessionInterruptionTest.kt",
+      "lines": 113,
+      "sha256": "3736ff85238ca8c721371e2cff062cf0bb79814962aa011660558c1d8e3859ba",
+      "symbols": [
+        {
+          "name": "GameSessionInterruptionTest",
+          "line": 17
         }
       ]
     },
