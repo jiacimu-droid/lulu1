@@ -10,6 +10,13 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [28])
 class TurtleSoupRoomTest {
+    /** Serialization seals the exact answer into the archive, even for a new in-memory room. */
+    private fun assertRoomArchiveEquals(expected: SoupRoom, actual: SoupRoom?) {
+        assertNotNull(actual)
+        assertEquals(expected.puzzle.truth, actual!!.lockedTruth)
+        assertEquals(expected.copy(lockedTruth = expected.puzzle.truth), actual)
+    }
+
     @Test fun weakLegacyCaseIsRecoverableButNotInRandomDealingPool() {
         assertNotNull(SoupLibrary.find("caption_sos"))
         assertFalse(SoupLibrary.randomCases.any { it.id == "caption_sos" })
@@ -89,7 +96,7 @@ class TurtleSoupRoomTest {
             SoupLine("主持", SoupKind.ANSWER, "否", 2))
         assertEquals(-1, afterSecond.pendingQuestion)
         assertEquals(3, afterSecond.pendingSolution)
-        assertEquals(afterSecond, SoupRoom.fromJson(afterSecond.toJson()))
+        assertRoomArchiveEquals(afterSecond, SoupRoom.fromJson(afterSecond.toJson()))
     }
 
     @Test fun companionParticipatesIndependentlyInsteadOfReplyingAfterEveryHostQuestion() {
@@ -186,7 +193,7 @@ class TurtleSoupRoomTest {
             companions = listOf("jiangdu"), lines = lines)
         archive.save(original)
         val reopened = TurtleSoupRoomArchive(context).read()!!
-        assertEquals(original, reopened)
+        assertRoomArchiveEquals(original, reopened)
         assertEquals(55, reopened.questionCount)
         assertEquals(-1, reopened.pendingQuestion)
         val modelContext = reopened.publicContext()
@@ -214,7 +221,7 @@ class TurtleSoupRoomTest {
         assertFalse(room.publicContext().contains(room.puzzle.truth))
         val answered = room.copy(lines = room.lines + SoupLine("你 · 主持", SoupKind.ANSWER, "是", 3))
         assertEquals(-1, answered.pendingQuestion)
-        assertEquals(answered, SoupRoom.fromJson(answered.toJson()))
+        assertRoomArchiveEquals(answered, SoupRoom.fromJson(answered.toJson()))
     }
 
     @Test fun roleAssignmentKeepsDesignatedHostOutOfGuesserRoster() {
@@ -244,7 +251,7 @@ class TurtleSoupRoomTest {
         assertEquals(-1, judged.pendingQuestion)
         assertEquals(1, judged.evidence.size)
         assertTrue(judged.evidence.single().verdict.contains("凶手是男人吗？：否"))
-        assertEquals(judged, SoupRoom.fromJson(judged.toJson()))
+        assertRoomArchiveEquals(judged, SoupRoom.fromJson(judged.toJson()))
         assertFalse(judged.publicContext().contains(judged.puzzle.truth))
         assertNull(parseSoupHostRuling("""{"answers":[{"question":"她还活着吗？","verdict":"可能"}]}"""))
         assertNull(parseSoupHostRuling("""{"answers":[]}"""))
@@ -315,7 +322,7 @@ class TurtleSoupRoomTest {
             companions = listOf("jiangdu"))
         assertFalse(lobby.started)
         val reopenedLobby = SoupRoom.fromJson(lobby.toJson())!!
-        assertEquals(lobby, reopenedLobby)
+        assertRoomArchiveEquals(lobby, reopenedLobby)
         assertEquals("caption_sos", reopenedLobby.caseId)
         assertFalse(reopenedLobby.started)
         assertTrue(SoupRoom.fromJson(lobby.copy(started = true).toJson())!!.started)
@@ -360,7 +367,7 @@ class TurtleSoupRoomTest {
             "固定主持人", SoupKind.SOLUTION_RESULT, "还原成功", 5
         ), revealed = true, solved = true)
         val restored = SoupRoom.fromJson(victory.toJson())!!
-        assertEquals(victory, restored)
+        assertRoomArchiveEquals(victory, restored)
         assertTrue(restored.solved)
         assertEquals(2, restored.solutionAttempts)
         assertEquals(-1, restored.pendingSolution)
@@ -403,7 +410,7 @@ class TurtleSoupRoomTest {
         )
         val encoded = custom.toJson()
         val restored = SoupRoom.fromJson(encoded)!!
-        assertEquals(custom, restored)
+        assertRoomArchiveEquals(custom, restored)
         assertEquals("深夜的电台", restored.puzzle.title)
         assertTrue(restored.puzzle.truth.contains("蓝牙音箱"))
         assertFalse(restored.publicContext().contains("蓝牙音箱"))
@@ -450,7 +457,7 @@ class TurtleSoupRoomTest {
         assertEquals(6, challenge.evidence.count { it.verdict == "部分是" })
         assertTrue(challenge.publicContext().contains("问数用尽"))
         val restored = SoupRoom.fromJson(challenge.toJson())!!
-        assertEquals(challenge, restored)
+        assertRoomArchiveEquals(challenge, restored)
         assertFalse(restored.canAsk)
         assertEquals(challenge.evidence, restored.evidence)
         assertFalse(restored.publicContext().contains(restored.puzzle.truth))
@@ -593,7 +600,7 @@ class TurtleSoupRoomTest {
             customMilestones = case.milestones, started = true,
             companions = listOf("jiangdu"))
         val restored = requireNotNull(SoupRoom.fromJson(room.toJson()))
-        assertEquals(room, restored)
+        assertRoomArchiveEquals(room, restored)
         assertEquals(case, restored.puzzle)
         assertTrue(restored.publicContext().contains(case.surface))
         assertTrue(restored.publicContext().contains(case.category))
