@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-22T02:40:46.099582+00:00",
-  "commit": "6d3ea97f8dfeb38fc0ef4904536419a4461a61c6",
+  "generatedAt": "2026-11-22T02:41:19.585033+00:00",
+  "commit": "6bab5f4c7722dd495ed972ea3ead8eae3e81b283",
   "branch": "main",
-  "sourceFingerprint": "a2b44af60bd1fdedc0d8bb9d88d428fa27d1482d3b36f104ec84de8757f8b3ea",
+  "sourceFingerprint": "bb8a7374f2a6fadddccb85d358bfaabedea3d63fb6fc5ce3b073c4835c68cac3",
   "summary": {
     "files": 1513,
-    "lines": 325415,
+    "lines": 325421,
     "symbols": 4622
   },
   "symbolIndex": {
@@ -373,7 +373,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 117
+        "line": 123
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatch.kt",
@@ -3033,7 +3033,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 290
+        "line": 296
       }
     ],
     "describe": [
@@ -5069,7 +5069,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 132
+        "line": 138
       }
     ],
     "tick": [
@@ -6815,7 +6815,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 91
+        "line": 97
       },
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellClipboard.kt",
@@ -17669,55 +17669,55 @@
     "drawCrash": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 25
+        "line": 27
       }
     ],
     "multiplierAt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 32
+        "line": 34
       }
     ],
-    "altitudeAt": [
+    "distanceAt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 35
+        "line": 42
       }
     ],
     "payout": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 38
+        "line": 44
       }
     ],
     "validStake": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 43
+        "line": 49
       }
     ],
     "requestEnd": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 157
+        "line": 163
       }
     ],
     "settle": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 183
+        "line": 189
       }
     ],
     "settleRoleDuel": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 210
+        "line": 216
       }
     ],
     "ranking": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 324
+        "line": 330
       }
     ],
     "question": [
@@ -43055,60 +43055,60 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-      "lines": 332,
-      "sha256": "9142375fd150d39c4d7731300ea2eedda988ea4b17d9b3a62dfa2d26b31498a5",
+      "lines": 338,
+      "sha256": "3918386a1b35b81fc46d1ccbd575892a2055c791488842a7ae150a482c9748dc",
       "symbols": [
         {
           "name": "drawCrash",
-          "line": 25
+          "line": 27
         },
         {
           "name": "multiplierAt",
-          "line": 32
+          "line": 34
         },
         {
-          "name": "altitudeAt",
-          "line": 35
+          "name": "distanceAt",
+          "line": 42
         },
         {
           "name": "payout",
-          "line": 38
+          "line": 44
         },
         {
           "name": "validStake",
-          "line": 43
+          "line": 49
         },
         {
           "name": "snapshot",
-          "line": 91
+          "line": 97
         },
         {
           "name": "claim",
-          "line": 117
+          "line": 123
         },
         {
           "name": "begin",
-          "line": 132
+          "line": 138
         },
         {
           "name": "requestEnd",
-          "line": 157
+          "line": 163
         },
         {
           "name": "settle",
-          "line": 183
+          "line": 189
         },
         {
           "name": "settleRoleDuel",
-          "line": 210
+          "line": 216
         },
         {
           "name": "Entry",
-          "line": 290
+          "line": 296
         },
         {
           "name": "ranking",
-          "line": 324
+          "line": 330
         }
       ]
     },
