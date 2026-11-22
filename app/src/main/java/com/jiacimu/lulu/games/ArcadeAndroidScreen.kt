@@ -7,17 +7,22 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -58,6 +63,8 @@ internal fun ArcadeAndroidScreen(
     var island by remember { mutableStateOf<BlockIslandState?>(null) }
     var relic by remember { mutableStateOf<RelicRun?>(null) }
     var autonomous by remember { mutableStateOf(game.islandAutonomous) }
+    var confirmInterrupt by remember { mutableStateOf(false) }
+    var interruptError by remember { mutableStateOf("") }
 
     fun refresh() {
         web?.evaluateJavascript("window.dispatchEvent(new Event('lulu:world'))", null)
@@ -79,7 +86,40 @@ internal fun ArcadeAndroidScreen(
         return
     }
 
-    if (fallback == null) AndroidView(
+    if (confirmInterrupt) {
+        AlertDialog(
+            onDismissRequest = { confirmInterrupt = false; interruptError = "" },
+            title = { Text("结束本次${if (kind == "island") "岛屿探索" else "摸金行动"}？") },
+            text = {
+                Column {
+                    Text(if (kind == "island")
+                        "将结束本次队伍与探索，之前的房屋、资源和岛屿存档会完整保留。新一局才能更换队友。"
+                    else "将中断本次摸金，不结算成胜负或撤离成功；本局尚未带出的战利品不能入库。")
+                    Text("只是返回游戏馆不会结束本局；在场角色会收到实际中断通知。")
+                    if (interruptError.isNotBlank()) Text(interruptError, color = MaterialTheme.colorScheme.error)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    runCatching {
+                        val receipt = game.interrupt()
+                        if (receipt != null) check(GameSessionInterruption.record(context, receipt)) {
+                            "本局已结束，角色中断通知还未写入"
+                        }
+                    }.onSuccess {
+                        confirmInterrupt = false
+                        exit()
+                    }.onFailure { interruptError = it.message ?: "保存中断失败，请重试" }
+                }) { Text("确定结束本局") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmInterrupt = false; interruptError = "" }) { Text("继续游戏") }
+            },
+        )
+    }
+
+    if (fallback == null) Box(Modifier.fillMaxSize()) {
+        AndroidView(
         modifier = Modifier.fillMaxSize(),
         factory = { viewContext ->
             val loader = WebViewAssetLoader.Builder()
@@ -155,7 +195,15 @@ internal fun ArcadeAndroidScreen(
             WebViewCompat.removeWebMessageListener(view, bridge)
             view.destroy()
         },
-    )
+        )
+        // Fullscreen native engine has no Android top app bar; keep explicit
+        // termination available without confusing it with navigation/back.
+        TextButton(
+            onClick = { confirmInterrupt = true },
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = 5.dp, end = 7.dp)
+                .background(Color(0xB9152426), RoundedCornerShape(12.dp)),
+        ) { Text("结束本局", color = Color.White) }
+    }
 
     DisposableEffect(lifecycle, web) {
         val view = web
