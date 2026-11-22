@@ -196,7 +196,7 @@ internal object AutonomousDuelGames {
         ResidentSocialMailbox.initialize(context)
         require(gameId in GameInvitationCatalog.titles) { "该游戏尚未有真实可进入的游戏馆入口" }
         require(text.isNotBlank()) { "发出邀请须提供本人想说的话" }
-        if (gameId == "skyfall") require(stake != null && stake in 100L..10_000L &&
+        if (gameId == "skyfall") require(stake != null && stake in 100L..SkyfallRules.MAX_STAKE &&
             exit != null && exit in SkyfallRules.MIN_JUMP..SkyfallRules.MAX_MULTIPLIER) {
             "跳伞邀约必须由邀请者本人决定有效投入和开伞倍率"
         }
@@ -264,7 +264,7 @@ internal object AutonomousDuelGames {
         }
         if (gameId == "skyfall") {
             if (status == "pending") {
-                require(stake != null && stake in 100L..10_000L &&
+                require(stake != null && stake in 100L..SkyfallRules.MAX_STAKE &&
                     exit != null && exit in SkyfallRules.MIN_JUMP..SkyfallRules.MAX_MULTIPLIER) {
                     "跳伞受邀者必须自己决定有效投入和开伞倍率"
                 }
