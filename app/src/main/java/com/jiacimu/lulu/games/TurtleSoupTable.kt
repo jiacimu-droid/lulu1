@@ -412,7 +412,8 @@ internal fun SoupSetup(
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(players, color = SoupTableColors.muted, fontSize = 13.sp, lineHeight = 20.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            TextButton(onClick = { showCases = true }, colors = soupLinkColors()) { Text("选一碗") }
+            TextButton(onClick = { showCases = true }, enabled = !generationBusy,
+                colors = soupLinkColors()) { Text("选一碗") }
             TextButton(onClick = onRandom, enabled = !generationBusy,
                 colors = soupLinkColors()) { Text("题库随机") }
             TextButton(onClick = { showGeneration = !showGeneration }, enabled = !generationBusy,
@@ -467,7 +468,7 @@ internal fun SoupSetup(
                 listOf(SoupHost.AI to "固定主持", SoupHost.CHARACTER to "角色主持", SoupHost.USER to "我主持")
                     .forEach { (host, label) ->
                         FilterChip(selected = room.host == host, onClick = { onChange(room.copy(host = host)) },
-                            enabled = host != SoupHost.CHARACTER || room.companions.isNotEmpty(),
+                            enabled = !generationBusy && (host != SoupHost.CHARACTER || room.companions.isNotEmpty()),
                             colors = chipColors, label = { Text(label, fontSize = 12.sp) })
                     }
             }
@@ -475,10 +476,12 @@ internal fun SoupSetup(
                 listOf(0 to "不限问", 12 to "12 问挑战").forEach { (budget, label) ->
                     FilterChip(selected = room.questionBudget == budget, onClick = {
                         onChange(room.copy(questionBudget = budget))
-                    }, colors = chipColors, label = { Text(label, fontSize = 12.sp) })
+                    }, enabled = !generationBusy, colors = chipColors,
+                        label = { Text(label, fontSize = 12.sp) })
                 }
             }
-            TextButton(onClick = { custom = !custom }, colors = soupLinkColors()) {
+            TextButton(onClick = { custom = !custom }, enabled = !generationBusy,
+                colors = soupLinkColors()) {
                 Text(if (custom) "收起自定义题目" else "自己出题")
             }
             if (custom) {
@@ -493,7 +496,8 @@ internal fun SoupSetup(
                         if (onChange(room.copy(caseId = CUSTOM_CASE_ID, customTitle = customTitle.trim(),
                             customSurface = customSurface.trim(), customTruth = customTruth.trim()))) custom = false
                     },
-                    enabled = customTitle.isNotBlank() && customSurface.trim().length >= 20 && customTruth.trim().length >= 35,
+                    enabled = !generationBusy && customTitle.isNotBlank() &&
+                        customSurface.trim().length >= 20 && customTruth.trim().length >= 35,
                     colors = soupLinkColors(),
                 ) { Text("选用这道题") }
             }
@@ -501,6 +505,7 @@ internal fun SoupSetup(
         if (error.isNotBlank()) Text(error, color = SoupTableColors.error, fontSize = 12.sp)
         Button(
             onClick = { onChange(room.copy(started = true)) },
+            enabled = !generationBusy,
             modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
             colors = ButtonDefaults.buttonColors(containerColor = SoupTableColors.gold, contentColor = Color.White),
         ) { Text("开始推理", fontWeight = FontWeight.SemiBold) }
@@ -510,9 +515,16 @@ internal fun SoupSetup(
             OutlinedTextField(caseSearch, { caseSearch = it }, Modifier.fillMaxWidth(), singleLine = true,
                 placeholder = { Text("搜题名、类型或难度") }, colors = soupFieldColors())
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("全部", "简单", "中等", "较难").forEach { label ->
+                listOf("全部", "简单", "中等", "较难", "进阶").forEach { label ->
                     FilterChip(selected = if (label == "全部") caseSearch.isBlank() else caseSearch == label,
                         onClick = { caseSearch = if (label == "全部") "" else label },
+                        colors = chipColors, label = { Text(label, fontSize = 11.sp) })
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                listOf("清汤", "红汤", "黑汤", "本格", "变格").forEach { label ->
+                    FilterChip(selected = caseSearch == label,
+                        onClick = { caseSearch = if (caseSearch == label) "" else label },
                         colors = chipColors, label = { Text(label, fontSize = 11.sp) })
                 }
             }
