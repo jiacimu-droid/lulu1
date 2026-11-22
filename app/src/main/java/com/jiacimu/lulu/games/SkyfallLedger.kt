@@ -56,7 +56,7 @@ internal object SkyfallRules {
         else 0L
 
     fun validStake(stake: Long, wallet: Long) =
-        (stake == 0L || stake in 100L..MAX_STAKE) && stake <= wallet
+        stake in 100L..MAX_STAKE && stake <= wallet
 }
 
 internal data class SkyfallWallet(
