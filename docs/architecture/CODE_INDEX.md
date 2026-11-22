@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`9cacfb1d7719838ef23395213a3d300e076b8811`
+- 基准提交：`d1a809b2e8ca955cf7af156669f3b5c50f3d4da3`
 - 分支：`main`
 - 已索引文件：1515
-- 已索引代码/文本行：325445
-- 已发现符号：4617
+- 已索引代码/文本行：325527
+- 已发现符号：4618
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -801,7 +801,7 @@
 | `app/src/main/java/com/jiacimu/lulu/games/RelicTreasureGallery.kt` | 174 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/games/RelicVaultPage.kt` | 225 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/SkyfallGameScreen.kt` | 524 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt` | 344 | 14 |
+| `app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt` | 426 | 15 |
 | `app/src/main/java/com/jiacimu/lulu/games/SkyfallSoundEngine.kt` | 158 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/games/SoupCuratedCases.kt` | 92 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/SoupExpansionCases.kt` | 119 | 0 |
