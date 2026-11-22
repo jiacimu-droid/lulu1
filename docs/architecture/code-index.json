@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-22T05:33:15.129183+00:00",
-  "commit": "ab48ad1404830f1c77550ff20c7491780b444fb1",
+  "generatedAt": "2026-11-22T05:37:32.962048+00:00",
+  "commit": "a23120269906a37bc88fd78e709dd6619679c3d8",
   "branch": "main",
-  "sourceFingerprint": "288e5d0dd9dd0865002c5a05bd55931681dc763e39f05a10dc5bc1e40c56a9b6",
+  "sourceFingerprint": "3cfa84cc3a2cd00e0fdcfe90f253bb155460f4e8b3b0c43a37f053e88dd5bb3d",
   "summary": {
     "files": 1516,
-    "lines": 326392,
-    "symbols": 4628
+    "lines": 326470,
+    "symbols": 4631
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -511,7 +511,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
-        "line": 517
+        "line": 504
       }
     ],
     "replyTextPrefix": [
@@ -17772,6 +17772,24 @@
         "line": 343
       }
     ],
+    "independentTurn": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
+        "line": 372
+      }
+    ],
+    "speechRouting": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
+        "line": 381
+      }
+    ],
+    "newEvidenceContext": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
+        "line": 392
+      }
+    ],
     "hostName": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
@@ -17811,43 +17829,43 @@
     "sendOwnerVerdict": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
-        "line": 356
+        "line": 349
       }
     ],
     "sendOwnerSolutionVerdict": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
-        "line": 362
+        "line": 355
       }
     ],
     "companionStep": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
-        "line": 372
+        "line": 365
       }
     ],
     "requestHint": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
-        "line": 510
+        "line": 497
       }
     ],
     "startNew": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
-        "line": 526
+        "line": 513
       }
     ],
     "generateOriginal": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
-        "line": 538
+        "line": 525
       }
     ],
     "randomCase": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
-        "line": 592
+        "line": 579
       }
     ],
     "walkable": [
@@ -43194,8 +43212,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
-      "lines": 431,
-      "sha256": "1d3fe62d74d10c8383862b420f631c1ae1282c0e428e5d44a5fed0b4b97c7d5f",
+      "lines": 474,
+      "sha256": "6504da512e3d0574a58457dd7177955074edb4d6d871859bc0bb6a76963a6730",
       "symbols": [
         {
           "name": "find",
@@ -43244,13 +43262,25 @@
         {
           "name": "displayText",
           "line": 343
+        },
+        {
+          "name": "independentTurn",
+          "line": 372
+        },
+        {
+          "name": "speechRouting",
+          "line": 381
+        },
+        {
+          "name": "newEvidenceContext",
+          "line": 392
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
-      "lines": 816,
-      "sha256": "d56d32ca1d308cdad43bec54a20109b1fa5ee9090659a4e0986013c985491d13",
+      "lines": 803,
+      "sha256": "22ec5575969532a36165730cd6442bb41823561d1ec5b2c9ac5f45f5feaeb5cd",
       "symbols": [
         {
           "name": "name",
@@ -43286,35 +43316,35 @@
         },
         {
           "name": "sendOwnerVerdict",
-          "line": 356
+          "line": 349
         },
         {
           "name": "sendOwnerSolutionVerdict",
-          "line": 362
+          "line": 355
         },
         {
           "name": "companionStep",
-          "line": 372
+          "line": 365
         },
         {
           "name": "requestHint",
-          "line": 510
+          "line": 497
         },
         {
           "name": "finish",
-          "line": 517
+          "line": 504
         },
         {
           "name": "startNew",
-          "line": 526
+          "line": 513
         },
         {
           "name": "generateOriginal",
-          "line": 538
+          "line": 525
         },
         {
           "name": "randomCase",
-          "line": 592
+          "line": 579
         }
       ]
     },
@@ -53481,8 +53511,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/games/TurtleSoupRoomTest.kt",
-      "lines": 504,
-      "sha256": "c945c7a5fda70dd8eaf979635deb150806a17eb2111d0843dc3b6eab830232c5",
+      "lines": 552,
+      "sha256": "247e88ccd0deb96905c142d7eb722892f50c81360f8d0a804aa41efc7bfe8a06",
       "symbols": [
         {
           "name": "TurtleSoupRoomTest",
