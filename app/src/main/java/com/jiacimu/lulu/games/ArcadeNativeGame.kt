@@ -18,6 +18,7 @@ internal class ArcadeNativeGame(
 ) {
     private val app = context.applicationContext
     private val islandPrefs = app.getSharedPreferences(arcadeIslandSave, Context.MODE_PRIVATE)
+    private val islandVisits = ArcadeIslandVisitLedger(app)
     private val ledger = RelicEscapeLedger(app, arcadeRelicSave)
     private val partySession = UUID.randomUUID().toString()
     private val firstParty = initialParty
@@ -71,10 +72,22 @@ internal class ArcadeNativeGame(
 
     private fun initialRoster() {
         if (prepared) return
-        val saved = if (kind == "island") island()?.world?.friends?.map { it.id }.orEmpty()
-            else relic()?.allies?.map { it.id }.orEmpty()
-        party.addAll((firstParty + saved).filter(::validId).distinct().take(2))
+        val lockedIsland = if (kind == "island") islandVisits.active() else null
+        val liveRelic = if (kind == "relic") relic()?.takeIf {
+            it.phase in setOf(RelicPhase.EXPLORE, RelicPhase.EXTRACT, RelicPhase.DOWNED)
+        } else null
+        val locked = lockedIsland?.companions ?: liveRelic?.allies?.map { it.id }
+        party.addAll((locked ?: firstParty).filter(::validId).distinct().take(2))
         prepared = true
+    }
+
+    /** Authoritative end before the WebView is released, never an ordinary result. */
+    @Synchronized fun interrupt(): GameInterruptionReceipt? = if (kind == "island") {
+        islandVisits.interrupt()?.let { GameInterruptionReceipt("block_island", it.id, it.companions) }
+    } else {
+        ledger.interruptActiveRun()?.let { run ->
+            GameInterruptionReceipt("relic_escape", run.id, run.allies.map { it.id })
+        }
     }
 
     @Synchronized private fun bootstrap(): JSONObject {
@@ -82,13 +95,16 @@ internal class ArcadeNativeGame(
         val snapshot = if (kind == "relic") ledger.read() else null
         val run = snapshot?.run
         val weapons = snapshot?.purchasedWeapons.orEmpty()
-        val saved = if (kind == "island") island()?.let(::islandSession) else run?.id
+        val saved = if (kind == "island") islandVisits.active()?.id else run?.id
         return JSONObject().put("party", JSONArray(party.toList()))
             .put("roles", JSONArray(profiles().values.sortedBy { it.displayName }.map { character ->
                 JSONObject().put("id", character.characterId).put("name", character.displayName)
             }))
             .put("session", saved ?: JSONObject.NULL)
-            .put("activeRun", run?.phase in listOf(RelicPhase.EXPLORE, RelicPhase.EXTRACT, RelicPhase.DOWNED))
+            .put("activeRun", if (kind == "island") islandVisits.active() != null
+                else run?.phase in listOf(RelicPhase.EXPLORE, RelicPhase.EXTRACT, RelicPhase.DOWNED))
+            .put("lockedParty", if (kind == "island") islandVisits.active() != null
+                else run?.phase in listOf(RelicPhase.EXPLORE, RelicPhase.EXTRACT, RelicPhase.DOWNED))
             .put("weapons", JSONArray(weapons.sorted()))
     }
 
@@ -96,6 +112,10 @@ internal class ArcadeNativeGame(
     suspend fun invite(id: String): JSONObject {
         val current = synchronized(this) {
             initialRoster()
+            check(if (kind == "island") islandVisits.active() == null
+                else relic()?.phase !in setOf(RelicPhase.EXPLORE, RelicPhase.EXTRACT, RelicPhase.DOWNED)) {
+                "本局已经开始，参与者已锁定；结束本局后才能重新组队。"
+            }
             check(validId(id) && id !in party && party.size < 2) { "这个角色现在无法入队。" }
             party.toList()
         }
@@ -116,6 +136,10 @@ internal class ArcadeNativeGame(
         val verb = q.optString("verb")
         if (verb == "lobby") return bootstrap()
         if (verb == "remove") {
+            check(if (kind == "island") islandVisits.active() == null
+                else relic()?.phase !in setOf(RelicPhase.EXPLORE, RelicPhase.EXTRACT, RelicPhase.DOWNED)) {
+                "本局已经开始，不能中途更换队友。"
+            }
             val id = q.optString("actor")
             if (party.remove(id)) GameInvitationContinuity.recordPartyLeft(app, id, gameId, partySession)
             return JSONObject().put("party", JSONArray(party.toList()))
@@ -127,18 +151,29 @@ internal class ArcadeNativeGame(
             val before = island()
             val current = when (verb) {
                 "start" -> {
-                    initialRoster()
-                    val ids = party.filter(::validId)
-                    val next = if (before == null) ArcadeMaps.coast(4317, ids)
-                        else with(BlockIslandRules) { before.withPartners(ids) }
-                    saveIsland(next)
-                    store.selectCharacters(ids)
-                    ids.forEach { GameInvitationContinuity.recordPartyStarted(app, it, gameId, partySession) }
-                    next
+                    val ongoing = islandVisits.active()
+                    if (ongoing != null) {
+                        store.selectCharacters(ongoing.companions)
+                        checkNotNull(before) { "本次岛屿探索的存档缺失，请先核实存档。" }
+                    } else {
+                        initialRoster()
+                        val ids = party.filter(::validId)
+                        val next = if (before == null) ArcadeMaps.coast(4317, ids)
+                            else with(BlockIslandRules) { before.withPartners(ids) }
+                        val visit = islandVisits.begin(next, ids)
+                        store.selectCharacters(visit.companions)
+                        visit.companions.forEach {
+                            GameInvitationContinuity.recordPartyStarted(app, it, gameId, visit.id)
+                        }
+                        next
+                    }
                 }
                 else -> {
                     val saved = checkNotNull(before) { "暂无岛屿存档。" }
-                    check(q.optString("session") == islandSession(saved)) { "岛屿已切换，请重新进场。" }
+                    val visit = checkNotNull(islandVisits.active()) {
+                        "本次探索已经结束；请回大厅重新开始。"
+                    }
+                    check(q.optString("session") == visit.id) { "本次探索已更换，请重新进场。" }
                     if (verb == "act") {
                         val ids = if (islandAutonomous) saved.world.friends.map { it.id }.toSet() else emptySet()
                         arcadeIslandAct(saved, input, ids).also { if (it != saved) saveIsland(it) }
@@ -147,7 +182,7 @@ internal class ArcadeNativeGame(
             }
             val placed = verb == "act" && input.action == input.build && current.world.turns > (before?.world?.turns ?: 0)
             arcadeIslandView(current, selected, input.facing, if (placed) "" else input.build)
-                .put("session", islandSession(current))
+                .put("session", checkNotNull(islandVisits.active()) { "岛屿探索已经结束" }.id)
         } else {
             var step: ArcadeRelicStep? = null
             val before = ledger.read()
