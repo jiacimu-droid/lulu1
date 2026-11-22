@@ -59,6 +59,25 @@ class SkyfallLedgerTest {
         assertEquals(coins, SkyfallLedger(app).snapshot().wallets.first().coins)
     }
 
+    @Test fun independentResidentsSettleAgainstOneCrashWithoutDoubleAward() {
+        app.getSharedPreferences("skyfall_wallets_v1", Context.MODE_PRIVATE).edit().clear().commit()
+        val at = Instant.parse("2026-11-22T06:00:00Z")
+        val ledger = SkyfallLedger(app)
+        ledger.claim("role:one", "甲", daily = true, now = at)
+        ledger.claim("role:two", "乙", daily = true, now = at)
+        val bets = listOf(
+            SkyfallBet("role:one", "甲", 500L, 1.3),
+            SkyfallBet("role:two", "乙", 750L, 7.5),
+        )
+        val first = ledger.settleRoleDuel("duel-unique-test", bets, at.toEpochMilli())
+        val amounts = ledger.snapshot().wallets.associate { it.id to it.coins }
+        assertEquals(10_000L - 500L + first.results[0].payout, amounts["role:one"])
+        assertEquals(10_000L - 750L + first.results[1].payout, amounts["role:two"])
+        assertEquals(first, SkyfallLedger(app).settleRoleDuel("duel-unique-test", bets))
+        assertEquals(amounts, SkyfallLedger(app).snapshot().wallets.associate { it.id to it.coins })
+        assertEquals(first.crash, ledger.snapshot().history.first().crash, 0.00001)
+    }
+
     @Test fun yachtBestScoreStaysAfterLowerResultsAndUsesBothRoleIds() {
         app.getSharedPreferences("yacht_all_time_v1", Context.MODE_PRIVATE).edit().clear().commit()
         val board = YachtHighScores(app)
