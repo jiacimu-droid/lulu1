@@ -104,6 +104,22 @@ internal object SoupLibrary {
             listOf("海龟汤不一定是菜。", "这张纸本来应该显示文字。", "离开不是为了逃命，只是游戏无法正常开始。"),
         ),
     ) + SoupExpansionCases.cases + SoupCuratedCases.cases
+    /**
+     * Keep older puzzles addressable for saved rooms, replays and manual selection.
+     * The random dealing pool excludes the most literal/expository starter puzzles:
+     * a mystery must offer more than a simple prop explanation or instant word trick.
+     * This is an editorial shortlist, not an automatic measure of story quality.
+     */
+    private val retiredFromRandom = setOf(
+        "caption_sos", "luminous_departure", "borrowed_moonlight",
+        "last_crossing_champion", "silent_high_bid", "red_snow",
+        "fourth_cup", "no_rain_footsteps", "train_with_no_wheels",
+        "thirteenth_floor", "festival_no_ticket", "the_blue_ticket",
+        "blank_menu", "winter_window", "funeral_of_a_bridge",
+        "never_opened_package", "quiet_crowd", "mute_key",
+        "no_echo", "seventh_voice", "repeated_final_line",
+    )
+    val randomCases: List<SoupCase> get() = cases.filterNot { it.id in retiredFromRandom }
     val beginnerCase: SoupCase get() = requireNotNull(find("closed_shop"))
 
     fun find(id: String): SoupCase? = cases.firstOrNull { it.id == id }
