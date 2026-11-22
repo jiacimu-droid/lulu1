@@ -3037,7 +3037,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 230
+        "line": 238
       }
     ],
     "describe": [
@@ -17801,13 +17801,13 @@
     "settle": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 175
+        "line": 183
       }
     ],
     "ranking": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 264
+        "line": 272
       }
     ],
     "question": [
@@ -43389,8 +43389,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallGameScreen.kt",
-      "lines": 409,
-      "sha256": "64d11562c200d98ad3d300b7618f1d429983cc3e6284675fc922bf382acef4a7",
+      "lines": 413,
+      "sha256": "07c394099686b3f602c8db55023716aad610395f463c379806e56bbd895482f5",
       "symbols": [
         {
           "name": "refresh",
@@ -43400,8 +43400,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-      "lines": 272,
-      "sha256": "aac510a63352472c232f5110cb9b073f6bca748b40b90b5ff0a3810ae9e78daf",
+      "lines": 280,
+      "sha256": "8fe58a3cf0c2a5adc3612d6cc07bd2ec3d5072ccc35bed2f5b63ccbe156ea010",
       "symbols": [
         {
           "name": "drawCrash",
@@ -43441,15 +43441,15 @@
         },
         {
           "name": "settle",
-          "line": 175
+          "line": 183
         },
         {
           "name": "Entry",
-          "line": 230
+          "line": 238
         },
         {
           "name": "ranking",
-          "line": 264
+          "line": 272
         }
       ]
     },
