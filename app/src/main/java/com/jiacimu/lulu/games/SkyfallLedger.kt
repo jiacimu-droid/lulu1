@@ -203,6 +203,13 @@ internal class SkyfallLedger(context: Context) {
         bets.forEach { bet ->
             val account = getWallet(db, bet.id, bet.name)
             require(SkyfallRules.validStake(bet.stake, account.optLong("coins"))) { bet.name + "的游戏币不足" }
+            if (series != null) {
+                val seat = series.seats.first { it.id == bet.id }
+                val matchBank = Math.addExact(seat.opening, seat.net).coerceAtLeast(0L)
+                require(bet.stake <= matchBank) {
+                    bet.name + "本场剩余可押 " + matchBank + " 枚；赛事外赠币不能增大比赛本金"
+                }
+            }
             if (bet.id != "user") require(bet.target != null &&
                 bet.target >= SkyfallRules.MIN_JUMP && bet.target <= SkyfallRules.MAX_MULTIPLIER)
         }
