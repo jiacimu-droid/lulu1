@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-22T05:13:20.820420+00:00",
-  "commit": "28efb7fcc555ce6436b942b6fc917133a92dc269",
+  "generatedAt": "2026-11-22T05:14:16.139154+00:00",
+  "commit": "f911cc26ab53c60ae2fe6f976a6284455d661849",
   "branch": "main",
-  "sourceFingerprint": "e94b9eddaeb6f00c7ec7fa886ea55ecd93c99601a59aef795a9d14b5f5899520",
+  "sourceFingerprint": "20cb081c1eeb0c468228c18be77613079c6e1bfa289e7119ab6cb50cded97f8b",
   "summary": {
     "files": 1515,
-    "lines": 325691,
+    "lines": 325809,
     "symbols": 4618
   },
   "symbolIndex": {
@@ -205,7 +205,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallGameScreen.kt",
-        "line": 112
+        "line": 113
       }
     ],
     "preferredMicrophoneType": [
@@ -469,7 +469,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallSoundEngine.kt",
-        "line": 88
+        "line": 101
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterLifeStoreTest.kt",
@@ -3003,7 +3003,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt",
-        "line": 113
+        "line": 168
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/games/YachtMatchContinuityTest.kt",
@@ -17695,7 +17695,7 @@
     "release": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallSoundEngine.kt",
-        "line": 146
+        "line": 170
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/MemoryTestEnvironment.kt",
@@ -42995,12 +42995,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallGameScreen.kt",
-      "lines": 688,
-      "sha256": "a692db8be14123bfc04fcbbcac31db3912dfc6f8ac3bcfe7406afa6e783570eb",
+      "lines": 725,
+      "sha256": "0c2b0c3e3875bcdea5ebd6541ba68eb6b52e2937b5c1f6320eb6de887a499834",
       "symbols": [
         {
           "name": "refresh",
-          "line": 112
+          "line": 113
         }
       ]
     },
@@ -43073,16 +43073,16 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallSoundEngine.kt",
-      "lines": 158,
-      "sha256": "ceb750ccafe49a67e9db55f3d94737d986583f0b2cf9362b9f48e2a96a6a0878",
+      "lines": 184,
+      "sha256": "6a043e42fc80bc62cffe0ace63f48808ac5b135ee38ba7f2ca898554315e18f0",
       "symbols": [
         {
           "name": "update",
-          "line": 88
+          "line": 101
         },
         {
           "name": "release",
-          "line": 146
+          "line": 170
         }
       ]
     },
@@ -53367,8 +53367,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt",
-      "lines": 131,
-      "sha256": "985fa34cee46721d30e26b0be33d223c8e93828ff50f3bc52ec74768852495d5",
+      "lines": 186,
+      "sha256": "f6af2341d0d512a098358adf22276b950940b23ed9fd37bab3629d2dd5784ee2",
       "symbols": [
         {
           "name": "SkyfallLedgerTest",
@@ -53376,7 +53376,7 @@
         },
         {
           "name": "record",
-          "line": 113
+          "line": 168
         }
       ]
     },
