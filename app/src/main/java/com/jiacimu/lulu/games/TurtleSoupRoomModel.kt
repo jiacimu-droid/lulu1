@@ -160,13 +160,17 @@ internal data class SoupRoom(
     val solved: Boolean = false,
     /** Room-line indexes of utterances awaiting a destination and a teammate's response. */
     val pendingSpeech: List<Int> = emptyList(),
+    /** A sealed local archive of the actual answer; never shared with the guessing agent. */
+    val lockedTruth: String = "",
 ) {
     val puzzle: SoupCase get() = if (caseId == CUSTOM_CASE_ID) {
         require(customSurface.isNotBlank() && customTruth.isNotBlank())
         SoupCase(CUSTOM_CASE_ID, customTitle.ifBlank { "我的原创汤" },
             customCategory, customDifficulty, customSurface, customTruth,
             customHints, customBoundaries, customMilestones)
-    } else requireNotNull(SoupLibrary.find(caseId))
+    } else requireNotNull(SoupLibrary.find(caseId)).let { source ->
+        if (lockedTruth.isBlank()) source else source.copy(truth = lockedTruth)
+    }
     val hostId: String? get() = if (host == SoupHost.CHARACTER) companions.firstOrNull() else null
     val guessers: List<String> get() = if (host == SoupHost.CHARACTER) companions.drop(1) else companions
     val pendingQuestion: Int get() = lines.indices.firstOrNull {
@@ -241,6 +245,9 @@ internal data class SoupRoom(
         .put("custom_title", customTitle)
         .put("custom_surface", customSurface)
         .put("custom_truth", customTruth)
+        // Real local room archives retain the exact answer even if the library
+        // is revised. Generic game-memory receipts must NOT serialize this field.
+        .put("locked_truth", puzzle.truth)
         .put("custom_category", customCategory)
         .put("custom_difficulty", customDifficulty)
         .put("custom_hints", JSONArray(customHints))
@@ -280,6 +287,7 @@ internal data class SoupRoom(
                 customTitle = raw.optString("custom_title"),
                 customSurface = raw.optString("custom_surface"),
                 customTruth = raw.optString("custom_truth"),
+                lockedTruth = raw.optString("locked_truth"),
                 customCategory = raw.optString("custom_category", "原创自定义"),
                 customDifficulty = raw.optString("custom_difficulty", "自定义"),
                 customHints = raw.optJSONArray("custom_hints")?.let { arr ->
