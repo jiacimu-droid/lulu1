@@ -26,7 +26,7 @@ internal fun DigitalWorldArcadeScreen(
     var started by rememberSaveable(gameId) { mutableStateOf(false) }
     val maxParty = when (gameId) {
         "roleplay" -> 4
-        "block_island", "relic_escape", "yacht_dice", "turtle_soup", "skyfall", "rapport_quiz" -> 3
+        "block_island", "relic_escape", "yacht_dice", "turtle_soup", "skyfall" -> 3
         else -> 1
     }
     var selectedIds by rememberSaveable(gameId) {
