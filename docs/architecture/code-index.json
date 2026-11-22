@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-22T02:41:54.262265+00:00",
-  "commit": "04734edc615dfd4c9f7d0c8191b6cd4e3a3c5f38",
+  "generatedAt": "2026-11-22T02:42:38.886725+00:00",
+  "commit": "9ec3854fe226309f1d6e1776780108c2cc39062c",
   "branch": "main",
-  "sourceFingerprint": "9f6137eb9649712fa206927727586fef9e935b5b6731f8c2cd4d66c49882afe1",
+  "sourceFingerprint": "0dd33b82da9bc1a19e0775b08df76d2f7c288f7eb85a28ab74d2468963f2cb57",
   "summary": {
     "files": 1513,
-    "lines": 325432,
+    "lines": 325441,
     "symbols": 4622
   },
   "symbolIndex": {
@@ -3003,7 +3003,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt",
-        "line": 84
+        "line": 89
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/games/YachtMatchContinuityTest.kt",
@@ -42200,8 +42200,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
-      "lines": 1004,
-      "sha256": "285ab77f9d84ff29437ae469d5c0e46ed6f6c17070dfde3ce0a8a6212adabdbd",
+      "lines": 1008,
+      "sha256": "f2cf8bdcc66e531216fd26defc294de345ea31594863264c64eff55b5ffa01ca",
       "symbols": [
         {
           "name": "Home",
@@ -52858,7 +52858,7 @@
     {
       "path": "app/src/test/java/com/jiacimu/lulu/games/GameInvitationContinuityTest.kt",
       "lines": 137,
-      "sha256": "1be9ab68900960b4562c61cf47a011929c37e20c824d5db0ef49d886761a5432",
+      "sha256": "9bb196df9ee33f8d9f157127a659e3aff153c0fdc8a3b8e312bf05d42bea7360",
       "symbols": [
         {
           "name": "GameInvitationContinuityTest",
@@ -53393,8 +53393,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt",
-      "lines": 102,
-      "sha256": "5eb5cf64d18ab63c2d4d2a6e8a5ce0eb851341fc8f42e33e5f5269042e2ad107",
+      "lines": 107,
+      "sha256": "cd54759c08aef717373c1b3eee8490a47f5f8d376db397b23ed39ec16f9480e3",
       "symbols": [
         {
           "name": "SkyfallLedgerTest",
@@ -53402,7 +53402,7 @@
         },
         {
           "name": "record",
-          "line": 84
+          "line": 89
         }
       ]
     },
