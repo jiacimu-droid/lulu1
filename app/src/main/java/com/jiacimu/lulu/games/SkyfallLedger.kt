@@ -279,7 +279,9 @@ internal class SkyfallLedger(context: Context) {
             .put("at", now)
             .put("round", rawRound ?: JSONObject.NULL)
             .put("series", rawSeries ?: JSONObject.NULL))
-        db.put("interrupted_sessions", abandoned).remove("round").remove("series")
+        db.put("interrupted_sessions", abandoned)
+        db.remove("round")
+        db.remove("series")
         save(db)
         SkyfallInterrupted(current, series)
     }
