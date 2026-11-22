@@ -159,13 +159,21 @@ internal class SkyfallLedger(context: Context) {
         val existing = db.optJSONObject("round")?.let(::parseRound) ?: error("这一局已经结算")
         require(existing.id == id)
         if (existing.endingSince > 0L) return@synchronized existing
-        // The actual clock determines if the secret limit was already crossed.
+        // A player's click locks only that player's exit. Co-players must still reach
+        // their precommitted altitude in REAL elapsed game time before payout.
         val currentX = SkyfallRules.multiplierAt((now - existing.openedAt).coerceAtLeast(0L) / 1000.0)
-        val jump = userJump?.takeIf {
-            currentX < existing.crash && it >= SkyfallRules.MIN_JUMP &&
-                it <= currentX && it <= SkyfallRules.MAX_MULTIPLIER
+        val crashReached = currentX >= existing.crash
+        val chosen = userJump?.takeIf {
+            existing.userJump == null && !crashReached &&
+                it >= SkyfallRules.MIN_JUMP && it <= currentX &&
+                it <= SkyfallRules.MAX_MULTIPLIER
         }
-        val next = existing.copy(userJump = jump, endingSince = now)
+        val jump = existing.userJump ?: chosen
+        val companionsFinished = existing.bets.filterNot { it.id == "user" }
+            .all { (it.target ?: SkyfallRules.MAX_MULTIPLIER) <= currentX }
+        val finish = crashReached || currentX >= SkyfallRules.MAX_MULTIPLIER ||
+            (jump != null && companionsFinished)
+        val next = existing.copy(userJump = jump, endingSince = if (finish) now else 0L)
         db.put("round", writeRound(next))
         save(db)
         next
