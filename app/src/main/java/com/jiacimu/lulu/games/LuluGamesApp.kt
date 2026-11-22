@@ -54,6 +54,8 @@ private sealed interface GameRoute {
     data object TurtleSoup : GameRoute
     data object RapportQuiz : GameRoute
     data object YachtDice : GameRoute
+    data object Skyfall : GameRoute
+    data object Rankings : GameRoute
     data object Gomoku : GameRoute
     data object MemoryMatch : GameRoute
     data object Records : GameRoute
@@ -75,6 +77,8 @@ private fun GameRoute.savedGameId(): String = when (this) {
     GameRoute.TurtleSoup -> "turtle_soup"
     GameRoute.RapportQuiz -> "rapport_quiz"
     GameRoute.YachtDice -> "yacht_dice"
+    GameRoute.Skyfall -> "skyfall"
+    GameRoute.Rankings -> "rankings"
     GameRoute.Gomoku -> "gomoku"
     GameRoute.MemoryMatch -> "memory_match"
     GameRoute.Records -> "records"
@@ -185,7 +189,7 @@ fun LuluGamesApp(
 
     val darkChrome = route in setOf(GameRoute.BlockIsland, GameRoute.RelicEscape)
     val immersivePlay = fullscreenReplayId != null ||
-        route in setOf(GameRoute.BlockIsland, GameRoute.RelicEscape, GameRoute.MemoryMatch, GameRoute.TurtleSoup, GameRoute.YachtDice)
+        route in setOf(GameRoute.BlockIsland, GameRoute.RelicEscape, GameRoute.MemoryMatch, GameRoute.TurtleSoup, GameRoute.YachtDice, GameRoute.Skyfall)
     // Android ignores adjustResize on FLAG_FULLSCREEN windows. Temporarily
     // release fullscreen while a game text editor owns focus, then restore it.
     val gameTextFocused = remember(route) { mutableStateOf(false) }
@@ -288,7 +292,8 @@ fun LuluGamesApp(
                     // A notification/chat jump is never a concession: resume the exact same
                     // player roster and scores instead of opening a new participant picker.
                     if (target == GameRoute.BlockIsland || target == GameRoute.RelicEscape ||
-                        (target == GameRoute.YachtDice && store.yachtMatch()?.completed == false)
+                        (target == GameRoute.YachtDice && store.yachtMatch()?.completed == false) ||
+                        target == GameRoute.Rankings
                     ) route = target else pendingRoute = target
                 }, onResumeYacht = { matchId ->
                     if (store.resumeSuspendedYachtMatch(matchId)) route = GameRoute.YachtDice
@@ -303,6 +308,8 @@ fun LuluGamesApp(
                 GameRoute.TurtleSoup -> TurtleSoupScreen(store)
                 GameRoute.RapportQuiz -> RapportQuizScreen(store)
                 GameRoute.YachtDice -> YachtDiceScreen(store)
+                GameRoute.Skyfall -> SkyfallGameScreen(store)
+                GameRoute.Rankings -> GameAllTimeRankingsScreen(store)
                 GameRoute.Gomoku -> GomokuScreen(store)
                 GameRoute.MemoryMatch -> ImmersiveMemoryMatchScreen(store)
                 GameRoute.Records -> GameRecordsScreen(state, store, onReplay = { route = GameRoute.Replay(it) })
@@ -357,6 +364,8 @@ fun LuluGamesApp(
 private fun GameRoute.cssPage(): String = when (this) {
     GameRoute.TurtleSoup -> "GameTurtleSoup"
     GameRoute.YachtDice -> "GameYachtDice"
+    GameRoute.Skyfall -> "GameSkyfall"
+    GameRoute.Rankings -> "GameRankings"
     GameRoute.MemoryMatch -> "GameMemoryMatch"
     GameRoute.Gomoku -> "GameGomoku"
     GameRoute.PerfectMan -> "GamePerfectMan"
@@ -375,6 +384,8 @@ private fun GameRoute.title(): String = when (this) {
     GameRoute.TurtleSoup -> "海龟汤"
     GameRoute.RapportQuiz -> "默契问答"
     GameRoute.YachtDice -> "快艇骰子"
+    GameRoute.Skyfall -> "极限跳伞"
+    GameRoute.Rankings -> "荣誉榜"
     GameRoute.Gomoku -> "五子棋"
     GameRoute.MemoryMatch -> "记忆配对"
     GameRoute.Records -> "游戏记录"
@@ -390,6 +401,8 @@ private fun String?.toGameRouteOrHome(): GameRoute = when (this?.trim()?.lowerca
     "turtle_soup" -> GameRoute.TurtleSoup
     "rapport_quiz" -> GameRoute.RapportQuiz
     "yacht_dice" -> GameRoute.YachtDice
+    "skyfall" -> GameRoute.Skyfall
+    "rankings" -> GameRoute.Rankings
     "gomoku" -> GameRoute.Gomoku
     "memory_match" -> GameRoute.MemoryMatch
     "records" -> GameRoute.Records
@@ -411,6 +424,8 @@ private fun GameHome(
         GameLauncher("memory_match", "记忆配对", "单人挑战最少轮次，或选一位角色同桌对战。", Icons.Outlined.GridView, GameRoute.MemoryMatch, 0, 1, Color(0xFF75658C)),
         GameLauncher("turtle_soup", "海龟汤", "提问、推理，和角色一起破解谜题。", Icons.Outlined.HelpOutline, GameRoute.TurtleSoup, 1, 3, Color(0xFF526E86)),
         GameLauncher("yacht_dice", "快艇骰子", "五颗骰子掷三次，可单人也可多人同局。", Icons.Outlined.Casino, GameRoute.YachtDice, 0, 3, Color(0xFF667653)),
+        GameLauncher("skyfall", "极限跳伞", "免费虚拟币 · 自由落体 · 角色自主定开伞时机。", Icons.Outlined.FlightTakeoff, GameRoute.Skyfall, 0, 3, Color(0xFF426984)),
+        GameLauncher("rankings", "荣誉榜", "跳伞当前资产与快艇历史最高分。", Icons.Outlined.EmojiEvents, GameRoute.Rankings, 0, 0, Color(0xFF617C83)),
     )
     var showClassics by remember { mutableStateOf(true) }
     val unfinishedYacht = LuluGames.store.yachtMatch()?.takeUnless { it.completed }
@@ -671,7 +686,7 @@ private fun GameRoute.playerLimits(): Pair<Int, Int> = when (this) {
     GameRoute.Roleplay -> 1 to 4
     GameRoute.TurtleSoup -> 0 to 3
     GameRoute.RapportQuiz -> 1 to 3
-    GameRoute.YachtDice -> 0 to 3
+    GameRoute.YachtDice, GameRoute.Skyfall -> 0 to 3
     GameRoute.MemoryMatch -> 0 to 1
     GameRoute.PerfectMan, GameRoute.Gomoku -> 1 to 1
     else -> 1 to 1
