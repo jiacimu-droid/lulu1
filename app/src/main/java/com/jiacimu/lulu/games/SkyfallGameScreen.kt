@@ -573,7 +573,7 @@ private data class SkyfallVisualSeat(val id: String, val name: String, val exit:
 @Composable
 private fun SkyfallScene(
     multiplier: Double, time: Float, seats: List<SkyfallVisualSeat>,
-    crashed: Boolean, impactProgress: Float, modifier: Modifier,
+    failedLanding: Boolean, landingProgress: Float, modifier: Modifier,
 ) {
     Canvas(modifier) {
         val w = size.width
@@ -613,7 +613,7 @@ private fun SkyfallScene(
             }
         }
 
-        if (!crashed && seats.any { it.exit == null || multiplier < it.exit }) {
+        if (landingProgress == 0f && seats.any { it.exit == null || multiplier < it.exit }) {
             for (i in 0..35) {
                 val x = w * (((i * 61 + 9) % 101) / 101f)
                 val y = (i * 93f + time * (280f + i % 5 * 95f) * windSpeed * u) %
@@ -660,36 +660,33 @@ private fun SkyfallScene(
                 center = Offset(px - 32f * u + i * 11f * u, py - 5f * u))
         }
 
-        if (crashed) {
-            // The ground only emerges on an actual failure; one compact impact
-            // silhouette replaces the giant frozen skydiver.
-            val ground = h * (1f - .31f * impactProgress)
-            val rock = Path().apply {
-                moveTo(0f, ground + 30f * u)
-                lineTo(w * .18f, ground - 26f * u)
-                lineTo(w * .48f, ground + 16f * u)
-                lineTo(w * .70f, ground - 31f * u)
-                lineTo(w, ground + 11f * u)
+        // Ground is invisible until the owner physically begins a descent.
+        // Freefall has no predictable bottom; success and failure use different motion.
+        val landingEase = if (failedLanding) landingProgress * landingProgress
+            else landingProgress * (2f - landingProgress)
+        val groundY = h * (1.19f - .39f * landingEase)
+        if (landingProgress > 0f) {
+            val terrain = Path().apply {
+                moveTo(0f, groundY + 18f * u)
+                lineTo(w * .17f, groundY - 12f * u)
+                lineTo(w * .39f, groundY + 8f * u)
+                lineTo(w * .67f, groundY - 19f * u)
+                lineTo(w * .85f, groundY - 3f * u)
+                lineTo(w, groundY + 9f * u)
                 lineTo(w, h); lineTo(0f, h); close()
             }
-            drawPath(rock, Brush.verticalGradient(
-                listOf(Color(0xFFA97767), Color(0xFF4C3D43), Color(0xFF101B24)),
-                startY = ground, endY = h))
-            drawCircle(Color(0x77FFDBB7), radius = (12f + 75f * impactProgress) * u,
-                center = Offset(w * .5f, ground))
-            for (i in 0..17) {
-                val a = i * 6.283185f / 18f
-                drawLine(Color(0xB4E8B69B),
-                    Offset(w * .5f + kotlin.math.cos(a) * 9f * u,
-                        ground + kotlin.math.sin(a) * 8f * u),
-                    Offset(w * .5f + kotlin.math.cos(a) * 77f * u,
-                        ground + kotlin.math.sin(a) * 42f * u),
-                    strokeWidth = 2f * u)
+            drawPath(terrain, Brush.verticalGradient(
+                if (failedLanding) listOf(
+                    Color(0xFFA87961), Color(0xFF5A4145), Color(0xFF14232F))
+                else listOf(
+                    Color(0xFFB6C7A9), Color(0xFF577C72), Color(0xFF1B4657)),
+                startY = groundY, endY = h))
+            if (!failedLanding && landingProgress > .73f) {
+                val glow = ((landingProgress - .73f) / .27f).coerceIn(0f, 1f)
+                drawOval(Color(0x69F6E6CC).copy(alpha = .22f * glow),
+                    topLeft = Offset(w * .34f, groundY - 4f * u),
+                    size = androidx.compose.ui.geometry.Size(w * .32f, 13f * u))
             }
-            drawOval(Color(0xFF203344), topLeft = Offset(w * .5f - 22f * u, ground - 7f * u),
-                size = androidx.compose.ui.geometry.Size(48f * u, 13f * u))
-            drawRect(Color.White.copy(alpha = (1f - impactProgress) * .18f))
-            return@Canvas
         }
 
         val total = seats.size.coerceAtLeast(1)
@@ -706,20 +703,52 @@ private fun SkyfallScene(
             if (jump <= 0f) return@forEachIndexed
             val cx = w * (.12f + .76f * ((index + .5f) / total))
             val drift = kotlin.math.sin(time * 2.2f + index) * 5f * scale
-            val cy = h * (.28f + .25f * jump) +
+            val initialY = h * (.28f + .25f * jump) +
                 (if (index % 2 == 0) -18f else 20f) * scale + drift
-
-            // Small helmeted diver: head-down in freefall, upright below the canopy.
-            val helmetY = cy + (1f - opening) * 8f * scale - 15f * opening * scale
+            val isOwner = seat.id == "user"
+            val isDescendingToGround = isOwner && landingProgress > 0f
+            val eased = landingEase.coerceIn(0f, 1f)
+            val targetY = groundY - (if (failedLanding) 7f else 31f) * scale
+            val cy = if (isDescendingToGround)
+                initialY * (1f - eased) + targetY * eased else initialY
+            val actualOpening = if (isDescendingToGround && !failedLanding)
+                maxOf(opening, (landingProgress / .23f).coerceIn(0f, 1f))
+                else opening
+            if (isOwner && isDescendingToGround && failedLanding &&
+                landingProgress >= .91f) {
+                // No gore; a collapsing silhouette and radiating impact only.
+                val impact = ((landingProgress - .91f) / .09f).coerceIn(0f, 1f)
+                drawOval(Color(0xCE1A3544), topLeft = Offset(cx - 24f * scale,
+                    groundY - 9f * scale),
+                    size = androidx.compose.ui.geometry.Size(49f * scale, 12f * scale))
+                drawCircle(Color(0xD5FFE3BF).copy(alpha = (1f - impact) * .8f),
+                    radius = (15f + 63f * impact) * scale,
+                    center = Offset(cx, groundY))
+                for (ray in 0..11) {
+                    val angle = ray * 6.283185f / 12f
+                    drawLine(Color(0xC7E3B7A4).copy(alpha = (1f - impact) * .8f),
+                        Offset(cx + kotlin.math.cos(angle) * 9f * scale,
+                            groundY + kotlin.math.sin(angle) * 7f * scale),
+                        Offset(cx + kotlin.math.cos(angle) * (22f + 72f * impact) * scale,
+                            groundY + kotlin.math.sin(angle) * (12f + 40f * impact) * scale),
+                        strokeWidth = 1.8f * scale)
+                }
+                return@forEachIndexed
+            }
+            val helmetY = cy + (1f - actualOpening) * 8f * scale -
+                15f * actualOpening * scale
             val torsoY = cy + 2f * scale
             val accent = palettes[index % palettes.size]
-            if (opening > 0f) {
-                val canopyY = cy - (38f + 20f * opening) * scale
-                val half = (8f + 24f * opening) * scale
+            if (actualOpening > 0f) {
+                val collapse = if (isDescendingToGround && !failedLanding &&
+                    landingProgress > .88f) (1f - (landingProgress - .88f) / .12f)
+                    .coerceIn(0f, 1f) else 1f
+                val canopyY = cy - (38f + 20f * actualOpening) * scale
+                val half = (8f + 24f * actualOpening * collapse) * scale
                 val canopy = Path().apply {
                     moveTo(cx - half, canopyY + 14f * scale)
-                    cubicTo(cx - half * .84f, canopyY - 34f * opening * scale,
-                        cx + half * .84f, canopyY - 34f * opening * scale,
+                    cubicTo(cx - half * .84f, canopyY - 34f * actualOpening * collapse * scale,
+                        cx + half * .84f, canopyY - 34f * actualOpening * collapse * scale,
                         cx + half, canopyY + 14f * scale)
                     quadraticBezierTo(cx, canopyY + 5f * scale, cx - half, canopyY + 14f * scale)
                     close()
@@ -740,18 +769,18 @@ private fun SkyfallScene(
             drawLine(accent, Offset(cx - 2f * scale, torsoY - 4f * scale),
                 Offset(cx + 2f * scale, torsoY + 8f * scale),
                 strokeWidth = 4.5f * scale, cap = StrokeCap.Round)
-            val arms = if (opening > 0f) 8f else 15f
+            val arms = if (actualOpening > 0f) 8f else 15f
             drawLine(Color(0xFF17384B), Offset(cx, torsoY - 6f * scale),
-                Offset(cx - arms * scale, torsoY + (if (opening > 0f) -6f else -17f) * scale),
+                Offset(cx - arms * scale, torsoY + (if (actualOpening > 0f) -6f else -17f) * scale),
                 strokeWidth = 5.2f * scale, cap = StrokeCap.Round)
             drawLine(Color(0xFF17384B), Offset(cx, torsoY - 6f * scale),
-                Offset(cx + arms * scale, torsoY + (if (opening > 0f) -6f else -17f) * scale),
+                Offset(cx + arms * scale, torsoY + (if (actualOpening > 0f) -6f else -17f) * scale),
                 strokeWidth = 5.2f * scale, cap = StrokeCap.Round)
             drawLine(Color(0xFF132B3C), Offset(cx - 2f * scale, torsoY + 11f * scale),
-                Offset(cx - 9f * scale, torsoY + (if (opening > 0f) 29f else -3f) * scale),
+                Offset(cx - 9f * scale, torsoY + (if (actualOpening > 0f) 29f else -3f) * scale),
                 strokeWidth = 5f * scale, cap = StrokeCap.Round)
             drawLine(Color(0xFF132B3C), Offset(cx + 2f * scale, torsoY + 11f * scale),
-                Offset(cx + 9f * scale, torsoY + (if (opening > 0f) 29f else -3f) * scale),
+                Offset(cx + 9f * scale, torsoY + (if (actualOpening > 0f) 29f else -3f) * scale),
                 strokeWidth = 5f * scale, cap = StrokeCap.Round)
             drawCircle(Color(0xFFFAD9A9), radius = 6.5f * scale,
                 center = Offset(cx, helmetY))
