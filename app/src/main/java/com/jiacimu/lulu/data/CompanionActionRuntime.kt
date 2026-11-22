@@ -101,9 +101,11 @@ internal object CompanionActionRuntime {
     /** A real match offer goes to another digital person's inbox, never the owner's chat. */
     private fun duelCapabilityContext(context: Context, characterId: String): String {
         ResidentSocialMailbox.initialize(context)
+        val inviteable = com.jiacimu.lulu.games.GameInvitationCatalog.titles.entries
+            .joinToString("、") { it.key + "=" + it.value }
         return buildString {
-            appendLine("- invite_duel_game，args={\"gameId\":\"yacht_dice|memory_match|skyfall\",\"targetCharacterId\":\"真实认识的数字角色ID\",\"text\":\"本人亲自写的邀约\",\"stake\":500,\"exit\":2.0}：邀请真实熟人。极限跳伞必须由你自己决定 stake=100至10000 的游戏币与 exit=1.05至50 开伞倍率；其他游戏不需要这两项。对方接受前不是已开局。")
-            appendLine("- respond_duel_invite，args={\"challengeId\":\"本人实际收到的邀请ID\",\"decision\":\"accept|decline\",\"stake\":500,\"exit\":2.0}：你可独立接受或拒绝；接受跳伞邀约必须自行填写 stake=100至10000、exit=1.05至50，不能跟随别人下注；其他游戏不用这两项。双方按同一真实规则结算。")
+            appendLine("- invite_duel_game，args={\"gameId\":\"游戏ID\",\"targetCharacterId\":\"真实熟人ID\",\"text\":\"本人邀约\",\"stake\":500,\"exit\":2.0}：主动邀请真正认识的角色或居民。所有可邀游戏：$inviteable。只在极限跳伞需要你独立决定 stake=100至10000、exit=1.05至百万倍；快艇、记忆配对、跳伞有自动对局引擎，其他游戏接受邀请只算约好去游戏馆，不会假称已玩完。")
+            appendLine("- respond_duel_invite，args={\"challengeId\":\"本人真实收到的邀请ID\",\"decision\":\"accept|decline\",\"stake\":500,\"exit\":2.0}：独立接受或拒绝；只有接受跳伞时需要本人选择 stake/exit。未经真实开局和结算的其他游戏，仅能记为约玩。")
             appendLine(com.jiacimu.lulu.games.AutonomousDuelGames.contextFor(context, characterId))
         }.trim()
     }
@@ -917,7 +919,7 @@ internal object CompanionActionRuntime {
                     stake = args.optLong("stake").takeIf { args.has("stake") },
                     exit = args.optDouble("exit").takeIf { args.has("exit") })
                 CompanionActionResult(true,
-                    "《${com.jiacimu.lulu.games.AutonomousDuelRules.games[gameId]}》邀约已送达${MigratedDomainStores.characters.get(target).displayName}，等待对方自己答复",
+                    "《${com.jiacimu.lulu.games.GameInvitationCatalog.title(gameId)}》邀约已送达${MigratedDomainStores.characters.get(target).displayName}，等待对方自己答复",
                     evidenceId = "duel-offer-${offered.id}")
             }
             "respond_duel_invite" -> {
