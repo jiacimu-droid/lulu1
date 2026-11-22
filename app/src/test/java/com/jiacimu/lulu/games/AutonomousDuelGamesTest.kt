@@ -126,6 +126,19 @@ class AutonomousDuelGamesTest {
         assertTrue(AutonomousDuelGames.pendingFor(app, target).isEmpty())
     }
 
+    @Test fun otherInteractiveGamesCanBeInvitedWithoutFakingScores() {
+        val (sender, target) = realPair()
+        val before = LuluGameStore(app).state.value.records.size
+        val invite = AutonomousDuelGames.invite(app, sender, target, "roleplay", "一起去玩跑团吧")
+        assertEquals("pending", invite.status)
+        val result = AutonomousDuelGames.respond(app, target, invite.id, "accept")
+        assertTrue(result.contains("尚未进入同一真实房间"))
+        assertEquals(result, AutonomousDuelGames.respond(app, target, invite.id, "accept"))
+        assertEquals(before, LuluGameStore(app).state.value.records.size)
+        assertTrue(AutonomousDuelGames.contextFor(app, sender).contains("跑团"))
+        assertTrue(AutonomousDuelGames.pendingFor(app, target).none { it.id == invite.id })
+    }
+
     @Test fun withdrawnInvitationCannotBeAcceptedEvenIfSavedAsPending() {
         val (sender, target) = realPair()
         val invite = AutonomousDuelGames.invite(app, sender, target, "memory_match", "来试试十二对记忆牌")
