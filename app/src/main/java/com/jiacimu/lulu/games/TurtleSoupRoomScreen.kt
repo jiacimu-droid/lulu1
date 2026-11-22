@@ -44,6 +44,7 @@ import com.jiacimu.lulu.ai.ModelUsage
 import com.jiacimu.lulu.data.MigratedDomainStores
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 /**
  * One room, one locked truth, one persistent transcript.
@@ -77,6 +78,7 @@ internal fun TurtleSoupRoomScreen(store: LuluGameStore) {
     var speechFailed by remember(room.id) { mutableStateOf(false) }
     var showRoundOptions by remember(room.id) { mutableStateOf(false) }
     var showSetupOptions by remember(room.id) { mutableStateOf(false) }
+    var lastGenerationSpec by remember { mutableStateOf(SoupGenerationSpec()) }
     // A bounded burst prevents a phone left open from paying for an infinite AI-vs-AI loop.
     // The user can keep the companion thinking with one tap, without a fixed sensor timer.
     var remainingAutonomousSteps by remember(room.id) { mutableIntStateOf(3) }
@@ -472,12 +474,66 @@ internal fun TurtleSoupRoomScreen(store: LuluGameStore) {
 
     fun startNew(puzzleId: String) {
         if (!room.revealed) return
-        val next = SoupRoom(caseId = puzzleId,
+        val next = SoupRoom(caseId = puzzleId, host = room.host,
+            questionBudget = room.questionBudget,
             companions = if (state.playWithCharacter) state.selectedCharacterIds.distinct().take(3) else emptyList())
         if (commit(next)) {
             input = ""
             error = ""
             busy = false
+        }
+    }
+
+    fun generateOriginal(spec: SoupGenerationSpec) {
+        if (busy || (room.started && !room.revealed)) return
+        val snapshot = room
+        val played = state.records.filter { it.type == LuluGameType.TurtleSoup }
+            .map { it.title.removePrefix("海龟汤 · ") }
+        val previous = (played + SoupLibrary.cases.map { it.title } + snapshot.puzzle.title).distinct()
+        lastGenerationSpec = spec
+        busy = true
+        error = ""
+        scope.launch {
+            try {
+                val result = LuluAiServices.gateway.generate(
+                    characterId = "lulu",
+                    facts = SoupGeneration.facts(spec, previous),
+                    instruction = SoupGeneration.instruction(),
+                    source = "游戏 · 原创海龟汤出题",
+                    title = "海龟汤 · 原创汤底生成",
+                    maxTokens = 3600,
+                    usage = ModelUsage.Game,
+                    contextMode = CompanionContextMode.Isolated,
+                )
+                result.onSuccess { response ->
+                    val puzzle = SoupGeneration.parse(response.text, spec, previous)
+                    if (puzzle == null) {
+                        error = "新汤未通过完整性检查（汤面、汤底或线索不合格），没有替换题目。可以重试或选精选题。"
+                    } else if (room.id == snapshot.id && room == snapshot) {
+                        val next = SoupRoom(
+                            id = UUID.randomUUID().toString(),
+                            caseId = CUSTOM_CASE_ID,
+                            customTitle = puzzle.title,
+                            customSurface = puzzle.surface,
+                            customTruth = puzzle.truth,
+                            customCategory = puzzle.category,
+                            customDifficulty = puzzle.difficulty,
+                            customHints = puzzle.hints,
+                            customBoundaries = puzzle.boundaries,
+                            customMilestones = puzzle.milestones,
+                            host = snapshot.host,
+                            questionBudget = snapshot.questionBudget,
+                            companions = if (state.playWithCharacter)
+                                state.selectedCharacterIds.distinct().take(3) else emptyList(),
+                        )
+                        if (commit(next)) input = ""
+                    }
+                }.onFailure { failure ->
+                    error = "生成失败：${failure.message ?: "请求未完成"}。当前题目未被覆盖。"
+                }
+            } finally {
+                busy = false
+            }
         }
     }
 
@@ -518,7 +574,7 @@ internal fun TurtleSoupRoomScreen(store: LuluGameStore) {
                     confirmReveal = false
                     val skipped = switchCase
                     finish(skipped)
-                    if (skipped && room.revealed) startNew(SoupLibrary.beginnerCase.id)
+                    if (skipped && room.revealed) startNew(randomCase().id)
                 }, colors = soupLinkColors()) { Text(if (switchCase) "存档并换题" else "揭晓") }
             },
             dismissButton = {
@@ -629,7 +685,9 @@ internal fun TurtleSoupRoomScreen(store: LuluGameStore) {
                                 }
                                 changed
                             },
-                            onRandom = { commit(room.copy(caseId = randomCase().id)) },
+                            onRandom = { if (!busy) commit(room.copy(caseId = randomCase().id)) },
+                            onGenerate = ::generateOriginal,
+                            generationBusy = busy,
                             error = error,
                         )
                     }
@@ -660,10 +718,17 @@ internal fun TurtleSoupRoomScreen(store: LuluGameStore) {
                                     Text("${room.questionCount} 问 · $usedHints 条提示 · ${room.solutionAttempts} 次还原", fontSize = 12.sp)
                                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                         TextButton(onClick = { startNew(randomCase().id) },
+                                            enabled = !busy,
                                             colors = ButtonDefaults.textButtonColors(contentColor = SoupTableColors.ink)) {
-                                            Text("随机下一碗")
+                                            Text("题库下一碗")
+                                        }
+                                        TextButton(onClick = { generateOriginal(lastGenerationSpec) },
+                                            enabled = !busy,
+                                            colors = ButtonDefaults.textButtonColors(contentColor = SoupTableColors.ink)) {
+                                            Text(if (busy) "正在写汤…" else "AI生成新汤")
                                         }
                                         TextButton(onClick = { startNew(SoupLibrary.beginnerCase.id) },
+                                            enabled = !busy,
                                             colors = ButtonDefaults.textButtonColors(contentColor = SoupTableColors.ink)) {
                                             Text("返回选题")
                                         }
