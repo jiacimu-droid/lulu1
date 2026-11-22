@@ -31896,7 +31896,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousAffordanceContext.kt",
       "lines": 180,
-      "sha256": "6e6845e918060a482d32e523a1bbaa4961058744a3e3ce2139d7a22a2c5b6385",
+      "sha256": "aeda2d472475835fc22cabe885330ba8167976b4b145621e25bbcb86743a6e3c",
       "symbols": [
         {
           "name": "recentSoloGames",
