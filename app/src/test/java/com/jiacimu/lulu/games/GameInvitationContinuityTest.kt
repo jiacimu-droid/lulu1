@@ -125,8 +125,14 @@ class GameInvitationContinuityTest {
             setOf("memory_match", "yacht_dice", "block_island", "relic_escape")
         else setOf("memory_match", "yacht_dice")
         assertEquals(expectedSolo, AutonomousGameCatalog.gameNames.keys)
-        assertEquals(if (LuluGameEdition.worldGamesEnabled) 10 else 8,
+        assertEquals(if (LuluGameEdition.worldGamesEnabled) 8 else 6,
             GameInvitationCatalog.titles.size)
+        for (retired in listOf("perfect_man", "rapport_quiz", "rankings")) {
+            assertFalse(LuluGameEdition.available(retired))
+            assertNull("Retired game must not be invited: " + retired,
+                GameInvitationCatalog.title(retired))
+            assertFalse(retired in GameLocalRankings.supportedIds)
+        }
         assertNull(GameInvitationCatalog.title("deep_sea_journey"))
         if (!LuluGameEdition.worldGamesEnabled) {
             assertNull(GameInvitationCatalog.title("block_island"))
