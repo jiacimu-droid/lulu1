@@ -10,6 +10,7 @@ import java.time.ZoneId
 import java.util.UUID
 import kotlin.math.exp
 import kotlin.math.floor
+import kotlin.math.ln
 import kotlin.math.min
 
 /**
@@ -17,7 +18,8 @@ import kotlin.math.min
  * Hidden crash multiplier is sampled ONCE before stakes are committed.
  */
 internal object SkyfallRules {
-    const val MAX_MULTIPLIER = 50.0
+    // Engineering guardrail only: not a visible cliff, ground, or advertised maximum.
+    const val MAX_MULTIPLIER = 1_000_000.0
     const val MIN_JUMP = 1.05
     const val DAILY_GIFT = 10_000L
     const val HOURLY_GIFT = 2_000L
@@ -25,7 +27,7 @@ internal object SkyfallRules {
 
     fun drawCrash(unit: Double = random.nextDouble()): Double {
         require(unit >= 0.0 && unit < 1.0)
-        // P(crash >= m) = 0.95 / m, 1.05 <= m <= 50.
+        // P(crash >= m) = 0.95 / m; 5% of rounds crash at departure.
         // 5% instant losses at 1.00x; no "guaranteed safe" early jump.
         return (0.95 / (1.0 - unit)).coerceIn(1.0, MAX_MULTIPLIER + 0.01)
     }
@@ -33,8 +35,12 @@ internal object SkyfallRules {
     fun multiplierAt(seconds: Double): Double =
         exp(seconds.coerceAtLeast(0.0) * 0.12).coerceAtMost(MAX_MULTIPLIER)
 
-    fun altitudeAt(multiplier: Double): Int =
-        (10_000.0 / multiplier.coerceIn(1.0, MAX_MULTIPLIER)).toInt()
+    /** Descended distance starts at 100 m and rises forever on screen.
+     * No visible terrain/landing height exists: the secretly sampled crash point ends the run.
+     * Continuous progression is derived from the SAME time-to-multiplier curve.
+     */
+    fun distanceAt(multiplier: Double): Int =
+        (100.0 + 40.0 * ln(multiplier.coerceIn(1.0, MAX_MULTIPLIER)) / 0.12).toInt()
 
     fun payout(stake: Long, target: Double, crash: Double): Long =
         if (target >= MIN_JUMP && target < crash && target <= MAX_MULTIPLIER)
