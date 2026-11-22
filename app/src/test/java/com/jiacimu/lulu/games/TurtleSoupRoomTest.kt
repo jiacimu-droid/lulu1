@@ -71,6 +71,50 @@ class TurtleSoupRoomTest {
         assertEquals(afterSecond, SoupRoom.fromJson(afterSecond.toJson()))
     }
 
+    @Test fun companionParticipatesIndependentlyInsteadOfReplyingAfterEveryHostQuestion() {
+        val instruction = SoupGuesserGuide.independentTurn()
+        assertTrue(instruction.contains("各自独立探索"))
+        assertTrue(instruction.contains("直接向主持人"))
+        assertTrue(instruction.contains("不等于那人在问你意见"))
+        assertTrue(instruction.contains("安静观察(wait)"))
+        assertTrue(instruction.contains("线索明显矛盾"))
+        assertFalse(instruction.contains("如果玩家刚刚向你说话，请先自然地回应"))
+        val room = SoupRoom(started = true, lines = listOf(
+            SoupLine("你", SoupKind.QUESTION, "他是被害的吗？"),
+            SoupLine("固定主持人", SoupKind.ANSWER, "否", 0),
+        ))
+        val context = SoupGuesserGuide.newEvidenceContext(room, "江渡")
+        assertTrue(context.contains("共享线索"))
+        assertTrue(context.contains("不是对你发起讨论邀请"))
+        assertTrue(context.contains("你可另提自己的新问题"))
+        val selfQuestion = room.copy(lines = listOf(
+            SoupLine("江渡", SoupKind.QUESTION, "他是自愿的吗？"),
+            SoupLine("固定主持人", SoupKind.ANSWER, "是", 0),
+        ))
+        assertTrue(SoupGuesserGuide.newEvidenceContext(selfQuestion, "江渡").contains("你自己提出的问题"))
+        assertFalse(SoupGuesserGuide.newEvidenceContext(selfQuestion, "江渡").contains("讨论邀请"))
+    }
+
+    @Test fun spokenStandaloneGuessMayStaySilentButDirectTeamAddressCanReply() {
+        val routing = SoupGuesserGuide.speechRouting()
+        assertTrue(routing.contains("个人推理陈述不自动等于要求队友回应"))
+        assertTrue(routing.contains("包括一句里多个问题"))
+        assertTrue(routing.contains("reply留空且action为none"))
+        val thought = requireNotNull(parseSoupSpeechTurn(
+            """{"to":"team","reply":"","action":"none","move":""}""", "江渡"))
+        assertEquals(SoupSpeechDestination.TEAM, thought.destination)
+        assertEquals("", thought.reply)
+        assertNull(thought.move)
+        val direct = requireNotNull(parseSoupSpeechTurn(
+            """{"to":"team","reply":"我怀疑那是录播。","action":"question","move":"视频是预先录制的吗？"}""", "江渡"))
+        assertEquals("我怀疑那是录播。", direct.reply)
+        assertEquals(SoupKind.QUESTION, direct.move?.kind)
+        val host = requireNotNull(parseSoupSpeechTurn(
+            """{"to":"host","reply":"我觉得不是","action":"question","move":"门开了吗？"}""", "江渡"))
+        assertTrue(host.reply.isEmpty())
+        assertNull(host.move)
+    }
+
     @Test fun voiceReplyAndTeammateQuestionAreSeparateActions() {
         val turn = requireNotNull(parseSoupSpeechTurn(
             """{"to":"team","reply":"我在。这个细节值得问。","action":"question","move":"门开着吗？"}""",
@@ -79,7 +123,11 @@ class TurtleSoupRoomTest {
         assertEquals(SoupSpeechDestination.TEAM, turn.destination)
         assertEquals("我在。这个细节值得问。", turn.reply)
         assertEquals(SoupLine("江渡", SoupKind.QUESTION, "门开着吗？"), turn.move)
-        assertNull(parseSoupSpeechTurn("""{"to":"team","reply":"","action":"none"}""", teammate = "江渡"))
+        val silent = requireNotNull(parseSoupSpeechTurn(
+            """{"to":"team","reply":"","action":"none"}""", teammate = "江渡"))
+        assertEquals(SoupSpeechDestination.TEAM, silent.destination)
+        assertEquals("", silent.reply)
+        assertNull(silent.move)
         val routed = requireNotNull(parseSoupSpeechTurn("""{"to":"host","action":"question","move":"额外问题"}""", "江渡"))
         assertNull(routed.move)
         assertEquals("", routed.reply)

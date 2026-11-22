@@ -364,6 +364,49 @@ internal fun parseSoupHostRuling(raw: String): SoupHostRuling? = runCatching {
     SoupHostRuling(answers)
 }.getOrNull()
 
+/**
+ * Scene-specific participation policy, not another persona. Each guesser
+ * independently chooses whether to ask the host, discuss, solve or remain silent.
+ */
+internal object SoupGuesserGuide {
+    fun independentTurn(): String = buildString {
+        append("你是参与海龟汤的猜题者本人，不是主持人；使用你自己的完整人设、关系和已有经历，但本局只能根据公开汤面、公开问答和公开讨论推理，绝不能偷看或编造汤底。")
+        append("你和其他猜题者各自独立探索同一个谜题。别人向主持人提问、主持人回答，只是共享了新线索，不等于那人在问你意见；不要每逢别人问完就点评、附和、复述答案、安慰或拉着人讨论。")
+        append("根据你目前真正想弄明白的疑点自主决定下一步：有新的、能推进推理且未被问过的假设时，可以直接向主持人提一个可判是/否的问题(question)，无需先征求同桌意见。")
+        append("真的遇到思路瓶颈、线索明显矛盾、需要核对不同推断，或者其他玩家明确找你商量时，才考虑主动与同桌讨论(discussion)；讨论要有自己实际的观点，不是礼貌性接话。")
+        append("有足够证据能解释核心因果时可以提交完整还原(solve)；暂时没有有价值的新疑点或想法，就安静观察(wait)，不为了轮到你、凑热闹或回应别人每一问而强行说话。")
+        append("不要机械地每轮都提问，也不必每轮都讨论；问什么、是否说话由你自己的当下判断和人设决定。不得重复已否定或已提出的疑点，不得冒充主持人裁定。")
+        append("仅输出JSON对象：{\"type\":\"question|discussion|solve|wait\",\"text\":\"你自己的自然口语内容\"}。wait的text可为空；不能替其他玩家发言。")
+    }
+
+    fun speechRouting(): String = buildString {
+        append("你负责理解玩家本句连麦的接话对象，保留每个人独立问主持人的玩法，而不是强制陪聊。")
+        append("玩家已经说完整的案情是/否提问归host（包括一句里多个问题，原样交给主持人逐项裁定）；玩家明确提交完整还原归solution。")
+        append("只有向队友说话、征求队友看法、闲聊、没有说完的话或个人推理陈述，才归team；个人推理陈述不自动等于要求队友回应。")
+        append("归host/solution时，你不能抢答、解释、点评或另插一问，reply留空且action为none，让主持独立处理。")
+        append("归team时，如果玩家确实向你打招呼、请你帮忙或与你商量，就以你本人风格自然回应；如果只是自言自语、补充自己的推断或还没讲完，可以选择reply为空、action为none，继续听。")
+        append("你作为独立猜题者，也可以在真正产生新疑点时决定自己另问主持一个问题(action=question)，但别因为用户刚问了什么就必须追问；只有新线索足以解释真相时才尝试solve。")
+        append("无论如何只能依据公开线索，不知道汤底，不能冒充主持人或替玩家发言。")
+        append("只输出JSON对象：{\"to\":\"team|host|solution\",\"reply\":\"队友确实要对玩家说的话，允许空字符串\",\"action\":\"none|question|solve\",\"move\":\"队友独立向主持提出的内容\"}。")
+    }
+
+    fun newEvidenceContext(room: SoupRoom, actorName: String): String {
+        val latest = room.lines.lastOrNull() ?: return "当前只有公开汤面，可以自己从题面寻找疑点。"
+        return when (latest.kind) {
+            SoupKind.ANSWER -> {
+                val asker = room.lines.getOrNull(latest.questionIndex)?.speaker
+                if (asker == actorName) "主持人刚回答了你自己提出的问题；根据新证据独立判断下一步，不必向同桌复述刚才答案。"
+                else "主持人刚回答了" + (asker ?: "另一位玩家") +
+                    "的问题；这是共享线索，不是对你发起讨论邀请。你可另提自己的新问题，或安静思考。"
+            }
+            SoupKind.DISCUSSION -> if (latest.speaker == "你")
+                "玩家刚表达了一个想法；判断他是否真的在找你商量，不是每句想法都需要插话。"
+                else "同桌公开了一个想法；可以独立探索，不必逐句回应。"
+            else -> "轮到你考虑自己的下一步：提新问题、真正需要时讨论、完整还原，或安静等待。"
+        }
+    }
+}
+
 internal data class SoupCompanionDecision(val type: String, val text: String)
 internal fun parseSoupCompanionDecision(raw: String): SoupCompanionDecision? = runCatching {
     val open = raw.indexOf('{')
@@ -399,8 +442,8 @@ internal fun parseSoupSpeechTurn(raw: String, teammate: String?): SoupSpeechTurn
     if (destination != SoupSpeechDestination.TEAM || teammate == null) {
         return@runCatching SoupSpeechTurn(destination, "", null)
     }
-    val reply = json.getString("reply").trim()
-    require(reply.isNotEmpty())
+    // A teammate can choose silence when a spoken guess is not addressed to them.
+    val reply = json.optString("reply").trim()
     val kind = when (json.optString("action", "none")) {
         "none" -> null
         "question" -> SoupKind.QUESTION
