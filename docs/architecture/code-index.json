@@ -2369,7 +2369,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentDailyDecision.kt",
-        "line": 2513
+        "line": 2516
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/health/GadgetbridgeHealthStore.kt",
@@ -3037,7 +3037,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 238
+        "line": 290
       }
     ],
     "describe": [
@@ -3517,7 +3517,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1600
+        "line": 1604
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
@@ -10139,53 +10139,53 @@
     "world": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1491
+        "line": 1495
       }
     ],
     "requestsPrivateReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1549
+        "line": 1553
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1550
+        "line": 1554
       }
     ],
     "recordedReceiptId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1562
+        "line": 1566
       }
     ],
     "completedEvidence": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1569
+        "line": 1573
       }
     ],
     "firstUnacknowledged": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1583
+        "line": 1587
       }
     ],
     "awaitsPrimaryConversation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1593
+        "line": 1597
       }
     ],
     "requiresCompletion": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1664
+        "line": 1668
       }
     ],
     "availableContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 2042
+        "line": 2046
       }
     ],
     "age": [
@@ -14407,19 +14407,19 @@
     "allowedLeisureLocation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentDailyDecision.kt",
-        "line": 1664
+        "line": 1667
       }
     ],
     "errorOf": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentDailyDecision.kt",
-        "line": 2363
+        "line": 2366
       }
     ],
     "refreshAfterActivityChange": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentDailyDecision.kt",
-        "line": 2507
+        "line": 2510
       }
     ],
     "maxResidents": [
@@ -17804,10 +17804,16 @@
         "line": 183
       }
     ],
+    "settleRoleDuel": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
+        "line": 210
+      }
+    ],
     "ranking": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 272
+        "line": 324
       }
     ],
     "question": [
@@ -31884,7 +31890,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousAffordanceContext.kt",
       "lines": 180,
-      "sha256": "edb097972c04ea18bddd2e11147c138ed29db5e1d9bef0ba0b7acde108af8494",
+      "sha256": "ed3469fd688e2f71f7f305b54a04f4c6d5d272b6786934073f23ec720e0cbcc9",
       "symbols": [
         {
           "name": "recentSoloGames",
@@ -34676,8 +34682,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-      "lines": 2090,
-      "sha256": "4b269bc72a30a8700e205b9221d0845fdf92e849871ca2ba22b97a66f7bd6418",
+      "lines": 2094,
+      "sha256": "9cf7931b3af3fa8128b8e99c602e804f5f7a880a3f7b87bb9ca223850512f0ec",
       "symbols": [
         {
           "name": "asJson",
@@ -34697,43 +34703,43 @@
         },
         {
           "name": "world",
-          "line": 1491
+          "line": 1495
         },
         {
           "name": "requestsPrivateReply",
-          "line": 1549
+          "line": 1553
         },
         {
           "name": "requestsPrivateReply",
-          "line": 1550
+          "line": 1554
         },
         {
           "name": "recordedReceiptId",
-          "line": 1562
+          "line": 1566
         },
         {
           "name": "completedEvidence",
-          "line": 1569
+          "line": 1573
         },
         {
           "name": "firstUnacknowledged",
-          "line": 1583
+          "line": 1587
         },
         {
           "name": "awaitsPrimaryConversation",
-          "line": 1593
+          "line": 1597
         },
         {
           "name": "from",
-          "line": 1600
+          "line": 1604
         },
         {
           "name": "requiresCompletion",
-          "line": 1664
+          "line": 1668
         },
         {
           "name": "availableContext",
-          "line": 2042
+          "line": 2046
         }
       ]
     },
@@ -38923,8 +38929,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentDailyDecision.kt",
-      "lines": 2579,
-      "sha256": "94df39129e3585accacaca93a91b948d4c572ee1e493d056b32b6d59b8f641bb",
+      "lines": 2582,
+      "sha256": "928e7aa37a33f308f35d8cfcdff09526a971429cb2db20b0418946aa64ae238d",
       "symbols": [
         {
           "name": "DayRecovery",
@@ -38996,19 +39002,19 @@
         },
         {
           "name": "allowedLeisureLocation",
-          "line": 1664
+          "line": 1667
         },
         {
           "name": "errorOf",
-          "line": 2363
+          "line": 2366
         },
         {
           "name": "refreshAfterActivityChange",
-          "line": 2507
+          "line": 2510
         },
         {
           "name": "schedule",
-          "line": 2513
+          "line": 2516
         }
       ]
     },
@@ -41145,8 +41151,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/AutonomousDuelGames.kt",
-      "lines": 316,
-      "sha256": "a1332b8275d18efcae7aea8247a8a4cd1552670f6af19b1cb40eccb7c0c88c85",
+      "lines": 357,
+      "sha256": "7a45e84b1d5d4c14bf99fc67b5ea7888bc67424cc4ecb64a4966a6316484503a",
       "symbols": [
         {
           "name": "Match",
@@ -43400,8 +43406,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-      "lines": 280,
-      "sha256": "8fe58a3cf0c2a5adc3612d6cc07bd2ec3d5072ccc35bed2f5b63ccbe156ea010",
+      "lines": 332,
+      "sha256": "95282032aa2752301003c2d07438c59a6672184b719a084d39f82912fa92db2c",
       "symbols": [
         {
           "name": "drawCrash",
@@ -43444,12 +43450,16 @@
           "line": 183
         },
         {
+          "name": "settleRoleDuel",
+          "line": 210
+        },
+        {
           "name": "Entry",
-          "line": 238
+          "line": 290
         },
         {
           "name": "ranking",
-          "line": 272
+          "line": 324
         }
       ]
     },
@@ -53123,7 +53133,7 @@
     {
       "path": "app/src/test/java/com/jiacimu/lulu/games/AutonomousDuelGamesTest.kt",
       "lines": 174,
-      "sha256": "002a873f2b5125e466c63f55b12e01a6a161b56116e2e212575a71acf2612743",
+      "sha256": "76ab6962c60fdedd26603b8e891478b469491f97f1c7b46ab55ddb5eb1c395a6",
       "symbols": [
         {
           "name": "AutonomousDuelGamesTest",
