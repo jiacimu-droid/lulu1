@@ -112,7 +112,7 @@ internal class SkyfallLedger(context: Context) {
                         }
                     })
             }
-        }))
+        })
     }
 
     fun claim(id: String, name: String, daily: Boolean, now: Instant = Instant.now()): Boolean = synchronized(lock) {
