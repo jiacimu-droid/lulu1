@@ -357,4 +357,66 @@ class TurtleSoupRoomTest {
         assertTrue(finalJudge.contains("允许同义词"))
     }
 
+
+    @Test fun generatedCasesAreCheckedPersistedAndNotLeakedToGuesser() {
+        val spec = SoupGenerationSpec("黑汤", "变格", "较难")
+        val surface = "深夜的旧公寓只住着四个人。每晚十一点，管理员都要确认第五只鞋仍在门外。" +
+            "有一天，鞋忽然被人穿走了，管理员没有寻找失物，反而把整栋楼的出口封了起来。"
+        val truth = (
+            "公寓与现实之间有一道约定好的隔门，四位居民原本是巡夜人，负责在午夜之前阻止隔门的另一侧夺走一个人的身份。" +
+            "门外第五只鞋属于第一位消失的巡夜人。根据他们亲自验证过的规则，鞋不属于任何活着的住户，却会在被另一侧的人认领时从门口消失。" +
+            "管理员一直把鞋留在公众视野中，用来确认门仍隔绝了两个世界。某晚，鞋在无人经过的情况下不见了，意味着隔门规则遭到突破。" +
+            "他封住出口，不是因为有人偷鞋，而是出口正好是另一侧用来交换身份的门。四人必须先确认彼此的记忆和姓名，才能决定谁仍然属于这栋楼。"
+        )
+        val json = org.json.JSONObject()
+            .put("title", "第五双鞋的主人")
+            .put("tone", "黑汤").put("logic", "变格")
+            .put("flavor", "规则怪谈").put("difficulty", "较难")
+            .put("surface", surface).put("truth", truth)
+            .put("hints", org.json.JSONArray(listOf(
+                "关注鞋与在场人数的关系，不要先认定是失窃。",
+                "确认鞋的归属，以及它原本该在什么位置。",
+                "这栋楼的出入口有只对这里有效的特殊约定。",
+                "鞋的消失代表某个隔离规则已经失效。",
+            )))
+            .put("boundaries", "这里的异世界规则仅限这栋虚构公寓，不能凭鞋消失断言某个人已经死亡。")
+            .put("milestones", org.json.JSONArray(listOf(
+                "门外第五双鞋不属于四位常住居民",
+                "鞋的存在是异世界隔门是否安全的判据",
+                "鞋失踪意味着隔离被突破，封闭出口是为阻止身份交换",
+            ))).toString()
+        val case = requireNotNull(SoupGeneration.parse(json, spec, emptyList()))
+        assertTrue(case.category.contains("黑汤 · 变格"))
+        assertEquals(4, case.hints.size)
+        assertEquals(3, case.milestones.size)
+        assertNull(SoupGeneration.parse(json, SoupGenerationSpec("清汤", "变格", "较难"), emptyList()))
+        assertNull(SoupGeneration.parse(json, spec, listOf("第五双鞋的主人")))
+        assertNull(SoupGeneration.parse(json.replace("鞋的消失代表", " "), spec,
+            listOf("第五双鞋的主人")))
+
+        val room = SoupRoom(caseId = CUSTOM_CASE_ID, customTitle = case.title,
+            customSurface = case.surface, customTruth = case.truth,
+            customCategory = case.category, customDifficulty = case.difficulty,
+            customHints = case.hints, customBoundaries = case.boundaries,
+            customMilestones = case.milestones, started = true,
+            companions = listOf("jiangdu"))
+        val restored = requireNotNull(SoupRoom.fromJson(room.toJson()))
+        assertEquals(room, restored)
+        assertEquals(case, restored.puzzle)
+        assertTrue(restored.publicContext().contains(case.surface))
+        assertTrue(restored.publicContext().contains(case.category))
+        assertFalse(restored.publicContext().contains(case.truth))
+        assertFalse(restored.publicContext().contains(case.milestones[0]))
+    }
+
+    @Test fun generatedCasePromptCallsForCoherentOriginalSuspenseRatherThanSimpleTricks() {
+        val instruction = SoupGeneration.instruction()
+        assertTrue(instruction.contains("心理惊悚"))
+        assertTrue(instruction.contains("在脑中先构思"))
+        assertTrue(instruction.contains("逆向"))
+        assertTrue(instruction.contains("四级渐进提示"))
+        assertTrue(instruction.contains("不得复制"))
+        assertTrue(SoupGeneration.facts(SoupGenerationSpec(), listOf("旧题名")).contains("旧题名"))
+    }
+
 }
