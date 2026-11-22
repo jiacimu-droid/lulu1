@@ -511,7 +511,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
-        "line": 504
+        "line": 506
       }
     ],
     "replyTextPrefix": [
@@ -17873,13 +17873,13 @@
     "speechRouting": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
-        "line": 381
+        "line": 382
       }
     ],
     "newEvidenceContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
-        "line": 392
+        "line": 393
       }
     ],
     "hostName": [
@@ -17921,43 +17921,43 @@
     "sendOwnerVerdict": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
-        "line": 349
+        "line": 350
       }
     ],
     "sendOwnerSolutionVerdict": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
-        "line": 355
+        "line": 356
       }
     ],
     "companionStep": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
-        "line": 365
+        "line": 366
       }
     ],
     "requestHint": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
-        "line": 497
+        "line": 499
       }
     ],
     "startNew": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
-        "line": 513
+        "line": 515
       }
     ],
     "generateOriginal": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
-        "line": 525
+        "line": 527
       }
     ],
     "randomCase": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
-        "line": 579
+        "line": 581
       }
     ],
     "walkable": [
@@ -43559,8 +43559,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
-      "lines": 474,
-      "sha256": "6504da512e3d0574a58457dd7177955074edb4d6d871859bc0bb6a76963a6730",
+      "lines": 485,
+      "sha256": "e4b83731373e090d119cf0a739b977f537337e0bfe779f0c549dfca2c905a9e4",
       "symbols": [
         {
           "name": "find",
@@ -43616,18 +43616,18 @@
         },
         {
           "name": "speechRouting",
-          "line": 381
+          "line": 382
         },
         {
           "name": "newEvidenceContext",
-          "line": 392
+          "line": 393
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
-      "lines": 803,
-      "sha256": "22ec5575969532a36165730cd6442bb41823561d1ec5b2c9ac5f45f5feaeb5cd",
+      "lines": 805,
+      "sha256": "84dd3ab04cd821a2ad285a81e4be5ec51a2e325c410f8eebb4c4e41d42cac59e",
       "symbols": [
         {
           "name": "name",
@@ -43663,35 +43663,35 @@
         },
         {
           "name": "sendOwnerVerdict",
-          "line": 349
+          "line": 350
         },
         {
           "name": "sendOwnerSolutionVerdict",
-          "line": 355
+          "line": 356
         },
         {
           "name": "companionStep",
-          "line": 365
+          "line": 366
         },
         {
           "name": "requestHint",
-          "line": 497
+          "line": 499
         },
         {
           "name": "finish",
-          "line": 504
+          "line": 506
         },
         {
           "name": "startNew",
-          "line": 513
+          "line": 515
         },
         {
           "name": "generateOriginal",
-          "line": 525
+          "line": 527
         },
         {
           "name": "randomCase",
-          "line": 579
+          "line": 581
         }
       ]
     },
@@ -53881,8 +53881,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/games/TurtleSoupRoomTest.kt",
-      "lines": 552,
-      "sha256": "247e88ccd0deb96905c142d7eb722892f50c81360f8d0a804aa41efc7bfe8a06",
+      "lines": 570,
+      "sha256": "4c8830332cab26a5292308d767917e575a500598285e9263ee7df0756121c812",
       "symbols": [
         {
           "name": "TurtleSoupRoomTest",
