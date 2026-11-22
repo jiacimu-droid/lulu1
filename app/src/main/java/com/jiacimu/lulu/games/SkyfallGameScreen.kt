@@ -278,6 +278,8 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
                                 color = if (seat.net >= 0L) Color(0xFFFFE6AC)
                                     else Color(0xFFFFC5AF),
                                 fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text((if (seat.net > 0L) "+" else "") + scoreText(seat.net) + " 币",
+                                color = Color.White.copy(alpha = .73f), fontSize = 10.sp)
                         }
                     }
                 }
@@ -349,8 +351,12 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
                         if (series?.complete == true) {
                             val standings = series.standings
                             val tied = standings.size > 1 &&
-                                standings[0].returnPercent == standings[1].returnPercent
-                            Text(if (tied) "十轮赛 · 并列第一" else
+                                java.math.BigInteger.valueOf(standings[0].net).multiply(
+                                    java.math.BigInteger.valueOf(standings[1].opening)) ==
+                                java.math.BigInteger.valueOf(standings[1].net).multiply(
+                                    java.math.BigInteger.valueOf(standings[0].opening))
+                            Text(if (standings.size == 1) "十轮练习 · 完成" else if (tied)
+                                "十轮赛 · 并列第一" else
                                 "十轮赛冠军 · " + standings.first().name,
                                 color = Color(0xFFFFE6AC), fontSize = 22.sp,
                                 fontWeight = FontWeight.Black)
