@@ -1090,7 +1090,7 @@ internal object ResidentDailyDecision {
                     args.optString("targetCharacterId").isBlank() -> "targetCharacterId"
                     args.optString("text").isBlank() -> "text"
                     args.optString("gameId") == "skyfall" &&
-                        (args.optLong("stake") !in 100L..10_000L ||
+                        (args.optLong("stake") !in 100L..com.jiacimu.lulu.games.SkyfallRules.MAX_STAKE ||
                             args.optDouble("exit") !in com.jiacimu.lulu.games.SkyfallRules.MIN_JUMP..com.jiacimu.lulu.games.SkyfallRules.MAX_MULTIPLIER) -> "stake/exit"
                     else -> ""
                 }
