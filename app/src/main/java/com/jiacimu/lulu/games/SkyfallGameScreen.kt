@@ -50,12 +50,21 @@ private fun scoreText(coins: Long) = String.format(Locale.US, "%,d", coins)
 
 /** Role makes its own complete decision before this round, without its hidden crash result. */
 private suspend fun skyfallRoleDecision(
-    id: String, name: String, wallet: Long, ownerStake: Long, history: List<SkyfallHistory>,
+    id: String, name: String, wallet: Long, ownerStake: Long,
+    history: List<SkyfallHistory>, series: SkyfallSeries?,
 ): Result<SkyfallBet?> {
     if (wallet < 100L) return Result.success(null)
     val facts = buildString {
         appendLine("【极限跳伞·真实对局】你是$name，自己的虚拟游戏币余额$wallet。主人这次下注$ownerStake。")
         appendLine("本游戏没有真实金钱与兑换。你的投入、是否加入、开伞目标必须由你自己决定。")
+        if (series != null) {
+            val self = series.seats.firstOrNull { it.id == "role:$id" }
+            appendLine("当前十轮赛第${series.rounds + 1}轮。胜负看本场净收益／开赛财富，而不是谁原来更有钱；赛外赠币不计分。")
+            if (self != null) appendLine("你的开赛资金${self.opening}，本场已净赚${self.net}（${self.returnPercent}%）。")
+            appendLine("当前赛场排名：" + series.standings.joinToString("、") {
+                it.name + " " + String.format(Locale.US, "%+.1f%%", it.returnPercent)
+            })
+        }
         appendLine("本局隐秘危险线完全未知、不会提前告诉任何玩家，最低1.00×直接坠毁；距离从100米起不断增加，没有可见地面与终点，倍率也会持续增长。")
         appendLine("开伞成功拿回投入乘倍率；到达或超过危险线血本无归。存活至倍率m概率约0.95/m。")
         appendLine("此前公开的几局危险线（无法推断未来）：")
@@ -465,14 +474,14 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
                                 error = ""
                                 try {
                                     val participants = mutableListOf(SkyfallBet("user", "你", bet))
-                                    for (id in game.selectedCharacterIds
-                                        .filter { it in allRoles.keys }.distinct().take(3)) {
-                                        val name = allRoles[id]?.displayName ?: continue
-                                        val actorId = "role:$id"
+                                    for (seat in series.seats.filter { it.id.startsWith("role:") }) {
+                                        val id = seat.id.removePrefix("role:")
+                                        val name = seat.name
+                                        val actorId = seat.id
                                         book.claim(actorId, name, daily = true)
                                         val wallet = book.snapshot().wallets.first { it.id == actorId }.coins
                                         val decision = skyfallRoleDecision(
-                                            id, name, wallet, bet, book.snapshot().history
+                                            id, name, wallet, bet, book.snapshot().history, series
                                         ).getOrThrow()
                                         if (decision != null) participants += decision
                                     }
