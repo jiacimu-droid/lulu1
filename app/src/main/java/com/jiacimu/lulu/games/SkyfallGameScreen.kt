@@ -2,6 +2,8 @@ package com.jiacimu.lulu.games
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -116,6 +118,9 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
         ) >= playing.crash
     val mine = finished?.results?.firstOrNull { it.id == "user" }
     val crashed = impactPending || (finished != null && mine?.payout == 0L)
+    val impactProgress by animateFloatAsState(
+        targetValue = if (crashed) 1f else 0f,
+        animationSpec = tween(durationMillis = 560), label = "skyfall-impact")
     val opened = playing?.userJump != null || ((mine?.payout ?: 0L) > 0L)
     SideEffect { audio.update(soundEnabled, playing != null, opened, crashed, altitudeX) }
 
@@ -170,6 +175,7 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
                 else -> 1.0
             },
             time = seconds, parachuteOpen = opened, crashed = crashed,
+            impactProgress = impactProgress,
             modifier = Modifier.fillMaxSize(),
         )
         Box(Modifier.fillMaxWidth().fillMaxHeight(.34f).align(Alignment.TopCenter)
@@ -384,7 +390,7 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
  */
 @Composable
 private fun SkyfallScene(multiplier: Double, time: Float, parachuteOpen: Boolean,
-    crashed: Boolean, modifier: Modifier) {
+    crashed: Boolean, impactProgress: Float, modifier: Modifier) {
     Canvas(modifier) {
         val w = size.width
         val h = size.height
@@ -436,7 +442,7 @@ private fun SkyfallScene(multiplier: Double, time: Float, parachuteOpen: Boolean
         val cy = h * .46f
         if (crashed) {
             // Reveal rock and shockwave only AFTER collision with the hidden threshold.
-            val ground = h * .65f
+            val ground = h * (1f - .35f * impactProgress)
             val cliff = Path().apply {
                 moveTo(0f, ground + 24f * u)
                 lineTo(w * .2f, ground - 33f * u)
@@ -448,7 +454,8 @@ private fun SkyfallScene(multiplier: Double, time: Float, parachuteOpen: Boolean
             drawPath(cliff, Brush.verticalGradient(
                 listOf(Color(0xFFC08368), Color(0xFF5E4450), Color(0xFF1C2836)),
                 startY = ground, endY = h))
-            drawCircle(Color(0x79FCE5C3), 96f * u, Offset(cx, ground + 6f * u))
+            drawCircle(Color(0x79FCE5C3), (46f + impactProgress * 70f) * u,
+                Offset(cx, ground + 6f * u))
             for (i in 0..23) {
                 val angle = i * 6.283185f / 24f
                 drawLine(Color(0xC8F8C5AE),
@@ -461,6 +468,7 @@ private fun SkyfallScene(multiplier: Double, time: Float, parachuteOpen: Boolean
             drawOval(Color(0xFF203344), Offset(cx - 26f * u, ground - 4f * u),
                 size = androidx.compose.ui.geometry.Size(52f * u, 18f * u))
             drawCircle(Color(0xFF203344), 14f * u, Offset(cx + 22f * u, ground - 4f * u))
+            drawRect(Color.White.copy(alpha = (1f - impactProgress) * .26f))
             return@Canvas
         }
         if (parachuteOpen) {

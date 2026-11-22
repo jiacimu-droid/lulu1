@@ -64,6 +64,30 @@ class SkyfallLedgerTest {
         assertEquals(coins, SkyfallLedger(app).snapshot().wallets.first().coins)
     }
 
+
+    @Test fun impactNeverInventsUserParachuteActionOrPayout() {
+        app.getSharedPreferences("skyfall_wallets_v1", Context.MODE_PRIVATE)
+            .edit().clear().commit()
+        val ledger = SkyfallLedger(app)
+        val start = 1_800_010_000_000L
+        ledger.claim("user", "你", daily = true, now = Instant.ofEpochMilli(start))
+        val round = ledger.begin(listOf(SkyfallBet("user", "你", 500L)), now = start)
+        // Advance past the hidden collision, without any user cash-out tap.
+        val impactTime = start +
+            (kotlin.math.ln(round.crash.coerceAtLeast(1.0)) / 0.12 * 1_000)
+                .toLong() + 2_000L
+        val ending = ledger.requestEnd(round.id, null, now = impactTime)
+        assertNull("Crash must not auto-open the parachute", ending.userJump)
+        assertTrue(ending.endingSince > 0L)
+        // An attempted tap after the impact cannot turn the loss into a jump.
+        val lateClick = ledger.requestEnd(round.id, 1.05, now = impactTime + 50L)
+        assertNull(lateClick.userJump)
+        val outcome = ledger.settle(round.id, now = impactTime + 2_000L)
+        assertNull(outcome.results.first().jump)
+        assertEquals(0L, outcome.results.first().payout)
+        assertEquals(9_500L, ledger.snapshot().wallets.first { it.id == "user" }.coins)
+    }
+
     @Test fun independentResidentsSettleAgainstOneCrashWithoutDoubleAward() {
         app.getSharedPreferences("skyfall_wallets_v1", Context.MODE_PRIVATE).edit().clear().commit()
         val at = Instant.parse("2026-11-22T06:00:00Z")
