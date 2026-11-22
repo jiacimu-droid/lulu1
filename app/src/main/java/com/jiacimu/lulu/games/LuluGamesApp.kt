@@ -315,7 +315,6 @@ fun LuluGamesApp(
                     val party = invitedCompanionsForGame(initialGameId, current.savedGameId(), state)
                     ArcadeAndroidScreen(store, if (isIsland) "island" else "relic", party, onExit = ::stepBack)
                 }
-                GameRoute.PerfectMan -> PerfectManScreen(store)
                 GameRoute.Roleplay -> Unit
                 GameRoute.TurtleSoup -> TurtleSoupScreen(store)
                 GameRoute.YachtDice -> YachtDiceScreen(store)
