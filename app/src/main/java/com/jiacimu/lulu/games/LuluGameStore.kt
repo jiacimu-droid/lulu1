@@ -24,7 +24,8 @@ import kotlin.random.Random
 internal object LuluGameEdition {
     const val worldGamesEnabled = false
     fun available(gameId: String): Boolean =
-        gameId !in setOf("deep_sea", "deep_sea_journey") &&
+        // Retired games stay readable as historical records, never relaunchable.
+        gameId !in setOf("deep_sea", "deep_sea_journey", "perfect_man", "rapport_quiz", "rankings") &&
             (worldGamesEnabled || gameId !in setOf("block_island", "relic_escape"))
 }
 
@@ -56,8 +57,6 @@ object GameInvitationCatalog {
         "skyfall" to "极限跳伞",
         "memory_match" to "记忆配对",
         "gomoku" to "五子棋",
-        "rapport_quiz" to "默契问答",
-        "perfect_man" to "满分男",
         "roleplay" to "跑团",
     ).filterKeys(LuluGameEdition::available)
     fun title(gameId: String): String? = titles[gameId.trim().lowercase()]
