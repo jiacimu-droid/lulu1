@@ -49,13 +49,10 @@ private sealed interface GameRoute {
     data object Home : GameRoute
     data object BlockIsland : GameRoute
     data object RelicEscape : GameRoute
-    data object PerfectMan : GameRoute
     data object Roleplay : GameRoute
     data object TurtleSoup : GameRoute
-    data object RapportQuiz : GameRoute
     data object YachtDice : GameRoute
     data object Skyfall : GameRoute
-    data object Rankings : GameRoute
     data object Gomoku : GameRoute
     data object MemoryMatch : GameRoute
     data object Records : GameRoute
@@ -72,13 +69,10 @@ private fun GameRoute.savedGameId(): String = when (this) {
     GameRoute.Home -> "home"
     GameRoute.BlockIsland -> "block_island"
     GameRoute.RelicEscape -> "relic_escape"
-    GameRoute.PerfectMan -> "perfect_man"
     GameRoute.Roleplay -> "roleplay"
     GameRoute.TurtleSoup -> "turtle_soup"
-    GameRoute.RapportQuiz -> "rapport_quiz"
     GameRoute.YachtDice -> "yacht_dice"
     GameRoute.Skyfall -> "skyfall"
-    GameRoute.Rankings -> "rankings"
     GameRoute.Gomoku -> "gomoku"
     GameRoute.MemoryMatch -> "memory_match"
     GameRoute.Records -> "records"
@@ -122,6 +116,7 @@ fun LuluGamesApp(
     LaunchedEffect(route) {
         if (!LuluGameEdition.available(route.savedGameId())) route = GameRoute.Home
     }
+    var rankingsVisible by remember(route) { mutableStateOf(false) }
     val bgmEnabled = GameAmbientSoundscape(GameSoundscape.Arcade)
     var pendingRoute by remember { mutableStateOf<GameRoute?>(null) }
 
@@ -249,6 +244,12 @@ fun LuluGamesApp(
                     }
                 },
                 actions = {
+                    if (route.savedGameId() in GameLocalRankings.supportedIds) {
+                        IconButton(onClick = { rankingsVisible = true }) {
+                            Icon(Icons.Outlined.EmojiEvents, "本游戏排行榜",
+                                tint = if (darkChrome) Color.White else GameDesign.ink)
+                        }
+                    }
                     GameAmbientAudioButton(
                         enabled = bgmEnabled,
                         tint = if (darkChrome) Color.White else GameDesign.ink,
@@ -291,8 +292,7 @@ fun LuluGamesApp(
                     // A notification/chat jump is never a concession: resume the exact same
                     // player roster and scores instead of opening a new participant picker.
                     if (target == GameRoute.BlockIsland || target == GameRoute.RelicEscape ||
-                        (target == GameRoute.YachtDice && store.yachtMatch()?.completed == false) ||
-                        target == GameRoute.Rankings
+                        (target == GameRoute.YachtDice && store.yachtMatch()?.completed == false)
                     ) route = target else pendingRoute = target
                 }, onResumeYacht = { matchId ->
                     if (store.resumeSuspendedYachtMatch(matchId)) route = GameRoute.YachtDice
@@ -303,13 +303,10 @@ fun LuluGamesApp(
                 GameRoute.RelicEscape -> if (LuluGameEdition.worldGamesEnabled) RelicEscapeScreen(
                     store, initialParty = invitedCompanionsForGame(initialGameId, "relic_escape", state),
                 ) else Text("本版本暂未提供该游戏")
-                GameRoute.PerfectMan -> PerfectManScreen(store)
                 GameRoute.Roleplay -> Unit
                 GameRoute.TurtleSoup -> TurtleSoupScreen(store)
-                GameRoute.RapportQuiz -> RapportQuizScreen(store)
                 GameRoute.YachtDice -> YachtDiceScreen(store)
                 GameRoute.Skyfall -> SkyfallGameScreen(store, soundEnabled = bgmEnabled)
-                GameRoute.Rankings -> GameAllTimeRankingsScreen(store)
                 GameRoute.Gomoku -> GomokuScreen(store)
                 GameRoute.MemoryMatch -> ImmersiveMemoryMatchScreen(store)
                 GameRoute.Records -> GameRecordsScreen(state, store, onReplay = { route = GameRoute.Replay(it) })
@@ -338,6 +335,11 @@ fun LuluGamesApp(
                             contentPadding = PaddingValues(horizontal = 6.dp)) {
                             Text(if (landscape) "竖屏" else "横屏",
                                 color = if (route == GameRoute.RelicEscape) Color(0xFFFFD894) else Color(0xFFB9EBD6), fontSize = 11.sp)
+                        }
+                    }
+                    if (route.savedGameId() in GameLocalRankings.supportedIds) {
+                        IconButton(onClick = { rankingsVisible = true }, modifier = Modifier.size(40.dp)) {
+                            Icon(Icons.Outlined.EmojiEvents, "本游戏排行榜", tint = Color.White)
                         }
                     }
                     GameAmbientAudioButton(enabled = bgmEnabled, tint = Color.White)
@@ -374,6 +376,11 @@ fun LuluGamesApp(
                                 fontWeight = FontWeight.Bold)
                         }
                     }
+                    if (route.savedGameId() in GameLocalRankings.supportedIds) {
+                        IconButton(onClick = { rankingsVisible = true }) {
+                            Icon(Icons.Outlined.EmojiEvents, "本游戏排行榜", tint = chromeInk)
+                        }
+                    }
                     GameAmbientAudioButton(enabled = bgmEnabled, tint = chromeInk)
                     ModelArchiveIconButton(
                         usage = ModelUsage.Game, title = "游戏模型",
@@ -389,17 +396,19 @@ fun LuluGamesApp(
             }
         }
     }
+    if (rankingsVisible && route.savedGameId() in GameLocalRankings.supportedIds) {
+        GameLocalRankingsDialog(gameId = route.savedGameId(),
+            gameTitle = route.title(), records = state.records,
+            onDismiss = { rankingsVisible = false })
+    }
 }
 
 private fun GameRoute.cssPage(): String = when (this) {
     GameRoute.TurtleSoup -> "GameTurtleSoup"
     GameRoute.YachtDice -> "GameYachtDice"
     GameRoute.Skyfall -> "GameSkyfall"
-    GameRoute.Rankings -> "GameRankings"
     GameRoute.MemoryMatch -> "GameMemoryMatch"
     GameRoute.Gomoku -> "GameGomoku"
-    GameRoute.PerfectMan -> "GamePerfectMan"
-    GameRoute.RapportQuiz -> "GameRapportQuiz"
     GameRoute.Records -> "GameRecords"
     is GameRoute.Replay -> "GameReplay"
     else -> "Games"
@@ -409,13 +418,10 @@ private fun GameRoute.title(): String = when (this) {
     GameRoute.Home -> "游戏"
     GameRoute.BlockIsland -> "方块小岛"
     GameRoute.RelicEscape -> "迷雾摸金"
-    GameRoute.PerfectMan -> "满分男"
     GameRoute.Roleplay -> "跑团"
     GameRoute.TurtleSoup -> "海龟汤"
-    GameRoute.RapportQuiz -> "默契问答"
     GameRoute.YachtDice -> "快艇骰子"
     GameRoute.Skyfall -> "极限跳伞"
-    GameRoute.Rankings -> "荣誉榜"
     GameRoute.Gomoku -> "五子棋"
     GameRoute.MemoryMatch -> "记忆配对"
     GameRoute.Records -> "游戏记录"
@@ -426,13 +432,10 @@ private fun String?.toGameRouteOrHome(): GameRoute = when (this?.trim()?.lowerca
     "home" -> GameRoute.Home
     "block_island" -> GameRoute.BlockIsland
     "relic_escape" -> GameRoute.RelicEscape
-    "perfect_man" -> GameRoute.PerfectMan
     "roleplay" -> GameRoute.Roleplay
     "turtle_soup" -> GameRoute.TurtleSoup
-    "rapport_quiz" -> GameRoute.RapportQuiz
     "yacht_dice" -> GameRoute.YachtDice
     "skyfall" -> GameRoute.Skyfall
-    "rankings" -> GameRoute.Rankings
     "gomoku" -> GameRoute.Gomoku
     "memory_match" -> GameRoute.MemoryMatch
     "records" -> GameRoute.Records
@@ -456,10 +459,7 @@ private fun GameHome(
         GameLauncher("yacht_dice", "快艇骰子", "五颗骰子掷三次，可单人也可多人同局。", Icons.Outlined.Casino, GameRoute.YachtDice, 0, 3, Color(0xFF667653)),
         GameLauncher("skyfall", "极限跳伞", "从100米持续下坠 · 没有可见地面 · 时刻增长的倍率。", Icons.Outlined.FlightTakeoff, GameRoute.Skyfall, 0, 3, Color(0xFF426984)),
         GameLauncher("gomoku", "五子棋", "和角色对弈五子连珠。", Icons.Outlined.GridView, GameRoute.Gomoku, 1, 1, Color(0xFF627D87)),
-        GameLauncher("rapport_quiz", "默契问答", "看看你们有多了解彼此。", Icons.Outlined.FavoriteBorder, GameRoute.RapportQuiz, 1, 3, Color(0xFF9B7281)),
-        GameLauncher("perfect_man", "满分男", "角色互动与趣味挑战。", Icons.Outlined.PersonOutline, GameRoute.PerfectMan, 1, 1, Color(0xFF8A6983)),
         GameLauncher("roleplay", "跑团", "和角色共同进入剧情冒险。", Icons.Outlined.AutoStories, GameRoute.Roleplay, 1, 4, Color(0xFF677D91)),
-        GameLauncher("rankings", "荣誉榜", "跳伞当前资产与快艇历史最高分。", Icons.Outlined.EmojiEvents, GameRoute.Rankings, 0, 0, Color(0xFF617C83)),
     )
     var showClassics by remember { mutableStateOf(true) }
     val unfinishedYacht = LuluGames.store.yachtMatch()?.takeUnless { it.completed }
@@ -719,10 +719,9 @@ private fun GameRoute.playerLimits(): Pair<Int, Int> = when (this) {
     GameRoute.BlockIsland, GameRoute.RelicEscape -> 0 to 3
     GameRoute.Roleplay -> 1 to 4
     GameRoute.TurtleSoup -> 0 to 3
-    GameRoute.RapportQuiz -> 1 to 3
     GameRoute.YachtDice, GameRoute.Skyfall -> 0 to 3
     GameRoute.MemoryMatch -> 0 to 1
-    GameRoute.PerfectMan, GameRoute.Gomoku -> 1 to 1
+    GameRoute.Gomoku -> 1 to 1
     else -> 1 to 1
 }
 
