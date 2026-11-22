@@ -107,6 +107,61 @@ class SkyfallLedgerTest {
         assertEquals(first.crash, ledger.snapshot().history.first().crash, 0.00001)
     }
 
+    @Test fun tenRoundSeriesTracksOnlyRealWagersAndCompletesExactlyOnce() {
+        app.getSharedPreferences("skyfall_wallets_v1", Context.MODE_PRIVATE).edit().clear().commit()
+        val book = SkyfallLedger(app)
+        val start = 1_900_000_000_000L
+        book.claim("user", "你", daily = true, now = Instant.ofEpochMilli(start))
+        book.claim("role:one", "小满", daily = true, now = Instant.ofEpochMilli(start))
+        val created = book.beginSeries(listOf("user" to "你", "role:one" to "小满"), start)
+        assertEquals(0, created.rounds)
+        assertEquals(2, SkyfallLedger(app).snapshot().series?.seats?.size)
+        val realNet = mutableMapOf("user" to 0L, "role:one" to 0L)
+        repeat(SkyfallRules.SERIES_ROUNDS) { index ->
+            val at = start + index * 100_000L
+            val round = book.begin(listOf(
+                SkyfallBet("user", "你", 100L),
+                SkyfallBet("role:one", "小满", 100L, 1.08),
+            ), now = at)
+            val collision = at +
+                (kotlin.math.ln(round.crash.coerceAtLeast(1.0)) / 0.12 * 1_000).toLong() +
+                3_000L
+            book.requestEnd(round.id, null, now = collision)
+            val settled = book.settle(round.id, now = collision + 3_200L)
+            settled.results.forEach { result ->
+                realNet[result.id] = realNet.getValue(result.id) + result.payout - result.stake
+            }
+            assertEquals(index + 1, SkyfallLedger(app).snapshot().series?.rounds)
+            assertEquals(settled, book.settle(round.id, now = collision + 4_000L))
+        }
+        val finished = SkyfallLedger(app).snapshot().series!!
+        assertTrue(finished.complete)
+        finished.seats.forEach { seat ->
+            assertEquals(10_000L, seat.opening)
+            assertEquals(realNet.getValue(seat.id), seat.net)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            book.begin(listOf(SkyfallBet("user", "你", 100L)))
+        }
+        val newSeries = book.beginSeries(listOf("user" to "你"), start + 2_000_000L)
+        assertNotEquals(finished.id, newSeries.id)
+        assertEquals(0, newSeries.rounds)
+    }
+
+    @Test fun wealthDoesNotDetermineTenRoundWinnerAndOutsideGiftsDoNotCount() {
+        val standings = SkyfallSeries("match", 0L, 10, listOf(
+            SkyfallSeriesSeat("user", "小本金", 10_000L, net = 2_000L),
+            SkyfallSeriesSeat("role:rich", "大本金", 100_000L, net = 10_000L),
+            SkyfallSeriesSeat("role:risk", "全仓失误", 100_000L, net = -60_000L),
+        ))
+        assertEquals("user", standings.standings.first().id)
+        assertEquals(20.0, standings.standings.first().returnPercent, 0.0001)
+        assertEquals(10.0, standings.standings[1].returnPercent, 0.0001)
+        assertEquals(-60.0, standings.standings[2].returnPercent, 0.0001)
+        assertTrue(SkyfallRules.validStake(60_000L, 100_000L))
+        assertFalse(SkyfallRules.validStake(101_000L, 100_000L))
+    }
+
     @Test fun yachtBestScoreStaysAfterLowerResultsAndUsesBothRoleIds() {
         app.getSharedPreferences("yacht_all_time_v1", Context.MODE_PRIVATE).edit().clear().commit()
         val board = YachtHighScores(app)
