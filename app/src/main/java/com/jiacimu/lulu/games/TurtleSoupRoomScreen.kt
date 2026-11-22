@@ -582,7 +582,7 @@ internal fun TurtleSoupRoomScreen(store: LuluGameStore) {
     fun randomCase(): SoupCase {
         val played = state.records.filter { it.type == LuluGameType.TurtleSoup }
             .map { it.title.removePrefix("海龟汤 · ") }.toSet()
-        val other = SoupLibrary.cases.filterNot { it.id == room.caseId }
+        val other = SoupLibrary.randomCases.filterNot { it.id == room.caseId }
         val unseen = other.filterNot { it.title in played }
         return (unseen.ifEmpty { other }).random()
     }
