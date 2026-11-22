@@ -148,6 +148,24 @@ class SkyfallLedgerTest {
         assertEquals(0, newSeries.rounds)
     }
 
+    @Test fun externalGiftCannotBuyExtraTournamentRiskAndEmptyWalletCannotEnter() {
+        app.getSharedPreferences("skyfall_wallets_v1", Context.MODE_PRIVATE)
+            .edit().clear().commit()
+        val book = SkyfallLedger(app)
+        val start = Instant.parse("2026-11-22T11:00:00Z")
+        assertThrows(IllegalArgumentException::class.java) {
+            book.beginSeries(listOf("user" to "你"), start.toEpochMilli())
+        }
+        book.claim("user", "你", daily = true, now = start)
+        book.beginSeries(listOf("user" to "你"), start.toEpochMilli())
+        book.claim("user", "你", daily = false, now = start)
+        assertEquals(12_000L, book.snapshot().wallets.first().coins)
+        assertThrows(IllegalArgumentException::class.java) {
+            book.begin(listOf(SkyfallBet("user", "你", 11_000L)))
+        }
+        assertNotNull(book.begin(listOf(SkyfallBet("user", "你", 10_000L))))
+    }
+
     @Test fun wealthDoesNotDetermineTenRoundWinnerAndOutsideGiftsDoNotCount() {
         val standings = SkyfallSeries("match", 0L, 10, listOf(
             SkyfallSeriesSeat("user", "小本金", 10_000L, net = 2_000L),
