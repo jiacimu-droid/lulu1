@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`597918582e412fac3ed35cfad11767bec2a675c5`
+- 基准提交：`f310fb91235b6ac6b3f0f817e00ed4d8b3619580`
 - 分支：`main`
 - 已索引文件：1516
-- 已索引代码/文本行：326283
+- 已索引代码/文本行：326291
 - 已发现符号：4626
 
 | 文件 | 行数 | 符号数 |
@@ -808,7 +808,7 @@
 | `app/src/main/java/com/jiacimu/lulu/games/SoupGeneration.kt` | 125 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/games/SoupHostGuide.kt` | 32 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt` | 414 | 10 |
-| `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt` | 769 | 16 |
+| `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt` | 777 | 16 |
 | `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupTable.kt` | 553 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/WorldFollowPath.kt` | 56 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/games/YachtMatchSnapshot.kt` | 95 | 3 |
