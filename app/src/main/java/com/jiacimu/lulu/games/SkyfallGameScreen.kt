@@ -52,7 +52,7 @@ private suspend fun skyfallRoleDecision(
     val facts = buildString {
         appendLine("【极限跳伞·真实对局】你是$name，自己的虚拟游戏币余额$wallet。主人这次下注$ownerStake。")
         appendLine("本游戏没有真实金钱与兑换。你的投入、是否加入、开伞目标必须由你自己决定。")
-        appendLine("本局隐秘危险线完全未知、不会提前告诉任何玩家，最低1.00×直接坠毁；1.05×至50×可开伞。")
+        appendLine("本局隐秘危险线完全未知、不会提前告诉任何玩家，最低1.00×直接坠毁；距离从100米起不断增加，没有可见地面与终点，倍率也会持续增长。")
         appendLine("开伞成功拿回投入乘倍率；到达或超过危险线血本无归。存活至倍率m概率约0.95/m。")
         appendLine("此前公开的几局危险线（无法推断未来）：")
         history.take(5).forEach { appendLine(xText(it.crash)) }
@@ -61,7 +61,7 @@ private suspend fun skyfallRoleDecision(
         "{\"action\":\"play\",\"stake\":500,\"exit\":2.5,\"say\":\"这把试试。\"}" +
         "或{\"action\":\"skip\",\"say\":\"我先观战。\"}。" +
         "这些数字只是格式例子，不能机械照抄。play的stake必须是100至" +
-        minOf(10_000L, wallet) + "的整数；exit是1.05至50的数字。不要预言隐藏线或假装已经玩完。"
+        minOf(10_000L, wallet) + "的整数；exit是1.05至" + SkyfallRules.MAX_MULTIPLIER.toLong() + "的数字（仅技术计算限制，玩家看不到终点）。不要预言隐藏线或假装已经玩完。"
     return LuluAiServices.gateway.generate(
         characterId = id, facts = facts, instruction = instruction,
         source = "游戏·极限跳伞本人策略", title = "跳伞下注与开伞目标",
@@ -135,7 +135,7 @@ internal fun SkyfallGameScreen(store: LuluGameStore) {
                 val peersFinished = round.userJump != null && round.bets.filterNot { it.id == "user" }
                     .all { (it.target ?: SkyfallRules.MAX_MULTIPLIER) <= x }
                 if (x >= round.crash || x >= SkyfallRules.MAX_MULTIPLIER || peersFinished) {
-                    // At the 50x ceiling the system opens the safety chute automatically.
+                    // Extremely rare engineering limit only; gameplay shows no bottom/visible finish.
                     val capJump = if (round.crash > SkyfallRules.MAX_MULTIPLIER) SkyfallRules.MAX_MULTIPLIER else null
                     runCatching { book.requestEnd(round.id, capJump) }
                         .onSuccess { refresh() }
@@ -170,8 +170,11 @@ internal fun SkyfallGameScreen(store: LuluGameStore) {
                             Text(xText(if (playing == null) 1.0 else altitudeX),
                                 color = Color.White, fontWeight = FontWeight.Black, fontSize = 40.sp)
                         }
-                        Text(SkyfallRules.altitudeAt(if (playing == null) 1.0 else altitudeX).toString() + " m",
-                            color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text("已下坠", color = Color(0xFFB8C8D5), fontSize = 11.sp)
+                            Text(SkyfallRules.distanceAt(if (playing == null) 1.0 else altitudeX).toString() + " m",
+                                color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
                     SkyfallScene(
                         multiplier = if (playing == null) 1.0 else altitudeX,
@@ -180,10 +183,10 @@ internal fun SkyfallGameScreen(store: LuluGameStore) {
                         modifier = Modifier.fillMaxWidth().height(175.dp),
                     )
                     Text(if (awaiting) "本局落地判定中…" else if (playing?.userJump != null)
-                        "你已开伞 · 同伴继续下落，等待统一结算"
-                        else if (playing != null) "危险高度隐藏 · 倍率上升中"
-                        else if (finished != null) "上局危险线 " + xText(finished!!.crash)
-                        else "越晚开伞倍率越高，但没有绝对安全的高度",
+                        "你已开伞 · 同伴继续下坠，等待统一结算"
+                        else if (playing != null) "从100米开始持续下坠 · 没有可见地面"
+                        else if (finished != null) "上局危险点 " + SkyfallRules.distanceAt(finished!!.crash) + " 米 · " + xText(finished!!.crash)
+                        else "越往下越值钱 · 危险点未知 · 没有稳赚高度",
                         color = Color(0xFFB8C8D5), fontSize = 11.sp,
                         modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
                 }
@@ -296,7 +299,7 @@ internal fun SkyfallGameScreen(store: LuluGameStore) {
                 Surface(color = Color(0xFFEDF5F0), shape = RoundedCornerShape(18.dp)) {
                     Column(Modifier.fillMaxWidth().padding(15.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("落地结果 · 危险点 " + xText(finished!!.crash),
+                        Text("降落结果 · 危险点 " + SkyfallRules.distanceAt(finished!!.crash) + " 米 · " + xText(finished!!.crash),
                             color = night, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                         finished!!.results.forEach { seat ->
                             Row(Modifier.fillMaxWidth()) {
@@ -339,14 +342,17 @@ private fun SkyfallScene(multiplier: Double, revealedCrash: Double?,
         RoundedCornerShape(15.dp),
     )) {
         val unit = size.height / 175f
-        val y = (1f - (SkyfallRules.altitudeAt(multiplier) - 200) / 9_800f)
-            .coerceIn(.22f, .78f) * size.height
-        for (line in 1..4) {
-            val guide = size.height * (line / 5f)
-            drawLine(Color.White.copy(alpha = .12f), Offset(12f * unit, guide),
-                Offset(size.width - 12f * unit, guide), strokeWidth = 1.5f * unit)
+        // The flyer remains framed while distance guides scroll forever, with no ground.
+        val traveled = SkyfallRules.distanceAt(multiplier)
+        val shift = (traveled % 240) / 240f
+        for (line in 0..6) {
+            val guide = size.height * ((line - shift) / 5f)
+            if (guide in 0f..size.height) {
+                drawLine(Color.White.copy(alpha = .17f), Offset(12f * unit, guide),
+                    Offset(size.width - 12f * unit, guide), strokeWidth = 1.5f * unit)
+            }
         }
-        val center = Offset(size.width * .55f, y)
+        val center = Offset(size.width * .55f, size.height * .51f)
         val trail = Path().apply {
             moveTo(center.x + 8f * unit, 0f)
             cubicTo(center.x + 45f * unit, size.height * .23f,
@@ -383,8 +389,8 @@ private fun SkyfallScene(multiplier: Double, revealedCrash: Double?,
             Offset(center.x + 9f * unit, center.y + 18f * unit),
             strokeWidth = 4f * unit)
         revealedCrash?.let {
-            val crashY = (1f - (SkyfallRules.altitudeAt(it) - 200) / 9_800f)
-                .coerceIn(.06f, .92f) * size.height
+            // Only after settlement is the hidden crash indicator revealed.
+            val crashY = size.height * .82f
             drawLine(Color(0xFFFFB6A3), Offset(0f, crashY),
                 Offset(size.width, crashY), strokeWidth = 4f)
         }
