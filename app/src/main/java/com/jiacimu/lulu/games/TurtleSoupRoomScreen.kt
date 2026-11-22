@@ -158,12 +158,20 @@ internal fun TurtleSoupRoomScreen(store: LuluGameStore) {
             if (ruling == null) {
                 error = "主持人未逐项给出合法裁定，本次问题仍保留，可重新判题。"
             } else if (room.id == snapshot.id && room.pendingQuestion == questionIndex) {
-                if (!room.canAcceptRuling(ruling)) {
-                    error = "这句话包含超过12问挑战剩余次数的独立问题，请缩减问题后重新提问。"
+                val allowedCount = if (room.questionBudget == 0) ruling.answers.size
+                    else (room.questionBudget - room.questionCount + 1).coerceAtLeast(0)
+                val accepted = ruling.answers.take(allowedCount)
+                val overLimit = ruling.answers.size - accepted.size
+                if (accepted.isEmpty()) {
+                    error = "12问挑战已经没有剩余次数，本题保留，可选择还原真相。"
                 } else {
+                    val verdictText = if (overLimit == 0) ruling.displayText()
+                        else accepted.mapIndexed { index, answer ->
+                            (index + 1).toString() + ". " + answer.question + "：" + answer.verdict
+                        }.joinToString("\n") + "\n（另有" + overLimit + "个问题超出12问限额，未裁定）"
                     commit(room.copy(lines = room.lines + SoupLine(
-                        hostName(), SoupKind.ANSWER, ruling.displayText(),
-                        questionIndex, ruling.answers.size,
+                        hostName(), SoupKind.ANSWER, verdictText,
+                        questionIndex, accepted.size,
                     )))
                 }
             }
