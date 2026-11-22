@@ -373,7 +373,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 117
+        "line": 123
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatch.kt",
@@ -3037,7 +3037,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 290
+        "line": 296
       }
     ],
     "describe": [
@@ -5081,7 +5081,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 132
+        "line": 138
       }
     ],
     "tick": [
@@ -6831,7 +6831,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 91
+        "line": 97
       },
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellClipboard.kt",
@@ -17765,55 +17765,55 @@
     "drawCrash": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 25
+        "line": 27
       }
     ],
     "multiplierAt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 32
+        "line": 34
       }
     ],
-    "altitudeAt": [
+    "distanceAt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 35
+        "line": 42
       }
     ],
     "payout": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 38
+        "line": 44
       }
     ],
     "validStake": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 43
+        "line": 49
       }
     ],
     "requestEnd": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 157
+        "line": 163
       }
     ],
     "settle": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 183
+        "line": 189
       }
     ],
     "settleRoleDuel": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 210
+        "line": 216
       }
     ],
     "ranking": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 324
+        "line": 330
       }
     ],
     "question": [
@@ -43406,60 +43406,60 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-      "lines": 332,
-      "sha256": "95282032aa2752301003c2d07438c59a6672184b719a084d39f82912fa92db2c",
+      "lines": 338,
+      "sha256": "3918386a1b35b81fc46d1ccbd575892a2055c791488842a7ae150a482c9748dc",
       "symbols": [
         {
           "name": "drawCrash",
-          "line": 25
+          "line": 27
         },
         {
           "name": "multiplierAt",
-          "line": 32
+          "line": 34
         },
         {
-          "name": "altitudeAt",
-          "line": 35
+          "name": "distanceAt",
+          "line": 42
         },
         {
           "name": "payout",
-          "line": 38
+          "line": 44
         },
         {
           "name": "validStake",
-          "line": 43
+          "line": 49
         },
         {
           "name": "snapshot",
-          "line": 91
+          "line": 97
         },
         {
           "name": "claim",
-          "line": 117
+          "line": 123
         },
         {
           "name": "begin",
-          "line": 132
+          "line": 138
         },
         {
           "name": "requestEnd",
-          "line": 157
+          "line": 163
         },
         {
           "name": "settle",
-          "line": 183
+          "line": 189
         },
         {
           "name": "settleRoleDuel",
-          "line": 210
+          "line": 216
         },
         {
           "name": "Entry",
-          "line": 290
+          "line": 296
         },
         {
           "name": "ranking",
-          "line": 324
+          "line": 330
         }
       ]
     },
