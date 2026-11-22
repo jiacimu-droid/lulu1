@@ -122,6 +122,10 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
     fun refresh() { saved = book.snapshot() }
     val playing = saved.round
     val series = saved.series
+    val matchBudget = series?.seats?.firstOrNull { it.id == "user" }?.let {
+        Math.addExact(it.opening, it.net).coerceAtLeast(0L)
+    } ?: actor.coins
+    val spendable = minOf(actor.coins, matchBudget)
     val awaiting = playing?.endingSince?.let { it > 0L } == true
     val impactPending = playing != null && awaiting && playing.userJump == null &&
         SkyfallRules.multiplierAt(
@@ -413,8 +417,9 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
                     } else {
                     Text("地面在哪里？谁也不知道。", color = Color.White,
                         fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                    Text("当前游戏币 " + scoreText(actor.coins), color = Color(0xFFE0F0F2),
-                        fontSize = 14.sp)
+                    Text("当前游戏币 " + scoreText(actor.coins) +
+                        "  ·  本场可押 " + scoreText(spendable),
+                        color = Color(0xFFE0F0F2), fontSize = 14.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         OutlinedButton(
                             onClick = {
@@ -445,8 +450,8 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         listOf(
                             100L, 1_000L, 10_000L,
-                            (actor.coins / 2).coerceAtMost(SkyfallRules.MAX_STAKE),
-                            actor.coins.coerceAtMost(SkyfallRules.MAX_STAKE),
+                            (spendable / 2).coerceAtMost(SkyfallRules.MAX_STAKE),
+                            spendable.coerceAtMost(SkyfallRules.MAX_STAKE),
                         ).forEachIndexed { index, raw ->
                             val amount = if (raw < 100L) 0L else raw
                             Surface(
@@ -469,7 +474,7 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
                         }
                     }
                     Button(
-                        enabled = !thinking && SkyfallRules.validStake(bet, actor.coins),
+                        enabled = !thinking && SkyfallRules.validStake(bet, spendable),
                         modifier = Modifier.fillMaxWidth().height(62.dp),
                         shape = RoundedCornerShape(18.dp),
                         colors = ButtonDefaults.buttonColors(
@@ -485,7 +490,9 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
                                         val name = seat.name
                                         val actorId = seat.id
                                         book.claim(actorId, name, daily = true)
-                                        val wallet = book.snapshot().wallets.first { it.id == actorId }.coins
+                                        val wallet = minOf(
+                                            book.snapshot().wallets.first { it.id == actorId }.coins,
+                                            Math.addExact(seat.opening, seat.net).coerceAtLeast(0L))
                                         val decision = skyfallRoleDecision(
                                             id, name, wallet, bet, book.snapshot().history, series
                                         ).getOrThrow()
