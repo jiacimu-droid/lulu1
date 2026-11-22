@@ -181,7 +181,9 @@ internal class SkyfallLedger(context: Context) {
         val series = SkyfallSeries(UUID.randomUUID().toString(), now, 0,
             entrants.map { (id, name) ->
                 val account = getWallet(db, id, name)
-                SkyfallSeriesSeat(id, name, account.optLong("coins"))
+                val opening = account.optLong("coins")
+                require(opening >= 100L) { "$name 至少需要100枚游戏币才能报名十轮赛，可先领取赠币" }
+                SkyfallSeriesSeat(id, name, opening)
             })
         db.put("series", writeSeries(series))
         save(db)
