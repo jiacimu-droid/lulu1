@@ -499,7 +499,10 @@ class LuluGameStore internal constructor(context: Context) {
                 speaker = "游戏记录",
                 content = buildString {
                     append("${record.summary}\n得分：${record.score}")
-                    if (record.detailsJson != "{}") append("\n真实过程数据：${record.detailsJson}")
+                    // The soup archive contains the locked truth even when a player merely
+                    // switches puzzles. Only the post-reveal team receipt may publish it.
+                    if (record.type != LuluGameType.TurtleSoup && record.detailsJson != "{}")
+                        append("\n真实过程数据：${record.detailsJson}")
                 },
                 occurredAt = record.createdAt,
             )

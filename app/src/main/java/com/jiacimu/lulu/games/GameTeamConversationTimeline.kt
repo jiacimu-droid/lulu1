@@ -73,6 +73,63 @@ internal object GameTeamConversationTimeline {
     }
 
     /**
+     * A soup reveal is an authoritative game result, not something the role
+     * guessed during play. Keep the locked truth hidden until the actual room
+     * has been settled, then give every seated participant the same outcome.
+     * Switching puzzles is not a reveal and must never expose the old answer.
+     */
+    fun recordSoupConclusion(
+        context: Context, settled: SoupRoom, skipped: Boolean,
+        at: Instant = Instant.now(),
+    ): Boolean {
+        if (!settled.started || !settled.revealed) return false
+        val recipients = settled.companions.filter(String::isNotBlank).distinct()
+        if (recipients.isEmpty()) return false
+        val result = buildString {
+            append("共同海龟汤《").append(settled.puzzle.title).append("》已经结束；")
+            append("本局提问").append(settled.questionCount).append("次。")
+            when {
+                skipped -> append("主人选择换题，没有揭晓汤底；参与者尚未知道本题真相。")
+                settled.solved -> append("主持人确认已经成功还原真相。")
+                else -> append("主人点击了「揭晓汤底」，现在全部在场玩家都能看到答案。")
+            }
+            if (!skipped) append("正式汤底：").append(settled.puzzle.truth)
+        }
+        SharedExperienceTimeline.initialize(context.applicationContext)
+        recipients.forEach { recipient ->
+            val id = "game-soup-conclusion-" + settled.id + "-" + recipient
+            if (SharedExperienceTimeline.eventsByIds(recipient, listOf(id)).isEmpty()) {
+                SharedExperienceTimeline.record(
+                    eventId = id, characterId = recipient,
+                    channel = "共同游戏《海龟汤》·结算",
+                    speaker = "游戏真实揭晓",
+                    content = result, occurredAt = at,
+                    sessionId = room("turtle_soup", settled.id),
+                    source = "game-soup-conclusion",
+                    evidenceKind = EventEvidenceKind.ToolResult,
+                    triggerExtraction = false,
+                )
+            }
+            // Same source-backed memory retrieval as the rest of the character:
+            // no new memory system, and deletion of this event invalidates it.
+            if (SharedExperienceTimeline.eventsByIds(recipient, listOf(id)).isNotEmpty()) {
+                SharedExperienceTimeline.remember(
+                    memoryId = id, characterId = recipient,
+                    label = "海龟汤真实结局", detail = result,
+                    occurredAt = at, strength = 6,
+                    sourceEventIds = listOf(id),
+                )
+            }
+        }
+        return recipients.all { recipient ->
+            SharedExperienceTimeline.eventsByIds(
+                recipient, listOf("game-soup-conclusion-" + settled.id + "-" + recipient),
+            ).any { it.source == "game-soup-conclusion" &&
+                it.evidenceKind == EventEvidenceKind.ToolResult }
+        }
+    }
+
+    /**
      * The game engine has accepted and applied this role's concrete choice.
      * A model's wish alone is NOT a world event; callers only invoke this AFTER
      * the real game state save/acceptance path succeeds. A chosen multi-turn
