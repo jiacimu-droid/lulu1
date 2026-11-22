@@ -52,6 +52,7 @@ object GameInvitationCatalog {
         "relic_escape" to "迷雾摸金",
         "turtle_soup" to "海龟汤",
         "yacht_dice" to "快艇骰子",
+        "skyfall" to "极限跳伞",
         "memory_match" to "记忆配对",
     ).filterKeys(LuluGameEdition::available)
     fun title(gameId: String): String? = titles[gameId.trim().lowercase()]
@@ -482,6 +483,9 @@ class LuluGameStore internal constructor(context: Context) {
                 coins = state.coins + record.rewardCoins,
                 records = (listOf(record) + state.records).take(MAX_RECORDS),
             )
+        }
+        if (record.type == LuluGameType.YachtDice) {
+            YachtHighScores(applicationContext).ingest(record)
         }
         if (record.playedWithCharacter) {
             SharedExperienceTimeline.record(
