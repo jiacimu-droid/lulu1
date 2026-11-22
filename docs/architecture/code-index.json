@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-22T02:42:38.886725+00:00",
-  "commit": "9ec3854fe226309f1d6e1776780108c2cc39062c",
+  "generatedAt": "2026-11-22T02:43:08.172397+00:00",
+  "commit": "263b597b0b54ca5134253e147f176d59e7df28bb",
   "branch": "main",
-  "sourceFingerprint": "0dd33b82da9bc1a19e0775b08df76d2f7c288f7eb85a28ab74d2468963f2cb57",
+  "sourceFingerprint": "b1bd10f2f308a0d296853d0b220ce6fd4f346fb337068288577af93cca0c8ce4",
   "summary": {
     "files": 1513,
-    "lines": 325441,
+    "lines": 325439,
     "symbols": 4622
   },
   "symbolIndex": {
@@ -1599,7 +1599,7 @@
     "loadPosition": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1583
+        "line": 1581
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ApocalypseExplorationScene.kt",
@@ -1609,85 +1609,85 @@
     "loadQuest": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1592
+        "line": 1590
       }
     ],
     "loadDiscoveries": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1594
+        "line": 1592
       }
     ],
     "loadAcquaintedResidents": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1596
+        "line": 1594
       }
     ],
     "saveAcquaintedResidents": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1598
+        "line": 1596
       }
     ],
     "loadVenueActivities": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1600
+        "line": 1598
       }
     ],
     "saveVenueActivity": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1603
+        "line": 1601
       }
     ],
     "loadNativePosition": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1606
+        "line": 1604
       }
     ],
     "saveNativePositions": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1614
+        "line": 1612
       }
     ],
     "saveDiscoveries": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1624
+        "line": 1622
       }
     ],
     "loadHandHoldingId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1627
+        "line": 1625
       }
     ],
     "loadFollowerIds": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1629
+        "line": 1627
       }
     ],
     "loadSuspendedFollowers": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1632
+        "line": 1630
       }
     ],
     "saveCompanionship": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1635
+        "line": 1633
       }
     ],
     "save": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1643
+        "line": 1641
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluAdvancedSettingsScreens.kt",
@@ -26876,8 +26876,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-      "lines": 1648,
-      "sha256": "4f8fc21c9806eb38bc6a6c26b27efe30cecc7898cdc0bdc12a062fd7bc225743",
+      "lines": 1646,
+      "sha256": "8c4f1b448cce69b7a46e552829f4c19495a7deac401239f11334bc9eadf73358",
       "symbols": [
         {
           "name": "Resident",
@@ -26905,63 +26905,63 @@
         },
         {
           "name": "loadPosition",
-          "line": 1583
+          "line": 1581
         },
         {
           "name": "loadQuest",
-          "line": 1592
+          "line": 1590
         },
         {
           "name": "loadDiscoveries",
-          "line": 1594
+          "line": 1592
         },
         {
           "name": "loadAcquaintedResidents",
-          "line": 1596
+          "line": 1594
         },
         {
           "name": "saveAcquaintedResidents",
-          "line": 1598
+          "line": 1596
         },
         {
           "name": "loadVenueActivities",
-          "line": 1600
+          "line": 1598
         },
         {
           "name": "saveVenueActivity",
-          "line": 1603
+          "line": 1601
         },
         {
           "name": "loadNativePosition",
-          "line": 1606
+          "line": 1604
         },
         {
           "name": "saveNativePositions",
-          "line": 1614
+          "line": 1612
         },
         {
           "name": "saveDiscoveries",
-          "line": 1624
+          "line": 1622
         },
         {
           "name": "loadHandHoldingId",
-          "line": 1627
+          "line": 1625
         },
         {
           "name": "loadFollowerIds",
-          "line": 1629
+          "line": 1627
         },
         {
           "name": "loadSuspendedFollowers",
-          "line": 1632
+          "line": 1630
         },
         {
           "name": "saveCompanionship",
-          "line": 1635
+          "line": 1633
         },
         {
           "name": "save",
-          "line": 1643
+          "line": 1641
         }
       ]
     },
