@@ -43,7 +43,7 @@ class AutonomousDuelGamesTest {
     }
 
     @Test fun onlyTwoSmallGamesAreOpenForPersonToPersonChallenge() {
-        assertEquals(setOf("yacht_dice", "memory_match"), AutonomousDuelRules.games.keys)
+        assertEquals(setOf("yacht_dice", "memory_match", "skyfall"), AutonomousDuelRules.games.keys)
         for (id in listOf("relic_escape", "block_island", "deep_sea_journey")) {
             assertThrows(IllegalArgumentException::class.java) { AutonomousDuelRules.play(id, 12) }
         }
