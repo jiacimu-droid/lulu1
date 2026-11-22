@@ -1,4 +1,6 @@
 package com.jiacimu.lulu.games
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.BorderStroke
@@ -86,8 +88,9 @@ private suspend fun skyfallRoleDecision(
     }
 }
 
+
 @Composable
-internal fun SkyfallGameScreen(store: LuluGameStore) {
+internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = true) {
     val context = LocalContext.current
     val book = remember(context) { SkyfallLedger(context) }
     val game by store.state.collectAsState()
@@ -96,18 +99,29 @@ internal fun SkyfallGameScreen(store: LuluGameStore) {
     var saved by remember { mutableStateOf(book.snapshot()) }
     var bet by remember { mutableStateOf(500L) }
     var altitudeX by remember { mutableDoubleStateOf(1.0) }
+    var seconds by remember { mutableFloatStateOf(0f) }
     var thinking by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var finished by remember { mutableStateOf<SkyfallHistory?>(null) }
+    val audio = remember { SkyfallSoundEngine() }
+    DisposableEffect(audio) { onDispose { audio.release() } }
     val actor = saved.wallets.firstOrNull { it.id == "user" }
         ?: SkyfallWallet("user", "你", 0L, "", -1L)
     fun refresh() { saved = book.snapshot() }
     val playing = saved.round
-    val awaiting = playing?.endingSince?.let { it > 0 } == true
+    val awaiting = playing?.endingSince?.let { it > 0L } == true
+    val impactPending = playing != null && awaiting && playing.userJump == null &&
+        SkyfallRules.multiplierAt(
+            (System.currentTimeMillis() - playing.openedAt).coerceAtLeast(0) / 1000.0
+        ) >= playing.crash
+    val mine = finished?.results?.firstOrNull { it.id == "user" }
+    val crashed = impactPending || (finished != null && mine?.payout == 0L)
+    val opened = playing?.userJump != null || ((mine?.payout ?: 0L) > 0L)
+    SideEffect { audio.update(soundEnabled, playing != null, opened, crashed, altitudeX) }
 
     LaunchedEffect(playing?.id, playing?.endingSince, playing?.userJump) {
         val round = playing ?: return@LaunchedEffect
-        if (round.endingSince > 0) {
+        if (round.endingSince > 0L) {
             delay(max(0L, 1_700L - (System.currentTimeMillis() - round.endingSince)))
             runCatching { book.settle(round.id) }.onSuccess { result ->
                 finished = result
@@ -129,281 +143,374 @@ internal fun SkyfallGameScreen(store: LuluGameStore) {
             }.onFailure { error = it.message ?: "结算失败；重新进入可继续" }
         } else {
             while (true) {
-                val x = SkyfallRules.multiplierAt(
-                    (System.currentTimeMillis() - round.openedAt).coerceAtLeast(0) / 1000.0)
+                val elapsed = (System.currentTimeMillis() - round.openedAt).coerceAtLeast(0) / 1000.0
+                val x = SkyfallRules.multiplierAt(elapsed)
                 altitudeX = x.coerceAtMost(round.crash)
-                val peersFinished = round.userJump != null && round.bets.filterNot { it.id == "user" }
-                    .all { (it.target ?: SkyfallRules.MAX_MULTIPLIER) <= x }
+                seconds = elapsed.toFloat()
+                val peersFinished = round.userJump != null &&
+                    round.bets.filterNot { it.id == "user" }
+                        .all { (it.target ?: SkyfallRules.MAX_MULTIPLIER) <= x }
                 if (x >= round.crash || x >= SkyfallRules.MAX_MULTIPLIER || peersFinished) {
-                    // Extremely rare engineering limit only; gameplay shows no bottom/visible finish.
-                    val capJump = if (round.crash > SkyfallRules.MAX_MULTIPLIER) SkyfallRules.MAX_MULTIPLIER else null
-                    runCatching { book.requestEnd(round.id, capJump) }
+                    // Engine can conclude a round, but NEVER open the user's parachute.
+                    runCatching { book.requestEnd(round.id, null) }
                         .onSuccess { refresh() }
                         .onFailure { error = it.message ?: "无法保存坠毁状态" }
                     break
                 }
-                delay(85)
+                delay(40)
             }
         }
     }
 
-    LazyColumn(
-        Modifier.fillMaxSize().background(Color(0xFFF6F8F8)),
-        contentPadding = PaddingValues(15.dp), verticalArrangement = Arrangement.spacedBy(13.dp),
-    ) {
-        item {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("S K Y F A L L", color = sea, fontSize = 11.sp, letterSpacing = 1.sp)
-                    Text("极限跳伞", color = night, fontWeight = FontWeight.Black, fontSize = 28.sp)
+    Box(Modifier.fillMaxSize().background(Color(0xFF081826))) {
+        SkyfallScene(
+            multiplier = when {
+                playing != null -> altitudeX
+                finished != null -> finished!!.crash
+                else -> 1.0
+            },
+            time = seconds, parachuteOpen = opened, crashed = crashed,
+            modifier = Modifier.fillMaxSize(),
+        )
+        Box(Modifier.fillMaxWidth().fillMaxHeight(.34f).align(Alignment.TopCenter)
+            .background(Brush.verticalGradient(listOf(Color(0xBE071525), Color.Transparent))))
+        Box(Modifier.fillMaxWidth().fillMaxHeight(.58f).align(Alignment.BottomCenter)
+            .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xF0081524)))))
+
+        Column(Modifier.align(Alignment.TopStart).fillMaxWidth()
+            .padding(start = 23.dp, end = 23.dp, top = 64.dp)) {
+            Text(when {
+                crashed -> "IMPACT  /  撞击地面"
+                opened -> "PARACHUTE  /  已开伞"
+                playing != null -> "FREEFALL  /  极速下坠"
+                else -> "SKYFALL  /  准备起跳"
+            }, color = if (crashed) Color(0xFFFFBEAA) else Color(0xFFE2F5F6),
+                fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.7.sp)
+            Spacer(Modifier.height(4.dp))
+            Text(xText(when {
+                playing?.userJump != null -> playing.userJump
+                playing != null -> altitudeX
+                finished != null -> mine?.jump ?: finished!!.crash
+                else -> 1.0
+            }), color = Color.White, fontSize = 53.sp,
+                fontWeight = FontWeight.Black, lineHeight = 58.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text("↓  " + scoreText(SkyfallRules.distanceAt(
+                    if (playing != null) altitudeX else finished?.crash ?: 1.0
+                ).toLong()) + " m", color = Color.White, fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold)
+                if (playing != null && playing.userJump == null && !awaiting) {
+                    val stake = playing.bets.firstOrNull { it.id == "user" }?.stake ?: 0L
+                    Text("可拿回 " + scoreText((stake * altitudeX).toLong()),
+                        color = Color(0xFFFFE7B2), fontSize = 13.sp)
                 }
-                Text("纯虚拟游戏币", color = textSoft, fontSize = 11.sp)
             }
         }
-        item {
-            Surface(color = night, shape = RoundedCornerShape(23.dp)) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(if (awaiting) "正在确认降落…" else if (playing != null) "自由落体中"
-                                else "等待起跳", color = Color(0xFFB1E8D8), fontSize = 12.sp)
-                            Text(xText(if (playing == null) 1.0 else altitudeX),
-                                color = Color.White, fontWeight = FontWeight.Black, fontSize = 40.sp)
-                        }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text("已下坠", color = Color(0xFFB8C8D5), fontSize = 11.sp)
-                            Text(SkyfallRules.distanceAt(if (playing == null) 1.0 else altitudeX).toString() + " m",
-                                color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+
+        if (crashed) {
+            Column(Modifier.align(Alignment.Center).padding(bottom = 25.dp),
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("坠  毁", color = Color(0xFFFFD0B9), fontSize = 43.sp,
+                    fontWeight = FontWeight.Black, letterSpacing = 6.sp)
+                Text("GROUND IMPACT", color = Color.White.copy(alpha = .85f),
+                    fontSize = 12.sp, letterSpacing = 3.sp)
+            }
+        } else if (opened && playing != null) {
+            Text("成功开伞 · 等待同伴", color = Color(0xFFD7FCEF),
+                modifier = Modifier.align(Alignment.Center).padding(top = 150.dp))
+        }
+
+        Column(Modifier.fillMaxWidth().align(Alignment.BottomCenter)
+            .padding(horizontal = 21.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            if (error.isNotBlank()) Text(error, color = Color(0xFFFFD0C4), fontSize = 12.sp)
+            when {
+                playing != null -> {
+                    if (playing.bets.size > 1) {
+                        Text(playing.bets.filter { it.id != "user" }.joinToString("  ·  ") {
+                            it.name + if ((it.target ?: Double.MAX_VALUE) <= altitudeX)
+                                " 已开伞" else " 下坠中"
+                        }, color = Color.White.copy(alpha = .8f), fontSize = 12.sp)
+                    }
+                    Button(
+                        onClick = {
+                            runCatching { book.requestEnd(playing.id, altitudeX) }
+                                .onSuccess { refresh() }.onFailure {
+                                    error = it.message ?: "开伞失败"
+                                }
+                        },
+                        enabled = !awaiting && playing.userJump == null &&
+                            altitudeX >= SkyfallRules.MIN_JUMP,
+                        modifier = Modifier.fillMaxWidth().height(65.dp),
+                        shape = RoundedCornerShape(18.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFFFFE6AC), contentColor = night,
+                            disabledContainerColor = Color(0x99516A78),
+                            disabledContentColor = Color.White,
+                        ),
+                    ) {
+                        Text(when {
+                            awaiting && playing.userJump == null -> "正在确认撞击…"
+                            awaiting -> "正在确认结算…"
+                            playing.userJump != null -> "已开伞 · 等待结算"
+                            altitudeX < SkyfallRules.MIN_JUMP -> "自由落体加速中…"
+                            else -> "立即开伞   " + xText(altitudeX)
+                        }, fontSize = 18.sp, fontWeight = FontWeight.Black)
+                    }
+                    Text(if (playing.userJump == null)
+                        "不按开伞就会继续下坠，直到撞上未知危险点。"
+                        else "你按下时的倍率已锁定，同伴继续自己的跳伞。",
+                        color = Color.White.copy(alpha = .8f), fontSize = 12.sp,
+                        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                }
+                finished != null -> {
+                    Text(if (mine?.payout == 0L)
+                        "坠毁  −" + scoreText(mine.stake) + " 游戏币"
+                        else "安全开伞  +" + scoreText((mine?.payout ?: 0L) - (mine?.stake ?: 0L)),
+                        color = if (mine?.payout == 0L) Color(0xFFFFCDB6)
+                            else Color(0xFFBCFFE2), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text("危险点 " + xText(finished!!.crash) + "  ·  " +
+                        scoreText(SkyfallRules.distanceAt(finished!!.crash).toLong()) + " m",
+                        color = Color.White.copy(alpha = .82f), fontSize = 13.sp)
+                    finished!!.results.filter { it.id != "user" }.forEach { seat ->
+                        Text(seat.name + " · " + if (seat.payout == 0L) "坠毁"
+                            else "拿回 " + scoreText(seat.payout),
+                            color = Color.White.copy(alpha = .76f), fontSize = 12.sp)
+                    }
+                    Button(
+                        onClick = { finished = null; error = "" },
+                        modifier = Modifier.fillMaxWidth().height(58.dp),
+                        shape = RoundedCornerShape(17.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color.White, contentColor = night),
+                    ) { Text("再来一跳", fontWeight = FontWeight.Bold, fontSize = 17.sp) }
+                }
+                else -> {
+                    Text("地面在哪里？谁也不知道。", color = Color.White,
+                        fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                    Text("当前游戏币 " + scoreText(actor.coins), color = Color(0xFFE0F0F2),
+                        fontSize = 14.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        OutlinedButton(
+                            onClick = {
+                                runCatching { book.claim("user", "你", daily = true) }
+                                    .onSuccess { refresh() }.onFailure {
+                                        error = it.message.orEmpty()
+                                    }
+                            },
+                            enabled = actor.lastDaily < LocalDate.now(ZoneId.systemDefault()).toString(),
+                            modifier = Modifier.weight(1f),
+                            border = BorderStroke(1.dp, Color(0x77FFFFFF)),
+                            contentPadding = PaddingValues(horizontal = 4.dp),
+                        ) { Text("每日 +10,000", color = Color.White, fontSize = 12.sp) }
+                        OutlinedButton(
+                            onClick = {
+                                runCatching { book.claim("user", "你", daily = false) }
+                                    .onSuccess { refresh() }.onFailure {
+                                        error = it.message.orEmpty()
+                                    }
+                            },
+                            enabled = actor.lastHour < SkyfallRules.currentHourSlot(),
+                            modifier = Modifier.weight(1f),
+                            border = BorderStroke(1.dp, Color(0x77FFFFFF)),
+                            contentPadding = PaddingValues(horizontal = 4.dp),
+                        ) { Text("整点 +2,000", color = Color.White, fontSize = 12.sp) }
+                    }
+                    Text("投入游戏币", color = Color.White.copy(alpha = .85f), fontSize = 12.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        listOf(100L, 500L, 1_000L, 3_000L, 10_000L).forEach { amount ->
+                            Surface(
+                                onClick = { bet = amount }, enabled = !thinking,
+                                modifier = Modifier.weight(1f), shape = RoundedCornerShape(10.dp),
+                                color = if (bet == amount) Color(0xFFFFE6AC)
+                                    else Color(0x99384D5F),
+                            ) {
+                                Text(if (amount >= 1_000) (amount / 1_000).toString() + "k"
+                                    else amount.toString(),
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 11.dp),
+                                    color = if (bet == amount) night else Color.White,
+                                    textAlign = TextAlign.Center, fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp)
+                            }
                         }
                     }
-                    SkyfallScene(
-                        multiplier = if (playing == null) 1.0 else altitudeX,
-                        revealedCrash = if (playing == null) finished?.crash else null,
-                        parachuteOpen = playing?.userJump != null,
-                        modifier = Modifier.fillMaxWidth().height(175.dp),
-                    )
-                    if (playing != null) {
-                        val myStake = playing.bets.firstOrNull { it.id == "user" }?.stake ?: 0L
-                        val visibleX = playing.userJump ?: altitudeX
-                        Text(
-                            "若安全开伞 · 拿回 " + scoreText((myStake * visibleX).toLong()) + " 枚",
-                            color = Color(0xFFEDE3B4), fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
-                        )
-                    }
-                    Text(if (awaiting) "本局落地判定中…" else if (playing?.userJump != null)
-                        "你已开伞 · 同伴继续下坠，等待统一结算"
-                        else if (playing != null) "从100米开始持续下坠 · 没有可见地面"
-                        else if (finished != null) "上局危险点 " + SkyfallRules.distanceAt(finished!!.crash) + " 米 · " + xText(finished!!.crash)
-                        else "越往下越值钱 · 危险点未知 · 没有稳赚高度",
-                        color = Color(0xFFB8C8D5), fontSize = 11.sp,
+                    Button(
+                        enabled = !thinking && SkyfallRules.validStake(bet, actor.coins),
+                        modifier = Modifier.fillMaxWidth().height(62.dp),
+                        shape = RoundedCornerShape(18.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFFFFE6AC), contentColor = night),
+                        onClick = {
+                            scope.launch {
+                                thinking = true
+                                error = ""
+                                try {
+                                    val participants = mutableListOf(SkyfallBet("user", "你", bet))
+                                    for (id in game.selectedCharacterIds
+                                        .filter { it in allRoles.keys }.distinct().take(3)) {
+                                        val name = allRoles[id]?.displayName ?: continue
+                                        val actorId = "role:$id"
+                                        book.claim(actorId, name, daily = true)
+                                        val wallet = book.snapshot().wallets.first { it.id == actorId }.coins
+                                        val decision = skyfallRoleDecision(
+                                            id, name, wallet, bet, book.snapshot().history
+                                        ).getOrThrow()
+                                        if (decision != null) participants += decision
+                                    }
+                                    book.begin(participants)
+                                    altitudeX = 1.0
+                                    seconds = 0f
+                                    refresh()
+                                } catch (ex: Exception) {
+                                    error = ex.message ?: "本局未开始，游戏币未扣除"
+                                } finally { thinking = false }
+                            }
+                        },
+                    ) { Text(if (thinking) "同伴正在决定下注…" else
+                        "投入 " + scoreText(bet) + "  ·  开始跳伞",
+                        fontSize = 17.sp, fontWeight = FontWeight.Black) }
+                    Text("纯虚拟游戏币  ·  最低开伞倍率 1.05×",
+                        color = Color.White.copy(alpha = .75f), fontSize = 11.sp,
                         modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
                 }
             }
         }
-        item {
-            Surface(color = Color.White, shape = RoundedCornerShape(19.dp),
-                border = BorderStroke(1.dp, Color(0xFFE5EAED))) {
-                Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("当前游戏币", fontSize = 12.sp, color = textSoft)
-                            Text(scoreText(actor.coins), color = night, fontSize = 25.sp,
-                                fontWeight = FontWeight.Black)
-                        }
-                        TextButton(
-                            onClick = {
-                                runCatching { book.claim("user", "你", daily = true) }
-                                    .onSuccess { refresh() }.onFailure { error = it.message.orEmpty() }
-                            },
-                            enabled = actor.lastDaily < LocalDate.now(ZoneId.systemDefault()).toString(),
-                        ) { Text("每日 +10,000") }
-                    }
-                    OutlinedButton(
-                        onClick = {
-                            runCatching { book.claim("user", "你", daily = false) }
-                                .onSuccess { refresh() }.onFailure { error = it.message.orEmpty() }
-                        },
-                        enabled = actor.lastHour < SkyfallRules.currentHourSlot(),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) { Text("领取本整点 +2,000") }
-                    Text("投入游戏币", color = night, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf(100L, 500L, 1_000L, 3_000L, 10_000L).forEach { amount ->
-                            Surface(onClick = { bet = amount },
-                                enabled = playing == null && !thinking,
-                                modifier = Modifier.weight(1f),
-                                color = if (bet == amount) night else Color(0xFFF1F4F5),
-                                shape = RoundedCornerShape(11.dp)) {
-                                Text(if (amount >= 1_000) (amount / 1_000).toString() + "k"
-                                    else amount.toString(),
-                                    Modifier.padding(vertical = 10.dp), textAlign = TextAlign.Center,
-                                    color = if (bet == amount) Color.White else night,
-                                    fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                            }
-                        }
-                    }
-                    if (playing != null) {
-                        Button(
-                            onClick = {
-                                runCatching { book.requestEnd(playing.id, altitudeX) }
-                                    .onSuccess { refresh() }.onFailure { error = it.message.orEmpty() }
-                            },
-                            enabled = !awaiting && playing.userJump == null && altitudeX >= SkyfallRules.MIN_JUMP,
-                            modifier = Modifier.fillMaxWidth().height(52.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = sea),
-                        ) { Text(if (awaiting) "正在判定…" else if (playing.userJump != null)
-                            "你已开伞 · 等待同伴降落" else "立即开伞 · " + xText(altitudeX),
-                            fontSize = 16.sp, fontWeight = FontWeight.Bold) }
-                    } else {
-                        Button(
-                            enabled = !thinking && SkyfallRules.validStake(bet, actor.coins),
-                            modifier = Modifier.fillMaxWidth().height(52.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = night),
-                            onClick = {
-                                scope.launch {
-                                    thinking = true
-                                    finished = null
-                                    error = ""
-                                    try {
-                                        val participants = mutableListOf(SkyfallBet("user", "你", bet))
-                                        for (id in game.selectedCharacterIds.filter { it in allRoles.keys }.distinct().take(3)) {
-                                            val name = allRoles[id]?.displayName ?: continue
-                                            val actorId = "role:$id"
-                                            book.claim(actorId, name, daily = true)
-                                            val wallet = book.snapshot().wallets.first { it.id == actorId }.coins
-                                            val decision = skyfallRoleDecision(id, name, wallet, bet,
-                                                book.snapshot().history).getOrThrow()
-                                            if (decision != null) participants += decision
-                                        }
-                                        book.begin(participants)
-                                        altitudeX = 1.0
-                                        refresh()
-                                    } catch (ex: Exception) {
-                                        error = ex.message ?: "角色下注失败，本局尚未扣币"
-                                    } finally { thinking = false }
-                                }
-                            },
-                        ) { Text(if (thinking) "角色正在决定下注和开伞目标…"
-                            else "投入 " + scoreText(bet) + " · 开始跳伞",
-                            fontWeight = FontWeight.Bold, fontSize = 15.sp) }
-                    }
-                    Text("开伞后延迟揭晓；危险点本局开始前已固定。最低开伞1.05×。",
-                        color = textSoft, fontSize = 11.sp)
-                }
-            }
-        }
-        if (playing != null) {
-            item {
-                Text("本局同伴", color = night, fontWeight = FontWeight.Bold)
-                playing.bets.filter { it.id != "user" }.forEach { seat ->
-                    Text(seat.name + " 投入" + scoreText(seat.stake) +
-                        " · 计划" + xText(seat.target ?: 1.0) + "开伞",
-                        color = textSoft, fontSize = 12.sp)
-                }
-            }
-        }
-        if (finished != null && playing == null) {
-            item {
-                Surface(color = Color(0xFFEDF5F0), shape = RoundedCornerShape(18.dp)) {
-                    Column(Modifier.fillMaxWidth().padding(15.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("降落结果 · 危险点 " + SkyfallRules.distanceAt(finished!!.crash) + " 米 · " + xText(finished!!.crash),
-                            color = night, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                        finished!!.results.forEach { seat ->
-                            Row(Modifier.fillMaxWidth()) {
-                                Text(seat.name + " · 投入" + scoreText(seat.stake),
-                                    modifier = Modifier.weight(1f), color = night)
-                                Text(if (seat.payout == 0L) "坠毁 -" + scoreText(seat.stake)
-                                    else "净赢 +" + scoreText(seat.payout - seat.stake),
-                                    color = if (seat.payout == 0L) Color(0xFFA34B4B) else sea,
-                                    fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        item {
-            Text("本机世界 · 当前资产排行", color = night, fontWeight = FontWeight.Bold)
-            Text("包含同一设备的玩家、角色、居民。跨设备全网榜仍需服务器。",
-                color = textSoft, fontSize = 11.sp)
-        }
-        items(saved.wallets.take(15), key = { it.id }) { player ->
-            Row(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(12.dp))
-                .padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text((saved.wallets.indexOf(player) + 1).toString() + " · " + player.name,
-                    color = night, modifier = Modifier.weight(1f))
-                Text(scoreText(player.coins), color = sea, fontWeight = FontWeight.Bold)
-            }
-        }
-        if (error.isNotBlank()) item {
-            Text(error, color = Color(0xFFB34848), fontSize = 12.sp)
-        }
     }
 }
 
+/** No visible ground until collision; layered clouds and converging speed streaks
+ * use the actual elapsed round time, not a fake loop with a fixed visual endpoint.
+ */
 @Composable
-private fun SkyfallScene(multiplier: Double, revealedCrash: Double?,
-    parachuteOpen: Boolean, modifier: Modifier) {
-    Canvas(modifier.background(
-        Brush.verticalGradient(listOf(Color(0xFF153851), Color(0xFF367A95), Color(0xFFB6DDE0))),
-        RoundedCornerShape(15.dp),
-    )) {
-        val unit = size.height / 175f
-        // The flyer remains framed while distance guides scroll forever, with no ground.
-        val traveled = SkyfallRules.distanceAt(multiplier)
-        val shift = (traveled % 240) / 240f
-        for (line in 0..6) {
-            val guide = size.height * ((line - shift) / 5f)
-            if (guide in 0f..size.height) {
-                drawLine(Color.White.copy(alpha = .17f), Offset(12f * unit, guide),
-                    Offset(size.width - 12f * unit, guide), strokeWidth = 1.5f * unit)
+private fun SkyfallScene(multiplier: Double, time: Float, parachuteOpen: Boolean,
+    crashed: Boolean, modifier: Modifier) {
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        if (w <= 0f || h <= 0f) return@Canvas
+        val u = minOf(w / 390f, h / 760f)
+        val speed = if (parachuteOpen) .18f
+            else (1f + kotlin.math.ln(multiplier).toFloat() * .50f)
+        val t = time * speed
+        drawRect(Brush.verticalGradient(listOf(
+            Color(0xFF071625), Color(0xFF1C546D),
+            Color(0xFF408CA5), Color(0xFFB1D9D7),
+        )))
+        val sunlight = Offset(w * .78f, h * .23f)
+        drawCircle(Brush.radialGradient(
+            listOf(Color(0x92FAECD8), Color(0x38C5EBF2), Color.Transparent),
+            center = sunlight, radius = w * .65f),
+            radius = w * .65f, center = sunlight)
+        // Three parallax depth planes, never a stationary striped rectangle.
+        for (layer in 0..2) {
+            val scroll = t * (29f + layer * 85f) * u
+            for (i in 0..5) {
+                val cy = ((i * h / 2.2f + scroll + layer * 104f * u) %
+                    (h + 430f * u)) - 185f * u
+                val cx = w * (.09f + ((i * 47f + layer * 31f) % 81f) / 100f)
+                val rx = (105f + layer * 35f + i % 3 * 23f) * u
+                val tint = when (layer) {
+                    0 -> Color(0x1A99C9D3)
+                    1 -> Color(0x45DEEFF0)
+                    else -> Color(0x79E9F4F2)
+                }
+                drawOval(brush = Brush.radialGradient(
+                    listOf(tint, tint.copy(alpha = tint.alpha * .4f), Color.Transparent),
+                    center = Offset(cx, cy), radius = rx * 1.6f),
+                    topLeft = Offset(cx - rx * 1.4f, cy - rx * .45f),
+                    size = androidx.compose.ui.geometry.Size(rx * 2.8f, rx * .9f))
             }
         }
-        val center = Offset(size.width * .55f, size.height * .51f)
-        val trail = Path().apply {
-            moveTo(center.x + 8f * unit, 0f)
-            cubicTo(center.x + 45f * unit, size.height * .23f,
-                center.x - 30f * unit, size.height * .53f, center.x, center.y)
+        if (!parachuteOpen && !crashed) {
+            for (i in 0..56) {
+                val x = w * (((i * 41 + 13) % 101) / 101f)
+                val y = ((i * 97f + t * (230f + i % 6 * 90f) * u) % (h + 180f * u))
+                val len = (18f + i % 6 * 12f) * u * speed.coerceAtMost(3f)
+                drawLine(Color.White.copy(alpha = .10f + i % 4 * .055f),
+                    Offset(x, y - len), Offset(x + (x - w / 2f) * .06f, y + len),
+                    strokeWidth = (1f + i % 3) * u, cap = StrokeCap.Round)
+            }
         }
-        drawPath(trail, Color.White.copy(alpha = .45f), style = Stroke(width = 2f * unit))
+        val cx = w * .5f + kotlin.math.sin(time * 2f) * 7f * u
+        val cy = h * .46f
+        if (crashed) {
+            // Reveal rock and shockwave only AFTER collision with the hidden threshold.
+            val ground = h * .65f
+            val cliff = Path().apply {
+                moveTo(0f, ground + 24f * u)
+                lineTo(w * .2f, ground - 33f * u)
+                lineTo(w * .43f, ground + 10f * u)
+                lineTo(w * .66f, ground - 18f * u)
+                lineTo(w, ground + 26f * u)
+                lineTo(w, h); lineTo(0f, h); close()
+            }
+            drawPath(cliff, Brush.verticalGradient(
+                listOf(Color(0xFFC08368), Color(0xFF5E4450), Color(0xFF1C2836)),
+                startY = ground, endY = h))
+            drawCircle(Color(0x79FCE5C3), 96f * u, Offset(cx, ground + 6f * u))
+            for (i in 0..23) {
+                val angle = i * 6.283185f / 24f
+                drawLine(Color(0xC8F8C5AE),
+                    Offset(cx + kotlin.math.cos(angle) * 21f * u,
+                        ground + kotlin.math.sin(angle) * 13f * u),
+                    Offset(cx + kotlin.math.cos(angle) * 110f * u,
+                        ground + kotlin.math.sin(angle) * 75f * u),
+                    strokeWidth = 2f * u)
+            }
+            drawOval(Color(0xFF203344), Offset(cx - 26f * u, ground - 4f * u),
+                size = androidx.compose.ui.geometry.Size(52f * u, 18f * u))
+            drawCircle(Color(0xFF203344), 14f * u, Offset(cx + 22f * u, ground - 4f * u))
+            return@Canvas
+        }
         if (parachuteOpen) {
-            val top = center.y - 65f * unit
+            val top = cy - 175f * u
             val canopy = Path().apply {
-                moveTo(center.x - 47f * unit, top + 25f * unit)
-                quadraticBezierTo(center.x - 42f * unit, top - 13f * unit,
-                    center.x, top - 15f * unit)
-                quadraticBezierTo(center.x + 42f * unit, top - 13f * unit,
-                    center.x + 47f * unit, top + 25f * unit)
-                quadraticBezierTo(center.x, top + 7f * unit,
-                    center.x - 47f * unit, top + 25f * unit)
+                moveTo(cx - 116f * u, top + 50f * u)
+                cubicTo(cx - 96f * u, top - 67f * u, cx + 96f * u,
+                    top - 67f * u, cx + 116f * u, top + 50f * u)
+                quadraticBezierTo(cx, top + 19f * u, cx - 116f * u, top + 50f * u)
                 close()
             }
-            drawPath(canopy, Color(0xFFB8E7D8))
-            drawPath(canopy, Color.White.copy(alpha = .75f),
-                style = Stroke(width = 1.5f * unit))
-            drawLine(Color.White.copy(alpha = .85f),
-                Offset(center.x - 47f * unit, top + 25f * unit),
-                Offset(center.x, center.y + 7f * unit), strokeWidth = 1.5f * unit)
-            drawLine(Color.White.copy(alpha = .85f),
-                Offset(center.x + 47f * unit, top + 25f * unit),
-                Offset(center.x, center.y + 7f * unit), strokeWidth = 1.5f * unit)
+            drawPath(canopy, Brush.horizontalGradient(listOf(
+                Color(0xFF9DD7DA), Color(0xFFFFEBBD), Color(0xFF80C2CB))))
+            for (k in -2..2) {
+                drawLine(Color(0xDBFFFFFF),
+                    Offset(cx + k * 48f * u, top + 32f * u),
+                    Offset(cx + k * 3f * u, cy + 8f * u), 1.5f * u)
+            }
+        } else {
+            for (i in -2..2) {
+                drawLine(Color(0x66D5EFF4),
+                    Offset(cx + i * 11f * u, cy - 41f * u),
+                    Offset(cx + i * 39f * u, cy - 167f * u), 2f * u)
+            }
         }
-        drawCircle(Color(0xFFF5CE93), 8f * unit, center)
-        drawLine(night, Offset(center.x, center.y + 9f * unit),
-            Offset(center.x, center.y + 27f * unit),
-            strokeWidth = 5f * unit, cap = StrokeCap.Round)
-        drawLine(night, Offset(center.x - 9f * unit, center.y + 18f * unit),
-            Offset(center.x + 9f * unit, center.y + 18f * unit),
-            strokeWidth = 4f * unit)
-        revealedCrash?.let {
-            // Only after settlement is the hidden crash indicator revealed.
-            val crashY = size.height * .82f
-            drawLine(Color(0xFFFFB6A3), Offset(0f, crashY),
-                Offset(size.width, crashY), strokeWidth = 4f)
+        // Original, readable wingsuit silhouette (not a stick figure).
+        val top = cy - 23f * u
+        val spread = if (parachuteOpen) 27f else 80f
+        val figure = Path().apply {
+            moveTo(cx - 17f * u, top)
+            lineTo(cx - spread * u, top + (if (parachuteOpen) 39f else 1f) * u)
+            lineTo(cx - (spread - 8f) * u, top + 23f * u)
+            lineTo(cx - 19f * u, top + 30f * u)
+            lineTo(cx - 18f * u, top + 88f * u)
+            lineTo(cx - 6f * u, top + 92f * u)
+            lineTo(cx, top + 54f * u)
+            lineTo(cx + 6f * u, top + 92f * u)
+            lineTo(cx + 18f * u, top + 88f * u)
+            lineTo(cx + 19f * u, top + 30f * u)
+            lineTo(cx + (spread - 8f) * u, top + 23f * u)
+            lineTo(cx + spread * u, top + (if (parachuteOpen) 39f else 1f) * u)
+            lineTo(cx + 17f * u, top)
+            close()
         }
+        drawPath(figure, Color(0xFF0F2639))
+        drawLine(Color(0xFFFFD699), Offset(cx - 17f * u, top + 20f * u),
+            Offset(cx + 17f * u, top + 20f * u), 4f * u)
+        drawCircle(Color(0xFFFAD3A6), 15f * u, Offset(cx, top - 18f * u))
+        drawOval(Color(0xFF1B4356), Offset(cx - 12f * u, top - 23f * u),
+            size = androidx.compose.ui.geometry.Size(24f * u, 10f * u))
     }
 }
 
