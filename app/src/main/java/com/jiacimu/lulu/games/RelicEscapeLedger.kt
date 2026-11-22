@@ -96,6 +96,24 @@ internal class RelicEscapeLedger(context:Context, preferenceName:String="relic_e
         }
         return snapshot
     }
+    /**
+     * Voluntary exit retires only this expedition. Carried (unextracted) loot is
+     * not awarded, while permanent vault purchases remain untouched.
+     * Do not classify the interruption as a normal battle defeat.
+     */
+    @Synchronized fun interruptActiveRun(): RelicRun? {
+        val current = read()
+        val run = current.run ?: return null
+        if (run.phase !in setOf(RelicPhase.EXPLORE, RelicPhase.EXTRACT, RelicPhase.DOWNED)) return null
+        val previous = JSONArray(prefs.getString("interrupted_runs", "[]") ?: "[]")
+        previous.put(run.json())
+        check(prefs.edit()
+            .putString("interrupted_runs", previous.toString())
+            .putString("ledger", current.copy(run = null).json().toString())
+            .commit()) { "撤销摸金本局失败，原对局仍可继续" }
+        return run
+    }
+
     @Synchronized fun begin(participants:List<String>,medkits:Int,
         difficulty:RelicDifficulty=RelicDifficulty.NORMAL,
         startingWeapon:String="blade",contract:RelicContract=RelicContract.NONE,
