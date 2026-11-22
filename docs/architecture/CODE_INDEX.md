@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`9003fbd62624a5a7ed869a6b9d31dca87e1fcb55`
+- 基准提交：`ab48ad1404830f1c77550ff20c7491780b444fb1`
 - 分支：`main`
 - 已索引文件：1516
-- 已索引代码/文本行：326349
+- 已索引代码/文本行：326392
 - 已发现符号：4628
 
 | 文件 | 行数 | 符号数 |
@@ -808,8 +808,8 @@
 | `app/src/main/java/com/jiacimu/lulu/games/SoupGeneration.kt` | 125 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/games/SoupHostGuide.kt` | 32 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt` | 431 | 12 |
-| `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt` | 777 | 16 |
-| `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupTable.kt` | 553 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt` | 816 | 16 |
+| `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupTable.kt` | 557 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/WorldFollowPath.kt` | 56 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/games/YachtMatchSnapshot.kt` | 95 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/health/GadgetbridgeHealthScreen.kt` | 660 | 0 |
