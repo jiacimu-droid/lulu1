@@ -511,7 +511,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
-        "line": 463
+        "line": 465
       }
     ],
     "replyTextPrefix": [
@@ -1783,7 +1783,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
-        "line": 277
+        "line": 297
       },
       {
         "path": "app/src/main/java/com/wangzan101/mika/core/adb/AdbConnectPort.kt",
@@ -2103,7 +2103,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
-        "line": 94
+        "line": 96
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterPerceptionContextTest.kt",
@@ -2425,7 +2425,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
-        "line": 186
+        "line": 192
       }
     ],
     "genuinelyConnected": [
@@ -3007,7 +3007,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt",
-        "line": 168
+        "line": 186
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/games/YachtMatchContinuityTest.kt",
@@ -3037,7 +3037,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 384
+        "line": 393
       }
     ],
     "describe": [
@@ -3117,7 +3117,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
-        "line": 275
+        "line": 295
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluMikaTextAccuracy.kt",
@@ -5012,6 +5012,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StickerPackArchive.kt",
         "line": 156
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/SoupGeneration.kt",
+        "line": 90
       }
     ],
     "clearAttachment": [
@@ -5081,7 +5085,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 190
+        "line": 192
       }
     ],
     "tick": [
@@ -5810,6 +5814,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterCausalAppraisalStage.kt",
         "line": 204
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/SoupGeneration.kt",
+        "line": 27
       }
     ],
     "install": [
@@ -5930,6 +5938,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicLobbyInvitation.kt",
         "line": 15
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/SoupGeneration.kt",
+        "line": 84
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/MiniTheaterLibrary.kt",
@@ -11331,7 +11343,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
-        "line": 207
+        "line": 213
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/YachtMatchSnapshot.kt",
@@ -11357,7 +11369,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
-        "line": 232
+        "line": 243
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/YachtMatchSnapshot.kt",
@@ -16853,7 +16865,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
-        "line": 87
+        "line": 89
       },
       {
         "path": "app/src/main/java/com/wangzan101/mika/core/adb/AdbMessage.kt",
@@ -17767,25 +17779,25 @@
     "requestEnd": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 220
+        "line": 229
       }
     ],
     "settle": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 246
+        "line": 255
       }
     ],
     "settleRoleDuel": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 284
+        "line": 293
       }
     ],
     "ranking": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 418
+        "line": 427
       }
     ],
     "release": [
@@ -17796,6 +17808,12 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/MemoryTestEnvironment.kt",
         "line": 9
+      }
+    ],
+    "items": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/SoupGeneration.kt",
+        "line": 91
       }
     ],
     "question": [
@@ -17813,85 +17831,91 @@
     "receiveSpeech": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
-        "line": 166
+        "line": 172
       }
     ],
     "resolveSpeech": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
-        "line": 171
+        "line": 177
       }
     ],
     "hostName": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
-        "line": 89
+        "line": 91
       }
     ],
     "conclude": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
-        "line": 103
+        "line": 105
       }
     ],
     "runHostTurn": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
-        "line": 198
+        "line": 200
       }
     ],
     "sendOwner": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
-        "line": 207
+        "line": 209
       }
     ],
     "rememberCompanionLine": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
-        "line": 237
+        "line": 239
       }
     ],
     "handleSpeech": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
-        "line": 244
+        "line": 246
       }
     ],
     "sendOwnerVerdict": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
-        "line": 334
+        "line": 336
       }
     ],
     "sendOwnerSolutionVerdict": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
-        "line": 340
+        "line": 342
       }
     ],
     "companionStep": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
-        "line": 350
+        "line": 352
       }
     ],
     "requestHint": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
-        "line": 456
+        "line": 458
       }
     ],
     "startNew": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
-        "line": 472
+        "line": 474
+      }
+    ],
+    "generateOriginal": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
+        "line": 486
       }
     ],
     "randomCase": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
-        "line": 483
+        "line": 539
       }
     ],
     "walkable": [
@@ -43346,8 +43370,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallGameScreen.kt",
-      "lines": 734,
-      "sha256": "0a554029201bf0c6bd30827cc2d5717d1a6f172ad5e3de5c995729a5a772d45e",
+      "lines": 747,
+      "sha256": "a2d7d58828ec4f6d8d568a8db90b22c198936afba5cfd5712e49ca411f33f308",
       "symbols": [
         {
           "name": "refresh",
@@ -43357,8 +43381,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-      "lines": 426,
-      "sha256": "60cf03176f95ca3a071a2e2b894d4b58edcd356af4640b0e333b5db426f767bb",
+      "lines": 435,
+      "sha256": "66780d1c796b840f121ebdcd276f9014f9f5b1c13d7d4380ea1ed7544cec5dee",
       "symbols": [
         {
           "name": "currentHourSlot",
@@ -43398,27 +43422,27 @@
         },
         {
           "name": "begin",
-          "line": 190
+          "line": 192
         },
         {
           "name": "requestEnd",
-          "line": 220
+          "line": 229
         },
         {
           "name": "settle",
-          "line": 246
+          "line": 255
         },
         {
           "name": "settleRoleDuel",
-          "line": 284
+          "line": 293
         },
         {
           "name": "Entry",
-          "line": 384
+          "line": 393
         },
         {
           "name": "ranking",
-          "line": 418
+          "line": 427
         }
       ]
     },
@@ -43450,6 +43474,33 @@
       "symbols": []
     },
     {
+      "path": "app/src/main/java/com/jiacimu/lulu/games/SoupGeneration.kt",
+      "lines": 125,
+      "sha256": "37fbabb5eb755608061f9c45001c99d0c3dcbfb20d4fd5697d8cd0bd6fbb7644",
+      "symbols": [
+        {
+          "name": "instruction",
+          "line": 27
+        },
+        {
+          "name": "facts",
+          "line": 69
+        },
+        {
+          "name": "parse",
+          "line": 84
+        },
+        {
+          "name": "field",
+          "line": 90
+        },
+        {
+          "name": "items",
+          "line": 91
+        }
+      ]
+    },
+    {
       "path": "app/src/main/java/com/jiacimu/lulu/games/SoupHostGuide.kt",
       "lines": 31,
       "sha256": "c14eb2c93ad45ceeaa451af64cb32a51c147a822f97e9129d7a4eca3998a02c9",
@@ -43466,8 +43517,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
-      "lines": 359,
-      "sha256": "8e947948c7c1c031533d7c8b3488929197f14a9665e81d87b1b300d8aa4074ae",
+      "lines": 379,
+      "sha256": "b92a9a886262aad7c16ebdb0f5a3e50ef4ea57bd65a62ba2664959257f7f4209",
       "symbols": [
         {
           "name": "find",
@@ -43475,105 +43526,109 @@
         },
         {
           "name": "receiveSpeech",
-          "line": 166
+          "line": 172
         },
         {
           "name": "resolveSpeech",
-          "line": 171
+          "line": 177
         },
         {
           "name": "publicContext",
-          "line": 186
+          "line": 192
         },
         {
           "name": "toJson",
-          "line": 207
+          "line": 213
         },
         {
           "name": "fromJson",
-          "line": 232
+          "line": 243
         },
         {
           "name": "read",
-          "line": 275
+          "line": 295
         },
         {
           "name": "save",
-          "line": 277
+          "line": 297
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
-      "lines": 692,
-      "sha256": "55ce735139e6e93cf34bcbdef25011820b901d98c6c666f8ba87a6b7ae35a8df",
+      "lines": 760,
+      "sha256": "fa9dd59f90828f78c67e52fd8c7587c177487c6b7399965c052cb56cbab622d9",
       "symbols": [
         {
           "name": "name",
-          "line": 87
-        },
-        {
-          "name": "hostName",
           "line": 89
         },
         {
+          "name": "hostName",
+          "line": 91
+        },
+        {
           "name": "commit",
-          "line": 94
+          "line": 96
         },
         {
           "name": "conclude",
-          "line": 103
+          "line": 105
         },
         {
           "name": "runHostTurn",
-          "line": 198
+          "line": 200
         },
         {
           "name": "sendOwner",
-          "line": 207
+          "line": 209
         },
         {
           "name": "rememberCompanionLine",
-          "line": 237
+          "line": 239
         },
         {
           "name": "handleSpeech",
-          "line": 244
+          "line": 246
         },
         {
           "name": "sendOwnerVerdict",
-          "line": 334
+          "line": 336
         },
         {
           "name": "sendOwnerSolutionVerdict",
-          "line": 340
+          "line": 342
         },
         {
           "name": "companionStep",
-          "line": 350
+          "line": 352
         },
         {
           "name": "requestHint",
-          "line": 456
+          "line": 458
         },
         {
           "name": "finish",
-          "line": 463
+          "line": 465
         },
         {
           "name": "startNew",
-          "line": 472
+          "line": 474
+        },
+        {
+          "name": "generateOriginal",
+          "line": 486
         },
         {
           "name": "randomCase",
-          "line": 483
+          "line": 539
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupTable.kt",
-      "lines": 488,
-      "sha256": "fdffb8bc85c21e141349ea44ba4a255cf730858d4e6a8fc61c81f4d96fe959bf",
+      "lines": 541,
+      "sha256": "443f0fbab40e5aaf921cadf10f77271463a5267b921defd53b0940ca0151028a",
       "symbols": []
     },
     {
@@ -53741,8 +53796,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt",
-      "lines": 186,
-      "sha256": "f6af2341d0d512a098358adf22276b950940b23ed9fd37bab3629d2dd5784ee2",
+      "lines": 204,
+      "sha256": "3b862917c053667ecfa2498bce0e20ead2d8106486fc420a5744e086a4a24a39",
       "symbols": [
         {
           "name": "SkyfallLedgerTest",
@@ -53750,7 +53805,7 @@
         },
         {
           "name": "record",
-          "line": 168
+          "line": 186
         }
       ]
     },
