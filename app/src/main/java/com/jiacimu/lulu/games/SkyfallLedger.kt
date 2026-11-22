@@ -21,6 +21,8 @@ internal object SkyfallRules {
     // Engineering guardrail only: not a visible cliff, ground, or advertised maximum.
     const val MAX_MULTIPLIER = 1_000_000.0
     const val MIN_JUMP = 1.05
+    const val SERIES_ROUNDS = 10
+    const val MAX_STAKE = 1_000_000L
     const val DAILY_GIFT = 10_000L
     const val HOURLY_GIFT = 2_000L
 
@@ -54,7 +56,7 @@ internal object SkyfallRules {
         else 0L
 
     fun validStake(stake: Long, wallet: Long) =
-        stake in 100L..10_000L && stake <= wallet
+        (stake == 0L || stake in 100L..MAX_STAKE) && stake <= wallet
 }
 
 internal data class SkyfallWallet(
@@ -75,8 +77,30 @@ internal data class SkyfallOutcome(val id: String, val name: String, val stake: 
 internal data class SkyfallHistory(
     val id: String, val at: Long, val crash: Double, val results: List<SkyfallOutcome>,
 )
+internal data class SkyfallSeriesSeat(
+    val id: String, val name: String, val opening: Long, val net: Long = 0L,
+) {
+    val returnPercent: Double get() = if (opening > 0L) net.toDouble() * 100.0 / opening else 0.0
+}
+
+internal data class SkyfallSeries(
+    val id: String, val startedAt: Long, val rounds: Int, val seats: List<SkyfallSeriesSeat>,
+) {
+    val complete: Boolean get() = rounds >= SkyfallRules.SERIES_ROUNDS
+    /** Exact rational comparison prevents rich entrants winning on absolute bankroll. */
+    val standings: List<SkyfallSeriesSeat>
+        get() = seats.sortedWith { a, b ->
+            val left = java.math.BigInteger.valueOf(a.net)
+                .multiply(java.math.BigInteger.valueOf(b.opening.coerceAtLeast(1L)))
+            val right = java.math.BigInteger.valueOf(b.net)
+                .multiply(java.math.BigInteger.valueOf(a.opening.coerceAtLeast(1L)))
+            right.compareTo(left)
+        }
+}
+
 internal data class SkyfallSnapshot(
     val wallets: List<SkyfallWallet>, val round: SkyfallRound?, val history: List<SkyfallHistory>,
+    val series: SkyfallSeries? = null,
 )
 
 /**
@@ -124,7 +148,7 @@ internal class SkyfallLedger(context: Context) {
                         }
                     })
             }
-        })
+        }, db.optJSONObject("series")?.let(::parseSeries))
     }
 
     fun claim(id: String, name: String, daily: Boolean, now: Instant = Instant.now()): Boolean = synchronized(lock) {
@@ -142,10 +166,37 @@ internal class SkyfallLedger(context: Context) {
         true
     }
 
+    /** Start a persistent ten-round match; all entrants' opening balances are snapshotted.
+     * Wealth earned outside the match never affects the match result.
+     */
+    fun beginSeries(
+        entrants: List<Pair<String, String>>, now: Long = System.currentTimeMillis(),
+    ): SkyfallSeries = synchronized(lock) {
+        require(entrants.size in 1..4 && entrants.first().first == "user" &&
+            entrants.map { it.first }.distinct().size == entrants.size)
+        val db = read()
+        require(db.optJSONObject("round") == null) { "上一轮尚未结算" }
+        val previous = db.optJSONObject("series")?.let(::parseSeries)
+        require(previous == null || previous.complete) { "当前十轮赛尚未结束" }
+        val series = SkyfallSeries(UUID.randomUUID().toString(), now, 0,
+            entrants.map { (id, name) ->
+                val account = getWallet(db, id, name)
+                SkyfallSeriesSeat(id, name, account.optLong("coins"))
+            })
+        db.put("series", writeSeries(series))
+        save(db)
+        series
+    }
+
     fun begin(bets: List<SkyfallBet>, now: Long = System.currentTimeMillis()): SkyfallRound = synchronized(lock) {
         require(bets.isNotEmpty() && bets.first().id == "user" && bets.map { it.id }.distinct().size == bets.size)
         val db = read()
         require(db.optJSONObject("round") == null) { "上一局尚未结算" }
+        val series = db.optJSONObject("series")?.let(::parseSeries)
+        require(series == null || !series.complete) { "十轮赛已结束，请先开启新比赛" }
+        if (series != null) require(bets.all { bet -> series.seats.any { it.id == bet.id } }) {
+            "本轮只能由本场登记的参赛者下注"
+        }
         val ws = wallets(db)
         bets.forEach { bet ->
             val account = getWallet(db, bet.id, bet.name)
@@ -210,6 +261,17 @@ internal class SkyfallLedger(context: Context) {
         val old = db.optJSONArray("history") ?: JSONArray()
         for (i in 0 until min(49, old.length())) history.put(old.get(i))
         db.put("history", history).remove("round")
+        val series = db.optJSONObject("series")?.let(::parseSeries)
+        if (series != null && !series.complete) {
+            val settled = results.associateBy { it.id }
+            val next = series.copy(rounds = series.rounds + 1,
+                seats = series.seats.map { seat ->
+                    val r = settled[seat.id]
+                    if (r == null) seat else seat.copy(
+                        net = Math.addExact(seat.net, r.payout - r.stake))
+                })
+            db.put("series", writeSeries(next))
+        }
         save(db)
         result
     }
@@ -265,6 +327,26 @@ internal class SkyfallLedger(context: Context) {
         save(db)
         final
     }
+
+    private fun parseSeries(o: JSONObject): SkyfallSeries {
+        val array = o.optJSONArray("seats") ?: JSONArray()
+        return SkyfallSeries(o.getString("id"), o.getLong("startedAt"), o.optInt("rounds"),
+            (0 until array.length()).map { i ->
+                val row = array.getJSONObject(i)
+                SkyfallSeriesSeat(row.getString("id"), row.optString("name"),
+                    row.getLong("opening"), row.optLong("net"))
+            })
+    }
+
+    private fun writeSeries(series: SkyfallSeries): JSONObject = JSONObject()
+        .put("id", series.id).put("startedAt", series.startedAt)
+        .put("rounds", series.rounds)
+        .put("seats", JSONArray().apply {
+            series.seats.forEach { seat ->
+                put(JSONObject().put("id", seat.id).put("name", seat.name)
+                    .put("opening", seat.opening).put("net", seat.net))
+            }
+        })
 
     private fun parseRound(o: JSONObject): SkyfallRound {
         val participants = o.optJSONArray("bets") ?: JSONArray()
