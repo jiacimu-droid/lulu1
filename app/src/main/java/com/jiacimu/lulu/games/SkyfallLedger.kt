@@ -23,6 +23,12 @@ internal object SkyfallRules {
     const val MIN_JUMP = 1.05
     const val DAILY_GIFT = 10_000L
     const val HOURLY_GIFT = 2_000L
+
+    /** Claim slots are LOCAL wall-clock hours, including half-hour/quarter-hour timezones. */
+    fun currentHourSlot(now: Instant = Instant.now(), zone: ZoneId = ZoneId.systemDefault()): Long {
+        val local = now.atZone(zone)
+        return local.toLocalDate().toEpochDay() * 24L + local.hour
+    }
     private val random = SecureRandom()
 
     fun drawCrash(unit: Double = random.nextDouble()): Double {
@@ -125,7 +131,7 @@ internal class SkyfallLedger(context: Context) {
         val db = read()
         val person = getWallet(db, id, name)
         val dayKey = LocalDate.ofInstant(now, ZoneId.systemDefault()).toString()
-        val hourKey = Math.floorDiv(now.epochSecond, 3600L)
+        val hourKey = SkyfallRules.currentHourSlot(now)
         if (daily && person.optString("day") >= dayKey) return@synchronized false
         if (!daily && person.optLong("hour", -1L) >= hourKey) return@synchronized false
         val gift = if (daily) SkyfallRules.DAILY_GIFT else SkyfallRules.HOURLY_GIFT
