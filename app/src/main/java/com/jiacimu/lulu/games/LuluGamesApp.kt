@@ -175,10 +175,21 @@ fun LuluGamesApp(
     }
 
     if (route == GameRoute.Roleplay) {
-        FormalRoleplayCampaignScreen(
-            store = store,
-            onBack = { route = GameRoute.Home },
-        )
+        Box(Modifier.fillMaxSize()) {
+            FormalRoleplayCampaignScreen(
+                store = store,
+                onBack = { route = GameRoute.Home },
+            )
+            IconButton(onClick = { rankingsVisible = true },
+                modifier = Modifier.align(Alignment.TopEnd)
+                    .padding(top = 8.dp, end = 58.dp)) {
+                Icon(Icons.Outlined.EmojiEvents, "跑团排行榜")
+            }
+            if (rankingsVisible) {
+                GameLocalRankingsDialog(gameId = "roleplay", gameTitle = "跑团",
+                    records = state.records, onDismiss = { rankingsVisible = false })
+            }
+        }
         return
     }
 
