@@ -33,6 +33,20 @@ class GameSessionInterruptionTest {
         assertEquals(solo.id, store.state.value.memoryMatch.id)
     }
 
+    @Test fun explicitMemoryEndBypassesRosterProtectionAndCreatesFreshBoard() {
+        app.getSharedPreferences("lulu_games", Context.MODE_PRIVATE).edit().clear().commit()
+        val store = LuluGameStore(app)
+        store.startMemoryMatch("opponent-a")
+        val old = store.state.value.memoryMatch
+        store.openMemoryCard(0)
+        assertEquals(old.id, store.state.value.memoryMatch.id)
+        val retired = store.interruptMemoryMatch()
+        assertEquals(old.id, retired?.id)
+        assertNotEquals(old.id, store.state.value.memoryMatch.id)
+        store.startMemoryMatch("opponent-b")
+        assertEquals("opponent-b", store.state.value.memoryMatch.opponentId)
+    }
+
     @Test fun explicitYachtEndArchivesRunAndNextRoomStartsFresh() {
         app.getSharedPreferences("lulu_games", Context.MODE_PRIVATE).edit().clear().commit()
         val store = LuluGameStore(app)
