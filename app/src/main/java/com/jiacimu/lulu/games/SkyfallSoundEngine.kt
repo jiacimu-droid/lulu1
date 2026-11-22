@@ -89,7 +89,10 @@ internal class SkyfallSoundEngine {
     fun update(enabled: Boolean, live: Boolean, opened: Boolean,
         crashed: Boolean, multiplier: Double) {
         if (!enabled) {
+            // Global mute must silence even an impact/canopy cue already playing.
             runCatching { wind?.pause() }
+            runCatching { canopy?.pause() }
+            runCatching { impact?.pause() }
             windRunning = false
             return
         }
