@@ -204,6 +204,30 @@ private class CampaignStore(context: Context) {
         }
     }.getOrDefault(emptyList())
 
+    /**
+     * The owner explicitly ended this campaign. Archive the exact JSON record
+     * before removing it from resumable saves in one durable transaction.
+     */
+    @Synchronized
+    fun interrupt(id: String) {
+        val active = JSONArray(prefs.getString("saves", "[]"))
+        val remaining = JSONArray()
+        val history = JSONArray(prefs.getString("interrupted_saves", "[]"))
+        var found = false
+        for (index in 0 until active.length()) {
+            val record = active.getJSONObject(index)
+            if (record.optString("id") == id) {
+                history.put(record)
+                found = true
+            } else remaining.put(record)
+        }
+        require(found) { "战役已结束或不存在，无法重复中断" }
+        check(prefs.edit().putString("saves", remaining.toString())
+            .putString("interrupted_saves", history.toString()).commit()) {
+            "战役中断历史保存失败，仍保留原对局"
+        }
+    }
+
     fun save(values: List<CampaignSave>) {
         val array = JSONArray()
         values.forEach { value ->
@@ -214,7 +238,9 @@ private class CampaignStore(context: Context) {
                 .put("luck", value.luck).put("clues", value.clues).put("money", value.money).put("narration", value.narration)
                 .put("log", JSONArray(value.log)).put("updatedAt", value.updatedAt))
         }
-        prefs.edit().putString("saves", array.toString()).apply()
+        check(prefs.edit().putString("saves", array.toString()).commit()) {
+            "战役档案保存失败，请重试"
+        }
     }
 }
 
@@ -251,6 +277,14 @@ internal fun FormalRoleplayCampaignScreen(store: LuluGameStore, onBack: () -> Un
                 characters = characters,
                 gameStore = store,
                 onBack = { activeId = null },
+                onEnd = {
+                    campaignStore.interrupt(active.id)
+                    saves = campaignStore.load()
+                    activeId = null
+                    check(GameSessionInterruption.record(
+                        context, GameInterruptionReceipt("roleplay", active.id, active.partyIds),
+                    )) { "战役已中断，但角色通知未成功写入" }
+                },
                 onUpdate = { updated ->
                     saves = saves.map { old -> if (old.id == updated.id) updated else old }
                     campaignStore.save(saves)
@@ -416,6 +450,7 @@ private fun CampaignPlay(
     characters: Map<String, CharacterSettings>,
     gameStore: LuluGameStore,
     onBack: () -> Unit,
+    onEnd: () -> Unit,
     onUpdate: (CampaignSave) -> Unit,
 ) {
     val world = CAMPAIGN_WORLDS.firstOrNull { item -> item.id == save.worldId } ?: CAMPAIGN_WORLDS.first()
@@ -427,6 +462,8 @@ private fun CampaignPlay(
     var rollingFace by remember { mutableIntStateOf(1) }
     var lastRoll by remember { mutableIntStateOf(0) }
     var lastResult by remember { mutableStateOf("") }
+    var confirmEnd by remember(save.id) { mutableStateOf(false) }
+    var endError by remember(save.id) { mutableStateOf("") }
 
     fun perform(useLuck: Boolean) {
         val cleanAction = action.trim()
@@ -673,12 +710,34 @@ private fun CampaignPlay(
         }
     }
 
+    if (confirmEnd) {
+        AlertDialog(
+            onDismissRequest = { confirmEnd = false; endError = "" },
+            title = { Text("结束这场战役？") },
+            text = {
+                Column {
+                    Text("结束后不能再继续此战役，已发生的剧情会归档；同行角色会收到游戏中断通知。只是返回档案则仍可继续。")
+                    if (endError.isNotBlank()) Text(endError, color = CampaignColors.rose)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    runCatching(onEnd).onFailure { endError = it.message ?: "结束失败，请重试" }
+                }) { Text("确认结束") }
+            },
+            dismissButton = { TextButton(onClick = { confirmEnd = false }) { Text("继续冒险") } },
+        )
+    }
+
     Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, "返回档案", tint = CampaignColors.text) }
             Column(Modifier.weight(1f)) {
                 Text(save.title, color = CampaignColors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                 Text("${world.title} · SCENE ${save.scene}", color = world.accent, fontSize = 12.sp)
+            }
+            TextButton(onClick = { confirmEnd = true }, enabled = !busy && !rolling) {
+                Text("结束战役", color = CampaignColors.rose, fontSize = 12.sp)
             }
         }
         LazyColumn(
