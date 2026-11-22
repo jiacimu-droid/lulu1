@@ -176,6 +176,7 @@ internal fun SkyfallGameScreen(store: LuluGameStore) {
                     SkyfallScene(
                         multiplier = if (playing == null) 1.0 else altitudeX,
                         revealedCrash = if (playing == null) finished?.crash else null,
+                        parachuteOpen = playing?.userJump != null,
                         modifier = Modifier.fillMaxWidth().height(175.dp),
                     )
                     Text(if (awaiting) "本局落地判定中…" else if (playing?.userJump != null)
@@ -331,30 +332,56 @@ internal fun SkyfallGameScreen(store: LuluGameStore) {
 }
 
 @Composable
-private fun SkyfallScene(multiplier: Double, revealedCrash: Double?, modifier: Modifier) {
+private fun SkyfallScene(multiplier: Double, revealedCrash: Double?,
+    parachuteOpen: Boolean, modifier: Modifier) {
     Canvas(modifier.background(
         Brush.verticalGradient(listOf(Color(0xFF153851), Color(0xFF367A95), Color(0xFFB6DDE0))),
         RoundedCornerShape(15.dp),
     )) {
+        val unit = size.height / 175f
         val y = (1f - (SkyfallRules.altitudeAt(multiplier) - 200) / 9_800f)
-            .coerceIn(.08f, .87f) * size.height
+            .coerceIn(.22f, .78f) * size.height
         for (line in 1..4) {
             val guide = size.height * (line / 5f)
-            drawLine(Color.White.copy(alpha = .12f), Offset(12f, guide),
-                Offset(size.width - 12f, guide), strokeWidth = 1.5f)
+            drawLine(Color.White.copy(alpha = .12f), Offset(12f * unit, guide),
+                Offset(size.width - 12f * unit, guide), strokeWidth = 1.5f * unit)
         }
         val center = Offset(size.width * .55f, y)
         val trail = Path().apply {
-            moveTo(center.x + 8f, 0f)
-            cubicTo(center.x + 45f, size.height * .23f,
-                center.x - 30f, size.height * .53f, center.x, center.y)
+            moveTo(center.x + 8f * unit, 0f)
+            cubicTo(center.x + 45f * unit, size.height * .23f,
+                center.x - 30f * unit, size.height * .53f, center.x, center.y)
         }
-        drawPath(trail, Color.White.copy(alpha = .45f), style = Stroke(width = 2f))
-        drawCircle(Color(0xFFF5CE93), 8f, center)
-        drawLine(night, Offset(center.x, center.y + 9f),
-            Offset(center.x, center.y + 27f), strokeWidth = 5f, cap = StrokeCap.Round)
-        drawLine(night, Offset(center.x - 9f, center.y + 18f),
-            Offset(center.x + 9f, center.y + 18f), strokeWidth = 4f)
+        drawPath(trail, Color.White.copy(alpha = .45f), style = Stroke(width = 2f * unit))
+        if (parachuteOpen) {
+            val top = center.y - 65f * unit
+            val canopy = Path().apply {
+                moveTo(center.x - 47f * unit, top + 25f * unit)
+                quadraticBezierTo(center.x - 42f * unit, top - 13f * unit,
+                    center.x, top - 15f * unit)
+                quadraticBezierTo(center.x + 42f * unit, top - 13f * unit,
+                    center.x + 47f * unit, top + 25f * unit)
+                quadraticBezierTo(center.x, top + 7f * unit,
+                    center.x - 47f * unit, top + 25f * unit)
+                close()
+            }
+            drawPath(canopy, Color(0xFFB8E7D8))
+            drawPath(canopy, Color.White.copy(alpha = .75f),
+                style = Stroke(width = 1.5f * unit))
+            drawLine(Color.White.copy(alpha = .85f),
+                Offset(center.x - 47f * unit, top + 25f * unit),
+                Offset(center.x, center.y + 7f * unit), strokeWidth = 1.5f * unit)
+            drawLine(Color.White.copy(alpha = .85f),
+                Offset(center.x + 47f * unit, top + 25f * unit),
+                Offset(center.x, center.y + 7f * unit), strokeWidth = 1.5f * unit)
+        }
+        drawCircle(Color(0xFFF5CE93), 8f * unit, center)
+        drawLine(night, Offset(center.x, center.y + 9f * unit),
+            Offset(center.x, center.y + 27f * unit),
+            strokeWidth = 5f * unit, cap = StrokeCap.Round)
+        drawLine(night, Offset(center.x - 9f * unit, center.y + 18f * unit),
+            Offset(center.x + 9f * unit, center.y + 18f * unit),
+            strokeWidth = 4f * unit)
         revealedCrash?.let {
             val crashY = (1f - (SkyfallRules.altitudeAt(it) - 200) / 9_800f)
                 .coerceIn(.06f, .92f) * size.height
