@@ -22,7 +22,9 @@ class TurtleSoupRoomTest {
     @Test fun originalCaseInstructionsDemandVisibleCluesAndMultiStepReversal() {
         val guide = SoupGeneration.instruction()
         assertTrue(guide.contains("小细节"))
-        assertTrue(guide.contains("重新理解"))
+        assertTrue(guide.contains("彻底改变含义"))
+        assertTrue(SoupGeneration.facts(SoupGenerationSpec(), emptyList())
+            .contains("重新理解汤面"))
         assertTrue(guide.contains("至少经过三个因果节点"))
         assertTrue(guide.contains("不是作者随意规定的秘密暗号"))
         assertTrue(SoupGeneration.facts(SoupGenerationSpec(), emptyList())
