@@ -72,6 +72,7 @@ internal data class SkyfallRound(
     val id: String, val openedAt: Long, val crash: Double,
     val bets: List<SkyfallBet>, val userJump: Double? = null,
     val endingSince: Long = 0L, val ended: Boolean = false,
+    val userJumpAt: Long = 0L,
 )
 internal data class SkyfallOutcome(val id: String, val name: String, val stake: Long, val payout: Long, val jump: Double?)
 internal data class SkyfallHistory(
@@ -245,7 +246,8 @@ internal class SkyfallLedger(context: Context) {
             .all { (it.target ?: SkyfallRules.MAX_MULTIPLIER) <= currentX }
         val finish = crashReached || currentX >= SkyfallRules.MAX_MULTIPLIER ||
             (jump != null && companionsFinished)
-        val next = existing.copy(userJump = jump, endingSince = if (finish) now else 0L)
+        val next = existing.copy(userJump = jump, endingSince = if (finish) now else 0L,
+            userJumpAt = if (chosen != null) now else existing.userJumpAt)
         db.put("round", writeRound(next))
         save(db)
         next
@@ -367,12 +369,12 @@ internal class SkyfallLedger(context: Context) {
                 }
             },
             o.optDouble("userJump", 0.0).takeIf { it >= SkyfallRules.MIN_JUMP },
-            o.optLong("endingSince"))
+            o.optLong("endingSince"), userJumpAt = o.optLong("userJumpAt", 0L))
     }
 
     private fun writeRound(r: SkyfallRound) = JSONObject().put("id", r.id)
         .put("at", r.openedAt).put("crash", r.crash).put("userJump", r.userJump)
-        .put("endingSince", r.endingSince)
+        .put("endingSince", r.endingSince).put("userJumpAt", r.userJumpAt)
         .put("bets", JSONArray().apply {
             r.bets.forEach { put(JSONObject().put("id", it.id).put("name", it.name)
                 .put("stake", it.stake).put("target", it.target)) }
