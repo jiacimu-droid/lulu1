@@ -372,6 +372,10 @@
         "line": 37
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
+        "line": 117
+      },
+      {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatch.kt",
         "line": 320
       }
@@ -3026,6 +3030,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldFirstExplorationMemory.kt",
         "line": 14
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
+        "line": 225
       }
     ],
     "describe": [
@@ -5066,6 +5074,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt",
         "line": 21
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
+        "line": 132
       }
     ],
     "tick": [
@@ -6812,6 +6824,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldSceneParticipantProfile.kt",
         "line": 7
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
+        "line": 91
       },
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellClipboard.kt",
@@ -17728,6 +17744,54 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicTreasureGallery.kt",
         "line": 70
+      }
+    ],
+    "drawCrash": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
+        "line": 25
+      }
+    ],
+    "multiplierAt": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
+        "line": 32
+      }
+    ],
+    "altitudeAt": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
+        "line": 35
+      }
+    ],
+    "payout": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
+        "line": 38
+      }
+    ],
+    "validStake": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
+        "line": 43
+      }
+    ],
+    "requestEnd": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
+        "line": 157
+      }
+    ],
+    "settle": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
+        "line": 170
+      }
+    ],
+    "ranking": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
+        "line": 259
       }
     ],
     "question": [
@@ -43292,6 +43356,61 @@
       "lines": 234,
       "sha256": "c8c1d6a8982b36e3ac02efa8be03a8369cbad5c36c3f52fae8335febd0b07fcb",
       "symbols": []
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
+      "lines": 267,
+      "sha256": "1651797ab1b7bf55b020624f9ada7ae7fb0944da8984340c395657ed0d56cd4e",
+      "symbols": [
+        {
+          "name": "drawCrash",
+          "line": 25
+        },
+        {
+          "name": "multiplierAt",
+          "line": 32
+        },
+        {
+          "name": "altitudeAt",
+          "line": 35
+        },
+        {
+          "name": "payout",
+          "line": 38
+        },
+        {
+          "name": "validStake",
+          "line": 43
+        },
+        {
+          "name": "snapshot",
+          "line": 91
+        },
+        {
+          "name": "claim",
+          "line": 117
+        },
+        {
+          "name": "begin",
+          "line": 132
+        },
+        {
+          "name": "requestEnd",
+          "line": 157
+        },
+        {
+          "name": "settle",
+          "line": 170
+        },
+        {
+          "name": "Entry",
+          "line": 225
+        },
+        {
+          "name": "ranking",
+          "line": 259
+        }
+      ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/SoupCuratedCases.kt",
