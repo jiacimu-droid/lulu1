@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`c8a902addc08adab3ec5f076ae60d2c89e167cdc`
+- 基准提交：`41b6c37c1a1a1f61e3b573fb908ca3cb5f4d9e4d`
 - 分支：`main`
 - 已索引文件：1516
-- 已索引代码/文本行：326186
-- 已发现符号：4624
+- 已索引代码/文本行：326282
+- 已发现符号：4626
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -806,10 +806,10 @@
 | `app/src/main/java/com/jiacimu/lulu/games/SoupCuratedCases.kt` | 92 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/SoupExpansionCases.kt` | 119 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/SoupGeneration.kt` | 125 | 5 |
-| `app/src/main/java/com/jiacimu/lulu/games/SoupHostGuide.kt` | 31 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt` | 379 | 8 |
-| `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt` | 760 | 16 |
-| `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupTable.kt` | 541 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/games/SoupHostGuide.kt` | 32 | 2 |
+| `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt` | 414 | 10 |
+| `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt` | 768 | 16 |
+| `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupTable.kt` | 553 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/WorldFollowPath.kt` | 56 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/games/YachtMatchSnapshot.kt` | 95 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/health/GadgetbridgeHealthScreen.kt` | 660 | 0 |
@@ -1427,7 +1427,7 @@
 | `app/src/test/java/com/jiacimu/lulu/games/RelicTensionPresentationTest.kt` | 55 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/RelicVaultPersistenceTest.kt` | 44 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt` | 204 | 2 |
-| `app/src/test/java/com/jiacimu/lulu/games/TurtleSoupRoomTest.kt` | 423 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/games/TurtleSoupRoomTest.kt` | 463 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/YachtMatchContinuityTest.kt` | 222 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/study/MiniTheaterLibraryTest.kt` | 94 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/study/PersonalMiniTheaterTest.kt` | 585 | 1 |
