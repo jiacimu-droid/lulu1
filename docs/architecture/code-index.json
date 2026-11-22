@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-22T04:18:19.266102+00:00",
-  "commit": "766f19ef7f809e6c5e98e69e14e3243a7d156c39",
+  "generatedAt": "2026-11-22T04:19:34.611089+00:00",
+  "commit": "00bc11f742379cb7bb5612484c88ac1e39f1fa42",
   "branch": "main",
-  "sourceFingerprint": "5373523823633af07e2268b4d115475bbbb3d15f95dcb1bdfa4532f0e877a2b0",
+  "sourceFingerprint": "e8125735aaf3c0cf0edbbde7c5d535edd6f2e9b0c35edcfd6de137beb046fadf",
   "summary": {
     "files": 1514,
-    "lines": 325776,
+    "lines": 325779,
     "symbols": 4625
   },
   "symbolIndex": {
@@ -17733,7 +17733,7 @@
     "release": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallSoundEngine.kt",
-        "line": 143
+        "line": 146
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/MemoryTestEnvironment.kt",
@@ -43132,8 +43132,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallSoundEngine.kt",
-      "lines": 155,
-      "sha256": "c6c7d803d22a060ea42d7876eaee9556fdacf746221f85d4c3c56b7ebeb49071",
+      "lines": 158,
+      "sha256": "ceb750ccafe49a67e9db55f3d94737d986583f0b2cf9362b9f48e2a96a6a0878",
       "symbols": [
         {
           "name": "update",
@@ -43141,7 +43141,7 @@
         },
         {
           "name": "release",
-          "line": 143
+          "line": 146
         }
       ]
     },
