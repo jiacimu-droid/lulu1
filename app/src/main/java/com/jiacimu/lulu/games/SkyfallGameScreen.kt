@@ -244,6 +244,24 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
         Column(Modifier.fillMaxWidth().align(Alignment.BottomCenter)
             .padding(horizontal = 21.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            if (series != null) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    series.standings.forEachIndexed { index, seat ->
+                        Column(Modifier.weight(1f)
+                            .background(Color(0x79304B5C), RoundedCornerShape(11.dp))
+                            .padding(horizontal = 6.dp, vertical = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text((index + 1).toString() + " · " + seat.name,
+                                color = Color.White.copy(alpha = .87f), fontSize = 11.sp,
+                                maxLines = 1)
+                            Text(String.format(Locale.US, "%+.1f%%", seat.returnPercent),
+                                color = if (seat.net >= 0L) Color(0xFFFFE6AC)
+                                    else Color(0xFFFFC5AF),
+                                fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
             if (error.isNotBlank()) Text(error, color = Color(0xFFFFD0C4), fontSize = 12.sp)
             when {
                 playing != null -> {
@@ -307,6 +325,66 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
                     ) { Text(if (series?.complete == true) "查看十轮赛总成绩" else "下一回合", fontWeight = FontWeight.Bold, fontSize = 17.sp) }
                 }
                 else -> {
+                    if (series == null || series.complete) {
+                        if (series?.complete == true) {
+                            val standings = series.standings
+                            val tied = standings.size > 1 &&
+                                standings[0].returnPercent == standings[1].returnPercent
+                            Text(if (tied) "十轮赛 · 并列第一" else
+                                "十轮赛冠军 · " + standings.first().name,
+                                color = Color(0xFFFFE6AC), fontSize = 22.sp,
+                                fontWeight = FontWeight.Black)
+                            Text(standings.joinToString("    ") {
+                                it.name + " " + String.format(Locale.US, "%+.1f%%", it.returnPercent)
+                            }, color = Color.White, fontSize = 12.sp)
+                        } else {
+                            Text("十轮跳伞竞技", color = Color.White,
+                                fontSize = 23.sp, fontWeight = FontWeight.Black)
+                            Text("不同本金公平比收益率 · 本场游戏币真实输赢计入财富总榜",
+                                color = Color.White.copy(alpha = .82f), fontSize = 12.sp)
+                        }
+                        Text("我的游戏币 " + scoreText(actor.coins) +
+                            "  ·  参赛 " + (1 + game.selectedCharacterIds.filter { it in allRoles.keys }.distinct().take(3).size) + " 人",
+                            color = Color(0xFFDAF0EF), fontSize = 13.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            OutlinedButton(
+                                onClick = {
+                                    runCatching { book.claim("user", "你", daily = true) }
+                                        .onSuccess { refresh() }.onFailure { error = it.message.orEmpty() }
+                                }, enabled = actor.lastDaily < LocalDate.now(ZoneId.systemDefault()).toString(),
+                                modifier = Modifier.weight(1f),
+                                border = BorderStroke(1.dp, Color(0x77FFFFFF)),
+                            ) { Text("每日 +10,000", color = Color.White, fontSize = 12.sp) }
+                            OutlinedButton(
+                                onClick = {
+                                    runCatching { book.claim("user", "你", daily = false) }
+                                        .onSuccess { refresh() }.onFailure { error = it.message.orEmpty() }
+                                }, enabled = actor.lastHour < SkyfallRules.currentHourSlot(),
+                                modifier = Modifier.weight(1f),
+                                border = BorderStroke(1.dp, Color(0x77FFFFFF)),
+                            ) { Text("整点 +2,000", color = Color.White, fontSize = 12.sp) }
+                        }
+                        Button(
+                            onClick = {
+                                runCatching {
+                                    val roster = listOf("user" to "你") +
+                                        game.selectedCharacterIds.filter { it in allRoles.keys }
+                                            .distinct().take(3).mapNotNull { id ->
+                                                val name = allRoles[id]?.displayName ?: return@mapNotNull null
+                                                book.claim("role:$id", name, daily = true)
+                                                "role:$id" to name
+                                            }
+                                    book.beginSeries(roster)
+                                }.onSuccess { finished = null; refresh() }
+                                    .onFailure { error = it.message ?: "十轮赛未能开始" }
+                            },
+                            modifier = Modifier.fillMaxWidth().height(59.dp),
+                            shape = RoundedCornerShape(17.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFFFFE6AC), contentColor = night),
+                        ) { Text(if (series?.complete == true) "开始下一场十轮赛" else
+                            "开启十轮赛", fontSize = 17.sp, fontWeight = FontWeight.Black) }
+                    } else {
                     Text("地面在哪里？谁也不知道。", color = Color.White,
                         fontSize = 21.sp, fontWeight = FontWeight.Bold)
                     Text("当前游戏币 " + scoreText(actor.coins), color = Color(0xFFE0F0F2),
@@ -339,15 +417,24 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
                     }
                     Text("投入游戏币", color = Color.White.copy(alpha = .85f), fontSize = 12.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        listOf(100L, 500L, 1_000L, 3_000L, 10_000L).forEach { amount ->
+                        listOf(
+                            100L, 1_000L, 10_000L,
+                            (actor.coins / 2).coerceAtMost(SkyfallRules.MAX_STAKE),
+                            actor.coins.coerceAtMost(SkyfallRules.MAX_STAKE),
+                        ).forEachIndexed { index, raw ->
+                            val amount = if (raw < 100L) 0L else raw
                             Surface(
                                 onClick = { bet = amount }, enabled = !thinking,
                                 modifier = Modifier.weight(1f), shape = RoundedCornerShape(10.dp),
                                 color = if (bet == amount) Color(0xFFFFE6AC)
                                     else Color(0x99384D5F),
                             ) {
-                                Text(if (amount >= 1_000) (amount / 1_000).toString() + "k"
-                                    else amount.toString(),
+                                Text(when (index) {
+                                        3 -> "半仓"
+                                        4 -> "全押"
+                                        else -> if (amount >= 1_000) (amount / 1_000).toString() + "k"
+                                            else amount.toString()
+                                    },
                                     modifier = Modifier.fillMaxWidth().padding(vertical = 11.dp),
                                     color = if (bet == amount) night else Color.White,
                                     textAlign = TextAlign.Center, fontWeight = FontWeight.Bold,
@@ -388,11 +475,12 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
                             }
                         },
                     ) { Text(if (thinking) "同伴正在决定下注…" else
-                        "投入 " + scoreText(bet) + "  ·  开始跳伞",
+                        "第 " + (series.rounds + 1) + " 轮 · 投入 " + scoreText(bet),
                         fontSize = 17.sp, fontWeight = FontWeight.Black) }
                     Text("纯虚拟游戏币  ·  最低开伞倍率 1.05×",
                         color = Color.White.copy(alpha = .75f), fontSize = 11.sp,
                         modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                    }
                 }
             }
         }
