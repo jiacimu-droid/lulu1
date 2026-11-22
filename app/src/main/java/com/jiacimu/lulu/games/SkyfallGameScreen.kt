@@ -124,7 +124,8 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
         targetValue = if (crashed) 1f else 0f,
         animationSpec = tween(durationMillis = 560), label = "skyfall-impact")
     val opened = playing?.userJump != null || ((mine?.payout ?: 0L) > 0L)
-    SideEffect { audio.update(soundEnabled, playing != null, opened, crashed, altitudeX) }
+    SideEffect { audio.update(soundEnabled, playing != null, opened, crashed, altitudeX,
+        waiting = playing?.userJump != null && !crashed) }
 
     LaunchedEffect(playing?.id, playing?.endingSince, playing?.userJump) {
         val round = playing ?: return@LaunchedEffect
