@@ -1779,7 +1779,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/FormalRoleplayCampaignV2.kt",
-        "line": 206
+        "line": 230
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
@@ -6186,6 +6186,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/VoiceDeliveryLedger.kt",
         "line": 13
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/FormalRoleplayCampaignV2.kt",
+        "line": 212
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
@@ -16143,7 +16147,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/FormalRoleplayCampaignV2.kt",
-        "line": 430
+        "line": 467
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt",
@@ -41573,20 +41577,24 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/FormalRoleplayCampaignV2.kt",
-      "lines": 857,
-      "sha256": "a42684786179452752b017571a569845878225f19c6ae01ea820c9406b33e313",
+      "lines": 916,
+      "sha256": "b44e393e45dada592bee3e54ea591c16d0bf5bf5dce94b45885a59144fb55a4f",
       "symbols": [
         {
           "name": "load",
           "line": 179
         },
         {
+          "name": "interrupt",
+          "line": 212
+        },
+        {
           "name": "save",
-          "line": 206
+          "line": 230
         },
         {
           "name": "perform",
-          "line": 430
+          "line": 467
         }
       ]
     },
