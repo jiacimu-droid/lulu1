@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`257d421bb61abc9fb69c96d988bac0ae6ef5b647`
+- 基准提交：`9cacfb1d7719838ef23395213a3d300e076b8811`
 - 分支：`main`
 - 已索引文件：1515
-- 已索引代码/文本行：325434
+- 已索引代码/文本行：325445
 - 已发现符号：4617
 
 | 文件 | 行数 | 符号数 |
@@ -769,7 +769,7 @@
 | `app/src/main/java/com/jiacimu/lulu/games/LegacyGameModelConnection.kt` | 52 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/games/LuluConversationParentCompatibility.kt` | 8 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt` | 868 | 31 |
-| `app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt` | 1008 | 13 |
+| `app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt` | 1019 | 13 |
 | `app/src/main/java/com/jiacimu/lulu/games/LuluGamesAppV2.kt` | 935 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/games/RelicActorPlay.kt` | 382 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/games/RelicArsenal.kt` | 94 | 10 |
