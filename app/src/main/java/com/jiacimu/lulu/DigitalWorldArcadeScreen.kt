@@ -24,20 +24,17 @@ internal fun DigitalWorldArcadeScreen(
     val store = LuluGames.store
     val gameState by store.state.collectAsState()
     var started by rememberSaveable(gameId) { mutableStateOf(false) }
-    val maxParty = if (gameId in setOf("block_island", "relic_escape", "yacht_dice", "turtle_soup")) 3 else 1
+    val maxParty = when (gameId) {
+        "roleplay" -> 4
+        "block_island", "relic_escape", "yacht_dice", "turtle_soup", "skyfall", "rapport_quiz" -> 3
+        else -> 1
+    }
     var selectedIds by rememberSaveable(gameId) {
         mutableStateOf(if (gameId == "memory_match") emptyList() else residents.firstOrNull()?.characterId?.let(::listOf).orEmpty())
     }
     val memoryMatch = gameId == "memory_match"
-    val soloAllowed = gameId in setOf("memory_match", "yacht_dice", "block_island", "relic_escape")
-    val gameTitle = when (gameId) {
-        "memory_match" -> "记忆配对"
-        "yacht_dice" -> "快艇骰子"
-        "block_island" -> "方块小岛"
-        "relic_escape" -> "迷雾摸金"
-        "turtle_soup" -> "海龟汤"
-        else -> "游戏"
-    }
+    val soloAllowed = gameId in setOf("memory_match", "yacht_dice", "block_island", "relic_escape", "skyfall", "turtle_soup")
+    val gameTitle = com.jiacimu.lulu.games.GameInvitationCatalog.title(gameId) ?: "游戏"
     val partner = residents.firstOrNull { it.characterId == selectedIds.firstOrNull() }
     BackHandler(onBack = onBack)
     if (com.jiacimu.lulu.games.GameInvitationCatalog.title(gameId) == null) {
