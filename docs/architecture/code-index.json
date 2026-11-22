@@ -3007,7 +3007,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt",
-        "line": 84
+        "line": 89
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/games/YachtMatchContinuityTest.kt",
@@ -53767,8 +53767,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt",
-      "lines": 102,
-      "sha256": "5eb5cf64d18ab63c2d4d2a6e8a5ce0eb851341fc8f42e33e5f5269042e2ad107",
+      "lines": 107,
+      "sha256": "cd54759c08aef717373c1b3eee8490a47f5f8d376db397b23ed39ec16f9480e3",
       "symbols": [
         {
           "name": "SkyfallLedgerTest",
@@ -53776,7 +53776,7 @@
         },
         {
           "name": "record",
-          "line": 84
+          "line": 89
         }
       ]
     },
