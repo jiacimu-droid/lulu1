@@ -185,13 +185,14 @@ fun LuluGamesApp(
         return
     }
 
-    val darkChrome = route in setOf(GameRoute.BlockIsland, GameRoute.RelicEscape)
+    val darkChrome = route in setOf(GameRoute.BlockIsland, GameRoute.RelicEscape, GameRoute.Skyfall)
     val immersivePlay = fullscreenReplayId != null ||
         route in setOf(GameRoute.BlockIsland, GameRoute.RelicEscape, GameRoute.MemoryMatch, GameRoute.TurtleSoup, GameRoute.YachtDice, GameRoute.Skyfall)
     // Android ignores adjustResize on FLAG_FULLSCREEN windows. Temporarily
     // release fullscreen while a game text editor owns focus, then restore it.
     val gameTextFocused = remember(route) { mutableStateOf(false) }
-    val immersiveWorld = worldGameOwnsSystemNavigation(route.savedGameId()) ||
+    val immersiveWorld = route == GameRoute.Skyfall ||
+        worldGameOwnsSystemNavigation(route.savedGameId()) ||
         (fullscreenReplayId != null && replayLandscapeGameId == "relic_escape")
 
     // Full-screen is confined to active game sessions; orientation is managed above.
@@ -281,7 +282,7 @@ fun LuluGamesApp(
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             if (darkChrome) ArcadeAtmosphere(Modifier.matchParentSize())
-            Box(Modifier.fillMaxSize().padding(top = if (immersivePlay && route !in setOf(GameRoute.BlockIsland, GameRoute.RelicEscape)) 54.dp else 0.dp)) {
+            Box(Modifier.fillMaxSize().padding(top = if (immersivePlay && route !in setOf(GameRoute.BlockIsland, GameRoute.RelicEscape, GameRoute.Skyfall)) 54.dp else 0.dp)) {
             CompositionLocalProvider(LocalGameTextInputFocused provides { focused ->
                 gameTextFocused.value = focused
             }) {
@@ -307,7 +308,7 @@ fun LuluGamesApp(
                 GameRoute.TurtleSoup -> TurtleSoupScreen(store)
                 GameRoute.RapportQuiz -> RapportQuizScreen(store)
                 GameRoute.YachtDice -> YachtDiceScreen(store)
-                GameRoute.Skyfall -> SkyfallGameScreen(store)
+                GameRoute.Skyfall -> SkyfallGameScreen(store, soundEnabled = bgmEnabled)
                 GameRoute.Rankings -> GameAllTimeRankingsScreen(store)
                 GameRoute.Gomoku -> GomokuScreen(store)
                 GameRoute.MemoryMatch -> ImmersiveMemoryMatchScreen(store)
@@ -319,7 +320,7 @@ fun LuluGamesApp(
             }
             } // Game text focus provider
             }
-            if (route == GameRoute.BlockIsland || route == GameRoute.RelicEscape) {
+            if (route == GameRoute.BlockIsland || route == GameRoute.RelicEscape || route == GameRoute.Skyfall) {
                 // Both world games render edge-to-edge; their controls float over a tiny corner
                 // instead of reserving the 54dp full-width bar on short landscape screens.
                 Row(
