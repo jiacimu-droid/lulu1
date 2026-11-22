@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-22T02:26:21.423473+00:00",
-  "commit": "a201ad229625f064641994c70f80d3f2ca6c9cb8",
+  "generatedAt": "2026-11-22T02:26:51.242616+00:00",
+  "commit": "b0da1c92c58bd6a265c84d6f907c9c7969b3ba05",
   "branch": "main",
-  "sourceFingerprint": "7a7703ac99420dd410b6cb1566552a370c5b7fbaf53e9edae7b4a6ffc87ecd9c",
+  "sourceFingerprint": "0e9100736f33caa25cb07853787aa5041c7c1748d4308d851fb391554020c249",
   "summary": {
     "files": 1512,
-    "lines": 325163,
+    "lines": 325167,
     "symbols": 4619
   },
   "symbolIndex": {
@@ -1255,7 +1255,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 856
+        "line": 860
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/health/GadgetbridgeHealthStore.kt",
@@ -16847,161 +16847,161 @@
     "title": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 57
+        "line": 58
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 72
+        "line": 73
       }
     ],
     "AutonomousGameCatalog": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 61
+        "line": 62
       }
     ],
     "LuluGameRecord": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 74
+        "line": 75
       }
     ],
     "AutonomousGameResult": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 91
+        "line": 92
       }
     ],
     "MemoryMatchState": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 100
+        "line": 101
       }
     ],
     "MemoryTurn": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 122
+        "line": 123
       }
     ],
     "MoodGuessRound": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 156
+        "line": 157
       }
     ],
     "LuluGameState": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 164
+        "line": 165
       }
     ],
     "LuluGameStore": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 175
+        "line": 176
       }
     ],
     "activeGameContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 269
+        "line": 270
       }
     ],
     "setPlayWithCharacter": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 271
+        "line": 272
       }
     ],
     "selectCharacter": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 273
+        "line": 274
       }
     ],
     "selectCharacters": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 278
+        "line": 279
       }
     ],
     "startMemoryMatch": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 291
+        "line": 292
       }
     ],
     "memorySoloBestMoves": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 304
+        "line": 305
       }
     ],
     "openMemoryCard": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 312
+        "line": 313
       }
     ],
     "openCharacterMemoryCard": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 317
+        "line": 318
       }
     ],
     "closeUnmatchedCards": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 412
+        "line": 413
       }
     ],
     "resetMemoryMatch": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 433
+        "line": 434
       }
     ],
     "answerMood": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 435
+        "line": 436
       }
     ],
     "resetMoodGuess": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 449
+        "line": 450
       }
     ],
     "recordExternalGame": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 451
+        "line": 452
       }
     ],
     "playAutonomousGame": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 534
+        "line": 538
       }
     ],
     "attachCharacterReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 702
+        "line": 706
       }
     ],
     "clearRecords": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 720
+        "line": 724
       }
     ],
     "LuluGames": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 849
+        "line": 853
       }
     ],
     "Home": [
@@ -42053,8 +42053,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-      "lines": 860,
-      "sha256": "6d44f7edcbe679bb6f240d8bd092c2e005291030114f3c9ab6f16cc4cdacc414",
+      "lines": 864,
+      "sha256": "c3acb5373953115cf650ed1692d01a564f941640b9e88bef5a6c008694ac3333",
       "symbols": [
         {
           "name": "available",
@@ -42070,115 +42070,115 @@
         },
         {
           "name": "title",
-          "line": 57
+          "line": 58
         },
         {
           "name": "AutonomousGameCatalog",
-          "line": 61
+          "line": 62
         },
         {
           "name": "title",
-          "line": 72
+          "line": 73
         },
         {
           "name": "LuluGameRecord",
-          "line": 74
+          "line": 75
         },
         {
           "name": "AutonomousGameResult",
-          "line": 91
+          "line": 92
         },
         {
           "name": "MemoryMatchState",
-          "line": 100
+          "line": 101
         },
         {
           "name": "MemoryTurn",
-          "line": 122
+          "line": 123
         },
         {
           "name": "MoodGuessRound",
-          "line": 156
+          "line": 157
         },
         {
           "name": "LuluGameState",
-          "line": 164
+          "line": 165
         },
         {
           "name": "LuluGameStore",
-          "line": 175
+          "line": 176
         },
         {
           "name": "activeGameContext",
-          "line": 269
+          "line": 270
         },
         {
           "name": "setPlayWithCharacter",
-          "line": 271
+          "line": 272
         },
         {
           "name": "selectCharacter",
-          "line": 273
+          "line": 274
         },
         {
           "name": "selectCharacters",
-          "line": 278
+          "line": 279
         },
         {
           "name": "startMemoryMatch",
-          "line": 291
+          "line": 292
         },
         {
           "name": "memorySoloBestMoves",
-          "line": 304
+          "line": 305
         },
         {
           "name": "openMemoryCard",
-          "line": 312
+          "line": 313
         },
         {
           "name": "openCharacterMemoryCard",
-          "line": 317
+          "line": 318
         },
         {
           "name": "closeUnmatchedCards",
-          "line": 412
+          "line": 413
         },
         {
           "name": "resetMemoryMatch",
-          "line": 433
+          "line": 434
         },
         {
           "name": "answerMood",
-          "line": 435
+          "line": 436
         },
         {
           "name": "resetMoodGuess",
-          "line": 449
+          "line": 450
         },
         {
           "name": "recordExternalGame",
-          "line": 451
+          "line": 452
         },
         {
           "name": "playAutonomousGame",
-          "line": 534
+          "line": 538
         },
         {
           "name": "attachCharacterReply",
-          "line": 702
+          "line": 706
         },
         {
           "name": "clearRecords",
-          "line": 720
+          "line": 724
         },
         {
           "name": "LuluGames",
-          "line": 849
+          "line": 853
         },
         {
           "name": "initialize",
-          "line": 856
+          "line": 860
         }
       ]
     },
