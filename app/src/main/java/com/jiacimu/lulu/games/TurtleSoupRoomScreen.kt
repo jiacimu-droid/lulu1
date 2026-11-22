@@ -1,5 +1,6 @@
 package com.jiacimu.lulu.games
 
+import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -26,6 +27,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -64,6 +66,8 @@ internal fun TurtleSoupRoomScreen(store: LuluGameStore) {
     // Historic archive lines never masquerade as new audible speech on resume.
     var lastNarratedLine by remember(room.id) { mutableIntStateOf(room.lines.lastIndex) }
     var input by remember(room.id) { mutableStateOf("") }
+    var composerFocused by remember(room.id) { mutableStateOf(false) }
+    var lastInputEditMillis by remember(room.id) { mutableLongStateOf(0L) }
     var inputKind by remember(room.id) {
         mutableStateOf(if (room.guessers.isEmpty() && room.host != SoupHost.USER) SoupKind.QUESTION else SoupKind.DISCUSSION)
     }
@@ -227,8 +231,8 @@ internal fun TurtleSoupRoomScreen(store: LuluGameStore) {
         val message = textInput.trim()
         if (message.isEmpty() || !room.started || room.revealed) return
         val kind = if (room.host == SoupHost.USER) SoupKind.DISCUSSION else inputKind
-        if (!fromSpeech && (busy || room.pendingSpeech.isNotEmpty() ||
-            room.pendingQuestion >= 0 || room.pendingSolution >= 0)) return
+        // Keep accepting messages while the role thinks or the host judges; the
+        // room's persisted line indexes preserve the original question order.
         if (!fromSpeech && kind == SoupKind.QUESTION && !room.canAsk) {
             error = "12问挑战已用尽提问次数，可讨论、看线索板或还原真相。"
             return
@@ -247,7 +251,7 @@ internal fun TurtleSoupRoomScreen(store: LuluGameStore) {
         } else {
             input = ""
             remainingAutonomousSteps = 3
-            if (kind == SoupKind.QUESTION || kind == SoupKind.SOLUTION) runHostTurn(next.lines.lastIndex, kind)
+            // The FIFO host dispatcher below processes the saved pending turn.
         }
     }
 
@@ -399,6 +403,14 @@ internal fun TurtleSoupRoomScreen(store: LuluGameStore) {
                     usage = ModelUsage.Game,
                     contextMode = CompanionContextMode.Full,
                 )
+                // If a model reply completes during the owner's new draft, keep
+                // it off-screen until the owner sends, unfocuses, or stops editing
+                // for the same fallback used by private chat.
+                while (room.id == snapshot.id && room.lines == snapshot.lines &&
+                    SoupTurnPacing.hasActiveDraft(input, composerFocused,
+                        SystemClock.elapsedRealtime() - lastInputEditMillis)) {
+                    delay(250L)
+                }
                 decision.onSuccess { response ->
                     val parsed = parseSoupCompanionDecision(response.text)
                     if (parsed == null) {
@@ -443,10 +455,24 @@ internal fun TurtleSoupRoomScreen(store: LuluGameStore) {
         if (!speechFailed) handleSpeech()
     }
 
+    // A pending host request may outlive additional user messages. Process by
+    // original line index without overlapping requests or ignoring follow-ups.
+    LaunchedEffect(room.id, room.lines.size, room.pendingQuestion, room.pendingSolution, busy, room.revealed) {
+        if (!busy && room.started && !room.revealed && room.host != SoupHost.USER) {
+            val questionIndex = room.pendingQuestion
+            val solutionIndex = room.pendingSolution
+            when {
+                questionIndex >= 0 && (solutionIndex < 0 || questionIndex < solutionIndex) ->
+                    runHostTurn(questionIndex, SoupKind.QUESTION)
+                solutionIndex >= 0 -> runHostTurn(solutionIndex, SoupKind.SOLUTION)
+            }
+        }
+    }
+
     // Once a human utterance arrives, it takes priority over unattended guessing.
     LaunchedEffect(
         room.id, room.started, room.lines.size, busy, autoThink, remainingAutonomousSteps,
-        live.companionSpeaking, live.mic.partial, live.mic.active,
+        live.companionSpeaking, live.mic.partial, live.mic.active, input, composerFocused,
     ) {
         if (busy || !room.started || room.revealed || room.guessers.isEmpty() ||
             room.pendingSpeech.isNotEmpty() || room.pendingQuestion >= 0 || room.pendingSolution >= 0 ||
@@ -456,8 +482,18 @@ internal fun TurtleSoupRoomScreen(store: LuluGameStore) {
         val mayContinue = autoThink && remainingAutonomousSteps > 0 &&
             (last == null || last.kind == SoupKind.ANSWER || last.kind == SoupKind.SOLUTION_RESULT)
         if (!directDiscussion && !mayContinue) return@LaunchedEffect
-        delay(if (directDiscussion) 0L else 1400L)
-        if (live.mic.hasUncommittedSpeech) return@LaunchedEffect
+        // Reuse the private-chat 8-second post-bubble quiet period. Each
+        // keypress restarts this effect; an active focused draft takes priority.
+        delay(if (directDiscussion) SoupTurnPacing.POST_MESSAGE_QUIET_MS else 1400L)
+        if (SoupTurnPacing.hasActiveDraft(input, composerFocused,
+                SystemClock.elapsedRealtime() - lastInputEditMillis)) {
+            delay((SoupTurnPacing.DRAFT_IDLE_FALLBACK_MS -
+                (SystemClock.elapsedRealtime() - lastInputEditMillis).coerceAtLeast(0L))
+                .coerceAtLeast(0L))
+        }
+        if (live.mic.hasUncommittedSpeech ||
+            SoupTurnPacing.hasActiveDraft(input, composerFocused,
+                SystemClock.elapsedRealtime() - lastInputEditMillis)) return@LaunchedEffect
         lastAutonomousTrigger = room.lines.size
         if (mayContinue) remainingAutonomousSteps--
         companionStep()
@@ -764,7 +800,10 @@ internal fun TurtleSoupRoomScreen(store: LuluGameStore) {
                     room = room, live = live,
                     kind = if (inputKind == SoupKind.QUESTION && !room.canAsk) SoupKind.DISCUSSION else inputKind,
                     onKind = { inputKind = it },
-                    input = input, onInput = { input = it }, onSend = {
+                    input = input, onInput = {
+                        input = it
+                        lastInputEditMillis = SystemClock.elapsedRealtime()
+                    }, onTextFocusChanged = { composerFocused = it }, onSend = {
                         if (inputKind == SoupKind.QUESTION && !room.canAsk) inputKind = SoupKind.DISCUSSION
                         sendOwner()
                     }, onRetry = retry, onVerdict = ::sendOwnerVerdict, onSolutionVerdict = ::sendOwnerSolutionVerdict,
