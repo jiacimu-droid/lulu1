@@ -10,6 +10,25 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [28])
 class TurtleSoupRoomTest {
+    @Test fun weakLegacyCaseIsRecoverableButNotInRandomDealingPool() {
+        assertNotNull(SoupLibrary.find("caption_sos"))
+        assertFalse(SoupLibrary.randomCases.any { it.id == "caption_sos" })
+        assertFalse(SoupLibrary.randomCases.any { it.id == "luminous_departure" })
+        assertTrue(SoupLibrary.randomCases.size >= 10)
+        assertTrue(SoupLibrary.randomCases.all { it in SoupLibrary.cases })
+        assertNotNull(SoupRoom(caseId = "caption_sos").puzzle)
+    }
+
+    @Test fun originalCaseInstructionsDemandVisibleCluesAndMultiStepReversal() {
+        val guide = SoupGeneration.instruction()
+        assertTrue(guide.contains("小细节"))
+        assertTrue(guide.contains("重新理解"))
+        assertTrue(guide.contains("至少经过三个因果节点"))
+        assertTrue(guide.contains("不是作者随意规定的秘密暗号"))
+        assertTrue(SoupGeneration.facts(SoupGenerationSpec(), emptyList())
+            .contains("至少两条不同的问答路径"))
+    }
+
     @Test fun speechSurvivesAnInFlightRulingAndRoutesInOrderAfterReload() {
         val initial = SoupRoom(started = true, companions = listOf("river"),
             lines = listOf(SoupLine("江渡", SoupKind.QUESTION, "有人回来了吗？")))
