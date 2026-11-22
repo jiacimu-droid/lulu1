@@ -607,7 +607,7 @@ class TurtleSoupRoomTest {
         assertTrue(instruction.contains("每个关键行为都要交代"))
         assertTrue(instruction.contains("人物的动机"))
         assertTrue(instruction.contains("信息传播路径"))
-        assertTrue(instruction.contains("没有对应可追查的伏笔"))
+        assertTrue(instruction.contains("是否有对应可追查的伏笔"))
         assertTrue(instruction.contains("causal_audit"))
         assertTrue(instruction.contains("clue_proofs"))
         assertTrue(instruction.contains("四级渐进提示"))
