@@ -182,6 +182,16 @@ internal fun SkyfallGameScreen(store: LuluGameStore) {
                         parachuteOpen = playing?.userJump != null,
                         modifier = Modifier.fillMaxWidth().height(175.dp),
                     )
+                    if (playing != null) {
+                        val myStake = playing.bets.firstOrNull { it.id == "user" }?.stake ?: 0L
+                        val visibleX = playing.userJump ?: altitudeX
+                        Text(
+                            "若安全开伞 · 拿回 " + scoreText((myStake * visibleX).toLong()) + " 枚",
+                            color = Color(0xFFEDE3B4), fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
+                        )
+                    }
                     Text(if (awaiting) "本局落地判定中…" else if (playing?.userJump != null)
                         "你已开伞 · 同伴继续下坠，等待统一结算"
                         else if (playing != null) "从100米开始持续下坠 · 没有可见地面"
