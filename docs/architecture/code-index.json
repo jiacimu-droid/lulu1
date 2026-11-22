@@ -2037,7 +2037,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/CharacterNarrativeGames.kt",
-        "line": 617
+        "line": 188
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/CharacterSoloWorldPlay.kt",
@@ -2946,10 +2946,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerHistoryArchive.kt",
         "line": 43
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/CharacterNarrativeGames.kt",
-        "line": 484
       }
     ],
     "record": [
@@ -12339,25 +12335,25 @@
     "lineage": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LuluCssTargets.kt",
-        "line": 93
+        "line": 91
       }
     ],
     "knowsSelector": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LuluCssTargets.kt",
-        "line": 98
+        "line": 96
       }
     ],
     "coverSelector": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LuluCssTargets.kt",
-        "line": 113
+        "line": 111
       }
     ],
     "widgetSelector": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LuluCssTargets.kt",
-        "line": 115
+        "line": 113
       }
     ],
     "LuluDataBackup": [
@@ -16002,10 +15998,6 @@
         "line": 174
       },
       {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/CharacterNarrativeGames.kt",
-        "line": 540
-      },
-      {
         "path": "app/src/main/java/com/jiacimu/lulu/games/IslandExpeditionTrail.kt",
         "line": 68
       }
@@ -16071,7 +16063,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/CharacterNarrativeGames.kt",
-        "line": 325
+        "line": 44
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ExpeditionRules.kt",
@@ -16176,40 +16168,10 @@
         "line": 798
       }
     ],
-    "nextRound": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/CharacterNarrativeGames.kt",
-        "line": 65
-      }
-    ],
-    "generateCharacterDescription": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/CharacterNarrativeGames.kt",
-        "line": 79
-      }
-    ],
-    "submitUserGuess": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/CharacterNarrativeGames.kt",
-        "line": 113
-      }
-    ],
-    "submitDescriptionForCharacterGuess": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/CharacterNarrativeGames.kt",
-        "line": 158
-      }
-    ],
     "finishAdventure": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/CharacterNarrativeGames.kt",
-        "line": 365
-      }
-    ],
-    "answer": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/CharacterNarrativeGames.kt",
-        "line": 522
+        "line": 84
       }
     ],
     "readIsland": [
@@ -27118,7 +27080,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldArcadeScreen.kt",
       "lines": 102,
-      "sha256": "5b7dae031da991e1e6dd60c6fd0bcfdb2eb7b3465d4a51ce55a26112704c4dc3",
+      "sha256": "c35fb01fe141d00e9ef6a99d02bb018af02e862369d4e4f558fe0531e38d02fa",
       "symbols": []
     },
     {
@@ -36873,8 +36835,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/LuluCssTargets.kt",
-      "lines": 118,
-      "sha256": "b1c31dc8301cc88859e256593190d5880d55c8e4d0520291c15c25affb22c7e9",
+      "lines": 116,
+      "sha256": "3d8f1d99a88ab8b67ef9d26097ac186b59b45ae74f9d5243513b59f04dec1dd0",
       "symbols": [
         {
           "name": "LuluCssTargets",
@@ -36886,19 +36848,19 @@
         },
         {
           "name": "lineage",
-          "line": 93
+          "line": 91
         },
         {
           "name": "knowsSelector",
-          "line": 98
+          "line": 96
         },
         {
           "name": "coverSelector",
-          "line": 113
+          "line": 111
         },
         {
           "name": "widgetSelector",
-          "line": 115
+          "line": 113
         }
       ]
     },
@@ -41352,48 +41314,20 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/CharacterNarrativeGames.kt",
-      "lines": 662,
-      "sha256": "d5cc2bf21b6e10c3fa49eab6965b31029a136830bfe87659465f6182314e93a7",
+      "lines": 233,
+      "sha256": "5b419abf0b701892f04ffb1daafc7be879cf8de02c018fed1f553b9b33d1a89d",
       "symbols": [
         {
-          "name": "nextRound",
-          "line": 65
-        },
-        {
-          "name": "generateCharacterDescription",
-          "line": 79
-        },
-        {
-          "name": "submitUserGuess",
-          "line": 113
-        },
-        {
-          "name": "submitDescriptionForCharacterGuess",
-          "line": 158
-        },
-        {
           "name": "act",
-          "line": 325
+          "line": 44
         },
         {
           "name": "finishAdventure",
-          "line": 365
-        },
-        {
-          "name": "prepare",
-          "line": 484
-        },
-        {
-          "name": "answer",
-          "line": 522
-        },
-        {
-          "name": "next",
-          "line": 540
+          "line": 84
         },
         {
           "name": "play",
-          "line": 617
+          "line": 188
         }
       ]
     },
@@ -43406,8 +43340,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallGameScreen.kt",
-      "lines": 571,
-      "sha256": "4e085d9fb79446aa72504e97de4bd734cfead546197241310dfc853b341e31b8",
+      "lines": 524,
+      "sha256": "ba36477e601938a9ce2b49205bb3bdab31b1f1af2d1aa01af771ecc2072d7288",
       "symbols": [
         {
           "name": "refresh",
