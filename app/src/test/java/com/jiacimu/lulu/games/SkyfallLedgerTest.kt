@@ -1,0 +1,82 @@
+package com.jiacimu.lulu.games
+
+import android.content.Context
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import java.time.Instant
+
+@RunWith(RobolectricTestRunner::class)
+@Config(manifest = Config.NONE, sdk = [28])
+class SkyfallLedgerTest {
+    private val app get() = RuntimeEnvironment.getApplication() as Context
+
+    @Test fun earlyExitCannotGuaranteeFreeCoinsAndDistributionIsConsistent() {
+        assertEquals(1.0, SkyfallRules.drawCrash(0.0), 0.000001)
+        assertEquals(1.0, SkyfallRules.drawCrash(0.04), 0.000001)
+        assertEquals(1.9, SkyfallRules.drawCrash(0.5), 0.000001)
+        assertEquals(10.0, SkyfallRules.drawCrash(0.905), 0.000001)
+        assertTrue(SkyfallRules.drawCrash(0.999) > 50.0)
+        assertEquals(0L, SkyfallRules.payout(100L, 1.05, 1.0))
+        assertEquals(0L, SkyfallRules.payout(100L, 2.0, 2.0))
+        assertEquals(250L, SkyfallRules.payout(100L, 2.5, 4.0))
+        assertEquals(5_000L, SkyfallRules.payout(100L, 50.0, 50.01))
+    }
+
+    @Test fun claimsOnlyApplyToCurrentHourNeverBackfillAndCannotDoubleCollect() {
+        app.getSharedPreferences("skyfall_wallets_v1", Context.MODE_PRIVATE).edit().clear().commit()
+        val ledger = SkyfallLedger(app)
+        val now = Instant.parse("2026-11-22T01:05:00Z")
+        assertTrue(ledger.claim("user", "你", daily = true, now))
+        assertFalse(ledger.claim("user", "你", daily = true, now))
+        assertTrue(ledger.claim("user", "你", daily = false, now))
+        assertFalse(ledger.claim("user", "你", daily = false, now.plusSeconds(3_000)))
+        assertTrue(ledger.claim("user", "你", daily = false, now.plusSeconds(7_200)))
+        assertFalse(ledger.claim("user", "你", daily = false, now))
+        assertEquals(14_000L, ledger.snapshot().wallets.first().coins)
+    }
+
+    @Test fun wagerAndDelayedPayoutSurviveProcessRelaunchWithoutDoubleSettlement() {
+        app.getSharedPreferences("skyfall_wallets_v1", Context.MODE_PRIVATE).edit().clear().commit()
+        val ledger = SkyfallLedger(app)
+        val start = 1_800_000_000_000L
+        ledger.claim("user", "你", daily = true, Instant.ofEpochMilli(start))
+        val round = ledger.begin(listOf(SkyfallBet("user", "你", 1_000L)), now = start)
+        assertEquals(9_000L, SkyfallLedger(app).snapshot().wallets.first().coins)
+        ledger.requestEnd(round.id, userJump = 1.05, now = start + 800L)
+        val reopened = SkyfallLedger(app)
+        assertNotNull(reopened.snapshot().round)
+        val outcome = reopened.settle(round.id, now = start + 2_400L)
+        val outcomeAgain = reopened.settle(round.id, now = start + 3_500L)
+        assertEquals(outcome, outcomeAgain)
+        val coins = reopened.snapshot().wallets.first().coins
+        assertEquals(9_000L + outcome.results.first().payout, coins)
+        assertNull(reopened.snapshot().round)
+        assertEquals(coins, SkyfallLedger(app).snapshot().wallets.first().coins)
+    }
+
+    @Test fun yachtBestScoreStaysAfterLowerResultsAndUsesBothRoleIds() {
+        app.getSharedPreferences("yacht_all_time_v1", Context.MODE_PRIVATE).edit().clear().commit()
+        val board = YachtHighScores(app)
+        fun record(value: Int, id: String): LuluGameRecord =
+            LuluGameRecord(
+                id = id, type = LuluGameType.YachtDice, title = "快艇骰子",
+                score = value, rewardCoins = 0, characterId = "river",
+                playedWithCharacter = true, summary = "complete",
+                detailsJson = JSONObject().put("game", "yacht_dice").put("completed", true)
+                    .put("scoreSheets", JSONObject()
+                        .put("user", JSONObject().put("name", "你").put("total", value))
+                        .put("role:river", JSONObject().put("name", "小河").put("total", 245)))
+                    .toString(),
+            )
+        board.ingest(record(230, "earlier"))
+        board.ingest(record(180, "later"))
+        assertEquals(245, board.ranking().first().score)
+        assertEquals(230, board.ranking().first { it.id == "user" }.score)
+        assertEquals("earlier", board.ranking().first { it.id == "user" }.recordId)
+    }
+}
