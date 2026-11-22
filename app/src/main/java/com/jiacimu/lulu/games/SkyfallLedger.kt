@@ -129,6 +129,8 @@ internal data class SkyfallSnapshot(
     val series: SkyfallSeries? = null,
 )
 
+internal data class SkyfallInterrupted(val round: SkyfallRound?, val series: SkyfallSeries?)
+
 /**
  * Single-device authoritative ledger. Writes are committed synchronously, so a killed process
  * cannot undo a reserved stake. Every action is keyed by an actual round or claim slot.
@@ -249,6 +251,37 @@ internal class SkyfallLedger(context: Context) {
         db.put("round", writeRound(round))
         save(db)
         round
+    }
+
+    /**
+     * The owner can explicitly abandon an active jump / tournament.
+     * Unlike page navigation, this is irreversible. The owner's reserved stake
+     * is forfeited; nonconsenting teammates recover their unplayed stakes.
+     * No normal history outcome, winner, ranking, or series round is fabricated.
+     */
+    fun interruptActiveSession(now: Long = System.currentTimeMillis()): SkyfallInterrupted? = synchronized(lock) {
+        val db = read()
+        val rawRound = db.optJSONObject("round")
+        val rawSeries = db.optJSONObject("series")
+        val current = rawRound?.let(::parseRound)
+        val series = rawSeries?.let(::parseSeries)?.takeUnless { it.complete }
+        if (current == null && series == null) return@synchronized null
+
+        val accounts = wallets(db)
+        current?.bets?.filterNot { it.id == "user" }?.forEach { teammate ->
+            val wallet = accounts.getJSONObject(teammate.id)
+            wallet.put("coins", Math.addExact(wallet.getLong("coins"), teammate.stake))
+        }
+        val abandoned = runCatching {
+            JSONArray(db.optJSONArray("interrupted_sessions")?.toString() ?: "[]")
+        }.getOrElse { error("旧跳伞中断记录损坏，不能覆盖") }
+        abandoned.put(JSONObject()
+            .put("at", now)
+            .put("round", rawRound ?: JSONObject.NULL)
+            .put("series", rawSeries ?: JSONObject.NULL))
+        db.put("interrupted_sessions", abandoned).remove("round").remove("series")
+        save(db)
+        SkyfallInterrupted(current, series)
     }
 
     /** Cash-out clicks are facts, saved BEFORE the delayed reveal, not re-evaluated after it. */
