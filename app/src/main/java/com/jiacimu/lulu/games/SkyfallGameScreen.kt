@@ -244,6 +244,24 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
         Column(Modifier.fillMaxWidth().align(Alignment.BottomCenter)
             .padding(horizontal = 21.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            if (series != null) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    series.standings.forEachIndexed { index, seat ->
+                        Column(Modifier.weight(1f)
+                            .background(Color(0x79304B5C), RoundedCornerShape(11.dp))
+                            .padding(horizontal = 6.dp, vertical = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text((index + 1).toString() + " · " + seat.name,
+                                color = Color.White.copy(alpha = .87f), fontSize = 11.sp,
+                                maxLines = 1)
+                            Text(String.format(Locale.US, "%+.1f%%", seat.returnPercent),
+                                color = if (seat.net >= 0L) Color(0xFFFFE6AC)
+                                    else Color(0xFFFFC5AF),
+                                fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
             if (error.isNotBlank()) Text(error, color = Color(0xFFFFD0C4), fontSize = 12.sp)
             when {
                 playing != null -> {
@@ -307,6 +325,66 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
                     ) { Text(if (series?.complete == true) "查看十轮赛总成绩" else "下一回合", fontWeight = FontWeight.Bold, fontSize = 17.sp) }
                 }
                 else -> {
+                    if (series == null || series.complete) {
+                        if (series?.complete == true) {
+                            val standings = series.standings
+                            val tied = standings.size > 1 &&
+                                standings[0].returnPercent == standings[1].returnPercent
+                            Text(if (tied) "十轮赛 · 并列第一" else
+                                "十轮赛冠军 · " + standings.first().name,
+                                color = Color(0xFFFFE6AC), fontSize = 22.sp,
+                                fontWeight = FontWeight.Black)
+                            Text(standings.joinToString("    ") {
+                                it.name + " " + String.format(Locale.US, "%+.1f%%", it.returnPercent)
+                            }, color = Color.White, fontSize = 12.sp)
+                        } else {
+                            Text("十轮跳伞竞技", color = Color.White,
+                                fontSize = 23.sp, fontWeight = FontWeight.Black)
+                            Text("不同本金公平比收益率 · 本场游戏币真实输赢计入财富总榜",
+                                color = Color.White.copy(alpha = .82f), fontSize = 12.sp)
+                        }
+                        Text("我的游戏币 " + scoreText(actor.coins) +
+                            "  ·  参赛 " + (1 + game.selectedCharacterIds.filter { it in allRoles.keys }.distinct().take(3).size) + " 人",
+                            color = Color(0xFFDAF0EF), fontSize = 13.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            OutlinedButton(
+                                onClick = {
+                                    runCatching { book.claim("user", "你", daily = true) }
+                                        .onSuccess { refresh() }.onFailure { error = it.message.orEmpty() }
+                                }, enabled = actor.lastDaily < LocalDate.now(ZoneId.systemDefault()).toString(),
+                                modifier = Modifier.weight(1f),
+                                border = BorderStroke(1.dp, Color(0x77FFFFFF)),
+                            ) { Text("每日 +10,000", color = Color.White, fontSize = 12.sp) }
+                            OutlinedButton(
+                                onClick = {
+                                    runCatching { book.claim("user", "你", daily = false) }
+                                        .onSuccess { refresh() }.onFailure { error = it.message.orEmpty() }
+                                }, enabled = actor.lastHour < SkyfallRules.currentHourSlot(),
+                                modifier = Modifier.weight(1f),
+                                border = BorderStroke(1.dp, Color(0x77FFFFFF)),
+                            ) { Text("整点 +2,000", color = Color.White, fontSize = 12.sp) }
+                        }
+                        Button(
+                            onClick = {
+                                runCatching {
+                                    val roster = listOf("user" to "你") +
+                                        game.selectedCharacterIds.filter { it in allRoles.keys }
+                                            .distinct().take(3).mapNotNull { id ->
+                                                val name = allRoles[id]?.displayName ?: return@mapNotNull null
+                                                book.claim("role:$id", name, daily = true)
+                                                "role:$id" to name
+                                            }
+                                    book.beginSeries(roster)
+                                }.onSuccess { finished = null; refresh() }
+                                    .onFailure { error = it.message ?: "十轮赛未能开始" }
+                            },
+                            modifier = Modifier.fillMaxWidth().height(59.dp),
+                            shape = RoundedCornerShape(17.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFFFFE6AC), contentColor = night),
+                        ) { Text(if (series?.complete == true) "开始下一场十轮赛" else
+                            "开启十轮赛", fontSize = 17.sp, fontWeight = FontWeight.Black) }
+                    } else {
                     Text("地面在哪里？谁也不知道。", color = Color.White,
                         fontSize = 21.sp, fontWeight = FontWeight.Bold)
                     Text("当前游戏币 " + scoreText(actor.coins), color = Color(0xFFE0F0F2),
@@ -339,15 +417,24 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
                     }
                     Text("投入游戏币", color = Color.White.copy(alpha = .85f), fontSize = 12.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        listOf(100L, 500L, 1_000L, 3_000L, 10_000L).forEach { amount ->
+                        listOf(
+                            100L, 1_000L, 10_000L,
+                            (actor.coins / 2).coerceAtMost(SkyfallRules.MAX_STAKE),
+                            actor.coins.coerceAtMost(SkyfallRules.MAX_STAKE),
+                        ).forEachIndexed { index, raw ->
+                            val amount = if (raw < 100L) 0L else raw
                             Surface(
                                 onClick = { bet = amount }, enabled = !thinking,
                                 modifier = Modifier.weight(1f), shape = RoundedCornerShape(10.dp),
                                 color = if (bet == amount) Color(0xFFFFE6AC)
                                     else Color(0x99384D5F),
                             ) {
-                                Text(if (amount >= 1_000) (amount / 1_000).toString() + "k"
-                                    else amount.toString(),
+                                Text(when (index) {
+                                        3 -> "半仓"
+                                        4 -> "全押"
+                                        else -> if (amount >= 1_000) (amount / 1_000).toString() + "k"
+                                            else amount.toString()
+                                    },
                                     modifier = Modifier.fillMaxWidth().padding(vertical = 11.dp),
                                     color = if (bet == amount) night else Color.White,
                                     textAlign = TextAlign.Center, fontWeight = FontWeight.Bold,
@@ -388,150 +475,213 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
                             }
                         },
                     ) { Text(if (thinking) "同伴正在决定下注…" else
-                        "投入 " + scoreText(bet) + "  ·  开始跳伞",
+                        "第 " + (series.rounds + 1) + " 轮 · 投入 " + scoreText(bet),
                         fontSize = 17.sp, fontWeight = FontWeight.Black) }
                     Text("纯虚拟游戏币  ·  最低开伞倍率 1.05×",
                         color = Color.White.copy(alpha = .75f), fontSize = 11.sp,
                         modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                    }
                 }
             }
         }
     }
 }
 
-/** No visible ground until collision; layered clouds and converging speed streaks
- * use the actual elapsed round time, not a fake loop with a fixed visual endpoint.
+/** One visual seat for each actual wager. A participant's deployment is never another's. */
+private data class SkyfallVisualSeat(val id: String, val name: String, val exit: Double?)
+
+/** Cinematic aircraft departure, separate freefall lanes and compact parachutes.
+ * Scene works for one through four actual jumpers; no fixed ground is rendered
+ * before the hidden impact. Their own decisions determine who opens when.
  */
 @Composable
-private fun SkyfallScene(multiplier: Double, time: Float, parachuteOpen: Boolean,
-    crashed: Boolean, impactProgress: Float, modifier: Modifier) {
+private fun SkyfallScene(
+    multiplier: Double, time: Float, seats: List<SkyfallVisualSeat>,
+    crashed: Boolean, impactProgress: Float, modifier: Modifier,
+) {
     Canvas(modifier) {
         val w = size.width
         val h = size.height
         if (w <= 0f || h <= 0f) return@Canvas
-        val u = minOf(w / 390f, h / 760f)
-        val speed = if (parachuteOpen) .18f
-            else (1f + kotlin.math.ln(multiplier).toFloat() * .50f)
-        val t = time * speed
+        val u = minOf(w / 400f, h / 840f)
+        val windSpeed = 1f + kotlin.math.ln(multiplier.coerceAtLeast(1.0)).toFloat() * .50f
         drawRect(Brush.verticalGradient(listOf(
-            Color(0xFF071625), Color(0xFF1C546D),
-            Color(0xFF408CA5), Color(0xFFB1D9D7),
+            Color(0xFF061725), Color(0xFF20475E), Color(0xFF427F9C),
+            Color(0xFF96C7D2), Color(0xFFD4EBE7),
         )))
-        val sunlight = Offset(w * .78f, h * .23f)
-        drawCircle(Brush.radialGradient(
-            listOf(Color(0x92FAECD8), Color(0x38C5EBF2), Color.Transparent),
-            center = sunlight, radius = w * .65f),
-            radius = w * .65f, center = sunlight)
-        // Three parallax depth planes, never a stationary striped rectangle.
+        val light = Offset(w * .82f, h * .20f)
+        drawCircle(Brush.radialGradient(listOf(
+            Color(0x97FFE4BB), Color(0x4BE5EDF2), Color.Transparent,
+        ), center = light, radius = w * .66f), radius = w * .66f, center = light)
+
+        // Three moving cloud depths; no repeating ground or static stripe backdrop.
         for (layer in 0..2) {
-            val scroll = t * (29f + layer * 85f) * u
+            val drift = time * (52f + layer * 82f) * windSpeed * u
             for (i in 0..5) {
-                val cy = ((i * h / 2.2f + scroll + layer * 104f * u) %
-                    (h + 430f * u)) - 185f * u
-                val cx = w * (.09f + ((i * 47f + layer * 31f) % 81f) / 100f)
-                val rx = (105f + layer * 35f + i % 3 * 23f) * u
+                val cy = ((i * h / 2.5f + drift + layer * 112f * u) %
+                    (h + 260f * u)) - 130f * u
+                val cx = w * (.06f + ((i * 43 + layer * 24) % 88) / 100f)
+                val radius = (95f + layer * 35f + i % 3 * 22f) * u
                 val tint = when (layer) {
-                    0 -> Color(0x1A99C9D3)
-                    1 -> Color(0x45DEEFF0)
-                    else -> Color(0x79E9F4F2)
+                    0 -> Color(0x1AA9D7DB)
+                    1 -> Color(0x45D7F0F0)
+                    else -> Color(0x80F5F7ED)
                 }
-                drawOval(brush = Brush.radialGradient(
-                    listOf(tint, tint.copy(alpha = tint.alpha * .4f), Color.Transparent),
-                    center = Offset(cx, cy), radius = rx * 1.6f),
-                    topLeft = Offset(cx - rx * 1.4f, cy - rx * .45f),
-                    size = androidx.compose.ui.geometry.Size(rx * 2.8f, rx * .9f))
+                drawOval(
+                    brush = Brush.radialGradient(
+                        listOf(tint, tint.copy(alpha = tint.alpha * .30f), Color.Transparent),
+                        center = Offset(cx, cy), radius = radius * 1.7f),
+                    topLeft = Offset(cx - radius * 1.4f, cy - radius * .46f),
+                    size = androidx.compose.ui.geometry.Size(radius * 2.8f, radius * .92f),
+                )
             }
         }
-        if (!parachuteOpen && !crashed) {
-            for (i in 0..56) {
-                val x = w * (((i * 41 + 13) % 101) / 101f)
-                val y = ((i * 97f + t * (230f + i % 6 * 90f) * u) % (h + 180f * u))
-                val len = (18f + i % 6 * 12f) * u * speed.coerceAtMost(3f)
-                drawLine(Color.White.copy(alpha = .10f + i % 4 * .055f),
-                    Offset(x, y - len), Offset(x + (x - w / 2f) * .06f, y + len),
-                    strokeWidth = (1f + i % 3) * u, cap = StrokeCap.Round)
+
+        if (!crashed && seats.any { it.exit == null || multiplier < it.exit }) {
+            for (i in 0..35) {
+                val x = w * (((i * 61 + 9) % 101) / 101f)
+                val y = (i * 93f + time * (280f + i % 5 * 95f) * windSpeed * u) %
+                    (h + 160f * u)
+                val len = (13f + i % 5 * 8f) * windSpeed.coerceAtMost(3f) * u
+                drawLine(Color.White.copy(alpha = .09f + i % 3 * .06f),
+                    Offset(x, y - len), Offset(x + (x - w / 2f) * .08f, y + len),
+                    strokeWidth = (1f + i % 2) * u, cap = StrokeCap.Round)
             }
         }
-        val cx = w * .5f + kotlin.math.sin(time * 2f) * 7f * u
-        val cy = h * .46f
-        if (crashed) {
-            // Reveal rock and shockwave only AFTER collision with the hidden threshold.
-            val ground = h * (1f - .35f * impactProgress)
-            val cliff = Path().apply {
-                moveTo(0f, ground + 24f * u)
-                lineTo(w * .2f, ground - 33f * u)
-                lineTo(w * .43f, ground + 10f * u)
-                lineTo(w * .66f, ground - 18f * u)
-                lineTo(w, ground + 26f * u)
-                lineTo(w, h); lineTo(0f, h); close()
-            }
-            drawPath(cliff, Brush.verticalGradient(
-                listOf(Color(0xFFC08368), Color(0xFF5E4450), Color(0xFF1C2836)),
-                startY = ground, endY = h))
-            drawCircle(Color(0x79FCE5C3), (46f + impactProgress * 70f) * u,
-                Offset(cx, ground + 6f * u))
-            for (i in 0..23) {
-                val angle = i * 6.283185f / 24f
-                drawLine(Color(0xC8F8C5AE),
-                    Offset(cx + kotlin.math.cos(angle) * 21f * u,
-                        ground + kotlin.math.sin(angle) * 13f * u),
-                    Offset(cx + kotlin.math.cos(angle) * 110f * u,
-                        ground + kotlin.math.sin(angle) * 75f * u),
-                    strokeWidth = 2f * u)
-            }
-            drawOval(Color(0xFF203344), Offset(cx - 26f * u, ground - 4f * u),
-                size = androidx.compose.ui.geometry.Size(52f * u, 18f * u))
-            drawCircle(Color(0xFF203344), 14f * u, Offset(cx + 22f * u, ground - 4f * u))
-            drawRect(Color.White.copy(alpha = (1f - impactProgress) * .26f))
-            return@Canvas
-        }
-        if (parachuteOpen) {
-            val top = cy - 175f * u
-            val canopy = Path().apply {
-                moveTo(cx - 116f * u, top + 50f * u)
-                cubicTo(cx - 96f * u, top - 67f * u, cx + 96f * u,
-                    top - 67f * u, cx + 116f * u, top + 50f * u)
-                quadraticBezierTo(cx, top + 19f * u, cx - 116f * u, top + 50f * u)
+
+        // A genuine plane is visible before the jump and leaves the sky afterward.
+        if (time < 1.75f || seats.isEmpty()) {
+            val travel = (time / 1.75f).coerceIn(0f, 1f)
+            val px = w * (.38f + .28f * travel)
+            val py = h * (.27f - .055f * travel)
+            val p = Path().apply {
+                moveTo(px - 92f * u, py - 5f * u)
+                lineTo(px - 49f * u, py - 13f * u)
+                lineTo(px + 46f * u, py - 12f * u)
+                quadraticBezierTo(px + 86f * u, py - 5f * u, px + 100f * u, py)
+                quadraticBezierTo(px + 74f * u, py + 11f * u, px + 43f * u, py + 12f * u)
+                lineTo(px - 15f * u, py + 14f * u)
+                lineTo(px - 48f * u, py + 8f * u)
                 close()
             }
-            drawPath(canopy, Brush.horizontalGradient(listOf(
-                Color(0xFF9DD7DA), Color(0xFFFFEBBD), Color(0xFF80C2CB))))
-            for (k in -2..2) {
-                drawLine(Color(0xDBFFFFFF),
-                    Offset(cx + k * 48f * u, top + 32f * u),
-                    Offset(cx + k * 3f * u, cy + 8f * u), 1.5f * u)
+            drawPath(p, Brush.verticalGradient(
+                listOf(Color(0xFFD6E9E8), Color(0xFF738D9C)), py - 15f * u, py + 18f * u))
+            val wing = Path().apply {
+                moveTo(px - 28f * u, py - 4f * u)
+                lineTo(px + 13f * u, py - 52f * u)
+                lineTo(px + 37f * u, py - 48f * u)
+                lineTo(px + 32f * u, py + 3f * u)
+                lineTo(px + 10f * u, py + 52f * u)
+                lineTo(px - 13f * u, py + 48f * u)
+                close()
             }
-        } else {
-            for (i in -2..2) {
-                drawLine(Color(0x66D5EFF4),
-                    Offset(cx + i * 11f * u, cy - 41f * u),
-                    Offset(cx + i * 39f * u, cy - 167f * u), 2f * u)
+            drawPath(wing, Color(0xFF9CB5BF))
+            drawLine(Color(0xFF647E8A), Offset(px - 77f * u, py - 8f * u),
+                Offset(px - 85f * u, py - 30f * u), strokeWidth = 9f * u)
+            drawOval(Color(0xFF344D60), topLeft = Offset(px + 49f * u, py - 7f * u),
+                size = androidx.compose.ui.geometry.Size(21f * u, 7f * u))
+            for (i in 0..5) drawCircle(Color(0xFFC3DCE1), radius = 2.1f * u,
+                center = Offset(px - 32f * u + i * 11f * u, py - 5f * u))
+        }
+
+        if (crashed) {
+            // The ground only emerges on an actual failure; one compact impact
+            // silhouette replaces the giant frozen skydiver.
+            val ground = h * (1f - .31f * impactProgress)
+            val rock = Path().apply {
+                moveTo(0f, ground + 30f * u)
+                lineTo(w * .18f, ground - 26f * u)
+                lineTo(w * .48f, ground + 16f * u)
+                lineTo(w * .70f, ground - 31f * u)
+                lineTo(w, ground + 11f * u)
+                lineTo(w, h); lineTo(0f, h); close()
             }
+            drawPath(rock, Brush.verticalGradient(
+                listOf(Color(0xFFA97767), Color(0xFF4C3D43), Color(0xFF101B24)),
+                startY = ground, endY = h))
+            drawCircle(Color(0x77FFDBB7), radius = (12f + 75f * impactProgress) * u,
+                center = Offset(w * .5f, ground))
+            for (i in 0..17) {
+                val a = i * 6.283185f / 18f
+                drawLine(Color(0xB4E8B69B),
+                    Offset(w * .5f + kotlin.math.cos(a) * 9f * u,
+                        ground + kotlin.math.sin(a) * 8f * u),
+                    Offset(w * .5f + kotlin.math.cos(a) * 77f * u,
+                        ground + kotlin.math.sin(a) * 42f * u),
+                    strokeWidth = 2f * u)
+            }
+            drawOval(Color(0xFF203344), topLeft = Offset(w * .5f - 22f * u, ground - 7f * u),
+                size = androidx.compose.ui.geometry.Size(48f * u, 13f * u))
+            drawRect(Color.White.copy(alpha = (1f - impactProgress) * .18f))
+            return@Canvas
         }
-        // Original, readable wingsuit silhouette (not a stick figure).
-        val top = cy - 23f * u
-        val spread = if (parachuteOpen) 27f else 80f
-        val figure = Path().apply {
-            moveTo(cx - 17f * u, top)
-            lineTo(cx - spread * u, top + (if (parachuteOpen) 39f else 1f) * u)
-            lineTo(cx - (spread - 8f) * u, top + 23f * u)
-            lineTo(cx - 19f * u, top + 30f * u)
-            lineTo(cx - 18f * u, top + 88f * u)
-            lineTo(cx - 6f * u, top + 92f * u)
-            lineTo(cx, top + 54f * u)
-            lineTo(cx + 6f * u, top + 92f * u)
-            lineTo(cx + 18f * u, top + 88f * u)
-            lineTo(cx + 19f * u, top + 30f * u)
-            lineTo(cx + (spread - 8f) * u, top + 23f * u)
-            lineTo(cx + spread * u, top + (if (parachuteOpen) 39f else 1f) * u)
-            lineTo(cx + 17f * u, top)
-            close()
+
+        val total = seats.size.coerceAtLeast(1)
+        val scale = minOf(w / (total * 108f), h / 810f).coerceIn(.46f, 1.16f)
+        val palettes = listOf(Color(0xFFFFDF9D), Color(0xFFABD8D5),
+            Color(0xFFFFB9A8), Color(0xFFC7BCE9))
+        seats.forEachIndexed { index, seat ->
+            val exit = seat.exit
+            val openAt = exit?.let { (kotlin.math.ln(it) / .12).toFloat() }
+            val opening = if (openAt == null || time < openAt) 0f
+                else ((time - openAt) / .9f).coerceIn(0f, 1f)
+            val jump = if (time >= 1.75f) 1f else
+                ((time - .42f - index * .13f) / 1.03f).coerceIn(0f, 1f)
+            if (jump <= 0f) return@forEachIndexed
+            val cx = w * (.12f + .76f * ((index + .5f) / total))
+            val drift = kotlin.math.sin(time * 2.2f + index) * 5f * scale
+            val cy = h * (.28f + .25f * jump) +
+                (if (index % 2 == 0) -18f else 20f) * scale + drift
+
+            // Small helmeted diver: head-down in freefall, upright below the canopy.
+            val helmetY = cy + (1f - opening) * 8f * scale - 15f * opening * scale
+            val torsoY = cy + 2f * scale
+            val accent = palettes[index % palettes.size]
+            if (opening > 0f) {
+                val canopyY = cy - (38f + 20f * opening) * scale
+                val half = (8f + 24f * opening) * scale
+                val canopy = Path().apply {
+                    moveTo(cx - half, canopyY + 14f * scale)
+                    cubicTo(cx - half * .84f, canopyY - 34f * opening * scale,
+                        cx + half * .84f, canopyY - 34f * opening * scale,
+                        cx + half, canopyY + 14f * scale)
+                    quadraticBezierTo(cx, canopyY + 5f * scale, cx - half, canopyY + 14f * scale)
+                    close()
+                }
+                drawPath(canopy, Brush.horizontalGradient(listOf(
+                    accent.copy(alpha = .90f), Color(0xFFFFF3D8), accent.copy(alpha = .88f))))
+                for (line in -2..2) {
+                    drawLine(Color.White.copy(alpha = .82f),
+                        Offset(cx + line * half / 2.5f, canopyY + 12f * scale),
+                        Offset(cx + line * 2f * scale, cy + 4f * scale),
+                        strokeWidth = 1.15f * scale)
+                }
+            }
+            // Solid colored jumpsuit reads even at phone-size four-player scale.
+            drawLine(Color(0xFF102D40), Offset(cx, torsoY - 9f * scale),
+                Offset(cx, torsoY + 14f * scale), strokeWidth = 10f * scale,
+                cap = StrokeCap.Round)
+            drawLine(accent, Offset(cx - 2f * scale, torsoY - 4f * scale),
+                Offset(cx + 2f * scale, torsoY + 8f * scale),
+                strokeWidth = 4.5f * scale, cap = StrokeCap.Round)
+            val arms = if (opening > 0f) 8f else 15f
+            drawLine(Color(0xFF17384B), Offset(cx, torsoY - 6f * scale),
+                Offset(cx - arms * scale, torsoY + (if (opening > 0f) -6f else -17f) * scale),
+                strokeWidth = 5.2f * scale, cap = StrokeCap.Round)
+            drawLine(Color(0xFF17384B), Offset(cx, torsoY - 6f * scale),
+                Offset(cx + arms * scale, torsoY + (if (opening > 0f) -6f else -17f) * scale),
+                strokeWidth = 5.2f * scale, cap = StrokeCap.Round)
+            drawLine(Color(0xFF132B3C), Offset(cx - 2f * scale, torsoY + 11f * scale),
+                Offset(cx - 9f * scale, torsoY + (if (opening > 0f) 29f else -3f) * scale),
+                strokeWidth = 5f * scale, cap = StrokeCap.Round)
+            drawLine(Color(0xFF132B3C), Offset(cx + 2f * scale, torsoY + 11f * scale),
+                Offset(cx + 9f * scale, torsoY + (if (opening > 0f) 29f else -3f) * scale),
+                strokeWidth = 5f * scale, cap = StrokeCap.Round)
+            drawCircle(Color(0xFFFAD9A9), radius = 6.5f * scale,
+                center = Offset(cx, helmetY))
+            drawOval(Color(0xFF1A3C51), topLeft = Offset(cx - 6.5f * scale,
+                helmetY - 5f * scale),
+                size = androidx.compose.ui.geometry.Size(13f * scale, 5f * scale))
         }
-        drawPath(figure, Color(0xFF0F2639))
-        drawLine(Color(0xFFFFD699), Offset(cx - 17f * u, top + 20f * u),
-            Offset(cx + 17f * u, top + 20f * u), 4f * u)
-        drawCircle(Color(0xFFFAD3A6), 15f * u, Offset(cx, top - 18f * u))
-        drawOval(Color(0xFF1B4356), Offset(cx - 12f * u, top - 23f * u),
-            size = androidx.compose.ui.geometry.Size(24f * u, 10f * u))
     }
 }
