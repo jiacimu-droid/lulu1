@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-22T02:28:48.947680+00:00",
-  "commit": "7641547e563ce13f154842fa5898d806102a630c",
+  "generatedAt": "2026-11-22T02:29:28.187653+00:00",
+  "commit": "36e81edbdd10307f1e67140f91d52a05bfe168d9",
   "branch": "main",
-  "sourceFingerprint": "842eea48e5ae1e2c590748f022aa364f496ee904247fcefbc3c4a83634d43e35",
+  "sourceFingerprint": "f39bdfdb8bea3b62d897f08afeac3e9bdd04bfc0f634b95a12da7df09c04d491",
   "summary": {
     "files": 1513,
-    "lines": 325257,
+    "lines": 325269,
     "symbols": 4621
   },
   "symbolIndex": {
@@ -3033,7 +3033,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 230
+        "line": 238
       }
     ],
     "describe": [
@@ -17705,13 +17705,13 @@
     "settle": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 175
+        "line": 183
       }
     ],
     "ranking": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 264
+        "line": 272
       }
     ],
     "question": [
@@ -43038,8 +43038,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallGameScreen.kt",
-      "lines": 409,
-      "sha256": "64d11562c200d98ad3d300b7618f1d429983cc3e6284675fc922bf382acef4a7",
+      "lines": 413,
+      "sha256": "07c394099686b3f602c8db55023716aad610395f463c379806e56bbd895482f5",
       "symbols": [
         {
           "name": "refresh",
@@ -43049,8 +43049,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-      "lines": 272,
-      "sha256": "aac510a63352472c232f5110cb9b073f6bca748b40b90b5ff0a3810ae9e78daf",
+      "lines": 280,
+      "sha256": "8fe58a3cf0c2a5adc3612d6cc07bd2ec3d5072ccc35bed2f5b63ccbe156ea010",
       "symbols": [
         {
           "name": "drawCrash",
@@ -43090,15 +43090,15 @@
         },
         {
           "name": "settle",
-          "line": 175
+          "line": 183
         },
         {
           "name": "Entry",
-          "line": 230
+          "line": 238
         },
         {
           "name": "ranking",
-          "line": 264
+          "line": 272
         }
       ]
     },
