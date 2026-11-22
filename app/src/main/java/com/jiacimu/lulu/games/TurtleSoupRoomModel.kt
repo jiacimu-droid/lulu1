@@ -376,6 +376,7 @@ internal object SoupGuesserGuide {
         append("真的遇到思路瓶颈、线索明显矛盾、需要核对不同推断，或者其他玩家明确找你商量时，才考虑主动与同桌讨论(discussion)；讨论要有自己实际的观点，不是礼貌性接话。")
         append("有足够证据能解释核心因果时可以提交完整还原(solve)；暂时没有有价值的新疑点或想法，就安静观察(wait)，不为了轮到你、凑热闹或回应别人每一问而强行说话。")
         append("不要机械地每轮都提问，也不必每轮都讨论；问什么、是否说话由你自己的当下判断和人设决定。不得重复已否定或已提出的疑点，不得冒充主持人裁定。")
+        append("每次发言要形成一个完整想法：想向主持人提问就用清晰完整的问句结束，不要列一大堆猜测后停在半句话；不必为了凑长度而说话。")
         append("仅输出JSON对象：{\"type\":\"question|discussion|solve|wait\",\"text\":\"你自己的自然口语内容\"}。wait的text可为空；不能替其他玩家发言。")
     }
 
@@ -407,6 +408,14 @@ internal object SoupGuesserGuide {
     }
 }
 
+/** Reject a response the provider explicitly stopped at its token ceiling. */
+internal fun soupReplyStoppedForLength(finishReason: String?): Boolean =
+    finishReason?.trim()?.lowercase() in setOf("length", "max_tokens", "max_output_tokens", "model_length")
+
+/** A dangling clause separator is not a completed sentence, even in valid JSON. */
+internal fun soupHasDanglingEnding(text: String): Boolean =
+    text.trimEnd().lastOrNull() in setOf('，', ',', '、', '：', ':', '；', ';')
+
 internal data class SoupCompanionDecision(val type: String, val text: String)
 internal fun parseSoupCompanionDecision(raw: String): SoupCompanionDecision? = runCatching {
     val open = raw.indexOf('{')
@@ -417,7 +426,8 @@ internal fun parseSoupCompanionDecision(raw: String): SoupCompanionDecision? = r
     require(type in setOf("question", "discussion", "solve", "wait"))
     val message = json.optString("text").trim()
     require(type == "wait" || message.isNotBlank())
-    SoupCompanionDecision(type, message.take(400))
+    require(type == "wait" || !soupHasDanglingEnding(message))
+    SoupCompanionDecision(type, message)
 }.getOrNull()
 
 internal enum class SoupSpeechDestination { TEAM, HOST, SOLUTION }
@@ -444,6 +454,7 @@ internal fun parseSoupSpeechTurn(raw: String, teammate: String?): SoupSpeechTurn
     }
     // A teammate can choose silence when a spoken guess is not addressed to them.
     val reply = json.optString("reply").trim()
+    require(!soupHasDanglingEnding(reply))
     val kind = when (json.optString("action", "none")) {
         "none" -> null
         "question" -> SoupKind.QUESTION
@@ -452,7 +463,7 @@ internal fun parseSoupSpeechTurn(raw: String, teammate: String?): SoupSpeechTurn
     }
     val move = kind?.let {
         val text = json.getString("move").trim()
-        require(text.isNotEmpty())
+        require(text.isNotEmpty() && !soupHasDanglingEnding(text))
         SoupLine(teammate, kind, text)
     }
     SoupSpeechTurn(destination, reply, move)

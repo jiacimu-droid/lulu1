@@ -284,16 +284,17 @@ internal fun TurtleSoupRoomScreen(store: LuluGameStore) {
                     instruction = SoupGuesserGuide.speechRouting(),
                     source = "游戏 · 海龟汤同桌连麦",
                     title = "海龟汤 · 同桌连麦",
-                    maxTokens = 240,
+                    maxTokens = 800,
                     usage = ModelUsage.Game,
                     contextMode = if (actor == null) CompanionContextMode.Isolated else CompanionContextMode.Full,
                     capturePrivateMoment = actor != null,
                 )
                 if (room.id != snapshot.id || room.pendingSpeech.firstOrNull() != index || room.revealed) return@launch
-                val decision = result.getOrNull()?.let { parseSoupSpeechTurn(it.text, actorName) }
+                val decision = result.getOrNull()?.takeUnless { soupReplyStoppedForLength(it.finishReason) }
+                    ?.let { parseSoupSpeechTurn(it.text, actorName) }
                 if (decision == null) {
                     speechFailed = true
-                    error = "这句字幕已保存，可以重试处理。"
+                    error = "这句字幕已保存，但角色回复未完整生成，可以重试处理。"
                     return@launch
                 }
                 var next = room.resolveSpeech(index, decision.destination)
@@ -386,7 +387,7 @@ internal fun TurtleSoupRoomScreen(store: LuluGameStore) {
                     source = "游戏 · 海龟汤同伴推理",
                     capturePrivateMoment = true,
                     title = "海龟汤 · 同伴推理",
-                    maxTokens = 220,
+                    maxTokens = 1_200,
                     usage = ModelUsage.Game,
                     contextMode = CompanionContextMode.Full,
                 )
@@ -399,9 +400,10 @@ internal fun TurtleSoupRoomScreen(store: LuluGameStore) {
                     delay(250L)
                 }
                 decision.onSuccess { response ->
-                    val parsed = parseSoupCompanionDecision(response.text)
+                    val parsed = if (soupReplyStoppedForLength(response.finishReason)) null
+                        else parseSoupCompanionDecision(response.text)
                     if (parsed == null) {
-                        error = "同伴的本轮决定格式不正确，未写入对局。可以再试。"
+                        error = "同伴的回复没有完整生成，本轮未写入推理桌，可以重新尝试。"
                     } else if (room.id == snapshot.id && room.lines == snapshot.lines && !room.revealed) {
                         if (parsed.type == "question" && !room.canAsk) {
                             error = "同伴想继续提问，但12问挑战已满；本轮未写入对局，可重新决定。"
