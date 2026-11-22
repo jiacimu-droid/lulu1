@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-22T02:27:17.922114+00:00",
-  "commit": "551c78869a8feffe42816450566cdc3021ed7d1f",
+  "generatedAt": "2026-11-22T02:27:59.655881+00:00",
+  "commit": "af7c44be704c06f70fd0a8c4a0acc4710290d36c",
   "branch": "main",
-  "sourceFingerprint": "2e7dd5606ac2fe8380f127d79f24be7ce551236ffe37044ee724cb8395c0099c",
+  "sourceFingerprint": "842eea48e5ae1e2c590748f022aa364f496ee904247fcefbc3c4a83634d43e35",
   "summary": {
-    "files": 1512,
-    "lines": 325172,
-    "symbols": 4619
+    "files": 1513,
+    "lines": 325257,
+    "symbols": 4621
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -3000,6 +3000,10 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/WanxiangCharacterContinuityTest.kt",
         "line": 121
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt",
+        "line": 65
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/games/YachtMatchContinuityTest.kt",
@@ -25094,6 +25098,12 @@
         "line": 15
       }
     ],
+    "SkyfallLedgerTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt",
+        "line": 15
+      }
+    ],
     "TurtleSoupRoomTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/games/TurtleSoupRoomTest.kt",
@@ -43028,8 +43038,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallGameScreen.kt",
-      "lines": 407,
-      "sha256": "716542f0f7514a1b91114280ed4eaf29eff703eb232378f6e2f3788c71824524",
+      "lines": 409,
+      "sha256": "64d11562c200d98ad3d300b7618f1d429983cc3e6284675fc922bf382acef4a7",
       "symbols": [
         {
           "name": "refresh",
@@ -52838,7 +52848,7 @@
     {
       "path": "app/src/test/java/com/jiacimu/lulu/games/GameInvitationContinuityTest.kt",
       "lines": 137,
-      "sha256": "90d29b4eb94ffc592fbe6571d593b98423342c6864ee227aeeaad8d565bf0cb8",
+      "sha256": "1be9ab68900960b4562c61cf47a011929c37e20c824d5db0ef49d886761a5432",
       "symbols": [
         {
           "name": "GameInvitationContinuityTest",
@@ -53368,6 +53378,21 @@
         {
           "name": "RelicVaultPersistenceTest",
           "line": 15
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt",
+      "lines": 83,
+      "sha256": "c122efb3c588f02f7638c4d4d95a2c9e91aea16b4ca54b696f5a6412205b2515",
+      "symbols": [
+        {
+          "name": "SkyfallLedgerTest",
+          "line": 15
+        },
+        {
+          "name": "record",
+          "line": 65
         }
       ]
     },
