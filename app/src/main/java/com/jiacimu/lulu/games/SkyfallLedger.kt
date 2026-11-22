@@ -75,6 +75,31 @@ internal data class SkyfallRound(
     val userJumpAt: Long = 0L,
 )
 internal data class SkyfallOutcome(val id: String, val name: String, val stake: Long, val payout: Long, val jump: Double?)
+/** The outcome stays invisible until the pictured skydiver actually reaches terrain.
+ * The pull timestamp survives screen recreation; a crash starts at the first real impact signal.
+ */
+internal object SkyfallRevealClock {
+    const val SAFE_LANDING_MS = 4_200L
+    const val FAILED_LANDING_MS = 2_200L
+
+    fun startAt(round: SkyfallRound): Long =
+        if (round.userJump != null) round.userJumpAt.takeIf { it > 0L }
+            ?: round.endingSince else round.endingSince
+
+    fun duration(round: SkyfallRound): Long =
+        if (round.userJump != null) SAFE_LANDING_MS else FAILED_LANDING_MS
+
+    fun progress(round: SkyfallRound, now: Long): Float {
+        val start = startAt(round)
+        if (start <= 0L) return 0f
+        return ((now - start).coerceAtLeast(0L).toFloat() / duration(round))
+            .coerceIn(0f, 1f)
+    }
+
+    fun earliestResultAt(round: SkyfallRound): Long =
+        maxOf(round.endingSince + 1_500L, startAt(round) + duration(round))
+}
+
 internal data class SkyfallHistory(
     val id: String, val at: Long, val crash: Double, val results: List<SkyfallOutcome>,
 )
