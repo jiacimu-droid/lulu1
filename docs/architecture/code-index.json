@@ -31866,7 +31866,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousAffordanceContext.kt",
       "lines": 180,
-      "sha256": "aeda2d472475835fc22cabe885330ba8167976b4b145621e25bbcb86743a6e3c",
+      "sha256": "cb83ce4aecb8c429886e85f3de8cd416eafb62d29b1dfae3c3fe47ccbc7c89c0",
       "symbols": [
         {
           "name": "recentSoloGames",
@@ -34659,7 +34659,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
       "lines": 2096,
-      "sha256": "1bf6dabec05f637aaafed80a0776d34526b1242d9e40c99afe2f32dcbc745cd8",
+      "sha256": "d7c5fc765472627650f9637b610c11ab56853124acf259d064736a7421f40df4",
       "symbols": [
         {
           "name": "asJson",
@@ -38906,7 +38906,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentDailyDecision.kt",
       "lines": 2581,
-      "sha256": "2f818a5d9962266afbe02b978085510fcb1172d993f5e811e422960bc7335d66",
+      "sha256": "91d0d09b77d6541503fce96d554e4c737795d86f4e7cfb61931add7a9160f447",
       "symbols": [
         {
           "name": "DayRecovery",
@@ -41128,7 +41128,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/AutonomousDuelGames.kt",
       "lines": 372,
-      "sha256": "e48c6cc38137ddb7eb32f7dca2763a0f1109d02a5a3230116a2c79a960a3ab76",
+      "sha256": "9295d5ee0988cb3cf22edb81804c5814b35139de9ff257e119e9282a3fe455d9",
       "symbols": [
         {
           "name": "Match",
@@ -43346,12 +43346,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallGameScreen.kt",
-      "lines": 725,
-      "sha256": "0c2b0c3e3875bcdea5ebd6541ba68eb6b52e2937b5c1f6320eb6de887a499834",
+      "lines": 734,
+      "sha256": "0a554029201bf0c6bd30827cc2d5717d1a6f172ad5e3de5c995729a5a772d45e",
       "symbols": [
         {
           "name": "refresh",
-          "line": 113
+          "line": 122
         }
       ]
     },
