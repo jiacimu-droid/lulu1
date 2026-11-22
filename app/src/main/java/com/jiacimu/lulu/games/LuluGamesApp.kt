@@ -121,6 +121,7 @@ fun LuluGamesApp(
     var pendingRoute by remember { mutableStateOf<GameRoute?>(null) }
     var endGameConfirmation by remember(route) { mutableStateOf(false) }
     var endGameError by remember(route) { mutableStateOf("") }
+    val gomokuRunId = remember(route) { java.util.UUID.randomUUID().toString() }
     val context = LocalContext.current
 
     fun stepBack() {
@@ -199,6 +200,10 @@ fun LuluGamesApp(
                                 GameInterruptionReceipt("memory_match", match.id,
                                     listOfNotNull(match.opponentId))
                             }
+                            GameRoute.Gomoku -> GameInterruptionReceipt("gomoku", gomokuRunId,
+                                listOf(state.selectedCharacterId).filter { id ->
+                                    id.isNotBlank() && id in MigratedDomainStores.characters.settings.value
+                                })
                             else -> null
                         }
                         if (receipt != null) check(GameSessionInterruption.record(context, receipt)) {
