@@ -143,21 +143,29 @@ internal fun TurtleSoupRoomScreen(store: LuluGameStore) {
                 append("事实限定：").append(snapshot.puzzle.boundaries).append('\n')
                 append(snapshot.publicContext())
                 append("待回答问题编号：").append(questionIndex + 1).append('\n')
+                append("本轮剩余可问数量：").append(if (snapshot.questionBudget == 0) "不限" else (snapshot.questionBudget - snapshot.questionCount + 1).coerceAtLeast(0)).append('\n')
                 append("待回答问题：").append(line.text)
             },
             instruction = SoupHostGuide.question(snapshot.host),
             source = "游戏",
             title = "海龟汤 · 公平裁定",
-            maxTokens = 40,
+            maxTokens = 1200,
             usage = ModelUsage.Game,
             contextMode = if (snapshot.host == SoupHost.AI) CompanionContextMode.Isolated else CompanionContextMode.PersonaAndScenario,
         )
         result.onSuccess { response ->
-            val verdict = normalizeSoupVerdict(response.text)
-            if (verdict == null) {
-                error = "主持人没有给出合法裁定，本次问题保留，可重新判题。"
+            val ruling = parseSoupHostRuling(response.text)
+            if (ruling == null) {
+                error = "主持人未逐项给出合法裁定，本次问题仍保留，可重新判题。"
             } else if (room.id == snapshot.id && room.pendingQuestion == questionIndex) {
-                commit(room.copy(lines = room.lines + SoupLine(hostName(), SoupKind.ANSWER, verdict, questionIndex)))
+                if (!room.canAcceptRuling(ruling)) {
+                    error = "这句话包含超过12问挑战剩余次数的独立问题，请缩减问题后重新提问。"
+                } else {
+                    commit(room.copy(lines = room.lines + SoupLine(
+                        hostName(), SoupKind.ANSWER, ruling.displayText(),
+                        questionIndex, ruling.answers.size,
+                    )))
+                }
             }
         }.onFailure {
             error = "主持人暂时没有回应。问题仍保留，可重试。"
@@ -262,7 +270,7 @@ internal fun TurtleSoupRoomScreen(store: LuluGameStore) {
                         "\n允许玩家提交还原：" + (snapshot.host != SoupHost.USER) +
                         if (actorName == null) "\n玩家当前没有猜题队友。" else "\n你的名字是" + actorName + "，你也是同桌的猜题者。",
                     instruction = "理解玩家刚刚说的话和接话对象。向队友问候、闲聊、商量、试探想法、请队友帮问主持，或没说完的话，都归 team。" +
-                        "把已经说完整、可用是/否回答的正式提问归 host：可以点名主持人，也可以直接就案情发问；在征询队友看法时仍归 team。" +
+                        "把已经说完整、可用是/否回答的正式提问归 host：可以点名主持人，也可以直接就案情发问；一句话中有多个独立问题也归 host，保留原话，让主持逐项裁定；在征询队友看法时仍归 team。" +
                         "只有玩家在明确提交完整还原时归 solution；猜一个片段或交换想法归 team。拿不准时归 team。不能提交的动作也归 team。" +
                         "选 team 且有猜题队友时，由你本人先用自然的短口语接这句话。问候就回应，不必硬拐回推理；讨论时根据已知线索说出自己的想法。" +
                         "你也可自选向主持人新提一个是/否问题(question)或完整还原(solve)，也可以只说话(none)。" +

@@ -118,6 +118,8 @@ internal data class SoupLine(
     val text: String,
     /** Index into lines, for the host's answer to an exact question. */
     val questionIndex: Int = -1,
+    /** Number of independent questions covered by this ANSWER; legacy defaults to one. */
+    val subquestionCount: Int = 1,
 )
 
 internal data class SoupRoom(
@@ -154,7 +156,11 @@ internal data class SoupRoom(
         lines[it].kind == SoupKind.QUESTION &&
             lines.indices.none { j -> lines[j].kind == SoupKind.ANSWER && lines[j].questionIndex == it }
     } ?: -1
-    val questionCount: Int get() = lines.count { it.kind == SoupKind.QUESTION }
+    val questionCount: Int get() = lines.count { it.kind == SoupKind.QUESTION } +
+        lines.filter { it.kind == SoupKind.ANSWER }.sumOf { (it.subquestionCount - 1).coerceAtLeast(0) }
+    /** Pending question already counts as one; extra questions must fit the 12-question limit. */
+    fun canAcceptRuling(ruling: SoupHostRuling): Boolean = pendingQuestion >= 0 &&
+        (questionBudget == 0 || questionCount + ruling.answers.size - 1 <= questionBudget)
     val canAsk: Boolean get() = questionBudget == 0 || questionCount < questionBudget
     /** Derived from the immutable transcript rather than a second source of game truth. */
     val evidence: List<SoupEvidence> get() = lines.mapIndexedNotNull { index, line ->
@@ -192,7 +198,7 @@ internal data class SoupRoom(
     fun publicContext(speechIndex: Int? = null): String = buildString {
         append("题面：").append(puzzle.surface).append('\n')
         append("类型：").append(puzzle.category).append('\n')
-        append("主持规则：只能回答是、否、部分是、无关；不得虚构已确认事实。\n")
+        append("主持规则：一条发言可包含多项独立案情问题，主持必须逐项按顺序回答是、否、部分是或无关；不得虚构已确认事实。\n")
         if (questionBudget > 0) append("限问挑战：总共").append(questionBudget).append("问；已提").append(questionCount)
             .append("问；").append(if (canAsk) "仍可提问。" else "问数用尽，只能讨论或还原真相。").append('\n')
         lines.forEachIndexed { index, line ->
@@ -235,7 +241,8 @@ internal data class SoupRoom(
                 put(JSONObject().put("speaker", line.speaker)
                     .put("kind", line.kind.name)
                     .put("text", line.text)
-                    .put("question_index", line.questionIndex))
+                    .put("question_index", line.questionIndex)
+                    .put("subquestion_count", if (line.kind == SoupKind.ANSWER) line.subquestionCount else 1))
             }
         }).toString()
 
@@ -281,7 +288,8 @@ internal data class SoupRoom(
                     val line = entries.getJSONObject(index)
                     SoupLine(line.getString("speaker"),
                         SoupKind.valueOf(line.getString("kind")),
-                        line.getString("text"), line.optInt("question_index", -1))
+                        line.getString("text"), line.optInt("question_index", -1),
+                        line.optInt("subquestion_count", 1).coerceAtLeast(1))
                 },
             )
         }.getOrNull()
@@ -311,6 +319,33 @@ internal fun normalizeSoupVerdict(raw: String): String? {
         else -> null
     }
 }
+
+/** One spoken or written message can contain multiple independently judged questions. */
+internal data class SoupHostAnswer(val question: String, val verdict: String)
+internal data class SoupHostRuling(val answers: List<SoupHostAnswer>) {
+    fun displayText(): String = if (answers.size == 1) answers.single().verdict else
+        answers.mapIndexed { index, answer ->
+            (index + 1).toString() + ". " + answer.question + "：" + answer.verdict
+        }.joinToString("\n")
+}
+
+/** Strictly reject malformed arrays instead of silently taking only the first answer. */
+internal fun parseSoupHostRuling(raw: String): SoupHostRuling? = runCatching {
+    val start = raw.indexOf('{')
+    val end = raw.lastIndexOf('}')
+    require(start >= 0 && end > start)
+    val data = JSONObject(raw.substring(start, end + 1))
+    val entries = data.getJSONArray("answers")
+    require(entries.length() in 1..32)
+    val answers = (0 until entries.length()).map { index ->
+        val item = entries.getJSONObject(index)
+        val question = item.getString("question").trim()
+        val verdict = item.getString("verdict").trim()
+        require(question.isNotEmpty() && verdict in setOf("是", "否", "部分是", "无关"))
+        SoupHostAnswer(question, verdict)
+    }
+    SoupHostRuling(answers)
+}.getOrNull()
 
 internal data class SoupCompanionDecision(val type: String, val text: String)
 internal fun parseSoupCompanionDecision(raw: String): SoupCompanionDecision? = runCatching {
