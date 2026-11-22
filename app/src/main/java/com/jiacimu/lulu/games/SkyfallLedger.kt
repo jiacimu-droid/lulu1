@@ -27,7 +27,7 @@ internal object SkyfallRules {
         require(unit >= 0.0 && unit < 1.0)
         // P(crash >= m) = 0.95 / m, 1.05 <= m <= 50.
         // 5% instant losses at 1.00x; no "guaranteed safe" early jump.
-        return (0.95 / (1.0 - unit)).coerceIn(1.0, MAX_MULTIPLIER)
+        return (0.95 / (1.0 - unit)).coerceIn(1.0, MAX_MULTIPLIER + 0.01)
     }
 
     fun multiplierAt(seconds: Double): Double =
@@ -159,7 +159,12 @@ internal class SkyfallLedger(context: Context) {
         val existing = db.optJSONObject("round")?.let(::parseRound) ?: error("这一局已经结算")
         require(existing.id == id)
         if (existing.endingSince > 0L) return@synchronized existing
-        val jump = userJump?.takeIf { it >= SkyfallRules.MIN_JUMP && it <= SkyfallRules.MAX_MULTIPLIER }
+        // The actual clock determines if the secret limit was already crossed.
+        val currentX = SkyfallRules.multiplierAt((now - existing.openedAt).coerceAtLeast(0L) / 1000.0)
+        val jump = userJump?.takeIf {
+            currentX < existing.crash && it >= SkyfallRules.MIN_JUMP &&
+                it <= currentX && it <= SkyfallRules.MAX_MULTIPLIER
+        }
         val next = existing.copy(userJump = jump, endingSince = now)
         db.put("round", writeRound(next))
         save(db)
