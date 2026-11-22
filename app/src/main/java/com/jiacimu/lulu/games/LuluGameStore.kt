@@ -315,6 +315,10 @@ class LuluGameStore internal constructor(context: Context) {
     /** Start a fresh room with one actual opponent or in solo practice. */
     fun startMemoryMatch(opponentId: String?) {
         val chosen = opponentId?.trim()?.takeIf(String::isNotBlank)
+        // Chat invites and other entry points cannot silently replace a started
+        // solo game with a character game. Explicit termination is required.
+        val running = mutableState.value.memoryMatch
+        if (GameSessionExitPolicy.memoryInProgress(running)) return
         mutate { current ->
             current.copy(
                 selectedCharacterId = chosen ?: current.selectedCharacterId,
