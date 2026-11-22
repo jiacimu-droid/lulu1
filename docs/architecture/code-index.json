@@ -25040,6 +25040,12 @@
         "line": 11
       }
     ],
+    "GameSessionInterruptionTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/games/GameSessionInterruptionTest.kt",
+        "line": 17
+      }
+    ],
     "GameTeamConversationTimelineTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/games/GameTeamConversationTimelineTest.kt",
@@ -53469,6 +53475,17 @@
         {
           "name": "GameRoleChoiceContractTest",
           "line": 11
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/games/GameSessionInterruptionTest.kt",
+      "lines": 113,
+      "sha256": "3736ff85238ca8c721371e2cff062cf0bb79814962aa011660558c1d8e3859ba",
+      "symbols": [
+        {
+          "name": "GameSessionInterruptionTest",
+          "line": 17
         }
       ]
     },
