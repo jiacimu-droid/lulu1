@@ -171,6 +171,29 @@ class GameTeamConversationTimelineTest {
         ).single().content.contains("成功还原真相"))
     }
 
+    @Test fun soupArchiveKeepsTheTruthButGenericGameMemoryCannotLeakAnUnrevealedAnswer() {
+        val context = RuntimeEnvironment.getApplication() as android.content.Context
+        SharedExperienceTimeline.initialize(context.applicationContext)
+        val role = "soup-archive-" + UUID.randomUUID()
+        val settled = SoupRoom(id = UUID.randomUUID().toString(), started = true, revealed = true)
+        val store = LuluGameStore(context)
+        val recordId = store.recordExternalGame(
+            type = LuluGameType.TurtleSoup,
+            title = "海龟汤 · " + settled.puzzle.title,
+            score = 25, reward = 0,
+            summary = "玩家直接换题；并没有公开答案。",
+            detailsJson = settled.toJson(),
+            characterIdOverride = role,
+            playedWithCharacterOverride = true,
+            recordIdOverride = settled.id,
+        )
+        val saved = store.state.value.records.first { it.id == recordId }
+        assertTrue(saved.detailsJson.contains(settled.puzzle.truth))
+        val receipt = SharedExperienceTimeline.eventsByIds(role, listOf("game-raw-" + recordId)).single()
+        assertTrue(receipt.content.contains("并没有公开答案"))
+        assertFalse(receipt.content.contains(settled.puzzle.truth))
+    }
+
     @Test fun sameMillisecondSpeechPreservesActualOrderInBothDirections() {
         val context = RuntimeEnvironment.getApplication() as android.content.Context
         val role = "classic-tie-role-" + UUID.randomUUID()
