@@ -132,8 +132,10 @@ internal fun SkyfallGameScreen(store: LuluGameStore) {
                 val x = SkyfallRules.multiplierAt(
                     (System.currentTimeMillis() - round.openedAt).coerceAtLeast(0) / 1000.0)
                 altitudeX = x.coerceAtMost(round.crash)
-                if (x >= round.crash) {
-                    runCatching { book.requestEnd(round.id, null) }
+                if (x >= round.crash || x >= SkyfallRules.MAX_MULTIPLIER) {
+                    // At the 50x ceiling the system opens the safety chute automatically.
+                    val capJump = if (round.crash > SkyfallRules.MAX_MULTIPLIER) SkyfallRules.MAX_MULTIPLIER else null
+                    runCatching { book.requestEnd(round.id, capJump) }
                         .onSuccess { refresh() }
                         .onFailure { error = it.message ?: "无法保存坠毁状态" }
                     break
