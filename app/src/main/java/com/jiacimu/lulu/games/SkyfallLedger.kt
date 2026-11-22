@@ -1,0 +1,266 @@
+package com.jiacimu.lulu.games
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+import java.security.SecureRandom
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.UUID
+import kotlin.math.exp
+import kotlin.math.floor
+import kotlin.math.min
+
+/**
+ * No real-world currency, deposits, transfers, or cash-out.
+ * Hidden crash multiplier is sampled ONCE before stakes are committed.
+ */
+internal object SkyfallRules {
+    const val MAX_MULTIPLIER = 50.0
+    const val MIN_JUMP = 1.05
+    const val DAILY_GIFT = 10_000L
+    const val HOURLY_GIFT = 2_000L
+    private val random = SecureRandom()
+
+    fun drawCrash(unit: Double = random.nextDouble()): Double {
+        require(unit >= 0.0 && unit < 1.0)
+        // P(crash >= m) = 0.95 / m, 1.05 <= m <= 50.
+        // 5% instant losses at 1.00x; no "guaranteed safe" early jump.
+        return (0.95 / (1.0 - unit)).coerceIn(1.0, MAX_MULTIPLIER)
+    }
+
+    fun multiplierAt(seconds: Double): Double =
+        exp(seconds.coerceAtLeast(0.0) * 0.12).coerceAtMost(MAX_MULTIPLIER)
+
+    fun altitudeAt(multiplier: Double): Int =
+        (10_000.0 / multiplier.coerceIn(1.0, MAX_MULTIPLIER)).toInt()
+
+    fun payout(stake: Long, target: Double, crash: Double): Long =
+        if (target >= MIN_JUMP && target < crash && target <= MAX_MULTIPLIER)
+            floor(stake * target).toLong()
+        else 0L
+
+    fun validStake(stake: Long, wallet: Long) =
+        stake in 100L..10_000L && stake <= wallet
+}
+
+internal data class SkyfallWallet(
+    val id: String,
+    val name: String,
+    val coins: Long,
+    val lastDaily: String,
+    val lastHour: Long,
+)
+
+internal data class SkyfallBet(val id: String, val name: String, val stake: Long, val target: Double? = null)
+internal data class SkyfallRound(
+    val id: String, val openedAt: Long, val crash: Double,
+    val bets: List<SkyfallBet>, val userJump: Double? = null,
+    val endingSince: Long = 0L, val ended: Boolean = false,
+)
+internal data class SkyfallOutcome(val id: String, val name: String, val stake: Long, val payout: Long, val jump: Double?)
+internal data class SkyfallHistory(
+    val id: String, val at: Long, val crash: Double, val results: List<SkyfallOutcome>,
+)
+internal data class SkyfallSnapshot(
+    val wallets: List<SkyfallWallet>, val round: SkyfallRound?, val history: List<SkyfallHistory>,
+)
+
+/**
+ * Single-device authoritative ledger. Writes are committed synchronously, so a killed process
+ * cannot undo a reserved stake. Every action is keyed by an actual round or claim slot.
+ * Never represented as a shared, cross-installation/global ranking.
+ */
+internal class SkyfallLedger(context: Context) {
+    private val prefs = context.applicationContext.getSharedPreferences("skyfall_wallets_v1", Context.MODE_PRIVATE)
+    private val lock = companionLock
+
+    private fun read() = JSONObject(prefs.getString("ledger", "{}") ?: "{}")
+    private fun save(json: JSONObject) = check(prefs.edit().putString("ledger", json.toString()).commit()) {
+        "虚拟游戏币存档失败，未继续操作"
+    }
+
+    private fun wallets(db: JSONObject): JSONObject = db.optJSONObject("wallets")
+        ?: JSONObject().also { db.put("wallets", it) }
+
+    private fun getWallet(db: JSONObject, id: String, name: String): JSONObject =
+        wallets(db).optJSONObject(id) ?: JSONObject().put("coins", 0L)
+            .put("name", name).put("day", "").put("hour", -1L)
+            .also { wallets(db).put(id, it) }
+
+    fun snapshot(): SkyfallSnapshot = synchronized(lock) {
+        val db = read()
+        val ws = wallets(db)
+        val players = ws.keys().asSequence().mapNotNull { id ->
+            ws.optJSONObject(id)?.let {
+                SkyfallWallet(id, it.optString("name", id), it.optLong("coins"),
+                    it.optString("day"), it.optLong("hour", -1L))
+            }
+        }.sortedByDescending { it.coins }.toList()
+        val current = db.optJSONObject("round")?.let(::parseRound)
+        val history = db.optJSONArray("history") ?: JSONArray()
+        SkyfallSnapshot(players, current, (0 until history.length()).mapNotNull { index ->
+            history.optJSONObject(index)?.let { row ->
+                val results = row.optJSONArray("results") ?: JSONArray()
+                SkyfallHistory(row.optString("id"), row.optLong("at"), row.optDouble("crash"),
+                    (0 until results.length()).mapNotNull { i ->
+                        results.optJSONObject(i)?.let { result ->
+                            SkyfallOutcome(result.optString("id"), result.optString("name"),
+                                result.optLong("stake"), result.optLong("payout"),
+                                result.optDouble("jump", 0.0).takeIf { it > 0.0 })
+                        }
+                    })
+            }
+        }))
+    }
+
+    fun claim(id: String, name: String, daily: Boolean, now: Instant = Instant.now()): Boolean = synchronized(lock) {
+        val db = read()
+        val person = getWallet(db, id, name)
+        val dayKey = LocalDate.ofInstant(now, ZoneId.systemDefault()).toString()
+        val hourKey = Math.floorDiv(now.epochSecond, 3600L)
+        if (daily && person.optString("day") >= dayKey) return@synchronized false
+        if (!daily && person.optLong("hour", -1L) >= hourKey) return@synchronized false
+        val gift = if (daily) SkyfallRules.DAILY_GIFT else SkyfallRules.HOURLY_GIFT
+        person.put("coins", Math.addExact(person.optLong("coins"), gift))
+        person.put("name", name)
+        if (daily) person.put("day", dayKey) else person.put("hour", hourKey)
+        save(db)
+        true
+    }
+
+    fun begin(bets: List<SkyfallBet>, now: Long = System.currentTimeMillis()): SkyfallRound = synchronized(lock) {
+        require(bets.isNotEmpty() && bets.first().id == "user" && bets.map { it.id }.distinct().size == bets.size)
+        val db = read()
+        require(db.optJSONObject("round") == null) { "上一局尚未结算" }
+        val ws = wallets(db)
+        bets.forEach { bet ->
+            val account = getWallet(db, bet.id, bet.name)
+            require(SkyfallRules.validStake(bet.stake, account.optLong("coins"))) { bet.name + "的游戏币不足" }
+            if (bet.id != "user") require(bet.target != null &&
+                bet.target >= SkyfallRules.MIN_JUMP && bet.target <= SkyfallRules.MAX_MULTIPLIER)
+        }
+        // Reserve all stakes atomically; no outcome is revealed until cash-out animation.
+        bets.forEach { bet ->
+            val account = ws.getJSONObject(bet.id)
+            account.put("coins", account.getLong("coins") - bet.stake)
+            account.put("name", bet.name)
+        }
+        val round = SkyfallRound(UUID.randomUUID().toString(), now, SkyfallRules.drawCrash(), bets)
+        db.put("round", writeRound(round))
+        save(db)
+        round
+    }
+
+    /** Cash-out clicks are facts, saved BEFORE the delayed reveal, not re-evaluated after it. */
+    fun requestEnd(id: String, userJump: Double?, now: Long = System.currentTimeMillis()): SkyfallRound = synchronized(lock) {
+        val db = read()
+        val existing = db.optJSONObject("round")?.let(::parseRound) ?: error("这一局已经结算")
+        require(existing.id == id)
+        if (existing.endingSince > 0L) return@synchronized existing
+        val jump = userJump?.takeIf { it >= SkyfallRules.MIN_JUMP && it <= SkyfallRules.MAX_MULTIPLIER }
+        val next = existing.copy(userJump = jump, endingSince = now)
+        db.put("round", writeRound(next))
+        save(db)
+        next
+    }
+
+    /** Idempotent settlement; a second click/process retry never pays twice. */
+    fun settle(id: String, now: Long = System.currentTimeMillis()): SkyfallHistory = synchronized(lock) {
+        val db = read()
+        val current = db.optJSONObject("round")?.let(::parseRound)
+            ?: return@synchronized snapshot().history.first { it.id == id }
+        require(current.id == id && current.endingSince > 0L && now - current.endingSince >= 1_500L)
+        val ws = wallets(db)
+        val results = current.bets.map { bet ->
+            val jump = if (bet.id == "user") current.userJump else bet.target
+            val returned = if (jump == null) 0L else SkyfallRules.payout(bet.stake, jump, current.crash)
+            val wallet = ws.getJSONObject(bet.id)
+            wallet.put("coins", Math.addExact(wallet.getLong("coins"), returned))
+            SkyfallOutcome(bet.id, bet.name, bet.stake, returned, jump)
+        }
+        val result = SkyfallHistory(current.id, now, current.crash, results)
+        val history = JSONArray().put(writeHistory(result))
+        val old = db.optJSONArray("history") ?: JSONArray()
+        for (i in 0 until min(49, old.length())) history.put(old.get(i))
+        db.put("history", history).remove("round")
+        save(db)
+        result
+    }
+
+    private fun parseRound(o: JSONObject): SkyfallRound {
+        val participants = o.optJSONArray("bets") ?: JSONArray()
+        return SkyfallRound(o.getString("id"), o.getLong("at"), o.getDouble("crash"),
+            (0 until participants.length()).map { i ->
+                participants.getJSONObject(i).let {
+                    SkyfallBet(it.getString("id"), it.optString("name"), it.getLong("stake"),
+                        it.optDouble("target", 0.0).takeIf { t -> t >= SkyfallRules.MIN_JUMP })
+                }
+            },
+            o.optDouble("userJump", 0.0).takeIf { it >= SkyfallRules.MIN_JUMP },
+            o.optLong("endingSince"))
+    }
+
+    private fun writeRound(r: SkyfallRound) = JSONObject().put("id", r.id)
+        .put("at", r.openedAt).put("crash", r.crash).put("userJump", r.userJump)
+        .put("endingSince", r.endingSince)
+        .put("bets", JSONArray().apply {
+            r.bets.forEach { put(JSONObject().put("id", it.id).put("name", it.name)
+                .put("stake", it.stake).put("target", it.target)) }
+        })
+
+    private fun writeHistory(h: SkyfallHistory) = JSONObject().put("id", h.id).put("at", h.at)
+        .put("crash", h.crash).put("results", JSONArray().apply {
+            h.results.forEach { put(JSONObject().put("id", it.id).put("name", it.name)
+                .put("stake", it.stake).put("payout", it.payout).put("jump", it.jump)) }
+        })
+
+    private companion object { val companionLock = Any() }
+}
+
+/** The same all-time score book for owner games, companions, and native-resident duels. */
+internal class YachtHighScores(context: Context) {
+    private val prefs = context.applicationContext.getSharedPreferences("yacht_all_time_v1", Context.MODE_PRIVATE)
+    data class Entry(val id: String, val name: String, val score: Int, val recordId: String)
+    @Synchronized fun ingest(record: LuluGameRecord) {
+        if (record.type != LuluGameType.YachtDice) return
+        val details = runCatching { JSONObject(record.detailsJson) }.getOrNull() ?: return
+        if (!details.optBoolean("completed", true)) return
+        val sheets = details.optJSONObject("scoreSheets")
+        val participants = details.optJSONArray("participantIds")
+        val candidates = mutableListOf<Entry>()
+        if (sheets != null) {
+            val keys = sheets.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                val row = sheets.optJSONObject(key) ?: continue
+                val index = key.removePrefix("player").toIntOrNull()
+                val actualId = if (index != null && participants != null)
+                    "role:" + participants.optString(index)
+                else key
+                if (actualId.isBlank()) continue
+                candidates += Entry(actualId, row.optString("name", actualId),
+                    row.optInt("total"), record.id)
+            }
+        } else if (record.score > 0) {
+            val id = if (record.characterSolo) "role:" + record.characterId else "user"
+            candidates += Entry(id, if (record.characterSolo) record.characterId else "你", record.score, record.id)
+        }
+        val db = JSONObject(prefs.getString("scores", "{}") ?: "{}")
+        for (entry in candidates) {
+            val old = db.optJSONObject(entry.id)
+            if (old != null && old.optInt("score") >= entry.score) continue
+            db.put(entry.id, JSONObject().put("name", entry.name)
+                .put("score", entry.score).put("recordId", entry.recordId))
+        }
+        check(prefs.edit().putString("scores", db.toString()).commit())
+    }
+
+    fun ranking(): List<Entry> {
+        val db = JSONObject(prefs.getString("scores", "{}") ?: "{}")
+        return db.keys().asSequence().mapNotNull { id -> db.optJSONObject(id)?.let {
+            Entry(id, it.optString("name", id), it.optInt("score"), it.optString("recordId"))
+        } }.sortedByDescending { it.score }.toList()
+    }
+}
