@@ -497,7 +497,8 @@ internal fun TurtleSoupRoomScreen(store: LuluGameStore) {
         val snapshot = room
         val played = state.records.filter { it.type == LuluGameType.TurtleSoup }
             .map { it.title.removePrefix("海龟汤 · ") }
-        val previous = (played + SoupLibrary.cases.map { it.title } + snapshot.puzzle.title).distinct()
+        val previous = (SoupLibrary.cases.map { it.title } + played + snapshot.puzzle.title)
+            .asReversed().distinct().asReversed()
         lastGenerationSpec = spec
         busy = true
         error = ""
