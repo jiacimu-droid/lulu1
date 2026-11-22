@@ -54,8 +54,6 @@ object LuluCssTargets {
         Page("GameYachtDice", "游戏 · 快艇骰子", "Games"),
         Page("GameMemoryMatch", "游戏 · 记忆翻牌", "Games"),
         Page("GameGomoku", "游戏 · 五子棋", "Games"),
-        Page("GamePerfectMan", "游戏 · 完美男友", "Games"),
-        Page("GameRapportQuiz", "游戏 · 默契问答", "Games"),
         Page("GameRecords", "游戏 · 记录", "Games"),
         Page("GameReplay", "游戏 · 回放", "Games"),
         Page("GameParticipants", "游戏 · 选玩家", "Games"),
