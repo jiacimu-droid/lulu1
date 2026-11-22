@@ -106,6 +106,7 @@ data class AutonomousGameResult(
 data class MemoryMatchState(
     // A room owns its opponent; selecting someone in another game cannot hijack this turn.
     val opponentId: String? = null,
+    val id: String = UUID.randomUUID().toString(),
     val cards: List<String> = listOf("🌙", "🍰", "🎧", "🌸", "🧸", "☕", "🌙", "🍰", "🎧", "🌸", "🧸", "☕").shuffled(),
     val opened: Set<Int> = emptySet(),
     val matched: Set<Int> = emptySet(),
