@@ -126,6 +126,11 @@ internal data class SoupRoom(
     val customTitle: String = "",
     val customSurface: String = "",
     val customTruth: String = "",
+    val customCategory: String = "原创自定义",
+    val customDifficulty: String = "自定义",
+    val customHints: List<String> = emptyList(),
+    val customBoundaries: String = "",
+    val customMilestones: List<String> = emptyList(),
     val host: SoupHost = SoupHost.AI,
     val companions: List<String> = emptyList(),
     val lines: List<SoupLine> = emptyList(),
@@ -140,7 +145,8 @@ internal data class SoupRoom(
     val puzzle: SoupCase get() = if (caseId == CUSTOM_CASE_ID) {
         require(customSurface.isNotBlank() && customTruth.isNotBlank())
         SoupCase(CUSTOM_CASE_ID, customTitle.ifBlank { "我的原创汤" },
-            "原创自定义", "自定义", customSurface, customTruth, emptyList())
+            customCategory, customDifficulty, customSurface, customTruth,
+            customHints, customBoundaries, customMilestones)
     } else requireNotNull(SoupLibrary.find(caseId))
     val hostId: String? get() = if (host == SoupHost.CHARACTER) companions.firstOrNull() else null
     val guessers: List<String> get() = if (host == SoupHost.CHARACTER) companions.drop(1) else companions
@@ -212,6 +218,11 @@ internal data class SoupRoom(
         .put("custom_title", customTitle)
         .put("custom_surface", customSurface)
         .put("custom_truth", customTruth)
+        .put("custom_category", customCategory)
+        .put("custom_difficulty", customDifficulty)
+        .put("custom_hints", JSONArray(customHints))
+        .put("custom_boundaries", customBoundaries)
+        .put("custom_milestones", JSONArray(customMilestones))
         .put("host", host.name)
         .put("companions", JSONArray(companions))
         .put("started", started)
@@ -245,6 +256,15 @@ internal data class SoupRoom(
                 customTitle = raw.optString("custom_title"),
                 customSurface = raw.optString("custom_surface"),
                 customTruth = raw.optString("custom_truth"),
+                customCategory = raw.optString("custom_category", "原创自定义"),
+                customDifficulty = raw.optString("custom_difficulty", "自定义"),
+                customHints = raw.optJSONArray("custom_hints")?.let { arr ->
+                    (0 until arr.length()).map { arr.getString(it) }
+                } ?: emptyList(),
+                customBoundaries = raw.optString("custom_boundaries"),
+                customMilestones = raw.optJSONArray("custom_milestones")?.let { arr ->
+                    (0 until arr.length()).map { arr.getString(it) }
+                } ?: emptyList(),
                 host = SoupHost.valueOf(raw.getString("host")),
                 companions = (0 until roster.length()).map { roster.getString(it) }.distinct(),
                 revealed = raw.optBoolean("revealed"),
