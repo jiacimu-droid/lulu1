@@ -45,7 +45,8 @@ enum class LuluGameType {
 }
 
 /** A single validated invitation catalogue for the autonomous brain and actual chat executor.
- * Inviting the owner is separate from the two games that can settle entirely off-screen. */
+ * All actually implemented interactive routes are inviteable via the SAME owner-chat action;
+ * off-screen resident-vs-resident settlement depends on a separate rule-engine catalogue. */
 object GameInvitationCatalog {
     val titles: Map<String, String> = linkedMapOf(
         "block_island" to "方块小岛",
@@ -54,6 +55,10 @@ object GameInvitationCatalog {
         "yacht_dice" to "快艇骰子",
         "skyfall" to "极限跳伞",
         "memory_match" to "记忆配对",
+        "gomoku" to "五子棋",
+        "rapport_quiz" to "默契问答",
+        "perfect_man" to "满分男",
+        "roleplay" to "跑团",
     ).filterKeys(LuluGameEdition::available)
     fun title(gameId: String): String? = titles[gameId.trim().lowercase()]
 }
