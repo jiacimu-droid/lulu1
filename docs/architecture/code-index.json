@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-23T07:28:37.106265+00:00",
-  "commit": "2fe79b26de8a0b3f7e1da296c7ad4581930137b0",
+  "generatedAt": "2026-11-23T07:29:07.143907+00:00",
+  "commit": "e497c63b0f4ec2ddea2da099551413b36b546c46",
   "branch": "main",
-  "sourceFingerprint": "2aceb59a1dc5468f64189eae613ff1321be71b32e15b60833d5ae88217333e50",
+  "sourceFingerprint": "e3b95f5914818410f0cffbb12244afe03bcdf2044801896bf083aeb5d21be6e3",
   "summary": {
-    "files": 1524,
-    "lines": 328452,
-    "symbols": 4681
+    "files": 1525,
+    "lines": 328553,
+    "symbols": 4682
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -23611,6 +23611,12 @@
     "FreshInstallNeutralDefaultsTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/FreshInstallNeutralDefaultsTest.kt",
+        "line": 14
+      }
+    ],
+    "GigWorkLedgerTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/GigWorkLedgerTest.kt",
         "line": 14
       }
     ],
@@ -51254,6 +51260,17 @@
       "symbols": [
         {
           "name": "FreshInstallNeutralDefaultsTest",
+          "line": 14
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/GigWorkLedgerTest.kt",
+      "lines": 101,
+      "sha256": "7c9684c4e1bc268ce33e5550c664d9f533bcfaa5fb9c0f171c81347666f906a6",
+      "symbols": [
+        {
+          "name": "GigWorkLedgerTest",
           "line": 14
         }
       ]

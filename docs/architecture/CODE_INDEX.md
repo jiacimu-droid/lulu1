@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`2fe79b26de8a0b3f7e1da296c7ad4581930137b0`
+- 基准提交：`e497c63b0f4ec2ddea2da099551413b36b546c46`
 - 分支：`main`
-- 已索引文件：1524
-- 已索引代码/文本行：328452
-- 已发现符号：4681
+- 已索引文件：1525
+- 已索引代码/文本行：328553
+- 已发现符号：4682
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -1232,6 +1232,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt` | 114 | 9 |
 | `app/src/test/java/com/jiacimu/lulu/data/EmbodiedBodyPhysicsTest.kt` | 347 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/FreshInstallNeutralDefaultsTest.kt` | 73 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/GigWorkLedgerTest.kt` | 101 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/GoalDeadlinePerceptionPolicyTest.kt` | 66 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/GoalFollowUpPolicyTest.kt` | 68 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/GroupTimelineDeletionTest.kt` | 228 | 2 |
