@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-23T07:28:03.343829+00:00",
-  "commit": "a73069fc07fc56ae52e3126ed6ae4af54d62e111",
+  "generatedAt": "2026-11-23T07:28:37.106265+00:00",
+  "commit": "2fe79b26de8a0b3f7e1da296c7ad4581930137b0",
   "branch": "main",
-  "sourceFingerprint": "a5b82b06fc1767caafc51f917db2e1d4a825d492afa5a2de2833cbd05486f9b7",
+  "sourceFingerprint": "2aceb59a1dc5468f64189eae613ff1321be71b32e15b60833d5ae88217333e50",
   "summary": {
     "files": 1524,
-    "lines": 328385,
+    "lines": 328452,
     "symbols": 4681
   },
   "symbolIndex": {
@@ -26763,8 +26763,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CharacterExecutionSettings.kt",
-      "lines": 204,
-      "sha256": "a371e5be228cae660710550f5b54d1b50dd6855c8091030b6ae4f1c5e5edf838",
+      "lines": 271,
+      "sha256": "faf3d18692cb65e62c2298ecaeaad9bae64796a16c228f87f67f68a4224a21a9",
       "symbols": []
     },
     {
