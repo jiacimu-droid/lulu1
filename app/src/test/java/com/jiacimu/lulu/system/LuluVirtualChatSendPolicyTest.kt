@@ -157,6 +157,17 @@ class LuluVirtualChatSendPolicyTest {
         assertFalse(policy.isTextComposerHint("可按住转文字后点击发消息"))
     }
 
+    @Test fun missingWechatEditorUsesTargetedTouchOnlyOnTheSelectedComposer() {
+        val policy = LuluVirtualChatSendPolicy
+        assertTrue(policy.preferTargetedComposerTap(policy.WECHAT, 450, 945, false, null))
+        assertFalse(policy.preferTargetedComposerTap(policy.WECHAT, 450, 945, true, null))
+        assertFalse(policy.preferTargetedComposerTap(policy.WECHAT, 450, 945, false, 620))
+        assertFalse(policy.preferTargetedComposerTap(policy.WECHAT, 52, 945, false, null))
+        assertFalse(policy.preferTargetedComposerTap(policy.WECHAT, 939, 945, false, null))
+        assertFalse(policy.preferTargetedComposerTap(policy.WECHAT, 450, 790, false, null))
+        assertFalse(policy.preferTargetedComposerTap(policy.DOUYIN, 450, 945, false, null))
+    }
+
     @Test fun keyboardCanLiftTheNewlyFocusedEditorAwayFromTheOriginalTap() {
         val policy = LuluVirtualChatSendPolicy
         val width = 707

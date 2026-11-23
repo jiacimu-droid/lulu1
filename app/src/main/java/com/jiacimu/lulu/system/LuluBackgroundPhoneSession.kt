@@ -502,7 +502,22 @@ internal object LuluBackgroundPhoneSession {
 
     private suspend fun pressVisualTarget(
         id: Int, packageName: String, x: Int, y: Int, holdMs: Int?, authorized: () -> Boolean,
+        preferTargetedTouch: Boolean = false,
     ): JSONObject {
+        suspend fun targetedTouch() = command(JSONObject()
+            .put("action", if (holdMs == null) "tap" else "long_press")
+            .put("packageName", packageName).put("x", x).put("y", y)
+            .apply { if (holdMs != null) put("durationMs", holdMs) })
+        if (preferTargetedTouch) {
+            if (!authorized() || windowGate(id, packageName).optString("kind") != "target" ||
+                humanOnlyPage(id, packageName) != null || !authorized())
+                return JSONObject().put("accepted", false)
+                    .put("errorCode", "visual_touch_target_changed")
+                    .put("verification", "独立屏窗口或授权已变化，未派发定向触摸")
+            // Shell establishes its own pre-touch frame barrier. Start here
+            // when the composer has no node; an A11y completion cannot certify delivery.
+            return targetedTouch()
+        }
         val prepared = command(JSONObject().put("action", "prepare_type"))
         if (!prepared.optBoolean("accepted")) return JSONObject().put("accepted", false)
             .put("errorCode", "visual_touch_frame_barrier_missing")
@@ -516,9 +531,7 @@ internal object LuluBackgroundPhoneSession {
         if (touch.optString("errorCode") != "virtual_gesture_dispatch_rejected" ||
             !authorized() || windowGate(id, packageName).optString("kind") != "target" ||
             humanOnlyPage(id, packageName) != null || !authorized()) return touch
-        return command(JSONObject().put("action", if (holdMs == null) "tap" else "long_press")
-            .put("packageName", packageName).put("x", x).put("y", y)
-            .apply { if (holdMs != null) put("durationMs", holdMs) })
+        return targetedTouch()
     }
 
     /** A snapshot-selected point can only write a draft on the owned display.
@@ -563,10 +576,15 @@ internal object LuluBackgroundPhoneSession {
             "当前输入位置与受保护控件重合，拒绝按文字输入处理")
         if (windowIdentity() != previousWindow || !authorized())
             return stopped("visual_input_window_unverified", "聚焦前独立屏窗口或授权已变化，未输入")
-        val tap = pressVisualTarget(id, packageName, x, y, holdMs = null, authorized = authorized)
+        val preferTargetedTouch = LuluVirtualChatSendPolicy.preferTargetedComposerTap(
+            packageName, x, y, selectedEditor != null, imeBefore)
+        val tap = pressVisualTarget(id, packageName, x, y, holdMs = null,
+            authorized = authorized, preferTargetedTouch = preferTargetedTouch)
+        val tapMethod = tap.optString("actionMethod")
         if (!tap.optBoolean("accepted")) return stopped("visual_input_focus_tap_unverified",
             tap.optString("verification").ifBlank { "设备未确认完成对输入框的触摸" })
             .put("inputFocusTapCompleted", false)
+            .put("inputFocusTapMethod", tapMethod)
             .put("inputFocusTapError", tap.optString("errorCode"))
 
         var pasteWindow = ""
@@ -600,6 +618,7 @@ internal object LuluBackgroundPhoneSession {
                 }
                 if (typed != null) {
                     typed.put("inputFocusTapCompleted", true)
+                        .put("inputFocusTapMethod", tapMethod)
                         .put("inputFocusRecoveryAttempted", focusRecoveryAttempted)
                     if (typed.optBoolean("accepted") && !typed.optBoolean("inputTextReadbackVerified")) {
                         repeat(2) {
@@ -628,19 +647,28 @@ internal object LuluBackgroundPhoneSession {
             }
             if (attempt < 7) kotlinx.coroutines.delay(150)
         }
-        if (pasteWindow.isBlank() || !authorized()) return stopped("visual_input_focus_unverified",
+        // A configured input connection can exist without an exposed editor
+        // or visible IME. The shell must prove that Android's IME input target
+        // belongs to this display and package before touching the clipboard.
+        val checkSystemImeTarget = pasteWindow.isBlank() && preferTargetedTouch && authorized() &&
+            humanOnlyPage(id, packageName) == null && resolveFocus().canCheckSystemImeTarget &&
+            windowIdentity() == previousWindow
+        if ((!checkSystemImeTarget && pasteWindow.isBlank()) || !authorized()) return stopped("visual_input_focus_unverified",
             "设备已回报触摸完成，但未确认目标文字框取得焦点，文字未派发。请从新画面核对输入栏和光标。")
             .put("inputFocusTapCompleted", true)
+            .put("inputFocusTapMethod", tapMethod)
             .put("inputFocusRecoveryAttempted", focusRecoveryAttempted)
 
         // The shell binds the shortcut to THIS display and target UID. Focus
         // evidence authorizes a single attempt, never proves it inserted text.
         val pasted = command(JSONObject().put("action", "paste_text")
-            .put("packageName", packageName).put("text", text))
+            .put("packageName", packageName).put("text", text)
+            .put("requireImeTarget", checkSystemImeTarget))
+        val inputWindow = pasteWindow.ifBlank { previousWindow }
         var exactDraft = false
         if (pasted.optBoolean("inputDispatched")) {
             for (attempt in 0 until 3) {
-                if (!authorized() || windowIdentity() != pasteWindow) break
+                if (!authorized() || windowIdentity() != inputWindow) break
                 exactDraft = withContext(Dispatchers.Main) {
                     LuluAccessibilityService.focusedVirtualDraftMatches(id, packageName, text)
                 }
@@ -650,7 +678,9 @@ internal object LuluBackgroundPhoneSession {
         }
         return JSONObject().put("accepted", pasted.optBoolean("accepted"))
             .put("inputFocusTapCompleted", true)
+            .put("inputFocusTapMethod", tapMethod)
             .put("inputFocusRecoveryAttempted", focusRecoveryAttempted)
+            .put("systemImeTargetVerified", pasted.optBoolean("systemImeTargetVerified"))
             .put("inputDispatched", pasted.optBoolean("inputDispatched"))
             .put("inputTextReadbackVerified", exactDraft)
             .put("inputVerification", if (exactDraft) "match" else "unverified")
@@ -660,6 +690,8 @@ internal object LuluBackgroundPhoneSession {
             .put("taskCompleted", false)
             .put("verification", when {
                 exactDraft -> "已从独立屏目标输入框精确读回文字；只是草稿，未发送或提交"
+                pasted.optString("errorCode") == "visual_input_ime_target_unverified" ->
+                    "定向触摸已完成，但 Android 也未报告该独立屏的微信输入连接；文字未派发"
                 pasted.optBoolean("accepted") ->
                     "已向独立屏目标App派发一次Unicode草稿；请核对新画面，未发送或提交"
                 else -> "定向输入未被完整核实；请核对当前画面，未发送或提交"
@@ -718,6 +750,7 @@ internal object LuluBackgroundPhoneSession {
                 typed.optString("verification"),
             ).put("inputDispatched", typed.optBoolean("inputDispatched"))
                 .put("inputAttempted", typed.optBoolean("inputAttempted"))
+                .attachInputFocusReceipt(typed)
             val visualDraft = LuluVirtualChatTitleOcr.inspectVisualDraft(
                 id, packageName, recipient, message, frameSource)
             if (visualDraft == null && typed.optBoolean("inputTextReadbackVerified") && authorized()) {
@@ -747,21 +780,15 @@ internal object LuluBackgroundPhoneSession {
             } != before) return denied("visual_chat_changed_before_send",
             "发送前后台窗口或授权变化，已保留未发送草稿")
             .put("messageInputReadbackVerified", true).put("chatRecipientVerified", true)
-        if (!command(JSONObject().put("action", "prepare_type")).optBoolean("accepted"))
-            return denied("visual_chat_send_barrier_missing",
-                "正文核实但发送前无法建立图像屏障，未点发送")
-                .put("messageInputReadbackVerified", true).put("chatRecipientVerified", true)
         // ONE irreversible action; OCR provided the center of a unique button.
-        val click = withContext(Dispatchers.Main) {
-            LuluAccessibilityService.tapVirtualDisplay(id, packageName,
-                proof.sendX, proof.sendY, authorized)
-        }
+        val click = pressVisualTarget(id, packageName, proof.sendX, proof.sendY, holdMs = null,
+            authorized = authorized, preferTargetedTouch = true)
         val attempted = click.optBoolean("dispatchAttempted")
         val clicked = click.optBoolean("accepted")
         return JSONObject().put("accepted", clicked)
             .put("messageSendAttempted", attempted)
             .put("messageSendClicked", clicked)
-            .put("messageSendMethod", "fresh_visual_ocr_unique_send")
+            .put("messageSendMethod", "fresh_visual_ocr_target_uid_send")
             .put("messageReusedExistingDraft", existingDraft != null)
             .put("messageInputReadbackVerified", true)
             .put("chatRecipientVerified", true)
@@ -840,8 +867,10 @@ internal object LuluBackgroundPhoneSession {
     private fun JSONObject.attachInputFocusReceipt(applied: JSONObject?): JSONObject {
         if (applied?.has("inputFocusTapCompleted") != true) return this
         return put("inputFocusTapCompleted", applied.optBoolean("inputFocusTapCompleted"))
+            .put("inputFocusTapMethod", applied.optString("inputFocusTapMethod"))
             .put("inputFocusTapError", applied.optString("inputFocusTapError"))
             .put("inputFocusRecoveryAttempted", applied.optBoolean("inputFocusRecoveryAttempted"))
+            .put("systemImeTargetVerified", applied.optBoolean("systemImeTargetVerified"))
     }
 
     private fun JSONObject.attachSearchReceipt(applied: JSONObject?): JSONObject {
@@ -1872,6 +1901,7 @@ internal object LuluBackgroundPhoneSession {
                         else "${appName}消息尚未确认发送；详情见errorCode")
                     .put("observedChatHeaderTexts", applied?.optJSONArray("observedChatHeaderTexts")
                         ?: org.json.JSONArray())
+                    .attachInputFocusReceipt(applied)
                 // Keep the continuation on the live chat after a pre-send
                 // failure; a new token is bound to the observed current page.
                 if (!attempted && !dispatched && stillAuthorized() &&

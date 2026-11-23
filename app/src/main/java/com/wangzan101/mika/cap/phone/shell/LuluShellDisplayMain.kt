@@ -340,18 +340,16 @@ object LuluShellDisplayMain {
             pendingActionFrameBarrierNanos = discardPreActionFrames()
             pendingActionNeedsFrame = true
             return LuluShellTextInput.paste(ShellContext.create(), id,
-                cmd.optString("packageName"), targetPackage, cmd.optString("text"))
+                cmd.optString("packageName"), targetPackage, cmd.optString("text"),
+                requireImeTarget = cmd.optBoolean("requireImeTarget"))
         }
         // Only this helper-owned display, UID-targeted touch/Unicode and frames
         // belong to shell. No generic keyevents or main-display fallback.
-        // Shell input -d is not portable: on some Android builds it requires
-        // INJECT_EVENTS, which cannot be granted through the app UI. The
-        // session now dispatches all input to the owned display via
-        // AccessibilityService; deliberately refuse any future shell fallback.
+        // Reject every command outside the helper's narrow action protocol.
         return JSONObject().put("success", false).put("accepted", false)
             .put("displayId", id).put("targetPackage", targetPackage)
             .put("errorCode", "shell_input_disabled")
-            .put("verification", "输入操作必须由独立虚拟屏无障碍手势或控件执行；Shell不会注入触控和按键")
+            .put("verification", "后台助手未授权此输入动作")
     }
 
     private data class ShellDispatch(val accepted: Boolean, val failure: String = "")

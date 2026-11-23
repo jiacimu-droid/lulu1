@@ -207,6 +207,13 @@ internal object LuluVirtualChatSendPolicy {
             else -> false
         }
 
+    /** Explicit tap on the text area of a fresh screenshot with no editor
+     * node or soft keyboard. Prefer a UID-bound pointer over an A11y callback. */
+    fun preferTargetedComposerTap(packageName: String, x: Int, y: Int,
+        hasEditor: Boolean, imeTop: Int?,
+    ): Boolean = packageName == WECHAT && !hasEditor && imeTop == null &&
+        x in 120..780 && y in 815..965
+
     private fun composerLabel(text: String?): String = text.orEmpty()
         .filterNot { it.isWhitespace() || it == '\u200b' || it == '\ufeff' }.lowercase()
 

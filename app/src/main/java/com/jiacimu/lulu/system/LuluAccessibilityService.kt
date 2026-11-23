@@ -2001,6 +2001,7 @@ class LuluAccessibilityService : AccessibilityService() {
         internal data class VisualInputFocus(
             val route: LuluVirtualTextInputPolicy.VisualInputRoute,
             val editor: AccessibilityNodeInfo? = null,
+            val canCheckSystemImeTarget: Boolean = false,
         )
 
         /** Resolve focus on the top window of the owned display. Retaining the
@@ -2043,7 +2044,9 @@ class LuluAccessibilityService : AccessibilityService() {
                 targetWindowFocused = window.isFocused || focus?.isFocused == true,
                 localImeVisible = virtualInputKeyboardVisible(displayId, packageName),
             )
-            return VisualInputFocus(route, focus?.takeIf { matches || liftedComposerMatches })
+            return VisualInputFocus(route, focus?.takeIf { matches || liftedComposerMatches },
+                canCheckSystemImeTarget = safeFocus && !editable && selectedEditor == null &&
+                    identity == previousWindow)
         }
 
         /** This editor was matched to the tapped point before or after focus.
