@@ -412,8 +412,8 @@ internal object LuluStrictMode {
             "不是每10秒截图或付费；锁屏、无回复并不能证明睡着。" +
             "这里只能切换前台，不能真正强停或系统级锁死第三方 App；" +
             "系统/支付/通话/隐私应用受保护，主人可从设置或通知随时关闭并撤销未来重启权。" +
-            "操作成功需新证据验证，旧回执不能充当现在的状态。"
-            + LuluUsageLock.modelContext(context, role)
+            "操作成功需新证据验证，旧回执不能充当现在的状态。" +
+            LuluUsageLock.modelContext(context, role)
     }
 }
 
