@@ -23710,6 +23710,12 @@
         "line": 14
       }
     ],
+    "GigWorkLedgerTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/GigWorkLedgerTest.kt",
+        "line": 14
+      }
+    ],
     "GoalDeadlinePerceptionPolicyTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/GoalDeadlinePerceptionPolicyTest.kt",
@@ -51601,6 +51607,17 @@
       "symbols": [
         {
           "name": "FreshInstallNeutralDefaultsTest",
+          "line": 14
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/GigWorkLedgerTest.kt",
+      "lines": 101,
+      "sha256": "7c9684c4e1bc268ce33e5550c664d9f533bcfaa5fb9c0f171c81347666f906a6",
+      "symbols": [
+        {
+          "name": "GigWorkLedgerTest",
           "line": 14
         }
       ]
