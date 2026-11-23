@@ -550,6 +550,10 @@ internal object LuluBackgroundPhoneSession {
         val selectedEditor = withContext(Dispatchers.Main) {
             LuluAccessibilityService.visualEditorAtPoint(id, packageName, x, y)
         }
+        val previousEditor = if (packageName == LuluVirtualChatSendPolicy.WECHAT &&
+            imeBefore == null) withContext(Dispatchers.Main) {
+            LuluAccessibilityService.currentVisualEditor(id, packageName)
+        } else null
         val protected = withContext(Dispatchers.Main) {
             val elements = LuluAccessibilityService.virtualUiSnapshot(id, packageName).optJSONArray("elements")
             (elements?.length() ?: 0) > 0 &&
@@ -568,7 +572,8 @@ internal object LuluBackgroundPhoneSession {
         var pasteWindow = ""
         var focusRecoveryAttempted = false
         suspend fun resolveFocus() = withContext(Dispatchers.Main) {
-            LuluAccessibilityService.visualInputFocus(id, packageName, x, y, selectedEditor, previousWindow)
+            LuluAccessibilityService.visualInputFocus(
+                id, packageName, x, y, selectedEditor, previousWindow, previousEditor, imeBefore)
         }
         // Give the accessibility editor time to appear or move before using the
         // hardware fallback. Once text was attempted, only read back.
@@ -1303,10 +1308,17 @@ internal object LuluBackgroundPhoneSession {
             }
             val visualType = action == "type" && args.has("inputX") && args.has("inputY")
             val visualPress = action in setOf("tap", "long_press")
+            val visualChat = action == "send_chat_message" && activeApp == LuluVirtualChatSendPolicy.WECHAT &&
+                args.has("composerX") && args.has("composerY")
             var beforeTouchPixels = ""
-            if (visualType || visualPress) {
-                val visualX = args.getInt(if (visualType) "inputX" else "x")
-                val visualY = args.getInt(if (visualType) "inputY" else "y")
+            if (visualType || visualPress || visualChat) {
+                val (xKey, yKey) = when {
+                    visualType -> "inputX" to "inputY"
+                    visualChat -> "composerX" to "composerY"
+                    else -> "x" to "y"
+                }
+                val visualX = args.getInt(xKey)
+                val visualY = args.getInt(yKey)
                 val prior = checkNotNull(lastObservedUi)
                 val shot = command(JSONObject().put("action", "observe"))
                 val freshPixels = shot.optString("imageDataUrl")
@@ -1538,8 +1550,7 @@ internal object LuluBackgroundPhoneSession {
                     // Honor the role's screenshot-chosen composer whenever
                     // explicitly provided; the visual route independently
                     // verifies exact recipient, draft and ONE Send control.
-                    if (activeApp == LuluVirtualChatSendPolicy.WECHAT &&
-                        args.has("composerX") && args.has("composerY")) {
+                    if (visualChat) {
                         visualWeChatSend(
                             id, activeApp, recipient, message,
                             args.getInt("composerX"), args.getInt("composerY"),

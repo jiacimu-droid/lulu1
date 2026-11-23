@@ -126,10 +126,7 @@ class LuluVirtualChatSendPolicyTest {
         val talk = b(125, 1040, 610, 1100)
         assertTrue(LuluVirtualChatSendPolicy.isPressToTalk("按住 说话"))
         assertTrue(LuluVirtualChatSendPolicy.isPressToTalk("按住讲话"))
-        assertTrue(LuluVirtualChatSendPolicy.isPressToTalk("可按住 转文字"))
-        assertTrue(LuluVirtualChatSendPolicy.isPressToTalk("按住转文字"))
         assertFalse(LuluVirtualChatSendPolicy.isPressToTalk("聊天记录：按住说话就行"))
-        assertFalse(LuluVirtualChatSendPolicy.isPressToTalk("可按住转文字后点击发消息"))
         val controls = listOf(
             c(b(50, 1040, 103, 1100), "", "", true),
             c(b(640, 1038, 695, 1100), "表情", "", true),
@@ -148,6 +145,31 @@ class LuluVirtualChatSendPolicyTest {
         assertNull("Without a verified clickable control, never invent a tap",
             LuluVirtualChatSendPolicy.voiceToTextControl(
                 talk, listOf(c(b(50, 1040, 103, 1100), "", "", false)), 720, 1280))
+    }
+
+    @Test fun wechatTranscriptionHintBelongsToTheTextComposer() {
+        val policy = LuluVirtualChatSendPolicy
+        for (hint in listOf("可按住 转文字", "按住转文字", "可按住\u200b转文字")) {
+            assertTrue(policy.isTextComposerHint(hint))
+            assertFalse(policy.isPressToTalk(hint))
+        }
+        assertFalse(policy.isTextComposerHint("按住说话"))
+        assertFalse(policy.isTextComposerHint("可按住转文字后点击发消息"))
+    }
+
+    @Test fun keyboardCanLiftTheNewlyFocusedEditorAwayFromTheOriginalTap() {
+        val policy = LuluVirtualChatSendPolicy
+        val width = 707
+        val height = 1536
+        val editor = LuluVirtualChatSendPolicy.ComposerBounds(87, 847, 550, 907)
+        assertTrue(policy.composerLiftedAboveKeyboard(449, 945, width, height, 593, editor))
+        assertFalse(policy.composerLiftedAboveKeyboard(60, 945, width, height, 593, editor))
+        assertFalse(policy.composerLiftedAboveKeyboard(449, 610, width, height, 593, editor))
+        assertFalse(policy.composerLiftedAboveKeyboard(449, 945, width, height, 560, editor))
+        assertFalse(policy.composerLiftedAboveKeyboard(449, 945, width, height, 593,
+            editor.copy(top = 695, bottom = 747)))
+        assertFalse(policy.composerLiftedAboveKeyboard(449, 945, width, height, 593,
+            editor.copy(left = 470, right = 689)))
     }
 
     @Test fun chatHeaderUsesExactVisibleTitleAndToleratesAccessibilityDescription() {

@@ -1259,6 +1259,7 @@ class LuluAccessibilityService : AccessibilityService() {
             val buttons = mutableListOf<AccessibilityNodeInfo>()
             val controls = mutableListOf<LuluVirtualChatSendPolicy.ComposerControl>()
             val voiceRegions = mutableListOf<LuluVirtualChatSendPolicy.ComposerBounds>()
+            var textComposerHint = false
             val scanComplete = LuluVirtualA11yTraversal.forEachVisible(
                 roots = listOf(root),
                 childCount = { it.childCount },
@@ -1279,6 +1280,10 @@ class LuluAccessibilityService : AccessibilityService() {
                     val text = node.text?.toString().orEmpty()
                     val description = node.contentDescription?.toString().orEmpty()
                     val label = description.ifBlank { text }
+                    if (rect.centerY() in (dimensions.second * 4 / 5) until dimensions.second &&
+                        listOf(node.hintText?.toString(), text, description).any(LuluVirtualChatSendPolicy::isTextComposerHint)) {
+                        textComposerHint = true
+                    }
                     if (rect.top >= dimensions.second / 2 &&
                         (LuluVirtualChatSendPolicy.isPressToTalk(text) ||
                             LuluVirtualChatSendPolicy.isPressToTalk(description))) {
@@ -1297,6 +1302,8 @@ class LuluAccessibilityService : AccessibilityService() {
             }
             if (!scanComplete) return result(false, "chat_voice_composer_unverified",
                 "后台聊天栏遍历仍不完整，无法安全切换键盘")
+            if (textComposerHint) return result(false, "chat_text_composer_needs_visual_point",
+                "当前聊天文字栏显示「可按住 转文字」。请按新画面点选中央输入框，或提供文字框坐标后继续。")
             val voice = LuluVirtualChatSendPolicy.uniqueVoiceComposer(
                 voiceRegions, dimensions.first, dimensions.second)
                 ?: return result(false, "chat_voice_composer_unverified",
@@ -1420,6 +1427,7 @@ class LuluAccessibilityService : AccessibilityService() {
             var visible = 0
             var writable = 0
             var voice = 0
+            var textHints = 0
             var clickable = 0
             val complete = LuluVirtualA11yTraversal.forEachVisible(
                 roots = listOf(root),
@@ -1440,18 +1448,24 @@ class LuluAccessibilityService : AccessibilityService() {
                 visible++
                 if (node.isClickable && node.isEnabled) clickable++
                 if (virtualChatEditor(node, packageName, height)) writable++
-                if (LuluVirtualChatSendPolicy.isPressToTalk(node.text?.toString()) ||
-                    LuluVirtualChatSendPolicy.isPressToTalk(node.contentDescription?.toString()))
-                    voice++
+                if (LuluVirtualChatSendPolicy.composerInLowerHalf(composerBounds(node), height)) {
+                    val labels = listOf(node.text?.toString(), node.contentDescription?.toString(),
+                        node.hintText?.toString())
+                    if (labels.any(LuluVirtualChatSendPolicy::isPressToTalk)) voice++
+                    if (packageName == LuluVirtualChatSendPolicy.WECHAT &&
+                        labels.any(LuluVirtualChatSendPolicy::isTextComposerHint)) textHints++
+                }
             }
             result.put("traversalComplete", complete)
                 .put("visibleNodeCount", visible)
                 .put("chatEditorCount", writable)
                 .put("voiceComposerLabelCount", voice)
+                .put("textComposerHintCount", textHints)
                 .put("clickableNodeCount", clickable)
             return result.put("reason", when {
                 !complete -> "a11y_tree_incomplete"
                 visible <= 1 && root.childCount == 0 -> "app_root_empty"
+                writable == 0 && textHints > 0 -> "chat_text_composer_needs_visual_point"
                 writable == 0 && voice == 0 -> "chat_composer_not_exposed"
                 writable == 0 -> "chat_text_editor_not_exposed"
                 else -> "chat_composer_exposed"
@@ -1904,12 +1918,43 @@ class LuluAccessibilityService : AccessibilityService() {
 
         private fun focusedVirtualEditor(
             service: LuluAccessibilityService, displayId: Int, packageName: String,
-        ): AccessibilityNodeInfo? = ownedVirtualRoots(service, displayId, packageName)
-            .mapNotNull { it.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) }
-            .filter(::safeEditable)
-            .distinctBy(::composerBounds)
-            .singleOrNull()
-            ?.takeIf { it.refresh() && it.isFocused && safeEditable(it) }
+        ): AccessibilityNodeInfo? {
+            if (packageName != LuluVirtualChatSendPolicy.WECHAT) return ownedVirtualRoots(service, displayId, packageName)
+                .mapNotNull { it.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) }
+                .filter(::safeEditable)
+                .distinctBy(::composerBounds)
+                .singleOrNull()
+                ?.takeIf { it.refresh() && it.isFocused && safeEditable(it) }
+            val window = topVirtualAppWindow(service, displayId, packageName) ?: return null
+            val root = window.root ?: return null
+            val height = virtualDimensions(service, displayId)?.second ?: return null
+            return virtualInputFocusNode(root, packageName, height)?.takeIf {
+                it.refresh() && it.isFocused && safeEditable(it) && it.windowId == window.id &&
+                    it.packageName?.toString() == packageName && !protectedEditor(it)
+            }
+        }
+
+        private fun protectedEditor(node: AccessibilityNodeInfo): Boolean = node.isPassword ||
+            LuluPhoneInteractionPolicy.hardBlocked(node.hintText?.toString().orEmpty(),
+                node.viewIdResourceName.orEmpty())
+
+        /** WeChat may report the containing View as input focus. Look for its
+         * one live focused composer when the root omits the editable child. */
+        private fun virtualInputFocusNode(
+            root: AccessibilityNodeInfo, packageName: String, height: Int,
+        ): AccessibilityNodeInfo? {
+            val focus = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+            if (packageName != LuluVirtualChatSendPolicy.WECHAT ||
+                (focus != null && (focus.isEditable || protectedEditor(focus) ||
+                    focus.actionList.any { it.id == AccessibilityNodeInfo.ACTION_SET_TEXT }))) return focus
+            return chatComposerEditors(root, packageName, height)
+                .filter { it.isFocused && virtualChatEditor(it, packageName, height) }
+                .distinctBy(::composerBounds).singleOrNull() ?: focus
+        }
+
+        fun currentVisualEditor(
+            displayId: Int, packageName: String,
+        ): AccessibilityNodeInfo? = instance?.let { focusedVirtualEditor(it, displayId, packageName) }
 
         private fun editorContainsPoint(
             field: AccessibilityNodeInfo, width: Int, height: Int, x: Int, y: Int,
@@ -1925,6 +1970,12 @@ class LuluAccessibilityService : AccessibilityService() {
             val service = instance ?: return null
             val (width, height) = virtualDimensions(service, displayId) ?: return null
             val root = topVirtualAppWindow(service, displayId, packageName)?.root ?: return null
+            if (packageName == LuluVirtualChatSendPolicy.WECHAT && y >= 500) {
+                val composer = chatComposerEditors(root, packageName, height).filter {
+                    virtualChatEditor(it, packageName, height) && editorContainsPoint(it, width, height, x, y)
+                }
+                if (composer.isNotEmpty()) return composer.singleOrNull()
+            }
             return visibleEditors(root).singleOrNull { editorContainsPoint(it, width, height, x, y) }
         }
 
@@ -1957,6 +2008,7 @@ class LuluAccessibilityService : AccessibilityService() {
         internal fun visualInputFocus(
             displayId: Int, packageName: String, x: Int, y: Int,
             selectedEditor: AccessibilityNodeInfo?, previousWindow: String,
+            previousEditor: AccessibilityNodeInfo?, imeBefore: Int?,
         ): VisualInputFocus {
             val retry = VisualInputFocus(LuluVirtualTextInputPolicy.VisualInputRoute.WAIT)
             val service = instance ?: return retry
@@ -1965,26 +2017,33 @@ class LuluAccessibilityService : AccessibilityService() {
             val window = topVirtualAppWindow(service, displayId, packageName) ?: return retry
             val root = window.root ?: return retry
             val (width, height) = virtualDimensions(service, displayId) ?: return retry
-            val focus = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+            val focus = virtualInputFocusNode(root, packageName, height)
             if (focus != null && !focus.refresh()) return retry
             val offersSetText = focus?.actionList?.any { it.id == AccessibilityNodeInfo.ACTION_SET_TEXT } == true
             val editable = focus?.isEditable == true || offersSetText
             val safeFocus = focus == null || (focus.packageName?.toString() == packageName &&
-                focus.windowId == window.id && !focus.isPassword && focus.isEnabled && focus.isVisibleToUser)
-            val matches = editable && focus != null && focus.isFocused && (
-                if (selectedEditor != null) identity == previousWindow && focus == selectedEditor
-                else editorContainsPoint(focus, width, height, x, y)
-            )
+                focus.windowId == window.id && !protectedEditor(focus) && focus.isEnabled && focus.isVisibleToUser)
+            val imeTop = virtualInputImeTopPermille(displayId, packageName)
+            val matches = editable && focus != null && focus.isFocused &&
+                (if (selectedEditor != null) identity == previousWindow && focus == selectedEditor
+                else editorContainsPoint(focus, width, height, x, y))
+            val liftedComposerMatches = !matches && editable && focus != null && focus.isFocused &&
+                identity == previousWindow && packageName == LuluVirtualChatSendPolicy.WECHAT &&
+                focus != previousEditor && imeBefore == null && imeTop != null &&
+                (selectedEditor == null || virtualChatEditor(selectedEditor, packageName, height)) &&
+                virtualChatEditor(focus, packageName, height) &&
+                LuluVirtualChatSendPolicy.composerLiftedAboveKeyboard(
+                    x, y, width, height, imeTop, composerBounds(focus))
             val route = LuluVirtualTextInputPolicy.visualInputRoute(
                 safeFocus = safeFocus,
                 hasKnownEditor = editable || selectedEditor != null,
-                matchesEditor = matches,
+                matchesEditor = matches || liftedComposerMatches,
                 supportsSetText = offersSetText,
                 sameWindow = identity == previousWindow,
                 targetWindowFocused = window.isFocused || focus?.isFocused == true,
                 localImeVisible = virtualInputKeyboardVisible(displayId, packageName),
             )
-            return VisualInputFocus(route, focus?.takeIf { matches })
+            return VisualInputFocus(route, focus?.takeIf { matches || liftedComposerMatches })
         }
 
         /** This editor was matched to the tapped point before or after focus.
@@ -1998,7 +2057,7 @@ class LuluAccessibilityService : AccessibilityService() {
                 text.isBlank() || text.length > LuluVirtualTextInputPolicy.MAX_TEXT_CHARS ||
                 virtualWindowStatus(displayId, packageName).optString("kind") != "target" ||
                 topVirtualAppWindow(service, displayId, packageName)?.id != field.windowId ||
-                !field.refresh() || !field.isFocused || !safeEditable(field) || !authorized())
+                !field.refresh() || !field.isFocused || !safeEditable(field) || protectedEditor(field) || !authorized())
                 return null
             fun receipt(accepted: Boolean, verified: Boolean, code: String) =
                 JSONObject().put("accepted", accepted)
@@ -2052,8 +2111,11 @@ class LuluAccessibilityService : AccessibilityService() {
                 virtualWindowStatus(displayId, packageName).optString("kind") != "target"
             ) return false
             val window = topVirtualAppWindow(service, displayId, packageName) ?: return false
-            val field = window.root?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: return false
+            val root = window.root ?: return false
+            val height = virtualDimensions(service, displayId)?.second ?: return false
+            val field = virtualInputFocusNode(root, packageName, height) ?: return false
             return field.refresh() && field.isFocused && safeEditable(field) &&
+                !protectedEditor(field) &&
                 field.windowId == window.id && field.packageName?.toString() == packageName &&
                 !field.isShowingHintText && field.text?.toString() == expected &&
                 virtualWindowStatus(displayId, packageName).optString("kind") == "target" &&
