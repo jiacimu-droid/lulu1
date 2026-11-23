@@ -51,12 +51,14 @@ internal object LuluShellTouchInput {
         val px = (width - 1) * x / 1000f
         val py = (height - 1) * y / 1000f
         val started = SystemClock.uptimeMillis()
+        val finger = MotionEvent.PointerProperties().apply { id = 0; toolType = MotionEvent.TOOL_TYPE_FINGER }
+        val position = MotionEvent.PointerCoords().apply { this.x = px; this.y = py; size = 1f }
         fun send(action: Int): Boolean {
-            val event = MotionEvent.obtain(started, SystemClock.uptimeMillis(), action, px, py, 0)
-            return try {
-                event.source = InputDevice.SOURCE_TOUCHSCREEN
-                LuluShellTextInput.injectTargeted(event, displayId, uid)
-            } finally { event.recycle() }
+            position.pressure = if (action == MotionEvent.ACTION_DOWN) 1f else 0f
+            val event = MotionEvent.obtain(started, SystemClock.uptimeMillis(), action, 1,
+                arrayOf(finger), arrayOf(position), 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0)
+            return try { LuluShellTextInput.injectTargeted(event, displayId, uid) }
+            finally { event.recycle() }
         }
         val actual = dispatch(
             sendDown = { send(MotionEvent.ACTION_DOWN) },
