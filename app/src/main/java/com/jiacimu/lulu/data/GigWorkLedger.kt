@@ -69,11 +69,22 @@ internal object GigWorkLedger {
                 if (existing != null) return JSONObject().put("success", true)
                     .put("status", "succeeded").put("alreadyRecorded", true)
                     .put("project", existing).put("summary", "来源已记录，没有重复新建")
+                val evidenceId = args.optString("sourceEvidenceId").trim().take(160)
+                val evidence = evidenceId.takeIf(String::isNotBlank)
+                    ?.let { SharedExperienceTimeline.eventsByIds(characterId, listOf(it)).firstOrNull() }
+                    ?.takeIf { event ->
+                        event.evidenceKind == EventEvidenceKind.ToolResult &&
+                            !event.occurredAt.isAfter(Instant.now().plusSeconds(120)) &&
+                            !event.occurredAt.isBefore(Instant.now().minusSeconds(7 * 86400L))
+                    }
+                if (evidenceId.isNotBlank() && evidence == null)
+                    return error("来源证据ID不是本角色近期真实工具回执，拒绝伪造出处")
                 val now = Instant.now().toString()
                 val entry = JSONObject()
                     .put("id", UUID.randomUUID().toString()).put("title", title)
                     .put("sourceUrl", url)
-                    .put("sourceEvidenceId", args.optString("sourceEvidenceId").trim().take(160))
+                    .put("sourceEvidenceId", evidence?.id.orEmpty())
+                    .put("sourceEvidenceLinked", evidence != null)
                     .put("requirements", args.optString("requirements").trim().take(800))
                     .put("state", "candidate").put("ownerApproved", false)
                     .put("paymentConfirmedByOwner", false)
@@ -84,7 +95,9 @@ internal object GigWorkLedger {
                 save(context, characterId, next)
                 JSONObject().put("success", true).put("status", "succeeded")
                     .put("project", entry)
-                    .put("summary", "已保存待主人审核的机会与费用估算；未联系客户、未签约、未收款")
+                    .put("summary", "已保存待主人审核的机会与费用估算；来源证据" +
+                        (if (evidence == null) "未关联，尚需核对" else "已关联本人真实观察回执") +
+                        "；未联系客户、未签约、未收款")
             }
             "progress" -> {
                 val state = args.optString("state").trim().lowercase()
@@ -146,7 +159,9 @@ internal object GigWorkLedger {
             recent.forEach {
                 val estimate = it.optJSONObject("costEstimate") ?: JSONObject()
                 appendLine("项目ID=" + it.optString("id") + "；" + it.optString("title").take(40) +
-                    "；状态=" + it.optString("state") + "；主人批准=" + it.optBoolean("ownerApproved") +
+                    "；状态=" + it.optString("state") +
+                    "；有本人来源回执=" + it.optBoolean("sourceEvidenceLinked") +
+                    "；主人批准=" + it.optBoolean("ownerApproved") +
                     "；主人确认到账=" + it.optBoolean("paymentConfirmedByOwner") +
                     "；预计模型费用=" + estimate.optLong("estimatedModelCents") + "分" +
                     "；链接=" + it.optString("sourceUrl").take(100))
