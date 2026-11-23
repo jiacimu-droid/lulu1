@@ -685,7 +685,7 @@
       },
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellTouchInput.kt",
-        "line": 27
+        "line": 28
       }
     ],
     "append": [
@@ -2723,11 +2723,11 @@
       },
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellTextInput.kt",
-        "line": 70
+        "line": 109
       },
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellTouchInput.kt",
-        "line": 56
+        "line": 58
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/RolePhoneActivityTest.kt",
@@ -4415,7 +4415,7 @@
       },
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellTextInput.kt",
-        "line": 54
+        "line": 94
       }
     ],
     "PendingTouch": [
@@ -7979,11 +7979,11 @@
       },
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellTextInput.kt",
-        "line": 58
+        "line": 98
       },
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellTouchInput.kt",
-        "line": 43
+        "line": 44
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterPerceptionContextTest.kt",
@@ -8565,7 +8565,7 @@
       },
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellTextInput.kt",
-        "line": 111
+        "line": 152
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterCausalTraceTest.kt",
@@ -10623,7 +10623,7 @@
       },
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellTextInput.kt",
-        "line": 83
+        "line": 124
       }
     ],
     "DevelopmentMaturity": [
@@ -19445,13 +19445,13 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 821
+        "line": 822
       }
     ],
     "stillAuthorized": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 1281
+        "line": 1282
       }
     ],
     "LuluDeviceToolBridge": [
@@ -20838,22 +20838,34 @@
         "line": 93
       }
     ],
+    "userOfTopApp": [
+      {
+        "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellInputTarget.kt",
+        "line": 21
+      }
+    ],
+    "uidOfTopApp": [
+      {
+        "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellInputTarget.kt",
+        "line": 43
+      }
+    ],
     "mayPaste": [
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellTextInput.kt",
-        "line": 33
+        "line": 35
       }
     ],
     "paste": [
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellTextInput.kt",
-        "line": 107
+        "line": 148
       }
     ],
     "allowed": [
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellTouchInput.kt",
-        "line": 19
+        "line": 20
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/SleepCallContinuationPolicyTest.kt",
@@ -20863,7 +20875,7 @@
     "touch": [
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellTouchInput.kt",
-        "line": 40
+        "line": 41
       }
     ],
     "AndroidAdb": [
@@ -26039,7 +26051,7 @@
     "LuluShellTouchInputTest": [
       {
         "path": "app/src/test/java/com/wangzan101/mika/cap/phone/shell/LuluShellTouchInputTest.kt",
-        "line": 5
+        "line": 6
       }
     ],
     "TimelineMigrationTest": [
@@ -45640,8 +45652,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-      "lines": 2364,
-      "sha256": "3d78daa7dfe2dd6c4b4da7e74527cc171d8d62fcfef5ad24a218980531e45e8b",
+      "lines": 2365,
+      "sha256": "e7d460ab23ee459f10e7c3590845f32f5926a37f5b0c69b7468b461d9d13d307",
       "symbols": [
         {
           "name": "resumeByOwner",
@@ -45673,11 +45685,11 @@
         },
         {
           "name": "stopped",
-          "line": 821
+          "line": 822
         },
         {
           "name": "stillAuthorized",
-          "line": 1281
+          "line": 1282
         }
       ]
     },
@@ -47223,7 +47235,7 @@
     {
       "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellDisplayMain.kt",
       "lines": 506,
-      "sha256": "a039f335b9cf7f19f9f390bb206126320be766929d363f2c294530ba2c5f1ec0",
+      "sha256": "79d8d0944bd5b3156046b4fa6ade1219d4c872de74b877dce781e039f17731c1",
       "symbols": [
         {
           "name": "LuluShellDisplayMain",
@@ -47236,44 +47248,59 @@
       ]
     },
     {
+      "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellInputTarget.kt",
+      "lines": 55,
+      "sha256": "d29c8631db303d8c1d15d9c8b7fa143ca46ee0aa80d0548e291cf6bf4b79377a",
+      "symbols": [
+        {
+          "name": "userOfTopApp",
+          "line": 21
+        },
+        {
+          "name": "uidOfTopApp",
+          "line": 43
+        }
+      ]
+    },
+    {
       "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellTextInput.kt",
-      "lines": 162,
-      "sha256": "e4aea3ed5e135d443fa96747aaf3d6f0208781b876e4f64de4d992ed8cc00ac5",
+      "lines": 202,
+      "sha256": "322bad4ace8b941c3bd257e13f22f87d6cbd91f12009053d07c1cdff4dbb92fc",
       "symbols": [
         {
           "name": "mayPaste",
-          "line": 33
+          "line": 35
         },
         {
           "name": "back",
-          "line": 54
+          "line": 94
         },
         {
           "name": "receipt",
-          "line": 58
+          "line": 98
         },
         {
           "name": "send",
-          "line": 70
+          "line": 109
         },
         {
           "name": "key",
-          "line": 83
+          "line": 124
         },
         {
           "name": "paste",
-          "line": 107
+          "line": 148
         },
         {
           "name": "result",
-          "line": 111
+          "line": 152
         }
       ]
     },
     {
       "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellTouchInput.kt",
-      "lines": 75,
-      "sha256": "79f262192619419a74832bf51401914f08bfe6605421dd271cf08233285cfdde",
+      "lines": 93,
+      "sha256": "461bfd4e3ac7d4643b3962033e9db17d7605da3888a93366873d2e6ec2dbad62",
       "symbols": [
         {
           "name": "Dispatch",
@@ -47281,23 +47308,23 @@
         },
         {
           "name": "allowed",
-          "line": 19
+          "line": 20
         },
         {
           "name": "dispatch",
-          "line": 27
+          "line": 28
         },
         {
           "name": "touch",
-          "line": 40
+          "line": 41
         },
         {
           "name": "receipt",
-          "line": 43
+          "line": 44
         },
         {
           "name": "send",
-          "line": 56
+          "line": 58
         }
       ]
     },
@@ -55288,12 +55315,12 @@
     },
     {
       "path": "app/src/test/java/com/wangzan101/mika/cap/phone/shell/LuluShellTouchInputTest.kt",
-      "lines": 51,
-      "sha256": "4e26b9561d82a540fd14edf92d3fb3dd5e5ea1d8a76e249b53f815eae4a6fcc1",
+      "lines": 71,
+      "sha256": "d54d469052d6ba5e4f712d6d3e9280eab4eea502cd3408aa9363a7b173aa4617",
       "symbols": [
         {
           "name": "LuluShellTouchInputTest",
-          "line": 5
+          "line": 6
         }
       ]
     },
