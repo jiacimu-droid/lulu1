@@ -101,6 +101,7 @@ class LuluVisualChatDraftPolicyTest {
 
     @Test fun composerPointRequiresActualBottomLeftAreaAndBothCoordinates() {
         assertTrue(LuluVisualChatDraftPolicy.composerPointSafe(480, 900))
+        assertTrue(LuluVisualChatDraftPolicy.composerPointSafe(450, 968))
         assertFalse(LuluVisualChatDraftPolicy.composerPointSafe(960, 900))
         assertFalse(LuluVisualChatDraftPolicy.composerPointSafe(480, 100))
         val base = JSONObject()
@@ -114,6 +115,28 @@ class LuluVisualChatDraftPolicyTest {
             JSONObject(base.toString()).put("composerX", 450).put("composerY", 1002)))
         assertNull(LuluBackgroundPhoneArgumentPolicy.invalidReason("send_chat_message",
             JSONObject(base.toString()).put("composerX", 450).put("composerY", 900)))
+    }
+
+    @Test fun keyboardlessWeChatVerifiesOnlyTheSelectedFooterAndCountsANewBottomBubble() {
+        val header = line("文件传输助手", 238, 22, 396, 53)
+        val draft = line("草稿核对", 90, 1303, 184, 1327)
+        val send = line("发送", 552, 1302, 603, 1328)
+        val oldHistory = line("草稿核对", 410, 1182, 516, 1212)
+        val before = listOf(header, draft, send, oldHistory)
+        val proof = LuluVisualChatDraftPolicy.verifiedDraft(before,
+            "文件传输助手", "草稿核对", 625, 1356, imeTopY = null, composerY = 968)
+        assertNotNull(proof)
+        assertTrue(proof!!.sendY > 965)
+        assertEquals(1, proof.previousOutgoing)
+        val freshBubble = line("草稿核对", 415, 1236, 519, 1262)
+        assertEquals(2, LuluVisualChatDraftPolicy.outgoingCount(
+            listOf(header, oldHistory, freshBubble), "草稿核对", 625, 1356, proof.sendY))
+        assertNull(LuluVisualChatDraftPolicy.verifiedDraft(listOf(header, oldHistory, send),
+            "文件传输助手", "草稿核对", 625, 1356, imeTopY = null, composerY = 968))
+        assertNull(LuluVisualChatDraftPolicy.verifiedDraft(before,
+            "文件传输助手", "草稿核对", 625, 1356, imeTopY = null, composerY = 760))
+        assertNull(LuluVisualChatDraftPolicy.verifiedDraft(before,
+            "文件传输助手", "草稿核对", 625, 1356, imeTopY = 1250, composerY = 968))
     }
 
     @Test fun shellUnicodeTransportRefusesOwnerScreenWrongAppOrEmptyText() {

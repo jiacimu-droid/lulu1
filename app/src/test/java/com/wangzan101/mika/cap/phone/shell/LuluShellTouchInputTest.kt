@@ -47,19 +47,4 @@ class LuluShellTouchInputTest {
         assertTrue(result.up)
         assertEquals(listOf("down", "up"), events)
     }
-
-    @Test fun systemImeTargetMustMatchTheOwnedDisplayAndTheExactPackage() {
-        val expected = " imeInputTarget in display# 9 Window{3adce u0 com.tencent.mm/.ui.LauncherUI}"
-        val ownerDisplay = expected.replace("display# 9", "display# 0")
-        val control = expected.replace("imeInputTarget", "imeControlTarget")
-        val otherPackage = expected.replace("com.tencent.mm/", "com.tencent.mm.other/")
-        fun target(vararg lines: String) =
-            LuluShellTextInput.ownsImeInputTarget(lines.asSequence(), 9, "com.tencent.mm")
-
-        assertTrue(target(ownerDisplay, control, expected))
-        assertFalse(target(ownerDisplay, control))
-        assertFalse(target(otherPackage))
-        assertFalse(target(expected, otherPackage))
-        assertFalse(LuluShellTextInput.ownsImeInputTarget(sequenceOf(ownerDisplay), 0, "com.tencent.mm"))
-    }
 }

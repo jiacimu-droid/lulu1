@@ -340,8 +340,7 @@ object LuluShellDisplayMain {
             pendingActionFrameBarrierNanos = discardPreActionFrames()
             pendingActionNeedsFrame = true
             return LuluShellTextInput.paste(ShellContext.create(), id,
-                cmd.optString("packageName"), targetPackage, cmd.optString("text"),
-                requireImeTarget = cmd.optBoolean("requireImeTarget"))
+                cmd.optString("packageName"), targetPackage, cmd.optString("text"))
         }
         // Only this helper-owned display, UID-targeted touch/Unicode and frames
         // belong to shell. No generic keyevents or main-display fallback.

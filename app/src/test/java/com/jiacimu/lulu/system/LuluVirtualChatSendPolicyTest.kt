@@ -157,15 +157,28 @@ class LuluVirtualChatSendPolicyTest {
         assertFalse(policy.isTextComposerHint("可按住转文字后点击发消息"))
     }
 
-    @Test fun missingWechatEditorUsesTargetedTouchOnlyOnTheSelectedComposer() {
+    @Test fun screenshotOnlyWechatUsesNativeTouchAtTheRealComposerPoint() {
         val policy = LuluVirtualChatSendPolicy
-        assertTrue(policy.preferTargetedComposerTap(policy.WECHAT, 450, 945, false, null))
-        assertFalse(policy.preferTargetedComposerTap(policy.WECHAT, 450, 945, true, null))
-        assertFalse(policy.preferTargetedComposerTap(policy.WECHAT, 450, 945, false, 620))
-        assertFalse(policy.preferTargetedComposerTap(policy.WECHAT, 52, 945, false, null))
-        assertFalse(policy.preferTargetedComposerTap(policy.WECHAT, 939, 945, false, null))
-        assertFalse(policy.preferTargetedComposerTap(policy.WECHAT, 450, 790, false, null))
-        assertFalse(policy.preferTargetedComposerTap(policy.DOUYIN, 450, 945, false, null))
+        // The actual editor center is 96.8% down the virtual frame.
+        assertTrue(LuluVirtualTextInputPolicy.inputPointSafe(450, 968, null))
+        assertTrue(policy.preferTargetedVisualTap(policy.WECHAT, hasMatchingNode = false))
+        assertFalse(policy.preferTargetedVisualTap(policy.WECHAT, hasMatchingNode = true))
+        assertFalse(policy.preferTargetedVisualTap(policy.DOUYIN, hasMatchingNode = false))
+    }
+
+    @Test fun verifiedNativeTapCanTryOnePasteWithoutATreeOrKeyboard() {
+        val policy = LuluVirtualTextInputPolicy
+        fun route(tapped: Boolean = true, sameWindow: Boolean = true,
+            knownEditor: Boolean = false, safeFocus: Boolean = true,
+        ) = policy.visualInputRoute(safeFocus, knownEditor, matchesEditor = false,
+            supportsSetText = false, sameWindow = sameWindow, targetWindowFocused = false,
+            localImeVisible = false, targetedPointTapped = tapped)
+
+        assertEquals(LuluVirtualTextInputPolicy.VisualInputRoute.TARGETED_PASTE, route())
+        assertEquals(LuluVirtualTextInputPolicy.VisualInputRoute.WAIT, route(tapped = false))
+        assertEquals(LuluVirtualTextInputPolicy.VisualInputRoute.WAIT, route(sameWindow = false))
+        assertEquals(LuluVirtualTextInputPolicy.VisualInputRoute.WAIT, route(knownEditor = true))
+        assertEquals(LuluVirtualTextInputPolicy.VisualInputRoute.WAIT, route(safeFocus = false))
     }
 
     @Test fun keyboardCanLiftTheNewlyFocusedEditorAwayFromTheOriginalTap() {

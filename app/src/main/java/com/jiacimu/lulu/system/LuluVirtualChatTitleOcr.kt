@@ -113,6 +113,7 @@ internal object LuluVirtualChatTitleOcr {
      */
     suspend fun inspectVisualDraft(
         displayId: Int, packageName: String, recipient: String, message: String,
+        composerY: Int,
         frameSource: suspend () -> Bitmap?,
     ): LuluVisualChatDraftPolicy.Proof? = withTimeoutOrNull(8_000L) {
         screenshotGate.withLock {
@@ -121,12 +122,11 @@ internal object LuluVirtualChatTitleOcr {
                 LuluAccessibilityService.virtualChatWindowIdentity(displayId, packageName)
             }
             if (before.isBlank()) return@withLock null
-            // The exact IME rectangle is a different Android window on the
-            // SAME display. A "发送" label inside that keyboard cannot prove
-            // the app's own irreversible Send button.
+            // When present, the IME bounds exclude keyboard action labels.
+            // Otherwise proof must use the unchanged visual composer row.
             val imeTop = withContext(Dispatchers.Main) {
                 LuluAccessibilityService.virtualChatImeTopPermille(displayId, packageName)
-            } ?: return@withLock null
+            }
             val image = frameSource() ?: return@withLock null
             val width = image.width
             val height = image.height
@@ -137,11 +137,13 @@ internal object LuluVirtualChatTitleOcr {
             val imeAfter = withContext(Dispatchers.Main) {
                 LuluAccessibilityService.virtualChatImeTopPermille(displayId, packageName)
             }
-            if (before != after || after.isBlank() || imeAfter == null ||
-                kotlin.math.abs(imeAfter - imeTop) > 30) return@withLock null
-            val boundary = height * minOf(imeTop, imeAfter) / 1000
+            if (before != after || (imeTop == null) != (imeAfter == null) ||
+                (imeTop != null && imeAfter != null && kotlin.math.abs(imeAfter - imeTop) > 30))
+                return@withLock null
+            val boundary = if (imeTop != null && imeAfter != null)
+                height * minOf(imeTop, imeAfter) / 1000 else null
             LuluVisualChatDraftPolicy.verifiedDraft(
-                lines, recipient, message, width, height, boundary)
+                lines, recipient, message, width, height, boundary, composerY)
         }
     }
 
@@ -149,10 +151,11 @@ internal object LuluVirtualChatTitleOcr {
      * click even if OCR fails: an ambiguous result must NOT trigger retries. */
     suspend fun outgoingAppearedVisually(
         displayId: Int, packageName: String, recipient: String, message: String,
-        previousOutgoing: Int, frameSource: suspend () -> Bitmap?,
+        previousOutgoing: Int, composerY: Int, frameSource: suspend () -> Bitmap?,
     ): Boolean = withTimeoutOrNull(8_000L) {
         screenshotGate.withLock {
-            if (packageName != LuluVirtualChatSendPolicy.WECHAT || previousOutgoing < 0)
+            if (packageName != LuluVirtualChatSendPolicy.WECHAT || previousOutgoing < 0 ||
+                composerY !in 460..990)
                 return@withLock false
             val before = withContext(Dispatchers.Main) {
                 LuluAccessibilityService.virtualChatWindowIdentity(displayId, packageName)
@@ -167,7 +170,7 @@ internal object LuluVirtualChatTitleOcr {
             }
             before == after && after.isNotBlank() &&
                 hasExactToolbarTitle(lines, recipient, width, height, centeredToolbar = true) &&
-                LuluVisualChatDraftPolicy.outgoingCount(lines, message, width, height) > previousOutgoing
+                LuluVisualChatDraftPolicy.outgoingCount(lines, message, width, height, composerY) > previousOutgoing
         }
     } ?: false
 

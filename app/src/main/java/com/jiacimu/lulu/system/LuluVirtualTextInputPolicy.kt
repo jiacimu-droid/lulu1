@@ -12,7 +12,7 @@ internal object LuluVirtualTextInputPolicy {
     const val MAX_TEXT_CHARS = 1800
 
     fun inputPointSafe(x: Int, y: Int, imeTopPermille: Int?): Boolean =
-        x in 15..985 && y in 35..970 &&
+        x in 15..985 && y in 35..990 &&
             (imeTopPermille == null || y < imeTopPermille - 8)
 
     /** A visual click may expose a focused accessibility editor only AFTER
@@ -41,10 +41,14 @@ internal object LuluVirtualTextInputPolicy {
     fun visualInputRoute(
         safeFocus: Boolean, hasKnownEditor: Boolean, matchesEditor: Boolean,
         supportsSetText: Boolean, sameWindow: Boolean, targetWindowFocused: Boolean,
-        localImeVisible: Boolean,
+        localImeVisible: Boolean, targetedPointTapped: Boolean = false,
     ): VisualInputRoute = when {
         !safeFocus || (hasKnownEditor && !matchesEditor) -> VisualInputRoute.WAIT
         matchesEditor && supportsSetText -> VisualInputRoute.SET_TEXT
+        // Mika typeAt: the one explicit native tap already reached the
+        // same target. A UID-bound selection is the first key dispatch.
+        sameWindow && targetedPointTapped && !hasKnownEditor ->
+            VisualInputRoute.TARGETED_PASTE
         (sameWindow || matchesEditor) && (targetWindowFocused || localImeVisible) ->
             VisualInputRoute.TARGETED_PASTE
         else -> VisualInputRoute.WAIT
