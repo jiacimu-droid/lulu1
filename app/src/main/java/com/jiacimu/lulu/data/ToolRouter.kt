@@ -328,6 +328,12 @@ object ToolRouter {
                             .put("summary", "已向本机播放器发出停止歌曲指令").toString()
                     } else if (name == com.jiacimu.lulu.ai.JevDirections.TOOL) {
                         com.jiacimu.lulu.ai.JevDirections.evaluate(context, characterId, args)
+                    } else if (name == "set_self_avatar") {
+                        withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            RoleAvatarActions.change(context, characterId, args)
+                        }.toString()
+                    } else if (name == "inspect_profile_avatars") {
+                        RoleAvatarActions.inspect(context, characterId, args).toString()
                     } else if (name == "save_photo") {
                         val saved = withContext(kotlinx.coroutines.Dispatchers.IO) {
                             val messageId = args.optString("messageId").trim()

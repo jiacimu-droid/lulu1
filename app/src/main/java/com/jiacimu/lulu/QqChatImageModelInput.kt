@@ -24,7 +24,10 @@ internal data class QqPreparedChatPhotos(
     }) + if (messageIds.isEmpty()) "" else
         " 若你确实想把其中一张照片留在自己的手机相册，可在同轮 steps 选择 save_photo，" +
             "args.messageId 必须是对应的真实消息ID：" + messageIds.joinToString("、") +
-            "。需等待真实保存回执；不想保存可跳过。"
+            "。需等待真实保存回执；不想保存可跳过。" +
+            " 若想把这张照片或情侣头像的另一半设为自己头像，可选择 set_self_avatar，" +
+            "args.messageId 必须是真实收到的上述图片ID；由本人看图选择 crop=full|left|right|top|bottom，" +
+            "只有工具成功回执才算真正换好了。"
 }
 
 internal object QqChatImageModelInput {

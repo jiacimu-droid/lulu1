@@ -302,6 +302,8 @@ internal object CompanionActionRuntime {
             appendLine("不能保证复现现成热门歌曲的原版旋律或原唱；如无合法使用权，请创作新歌，而不是假装生成了某歌曲翻唱。")
         }
 
+        appendLine("- set_self_avatar，args={\"messageId\":\"本人收到的真实图片消息ID\",\"crop\":\"full|left|right|top|bottom\"}：用自己看到的原图为自己更换头像，也可指定本人相册 photoId（不可同时提供 messageId）；情侣头像可自主选择另一半，不替主人修改头像。只有实际成功回执才算换好。")
+        appendLine("- inspect_profile_avatars，args={\"whose\":\"self|user|both\"}：让自己下次正常多模态决策真正收到当前头像像素；工具仅安排读取，本轮尚未看见，不额外单独启动识图API。")
         appendLine("- save_photo：你自己的手机有独立相册。确实想收藏用户发来的某张图片，可用 args={\"messageId\":\"这张真实聊天图片的消息ID\"}；若是你刚通过 image_search 搜到的照片，用 args={\"searchId\":\"本人真实搜图返回的searchId\",\"index\":0}，执行器才下载并真正保存。不可编造消息ID/搜索ID，不能替别的角色保存，也不能只说一句‘收藏啦’冒充执行成功。\u0020")
         appendLine("- write_phone_memo，args={\"title\":\"自己写的标题\",\"content\":\"本人真正想保存的内容\",\"kind\":\"memo|life|responsibility\",\"memoId\":\"修改已有备忘录时才填写真实ID\"}：把本人选择记录的随手想法、生活片段或责任提示保存在自己的手机备忘录，真实保存后才能说已记下。备忘录不自动变为日程、闹钟或完成凭据；若真想安排行动，另用已有日程/承诺工具。")
         CharacterLifeStore.phoneMemos(characterId).takeLast(4).forEach { memo ->
@@ -1559,6 +1561,7 @@ internal object SearchReceiptFeedback {
     /** One vocabulary for result-bearing reads, including optional model
      * references, across all scene adapters. No result selects a new action. */
     val resultTools = setOf("web_search", "image_search", "read_xiaohongshu",
+        "inspect_profile_avatars",
         "read_self_todo", "read_self_preface", "capture_screen", "read_screen", com.jiacimu.lulu.ai.JevDirections.TOOL)
 
     /** Use the actual persisted receipt ID, including a pre-execution refusal.
