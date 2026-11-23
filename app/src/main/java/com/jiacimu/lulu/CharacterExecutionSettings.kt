@@ -21,6 +21,7 @@ import java.time.format.DateTimeFormatter
 internal fun CharacterExecutionSettings(characterId: String) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("lulu_execution_policy", Context.MODE_PRIVATE) }
+    var gigRefresh by remember(characterId) { mutableIntStateOf(0) }
     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
         Text("操作授权", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         val permissionGroups = listOf(
@@ -57,13 +58,13 @@ internal fun CharacterExecutionSettings(characterId: String) {
                     Switch(checked = allowed, onCheckedChange = { next ->
                         if (prefs.edit().putBoolean("$characterId:$key", next).commit()) {
                             allowed = next
+                            if (key == "gig_work") gigRefresh++
                         }
                     })
                 }
             }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
-        var gigRefresh by remember(characterId) { mutableIntStateOf(0) }
         val gigEnabled = prefs.getBoolean(characterId + ":gig_work", false)
         if (gigEnabled) {
             Text("接单项目簿 · 只用现有模型与已授权搜索/虚拟屏；不额外调用付费模型。所有外部报价、对客户承诺、真实交付与付款需你在平台自行确认。", style = MaterialTheme.typography.bodySmall)
