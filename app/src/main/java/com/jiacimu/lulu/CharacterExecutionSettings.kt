@@ -65,7 +65,9 @@ internal fun CharacterExecutionSettings(characterId: String) {
             }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
-        val gigEnabled = prefs.getBoolean(characterId + ":gig_work", false)
+        val gigEnabled = remember(characterId, gigRefresh) {
+            prefs.getBoolean(characterId + ":gig_work", false)
+        }
         if (gigEnabled) {
             Text("接单项目簿 · 只用现有模型与已授权搜索/虚拟屏；不额外调用付费模型。所有外部报价、对客户承诺、真实交付与付款需你在平台自行确认。", style = MaterialTheme.typography.bodySmall)
             val projects = remember(characterId, gigRefresh) {
