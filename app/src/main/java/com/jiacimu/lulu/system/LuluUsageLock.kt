@@ -120,14 +120,15 @@ object LuluUsageLock {
                 characterId !in MigratedDomainStores.characters.settings.value.keys ||
                 prerequisite(context) != null) return false
         }
+        val ownedSession = if (!value) LuluStrictMode.active(context)
+            ?.takeIf { it.optString("origin") == "usage_guard" } else null
         if (!prefs(context).edit().putBoolean(ENABLED, value)
                 .putString(SUPERVISOR, characterId).remove(PAUSE_UNTIL).commit()) return false
         clearObservation(context)
         if (value) showNotice(context, "角色已获准查看使用情况并自主判断")
         else {
-            val session = LuluStrictMode.active(context)
-            if (session?.optString("origin") == "usage_guard")
-                LuluStrictMode.stop(context, session.optString("id"), "主人关闭角色应用监管")
+            if (ownedSession != null)
+                LuluStrictMode.stop(context, ownedSession.optString("id"), "主人关闭角色应用监管")
             context.getSystemService(NotificationManager::class.java)?.cancel(NOTICE_ID)
         }
         return true
@@ -139,11 +140,12 @@ object LuluUsageLock {
     fun temporaryAllow(context: Context, minutes: Int = 5) {
         if (!enabled(context)) return
         val duration = minutes.coerceIn(1, 30)
+        val session = LuluStrictMode.active(context)
+            ?.takeIf { it.optString("origin") == "usage_guard" }
         prefs(context).edit().putLong(PAUSE_UNTIL,
             System.currentTimeMillis() + duration * 60_000L).commit()
         clearObservation(context)
-        val session = LuluStrictMode.active(context)
-        if (session?.optString("origin") == "usage_guard")
+        if (session != null)
             LuluStrictMode.stop(context, session.optString("id"), "主人临时放行")
         showNotice(context, "主人临时放行 " + duration + " 分钟")
     }
