@@ -32,6 +32,9 @@ internal fun CharacterExecutionSettings(characterId: String) {
                 "alarm" to "设置闹钟",
                 "media" to "控制手机音乐与媒体音量",
             ),
+            "自主接单（独立授权）" to listOf(
+                "gig_work" to "允许角色自主寻找、评估并记录接单机会",
+            ),
             "其他能力（独立授权）" to listOf(
                 "health_read" to "读取健康数据",
                 "cloud" to "提交云端任务",
@@ -57,6 +60,69 @@ internal fun CharacterExecutionSettings(characterId: String) {
                         }
                     })
                 }
+            }
+        }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+        var gigRefresh by remember(characterId) { mutableIntStateOf(0) }
+        val gigEnabled = prefs.getBoolean(characterId + ":gig_work", false)
+        if (gigEnabled) {
+            Text("接单项目簿 · 只用现有模型与已授权搜索/虚拟屏；不额外调用付费模型。所有外部报价、对客户承诺、真实交付与付款需你在平台自行确认。", style = MaterialTheme.typography.bodySmall)
+            val projects = remember(characterId, gigRefresh) {
+                com.jiacimu.lulu.data.GigWorkLedger.listProjects(context, characterId)
+            }
+            if (projects.isEmpty()) Text("还没有真实记录的接单机会", style = MaterialTheme.typography.bodySmall)
+            projects.forEach { project ->
+                val id = project.optString("id")
+                val estimate = project.optJSONObject("costEstimate")
+                var received by remember(characterId, id) { mutableStateOf("") }
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(project.optString("title"), style = MaterialTheme.typography.titleSmall)
+                    Text("状态：" + project.optString("state") +
+                        " · 预估模型费：" + (estimate?.optLong("estimatedModelCents", 0) ?: 0) + "分" +
+                        " · 预估余额：" + (estimate?.optLong("estimatedBalanceCents", 0) ?: 0) + "分",
+                        style = MaterialTheme.typography.bodySmall)
+                    TextButton(onClick = {
+                        runCatching {
+                            context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
+                                android.net.Uri.parse(project.optString("sourceUrl"))))
+                        }
+                    }) { Text("查看原始需求") }
+                    if (!project.optBoolean("paymentConfirmedByOwner")) {
+                        Row {
+                            TextButton(onClick = {
+                                if (com.jiacimu.lulu.data.GigWorkLedger.ownerDecision(context, characterId, id, true))
+                                    gigRefresh++
+                            }) { Text(if (project.optBoolean("ownerApproved")) "已批准准备工作" else "批准准备工作") }
+                            TextButton(onClick = {
+                                if (com.jiacimu.lulu.data.GigWorkLedger.ownerDecision(context, characterId, id, false))
+                                    gigRefresh++
+                            }) { Text("暂停") }
+                        }
+                        if (project.optBoolean("ownerApproved")) {
+                            OutlinedTextField(value = received, onValueChange = { received = it },
+                                label = { Text("实际到账金额（元）") },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true)
+                            val cents = received.trim().toBigDecimalOrNull()
+                                ?.takeIf { it > java.math.BigDecimal.ZERO && it.scale() <= 2 }
+                                ?.multiply(java.math.BigDecimal(100))
+                                ?.takeIf { it <= java.math.BigDecimal(100000000) }
+                                ?.toLong()
+                            TextButton(enabled = cents != null, onClick = {
+                                if (cents != null &&
+                                    com.jiacimu.lulu.data.GigWorkLedger.ownerConfirmReceipt(
+                                        context, characterId, id, cents)) {
+                                    received = ""
+                                    gigRefresh++
+                                }
+                            }) { Text("我确认这笔钱已实际到账") }
+                        }
+                    } else {
+                        Text("主人确认到账：" + project.optLong("receivedCents") + "分",
+                            style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
             }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
