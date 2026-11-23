@@ -82,6 +82,14 @@ internal fun CharacterExecutionSettings(characterId: String) {
                         " · 预估模型费：" + (estimate?.optLong("estimatedModelCents", 0) ?: 0) + "分" +
                         " · 预估余额：" + (estimate?.optLong("estimatedBalanceCents", 0) ?: 0) + "分",
                         style = MaterialTheme.typography.bodySmall)
+                    Text(if (project.optBoolean("sourceEvidenceLinked"))
+                        "来源线索关联了角色实际工具回执（仍需核对需求是否有效）"
+                        else "来源未关联工具回执，请先打开原网站核对",
+                        style = MaterialTheme.typography.bodySmall)
+                    if (estimate?.optBoolean("overModelBudget") == true)
+                        Text("注意：预计模型费用超过此项目的估算预算，批准前请重新核算。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error)
                     TextButton(onClick = {
                         runCatching {
                             context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
