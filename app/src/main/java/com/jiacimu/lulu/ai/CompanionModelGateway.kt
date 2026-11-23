@@ -672,9 +672,19 @@ class CompanionModelGateway(
             val ownerAvatar = if (originalWorldContext && !characterId.startsWith("resident:") &&
                 source in setOf("后台主动感知", "聊天工具规划", "电话回复"))
                 com.jiacimu.lulu.data.UserAvatarVision.prepare(
-                    connectionStore.appContext, characterId, imageDataUrls.size)
+                    connectionStore.appContext, characterId, imageDataUrls.size,
+                    refresh = imageDataUrls.isNotEmpty())
             else null
-            val imagesForThisTurn = imageDataUrls + listOfNotNull(ownerAvatar?.dataUrl)
+            val roleAvatar = if (originalWorldContext && !characterId.startsWith("resident:") &&
+                source in setOf("后台主动感知", "聊天工具规划", "电话回复"))
+                com.jiacimu.lulu.data.RoleAvatarVision.prepare(
+                    connectionStore.appContext, characterId,
+                    imageDataUrls.size + if (ownerAvatar != null) 1 else 0,
+                    refresh = imageDataUrls.isNotEmpty())
+            else null
+            // Keep the user avatar last, matching the established owner prompt.
+            val imagesForThisTurn = imageDataUrls +
+                listOfNotNull(roleAvatar?.dataUrl, ownerAvatar?.dataUrl)
             attemptedModel = connection.model
             requestUrl = if (isNativeClaude(connection.baseUrl)) "${claudeBase(connection.baseUrl)}/messages" else "${connection.baseUrl}/chat/completions"
             val originalRequest = memoryRequest ?: UnifiedMemoryRequest.legacy(facts, instruction)
@@ -1046,6 +1056,7 @@ class CompanionModelGateway(
                     conversationMaterials +
                     listOf("本轮任务指令" to "本次任务：$instruction$momentProtocol",
                         "本轮头像观察说明" to ownerAvatar?.promptNote.orEmpty(),
+                        "本轮本人头像观察说明" to roleAvatar?.promptNote.orEmpty(),
                         "权威现实时钟" to authoritativeClock),
                 bottomWorldBooks = bottomWorldBooks,
             )
@@ -1218,6 +1229,11 @@ class CompanionModelGateway(
             if (ownerAvatar != null) {
                 com.jiacimu.lulu.data.UserAvatarVision.observeModelResponse(
                     connectionStore.appContext, characterId, ownerAvatar, reply.text,
+                )
+            }
+            if (roleAvatar != null) {
+                com.jiacimu.lulu.data.RoleAvatarVision.observeModelResponse(
+                    connectionStore.appContext, characterId, roleAvatar, reply.text,
                 )
             }
             // The selected working set is NOT proof of model input. Large

@@ -44,14 +44,24 @@ internal object UserAvatarVision {
         // Photo bytes are supplied with an ordinary future chat/perception call.
     }
 
-    suspend fun prepare(context: Context, role: String, usedSlots: Int): Attachment? {
+    fun requestFresh(context: Context, role: String) {
+        val app = context.applicationContext
+        val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val uri = prefs.getString("avatar_uri", null).orEmpty()
+        if (uri.isBlank()) return
+        val revision = revisionFor(prefs, uri)
+        prefs.edit().remove(SEEN + role).remove(ATTEMPTS + role + ":" + revision).apply()
+    }
+
+    suspend fun prepare(context: Context, role: String, usedSlots: Int,
+        refresh: Boolean = false): Attachment? {
         if (role.isBlank() || role.startsWith("resident:") || usedSlots >= 6) return null
         val app = context.applicationContext
         val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val uri = prefs.getString("avatar_uri", null)?.takeIf(String::isNotBlank) ?: return null
         val revision = revisionFor(prefs, uri)
-        if (prefs.getString(SEEN + role, null) == revision ||
-            prefs.getInt(ATTEMPTS + role + ":" + revision, 0) >= 2) return null
+        if (!refresh && (prefs.getString(SEEN + role, null) == revision ||
+            prefs.getInt(ATTEMPTS + role + ":" + revision, 0) >= 2)) return null
         val pixels = VisionModelService.prepareChatImageDataUrl(app, uri).getOrNull()
         if (pixels == null) {
             record(app, role, revision,
