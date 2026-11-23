@@ -193,15 +193,22 @@ internal object LuluVirtualChatSendPolicy {
         bounds.height > 0 && bounds.top >= height / 10 &&
         bounds.bottom > height / 2
 
-    /** The WeChat voice composer exposes a press-to-talk control instead of
-     * an EditText. Only the model-selected switch_chat_input may switch modes.
-     * Never mistake a chat-history quote for the current composer. */
-    fun isPressToTalk(text: String?): Boolean {
-        val normalized = text.orEmpty().replace(Regex("\\s+"), "").lowercase()
-        return normalized == "按住说话" || normalized == "按住讲话" ||
-            normalized == "可按住转文字" || normalized == "按住转文字" ||
-            normalized == "holdtotalk"
-    }
+    /** Press-to-talk replaces the editor. The transcription hint belongs to
+     * the text composer and must never trigger a switch to voice mode. */
+    fun isPressToTalk(text: String?): Boolean =
+        when (composerLabel(text)) {
+            "按住说话", "按住讲话", "holdtotalk" -> true
+            else -> false
+        }
+
+    fun isTextComposerHint(text: String?): Boolean =
+        when (composerLabel(text)) {
+            "可按住转文字", "按住转文字" -> true
+            else -> false
+        }
+
+    private fun composerLabel(text: String?): String = text.orEmpty()
+        .filterNot { it.isWhitespace() || it == '\u200b' || it == '\ufeff' }.lowercase()
 
     data class ComposerBounds(
         val left: Int, val top: Int, val right: Int, val bottom: Int,
@@ -210,6 +217,20 @@ internal object LuluVirtualChatSendPolicy {
         val centerY: Int get() = (top + bottom) / 2
         val width: Int get() = right - left
         val height: Int get() = bottom - top
+    }
+
+    /** A text composer may only be exposed once the IME lifts it. Bind that
+     * new focus to the bottom row the role tapped and to the actual local IME. */
+    fun composerLiftedAboveKeyboard(
+        x: Int, y: Int, width: Int, height: Int, imeTop: Int, bounds: ComposerBounds,
+    ): Boolean {
+        if (width <= 1 || height <= 1 || x !in 135..780 || y !in 815..970 ||
+            imeTop !in 430 until y || bounds.left < 0 || bounds.right > width ||
+            bounds.width < width / 4 || bounds.height !in 1..(height / 5)) return false
+        val tapX = ((width - 1L) * x / 1000).toInt()
+        val keyboardY = (height.toLong() * imeTop / 1000L).toInt()
+        return tapX in bounds.left until bounds.right && bounds.top >= height / 3 &&
+            bounds.bottom in (keyboardY - height / 16)..(keyboardY + 2)
     }
 
     data class ComposerControl(
