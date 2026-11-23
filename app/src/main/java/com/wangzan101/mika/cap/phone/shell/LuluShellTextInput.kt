@@ -15,7 +15,6 @@ import android.view.InputEvent
 import android.view.KeyEvent
 import org.json.JSONObject
 import com.jiacimu.lulu.system.LuluVirtualTextInputPolicy
-import java.util.concurrent.TimeUnit
 
 /**
  * The ordinary app process cannot write to a third-party editor omitted from the
@@ -26,34 +25,6 @@ import java.util.concurrent.TimeUnit
 internal object LuluShellTextInput {
     private const val WAIT_FOR_FINISH = 2
     private const val VIRTUAL_KEYBOARD = -1
-    private val imeTargetLine = Regex(
-        """imeInputTarget in display#\s*(\d+)\s+Window\{[0-9a-fA-F]+\s+u\d+\s+([A-Za-z0-9_.]+)/[^}\s]+[^}]*}"""
-    )
-
-    /** Only Android's input target counts; IME layering/control targets can
-     * exist without an app receiving text. Match the full package and display. */
-    internal fun ownsImeInputTarget(lines: Sequence<String>, displayId: Int, packageName: String): Boolean {
-        if (displayId <= 0 || packageName.isBlank()) return false
-        val matches = lines.mapNotNull { imeTargetLine.matchEntire(it.trim()) }
-            .filter { it.groupValues[1].toIntOrNull() == displayId }.toList()
-        return matches.singleOrNull()?.groupValues?.get(2) == packageName
-    }
-
-    private fun hasOwnedImeInputTarget(displayId: Int, packageName: String): Boolean = runCatching {
-        val process = ProcessBuilder("dumpsys", "-t", "2", "window", "windows")
-            .redirectErrorStream(true).start()
-        try {
-            // Consume output while the bounded dump runs. Window names stay
-            // inside the helper; only a yes/no status crosses the wire.
-            val found = process.inputStream.bufferedReader().useLines {
-                ownsImeInputTarget(it, displayId, packageName)
-            }
-            process.waitFor(1, TimeUnit.SECONDS) && process.exitValue() == 0 && found
-        } finally {
-            if (process.isAlive) process.destroyForcibly()
-        }
-    }.getOrDefault(false)
-
     /** One device-wide text transport, not a WeChat feature. Authorization,
      * target-window ownership, privacy exclusions and input focus evidence are
      * rechecked in the app session before the shell can ever receive this
@@ -135,14 +106,12 @@ internal object LuluShellTextInput {
      * Any uncertain/partial key dispatch is terminal: no duplicate paste. */
     fun paste(
         context: Context, displayId: Int, packageName: String,
-        launchedPackage: String, text: String, requireImeTarget: Boolean = false,
+        launchedPackage: String, text: String,
     ): JSONObject {
-        var imeTargetVerified = false
         fun result(code: String, pressed: Boolean, restored: Boolean) = JSONObject()
             .put("accepted", pressed && restored && code.isBlank())
             .put("inputDispatched", pressed)
             .put("clipboardRestored", restored)
-            .put("systemImeTargetVerified", imeTargetVerified)
             .put("errorCode", code)
             .put("actionMethod", "mika_shell_target_uid_unicode_paste")
             .put("displayId", displayId)
@@ -152,10 +121,6 @@ internal object LuluShellTextInput {
         val uid = runCatching { context.packageManager.getPackageUid(packageName, 0) }
             .getOrNull()?.takeIf { it >= 0 }
             ?: return result("visual_input_target_uid_unverified", false, true)
-        if (requireImeTarget) {
-            imeTargetVerified = hasOwnedImeInputTarget(displayId, packageName)
-            if (!imeTargetVerified) return result("visual_input_ime_target_unverified", false, true)
-        }
         val clipboard = LuluShellClipboard(context)
         val saved = runCatching { clipboard.snapshot() }
             .getOrElse { return result("visual_input_clipboard_unreadable", false, true) }
@@ -169,6 +134,9 @@ internal object LuluShellTextInput {
                 // our request to install the role's chosen Unicode draft.
                 code = "visual_input_clipboard_write_unverified"
             } else {
+                // A hidden editor does not need a visible soft keyboard.
+                // Send the draft only if Android accepts the select-all chord
+                // for this app UID on this independent display.
                 val selected = combo(displayId, uid, KeyEvent.KEYCODE_A)
                 if (!selected.first) {
                     code = if (selected.second) "visual_input_selection_ambiguous"

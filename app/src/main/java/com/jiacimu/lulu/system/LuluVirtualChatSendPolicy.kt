@@ -207,12 +207,10 @@ internal object LuluVirtualChatSendPolicy {
             else -> false
         }
 
-    /** Explicit tap on the text area of a fresh screenshot with no editor
-     * node or soft keyboard. Prefer a UID-bound pointer over an A11y callback. */
-    fun preferTargetedComposerTap(packageName: String, x: Int, y: Int,
-        hasEditor: Boolean, imeTop: Int?,
-    ): Boolean = packageName == WECHAT && !hasEditor && imeTop == null &&
-        x in 120..780 && y in 815..965
+    /** The screenshot point is validated before transport selection. The
+     * native route is selected by missing UI evidence, not a guessed row. */
+    fun preferTargetedVisualTap(packageName: String, hasMatchingNode: Boolean): Boolean =
+        packageName == WECHAT && !hasMatchingNode
 
     private fun composerLabel(text: String?): String = text.orEmpty()
         .filterNot { it.isWhitespace() || it == '\u200b' || it == '\ufeff' }.lowercase()
@@ -231,7 +229,8 @@ internal object LuluVirtualChatSendPolicy {
     fun composerLiftedAboveKeyboard(
         x: Int, y: Int, width: Int, height: Int, imeTop: Int, bounds: ComposerBounds,
     ): Boolean {
-        if (width <= 1 || height <= 1 || x !in 135..780 || y !in 815..970 ||
+        if (width <= 1 || height <= 1 || x !in 135..780 || y < 815 ||
+            !LuluVirtualTextInputPolicy.inputPointSafe(x, y, null) ||
             imeTop !in 430 until y || bounds.left < 0 || bounds.right > width ||
             bounds.width < width / 4 || bounds.height !in 1..(height / 5)) return false
         val tapX = ((width - 1L) * x / 1000).toInt()

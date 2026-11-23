@@ -70,6 +70,7 @@ internal object LuluVirtualTextReadbackOcr {
 
     suspend fun verify(
         image: Bitmap, expected: String, inputX: Int, inputY: Int,
+        weChatComposer: Boolean = false, imeTop: Int? = null,
     ): Boolean = withTimeoutOrNull(7_000L) {
         suspendCancellableCoroutine { continuation ->
             val recognizer = TextRecognition.getClient(
@@ -83,9 +84,18 @@ internal object LuluVirtualTextReadbackOcr {
                                     bounds.right, bounds.bottom)
                             }
                         }
-                        if (continuation.isActive) continuation.resume(
-                            exactNearField(lines, expected, image.width, image.height,
-                                inputX, inputY))
+                        if (continuation.isActive) {
+                            val verified = if (weChatComposer) {
+                                val chatLines = lines.map {
+                                    LuluVirtualChatTitleOcr.Line(it.text,
+                                        LuluVirtualChatSendPolicy.ComposerBounds(it.left, it.top, it.right, it.bottom))
+                                }
+                                LuluVisualChatDraftPolicy.verifiedComposer(chatLines, expected,
+                                    image.width, image.height, imeTop?.let { image.height * it / 1000 },
+                                    composerY = inputY) != null
+                            } else exactNearField(lines, expected, image.width, image.height, inputX, inputY)
+                            continuation.resume(verified)
+                        }
                     }
                     .addOnFailureListener {
                         if (continuation.isActive) continuation.resume(false)
