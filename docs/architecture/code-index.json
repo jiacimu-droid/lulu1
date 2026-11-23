@@ -571,7 +571,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 349
+        "line": 361
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterActivityExpectation.kt",
@@ -4368,6 +4368,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt",
         "line": 38
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/GigWorkLedger.kt",
+        "line": 52
       }
     ],
     "failure": [
@@ -7615,25 +7619,25 @@
     "scheduledActionName": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 199
+        "line": 206
       }
     ],
     "allows": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 210
+        "line": 217
       }
     ],
     "screenVisionContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 245
+        "line": 257
       }
     ],
     "phoneOperationContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 301
+        "line": 313
       }
     ],
     "reflectionGuidance": [
@@ -9290,6 +9294,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterPhoneInbox.kt",
         "line": 150
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/GigWorkLedger.kt",
+        "line": 140
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
@@ -11498,6 +11506,24 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
         "line": 333
+      }
+    ],
+    "listProjects": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/GigWorkLedger.kt",
+        "line": 108
+      }
+    ],
+    "ownerDecision": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/GigWorkLedger.kt",
+        "line": 115
+      }
+    ],
+    "ownerConfirmReceipt": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/GigWorkLedger.kt",
+        "line": 125
       }
     ],
     "deferPassiveCheck": [
@@ -32385,8 +32411,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-      "lines": 367,
-      "sha256": "99adb1c560eac2cd6769e844b13018873e09ab9adec596fe01dce88788cbe89f",
+      "lines": 379,
+      "sha256": "14deee8e921f5a2d36dbc21c4a439fb9d0968e5525e7cf02db88775cff16b010",
       "symbols": [
         {
           "name": "Capability",
@@ -32410,23 +32436,23 @@
         },
         {
           "name": "scheduledActionName",
-          "line": 199
+          "line": 206
         },
         {
           "name": "allows",
-          "line": 210
+          "line": 217
         },
         {
           "name": "screenVisionContext",
-          "line": 245
+          "line": 257
         },
         {
           "name": "phoneOperationContext",
-          "line": 301
+          "line": 313
         },
         {
           "name": "context",
-          "line": 349
+          "line": 361
         }
       ]
     },
@@ -36291,6 +36317,33 @@
         {
           "name": "onWorldActivityEnded",
           "line": 333
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/data/GigWorkLedger.kt",
+      "lines": 158,
+      "sha256": "3a28d3e47b1fe2685393c8eb473f22aa2d5df756aaa67d89dd90d352dbbd450d",
+      "symbols": [
+        {
+          "name": "execute",
+          "line": 52
+        },
+        {
+          "name": "listProjects",
+          "line": 108
+        },
+        {
+          "name": "ownerDecision",
+          "line": 115
+        },
+        {
+          "name": "ownerConfirmReceipt",
+          "line": 125
+        },
+        {
+          "name": "modelContext",
+          "line": 140
         }
       ]
     },

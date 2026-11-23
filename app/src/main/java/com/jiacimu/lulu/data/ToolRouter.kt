@@ -351,6 +351,10 @@ object ToolRouter {
                             .put("photoId", saved.id).put("summary",
                                 "照片已真正保存到本角色手机相册（${saved.source}），可在查手机→相册查看")
                             .toString()
+                    } else if (name == "gig_work") {
+                        // Role-owned local opportunity log. Actual browsing, client contact,
+                        // delivery and money movements never happen in this executor.
+                        GigWorkLedger.execute(context, characterId, args).toString()
                     } else if (name == "write_phone_memo") {
                         val note = CharacterLifeStore.writePhoneMemo(
                             characterId, args.optString("title"), args.optString("content"),
