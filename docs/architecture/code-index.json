@@ -9297,7 +9297,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/GigWorkLedger.kt",
-        "line": 140
+        "line": 153
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
@@ -11511,19 +11511,19 @@
     "listProjects": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/GigWorkLedger.kt",
-        "line": 108
+        "line": 121
       }
     ],
     "ownerDecision": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/GigWorkLedger.kt",
-        "line": 115
+        "line": 128
       }
     ],
     "ownerConfirmReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/GigWorkLedger.kt",
-        "line": 125
+        "line": 138
       }
     ],
     "deferPassiveCheck": [
@@ -27033,8 +27033,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CharacterExecutionSettings.kt",
-      "lines": 271,
-      "sha256": "faf3d18692cb65e62c2298ecaeaad9bae64796a16c228f87f67f68a4224a21a9",
+      "lines": 279,
+      "sha256": "7c01f797539144cbd819399036da25955ee956850626b942c5598d6f3cb49e5e",
       "symbols": []
     },
     {
@@ -36328,8 +36328,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/GigWorkLedger.kt",
-      "lines": 158,
-      "sha256": "3a28d3e47b1fe2685393c8eb473f22aa2d5df756aaa67d89dd90d352dbbd450d",
+      "lines": 173,
+      "sha256": "6c43f345ef8a2c134b9aea508861aa08edcfc149ab3eb73e7231699039e30852",
       "symbols": [
         {
           "name": "execute",
@@ -36337,19 +36337,19 @@
         },
         {
           "name": "listProjects",
-          "line": 108
+          "line": 121
         },
         {
           "name": "ownerDecision",
-          "line": 115
+          "line": 128
         },
         {
           "name": "ownerConfirmReceipt",
-          "line": 125
+          "line": 138
         },
         {
           "name": "modelContext",
-          "line": 140
+          "line": 153
         }
       ]
     },
