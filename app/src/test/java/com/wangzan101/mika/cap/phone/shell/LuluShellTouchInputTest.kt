@@ -2,8 +2,28 @@ package com.wangzan101.mika.cap.phone.shell
 
 import org.junit.Assert.*
 import org.junit.Test
+import java.lang.reflect.InvocationTargetException
 
 class LuluShellTouchInputTest {
+    @Test fun liveTopTaskMustBeOnTheOwnedDisplayAndMatchTheApp() {
+        assertTrue(LuluShellInputTarget.matches(9, 9, "test.app", "test.app", 999))
+        assertFalse(LuluShellInputTarget.matches(9, 0, "test.app", "test.app", 0))
+        assertFalse(LuluShellInputTarget.matches(0, 0, "test.app", "test.app", 0))
+        assertFalse(LuluShellInputTarget.matches(9, 9, "test.app", "test.other", 0))
+        assertFalse(LuluShellInputTarget.matches(9, 9, "test.app", "test.app", -1))
+    }
+
+    @Test fun permissionAndUidRejectionAreDifferentFromAnUnconfirmedDispatch() {
+        val rejected = LuluShellTextInput::injectionFailure
+        assertEquals(LuluShellTextInput.Delivery.PERMISSION_DENIED,
+            rejected(InvocationTargetException(SecurityException("INJECT_EVENTS"))))
+        assertEquals(LuluShellTextInput.Delivery.TARGET_MISMATCH, rejected(
+            InvocationTargetException(IllegalArgumentException(
+                "Targeted input event injection from pid 8 was not directed at a window owned by uid 10."))))
+        assertEquals(LuluShellTextInput.Delivery.API_UNAVAILABLE, rejected(NoSuchMethodException()))
+        assertEquals(LuluShellTextInput.Delivery.UNCONFIRMED, rejected(IllegalStateException()))
+    }
+
     @Test fun cannotTargetOwnerDisplayAnotherAppOrUnboundedHold() {
         assertTrue(LuluShellTouchInput.allowed(3, "test.app", "test.app", 500, 900, 600))
         assertFalse(LuluShellTouchInput.allowed(0, "test.app", "test.app", 500, 900, 600))

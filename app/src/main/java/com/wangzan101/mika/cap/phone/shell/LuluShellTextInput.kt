@@ -13,6 +13,8 @@ import android.os.SystemClock
 import android.view.InputDevice
 import android.view.InputEvent
 import android.view.KeyEvent
+import android.view.MotionEvent
+import java.lang.reflect.InvocationTargetException
 import org.json.JSONObject
 import com.jiacimu.lulu.system.LuluVirtualTextInputPolicy
 
@@ -23,7 +25,7 @@ import com.jiacimu.lulu.system.LuluVirtualTextInputPolicy
  * This is a transport, NOT proof that any message was typed or sent.
  */
 internal object LuluShellTextInput {
-    private const val WAIT_FOR_FINISH = 2
+    private const val WAIT_FOR_DISPATCH = 1
     private const val VIRTUAL_KEYBOARD = -1
     /** One device-wide text transport, not a WeChat feature. Authorization,
      * target-window ownership, privacy exclusions and input focus evidence are
@@ -35,19 +37,57 @@ internal object LuluShellTextInput {
         packageName.matches(Regex("[a-zA-Z0-9_]+(\\.[a-zA-Z0-9_]+)+")) &&
         text.isNotBlank() && text.length <= LuluVirtualTextInputPolicy.MAX_TEXT_CHARS && Build.VERSION.SDK_INT >= 34
 
-    @SuppressLint("PrivateApi")
-    internal fun injectTargeted(event: InputEvent, displayId: Int, targetUid: Int): Boolean = try {
-        event.javaClass.getMethod("setDisplayId", Int::class.java).invoke(event, displayId)
-        val manager = runCatching {
-            Class.forName("android.hardware.input.InputManagerGlobal").getMethod("getInstance").invoke(null)
-        }.getOrNull() ?: Class.forName("android.hardware.input.InputManager")
-            .getMethod("getInstance").invoke(null)
-        manager.javaClass.getMethod("injectInputEvent",
-            InputEvent::class.java, Int::class.java, Int::class.java)
-            .invoke(manager, event, WAIT_FOR_FINISH, targetUid) as Boolean
-    } catch (_: Throwable) {
-        false
+    internal enum class Delivery(val wire: String) {
+        ACCEPTED("accepted"), INVALID_TARGET("target_invalid"),
+        API_UNAVAILABLE("api_unavailable"), PERMISSION_DENIED("permission_denied"),
+        TARGET_MISMATCH("target_mismatch"), UNCONFIRMED("unconfirmed"),
     }
+
+    internal fun injectionFailure(error: Throwable): Delivery {
+        val cause = (error as? InvocationTargetException)?.targetException ?: error
+        return when {
+            cause is SecurityException -> Delivery.PERMISSION_DENIED
+            cause is ReflectiveOperationException || cause is LinkageError -> Delivery.API_UNAVAILABLE
+            cause is IllegalArgumentException &&
+                cause.message.orEmpty().contains("was not directed at a window owned by uid") ->
+                Delivery.TARGET_MISMATCH
+            else -> Delivery.UNCONFIRMED
+        }
+    }
+
+    @SuppressLint("PrivateApi")
+    private fun inject(event: InputEvent, displayId: Int, targetUid: Int?): Delivery {
+        if (displayId <= 0 || (targetUid == null && event !is MotionEvent) ||
+            (targetUid != null && targetUid < 0)) return Delivery.INVALID_TARGET
+        return try {
+            event.javaClass.getMethod("setDisplayId", Int::class.java).invoke(event, displayId)
+            if (event.javaClass.getMethod("getDisplayId").invoke(event) != displayId)
+                return Delivery.INVALID_TARGET
+            val manager = runCatching {
+                Class.forName("android.hardware.input.InputManagerGlobal").getMethod("getInstance").invoke(null)
+            }.getOrNull() ?: Class.forName("android.hardware.input.InputManager")
+                .getMethod("getInstance").invoke(null)!!
+            val accepted = if (targetUid == null) {
+                manager.javaClass.getMethod("injectInputEvent", InputEvent::class.java, Int::class.java)
+                    .invoke(manager, event, WAIT_FOR_DISPATCH) as Boolean
+            } else {
+                manager.javaClass.getMethod("injectInputEvent",
+                    InputEvent::class.java, Int::class.java, Int::class.java)
+                    .invoke(manager, event, WAIT_FOR_DISPATCH, targetUid) as Boolean
+            }
+            if (accepted) Delivery.ACCEPTED else Delivery.UNCONFIRMED
+        } catch (error: Throwable) {
+            injectionFailure(error)
+        }
+    }
+
+    /** An on-screen pointer is routed by the verified display ID. This entry
+     * point accepts only MotionEvent. BACK and text always remain UID-bound. */
+    internal fun injectPointer(event: MotionEvent, displayId: Int): Delivery =
+        inject(event, displayId, targetUid = null)
+
+    private fun injectTargeted(event: KeyEvent, displayId: Int, targetUid: Int): Delivery =
+        inject(event, displayId, targetUid)
 
     internal fun canBack(displayId: Int, packageName: String, launchedPackage: String): Boolean =
         displayId > 0 && packageName.isNotBlank() && packageName == launchedPackage
@@ -60,21 +100,22 @@ internal object LuluShellTextInput {
             .put("displayId", displayId).put("taskCompleted", false)
             .put("actionMethod", "shell_target_uid_virtual_back").put("errorCode", code)
             .put("verification", if (accepted) "已向独立屏目标App派发一次Android返回键，仍需核对页面"
-                else "独立屏定向返回未确认，未切换到其他屏幕或补发手势")
+                else "独立屏定向返回未确认（" + code + "）")
         if (!canBack(displayId, packageName, launchedPackage))
             return receipt(false, false, "virtual_back_target_invalid")
-        val uid = runCatching { context.packageManager.getPackageUid(packageName, 0) }
-            .getOrNull()?.takeIf { it >= 0 }
+        val uid = LuluShellInputTarget.uidOfTopApp(context, displayId, packageName)
             ?: return receipt(false, false, "virtual_back_uid_unverified")
         val now = SystemClock.uptimeMillis()
-        fun send(action: Int): Boolean = injectTargeted(
+        fun send(action: Int): Delivery = injectTargeted(
             KeyEvent(now, SystemClock.uptimeMillis(), action, KeyEvent.KEYCODE_BACK, 0, 0,
                 VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD),
             displayId, uid,
         )
         val down = send(KeyEvent.ACTION_DOWN)
-        val up = down && send(KeyEvent.ACTION_UP)
-        return receipt(up, true, if (up) "" else "virtual_back_dispatch_unverified")
+        val up = if (down == Delivery.ACCEPTED) send(KeyEvent.ACTION_UP) else null
+        val accepted = up == Delivery.ACCEPTED
+        return receipt(accepted, true, if (accepted) "" else "virtual_back_" + (up ?: down).wire)
+            .put("inputDownStatus", down.wire).put("inputUpStatus", up?.wire ?: "not_dispatched")
     }
 
     private fun combo(displayId: Int, uid: Int, letter: Int): Pair<Boolean, Boolean> {
@@ -84,19 +125,19 @@ internal object LuluShellTextInput {
             KeyEvent(now, SystemClock.uptimeMillis(), action, code, 0,
                 modifiers, VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD)
         val ctrlDown = injectTargeted(key(KeyEvent.KEYCODE_CTRL_LEFT, KeyEvent.ACTION_DOWN, 0), displayId, uid)
-        if (!ctrlDown) return false to false
+        if (ctrlDown != Delivery.ACCEPTED) return false to false
         var letterSent = false
         var complete = false
         try {
             val down = injectTargeted(key(letter, KeyEvent.ACTION_DOWN, meta), displayId, uid)
-            if (down) {
+            if (down == Delivery.ACCEPTED) {
                 letterSent = true
-                complete = injectTargeted(key(letter, KeyEvent.ACTION_UP, meta), displayId, uid)
+                complete = injectTargeted(key(letter, KeyEvent.ACTION_UP, meta), displayId, uid) == Delivery.ACCEPTED
             }
         } finally {
             // Never leave Ctrl held after a failed injection.
             val ctrlUp = key(KeyEvent.KEYCODE_CTRL_LEFT, KeyEvent.ACTION_UP, 0)
-            if (!injectTargeted(ctrlUp, displayId, uid)) injectTargeted(ctrlUp, displayId, uid)
+            if (injectTargeted(ctrlUp, displayId, uid) != Delivery.ACCEPTED) injectTargeted(ctrlUp, displayId, uid)
         }
         return complete to letterSent
     }
@@ -118,8 +159,7 @@ internal object LuluShellTextInput {
             .put("taskCompleted", false)
         if (!mayPaste(displayId, packageName, text, launchedPackage))
             return result("visual_input_not_authorized", false, true)
-        val uid = runCatching { context.packageManager.getPackageUid(packageName, 0) }
-            .getOrNull()?.takeIf { it >= 0 }
+        val uid = LuluShellInputTarget.uidOfTopApp(context, displayId, packageName)
             ?: return result("visual_input_target_uid_unverified", false, true)
         val clipboard = LuluShellClipboard(context)
         val saved = runCatching { clipboard.snapshot() }
