@@ -1,9 +1,6 @@
 package com.jiacimu.lulu
 
-import android.content.Intent
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -11,146 +8,94 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.jiacimu.lulu.data.MigratedDomainStores
+import com.jiacimu.lulu.system.LuluStrictMode
 import com.jiacimu.lulu.system.LuluUsageLock
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
+import org.json.JSONArray
 
-/** Owner-owned settings; no character authority is required to enable it. */
+/** The owner nominates a companion, NOT a list of "bad" apps. */
 @Composable
 fun LuluUsageLockSettingsSection(onOpenCapabilities: () -> Unit) {
     val context = LocalContext.current
     var revision by remember { mutableIntStateOf(0) }
-    var search by remember { mutableStateOf("") }
+    var menuOpen by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
-    // Parent screen already polls every five seconds for external permission changes.
     @Suppress("UNUSED_VARIABLE") val update = revision
-    val chosen = LuluUsageLock.targets(context)
+    val characters by MigratedDomainStores.characters.settings.collectAsState()
+    val roles = characters.values.filterNot { it.characterId.startsWith("resident:") }
+        .sortedBy { it.displayName }
+    val saved = LuluUsageLock.supervisor(context)
+    val chosenRole = saved.takeIf { id -> roles.any { it.characterId == id } }
+        ?: roles.singleOrNull()?.characterId.orEmpty()
+    val roleName = roles.firstOrNull { it.characterId == chosenRole }?.displayName ?: "请选择监督角色"
     val enabled = LuluUsageLock.enabled(context)
     val ready = LuluUsageLock.prerequisite(context)
-    val warn = LuluUsageLock.warningMinutes(context)
-    val limit = LuluUsageLock.limitMinutes(context)
-    val duration = LuluUsageLock.lockMinutes(context)
-    val apps = remember(context) {
-        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        context.packageManager.queryIntentActivities(intent, 0)
-            .mapNotNull { entry ->
-                val pkg = entry.activityInfo?.packageName ?: return@mapNotNull null
-                if (pkg == context.packageName) return@mapNotNull null
-                val name = runCatching {
-                    entry.loadLabel(context.packageManager).toString()
-                }.getOrDefault(pkg)
-                pkg to name
-            }.distinctBy { it.first }.sortedWith(
-                compareBy<Pair<String, String>> { it.second.lowercase() }.thenBy { it.first })
+    val strict = LuluStrictMode.active(context)?.takeIf {
+        it.optString("origin") == "usage_guard"
     }
-    val visible = apps.filter { (pkg, label) ->
-        (search.isBlank() || label.contains(search, ignoreCase = true) ||
-            pkg.contains(search, ignoreCase = true)) &&
-            (!pkg.startsWith("com.android.") || pkg in chosen)
-    }.sortedWith(compareByDescending<Pair<String,String>> { it.first in chosen }
-        .thenBy { it.second.lowercase() }).take(24)
-    val lockUntil = LuluUsageLock.lockedUntil(context)
-    val lockTime = if (lockUntil > System.currentTimeMillis()) {
-        Instant.ofEpochMilli(lockUntil).atZone(ZoneId.systemDefault())
-            .format(DateTimeFormatter.ofPattern("HH:mm"))
-    } else null
+    val blocked = strict?.optJSONArray("blockedPackages") ?: JSONArray()
 
-    Text("应用使用时长锁定", style = MaterialTheme.typography.titleLarge,
+    Text("角色自主应用监管", style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.SemiBold)
-    Text("选定容易刷过头的 App。连续使用到提醒节点会通知；达到锁定节点后，自动切回桌面并限制重新打开。全程本机检测，不产生模型费用。",
+    Text("不用自己选择哪些 App 不能玩。系统只提供真实使用情况，角色结合你们的约定、作息和自己的判断，决定是否提醒、限制哪个应用，以及限制多久。",
         style = MaterialTheme.typography.bodyMedium)
+
+    Box {
+        OutlinedButton(onClick = { menuOpen = true }, enabled = roles.isNotEmpty()) {
+            Text("监督角色：" + roleName)
+        }
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            roles.forEach { role ->
+                DropdownMenuItem(text = { Text(role.displayName) }, onClick = {
+                    LuluUsageLock.configureSupervisor(context, role.characterId)
+                    revision++
+                    menuOpen = false
+                })
+            }
+        }
+    }
+    if (roles.isEmpty()) Text("请先创建一个角色，才能让角色自主负责监督。",
+        color = MaterialTheme.colorScheme.error)
+
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text("启用超时自动锁定", fontWeight = FontWeight.Medium)
-            Text(if (enabled) "监管已开启" else "默认关闭，由主人主动开启",
+            Text("允许角色自主监管应用", fontWeight = FontWeight.Medium)
+            Text(if (enabled) "授权中 · 角色决定要不要锁、锁什么" else "关闭中 · 不会自动锁机",
                 style = MaterialTheme.typography.bodySmall)
         }
         Switch(checked = enabled, onCheckedChange = {
-            if (!LuluUsageLock.setEnabled(context, it))
-                error = "请选择受监管应用，并检查下方系统权限"
+            if (!LuluUsageLock.setEnabled(context, it, chosenRole))
+                error = "请选择角色并完成屏幕感知、无障碍、切回及通知授权"
             else error = ""
             revision++
         })
     }
+
     if (ready != null) {
-        Text("尚未就绪：" + ready, color = MaterialTheme.colorScheme.error)
-        OutlinedButton(onClick = onOpenCapabilities) { Text("前往授权与权限设置") }
+        Text("权限尚未就绪：" + ready, color = MaterialTheme.colorScheme.error)
+        OutlinedButton(onClick = onOpenCapabilities) { Text("检查屏幕感知与权限") }
     }
     if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
-    Text("当前状态：" + when {
-        lockTime != null -> "锁定中，预计 " + lockTime + " 解除"
-        LuluUsageLock.pauseUntil(context) > System.currentTimeMillis() -> "临时放行中"
-        enabled -> LuluUsageLock.observedPackage(context).ifBlank { "等待使用记录" } +
-            " · 连续 " + LuluUsageLock.observedMinutes(context) + " 分钟"
-        else -> "未开启"
-    }, style = MaterialTheme.typography.bodyMedium)
+
+    Text("真实观察：" + if (!enabled) "未启用"
+        else LuluUsageLock.observedPackage(context).ifBlank { "尚无持续使用证据" } +
+            " · 已连续约 " + LuluUsageLock.observedMinutes(context) + " 分钟")
+    Text("20/40 分钟只是向角色提供复议的证据节点，不会自动锁定。角色也能依据其他真实情况主动使用现有强制模式。",
+        style = MaterialTheme.typography.bodySmall)
+    if (strict != null) {
+        val list = (0 until blocked.length()).joinToString("、") { blocked.optString(it) }
+        Text("角色已启动限制：" + (if (list.isBlank()) strict.optString("mode") else list))
+        Text("理由：" + strict.optString("goal"))
+    } else {
+        Text("角色发起的本次应用限制：暂无")
+    }
     if (enabled) {
         OutlinedButton(onClick = {
             LuluUsageLock.temporaryAllow(context, 5)
             revision++
-        }) { Text("临时放行 5 分钟") }
+        }) { Text("暂时放行 5 分钟") }
     }
-    HorizontalDivider()
-    Text("连续使用提醒：" + warn + " 分钟")
-    Slider(
-        value = warn.toFloat(), valueRange = 5f..60f, steps = 10,
-        onValueChange = {
-            LuluUsageLock.configureTimes(context, it.toInt(), limit.coerceAtLeast(it.toInt() + 5), duration)
-            revision++
-        },
-    )
-    Text("达到后自动锁定：" + limit + " 分钟")
-    Slider(
-        value = limit.toFloat(), valueRange = 10f..120f, steps = 21,
-        onValueChange = {
-            LuluUsageLock.configureTimes(context, warn.coerceAtMost(it.toInt() - 5), it.toInt(), duration)
-            revision++
-        },
-    )
-    Text("每次锁定：" + duration + " 分钟")
-    Slider(value = duration.toFloat(), valueRange = 15f..180f, steps = 10,
-        onValueChange = {
-            LuluUsageLock.configureTimes(context, warn, limit, it.toInt())
-            revision++
-        })
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text("触发后限制全部普通 App", fontWeight = FontWeight.Medium)
-            Text("关闭时只限制勾选的 App；系统、通话和默认桌面始终可以使用。",
-                style = MaterialTheme.typography.bodySmall)
-        }
-        Switch(checked = LuluUsageLock.restrictAll(context), onCheckedChange = {
-            LuluUsageLock.configureRestrictAll(context, it)
-            revision++
-        })
-    }
-    HorizontalDivider()
-    Text("选择需要监管的 App（已选 " + chosen.size + " 个）",
-        fontWeight = FontWeight.SemiBold)
-    OutlinedTextField(
-        value = search, onValueChange = { search = it },
-        label = { Text("搜索已安装应用") }, singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
-    )
-    if (visible.isEmpty()) {
-        Text("没有找到可选应用，请搜索名称或检查安装情况。")
-    }
-    visible.forEach { (pkg, name) ->
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(checked = pkg in chosen, onCheckedChange = { checked ->
-                LuluUsageLock.configurePackages(context,
-                    if (checked) chosen + pkg else chosen - pkg)
-                revision++
-            })
-            Column(Modifier.weight(1f)) {
-                Text(name, style = MaterialTheme.typography.bodyMedium)
-                Text(pkg, style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-    }
-    Text("说明：这属于 Android 无障碍层面的应用限制，不会真正强停其他 App；若关闭无障碍、强制停止露露机或系统禁止后台运行，监管可能中断。重启后保存锁定状态并尝试恢复。通知栏保留关闭入口。",
+    Text("需要完全解除时，关闭上方开关，或在持续通知中点「关闭监管」。这不是 Android 系统级防卸载/强停锁；无障碍关闭时无法执行，系统与紧急通话保留。",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant)
     HorizontalDivider()

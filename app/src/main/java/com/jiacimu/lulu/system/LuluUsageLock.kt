@@ -17,137 +17,141 @@ import android.view.Display
 import android.view.accessibility.AccessibilityEvent
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.work.CoroutineWorker
+import androidx.work.Data
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import com.jiacimu.lulu.data.EventEvidenceKind
+import com.jiacimu.lulu.data.MigratedDomainStores
+import com.jiacimu.lulu.data.ProactivePerceptionRuntime
+import com.jiacimu.lulu.data.SharedExperienceTimeline
+import com.jiacimu.lulu.data.initializeBackgroundRuntime
+import org.json.JSONArray
+import java.util.UUID
 import kotlin.math.abs
 
 /**
- * Owner-configured local screen-time guard. It uses display-0 accessibility windows,
- * never the role's virtual display, and cannot force-stop or disable other applications.
- * A user-visible notification always offers an escape route.
+ * Local Android detects continuous foreground use. It does NOT choose
+ * which app is "bad", auto-block at a threshold, or pay for each pulse.
+ * The owner's nominated existing companion decides through strict_supervision.
  */
-internal object LuluUsageLockPolicy {
-    fun shouldRedirect(
-        locked: Boolean, temporarilyAllowed: Boolean, foreground: String,
-        launcher: String?, ownPackage: String, protectedApp: Boolean,
-        selectedPackages: Set<String>, restrictAll: Boolean,
-    ): Boolean = locked && !temporarilyAllowed && launcher != null &&
-        foreground.isNotBlank() && foreground != launcher &&
-        foreground != ownPackage && !protectedApp &&
-        (restrictAll || foreground in selectedPackages)
+internal object LuluUsageReviewPolicy {
+    fun stage(elapsedMillis: Long): Int = when {
+        elapsedMillis >= 40 * 60_000L -> 2
+        elapsedMillis >= 20 * 60_000L -> 1
+        else -> 0
+    }
+
+    fun shouldRequest(stage: Int, lastRequestedStage: Int, recentlyAsked: Boolean) =
+        stage > lastRequestedStage && stage in 1..2 && !recentlyAsked
 }
 
 object LuluUsageLock {
     private const val PREFS = "lulu_usage_lock_v1"
     private const val CHANNEL = "lulu_usage_lock"
     private const val NOTICE_ID = 42082
-    private const val KEY_ENABLED = "enabled"
-    private const val KEY_TARGETS = "packages"
-    private const val KEY_WARN = "warn_minutes"
-    private const val KEY_LIMIT = "limit_minutes"
-    private const val KEY_DURATION = "lock_minutes"
-    private const val KEY_ALL = "lock_all"
-    private const val KEY_OBSERVED = "observed"
-    private const val KEY_STARTED_WALL = "started_wall"
-    private const val KEY_LAST_WALL = "last_wall"
-    private const val KEY_LAST_ELAPSED = "last_elapsed"
-    private const val KEY_WARNED = "warned"
-    private const val KEY_LOCK_UNTIL = "lock_until"
-    private const val KEY_PAUSE_UNTIL = "pause_until"
-    private var lastRedirectAt = 0L
+    private const val ENABLED = "enabled"
+    private const val SUPERVISOR = "supervisor_character_id"
+    private const val OBSERVED = "observed"
+    private const val SESSION_ID = "observation_id"
+    private const val STARTED = "started_wall"
+    private const val LAST_WALL = "last_wall"
+    private const val LAST_ELAPSED = "last_elapsed"
+    private const val STAGE = "last_stage"
+    private const val PAUSE_UNTIL = "pause_until"
+    private const val REVIEW_COOLDOWN = 60 * 60_000L
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-
-    fun enabled(context: Context) = prefs(context).getBoolean(KEY_ENABLED, false)
-    fun targets(context: Context): Set<String> = prefs(context).getString(KEY_TARGETS, "")
-        .orEmpty().split("|").filter(String::isNotBlank).toSet()
-    fun warningMinutes(context: Context) = prefs(context).getInt(KEY_WARN, 20)
-    fun limitMinutes(context: Context) = prefs(context).getInt(KEY_LIMIT, 40)
-    fun lockMinutes(context: Context) = prefs(context).getInt(KEY_DURATION, 60)
-    fun restrictAll(context: Context) = prefs(context).getBoolean(KEY_ALL, false)
-    fun lockedUntil(context: Context) = prefs(context).getLong(KEY_LOCK_UNTIL, 0L)
-    fun pauseUntil(context: Context) = prefs(context).getLong(KEY_PAUSE_UNTIL, 0L)
-    fun observedPackage(context: Context) = prefs(context).getString(KEY_OBSERVED, "").orEmpty()
+    fun enabled(context: Context) = prefs(context).getBoolean(ENABLED, false)
+    fun supervisor(context: Context) = prefs(context).getString(SUPERVISOR, "").orEmpty()
+    fun pauseUntil(context: Context) = prefs(context).getLong(PAUSE_UNTIL, 0L)
+    fun observedPackage(context: Context) = prefs(context).getString(OBSERVED, "").orEmpty()
     fun observedMinutes(context: Context, now: Long = System.currentTimeMillis()): Int {
         val p = prefs(context)
-        return if (p.getString(KEY_OBSERVED, "").isNullOrBlank()) 0
-        else ((now - p.getLong(KEY_STARTED_WALL, now)).coerceAtLeast(0L) / 60_000L).toInt()
+        return if (p.getString(OBSERVED, "").isNullOrBlank()) 0
+        else ((now - p.getLong(STARTED, now)).coerceAtLeast(0L) / 60_000L).toInt()
     }
 
-    /** Explicit opt-in: an old install is never silently locked. */
     fun prerequisite(context: Context): String? = when {
-        !LuluScreenAwareness.consented(context) -> "需要先授权屏幕感知"
-        !LuluScreenAwareness.appTracking(context) -> "需要开启应用使用感知"
-        !LuluScreenAwareness.directReturnAllowed(context) -> "需要开启「允许直接切回」"
-        !LuluAccessibilityService.state.value.connected -> "需要在系统设置启用露露无障碍服务"
-        LuluAccessibilityService.ownerHomePackage(context) == null -> "无法识别系统默认桌面"
+        !LuluScreenAwareness.consented(context) -> "请先授权屏幕感知"
+        !LuluScreenAwareness.appTracking(context) -> "请先开启应用使用感知"
+        !LuluScreenAwareness.directReturnAllowed(context) -> "请开启允许直接切回"
+        !LuluAccessibilityService.state.value.connected -> "请启用无障碍服务"
+        LuluAccessibilityService.ownerHomePackage(context) == null -> "无法识别默认桌面"
         Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
-                PackageManager.PERMISSION_GRANTED -> "需要授权通知权限，以便随时关闭锁定"
+                PackageManager.PERMISSION_GRANTED -> "请开启通知权限"
         !NotificationManagerCompat.from(context).areNotificationsEnabled() ->
-            "需要开启露露机的通知，以便随时关闭锁定"
+            "请开启通知，以便随时取消监管"
         else -> null
     }
 
-    private fun resetObservation(context: Context) {
-        prefs(context).edit().remove(KEY_OBSERVED).remove(KEY_STARTED_WALL)
-            .remove(KEY_LAST_WALL).remove(KEY_LAST_ELAPSED).remove(KEY_WARNED).apply()
+    /** This grant is separate from the old blanket strict-mode grant.
+     * Only the chosen role may act under this opt-in authorization. */
+    fun roleAuthorized(context: Context, characterId: String): Boolean =
+        enabled(context) && characterId.isNotBlank() &&
+            characterId == supervisor(context) &&
+            System.currentTimeMillis() >= pauseUntil(context) &&
+            LuluScreenAwareness.consented(context) &&
+            LuluScreenAwareness.appTracking(context) &&
+            LuluScreenAwareness.directReturnAllowed(context)
+
+    private fun clearObservation(context: Context) {
+        prefs(context).edit().remove(OBSERVED).remove(SESSION_ID)
+            .remove(STARTED).remove(LAST_WALL).remove(LAST_ELAPSED)
+            .remove(STAGE).commit()
+    }
+
+    /** Selecting a *person* is not selecting target apps. The role retains agency. */
+    @Synchronized
+    fun configureSupervisor(context: Context, characterId: String) {
+        if (characterId == supervisor(context)) return
+        setEnabled(context, false)
+        prefs(context).edit().putString(SUPERVISOR, characterId).commit()
     }
 
     @Synchronized
-    fun configurePackages(context: Context, packages: Set<String>) {
-        val approved = packages.filter {
-            it.matches(Regex("[a-zA-Z0-9_]+(\\.[a-zA-Z0-9_]+)+")) &&
-                it != context.packageName && !LuluScreenAwareness.isExcluded(context, it) &&
-                it != LuluAccessibilityService.ownerHomePackage(context)
-        }.sorted().take(64)
-        prefs(context).edit().putString(KEY_TARGETS, approved.joinToString("|"))
-            .remove(KEY_LOCK_UNTIL).remove(KEY_PAUSE_UNTIL).commit()
-        resetObservation(context)
-        if (enabled(context)) showNotice(context, "受监管应用已更新")
-    }
-
-    @Synchronized
-    fun configureTimes(context: Context, warnMinutes: Int, limitMinutes: Int, lockMinutes: Int) {
-        val warn = warnMinutes.coerceIn(5, 60)
-        val limit = limitMinutes.coerceIn(warn + 5, 120)
-        prefs(context).edit().putInt(KEY_WARN, warn).putInt(KEY_LIMIT, limit)
-            .putInt(KEY_DURATION, lockMinutes.coerceIn(15, 180)).commit()
-        resetObservation(context)
-        if (enabled(context)) showNotice(context, "使用时长规则已更新")
-    }
-
-    fun configureRestrictAll(context: Context, value: Boolean) {
-        prefs(context).edit().putBoolean(KEY_ALL, value).commit()
-        if (enabled(context)) showNotice(context, "锁定范围已更新")
-    }
-
-    @Synchronized
-    fun setEnabled(context: Context, value: Boolean): Boolean {
-        if (value && (targets(context).isEmpty() || prerequisite(context) != null)) return false
-        if (!prefs(context).edit().putBoolean(KEY_ENABLED, value)
-                .remove(KEY_LOCK_UNTIL).remove(KEY_PAUSE_UNTIL).commit()) return false
-        resetObservation(context)
-        if (value) showNotice(context, "使用监管已开启")
-        else context.getSystemService(NotificationManager::class.java)?.cancel(NOTICE_ID)
+    fun setEnabled(context: Context, value: Boolean, characterId: String = supervisor(context)): Boolean {
+        if (value) {
+            if (characterId.isBlank() || characterId.startsWith("resident:") ||
+                characterId !in MigratedDomainStores.characters.settings.value.keys ||
+                prerequisite(context) != null) return false
+        }
+        if (!prefs(context).edit().putBoolean(ENABLED, value)
+                .putString(SUPERVISOR, characterId).remove(PAUSE_UNTIL).commit()) return false
+        clearObservation(context)
+        if (value) showNotice(context, "角色已获准查看使用情况并自主判断")
+        else {
+            val session = LuluStrictMode.active(context)
+            if (session?.optString("origin") == "usage_guard")
+                LuluStrictMode.stop(context, session.optString("id"), "主人关闭角色应用监管")
+            context.getSystemService(NotificationManager::class.java)?.cancel(NOTICE_ID)
+        }
         return true
     }
 
+    /** Owner's 5 minute pause also dismisses a restriction made by this guard.
+     * It does not silently revoke a separate strict-mode session. */
     @Synchronized
     fun temporaryAllow(context: Context, minutes: Int = 5) {
         if (!enabled(context)) return
-        prefs(context).edit().putLong(KEY_PAUSE_UNTIL,
-            System.currentTimeMillis() + minutes.coerceIn(1, 30) * 60_000L).commit()
-        resetObservation(context)
-        showNotice(context, "临时放行 " + minutes.coerceIn(1, 30) + " 分钟")
+        val duration = minutes.coerceIn(1, 30)
+        prefs(context).edit().putLong(PAUSE_UNTIL,
+            System.currentTimeMillis() + duration * 60_000L).commit()
+        clearObservation(context)
+        val session = LuluStrictMode.active(context)
+        if (session?.optString("origin") == "usage_guard")
+            LuluStrictMode.stop(context, session.optString("id"), "主人临时放行")
+        showNotice(context, "主人临时放行 " + duration + " 分钟")
     }
 
-    /** Called on boot, package replacement, or accessibility reconnection.
-     * A persisted lock remains in force, but an unverified running session
-     * does not continue accumulating time across reboot/process death. */
     @Synchronized
     fun restore(context: Context) {
-        resetObservation(context)
-        if (enabled(context)) showNotice(context, "使用监管仍已开启")
+        clearObservation(context)
+        if (enabled(context)) showNotice(context, "角色应用监管已恢复，等待新的真实使用证据")
     }
 
     @Synchronized
@@ -164,83 +168,93 @@ object LuluUsageLock {
         if (enabled(context)) observe(context, null)
     }
 
-    private fun observe(context: Context, eventPackage: String?) {
-        if (prerequisite(context) != null) return
-        val km = context.getSystemService(KeyguardManager::class.java)
-        val pm = context.getSystemService(PowerManager::class.java)
-        if (km?.isKeyguardLocked != false || pm?.isInteractive != true) {
-            resetObservation(context)
+    private fun observe(context: Context, expected: String?) {
+        // No source or notification permission means no silent restrictions.
+        if (prerequisite(context) != null) { clearObservation(context); return }
+        val kg = context.getSystemService(KeyguardManager::class.java)
+        val power = context.getSystemService(PowerManager::class.java)
+        if (kg?.isKeyguardLocked != false || power?.isInteractive != true) {
+            clearObservation(context)
             return
         }
         val foreground = LuluAccessibilityService.ownerForegroundPackage().orEmpty()
-        if (foreground.isBlank() || (eventPackage != null && eventPackage != foreground)) return
+        if (foreground.isBlank() || (expected != null && expected != foreground)) return
         val home = LuluAccessibilityService.ownerHomePackage(context)
         val now = System.currentTimeMillis()
         val uptime = SystemClock.elapsedRealtime()
         val p = prefs(context)
-        val lockedUntil = p.getLong(KEY_LOCK_UNTIL, 0L)
-
-        if (lockedUntil > 0L && now >= lockedUntil) {
-            p.edit().remove(KEY_LOCK_UNTIL).remove(KEY_PAUSE_UNTIL).commit()
-            resetObservation(context)
-            showNotice(context, "本次锁定已到期")
-            return
-        }
-        if (lockedUntil > now) {
-            val safe = LuluScreenAwareness.isExcluded(context, foreground) ||
-                foreground == "android" || foreground.startsWith("com.android.")
-                    && foreground != context.packageName
-            if (LuluUsageLockPolicy.shouldRedirect(
-                    true, p.getLong(KEY_PAUSE_UNTIL, 0L) > now, foreground, home,
-                    context.packageName, safe, targets(context), restrictAll(context)
-                ) && uptime - lastRedirectAt >= 1500L) {
-                lastRedirectAt = uptime
-                LuluAccessibilityService.requestOwnerHome()
-            }
+        if (now < pauseUntil(context) || foreground == home ||
+            foreground == context.packageName || foreground == "android" ||
+            foreground.startsWith("com.android.") ||
+            LuluScreenAwareness.isExcluded(context, foreground)) {
+            if (p.contains(OBSERVED)) clearObservation(context)
             return
         }
 
-        // Only uninterrupted, verified owner-screen use counts. No lock screen,
-        // private window, HOME, unknown background gap or virtual screen counts.
-        if (foreground == home || foreground == context.packageName ||
-            LuluScreenAwareness.isExcluded(context, foreground) ||
-            foreground !in targets(context)) {
-            if (p.contains(KEY_OBSERVED)) resetObservation(context)
+        val lastWall = p.getLong(LAST_WALL, 0L)
+        val elapsedWall = now - lastWall
+        val elapsedUptime = uptime - p.getLong(LAST_ELAPSED, 0L)
+        val same = p.getString(OBSERVED, "") == foreground && lastWall > 0L &&
+            elapsedWall in 0..120_000L && elapsedUptime in 0..120_000L &&
+            abs(elapsedWall - elapsedUptime) <= 15_000L
+        if (!same) {
+            p.edit().putString(OBSERVED, foreground).putString(SESSION_ID, UUID.randomUUID().toString())
+                .putLong(STARTED, now).putLong(LAST_WALL, now)
+                .putLong(LAST_ELAPSED, uptime).putInt(STAGE, 0).commit()
             return
         }
-        if (p.getLong(KEY_PAUSE_UNTIL, 0L) > now) return
-        val priorPkg = p.getString(KEY_OBSERVED, "")
-        val priorWall = p.getLong(KEY_LAST_WALL, 0L)
-        val priorElapsed = p.getLong(KEY_LAST_ELAPSED, 0L)
-        val deltaWall = now - priorWall
-        val deltaElapsed = uptime - priorElapsed
-        val sameSession = priorPkg == foreground && priorWall > 0 &&
-            deltaWall in 0..120_000L && deltaElapsed in 0..120_000L &&
-            abs(deltaWall - deltaElapsed) <= 15_000L
-        if (!sameSession) {
-            p.edit().putString(KEY_OBSERVED, foreground)
-                .putLong(KEY_STARTED_WALL, now).putLong(KEY_LAST_WALL, now)
-                .putLong(KEY_LAST_ELAPSED, uptime).putBoolean(KEY_WARNED, false).commit()
-            return
-        }
-        p.edit().putLong(KEY_LAST_WALL, now).putLong(KEY_LAST_ELAPSED, uptime).apply()
-        val used = now - p.getLong(KEY_STARTED_WALL, now)
-        if (used >= limitMinutes(context) * 60_000L) {
-            val until = now + lockMinutes(context) * 60_000L
-            if (p.edit().putLong(KEY_LOCK_UNTIL, until)
-                    .remove(KEY_PAUSE_UNTIL).commit()) {
-                resetObservation(context)
-                showNotice(context, "连续使用达到 " + limitMinutes(context) + " 分钟，已限制访问")
-                if (uptime - lastRedirectAt >= 1500L) {
-                    lastRedirectAt = uptime
-                    LuluAccessibilityService.requestOwnerHome()
-                }
+        p.edit().putLong(LAST_WALL, now).putLong(LAST_ELAPSED, uptime).apply()
+        val stage = LuluUsageReviewPolicy.stage(now - p.getLong(STARTED, now))
+        val previous = p.getInt(STAGE, 0)
+        if (stage == 0 || stage <= previous) return
+        // Distinct stages are not hard-coded lock rules. They are limited
+        // evidence checkpoints for the actual companion to review.
+        val lastAsked = p.getLong("last_review_" + foreground + "_" + stage, 0L)
+        if (LuluUsageReviewPolicy.shouldRequest(
+                stage, previous, now - lastAsked < REVIEW_COOLDOWN)) {
+            val role = supervisor(context)
+            if (role.isNotBlank() && p.edit().putInt(STAGE, stage)
+                    .putLong("last_review_" + foreground + "_" + stage, now).commit()) {
+                val id = p.getString(SESSION_ID, "").orEmpty()
+                val request = OneTimeWorkRequestBuilder<LuluUsageReviewWorker>()
+                    .setInputData(Data.Builder().putString("sessionId", id)
+                        .putString("characterId", role).putString("packageName", foreground)
+                        .putInt("stage", stage).build()).build()
+                WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
+                    "lulu-usage-review-" + id + "-" + stage,
+                    ExistingWorkPolicy.KEEP, request)
             }
-        } else if (used >= warningMinutes(context) * 60_000L &&
-            !p.getBoolean(KEY_WARNED, false)) {
-            if (p.edit().putBoolean(KEY_WARNED, true).commit())
-                showNotice(context, "已经连续使用 " + warningMinutes(context) + " 分钟啦")
+        } else {
+            p.edit().putInt(STAGE, stage).apply()
         }
+    }
+
+    /** Revalidate the live session BEFORE a costly model wake. */
+    fun reviewStillCurrent(context: Context, role: String, pkg: String, sessionId: String,
+                           stage: Int): Boolean {
+        val p = prefs(context)
+        return enabled(context) && role == supervisor(context) &&
+            sessionId.isNotBlank() && p.getString(SESSION_ID, "") == sessionId &&
+            p.getString(OBSERVED, "") == pkg && p.getInt(STAGE, 0) >= stage &&
+            System.currentTimeMillis() >= pauseUntil(context) &&
+            prerequisite(context) == null
+    }
+
+    fun modelContext(context: Context, characterId: String): String {
+        if (characterId != supervisor(context) || !enabled(context)) return ""
+        val pkg = observedPackage(context)
+        val name = runCatching {
+            context.packageManager.getApplicationLabel(
+                context.packageManager.getApplicationInfo(pkg, 0)).toString()
+        }.getOrDefault(pkg)
+        return "【主人主动授权的角色自主应用监管】当前角色是监督人，主人没有替你圈定禁止App。"+
+            "你能依据自己的身份、主人的承诺/日程/睡眠/情绪和真实前台证据，自主选择不干预、聊天提醒、"+
+            "或调用 strict_supervision 的 start/adjust（mode=home、blockedPackages=[实际观察到的包名]、goal=真实原因、minutes=5至120）"+
+            "来暂时限制你认为不该继续玩的一个或多个普通App，也可选mode=lockdown用于确有理由的全面限制；"+
+            "不得仅因为达到观察节点就强制锁机。最近主屏连续前台=" +
+            (if (pkg.isBlank()) "尚未核实" else name + "(" + pkg + ")") +
+            "；本次连续约" + observedMinutes(context) + "分钟。20/40分钟仅是邀请你复议的证据节点，不是自动锁定门槛。"+
+            "主人可以随时在通知栏停止或暂时放行。若没有足够理由，什么也不做同样正确。"
     }
 
     private fun showNotice(context: Context, message: String) {
@@ -249,21 +263,20 @@ object LuluUsageLock {
                 PackageManager.PERMISSION_GRANTED) return
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         manager.createNotificationChannel(NotificationChannel(
-            CHANNEL, "露露机 · 使用时长锁定", NotificationManager.IMPORTANCE_DEFAULT))
+            CHANNEL, "露露机 · 角色应用监管", NotificationManager.IMPORTANCE_LOW))
         val disable = PendingIntent.getBroadcast(context, 42083,
             Intent(context, LuluUsageLockReceiver::class.java).setAction("lulu.usage.DISABLE"),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val pause = PendingIntent.getBroadcast(context, 42084,
             Intent(context, LuluUsageLockReceiver::class.java).setAction("lulu.usage.PAUSE"),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val text = message + " · 通知栏可暂停或关闭"
         manager.notify(NOTICE_ID, Notification.Builder(context, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentTitle("露露机 · 应用使用监管")
-            .setContentText(text).setStyle(Notification.BigTextStyle().bigText(text))
-            .setOnlyAlertOnce(false).setOngoing(true)
+            .setContentTitle("露露机 · 角色应用监管")
+            .setContentText(message + " · 可随时撤销")
+            .setOngoing(true).setOnlyAlertOnce(true)
             .addAction(Notification.Action.Builder(
-                android.R.drawable.ic_media_pause, "放行 5 分钟", pause).build())
+                android.R.drawable.ic_media_pause, "放行5分钟", pause).build())
             .addAction(Notification.Action.Builder(
                 android.R.drawable.ic_menu_close_clear_cancel, "关闭监管", disable).build())
             .build())
@@ -276,5 +289,40 @@ class LuluUsageLockReceiver : BroadcastReceiver() {
             "lulu.usage.DISABLE" -> LuluUsageLock.setEnabled(context, false)
             "lulu.usage.PAUSE" -> LuluUsageLock.temporaryAllow(context)
         }
+    }
+}
+
+/** One role assessment per real 20/40 minute episode, never each 10s sample. */
+class LuluUsageReviewWorker(context: Context, params: WorkerParameters) :
+    CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        val role = inputData.getString("characterId").orEmpty()
+        val pkg = inputData.getString("packageName").orEmpty()
+        val sessionId = inputData.getString("sessionId").orEmpty()
+        val stage = inputData.getInt("stage", 0)
+        if (role.isBlank() || pkg.isBlank() || sessionId.isBlank() || stage !in 1..2)
+            return Result.success()
+        if (!LuluUsageLock.reviewStillCurrent(applicationContext, role, pkg, sessionId, stage))
+            return Result.success()
+        return runCatching {
+            initializeBackgroundRuntime(applicationContext)
+            if (!LuluUsageLock.reviewStillCurrent(applicationContext, role, pkg, sessionId, stage))
+                return@runCatching Result.success()
+            val minutes = if (stage == 1) 20 else 40
+            val detail = "主人真实主屏上应用包名=" + pkg +
+                "；连续前台约" + minutes + "分钟（不是注视证明）。这是需要你自己判断的事实，不是系统要求锁定。"
+            SharedExperienceTimeline.record(
+                "owner-usage-" + sessionId + "-" + stage, role,
+                "手机应用使用观察", "用户主屏", detail,
+                source = "usage-guard", evidenceKind = EventEvidenceKind.Observation,
+                triggerExtraction = false)
+            ProactivePerceptionRuntime.runDueCycle(
+                applicationContext,
+                "重要事件：主人真实主屏连续使用应用 " + pkg + " 约" + minutes +
+                    "分钟。请本人依据关系、生活计划和必要性自行判断：不干预、提醒，或用 strict_supervision 限制自己决定的App；" +
+                    "不能把这个节点误作自动封禁指令。",
+                targetCharacterId = role, force = true, preserveOffline = true)
+            Result.success()
+        }.getOrElse { Result.retry() }
     }
 }
