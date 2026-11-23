@@ -323,7 +323,7 @@ object LuluShellDisplayMain {
             check(cmd.optString("packageName") == targetPackage) { "touch target package changed" }
             pendingActionFrameBarrierNanos = discardPreActionFrames()
             pendingActionNeedsFrame = true
-            return LuluShellTouchInput.touch(ShellContext.create(), id, targetPackage, targetPackage,
+            return LuluShellTouchInput.touch(id, targetPackage, targetPackage,
                 cmd.getInt("x"), cmd.getInt("y"), WIDTH, HEIGHT,
                 if (action == "long_press") cmd.optInt("durationMs", android.view.ViewConfiguration.getLongPressTimeout() + 100)
                 else (android.view.ViewConfiguration.getTapTimeout() / 2).coerceAtLeast(1))
@@ -342,7 +342,7 @@ object LuluShellDisplayMain {
             return LuluShellTextInput.paste(ShellContext.create(), id,
                 cmd.optString("packageName"), targetPackage, cmd.optString("text"))
         }
-        // Only this helper-owned display, UID-targeted touch/Unicode and frames
+        // Only this helper-owned display, display-scoped touch and UID-targeted keys and frames
         // belong to shell. No generic keyevents or main-display fallback.
         // Reject every command outside the helper's narrow action protocol.
         return JSONObject().put("success", false).put("accepted", false)

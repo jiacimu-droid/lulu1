@@ -514,8 +514,8 @@ internal object LuluBackgroundPhoneSession {
                 return JSONObject().put("accepted", false)
                     .put("errorCode", "visual_touch_target_changed")
                     .put("verification", "独立屏窗口或授权已变化，未派发定向触摸")
-            // Shell establishes its own pre-touch frame barrier. Start here
-            // when the composer has no node; an A11y completion cannot certify delivery.
+            // Shell checks the live top task and dispatches on the owned
+            // display. It also establishes its own pre-touch frame barrier.
             return targetedTouch()
         }
         val prepared = command(JSONObject().put("action", "prepare_type"))
@@ -781,17 +781,18 @@ internal object LuluBackgroundPhoneSession {
         return JSONObject().put("accepted", clicked)
             .put("messageSendAttempted", attempted)
             .put("messageSendClicked", clicked)
-            .put("messageSendMethod", "fresh_visual_ocr_target_uid_send")
+            .put("messageSendMethod", "fresh_visual_ocr_owned_display_send")
             .put("messageReusedExistingDraft", existingDraft != null)
             .put("messageInputReadbackVerified", true)
             .put("chatRecipientVerified", true)
             .put("visualOutgoingBefore", proof.previousOutgoing)
             .put("visualComposerY", proof.sendY)
-            .put("errorCode", if (clicked) "" else "visual_chat_send_click_unverified")
+            .put("errorCode", if (clicked) "" else
+                click.optString("errorCode").ifBlank { "visual_chat_send_click_unverified" })
             .put("taskCompleted", false)
             .put("verification", if (clicked)
                 "截图已核实收件人/草稿/唯一发送键，并仅在独立屏点发送一次；仍需核实新消息气泡"
-                else "一次发送手势的效果不确定，禁止再次点击发送")
+                else click.optString("verification").ifBlank { "发送手势的效果未确认，请先核对新画面" })
     }
 
     private data class SearchDispatch(val receipt: JSONObject, val beforeSubmitTree: String? = null)
