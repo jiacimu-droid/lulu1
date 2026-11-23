@@ -139,7 +139,7 @@ internal object LuluStrictMode {
         }
         if (action !in setOf("start", "adjust"))
             return response(false, "invalid", "action 必须是 start/adjust/stop/status")
-        if (!ownerGranted(context) || !LuluScreenAwareness.appTracking(context))
+        if (!(ownerGranted(context) || LuluUsageLock.roleAuthorized(context, role)) || !LuluScreenAwareness.appTracking(context))
             return response(false, "denied", "主人未单独授权强制模式或关闭了应用使用感知")
         if (!LuluAccessibilityService.state.value.connected)
             return response(false, "unavailable", "无障碍服务未连接")
@@ -199,6 +199,7 @@ internal object LuluStrictMode {
         val session = JSONObject()
             .put("id", previous?.optString("id") ?: UUID.randomUUID().toString())
             .put("characterId", role).put("mode", mode).put("goal", goal)
+            .put("origin", if (LuluUsageLock.roleAuthorized(context, role)) "usage_guard" else previous?.optString("origin", "standalone") ?: "standalone")
             .put("startedAt", previous?.optLong("startedAt") ?: now)
             .put("endsAt", minOf(now + duration * 60_000L,
                 (previous?.optLong("startedAt") ?: now) + 120L * 60_000L))
@@ -375,6 +376,7 @@ internal object LuluStrictMode {
     /** Explicit owner stop revokes future automatic role restarts. */
     fun ownerStop(context: Context, reason: String = "主人结束强制监督") {
         LuluScreenAwareness.preferences(context).edit().putBoolean(GRANT, false).commit()
+        if (stored(context).optString("origin") == "usage_guard") LuluUsageLock.setEnabled(context, false)
         stop(context, reason = reason)
     }
 
@@ -390,7 +392,7 @@ internal object LuluStrictMode {
 
     fun modelContext(context: Context, role: String): String {
         if (role.startsWith("resident:")) return ""
-        return "【角色自主目标监督】主人授权=" + ownerGranted(context) +
+        return "【角色自主目标监督】主人授权=" + (ownerGranted(context) || LuluUsageLock.roleAuthorized(context, role)) +
             "；直接切回授权=" + LuluScreenAwareness.directReturnAllowed(context) +
             "；本角色状态=" + status(context, role) + "。" +
             "strict_supervision 支持 start/adjust/stop/status；start 必须提供真实具体 goal，" +
@@ -409,6 +411,7 @@ internal object LuluStrictMode {
             "这里只能切换前台，不能真正强停或系统级锁死第三方 App；" +
             "系统/支付/通话/隐私应用受保护，主人可从设置或通知随时关闭并撤销未来重启权。" +
             "操作成功需新证据验证，旧回执不能充当现在的状态。"
+            + LuluUsageLock.modelContext(context, role)
     }
 }
 
