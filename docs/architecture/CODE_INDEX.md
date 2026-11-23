@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`8b4501975229308eeaa567a96db247fa9db4a2a6`
+- 基准提交：`c30d0e672421965521b4678a7039ddaabd263098`
 - 分支：`main`
 - 已索引文件：1525
-- 已索引代码/文本行：328576
+- 已索引代码/文本行：328578
 - 已发现符号：4682
 
 | 文件 | 行数 | 符号数 |
@@ -95,7 +95,7 @@
 | `app/src/main/java/com/jiacimu/lulu/CallVoiceConfiguration.kt` | 131 | 16 |
 | `app/src/main/java/com/jiacimu/lulu/CharacterCreateScreen.kt` | 360 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/CharacterDevelopmentSettings.kt` | 66 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/CharacterExecutionSettings.kt` | 279 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/CharacterExecutionSettings.kt` | 281 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/CharacterExpressionPreferencesSettings.kt` | 30 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/CharacterLearningPlans.kt` | 101 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/CharacterLifeSettings.kt` | 292 | 0 |
