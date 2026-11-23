@@ -39,7 +39,7 @@ object CapabilityRegistry {
         Capability("cloud_task", "cloud", "cloud", "persistent task id; file success comes later", false),
     )
     val application = listOf("send_private_message", "send_group_message", "create_group_chat", "send_private_sticker", "send_group_sticker", "send_game_invite", "play_solo_game", "invite_duel_game", "respond_duel_invite",
-        "publish_moment", "set_phone_moments_cover", "like_moment", "comment_moment", "send_friend_request", "respond_friend_request", "send_character_message", "write_journal", "read_self_todo", "read_self_preface", "write_desktop_widget_note", "decorate_desktop_widget", "start_study_watch", "stop_study_watch", "strict_supervision", "verify_commitment", "schedule_commitment_review", "retire_development_record", "plan_personal_activity", "reschedule_personal_activity", "cancel_personal_activity", "go_offline", "start_call", "read_book", "send_world_invite", "digital_world_action", "set_user_remark", "set_self_nickname", "favorite_user_message", "learn_topic", "web_search", "image_search", "save_photo", "set_self_avatar", "inspect_profile_avatars", "write_phone_memo", "share_xiaohongshu")
+        "publish_moment", "set_phone_moments_cover", "like_moment", "comment_moment", "send_friend_request", "respond_friend_request", "send_character_message", "write_journal", "read_self_todo", "read_self_preface", "write_desktop_widget_note", "decorate_desktop_widget", "start_study_watch", "stop_study_watch", "strict_supervision", "verify_commitment", "schedule_commitment_review", "retire_development_record", "plan_personal_activity", "reschedule_personal_activity", "cancel_personal_activity", "go_offline", "start_call", "read_book", "send_world_invite", "digital_world_action", "set_user_remark", "set_self_nickname", "favorite_user_message", "learn_topic", "gig_work", "web_search", "image_search", "save_photo", "set_self_avatar", "inspect_profile_avatars", "write_phone_memo", "share_xiaohongshu")
         .map { Capability(it, if (it == "digital_world_action") "world" else "app", "existing_app_policy", "existing executor persisted result", it in setOf("read_self_todo", "read_self_preface"), retired = it == "write_journal") }
     val external = listOf(
         Capability(com.jiacimu.lulu.ai.JevDirections.TOOL, "analysis", "jev", "native TypeSafe response, named probabilities and actual usage; no action chosen", false),
@@ -66,6 +66,7 @@ object CapabilityRegistry {
             "数字世界与朋友见面" to listOf("digital_world_action", "send_world_invite"),
             "真实联网与手机操作" to listOf("web_search", "image_search", "background_phone",
                 "phone_ui", "capture_screen", "share_xiaohongshu", "cloud_task"),
+            "真实接单与费用记录" to listOf("gig_work"),
             "读书、游戏、音乐" to listOf("read_book", "play_solo_game", "send_game_invite",
                 "invite_duel_game", "respond_duel_invite", "list_media_sessions",
                 "control_music", "sing_song", "play_saved_song", "stop_song"),
@@ -132,6 +133,7 @@ object CapabilityRegistry {
                 "start_call" to "拨语音或Live2D视频 start_call(text,mediaMode=voice|video)",
                 "web_search" to "联网查询或读网页 web_search(op=search|search_read|read,query或url)",
                 "image_search" to "搜图/分享 image_search(op=search|send,query或searchId)",
+                "gig_work" to "接单项目簿 gig_work(op=list|evaluate|progress)：evaluate 须填 title、sourceUrl(真实HTTPS链接)、offeredCents(报价分)、hydrogenCalls/neonCalls/carbonCalls(预计次数)、otherCostCents、modelBudgetCents、requirements、可选sourceEvidenceId；progress 须填 projectId、state=researching|drafting|ready_for_review|paused|closed 及 note；这是本地记录，不替你投标或真实收款",
                 "background_phone" to "后台虚拟屏/本机App background_phone(action=launch|observe|tap|type|search等,appName或packageName；点触用最新screenSnapshotId/控件ref)；自己浏览学习用 mode=independent_virtual_display、reportToUser=false，读到值得试的方法可保留为本人的成长心得",
                 "capture_screen" to "看授权主屏 capture_screen()",
                 "read_book" to "亲自阅读 read_book(readingBookId)",
@@ -178,6 +180,11 @@ object CapabilityRegistry {
             if ("image_search" in shown && !ImageSearchProvider.configured(context, "serper") &&
                 !ImageSearchProvider.configured(context, "giphy"))
                 appendLine("image_search 目前缺少图像搜索配置，不能宣称已搜索或发送。")
+            if ("gig_work" in shown) {
+                appendLine("【现实接单能力】本人若对真实工作机会感兴趣，可以自主使用 web_search 或已授权的 background_phone 寻找需求，读清价格、能力、交期与竞争情况，再用 gig_work 保存来源及估算。不要虚构项目，也不要把预计价格说成收入。")
+                appendLine("外部投标、向雇主报价、确认工作范围/交期、签约、交付、收款与共享私人数据等涉及现实承诺的行为，应先获得主人对此项目的明确批准并遵守平台规则；本地 ownerApproved 只授权准备工作，不构成客户同意或绕过外部平台确认。模型自述绝不等于到账。")
+                appendLine(GigWorkLedger.modelContext(context, characterId))
+            }
             appendLine("【选择与行动】本人随时可以从已有经历、关系、兴趣或未完事项中自选 0/1/N 个动作；" +
                 "前台私聊、在线窗口、后台感知使用同一真实工具。聊天不是工具禁用状态：" +
                 "若既想回复又想发朋友圈、搜网页、联系朋友或读书，同轮回复可附 steps；" +
@@ -217,6 +224,11 @@ object CapabilityRegistry {
         }
         if (capability.name in setOf("sing_song", "play_saved_song", "stop_song"))
             return com.jiacimu.lulu.ElevenLabsMusic.isEnabledAndConfigured(context, characterId)
+        if (capability.name == "gig_work") {
+            // Independent per-role opt-in. General app permission must NOT bypass this.
+            return context.getSharedPreferences("lulu_execution_policy", Context.MODE_PRIVATE)
+                .getBoolean(characterId + ":gig_work", false)
+        }
         if (capability.name == com.jiacimu.lulu.ai.JevDirections.TOOL)
             return com.jiacimu.lulu.ai.JevDirections.configured()
         if (capability.domain == "app" || capability.domain == "world") return true // Existing executor owns contact/world policy.
