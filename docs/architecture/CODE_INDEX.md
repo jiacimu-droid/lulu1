@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`e4c7626f4e7e6dc9455eee102c418ab6b8d71c6d`
+- 基准提交：`a73069fc07fc56ae52e3126ed6ae4af54d62e111`
 - 分支：`main`
 - 已索引文件：1524
-- 已索引代码/文本行：328381
+- 已索引代码/文本行：328385
 - 已发现符号：4681
 
 | 文件 | 行数 | 符号数 |
@@ -634,7 +634,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/TimelineEvidence.kt` | 25 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/TimelineStatementOwnership.kt` | 92 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/TokenConsolePresentation.kt` | 177 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt` | 765 | 8 |
+| `app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt` | 769 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/data/TransientConversationStyle.kt` | 95 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/UnifiedMemoryOrchestrator.kt` | 383 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/data/UnifiedReplyAndActionPolicy.kt` | 49 | 2 |

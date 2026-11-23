@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-23T07:27:30.322261+00:00",
-  "commit": "e4c7626f4e7e6dc9455eee102c418ab6b8d71c6d",
+  "generatedAt": "2026-11-23T07:28:03.343829+00:00",
+  "commit": "a73069fc07fc56ae52e3126ed6ae4af54d62e111",
   "branch": "main",
-  "sourceFingerprint": "1f5776cf44d7b614cf46acc480e23ac2672962ed7c6612a6982e49fdd9b9cc6d",
+  "sourceFingerprint": "a5b82b06fc1767caafc51f917db2e1d4a825d492afa5a2de2833cbd05486f9b7",
   "summary": {
     "files": 1524,
-    "lines": 328381,
+    "lines": 328385,
     "symbols": 4681
   },
   "symbolIndex": {
@@ -6695,7 +6695,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt",
-        "line": 646
+        "line": 650
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluSharedWebLinks.kt",
@@ -39626,8 +39626,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt",
-      "lines": 765,
-      "sha256": "60823e21b6027a568275ef5acd4ab0a458b30a019f46f56f4a99a96327aa0a2d",
+      "lines": 769,
+      "sha256": "76b362d0601e28681274f98d24e50d8995621cf72ffa4cfc6d2d5bab38af0792",
       "symbols": [
         {
           "name": "completed",
@@ -39659,7 +39659,7 @@
         },
         {
           "name": "project",
-          "line": 646
+          "line": 650
         }
       ]
     },
