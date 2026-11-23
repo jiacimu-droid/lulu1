@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`f56e7d0536f528d04b1415f609a9f8b266863a14`
+- 基准提交：`76c9381d7994b20a909b55c919ae2f86ec1b2d0e`
 - 分支：`main`
 - 已索引文件：1521
-- 已索引代码/文本行：327887
-- 已发现符号：4667
+- 已索引代码/文本行：327867
+- 已发现符号：4665
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -224,7 +224,7 @@
 | `app/src/main/java/com/jiacimu/lulu/LuluStrictModeSettingsScreen.kt` | 138 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluStyledDropdownCompat.kt` | 98 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/LuluUpdateNotesDialog.kt` | 38 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/LuluUsageLockSettingsSection.kt` | 158 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/LuluUsageLockSettingsSection.kt` | 103 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluVisionSettingsScreen.kt` | 121 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt` | 814 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt` | 2727 | 23 |
@@ -893,10 +893,10 @@
 | `app/src/main/java/com/jiacimu/lulu/system/LuluSharedWebLinks.kt` | 61 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluShoppingAssistPolicy.kt` | 45 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluShoppingLinkShare.kt` | 225 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt` | 467 | 13 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt` | 470 | 13 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatch.kt` | 486 | 14 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatchOverlay.kt` | 179 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt` | 281 | 22 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt` | 329 | 20 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluVirtualA11yTraversal.kt` | 66 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluVirtualChatSendPolicy.kt` | 316 | 28 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluVirtualChatTitleOcr.kt` | 251 | 3 |
@@ -1480,7 +1480,7 @@
 | `app/src/test/java/com/jiacimu/lulu/system/LuluShoppingLinkShareTest.kt` | 215 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/system/LuluStrictModeTest.kt` | 149 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/system/LuluStudyWatchTest.kt` | 251 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/system/LuluUsageLockPolicyTest.kt` | 39 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/system/LuluUsageLockPolicyTest.kt` | 23 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/system/LuluVirtualA11yTraversalTest.kt` | 85 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/system/LuluVirtualAccessibilityInputTest.kt` | 64 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/system/LuluVirtualChatSendPolicyTest.kt` | 229 | 7 |
