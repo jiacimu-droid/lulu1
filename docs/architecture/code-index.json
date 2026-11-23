@@ -39501,7 +39501,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/RoleAvatarVisualActions.kt",
       "lines": 151,
-      "sha256": "8188da5f2de6fd399f19ef5860e278ed762091d71ef46f61f5f7a420824a6100",
+      "sha256": "82dca7413f9e75be75fe8ede704ae47c0fd4cd384758b941618b15293a0a804f",
       "symbols": [
         {
           "name": "region",
