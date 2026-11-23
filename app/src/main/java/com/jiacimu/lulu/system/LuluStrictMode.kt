@@ -64,7 +64,9 @@ internal object LuluStrictMode {
         val value = stored(context)
         return value.takeIf { it.optString("id").isNotBlank() &&
             it.optLong("startedAt") <= now && it.optLong("endsAt") > now &&
-            ownerGranted(context) && LuluScreenAwareness.appTracking(context) }
+            (ownerGranted(context) || (value.optString("origin") == "usage_guard" &&
+                LuluUsageLock.roleAuthorized(context, value.optString("characterId")))) &&
+                LuluScreenAwareness.appTracking(context) }
     }
 
     internal fun shouldReturn(
