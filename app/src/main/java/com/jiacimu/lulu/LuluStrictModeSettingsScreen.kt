@@ -82,6 +82,7 @@ fun LuluStrictModeSettingsScreen(
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            LuluUsageLockSettingsSection(onOpenCapabilities = onOpenCapabilities)
             Text("角色目标监督", style = MaterialTheme.typography.titleLarge)
             HorizontalDivider()
             Row(verticalAlignment = Alignment.CenterVertically) {

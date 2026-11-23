@@ -40,6 +40,7 @@ class LuluAccessibilityService : AccessibilityService() {
             if (instance !== this@LuluAccessibilityService) return
             if (LuluStrictMode.active(applicationContext) != null)
                 LuluStrictMode.onPulse(applicationContext)
+            LuluUsageLock.onPulse(applicationContext)
             strictPulseHandler.postDelayed(this, LuluStrictMode.LOCAL_SAMPLE_GAP)
         }
     }
@@ -62,6 +63,7 @@ class LuluAccessibilityService : AccessibilityService() {
         instance = this
         mutableState.value = mutableState.value.copy(connected = true)
         LuluStrictMode.restore(applicationContext)
+        LuluUsageLock.restore(applicationContext)
         strictPulseHandler.removeCallbacks(strictPulse)
         strictPulseHandler.post(strictPulse)
     }
@@ -84,6 +86,7 @@ class LuluAccessibilityService : AccessibilityService() {
         }
         // This narrow window handler runs before passive screenshot/text throttling.
         LuluStrictMode.onWindowChanged(applicationContext, source)
+        LuluUsageLock.onWindowChanged(applicationContext, source)
         val packageName = source.packageName?.toString().orEmpty()
         if (!passiveEventBudget.shouldRead(packageName, SystemClock.uptimeMillis())) return
         val root = rootInActiveWindow ?: return

@@ -310,6 +310,7 @@ class LuluBootReceiver : BroadcastReceiver() {
             LuluAlarmSystem.initialize(context.applicationContext)
             CommitmentTaskStore.initialize(context.applicationContext)
             CommitmentTaskStore.reconcileAfterRestart()
+            LuluUsageLock.restore(context.applicationContext)
         }
     }
 }
