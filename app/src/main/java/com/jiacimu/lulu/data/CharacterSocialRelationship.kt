@@ -86,7 +86,10 @@ object CharacterSocialRelationship {
         return buildString {
             appendLine("【人物关系网络｜当前明确关系约定；具体相处可随证据与当事人调整】")
             active.forEach { bond ->
-                val name = if (bond.towardId == "user") "用户（${UserProfileContext.displayLabel()}；对象ID=user）" else
+                val name = if (bond.towardId == "user") {
+                    if (characterId.startsWith("resident:")) "用户（对象ID=user）"
+                    else "用户（${UserProfileContext.displayLabel()}；对象ID=user）"
+                } else
                     runCatching { MigratedDomainStores.characters.get(bond.towardId).displayName }
                         .getOrDefault(bond.towardId)
                 appendLine("- 与$name：${bond.title}；${bond.details}")
