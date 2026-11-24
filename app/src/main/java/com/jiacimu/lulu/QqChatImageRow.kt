@@ -36,6 +36,7 @@ internal fun QqChatImageRow(
     repliedMessageContent: String?,
     onCharacterAvatarClick: () -> Unit,
     onLongClick: () -> Unit,
+    timeText: String? = null,
 ) {
     var descriptionOpen by remember(image.imageUri, image.imageDescription) { mutableStateOf(false) }
     var previewOpen by remember(image.imageUri) { mutableStateOf(false) }
@@ -134,6 +135,10 @@ internal fun QqChatImageRow(
                 ) {
                     Text("${display.sourceLabel} ↗", fontSize = 11.sp, color = QqMuted)
                 }
+            }
+            if (timeText != null) {
+                Text(timeText, color = QqMuted, fontSize = 10.sp,
+                    modifier = Modifier.padding(top = 3.dp))
             }
         }
 

@@ -47,7 +47,7 @@ class ResidentDailyContinuityTest {
         args.remove("text")
         args.put("bubbles", JSONArray().put("第一泡").put(42))
         assertTrue(ResidentDailyDecision.dayContractError(daily).orEmpty()
-            .contains("字符串"))
+            .contains("stickerId"))
         args.put("bubbles", JSONArray().put("第一泡").put("第二泡"))
         assertNull(ResidentDailyDecision.dayContractError(daily))
         daily.put("steps", JSONArray().put(step).put(JSONObject(step.toString())))
@@ -55,6 +55,30 @@ class ResidentDailyContinuityTest {
             .contains("重复发送同一条私信"))
         daily.put("steps", JSONArray().put(step))
         assertNull(ResidentDailyDecision.dayContractError(daily))
+    }
+
+    @Test fun nativePrivateMailCanMixTextAndRealStickerWithoutForgedImageUri() {
+        val args = JSONObject().put("targetCharacterId", "resident:actual-friend")
+            .put("bubbles", JSONArray().put("第一泡")
+                .put(JSONObject().put("stickerId", "real-sticker")).put("第二泡"))
+        assertNull(ResidentMessageBubbles.contractError(args))
+        val result = ResidentMessageBubbles.texts(args) { id ->
+            assertEquals("real-sticker", id)
+            com.jiacimu.lulu.encodeQqChatImage("file:///fixture.png",
+                imageDescription = "笑脸", sticker = true)
+        }
+        assertEquals(3, result.size)
+        assertEquals("第一泡", result.first())
+        assertEquals("第二泡", result.last())
+        assertTrue(com.jiacimu.lulu.decodeQqChatImage(result[1])!!.sticker)
+        val letter = ResidentDirectMessage("id", "from", "to", result[1], Instant.now(), "character")
+        assertTrue(letter.displayContent.contains("笑脸"))
+        assertFalse(letter.displayContent.contains("file:///"))
+        args.put("bubbles", JSONArray().put(JSONObject().put("stickerId", "real-sticker")
+            .put("uri", "file:///forged")))
+        assertNotNull(ResidentMessageBubbles.contractError(args))
+        args.put("bubbles", JSONArray().put(result[1]))
+        assertNotNull(ResidentMessageBubbles.contractError(args))
     }
 
     @Test fun residentExchangeStepsRequireRealInteractionTypeBeforeDispatch() {

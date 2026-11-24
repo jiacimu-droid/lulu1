@@ -2715,7 +2715,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentSocialMailbox.kt",
-        "line": 208
+        "line": 219
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicCompanionPanel.kt",
@@ -3525,7 +3525,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1609
+        "line": 1618
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
@@ -7479,7 +7479,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentSocialMailbox.kt",
-        "line": 48
+        "line": 59
       }
     ],
     "segments": [
@@ -10209,53 +10209,53 @@
     "world": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1499
+        "line": 1508
       }
     ],
     "requestsPrivateReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1557
+        "line": 1566
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1558
+        "line": 1567
       }
     ],
     "recordedReceiptId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1571
+        "line": 1580
       }
     ],
     "completedEvidence": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1578
+        "line": 1587
       }
     ],
     "firstUnacknowledged": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1592
+        "line": 1601
       }
     ],
     "awaitsPrimaryConversation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1602
+        "line": 1611
       }
     ],
     "requiresCompletion": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1673
+        "line": 1682
       }
     ],
     "availableContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 2051
+        "line": 2060
       }
     ],
     "age": [
@@ -14605,43 +14605,43 @@
     "texts": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentSocialMailbox.kt",
-        "line": 25
+        "line": 27
       }
     ],
     "contactsOf": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentSocialMailbox.kt",
-        "line": 80
+        "line": 91
       }
     ],
     "inbox": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentSocialMailbox.kt",
-        "line": 87
+        "line": 98
       }
     ],
     "evidenceId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentSocialMailbox.kt",
-        "line": 109
+        "line": 120
       }
     ],
     "canContact": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentSocialMailbox.kt",
-        "line": 175
+        "line": 186
       }
     ],
     "visibleContacts": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentSocialMailbox.kt",
-        "line": 193
+        "line": 204
       }
     ],
     "sendBubbles": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentSocialMailbox.kt",
-        "line": 219
+        "line": 230
       }
     ],
     "noticeOnWake": [
@@ -30019,7 +30019,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/PhoneInspectionScreen.kt",
       "lines": 914,
-      "sha256": "8b318a2f643a5c812bc89e5853417252975dd181025dd4cb53107caff71cd0ab",
+      "sha256": "d599b8da1dca36637142ea0d7c1924fcc0075bfe87c80ba5ac4576418d2a07f3",
       "symbols": [
         {
           "name": "PhoneInspectionScreen",
@@ -30391,8 +30391,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/QqMessageGrouping.kt",
-      "lines": 17,
-      "sha256": "bdcb64a6c78541a9201e1593c5e2f5af172a531ba113176aeeec3e0e2acf443d",
+      "lines": 15,
+      "sha256": "7c760b5f85367f4947c99ebf97f8837925f9415ea995bb18744f9ef30dbe3fe4",
       "symbols": []
     },
     {
@@ -33038,7 +33038,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterEverydaySocialContext.kt",
       "lines": 469,
-      "sha256": "57267ad580e7831844da98d77d0216a6228a09ffd51e0df07e33432cf145f7f2",
+      "sha256": "89d753e5da54b8b76c825b221aa768dbf76d0d43079f03bd8ef82bab012a02c9",
       "symbols": [
         {
           "name": "currentSocialAuthority",
@@ -35043,8 +35043,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-      "lines": 2099,
-      "sha256": "241be6c5e271281f40dccd1a0cc10d3ba74d4d5b1efac2e3ee03358eb54b9178",
+      "lines": 2108,
+      "sha256": "3e09fa88a7e956241a49824aaae5b475cf81e6fd2d1150df55ef8479b77f7585",
       "symbols": [
         {
           "name": "asJson",
@@ -35064,43 +35064,43 @@
         },
         {
           "name": "world",
-          "line": 1499
+          "line": 1508
         },
         {
           "name": "requestsPrivateReply",
-          "line": 1557
+          "line": 1566
         },
         {
           "name": "requestsPrivateReply",
-          "line": 1558
+          "line": 1567
         },
         {
           "name": "recordedReceiptId",
-          "line": 1571
+          "line": 1580
         },
         {
           "name": "completedEvidence",
-          "line": 1578
+          "line": 1587
         },
         {
           "name": "firstUnacknowledged",
-          "line": 1592
+          "line": 1601
         },
         {
           "name": "awaitsPrimaryConversation",
-          "line": 1602
+          "line": 1611
         },
         {
           "name": "from",
-          "line": 1609
+          "line": 1618
         },
         {
           "name": "requiresCompletion",
-          "line": 1673
+          "line": 1682
         },
         {
           "name": "availableContext",
-          "line": 2051
+          "line": 2060
         }
       ]
     },
@@ -39318,7 +39318,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentDailyDecision.kt",
       "lines": 2581,
-      "sha256": "91d0d09b77d6541503fce96d554e4c737795d86f4e7cfb61931add7a9160f447",
+      "sha256": "d7410a2e2bb975245ad2342a7598e8e7ef8da6802a6b31a2d2d39ec46368f7c4",
       "symbols": [
         {
           "name": "DayRecovery",
@@ -39482,44 +39482,44 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentSocialMailbox.kt",
-      "lines": 283,
-      "sha256": "22bc5d6a2704ad20526450eb71e440f083e4f107007f52fbd4d3f7c3f504ba15",
+      "lines": 295,
+      "sha256": "ff7195ce2fd8bd224e36341ef77297c7db8b75e62f5117affd3985ca71b2aab3",
       "symbols": [
         {
           "name": "texts",
-          "line": 25
+          "line": 27
         },
         {
           "name": "contractError",
-          "line": 48
+          "line": 59
         },
         {
           "name": "contactsOf",
-          "line": 80
+          "line": 91
         },
         {
           "name": "inbox",
-          "line": 87
+          "line": 98
         },
         {
           "name": "evidenceId",
-          "line": 109
+          "line": 120
         },
         {
           "name": "canContact",
-          "line": 175
+          "line": 186
         },
         {
           "name": "visibleContacts",
-          "line": 193
+          "line": 204
         },
         {
           "name": "send",
-          "line": 208
+          "line": 219
         },
         {
           "name": "sendBubbles",
-          "line": 219
+          "line": 230
         }
       ]
     },
