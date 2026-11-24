@@ -11,6 +11,41 @@ import org.json.JSONObject
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [28])
 class LuluBackgroundPhoneContinuationYieldTest {
+    @Test fun onlyExplicitlyRejectedShellDownCanSwitchToAuthorizedGesture() {
+        fun receipt(down: String, up: String, accepted: Boolean = false) =
+            JSONObject().put("accepted", accepted).put("inputDownStatus", down).put("inputUpStatus", up)
+        assertTrue(LuluBackgroundPhoneSession.shellDownDefinitelyRejected(
+            receipt("permission_denied", "not_dispatched")))
+        assertTrue(LuluBackgroundPhoneSession.shellDownDefinitelyRejected(
+            receipt("api_unavailable", "not_dispatched")))
+        assertFalse(LuluBackgroundPhoneSession.shellDownDefinitelyRejected(
+            receipt("accepted", "permission_denied")))
+        assertFalse(LuluBackgroundPhoneSession.shellDownDefinitelyRejected(
+            receipt("unconfirmed", "not_dispatched")))
+        assertFalse(LuluBackgroundPhoneSession.shellDownDefinitelyRejected(
+            receipt("permission_denied", "not_dispatched", true)))
+        assertFalse(LuluBackgroundPhoneSession.shellDownDefinitelyRejected(JSONObject()))
+    }
+
+    @Test fun rejectedTouchWithLostTokenRecoversCurrentScreenWithoutRepeatingGesture() {
+        val rejected = JSONObject().put("mode", "independent_virtual_display")
+            .put("status", "unverified").put("targetWindowVerified", true)
+            .put("accepted", false).put("actionErrorCode", "virtual_touch_permission_denied")
+        assertTrue(LuluBackgroundPhoneContinuation.needsSnapshotReinspection("tap", rejected))
+        assertTrue(LuluBackgroundPhoneContinuation.needsSnapshotReinspection("back", rejected))
+        assertTrue(LuluBackgroundPhoneContinuation.needsSnapshotReinspection("swipe", rejected))
+        assertFalse(LuluBackgroundPhoneContinuation.needsSnapshotReinspection("tap",
+            JSONObject(rejected.toString()).put("screenSnapshotId", "already-fresh")))
+        assertFalse(LuluBackgroundPhoneContinuation.needsSnapshotReinspection("tap",
+            JSONObject(rejected.toString()).put("status", "denied")))
+        assertFalse(LuluBackgroundPhoneContinuation.needsSnapshotReinspection("tap",
+            JSONObject(rejected.toString()).put("needsHuman", true)))
+        assertFalse(LuluBackgroundPhoneContinuation.needsSnapshotReinspection("tap",
+            JSONObject(rejected.toString()).put("targetWindowVerified", false)))
+        assertFalse(LuluBackgroundPhoneContinuation.needsSnapshotReinspection("tap",
+            JSONObject(rejected.toString()).put("messageSendAttempted", true)))
+    }
+
     @Test fun distinctFailedRoutesRemainExploreableOnlyWithRealCurrentPageEvidence() {
         val ownedPage = JSONObject()
             .put("targetWindowVerified", true)
