@@ -122,7 +122,7 @@ internal object CharacterEverydaySocialContext {
                 }.ifBlank { "没有可核验的最近浏览记录" })
             appendLine("本人最近已真实送达的数字人物私信：" +
                 recentSent.joinToString("；") {
-                    "mailId=${it.id}，于${it.createdAt}发送给${it.toId}：${it.content.take(90)}"
+                    "mailId=${it.id}，于${it.createdAt}发送给${it.toId}：${it.displayContent.take(90)}"
                 }.ifBlank { "当前信箱没有可核验的本人发出私信" })
             appendLine("旧记忆、聊天台词或模板里出现名字，不等于这个人目前存在、认识我、加了我、发了消息或发了动态。")
             appendLine("只有真实申请与同意、好友权限、私信送达、帖子及本人实际已读回执，才能称对应社交行为已经发生。")
@@ -147,7 +147,7 @@ internal object CharacterEverydaySocialContext {
             pending.forEach { message ->
                 val name = MigratedDomainStores.characters.get(message.fromId).displayName
                 appendLine("- mailId=${message.id}；${message.createdAt}；" +
-                    "${name}(${message.fromId})：${message.content}" +
+                    "${name}(${message.fromId})：${message.displayContent}" +
                     if (message.author == "owner-on-behalf") "（主人代发）" else "")
             }
             append("是否回复由本人选择；不能把未读动态、未送达动作或他人私事当作已见事实。")
@@ -319,7 +319,7 @@ internal object CharacterEverydaySocialContext {
                 pending.forEach { message ->
                     val sender = MigratedDomainStores.characters.get(message.fromId).displayName
                     appendLine("- mailId=${message.id}；${message.createdAt}；${sender}(${message.fromId})：" +
-                        message.content +
+                        message.displayContent +
                         if (message.author == "owner-on-behalf") "；这条由主人代发，并非角色自己作出的选择" else "")
                 }
                 appendLine("收到消息不等于必须回。若愿意回，可一次行动调用 send_character_message 并用真实 targetCharacterId；成功回执之前不能自称已回复。")
