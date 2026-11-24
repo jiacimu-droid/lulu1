@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-24T14:32:27.189043+00:00",
-  "commit": "f0948c01f656bd7a3fb3e0f2c6bfda3d0fe3af18",
+  "generatedAt": "2026-11-24T14:33:17.099005+00:00",
+  "commit": "f69d5df0c09111b47df79e08e72aab786756e998",
   "branch": "main",
-  "sourceFingerprint": "a117e054222f81bedc92a440d1eef8c0a933141a3cc8d0284e7137991d25dbab",
+  "sourceFingerprint": "7b4f6524424ce326d4fab0f9ca23b921acaebc30e8a2eed990ce9b6745eab3be",
   "summary": {
     "files": 1526,
-    "lines": 329207,
+    "lines": 329275,
     "symbols": 4689
   },
   "symbolIndex": {
@@ -1031,7 +1031,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1910
+        "line": 1915
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
@@ -6717,31 +6717,31 @@
     "worldBookSection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 863
+        "line": 868
       }
     ],
     "positionedBooks": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 869
+        "line": 874
       }
     ],
     "publishVisibleProgress": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1622
+        "line": 1627
       }
     ],
     "consumeEvent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1634
+        "line": 1639
       }
     ],
     "LuluAiServices": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1900
+        "line": 1905
       }
     ],
     "addStreamingUsageWhenSupported": [
@@ -6829,7 +6829,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSocialRelationship.kt",
-        "line": 128
+        "line": 131
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStore.kt",
@@ -9529,37 +9529,37 @@
     "latestFrom": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSocialRelationship.kt",
-        "line": 114
+        "line": 117
       }
     ],
     "perspective": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSocialRelationship.kt",
-        "line": 185
+        "line": 188
       }
     ],
     "perspectivesFor": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSocialRelationship.kt",
-        "line": 238
+        "line": 241
       }
     ],
     "knowsEachOther": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSocialRelationship.kt",
-        "line": 264
+        "line": 267
       }
     ],
     "networkContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSocialRelationship.kt",
-        "line": 362
+        "line": 365
       }
     ],
     "contextForGroup": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSocialRelationship.kt",
-        "line": 388
+        "line": 391
       }
     ],
     "collect": [
@@ -29754,8 +29754,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/PhoneInspectionScreen.kt",
-      "lines": 915,
-      "sha256": "724c1ff73c39714369140f79f1ed4df6fe0e0009984687337b9af24fbad17237",
+      "lines": 923,
+      "sha256": "eceb0574196b598ebbd477374e5ca2f8d737a86492cbee0dfa152641dc1405b7",
       "symbols": [
         {
           "name": "PhoneInspectionScreen",
@@ -31314,8 +31314,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-      "lines": 1918,
-      "sha256": "036f12af26a1c437bb6c94d071244dcdcf947dd910eb3e0c9df041f71e40cc29",
+      "lines": 1923,
+      "sha256": "23adb912389c65d30572ab580ee9f2ba996da99d660632e906ea0b1b9bb94f08",
       "symbols": [
         {
           "name": "ApiConfiguration",
@@ -31423,27 +31423,27 @@
         },
         {
           "name": "worldBookSection",
-          "line": 863
+          "line": 868
         },
         {
           "name": "positionedBooks",
-          "line": 869
+          "line": 874
         },
         {
           "name": "publishVisibleProgress",
-          "line": 1622
+          "line": 1627
         },
         {
           "name": "consumeEvent",
-          "line": 1634
+          "line": 1639
         },
         {
           "name": "LuluAiServices",
-          "line": 1900
+          "line": 1905
         },
         {
           "name": "initialize",
-          "line": 1910
+          "line": 1915
         }
       ]
     },
@@ -33972,8 +33972,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSocialRelationship.kt",
-      "lines": 430,
-      "sha256": "47c2f7f6ce034df7b94a82a94eda2a94e5367089cc165ac71481ffa3b48fc3d6",
+      "lines": 433,
+      "sha256": "420465976055fd965207fd92a3c24da9974abe4e2d267544f084a079a0ba18c8",
       "symbols": [
         {
           "name": "CharacterSocialRelationshipSnapshot",
@@ -34009,31 +34009,31 @@
         },
         {
           "name": "latestFrom",
-          "line": 114
+          "line": 117
         },
         {
           "name": "snapshot",
-          "line": 128
+          "line": 131
         },
         {
           "name": "perspective",
-          "line": 185
+          "line": 188
         },
         {
           "name": "perspectivesFor",
-          "line": 238
+          "line": 241
         },
         {
           "name": "knowsEachOther",
-          "line": 264
+          "line": 267
         },
         {
           "name": "networkContext",
-          "line": 362
+          "line": 365
         },
         {
           "name": "contextForGroup",
-          "line": 388
+          "line": 391
         }
       ]
     },
@@ -48460,8 +48460,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/PhoneInspectionProjectionTest.kt",
-      "lines": 116,
-      "sha256": "85044a06869721442c77eafd2322a83a3f9460c96f975caabfc1fae8762cc6cb",
+      "lines": 136,
+      "sha256": "0f9c340bd64408537421c3dd635a338276590582b73f7fb716593e8cf5fce18d",
       "symbols": [
         {
           "name": "PhoneInspectionProjectionTest",
@@ -49147,8 +49147,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/CharacterChatModelSelectionTest.kt",
-      "lines": 178,
-      "sha256": "0ea6380a27ffa2deccdde8528e21eaeb00ac66a5244178d25393c611fa3b1cba",
+      "lines": 188,
+      "sha256": "cb20df85ace0585ae1723db649c725cbdc6890ad25b6e4a7ed9d18285520d4ad",
       "symbols": [
         {
           "name": "CharacterChatModelSelectionTest",
@@ -52726,8 +52726,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentMailCausalIntegrationTest.kt",
-      "lines": 200,
-      "sha256": "1294743c7c396da44b4b03d747c91e6e7414b591060e83d77ecdd0cb1319e35d",
+      "lines": 222,
+      "sha256": "5bcaf27376732389ea214f3d1bd05560e918fb3e64fd255efaf5d1fc9c1ea498",
       "symbols": [
         {
           "name": "ResidentMailCausalIntegrationTest",
