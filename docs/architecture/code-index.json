@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-24T14:15:38.853875+00:00",
-  "commit": "9c403c8ed3ed8d8f4591766105d5db58fd1aef05",
+  "generatedAt": "2026-11-24T14:16:14.685765+00:00",
+  "commit": "78c2736c9d297eb02253953d70e0147a546c7c6a",
   "branch": "main",
-  "sourceFingerprint": "d3c29af8f94e7436baa30d316e1ffe5cf5f03f81ce8e568ceadad8607b461cd5",
+  "sourceFingerprint": "0f1a6d95505e24b3bb3732303c885d45ca9ca49bcec6e35105420fec6c2085d2",
   "summary": {
     "files": 1526,
-    "lines": 329126,
+    "lines": 329159,
     "symbols": 4689
   },
   "symbolIndex": {
@@ -2811,7 +2811,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentDailyContinuityTest.kt",
-        "line": 1714
+        "line": 1738
       }
     ],
     "FollowUp": [
@@ -5389,15 +5389,15 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentDailyContinuityTest.kt",
-        "line": 2030
+        "line": 2054
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentDailyContinuityTest.kt",
-        "line": 2082
+        "line": 2106
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentDailyContinuityTest.kt",
-        "line": 2129
+        "line": 2153
       }
     ],
     "todoId": [
@@ -5521,7 +5521,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentDailyContinuityTest.kt",
-        "line": 135
+        "line": 159
       }
     ],
     "allPending": [
@@ -22023,7 +22023,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentDailyContinuityTest.kt",
-        "line": 1055
+        "line": 1079
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/study/MiniTheaterLibraryTest.kt",
@@ -22837,7 +22837,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentDailyContinuityTest.kt",
-        "line": 3209
+        "line": 3233
       }
     ],
     "CharacterLifeVisibilityTest": [
@@ -23421,7 +23421,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentDailyContinuityTest.kt",
-        "line": 2591
+        "line": 2615
       }
     ],
     "concern": [
@@ -23437,7 +23437,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentDailyContinuityTest.kt",
-        "line": 1754
+        "line": 1778
       }
     ],
     "reply": [
@@ -24597,89 +24597,89 @@
     "citizen": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentDailyContinuityTest.kt",
-        "line": 209
+        "line": 233
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentDailyContinuityTest.kt",
-        "line": 254
+        "line": 278
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentDailyContinuityTest.kt",
-        "line": 2983
+        "line": 3007
       }
     ],
     "modelAnswer": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentDailyContinuityTest.kt",
-        "line": 345
+        "line": 369
       }
     ],
     "resident": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentDailyContinuityTest.kt",
-        "line": 1268
+        "line": 1292
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentDailyContinuityTest.kt",
-        "line": 1554
+        "line": 1578
       }
     ],
     "row": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentDailyContinuityTest.kt",
-        "line": 1481
+        "line": 1505
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentDailyContinuityTest.kt",
-        "line": 1567
+        "line": 1591
       }
     ],
     "rejectedAgendaNeverBecomesExecutableAfterContactRestoredOrReceiptWithdrawn": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentDailyContinuityTest.kt",
-        "line": 1548
+        "line": 1572
       }
     ],
     "invalid": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentDailyContinuityTest.kt",
-        "line": 1808
+        "line": 1832
       }
     ],
     "changedResidentPlanCanResumeOnlyIndependentStepsOnce": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentDailyContinuityTest.kt",
-        "line": 2633
+        "line": 2657
       }
     ],
     "interruptedCalendarMutationRestoresOnlySideReceiptsFromAtomicProvenance": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentDailyContinuityTest.kt",
-        "line": 2695
+        "line": 2719
       }
     ],
     "changedCalendarOrWithdrawnDecisionRevokesOldIndependentGrant": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentDailyContinuityTest.kt",
-        "line": 2760
+        "line": 2784
       }
     ],
     "removedResidentPlanRetainsItsOwnUnknownChargeHistoryWithoutReplay": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentDailyContinuityTest.kt",
-        "line": 2922
+        "line": 2946
       }
     ],
     "withdrawnOrEditedResidentDecisionCannotResumeUnsentEffects": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentDailyContinuityTest.kt",
-        "line": 3104
+        "line": 3128
       }
     ],
     "residentAgendaCannotWriteUnderEditedWithdrawnOrForeignDecisionSource": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentDailyContinuityTest.kt",
-        "line": 3186
+        "line": 3210
       }
     ],
     "ResidentDailyPolicyTest": [
@@ -29754,8 +29754,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/PhoneInspectionScreen.kt",
-      "lines": 914,
-      "sha256": "d599b8da1dca36637142ea0d7c1924fcc0075bfe87c80ba5ac4576418d2a07f3",
+      "lines": 915,
+      "sha256": "724c1ff73c39714369140f79f1ed4df6fe0e0009984687337b9af24fbad17237",
       "symbols": [
         {
           "name": "PhoneInspectionScreen",
@@ -30017,8 +30017,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/QqChatImageRow.kt",
-      "lines": 165,
-      "sha256": "6b11a42a52ddb6cfe98dd2b7e327310398dfdf5855e49c45d66dd42b6d4d0ec9",
+      "lines": 170,
+      "sha256": "f89db2a5fdd1430c9a46102fef3cff2541a3e0047004fc88231d1a25219d23eb",
       "symbols": []
     },
     {
@@ -30177,8 +30177,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/QqStyleChatDetailScreen.kt",
-      "lines": 1287,
-      "sha256": "f4934e4c939585d585e2ca4e749e9587f56af62754c11c65723fdbaf6c695eef",
+      "lines": 1290,
+      "sha256": "5f269726d6a9d990b056290138af12df421dc5d85f26239b4e971a6e88b16eac",
       "symbols": [
         {
           "name": "QqStyleChatDetailScreen",
@@ -52593,8 +52593,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentDailyContinuityTest.kt",
-      "lines": 3261,
-      "sha256": "a8b09b0237d7528e95d87dbdaca822ec0d48b88d1738232aa315d548f2bb7e7c",
+      "lines": 3285,
+      "sha256": "08dbaa89abfe17562b31eff4492ad410a67d0dbb69967b58b6d1bcd954277c9a",
       "symbols": [
         {
           "name": "ResidentDailyContinuityTest",
@@ -52602,103 +52602,103 @@
         },
         {
           "name": "order",
-          "line": 135
+          "line": 159
         },
         {
           "name": "citizen",
-          "line": 209
+          "line": 233
         },
         {
           "name": "citizen",
-          "line": 254
+          "line": 278
         },
         {
           "name": "modelAnswer",
-          "line": 345
+          "line": 369
         },
         {
           "name": "item",
-          "line": 1055
+          "line": 1079
         },
         {
           "name": "resident",
-          "line": 1268
+          "line": 1292
         },
         {
           "name": "row",
-          "line": 1481
+          "line": 1505
         },
         {
           "name": "rejectedAgendaNeverBecomesExecutableAfterContactRestoredOrReceiptWithdrawn",
-          "line": 1548
+          "line": 1572
         },
         {
           "name": "resident",
-          "line": 1554
+          "line": 1578
         },
         {
           "name": "row",
-          "line": 1567
+          "line": 1591
         },
         {
           "name": "choice",
-          "line": 1714
+          "line": 1738
         },
         {
           "name": "decision",
-          "line": 1754
+          "line": 1778
         },
         {
           "name": "invalid",
-          "line": 1808
+          "line": 1832
         },
         {
           "name": "select",
-          "line": 2030
+          "line": 2054
         },
         {
           "name": "select",
-          "line": 2082
+          "line": 2106
         },
         {
           "name": "select",
-          "line": 2129
+          "line": 2153
         },
         {
           "name": "posts",
-          "line": 2591
+          "line": 2615
         },
         {
           "name": "changedResidentPlanCanResumeOnlyIndependentStepsOnce",
-          "line": 2633
+          "line": 2657
         },
         {
           "name": "interruptedCalendarMutationRestoresOnlySideReceiptsFromAtomicProvenance",
-          "line": 2695
+          "line": 2719
         },
         {
           "name": "changedCalendarOrWithdrawnDecisionRevokesOldIndependentGrant",
-          "line": 2760
+          "line": 2784
         },
         {
           "name": "removedResidentPlanRetainsItsOwnUnknownChargeHistoryWithoutReplay",
-          "line": 2922
+          "line": 2946
         },
         {
           "name": "citizen",
-          "line": 2983
+          "line": 3007
         },
         {
           "name": "withdrawnOrEditedResidentDecisionCannotResumeUnsentEffects",
-          "line": 3104
+          "line": 3128
         },
         {
           "name": "residentAgendaCannotWriteUnderEditedWithdrawnOrForeignDecisionSource",
-          "line": 3186
+          "line": 3210
         },
         {
           "name": "proposal",
-          "line": 3209
+          "line": 3233
         }
       ]
     },
