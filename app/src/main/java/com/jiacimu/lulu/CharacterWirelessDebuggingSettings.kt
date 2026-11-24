@@ -39,6 +39,12 @@ internal fun CharacterWirelessDebuggingSettings() {
                     if (debug.hasPriorPairing(context)) "已保存配对 · 待检查连接" else "未配对"
                 }, style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (android.os.Build.MANUFACTURER.orEmpty().lowercase(java.util.Locale.ROOT) in
+                    setOf("xiaomi", "redmi", "poco")) {
+                    Text("若独立屏可截图却无法点按、返回或输入，请检查开发者选项中的 USB调试（安全设置 / 允许模拟输入）。无线调试配对成功不代表系统允许模拟输入；由你在系统设置决定是否开启。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
                         enabled = !busy && debug.hasPriorPairing(context),

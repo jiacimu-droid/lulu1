@@ -55,6 +55,16 @@ internal object LuluShellTextInput {
         }
     }
 
+    // Do not log the event or the user's text. Keep the concrete system
+    // permission name so an owner can distinguish OEM input restrictions
+    // from a disconnected wireless transport.
+    private fun inputPermissionHelp(): String {
+        val maker = Build.MANUFACTURER.orEmpty().lowercase(java.util.Locale.ROOT)
+        return if (maker in setOf("xiaomi", "redmi", "poco"))
+            "Android拒绝模拟输入；请在开发者选项检查USB调试（安全设置/允许模拟输入），这与无线调试配对是两项设置"
+        else "Android拒绝模拟输入；请检查设备的调试及模拟输入权限"
+    }
+
     @SuppressLint("PrivateApi")
     private fun inject(event: InputEvent, displayId: Int, targetUid: Int?): Delivery {
         if (displayId <= 0 || (targetUid == null && event !is MotionEvent) ||
@@ -116,6 +126,12 @@ internal object LuluShellTextInput {
         val accepted = up == Delivery.ACCEPTED
         return receipt(accepted, true, if (accepted) "" else "virtual_back_" + (up ?: down).wire)
             .put("inputDownStatus", down.wire).put("inputUpStatus", up?.wire ?: "not_dispatched")
+            .apply {
+                if ((up ?: down) == Delivery.PERMISSION_DENIED) {
+                    put("systemInputPermissionDenied", true)
+                    put("verification", "独立屏返回键被系统拒绝；" + inputPermissionHelp())
+                }
+            }
     }
 
     private fun combo(displayId: Int, uid: Int, letter: Int): Pair<Boolean, Boolean> {
