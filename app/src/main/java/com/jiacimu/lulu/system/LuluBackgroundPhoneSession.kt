@@ -508,15 +508,23 @@ internal object LuluBackgroundPhoneSession {
             .put("action", if (holdMs == null) "tap" else "long_press")
             .put("packageName", packageName).put("x", x).put("y", y)
             .apply { if (holdMs != null) put("durationMs", holdMs) })
+        var rejectedShell: JSONObject? = null
         if (preferTargetedTouch) {
             if (!authorized() || windowGate(id, packageName).optString("kind") != "target" ||
                 humanOnlyPage(id, packageName) != null || !authorized())
                 return JSONObject().put("accepted", false)
                     .put("errorCode", "visual_touch_target_changed")
                     .put("verification", "独立屏窗口或授权已变化，未派发定向触摸")
-            // Shell checks the live top task and dispatches on the owned
-            // display. It also establishes its own pre-touch frame barrier.
-            return targetedTouch()
+            // A shell SecurityException on DOWN means Android rejected this
+            // transport before a pointer was delivered. The separately
+            // authorized, display-bound accessibility API is still available.
+            val shell = targetedTouch()
+            if (shell.optBoolean("accepted") ||
+                shell.optString("inputDownStatus") !in setOf("permission_denied", "api_unavailable") ||
+                shell.optString("inputUpStatus") != "not_dispatched" ||
+                !authorized() || windowGate(id, packageName).optString("kind") != "target" ||
+                humanOnlyPage(id, packageName) != null || !authorized()) return shell
+            rejectedShell = shell
         }
         val prepared = command(JSONObject().put("action", "prepare_type"))
         if (!prepared.optBoolean("accepted")) return JSONObject().put("accepted", false)
@@ -525,6 +533,13 @@ internal object LuluBackgroundPhoneSession {
         val touch = withContext(Dispatchers.Main) {
             LuluAccessibilityService.pressVirtualDisplay(id, packageName, x, y, holdMs, authorized)
         }
+        // Never circle back to shell after the independently authorized
+        // gesture route was tried; an ambiguous dispatch cannot be replayed.
+        if (rejectedShell != null) return touch
+            .put("firstTouchErrorCode", rejectedShell.optString("errorCode"))
+            .put("firstTouchMethod", rejectedShell.optString("actionMethod"))
+            .put("verification", rejectedShell.optString("verification") + "；已改用独立屏无障碍手势：" +
+                touch.optString("verification"))
         // Only a synchronous, explicit rejection means the first transport
         // did not take the gesture. Cancellation, timeout and no UI change
         // are never a reason to send another tap.
@@ -2086,6 +2101,8 @@ internal object LuluBackgroundPhoneSession {
                     .put("dispatchAttempted", applied?.optBoolean("dispatchAttempted") == true)
                     .put("outwardEffectUnverified", applied?.optBoolean("outwardEffectUnverified") == true)
                     .put("actionErrorCode", applied?.optString("errorCode").orEmpty())
+                    .put("firstTouchErrorCode", applied?.optString("firstTouchErrorCode").orEmpty())
+                    .put("firstTouchMethod", applied?.optString("firstTouchMethod").orEmpty())
                     .put("errorCode", if (action == "type" && !typed)
                         applied?.optString("errorCode").orEmpty()
                             .ifBlank { "virtual_input_no_fresh_frame" }
@@ -2285,6 +2302,8 @@ internal object LuluBackgroundPhoneSession {
                 .put("dispatchAttempted", applied?.optBoolean("dispatchAttempted") == true)
                 .put("outwardEffectUnverified", applied?.optBoolean("outwardEffectUnverified") == true)
                 .put("actionErrorCode", applied?.optString("errorCode").orEmpty())
+                    .put("firstTouchErrorCode", applied?.optString("firstTouchErrorCode").orEmpty())
+                    .put("firstTouchMethod", applied?.optString("firstTouchMethod").orEmpty())
                 // Expose the precise Android/IME/Unicode failure to the SAME
                 // role and task history. A fresh picture is not a successful
                 // draft readback, and a hidden error code makes recovery blind.

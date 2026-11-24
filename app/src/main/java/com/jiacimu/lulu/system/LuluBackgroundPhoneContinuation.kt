@@ -95,10 +95,21 @@ internal object LuluBackgroundPhoneContinuation {
         if (receipt == null) return false
         val snapshotAction = LuluBackgroundPhoneArgumentPolicy.needsSnapshot(action) ||
             (action == "type" && (receipt.optString("action") == "type"))
-        if (!snapshotAction || receipt.optBoolean("messageSendAttempted") ||
+        if ((!snapshotAction && action !in setOf("back", "swipe")) || receipt.optBoolean("messageSendAttempted") ||
             receipt.optBoolean("messageSendClicked") ||
             receipt.optBoolean("commentPublishAttempted") ||
             receipt.optBoolean("momentPublishAttempted")) return false
+        // A failed gesture can still leave the same owned App open. Recover
+        // the actual page rather than ending the goal because its old token
+        // was invalidated. This is observation only, never a replay.
+        if (action in setOf("tap", "long_press", "type", "back", "swipe") &&
+            receipt.optString("mode") == LuluBackgroundPhoneArgumentPolicy.INDEPENDENT_MODE &&
+            receipt.optBoolean("targetWindowVerified") &&
+            !receipt.optBoolean("accepted") &&
+            receipt.optString("screenSnapshotId").isBlank() &&
+            receipt.optString("actionErrorCode").ifBlank { receipt.optString("errorCode") }.isNotBlank() &&
+            receipt.optString("status") !in setOf("denied", "waiting_user") &&
+            !receipt.optBoolean("needsHuman")) return true
         return when (receipt.optString("errorCode")) {
             "invalid_action_arguments" ->
                 receipt.optBoolean("sessionPreserved") &&
@@ -401,7 +412,7 @@ internal object LuluBackgroundPhoneContinuation {
             count++
             val freshImage = LuluScreenFrameHandoff.take(characterId, recoveryId)
             val freshResult = runCatching { JSONObject(refreshed) }.getOrNull()
-            history.appendLine("初次点击参数不合法，未派发点击；已真正执行一次只读重新观察。")
+            history.appendLine("初次操作或画面校验未确认；已真正执行一次只读重新观察，没有重放动作。")
             history.appendLine("新观察回执：" + compactRoleReceipt(refreshed))
             uiReferenceSummary(refreshed).takeIf(String::isNotBlank)?.let { history.appendLine(it) }
             if (hasFreshExecutionReceipt(freshResult) &&
@@ -412,7 +423,7 @@ internal object LuluBackgroundPhoneContinuation {
                 screenAttemptId = recoveryId
                 lastVerifiedScreen = screen(freshResult, freshImage)
                 searchTextVerified = freshResult.optBoolean("inputTextReadbackVerified")
-                history.appendLine("初次尝试没有点击成功；原目标未完成。接下来本人只能按刚获得的真实页面与新快照编号决策。")
+                history.appendLine("初次操作效果未核实；原目标仍待确认。按新画面与原回执选择不同有效路径，不能盲目重复。")
             } else {
                 history.appendLine("只读重新观察仍未核实当前目标窗口；停止盲点，不声称已经点击或发送。")
                 return Outcome(history.toString().takeLast(5_000), freshImage, false, count)
@@ -525,6 +536,7 @@ internal object LuluBackgroundPhoneContinuation {
                     ${if (witnessedIndependentScreen) com.jiacimu.lulu.data.CharacterExperienceLearning.methodPrompt + " 本轮 actionEvidenceId=$readingEvidenceId" else ""}
                     不在这里发送聊天正文，后续由原本人格聊天流程回复。
                     不请求密码、验证码，不付款。微信和抖音私信、朋友圈及其他App可用通用观察/输入/点击流程；send_chat_message和publish_wechat_moment是兼容的专用事务，不是必经路线。分享链接只用最新画面核实过的复制按钮。购物预付款步骤只在主人已开启角色购物授权时才可做；不要点击提交订单、确认订单、支付按钮或免密/货到付款。点击购买类控件必须用最近一次真实快照的tap_element，不能猜坐标；看到付款页就停止并告知主人，绝不声称订单或付款已完成。
+                    主动处理异常：区分系统拒绝、焦点丢失、过期快照、无线连接异常、已派发但效果未知。目标尚未完成时，先检查失败回执，再考虑新的观察、不同入口、可核实控件或重新打开原App；不要把一次失败当成任务完成。已确认未派发的普通导航可在重新核实后再试；不确定是否已发送/发表时只能核实，绝不重发。若仍想完成但此刻没有可行办法，可自主选择defer，记录真实阻碍、剩余目标和下次重查时间。finish/ask须说明已尝试的办法以及为什么没有可行下一步；主人停止或真实权限/安全门禁优先。
                     目标已完成、无法判断或用户停止时可以直接结束。
                 """.trimIndent(),
                 source = "角色本人·手机任务下一步",
@@ -741,9 +753,9 @@ internal object LuluBackgroundPhoneContinuation {
             }
             uiReferenceSummary(receipt).takeIf(String::isNotBlank)?.let { history.appendLine(it) }
             if (needsSnapshotReinspection(action, result)) {
-                history.appendLine("此动作的快照参数被执行器拒绝；未真正点击、输入或外发。")
+                history.appendLine("此动作失败或当前快照不可用；先只读恢复画面，不能把未知派发当作未执行。")
                 if (snapshotReinspectionAttempts >= 2) {
-                    history.appendLine("已两次因缺少/过期画面编号而被拒绝；停止无效模型决策，保留未完成目标与准确错误。")
+                    history.appendLine("连续两次未能恢复可操作画面；保留未完成目标与准确错误，不能盲试。")
                     return Outcome(history.toString().takeLast(5_000), image, false, count)
                 }
                 // Correct an invalid *transport parameter* by OBSERVING,
