@@ -35,6 +35,7 @@ object ScopedModelSelections {
      * Selecting A never changes B or the global model. */
     fun selectedCharacterChatArchiveId(characterId: String,
         library: ModelLibraryState = LuluAiServices.connectionStore.library.value): String? {
+        if (characterId.startsWith("resident:")) return residentSocialArchiveId(library)
         val selected = prefs?.getString(chatKey(characterId), null)
         return selected?.takeIf { id ->
             library.archives.any { it.id == id && !it.model.startsWith("jev-") }
@@ -157,7 +158,7 @@ object ScopedModelSelections {
     fun worldSocialArchiveId(characterId: String,
         library: ModelLibraryState = LuluAiServices.connectionStore.library.value,
     ): String? = if (characterId.startsWith("resident:"))
-        residentSocialArchiveId(library) else library.archiveIdFor(ModelUsage.Sleep)
+        residentSocialArchiveId(library) else selectedCharacterChatArchiveId(characterId, library)
 
     fun worldSceneArchiveId(
         library: ModelLibraryState = LuluAiServices.connectionStore.library.value,
@@ -166,7 +167,7 @@ object ScopedModelSelections {
     fun worldLifeArchiveId(characterId: String,
         library: ModelLibraryState = LuluAiServices.connectionStore.library.value,
     ): String? = if (characterId.startsWith("resident:"))
-        residentSocialArchiveId(library) else library.archiveIdFor(ModelUsage.Sleep)
+        residentSocialArchiveId(library) else selectedCharacterChatArchiveId(characterId, library)
 
     fun residentSocialConnection(): ModelConnection {
         val archiveId = residentSocialArchiveId()
@@ -175,18 +176,18 @@ object ScopedModelSelections {
     }
 
     fun worldSocialConnection(characterId: String): ModelConnection? {
-        if (characterId.startsWith("resident:") && worldSocialArchiveId(characterId) == null)
-            error("请先在居民管理中选择居民模型")
-        return LuluAiServices.connectionStore.resolveConnection(worldSocialArchiveId(characterId))
+        val archiveId = worldSocialArchiveId(characterId)
+            ?: error("请先选择该人物的聊天模型或居民管理模型")
+        return LuluAiServices.connectionStore.resolveConnection(archiveId)
     }
 
     fun worldSceneConnection(): ModelConnection =
         LuluAiServices.connectionStore.resolveConnection(worldSceneArchiveId())
 
     fun worldLifeConnection(characterId: String): ModelConnection? {
-        if (characterId.startsWith("resident:") && worldLifeArchiveId(characterId) == null)
-            error("请先在居民管理中选择居民模型")
-        return LuluAiServices.connectionStore.resolveConnection(worldLifeArchiveId(characterId))
+        val archiveId = worldLifeArchiveId(characterId)
+            ?: error("请先选择该人物的聊天模型或居民管理模型")
+        return LuluAiServices.connectionStore.resolveConnection(archiveId)
     }
 
     fun resolveConnection(scope: String): ModelConnection {
