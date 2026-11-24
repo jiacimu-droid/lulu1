@@ -505,6 +505,42 @@ internal object LuluBackgroundPhoneSession {
             receipt.optString("inputDownStatus") in setOf("permission_denied", "api_unavailable") &&
             receipt.optString("inputUpStatus") == "not_dispatched"
 
+    /** First choice for a normal coordinate tap: the actual small clickable
+     * control under the verified point. Mika's hit test excludes outward
+     * actions and large/scrolling containers. No guessed nearby button. */
+    private suspend fun pressOrdinaryVisualTarget(
+        id: Int, packageName: String, x: Int, y: Int, authorized: () -> Boolean,
+        preferTargetedTouch: Boolean,
+    ): JSONObject {
+        val node = withContext(Dispatchers.Main) {
+            LuluAccessibilityService.safeVirtualTapTarget(id, packageName, x, y)
+        }
+        val ref = node.optString("elementRef")
+        val fingerprint = node.optString("fingerprint")
+        if (ref.isNotBlank() && fingerprint.isNotBlank() &&
+            authorized() && windowGate(id, packageName).optString("kind") == "target" &&
+            humanOnlyPage(id, packageName) == null && authorized()) {
+            val prepared = command(JSONObject().put("action", "prepare_type"))
+            if (!prepared.optBoolean("accepted"))
+                return JSONObject().put("accepted", false)
+                    .put("errorCode", "visual_touch_frame_barrier_missing")
+                    .put("verification", "未能建立控件点击前的画面屏障，未操作")
+            val clicked = withContext(Dispatchers.Main) {
+                authorized() && LuluAccessibilityService.tapVirtualUiElement(
+                    id, packageName, fingerprint, ref, ordinaryInteractionAllowed = true)
+            }
+            // A rejected node must be re-observed before choosing another
+            // transport. In particular, never replay an accepted node click.
+            return JSONObject().put("accepted", clicked).put("dispatchAttempted", true)
+                .put("actionMethod", "accessibility_verified_hit_node")
+                .put("errorCode", if (clicked) "" else "virtual_hit_node_rejected")
+                .put("verification", if (clicked)
+                    "已点击真实命中控件，仍需检查页面变化"
+                    else "命中控件未确认点击成功；重新观察后选择其他路径")
+        }
+        return pressVisualTarget(id, packageName, x, y, null, authorized, preferTargetedTouch)
+    }
+
     private suspend fun pressVisualTarget(
         id: Int, packageName: String, x: Int, y: Int, holdMs: Int?, authorized: () -> Boolean,
         preferTargetedTouch: Boolean = false,
@@ -1420,8 +1456,11 @@ internal object LuluBackgroundPhoneSession {
                     else null
                     val preferTargetedTouch = LuluVirtualChatSendPolicy.preferTargetedVisualTap(activeApp,
                         hasMatchingNode = (beforeUi?.optJSONArray("elements")?.length() ?: 0) > 0)
-                    pressVisualTarget(id, activeApp, args.getInt("x"), args.getInt("y"),
-                        holdMs, ::stillAuthorized, preferTargetedTouch)
+                    (if (action == "tap" && !wantsLink)
+                        pressOrdinaryVisualTarget(id, activeApp, args.getInt("x"), args.getInt("y"),
+                            ::stillAuthorized, preferTargetedTouch)
+                    else pressVisualTarget(id, activeApp, args.getInt("x"), args.getInt("y"),
+                        holdMs, ::stillAuthorized, preferTargetedTouch))
                         .put("interactionTarget", args.getString("target"))
                         .put("outwardEffectUnverified", true)
                 }
@@ -1966,7 +2005,7 @@ internal object LuluBackgroundPhoneSession {
             if (action == "launch" && applied?.optBoolean("accepted") == true) activeApp = requestedPackage
             if (applied != null && !applied.optBoolean("accepted") &&
                 action !in setOf("type", "focus_search", "tap", "long_press", "tap_element", "search",
-                    LuluWeChatMomentsPolicy.OPEN_COMPOSER, LuluWeChatMomentsPolicy.PUBLISH)) {
+                    "back", "swipe", LuluWeChatMomentsPolicy.OPEN_COMPOSER, LuluWeChatMomentsPolicy.PUBLISH)) {
                 // A rejected Android shell command is a REAL execution
                 // failure, not an ordinary awaiting-screen observation.
                 // Preserve am/input stderr instead of erasing it with a
@@ -2109,6 +2148,8 @@ internal object LuluBackgroundPhoneSession {
                     .put("errorCode", if (action == "type" && !typed)
                         applied?.optString("errorCode").orEmpty()
                             .ifBlank { "virtual_input_no_fresh_frame" }
+                        else if (applied?.optBoolean("accepted") == false)
+                            applied.optString("errorCode")
                         else "")
                     .put("verification", listOfNotNull(
                         applied?.optString("verification")?.takeIf(String::isNotBlank),
@@ -2313,6 +2354,8 @@ internal object LuluBackgroundPhoneSession {
                 .put("errorCode", if (action == "type" && !textReadbackVerified)
                     applied?.optString("errorCode").orEmpty()
                         .ifBlank { "virtual_input_readback_unverified" }
+                    else if (applied?.optBoolean("accepted") == false)
+                        applied.optString("errorCode")
                     else "")
                 .put("accepted", applied?.optBoolean("accepted") ?: true)
                 .put("mode", "independent_virtual_display")
@@ -2337,6 +2380,9 @@ internal object LuluBackgroundPhoneSession {
                 .put("shareSummary", sharedReceipt.optString("shareSummary"))
                 .put("shareError", sharedReceipt.optString("shareError"))
                 .put("verification", if (touchVerification.isNotBlank()) touchVerification
+                    else if (applied?.optBoolean("accepted") == false &&
+                        applied.optString("verification").isNotBlank())
+                    applied.optString("verification")
                     else if (frame.optBoolean("actionFrameUnverified"))
                     frame.optString("verification")
                     else if (action == "back")
