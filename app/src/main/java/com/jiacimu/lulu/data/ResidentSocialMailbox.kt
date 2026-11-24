@@ -14,18 +14,20 @@ import java.util.UUID
  */
 internal data class ResidentDirectMessage(
     val id: String, val fromId: String, val toId: String, val content: String,
-    val createdAt: Instant, val author: String,
-)
+    val createdAt: Instant, val author: String, val batchId: String? = null,
+) {
+    val displayContent: String get() = com.jiacimu.lulu.qqChatImageContextText(content) ?: content
+}
 
 /** A model-authored bubbles array is a sequence of actual Send presses.
  * Never split prose by punctuation, word count or display width. Legacy text
  * remains one bubble, not a heuristic to be divided by the executor.
  */
 internal object ResidentMessageBubbles {
-    fun texts(args: JSONObject): List<String> {
+    fun texts(args: JSONObject, resolveSticker: (String) -> String = { "[stickerId:$it]" }): List<String> {
         if (!args.has("bubbles")) {
             val legacy = args.optString("text").trim()
-            require(legacy.isNotBlank()) { "私信缺少本人实际写好的 text 或 bubbles" }
+            require(legacy.isNotBlank() && !legacy.contains("⟪CHAT_IMAGE:")) { "私信缺少有效 text 或 bubbles；图片须使用 stickerId" }
             return listOf(legacy)
         }
         require(args.optString("text").isBlank()) {
@@ -33,14 +35,23 @@ internal object ResidentMessageBubbles {
         }
         val array = args.optJSONArray("bubbles")
         require(array != null && array.length() in 1..64) {
-            "私信 bubbles 必须是包含 1 至 64 次真实发送的字符串数组"
+            "私信 bubbles 必须是包含 1 至 64 次真实发送的文字或表情包数组"
         }
         val result = (0 until array.length()).map { index ->
             val raw = array.opt(index)
-            require(raw is String && raw.trim().isNotBlank()) {
-                "bubbles[$index] 必须是本人写下的非空字符串"
+            when (raw) {
+                is String -> raw.trim().also {
+                    require(it.isNotBlank() && !it.contains("⟪CHAT_IMAGE:")) { "bubbles[$index] 文字无效，图片须使用 stickerId" }
+                }
+                is JSONObject -> {
+                    val id = raw.opt("stickerId")
+                    require(raw.length() == 1 && id is String && id.isNotBlank()) {
+                        "bubbles[$index] 表情包须仅提供真实 stickerId"
+                    }
+                    resolveSticker(id.trim())
+                }
+                else -> error("bubbles[$index] 必须是非空文字或 stickerId 对象")
             }
-            raw.trim()
         }
         require(result.sumOf { it.length } <= 32_000) { "私信气泡总正文超出传输上限" }
         return result
@@ -72,7 +83,7 @@ internal object ResidentSocialMailbox {
                 if (from.isBlank() || to.isBlank() || from == to) return@mapNotNull null
                 ResidentDirectMessage(o.optString("id"), from, to,
                     o.optString("content"), Instant.parse(o.optString("createdAt")),
-                    o.optString("author", "character"))
+                    o.optString("author", "character"), o.optString("batchId").takeIf(String::isNotBlank))
             }
         }.getOrDefault(emptyList())
         changeCount.value += 1
@@ -228,9 +239,10 @@ internal object ResidentSocialMailbox {
             DigitalLifeProfileStore.allowsTimestamp(to, at)) {
             "发送时间早于通信参与者的数字生命诞生时间，消息未发送"
         }
+        val batchId = UUID.randomUUID().toString()
         val delivered = bubbles.mapIndexed { index, content ->
             ResidentDirectMessage(UUID.randomUUID().toString(), from, to,
-                content.trim(), at.plusMillis(index.toLong()), author)
+                content.trim(), at.plusMillis(index.toLong()), author, batchId)
         }
         // Context budgets belong in inbox()/pendingIncoming(); never trim the
         // durable letters or erase the original model-authored boundaries.
@@ -239,7 +251,7 @@ internal object ResidentSocialMailbox {
         updated.forEach { msg ->
             array.put(JSONObject().put("id", msg.id).put("fromId", msg.fromId)
                 .put("toId", msg.toId).put("content", msg.content)
-                .put("createdAt", msg.createdAt.toString()).put("author", msg.author))
+                .put("createdAt", msg.createdAt.toString()).put("author", msg.author).put("batchId", msg.batchId))
         }
         check(prefs?.edit()?.putString("messages", array.toString())?.commit() == true) {
             "居民私信尚未持久化，不能报告发送成功"
@@ -255,7 +267,7 @@ internal object ResidentSocialMailbox {
                     sessionId = "native-thread:${listOf(from, to).sorted().joinToString(":")}",
                     source = if (author == "character") "character-message" else "owner-on-behalf",
                     speaker = sender,
-                    content = "$sender 向 $recipient 发了私信：${message.content}" +
+                    content = "$sender 向 $recipient 发了私信：${message.displayContent}" +
                         if (author == "owner-on-behalf") "（实际由用户代发；对方暂未必知晓）" else "",
                     occurredAt = message.createdAt, triggerExtraction = false,
                     evidenceKind = EventEvidenceKind.Observation,
