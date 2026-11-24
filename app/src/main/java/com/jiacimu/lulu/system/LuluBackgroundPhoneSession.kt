@@ -500,6 +500,10 @@ internal object LuluBackgroundPhoneSession {
         )
     }
 
+    internal fun shouldObserveAfterRejectedAction(action: String): Boolean =
+        action in setOf("type", "focus_search", "tap", "long_press", "tap_element", "search",
+            "back", "swipe", LuluWeChatMomentsPolicy.OPEN_COMPOSER, LuluWeChatMomentsPolicy.PUBLISH)
+
     internal fun shellDownDefinitelyRejected(receipt: JSONObject): Boolean =
         !receipt.optBoolean("accepted") &&
             receipt.optString("inputDownStatus") in setOf("permission_denied", "api_unavailable") &&
@@ -734,9 +738,12 @@ internal object LuluBackgroundPhoneSession {
             .put("inputMethod", "visual_target_uid_unicode")
             .put("actionMethod", pasted.optString("actionMethod"))
             .put("errorCode", pasted.optString("errorCode"))
+            .put("systemInputPermissionDenied", pasted.optBoolean("systemInputPermissionDenied"))
             .put("taskCompleted", false)
             .put("verification", when {
                 exactDraft -> "已从独立屏目标输入框精确读回文字；只是草稿，未发送或提交"
+                pasted.optBoolean("systemInputPermissionDenied") ->
+                    pasted.optString("verification").ifBlank { "系统拒绝模拟键盘输入；请检查设备调试权限" }
                 pasted.optString("errorCode") == "visual_input_target_focus_rejected" ->
                     "定向触摸已完成，Android 拒绝了发给该独立屏应用的选择键，正文未派发"
                 pasted.optBoolean("accepted") ->
@@ -2004,8 +2011,7 @@ internal object LuluBackgroundPhoneSession {
             }
             if (action == "launch" && applied?.optBoolean("accepted") == true) activeApp = requestedPackage
             if (applied != null && !applied.optBoolean("accepted") &&
-                action !in setOf("type", "focus_search", "tap", "long_press", "tap_element", "search",
-                    "back", "swipe", LuluWeChatMomentsPolicy.OPEN_COMPOSER, LuluWeChatMomentsPolicy.PUBLISH)) {
+                !shouldObserveAfterRejectedAction(action)) {
                 // A rejected Android shell command is a REAL execution
                 // failure, not an ordinary awaiting-screen observation.
                 // Preserve am/input stderr instead of erasing it with a
