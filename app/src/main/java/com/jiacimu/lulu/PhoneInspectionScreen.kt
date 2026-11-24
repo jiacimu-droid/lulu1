@@ -868,11 +868,15 @@ private fun InspectedChatRows(rows: List<InspectedChatRow>, showNames: Boolean) 
                     }
                 } else {
                     val image = remember(message.content) { decodeQqChatImage(message.content) }
+                    val timeText = remember(message.createdAt) {
+                        message.createdAt.atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm"))
+                    }
                     if (image != null) {
                         QqChatImageRow(image = image, mine = mine,
                             characterName = row.speaker, characterAvatarUri = row.avatarUri,
                             userAvatar = row.speaker.take(1), userAvatarUri = row.avatarUri,
                             showAvatar = groupStart, repliedMessageContent = null,
+                            timeText = timeText.takeIf { preferences.showMessageTimestamps && groupEnd },
                             onCharacterAvatarClick = {}, onLongClick = {})
                     } else {
                         val style = qqBubbleStyle(mine)
@@ -886,9 +890,6 @@ private fun InspectedChatRows(rows: List<InspectedChatRow>, showNames: Boolean) 
                                 if (!mine && showNames && groupStart) {
                                     Text(row.speaker, color = QqMuted, fontSize = 11.sp,
                                         modifier = Modifier.padding(start = 4.dp, bottom = 3.dp))
-                                }
-                                val timeText = remember(message.createdAt) {
-                                    message.createdAt.atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm"))
                                 }
                                 MessageLineWithTime(mine, preferences.showMessageTimestamps && groupEnd,
                                     timeText, qqBubbleAlignment(mine, style)) { modifier ->
