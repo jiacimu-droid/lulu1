@@ -104,6 +104,26 @@ class PhoneInspectionProjectionTest {
         assertEquals(null, inspectedThreadAvatarUri(ownerThread, null, null, null))
     }
 
+    @Test fun inspectedPeerMessagesUseBothActualAvatarsAndReverseSidesWhenSwitchingPhones() {
+        val avatars = mapOf("a" to "file:///a.png", "resident:one" to "file:///one.png")
+        val firstPhone = inspectedNativeRows("a", nativeMail, emptyMap(), avatars)
+        val secondPhone = inspectedNativeRows("resident:one", nativeMail, emptyMap(), avatars)
+        assertEquals(listOf(LuluChatMessage.Sender.User, LuluChatMessage.Sender.Character),
+            firstPhone.map { it.message.sender })
+        assertEquals(listOf(LuluChatMessage.Sender.Character, LuluChatMessage.Sender.User),
+            secondPhone.map { it.message.sender })
+        assertEquals(listOf("file:///a.png", "file:///one.png"), firstPhone.map { it.avatarUri })
+        assertEquals(firstPhone.map { it.avatarUri }, secondPhone.map { it.avatarUri })
+        assertEquals(nativeMail.map { it.content }, secondPhone.map { it.message.content })
+        assertTrue(inspectedNativeRows("unrelated", nativeMail, emptyMap(), avatars).isEmpty())
+        val multi = nativeMail.first().copy(batchId = "batch")
+        val another = multi.copy(id = "next", content = "补一句")
+        val different = another.copy(id = "new", batchId = "new-batch")
+        val bubbles = inspectedNativeRows("a", listOf(multi, another, different), emptyMap(), avatars)
+        assertTrue(sameQqMessageGroup(bubbles[0].message, bubbles[1].message))
+        assertFalse(sameQqMessageGroup(bubbles[1].message, bubbles[2].message))
+    }
+
     @Test fun onlyActualGroupAuthorCountsAsSelf() {
         val group = chats.last()
         val fromB = LuluChatMessage(conversationId = group.id,
