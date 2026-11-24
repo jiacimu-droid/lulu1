@@ -85,7 +85,7 @@ internal fun inspectedThreads(
             InspectedThread(
                 key = "mail:$peer",
                 title = names[peer] ?: peer,
-                lastText = last.content,
+                lastText = last.displayContent,
                 updatedAt = last.createdAt,
                 peerId = peer,
             )
@@ -831,7 +831,7 @@ private fun InspectedNativeChat(
             LuluChatMessage(id = letter.id, conversationId = "native-mail",
                 sender = if (letter.fromId == roleId) LuluChatMessage.Sender.User else LuluChatMessage.Sender.Character,
                 content = letter.content, createdAt = letter.createdAt,
-                authorCharacterId = letter.fromId),
+                authorCharacterId = letter.fromId, replyBatchId = letter.batchId),
             names[letter.fromId] ?: letter.fromId, avatars[letter.fromId],
             if (letter.author == "owner-on-behalf") "主人代发" else "",
         )
