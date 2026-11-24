@@ -1,6 +1,7 @@
 package com.jiacimu.lulu.study
 
 import android.content.Context
+import android.media.AudioTrack
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -11,6 +12,32 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [28])
 class PrivatePomodoroTimerTest {
+    @Test fun defaultTaskIsShortAndLegacyDefaultMigratesWithoutReplacingCustomTask() {
+        val context = RuntimeEnvironment.getApplication() as Context
+        val prefs = context.getSharedPreferences("lulu_study_focus", Context.MODE_PRIVATE)
+        prefs.edit().clear().commit()
+        assertEquals("专注学习", PomodoroCompanionStore.create(context).state.value.task)
+        prefs.edit().putString("task", "完成当前最重要的一项学习任务").commit()
+        assertEquals("专注学习", PomodoroCompanionStore.create(context).state.value.task)
+        prefs.edit().putString("task", "背法理").commit()
+        assertEquals("背法理", PomodoroCompanionStore.create(context).state.value.task)
+    }
+
+    @Test fun staticChimeWritesBeforeRequiringInitializedState() {
+        var state = AudioTrack.STATE_NO_STATIC_DATA
+        assertTrue(PomodoroMicroRestChime.prepareStaticTrack(100, { state }) {
+            state = AudioTrack.STATE_INITIALIZED
+            100
+        })
+        state = AudioTrack.STATE_NO_STATIC_DATA
+        assertFalse(PomodoroMicroRestChime.prepareStaticTrack(100, { state }) { 50 })
+        assertFalse(PomodoroMicroRestChime.prepareStaticTrack(100, { state }) { 100 })
+        state = AudioTrack.STATE_UNINITIALIZED
+        assertFalse(PomodoroMicroRestChime.prepareStaticTrack(100, { state }) {
+            error("Uninitialized track must not be written")
+        })
+    }
+
     @Test fun startingFocusDoesNotCreateOrRequireAnyCharacterIdentity() {
         val context = RuntimeEnvironment.getApplication() as Context
         val prefs = context.getSharedPreferences("lulu_study_focus", Context.MODE_PRIVATE)

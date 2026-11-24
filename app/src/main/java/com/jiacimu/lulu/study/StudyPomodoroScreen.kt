@@ -68,13 +68,8 @@ internal fun StudyPomodoroScreen(
     }
 
     fun startPomodoro() {
-        val cleanTask = task.trim()
+        val cleanTask = task.trim().ifBlank { "专注学习" }
         val minutes = minutesText.toIntOrNull()?.coerceIn(1, 180)
-        if (cleanTask.isBlank()) {
-            notice = "先写下这一轮要做什么"
-            noticeError = true
-            return
-        }
         if (mode == PomodoroTimerMode.Countdown && minutes == null) {
             notice = "倒计时请输入1—180分钟"
             noticeError = true
@@ -160,7 +155,7 @@ internal fun StudyPomodoroScreen(
                         OutlinedTextField(
                             value = task,
                             onValueChange = { task = it.take(200) },
-                            placeholder = { Text("这段时间准备做什么？") },
+                            placeholder = { Text("学习任务") },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
                             shape = RoundedCornerShape(16.dp),
@@ -226,7 +221,7 @@ internal fun StudyPomodoroScreen(
                                 }
                             }
                             if (audioPreviewFailed) Text(
-                                "无法播放：请检查媒体音量是否为 0、蓝牙输出或系统音频状态",
+                                "提示音播放失败，请重试",
                                 color = StudyDesign.error, fontSize = 12.sp,
                             )
                         }
@@ -395,7 +390,7 @@ private fun PomodoroFocusScreen(
                 }
             }
             if (audioPreviewFailed) {
-                Text("没有声音？检查媒体音量与蓝牙输出",
+                Text("提示音播放失败，请重试",
                     color = palette.secondaryText, fontSize = 12.sp)
             }
             Spacer(Modifier.height(12.dp))
