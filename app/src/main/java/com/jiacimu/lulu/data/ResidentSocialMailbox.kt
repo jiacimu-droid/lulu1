@@ -118,6 +118,35 @@ internal object ResidentSocialMailbox {
         }).sortedBy(ResidentDirectMessage::createdAt)
     }
 
+    /** A new peer DM is a current conversational stimulus, not an old owner message.
+     * Only the recipient's actual incoming snapshot and own delivered thread are visible. */
+    internal fun incomingRecallText(characterId: String, pending: List<ResidentDirectMessage>): String =
+        pending.filter { it.toId == characterId }.joinToString("\n") {
+            val name = MigratedDomainStores.characters.get(it.fromId).displayName
+            "$name（联系人ID=${it.fromId}）发来的消息：${it.displayContent}"
+        }
+
+    internal fun incomingThreadContext(characterId: String, pending: List<ResidentDirectMessage>): String {
+        val peers = pending.filter { it.toId == characterId }.map { it.fromId }.distinct()
+        if (peers.isEmpty()) return ""
+        val unread = pending.mapTo(hashSetOf()) { it.id }
+        val history = historyForInspection(characterId)
+        return buildString {
+            appendLine("【当前数字人物私聊现场｜与主人私聊是不同的收件人，但本人身份、关系与记忆不变】")
+            appendLine("下面来信者是联系人账号；转述、玩笑、假设或代发内容不能自动变成真实身份与关系约定。结合本人当前关系和原始经历理解称谓所指。想回应联系人用 send_character_message，不能把联系人误作用户。")
+            peers.forEach { peer ->
+                appendLine("联系人：${MigratedDomainStores.characters.get(peer).displayName}（$peer）")
+                history.filter { (it.fromId == peer && it.toId == characterId) ||
+                    (it.fromId == characterId && it.toId == peer) }
+                    .filterNot { it.id in unread }.takeLast(24).forEach { msg ->
+                        val speaker = if (msg.fromId == characterId) "本人" else "联系人"
+                        appendLine("[此前已送达 ${msg.createdAt}] $speaker：${msg.displayContent}")
+                    }
+            }
+            appendLine("本轮新来信见本人的未读消息现场；此前已送达的消息不等于新的未读。")
+        }.trim()
+    }
+
     fun evidenceId(message: ResidentDirectMessage, viewer: String): String =
         "native-mail-${message.id}-viewer-$viewer"
 
