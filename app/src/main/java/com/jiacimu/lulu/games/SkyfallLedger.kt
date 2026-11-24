@@ -35,20 +35,33 @@ internal object SkyfallRules {
 
     fun drawCrash(unit: Double = random.nextDouble()): Double {
         require(unit >= 0.0 && unit < 1.0)
-        // P(crash >= m) = 0.95 / m; 5% of rounds crash at departure.
-        // 5% instant losses at 1.00x; no "guaranteed safe" early jump.
-        return (0.95 / (1.0 - unit)).coerceIn(1.0, MAX_MULTIPLIER + 0.01)
+        // Sample a distance band, then interpolate inside it using the same uniform draw.
+        // 5% at 95 m (before departure); the remaining 95% have a decreasing long tail.
+        val distance = when {
+            unit < 0.05 -> 95.0
+            unit < 0.53 -> 100.0 + (unit - 0.05) / 0.48 * 100.0
+            unit < 0.76 -> 200.0 + (unit - 0.53) / 0.23 * 100.0
+            unit < 0.88 -> 300.0 + (unit - 0.76) / 0.12 * 100.0
+            unit < 0.94 -> 400.0 + (unit - 0.88) / 0.06 * 100.0
+            unit < 0.97 -> 500.0 + (unit - 0.94) / 0.03 * 200.0
+            unit < 0.987 -> 700.0 + (unit - 0.97) / 0.017 * 300.0
+            unit < 0.997 -> 1_000.0 + (unit - 0.987) / 0.01 * 500.0
+            else -> 1_500.0 + (unit - 0.997) / 0.003 * 700.0
+        }
+        return exp((distance - 100.0) * 0.12 / 40.0)
     }
 
     fun multiplierAt(seconds: Double): Double =
         exp(seconds.coerceAtLeast(0.0) * 0.12).coerceAtMost(MAX_MULTIPLIER)
 
-    /** Descended distance starts at 100 m and rises forever on screen.
+    /** Descended distance starts at 100 m; the 95 m draw crashes before any legal exit.
      * No visible terrain/landing height exists: the secretly sampled crash point ends the run.
      * Continuous progression is derived from the SAME time-to-multiplier curve.
+     * Existing stored crash multipliers (including 1.00x) keep their original meaning.
      */
     fun distanceAt(multiplier: Double): Int =
-        (100.0 + 40.0 * ln(multiplier.coerceIn(1.0, MAX_MULTIPLIER)) / 0.12).toInt()
+        if (multiplier < 1.0) 95
+        else (100.0 + 40.0 * ln(multiplier.coerceIn(1.0, MAX_MULTIPLIER)) / 0.12 + 1e-9).toInt()
 
     fun payout(stake: Long, target: Double, crash: Double): Long =
         if (target >= MIN_JUMP && target < crash && target <= MAX_MULTIPLIER)

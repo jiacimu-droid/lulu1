@@ -21,15 +21,47 @@ class SkyfallLedgerTest {
         assertTrue(SkyfallRules.distanceAt(10.0) in 866..868)
         assertTrue(SkyfallRules.distanceAt(1_000.0) > 2_400)
         assertTrue(SkyfallRules.payout(100L, 100.0, 200.0) > 5_000L)
-        assertEquals(1.0, SkyfallRules.drawCrash(0.0), 0.000001)
-        assertEquals(1.0, SkyfallRules.drawCrash(0.04), 0.000001)
-        assertEquals(1.9, SkyfallRules.drawCrash(0.5), 0.000001)
-        assertEquals(10.0, SkyfallRules.drawCrash(0.905), 0.000001)
-        assertTrue(SkyfallRules.drawCrash(0.999) > 50.0)
+        assertEquals(95, SkyfallRules.distanceAt(SkyfallRules.drawCrash(0.0)))
+        assertEquals(95, SkyfallRules.distanceAt(SkyfallRules.drawCrash(0.049)))
+        assertEquals(100, SkyfallRules.distanceAt(SkyfallRules.drawCrash(0.05)))
+        assertEquals(150, SkyfallRules.distanceAt(SkyfallRules.drawCrash(0.29)))
+        assertEquals(200, SkyfallRules.distanceAt(SkyfallRules.drawCrash(0.53)))
+        assertEquals(300, SkyfallRules.distanceAt(SkyfallRules.drawCrash(0.76)))
+        assertEquals(400, SkyfallRules.distanceAt(SkyfallRules.drawCrash(0.88)))
+        assertEquals(500, SkyfallRules.distanceAt(SkyfallRules.drawCrash(0.94)))
+        assertEquals(700, SkyfallRules.distanceAt(SkyfallRules.drawCrash(0.97)))
+        assertEquals(1000, SkyfallRules.distanceAt(SkyfallRules.drawCrash(0.987)))
+        assertEquals(1500, SkyfallRules.distanceAt(SkyfallRules.drawCrash(0.997)))
+        assertTrue(SkyfallRules.distanceAt(SkyfallRules.drawCrash(0.9999)) in 2000..2199)
+        assertEquals(0L, SkyfallRules.payout(100L, 1.05, SkyfallRules.drawCrash(0.0)))
         assertEquals(0L, SkyfallRules.payout(100L, 1.05, 1.0))
         assertEquals(0L, SkyfallRules.payout(100L, 2.0, 2.0))
         assertEquals(250L, SkyfallRules.payout(100L, 2.5, 4.0))
         assertEquals(5_000L, SkyfallRules.payout(100L, 50.0, 50.01))
+    }
+
+    @Test fun distanceBandsHaveExactWeightsAndRareTwoKilometerTail() {
+        val counts = IntArray(9)
+        var twoKilometers = 0
+        repeat(10_000) { i ->
+            val distance = SkyfallRules.distanceAt(SkyfallRules.drawCrash((i + 0.5) / 10_000.0))
+            val band = when (distance) {
+                95 -> 0
+                in 100..199 -> 1
+                in 200..299 -> 2
+                in 300..399 -> 3
+                in 400..499 -> 4
+                in 500..699 -> 5
+                in 700..999 -> 6
+                in 1000..1499 -> 7
+                in 1500..2199 -> 8
+                else -> error("Unexpected crash distance: $distance")
+            }
+            counts[band]++
+            if (distance >= 2000) twoKilometers++
+        }
+        assertArrayEquals(intArrayOf(500, 4800, 2300, 1200, 600, 300, 170, 100, 30), counts)
+        assertTrue(twoKilometers in 8..9)
     }
 
     @Test fun claimsOnlyApplyToCurrentHourNeverBackfillAndCannotDoubleCollect() {
