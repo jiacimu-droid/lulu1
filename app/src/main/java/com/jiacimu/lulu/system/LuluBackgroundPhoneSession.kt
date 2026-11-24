@@ -734,9 +734,12 @@ internal object LuluBackgroundPhoneSession {
             .put("inputMethod", "visual_target_uid_unicode")
             .put("actionMethod", pasted.optString("actionMethod"))
             .put("errorCode", pasted.optString("errorCode"))
+            .put("systemInputPermissionDenied", pasted.optBoolean("systemInputPermissionDenied"))
             .put("taskCompleted", false)
             .put("verification", when {
                 exactDraft -> "已从独立屏目标输入框精确读回文字；只是草稿，未发送或提交"
+                pasted.optBoolean("systemInputPermissionDenied") ->
+                    pasted.optString("verification").ifBlank { "系统拒绝模拟键盘输入；请检查设备调试权限" }
                 pasted.optString("errorCode") == "visual_input_target_focus_rejected" ->
                     "定向触摸已完成，Android 拒绝了发给该独立屏应用的选择键，正文未派发"
                 pasted.optBoolean("accepted") ->
