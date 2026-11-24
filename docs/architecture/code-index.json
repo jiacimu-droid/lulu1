@@ -8569,7 +8569,7 @@
       },
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellTextInput.kt",
-        "line": 168
+        "line": 169
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterCausalTraceTest.kt",
@@ -19023,7 +19023,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 765
+        "line": 772
       }
     ],
     "box": [
@@ -19445,17 +19445,17 @@
     "stopped": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 598
+        "line": 602
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 876
+        "line": 883
       }
     ],
     "stillAuthorized": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 1336
+        "line": 1343
       }
     ],
     "LuluDeviceToolBridge": [
@@ -20863,7 +20863,7 @@
     "paste": [
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellTextInput.kt",
-        "line": 164
+        "line": 165
       }
     ],
     "allowed": [
@@ -25680,16 +25680,22 @@
         "line": 5
       }
     ],
-    "missingHelperReplyIsUnknownRatherThanSafeToRetry": [
+    "rejectedNavigationStillReturnsOwnedPageRatherThanAbandoningGoal": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/system/LuluBackgroundPhoneCommandOutcomeTest.kt",
         "line": 8
       }
     ],
+    "missingHelperReplyIsUnknownRatherThanSafeToRetry": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/system/LuluBackgroundPhoneCommandOutcomeTest.kt",
+        "line": 18
+      }
+    ],
     "rejectedBeforeDispatchRemainsFailure": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/system/LuluBackgroundPhoneCommandOutcomeTest.kt",
-        "line": 16
+        "line": 26
       }
     ],
     "LuluBackgroundPhoneContinuationYieldTest": [
@@ -45656,8 +45662,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-      "lines": 2433,
-      "sha256": "ef03d3fffbf1faa2b741a0b80e3e6fb5068e00d0d210d558ea552b54931742e6",
+      "lines": 2439,
+      "sha256": "12ad38a1c484ed481cc02359de4d4f1fc627e18e82da4f34092fa793e9466134",
       "symbols": [
         {
           "name": "resumeByOwner",
@@ -45681,19 +45687,19 @@
         },
         {
           "name": "stopped",
-          "line": 598
+          "line": 602
         },
         {
           "name": "denied",
-          "line": 765
+          "line": 772
         },
         {
           "name": "stopped",
-          "line": 876
+          "line": 883
         },
         {
           "name": "stillAuthorized",
-          "line": 1336
+          "line": 1343
         }
       ]
     },
@@ -47268,8 +47274,8 @@
     },
     {
       "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellTextInput.kt",
-      "lines": 218,
-      "sha256": "66fbbe761b07f9a3b77d77f708f39851dcbde8f996300bfc41a69424b2399b8a",
+      "lines": 228,
+      "sha256": "2ef4fa5477b4934df82bbb8a64f0639b555dcf15bb24c11e526a0e534e94de3b",
       "symbols": [
         {
           "name": "mayPaste",
@@ -47293,11 +47299,11 @@
         },
         {
           "name": "paste",
-          "line": 164
+          "line": 165
         },
         {
           "name": "result",
-          "line": 168
+          "line": 169
         }
       ]
     },
@@ -54687,20 +54693,24 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/system/LuluBackgroundPhoneCommandOutcomeTest.kt",
-      "lines": 21,
-      "sha256": "6028dd06a6b19da4117a90368fe7ab5cc55de350b3632956a88abcfc95aefda8",
+      "lines": 31,
+      "sha256": "094a31ae6aa108730b0672182407713df8268c129559ff7f64b41056d7f9f299",
       "symbols": [
         {
           "name": "LuluBackgroundPhoneCommandOutcomeTest",
           "line": 5
         },
         {
-          "name": "missingHelperReplyIsUnknownRatherThanSafeToRetry",
+          "name": "rejectedNavigationStillReturnsOwnedPageRatherThanAbandoningGoal",
           "line": 8
         },
         {
+          "name": "missingHelperReplyIsUnknownRatherThanSafeToRetry",
+          "line": 18
+        },
+        {
           "name": "rejectedBeforeDispatchRemainsFailure",
-          "line": 16
+          "line": 26
         }
       ]
     },

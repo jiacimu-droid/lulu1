@@ -5,6 +5,7 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
+import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,7 +22,7 @@ enum class PomodoroSkin { Light, Dark }
 enum class MicroRestCue { Start, End }
 
 data class PomodoroCompanionPreferences(
-    val task: String = "完成当前最重要的一项学习任务",
+    val task: String = "专注学习",
     val activeSessionId: String = "",
     val activeTask: String = "",
     val selectedMinutes: Int = 25,
@@ -308,7 +309,9 @@ class PomodoroCompanionStore private constructor(context: Context) {
     }
 
     private fun load(): PomodoroCompanionPreferences = PomodoroCompanionPreferences(
-        task = prefs.getString(KEY_TASK, null).orEmpty().ifBlank { "完成当前最重要的一项学习任务" },
+        task = prefs.getString(KEY_TASK, null).orEmpty().let { saved ->
+            if (saved.isBlank() || saved == "完成当前最重要的一项学习任务") "专注学习" else saved
+        },
         activeSessionId = prefs.getString(KEY_ACTIVE_SESSION_ID, "").orEmpty(),
         activeTask = prefs.getString(KEY_ACTIVE_TASK, "").orEmpty(),
         selectedMinutes = prefs.getInt(KEY_SELECTED_MINUTES, 25).coerceIn(1, 180),
@@ -363,12 +366,20 @@ class PomodoroCompanionStore private constructor(context: Context) {
 /**
  * One audible two-note cue at the start of a 10-second micro-rest.
  * Use the device's MEDIA volume, not the often-silenced notification channel.
- * Keep ToneGenerator alive until the asynchronous tone has finished.
+ * Write static PCM before checking readiness, and keep the track alive through playback.
  * No alarm-volume override, paid model call, or repeated alerts.
  */
 internal object PomodoroMicroRestChime {
     private const val SAMPLE_RATE = 44_100
     private const val TOTAL_MS = 720L
+    private const val TAG = "PomodoroChime"
+
+    // MODE_STATIC starts in STATE_NO_STATIC_DATA, not STATE_INITIALIZED.
+    // Only a complete write followed by initialization makes it ready to play.
+    internal fun prepareStaticTrack(expectedSamples: Int, state: () -> Int, write: () -> Int): Boolean {
+        if (state() == AudioTrack.STATE_UNINITIALIZED) return false
+        return write() == expectedSamples && state() == AudioTrack.STATE_INITIALIZED
+    }
 
     /**
      * Generate an actual PCM chime for the media output. Unlike notification tones
@@ -398,22 +409,27 @@ internal object PomodoroMicroRestChime {
                 .setTransferMode(AudioTrack.MODE_STATIC)
                 .setBufferSizeInBytes(pcm.size * 2)
                 .build()
-        }.getOrNull() ?: return false
+        }.onFailure { Log.w(TAG, "Unable to create audio track", it) }.getOrNull() ?: return false
 
         return try {
-            if (track.state != AudioTrack.STATE_INITIALIZED) false
-            else {
-                val written = track.write(pcm, 0, pcm.size, AudioTrack.WRITE_BLOCKING)
-                if (written != pcm.size) false
-                else {
-                    track.play()
-                    delay(TOTAL_MS + 120L)
-                    true
-                }
+            val ready = prepareStaticTrack(pcm.size, { track.state }) {
+                track.write(pcm, 0, pcm.size, AudioTrack.WRITE_BLOCKING)
+            }
+            if (!ready) {
+                Log.w(TAG, "Static PCM not ready after write: state=${track.state}")
+                false
+            } else {
+                track.play()
+                delay(TOTAL_MS + 120L)
+                // play() returning is not evidence that audio frames were rendered.
+                val rendered = track.playbackHeadPosition > 0
+                if (!rendered) Log.w(TAG, "Audio track did not advance")
+                rendered
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            Log.w(TAG, "Unable to play micro-rest cue", error)
             false
         } finally {
             runCatching { track.stop() }
