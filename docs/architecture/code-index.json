@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-24T13:19:14.832758+00:00",
-  "commit": "7c04032625a333d91792b438791d953f18abaf2d",
+  "generatedAt": "2026-11-24T14:14:35.184280+00:00",
+  "commit": "733fe978a576167dcc47a03f17312ec4fc4b7ff2",
   "branch": "main",
-  "sourceFingerprint": "6924be9916993e9daaef3f50aa854d8c99d1d9839f716a9675df5f58e15c7617",
+  "sourceFingerprint": "55ceec7ccce67c6356d9578bd715a8607697c1c690dde6ba6ebc79f2922312ae",
   "summary": {
     "files": 1526,
-    "lines": 329095,
+    "lines": 329107,
     "symbols": 4689
   },
   "symbolIndex": {
@@ -4797,13 +4797,13 @@
     "PhoneInspectionScreen": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PhoneInspectionScreen.kt",
-        "line": 131
+        "line": 133
       }
     ],
     "goBack": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PhoneInspectionScreen.kt",
-        "line": 244
+        "line": 246
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ApocalypseSurvivalApp.kt",
@@ -29754,16 +29754,16 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/PhoneInspectionScreen.kt",
-      "lines": 902,
-      "sha256": "7ff8528129ff5201ce29b9219d22f1db3819e9d1883f108ac809aeea9d1d0591",
+      "lines": 914,
+      "sha256": "8b318a2f643a5c812bc89e5853417252975dd181025dd4cb53107caff71cd0ab",
       "symbols": [
         {
           "name": "PhoneInspectionScreen",
-          "line": 131
+          "line": 133
         },
         {
           "name": "goBack",
-          "line": 244
+          "line": 246
         }
       ]
     },
@@ -30030,7 +30030,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/QqChatMessageComponents.kt",
       "lines": 1057,
-      "sha256": "f1049f8c4d231839485638c34a24a4983e59dc6f880a5614b5fb4ba4fb29d7e6",
+      "sha256": "2f94667c6c782301c26e33b10697c15e404fdede86b5c7666aebec4055f83097",
       "symbols": [
         {
           "name": "openReceiptLink",
