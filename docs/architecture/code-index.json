@@ -1035,7 +1035,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
-        "line": 111
+        "line": 112
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
@@ -2377,7 +2377,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentDailyDecision.kt",
-        "line": 2515
+        "line": 2527
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/health/GadgetbridgeHealthStore.kt",
@@ -2715,7 +2715,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentSocialMailbox.kt",
-        "line": 219
+        "line": 248
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicCompanionPanel.kt",
@@ -3779,7 +3779,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
-        "line": 197
+        "line": 198
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterEvaluationLedger.kt",
@@ -5353,7 +5353,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
-        "line": 140
+        "line": 141
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRecall.kt",
@@ -6673,7 +6673,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
-        "line": 116
+        "line": 117
       }
     ],
     "clearSleepArchive": [
@@ -6689,7 +6689,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
-        "line": 191
+        "line": 192
       }
     ],
     "archiveLabel": [
@@ -6845,7 +6845,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSocialRelationship.kt",
-        "line": 127
+        "line": 128
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStore.kt",
@@ -7001,91 +7001,91 @@
     "selectedPhoneArchiveId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
-        "line": 46
+        "line": 47
       }
     ],
     "personalTheaterOverrideId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
-        "line": 59
+        "line": 60
       }
     ],
     "selectedPersonalTheaterArchiveId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
-        "line": 64
+        "line": 65
       }
     ],
     "selectPersonalTheaterArchive": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
-        "line": 69
+        "line": 70
       }
     ],
     "clearPersonalTheaterArchive": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
-        "line": 81
+        "line": 82
       }
     ],
     "selectCharacterChatArchive": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
-        "line": 89
+        "line": 90
       }
     ],
     "clearCharacterChatArchive": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
-        "line": 101
+        "line": 102
       }
     ],
     "residentSocialArchiveId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
-        "line": 153
+        "line": 154
       }
     ],
     "worldSocialArchiveId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
-        "line": 156
+        "line": 157
       }
     ],
     "worldSceneArchiveId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
-        "line": 161
+        "line": 162
       }
     ],
     "worldLifeArchiveId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
-        "line": 165
+        "line": 166
       }
     ],
     "residentSocialConnection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
-        "line": 170
+        "line": 171
       }
     ],
     "worldSocialConnection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
-        "line": 176
+        "line": 177
       }
     ],
     "worldSceneConnection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
-        "line": 182
+        "line": 183
       }
     ],
     "worldLifeConnection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
-        "line": 185
+        "line": 186
       }
     ],
     "VisionModelService": [
@@ -9545,37 +9545,37 @@
     "latestFrom": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSocialRelationship.kt",
-        "line": 113
+        "line": 114
       }
     ],
     "perspective": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSocialRelationship.kt",
-        "line": 184
+        "line": 185
       }
     ],
     "perspectivesFor": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSocialRelationship.kt",
-        "line": 237
+        "line": 238
       }
     ],
     "knowsEachOther": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSocialRelationship.kt",
-        "line": 263
+        "line": 264
       }
     ],
     "networkContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSocialRelationship.kt",
-        "line": 361
+        "line": 362
       }
     ],
     "contextForGroup": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSocialRelationship.kt",
-        "line": 387
+        "line": 388
       }
     ],
     "collect": [
@@ -13837,13 +13837,13 @@
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3219
+        "line": 3224
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3982
+        "line": 3987
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -14501,13 +14501,13 @@
     "errorOf": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentDailyDecision.kt",
-        "line": 2365
+        "line": 2372
       }
     ],
     "refreshAfterActivityChange": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentDailyDecision.kt",
-        "line": 2509
+        "line": 2521
       }
     ],
     "maxResidents": [
@@ -14623,25 +14623,25 @@
     "evidenceId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentSocialMailbox.kt",
-        "line": 120
+        "line": 149
       }
     ],
     "canContact": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentSocialMailbox.kt",
-        "line": 186
+        "line": 215
       }
     ],
     "visibleContacts": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentSocialMailbox.kt",
-        "line": 204
+        "line": 233
       }
     ],
     "sendBubbles": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentSocialMailbox.kt",
-        "line": 230
+        "line": 259
       }
     ],
     "noticeOnWake": [
@@ -31916,8 +31916,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
-      "lines": 208,
-      "sha256": "885a6914021b650a153afa72045ae031d9cd8a66c11ee23a6aa3c50f384d8660",
+      "lines": 209,
+      "sha256": "a5d5fb0a0cd44910906c5e5743616eb1139a32c53794e6f1aafcf052d7e046d1",
       "symbols": [
         {
           "name": "ScopedModelSelections",
@@ -31929,83 +31929,83 @@
         },
         {
           "name": "selectedPhoneArchiveId",
-          "line": 46
+          "line": 47
         },
         {
           "name": "personalTheaterOverrideId",
-          "line": 59
+          "line": 60
         },
         {
           "name": "selectedPersonalTheaterArchiveId",
-          "line": 64
+          "line": 65
         },
         {
           "name": "selectPersonalTheaterArchive",
-          "line": 69
+          "line": 70
         },
         {
           "name": "clearPersonalTheaterArchive",
-          "line": 81
+          "line": 82
         },
         {
           "name": "selectCharacterChatArchive",
-          "line": 89
+          "line": 90
         },
         {
           "name": "clearCharacterChatArchive",
-          "line": 101
+          "line": 102
         },
         {
           "name": "initialize",
-          "line": 111
+          "line": 112
         },
         {
           "name": "selectedArchiveId",
-          "line": 116
+          "line": 117
         },
         {
           "name": "select",
-          "line": 140
+          "line": 141
         },
         {
           "name": "residentSocialArchiveId",
-          "line": 153
+          "line": 154
         },
         {
           "name": "worldSocialArchiveId",
-          "line": 156
+          "line": 157
         },
         {
           "name": "worldSceneArchiveId",
-          "line": 161
+          "line": 162
         },
         {
           "name": "worldLifeArchiveId",
-          "line": 165
+          "line": 166
         },
         {
           "name": "residentSocialConnection",
-          "line": 170
+          "line": 171
         },
         {
           "name": "worldSocialConnection",
-          "line": 176
+          "line": 177
         },
         {
           "name": "worldSceneConnection",
-          "line": 182
+          "line": 183
         },
         {
           "name": "worldLifeConnection",
-          "line": 185
+          "line": 186
         },
         {
           "name": "resolveConnection",
-          "line": 191
+          "line": 192
         },
         {
           "name": "clear",
-          "line": 197
+          "line": 198
         }
       ]
     },
@@ -34236,8 +34236,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSocialRelationship.kt",
-      "lines": 429,
-      "sha256": "d5c6df9c3a13a2cd8b700db81169c511ad634e789fe2b39f3699a168594ec0e6",
+      "lines": 430,
+      "sha256": "47c2f7f6ce034df7b94a82a94eda2a94e5367089cc165ac71481ffa3b48fc3d6",
       "symbols": [
         {
           "name": "CharacterSocialRelationshipSnapshot",
@@ -34273,31 +34273,31 @@
         },
         {
           "name": "latestFrom",
-          "line": 113
+          "line": 114
         },
         {
           "name": "snapshot",
-          "line": 127
+          "line": 128
         },
         {
           "name": "perspective",
-          "line": 184
+          "line": 185
         },
         {
           "name": "perspectivesFor",
-          "line": 237
+          "line": 238
         },
         {
           "name": "knowsEachOther",
-          "line": 263
+          "line": 264
         },
         {
           "name": "networkContext",
-          "line": 361
+          "line": 362
         },
         {
           "name": "contextForGroup",
-          "line": 387
+          "line": 388
         }
       ]
     },
@@ -38774,8 +38774,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 4049,
-      "sha256": "58dedad7c10b3e282218a8e5090f9f5507d81ae8e073b7a1b918c860cbd08501",
+      "lines": 4054,
+      "sha256": "b76b0801f05edbb4b5d724f5ce007d6988ee22b2ef76f9e8c5a8ab1fcb6a10f8",
       "symbols": [
         {
           "name": "ProactivePerceptionRuntime",
@@ -38807,11 +38807,11 @@
         },
         {
           "name": "awaitsReadReply",
-          "line": 3219
+          "line": 3224
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 3982
+          "line": 3987
         }
       ]
     },
@@ -39317,8 +39317,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentDailyDecision.kt",
-      "lines": 2581,
-      "sha256": "d7410a2e2bb975245ad2342a7598e8e7ef8da6802a6b31a2d2d39ec46368f7c4",
+      "lines": 2593,
+      "sha256": "e3a26e1878d4048cf0fa08aba0bd2bc1e4c7b6eabe6328354af0a1865ef81a55",
       "symbols": [
         {
           "name": "DayRecovery",
@@ -39394,15 +39394,15 @@
         },
         {
           "name": "errorOf",
-          "line": 2365
+          "line": 2372
         },
         {
           "name": "refreshAfterActivityChange",
-          "line": 2509
+          "line": 2521
         },
         {
           "name": "schedule",
-          "line": 2515
+          "line": 2527
         }
       ]
     },
@@ -39482,8 +39482,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentSocialMailbox.kt",
-      "lines": 295,
-      "sha256": "ff7195ce2fd8bd224e36341ef77297c7db8b75e62f5117affd3985ca71b2aab3",
+      "lines": 324,
+      "sha256": "06a61b6e9910e6157f3b020c7cfaba7d77bafc1b6a31f7ec2ad0b9c48c736a2e",
       "symbols": [
         {
           "name": "texts",
@@ -39503,23 +39503,23 @@
         },
         {
           "name": "evidenceId",
-          "line": 120
+          "line": 149
         },
         {
           "name": "canContact",
-          "line": 186
+          "line": 215
         },
         {
           "name": "visibleContacts",
-          "line": 204
+          "line": 233
         },
         {
           "name": "send",
-          "line": 219
+          "line": 248
         },
         {
           "name": "sendBubbles",
-          "line": 230
+          "line": 259
         }
       ]
     },
