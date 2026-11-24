@@ -1039,6 +1039,9 @@ fun QqStyleChatDetailScreen(
                                 userAvatar = userAvatar,
                                 userAvatarUri = userAvatarUri,
                                 showAvatar = groupStart,
+                                timeText = if (preferences.showMessageTimestamps && groupEnd)
+                                    message.createdAt.atZone(java.time.ZoneId.systemDefault())
+                                        .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")) else null,
                                 repliedMessageContent = repliedPreview(message),
                                 onCharacterAvatarClick = {
                                         CompanionPresenceStore.selectMessageAnchor(
