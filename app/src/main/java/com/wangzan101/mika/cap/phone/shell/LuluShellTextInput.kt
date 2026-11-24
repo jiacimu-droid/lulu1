@@ -134,28 +134,29 @@ internal object LuluShellTextInput {
             }
     }
 
-    private fun combo(displayId: Int, uid: Int, letter: Int): Pair<Boolean, Boolean> {
+    private fun combo(displayId: Int, uid: Int, letter: Int): Triple<Boolean, Boolean, Delivery> {
         val now = SystemClock.uptimeMillis()
         val meta = KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON
         fun key(code: Int, action: Int, modifiers: Int): KeyEvent =
             KeyEvent(now, SystemClock.uptimeMillis(), action, code, 0,
                 modifiers, VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD)
         val ctrlDown = injectTargeted(key(KeyEvent.KEYCODE_CTRL_LEFT, KeyEvent.ACTION_DOWN, 0), displayId, uid)
-        if (ctrlDown != Delivery.ACCEPTED) return false to false
+        if (ctrlDown != Delivery.ACCEPTED) return Triple(false, false, ctrlDown)
         var letterSent = false
-        var complete = false
+        var delivery = Delivery.UNCONFIRMED
         try {
             val down = injectTargeted(key(letter, KeyEvent.ACTION_DOWN, meta), displayId, uid)
+            delivery = down
             if (down == Delivery.ACCEPTED) {
                 letterSent = true
-                complete = injectTargeted(key(letter, KeyEvent.ACTION_UP, meta), displayId, uid) == Delivery.ACCEPTED
+                delivery = injectTargeted(key(letter, KeyEvent.ACTION_UP, meta), displayId, uid)
             }
         } finally {
             // Never leave Ctrl held after a failed injection.
             val ctrlUp = key(KeyEvent.KEYCODE_CTRL_LEFT, KeyEvent.ACTION_UP, 0)
             if (injectTargeted(ctrlUp, displayId, uid) != Delivery.ACCEPTED) injectTargeted(ctrlUp, displayId, uid)
         }
-        return complete to letterSent
+        return Triple(delivery == Delivery.ACCEPTED, letterSent, delivery)
     }
 
     /** Called only after owner authorization, verified virtual window, and a
@@ -195,13 +196,17 @@ internal object LuluShellTextInput {
                 // for this app UID on this independent display.
                 val selected = combo(displayId, uid, KeyEvent.KEYCODE_A)
                 if (!selected.first) {
-                    code = if (selected.second) "visual_input_selection_ambiguous"
-                        else "visual_input_target_focus_rejected"
+                    code = if (selected.third == Delivery.PERMISSION_DENIED)
+                        "visual_input_permission_denied"
+                    else if (selected.second) "visual_input_selection_ambiguous"
+                    else "visual_input_target_focus_rejected"
                 } else {
                     val pasted = combo(displayId, uid, KeyEvent.KEYCODE_V)
                     pressed = pasted.second
                     if (!pasted.first) code = if (pasted.second)
-                        "visual_input_paste_ambiguous" else "visual_input_paste_rejected"
+                        "visual_input_paste_ambiguous"
+                    else if (pasted.third == Delivery.PERMISSION_DENIED) "visual_input_permission_denied"
+                    else "visual_input_paste_rejected"
                     // Apps sometimes consume clipboard asynchronously.
                     SystemClock.sleep(380)
                 }
@@ -212,6 +217,11 @@ internal object LuluShellTextInput {
             restored = runCatching { clipboard.restore(saved, text) }.getOrDefault(false)
         }
         return result(if (!restored) "visual_input_clipboard_restore_failed" else code,
-            pressed, restored)
+            pressed, restored).apply {
+                if (code == "visual_input_permission_denied") {
+                    put("systemInputPermissionDenied", true)
+                    put("verification", inputPermissionHelp())
+                }
+            }
     }
 }
