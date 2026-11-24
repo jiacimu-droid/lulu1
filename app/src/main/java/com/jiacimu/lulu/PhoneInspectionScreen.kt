@@ -11,6 +11,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import com.jiacimu.lulu.design.LuluCssPageScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -298,8 +300,8 @@ fun PhoneInspectionScreen(initialRoleId: String?, onBack: () -> Unit) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (!selectedThread.isGroup) {
                                 LuluProfileAvatar(
-                                    imageUri = selectedThread.peerId?.let { people[it]?.avatarUri }
-                                        ?: userAvatarUri,
+                                    imageUri = if (selectedThread.peerId != null) people[selectedThread.peerId]?.avatarUri
+                                        else userAvatarUri,
                                     fallback = selectedThread.title.take(1), size = 42,
                                 )
                                 Spacer(Modifier.width(9.dp))
@@ -421,6 +423,8 @@ fun PhoneInspectionScreen(initialRoleId: String?, onBack: () -> Unit) {
                             messages = history.filter { it.status == LuluChatMessage.Status.Sent },
                             names = names,
                             userName = UserProfileContext.displayLabel(),
+                            ownerAvatarUri = userAvatarUri,
+                            avatars = people.mapValues { it.value.avatarUri },
                         )
                     }
                 } else {
@@ -431,6 +435,7 @@ fun PhoneInspectionScreen(initialRoleId: String?, onBack: () -> Unit) {
                                 (it.toId == actualRole && it.fromId == selectedThread.peerId)
                         },
                         names = names,
+                        avatars = people.mapValues { it.value.avatarUri },
                     )
                 }
             } else if (phoneApp == "messages" && phoneTab == 0) {
@@ -773,6 +778,13 @@ private fun RolePhoneFavorites(roleId: String) {
     }
 }
 
+private data class InspectedChatRow(
+    val message: LuluChatMessage,
+    val speaker: String,
+    val avatarUri: String?,
+    val detail: String = "",
+)
+
 @Composable
 private fun InspectedOriginalChat(
     roleId: String,
@@ -780,38 +792,31 @@ private fun InspectedOriginalChat(
     messages: List<LuluChatMessage>,
     names: Map<String, String>,
     userName: String,
+    ownerAvatarUri: String?,
+    avatars: Map<String, String?>,
 ) {
-    if (messages.isEmpty()) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("暂无消息", color = QqMuted)
+    val rows = messages.map { message ->
+        val senderId = message.authorCharacterId
+            ?: conversation.characterId.takeIf { conversation.groupChat == null }
+        val mine = inspectedChatMessageIsMine(roleId, conversation, message)
+        val speaker = when (message.sender) {
+            LuluChatMessage.Sender.User -> userName
+            LuluChatMessage.Sender.System -> "系统"
+            LuluChatMessage.Sender.Character -> senderId?.let(names::get) ?: "群成员"
         }
-        return
+        InspectedChatRow(
+            message.copy(sender = when {
+                message.sender == LuluChatMessage.Sender.System -> LuluChatMessage.Sender.System
+                mine -> LuluChatMessage.Sender.User
+                else -> LuluChatMessage.Sender.Character
+            }, authorCharacterId = if (message.sender == LuluChatMessage.Sender.User) null else senderId),
+            speaker,
+            if (message.sender == LuluChatMessage.Sender.User) ownerAvatarUri else senderId?.let(avatars::get),
+            listOfNotNull("主人代发".takeIf { message.onBehalfByOwner },
+                "语音消息 · 自动转写".takeIf { message.voiceNote }).joinToString(" · "),
+        )
     }
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        reverseLayout = true,
-        contentPadding = PaddingValues(12.dp),
-        verticalArrangement = Arrangement.spacedBy(9.dp),
-    ) {
-        items(messages.asReversed(), key = LuluChatMessage::id) { message ->
-            val mine = inspectedChatMessageIsMine(roleId, conversation, message)
-            val speaker = when (message.sender) {
-                LuluChatMessage.Sender.User -> userName
-                LuluChatMessage.Sender.System -> "系统"
-                LuluChatMessage.Sender.Character -> {
-                    val senderId = message.authorCharacterId
-                        ?: conversation.characterId.takeIf { conversation.groupChat == null }
-                    senderId?.let(names::get) ?: "群成员"
-                }
-            }
-            InspectedBubble(mine, speaker, message.content, message.createdAt,
-                system = message.sender == LuluChatMessage.Sender.System,
-                detail = listOfNotNull(
-                    "主人代发".takeIf { message.onBehalfByOwner },
-                    "语音消息 · 自动转写".takeIf { message.voiceNote },
-                ).joinToString(" · "))
-        }
-    }
+    InspectedChatRows(rows, conversation.groupChat?.showMemberNames == true)
 }
 
 @Composable
@@ -819,82 +824,89 @@ private fun InspectedNativeChat(
     roleId: String,
     messages: List<ResidentDirectMessage>,
     names: Map<String, String>,
+    avatars: Map<String, String?>,
 ) {
-    if (messages.isEmpty()) {
+    InspectedChatRows(messages.map { letter ->
+        InspectedChatRow(
+            LuluChatMessage(id = letter.id, conversationId = "native-mail",
+                sender = if (letter.fromId == roleId) LuluChatMessage.Sender.User else LuluChatMessage.Sender.Character,
+                content = letter.content, createdAt = letter.createdAt,
+                authorCharacterId = letter.fromId),
+            names[letter.fromId] ?: letter.fromId, avatars[letter.fromId],
+            if (letter.author == "owner-on-behalf") "主人代发" else "",
+        )
+    }, false)
+}
+
+@Composable
+private fun InspectedChatRows(rows: List<InspectedChatRow>, showNames: Boolean) {
+    val preferences by LuluAppPreferencesStore.state.collectAsState()
+    if (rows.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text("暂无消息", color = QqMuted)
         }
         return
     }
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        reverseLayout = true,
-        contentPadding = PaddingValues(12.dp),
-        verticalArrangement = Arrangement.spacedBy(9.dp),
-    ) {
-        items(messages.asReversed(), key = ResidentDirectMessage::id) { message ->
-            InspectedBubble(
-                mine = message.fromId == roleId,
-                speaker = names[message.fromId] ?: message.fromId,
-                content = message.content,
-                at = message.createdAt,
-                detail = if (message.author == "owner-on-behalf") "主人代发" else "",
-            )
-        }
-    }
-}
-
-@Composable
-private fun InspectedBubble(
-    mine: Boolean, speaker: String, content: String, at: Instant,
-    system: Boolean = false, detail: String = "",
-) {
-    if (system) {
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Text(content, color = QqMuted, fontSize = 12.sp)
-        }
-        return
-    }
-    // Same QQ detail-column geometry as the live chat; inspection never
-    // dispatches tap, swipe, regenerate, poke, or other real-person actions.
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-        Box(Modifier.width(44.dp), contentAlignment = Alignment.TopCenter) {
-            if (!mine) QqAvatar(speaker.take(1).ifBlank { "角" }, 42)
-        }
-        Spacer(Modifier.width(9.dp))
-        Column(Modifier.weight(1f),
-            horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
-            Text("$speaker · ${inspectedTime(at)}" +
-                if (detail.isBlank()) "" else " · $detail",
-                color = QqMuted, fontSize = 11.sp,
-                modifier = Modifier.padding(horizontal = 4.dp, vertical = 3.dp))
-            Surface(
-                color = if (mine) QqMine else QqOther,
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.widthIn(max = 305.dp),
-            ) {
-                val image = remember(content) { decodeQqChatImage(content) }
-                if (image != null) {
-                    Column(Modifier.padding(7.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        MomentImageAttachment(image.imageUri, Modifier.widthIn(max = 275.dp).height(190.dp))
-                        val imageText = buildString {
-                            if (image.caption.isNotBlank()) append(image.caption)
-                            val extraText = stripQqChatImageDirective(content)
-                            if (extraText.isNotBlank() && extraText != image.caption) {
-                                if (isNotBlank()) append("\n")
-                                append(extraText)
+    LuluCssPageScope(if (showNames) "GroupChat" else "ChatDetail") {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            reverseLayout = true,
+            contentPadding = PaddingValues(12.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            itemsIndexed(rows.asReversed(), key = { _, row -> row.message.id }) { index, row ->
+                val message = row.message
+                val originalIndex = rows.lastIndex - index
+                val previous = rows.getOrNull(originalIndex - 1)?.message
+                val next = rows.getOrNull(originalIndex + 1)?.message
+                val groupStart = previous == null || !sameQqMessageGroup(previous, message)
+                val groupEnd = next == null || !sameQqMessageGroup(message, next)
+                val mine = message.sender == LuluChatMessage.Sender.User
+                if (message.sender == LuluChatMessage.Sender.System) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Text(message.content, color = QqMuted, fontSize = 12.sp)
+                    }
+                } else {
+                    val image = remember(message.content) { decodeQqChatImage(message.content) }
+                    if (image != null) {
+                        QqChatImageRow(image = image, mine = mine,
+                            characterName = row.speaker, characterAvatarUri = row.avatarUri,
+                            userAvatar = row.speaker.take(1), userAvatarUri = row.avatarUri,
+                            showAvatar = groupStart, repliedMessageContent = null,
+                            onCharacterAvatarClick = {}, onLongClick = {})
+                    } else {
+                        val style = qqBubbleStyle(mine)
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                            Box(Modifier.width(44.dp), contentAlignment = Alignment.TopCenter) {
+                                if (!mine && groupStart) QqAvatar(row.speaker.take(1), 44, row.avatarUri)
+                            }
+                            Spacer(Modifier.width(9.dp))
+                            Column(Modifier.weight(1f),
+                                horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
+                                if (!mine && showNames && groupStart) {
+                                    Text(row.speaker, color = QqMuted, fontSize = 11.sp,
+                                        modifier = Modifier.padding(start = 4.dp, bottom = 3.dp))
+                                }
+                                val timeText = remember(message.createdAt) {
+                                    message.createdAt.atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm"))
+                                }
+                                MessageLineWithTime(mine, preferences.showMessageTimestamps && groupEnd,
+                                    timeText, qqBubbleAlignment(mine, style)) { modifier ->
+                                    QqTextBubble(mine, style, modifier) {
+                                        QqBubbleText(stripCharacterReplyDirective(message.content), mine, style, message.voiceNote)
+                                    }
+                                }
+                            }
+                            Spacer(Modifier.width(9.dp))
+                            Box(Modifier.width(44.dp), contentAlignment = Alignment.TopCenter) {
+                                if (mine && groupStart) QqAvatar(row.speaker.take(1), 44, row.avatarUri)
                             }
                         }
-                        if (imageText.isNotBlank()) Text(imageText,
-                            color = if (mine) QqMineInk else QqInk,
-                            fontSize = 14.sp, modifier = Modifier.padding(horizontal = 6.dp))
                     }
-                } else Text(
-                    text = stripCharacterReplyDirective(content),
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                    color = if (mine) QqMineInk else QqInk,
-                    fontSize = 15.sp, lineHeight = 22.sp,
-                )
+                    if (row.detail.isNotBlank()) Text(row.detail, color = QqMuted, fontSize = 10.sp,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 54.dp),
+                        textAlign = if (mine) androidx.compose.ui.text.style.TextAlign.End else androidx.compose.ui.text.style.TextAlign.Start)
+                }
             }
         }
     }
