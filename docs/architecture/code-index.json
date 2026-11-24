@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-24T10:03:49.459576+00:00",
-  "commit": "691dac43cc596f8dcaca692a5b4b936a9a9623ac",
+  "generatedAt": "2026-11-24T10:04:44.036263+00:00",
+  "commit": "2bbc9164084de3c6509a7f8e5975ecbcb0c96b56",
   "branch": "main",
-  "sourceFingerprint": "9d12abd55dfc6faec8e35eb1a941f57f101a82978cef1322e8107f766dcb3bac",
+  "sourceFingerprint": "5474c592426ded0d9574b9ae2007c786af1f356e2947163ff6f6496c36ff3a77",
   "summary": {
     "files": 1526,
-    "lines": 329012,
+    "lines": 329050,
     "symbols": 4689
   },
   "symbolIndex": {
@@ -1275,7 +1275,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 460
+        "line": 476
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAlarmSystem.kt",
@@ -5593,7 +5593,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 358
+        "line": 361
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/StarWishDomain.kt",
@@ -18261,181 +18261,181 @@
     "PomodoroTimerMode": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 16
+        "line": 17
       }
     ],
     "PomodoroSkin": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 18
+        "line": 19
       }
     ],
     "MicroRestCue": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 21
+        "line": 22
       }
     ],
     "PomodoroCompanionPreferences": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 22
+        "line": 23
       }
     ],
     "PomodoroCompanionStore": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 45
+        "line": 46
       }
     ],
     "updateTask": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 60
+        "line": 61
       }
     ],
     "updateTimerMode": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 62
+        "line": 63
       }
     ],
     "updateSkin": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 65
+        "line": 66
       }
     ],
     "updateMicroRestEnabled": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 68
+        "line": 69
       }
     ],
     "setDuration": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 84
+        "line": 85
       }
     ],
     "beginSession": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 91
+        "line": 92
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 464
+        "line": 480
       }
     ],
     "markCompletionHandled": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 120
+        "line": 121
       }
     ],
     "syncCountdownClock": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 127
+        "line": 128
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 472
+        "line": 488
       }
     ],
     "syncMicroRestClockEvent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 147
+        "line": 148
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 474
+        "line": 490
       }
     ],
     "syncMicroRestClock": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 187
+        "line": 188
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 473
+        "line": 489
       }
     ],
     "toggleCountdown": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 189
+        "line": 190
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 470
+        "line": 486
       }
     ],
     "currentCountUpSeconds": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 224
+        "line": 225
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 475
+        "line": 491
       }
     ],
     "syncCountUpClock": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 233
+        "line": 234
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 471
+        "line": 487
       }
     ],
     "toggleCountUp": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 244
+        "line": 245
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 469
+        "line": 485
       }
     ],
     "stopCountUp": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 255
+        "line": 256
       }
     ],
     "clearSession": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 261
+        "line": 262
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 468
+        "line": 484
       }
     ],
     "PomodoroCompanionSessions": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 455
+        "line": 471
       }
     ],
     "finishActiveSession": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 476
+        "line": 492
       }
     ],
     "handleNaturalCompletion": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-        "line": 493
+        "line": 509
       }
     ],
     "books": [
@@ -18735,7 +18735,7 @@
     "finishPomodoro": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/StudyPomodoroScreen.kt",
-        "line": 90
+        "line": 85
       }
     ],
     "planningText": [
@@ -25473,7 +25473,7 @@
     "PrivatePomodoroTimerTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/study/PrivatePomodoroTimerTest.kt",
-        "line": 13
+        "line": 14
       }
     ],
     "ReadingGrowthTheaterTest": [
@@ -44116,148 +44116,148 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
-      "lines": 498,
-      "sha256": "8b6e09faf180fe0faee8ddbe5f6001dbb87cf711df0e337495c608538f6f57e4",
+      "lines": 514,
+      "sha256": "0e960ba61ef9ce6612fb5e020058360c4f9d44ea134b8501fa8a15ec87d568b1",
       "symbols": [
         {
           "name": "PomodoroTimerMode",
-          "line": 16
+          "line": 17
         },
         {
           "name": "PomodoroSkin",
-          "line": 18
+          "line": 19
         },
         {
           "name": "MicroRestCue",
-          "line": 21
-        },
-        {
-          "name": "PomodoroCompanionPreferences",
           "line": 22
         },
         {
+          "name": "PomodoroCompanionPreferences",
+          "line": 23
+        },
+        {
           "name": "PomodoroCompanionStore",
-          "line": 45
+          "line": 46
         },
         {
           "name": "updateTask",
-          "line": 60
+          "line": 61
         },
         {
           "name": "updateTimerMode",
-          "line": 62
+          "line": 63
         },
         {
           "name": "updateSkin",
-          "line": 65
+          "line": 66
         },
         {
           "name": "updateMicroRestEnabled",
-          "line": 68
+          "line": 69
         },
         {
           "name": "setDuration",
-          "line": 84
+          "line": 85
         },
         {
           "name": "beginSession",
-          "line": 91
+          "line": 92
         },
         {
           "name": "markCompletionHandled",
-          "line": 120
+          "line": 121
         },
         {
           "name": "syncCountdownClock",
-          "line": 127
+          "line": 128
         },
         {
           "name": "syncMicroRestClockEvent",
-          "line": 147
+          "line": 148
         },
         {
           "name": "syncMicroRestClock",
-          "line": 187
+          "line": 188
         },
         {
           "name": "toggleCountdown",
-          "line": 189
+          "line": 190
         },
         {
           "name": "currentCountUpSeconds",
-          "line": 224
+          "line": 225
         },
         {
           "name": "syncCountUpClock",
-          "line": 233
+          "line": 234
         },
         {
           "name": "toggleCountUp",
-          "line": 244
+          "line": 245
         },
         {
           "name": "stopCountUp",
-          "line": 255
+          "line": 256
         },
         {
           "name": "clearSession",
-          "line": 261
+          "line": 262
         },
         {
           "name": "create",
-          "line": 358
+          "line": 361
         },
         {
           "name": "PomodoroCompanionSessions",
-          "line": 455
-        },
-        {
-          "name": "initialize",
-          "line": 460
-        },
-        {
-          "name": "beginSession",
-          "line": 464
-        },
-        {
-          "name": "clearSession",
-          "line": 468
-        },
-        {
-          "name": "toggleCountUp",
-          "line": 469
-        },
-        {
-          "name": "toggleCountdown",
-          "line": 470
-        },
-        {
-          "name": "syncCountUpClock",
           "line": 471
         },
         {
-          "name": "syncCountdownClock",
-          "line": 472
-        },
-        {
-          "name": "syncMicroRestClock",
-          "line": 473
-        },
-        {
-          "name": "syncMicroRestClockEvent",
-          "line": 474
-        },
-        {
-          "name": "currentCountUpSeconds",
-          "line": 475
-        },
-        {
-          "name": "finishActiveSession",
+          "name": "initialize",
           "line": 476
         },
         {
+          "name": "beginSession",
+          "line": 480
+        },
+        {
+          "name": "clearSession",
+          "line": 484
+        },
+        {
+          "name": "toggleCountUp",
+          "line": 485
+        },
+        {
+          "name": "toggleCountdown",
+          "line": 486
+        },
+        {
+          "name": "syncCountUpClock",
+          "line": 487
+        },
+        {
+          "name": "syncCountdownClock",
+          "line": 488
+        },
+        {
+          "name": "syncMicroRestClock",
+          "line": 489
+        },
+        {
+          "name": "syncMicroRestClockEvent",
+          "line": 490
+        },
+        {
+          "name": "currentCountUpSeconds",
+          "line": 491
+        },
+        {
+          "name": "finishActiveSession",
+          "line": 492
+        },
+        {
           "name": "handleNaturalCompletion",
-          "line": 493
+          "line": 509
         }
       ]
     },
@@ -44602,8 +44602,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/study/StudyPomodoroScreen.kt",
-      "lines": 466,
-      "sha256": "f4403e4cee1c41f79cd4b55896bb9fbdb69f89c291aad0aefbf1dbaa54df83b2",
+      "lines": 461,
+      "sha256": "56c34d2dc3a84566aae11b59e7685db0f7b485cf2dde74b5890ee04802d7923d",
       "symbols": [
         {
           "name": "previewSound",
@@ -44615,7 +44615,7 @@
         },
         {
           "name": "finishPomodoro",
-          "line": 90
+          "line": 85
         }
       ]
     },
@@ -54150,12 +54150,12 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/study/PrivatePomodoroTimerTest.kt",
-      "lines": 244,
-      "sha256": "efcc85ab64b1d240d552d6ab596d7616fdb76007b1b91a946cc6e663c6e8e0cf",
+      "lines": 271,
+      "sha256": "50b3630406b088d34c14aa301d24a0c7933f7ace54ee1624dfde87b66ba6f4a9",
       "symbols": [
         {
           "name": "PrivatePomodoroTimerTest",
-          "line": 13
+          "line": 14
         }
       ]
     },
