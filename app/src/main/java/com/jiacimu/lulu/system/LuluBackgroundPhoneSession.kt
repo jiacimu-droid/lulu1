@@ -500,6 +500,11 @@ internal object LuluBackgroundPhoneSession {
         )
     }
 
+    internal fun shellDownDefinitelyRejected(receipt: JSONObject): Boolean =
+        !receipt.optBoolean("accepted") &&
+            receipt.optString("inputDownStatus") in setOf("permission_denied", "api_unavailable") &&
+            receipt.optString("inputUpStatus") == "not_dispatched"
+
     private suspend fun pressVisualTarget(
         id: Int, packageName: String, x: Int, y: Int, holdMs: Int?, authorized: () -> Boolean,
         preferTargetedTouch: Boolean = false,
@@ -519,9 +524,7 @@ internal object LuluBackgroundPhoneSession {
             // transport before a pointer was delivered. The separately
             // authorized, display-bound accessibility API is still available.
             val shell = targetedTouch()
-            if (shell.optBoolean("accepted") ||
-                shell.optString("inputDownStatus") !in setOf("permission_denied", "api_unavailable") ||
-                shell.optString("inputUpStatus") != "not_dispatched" ||
+            if (!shellDownDefinitelyRejected(shell) ||
                 !authorized() || windowGate(id, packageName).optString("kind") != "target" ||
                 humanOnlyPage(id, packageName) != null || !authorized()) return shell
             rejectedShell = shell
