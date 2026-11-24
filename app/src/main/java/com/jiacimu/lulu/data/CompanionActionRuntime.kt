@@ -257,7 +257,7 @@ internal object CompanionActionRuntime {
             appendLine("- send_group_message，args={\"groupId\":\"自己实际加入的群\",\"text\":\"实际要说的话\"}：数字人物的真实群聊。")
             appendLine(ownQqGroupsContext(characterId))
             appendLine("- create_group_chat，args={\"groupName\":\"自己取的群名\",\"memberIds\":[\"确认好友的角色ID\"]}：主动邀请真实好友组成自己的群聊，至少邀请一位。无需主人加入；仅在自己确实想组织共同讨论时选择，不能凭空拉陌生人。")
-            appendLine("- send_character_message，args={\"targetCharacterId\":\"实际已认识的角色ID\",\"bubbles\":[\"这一拍想发送的话\",\"之后确实想补充的另一拍\"]}：本人根据性格、关系和此刻想法决定每次按发送的真实气泡；不按字数或标点机械切分，不为凑多泡添加重复话，发一泡也可以。旧 text 兼容单泡，不要同时给 text 和 bubbles。只发给真正认识的人。")
+            appendLine("- send_character_message，args={\"targetCharacterId\":\"实际已认识的角色ID\",\"bubbles\":[\"这一拍想发送的话\",\"之后确实想补充的另一拍\"]}：本人根据性格、关系和此刻想法决定每次按发送的真实气泡；不按字数或标点机械切分，不为凑多泡添加重复话，发一泡也可以。旧 text 兼容单泡，不要同时给 text 和 bubbles。只发给真正认识的人。；bubbles 也可混入独立图片表情对象 {\"stickerId\":\"真实候选ID\"}，按本人意愿决定，不必每次发图。" + com.jiacimu.lulu.StickerLibraryStore.promptCandidates(context).joinToString(prefix = " 本轮可用表情：", separator = "；") { "${it.id}=${it.name}（${it.visualDescription.take(100)}）" })
             appendLine("- like_moment，args={\"postId\":\"本轮手机可见的真实postId\"}：本人决定给好友真实动态点赞。")
             appendLine("- comment_moment，args={\"postId\":\"真实postId\",\"text\":\"自己的评论\",\"replyToCommentId\":\"可选，本帖真实commentId\"}：评论原帖或接一条已看到的评论，不限共同好友；回复目标取原评论作者。")
             appendLine("- send_friend_request，args={\"targetCharacterId\":\"真实已认识的ID\",\"greeting\":\"自己的申请招呼\"}：申请加好友，对方未同意之前不会成为好友。")
@@ -354,7 +354,7 @@ internal object CompanionActionRuntime {
         if (DigitalLifeProfileStore.isEnabled(characterId)) {
             ResidentSocialMailbox.initialize(context)
             val contacts = ResidentSocialMailbox.visibleContacts(characterId)
-            appendLine("- send_character_message，args={\"targetCharacterId\":\"真实认识的数字角色ID\",\"bubbles\":[\"本人这一拍想发送的话\",\"之后想继续时再发一泡\"]}：本人按自己的说话节奏选择气泡数量和边界，不按句号或字数自动分割；一次多泡仍为同一次决策和工具动作。历史 text 仅兼容单泡，不要同时填 text 和 bubbles。真实收件者是对方，不是用户。")
+            appendLine("- send_character_message，args={\"targetCharacterId\":\"真实认识的数字角色ID\",\"bubbles\":[\"本人这一拍想发送的话\",\"之后想继续时再发一泡\"]}：本人按自己的说话节奏选择气泡数量和边界，不按句号或字数自动分割；一次多泡仍为同一次决策和工具动作。历史 text 仅兼容单泡，不要同时填 text 和 bubbles。真实收件者是对方，不是用户。；bubbles 也可混入独立图片表情对象 {\"stickerId\":\"真实候选ID\"}，按本人意愿决定，不必每次发图。" + com.jiacimu.lulu.StickerLibraryStore.promptCandidates(context).joinToString(prefix = " 本轮可用表情：", separator = "；") { "${it.id}=${it.name}（${it.visualDescription.take(100)}）" })
             if (contacts.isNotEmpty()) appendLine("本人确实能私信的数字人物：${contacts.joinToString("、") { id -> "$id=${MigratedDomainStores.characters.get(id).displayName}" }}")
             else appendLine("目前还没有可私信的数字人物，可以先实际在世界中认识对方。")
             friendCandidateContext(context, characterId).takeIf(String::isNotBlank)?.let { appendLine(it) }
@@ -735,7 +735,16 @@ internal object CompanionActionRuntime {
             "send_character_message" -> {
                 ResidentSocialMailbox.initialize(context)
                 val target = args.optString("targetCharacterId").trim()
-                val authoredBubbles = ResidentMessageBubbles.texts(args)
+                val authoredBubbles = ResidentMessageBubbles.texts(args) { id ->
+                    val sticker = com.jiacimu.lulu.StickerLibraryStore.byId(context, id)
+                        ?: error("表情包不存在，整批私信未发送：$id")
+                    require(com.jiacimu.lulu.StickerLibraryStore.canActuallySend(context, sticker)) {
+                        "表情包原图不可读取，整批私信未发送"
+                    }
+                    com.jiacimu.lulu.encodeQqChatImage(sticker.uri,
+                        imageDescription = com.jiacimu.lulu.StickerLibraryStore.imageDescription(sticker),
+                        sticker = true)
+                }
                 val sent = ResidentSocialMailbox.sendBubbles(characterId, target, authoredBubbles,
                     at = now, requestPeerReview = requestPeerReview)
                 CompanionActionResult(true,
