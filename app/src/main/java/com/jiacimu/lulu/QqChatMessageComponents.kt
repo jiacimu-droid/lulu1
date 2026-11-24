@@ -399,7 +399,7 @@ private fun QqVoicePlaybackBar(messageId: String, mine: Boolean, onLongClick: ()
 }
 
 @Composable
-private fun MessageLineWithTime(
+internal fun MessageLineWithTime(
     mine: Boolean,
     showTime: Boolean,
     timeText: String,
