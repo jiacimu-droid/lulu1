@@ -607,6 +607,17 @@ internal object LuluBackgroundPhoneContinuation {
                         }
                         return Outcome(history.toString().takeLast(5_000), image, false, count)
                     }
+                    val last = lastScreenReceipt
+                    val rejectedStep = last != null && !last.optBoolean("accepted") &&
+                        last.optString("status") in setOf("failed", "unverified") &&
+                        last.optBoolean("targetWindowVerified") &&
+                        (image != null || last.optString("screenSnapshotId").isNotBlank()) &&
+                        !last.optBoolean("needsHuman") && !momentResultReadOnly
+                    if (rejectedStep && !prematureFinish) {
+                        prematureFinish = true
+                        history.appendLine("刚才的操作没有成功，当前仍有真实页面依据。请本人再判断有无安全的不同路径、是否改期，或明确说明为什么决定放下；不要把失败认作完成。")
+                        continue
+                    }
                     history.appendLine("本人选择结束：" + reason.take(320))
                     return Outcome(history.toString().takeLast(5_000), image, true, count,
                         completionEvidenceIds = evidence, verificationReason = reason)
