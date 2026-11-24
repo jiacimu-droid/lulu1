@@ -83,6 +83,28 @@ class ResidentMailCausalIntegrationTest {
             it.fromId == receiver && it.content == "我还在核实，先告诉你目前的进展。" })
     }
 
+    @Test fun currentPeerInputAndHistoryStaySeparateFromOwnerAndUnrelatedLetters() {
+        val (sender, receiver) = pair()
+        val (other, outsider) = pair()
+        val old = ResidentSocialMailbox.send(sender, receiver, "旧话题标记",
+            at = Instant.now().minusSeconds(60))
+        assertTrue(ResidentSocialMailbox.acknowledgeIncoming(receiver, old.id))
+        ResidentSocialMailbox.send(other, outsider, "无关私信标记")
+        val latest = ResidentSocialMailbox.send(sender, receiver, "新来信标记")
+        val pending = ResidentSocialMailbox.pendingIncoming(receiver)
+        assertTrue(pending.any { it.id == latest.id })
+        val query = ResidentSocialMailbox.incomingRecallText(receiver, pending)
+        assertTrue(query.contains("新来信标记"))
+        assertTrue(query.contains(sender))
+        assertFalse(query.contains("旧话题标记"))
+        val scene = ResidentSocialMailbox.incomingThreadContext(receiver, pending)
+        assertTrue(scene.contains("旧话题标记"))
+        assertFalse(scene.contains("新来信标记"))
+        assertFalse(scene.contains("无关私信标记"))
+        SharedExperienceTimeline.deleteEvent(ResidentSocialMailbox.evidenceId(old, receiver))
+        assertFalse(ResidentSocialMailbox.incomingThreadContext(receiver, pending).contains("旧话题标记"))
+    }
+
     @Test fun mailCursorNeverCrossesAnEarlierFailedReplyEvenWhenLaterOneSucceeded() {
         val (sender, receiver) = pair()
         val (other, _) = pair()
