@@ -131,7 +131,7 @@ class CharacterChatModelSelectionTest {
         }
     }
 
-    @Test fun residentModelStaysInResidentManagementAndWorldUsesStableFallback() {
+    @Test fun residentModelStaysInResidentManagementAndCharacterSocialFollowsChatSelection() {
         val context = RuntimeEnvironment.getApplication() as Context
         ScopedModelSelections.initialize(context)
         val prefs = context.getSharedPreferences("lulu_scoped_model_selections_v1", Context.MODE_PRIVATE)
@@ -164,7 +164,17 @@ class CharacterChatModelSelectionTest {
             assertNull(ScopedModelSelections.selectedArchiveId(ScopedModelSelections.EXPRESSION, library))
             val changedFallback = library.copy(activeArchiveId = resident.id)
             assertEquals(resident.id, ScopedModelSelections.worldSceneArchiveId(changedFallback))
-            assertEquals(resident.id, ScopedModelSelections.worldSocialArchiveId("character:a", changedFallback))
+            assertEquals(chat.id, ScopedModelSelections.worldSocialArchiveId("character:a", changedFallback))
+            assertEquals(resident.id, ScopedModelSelections.selectedCharacterChatArchiveId("resident:b", library))
+            ScopedModelSelections.selectCharacterChatArchive("character:a", resident.id, library)
+            try {
+                assertEquals(resident.id, ScopedModelSelections.worldSocialArchiveId("character:a", library))
+                assertEquals(resident.id, ScopedModelSelections.worldLifeArchiveId("character:a", library))
+                assertEquals(chat.id, ScopedModelSelections.worldSocialArchiveId("character:other", library))
+                assertEquals(resident.id, ScopedModelSelections.selectedCharacterChatArchiveId("resident:b", library))
+            } finally {
+                ScopedModelSelections.clearCharacterChatArchive("character:a")
+            }
             assertEquals(resident.id, ScopedModelSelections.residentSocialArchiveId(changedFallback))
         } finally {
             val editor = prefs.edit()
