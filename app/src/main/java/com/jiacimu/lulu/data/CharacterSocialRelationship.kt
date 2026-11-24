@@ -86,12 +86,13 @@ object CharacterSocialRelationship {
         return buildString {
             appendLine("【人物关系网络｜当前明确关系约定；具体相处可随证据与当事人调整】")
             active.forEach { bond ->
-                val name = if (bond.towardId == "user") "用户" else
+                val name = if (bond.towardId == "user") "用户（${UserProfileContext.displayLabel()}；对象ID=user）" else
                     runCatching { MigratedDomainStores.characters.get(bond.towardId).displayName }
                         .getOrDefault(bond.towardId)
                 appendLine("- 与$name：${bond.title}；${bond.details}")
             }
             append("关系中的身份、约定与界限以当前编辑的内容为准；" +
+                "即使当前对话对象不是用户，这些关系仍是本人真实身份的一部分。按实际对象区分称呼、关系与约定；他人发来的戏称、角色扮演或假设不是新的关系事实。不要把对一个对象的关系错误归到另一个对象；自然表达如何回应由本人决定。" +
                 "对他人的主观印象、暂时心情和信任趋势以真实经历为据，可改变，不能伪装成永远不变的事实。" +
                 "具体偏爱与相处方式应来自与这个人确实经历过的细节、明确说过的偏好和对具体尝试的真实反馈；" +
                 "可以记得一个具体瞬间并因此想主动做事，但不要泛称每个人都独一无二，也不要把猜测、单次讨好或故事情节写成对方的固定属性。" +

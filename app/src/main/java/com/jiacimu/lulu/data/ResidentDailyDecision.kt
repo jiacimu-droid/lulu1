@@ -1884,6 +1884,7 @@ internal object ResidentDailyDecision {
             gameHistoryContext + "\n" +
             CharacterPhoneInbox.modelContext(id, unread) + "\n" +
             CharacterPhoneInbox.requestContext(id) + "\n" +
+            ResidentSocialMailbox.incomingThreadContext(id, pending) + "\n" +
             appContext?.let { wakeToolContext(CompanionActionRuntime.capabilityContext(it, id)) }.orEmpty() + "\n" +
             appContext?.let { com.jiacimu.lulu.games.AutonomousDuelGames.contextFor(it, id) }.orEmpty()
         // The character-owned Full gateway now owns memory retrieval,
@@ -2355,6 +2356,12 @@ internal object ResidentDailyDecision {
                     source = "数字人物社交通知", title = "${native.name} · 收到手机通知",
                     connectionOverride = connection,
                     contextMode = CompanionContextMode.Full,
+                    memoryRequest = UnifiedMemoryRequest(
+                        currentInput = ResidentSocialMailbox.incomingRecallText(characterId, pending),
+                        sceneContext = "数字人物私聊与社交通知",
+                        recentContext = ResidentSocialMailbox.incomingThreadContext(characterId, pending),
+                        taskIntent = "以本人完整身份、关系与记忆理解真实来信，自主选择表达和动作",
+                    ),
                     maxTokens = 1_400,
                 ).onFailure { error ->
                     com.jiacimu.lulu.LuluRepositories.performance.recordError(
@@ -2378,6 +2385,11 @@ internal object ResidentDailyDecision {
                         title = "${native.name} · 补正社交动作",
                         connectionOverride = connection,
                         contextMode = CompanionContextMode.Full,
+                        memoryRequest = UnifiedMemoryRequest(
+                            currentInput = ResidentSocialMailbox.incomingRecallText(characterId, pending),
+                            sceneContext = "数字人物私聊与社交通知",
+                            recentContext = ResidentSocialMailbox.incomingThreadContext(characterId, pending),
+                        ),
                         maxTokens = 1_400,
                     ).getOrNull()
                     choice = repaired?.text?.let(ModelStructuredOutput::objectOrNull)

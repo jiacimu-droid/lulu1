@@ -1001,6 +1001,8 @@ object ProactivePerceptionRuntime {
         // Freeze the letters actually supplied to THIS decision. Superseded,
         // aborted and call-owned turns must not advance a mailbox cursor.
         val pendingMail = ResidentSocialMailbox.pendingIncoming(characterId)
+        val peerMailInput = ResidentSocialMailbox.incomingRecallText(characterId, pendingMail)
+        val peerMailThread = ResidentSocialMailbox.incomingThreadContext(characterId, pendingMail)
         // Consequential world and call events use this SAME autonomous action
         // decision as unread messages, not an extra paid pre-action appraisal.
         val salientInteraction = observedWorld.firstOrNull { event ->
@@ -1058,7 +1060,8 @@ object ProactivePerceptionRuntime {
         val unreadPhotos = com.jiacimu.lulu.QqChatImageModelInput.prepare(
             appContext, characterId, onlineUnread.imageEvidenceIds,
         )
-        val stickerCues = privateInput.ifBlank { onlineUnread.text }
+        val stickerCues = listOf(privateInput.ifBlank { onlineUnread.text }, peerMailInput)
+            .filter(String::isNotBlank).joinToString("\n")
         val stickerCandidates = com.jiacimu.lulu.StickerLibraryStore.promptCandidates(
             appContext, stickerCues, witnessedDialogue, previousPresence?.mood.orEmpty(),
         )
@@ -1090,6 +1093,7 @@ object ProactivePerceptionRuntime {
                 appendLine("【你自己的数字手机 · 不是用户的Android设备】")
                 appendLine(CharacterPhoneInbox.modelContext(characterId, phoneUnread))
                 appendLine(CharacterPhoneInbox.requestContext(characterId))
+                if (peerMailThread.isNotBlank()) appendLine(peerMailThread)
                 appendLine("如果真想跟好友互动，可选 steps 中的 like_moment/comment_moment；想申请或回应好友，选 send_friend_request/respond_friend_request。每一步需要真实postId或requestId，只有你的实际工具回执才证明发出。手机有红点并不强迫你回复，也不影响本人原计划。")
                 if (onlineExpiryAtMillis > 0L) {
                     appendLine("【在线窗口到期｜现场状态】原定五分钟在线窗口刚结束。续醒/休眠与本轮发言或工具动作分别由本人选择。")
@@ -1386,6 +1390,7 @@ object ProactivePerceptionRuntime {
             // Usage diagnostics must identify the wake class without logging raw user text.
             title = "${character.displayName}的主动感知 · " + when {
                 onlineUnread.messageIds.isNotEmpty() -> "新消息"
+                pendingMail.isNotEmpty() -> "数字人物私信"
                 onlineExpiryAtMillis > 0L -> "在线窗口到期"
                 trigger.startsWith("在线持续感知") -> "在线自主回顾"
                 trigger.startsWith("合并后的自主生活回顾") -> "生活回顾"
@@ -1411,10 +1416,10 @@ object ProactivePerceptionRuntime {
             streamResponse = true,
             conversation = privateDialogue,
             memoryRequest = UnifiedMemoryRequest(
-                currentInput = listOf(privateInput.ifBlank { onlineUnread.text }, salientInteraction?.content.orEmpty())
+                currentInput = listOf(privateInput.ifBlank { onlineUnread.text }, peerMailInput, salientInteraction?.content.orEmpty())
                     .filter(String::isNotBlank).joinToString("\n"),
                 sceneContext = "后台主动感知 · $trigger",
-                recentContext = listOf(recent, recentLifeContext, pendingUserContext)
+                recentContext = listOf(recent, recentLifeContext, pendingUserContext, peerMailThread)
                     .filter(String::isNotBlank).joinToString("\n"),
                 taskIntent = "只依据程序已记录的真实状态选择可执行动作；可对本轮权威事件产生反应，但不得生成新的事实",
             ),
