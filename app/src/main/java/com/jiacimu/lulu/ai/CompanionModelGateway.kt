@@ -647,6 +647,11 @@ class CompanionModelGateway(
             val requestedArchiveId = if (source.startsWith("末世求生")) {
                 ScopedModelSelections.selectedArchiveId(ScopedModelSelections.APOCALYPSE)
             } else if (connectionOverride == null &&
+                contextMode in setOf(CompanionContextMode.Full, CompanionContextMode.CharacterAndScenario) &&
+                (usage == null || usage in setOf(ModelUsage.Chat, ModelUsage.VoiceCall))) {
+                ScopedModelSelections.selectedCharacterChatArchiveId(characterId, connectionStore.library.value)
+                    ?: error("请先选择当前人物的聊天模型或居民管理模型")
+            } else if (connectionOverride == null &&
                 contextMode != CompanionContextMode.Isolated &&
                 usage in setOf(ModelUsage.Chat, ModelUsage.VoiceCall)) {
                 ScopedModelSelections.selectedCharacterChatArchiveId(characterId, connectionStore.library.value)
