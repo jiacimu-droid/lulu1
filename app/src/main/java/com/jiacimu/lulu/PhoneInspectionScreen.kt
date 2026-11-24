@@ -778,7 +778,7 @@ private fun RolePhoneFavorites(roleId: String) {
     }
 }
 
-private data class InspectedChatRow(
+internal data class InspectedChatRow(
     val message: LuluChatMessage,
     val speaker: String,
     val avatarUri: String?,
@@ -819,14 +819,13 @@ private fun InspectedOriginalChat(
     InspectedChatRows(rows, conversation.groupChat?.showMemberNames == true)
 }
 
-@Composable
-private fun InspectedNativeChat(
+internal fun inspectedNativeRows(
     roleId: String,
     messages: List<ResidentDirectMessage>,
     names: Map<String, String>,
     avatars: Map<String, String?>,
-) {
-    InspectedChatRows(messages.map { letter ->
+): List<InspectedChatRow> =
+    messages.filter { it.fromId == roleId || it.toId == roleId }.map { letter ->
         InspectedChatRow(
             LuluChatMessage(id = letter.id, conversationId = "native-mail",
                 sender = if (letter.fromId == roleId) LuluChatMessage.Sender.User else LuluChatMessage.Sender.Character,
@@ -835,7 +834,16 @@ private fun InspectedNativeChat(
             names[letter.fromId] ?: letter.fromId, avatars[letter.fromId],
             if (letter.author == "owner-on-behalf") "主人代发" else "",
         )
-    }, false)
+    }
+
+@Composable
+private fun InspectedNativeChat(
+    roleId: String,
+    messages: List<ResidentDirectMessage>,
+    names: Map<String, String>,
+    avatars: Map<String, String?>,
+) {
+    InspectedChatRows(inspectedNativeRows(roleId, messages, names, avatars), false)
 }
 
 @Composable
