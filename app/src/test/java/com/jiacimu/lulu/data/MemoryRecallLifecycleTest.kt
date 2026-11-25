@@ -98,4 +98,47 @@ class MemoryRecallLifecycleTest {
         assertTrue("should include late day: $hours", hours.any { it >= 16 })
         assertEquals(found.sortedBy(SharedTimelineEvent::occurredAt), found)
     }
+
+    @Test fun timelineBrowserPreservesSameTimestampOrderAndSearchesBeyondFirstPage() = kotlinx.coroutines.runBlocking {
+        val context = RuntimeEnvironment.getApplication() as Context
+        SharedExperienceTimeline.initialize(context)
+        val role = "browser-" + UUID.randomUUID()
+        val at = Instant.parse("2026-11-20T00:00:00Z")
+        repeat(165) { index ->
+            val id = "$role:" + index.toString().padStart(3, '0')
+            SharedExperienceTimeline.record(id, role, "私聊", "角色",
+                if (index == 0) "较早的独特内容" else "普通记录 $index",
+                at, triggerExtraction = false, evidenceKind = EventEvidenceKind.CharacterStatement)
+        }
+        SharedExperienceTimeline.record("$role:other", "$role-other", "私聊", "角色",
+            "较早的独特内容", at, triggerExtraction = false)
+        val first = SharedExperienceTimeline.browseEvents(role, "", 41)
+        assertEquals(41, first.size)
+        assertEquals("$role:164", first.first().id)
+        assertEquals("$role:124", first.last().id)
+        assertEquals(listOf("$role:000"), SharedExperienceTimeline.browseEvents(role, "较早的独特", 41).map { it.id })
+        assertEquals(165, SharedExperienceTimeline.all(role).size)
+    }
+
+    @Test fun routineCleanupRequiresOldAgeAndProtectsImportantAndUnobservedEntries() {
+        val now = Instant.parse("2026-11-25T00:00:00Z")
+        val cutoff = now.minus(90, ChronoUnit.DAYS)
+        val old = now.minus(120, ChronoUnit.DAYS)
+        val memory = com.jiacimu.lulu.core.MemoryEntry("routine", "role", "普通日常",
+            com.jiacimu.lulu.core.MemoryKind.Timeline, "timeline-events:source", old, old,
+            2, false, true, sourceRevisions = mapOf("source" to 1L))
+        assertTrue(memory.isStaleRoutineSummary(cutoff, old, null))
+        assertFalse(memory.isStaleRoutineSummary(cutoff, now, null))
+        assertFalse(memory.isStaleRoutineSummary(cutoff, old, MemoryRecallUsage(1, now)))
+        assertFalse(memory.copy(pinned = true).isStaleRoutineSummary(cutoff, old, null))
+        assertFalse(memory.copy(strength = 8).isStaleRoutineSummary(cutoff, old, null))
+        assertFalse(memory.copy(slot = "relationship").isStaleRoutineSummary(cutoff, old, null))
+        assertFalse(memory.copy(sourceRevisions = emptyMap()).isStaleRoutineSummary(cutoff, old, null))
+        assertFalse(memory.copy(perspective = com.jiacimu.lulu.core.MemoryPerspective.Subjective)
+            .isStaleRoutineSummary(cutoff, old, null))
+        assertFalse(memory.copy(kind = com.jiacimu.lulu.core.MemoryKind.Fact)
+            .isStaleRoutineSummary(cutoff, old, null))
+        assertFalse(memory.copy(canRecallProactively = false).isStaleRoutineSummary(cutoff, old, null))
+    }
+
 }
