@@ -1946,18 +1946,20 @@ object CharacterInnerLifeStore {
             }
             if (active.isNotEmpty()) {
                 appendLine("【仍在意的事｜可以权衡而非必须行动】")
-                CharacterMotiveState.workingSet(motives, now, query = query).forEach { m ->
-                    append("- id=${m.optString("id")}；目标=${m.optString("aim").take(170)}；缘由=${m.optString("why").take(120)}")
+                val focused = CharacterMotiveState.workingSet(motives, now, query = query)
+                focused.forEach { m ->
+                    append("- id=${m.optString("id")}；状态=${m.optString("status")}；目标=${m.optString("aim").take(170)}；缘由=${m.optString("why").take(120)}")
                     CharacterMotiveProgress.brief(m).takeIf(String::isNotBlank)?.let { append("；$it") }
                     val outcomes = m.optJSONArray("outcomes")
                     if (outcomes != null && outcomes.length() > 0) {
                         val last = outcomes.optJSONObject(outcomes.length() - 1)
                         append("；最近行动=${last?.optString("summary")?.take(150)}")
+                    }
                     if (m.optString("status") == "waiting_feedback")
                         append("；目标仍待真实效果确认")
-                    }
                     appendLine()
                 }
+                appendOtherActiveMotives(active, focused)
             }
             if (paused.isNotEmpty()) appendLine("暂缓：${paused.takeLast(2).joinToString("、") { it.optString("aim").take(90) }}")
             relevantBondIds(bonds).take(4).forEach { id ->
@@ -2050,6 +2052,26 @@ object CharacterInnerLifeStore {
         }.trim()
     }
 
+    private fun StringBuilder.appendOtherActiveMotives(active: List<JSONObject>, focused: List<JSONObject>) {
+        val focusedIds = focused.mapTo(mutableSetOf()) { it.optString("id") }
+        val otherActive = active.filterNot { it.optString("id") in focusedIds }
+        if (otherActive.isEmpty()) return
+        appendLine("【其余仍有效的本人动机｜完整状态索引，非本轮强制行动清单】")
+        otherActive.forEach { motive ->
+            append("· 持续动机 id=${motive.optString("id")}；状态=${motive.optString("status")}" +
+                "；优先级=${motive.optInt("priority")}；目标=${motive.optString("aim")}" +
+                "；缘由=${motive.optString("why")}")
+            for (field in listOf("successCondition", "stopCondition", "completionKind", "targetAt",
+                "waitingFor", "nextStep", "lastAttemptOutcome", "reviewAfter")) {
+                motive.optString(field).takeIf(String::isNotBlank)?.let { value ->
+                    append("；$field=$value")
+                }
+            }
+            if (motive.optString("status") == "waiting_feedback") append("；目标仍待真实效果确认")
+            appendLine()
+        }
+    }
+
     fun context(characterId: String, now: Instant = Instant.now(), query: String = ""): String {
         val root = snapshot(characterId)
         val motives = root.optJSONArray("motives") ?: JSONArray()
@@ -2103,22 +2125,7 @@ object CharacterInnerLifeStore {
             // conditions of OTHER still-active intentions from the model's
             // present-tense awareness. All live motives get an unbounded
             // identity/goal/condition index; only deep outcome narration rotates.
-            val focusedIds = visibleMotives.mapTo(mutableSetOf()) { it.optString("id") }
-            val otherActive = active.filterNot { it.optString("id") in focusedIds }
-            if (otherActive.isNotEmpty()) {
-                appendLine("【其余仍有效的本人动机｜完整状态索引，非本轮强制行动清单】")
-                otherActive.forEach { motive ->
-                    append("· 持续动机 id=${motive.optString("id")}；状态=${motive.optString("status")}" +
-                        "；优先级=${motive.optInt("priority")}；目标=${motive.optString("aim")}" +
-                        "；缘由=${motive.optString("why")}")
-                    for (field in listOf("waitingFor", "nextStep", "lastAttemptOutcome", "reviewAfter")) {
-                        motive.optString(field).takeIf(String::isNotBlank)?.let { value ->
-                            append("；$field=$value")
-                        }
-                    }
-                    appendLine()
-                }
-            }
+            appendOtherActiveMotives(active, visibleMotives)
             emotionInfluence(emotion, now)?.let { influence ->
                 appendLine("当前情绪：${emotion?.optString("feeling")}；另一层感受：${emotion?.optString("otherFeeling")}；触发原因：${emotion?.optString("cause")}；已经过去${influence.elapsedMinutes}分钟；当前影响=${influence.impact}。")
                 influence.dimensionContext.takeIf(String::isNotBlank)?.let {
