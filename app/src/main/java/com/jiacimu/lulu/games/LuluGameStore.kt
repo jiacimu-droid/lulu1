@@ -186,6 +186,11 @@ class LuluGameStore internal constructor(context: Context) {
     private val mutableState = MutableStateFlow(loadState())
     val state: StateFlow<LuluGameState> = mutableState.asStateFlow()
 
+    init {
+        val legacy = mutableState.value.coins.toLong()
+        if (legacy > 0) SkyfallLedger(applicationContext).credit("user", "你", legacy, "legacy-arcade-balance-v1")
+    }
+
     /** Unfinished Yacht play survives chat navigation, activity recreation and process death. */
     @Synchronized
     internal fun yachtMatch(): YachtMatchSnapshot? =
@@ -521,7 +526,7 @@ class LuluGameStore internal constructor(context: Context) {
         )
         mutate { state ->
             state.copy(
-                coins = state.coins + record.rewardCoins,
+                coins = state.coins, // historical balance retained only for one-time migration
                 records = (listOf(record) + state.records).take(MAX_RECORDS),
             )
         }
@@ -584,6 +589,12 @@ class LuluGameStore internal constructor(context: Context) {
     private fun awardWorldWinner(record: LuluGameRecord) {
         val details = runCatching { JSONObject(record.detailsJson) }.getOrNull() ?: return
         val challenge = details.optString("challengeId")
+        if (!record.characterSolo && !record.playedWithCharacter && challenge.isBlank() &&
+            record.type in setOf(LuluGameType.MemoryMatch, LuluGameType.YachtDice) && details.optString("mode") == "solo") {
+            val date = record.createdAt.atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+            SkyfallLedger(applicationContext).credit("user", "你", 50, "world-solo-${record.type}-$date")
+            return
+        }
         val winners = details.optJSONArray("winnerIds")
         val winner = when {
             challenge.isNotBlank() && record.type in setOf(LuluGameType.YachtDice, LuluGameType.MemoryMatch) ->
@@ -604,8 +615,8 @@ class LuluGameStore internal constructor(context: Context) {
             record.type == LuluGameType.Gomoku && record.playedWithCharacter ->
                 when (details.optString("outcome")) {
                     "用户获胜" -> "user"
-                    "平局", "" -> null
-                    else -> "role:${record.characterId}"
+                    "角色获胜" -> "role:${record.characterId}"
+                    else -> null
                 }
             else -> null
         } ?: return

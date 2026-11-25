@@ -64,24 +64,47 @@ class SkyfallLedgerTest {
         assertTrue(twoKilometers in 8..9)
     }
 
-    @Test fun claimsOnlyApplyToCurrentHourNeverBackfillAndCannotDoubleCollect() {
+    @Test fun worldWalletHasOneStarterAndIdempotentIncomeAndPaidGifts() {
         app.getSharedPreferences("skyfall_wallets_v1", Context.MODE_PRIVATE).edit().clear().commit()
         val ledger = SkyfallLedger(app)
-        val now = Instant.parse("2026-11-22T01:05:00Z")
-        assertTrue(ledger.claim("user", "你", daily = true, now))
-        assertFalse(ledger.claim("user", "你", daily = true, now))
-        assertTrue(ledger.claim("user", "你", daily = false, now))
-        assertFalse(ledger.claim("user", "你", daily = false, now.plusSeconds(3_000)))
-        assertTrue(ledger.claim("user", "你", daily = false, now.plusSeconds(7_200)))
-        assertFalse(ledger.claim("user", "你", daily = false, now))
-        assertEquals(14_000L, ledger.snapshot().wallets.first().coins)
+        assertEquals(1500L, ledger.wallet("user", "你"))
+        assertFalse(ledger.claim("user", "你", daily = true))
+        assertFalse(ledger.claim("user", "你", daily = false))
+        assertTrue(ledger.credit("role:one", "甲", 180, "duty-one"))
+        assertFalse(ledger.credit("role:one", "甲", 180, "duty-one"))
+        ledger.buy("role:one", "甲", "user", "果茶", 20)
+        assertEquals(1660L, SkyfallLedger(app).wallet("role:one", "甲"))
+        assertEquals(1500L, ledger.wallet("user", "你"))
+        assertEquals(1, ledger.inventoryCount("user", "果茶"))
+        assertThrows(IllegalArgumentException::class.java) {
+            ledger.buy("role:one", "甲", "user", "帆布包", 2000)
+        }
+        assertEquals(0, ledger.inventoryCount("user", "帆布包"))
+        ledger.consume("user", "果茶")
+        assertEquals(0, ledger.inventoryCount("user", "果茶"))
+    }
+
+    @Test fun oldWalletAndPendingFurnitureSurviveWithoutSecondCharge() {
+        val prefs = app.getSharedPreferences("skyfall_wallets_v1", Context.MODE_PRIVATE)
+        val old = JSONObject().put("wallets", JSONObject().put("role:one", JSONObject().put("coins", 720L)))
+        prefs.edit().clear().putString("ledger", old.toString()).commit()
+        val ledger = SkyfallLedger(app)
+        assertEquals(720L, ledger.wallet("role:one", "甲"))
+        val item = JSONObject().put("id", "fixture-chair")
+        ledger.reserveFurniture("role:one", "甲", 180, item)
+        ledger.reserveFurniture("role:one", "甲", 180, item)
+        assertEquals(540L, ledger.wallet("role:one", "甲"))
+        assertEquals("fixture-chair", SkyfallLedger(app).pendingFurniture().single().getString("id"))
+        ledger.acknowledgeFurniture("fixture-chair")
+        assertTrue(ledger.pendingFurniture().isEmpty())
+        assertEquals(540L, ledger.wallet("role:one", "甲"))
     }
 
     @Test fun wagerAndDelayedPayoutSurviveProcessRelaunchWithoutDoubleSettlement() {
         app.getSharedPreferences("skyfall_wallets_v1", Context.MODE_PRIVATE).edit().clear().commit()
         val ledger = SkyfallLedger(app)
         val start = 1_800_000_000_000L
-        ledger.claim("user", "你", daily = true, Instant.ofEpochMilli(start))
+        ledger.credit("user", "你", 8500L, "test-seed-" + "user")
         val round = ledger.begin(listOf(SkyfallBet("user", "你", 1_000L)), now = start)
         assertEquals(9_000L, SkyfallLedger(app).snapshot().wallets.first().coins)
         ledger.requestEnd(round.id, userJump = 1.05, now = start + 800L)
@@ -102,7 +125,7 @@ class SkyfallLedgerTest {
             .edit().clear().commit()
         val ledger = SkyfallLedger(app)
         val start = 1_800_010_000_000L
-        ledger.claim("user", "你", daily = true, now = Instant.ofEpochMilli(start))
+        ledger.credit("user", "你", 8500L, "test-seed-" + "user")
         val round = ledger.begin(listOf(SkyfallBet("user", "你", 500L)), now = start)
         // Advance past the hidden collision, without any user cash-out tap.
         val impactTime = start +
@@ -124,16 +147,17 @@ class SkyfallLedgerTest {
         app.getSharedPreferences("skyfall_wallets_v1", Context.MODE_PRIVATE).edit().clear().commit()
         val at = Instant.parse("2026-11-22T06:00:00Z")
         val ledger = SkyfallLedger(app)
-        ledger.claim("role:one", "甲", daily = true, now = at)
-        ledger.claim("role:two", "乙", daily = true, now = at)
+        ledger.credit("role:one", "甲", 8500L, "test-seed-" + "role:one")
+        ledger.credit("role:two", "乙", 8500L, "test-seed-" + "role:two")
         val bets = listOf(
             SkyfallBet("role:one", "甲", 500L, 1.3),
             SkyfallBet("role:two", "乙", 750L, 7.5),
         )
         val first = ledger.settleRoleDuel("duel-unique-test", bets, at.toEpochMilli())
         val amounts = ledger.snapshot().wallets.associate { it.id to it.coins }
-        assertEquals(10_000L - 500L + first.results[0].payout, amounts["role:one"])
-        assertEquals(10_000L - 750L + first.results[1].payout, amounts["role:two"])
+        val comparison = (first.results[0].payout * 750L).compareTo(first.results[1].payout * 500L)
+        assertEquals(10_000L - 500L + first.results[0].payout + if (comparison > 0) 150L else 0L, amounts["role:one"])
+        assertEquals(10_000L - 750L + first.results[1].payout + if (comparison < 0) 150L else 0L, amounts["role:two"])
         assertEquals(first, SkyfallLedger(app).settleRoleDuel("duel-unique-test", bets))
         assertEquals(amounts, SkyfallLedger(app).snapshot().wallets.associate { it.id to it.coins })
         assertEquals(first.crash, ledger.snapshot().history.first().crash, 0.00001)
@@ -143,8 +167,8 @@ class SkyfallLedgerTest {
         app.getSharedPreferences("skyfall_wallets_v1", Context.MODE_PRIVATE).edit().clear().commit()
         val book = SkyfallLedger(app)
         val start = 1_900_000_000_000L
-        book.claim("user", "你", daily = true, now = Instant.ofEpochMilli(start))
-        book.claim("role:one", "小满", daily = true, now = Instant.ofEpochMilli(start))
+        book.credit("user", "你", 8500L, "test-seed-" + "user")
+        book.credit("role:one", "小满", 8500L, "test-seed-" + "role:one")
         val created = book.beginSeries(listOf("user" to "你", "role:one" to "小满"), start)
         assertEquals(0, created.rounds)
         assertEquals(2, SkyfallLedger(app).snapshot().series?.seats?.size)
@@ -185,12 +209,13 @@ class SkyfallLedgerTest {
             .edit().clear().commit()
         val book = SkyfallLedger(app)
         val start = Instant.parse("2026-11-22T11:00:00Z")
+        book.buy("user", "你", "user", "fixture", 1500L)
         assertThrows(IllegalArgumentException::class.java) {
             book.beginSeries(listOf("user" to "你"), start.toEpochMilli())
         }
-        book.claim("user", "你", daily = true, now = start)
+        book.credit("user", "你", 10000L, "test-seed-user")
         book.beginSeries(listOf("user" to "你"), start.toEpochMilli())
-        book.claim("user", "你", daily = false, now = start)
+        book.credit("user", "你", 2000L, "test-external-income")
         assertEquals(12_000L, book.snapshot().wallets.first().coins)
         assertThrows(IllegalArgumentException::class.java) {
             book.begin(listOf(SkyfallBet("user", "你", 11_000L)))
@@ -240,7 +265,7 @@ class SkyfallLedgerTest {
             .edit().clear().commit()
         val book = SkyfallLedger(app)
         val at = 1_800_000_000_000L
-        book.claim("user", "你", daily = true, now = Instant.ofEpochMilli(at))
+        book.credit("user", "你", 8500L, "test-seed-" + "user")
         val round = book.begin(listOf(SkyfallBet("user", "你", 300L)), at)
         // Seed only this isolated fixture's hidden collision threshold, so the
         // persistence test cannot randomly fail before the user has time to pull.

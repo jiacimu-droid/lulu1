@@ -180,7 +180,7 @@ internal object DigitalWorldActivityCatalog {
             "slow_drink" to "慢慢喝一会儿",
             "cafe_linger" to "在店里放空一会儿",
         )
-        DigitalWorldPublicPlaces.SHOP -> DigitalWorldEconomy.shopOptions
+        DigitalWorldPublicPlaces.SHOP -> DigitalWorldEconomy.shopOptions + DigitalWorldEconomy.consumeOptions
         DigitalWorldPublicPlaces.COURTYARD -> listOf(
             "community_work" to "完成一次庭院公共整理工作（每日一次，120世界币）",
             "courtyard_walk" to "沿庭院慢慢散步",
@@ -202,7 +202,7 @@ internal object DigitalWorldActivityCatalog {
                 locationCode.startsWith("resident-home:")) -> listOf(
                 "home_pace" to "在当前家园走动",
                 "home_quiet_rest" to "在当前家园安静休息",
-            )
+            ) + DigitalWorldEconomy.consumeOptions
             DigitalWorldExpansionStore.places().any { it.code == locationCode } -> listOf(
                 "discovered_walk" to "沿这个地点慢慢探索",
                 "discovered_pause" to "找个位置停留一会儿",
@@ -232,6 +232,8 @@ internal object DigitalWorldActivityCatalog {
         val consumed = if (locationCode == DigitalWorldPublicPlaces.CAFE) DigitalCafeMenu.byConsume(activityId) else null
         if (ordered != null) return "${characterName}在浮光咖啡角点了一份${ordered.name}。"
         if (consumed != null) return "$characterName${consumed.verb}了一份${consumed.name}。"
+        if (activityId in DigitalWorldEconomy.shopActions || activityId in DigitalWorldEconomy.consumeActions || activityId == "community_work")
+            return "$characterName选择了该经济活动，等待实际执行。"
         val worldLight = DigitalWorldEnvironment.snapshot(observedAt).light
         val action = when (activityId) {
             "cloud_walk" -> "沿着云眠原的感官云面慢慢散了一会儿步"

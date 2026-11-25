@@ -15,7 +15,11 @@ internal object DigitalWorldEconomy {
             "shop_gift_${it.id}" to "送给主人${it.name}（${it.price}世界币）")
     }
     val shopActions = shopOptions.map { it.first }.toSet()
-    fun productFor(action: String): Product = products.first { it.id == action.removePrefix("shop_buy_").removePrefix("shop_gift_") }
+    val consumeOptions = products.filter { it.id in setOf("tea", "cake") }.map {
+        "shop_consume_${it.id}" to "食用随身${it.name}（需要已购买）"
+    }
+    val consumeActions = consumeOptions.map { it.first }.toSet()
+    fun productFor(action: String): Product = products.first { it.id == action.removePrefix("shop_buy_").removePrefix("shop_gift_").removePrefix("shop_consume_") }
 
     fun furniturePrice(kind: DigitalFurnitureKind): Long = when (kind) {
         DigitalFurnitureKind.BED, DigitalFurnitureKind.SOFA, DigitalFurnitureKind.TV -> 600

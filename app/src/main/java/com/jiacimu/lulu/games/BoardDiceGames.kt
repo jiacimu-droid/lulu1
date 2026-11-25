@@ -792,7 +792,7 @@ internal fun GomokuScreen(store: LuluGameStore, runId: String, onRestart: () -> 
             LuluGameType.Gomoku,
             "五子棋",
             when (outcome) { "用户获胜" -> 100; "平局" -> 60; else -> 35 },
-            if (outcome == "用户获胜") 20 else 5,
+            0,
             "用户执黑、${character.displayName}执白，共走${moves}手，结果：$outcome。",
             JSONObject().put("outcome", outcome).put("moves", moves).put("board", JSONArray(finalBoard)).toString(),
             characterIdOverride = characterId,

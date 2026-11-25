@@ -211,7 +211,7 @@ internal fun DigitalWorldMapLobby(
                 }
             },
             actions = {
-                TextButton(onClick = { showShop = true }) { Text("商店") }
+                TextButton(onClick = { showShop = true }) { Text("钱包·商店") }
                 if (activeHomeId != null || activeSceneCode == null) {
                     MeetingToolButton(
                         icon = Icons.Outlined.Chair,
@@ -446,7 +446,7 @@ private fun DigitalWorldMapPage(
     val localResidents = remember(expansionRevision) { DigitalWorldExpansionStore.residents() }
     val places = DigitalWorldPublicPlaces.all
     val outdoor = places.filter { it.code == DigitalWorldPublicPlaces.COURTYARD }
-    val facilities = places.filter { it.code == DigitalWorldPublicPlaces.CAFE || it.code == DigitalWorldPublicPlaces.GAME_HALL }
+    val facilities = places.filter { it.code in setOf(DigitalWorldPublicPlaces.CAFE, DigitalWorldPublicPlaces.GAME_HALL, DigitalWorldPublicPlaces.SHOP) }
     val discovered = DigitalWorldPublicPlaces.explorationPlaces()
     LazyColumn(
         modifier = modifier,
