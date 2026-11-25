@@ -26,6 +26,7 @@ internal object MemoryPeriodSynthesis {
     private const val PREFS = "lulu_memory_period_schedule_v1"
     private val changes = MutableStateFlow(0L)
     val revisions = changes.asStateFlow()
+    private val running = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
     internal data class Period(val kind: String, val start: LocalDate, val end: LocalDate) {
         val key get() = "$kind:$start"
@@ -42,8 +43,17 @@ internal object MemoryPeriodSynthesis {
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    fun status(context: Context, role: String, kind: String): String =
-        prefs(context).getString("status:$role:$kind", null) ?: "尚未完成过"
+    fun status(context: Context, role: String, kind: String): String {
+        val value = prefs(context).getString("status:$role:$kind", null) ?: return "尚未完成过"
+        return if ("正在归纳" in value && role !in running) value.substringBefore(" · ") + " · 上次归纳中断，未标记完成" else value
+    }
+
+    fun clearRole(context: Context, role: String) {
+        val editor = prefs(context).edit()
+        for (kind in listOf("day", "week")) editor.remove("status:$role:$kind").remove("done:$role:$kind")
+        editor.remove("attempt:$role").commit()
+        changes.value += 1
+    }
 
     private fun publish(context: Context, role: String, period: Period, text: String, completed: Boolean = false) {
         val editor = prefs(context).edit().putString("status:$role:${period.kind}", "${period.start} · $text")
@@ -57,7 +67,7 @@ internal object MemoryPeriodSynthesis {
     /** One background request when either closed period has enough real material.
      * Daily and weekly share a call when due together. No whole-history billing on
      * upgrade; a stopped app checks the latest completed calendar periods. */
-    suspend fun maintain(context: Context, role: String, now: Instant, protectedIds: Set<String>) {
+    suspend fun maintain(context: Context, role: String, now: Instant, protected: () -> Set<String>) {
         if (role.isBlank() || role.startsWith("resident:")) return
         val zone = ZoneId.systemDefault()
         val storage = prefs(context)
@@ -66,6 +76,7 @@ internal object MemoryPeriodSynthesis {
         val attemptKey = "attempt:$role"
         val lastAttempt = storage.getString(attemptKey, null)?.let { runCatching { Instant.parse(it) }.getOrNull() }
         if (lastAttempt != null && !lastAttempt.isAfter(now) && Duration.between(lastAttempt, now) < Duration.ofHours(20)) return
+        val protectedIds = protected()
         val inputs = due.mapNotNull { period ->
             val range = period.range(zone)
             // Never bypass the user's recent-turn protection. If a closed period
@@ -108,8 +119,9 @@ internal object MemoryPeriodSynthesis {
         }
         if (!BackgroundModelRequestBudget.claim(context, role, "记忆维护", "周期经历归纳", now, evidence)) return
         check(storage.edit().putString(attemptKey, now.toString()).commit()) { "周期归纳尝试未能保存" }
-        inputs.forEach { publish(context, role, it.period, "正在归纳 ${it.events.size}/${it.eligibleCount} 条有权限的事件") }
+        running.add(role)
         try {
+            inputs.forEach { publish(context, role, it.period, "正在归纳 ${it.events.size}/${it.eligibleCount} 条有权限的事件") }
             val facts = inputs.joinToString("\n\n") { input ->
                 "【period=${input.period.key}；${input.period.label}；${input.period.start} 至 ${input.period.end.minusDays(1)}；本次是抽样原始证据 ${input.events.size}/${input.eligibleCount}，不能声称覆盖全部】\n" +
                     input.events.joinToString("\n") { event ->
@@ -149,7 +161,7 @@ internal object MemoryPeriodSynthesis {
                         sources.map { it.id }.sorted().joinToString("|")).toByteArray(Charsets.UTF_8)).toString()
                     // Same period + same sources has a deterministic identity;
                     // retry after partial commit cannot multiply memories.
-                    LuluRepositories.memory.upsert(MemoryEntry(
+                    check(LuluRepositories.memory.upsertPeriod(MemoryEntry(
                         id = "period-$key", characterId = role,
                         content = "【${input.period.label} ${input.period.start}~${input.period.end.minusDays(1)}】${item.topic}：${item.content}",
                         kind = MemoryKind.Timeline,
@@ -158,7 +170,7 @@ internal object MemoryPeriodSynthesis {
                         strength = 5, pinned = false, canRecallProactively = true, tier = MemoryTier.Episode,
                         subject = item.topic, slot = "周期归纳:${input.period.key}",
                         sourceRevisions = sources.associate { it.id to it.revision },
-                    ))
+                    ))) { "归纳来源已撤回或修订" }
                 }
                 val persisted = LuluRepositories.memory.snapshot(role).count {
                     it.slot == "周期归纳:${input.period.key}" && MemoryValidityStore.isActive(it.id) &&
@@ -171,7 +183,11 @@ internal object MemoryPeriodSynthesis {
             inputs.forEach { publish(context, role, it.period, "中断；原始证据保留") }
             throw cancelled
         } catch (_: Exception) {
-            inputs.forEach { publish(context, role, it.period, "归纳未完成（模型、格式或来源变化）；保留原文，按周期退避") }
+            inputs.filter { storage.getString("done:$role:${it.period.kind}", null) != it.period.key }
+                .forEach { publish(context, role, it.period, "归纳未完成（模型、格式或来源变化）；保留原文，按周期退避") }
+        } finally {
+            running.remove(role)
+            changes.value += 1
         }
     }
 

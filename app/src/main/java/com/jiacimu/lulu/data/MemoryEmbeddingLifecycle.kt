@@ -88,7 +88,7 @@ internal object MemoryEmbeddingLifecycle {
                 MemoryValidityStore.isActive(memory.id) && memory.id in validIds &&
                 DigitalLifeProfileStore.allowsTimestamp(characterId, memory.occurredAt ?: memory.createdAt)
         }
-        val auxiliary = if (MemoryModelRuntime.vectorEnabled()) MemoryAuxiliaryIndex.entries(characterId) else emptyList()
+        val auxiliary = MemoryAuxiliaryIndex.entries(characterId)
         val active = ordinary + auxiliary
         val previous = signatures[characterId].orEmpty()
         val model = MemoryModelRuntime.embeddingConnection()
@@ -97,9 +97,10 @@ internal object MemoryEmbeddingLifecycle {
         val app = appContext ?: return@withLock
         val manifest = manifest(app)
         val previousIds = previous.keys + manifest.getStringSet(characterId, emptySet()).orEmpty()
-        val liveIds = if (MemoryModelRuntime.vectorEnabled()) current.keys else current.keys + previousIds.filter(MemoryAuxiliaryIndex::isAuxiliary)
+        val liveIds = current.keys
         (previousIds - liveIds).forEach(MemoryEmbeddingIndex::removeMemory)
-        check(manifest.edit().putStringSet(characterId, liveIds.toSet()).commit())
+        if (manifest.getStringSet(characterId, emptySet()).orEmpty() != liveIds)
+            check(manifest.edit().putStringSet(characterId, liveIds.toSet()).commit())
 
         if (!MemoryModelRuntime.vectorEnabled()) {
             // Do not mark the active memories as indexed while vectors are disabled. If the setting

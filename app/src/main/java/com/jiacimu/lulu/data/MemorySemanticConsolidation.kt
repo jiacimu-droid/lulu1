@@ -154,10 +154,11 @@ internal object MemorySemanticConsolidation {
             appContext?.let { app ->
                 if (!residentActivityPaused(characterId)) {
                     val policy = LuluRepositories.memory.observePolicy(characterId).first()
-                    val protected = LuluRepositories.memory.contextTimelineTurns(characterId)
-                        .takeLast(policy.excludedRecentMessages.coerceAtLeast(0))
-                        .flatMap { it.events }.mapTo(hashSetOf()) { it.id }
-                    MemoryPeriodSynthesis.maintain(app, characterId, now, protected)
+                    MemoryPeriodSynthesis.maintain(app, characterId, now) {
+                        LuluRepositories.memory.contextTimelineTurns(characterId)
+                            .takeLast(policy.excludedRecentMessages.coerceAtLeast(0))
+                            .flatMap { it.events }.mapTo(hashSetOf()) { it.id }
+                    }
                 }
             }
             val weeklyKey = "weekly:$characterId"
@@ -195,6 +196,8 @@ internal object MemorySemanticConsolidation {
             }
         }
     }
+
+    fun clearPeriodHistory(characterId: String) { appContext?.let { MemoryPeriodSynthesis.clearRole(it, characterId) } }
 
     fun pendingBatches(characterId: String): Int = prefs?.getInt("remaining:$characterId", 0) ?: 0
 

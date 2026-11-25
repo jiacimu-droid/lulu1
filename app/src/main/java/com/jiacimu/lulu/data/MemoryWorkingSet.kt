@@ -84,7 +84,8 @@ internal object MemoryWorkingSet {
                     "- [${memoryLocalTime(memory.occurredAt ?: memory.createdAt)}] [${memory.perspective.label}；${CharacterAssociativeRecall.memoryLane(memory).label}] memoryId=${memory.id} $excerpt" +
                         if (memory.perspective == com.jiacimu.lulu.core.MemoryPerspective.Subjective || memory.kind == com.jiacimu.lulu.core.MemoryKind.Emotion) "（过去当时的个人表达／情绪，不代表此刻状态或已执行结果）" else "",
                     650, payload = excerpt, sources = memory.sourceIds().toSet(),
-                    derivedSummary = memory.kind != com.jiacimu.lulu.core.MemoryKind.Emotion))
+                    derivedSummary = memory.kind != com.jiacimu.lulu.core.MemoryKind.Emotion &&
+                        !memory.slot.startsWith("周期归纳:")))
             }
             // Owner facts, likes and habits are MEMORY recall, not the character\'s
             // self-development or an always-on personality appendix. The gateway

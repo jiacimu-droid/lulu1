@@ -30,14 +30,14 @@ internal object MemoryAuxiliaryIndex {
                 sourceRevisions = evidence)
         }
         val combined = learning + growth
-        val events = SharedExperienceTimeline.withoutRecalledGroupSpeech(
+        val events = LuluRepositories.memory.filterRawRecall(SharedExperienceTimeline.withoutRecalledGroupSpeech(
             SharedExperienceTimeline.eventsByIds(role, combined.flatMap(MemoryEntry::sourceIds).distinct())
-        ).associateBy { it.id }
+        )).associateBy { it.id }
         return combined.filter { memory ->
             (memory.occurredAt ?: memory.createdAt) <= now && memory.sourceIds().isNotEmpty() &&
                 memory.sourceIds().all { sourceId ->
                     sourceId !in excluded && events[sourceId]?.let { event ->
-                        memory.sourceRevisions[sourceId] == event.revision && LuluRepositories.memory.allowsRawRecall(event)
+                        memory.sourceRevisions[sourceId] == event.revision
                     } == true
                 }
         }

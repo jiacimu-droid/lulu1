@@ -572,6 +572,17 @@ class LocalMemoryRepository internal constructor(
         saveInternal(entry, allowRestore = false)
     }
 
+    /** A period projection may never reintroduce hidden or changed evidence. */
+    internal fun upsertPeriod(entry: MemoryEntry): Boolean = synchronized(SharedExperienceTimeline) {
+        val events = SharedExperienceTimeline.withoutRecalledGroupSpeech(
+            SharedExperienceTimeline.eventsByIds(entry.characterId, entry.sourceIds()))
+        if (events.size != entry.sourceIds().distinct().size ||
+            filterRawRecall(events).size != events.size ||
+            events.any { entry.sourceRevisions[it.id] != it.revision }) return@synchronized false
+        saveInternal(entry, allowRestore = false)
+        true
+    }
+
     private fun saveInternal(entry: MemoryEntry, allowRestore: Boolean) {
         require(entry.characterId.isNotBlank()) { "角色不能为空" }
         require(entry.content.isNotBlank()) { "记忆内容不能为空" }
@@ -829,6 +840,21 @@ class LocalMemoryRepository internal constructor(
             memory.characterId == event.characterId &&
                 (!memory.canRecallProactively || !MemoryValidityStore.isActive(memory.id)) && event.id in memory.sourceIds()
         }
+    }
+
+    /** Compute source visibility once for a historical range. */
+    internal fun filterRawRecall(events: List<SharedTimelineEvent>): List<SharedTimelineEvent> {
+        if (events.isEmpty()) return emptyList()
+        val current = state.value
+        val roles = events.mapTo(hashSetOf()) { it.characterId }
+        val blocked = current.entries.asSequence()
+            .filter { it.characterId in roles && (!it.canRecallProactively || !MemoryValidityStore.isActive(it.id)) }
+            .groupBy { it.characterId }.mapValues { (_, memories) ->
+                memories.flatMapTo(hashSetOf()) { it.sourceIds() }
+            }
+        return events.filter { event -> event.source != "owner-phone-inspection" &&
+            event.id !in current.forgottenSourceIds[event.characterId].orEmpty() &&
+            event.id !in blocked[event.characterId].orEmpty() }
     }
 
     fun shouldFlushPendingTail(characterId: String, now: Instant = Instant.now()): Boolean {
