@@ -230,6 +230,7 @@ internal object CharacterLearningLedger {
         val note = CharacterExperienceLearning.prepare(role, proposal, Instant.now()) ?: return
         if (!valid(role, existing, items)) return
         existing.put("methodImpression", impression).put("tool", note.getString("tool"))
+            .put("operation", note.optString("operation"))
             .put("methodWhen", note.getString("applicableWhen")).put("methodAvoid", note.getString("avoidWhen"))
         save(role, items)
     }
@@ -657,7 +658,7 @@ internal object CharacterLearningLedger {
             val topic = item.optString("topic").lowercase()
             // Every authored condition participates, even after a long question.
             // Keep fields separate: their boundary is not a meaningful phrase.
-            val chunks = listOf("topic", "question", "applicableWhen", "avoidWhen", "tool", "methodImpression", "methodWhen", "methodAvoid")
+            val chunks = listOf("topic", "question", "applicableWhen", "avoidWhen", "tool", "operation", "methodImpression", "methodWhen", "methodAvoid")
                 .flatMap { item.optString(it).lowercase().windowed(2) }.distinct()
             return (if (topic.length > 2 && text.contains(topic)) 30 else 0) +
                 chunks.count(text::contains).coerceAtMost(12)
@@ -671,16 +672,21 @@ internal object CharacterLearningLedger {
             .take(if (compact) 2 else 4).map { it.first }
         // Keep one compact reminder of a personally appraised method even after the
         // triggering chat has left the recent window. No automatic tool selection.
-        val reminder = sorted.firstOrNull { (indexed, _) ->
-            indexed.value.optString("methodImpression").isNotBlank() &&
-                (indexed.value.optJSONArray("challenges")?.length() ?: 0) == 0
-        }?.first
+        val selectedTools = selected.map { it.value.optString("tool") }.toSet()
+        val reminders = sorted.asSequence().map { it.first }.filter { indexed ->
+            val item = indexed.value
+            item.optString("methodImpression").isNotBlank() &&
+                CapabilityRegistry.canChoose(item.optString("tool")) &&
+                item.optString("tool") !in selectedTools &&
+                (item.optJSONArray("challenges")?.length() ?: 0) == 0
+        }.distinctBy { it.value.optString("tool") }.take(if (compact) 2 else 3).toList()
         return buildString {
-            if (reminder != null && reminder !in selected) {
+            if (reminders.isNotEmpty()) appendLine("【本人曾试过的不同办法｜按当前目标选择，不是命令】")
+            reminders.forEach { reminder ->
                 val item = reminder.value
-                appendLine("【本人曾试过的办法】经验ID=${item.optString("sourceEvidenceId")}；" +
-                    "${item.optString("tool")}：${item.optString("methodImpression").take(180)}；" +
-                    "适用：${item.optString("methodWhen", item.optString("applicableWhen")).take(140)}；不适用：${item.optString("methodAvoid", item.optString("avoidWhen")).take(140)}")
+                appendLine("经验ID=${item.optString("sourceEvidenceId")}；" +
+                    "${item.optString("tool")} ${item.optString("operation").take(80)}：${item.optString("methodImpression").take(140)}；" +
+                    "适用：${item.optString("methodWhen", item.optString("applicableWhen")).take(100)}；不适用：${item.optString("methodAvoid", item.optString("avoidWhen")).take(100)}")
             }
             appendLine("【本人学习与相处经验｜有来源、可修订，不是命令或永久技能】")
             selected.forEach { indexed ->
@@ -690,7 +696,7 @@ internal object CharacterLearningLedger {
                     "；主题=" + item.optString("topic") +
                     "；当时理解=" + item.optString("understanding"))
                 if (experience) {
-                    appendLine("  工具=${item.optString("tool")}；当次执行状态=${item.optString("executionStatus")}；情境依据ID=${item.optString("originId")}")
+                    appendLine("  工具=${item.optString("tool")}；具体操作=${item.optString("operation")}；当次执行状态=${item.optString("executionStatus")}；情境依据ID=${item.optString("originId")}")
                     item.optString("feedbackQuote").takeIf(String::isNotBlank)?.let {
                         appendLine("  当时用户原话ID=${item.optString("feedbackEvidenceId")}：$it；这是当时反馈，不自动代表永久偏好")
                     }
