@@ -198,6 +198,8 @@ fun QqStyleChatDetailScreen(
     }
     val character = MigratedDomainStores.characters.get(characterId)
     var showWorldTransfer by remember(conversationId) { mutableStateOf(false) }
+    var showWorldGift by remember(conversationId) { mutableStateOf(false) }
+    if (showWorldGift) WorldGiftDialog(characterId, character.displayName, conversationId, onDismiss = { showWorldGift = false })
     if (showWorldTransfer) WorldTransferDialog(characterId, character.displayName, conversationId,
         onDismiss = { showWorldTransfer = false })
     val chatNickname = remember(characterId, lifeStates) {
@@ -930,6 +932,7 @@ fun QqStyleChatDetailScreen(
                                 ))
                             }) else null,
                             onTransfer = if (groupChat == null) ({ showWorldTransfer = true }) else null,
+                            onGift = if (groupChat == null && com.jiacimu.lulu.data.DigitalLifeProfileStore.isEnabled(characterId)) ({ showWorldGift = true }) else null,
                             onSendOnly = { payload -> appendDraft(payload) },
                             onSendVoice = { transcript, pcm ->
                                 runCatching {

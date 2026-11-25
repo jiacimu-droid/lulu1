@@ -140,7 +140,7 @@ internal fun WorldMoneyCard(row: SkyfallLedger.WorldTransaction, modifier: Modif
         shape = RoundedCornerShape(15.dp), color = Color(0xFFFAE4B9)) {
         Column(Modifier.padding(14.dp)) {
             Text(if (row.kind == "transfer") "${-row.amount} 世界币" else "礼物 · ${row.label}", color = Color(0xFF5E421D), fontSize = 19.sp, fontWeight = FontWeight.Bold)
-            Text(if (row.kind == "transfer") "已到账" else "已送达家园", color = Color(0xFF735B37), fontSize = 12.sp)
+            Text(if (row.kind == "transfer") "已到账" else "已送达", color = Color(0xFF735B37), fontSize = 12.sp)
             if (row.note.isNotBlank()) Text(row.note, color = Color(0xFF735B37))
         }
     }
@@ -289,4 +289,44 @@ internal fun WorldSceneBagDialog(onDismiss: () -> Unit) {
             }
         }
     }, confirmButton={TextButton(onClick=onDismiss){Text("关闭")}})
+}
+
+
+@Composable
+internal fun WorldGiftDialog(characterId: String, name: String, conversationId: String, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val ledger = remember(context) { SkyfallLedger(context) }
+    val rev by SkyfallLedger.revisions.collectAsState()
+    val balance = remember(rev) { ledger.wallet("user", "你") }
+    var selected by remember { mutableStateOf<DigitalWorldEconomy.Product?>(null) }
+    var error by remember { mutableStateOf("") }
+    var committed by remember { mutableStateOf<String?>(null) }
+    val request = remember { UUID.randomUUID().toString() }
+    AlertDialog(onDismissRequest = onDismiss, title = { Text("送给$name 的礼物") }, text = {
+        Column {
+            Text("我的余额：$balance 世界币")
+            if(error.isNotBlank()) Text(error,color=MaterialTheme.colorScheme.error)
+            LazyColumn(Modifier.heightIn(max=360.dp)) {
+                items(DigitalWorldEconomy.products,key={it.id}) { product ->
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
+                        Text(product.name,Modifier.weight(1f))
+                        TextButton(enabled=committed==null && balance>=product.price,onClick={selected=product}) {
+                            Text(if(selected==product) "已选 · ${product.price}" else "${product.price} 币")
+                        }
+                    }
+                }
+            }
+            selected?.let { Text("确认将「${it.name}」送给$name？") }
+        }
+    }, confirmButton={
+        TextButton(enabled=selected!=null,onClick={
+            val product=selected ?: return@TextButton
+            runCatching {
+                val key=committed ?: ledger.buy("user","你","role:$characterId",product.name,product.price,request).also { committed=it }
+                val chat=MigratedDomainStores.chat
+                if(chat.messages(conversationId).value.none{it.content.contains(WorldEconomyChatReceipt.marker(key))})
+                    chat.sendUserMessage(conversationId,"送给你的礼物：${product.name} ${WorldEconomyChatReceipt.marker(key)}")
+            }.onSuccess { onDismiss() }.onFailure { error=if(committed!=null) "礼物已到账，可重试发送凭证，不重复扣款" else it.message.orEmpty() }
+        }){Text(if(committed==null) "确认送礼" else "补发凭证")}
+    }, dismissButton={TextButton(onClick=onDismiss){Text("取消")}})
 }

@@ -369,7 +369,7 @@ internal class SkyfallLedger(context: Context) {
         val used = placed.keys().asSequence().count { placed.optJSONObject(it)?.optString("sku") == sku }
         require(used < inventory(db,id).optInt(sku)) { "已把全部同款物品放在家中" }
         val rs = receipts(db)
-        val receipt = rs.keys().asSequence().filter { key -> val row=rs.optJSONObject(key); row?.optString("recipient") == id && row.optString("sku") == sku && !placed.has("gift:$key") }
+        val receipt = rs.keys().asSequence().filter { key -> val row=rs.optJSONObject(key); row != null && row.optString("recipient") == id && row.optString("sku") == sku && !placed.has("gift:$key") }
             .sortedBy { rs.optJSONObject(it)?.optLong("at") ?: 0L }.firstOrNull()
         val key = if(receipt != null) "gift:$receipt" else "gift:" + UUID.randomUUID()
         val row = receipt?.let { rs.optJSONObject(it) }
@@ -401,9 +401,17 @@ internal class SkyfallLedger(context: Context) {
         inv.keys().asSequence().sorted().map { "${it} ×${inv.optInt(it)}" }.joinToString("、")
     }
 
-    fun buy(id: String, name: String, recipient: String, sku: String, price: Long) = synchronized(lock) {
+    fun buy(id: String, name: String, recipient: String, sku: String, price: Long, requestId: String? = null) = synchronized(lock) {
         require(price > 0 && sku.isNotBlank() && recipient.isNotBlank())
         val db = read()
+        val key = if(requestId == null) "purchase-" + UUID.randomUUID() else {
+            require(requestId.isNotBlank() && requestId.length <= 160)
+            "purchase-$id-$requestId"
+        }
+        receipts(db).optJSONObject(key)?.let { existing ->
+            require(existing.optString("owner") == id && existing.optString("recipient") == recipient && existing.optString("sku") == sku && existing.optLong("amount") == -price) { "交易编号已用于其他购买" }
+            return@synchronized key
+        }
         val account = getWallet(db, id, name)
         require(account.getLong("coins") >= price) { "世界币不足，需要 $price 枚" }
         val inv = inventory(db, recipient)
@@ -411,7 +419,6 @@ internal class SkyfallLedger(context: Context) {
         require(count < 100) { "该物品库存已满" }
         account.put("coins", account.getLong("coins") - price)
         inv.put(sku, count + 1)
-        val key = "purchase-" + UUID.randomUUID()
         receipts(db).put(key, JSONObject().put("kind", if (recipient != id) "gift" else "purchase")
             .put("owner", id).put("recipient", recipient).put("sku", sku).put("amount", -price).put("at", System.currentTimeMillis()))
         save(db)

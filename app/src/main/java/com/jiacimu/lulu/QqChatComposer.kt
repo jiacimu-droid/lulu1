@@ -50,6 +50,7 @@ internal fun QqChatComposer(
     onWatchTogether: (() -> Unit)? = null,
     onListenTogether: (() -> Unit)? = null,
     onTransfer: (() -> Unit)? = null,
+    onGift: (() -> Unit)? = null,
     onSendOnly: (QqComposerPayload) -> Boolean,
     onSendVoice: (String, ByteArray) -> Boolean,
     onWakeOrReply: (QqComposerPayload) -> Boolean,
@@ -341,7 +342,10 @@ internal fun QqChatComposer(
                             showTools = false
                             onTransfer()
                         }
-                        repeat(3) { Spacer(Modifier.weight(1f)) }
+                        if (onGift != null) QqComposerTool("送礼", Icons.Outlined.CardGiftcard, Modifier.weight(1f)) {
+                            showTools = false; onGift()
+                        } else Spacer(Modifier.weight(1f))
+                        repeat(2) { Spacer(Modifier.weight(1f)) }
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {

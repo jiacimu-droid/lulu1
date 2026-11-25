@@ -128,6 +128,7 @@ private data class DigitalInteractionChoice(
     val movement: ResidentMovementChoice? = null,
     val nativeAction: String? = null,
     val discoveryId: String? = null,
+    val propActivityId: String? = null,
 )
 
 @Composable
@@ -203,6 +204,7 @@ internal fun DigitalWorldGameScene(
     }
     var decorating by remember(sceneKey) { mutableStateOf(false) }
     var showBag by remember(sceneKey) { mutableStateOf(false) }
+    var playerRest by remember(sceneKey) { mutableStateOf<Pair<String, ResidentPose>?>(null) }
     var selectedFurniture by remember(sceneKey) { mutableStateOf<String?>(null) }
     var dragPoint by remember(sceneKey) { mutableStateOf<WorldVector?>(null) }
     val nativeHomeProps = remember(nativeHome) { nativeHome?.let(::nativeResidentHomeProps).orEmpty() }
@@ -479,7 +481,8 @@ internal fun DigitalWorldGameScene(
                     } else deltaVector.normalized()
                 } ?: WorldVector.Zero
                 val direction = when {
-                    !controlsEnabled -> WorldVector.Zero
+                    !controlsEnabled || decorating -> WorldVector.Zero
+                    playerRest != null && !manuallyMoving -> WorldVector.Zero
                     joystick.length > .08f -> joystick
                     destination != null -> automatic
                     escorting && escortPath.isNotEmpty() ->
@@ -487,6 +490,7 @@ internal fun DigitalWorldGameScene(
                     else -> WorldVector.Zero
                 }
                 if (direction.length > .04f) {
+                    playerRest = null
                     if (joystick.length > .08f) tapTarget = null
                     facingX = direction.x.takeIf { kotlin.math.abs(it) > .04f } ?: facingX
                     val result = moveInWorld(
@@ -971,18 +975,26 @@ internal fun DigitalWorldGameScene(
             }
         }
 
-        val playerScreenX = (playerPosition.x - camera.x) * worldScale
-        val playerScreenY = (playerPosition.y - camera.y) * worldScale
+        val rest = playerRest?.let { (id, pose) -> interactiveProps.firstOrNull { it.item.id == id }?.let { it to pose } }
+        val playerPose = rest?.second ?: ResidentPose.STAND
+        val renderPosition = rest?.let { DigitalResidentFurniturePose.anchor(it.first.bounds, it.second) } ?: playerPosition
+        val playerScreenX = (renderPosition.x - camera.x) * worldScale
+        val playerScreenY = (renderPosition.y - camera.y) * worldScale
         GameCharacterPawn(
             avatarUri = userAvatar.second,
             fallback = userAvatar.first,
             moving = controlsEnabled && (joystick.length > .08f || tapTarget != null),
             facingX = facingX,
             player = true,
+            pose = playerPose,
             coat = Color(0xFFBD8F9F),
             identity = "user",
             appearance = appearances["user"] ?: SkyfallLedger.WorldAppearance(),
-            modifier = Modifier.offset { IntOffset((playerScreenX - halfPawnWidth).roundToInt(), (playerScreenY - pawnFoot).roundToInt()) }.zIndex(playerPosition.y + .5f),
+            modifier = Modifier.offset {
+                val half = if(playerPose==ResidentPose.LIE) with(density){47.5.dp.toPx()} else halfPawnWidth
+                val foot = if(playerPose==ResidentPose.LIE) with(density){61.dp.toPx()} else if(playerPose==ResidentPose.SIT) with(density){72.dp.toPx()} else pawnFoot
+                IntOffset((playerScreenX-half).roundToInt(),(playerScreenY-foot).roundToInt())
+            }.zIndex(renderPosition.y + .5f),
         )
 
         if (homeCharacterId == DigitalWorldStore.OWNER_HOME_ID && controlsEnabled) {
@@ -1251,6 +1263,12 @@ internal fun DigitalWorldGameScene(
                         }
                         choice.quickSummary != null -> {
                             val activity = choice.venueActivityId
+                            val prop = (selectedTarget as? DigitalNearbyTarget.Prop)?.prop
+                            if (prop != null && choice.propActivityId != null) {
+                                DigitalResidentFurniturePose.forActivity(choice.propActivityId,prop.style.kind)?.let { pose ->
+                                    playerRest = prop.item.id to pose; joystick = WorldVector.Zero; tapTarget = null
+                                }
+                            }
                             val saved = if (activity == null) true else
                                 stateStore.saveVenueActivity(finishedVenueActivities + activity)
                             if (saved) {
@@ -1407,6 +1425,7 @@ private fun buildInteractionChoices(
             DigitalInteractionChoice(
                 label = label,
                 detail = "就在这里执行",
+                propActivityId = activityId,
                 quickSummary = DigitalWorldActivityCatalog.itemActivitySummary("我", item, activityId) ?: "我在${item.name}旁做了“$label”。",
             )
         }

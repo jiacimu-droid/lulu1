@@ -323,7 +323,7 @@ object DigitalWorldStore {
             economy.transactionSummary("role:$characterId").take(4).takeIf { it.isNotEmpty() }?.let { appendLine("近期本人收支：${it.joinToString("；")}") }
             appendLine("本人随身物品：${economy.inventorySummary("role:$characterId").ifBlank { "暂无付费物品" }}。")
             appendLine("收入：庭院公共整理每日一次120世界币；在岗居民按真实到岗时段180；竞技胜者150。可在生活商店购买、送主人礼物；赠送只是物品到账，不代表对方已使用。")
-            appendLine("本人当前穿戴：${economy.appearance("role:$characterId").clothes.values.joinToString("、").ifBlank { "基础衣装" }}。已拥有的服饰可用 digital_world_action(worldAction=wear_world_item,sku=物品确切名称,mode=equip或remove)，只能使用真实拥有的物品。")
+            appendLine("本人当前穿戴：${economy.appearance("role:$characterId").clothes.values.joinToString("、").ifBlank { "基础衣装" }}。已拥有的服饰可用 digital_world_action(worldAction=wear_world_item,sku=物品确切名称,mode=equip或remove)，只能使用真实拥有的物品。食物可用 consume_world_item,sku=真实名称,finish=true或false（一次一口）；纪念品在自己家可用 place_world_item,sku=真实名称。")
             appendLine("主人有独立家园（$OWNER_HOME_CODE），赠送家具使用 gift_home_furniture、styleId、transactionId；家具目录：${DigitalFurnitureCatalog.styles.joinToString("、") { "${it.id}=${it.displayName}" }}。")
             appendLine("家具价格：${DigitalFurnitureKind.entries.joinToString("、") { "${DigitalFurnitureCatalog.kindLabel(it)}=${DigitalWorldEconomy.furniturePrice(it)}" }} 世界币。")
             appendLine("当前位置：${locationLabel(locationOf(characterId))}")
