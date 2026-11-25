@@ -213,6 +213,9 @@ internal fun CompanionPresenceDialog(
                                 }
                             }
                         }
+                        if (messageAnchor == null) item(key = "goals") {
+                            PresenceGoalsPanel(characterId, now)
+                        }
                         if (messageAnchor == null) item(key = "vitals") {
                             CharacterVitalsPanel(characterId, now, mindRevision)
                         }
@@ -501,11 +504,8 @@ private data class LifeThoughtEntry(
 
 private fun loadPresenceLifeEntries(
     context: android.content.Context, characterId: String, now: Instant,
-    showOlder: Boolean,
 ): List<LifeThoughtEntry> {
-    val goal = CharacterLifeStore.state(characterId).optJSONObject("intention")
     val mind = CharacterInnerLifeStore.snapshot(characterId)
-    val motives = mind.optJSONArray("motives")
     val pending = CharacterSelfActivityRuntime.latestConsideration(context, characterId)
     val performed = CharacterSelfActivityRuntime.latest(context, characterId)
     val curiosity = CharacterCuriosityRuntime.snapshot(characterId)
@@ -526,83 +526,6 @@ private fun loadPresenceLifeEntries(
         }
     }
 
-    val canonicalGoals = (0 until (motives?.length() ?: 0))
-        .mapNotNull { motives?.optJSONObject(it) }
-    val currentGoals = canonicalGoals.filter {
-        it.optString("aim").isNotBlank() &&
-            (CharacterMotiveState.isActive(it) || it.optString("status") == "paused")
-    }
-    val pastGoals = canonicalGoals.filter {
-        it.optString("aim").isNotBlank() &&
-            it.optString("status") in setOf("achieved", "released")
-    }.takeLast(2)
-    // Live wishes first: finished history must not push current motivations
-    // off the front page. Show old closures only when inspecting older items.
-    (currentGoals.takeLast(6).asReversed() +
-        if (showOlder) pastGoals.asReversed() else emptyList()).forEach { m ->
-            val stage = when (m.optString("status", "active")) {
-                "waiting_feedback" -> "已尝试 · 等待效果反馈"
-                "paused" -> "暂缓"
-                "released" -> "本人已放下"
-                "achieved" -> "有证据确认达成"
-                else -> "仍想推进"
-            }
-            val outcomes = m.optJSONArray("outcomes")
-            val last = outcomes?.optJSONObject(outcomes.length() - 1)
-            ideas += LifeThoughtEntry(
-                "持续意愿", m.optString("aim"), stage,
-                listOfNotNull(
-                    m.optString("why").takeIf(String::isNotBlank)?.let { "心里的缘由：$it" },
-                    m.optString("nextStep").takeIf(String::isNotBlank)?.let { "考虑下一步：$it" },
-                    last?.optString("summary")?.takeIf(String::isNotBlank)
-                        ?.let { "实际尝试：$it" },
-                    m.optString("waitingFor").takeIf(String::isNotBlank)
-                        ?.let { "仍待确认：$it" },
-                    m.optString("closedBecause").takeIf(String::isNotBlank)
-                        ?.let { "结束原因：$it" },
-                ).joinToString("\n"),
-                onDelete = m.optString("id").takeIf(String::isNotBlank)?.let { id ->
-                    { CharacterInnerLifeStore.deletePrivateMotive(characterId, id); Unit }
-                },
-            )
-        }
-    // Legacy intention is only a backward-compatible projection. If the same
-    // desire already has a canonical motive, never show a duplicate card.
-    goal?.takeIf { legacy ->
-        legacy.optString("aim").isNotBlank() &&
-            canonicalGoals.none { sameCharacterMotive(it.optString("aim"), legacy.optString("aim")) }
-    }?.let { g ->
-        val stage = when {
-            g.optBoolean("userRequestedSpace") -> "尊重你的空间 · 暂停主动联系"
-            g.optString("stage") in setOf("decided", "executing") -> "打算去做"
-            g.optString("stage") == "following_up" -> "已采取行动 · 目标待确认"
-            g.optString("stage") == "paused" -> "暂时搁置"
-            g.optString("stage") == "blocked" -> "遇到阻碍"
-            else -> "还在考虑"
-        }
-        val outcomes = g.optJSONArray("outcomes")
-        val outcome = outcomes?.optJSONObject((outcomes.length() - 1).coerceAtLeast(0))
-        ideas += LifeThoughtEntry("想做的事", g.optString("aim"), stage,
-            listOfNotNull(
-                g.optString("motive").takeIf(String::isNotBlank)?.let { "起因：$it" },
-                g.optString("nextStep").takeIf(String::isNotBlank)?.let { "可能的下一步：$it" },
-                outcome?.optString("summary")?.takeIf(String::isNotBlank)
-                    ?.let { "已经发生：$it" },
-                g.optString("nextReviewAt").takeIf(String::isNotBlank)?.let { iso ->
-                    runCatching {
-                        Instant.parse(iso).atZone(ZoneId.systemDefault())
-                            .format(DateTimeFormatter.ofPattern("MM-dd HH:mm"))
-                    }.getOrNull()?.let { "计划重新看看：$it（不一定发消息）" }
-                },
-                g.optInt("unansweredContactAttempts").takeIf { it > 0 }?.let {
-                    "此前实际联系但未获新回复：$it 次；联系成功不等于目标达成"
-                },
-                g.optString("lastUserEvidenceAt").takeIf(String::isNotBlank)?.let {
-                    "已记录你的新回复，旧定时复查已取消；等待依据内容调整目标"
-                },
-            ).joinToString("\n"),
-            onDelete = { CharacterLifeStore.deleteCurrentIntention(characterId); Unit })
-    }
     pending?.optString("action")?.takeIf(String::isNotBlank)?.let { name ->
         ideas += LifeThoughtEntry("一闪而过的小打算", name, "尚未执行",
             pending.optString("whyNow").takeIf(String::isNotBlank)
@@ -679,12 +602,7 @@ private fun loadPresenceLifeEntries(
                 ?.let { "为什么想说：$it" }.orEmpty())
     }
     val unique = ideas.filter { it.title.isNotBlank() }
-        .distinctBy { item ->
-            // Multiple parallel motives must remain separately visible.
-            // The previous title-only key silently collapsed all of them.
-            if (item.title == "持续意愿") item.title + ":" + item.detail.trim()
-            else item.title.replace(Regex("\\s+"), "").take(80)
-        }
+        .distinctBy { item -> item.title.replace(Regex("\\s+"), "").take(80) }
     return unique
 }
 
@@ -702,9 +620,9 @@ private fun PresenceLifeThreads(characterId: String, now: Instant) {
     // on a worker. The real stores remain the sole source of truth.
     val ideas by produceState(initialValue = emptyList<LifeThoughtEntry>(),
         characterId, now.epochSecond / 15L, revisions, lives[characterId],
-        sourceRevision, curiosityRevision, showOlder) {
+        sourceRevision, curiosityRevision) {
         value = withContext(Dispatchers.Default) {
-            loadPresenceLifeEntries(context, characterId, now, showOlder)
+            loadPresenceLifeEntries(context, characterId, now)
         }
     }
     val visible = if (showOlder) ideas else ideas.take(4)

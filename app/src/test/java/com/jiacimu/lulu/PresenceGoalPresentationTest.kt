@@ -1,0 +1,46 @@
+package com.jiacimu.lulu
+
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.time.Instant
+import java.time.ZoneId
+
+@RunWith(RobolectricTestRunner::class)
+@Config(manifest = Config.NONE, sdk = [28])
+class PresenceGoalPresentationTest {
+    private val now = Instant.parse("2026-11-26T01:00:00Z")
+    @Test fun concernsNeverMasqueradeAsGoalsAndEmptyStateIsExplicit() {
+        val mind = JSONObject().put("openConcerns", JSONArray().put(JSONObject().put("focus", "想确认效果")))
+        val view = PresenceGoalPresentation.read(mind, null, now)
+        assertEquals(0, view.activeCount)
+        assertEquals(0, view.pausedCount)
+        assertTrue(view.history.isEmpty())
+    }
+    @Test fun sameTitleGoalsStayDistinctAndOnlyEvidenceStatusIsShownAsAchieved() {
+        fun goal(id: String, status: String) = JSONObject().put("id", id)
+            .put("aim", "取得实际结果").put("status", status)
+        val active = goal("a", "waiting_feedback").put("successCondition", "实际效果已确认")
+            .put("reviewEverySeconds", 60).put("reviewUntil", now.plusSeconds(600).toString())
+            .put("attentionReviewAt", now.plusSeconds(60).toString())
+            .put("outcomes", JSONArray().put(JSONObject().put("success", true).put("summary", "发送成功")))
+        val mind = JSONObject().put("motives", JSONArray().put(active).put(goal("b", "active"))
+            .put(goal("c", "paused")).put(goal("d", "achieved")).put(goal("e", "released")))
+        val original = mind.toString()
+        val view = PresenceGoalPresentation.read(mind, null, now, ZoneId.of("UTC"))
+        assertEquals(2, view.activeCount)
+        assertEquals(1, view.pausedCount)
+        assertEquals(setOf("a", "b", "c"), view.current.map { it.id }.toSet())
+        val row = view.current.single { it.id == "a" }
+        assertEquals("等待实际效果", row.status)
+        assertTrue(row.lines.any { it.contains("每60秒") })
+        assertTrue(row.lines.any { it.contains("01:01:00") })
+        assertTrue(row.lines.any { it.contains("发送成功") })
+        assertEquals(setOf("已确认达成", "本人已放下"), view.history.map { it.status }.toSet())
+        assertEquals(original, mind.toString())
+    }
+}

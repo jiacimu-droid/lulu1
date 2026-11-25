@@ -993,9 +993,16 @@ internal fun DigitalWorldGameScene(
 
         if (homeCharacterId == DigitalWorldStore.OWNER_HOME_ID && controlsEnabled) {
             Surface(Modifier.align(Alignment.TopEnd).padding(12.dp).zIndex(5000f), shape = RoundedCornerShape(14.dp), color = Color(0xFFF6E9D9)) {
-                TextButton(onClick = { decorating = true; tapTarget = null; pendingFurniture = null; joystick = WorldVector.Zero; menuTargetKey = null; playerRest = null }) { Text("自由布置", color = Color(0xFF634C40)) }
+                Row(horizontalArrangement=Arrangement.spacedBy(2.dp)) {
+                    TextButton(onClick = { homeItemsMode=3; tapTarget=null; pendingFurniture=null; joystick=WorldVector.Zero; menuTargetKey=null; playerRest=null }) { Text("换衣",color=Color(0xFF634C40)) }
+                    TextButton(onClick = { decorating = true; tapTarget = null; pendingFurniture = null; joystick = WorldVector.Zero; menuTargetKey = null; playerRest = null }) { Text("自由布置", color = Color(0xFF634C40)) }
+                }
             }
-            homeItemsMode?.let{mode->WorldOwnerHomeItemsDialog(onDismiss={homeItemsMode=null},initialMode=mode)}
+            homeItemsMode?.let { mode -> WorldOwnerHomeItemsDialog(onDismiss={homeItemsMode=null},initialMode=mode,onAction={ receipt ->
+                interactionMessage=receipt
+                latestObservedBehavior?.invoke(receipt)
+                WorldFirstExplorationMemory.record(context=context,worldId="digital-world",locationId=sceneCode,locationLabel=placeLabel,action=receipt)
+            }) }
             if (decorating) WorldHomeEditor(props, onDismiss={ decorating=false }, onSave={ id,pos ->
                 if(id.startsWith("gift:")) wardrobe.moveGift("user",id,pos) else DigitalWorldStore.arrangeOwnerFurniture(id,pos)
             })
@@ -1482,7 +1489,7 @@ private fun buildInteractionChoices(
         } else emptyList()
         val storage=if(item.ownerCharacterId==DigitalWorldStore.OWNER_HOME_ID && target.prop.style.kind in setOf(DigitalFurnitureKind.CABINET,DigitalFurnitureKind.BASKET,DigitalFurnitureKind.NIGHTSTAND)){
             val wardrobe=target.prop.style.pattern=="tall"
-            listOf(DigitalInteractionChoice(if(wardrobe)"打开衣柜" else "打开收纳柜",if(wardrobe)"查看真实拥有的服装" else "收起或取出物品",propActivityId=if(wardrobe)"open_wardrobe" else "open_storage"))
+            listOf(DigitalInteractionChoice(if(wardrobe)"衣柜 · 换衣服" else "打开收纳柜",if(wardrobe)"试穿、换装和整理个人外观" else "收起或取出物品",propActivityId=if(wardrobe)"open_wardrobe" else "open_storage"))
         }else emptyList()
         storage + quick + shared
     }
