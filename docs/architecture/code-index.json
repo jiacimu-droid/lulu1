@@ -2415,7 +2415,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt",
-        "line": 183
+        "line": 186
       }
     ],
     "split": [
@@ -46417,8 +46417,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt",
-      "lines": 192,
-      "sha256": "71ae43c683e3c74412ac9b400c311f0ee3eb316d51d03ef8c033c81278bcfe63",
+      "lines": 195,
+      "sha256": "c44a6e7fee6a8f740f4f01656adf47c153f8373c0a674c47be9ed1a4f009256a",
       "symbols": [
         {
           "name": "refresh",
@@ -46430,7 +46430,7 @@
         },
         {
           "name": "close",
-          "line": 183
+          "line": 186
         }
       ]
     },
