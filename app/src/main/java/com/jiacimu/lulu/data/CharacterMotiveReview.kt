@@ -123,6 +123,17 @@ internal object CharacterMotiveReviewScheduler {
         submitted[role] = signature
     }
 
+    /** Use the existing native/foreground wake clock as another delivery
+     * route for the same persisted slot. The runtime still arbitrates claims. */
+    internal fun nextAttention(role: String, now: Instant): CharacterMotiveReview? {
+        val policy = ProactivePerceptionPolicyStore.get(role)
+        if (!policy.enabled) return null
+        val state = CharacterInnerLifeStore.snapshot(role)
+        return CharacterMotiveReview.pending(state).firstOrNull {
+            it.attention && it.attentionEligible(state, now)
+        }
+    }
+
     /** Strict-mode and voluntary attention can share a nearby actual decision. */
     internal fun hasImminentAttention(role: String, now: Instant, horizonMillis: Long): Boolean {
         val policy = ProactivePerceptionPolicyStore.get(role)

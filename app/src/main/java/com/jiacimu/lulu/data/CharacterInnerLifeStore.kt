@@ -371,7 +371,11 @@ object CharacterInnerLifeStore {
         }
         revisionState.value += 1L
         dispatchContext?.let { context ->
-            runCatching { CharacterMotiveReviewScheduler.schedule(context, id, state) }
+            runCatching {
+                CharacterMotiveReviewScheduler.schedule(context, id, state)
+                if (CharacterMotiveReviewScheduler.nextAttention(id, Instant.now()) != null)
+                    ProactivePerceptionScheduler.scheduleNextDue(context)
+            }
         }
     }
 
