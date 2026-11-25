@@ -136,7 +136,10 @@ internal class LuluAppLockEnforcer(private val service: LuluAccessibilityService
         val windows = if (Build.VERSION.SDK_INT >= 30)
             service.windowsOnAllDisplays.get(Display.DEFAULT_DISPLAY).orEmpty() else service.windows.orEmpty()
         val window = windows.asSequence().filter {
-            it.type != AccessibilityWindowInfo.TYPE_INPUT_METHOD &&
+            // Status/navigation bars can be permanently above the app without
+            // owning focus. Keep real active system dialogs as safety barriers.
+            (it.isActive || it.isFocused || it.type == AccessibilityWindowInfo.TYPE_APPLICATION) &&
+                it.type != AccessibilityWindowInfo.TYPE_INPUT_METHOD &&
                 it.type != AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY &&
                 it.type != AccessibilityWindowInfo.TYPE_MAGNIFICATION_OVERLAY &&
                 it.type != AccessibilityWindowInfo.TYPE_SPLIT_SCREEN_DIVIDER
