@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-25T19:40:31.361596+00:00",
-  "commit": "6a0fe14a9e582a77e8686c8433fa30697c823c14",
+  "generatedAt": "2026-11-25T19:41:04.212642+00:00",
+  "commit": "b764108ffa5935896400531b106b49ce744cf6df",
   "branch": "main",
-  "sourceFingerprint": "958ba80cf32c0a3c04aeb660d5869c5c8d38ccb92ef50625546de8c1e8c4fee8",
+  "sourceFingerprint": "653d68e3ecba5c41f610fd9cbe9f5984da17ede57bb602a51401ce9adaba877e",
   "summary": {
     "files": 1551,
-    "lines": 335739,
+    "lines": 335758,
     "symbols": 4841
   },
   "symbolIndex": {
@@ -10599,7 +10599,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt",
-        "line": 225
+        "line": 226
       }
     ],
     "CompanionOnlineReason": [
@@ -33663,7 +33663,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
       "lines": 211,
-      "sha256": "e247a5b1d2f682b73eb6a34eaf2f0a24110772352768ea2e755406de783fd7f9",
+      "sha256": "1b1991055d67589995c6de53c5b78e0b1f8a521128f17fbf2fd2ea99b0b9d241",
       "symbols": [
         {
           "name": "hasAuthoredMomentaryIdea",
@@ -36379,8 +36379,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DeviceSituationHistory.kt",
-      "lines": 105,
-      "sha256": "0e4bafbde830b2f3bf3927d0614882ae3c038750be926bc5b0381f99e734429b",
+      "lines": 113,
+      "sha256": "8eb3cd60015a919caf76f062d29d9ca7a0d953dbbd64850bab7c9502a5c6002e",
       "symbols": [
         {
           "name": "render",
@@ -41035,12 +41035,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt",
-      "lines": 351,
-      "sha256": "992d4f71a36ae37a054e0e967e2b84d787e7f29406439ad81ebc82a2e53af018",
+      "lines": 352,
+      "sha256": "91f89af3990a609f8ef8ff0daeed30cfc6020fc70f1ffcd7cdaf9092ab42a1e0",
       "symbols": [
         {
           "name": "age",
-          "line": 225
+          "line": 226
         }
       ]
     },
@@ -52722,8 +52722,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/DeviceSituationHistoryTest.kt",
-      "lines": 64,
-      "sha256": "b377cb0dd11ae7be0f4a2abbd89fc1fd8c8ec4559ef56f56c3b13677e7dffe94",
+      "lines": 74,
+      "sha256": "9d925ff0dd4676896d855d893e190a349ca4945a9ad68fbfedc648d8429c1f5f",
       "symbols": [
         {
           "name": "DeviceSituationHistoryTest",
