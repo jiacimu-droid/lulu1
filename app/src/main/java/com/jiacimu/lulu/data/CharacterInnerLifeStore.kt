@@ -371,11 +371,7 @@ object CharacterInnerLifeStore {
         }
         revisionState.value += 1L
         dispatchContext?.let { context ->
-            runCatching {
-                CharacterMotiveReviewScheduler.schedule(context, id, state)
-                if (CharacterMotiveReviewScheduler.nextAttention(id, Instant.now()) != null)
-                    ProactivePerceptionScheduler.scheduleNextDue(context)
-            }
+            runCatching { CharacterMotiveReviewScheduler.schedule(context, id, state) }
         }
     }
 
@@ -891,6 +887,10 @@ object CharacterInnerLifeStore {
                             if (aim.isNotBlank()) {
                                 item.put("aim", aim).put("why", why)
                             }
+                            val priority = change.opt("priority") as? Number
+                            if (priority != null && priority.toInt() in 1..3 &&
+                                priority.toDouble() == priority.toInt().toDouble())
+                                item.put("priority", priority.toInt())
                         }
                         if (op == "release") {
                             item.put("status", "released").put("closedAt", now.toString())
