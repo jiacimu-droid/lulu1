@@ -2945,7 +2945,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 238
+        "line": 285
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerHistoryArchive.kt",
@@ -6105,7 +6105,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 656
+        "line": 657
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/Live2DSpokenMotionContractTest.kt",
@@ -8289,7 +8289,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 582
+        "line": 583
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStore.kt",
@@ -8415,11 +8415,11 @@
     "recentContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 178
+        "line": 222
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 752
+        "line": 758
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeEpisodeStore.kt",
@@ -8429,31 +8429,31 @@
     "pendingMethods": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 190
+        "line": 237
       }
     ],
     "reviewContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 205
+        "line": 252
       }
     ],
     "reviewMethods": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 216
+        "line": 263
       }
     ],
     "immediateMethods": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 231
+        "line": 278
       }
     ],
     "dependenciesValid": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 299
+        "line": 347
       }
     ],
     "proposals": [
@@ -8483,7 +8483,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 768
+        "line": 774
       }
     ],
     "informativeAction": [
@@ -8807,13 +8807,13 @@
     "observeInteraction": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 283
+        "line": 284
       }
     ],
     "matchingActionFeedback": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 757
+        "line": 763
       }
     ],
     "register": [
@@ -11933,7 +11933,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 921
+        "line": 930
       }
     ],
     "LegacyLuluImportResult": [
@@ -14935,37 +14935,37 @@
     "recentEvents": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 543
+        "line": 549
       }
     ],
     "recentUserActivities": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 698
+        "line": 704
       }
     ],
     "recentXhsReadings": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 707
+        "line": 713
       }
     ],
     "sessionEvents": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 739
+        "line": 745
       }
     ],
     "sessionStatementEvents": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 748
+        "line": 754
       }
     ],
     "exportBackup": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 903
+        "line": 912
       }
     ],
     "Limits": [
@@ -22833,7 +22833,7 @@
     "recorded": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
-        "line": 395
+        "line": 444
       }
     ],
     "CharacterExplorationContinuityTest": [
@@ -33094,8 +33094,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-      "lines": 309,
-      "sha256": "ae0982aaa624989fb3486dc905979e93ccedbbf855baf4bf20dfb07b5b02f8ff",
+      "lines": 357,
+      "sha256": "aba09224ed46f3f2094dba6bc72f01ca48915868d89d278b8b78aef87fc83518",
       "symbols": [
         {
           "name": "Receipt",
@@ -33115,31 +33115,31 @@
         },
         {
           "name": "recentContext",
-          "line": 178
+          "line": 222
         },
         {
           "name": "pendingMethods",
-          "line": 190
+          "line": 237
         },
         {
           "name": "reviewContext",
-          "line": 205
+          "line": 252
         },
         {
           "name": "reviewMethods",
-          "line": 216
+          "line": 263
         },
         {
           "name": "immediateMethods",
-          "line": 231
+          "line": 278
         },
         {
           "name": "prepare",
-          "line": 238
+          "line": 285
         },
         {
           "name": "dependenciesValid",
-          "line": 299
+          "line": 347
         }
       ]
     },
@@ -33483,8 +33483,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-      "lines": 810,
-      "sha256": "93be3b3d4854fe8600ce74cb0951936f869e897b5cba94db987fde848f92f5ef",
+      "lines": 816,
+      "sha256": "feab4ec1a2c23ea89a55226b3a71e47be3ca9cce8592bd8f7892df17a6ca0f18",
       "symbols": [
         {
           "name": "InsightRow",
@@ -33496,19 +33496,19 @@
         },
         {
           "name": "observeInteraction",
-          "line": 283
+          "line": 284
         },
         {
           "name": "invalidateEvidence",
-          "line": 582
+          "line": 583
         },
         {
           "name": "score",
-          "line": 656
+          "line": 657
         },
         {
           "name": "matchingActionFeedback",
-          "line": 757
+          "line": 763
         }
       ]
     },
@@ -39738,8 +39738,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-      "lines": 1035,
-      "sha256": "bdeb894f74dfdd730be0df704e746a9f69bc9082c89d17a9ab715b63a2fa2224",
+      "lines": 1044,
+      "sha256": "e19946987cd831b730eed60bd676de78b40c044112ba2ce4980df6e0e1cc7e96",
       "symbols": [
         {
           "name": "SharedTimelineEvent",
@@ -39803,39 +39803,39 @@
         },
         {
           "name": "recentEvents",
-          "line": 543
+          "line": 549
         },
         {
           "name": "recentUserActivities",
-          "line": 698
+          "line": 704
         },
         {
           "name": "recentXhsReadings",
-          "line": 707
+          "line": 713
         },
         {
           "name": "sessionEvents",
-          "line": 739
+          "line": 745
         },
         {
           "name": "sessionStatementEvents",
-          "line": 748
+          "line": 754
         },
         {
           "name": "recentContext",
-          "line": 752
+          "line": 758
         },
         {
           "name": "remember",
-          "line": 768
+          "line": 774
         },
         {
           "name": "exportBackup",
-          "line": 903
+          "line": 912
         },
         {
           "name": "importBackup",
-          "line": 921
+          "line": 930
         }
       ]
     },
@@ -50401,8 +50401,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
-      "lines": 426,
-      "sha256": "306fc6a73e8aafb33db56cf5613af58b6a5df70c5fe2b86cf2de1bcd7f425ab3",
+      "lines": 475,
+      "sha256": "d8a102f4d61d99130243d01dfe51a2637af71c5e05931ab93153030d84c862e9",
       "symbols": [
         {
           "name": "CharacterExperienceLearningTest",
@@ -50410,7 +50410,7 @@
         },
         {
           "name": "recorded",
-          "line": 395
+          "line": 444
         }
       ]
     },
