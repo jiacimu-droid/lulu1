@@ -73,6 +73,7 @@ internal object LuluVirtualNavigation {
     }
 
     fun expectedPages(args: JSONObject, labelCount: Int): List<String>? {
+        if (labelCount !in 1..MAX_STEPS) return null
         val array = args.optJSONArray(PAGE_KEYS) ?: return null
         if (array.length() != labelCount + 1) return null
         return (0 until array.length()).map { i ->
