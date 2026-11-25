@@ -160,7 +160,8 @@ internal object HomeLocationAwareness {
         synchronized(this@HomeLocationAwareness) {
             val current = settings(context)
             if (!canObserve(context, s.role) || current.home != s.home) return@synchronized
-            if (fix == null || !LuluLocationProvider.valid(fix, 120_000L) || fix.accuracy > 100f) {
+            if (fix == null || !LuluLocationProvider.valid(fix, 120_000L) || fix.accuracy > 100f ||
+                (com.jiacimu.lulu.system.LuluAmapLocation.enabled(context) && fix.provider != com.jiacimu.lulu.system.LuluAmapLocation.PROVIDER)) {
                 prefs(context).edit().putString("observed", Zone.Unknown.name)
                     .remove("candidate").remove("candidateAt").apply()
                 status(context, "等待可靠定位（精度需100米以内）；不推断离家或返回")

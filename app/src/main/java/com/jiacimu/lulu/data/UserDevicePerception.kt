@@ -318,7 +318,7 @@ internal object UserDevicePerception {
         // Cached coordinates are an observation, not a reason to wait for a
         // network geocoder before every conversational model call.
         val locale = Locale.getDefault()
-        val readable = LuluAmapLocation.area(location).ifBlank { LocationAddressCache.shared.peekOrRefresh(
+        val readable = if (location.provider == LuluAmapLocation.PROVIDER) LuluAmapLocation.area(location) else LocationAddressCache.shared.peekOrRefresh(
             LocationAddressCache.Key(location.latitude, location.longitude, locale.toLanguageTag()),
         ) {
             if (!Geocoder.isPresent()) return@peekOrRefresh ""
@@ -329,8 +329,8 @@ internal object UserDevicePerception {
                     listOfNotNull(address.subLocality, address.locality, address.adminArea, address.countryName)
                         .map(String::trim).filter(String::isNotBlank).distinct().joinToString("，")
                 }.orEmpty()
-        } }
-        return "${readable.ifBlank { "仅获得坐标，未获得可靠行政区地址" }}；精度约${location.accuracy.toInt()}米；数据约${ageMinutes}分钟前（实际定位时间=${Instant.ofEpochMilli(location.time)}）"
+        }
+        return "${readable.ifBlank { "仅获得坐标，未获得可靠行政区地址" }}；来源=${location.provider}；精度约${location.accuracy.toInt()}米；数据约${ageMinutes}分钟前（实际定位时间=${Instant.ofEpochMilli(location.time)}）"
     }
 
     private fun notificationContext(now: Instant): String {

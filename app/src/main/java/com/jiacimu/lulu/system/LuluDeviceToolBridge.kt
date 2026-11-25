@@ -2136,7 +2136,7 @@ object LuluDeviceToolBridge {
 
         val ageMillis = LuluLocationProvider.ageMillis(best).coerceAtLeast(0L)
         val stale = ageMillis > 2 * 60_000L
-        val address = runCatching {
+        val address = if (best.provider == LuluAmapLocation.PROVIDER) null else runCatching {
             if (!Geocoder.isPresent()) return@runCatching null
             Geocoder(context, Locale.getDefault())
                 .getFromLocation(best.latitude, best.longitude, 1)
@@ -2174,6 +2174,7 @@ object LuluDeviceToolBridge {
             .put("longitude", best.longitude)
             .put("accuracyMeters", best.accuracy)
             .put("provider", best.provider)
+            .put("coordinateSystem", "WGS84")
             .put("capturedAt", Instant.ofEpochMilli(best.time).toString())
             .put("ageSeconds", ageMillis / 1000L)
             .put("stale", stale)

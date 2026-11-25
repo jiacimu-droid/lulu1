@@ -54,7 +54,10 @@ internal object LuluAmapLocation {
         check(prefs(context).edit().remove("key").putBoolean("consent", false).commit())
         abort?.invoke()
         last = null
-        if (wasEnabled) runCatching { AMapLocationClient.updatePrivacyAgree(context.applicationContext, false) }
+        if (wasEnabled) {
+            activeClient?.let { client -> runCatching { client.stopLocation() } }
+            runCatching { AMapLocationClient.updatePrivacyAgree(context.applicationContext, false) }
+        }
         diagnostic.value = "高德已关闭；使用系统定位"
         updates.value += 1
     }
@@ -104,8 +107,12 @@ internal object LuluAmapLocation {
 
     suspend fun fresh(context: Context): Location? = mutex.withLock {
         val app = context.applicationContext
-        if (!enabled(app) || !LuluLocationProvider.preciseAllowed(app) ||
-            !LuluLocationProvider.systemEnabled(app)) return@withLock null
+        if (!enabled(app)) return@withLock null
+        if (!LuluLocationProvider.preciseAllowed(app) || !LuluLocationProvider.systemEnabled(app)) {
+            last = null
+            diagnostic.value = "请开启系统位置并授权精确定位"
+            return@withLock null
+        }
         val requestedKey = key(app)
         withContext(Dispatchers.Main.immediate) {
             if (!enabled(app) || requestedKey != key(app)) return@withContext null
@@ -143,11 +150,11 @@ internal object LuluAmapLocation {
                                         else if (raw.errorCode != 0) "高德定位失败，错误码 ${raw.errorCode}"
                                         else "高德返回缓存、坐标系不符或不可靠位置（类型 ${raw.locationType}），未用于出入判断"
                                     continuation.resume(null)
-                                } else {
+                                } else if (raw != null) {
                                     val area = listOf(raw.country, raw.province, raw.city, raw.district)
                                         .filterNotNull().map(String::trim).filter(String::isNotBlank).distinct().joinToString("，")
                                     continuation.resume(Sample(fix, area))
-                                }
+                                } else continuation.resume(null)
                             }
                             client.startLocation()
                         } catch (_: Exception) {
@@ -158,6 +165,7 @@ internal object LuluAmapLocation {
                 }
                 if (!enabled(app) || requestedKey != key(app)) return@withContext null
                 if (answer == null) {
+                    last = null
                     if (diagnostic.value == "高德高精度定位中…") diagnostic.value = "高德定位超时，未使用旧位置"
                     return@withContext null
                 }
