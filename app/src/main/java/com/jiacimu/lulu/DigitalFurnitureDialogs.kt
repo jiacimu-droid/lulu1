@@ -135,7 +135,7 @@ private fun FurnitureCatalogCard(style: DigitalFurnitureStyle, modifier: Modifie
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text("${DigitalWorldEconomy.furniturePrice(style.kind)} 世界币", fontSize = 11.sp, color = Color(0xFF706C66))
+            Text("${DigitalWorldEconomy.furniturePrice(style.kind)} 数字币", fontSize = 11.sp, color = Color(0xFF706C66))
         }
     }
 }
