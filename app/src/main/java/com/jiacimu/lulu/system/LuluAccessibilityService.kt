@@ -551,7 +551,7 @@ class LuluAccessibilityService : AccessibilityService() {
                 val longClickable = node.isLongClickable
                 val interactive = node.isClickable || longClickable || node.isScrollable || editable
                 if (node.isVisibleToUser && node.isEnabled &&
-                    usable && interactive && (collected.size < 64 || editable ||
+                    usable && (interactive || node.isSelected) && (collected.size < 64 || editable || node.isSelected ||
                         (node.isClickable && (LuluVirtualCommentPolicy.isSubmitLabel(node.text?.toString().orEmpty()) ||
                             LuluVirtualCommentPolicy.isSubmitLabel(node.contentDescription?.toString().orEmpty()))))) {
                     // Never emit a search box's typed content as a control label.
@@ -579,6 +579,7 @@ class LuluAccessibilityService : AccessibilityService() {
                             .put("clickable", node.isClickable)
                             .put("longClickable", longClickable)
                             .put("editable", editable).put("scrollable", node.isScrollable)
+                            .put("selected", node.isSelected).put("checkable", node.isCheckable)
                         val identity = listOf(ref, label, rid, role,
                             rect.flattenToString(), node.isClickable.toString(), longClickable.toString(),
                             node.isEnabled.toString(), node.isFocused.toString(),
@@ -664,6 +665,85 @@ class LuluAccessibilityService : AccessibilityService() {
                     if (packageName == LuluVirtualChatSendPolicy.WECHAT && nodes.isEmpty())
                         put("chatInputDiagnostics", virtualChatInputDiagnostics(displayId, packageName))
                 }
+        }
+
+        fun virtualNavigationPageKey(displayId: Int, packageName: String): String {
+            if (virtualWindowStatus(displayId, packageName).optString("kind") != "target") return ""
+            val inventory = virtualUiSnapshot(displayId, packageName)
+            if (inventory.optString("fingerprint").isBlank()) return ""
+            return LuluVirtualNavigation.pageKey(packageName, inventory.optJSONArray("elements"))
+        }
+
+        /** PhoneGo's ACTION_SCROLL_FORWARD/BACKWARD idea with stricter Lulu
+         * ownership, current snapshot and exact selected node checks. This
+         * performs one action on the intended container, not the first list. */
+        fun scrollVirtualElement(displayId: Int, packageName: String, expectedFingerprint: String,
+            elementRef: String, forward: Boolean, authorized: () -> Boolean): JSONObject {
+            fun result(accepted: Boolean, code: String, attempted: Boolean = false) = JSONObject()
+                .put("accepted", accepted).put("actionMethod", "accessibility_exact_container_scroll")
+                .put("errorCode", code).put("dispatchAttempted", attempted)
+                .put("taskCompleted", false)
+            val service = instance ?: return result(false, "accessibility_disconnected")
+            if (!authorized() || displayId <= 0 ||
+                virtualWindowStatus(displayId, packageName).optString("kind") != "target")
+                return result(false, "scroll_target_unverified")
+            val nodes = virtualUiNodes(service, displayId, packageName)
+            if (expectedFingerprint.isBlank() ||
+                virtualUiFingerprint(displayId, packageName, nodes) != expectedFingerprint)
+                return result(false, "virtual_snapshot_expired")
+            val target = nodes.singleOrNull { it.ref == elementRef } ?: return result(false, "scroll_target_missing")
+            val node = target.node
+            val action = if (forward) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
+                else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
+            if (!node.refresh() || !node.isVisibleToUser || !node.isEnabled || !node.isScrollable ||
+                node.isPassword || node.windowId != topVirtualAppWindow(service, displayId, packageName)?.id ||
+                node.packageName?.toString() != packageName || node.actionList.none { it.id == action } ||
+                !authorized() || virtualWindowStatus(displayId, packageName).optString("kind") != "target")
+                return result(false, "scroll_action_unavailable")
+            val accepted = runCatching { node.performAction(action) }.getOrElse {
+                return result(false, "scroll_dispatch_unknown", true)
+            }
+            return result(accepted, if (accepted) "" else "scroll_action_rejected", true)
+        }
+
+        /** Direct node-bound input, instead of rediscovering keyboard coordinates.
+         * Never select the first editor in a multi-editor page. A failed focus
+         * or write returns evidence without falling back to typing elsewhere. */
+        suspend fun typeVirtualElement(displayId: Int, packageName: String, expectedFingerprint: String,
+            elementRef: String, text: String, authorized: () -> Boolean): JSONObject {
+            fun denied(code: String) = JSONObject().put("accepted", false)
+                .put("inputTextReadbackVerified", false).put("errorCode", code)
+                .put("taskCompleted", false).put("actionMethod", "accessibility_exact_editor_set_text")
+            val service = instance ?: return denied("accessibility_disconnected")
+            if (!authorized() || displayId <= 0 || text.isBlank() ||
+                text.length > LuluVirtualTextInputPolicy.MAX_TEXT_CHARS ||
+                virtualWindowStatus(displayId, packageName).optString("kind") != "target")
+                return denied("virtual_input_target_unverified")
+            val nodes = virtualUiNodes(service, displayId, packageName)
+            if (expectedFingerprint.isBlank() ||
+                virtualUiFingerprint(displayId, packageName, nodes) != expectedFingerprint)
+                return denied("virtual_snapshot_expired")
+            val field = nodes.singleOrNull { it.ref == elementRef }?.node
+                ?: return denied("virtual_input_focused_editor_missing")
+            val window = topVirtualAppWindow(service, displayId, packageName) ?: return denied("virtual_input_target_unverified")
+            val identity = virtualChatWindowIdentity(displayId, packageName)
+            if (!field.refresh() || !safeEditable(field) || protectedEditor(field) ||
+                field.windowId != window.id || field.packageName?.toString() != packageName)
+                return denied("virtual_input_target_unverified")
+            if (!field.isFocused) {
+                if (!requestVisualEditorFocus(displayId, packageName, field, identity, authorized))
+                    return denied("virtual_input_focused_editor_missing")
+                // Focus/IME layout changes are asynchronous; retain exact node identity.
+                for (attempt in 0 until 5) {
+                    if (!authorized() || virtualChatWindowIdentity(displayId, packageName) != identity)
+                        return denied("virtual_input_target_unverified")
+                    if (field.refresh() && field.isFocused) break
+                    kotlinx.coroutines.delay(100)
+                }
+            }
+            return typeFocusedVisualEditor(displayId, packageName, field, text, authorized)
+                ?.put("inputMethod", "exact_editor_ref_accessibility")
+                ?: denied("virtual_input_focused_editor_missing")
         }
 
         /** Mika ClickFallback.pickTarget adapted for a single safe FIRST tap.
@@ -2198,9 +2278,10 @@ class LuluAccessibilityService : AccessibilityService() {
         suspend fun swipeVirtualDisplay(
             displayId: Int, packageName: String,
             startX: Int, startY: Int, endX: Int, endY: Int, durationMs: Int,
+            stillAuthorized: () -> Boolean = { true },
         ): JSONObject = dispatchVirtualGesture(displayId, packageName,
             startX, startY, endX, endY, durationMs.coerceIn(180, 1600),
-            "accessibility_gesture_virtual_display")
+            "accessibility_gesture_virtual_display", stillAuthorized)
 
         suspend fun tapVirtualDisplay(
             displayId: Int, packageName: String, x: Int, y: Int,
