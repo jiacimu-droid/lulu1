@@ -55,6 +55,23 @@ internal object LuluVirtualNavigation {
         return LuluVirtualUiPolicy.fingerprint(listOf(packageName, "chrome") + chrome + listOf("body") + all)
     }
 
+    /** Passively compile safe, explicitly chosen semantic clicks during normal
+     * exploration. The label must have been unique on the actual old screen.
+     * No generic coordinate taps, text input, toggles or outbound actions. */
+    fun learnableLabel(elements: JSONArray?, ref: String): String? {
+        if (elements == null || ref.isBlank()) return null
+        val nodes = (0 until elements.length()).mapNotNull(elements::optJSONObject)
+        val node = nodes.singleOrNull { it.optString("ref") == ref } ?: return null
+        val name = label(node.optString("name"))
+        if (name.length !in 1..60 || name.contains('\n') || name.contains('\r') ||
+            !node.optBoolean("clickable") || node.optBoolean("editable") ||
+            node.optBoolean("checkable") || node.optBoolean("scrollable") ||
+            nodes.count { label(it.optString("name")) == name } != 1 ||
+            !LuluVirtualUiPolicy.mayClick(name, node.optString("resourceId"), "") ||
+            LuluMikaClickFallback.mayBeOutward(name, node.optString("resourceId"))) return null
+        return name
+    }
+
     fun expectedPages(args: JSONObject, labelCount: Int): List<String>? {
         val array = args.optJSONArray(PAGE_KEYS) ?: return null
         if (array.length() != labelCount + 1) return null
