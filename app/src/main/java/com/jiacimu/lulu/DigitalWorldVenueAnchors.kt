@@ -1,6 +1,7 @@
 package com.jiacimu.lulu
 
 import com.jiacimu.lulu.data.DigitalWorldPublicPlaces
+import com.jiacimu.lulu.data.DigitalCafeMenu
 import com.jiacimu.lulu.games.WorldVector
 
 /**
@@ -52,7 +53,7 @@ internal object DigitalWorldVenueAnchors {
                 id = "cafe-counter",
                 label = "吧台",
                 position = WorldVector(1_170f, 420f),
-                activityIds = listOf("order_drink", "order_snack"),
+                activityIds = listOf("order_drink", "order_snack") + DigitalCafeMenu.orderActionIds.sorted(),
                 radius = 120f,
             ),
             DigitalVenueAnchor(

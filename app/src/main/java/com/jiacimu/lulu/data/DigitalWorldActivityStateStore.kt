@@ -29,11 +29,40 @@ internal object DigitalWorldActivityStateStore {
         RealityWorldWindowRuntime.initialize(application)
     }
 
-    private fun availableBarista(now: Instant): DigitalWorldResident? {
-        val context = appContext ?: return null
+    private fun availableBarista(now: Instant, context: Context? = appContext): DigitalWorldResident? {
+        context ?: return null
         return DigitalWorldExpansionStore.residentsAt(DigitalWorldPublicPlaces.CAFE).firstOrNull { resident ->
             resident.isCafeBarista &&
                 CompanionOnlineStore.residentIsAwake(context, ResidentCharacterBridge.characterId(resident.id), now)
+        }
+    }
+
+    /**
+     * Foreground owner actions have the same authoritative ledger and barista
+     * requirement as role actions. No synthetic character or body is created.
+     */
+    @Synchronized
+    fun applyOwnerCafe(context: Context, sceneCode: String, activityId: String, now: Instant, requestId: String): String {
+        require(sceneCode == DigitalWorldPublicPlaces.CAFE) { "请先到浮光咖啡角" }
+        val book = com.jiacimu.lulu.games.SkyfallLedger(context)
+        return when (activityId) {
+            "order_drink", "order_snack" -> {
+                val sku = if(activityId=="order_drink") "温水" else "原味饼干"
+                book.takeCafeSupply("user",sku,requestId)
+                "从自助台免费领取了$sku，已放入随身物品。"
+            }
+            in DigitalCafeMenu.orderActionIds -> {
+                val item = checkNotNull(DigitalCafeMenu.byOrder(activityId))
+                val server = availableBarista(now,context) ?: error("咖啡角店员暂时无法接待；可使用自助台")
+                book.buy("user","你","user",item.name,DigitalWorldEconomy.CAFE_PRICE,requestId)
+                "店员${server.name}实际准备了${item.name}，支付 ${DigitalWorldEconomy.CAFE_PRICE} 世界币，已放入随身物品。"
+            }
+            in DigitalCafeMenu.consumeActionIds, "slow_drink", "have_snack" -> {
+                val sku = DigitalCafeMenu.byConsume(activityId)?.name ?: if(activityId=="slow_drink") "温水" else "原味饼干"
+                book.useFood("user",sku,finish=true)
+                "已实际享用完$sku。"
+            }
+            else -> error("不是咖啡角的实际饮食活动")
         }
     }
 
@@ -193,7 +222,7 @@ internal object DigitalWorldActivityStateStore {
                 val key = item.inventoryPrefix + characterId
                 val count = p.getInt(key, 0)
                 if (count > 0) editor.putInt(key, count - 1)
-                else economy.consume(wallet, item.name)
+                else economy.useFood(wallet, item.name, finish = true)
                 "${name}${item.verb}了一份${item.name}。"
             }
             "slow_drink", "have_snack" -> {

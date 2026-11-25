@@ -99,7 +99,7 @@ private fun WalletTransactionRow(row: SkyfallLedger.WorldTransaction, walletId: 
             val detail = listOf(walletName(other), row.note, if (row.at > 0) Instant.ofEpochMilli(row.at).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm")) else "").filter { it.isNotBlank() }.joinToString(" · ")
             if (detail.isNotBlank()) Text(detail, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Text(if (row.delta > 0) "+${row.delta}" else if (row.delta == 0L) "礼物" else row.delta.toString(), color = if (row.delta > 0) Color(0xFF27815B) else MaterialTheme.colorScheme.onSurface)
+        Text(if (row.delta > 0) "+${row.delta}" else if (row.delta == 0L) (if(row.kind=="supply") "免费" else "礼物") else row.delta.toString(), color = if (row.delta > 0) Color(0xFF27815B) else MaterialTheme.colorScheme.onSurface)
     }
 }
 
@@ -294,6 +294,7 @@ internal fun WorldSceneBagDialog(onDismiss: () -> Unit) {
                 items(available,key={it.key}) { entry ->
                     val product = requireNotNull(DigitalWorldEconomy.byName(entry.key))
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
+                        WorldItemArt(product,edge=44.dp)
                         Column(Modifier.weight(1f)) {
                             Text("${entry.key} ×${entry.value}")
                             if(product.servings>0) Text("当前这份剩余 ${ledger.remainingServings("user",entry.key)}/${product.servings}",fontSize=11.sp)

@@ -27,7 +27,18 @@ internal object DigitalWorldEconomy {
         "shop_consume_${it.id}" to "食用随身${it.name}（需要已购买）"
     }
     val consumeActions = consumeOptions.map { it.first }.toSet()
-    fun byName(name: String): Product? = products.firstOrNull { it.name == name }
+    // Venue-only goods use the same inventory and portion/held-item rendering,
+    // but are not silently added to the retail shop's product list.
+    val cafeGoods = listOf(
+        Product("hot_coffee","热咖啡",CAFE_PRICE,servings=4,tint=0xFFAE7957),
+        Product("flower_tea","花茶",CAFE_PRICE,servings=4,tint=0xFFE3AF93),
+        Product("cocoa","热可可",CAFE_PRICE,servings=4,tint=0xFF98694F),
+        Product("sandwich","三明治",CAFE_PRICE,servings=3,tint=0xFFD9BD86),
+        Product("water","温水",0,servings=4,tint=0xFFBDD7DB),
+        Product("biscuit","原味饼干",0,servings=3,tint=0xFFD6A57E),
+    )
+    val freeCafeSupplies = cafeGoods.filter { it.price == 0L }.map { it.name }.toSet()
+    fun byName(name: String): Product? = products.firstOrNull { it.name == name } ?: cafeGoods.firstOrNull { it.name == name }
     val wearables = products.filter { it.slot.isNotBlank() }
     fun productFor(action: String): Product = products.first { it.id == action.removePrefix("shop_buy_").removePrefix("shop_gift_").removePrefix("shop_consume_") }
 
