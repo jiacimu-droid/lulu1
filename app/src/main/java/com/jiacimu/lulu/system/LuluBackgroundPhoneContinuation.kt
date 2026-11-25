@@ -745,7 +745,7 @@ internal object LuluBackgroundPhoneContinuation {
                     (0 until (elements?.length() ?: 0)).any { i ->
                         val node = elements?.optJSONObject(i)
                         node?.optString("ref") == explicitSemanticTarget.first &&
-                            node.optBoolean(explicitSemanticTarget.second)
+                            node?.optBoolean(explicitSemanticTarget.second) == true
                     }
                 if (!semanticRefAvailable && !semanticChatAvailable && !momentsComposerAvailable && !commentAvailable &&
                     !visibleNavigationAvailable && !focusedEditorAvailable && !exactSemanticAvailable &&
