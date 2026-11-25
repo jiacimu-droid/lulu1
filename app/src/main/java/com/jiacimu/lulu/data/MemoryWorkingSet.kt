@@ -56,7 +56,7 @@ internal object MemoryWorkingSet {
                         if (complete) identity else identity + "@" + event.revision +
                             ":" + span.start + "-" + span.endExclusive,
                         section,
-                        "- [" + event.occurredAt + "] [" + event.channel + "] [" +
+                        "- [" + memoryLocalTime(event.occurredAt) + "] [" + event.channel + "] [" +
                             event.evidenceKind + "] eventId=" + event.id + "@" + event.revision +
                             " " + event.speaker + episodeHints[event.id].orEmpty() + "：" +
                             range + span.text,
@@ -79,10 +79,11 @@ internal object MemoryWorkingSet {
             }
             addAll(MemoryWorkingSetPolicy.auxiliaryCandidates(auxiliary))
             context.ownedMemories.forEach { memory ->
+                val excerpt = context.matchedExcerpts[memory.id] ?: memory.content
                 add(MemoryPromptCandidate("memory:${memory.id}", SUMMARY,
-                    "- [${memory.occurredAt ?: memory.createdAt}] [${memory.perspective.label}；${CharacterAssociativeRecall.memoryLane(memory).label}] memoryId=${memory.id} ${memory.content}" +
+                    "- [${memoryLocalTime(memory.occurredAt ?: memory.createdAt)}] [${memory.perspective.label}；${CharacterAssociativeRecall.memoryLane(memory).label}] memoryId=${memory.id} $excerpt" +
                         if (memory.perspective == com.jiacimu.lulu.core.MemoryPerspective.Subjective || memory.kind == com.jiacimu.lulu.core.MemoryKind.Emotion) "（过去当时的个人表达／情绪，不代表此刻状态或已执行结果）" else "",
-                    650, payload = memory.content, sources = memory.sourceIds().toSet(),
+                    650, payload = excerpt, sources = memory.sourceIds().toSet(),
                     derivedSummary = memory.kind != com.jiacimu.lulu.core.MemoryKind.Emotion))
             }
             // Owner facts, likes and habits are MEMORY recall, not the character\'s

@@ -12,10 +12,11 @@ internal fun selectMemoryWithinBudget(
     ranked: List<MemoryEntry>,
     characterBudget: Int = 9_000,
     safetyLimit: Int = 128,
+    projectedLengths: Map<String, Int> = emptyMap(),
 ): List<MemoryEntry> {
     var remaining = characterBudget.coerceAtLeast(0)
     return ranked.distinctBy(MemoryEntry::id).filter { memory ->
-        val cost = memory.content.length + 80
+        val cost = (projectedLengths[memory.id] ?: memory.content.length) + 80
         if (cost <= remaining) { remaining -= cost; true } else false
     }.take(safetyLimit.coerceAtLeast(0))
 }
@@ -121,3 +122,21 @@ internal fun memoryHasLiveSources(memory: MemoryEntry, characterId: String): Boo
         memory.sourceRevisions[id]?.let { it == event.revision } ?: true
     } == true }
 }
+
+/** Batch the canonical source lookup for a role instead of opening SQLite once
+ * per memory for every five-minute perception. Revisions and recalled group
+ * speech use the same checks as the single-entry path. */
+internal fun liveMemoryIds(memories: List<MemoryEntry>, characterId: String): Set<String> {
+    val owned = memories.filter { it.characterId == characterId }
+    val sources = SharedExperienceTimeline.withoutRecalledGroupSpeech(
+        SharedExperienceTimeline.eventsByIds(characterId, owned.flatMap(MemoryEntry::sourceIds).distinct())
+    ).associateBy { it.id }
+    return owned.filter { memory ->
+        memory.sourceIds().all { id -> sources[id]?.let { event ->
+            memory.sourceRevisions[id]?.let { it == event.revision } ?: true
+        } == true }
+    }.mapTo(hashSetOf(), MemoryEntry::id)
+}
+
+internal fun memoryLocalTime(at: Instant, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): String =
+    java.time.format.DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(at.atZone(zone))

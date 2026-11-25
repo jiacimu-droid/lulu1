@@ -26,8 +26,8 @@ internal fun memorySearchTerms(text: String): Set<String> {
 }
 
 internal fun memoryTemporalQuery(query: String): String = query.lineSequence().lastOrNull {
-    it.startsWith("当前输入：") || it.startsWith("用户本轮：") || it.startsWith("本轮用户：")
-}?.substringAfter('：') ?: query
+    Regex("^(当前输入|用户本轮|本轮用户|这一刻用户|用户刚刚)[：:]").containsMatchIn(it)
+}?.replaceFirst(Regex("^[^：:]+[：:]"), "") ?: query
 
 private val calendarDate = Regex("""(?:(\d{4})年)?(\d{1,2})月(\d{1,2})[日号]""")
 private val isoDate = Regex("""\d{4}-\d{2}-\d{2}""")
@@ -100,8 +100,8 @@ internal fun memoryTimeRange(
     val relativeMonth = monthsAgo.find(focused)?.groupValues?.get(1)?.toLongOrNull()?.let(month::minusMonths)
     val relativeWeek = weeksAgo.find(focused)?.groupValues?.get(1)?.toLongOrNull()?.let { weekStart.minusWeeks(it) }
     val (start, end) = when {
-        explicitMonth != null -> explicitMonth.atDay(1) to explicitMonth.plusMonths(1).atDay(1)
         relativeMonth != null -> relativeMonth.atDay(1) to relativeMonth.plusMonths(1).atDay(1)
+        explicitMonth != null -> explicitMonth.atDay(1) to explicitMonth.plusMonths(1).atDay(1)
         relativeWeek != null -> relativeWeek to relativeWeek.plusWeeks(1)
         "上上个月" in focused -> month.minusMonths(2).atDay(1) to month.minusMonths(1).atDay(1)
         "上上周" in focused || "上上星期" in focused -> weekStart.minusWeeks(2) to weekStart.minusWeeks(1)

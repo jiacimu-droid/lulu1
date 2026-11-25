@@ -22,6 +22,7 @@ data class MemoryRecallResult(
     val reasons: Map<String, String> = emptyMap(),
     val notes: List<String> = emptyList(),
     val excluded: Map<String, String> = emptyMap(),
+    val matchedExcerpts: Map<String, String> = emptyMap(),
 )
 
 /**
@@ -47,6 +48,7 @@ object RelevantMemoryRecall {
         val ranked: List<MemoryEntry> = emptyList(),
         val similarities: Map<String, Double> = emptyMap(),
         val notes: List<String> = emptyList(),
+        val matchedExcerpts: Map<String, String> = emptyMap(),
     )
 
     /** Request-side vectors are invariant for an exact model + query.
@@ -80,12 +82,13 @@ object RelevantMemoryRecall {
         val affect = MemoryAffectCue.from(cleanQuery, range != null)
         val queryTerms = terms(if (range != null || affect != null) memoryTemporalQuery(cleanQuery) else cleanQuery)
         val allMemories = LuluRepositories.memory.snapshot(characterId)
+        val validIds = liveMemoryIds(allMemories, characterId)
         val excluded = allMemories.mapNotNull { memory ->
             val reason = when {
                 memory.isCoreMemory() -> null // Core goes through its independent always-on channel.
                 !memory.canRecallProactively -> "已关闭普通召回"
                 !MemoryValidityStore.isActive(memory.id) -> "已被新事实替代/失效"
-                !memoryHasLiveSources(memory, characterId) -> "原始来源已删除"
+                memory.id !in validIds -> "原始来源已删除/修订"
                 !DigitalLifeProfileStore.allowsTimestamp(characterId, memory.occurredAt ?: memory.createdAt) -> "角色经历时间边界之外"
                 else -> null
             }
@@ -93,7 +96,7 @@ object RelevantMemoryRecall {
         }.toMap()
         val memories = allMemories
             .asSequence()
-            .filter { memory -> MemoryValidityStore.isActive(memory.id) && memory.canRecallProactively && !memory.isCoreMemory() && memoryHasLiveSources(memory, characterId) }
+            .filter { memory -> MemoryValidityStore.isActive(memory.id) && memory.canRecallProactively && !memory.isCoreMemory() && memory.id in validIds }
             .filter { memory ->
                 DigitalLifeProfileStore.allowsTimestamp(
                     characterId,
@@ -248,7 +251,8 @@ object RelevantMemoryRecall {
             graphById[memory.id]?.let { append("关联自=${it.viaId}，${it.reason}，${it.depth}跳；") }
             append("重要性=${memory.strength}；发生时间=${memory.occurredAt ?: memory.createdAt}")
         } }
-        return MemoryRecallResult(ranked.take(limit.coerceIn(1, 128)), ranked, reasons, notes, excluded)
+        return MemoryRecallResult(ranked.take(limit.coerceIn(1, 128)), ranked, reasons, notes, excluded,
+            embeddingResult.matchedExcerpts)
     }
 
     /**
@@ -351,7 +355,7 @@ object RelevantMemoryRecall {
         // memory backfill POSTs inside a SINGLE live perception. The durable
         // indexer owns missing vectors; the reply may use cached vectors and
         // local lexical recall immediately without waiting for backfill.
-        val vectors = arrayOfNulls<List<FloatArray>>(memories.size)
+        val vectors = arrayOfNulls<List<Pair<String?, FloatArray>>>(memories.size)
         var missingCount = 0
         memories.forEachIndexed { index, memory ->
             val documents = MemoryEmbeddingIndex.documents(connection, memory)
@@ -359,11 +363,12 @@ object RelevantMemoryRecall {
                 val hot = synchronized(embeddingCache) { embeddingCache[document.key] }
                 val persisted = hot ?: MemoryEmbeddingIndex.get(document.key, memory.id)
                 persisted?.also { synchronized(embeddingCache) { embeddingCache[document.key] = it } }
+                    ?.let { document.exactExcerpt to it }
             }
             val fallback = if (available.isEmpty())
                 MemoryEmbeddingIndex.get(MemoryEmbeddingIndex.legacyKey(connection, memory), memory.id) else null
             if (available.size < documents.size) missingCount++
-            val usable = if (available.isNotEmpty()) available else listOfNotNull(fallback)
+            val usable = if (available.isNotEmpty()) available else listOfNotNull(fallback?.let { null to it })
             if (usable.isNotEmpty()) vectors[index] = usable
         }
         if (vectors.none { it != null }) return EmbeddingRankResult(
@@ -385,10 +390,15 @@ object RelevantMemoryRecall {
             queryEmbeddingCache[queryKey] = queryVector
         }
 
+        val matchedExcerpts = mutableMapOf<String, String>()
         val similarities = memories.mapIndexedNotNull { index, memory ->
-            vectors[index]?.filter { it.size == queryVector.size }
-                ?.map { cosine(queryVector, it) }?.filter { it.isFinite() }
-                ?.maxOrNull()?.let { memory.id to it }
+            vectors[index]?.filter { it.second.size == queryVector.size }
+                ?.map { (excerpt, vector) -> excerpt to cosine(queryVector, vector) }
+                ?.filter { it.second.isFinite() }?.maxByOrNull { it.second }
+                ?.let { (excerpt, score) ->
+                    if (excerpt != null) matchedExcerpts[memory.id] = excerpt
+                    memory.id to score
+                }
         }.toMap()
         MemoryVectorCalibrationStore.recordPositiveSamples(
             connection,
@@ -414,7 +424,6 @@ object RelevantMemoryRecall {
         val ranked = memories
             .asSequence()
             .filter { memory ->
-                val similarity = similarities[memory.id] ?: -1.0
                 memory.pinned ||
                     memory.id in lexicalPositiveIds ||
                     memory.id in vectorOnlyIds
@@ -426,7 +435,8 @@ object RelevantMemoryRecall {
             )
             .take(VECTOR_CANDIDATES)
             .toList()
-        return EmbeddingRankResult(ranked, similarities, notes)
+        return EmbeddingRankResult(ranked, similarities, notes,
+            matchedExcerpts.filterKeys { id -> ranked.any { it.id == id } })
     }
 
     /**
@@ -539,7 +549,7 @@ object RelevantMemoryRecall {
             it.startsWith("当前输入") || it.startsWith("用户本轮") || it.startsWith("本轮用户") || it.startsWith("这一刻用户") || it.startsWith("用户刚刚")
         }
         val selected = if (userLines.isNotEmpty()) {
-            val context = lines.filter { it.startsWith("当前场景") || it.startsWith("近期上下文") }.takeLast(2).map { it.take(400) }
+            val context = lines.filter { it.startsWith("当前场景") || it.startsWith("近期上下文") }.takeLast(2).map { it.takeLast(400) }
             val previous = userLines.filterNot { it in currentLines }.takeLast(4).map { it.takeLast(200) }
             // Keep the actual input last so the hard query budget trims context before the question.
             val action = lines.filter { it.startsWith("拟采取行动") }.takeLast(1).map { it.take(320) }
