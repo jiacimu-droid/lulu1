@@ -113,6 +113,7 @@ internal object CharacterMotiveProgress {
             } ?: continue
             if (target.optString(key) != clean) {
                 target.put(key, clean)
+                if (key == "reviewAfter" && clean.isNotBlank()) target.remove("sleepReviewAt")
                 changed = true
             }
         }

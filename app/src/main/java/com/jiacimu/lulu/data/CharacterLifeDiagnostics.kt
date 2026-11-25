@@ -27,6 +27,7 @@ internal object CharacterLifeDiagnostics {
             CharacterMotiveReview.pending(state).firstOrNull()?.let { next ->
                 val at = DateTimeFormatter.ofPattern("MM-dd HH:mm").withZone(zone).format(next.dueAt)
                 val kind = when {
+                    next.sleepRecovery -> "休眠交接保底复查机会"
                     next.attention && next.attentionEligible(state, now) -> "目标高频感知机会"
                     next.attention -> "高频计划已过期，待恢复普通感知"
                     next.fallback -> "普通感知复查机会"

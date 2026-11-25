@@ -53,10 +53,11 @@ data class RoleDayPlan(
     /** The schedule worker handed the due item to the role; NOT evidence of execution. */
     val lastWakeHandoffAt: Instant? = null,
     val quickConcernCheck: Boolean = false,
+    val recoveryConcernCheck: Boolean = false,
 )
 
 internal fun RoleDayPlan.isConcernCheck(): Boolean =
-    concernId.isNotBlank() && activityAction.isBlank() && selfInitiated
+    concernId.isNotBlank() && activityAction.isBlank() && (selfInitiated || recoveryConcernCheck)
 
 private val quickConcernInterval = Duration.ofMinutes(1)
 private val quickConcernWindow = Duration.ofMinutes(10)
@@ -118,7 +119,7 @@ object RoleDayScheduleStore {
                     o.optLong("originEvidenceRevision", 0L),
                     o.optString("lastMutationRequestId"),
                     o.optString("lastWakeHandoffAt").takeIf(String::isNotBlank)?.let(Instant::parse),
-                    o.optBoolean("quickConcernCheck"))
+                    o.optBoolean("quickConcernCheck"), o.optBoolean("recoveryConcernCheck"))
             }.getOrNull()
         }
     }.getOrDefault(emptyList())
@@ -147,7 +148,8 @@ object RoleDayScheduleStore {
                 .put("originEvidenceRevision", p.originEvidenceRevision)
                 .put("lastMutationRequestId", p.lastMutationRequestId)
                 .put("lastWakeHandoffAt", p.lastWakeHandoffAt?.toString().orEmpty())
-                .put("quickConcernCheck", p.quickConcernCheck))
+                .put("quickConcernCheck", p.quickConcernCheck)
+                .put("recoveryConcernCheck", p.recoveryConcernCheck))
         }
         check(store(context).edit().putString(KEY, json.toString()).commit()) {
             "个人日程未能保存"
@@ -354,12 +356,13 @@ object RoleDayScheduleStore {
         val state = CharacterInnerLifeStore.snapshot(characterId)
         val active = CharacterOpenConcernRuntime.active(state.optJSONArray("openConcerns"), now)
         val existing = plans(context, characterId)
-        val motives = CharacterMotiveState.active(state.optJSONArray("motives"))
         for (concern in active) {
             val id = concern.optString("id")
             if (id.isBlank() || existing.any { it.concernId == id && it.status in setOf("planned", "due") &&
                     it.lastWakeHandoffAt == null && it.concernStillOpen(now) }) continue
-            if (motives.any { it.optString("id") == concern.optString("motiveId") }) continue
+            // An explicitly linked goal (including paused/released) is the
+            // authority; a concern must not secretly restart its clock.
+            if (concern.optString("motiveId").isNotBlank()) continue
             val outcome = concern.optJSONObject("lastOutcome")
             if (concern.optString("possibleNextStep").isBlank() && outcome == null) continue
             val sourceId = outcome?.optString("id").orEmpty().ifBlank { concern.optString("evidenceId") }
@@ -371,9 +374,9 @@ object RoleDayScheduleStore {
                     it.originEvidenceRevision == source.revision }) continue
             arrange(context, characterId, "休眠交接 · " + concern.optString("focus").take(80),
                 "执行器保底复查机会：原关注仍未解决；由本人判断实际效果、是否继续或停止",
-                now.plusSeconds(150), now, selfInitiated = true, concernId = id,
+                now.plusSeconds(150), now, concernId = id,
                 originEvidenceId = sourceId, originEvidenceRevision = source.revision,
-                quickConcernCheck = true)
+                quickConcernCheck = true, recoveryConcernCheck = true)
         }
     }
 
@@ -481,7 +484,8 @@ object RoleDayScheduleStore {
         locationCode: String = "", activityArgs: JSONObject = JSONObject(),
         commitmentTaskId: String = "", selfInitiated: Boolean = false,
         concernId: String = "", originEvidenceId: String = "",
-        originEvidenceRevision: Long = 0L, quickConcernCheck: Boolean = false): RoleDayPlan {
+        originEvidenceRevision: Long = 0L, quickConcernCheck: Boolean = false,
+        recoveryConcernCheck: Boolean = false): RoleDayPlan {
         require(characterId.isNotBlank()) { "角色不能为空" }
         require(originEvidenceRevision >= 0L &&
             (originEvidenceId.isNotBlank() || originEvidenceRevision == 0L)) {
@@ -559,7 +563,7 @@ object RoleDayScheduleStore {
             locationCode = place, commitmentTaskId = linkedCommitment,
             concernId = linkedConcern,
             originEvidenceId = originEvidenceId, originEvidenceRevision = originEvidenceRevision,
-            quickConcernCheck = quickConcernCheck,
+            quickConcernCheck = quickConcernCheck, recoveryConcernCheck = recoveryConcernCheck,
         )
         require(CommitmentTaskStore.snapshot(characterId).none { task ->
             task.status in setOf(CommitmentTaskStatus.Scheduled, CommitmentTaskStatus.Running,
@@ -598,7 +602,7 @@ object RoleDayScheduleStore {
             commitmentTaskId = linkedCommitment, concernId = linkedConcern,
             selfInitiated = selfInitiated && linkedCommitment.isBlank(),
             originEvidenceId = originEvidenceId, originEvidenceRevision = originEvidenceRevision,
-            quickConcernCheck = quickConcernCheck)
+            quickConcernCheck = quickConcernCheck, recoveryConcernCheck = recoveryConcernCheck)
         persist(context, existing + plan)
         try {
             scheduleWake(context, plan, now)
@@ -972,7 +976,8 @@ object RoleDayScheduleStore {
             (it.status == "due" || it.status == "planned" && !it.dueAt.isAfter(now)) }
             .joinToString("\n") {
                 "待处理的本人日程 planId=${it.id}；原定活动：${it.title}；本人缘由：${it.intent}；时间：${it.dueAt}；" +
-                    (if (it.isConcernCheck()) "这是本人安排的回看。结合实际反馈决定主动联系、采取行动、稍后再看或留出空间；这次回看只确认自己重新感知过。"
+                    (if (it.recoveryConcernCheck) "这是执行器保底复查机会，不是本人已选定的行动。依据实际效果重新决定。"
+                    else if (it.isConcernCheck()) "这是本人安排的回看。结合实际反馈决定主动联系、采取行动、稍后再看或留出空间；这次回看只确认自己重新感知过。"
                     else "") +
                     "关联意愿：${it.motiveId.ifBlank { "独立日程" }}；关联挂心：${it.concernId.ifBlank { "无" }}；" +
                     "关联约定：${it.commitmentTaskId.ifBlank { "无" }}；" +
@@ -1100,7 +1105,9 @@ class RoleScheduleWakeWorker(context: Context, params: WorkerParameters) :
         // Do not just enqueue an online-chat batch and immediately claim a
         // successful handoff: that second worker can be skipped or delayed while
         // the appointment appears "due" with no model request at all.
-        val trigger = if (plan.quickConcernCheck)
+        val trigger = if (plan.recoveryConcernCheck)
+            "休眠交接补查：回看挂心 threadId=${plan.concernId}，依据真实反馈决定是否继续关注；不是必须发送消息。"
+        else if (plan.quickConcernCheck)
             "本人主动关心到点：回看挂心 threadId=${plan.concernId}，结合对方原话、真实关系和上一轮反馈，再决定是否主动联系、观察或稍后回来。"
         else if (plan.isConcernCheck())
             "本人日程到点：回看挂心 threadId=${plan.concernId}；看新的原话、状态与行动回执，自己选择是否继续"
