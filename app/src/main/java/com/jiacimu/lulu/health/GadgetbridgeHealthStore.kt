@@ -339,7 +339,7 @@ internal object GadgetbridgeHealthStore {
         return database.rawQuery(sql, arrayOf((end - 7200).toString(), end.toString())).use { cursor ->
             buildList {
                 while (cursor.moveToNext()) {
-                    val at = cursor.nullableLong("observed_at") ?: continue
+                    val at = cursor.epochSeconds("observed_at") ?: continue
                     val heart = cursor.validInt("hr", 25, 240)
                     val count = cursor.validInt("steps", 0, 150_000)
                     if (heart != null || count != null) add(GadgetbridgeActivitySample(at, heart, count))
