@@ -11,17 +11,18 @@ import java.security.MessageDigest
 /**
  * Persistent local cache for memory embeddings.
  *
- * V2 names every vector with a hashed memory-id prefix. That makes deletion a real lifecycle
+ * V3 stores independent searchable facets under a hashed memory-id directory. Deletion is a real lifecycle
  * operation instead of merely making an orphaned vector unreachable. Model identity + content
  * identity remain part of the key, so edits/model changes cannot reuse stale semantics.
  */
 internal object MemoryEmbeddingIndex {
     private const val DIRECTORY = "memory_embedding_index_v2"
     private const val LEGACY_DIRECTORY = "memory_embedding_index_v1"
-    private const val MAX_VECTOR_FILES = 2_400
+    private const val FACET_DIRECTORY = "memory_embedding_facets_v3"
     private const val MAX_VECTOR_DIMENSIONS = 16_384
 
     private var directory: File? = null
+    private var facetsDirectory: File? = null
     private val lock = Any()
 
     fun initialize(context: Context) {
@@ -36,10 +37,38 @@ internal object MemoryEmbeddingIndex {
             runCatching { File(root, LEGACY_DIRECTORY).deleteRecursively() }
             target.mkdirs()
             directory = target
+            facetsDirectory = File(root, FACET_DIRECTORY).also { it.mkdirs() }
         }
     }
 
-    fun key(connection: ModelConnection, memory: MemoryEntry): String = buildString {
+    data class Document(val key: String, val text: String)
+
+    /** Metadata is a retrieval hint, not a new fact. Atomic extracted memories
+     * get one vector; long legacy/manual entries also get overlapping views. */
+    fun documents(connection: ModelConnection, memory: MemoryEntry): List<Document> {
+        val metadata = listOf(memory.subject, memory.slot, memory.sceneKey)
+            .filter(String::isNotBlank).distinct().joinToString("；")
+        val body = memory.content
+        val views = buildList {
+            add(if (body.length <= 2400) body else body.take(1200) + "\n" + body.takeLast(1200))
+            if (body.length > 650) {
+                val last = (body.length - 600).coerceAtLeast(0)
+                val starts = (0..last step 480).toList().let { (it + last).distinct() }
+                val selected = if (starts.size <= 8) starts else
+                    (0..7).map { starts[it * (starts.size - 1) / 7] }
+                selected.forEach { start -> add(body.substring(start, minOf(start + 600, body.length))) }
+            }
+        }.filter(String::isNotBlank).distinct()
+        return views.mapIndexed { index, view ->
+            val text = if (metadata.isBlank()) view else "$metadata\n$view"
+            Document("v3|${connection.baseUrl.trimEnd('/')}|${connection.model}|${memory.id}|$index|${sha256(text)}", text)
+        }
+    }
+
+    fun key(connection: ModelConnection, memory: MemoryEntry): String =
+        documents(connection, memory).first().key
+
+    fun legacyKey(connection: ModelConnection, memory: MemoryEntry): String = buildString {
         append(connection.baseUrl.trimEnd('/'))
         append('|')
         append(connection.model)
@@ -52,13 +81,15 @@ internal object MemoryEmbeddingIndex {
     }
 
     fun get(key: String, memoryId: String): FloatArray? = synchronized(lock) {
-        val file = fileFor(key, memoryId) ?: return@synchronized null
-        if (!file.isFile) return@synchronized null
+        val file = fileFor(key, memoryId)?.takeIf(File::isFile)
+            ?: legacyFileFor(key, memoryId)?.takeIf(File::isFile) ?: return@synchronized null
         val vector = runCatching {
             DataInputStream(file.inputStream().buffered()).use { input ->
                 val size = input.readInt()
                 require(size in 1..MAX_VECTOR_DIMENSIONS)
-                FloatArray(size) { input.readFloat() }
+                FloatArray(size) { input.readFloat() }.also { vector ->
+                    require(vector.all { it.isFinite() } && vector.any { it != 0f })
+                }
             }
         }.getOrNull()
         if (vector == null) {
@@ -70,14 +101,11 @@ internal object MemoryEmbeddingIndex {
     }
 
     fun put(key: String, memoryId: String, vector: FloatArray) {
-        if (memoryId.isBlank() || vector.isEmpty() || vector.size > MAX_VECTOR_DIMENSIONS) return
+        if (memoryId.isBlank() || vector.isEmpty() || vector.size > MAX_VECTOR_DIMENSIONS ||
+            vector.any { !it.isFinite() } || vector.none { it != 0f }) return
         synchronized(lock) {
             val target = fileFor(key, memoryId) ?: return
-            // An edited memory keeps the same id but must have only one current vector per model key.
-            val prefix = memoryPrefix(memoryId)
-            target.parentFile?.listFiles { file ->
-                file.isFile && file.name.startsWith(prefix) && file.name != target.name
-            }?.forEach(File::delete)
+            target.parentFile?.mkdirs()
             val temp = File(target.parentFile, "${target.name}.tmp")
             val saved = runCatching {
                 DataOutputStream(temp.outputStream().buffered()).use { output ->
@@ -92,13 +120,14 @@ internal object MemoryEmbeddingIndex {
                 true
             }.getOrDefault(false)
             if (!saved) temp.delete()
-            trimLocked()
+
         }
     }
 
     fun removeMemory(memoryId: String) {
         if (memoryId.isBlank()) return
         synchronized(lock) {
+            facetsDirectory?.let { File(it, memoryPrefix(memoryId)).deleteRecursively() }
             val root = directory ?: return
             val prefix = memoryPrefix(memoryId)
             root.listFiles { file -> file.isFile && file.name.startsWith(prefix) }
@@ -106,21 +135,32 @@ internal object MemoryEmbeddingIndex {
         }
     }
 
+    /** Existence check avoids loading every vector during each background scan. */
+    fun has(key: String, memoryId: String): Boolean = synchronized(lock) {
+        fileFor(key, memoryId)?.let { it.isFile && it.length() >= 8 } == true
+    }
+
+    /** Drop obsolete model/content facets only after the new set is durable. */
+    fun retain(memoryId: String, keys: Set<String>) = synchronized(lock) {
+        val keep = keys.mapTo(hashSetOf()) { "${sha256(it)}.vec" }
+        facetsDirectory?.let { File(it, memoryPrefix(memoryId)).listFiles() }
+            ?.filter { it.isFile && it.name !in keep }?.forEach(File::delete)
+        // The flat legacy cache is retained as a temporary migration fallback.
+        // Explicit memory deletion removes it; normal scans need no global directory walk.
+        Unit
+    }
+
     private fun fileFor(key: String, memoryId: String): File? {
+        val root = facetsDirectory ?: return null
+        return File(File(root, memoryPrefix(memoryId)), "${sha256(key)}.vec")
+    }
+
+    private fun legacyFileFor(key: String, memoryId: String): File? {
         val root = directory ?: return null
         return File(root, "${memoryPrefix(memoryId)}${sha256(key)}.vec")
     }
 
     private fun memoryPrefix(memoryId: String): String = "mem_${sha256(memoryId).take(20)}_"
-
-    private fun trimLocked() {
-        val root = directory ?: return
-        val files = root.listFiles { file -> file.isFile && file.name.endsWith(".vec") }?.toList().orEmpty()
-        if (files.size <= MAX_VECTOR_FILES) return
-        files.sortedBy(File::lastModified)
-            .take(files.size - MAX_VECTOR_FILES)
-            .forEach(File::delete)
-    }
 
     private fun sha256(value: String): String = MessageDigest.getInstance("SHA-256")
         .digest(value.toByteArray(Charsets.UTF_8))

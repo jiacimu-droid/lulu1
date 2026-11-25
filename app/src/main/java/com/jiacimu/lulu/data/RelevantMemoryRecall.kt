@@ -351,17 +351,20 @@ object RelevantMemoryRecall {
         // memory backfill POSTs inside a SINGLE live perception. The durable
         // indexer owns missing vectors; the reply may use cached vectors and
         // local lexical recall immediately without waiting for backfill.
-        val vectors = arrayOfNulls<FloatArray>(memories.size)
+        val vectors = arrayOfNulls<List<FloatArray>>(memories.size)
         var missingCount = 0
         memories.forEachIndexed { index, memory ->
-            val key = MemoryEmbeddingIndex.key(connection, memory)
-            val hot = synchronized(embeddingCache) { embeddingCache[key] }
-            val persisted = hot ?: MemoryEmbeddingIndex.get(key, memory.id)
-            if (persisted == null) missingCount++
-            else {
-                vectors[index] = persisted
-                synchronized(embeddingCache) { embeddingCache[key] = persisted }
+            val documents = MemoryEmbeddingIndex.documents(connection, memory)
+            val available = documents.mapNotNull { document ->
+                val hot = synchronized(embeddingCache) { embeddingCache[document.key] }
+                val persisted = hot ?: MemoryEmbeddingIndex.get(document.key, memory.id)
+                persisted?.also { synchronized(embeddingCache) { embeddingCache[document.key] = it } }
             }
+            val fallback = if (available.isEmpty())
+                MemoryEmbeddingIndex.get(MemoryEmbeddingIndex.legacyKey(connection, memory), memory.id) else null
+            if (available.size < documents.size) missingCount++
+            val usable = if (available.isNotEmpty()) available else listOfNotNull(fallback)
+            if (usable.isNotEmpty()) vectors[index] = usable
         }
         if (vectors.none { it != null }) return EmbeddingRankResult(
             notes = listOf("向量索引尚未生成，本次使用本地关键词与来源召回"))
@@ -376,12 +379,16 @@ object RelevantMemoryRecall {
             ?: return EmbeddingRankResult(notes = notes + listOf(
                 "查询向量获取失败，保留本地召回：" +
                     queryResult?.exceptionOrNull()?.javaClass?.simpleName.orEmpty()))
+        if (queryVector.isEmpty() || queryVector.any { !it.isFinite() } || queryVector.none { it != 0f })
+            return EmbeddingRankResult(notes = notes + "查询向量无效，保留本地召回")
         if (cachedQuery == null) synchronized(queryEmbeddingCache) {
             queryEmbeddingCache[queryKey] = queryVector
         }
 
         val similarities = memories.mapIndexedNotNull { index, memory ->
-            vectors[index]?.let { vector -> memory.id to cosine(queryVector, vector) }
+            vectors[index]?.filter { it.size == queryVector.size }
+                ?.map { cosine(queryVector, it) }?.filter { it.isFinite() }
+                ?.maxOrNull()?.let { memory.id to it }
         }.toMap()
         MemoryVectorCalibrationStore.recordPositiveSamples(
             connection,
@@ -465,7 +472,7 @@ object RelevantMemoryRecall {
      */
     internal fun gateCommonTerms(queryTerms: Set<String>, memories: List<MemoryEntry>): Set<String> {
         if (queryTerms.isEmpty() || memories.size < 20) return queryTerms
-        val memoryTermSets = memories.map { terms(it.content) }
+        val memoryTermSets = memories.map { terms(searchableText(it)) }
         val gated = queryTerms.filter { term ->
             memoryTermSets.count { term in it }.toDouble() / memories.size <= 0.15
         }.toSet()
@@ -473,7 +480,7 @@ object RelevantMemoryRecall {
     }
 
     private fun hasLexicalSignal(memory: MemoryEntry, queryTerms: Set<String>): Boolean =
-        memory.pinned || queryTerms.any(terms(memory.content)::contains)
+        memory.pinned || queryTerms.any(terms(searchableText(memory))::contains)
 
     private fun score(
         memory: MemoryEntry,
@@ -482,13 +489,14 @@ object RelevantMemoryRecall {
         now: Instant,
         successfulInjections: Int,
     ): Double {
-        val memoryTerms = terms(memory.content)
+        val text = searchableText(memory)
+        val memoryTerms = terms(text)
         val overlap = if (queryTerms.isEmpty() || memoryTerms.isEmpty()) 0.0 else {
             queryTerms.intersect(memoryTerms).size.toDouble() /
                 queryTerms.union(memoryTerms).size.coerceAtLeast(1).toDouble()
         }
         val exactBoost = queryTerms.count { term ->
-            term.length >= 2 && memory.content.contains(term, ignoreCase = true)
+            term.length >= 2 && text.contains(term, ignoreCase = true)
         }.coerceAtMost(5) * 0.72
         val strengthBoost = memory.strength.coerceIn(1, 10) / 10.0
         val ageDays = Duration.between(memory.occurredAt ?: memory.createdAt, now)
@@ -590,6 +598,9 @@ object RelevantMemoryRecall {
             dot / kotlin.math.sqrt(leftNorm * rightNorm)
         }
     }
+
+    private fun searchableText(memory: MemoryEntry): String =
+        listOf(memory.subject, memory.slot, memory.sceneKey, memory.content).joinToString(" ")
 
     private fun terms(text: String): Set<String> = memorySearchTerms(text)
 

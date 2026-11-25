@@ -209,7 +209,11 @@ object UnifiedMemoryOrchestrator {
         val dateRange = memoryTimeRange(focus)
         // Explicit dates follow the character/time SQLite index instead of
         // reading every raw event accumulated during the character's life.
-        val liveEvents = RawTimelineMemoryRecall.liveEvents(characterId, excluded, dateRange)
+        val evidenceRange = dateRange?.let { range ->
+            if (java.time.Duration.between(range.first, range.second).toMinutes() == 1L)
+                range.first.minusSeconds(900) to range.second.plusSeconds(900) else range
+        }
+        val liveEvents = RawTimelineMemoryRecall.liveEvents(characterId, excluded, evidenceRange)
         val rawMatches = RawTimelineMemoryRecall.find(query, liveEvents, limit = 16)
         val summarySources = RelevantMemoryRecall.sourceEvidenceEvents(
             characterId = characterId,
