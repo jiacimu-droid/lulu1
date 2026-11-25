@@ -70,6 +70,8 @@ internal fun DigitalWorldScenePage(
         }
     }
     var rememberedAction by remember(sceneCode) { mutableStateOf("") }
+    var showWallet by remember(sceneCode) { mutableStateOf(false) }
+    if(showWallet) WorldOwnerWalletDialog(onDismiss={showWallet=false})
 
     LaunchedEffect(rememberedAction) {
         if (rememberedAction.isBlank()) return@LaunchedEffect
@@ -85,6 +87,7 @@ internal fun DigitalWorldScenePage(
                 IconButton(onClick = onBackToMap) { Icon(Icons.Outlined.ArrowBack, "返回地图") }
             },
             actions = {
+                WorldBalanceButton(onClick={showWallet=true})
                 if (homeCharacterId != null) {
                     MeetingToolButton(
                         icon = Icons.Outlined.Chair,
