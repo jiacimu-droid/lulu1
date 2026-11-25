@@ -566,7 +566,7 @@ class LuluAccessibilityService : AccessibilityService() {
                     val rid = node.viewIdResourceName.orEmpty().substringAfterLast('/').take(70)
                     // Include actual unnamed clickable icons as snapshot evidence.
                     // Tap eligibility remains controlled by LuluVirtualUiPolicy.
-                    if (label.isNotBlank() || rid.isNotBlank() || node.isClickable || longClickable) {
+                    if (label.isNotBlank() || rid.isNotBlank() || node.isClickable || longClickable || node.isScrollable || editable || node.isSelected) {
                         val ref = "e" + (collected.size + 1)
                         val x = (rect.centerX().coerceIn(0, width - 1) * 1000L /
                             (width - 1).coerceAtLeast(1)).toInt()
@@ -991,7 +991,9 @@ class LuluAccessibilityService : AccessibilityService() {
                     if (node.isClickable || node.isSelected || node.isEditable) {
                         val r = Rect().also(node::getBoundsInScreen)
                         parts += listOf(node.className, node.viewIdResourceName, r.flattenToString(),
-                            node.isSelected, node.isChecked, node.isEditable).joinToString("|")
+                            node.isSelected, node.isChecked, node.isEditable,
+                            if (node.isEditable) "" else LuluVirtualNavigation.label(
+                                node.contentDescription?.toString() ?: node.text?.toString()).take(60)).joinToString("|")
                     }
                 }) return ""
             return LuluVirtualUiPolicy.fingerprint(parts)
@@ -1105,7 +1107,7 @@ class LuluAccessibilityService : AccessibilityService() {
                         else "visible_label_accessibility_click")
             return tapVirtualDisplay(displayId, packageName,
                 target.hit.centerX() * 1000 / (width - 1).coerceAtLeast(1),
-                target.hit.centerY() * 1000 / (height - 1).coerceAtLeast(1),
+                target.hit.centerY() * 1000 / (height - 1).coerceAtLeast(1), stillAuthorized,
             ).put("actionMethod", "visible_label_virtual_touch")
         }
 
