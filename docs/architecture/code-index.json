@@ -33300,7 +33300,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/AndroidEnvironmentPerception.kt",
       "lines": 216,
-      "sha256": "b83d40de030cca10d635bf0574ed1ee65a1b204d73d199731c68f611b04c9fcf",
+      "sha256": "b27abd68b43f7dee52b39bfbd68539ac195ef83302883e420d533560ce1903be",
       "symbols": [
         {
           "name": "enabled",

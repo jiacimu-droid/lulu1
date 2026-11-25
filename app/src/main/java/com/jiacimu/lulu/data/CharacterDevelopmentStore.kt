@@ -33,6 +33,7 @@ data class DevelopmentRecord(
     val active: Boolean = true,
     val personaSnapshot: String = "",
     val maturity: DevelopmentMaturity = DevelopmentMaturity.Emerging,
+    val selfRevisionReason: String = "",
 )
 
 /** Additive persistence: no mutation of persona, identity, or existing memories. */
@@ -58,7 +59,7 @@ object CharacterDevelopmentStore {
                     runCatching { DevelopmentMaturity.valueOf(item.optString("maturity")) }.getOrElse {
                         if (item.optDouble("confidence", 0.0) >= 0.75) DevelopmentMaturity.Established
                         else DevelopmentMaturity.Emerging
-                    })
+                    }, item.optString("selfRevisionReason"))
             }.getOrNull()
         }
     }
@@ -100,9 +101,37 @@ object CharacterDevelopmentStore {
         }
     }
 
+    /** Explicitly authored personality revisions share the same evidence and version ledger.
+     * Owner-authored identity and profile are never overwritten. */
+    val evolutionKinds = setOf(DevelopmentKind.Interest, DevelopmentKind.Preference,
+        DevelopmentKind.Habit, DevelopmentKind.ExpressionHabit, DevelopmentKind.Judgment,
+        DevelopmentKind.SituationalPattern, DevelopmentKind.RelationshipRoutine)
+
+    fun evolutionAllowed(characterId: String, kind: DevelopmentKind): Boolean =
+        kind in evolutionKinds && prefs?.getBoolean("evolution:$characterId:${kind.name}", true) == true
+
+    @Synchronized
+    fun setEvolutionAllowed(characterId: String, kind: DevelopmentKind, allowed: Boolean) {
+        if (kind !in evolutionKinds) return
+        check(prefs?.edit()?.putBoolean("evolution:$characterId:${kind.name}", allowed)?.commit() == true)
+        changes.value += 1
+    }
+
+    fun personaRevisions(characterId: String): List<DevelopmentRecord> =
+        active(characterId).filter { it.selfRevisionReason.isNotBlank() && it.kind in evolutionKinds }
+
+    fun personaEvolutionContext(characterId: String, unavailable: Set<String> = emptySet()): String {
+        val rows = personaRevisions(characterId).filter { row ->
+            (row.evidence.keys + row.counterEvidence.keys).none { it in unavailable }
+        }
+        if (rows.isEmpty()) return ""
+        return "【本人自主修订的现行人格｜与用户明确设定相容，取代同主题旧成长版本】\n" +
+            rows.joinToString("\n") { "- ${it.kind.label}：${it.content}" }
+    }
+
     fun applyProposal(characterId: String, slot: String, kind: DevelopmentKind, content: String,
         evidenceIds: List<String>, counterIds: List<String>, personaSnapshot: String,
-        expectedRevisions: Map<String, Long>? = null): Boolean {
+        expectedRevisions: Map<String, Long>? = null, selfRevisionReason: String = ""): Boolean {
         if (prefs == null || slot.isBlank() || slot.length > 80 || content.isBlank() || content.length > 500) return false
         if (CharacterRuntime.personaConstraintSnapshot(characterId) != personaSnapshot) return false
         val events = SharedExperienceTimeline.eventsByIds(characterId, evidenceIds)
@@ -112,6 +141,9 @@ object CharacterDevelopmentStore {
                 expectedRevisions[it.id] != it.revision
             }) return false
         val factual = independentDevelopmentExposures(events)
+        val revisionReason = selfRevisionReason.trim()
+        if (revisionReason.isNotEmpty() && (revisionReason.length > 500 ||
+                !evolutionAllowed(characterId, kind) || factual.size < 3)) return false
         val explicit = factual.any { it.evidenceKind == EventEvidenceKind.UserStatement &&
             Regex("以后|下次|记住|不要再|我喜欢|我不喜欢|我希望").containsMatchIn(it.content) }
         if (!DevelopmentPolicy.accepts(kind, factual.size, explicit, counters.size)) return false
@@ -231,12 +263,18 @@ object CharacterDevelopmentStore {
             (events + counters).any { event -> SharedExperienceTimeline.eventsByIds(characterId, listOf(event.id))
                 .firstOrNull()?.revision != event.revision }) return false
         val prior = history(characterId).filter { it.slot == slot }
+        val effectivePrior = personaRevisions(characterId).firstOrNull { it.slot == slot }
+        if (effectivePrior != null && (revisionReason.isBlank() || effectivePrior.kind != kind ||
+                !evolutionAllowed(characterId, kind))) return false
+        if (revisionReason.isNotBlank() && (!evolutionAllowed(characterId, kind) ||
+                (effectivePrior == null && personaRevisions(characterId).size >= 12))) return false
+        if (prior.any { it.kind.isOwnerKnowledge } && revisionReason.isNotBlank()) return false
         if (prior.any { it.personaSnapshot == personaSnapshot && it.content == content && it.evidence == events.associate { event -> event.id to event.revision } }) return false
         val next = DevelopmentRecord(UUID.randomUUID().toString(), characterId, slot, kind, content.trim(),
             (0.35 + factual.size * 0.1 - counters.size * 0.05).coerceIn(0.35, 0.9), events.associate { it.id to it.revision },
             counters.associate { it.id to it.revision }, (prior.maxOfOrNull { it.version } ?: 0) + 1,
             Instant.now(), personaSnapshot = personaSnapshot,
-            maturity = DevelopmentPolicy.maturity(kind, factual.size))
+            maturity = DevelopmentPolicy.maturity(kind, factual.size), selfRevisionReason = revisionReason)
         save(records.map { if (it.characterId == characterId && it.slot == slot) it.copy(active = false) else it } + next)
         return true
         }
@@ -261,6 +299,7 @@ object CharacterDevelopmentStore {
                 it.kind !in setOf(DevelopmentKind.UserFact, DevelopmentKind.UserPreference,
                     DevelopmentKind.UserHabit)
         } ?: return false
+        if (record.selfRevisionReason.isNotBlank() && !evolutionAllowed(characterId, record.kind)) return false
         save(records.map { if (it.id == record.id && it.characterId == characterId)
             it.copy(active = false) else it })
         return true
@@ -284,6 +323,7 @@ object CharacterDevelopmentStore {
             it.characterId == characterId && it.slot == slot && it.active &&
                 it.personaSnapshot == personaSnapshot
         } ?: return false
+        if (current.selfRevisionReason.isNotBlank() && !evolutionAllowed(characterId, current.kind)) return false
         val counters = SharedExperienceTimeline.eventsByIds(characterId, counterIds.distinct())
         if (counters.size != counterIds.distinct().size) return false
         if (expectedRevisions != null && counters.any { expectedRevisions[it.id] != it.revision }) return false
@@ -313,7 +353,12 @@ object CharacterDevelopmentStore {
     }
 
     @Synchronized
-    fun clearCharacter(characterId: String) { save(records.filterNot { it.characterId == characterId }) }
+    fun clearCharacter(characterId: String) {
+        save(records.filterNot { it.characterId == characterId })
+        val editor = prefs?.edit()
+        evolutionKinds.forEach { editor?.remove("evolution:$characterId:${it.name}") }
+        editor?.commit()
+    }
 
     private fun save(next: List<DevelopmentRecord>) {
         if (prefs == null) return
@@ -322,7 +367,8 @@ object CharacterDevelopmentStore {
                 .put("slot", r.slot).put("kind", r.kind.name).put("content", r.content).put("confidence", r.confidence)
                 .put("evidence", JSONObject(r.evidence)).put("counterEvidence", JSONObject(r.counterEvidence))
                 .put("version", r.version).put("createdAt", r.createdAt.toString()).put("active", r.active)
-                .put("personaSnapshot", r.personaSnapshot).put("maturity", r.maturity.name)) }
+                .put("personaSnapshot", r.personaSnapshot).put("maturity", r.maturity.name)
+                .put("selfRevisionReason", r.selfRevisionReason)) }
         }
         check(prefs!!.edit().putString("records", array.toString()).commit()) { "成长记录保存失败" }
         records = next
