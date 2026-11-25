@@ -31,12 +31,12 @@ internal object HomeLocationSentinel {
             return !HomeLocationAwareness.sentinelDefersWake(context, event.id)
 
         val now = Instant.now()
-        val messages = SharedExperienceTimeline.eventsInRange(role, now.minus(Duration.ofHours(12)), now.plusMillis(1))
-            .asSequence().filter { it.characterId == role &&
-                (it.channel == "私聊" || it.channel.contains("电话")) &&
-                it.evidenceKind in setOf(EventEvidenceKind.UserStatement, EventEvidenceKind.CharacterStatement) &&
-                com.jiacimu.lulu.LuluRepositories.memory.allowsRawRecall(it)
-            }.toList().takeLast(32)
+        val messages = com.jiacimu.lulu.LuluRepositories.memory.filterRawRecall(
+            SharedExperienceTimeline.eventsInRange(role, now.minus(Duration.ofHours(12)), now.plusMillis(1))
+                .filter { it.characterId == role &&
+                    (it.channel == "私聊" || it.channel.contains("电话")) &&
+                    it.evidenceKind in setOf(EventEvidenceKind.UserStatement, EventEvidenceKind.CharacterStatement) }
+            ).takeLast(32)
         val userIds = messages.filter { it.evidenceKind == EventEvidenceKind.UserStatement }.mapTo(hashSetOf()) { it.id }
         if (userIds.isEmpty()) {
             HomeLocationAwareness.finishSentinel(context, role, event.id, true, "无可核实近期用户原话，交由角色理解（未调用哨兵）")

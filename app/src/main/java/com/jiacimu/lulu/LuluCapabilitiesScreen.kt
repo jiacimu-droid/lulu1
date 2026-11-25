@@ -561,9 +561,7 @@ private fun Context.hasAccessibilityAccess(): Boolean {
 private fun Context.lastLocationLabel(): String {
     if (!granted(Manifest.permission.ACCESS_FINE_LOCATION)) return "未授权"
     val location = LuluLocationProvider.bestSystemLocation(this)
-    return location?.let {
-        "位置：%.6f, %.6f · 精度约 %.0f 米".format(it.latitude, it.longitude, it.accuracy)
-    } ?: "已授权，等待设备产生新的定位"
+    return location?.let(LuluLocationProvider::label) ?: "已授权，等待设备产生新的可靠定位"
 }
 
 private fun Context.recentForegroundPackage(): String? {

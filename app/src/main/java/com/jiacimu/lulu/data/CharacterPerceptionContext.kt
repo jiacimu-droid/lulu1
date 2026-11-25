@@ -248,11 +248,7 @@ internal object CharacterPerceptionContext {
         }
         // Prioritize the latest still-authorized zone cue even if older
         // unrelated unprocessed observations fill the bounded batch.
-        val zone = SharedExperienceTimeline.recentEvents(characterId, 120).lastOrNull { event ->
-            event.source == HomeLocationAwareness.SOURCE && isPerceptible(event, now) &&
-                HomeLocationAwareness.latestEventAllowed(context, characterId, event.id) &&
-                !PerceptionStimulusLedger.hasSeen(context, characterId, event.id, event.revision)
-        }
+        val zone = HomeLocationAwareness.latestPending(context, characterId)?.takeIf { isPerceptible(it, now) }
         return (listOfNotNull(zone) + unhandled + incoming).distinctBy { it.id }.take(12)
             .sortedWith(compareBy<SharedTimelineEvent> { it.occurredAt }.thenBy { it.id })
     }

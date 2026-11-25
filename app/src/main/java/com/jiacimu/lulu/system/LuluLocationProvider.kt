@@ -28,6 +28,13 @@ object LuluLocationProvider {
     fun backgroundAllowed(context: Context): Boolean = preciseAllowed(context) &&
         (Build.VERSION.SDK_INT < 29 || ContextCompat.checkSelfPermission(context,
             Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED)
+    fun systemEnabled(context: Context): Boolean {
+        val manager = context.getSystemService(LocationManager::class.java) ?: return false
+        return runCatching {
+            if (Build.VERSION.SDK_INT >= 28) manager.isLocationEnabled else
+                manager.isProviderEnabled(LocationManager.GPS_PROVIDER) || manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
+        }.getOrDefault(false)
+    }
     fun ageMillis(location: Location): Long {
         val elapsed = location.elapsedRealtimeNanos
         return if (elapsed > 0L) (SystemClock.elapsedRealtimeNanos() - elapsed) / 1_000_000L
@@ -79,7 +86,7 @@ object LuluLocationProvider {
         catch (_: Exception) { null }
 
     suspend fun freshLocation(context: Context): Location? = coroutineScope {
-        if (!preciseAllowed(context)) return@coroutineScope null
+        if (!preciseAllowed(context) || !systemEnabled(context)) { recent = null; return@coroutineScope null }
         val app = context.applicationContext
         val google = async { bounded { fused(app) } }
         val gps = async { bounded { nativeGps(app) } }
@@ -89,13 +96,14 @@ object LuluLocationProvider {
             null
         } else gps.await()
         if (!preciseAllowed(context)) return@coroutineScope null
-        choose(listOfNotNull(primary, native, bestSystemLocation(app)), 120_000L)?.also {
+        val active = choose(listOfNotNull(primary, native), 30_000L)
+        (active ?: choose(listOfNotNull(primary, native, bestSystemLocation(app)), 120_000L))?.also {
             recent = Location(it)
         }
     }
 
     fun bestSystemLocation(context: Context): Location? {
-        if (!preciseAllowed(context)) { recent = null; return null }
+        if (!preciseAllowed(context) || !systemEnabled(context)) { recent = null; return null }
         val manager = context.getSystemService(LocationManager::class.java) ?: return null
         val samples = runCatching { manager.getProviders(true).mapNotNull { provider ->
             runCatching { manager.getLastKnownLocation(provider) }.getOrNull()
@@ -103,7 +111,8 @@ object LuluLocationProvider {
         return choose(samples + listOfNotNull(recent), 120_000L)
     }
     fun label(location: Location): String =
-        "位置：%.6f, %.6f · 精度约 %.0f 米 · %s · %d 秒前".format(
+        "位置：%.6f, %.6f · 精度约 %.0f 米 · %s · 采集于 %s".format(
             location.latitude, location.longitude, location.accuracy,
-            location.provider, ageMillis(location).coerceAtLeast(0L) / 1000L)
+            location.provider, java.time.Instant.ofEpochMilli(location.time).atZone(java.time.ZoneId.systemDefault())
+                .format(java.time.format.DateTimeFormatter.ofPattern("MM-dd HH:mm:ss")))
 }
