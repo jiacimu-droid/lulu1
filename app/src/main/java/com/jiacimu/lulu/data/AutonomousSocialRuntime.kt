@@ -395,6 +395,9 @@ internal object AutonomousSocialRuntime {
         }.trim()
     }
 
+    internal fun isEconomyResidentEncounter(participants: List<String>, intent: String): Boolean =
+        participants.size >= 2 && participants.all { it.startsWith("resident:") } && intent.isBlank()
+
     private suspend fun generateEncounter(
         context: Context,
         session: MeetingSession,
@@ -456,7 +459,14 @@ internal object AutonomousSocialRuntime {
         // One director schedules actual turn opportunities. Each scheduled
         // response sees earlier actor-owned public choices, not imagined replies.
         // A single final literary pass later renders the committed experience.
-        val scenePlan = suggestEncounterPossibilities(
+        // For ordinary resident-only arrivals the world already provides a real
+        // location, activity and encounter. Let residents independently choose
+        // the opening and response instead of buying a second director request.
+        // Companion-involved encounters and explicit interactions keep the full director.
+        val residentCasual = isEconomyResidentEncounter(participantIds, encounterIntent)
+        val scenePlan = if (residentCasual) AutonomousEncounterDirector.Plan(turns = participantIds.map {
+            AutonomousEncounterDirector.Cue(it, 1, "根据真实现场、共同经历和本人意愿自然回应；无需强行开启话题")
+        }) else suggestEncounterPossibilities(
             participantIds, characters, authority, sharedPast, socialHistory, visitorNotices, worldTick, now)
         // Only a concrete supported tiny incident can enter the world, AFTER
         // director planning but BEFORE the characters independently react.
@@ -544,7 +554,7 @@ internal object AutonomousSocialRuntime {
                     自己选择是否与眼前的人交流、做个小动作，或者安静；别人也有自己的意愿。
                     只返回 JSON：
                     $sceneOutputShape
-                    ${if (directed) "本轮只返回当前阶段${cue.phase}的一个 beat，或直接返回本轮 segments。先读懂前面人物本人已选定的公开言行，再决定你的回应；不要提前替后面几轮编台词。若选择不参与，可返回 quiet；由本人决定如何理解导演给出的处境，不必服从建议的态度和结果。" else "这是一场完整的生活戏。可在 beats 中提出阶段1到5的本人公开言语或动作；没有想说的阶段可省略，不强凑，也不假装知道别人后来的回应。"}
+                    ${if (directed) "本轮只返回当前阶段${cue.phase}的一个 beat，或直接返回本轮 segments。先读懂前面人物本人已选定的公开言行，再决定你的回应；不要提前替后面几轮编台词。若选择不参与，可返回 quiet；由本人决定如何理解当前真实处境及可选互动机会，不必服从建议的态度和结果。" else "这是一场完整的生活戏。可在 beats 中提出阶段1到5的本人公开言语或动作；没有想说的阶段可省略，不强凑，也不假装知道别人后来的回应。"}
                     phase 只能是1至5整数且每个编号最多一次；每阶段 segments 为1至8项，每项 text 为1至900字符；各段是你自己愿意实施的动作。
                     你看得见前面参与者已经提议的公开阶段台词，可在这一段对这些已由本人选择的台词作回应，也可打趣、婉拒或安静。你并不知道后续尚未选择的人会说什么，不能提前声称他们答应或替他们表态。
                     ${if (directed) "只选择眼前这一段的真实回应，不演出尚未执行的共同活动和结果。" else "未来阶段只写即使他人没有按预想发言也能独立成立的本人行为，不演出尚未执行的共同活动和结果。"}
