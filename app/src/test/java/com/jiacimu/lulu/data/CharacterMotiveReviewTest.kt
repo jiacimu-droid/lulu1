@@ -83,6 +83,46 @@ class CharacterMotiveReviewTest {
         assertFalse(next.single { it.id == "future" }.fallback)
     }
 
+    @Test fun authoredAttentionAndDeadlineUseTheSameGoalReviewProjection() {
+        val now = Instant.parse("2026-10-18T15:00:00Z")
+        val m = motive().apply { remove("reviewAfter") }
+        CharacterMotiveProgress.applyPlan(m, JSONObject().put("reviewEverySeconds", 60)
+            .put("targetAt", now.plusSeconds(900).toString()), "attention", now)
+        val first = CharacterMotiveReview.from(m)!!
+        assertTrue(first.attention)
+        assertFalse(first.fallback)
+        assertEquals(now.plusSeconds(60), first.dueAt)
+        // A duplicate choice cannot postpone the already pending review.
+        CharacterMotiveProgress.applyPlan(m, JSONObject().put("reviewEverySeconds", 60),
+            "renewed", now.plusSeconds(15))
+        assertEquals(first.dueAt, CharacterMotiveReview.from(m)!!.dueAt)
+        m.put("reviewedAt", first.dueAt.toString())
+        CharacterMotiveProgress.consumeAttentionDue(m, first.dueAt)
+        CharacterMotiveProgress.ensureFollowUp(m, now.plusSeconds(7200), first.dueAt)
+        assertEquals(now.plusSeconds(120), CharacterMotiveReview.from(m)!!.dueAt)
+        CharacterMotiveProgress.applyPlan(m, JSONObject().put("reviewEverySeconds", 0),
+            "normal", first.dueAt)
+        assertFalse(CharacterMotiveReview.from(m)!!.attention)
+        assertEquals(now.plusSeconds(900), CharacterMotiveReview.from(m)!!.dueAt)
+        assertEquals("active", m.optString("status"))
+        m.put("status", "paused")
+        assertNull(CharacterMotiveReview.from(m))
+    }
+
+    @Test fun attentionLeaseIsBoundedAndNeverTreatsTimeOrReceiptAsGoalCompletion() {
+        val now = Instant.parse("2026-10-18T15:00:00Z")
+        val m = motive().apply { remove("reviewAfter") }
+        CharacterMotiveProgress.applyPlan(m, JSONObject().put("reviewEverySeconds", 60)
+            .put("reviewUntil", now.plusSeconds(86_400).toString()), "chosen", now)
+        assertEquals(now.plusSeconds(1800), CharacterMotiveProgress.attentionUntil(m))
+        CharacterMotiveProgress.applyPlan(m, JSONObject().put("reviewEverySeconds", 1), "invalid", now)
+        assertEquals(60L, CharacterMotiveProgress.attentionInterval(m))
+        CharacterMotiveProgress.ensureFollowUp(m, now.plusSeconds(7200), now.plusSeconds(1801))
+        assertTrue(CharacterMotiveReview.from(m)!!.fallback)
+        assertEquals("active", m.optString("status"))
+        assertFalse(m.has("reviewEverySeconds"))
+    }
+
     @Test fun lateByHalfAnHourStillGetsARealCharacterReviewInsteadOfVanishing() {
         val due = Instant.parse("2026-11-17T15:54:00Z")
         assertFalse(CharacterMotiveReview.tooLateForDedicatedReview(
