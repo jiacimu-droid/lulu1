@@ -271,9 +271,11 @@ object CharacterDevelopmentRuntime {
         val observedGeneration = DevelopmentReflectionGeneration.snapshot(p, characterId)
         val now = Instant.now().toEpochMilli()
         val persona = CharacterRuntime.personaConstraintSnapshot(characterId)
-        val sameDefinition = p.getString("persona:$characterId", "") == persona
-        if (sameDefinition && now - p.getLong("attempt:$characterId", 0) < 3_600_000) {
-            note(characterId, "成长反思间隔中")
+        // A persona edit must not bypass the paid consolidation interval.
+        // In-turn subjective learning and evidence collection are independent.
+        val lastAttempt = p.getLong("attempt:$characterId", 0)
+        if (lastAttempt > 0 && now >= lastAttempt && now - lastAttempt < 24L * 60 * 60_000L) {
+            note(characterId, "每日长期成长整理间隔中；新经历保留")
             return
         }
         val timeline = SharedExperienceTimeline.all(characterId)
@@ -347,6 +349,11 @@ object CharacterDevelopmentRuntime {
             note(characterId, "居民活动已暂停；成长证据保留待后续整理")
             return
         }
+        val extractionConnection = MemoryModelRuntime.extractionConnection()
+        if (extractionConnection == null) {
+            note(characterId, "未配置记忆提取模型；成长证据保留，不调用角色聊天模型")
+            return
+        }
         val growthEvidence = GrowthReflectionInput.select(events)
         val growthFacts = buildString {
             appendLine("【不可改写的人格原始设定摘录；完整版本由原 Store 保留并核验】")
@@ -372,15 +379,18 @@ object CharacterDevelopmentRuntime {
         LuluRepositories.performance.recordTiming("成长反思输入规划", 0,
             "角色=${characterId.take(36)};候选=${events.size};投入=${growthEvidence.size};" +
                 "factsChars=${growthFacts.length};rulesChars=${focusedGrowthReflectionInstruction.length}")
-        p.edit().putLong("attempt:$characterId", now).putString("persona:$characterId", persona).commit()
+        if (!p.edit().putLong("attempt:$characterId", now).putString("persona:$characterId", persona).commit()) {
+            note(characterId, "成长整理检查点未保存；未调用模型")
+            return
+        }
         val reply = LuluAiServices.gateway.generate(characterId,
             facts = growthFacts,
             instruction = focusedGrowthReflectionInstruction,
             source = "增量成长反思", title = "角色成长", maxTokens = 1400,
             contextMode = CompanionContextMode.Isolated,
-            connectionOverride = MemoryModelRuntime.extractionConnection()).getOrNull() ?: run {
+            connectionOverride = extractionConnection).getOrNull() ?: run {
                 // A down local proxy must not become a paid reflection attempt
-                // every five minutes. Keep the existing hourly attempt budget,
+                // every five minutes. Keep the daily attempt budget,
                 // pending generation and evidence unchanged for the next wake.
                 note(characterId, "模型请求失败，经历仍待整理")
                 return
