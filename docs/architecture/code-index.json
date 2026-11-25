@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-25T13:27:30.830873+00:00",
-  "commit": "c1c60ef3bc0b749a5cb083422bb88638cc7f35e6",
+  "generatedAt": "2026-11-25T13:34:18.062901+00:00",
+  "commit": "cc741d77f18dec97d514c0ca75df35123a3e06f1",
   "branch": "main",
-  "sourceFingerprint": "126c9b9c9617813b02c0d703c9ae92a7646dc7da64dc2d7046eed0849fa5f41e",
+  "sourceFingerprint": "6b2c9a49e3f6294f9571b474efb0c9f8e92182362ee7277745534fbf7393df72",
   "summary": {
     "files": 1542,
-    "lines": 332531,
+    "lines": 332648,
     "symbols": 4777
   },
   "symbolIndex": {
@@ -2003,7 +2003,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSelfActivityRuntime.kt",
-        "line": 355
+        "line": 387
       },
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluDisplayFrameBuffer.kt",
@@ -5995,7 +5995,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSelfActivityRuntime.kt",
-        "line": 41
+        "line": 48
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LuluCssRuntime.kt",
@@ -9561,7 +9561,7 @@
     "offer": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSelfActivityRuntime.kt",
-        "line": 212
+        "line": 225
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/CallExternalResultPolicyTest.kt",
@@ -9575,13 +9575,13 @@
     "latestConsideration": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSelfActivityRuntime.kt",
-        "line": 329
+        "line": 342
       }
     ],
     "CharacterSelfActivityWorker": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSelfActivityRuntime.kt",
-        "line": 421
+        "line": 453
       }
     ],
     "CharacterSocialRelationshipSnapshot": [
@@ -13985,13 +13985,13 @@
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3224
+        "line": 3228
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3987
+        "line": 3991
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -19689,25 +19689,25 @@
     "ownerHasNewInput": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneContinuation.kt",
-        "line": 327
+        "line": 329
       }
     ],
     "rememberCompletionReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneContinuation.kt",
-        "line": 337
+        "line": 339
       }
     ],
     "linkDeliveryCompletion": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneContinuation.kt",
-        "line": 351
+        "line": 353
       }
     ],
     "rememberGesture": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneContinuation.kt",
-        "line": 377
+        "line": 379
       }
     ],
     "showForeground": [
@@ -32565,7 +32565,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousAffordanceContext.kt",
       "lines": 183,
-      "sha256": "29fb78508606c7455385f66af06e692fb1955b92119a4b314c73befeda229548",
+      "sha256": "eee9565b4593e572337c6d5c57a8e0a916fd7276e2deaa4d8094b4974d7ede15",
       "symbols": [
         {
           "name": "recentSoloGames",
@@ -34512,28 +34512,28 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSelfActivityRuntime.kt",
-      "lines": 492,
-      "sha256": "1d56b58449222b89be2b2cf95b56eb211cf3a1fa05dc2f6da5fe9cd8e7b79379",
+      "lines": 578,
+      "sha256": "81e9ef9f3366867bcaf86d6d774819a23f806e083b48abf0081f154427f2c501",
       "symbols": [
         {
           "name": "parse",
-          "line": 41
+          "line": 48
         },
         {
           "name": "offer",
-          "line": 212
+          "line": 225
         },
         {
           "name": "latestConsideration",
-          "line": 329
+          "line": 342
         },
         {
           "name": "latest",
-          "line": 355
+          "line": 387
         },
         {
           "name": "CharacterSelfActivityWorker",
-          "line": 421
+          "line": 453
         }
       ]
     },
@@ -39143,8 +39143,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 4054,
-      "sha256": "b76b0801f05edbb4b5d724f5ce007d6988ee22b2ef76f9e8c5a8ab1fcb6a10f8",
+      "lines": 4058,
+      "sha256": "3c18488b5fc423e00c1a155961f52f86a935be41f1f053366cc49671a942ca28",
       "symbols": [
         {
           "name": "ProactivePerceptionRuntime",
@@ -39176,11 +39176,11 @@
         },
         {
           "name": "awaitsReadReply",
-          "line": 3224
+          "line": 3228
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 3987
+          "line": 3991
         }
       ]
     },
@@ -46128,8 +46128,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneContinuation.kt",
-      "lines": 989,
-      "sha256": "351ff88599ea7811ffab0b70fa653c8f0a819d13b0aa748f8b1c8b27f1da9130",
+      "lines": 995,
+      "sha256": "4981ac5d02d5b2d6eed0447d236f5e1db1fd32665d49f864ae0e95d2e3d32ec3",
       "symbols": [
         {
           "name": "Outcome",
@@ -46145,19 +46145,19 @@
         },
         {
           "name": "ownerHasNewInput",
-          "line": 327
+          "line": 329
         },
         {
           "name": "rememberCompletionReceipt",
-          "line": 337
+          "line": 339
         },
         {
           "name": "linkDeliveryCompletion",
-          "line": 351
+          "line": 353
         },
         {
           "name": "rememberGesture",
-          "line": 377
+          "line": 379
         }
       ]
     },
@@ -51430,8 +51430,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterSelfActivityRuntimeTest.kt",
-      "lines": 347,
-      "sha256": "595a7654eb927338b56689c38be0b81a8ef5f2bfb915716ec30f7adec49351c3",
+      "lines": 368,
+      "sha256": "d6a96bfb4a572c23e3f1aa33627e7c2fbb185513fdaee3028a8566a6956c25c4",
       "symbols": [
         {
           "name": "CharacterSelfActivityRuntimeTest",
