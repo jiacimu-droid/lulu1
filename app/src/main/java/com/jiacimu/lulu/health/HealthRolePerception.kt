@@ -115,10 +115,11 @@ internal object HealthRolePerception {
         val state = GadgetbridgeHealthStore.state.value
         if (!state.connected) return ""
         val today = now.atZone(ZoneId.systemDefault()).toLocalDate()
-        val day = state.days.firstOrNull { it.date == today } ?: state.latest
+        val day = state.days.filter { !it.date.isAfter(today) }.maxByOrNull { it.date }
         val sleep = latestSleep()
         if (day == null && sleep == null) return "健康 App 已连接，但暂时没有可读数据"
         val facts = buildList {
+            add("健康来源=已导入的健康记录；导入时间不等于实际测量时间")
             sleep?.let { add("最近一次睡眠：${it.rawFact()}") }
             val trend = recentSleeps().dropLast(1).takeLast(3)
             if (trend.isNotEmpty()) {
@@ -130,6 +131,8 @@ internal object HealthRolePerception {
                     },
                 )
             }
+            add(recentActivityContext(state.activitySamples, now))
+            day?.let { add("以下为${it.date}的日汇总（${if (it.date == today) "当天已导入部分" else "历史数据，不代表今天"}）") }
             day?.steps?.takeIf { it > 0 }?.let { add("步数=$it") }
             day?.calories?.let { add("活动热量=${it}千卡") }
             day?.distanceMeters?.let { meters ->
@@ -161,6 +164,27 @@ internal object HealthRolePerception {
             ?: "未知"
         return facts.joinToString("；") +
             "；健康 App最后同步=$sync。手环再次导出前，数据可能保持不变。"
+    }
+
+    internal fun recentActivityContext(samples: List<GadgetbridgeActivitySample>, now: Instant): String = buildString {
+        val end = now.epochSecond
+        val valid = samples.filter { it.epochSeconds in (end - 7200)..end }
+        val heart = valid.filter { it.heartRate != null }.maxByOrNull { it.epochSeconds }
+        if (heart == null) append("近2小时心率采样未知")
+        else {
+            val at = Instant.ofEpochSecond(heart.epochSeconds)
+            append("最近导入心率样本=${heart.heartRate}次/分；采样于$at（距今${(end - heart.epochSeconds) / 60}分钟，非实时心率）")
+        }
+        for (minutes in listOf(30, 60)) {
+            val rows = valid.filter { it.epochSeconds > end - minutes * 60L && it.steps != null }
+            append("；近${minutes}分钟")
+            if (rows.isEmpty()) append("无可用步数采样，活动未知")
+            else {
+                val latest = rows.maxOf { it.epochSeconds }
+                append("已导入${rows.size}条步数样本，记录合计${rows.sumOf { it.steps!!.toLong() }}步，最新采样于${Instant.ofEpochSecond(latest)}（覆盖可能不完整，不代表全部活动）")
+            }
+        }
+        append("；不得仅凭心率、步数或缺样判断焦虑、疲劳、清醒或入睡")
     }
 
     fun recordLatestSleep(characterId: String): HealthSleepObservation? {
