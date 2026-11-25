@@ -213,8 +213,8 @@ internal object LuluBackgroundPhoneContinuation {
             val ref = element.optString("ref")
             val editable = element.optBoolean("editable")
             val longClickable = element.optBoolean("longClickable")
-            if (ref.isBlank() || (label.isBlank() && !longClickable && !editable)) null
-            else "$ref=${label.ifBlank { if (editable) "文字输入框" else "无标签控件" }}" +
+            if (ref.isBlank() || (label.isBlank() && !longClickable && !editable && !element.optBoolean("scrollable"))) null
+            else "$ref=${label.ifBlank { if (editable) "文字输入框" else if (element.optBoolean("scrollable")) "滚动容器" else "无标签控件" }}" +
                 (if (editable) "（可编辑，位置${element.optInt("x")},${element.optInt("y")}）" else "") +
                 (if (element.optBoolean("clickable")) "（可点）" else "") +
                 (if (longClickable) "（可长按，位置${element.optInt("x")},${element.optInt("y")}）" else "") +
