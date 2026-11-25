@@ -191,8 +191,18 @@ internal object CharacterExperienceLearning {
         val args = runCatching { JSONObject(root.optString("fingerprint").substringAfter(':')) }
             .getOrNull() ?: return null
         val action = args.optString("action")
-        if (action !in setOf("launch", "navigate")) return null
-        val labels = com.jiacimu.lulu.system.LuluVirtualNavigation.labels(args) ?: return null
+        val labels = when (action) {
+            "launch", "navigate" -> com.jiacimu.lulu.system.LuluVirtualNavigation.labels(args) ?: return null
+            "tap_element" -> {
+                if (!result.optBoolean("navigationLearned") || args.optBoolean("longPress") ||
+                    args.optBoolean("sendLinkToChat")) return null
+                val step = result.optJSONArray("navigationSteps")?.optJSONObject(0) ?: return null
+                val label = step.optString("label")
+                if (label.isBlank()) return null
+                listOf(label)
+            }
+            else -> return null
+        }
         val pkg = result.optString("packageName").ifBlank { args.optString("packageName") }
         if (!pkg.matches(Regex("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+"))) return null
         if (args.optString("packageName").let { it.isNotBlank() && it != pkg }) return null
@@ -209,6 +219,7 @@ internal object CharacterExperienceLearning {
 
     private fun navigationContext(events: List<SharedTimelineEvent>): String {
         val methods = events.sortedByDescending { it.occurredAt }.mapNotNull(::navigationMethod)
+            .filter { it.action != "tap_element" } // passive edges require a matching current page
             .distinctBy { Triple(it.packageName, it.action, it.labels) }
             .filter { it.verified }.take(3)
         if (methods.isEmpty()) return ""
