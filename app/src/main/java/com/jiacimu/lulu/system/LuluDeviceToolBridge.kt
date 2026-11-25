@@ -628,7 +628,7 @@ object LuluDeviceToolBridge {
                 以已有性格、真实经历、关系和未完成愿望判断本轮刺激；先在 appraisal.privateIdeas 写下自己当轮实际的简短想法，然后选回应、工具或沉默。可以快乐、好奇、不满、矛盾、犹豫、提出反问，也可以保持安静。不要统一成温柔安慰或每轮自我剖析。
                 发生真实变化才填写 innerLife；不变时完全省略：
                 innerLife={"emotion":{"feeling":"感受","cause":"真实触发","otherFeeling":"并存感受","impulse":"冲动","restraint":"克制","strength":1到4,"halfLifeMinutes":30到1440},
-                "motives":[{"op":"start|revise|pause|resume|release|achieve","id":"已有ID","ref":"本轮新目标短引用","aim":"愿望","why":"原因","priority":1到3,"reason":"变化依据","nextStep":"可调整的一小步","waitingFor":"正在等的条件","successCondition":"实际怎样才算完成","stopCondition":"何时停止或暂缓","completionKind":"effect|execution，默认effect","reviewAfter":"未来ISO时间","outcomeEvidenceId":"达成依据的真实事件ID"}],
+                "motives":[{"op":"start|revise|pause|resume|release|achieve","id":"已有ID","ref":"本轮新目标短引用","aim":"愿望","why":"原因","priority":1到3,"reason":"变化依据","nextStep":"可调整的一小步","waitingFor":"正在等的条件","successCondition":"实际怎样才算完成","stopCondition":"何时停止或暂缓","completionKind":"effect|execution，默认effect","targetAt":"期望达成的ISO时刻","reviewAfter":"未来ISO复查时间","reviewEverySeconds":60,"reviewUntil":"可选ISO时刻","outcomeEvidenceId":"达成依据的真实事件ID"}],
                 "social":{"targetId":"user","interpretation":"对用户的主观看法","reason":"实际依据","dimensions":{"trust":"up|down|same","warmth":"up|down|same","ease":"up|down|same","friction":"up|down|same","boundarySafety":"up|down|same"}},
                 "selfCorrection":{"realization":"新认识","nextTime":"打算修正的做法"},
                 "thoughts":[{"thought":"未说出的想法","impulse":"冲动","hesitation":"顾虑"}]}。

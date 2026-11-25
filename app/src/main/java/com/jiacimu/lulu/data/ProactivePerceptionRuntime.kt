@@ -269,16 +269,31 @@ object ProactivePerceptionRuntime {
             // erase this character's *next* autonomous wake from WorkManager.
             // Re-evaluate after the promised alarm has had time to execute.
             val ordinaryDue = dueAtFor(context, conversation, policy, prefs, now)
+            val attentionDue = CharacterMotiveReviewScheduler.nextAttention(characterId, now)?.let {
+                val eligible = CharacterMotiveReview.eligibleAt(it.dueAt, policy, ZoneId.systemDefault())
+                val last = prefs.getLong("last_evaluation_$characterId", 0L)
+                // A due slot may have lost its first opportunity to real chat,
+                // quiet hours, a competing review or an upstream failure.
+                // Reuse existing clock and back off rather than arm a past alarm in a tight loop.
+                val pacing = if (last > 0L) Instant.ofEpochMilli(last).plusSeconds(60) else eligible
+                val busy = OnlineChatBatchStore.shouldDeferBackgroundWake(context, characterId) ||
+                    CompanionOnlineStore.unreadChatSnapshot(characterId).text.isNotBlank()
+                val retryAt = if (busy || (eligible.isBefore(now) &&
+                    prefs.getLong("last_terminal_model_rejection_$characterId", 0L) > 0L))
+                    now.plusSeconds(30) else eligible
+                maxOf(eligible, pacing, retryAt)
+            }
             // Only a self-directed activity CLOSE ENOUGH to actually cover the
             // next fallback window takes over. A single 11-hour-away hobby does
             // not count as a whole day of personally planned living.
             if (!CompanionOnlineStore.isOnline(characterId, now) &&
                 PerceptionWakePlanStore.plans.value[characterId]?.policySignature
                     ?.contains(":self-directed=none:") == false)
-                return@mapNotNull null
+                return@mapNotNull attentionDue
             val afterAlarm = GoalDeadlinePerceptionPolicy.passiveResumeAt(
                 CommitmentTaskStore.snapshot(characterId), now)
-            if (afterAlarm != null) maxOf(ordinaryDue, afterAlarm) else ordinaryDue
+            val regular = if (afterAlarm != null) maxOf(ordinaryDue, afterAlarm) else ordinaryDue
+            listOfNotNull(regular, attentionDue).minOrNull()
         }.minOrNull()
     }
 
@@ -310,6 +325,20 @@ object ProactivePerceptionRuntime {
             initialize(context)
             var total = 0
             for (id in latestPrivateConversations().map { it.characterId }.distinct()) {
+                // The existing native wake / foreground service clock may deliver
+                // a high-frequency goal slot before its WorkManager job.
+                if (!force && trigger == "角色时间间隔") {
+                    val attention = CharacterMotiveReviewScheduler.nextAttention(id, now)
+                    val policy = ProactivePerceptionPolicyStore.get(id)
+                    if (attention != null && !CharacterMotiveReview.eligibleAt(
+                            attention.dueAt, policy, ZoneId.systemDefault()).isAfter(now)) {
+                        total += runDueCycle(context,
+                            "目标高频感知：依据当前目标、时间、实际反馈和回执自主调整行动及感知节律",
+                            targetCharacterId = id, force = true, now = now, preserveOffline = true,
+                            motiveReviewId = attention.id, motiveReviewToken = attention.token)
+                        continue
+                    }
+                }
                 total += runDueCycle(context, trigger, id, force, now, onlineRevision,
                     requiresUnread, preserveOffline, requiredInteractionEvidenceId, onlineExpiryAtMillis,
                     motiveReviewId, motiveReviewToken)
