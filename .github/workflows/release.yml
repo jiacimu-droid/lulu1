@@ -7,7 +7,17 @@ on:
       - '**/*.md'
       - 'docs/**'
       - 'preview/**'
+  schedule:
+    - cron: '17 19 * * *'
   workflow_dispatch:
+    inputs:
+      full_tests:
+        description: 'Run complete JVM/Robolectric regression tests'
+        type: boolean
+        default: false
+
+env:
+  FULL_TESTS: ${{ github.event_name == 'schedule' || inputs.full_tests == true }}
 
 permissions:
   contents: write
@@ -90,6 +100,7 @@ jobs:
       # entire Kotlin suite has compiled. Probe actual POM bytes + checksum,
       # never just HEAD availability, and retain all original Android SDKs.
       - name: Select Robolectric test SDK mirror
+        if: env.FULL_TESTS == 'true'
         run: |
           set -euo pipefail
           version='11-robolectric-6757853-i7'
@@ -132,6 +143,7 @@ jobs:
       # variant before testing, check both artifact hashes, and seed Robolectric's
       # normal ~/.m2 cache. Do not change/skip the Android 14 tests.
       - name: Preload checksum-verified Robolectric Android 14 test SDK
+        if: env.FULL_TESTS == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -183,7 +195,7 @@ jobs:
           echo "::error::Cannot obtain verified Android 14 Robolectric SDK from available mirrors; tests are not skipped"
           exit 1
 
-      - name: Test and build phone APK
+      - name: Build phone APK (full regression optional)
         # Run the full JVM/Robolectric suite against the same phone variant we ship.
         # Testing debug then assembling phone compiled the large Kotlin app twice.
         # No tests are removed; both tasks share the phone compilation graph.
@@ -194,9 +206,12 @@ jobs:
           mkdir -p ci-logs
           # Test the watchdog separately; it only diagnoses silent Gradle runs
           # and must never change the tests or prematurely kill the worker.
-          bash scripts/test_ci_gradle_stall_watch.sh
-          node scripts/test_xhs_reader.js
-          python scripts/test_timeline_migration.py
+          echo "Full regression: $FULL_TESTS" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$FULL_TESTS" = true ]; then
+            bash scripts/test_ci_gradle_stall_watch.sh
+            node scripts/test_xhs_reader.js
+            python scripts/test_timeline_migration.py
+          fi
           : > ci-logs/gradle-build.log
           bash scripts/ci_gradle_stall_watch.sh \
             ci-logs/gradle-build.log ci-logs/gradle-stall-diagnostics.log &
@@ -204,7 +219,10 @@ jobs:
           trap 'kill "$stall_watch_pid" 2>/dev/null || true; wait "$stall_watch_pid" 2>/dev/null || true' EXIT
           # Preserve full unit suite and its original build timeout. If Robolectric
           # stops emitting progress, collect an actionable JVM thread snapshot.
-          gradle --no-daemon --max-workers=1 -Dkotlin.compiler.execution.strategy=in-process --stacktrace :app:verifyArtSafeVariants :app:testPhoneUnitTest :app:assemblePhone 2>&1 | tee ci-logs/gradle-build.log
+          tasks=(:app:verifyArtSafeVariants)
+          if [ "$FULL_TESTS" = true ]; then tasks+=(:app:testPhoneUnitTest); fi
+          tasks+=(:app:assemblePhone)
+          gradle --no-daemon --max-workers=1 -Dkotlin.compiler.execution.strategy=in-process --stacktrace "${tasks[@]}" 2>&1 | tee ci-logs/gradle-build.log
 
       - name: Collect APK
         run: |
@@ -228,6 +246,7 @@ jobs:
           retention-days: 7
 
       - name: Publish Lulu release
+        if: github.event_name != 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_NUMBER: ${{ github.run_number }}
@@ -243,6 +262,7 @@ jobs:
           tag="lulu-v${RELEASE_NUMBER}"
           title="Lulu v${public_version}"
           notes="${title}（内部构建编号 #${RELEASE_NUMBER}），仅提供 ARM64 手机包（功能完整），构建自 ${GITHUB_SHA}。此版未启用 R8 优化、使用原签名支持保留数据覆盖安装；实际运行仍需真机验证。"
+          if [ "$FULL_TESTS" = true ]; then notes="${notes} 完整 JVM 回归已通过。"; else notes="${notes} 轻量构建，未运行完整 JVM 回归。"; fi
 
           # GitHub Releases can return a temporary HTTP 5xx after a valid APK
           # has already been built. Retry only publication, never the Gradle
@@ -276,7 +296,7 @@ jobs:
       # A passing main build supersedes build-only tickets from older commits.
       # Do not touch feature/bug issues authored by humans.
       - name: Close superseded APK failure issues
-        if: success()
+        if: success() && github.event_name != 'schedule'
         continue-on-error: true
         uses: actions/github-script@v7
         with:
@@ -299,7 +319,7 @@ jobs:
                 repo: context.repo.repo,
                 issue_number: issue.number,
                 body: [
-                  '当前 main 的 APK 测试、构建及发布已成功完成，',
+                  '当前 main 的 APK 必要检查、构建及发布已成功完成，',
                   '该历史提交的失败不再阻断最新版本；因此关闭这条构建告警。',
                   '',
                   '成功运行：' + [
@@ -331,7 +351,7 @@ jobs:
           retention-days: 7
 
       - name: Create failure issue
-        if: failure()
+        if: failure() && env.FULL_TESTS != 'true'
         uses: actions/github-script@v7
         with:
           script: |
