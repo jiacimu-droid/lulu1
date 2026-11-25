@@ -219,7 +219,7 @@ internal fun DigitalWorldMapLobby(
                 } else {
                     TextButton(onClick = { showShop = true }) { Text("商店") }
                 }
-                WorldBalanceButton(onClick = { showOwnerWallet = true })
+
                 if (activeHomeId != null || activeSceneCode == null) {
                     MeetingToolButton(
                         icon = Icons.Outlined.Chair,
@@ -257,6 +257,10 @@ internal fun DigitalWorldMapLobby(
             colors = TopAppBarDefaults.topAppBarColors(containerColor = LuluColors.Paper),
         )
 
+        if (!immersiveDiorama) Row(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
+            WorldBalanceButton(onClick={showOwnerWallet=true})
+            TextButton(onClick={showOwnerItems=true}){Text("我的物品")}
+        }
         if (activeSceneCode == null) {
             if (walkingStreet) {
                 val addresses = buildList {

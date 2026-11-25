@@ -1161,6 +1161,17 @@ internal object CompanionActionRuntime {
                     val summary=if(self)"已购买${product.name}，进入本人库存" else "已购买并实际送达${product.name}"
                     return@runCatching CompanionActionResult(true,summary,evidenceId=receipt)
                 }
+                if(worldAction in setOf("store_world_inventory","retrieve_world_inventory")){
+                    require(DigitalLifeProfileStore.isEnabled(characterId)&&DigitalWorldStore.locationOf(characterId)==DigitalWorldStore.homeLocation(characterId)){"需要回到自己的家使用收纳柜"}
+                    val sku=args.optString("sku").trim();val count=args.optInt("count",1);val request=args.optString("transactionId").trim()
+                    require(request.isNotBlank()){ "需要本次收纳唯一编号" }
+                    val putting=worldAction=="store_world_inventory"
+                    com.jiacimu.lulu.games.SkyfallLedger(context).moveInventory("role:$characterId",sku,count,putting,request)
+                    val summary=if(putting)"实际将 $count 件$sku 放入家中收纳柜" else "实际从收纳柜取出 $count 件$sku"
+                    val id="world-storage-$characterId-$request"
+                    SharedExperienceTimeline.record(eventId=id,characterId=characterId,channel="数字世界",speaker=character.displayName,content=summary,occurredAt=now,triggerExtraction=false)
+                    return@runCatching CompanionActionResult(true,summary,evidenceId=id)
+                }
                 if (worldAction == "consume_world_item" || worldAction == "place_world_item" || worldAction=="store_world_item") {
                     require(DigitalLifeProfileStore.isEnabled(characterId)) { "只有数字生命可使用数字物品" }
                     val sku = args.optString("sku").trim()
@@ -1216,10 +1227,10 @@ internal object CompanionActionRuntime {
                         ResidentSocialMailbox.initialize(context)
                         if (ResidentSocialMailbox.historyForInspection(characterId).none { it.fromId == characterId && it.toId == target && it.content.contains(WorldEconomyChatReceipt.marker(receipt)) }) {
                             ResidentSocialMailbox.sendBubbles(characterId, target,
-                                listOf("已到账的世界币转账：$amount 枚 [世界币凭证|$receipt]"), at = now, requestPeerReview = requestPeerReview)
+                                listOf("已到账的数字币转账：$amount 枚 [数字币凭证|$receipt]"), at = now, requestPeerReview = requestPeerReview)
                         }
                     }
-                    return@runCatching CompanionActionResult(true, "已向$targetName 转账 $amount 世界币，已到账", evidenceId = receipt)
+                    return@runCatching CompanionActionResult(true, "已向$targetName 转账 $amount 数字币，已到账", evidenceId = receipt)
                 }
                 if (worldAction == "gift_home_furniture") {
                     val receipt = DigitalWorldStore.giftFurnitureToOwner(characterId, args.optString("styleId"), now,

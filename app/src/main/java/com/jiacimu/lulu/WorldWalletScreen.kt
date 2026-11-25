@@ -187,18 +187,20 @@ internal fun WorldOwnerWalletDialog(onDismiss: () -> Unit) {
 }
 
 @Composable
-internal fun WorldOwnerHomeItemsDialog(onDismiss: () -> Unit) {
+internal fun WorldOwnerHomeItemsDialog(onDismiss: () -> Unit, initialMode:Int=0) {
     val context = LocalContext.current
     val ledger = remember(context) { SkyfallLedger(context) }
     val rev by SkyfallLedger.revisions.collectAsState()
     val world by DigitalWorldStore.state.collectAsState()
     val goods = remember(rev) { ledger.inventoryItems("user") }
+    val bag = remember(rev) { ledger.bagItems("user") }
+    val stored = remember(rev) { ledger.storedItems("user") }
     val outfit = remember(rev) { ledger.appearance("user") }
     val placed = remember(rev) { ledger.placedGifts("user") }
     val origins=remember(rev){ledger.giftOrigins("user")}
     val furniture = world.items.filter { it.ownerCharacterId == DigitalWorldStore.OWNER_HOME_ID }
     val shownFurniture=remember(furniture){buildDigitalRoomProps(furniture).map{it.item.id}.toSet()}
-    var mode by remember { mutableStateOf(0) }
+    var mode by remember { mutableStateOf(initialMode) }
     var showBodyEditor by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var editId by remember { mutableStateOf<String?>(null) }
@@ -209,7 +211,7 @@ internal fun WorldOwnerHomeItemsDialog(onDismiss: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("物品", "家具", "买家具", "衣柜","礼物记录").forEachIndexed { index, title ->
+                    listOf("背包", "家具", "买家具", "衣柜","礼物记录","收纳柜").forEachIndexed { index, title ->
                         FilterChip(selected = mode == index, onClick = { mode = index }, label = { Text(title) })
                     }
                 }
@@ -217,12 +219,12 @@ internal fun WorldOwnerHomeItemsDialog(onDismiss: () -> Unit) {
                 LazyColumn(Modifier.heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     when (mode) {
                         0 -> {
-                            if (goods.isEmpty()) item { Text("还没有礼物或商品") }
-                            items(goods.entries.filter { DigitalWorldEconomy.byName(it.key)?.slot.isNullOrBlank() }, key = { it.key }) { entry ->
+                            if (bag.none { DigitalWorldEconomy.byName(it.key)?.slot.isNullOrBlank() }) item { Text("背包空空的") }
+                            items(bag.entries.filter { DigitalWorldEconomy.byName(it.key)?.slot.isNullOrBlank() }, key = { it.key }) { entry ->
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     val product = DigitalWorldEconomy.byName(entry.key)
                                     if(product!=null) WorldItemArt(product,edge=44.dp)
-                                    Text("${entry.key} ×${entry.value}",Modifier.weight(1f))
+                                    Column(Modifier.weight(1f)){Text("${entry.key} ×${entry.value}");TextButton(onClick={runCatching{ledger.moveInventory("user",entry.key,1,true)}.onSuccess{message="已放进收纳柜"}.onFailure{message=it.message.orEmpty()}}){Text("收起一件")}}
                                     if (product?.id in setOf("flower","plush","book")) {
                                         TextButton(enabled = placed.count { it.sku == entry.key } < entry.value, onClick = { runCatching { ledger.placeGift("user",entry.key) }.onSuccess { message = "已放到房间，可自由布置" }.onFailure { message = it.message.orEmpty() } }) { Text("摆出") }
                                     }
@@ -258,6 +260,18 @@ internal fun WorldOwnerHomeItemsDialog(onDismiss: () -> Unit) {
                                     DigitalWorldEconomy.byName(entry.key)?.let{WorldItemArt(it,edge=48.dp)}
                                     Text(entry.key,Modifier.weight(1f))
                                     TextButton(onClick = { runCatching { ledger.wear("user", entry.key) }.onFailure { message = it.message.orEmpty() } }) { Text(if(entry.key in outfit.clothes.values) "取下" else "穿戴") }
+                                }
+                            }
+                        }
+                        5 -> {
+                            item { Text("家中的收纳 · 取出才会回到随身背包",fontSize=12.sp) }
+                            if(stored.isEmpty())item{Text("收纳柜暂时是空的")}
+                            items(stored.entries,key={it.key}){entry ->
+                                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
+                                    DigitalWorldEconomy.byName(entry.key)?.let{WorldItemArt(it,edge=48.dp)}
+                                    Column(Modifier.weight(1f)){Text(entry.key);Text("已收起 ${entry.value} 件",fontSize=11.sp)}
+                                    TextButton(onClick={runCatching{ledger.moveInventory("user",entry.key,1,false)}.onSuccess{message="已取回背包"}.onFailure{message=it.message.orEmpty()}}){Text("取出")}
+                                    if(DigitalWorldEconomy.byName(entry.key)?.id in setOf("flower","plush","book"))TextButton(onClick={runCatching{ledger.placeGift("user",entry.key)}.onSuccess{message="已摆到房间"}.onFailure{message=it.message.orEmpty()}}){Text("摆出")}
                                 }
                             }
                         }
@@ -311,7 +325,7 @@ internal fun WorldSceneBagDialog(onDismiss: () -> Unit, onAction:(String)->Unit 
     val context = LocalContext.current
     val ledger = remember(context) { SkyfallLedger(context) }
     val rev by SkyfallLedger.revisions.collectAsState()
-    val goods = remember(rev) { ledger.inventoryItems("user") }
+    val goods = remember(rev) { ledger.bagItems("user") }
     val outfit = remember(rev) { ledger.appearance("user") }
     var error by remember { mutableStateOf("") }
     AlertDialog(onDismissRequest = onDismiss, title = { Text("随身物品") }, text = {
