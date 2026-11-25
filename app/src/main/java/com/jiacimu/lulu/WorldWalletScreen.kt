@@ -226,7 +226,7 @@ internal fun WorldOwnerHomeItemsDialog(onDismiss: () -> Unit, initialMode:Int=0)
                                     if(product!=null) WorldItemArt(product,edge=44.dp)
                                     Column(Modifier.weight(1f)){Text("${entry.key} ×${entry.value}");TextButton(onClick={runCatching{ledger.moveInventory("user",entry.key,1,true)}.onSuccess{message="已放进收纳柜"}.onFailure{message=it.message.orEmpty()}}){Text("收起一件")}}
                                     if (product?.id in setOf("flower","plush","book")) {
-                                        TextButton(enabled = placed.count { it.sku == entry.key } < entry.value, onClick = { runCatching { ledger.placeGift("user",entry.key) }.onSuccess { message = "已放到房间，可自由布置" }.onFailure { message = it.message.orEmpty() } }) { Text("摆出") }
+                                        TextButton(enabled = entry.value>0, onClick = { runCatching { ledger.placeGift("user",entry.key,fromStorage=false) }.onSuccess { message = "已放到房间，可自由布置" }.onFailure { message = it.message.orEmpty() } }) { Text("摆出") }
                                     }
                                     if (product != null && product.servings > 0) {
                                         Column { Text("${ledger.remainingServings("user",entry.key)}/${product.servings}份", fontSize = 11.sp)

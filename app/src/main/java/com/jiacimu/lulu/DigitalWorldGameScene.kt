@@ -202,7 +202,8 @@ internal fun DigitalWorldGameScene(
     val displayRoomItems = remember(roomItems, nativeHome, placedGifts) {
         (if (nativeHome == null) roomItems else roomItems.filterNot { it.id.startsWith("home-reading-shelf-") }) + placedGifts
     }
-    val props = remember(displayRoomItems) { buildDigitalRoomProps(displayRoomItems) }
+    val nativeHomeProps = remember(nativeHome) { nativeHome?.let(::nativeResidentHomeProps).orEmpty() }
+    val props = remember(displayRoomItems,nativeHomeProps) { buildDigitalRoomProps(nativeHomeProps.map{it.item}+displayRoomItems) }
     val appearances = remember(wardrobeRevision, wardrobeClock, residents, nativeResidents) {
         wardrobe.appearances(residents.map { "role:${it.characterId}" } + nativeResidents.map { "role:${com.jiacimu.lulu.data.ResidentCharacterBridge.characterId(it.id)}" } + "user",wardrobeClock)
     }
@@ -212,8 +213,7 @@ internal fun DigitalWorldGameScene(
     var cafeMenu by remember(sceneKey) { mutableStateOf(false) }
     var playerRest by remember(sceneKey) { mutableStateOf<Pair<String, ResidentPose>?>(null) }
 
-    val nativeHomeProps = remember(nativeHome) { nativeHome?.let(::nativeResidentHomeProps).orEmpty() }
-    val interactiveProps = nativeHomeProps + props
+    val interactiveProps = props
     val venueAnchors = remember(sceneCode) { DigitalWorldVenueAnchors.forScene(sceneCode) }
     val discoverySpots = remember(sceneCode) { DigitalWorldExplorationSpots.forScene(sceneCode) }
     val obstacles = remember(interactiveProps) {
