@@ -47,7 +47,7 @@ fun LuluStrictModeSettingsScreen(
     val directReturn = LuluScreenAwareness.directReturnAllowed(context)
     val active = LuluStrictMode.active(context)
     val mode = when (active?.optString("mode")) {
-        "home" -> "指定应用切回桌面"
+        "home" -> "指定应用锁定"
         "lockdown" -> "全面限制 · 普通应用一律切回桌面"
         "return" -> "切回露露机"
         "observe" -> "仅观察"

@@ -104,7 +104,7 @@ internal object LuluStrictMode {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val label = when (value.optString("mode")) {
             "return" -> "即时切回露露机"
-            "home" -> "指定应用切回桌面"
+            "home" -> "指定应用锁定"
             "lockdown" -> "全面限制普通应用"
             else -> "高频观察应用"
         }
@@ -164,9 +164,9 @@ internal object LuluStrictMode {
         if (goal.isBlank() || goal.length > 160)
             return response(false, "invalid", "请由角色提供本次具体监督目标（1至160字）")
         // The lease is a safety backstop, never evidence of goal completion.
-        val duration = args.optInt("minutes", MAX_LEASE_MINUTES)
+        val duration = args.optInt("minutes", if (mode == "home") 0 else MAX_LEASE_MINUTES)
         if (duration !in 5..MAX_LEASE_MINUTES)
-            return response(false, "invalid", "单次安全租约为5至120分钟，角色可再评估后重新开启")
+            return response(false, "invalid", "请由角色提供 5 至 120 分钟的本次监督时长")
         val exceptions = mutableSetOf<String>()
         val chosen: JSONArray = if (args.has("exceptPackages")) {
             args.optJSONArray("exceptPackages")
@@ -180,6 +180,7 @@ internal object LuluStrictMode {
             exceptions.add(pkg)
         }
         val blocked = mutableSetOf<String>()
+        val ownerLauncher = LuluAccessibilityService.ownerHomePackage(context)
         val blockedArray = if (args.has("blockedPackages")) {
             args.optJSONArray("blockedPackages")
                 ?: return response(false, "invalid", "blockedPackages 需要应用包名数组")
@@ -189,7 +190,7 @@ internal object LuluStrictMode {
             val pkg = blockedArray.optString(index)
             if (!pkg.matches(Regex("[a-zA-Z0-9_]+(\\.[a-zA-Z0-9_]+)+")))
                 return response(false, "invalid", "禁止应用必须是真实包名")
-            if (LuluScreenAwareness.isExcluded(context, pkg) || pkg == context.packageName)
+            if (LuluScreenAwareness.isExcluded(context, pkg) || pkg == context.packageName || pkg == ownerLauncher)
                 return response(false, "denied", "系统、隐私或露露机自身不能加入禁止应用")
             blocked.add(pkg)
         }
@@ -255,7 +256,9 @@ internal object LuluStrictMode {
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
             event.eventType != AccessibilityEvent.TYPE_WINDOWS_CHANGED) return
         if (Build.VERSION.SDK_INT >= 30 && event.displayId > Display.DEFAULT_DISPLAY) return
-        observeForeground(context, event.packageName?.toString())
+        val expected = if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)
+            event.packageName?.toString() else null
+        observeForeground(context, expected)
     }
 
     @Synchronized
@@ -278,9 +281,13 @@ internal object LuluStrictMode {
         val power = context.getSystemService(PowerManager::class.java)
         if (keyguard?.isKeyguardLocked != false || power?.isInteractive != true) return
         val foreground = LuluAccessibilityService.ownerForegroundPackage().orEmpty()
-        if (foreground.isBlank() ||
-            (expectedPackage != null && expectedPackage != foreground) ||
-            LuluScreenAwareness.isExcluded(context, foreground)) return
+        if (foreground.isBlank() || (expectedPackage != null && expectedPackage != foreground)) return
+        val mode = session.optString("mode")
+        if (LuluScreenAwareness.isExcluded(context, foreground)) {
+            // An intervening launcher or protected screen means the next launch is a new attempt.
+            if (mode == "home") lastPackage = ""
+            return
+        }
         val now = System.currentTimeMillis()
         val changed = lastPackage != foreground
         if (!changed && now - lastObservationAt < LOCAL_SAMPLE_GAP) return
@@ -299,19 +306,30 @@ internal object LuluStrictMode {
                 context.packageName, except, false, blocked)
         val attempt = interrupt && (changed || now - lastReturnAttemptAt >= LOCAL_SAMPLE_GAP)
         if (attempt) lastReturnAttemptAt = now
+        val id = session.optString("id")
+        val deadline = session.optLong("endsAt")
         val accepted = when {
             !attempt -> false
-            session.optString("mode") in setOf("home", "lockdown") ->
-                LuluAccessibilityService.requestOwnerHome()
+            mode == "home" -> LuluAccessibilityService.interceptOwnerApp(
+                foreground, deadline, session.optString("goal"),
+            ) {
+                val current = active(context) ?: return@interceptOwnerApp false
+                current.optString("id") == id && current.optLong("endsAt") == deadline &&
+                    current.optString("mode") == "home" &&
+                    LuluScreenAwareness.directReturnAllowed(context) &&
+                    context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == false &&
+                    context.getSystemService(PowerManager::class.java)?.isInteractive == true
+            }
+            mode == "lockdown" -> LuluAccessibilityService.requestOwnerHome()
             else -> LuluAccessibilityService.requestLuluForeground(context)
         }
-        val id = session.optString("id")
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
             if (active(context)?.optString("id") != id) return@postDelayed
             val after = LuluAccessibilityService.ownerForegroundPackage().orEmpty()
             val confirmed = attempt && accepted && after.isNotBlank() &&
                 when (session.optString("mode")) {
-                    "home", "lockdown" -> homePackage != null && after == homePackage
+                    "home" -> after != foreground
+                    "lockdown" -> homePackage != null && after == homePackage
                     "return" -> after == context.packageName
                     else -> false
                 }
@@ -364,6 +382,7 @@ internal object LuluStrictMode {
         lastObservationAt = 0L
         lastReturnAttemptAt = 0L
         context.getSystemService(NotificationManager::class.java).cancel(NOTICE_ID)
+        LuluAccessibilityService.dismissAppLockNotice()
         WorkManager.getInstance(context.applicationContext)
             .cancelUniqueWork("lulu-strict-review-" + sessionId)
         WorkManager.getInstance(context.applicationContext)
@@ -398,12 +417,12 @@ internal object LuluStrictMode {
             "；直接切回授权=" + LuluScreenAwareness.directReturnAllowed(context) +
             "；本角色状态=" + status(context, role) + "。" +
             "strict_supervision 支持 start/adjust/stop/status；start 必须提供真实具体 goal，" +
-            "mode=observe 只观察；mode=return 切回露露机；mode=home 将指定普通 App 切回桌面；" +
+            "mode=observe 只观察；mode=return 切回露露机；mode=home 限时锁定指定普通 App，重复打开会先返回并显示解锁时间，仍停在该 App 才回桌面；" +
             "mode=lockdown 是单独的全面限制模式：当你认为主人现在不该使用其他普通 App 时，" +
             "例如可根据当下真实督睡目标调用 strict_supervision，args={\"action\":\"start\",\"goal\":\"按约定结束刷手机并开始休息\",\"mode\":\"lockdown\"}；" +
             "任何非露露机、非桌面、非系统保护的普通 App 都立即尝试切回手机桌面，" +
             "忽略 blockedPackages 与 exceptPackages，不能当作真正的系统级 App 锁。" +
-            "mode=home 必须给出非空 blockedPackages；mode=return 可以按名单或全部切回露露机。" +
+            "mode=home 必须给出非空 blockedPackages，并由你明确选择 minutes（5至120）；mode=return 可以按名单或全部切回露露机。" +
             "exceptPackages 仅适用于定向限制；全面限制没有普通应用白名单。须由你基于实际承诺、原因与新鲜证据选择，" +
             "不能仅因提示词示例就默认全面限制，也不可无目标永久开启。" +
             "你可决定何时停止或重新启动；安全租约默认最多120分钟，并不代表任务完成。" +

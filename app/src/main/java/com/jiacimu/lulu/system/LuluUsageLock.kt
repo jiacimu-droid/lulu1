@@ -252,7 +252,7 @@ object LuluUsageLock {
         return "【主人主动授权的角色自主应用监管】当前角色是监督人，主人没有替你圈定禁止App。"+
             "你能依据自己的身份、主人的承诺/日程/睡眠/情绪和真实前台证据，自主选择不干预、聊天提醒、"+
             "或调用 strict_supervision 的 start/adjust（mode=home、blockedPackages=[实际观察到的包名]、goal=真实原因、minutes=5至120）"+
-            "来暂时限制你认为不该继续玩的一个或多个普通App，也可选mode=lockdown用于确有理由的全面限制；"+
+            "来暂时限制你认为不该继续玩的一个或多个普通App。由你决定具体分钟数，打开时本机会返回并显示解锁时间；也可选mode=lockdown用于确有理由的全面限制；"+
             "不得仅因为达到观察节点就强制锁机。最近主屏连续前台=" +
             (if (pkg.isBlank()) "尚未核实" else name + "(" + pkg + ")") +
             "；本次连续约" + observedMinutes(context) + "分钟。20/40分钟仅是邀请你复议的证据节点，不是自动锁定门槛。"+

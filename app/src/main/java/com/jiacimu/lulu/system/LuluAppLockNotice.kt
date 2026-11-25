@@ -1,0 +1,90 @@
+package com.jiacimu.lulu.system
+
+import android.accessibilityservice.AccessibilityService
+import android.graphics.PixelFormat
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.view.WindowManager
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
+import com.jiacimu.lulu.data.LuluAppearanceStore
+import com.jiacimu.lulu.data.LuluCssSheet
+import com.jiacimu.lulu.data.LuluCssStore
+import java.text.DateFormat
+import java.util.Date
+
+internal class LuluAppLockNotice(private val service: AccessibilityService) {
+    private val handler = Handler(Looper.getMainLooper())
+    private val manager = service.getSystemService(WindowManager::class.java)
+    private var card: LinearLayout? = null
+    private val remove = Runnable { dismiss() }
+
+    fun show(pkg: String, endsAt: Long, reason: String) {
+        dismiss()
+        val label = runCatching {
+            service.packageManager.getApplicationInfo(pkg, 0).loadLabel(service.packageManager).toString()
+        }.getOrDefault(pkg)
+        val until = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(endsAt))
+        val detail = "$label · $until 解锁"
+        val windowManager = manager ?: return
+        LuluAppearanceStore.initialize(service)
+        LuluCssStore.initialize(service)
+        val profile = LuluCssSheet.parse(LuluCssStore.css.value)
+            .profile("Home", LuluAppearanceStore.state.value.active("Home"))
+        val palette = profile.palette
+        val view = LinearLayout(service).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(14), dp(18), dp(14))
+            elevation = dp(8).toFloat()
+            background = GradientDrawable().apply {
+                setColor(palette.card.toInt())
+                cornerRadius = dp(profile.corner).toFloat()
+                setStroke(dp(1), palette.border.toInt())
+            }
+            addView(line("今天应用已被锁定", 16f, palette.ink.toInt(), true))
+            addView(line(detail, 13f, palette.muted.toInt()).apply {
+                setPadding(0, dp(5), 0, 0)
+            })
+            if (reason.isNotBlank()) addView(line(reason.take(80), 12f, palette.muted.toInt()).apply {
+                maxLines = 2
+                setPadding(0, dp(4), 0, 0)
+            })
+        }
+        val width = (service.resources.displayMetrics.widthPixels - dp(32)).coerceIn(dp(180), dp(360))
+        val params = WindowManager.LayoutParams(
+            width, WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+            y = dp(54)
+        }
+        runCatching { windowManager.addView(view, params) }.onSuccess {
+            card = view
+            handler.postDelayed(remove, 3000L)
+        }.onFailure {
+            Toast.makeText(service, "应用已锁定 · $detail", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun dismiss() {
+        handler.removeCallbacks(remove)
+        card?.let { runCatching { manager?.removeViewImmediate(it) } }
+        card = null
+    }
+
+    private fun dp(size: Int): Int = (size * service.resources.displayMetrics.density + 0.5f).toInt()
+
+    private fun line(text: String, size: Float, ink: Int, bold: Boolean = false) =
+        TextView(service).apply {
+            this.text = text
+            textSize = size
+            setTextColor(ink)
+            if (bold) setTypeface(Typeface.DEFAULT, Typeface.BOLD)
+        }
+}
