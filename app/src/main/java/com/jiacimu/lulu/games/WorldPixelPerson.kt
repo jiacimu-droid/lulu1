@@ -6,79 +6,119 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.jiacimu.lulu.ResidentPose
 import com.jiacimu.lulu.data.DigitalWorldEconomy
+import com.jiacimu.lulu.drawWorldItemSprite
+import kotlin.math.abs
 
-/** Original local pixel art, using one 32x44 body grid for player, role and resident.
- * All costume layers derive from committed inventory; no generated image or network needed. */
+internal enum class WorldFacing { FRONT, BACK, LEFT, RIGHT }
+internal fun worldFacing(dx:Float,dy:Float,previous:WorldFacing=WorldFacing.FRONT):WorldFacing =
+    if(abs(dx)+abs(dy)<.04f) previous else if(abs(dx)>abs(dy)) {
+        if(dx<0) WorldFacing.LEFT else WorldFacing.RIGHT
+    } else if(dy<0) WorldFacing.BACK else WorldFacing.FRONT
+
+/** A 40x58 cell, roughly three-and-a-half-head full body, not an avatar pasted on a torso.
+ * Outfits remain independent owned layers. All four views have their own silhouette and eyes. */
 internal fun DrawScope.drawWorldPixelPerson(identity: String, coat: Color,
-    appearance: SkyfallLedger.WorldAppearance, walk: Float, pose: ResidentPose, player: Boolean = false, sip: Boolean = false) {
-    val seed = identity.hashCode() and Int.MAX_VALUE
-    val ink = Color(0xFF47383C)
-    val hairstyle=appearance.hairStyle.takeIf { it in 0..3 } ?: (seed/3)%4
-    val hair = listOf(Color(0xFF3D3032), Color(0xFF664638), Color(0xFF9B745A), Color(0xFF343B49), Color(0xFFBB9577))[appearance.hairColor.takeIf { it in 0..4 } ?: seed%5]
-    val skin = listOf(Color(0xFFF5D2B6), Color(0xFFE5B89B), Color(0xFFD8A286), Color(0xFFF3C4A6))[appearance.skinTone.takeIf { it in 0..3 } ?: (seed/7)%4]
-    fun shade(c: Color, f: Float) = c.copy(red = (c.red * f).coerceIn(0f, 1f), green = (c.green * f).coerceIn(0f, 1f), blue = (c.blue * f).coerceIn(0f, 1f))
-    fun part(slot: String) = DigitalWorldEconomy.byName(appearance.clothes[slot].orEmpty())
-    fun tint(slot: String, fallback: Color) = part(slot)?.let { Color(it.tint) } ?: fallback
-    fun px(c: Color, x: Int, y: Int, w: Int, h: Int) { drawRect(c, Offset(x.toFloat(), y.toFloat()), Size(w.toFloat(), h.toFloat())) }
-    val dress = part("dress")
-    val top = dress?.let { Color(it.tint) } ?: tint("top", coat)
-    val pants = dress?.let { Color(it.tint) } ?: tint("bottom", Color(0xFF536473))
-    val shoes = tint("shoes", Color(0xFF514147))
-    val step = (walk * 2).toInt()
-    val seated = pose == ResidentPose.SIT
-    val shift = if (seated) 4 else 0
-    // Legs, shoes and garment hem; separate joints keep clothing attached during steps.
-    if (seated) {
-        px(ink,-10,-10,20,6); px(pants,-9,-10,18,5); px(ink,-7,-5,6,5); px(ink,3,-5,6,5)
-        px(shoes,-8,-2,7,2); px(shoes,3,-2,8,2)
-    } else {
-        for (i in 0..1) {
-            val x = if (i == 0) -7 else 2
-            val dy = if (i == 0) step else -step
-            px(ink,x-1,-13+dy,7,12); px(pants,x,-12+dy,5,9); px(shade(pants,.82f),x+3,-11+dy,2,8)
-            px(ink,x-2,-4+dy,9,4); px(shoes,x-1,-3+dy,7,2); px(shade(shoes,1.28f),x-1,-3+dy,3,1)
+    appearance: SkyfallLedger.WorldAppearance, walk: Float, pose: ResidentPose,
+    player: Boolean = false, sip: Boolean = false, direction:WorldFacing=WorldFacing.FRONT) {
+    val seed=identity.hashCode() and Int.MAX_VALUE
+    val ink=Color(0xFF51424A)
+    val hairStyle=appearance.hairStyle.takeIf{it in 0..3} ?: (seed/3)%4
+    val hair=listOf(Color(0xFF473740),Color(0xFF78513E),Color(0xFFAB815F),Color(0xFF384B60),Color(0xFFCEA981))[appearance.hairColor.takeIf{it in 0..4} ?: seed%5]
+    val skin=listOf(Color(0xFFF5D6BA),Color(0xFFE6BB9B),Color(0xFFD49C7F),Color(0xFFF1C2A6))[appearance.skinTone.takeIf{it in 0..3} ?: (seed/7)%4]
+    fun shade(c:Color,f:Float)=c.copy(red=(c.red*f).coerceIn(0f,1f),green=(c.green*f).coerceIn(0f,1f),blue=(c.blue*f).coerceIn(0f,1f))
+    fun part(slot:String)=DigitalWorldEconomy.byName(appearance.clothes[slot].orEmpty())
+    fun tint(slot:String,fallback:Color)=part(slot)?.let{Color(it.tint)} ?: fallback
+    fun p(c:Color,x:Int,y:Int,w:Int,h:Int){if(w>0&&h>0)drawRect(c,Offset(x.toFloat(),y.toFloat()),Size(w.toFloat(),h.toFloat()))}
+    fun stepped(c:Color,x:Int,y:Int,w:Int,h:Int){
+        if(w<5||h<5){p(c,x,y,w,h);return}
+        p(c,x+2,y,w-4,h);p(c,x,y+2,w,h-4);p(c,x+1,y+1,w-2,h-2)
+    }
+    fun shape(c:Color,x:Int,y:Int,w:Int,h:Int){stepped(ink,x,y,w,h);stepped(c,x+1,y+1,w-2,h-2);p(shade(c,1.16f),x+2,y+2,w-4,1);p(shade(c,.82f),x+w-3,y+3,1,h-5)}
+    val view=if(pose==ResidentPose.STAND)direction else WorldFacing.FRONT
+    val side=view==WorldFacing.LEFT||view==WorldFacing.RIGHT
+    val back=view==WorldFacing.BACK
+    val shift=if(pose==ResidentPose.SIT)10 else 0
+    val step=(walk*3).toInt()
+    val dress=part("dress")
+    val top=dress?.let{Color(it.tint)} ?: tint("top",coat)
+    val bottom=dress?.let{Color(it.tint)} ?: tint("bottom",Color(0xFF637888))
+    val shoe=tint("shoes",Color(0xFF594B50))
+    val holding=appearance.held.isNotBlank()&&!back
+    // Separate long-hair silhouette behind shoulders and fabric.
+    if(hairStyle==2||hairStyle==3){
+        shape(hair,if(side)-7 else -10,-54+shift,if(side)14 else 20,27)
+        p(shade(hair,.78f),-8,-35+shift,2,7)
+        if(hairStyle==3){shape(hair,7,-44+shift,7,20);p(Color(0xFFC8988D),8,-42+shift,5,2)}
+    }
+    // Hips, knees and shoes, with actual step displacement.
+    if(pose==ResidentPose.SIT){
+        shape(bottom,-11,-12,22,8);shape(bottom,-9,-7,8,7);shape(bottom,2,-7,8,7)
+        shape(shoe,-10,-3,9,4);shape(shoe,2,-3,10,4)
+    }else{
+        for(i in 0..1){
+            val x=if(side) -4+(if(i==0)0 else 3) else if(i==0)-8 else 1
+            val dy=if(i==0)step else -step
+            val w=if(side)7 else 8
+            shape(bottom,x,-20+dy,w,17);p(shade(bottom,1.12f),x+2,-16+dy,2,9)
+            shape(shoe,x-1,-5+dy,w+3,5);p(Color(0xFFD8CBC0),x,-2+dy,w+1,1)
         }
-        if (dress != null || part("bottom")?.id == "skirt") {
-            px(ink,-10,-16,20,9); px(pants,-9,-16,18,8); px(shade(pants,.82f),-5,-13,1,5); px(shade(pants,.82f),4,-13,1,5)
+        if(dress!=null||part("bottom")?.id=="skirt"){
+            for(i in 0..10){val width=(if(side)13 else 20)+i/3;p(ink,-width/2,-25+i,width,1);p(bottom,1-width/2,-25+i,width-2,1)}
+            p(shade(bottom,.78f),-10,-15,20,2);p(shade(bottom,1.16f),-6,-23,2,7);p(shade(bottom,.8f),3,-22,1,8)
         }
     }
-    // Longer hair sits behind the clothing, never in front of the face.
-    if(hairstyle==2 || hairstyle==3) { px(ink,-12,-37+shift,24,26);px(hair,-11,-36+shift,22,24); if(hairstyle==3){px(ink,8,-30+shift,7,19);px(hair,9,-29+shift,5,17)} }
-    // Torso and sleeves, with visible hands and cloth seams.
-    px(ink,-10,-25+shift,20,14); px(top,-9,-24+shift,18,13)
-    px(shade(top,.82f),6,-23+shift,3,11); px(shade(top,1.18f),-7,-23+shift,3,8)
-    px(ink,-13,-24+shift,5,11); px(top,-12,-23+shift,4,7); px(skin,-12,-16+shift,3,3)
-    val holding = appearance.held.isNotBlank()
-    val armY = if (holding && sip) -27+shift else if(holding) -21+shift else -15+shift
-    px(ink,9,-24+shift,5,11); px(top,10,-23+shift,3,7); px(skin,10,armY,3,3)
-    px(ink,-4,-28+shift,8,5); px(skin,-3,-28+shift,6,4)
-    px(Color(0xFFF4E5D5),-3,-24+shift,6,2); px(shade(top,.72f),0,-21+shift,1,8)
-    if (dress != null) { px(Color(0xFFF7E6D7),-7,-19+shift,2,2); px(Color(0xFFF7E6D7),4,-15+shift,2,2) }
-    when(part("top")?.id){
-        "hoodie" -> {px(shade(top,.72f),-7,-24+shift,14,3);px(Color(0xFFF5E8D8),-3,-21+shift,1,5);px(Color(0xFFF5E8D8),3,-21+shift,1,5);px(shade(top,.88f),-5,-15+shift,10,3)}
-        "sweater" -> {repeat(4){i->px(shade(top,.88f),-6+i*4,-20+shift,1,7)};px(shade(top,.8f),-8,-13+shift,16,2)}
-        "shirt" -> {px(Color(0xFFFFF7EB),-5,-24+shift,4,3);px(Color(0xFFFFF7EB),1,-24+shift,4,3);repeat(3){px(ink,0,-20+shift+it*3,1,1)}}
+    // Shoulders slope into a long waist, instead of a square little body.
+    val tw=if(side)13 else 20
+    val tx=-tw/2
+    shape(top,tx,-40+shift,tw,23)
+    p(shade(top,1.15f),tx+3,-35+shift,2,12);p(shade(top,.83f),tx+tw-4,-33+shift,2,14)
+    p(shade(top,.75f),tx+2,-19+shift,tw-4,2)
+    if(!back){
+        when(part("top")?.id){
+            "hoodie"->{p(shade(top,.74f),tx+2,-38+shift,tw-4,4);p(Color(0xFFF3E4D6),-3,-34+shift,1,7);p(Color(0xFFF3E4D6),3,-34+shift,1,7);shape(shade(top,1.05f),-5,-25+shift,10,6)}
+            "sweater"->{repeat(4){i->p(shade(top,.86f),tx+3+i*3,-33+shift,1,12)};p(shade(top,1.12f),tx+2,-21+shift,tw-4,2)}
+            else->{p(Color(0xFFF8E9D9),-4,-39+shift,4,3);p(Color(0xFFF8E9D9),1,-39+shift,4,3);p(shade(top,.76f),0,-35+shift,1,13);repeat(3){p(ink,0,-32+shift+it*4,1,1)}}
+        }
+        if(dress!=null){p(Color(0xFFF5E2CF),-7,-31+shift,2,2);p(Color(0xFFF5E2CF),4,-25+shift,2,2)}
+    }else{p(shade(top,.84f),tx+3,-36+shift,tw-6,2);p(shade(top,.9f),0,-34+shift,1,14)}
+    if(side){
+        shape(top,2,-38+shift,7,14);shape(skin,3,-26+shift,5,5)
+    }else{
+        shape(top,-14,-38+shift,6,15);shape(skin,-13,-25+shift,4,6)
+        shape(top,8,-38+shift,6,15);shape(skin,9,-25+shift,4,6)
     }
-    // Hair silhouette, neck, face, ears and fringe as one coherent head.
-    val hy = shift
-    px(ink,-9,-42+hy,18,2); px(ink,-11,-40+hy,22,16); px(hair,-10,-40+hy,20,14)
-    px(hair,-12,-37+hy,24,10); px(skin,-8,-35+hy,16,10); px(skin,-6,-25+hy,12,2)
-    px(skin,-10,-32+hy,2,4); px(skin,8,-32+hy,2,4)
-    if (hairstyle!=0) { px(hair,-11,-29+hy,3,if(hairstyle==1) 7 else 12); px(hair,8,-29+hy,3,if(hairstyle==1) 7 else 12) }
-    px(hair,-9,-38+hy,18,4); if(hairstyle==0){px(hair,-9,-34+hy,4,3);px(hair,4,-35+hy,5,2)} else {px(hair,-8,-34+hy,16,2);px(hair,-8,-32+hy,2,2)}
-    px(shade(hair,1.35f),-6,-39+hy,10,1); px(shade(hair,1.20f),-8,-37+hy,6,1)
-    px(ink,-5,-32+hy,2,3); px(ink,3,-32+hy,2,3); px(Color.White,-5,-32+hy,1,1); px(Color.White,3,-32+hy,1,1)
-    px(Color(0xFFD89791),-7,-28+hy,2,1); px(Color(0xFFD89791),5,-28+hy,2,1)
-    px(Color(0xFFAC6E6A),-1,-26+hy,3,1)
-    part("hat")?.let { val c = Color(it.tint); px(ink,-11,-44+hy,21,5); px(c,-10,-44+hy,19,4); px(shade(c,.8f),-12,-40+hy,24,2) }
-    part("hair")?.let { val c = Color(it.tint); px(ink,6,-39+hy,5,4); px(c,7,-40+hy,4,5); px(c,4,-38+hy,3,2); px(shade(c,1.2f),8,-39+hy,1,1) }
-    part("glasses")?.let { val c = Color(it.tint); px(c,-7,-33+hy,6,1); px(c,2,-33+hy,6,1); px(c,-7,-30+hy,6,1); px(c,2,-30+hy,6,1); px(c,-7,-32+hy,1,2); px(c,7,-32+hy,1,2); px(c,-1,-32+hy,3,1) }
-    part("neck")?.let { val c = Color(it.tint); px(c,-8,-25+shift,16,3); px(c,4,-22+shift,4,8); px(shade(c,.78f),4,-16+shift,4,2) }
-    part("bag")?.let { val c = Color(it.tint); px(ink,-14,-17+shift,7,10); px(c,-13,-16+shift,6,8); px(shade(c,.8f),-13,-16+shift,6,2); px(c,-12,-22+shift,2,6) }
-    DigitalWorldEconomy.byName(appearance.held)?.let { product ->
-        val lift=if(sip) -4 else 2
-        val c = Color(product.tint)
-        if (product.id in setOf("cake", "bread", "sandwich", "biscuit")) { px(ink,8,-25+shift+lift,7,5); px(c,9,-25+shift+lift,5,4); px(Color(0xFFFFE6CD),9,-25+shift+lift,5,1) }
-        else { px(ink,8,-29+shift+lift,7,10); px(c,9,-28+shift+lift,5,8); px(Color(0xFFFFE9D3),8,-29+shift+lift,7,2); px(ink,12,-33+shift+lift,1,4); if(product.id == "milk_tea") { px(ink,10,-22+shift+lift,1,1); px(ink,12,-21+shift+lift,1,1) } }
+    if(holding){shape(skin,if(side)5 else 9,if(sip)-40+shift else -32+shift,5,5)}
+    p(ink,-3,-44+shift,6,6);p(skin,-2,-44+shift,4,5)
+    // Head is only about 17 of the 56 body cells. All faces have a neck and shoulders.
+    val hy=shift
+    val hw=if(side)15 else 19
+    val hx=-hw/2
+    shape(hair,hx,-57+hy,hw,18)
+    p(shade(hair,1.19f),hx+3,-55+hy,hw-7,2);p(shade(hair,1.09f),hx+1,-52+hy,2,5)
+    if(back){
+        p(shade(hair,.83f),hx+hw-4,-51+hy,2,10);p(shade(hair,1.1f),hx+4,-49+hy,2,8)
+        if(hairStyle==3)p(Color(0xFFE1C6A7),5,-43+hy,4,2)
+    }else if(side){
+        stepped(skin,-4,-50+hy,13,12);p(skin,8,-45+hy,2,3)
+        p(hair,-7,-52+hy,9,4);p(hair,-7,-48+hy,4,7)
+        p(ink,5,-47+hy,2,3);p(Color.White,5,-47+hy,1,1)
+        p(Color(0xFFD38E87),5,-42+hy,3,1);p(shade(skin,.83f),2,-39+hy,5,1)
+    }else{
+        stepped(skin,-7,-50+hy,15,12);p(skin,-9,-46+hy,2,4);p(skin,8,-46+hy,2,4)
+        p(hair,-8,-53+hy,16,4)
+        if(hairStyle==0){p(hair,-7,-49+hy,5,2);p(hair,4,-50+hy,3,3)}
+        else{p(hair,-7,-49+hy,14,2);p(hair,-8,-48+hy,3,5);p(hair,6,-48+hy,3,5)}
+        p(ink,-4,-46+hy,2,3);p(ink,3,-46+hy,2,3)
+        p(Color.White,-4,-46+hy,1,1);p(Color.White,3,-46+hy,1,1)
+        p(Color(0xFFD58F8B),-6,-42+hy,3,1);p(Color(0xFFD58F8B),5,-42+hy,3,1)
+        p(Color(0xFFAA6867),0,-40+hy,2,1)
+    }
+    part("hat")?.let{shape(Color(it.tint),hx-2,-60+hy,hw+4,6);p(shade(Color(it.tint),.77f),hx-3,-55+hy,hw+6,2)}
+    part("hair")?.let{val k=Color(it.tint);shape(k,4,-55+hy,6,5);p(shade(k,1.2f),3,-53+hy,3,2)}
+    if(!back)part("glasses")?.let{val k=Color(it.tint);if(side){p(k,3,-48+hy,6,1);p(k,8,-48+hy,1,4);p(k,3,-44+hy,6,1)}else{p(k,-7,-48+hy,6,1);p(k,2,-48+hy,6,1);p(k,-7,-44+hy,6,1);p(k,2,-44+hy,6,1);p(k,-7,-47+hy,1,3);p(k,7,-47+hy,1,3);p(k,-1,-47+hy,3,1)}}
+    part("neck")?.let{val k=Color(it.tint);shape(k,-8,-40+shift,16,5);shape(k,3,-36+shift,5,13)}
+    part("bag")?.let{val k=Color(it.tint);if(back){shape(k,-8,-36+shift,16,17);p(shade(k,.8f),-5,-25+shift,10,4)}else{p(shade(k,.75f),-7,-37+shift,2,14);shape(k,-15,-29+shift,10,12);p(shade(k,1.12f),-13,-25+shift,6,2)}}
+    if(holding)DigitalWorldEconomy.byName(appearance.held)?.let{ product ->
+        drawWorldItemSprite(product,Offset(if(side)1f else 5f,(if(sip)-46f else -35f)+shift),15f,shadow=false)
     }
 }

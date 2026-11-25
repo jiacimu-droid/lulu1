@@ -65,6 +65,8 @@ import com.jiacimu.lulu.games.GameSoundEffect
 import com.jiacimu.lulu.games.GameSoundEffects
 import com.jiacimu.lulu.games.WorldActionButton
 import com.jiacimu.lulu.games.WorldVector
+import com.jiacimu.lulu.games.WorldFacing
+import com.jiacimu.lulu.games.worldFacing
 import com.jiacimu.lulu.games.WorldVirtualJoystick
 import com.jiacimu.lulu.games.circleIntersects
 import com.jiacimu.lulu.games.lerp
@@ -89,6 +91,7 @@ private data class DigitalNpcMotion(
     val busyUntil: Long = 0L,
     val followPath: List<WorldVector> = emptyList(),
     val pose: ResidentPose = ResidentPose.STAND,
+    val direction: WorldFacing = WorldFacing.FRONT,
 )
 
 private data class DigitalNativeMotion(
@@ -97,6 +100,7 @@ private data class DigitalNativeMotion(
     val target: WorldVector,
     val nextDecisionAt: Long,
     val facingX: Float = 1f,
+    val direction: WorldFacing = WorldFacing.FRONT,
 )
 
 private sealed interface DigitalNearbyTarget {
@@ -260,6 +264,7 @@ internal fun DigitalWorldGameScene(
     var tapTarget by remember(sceneKey) { mutableStateOf<WorldVector?>(null) }
     var pendingFurniture by remember(sceneKey) { mutableStateOf<String?>(null) }
     var facingX by remember(sceneKey) { mutableFloatStateOf(1f) }
+    var playerDirection by remember(sceneKey) { mutableStateOf(WorldFacing.FRONT) }
     var viewportSize by remember { mutableStateOf(IntSize.Zero) }
     var questStage by remember(sceneKey) { mutableIntStateOf(stateStore.loadQuest()) }
     var arcadeGameId by rememberSaveable(sceneKey) { mutableStateOf<String?>(null) }
@@ -521,6 +526,7 @@ internal fun DigitalWorldGameScene(
                     playerRest = null
                     if (joystick.length > .08f) { tapTarget = null; pendingFurniture = null }
                     facingX = direction.x.takeIf { kotlin.math.abs(it) > .04f } ?: facingX
+                    playerDirection = worldFacing(direction.x,direction.y,playerDirection)
                     val result = moveInWorld(
                         position = playerPosition,
                         direction = direction,
@@ -687,6 +693,7 @@ internal fun DigitalWorldGameScene(
                         target = target,
                         nextDecisionAt = nextDecision,
                         facingX = directionToTarget.x.takeIf { kotlin.math.abs(it) > 3f } ?: motion.facingX,
+                        direction = if(moved.distanceTo(motion.position)>.05f) worldFacing(directionToTarget.x,directionToTarget.y,motion.direction) else motion.direction,
                         pendingItemId = pendingItemId,
                         pendingVenueAnchorId = pendingVenueId,
                         pendingActivityId = pendingActivityId,
@@ -715,7 +722,8 @@ internal fun DigitalWorldGameScene(
                         radius = 28f, bounds = DIGITAL_WORLD_BOUNDS, obstacles = obstacles,
                     ).position else motion.position
                     motion.copy(position = moved, target = target, nextDecisionAt = nextDecision,
-                        facingX = movement.x.takeIf { kotlin.math.abs(it) > 3f } ?: motion.facingX)
+                        facingX = movement.x.takeIf { kotlin.math.abs(it) > 3f } ?: motion.facingX,
+                        direction=if(moved.distanceTo(motion.position)>.05f) worldFacing(movement.x,movement.y,motion.direction) else motion.direction)
                 }
             }
         }
@@ -802,9 +810,9 @@ internal fun DigitalWorldGameScene(
     val playerPose=rest?.second ?: ResidentPose.STAND
     val renderPosition=rest?.let{DigitalResidentFurniturePose.anchor(it.first.bounds,it.second)} ?: playerPosition
     val sceneActors=buildList {
-        npcMotions.forEach { m -> add(WorldSceneActor(m.character.characterId,m.position,m.facingX,m.pose,Color(0xFF849FAD),appearances["role:${m.character.characterId}"] ?: SkyfallLedger.WorldAppearance(),m.pose==ResidentPose.STAND && m.busyUntil<=System.currentTimeMillis()&&m.position.distanceTo(m.target)>20f,restingOn=interactiveProps.firstOrNull{prop->m.pose!=ResidentPose.STAND && prop.bounds.center.distanceTo(m.position)<prop.bounds.width*.6f}?.item?.id)) }
-        nativeMotions.forEach{m->val id=com.jiacimu.lulu.data.ResidentCharacterBridge.characterId(m.resident.id);val seed=id.hashCode() and Int.MAX_VALUE;val c=listOf(Color(0xFF91B3A1),Color(0xFFBF8DA0),Color(0xFF8EA6C6),Color(0xFFCBA37F),Color(0xFF87A17C))[seed%5];add(WorldSceneActor(id,m.position,m.facingX,ResidentPose.STAND,c,appearances["role:$id"] ?: SkyfallLedger.WorldAppearance(),m.position.distanceTo(m.target)>18f))}
-        add(WorldSceneActor("user",renderPosition,facingX,playerPose,Color(0xFFBD8F9F),appearances["user"] ?: SkyfallLedger.WorldAppearance(),controlsEnabled&&(joystick.length>.08f||tapTarget!=null),true,rest?.first?.item?.id))
+        npcMotions.forEach { m -> add(WorldSceneActor(m.character.characterId,m.position,m.facingX,m.pose,Color(0xFF849FAD),appearances["role:${m.character.characterId}"] ?: SkyfallLedger.WorldAppearance(),m.pose==ResidentPose.STAND && m.busyUntil<=System.currentTimeMillis()&&m.position.distanceTo(m.target)>20f,restingOn=interactiveProps.firstOrNull{prop->m.pose!=ResidentPose.STAND && prop.bounds.center.distanceTo(m.position)<prop.bounds.width*.6f}?.item?.id,direction=m.direction)) }
+        nativeMotions.forEach{m->val id=com.jiacimu.lulu.data.ResidentCharacterBridge.characterId(m.resident.id);val seed=id.hashCode() and Int.MAX_VALUE;val c=listOf(Color(0xFF91B3A1),Color(0xFFBF8DA0),Color(0xFF8EA6C6),Color(0xFFCBA37F),Color(0xFF87A17C))[seed%5];add(WorldSceneActor(id,m.position,m.facingX,ResidentPose.STAND,c,appearances["role:$id"] ?: SkyfallLedger.WorldAppearance(),m.position.distanceTo(m.target)>18f,direction=m.direction))}
+        add(WorldSceneActor("user",renderPosition,facingX,playerPose,Color(0xFFBD8F9F),appearances["user"] ?: SkyfallLedger.WorldAppearance(),controlsEnabled&&(joystick.length>.08f||tapTarget!=null),true,rest?.first?.item?.id,playerDirection))
     }
     val interactionChoices = remember(selectedTarget, residents, interactiveProps, sceneCode, placeLabel, effectiveHoldingId, activeFollowerIds, discoveredSpots) {
         buildInteractionChoices(selectedTarget, residents, sceneCode, placeLabel, effectiveHoldingId, activeFollowerIds, discoveredSpots)
