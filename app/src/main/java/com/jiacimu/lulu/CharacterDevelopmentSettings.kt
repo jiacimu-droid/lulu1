@@ -37,22 +37,8 @@ internal fun CharacterDevelopmentSettings(characterId: String) {
         }
         if (lastReflection.isNotBlank())
             Text("最近复盘：$lastReflection", color = LuluColors.Muted, fontSize = 12.sp)
-        var feedbackOpen by remember(characterId) { mutableStateOf(false) }
-        TextButton(onClick = { feedbackOpen = !feedbackOpen }) {
-            Text(if (feedbackOpen) "收起互动评价" else "查看互动评价")
-        }
-        if (feedbackOpen) {
-            val feedback = remember(characterId, evidenceRevision) {
-                SharedExperienceTimeline.eventsByIdPrefix(characterId, "persona-feedback:")
-                    .sortedByDescending { it.occurredAt }.take(12)
-            }
-            if (feedback.isEmpty()) Text("暂无评价；长按私聊中的角色回复即可点赞或点踩。", fontSize = 12.sp, color = LuluColors.Muted)
-            feedback.forEach { event ->
-                Text(recordTime(event.occurredAt), color = LuluColors.Muted, fontSize = 11.sp)
-                Text(event.content, fontSize = 13.sp)
-                HorizontalDivider(color = LuluColors.Border)
-            }
-        }
+        Text("直接在聊天、电话或见面时表达感受即可。角色会理解当下反馈，并从真实经历自主修订人格，无需打分。",
+            color = LuluColors.Muted, fontSize = 12.sp)
         TextButton(onClick = { permissionsOpen = !permissionsOpen }) {
             Text(if (permissionsOpen) "收起自主修订权限" else "管理自主修订权限")
         }

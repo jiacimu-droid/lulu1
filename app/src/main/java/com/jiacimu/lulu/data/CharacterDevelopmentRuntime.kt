@@ -92,8 +92,11 @@ internal object GrowthReflectionInput {
         }.takeLast(4)
         val culture = events.filter { it.channel.contains("阅读") || it.channel.contains("游戏") }
             .takeLast(4)
-        val ratings = events.filter { it.source == "persona-feedback" }.takeLast(6)
-        val core = (events.takeLast(7) + owner.takeLast(7) + distinctOldDates + ratings +
+        // Natural user statements are the primary feedback; keep recognized older
+        // feedback alongside arbitrary recent statements, not as an admission gate.
+        val feedback = owner.filter { CharacterGrowthTrajectory.feedbackTopic(it.content) != null }.takeLast(6)
+        val legacyFeedback = events.filter { it.source == "persona-feedback" }.takeLast(3)
+        val core = (events.takeLast(7) + owner.takeLast(7) + distinctOldDates + feedback + legacyFeedback +
             tool + observed + spoken + culture).distinctBy { it.id }
         return core.sortedBy { it.occurredAt }
     }
@@ -179,7 +182,9 @@ private val focusedGrowthReflectionInstruction = """
     仅限本轮列出的开放领域；不修改身份、核心价值、用户事实、权限或关系身份。
     同一主题沿用原 slot 和 kind，修订替换旧版本，不重复追加；没有新变化不要输出。
     已有自主修订若不再适用可用 retire 与真实反例，尊重已关闭的领域。
-    用户点赞或批评只是反馈，不要求认同；可以根据自己的实践得出不同判断。
+    用户自然聊天、电话、见面中表达的感受、赞同、异议、边界或建议就是直接反馈，不需要专门评分。
+    理解原话与前后经历，也结合自己当时的自我修正和实际结果；不要求认同，允许形成不同判断。
+    即时可调整的行为无需等待长期复盘；若已形成持续改变，请主动把新认识写入成长人格。
     UserFact/Preference/Habit 只能来自本角色亲见的用户原话；近似照片、他人的私聊、角色猜测、
     书中人物、网页材料都不是用户事实。UserImpression 必须有至少两条独立可见依据，
     标记为尚未证实的主观印象。客观操作规律须跨至少三个不同自然日才能写成 UserHabit。
@@ -318,7 +323,8 @@ object CharacterDevelopmentRuntime {
             timeline.filter { it.isDevelopmentExposure() &&
                 it.evidenceKind != EventEvidenceKind.UserStatement }.takeLast(10) +
             (earlierDailyExamples + userStatements.takeLast(12)) +
-            timeline.filter { it.source == "persona-feedback" }.takeLast(12) +
+            userStatements.filter { CharacterGrowthTrajectory.feedbackTopic(it.content) != null }.takeLast(12) +
+            timeline.filter { it.source == "persona-feedback" }.takeLast(6) +
             timeline.filter { it.evidenceKind == EventEvidenceKind.CharacterStatement &&
                 it.source !in setOf("journal:own", "moment:self") }.takeLast(16) +
             timeline.filter { it.evidenceKind == EventEvidenceKind.CharacterStatement &&
