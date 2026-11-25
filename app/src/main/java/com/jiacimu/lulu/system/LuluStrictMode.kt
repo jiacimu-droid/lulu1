@@ -330,10 +330,24 @@ internal object LuluStrictMode {
         target: String, foreground: String, accepted: Boolean) {
         val confirmed = accepted && foreground.isNotBlank() && foreground != target
         val detail = "锁定应用=$target；返回请求接收=$accepted；切回后核实=$foreground；成功=$confirmed"
-        writer.execute { storeObservation(context.applicationContext, id, role, detail) }
+        val at = Instant.now()
+        val app = runCatching {
+            context.packageManager.getApplicationLabel(context.packageManager.getApplicationInfo(target, 0)).toString()
+        }.getOrDefault(target)
+        writer.execute {
+            // One durable receipt per actual visit, not every watchdog sample.
+            // No extra model call is scheduled by a targeted lock interception.
+            SharedExperienceTimeline.record("app-lock-visit-" + UUID.randomUUID(), role,
+                "应用锁拦截", "手机", JSONObject().put("app", app).put("packageName", target)
+                    .put("confirmed", confirmed).put("accepted", accepted).toString(),
+                occurredAt = at, sessionId = id, source = "app-lock-interception",
+                evidenceKind = EventEvidenceKind.ToolResult, triggerExtraction = false)
+            storeObservation(context.applicationContext, id, role, detail, requestReview = false)
+        }
     }
 
-    private fun storeObservation(context: Context, id: String, role: String, detail: String) {
+    private fun storeObservation(context: Context, id: String, role: String, detail: String,
+        requestReview: Boolean = true) {
         if (active(context)?.optString("id") != id) return
         val now = System.currentTimeMillis()
         val p = prefs(context)
@@ -346,7 +360,7 @@ internal object LuluStrictMode {
         // Per-switch evidence stays in the bounded session log. Only a single
         // batch enters the raw character timeline when a paid review is due.
         val lastReview = p.getLong("lastReview", 0L)
-        if (now - lastReview >= REVIEW_GAP &&
+        if (requestReview && now - lastReview >= REVIEW_GAP &&
             p.edit().putLong("lastReview", now).commit()) {
             val request = OneTimeWorkRequestBuilder<LuluStrictReviewWorker>()
                 .setInitialDelay(8, TimeUnit.SECONDS)

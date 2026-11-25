@@ -37,19 +37,68 @@ internal data class InspectedPhoneAction(
     val isUnverified: Boolean,
 )
 
-internal fun inspectedPhoneActions(events: List<SharedTimelineEvent>): List<InspectedPhoneAction> {
+private fun inspectedSupervisionEvent(event: SharedTimelineEvent): InspectedPhoneAction? {
+    val body = event.content
+    val kind = event.evidenceKind
+    val json = runCatching { JSONObject(body) }.getOrNull()
+    fun row(label: String, outcome: String, uncertain: Boolean = false, purpose: String = "") =
+        InspectedPhoneAction(label, purpose, outcome.replace("\n", " ").take(260), event.occurredAt, uncertain)
+    return when (event.source) {
+        "strict-mode" -> when {
+            event.id.startsWith("strict-ended-") && kind == EventEvidenceKind.Observation ->
+                row("监督结束", body)
+            event.id.startsWith("strict-mode-") && kind == EventEvidenceKind.ToolResult ->
+                row(if (body.contains("监督方式=home")) "应用锁 · 已生效" else "强制监督 · 已生效", body)
+            else -> null // Periodic internal review is not another action.
+        }
+        "app-lock-interception" -> if (kind == EventEvidenceKind.ToolResult && json != null) {
+            val confirmed = json.optBoolean("confirmed")
+            row("应用锁 · 拦截", json.optString("app") +
+                if (confirmed) " · 已核实离开被锁应用" else " · 已尝试拦截，尚未核实退出",
+                !confirmed)
+        } else null
+        "study-watch-consent" -> when {
+            event.id.startsWith("study-watch-approved-") && kind == EventEvidenceKind.UserStatement ->
+                row("学习监督 · 已开启", body)
+            event.id.startsWith("study-watch-denied-") && kind == EventEvidenceKind.ToolResult ->
+                row("学习监督 · 未开启", body, true)
+            event.id.startsWith("study-watch-ended-") && kind == EventEvidenceKind.Observation ->
+                row("学习监督 · 已结束", body)
+            else -> null
+        }
+        "study-watch", "screen-consent" -> if (kind in setOf(EventEvidenceKind.Observation, EventEvidenceKind.ToolResult) && json != null) {
+            val success = json.optBoolean("success")
+            row(if (event.source == "study-watch") "学习监督 · 查看屏幕" else "查看屏幕 · 授权后执行",
+                if (success) json.optString("summary").ifBlank { "已取得真实屏幕观察" }
+                else json.optString("error").ifBlank { json.optString("summary").ifBlank { "未取得屏幕观察" } },
+                !success)
+        } else null
+        "online-awareness", "background-awareness" -> if (kind == EventEvidenceKind.Observation)
+            row(if (event.source == "background-awareness") "后台感知 · 已执行" else "在线感知 · 已执行", body)
+            else null
+        else -> null
+    }
+}
+
+internal fun inspectedPhoneActions(events: List<SharedTimelineEvent>, limit: Int = 48): List<InspectedPhoneAction> {
     val names = mapOf(
         "background_phone" to "后台手机",
         "phone_ui" to "手机操作",
         "read_xiaohongshu" to "小红书阅读",
         "web_search" to "网页搜索",
         "image_search" to "图片搜索",
+        "capture_screen" to "查看屏幕",
+        "read_screen" to "查看屏幕",
+        "strict_supervision" to "强制监督",
+        "start_study_watch" to "学习监督 · 申请",
+        "stop_study_watch" to "学习监督 · 停止请求",
+        "go_offline" to "结束在线感知",
     )
     return events.asSequence()
-        .filter { it.source == "tool-router" &&
-            it.evidenceKind == EventEvidenceKind.ToolResult }
         .sortedByDescending(SharedTimelineEvent::occurredAt)
         .mapNotNull { event ->
+            if (event.source != "tool-router") return@mapNotNull inspectedSupervisionEvent(event)
+            if (event.evidenceKind != EventEvidenceKind.ToolResult) return@mapNotNull null
             val attempt = runCatching { JSONObject(event.content) }.getOrNull()
                 ?: return@mapNotNull null
             val tool = attempt.optString("tool")
@@ -84,7 +133,24 @@ internal fun inspectedPhoneActions(events: List<SharedTimelineEvent>): List<Insp
             }
             val status = result?.optString("status").orEmpty()
                 .ifBlank { attempt.optString("status") }
-            val outcome = when (status) {
+            val action = args.optString("action").ifBlank { args.optString("op") }
+            // Native session events are the authoritative successful start/end;
+            // keep failed requests, but don't display a second success row.
+            if (tool == "strict_supervision" && (status == "active" || status == "stopped"))
+                return@mapNotNull null
+            if (tool == "stop_study_watch" && result?.optBoolean("success") == true)
+                return@mapNotNull null
+            val supervisionTool = tool in setOf("strict_supervision", "start_study_watch", "stop_study_watch", "capture_screen", "read_screen", "go_offline")
+            val specialOutcome = if (supervisionTool) when {
+                status in setOf("pending", "waiting_user", "requested") ->
+                    "等待授权或执行 · " + result?.optString("summary").orEmpty()
+                status in setOf("denied", "failed", "invalid", "unavailable", "busy", "inactive", "unverified") ->
+                    "未执行成功 · " + result?.optString("error").orEmpty().ifBlank { result?.optString("summary").orEmpty() }
+                status in setOf("observed", "captured") ->
+                    "已取得真实画面 · " + result?.optString("summary").orEmpty()
+                else -> null
+            } else null
+            val outcome = specialOutcome ?: when (status) {
                 "denied", "failed" -> "失败 · " +
                     (result?.optString("error").orEmpty().ifBlank {
                         result?.optString("verification").orEmpty().ifBlank { "未执行成功" }
@@ -115,9 +181,11 @@ internal fun inspectedPhoneActions(events: List<SharedTimelineEvent>): List<Insp
                 else -> "已留下工具执行回执 · ${status.ifBlank { "状态未知" }}"
             }
             val authored = attempt.optString("reason").replace("\n", " ").take(84)
-            InspectedPhoneAction(label, authored, outcome, event.occurredAt,
+            val displayLabel = if (tool == "strict_supervision" && args.optString("mode") == "home")
+                "应用锁 · " + if (action == "adjust") "调整请求" else "启动请求" else label
+            InspectedPhoneAction(displayLabel, authored, outcome, event.occurredAt,
                 status !in setOf("succeeded", "completed", "observed", "captured", "client_message_visible"))
-        }.take(48).toList()
+        }.take(limit.coerceAtLeast(0)).toList()
 }
 
 private val ActivityTime = DateTimeFormatter.ofPattern("HH:mm")
@@ -127,9 +195,10 @@ internal fun RolePhoneActivitySection(roleId: String) {
     // This is an independent activity app. Do not hide the receipts in chat.
     var expanded by remember(roleId) { mutableStateOf(true) }
     val version by SharedExperienceTimeline.revisions.collectAsState()
-    val history by produceState<List<InspectedPhoneAction>>(emptyList(), roleId, version) {
+    var visibleLimit by remember(roleId) { mutableIntStateOf(48) }
+    val history by produceState<List<InspectedPhoneAction>>(emptyList(), roleId, version, visibleLimit) {
         value = if (roleId.isNotBlank()) withContext(Dispatchers.IO) {
-            inspectedPhoneActions(SharedExperienceTimeline.recentEvents(roleId, 350))
+            inspectedPhoneActions(SharedExperienceTimeline.recentPhoneActionEvidence(roleId, visibleLimit + 1), visibleLimit + 1)
         } else emptyList()
     }
     if (history.isEmpty()) {
@@ -154,7 +223,7 @@ internal fun RolePhoneActivitySection(roleId: String) {
         ) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                (if (expanded) history else history.take(2)).forEachIndexed { index, item ->
+                (if (expanded) history.take(visibleLimit) else history.take(2)).forEachIndexed { index, item ->
                     if (index > 0) HorizontalDivider(color = Color(0xFFEEEEF0))
                     Row(verticalAlignment = Alignment.Top,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -176,6 +245,11 @@ internal fun RolePhoneActivitySection(roleId: String) {
                         }
                         Text(ActivityTime.format(item.occurredAt.atZone(ZoneId.systemDefault())),
                             fontSize = 12.sp, color = Color(0xFF73767C))
+                    }
+                }
+                if (expanded && history.size > visibleLimit) {
+                    TextButton(onClick = { visibleLimit += 48 }, modifier = Modifier.fillMaxWidth()) {
+                        Text("加载更早的行动记录")
                     }
                 }
                 if (history.size > 2) {
