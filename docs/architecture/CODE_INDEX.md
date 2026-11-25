@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`ee16d54cc61a384eeaec90d84cec9fd5a749b2cc`
+- 基准提交：`d4041ab57a84b5710e6810276c12e7c38e8a426d`
 - 分支：`main`
 - 已索引文件：1543
-- 已索引代码/文本行：334399
-- 已发现符号：4805
+- 已索引代码/文本行：334464
+- 已发现符号：4808
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -815,7 +815,7 @@
 | `app/src/main/java/com/jiacimu/lulu/games/RelicTreasureGallery.kt` | 174 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/games/RelicVaultPage.kt` | 225 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/SkyfallGameScreen.kt` | 863 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt` | 903 | 52 |
+| `app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt` | 952 | 55 |
 | `app/src/main/java/com/jiacimu/lulu/games/SkyfallSoundEngine.kt` | 184 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/games/SoupCuratedCases.kt` | 92 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/SoupExpansionCases.kt` | 119 | 0 |
@@ -1451,7 +1451,7 @@
 | `app/src/test/java/com/jiacimu/lulu/games/RelicStaleRunActionTest.kt` | 35 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/RelicTensionPresentationTest.kt` | 55 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/RelicVaultPersistenceTest.kt` | 44 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt` | 417 | 2 |
+| `app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt` | 433 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/games/TurtleSoupRoomTest.kt` | 628 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/YachtMatchContinuityTest.kt` | 222 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/study/MiniTheaterLibraryTest.kt` | 94 | 2 |
