@@ -76,6 +76,7 @@ class MigrationActivity : ComponentActivity() {
         val incomingCall = ProactiveIncomingCallStore.pending.value?.active() == true
         setIncomingCallWindow(incomingCall)
         incomingLinkText(intent)?.let { incomingSharedNote.value = it }
+        VoiceWakeHandoff.consumeIfVisible(this)
     }
 
     private var runtimeInitialized = false
@@ -104,9 +105,11 @@ class MigrationActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        VoiceWakeHandoff.activityVisible = true
         // The in-app Compose card replaces the Android overlay on return.
         ListenTogetherSystemOverlay.dismiss()
         if (StartupFailureRecovery.recovering || !runtimeInitialized) return
+        VoiceWakeHandoff.consumeIfVisible(this)
         resumePeripheral("小红书前台会话恢复") {
             com.jiacimu.lulu.data.XhsReadingEngine.resume(this)
         }
@@ -149,6 +152,7 @@ class MigrationActivity : ComponentActivity() {
     }
 
     override fun onPause() {
+        VoiceWakeHandoff.activityVisible = false
         if (StartupFailureRecovery.recovering || !runtimeInitialized) {
             super.onPause()
             return

@@ -54,6 +54,8 @@ internal fun VoiceCallSettings(provider: String) {
 
     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
         Text("通话声音：${CallVoiceConfiguration.label(provider)}", style = MaterialTheme.typography.titleMedium)
+        VoiceWakeSettings()
+        HorizontalDivider()
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Column(modifier = Modifier.weight(1f)) {
                 Text("来电 / 呼叫铃声", style = MaterialTheme.typography.bodyMedium)

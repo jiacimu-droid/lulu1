@@ -1,0 +1,254 @@
+package com.jiacimu.lulu
+
+import android.Manifest
+import android.app.KeyguardManager
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.PixelFormat
+import android.media.AudioManager
+import android.media.ToneGenerator
+import android.os.Build
+import android.os.IBinder
+import android.os.PowerManager
+import android.provider.Settings
+import android.view.Gravity
+import android.view.WindowManager
+import android.widget.Button
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import com.jiacimu.lulu.data.MigratedDomainStores
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
+
+/** User-started microphone FGS. Pre-wake speech is processed on-device and never persisted/uploaded. */
+class VoiceWakeService : Service() {
+    companion object {
+        internal const val START = "lulu.voicewake.START"
+        internal const val STOP = "lulu.voicewake.STOP"
+        internal const val WAKE_NOTIFICATION = 47182
+        private const val LISTEN_NOTIFICATION = 47181
+        private const val CHANNEL = "lulu_voice_wake"
+        private val mutableStatus = MutableStateFlow("未开启")
+        internal val status = mutableStatus.asStateFlow()
+        private val mutableRunning = MutableStateFlow(false)
+        internal val running = mutableRunning.asStateFlow()
+    }
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val input = CallAudioInput(scope)
+    private var inference: Job? = null
+    private var target = ""
+    private var phrase = ""
+    private var roleName = ""
+    private var armed = false
+    private var waiting = false
+    private var overlay: Button? = null
+    private var tone: ToneGenerator? = null
+    private var callWatch: Job? = null
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action != START) {
+            VoiceWakeHandoff.clear(this)
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        if (mutableRunning.value) return START_NOT_STICKY
+        val selected = intent.getStringExtra("conversation").orEmpty()
+        val word = intent.getStringExtra("phrase").orEmpty().trim()
+        val conversation = MigratedDomainStores.chat.conversations.value.firstOrNull {
+            it.id == selected && it.groupChat == null &&
+                MigratedDomainStores.characters.settings.value.containsKey(it.characterId)
+        }
+        val model = LocalWhisperModels.selected(this)
+        val error = when {
+            conversation == null -> "请选择现有私聊角色"
+            VoiceWakePolicy.normalize(word).length !in 2..16 -> "唤醒词须为2至16个字母或文字"
+            ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED -> "没有麦克风权限"
+            LocalWhisperModels.installedFile(this, model) == null -> "先下载所选本地 Whisper 模型"
+            VoiceWakePolicy.isCallBusy(LuluVoiceCallSession.state.value.phase) -> "先结束当前通话"
+            else -> LocalWhisperTranscriber.runtimeError()
+        }
+        if (error != null) {
+            mutableStatus.value = error
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        target = selected
+        phrase = word
+        roleName = MigratedDomainStores.characters.get(requireNotNull(conversation).characterId).displayName
+        val nm = getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, "角色语音唤醒", NotificationManager.IMPORTANCE_HIGH))
+        // Require a visible stop control, not a hidden recording service.
+        if (!nm.areNotificationsEnabled() || nm.getNotificationChannel(CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE) {
+            mutableStatus.value = "请先允许语音唤醒通知"
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        try {
+            startForeground(LISTEN_NOTIFICATION, notification("本地唤醒词待机", "正在准备麦克风；非唤醒语音不会上传"))
+        } catch (e: Exception) {
+            mutableStatus.value = "无法开启麦克风前台服务：${e.message.orEmpty()}"
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        mutableRunning.value = true
+        VoiceWakeHandoff.onCleared = { removeOverlay(); waiting = false }
+        arm()
+        callWatch = scope.launch {
+            LuluVoiceCallSession.state.collect { state ->
+                if (VoiceWakePolicy.isCallBusy(state.phase)) {
+                    armed = false
+                    input.stop()
+                    inference?.cancel()
+                    mutableStatus.value = "语音交流中，唤醒监听暂停"
+                    updateNotice()
+                } else if (!waiting && !armed && state.phase in setOf(CallPhase.Ended, CallPhase.Idle)) {
+                    // Never compete for the microphone with a call still finishing.
+                    delay(800)
+                    if (!waiting && !armed && !VoiceWakePolicy.isCallBusy(LuluVoiceCallSession.state.value.phase)) arm()
+                }
+            }
+        }
+        return START_NOT_STICKY
+    }
+
+    private fun arm() {
+        if (armed || waiting || !mutableRunning.value) return
+        val model = LocalWhisperModels.selected(this)
+        if (LocalWhisperModels.installedFile(this, model) == null ||
+            ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            mutableStatus.value = "模型或麦克风权限不可用，监听已停止"
+            stopSelf()
+            return
+        }
+        armed = true
+        mutableStatus.value = "正在打开本地监听"
+        updateNotice()
+        input.start(
+            accept = { armed && !waiting && !VoiceWakePolicy.isCallBusy(LuluVoiceCallSession.state.value.phase) },
+            onReady = { mutableStatus.value = "正在本地监听唤醒词：$phrase"; updateNotice() },
+            onLevel = {}, onSpeech = {},
+            onSegment = { pcm, complete ->
+                if (armed && complete && pcm.size >= 16_000 && inference?.isActive != true) {
+                    inference = scope.launch {
+                        try {
+                            val spoken = LocalWhisperTranscriber.transcribe(this@VoiceWakeService, model, pcm)
+                            if (armed && !waiting && VoiceWakePolicy.matches(phrase, spoken)) wake(spoken)
+                        } catch (cancel: CancellationException) {
+                            throw cancel
+                        } catch (e: Exception) {
+                            mutableStatus.value = "本地识别失败：${e.message.orEmpty()}"
+                            stopSelf()
+                        }
+                    }
+                }
+            },
+            onError = { mutableStatus.value = "麦克风监听失败：$it"; stopSelf() },
+            endSilenceMs = 850,
+        )
+    }
+
+    private fun wake(spoken: String) {
+        if (!armed || waiting) return
+        armed = false
+        waiting = true
+        input.stop()
+        mutableStatus.value = "已识别唤醒词，正在打开$roleName"
+        updateNotice()
+        runCatching {
+            tone?.release()
+            tone = ToneGenerator(AudioManager.STREAM_MUSIC, 35).also { it.startTone(ToneGenerator.TONE_PROP_ACK, 140) }
+        }
+        VoiceWakeHandoff.offer(this, target, spoken)
+        if (!VoiceWakeHandoff.hasPending()) return
+        val nm = getSystemService(NotificationManager::class.java)
+        nm.notify(WAKE_NOTIFICATION, notification("已唤醒$roleName", "点击进入角色语音交流", ongoing = false))
+        // Never launch across a locked screen. A visible owner-authorized overlay is the
+        // Android background-start route; the notification always remains the fallback.
+        val unlocked = getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == false
+        val interactive = getSystemService(PowerManager::class.java)?.isInteractive == true
+        if (unlocked && interactive && Settings.canDrawOverlays(this)) showOverlay()
+        scope.launch {
+            delay(60_500L)
+            if (!waiting && !armed && !VoiceWakePolicy.isCallBusy(LuluVoiceCallSession.state.value.phase)) arm()
+        }
+    }
+
+    private fun activityIntent() = Intent(this, MigrationActivity::class.java)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+
+    private fun showOverlay() {
+        removeOverlay()
+        val wm = getSystemService(WindowManager::class.java)
+        val button = Button(this).apply {
+            text = "$roleName 来了 · 点击对话"
+            contentDescription = text
+            setOnClickListener { runCatching { startActivity(activityIntent()) } }
+        }
+        val params = WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT).apply {
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            y = 96
+        }
+        runCatching {
+            wm.addView(button, params)
+            overlay = button
+            button.postDelayed({
+                if (overlay === button && button.isShown && VoiceWakeHandoff.hasPending()) {
+                    runCatching { startActivity(activityIntent()) }
+                }
+            }, 200L)
+        }
+    }
+
+    private fun removeOverlay() {
+        overlay?.let { runCatching { getSystemService(WindowManager::class.java).removeView(it) } }
+        overlay = null
+    }
+
+    private fun notification(title: String, message: String, ongoing: Boolean = true): Notification {
+        val open = PendingIntent.getActivity(this, 47181, activityIntent(), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val stop = PendingIntent.getService(this, 47182, Intent(this, VoiceWakeService::class.java).setAction(STOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        return NotificationCompat.Builder(this, CHANNEL)
+            .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+            .setContentTitle(title).setContentText(message)
+            .setContentIntent(open).setOngoing(ongoing).setOnlyAlertOnce(true)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "停止监听", stop).build()
+    }
+
+    private fun updateNotice() {
+        if (mutableRunning.value) runCatching {
+            getSystemService(NotificationManager::class.java).notify(LISTEN_NOTIFICATION,
+                notification("角色语音唤醒 · $roleName", mutableStatus.value))
+        }
+    }
+
+    override fun onDestroy() {
+        armed = false
+        waiting = false
+        input.stop()
+        inference?.cancel()
+        scope.cancel()
+        removeOverlay()
+        tone?.release()
+        VoiceWakeHandoff.clear(this)
+        VoiceWakeHandoff.onCleared = null
+        mutableRunning.value = false
+        if (!mutableStatus.value.contains("失败") && !mutableStatus.value.contains("无法") &&
+            !mutableStatus.value.contains("先") && !mutableStatus.value.contains("权限"))
+            mutableStatus.value = "已停止"
+        super.onDestroy()
+    }
+}
