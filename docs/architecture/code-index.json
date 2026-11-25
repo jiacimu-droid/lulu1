@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-25T19:27:33.881061+00:00",
-  "commit": "399384bdc528bb9a522defda3659e85293049d6d",
+  "generatedAt": "2026-11-25T19:29:21.033166+00:00",
+  "commit": "d5d338bd8240e1935a79e70bb3b532ff31b9ef74",
   "branch": "main",
-  "sourceFingerprint": "a556af14d3f0c10caf7d6ef270eb21d2904a3b2b766dbbbacc1c81e521ddf299",
+  "sourceFingerprint": "b4af15f5f0b23653d44afd214f06817ad48544fb61585222318dd2e0570bb548",
   "summary": {
     "files": 1547,
     "lines": 335239,
@@ -45162,7 +45162,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/health/GadgetbridgeHealthStore.kt",
       "lines": 958,
-      "sha256": "da513c39e03b8fb6b5c65fb358e9289d5dcb94ec2f73e3389d1258abadd2d3e4",
+      "sha256": "6db244410d60dbb0009ac2b59dad179fc4d6b1c56ebcd16b736acb8e4adec603",
       "symbols": [
         {
           "name": "initialize",
