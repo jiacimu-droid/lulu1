@@ -158,7 +158,10 @@ class CharacterChatModelSelectionTest {
             assertEquals(resident.id, ScopedModelSelections.residentSocialArchiveId(library))
             assertEquals(resident.id, ScopedModelSelections.worldSocialArchiveId("resident:b", library))
             assertEquals(resident.id, ScopedModelSelections.worldLifeArchiveId("resident:b", library))
-            assertEquals(chat.id, ScopedModelSelections.worldSceneArchiveId(library))
+            // The public director may use the configured economical resident model;
+            // actual companion decisions and literature still follow the companion selection.
+            assertEquals(resident.id, ScopedModelSelections.worldSceneArchiveId(library))
+            assertEquals(resident.id, ScopedModelSelections.selectedArchiveId(ScopedModelSelections.WORLD_SCENE, library))
             assertEquals(chat.id, ScopedModelSelections.worldLifeArchiveId("character:a", library))
             assertEquals(chat.id, ScopedModelSelections.worldSocialArchiveId("character:a", library))
             assertNull(ScopedModelSelections.selectedArchiveId(ScopedModelSelections.EXPRESSION, library))

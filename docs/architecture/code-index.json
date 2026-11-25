@@ -3853,7 +3853,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
-        "line": 198
+        "line": 199
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterEvaluationLedger.kt",
@@ -5431,7 +5431,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
-        "line": 141
+        "line": 142
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRecall.kt",
@@ -6783,7 +6783,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
-        "line": 192
+        "line": 193
       }
     ],
     "archiveLabel": [
@@ -7137,49 +7137,49 @@
     "residentSocialArchiveId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
-        "line": 154
+        "line": 155
       }
     ],
     "worldSocialArchiveId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
-        "line": 157
+        "line": 158
       }
     ],
     "worldSceneArchiveId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
-        "line": 162
+        "line": 163
       }
     ],
     "worldLifeArchiveId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
-        "line": 166
+        "line": 167
       }
     ],
     "residentSocialConnection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
-        "line": 171
+        "line": 172
       }
     ],
     "worldSocialConnection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
-        "line": 177
+        "line": 178
       }
     ],
     "worldSceneConnection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
-        "line": 183
+        "line": 184
       }
     ],
     "worldLifeConnection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
-        "line": 186
+        "line": 187
       }
     ],
     "VisionModelService": [
@@ -8281,7 +8281,7 @@
     "ids": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
-        "line": 404
+        "line": 407
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
@@ -27587,8 +27587,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CharacterLifeSettings.kt",
-      "lines": 316,
-      "sha256": "a3bd6676fb304c9e5f6d39daab0d9f2dc4dbc1e60849ba4b6868efa061edd27b",
+      "lines": 328,
+      "sha256": "81dac1b686bc0af3476d4bf19c13ca42cafb4e037571db8f6e0a0a289a6a479a",
       "symbols": [
         {
           "name": "requestProfileAutofill",
@@ -32501,8 +32501,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
-      "lines": 209,
-      "sha256": "a5d5fb0a0cd44910906c5e5743616eb1139a32c53794e6f1aafcf052d7e046d1",
+      "lines": 210,
+      "sha256": "c5c72f3ec4b19c85134a52dada9bfa90b659c330614e503bf3c9286c79db7d1f",
       "symbols": [
         {
           "name": "ScopedModelSelections",
@@ -32550,47 +32550,47 @@
         },
         {
           "name": "select",
-          "line": 141
+          "line": 142
         },
         {
           "name": "residentSocialArchiveId",
-          "line": 154
+          "line": 155
         },
         {
           "name": "worldSocialArchiveId",
-          "line": 157
+          "line": 158
         },
         {
           "name": "worldSceneArchiveId",
-          "line": 162
+          "line": 163
         },
         {
           "name": "worldLifeArchiveId",
-          "line": 166
+          "line": 167
         },
         {
           "name": "residentSocialConnection",
-          "line": 171
+          "line": 172
         },
         {
           "name": "worldSocialConnection",
-          "line": 177
+          "line": 178
         },
         {
           "name": "worldSceneConnection",
-          "line": 183
+          "line": 184
         },
         {
           "name": "worldLifeConnection",
-          "line": 186
+          "line": 187
         },
         {
           "name": "resolveConnection",
-          "line": 192
+          "line": 193
         },
         {
           "name": "clear",
-          "line": 198
+          "line": 199
         }
       ]
     },
@@ -33477,8 +33477,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
-      "lines": 447,
-      "sha256": "5b7aab9ea7426de6c42fc49ff2c8d5d02d6e1ba8480a058f5f31cdbf537e631e",
+      "lines": 450,
+      "sha256": "6bdf81d0f07427f006ada3bc6d059a3ca4eaed69efa5470460d6c1daaf67c6ec",
       "symbols": [
         {
           "name": "snapshot",
@@ -33534,7 +33534,7 @@
         },
         {
           "name": "ids",
-          "line": 404
+          "line": 407
         }
       ]
     },
@@ -38509,7 +38509,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySemanticConsolidation.kt",
       "lines": 455,
-      "sha256": "8ee366fc8659f17d3a50d0088f58c3aa6807362f92e0d6219215b111d1fe12b8",
+      "sha256": "3bd567868a1acd89c1824d661d18d8e43710fbd975dff73e7cba11ad13eee70a",
       "symbols": [
         {
           "name": "report",
@@ -50430,8 +50430,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/CharacterChatModelSelectionTest.kt",
-      "lines": 188,
-      "sha256": "cb20df85ace0585ae1723db649c725cbdc6890ad25b6e4a7ed9d18285520d4ad",
+      "lines": 191,
+      "sha256": "4918b81c1bbd3cf6942b83759a3bc0672b8906f0522b7826f152e0df7a884ed7",
       "symbols": [
         {
           "name": "CharacterChatModelSelectionTest",
@@ -52415,8 +52415,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/DevelopmentReflectionGenerationTest.kt",
-      "lines": 55,
-      "sha256": "d4ba41e6ac97474b705559e686ee649c884b81326e6b6f3bf5b1a8a71de0f875",
+      "lines": 73,
+      "sha256": "aff22752d504f489b9c02befffa92581f2ede0ed374ad020884afbee8a286cee",
       "symbols": [
         {
           "name": "DevelopmentReflectionGenerationTest",

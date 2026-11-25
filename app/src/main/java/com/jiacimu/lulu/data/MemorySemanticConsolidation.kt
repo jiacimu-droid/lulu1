@@ -159,7 +159,7 @@ internal object MemorySemanticConsolidation {
             if (due(previous, now, Duration.ofDays(7))) {
                 if (MemoryModelRuntime.extractionConnection() == null) return@withLock
                 // A quota pause is NOT an unsuccessful weekly paid attempt.
-                // Keep its existing cursor and check again when budget returns.
+                // Keep pending candidate checkpoints and resume when eligible.
                 if (residentActivityPaused(characterId)) return@withLock
                 val retryKey = "weeklyAttempt:$characterId"
                 if (!due(storage.getString(retryKey, null), now, Duration.ofHours(24))) return@withLock
@@ -356,9 +356,10 @@ internal object MemorySemanticConsolidation {
      * never archive. Scope buckets avoid a cross-library quadratic scan.
      */
     internal fun paidReviewPairs(items: List<MemoryEntry>): List<PaidReviewPair> {
+        val normalized = items.associate { it.id to normalizeDetailText(it.content) }
         val revisions = items.associate { memory ->
             memory.id to MessageDigest.getInstance("SHA-256")
-                .digest(memory.toString().toByteArray(Charsets.UTF_8))
+                .digest(memory.copy(sourceRevisions = memory.sourceRevisions.toSortedMap()).toString().toByteArray(Charsets.UTF_8))
                 .joinToString("") { "%02x".format(it) }
         }
         return buildList {
@@ -371,17 +372,16 @@ internal object MemorySemanticConsolidation {
                 for (i in sorted.indices) for (j in i + 1 until sorted.size) {
                     val first = sorted[i]
                     val second = sorted[j]
+                    val firstText = normalized.getValue(first.id)
+                    val secondText = normalized.getValue(second.id)
+                    if (firstText.isBlank() || secondText.isBlank() ||
+                        (!firstText.contains(secondText) && !secondText.contains(firstText))) continue
                     if (safeKeeperForEquivalentGroup(listOf(first, second)) == null) continue
                     add(PaidReviewPair(first, second,
                         "${revisions.getValue(first.id)}:${revisions.getValue(second.id)}"))
                 }
             }
         }
-    }
-
-    private fun fingerprint(memories: List<MemoryEntry>): String {
-        val bytes = memories.joinToString("|") { "${it.id}:${it.content}:${it.sourceRevisions}" }.toByteArray(Charsets.UTF_8)
-        return MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
     }
 
     /**
