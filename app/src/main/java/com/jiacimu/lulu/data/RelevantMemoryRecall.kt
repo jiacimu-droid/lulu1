@@ -8,6 +8,8 @@ import com.jiacimu.lulu.core.MemoryEntry
 import java.time.Duration
 import java.time.Instant
 import kotlin.math.ln
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Associative memory recall over the character's complete valid memory set.
@@ -355,26 +357,19 @@ object RelevantMemoryRecall {
         // memory backfill POSTs inside a SINGLE live perception. The durable
         // indexer owns missing vectors; the reply may use cached vectors and
         // local lexical recall immediately without waiting for backfill.
-        val vectors = arrayOfNulls<List<Pair<String?, FloatArray>>>(memories.size)
-        var missingCount = 0
-        memories.forEachIndexed { index, memory ->
-            val documents = MemoryEmbeddingIndex.documents(connection, memory)
-            val available = documents.mapNotNull { document ->
-                val hot = synchronized(embeddingCache) { embeddingCache[document.key] }
-                val persisted = hot ?: MemoryEmbeddingIndex.get(document.key, memory.id)
-                persisted?.also { synchronized(embeddingCache) { embeddingCache[document.key] = it } }
-                    ?.let { document.exactExcerpt to it }
+        // Check availability before paying for a query. Never retain an array
+        // of every historical embedding in RAM: score one memory at a time.
+        val indexed = withContext(Dispatchers.IO) {
+            memories.any { memory ->
+                MemoryEmbeddingIndex.documents(connection, memory).any { document ->
+                    synchronized(embeddingCache) { embeddingCache.containsKey(document.key) } ||
+                        MemoryEmbeddingIndex.has(document.key, memory.id)
+                } || MemoryEmbeddingIndex.hasLegacy(MemoryEmbeddingIndex.legacyKey(connection, memory), memory.id)
             }
-            val fallback = if (available.isEmpty())
-                MemoryEmbeddingIndex.get(MemoryEmbeddingIndex.legacyKey(connection, memory), memory.id) else null
-            if (available.size < documents.size) missingCount++
-            val usable = if (available.isNotEmpty()) available else listOfNotNull(fallback?.let { null to it })
-            if (usable.isNotEmpty()) vectors[index] = usable
         }
-        if (vectors.none { it != null }) return EmbeddingRankResult(
+        if (!indexed) return EmbeddingRankResult(
             notes = listOf("向量索引尚未生成，本次使用本地关键词与来源召回"))
         val notes = mutableListOf<String>()
-        if (missingCount > 0) notes += "剩余 $missingCount 条向量由后台索引处理，不在聊天感知中另行收费回填"
         val queryKey = connection.baseUrl.trimEnd('/') + "|" + connection.model + "|" + cleanQuery
         val cachedQuery = synchronized(queryEmbeddingCache) { queryEmbeddingCache[queryKey] }
         val queryResult = if (cachedQuery == null) {
@@ -391,16 +386,40 @@ object RelevantMemoryRecall {
         }
 
         val matchedExcerpts = mutableMapOf<String, String>()
-        val similarities = memories.mapIndexedNotNull { index, memory ->
-            vectors[index]?.filter { it.second.size == queryVector.size }
-                ?.map { (excerpt, vector) -> excerpt to cosine(queryVector, vector) }
-                ?.filter { it.second.isFinite() }?.maxByOrNull { it.second }
-                ?.let { (excerpt, score) ->
-                    if (excerpt != null) matchedExcerpts[memory.id] = excerpt
-                    memory.id to score
+        var missingCount = 0
+        val similarities = withContext(Dispatchers.IO) {
+            buildMap<String, Double> {
+                for (memory in memories) {
+                    val documents = MemoryEmbeddingIndex.documents(connection, memory)
+                    var best: Double? = null
+                    var excerpt: String? = null
+                    var available = 0
+                    for (document in documents) {
+                        val hot = synchronized(embeddingCache) { embeddingCache[document.key] }
+                        val vector = hot ?: MemoryEmbeddingIndex.get(document.key, memory.id) ?: continue
+                        if (vector.size != queryVector.size) continue
+                        available++
+                        if (hot == null) synchronized(embeddingCache) { embeddingCache[document.key] = vector }
+                        val score = cosine(queryVector, vector)
+                        if (score.isFinite() && (best == null || score > best)) {
+                            best = score
+                            excerpt = document.exactExcerpt
+                        }
+                    }
+                    if (available < documents.size) missingCount++
+                    if (available == 0) {
+                        val fallback = MemoryEmbeddingIndex.get(MemoryEmbeddingIndex.legacyKey(connection, memory), memory.id)
+                        if (fallback != null && fallback.size == queryVector.size) {
+                            best = cosine(queryVector, fallback).takeIf { it.isFinite() }
+                        }
+                    }
+                    best?.let { put(memory.id, it) }
+                    excerpt?.let { matchedExcerpts[memory.id] = it }
                 }
-        }.toMap()
-        MemoryVectorCalibrationStore.recordPositiveSamples(
+            }
+        }
+        if (missingCount > 0) notes += "剩余 $missingCount 条记忆的部分或全部向量由后台补齐，不在聊天感知中收费回填"
+        if (cachedQuery == null) MemoryVectorCalibrationStore.recordPositiveSamples(
             connection,
             lexicalPositiveIds.mapNotNull(similarities::get),
         )
@@ -600,9 +619,11 @@ object RelevantMemoryRecall {
         var leftNorm = 0.0
         var rightNorm = 0.0
         for (index in left.indices) {
-            dot += left[index] * right[index]
-            leftNorm += left[index] * left[index]
-            rightNorm += right[index] * right[index]
+            val l = left[index].toDouble()
+            val r = right[index].toDouble()
+            dot += l * r
+            leftNorm += l * l
+            rightNorm += r * r
         }
         return if (leftNorm == 0.0 || rightNorm == 0.0) -1.0 else {
             dot / kotlin.math.sqrt(leftNorm * rightNorm)
