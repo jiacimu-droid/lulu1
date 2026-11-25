@@ -51,6 +51,9 @@ import com.jiacimu.lulu.system.LuluAccessibilityService
 import com.jiacimu.lulu.system.LuluScreenAwareness
 import com.jiacimu.lulu.system.LuluStrictMode
 import com.jiacimu.lulu.system.LuluLocationProvider
+import com.jiacimu.lulu.system.LuluAmapLocation
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.jiacimu.lulu.system.LuluMediaPlayback
 import com.jiacimu.lulu.system.LuluNotificationListenerService
 import kotlinx.coroutines.Dispatchers
@@ -198,6 +201,7 @@ fun LuluCapabilitiesScreen(onBack: () -> Unit) {
                     runtimeLauncher.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
                 }
             }
+            item { AmapLocationSettingsCard() }
             item { HomeLocationAwarenessCard(refreshKey) }
             item {
                 CapabilityRow(
@@ -783,4 +787,78 @@ private fun HomeLocationAwarenessCard(refreshKey: Int) {
             }
         }) { Text("确定") } },
         dismissButton = { TextButton(onClick = { confirmHome = false }) { Text("取消") } })
+}
+
+
+@Composable
+private fun AmapLocationSettingsCard() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val revision by LuluAmapLocation.revisions.collectAsState()
+    val status by LuluAmapLocation.status.collectAsState()
+    val enabled = remember(revision) { LuluAmapLocation.enabled(context) }
+    val sha1 = remember(context) { LuluAmapLocation.signingSha1(context) }
+    var draft by remember { mutableStateOf("") }
+    var consent by remember { mutableStateOf(false) }
+    var testing by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf("") }
+    Surface(shape = RoundedCornerShape(16.dp), color = CapabilityCard, border = BorderStroke(1.dp, CapabilityBorder)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("高德地图定位", fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = CapabilityInk)
+            Text(if (enabled) "当前使用高德 Android 定位 SDK；高德失败不会悄悄切回系统定位。" else
+                "尚未开启，当前使用系统定位。填入 Android SDK Key 并同意后，高德接管定位、出入感知及角色位置读取。",
+                color = CapabilityMuted, fontSize = 12.sp)
+            Text("申请 Key 时填写以下实际安装包信息（长按复制）", fontSize = 12.sp, color = CapabilityMuted)
+            SelectionContainer {
+                Column {
+                    Text("Package：${context.packageName}", fontSize = 12.sp)
+                    Text("SHA-1：${sha1.ifBlank { "读取失败" }}", fontSize = 12.sp)
+                }
+            }
+            TextButton(onClick = { runCatching {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://console.amap.com/dev/key/app")))
+            } }) { Text("打开高德开放平台申请 Key") }
+            OutlinedTextField(value = draft, onValueChange = { draft = it }, singleLine = true,
+                visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(),
+                label = { Text(if (enabled) "更换 Android SDK Key" else "Android SDK Key") })
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Button(enabled = draft.isNotBlank() && !testing, onClick = { consent = true }) { Text("保存并启用") }
+                if (enabled) TextButton(onClick = {
+                    HomeLocationAwareness.setEnabled(context, false)
+                    LuluAmapLocation.disable(context)
+                    draft = ""
+                    notice = "已关闭高德，出入感知已暂停；重新开启前请核对参考地点。"
+                }) { Text("关闭并删除 Key") }
+            }
+            OutlinedButton(enabled = enabled && !testing, modifier = Modifier.fillMaxWidth(), onClick = {
+                testing = true
+                scope.launch {
+                    try {
+                        val fix = LuluLocationProvider.freshLocation(context)
+                        notice = fix?.let(LuluLocationProvider::label) ?: "未取得可靠高德位置；请查看诊断、精确定位权限及Key签名绑定。"
+                    } finally { testing = false }
+                }
+            }) { Text(if (testing) "测试定位中…" else "测试高德定位") }
+            Text("诊断：$status", color = CapabilityMuted, fontSize = 12.sp)
+            if (notice.isNotBlank()) Text(notice, color = CapabilityMuted, fontSize = 12.sp)
+        }
+    }
+    if (consent) AlertDialog(onDismissRequest = { consent = false },
+        title = { Text("授权高德定位 SDK") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("高德开放平台定位 SDK（北京高德图强科技有限公司）用于定位与地址识别；可能处理精确/粗略位置、GNSS、Wi-Fi、基站、IP、传感器、设备及应用信息和设备标识。数据可能由高德服务处理，并非仅本地。可在此关闭并删除 Key 或撤回系统定位权限。")
+                TextButton(onClick = { runCatching {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://lbs.amap.com/pages/privacy/")))
+                } }) { Text("阅读高德开放平台隐私权政策") }
+            }
+        }, confirmButton = { TextButton(onClick = {
+            runCatching {
+                LuluAmapLocation.configure(context, draft)
+                HomeLocationAwareness.setEnabled(context, false)
+            }.onSuccess { draft = ""; notice = "高德已启用；出入感知已暂停，请先测试高德，再重新设置参考地点并开启。" }
+                .onFailure { notice = "Key 保存失败，请检查格式" }
+            consent = false
+        }) { Text("同意并启用") } },
+        dismissButton = { TextButton(onClick = { consent = false }) { Text("取消") } })
 }

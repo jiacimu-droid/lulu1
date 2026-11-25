@@ -250,6 +250,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
     implementation("com.google.android.gms:play-services-location:21.3.0")
+    implementation("com.amap.api:location:6.5.1")
     implementation("com.belerweb:pinyin4j:2.5.1")
     // Bundled/offline Chinese OCR for verified virtual WeChat header text when A11y omits the title.
     implementation("com.google.mlkit:text-recognition-chinese:16.0.1")

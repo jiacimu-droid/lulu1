@@ -88,6 +88,8 @@ object LuluLocationProvider {
     suspend fun freshLocation(context: Context): Location? = coroutineScope {
         if (!preciseAllowed(context) || !systemEnabled(context)) { recent = null; return@coroutineScope null }
         val app = context.applicationContext
+        // An explicitly selected AMap source never silently returns Google/native GPS.
+        if (LuluAmapLocation.enabled(app)) return@coroutineScope LuluAmapLocation.fresh(app)
         val google = async { bounded { fused(app) } }
         val gps = async { bounded { nativeGps(app) } }
         val primary = google.await()
@@ -104,6 +106,7 @@ object LuluLocationProvider {
 
     fun bestSystemLocation(context: Context): Location? {
         if (!preciseAllowed(context) || !systemEnabled(context)) { recent = null; return null }
+        if (LuluAmapLocation.enabled(context)) return LuluAmapLocation.cached(context)
         val manager = context.getSystemService(LocationManager::class.java) ?: return null
         val samples = runCatching { manager.getProviders(true).mapNotNull { provider ->
             runCatching { manager.getLastKnownLocation(provider) }.getOrNull()
