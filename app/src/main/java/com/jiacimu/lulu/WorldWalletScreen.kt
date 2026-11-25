@@ -68,7 +68,9 @@ internal fun WorldWalletScreen(walletId: String, ownerName: String) {
     val context = LocalContext.current
     val ledger = remember(context) { SkyfallLedger(context) }
     val revision by SkyfallLedger.revisions.collectAsState()
-    val view = remember(walletId, ownerName, revision) { ledger.walletView(walletId, ownerName) }
+    var clock by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(walletId) { while(true) { kotlinx.coroutines.delay(60_000); clock++ } }
+    val view = remember(walletId, ownerName, revision, clock) { ledger.walletView(walletId, ownerName) }
     var period by remember(walletId) { mutableStateOf(0) }
     val zone = ZoneId.systemDefault()
     val today = LocalDate.now(zone)
@@ -83,7 +85,10 @@ internal fun WorldWalletScreen(walletId: String, ownerName: String) {
                 Column(Modifier.fillMaxWidth().padding(20.dp)) {
                     Text("$ownerName · 数字币余额", color = Color.White.copy(alpha = .85f), fontSize = 13.sp)
                     Spacer(Modifier.height(9.dp))
-                    Text("%,d".format(view.balance), color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+                    Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                        WorldCoinArt(Modifier.size(30.dp))
+                        Text("%,d".format(view.balance), color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+                    }
                     Text("仅数字世界使用 · 不可兑换现实货币", color = Color.White.copy(alpha = .72f), fontSize = 11.sp)
                     if(walletId=="user") Text("每日津贴 200 · 每周津贴 1,200",color=Color.White.copy(alpha=.85f),fontSize=11.sp)
                 }
@@ -187,7 +192,7 @@ internal fun WorldOwnerWalletDialog(onDismiss: () -> Unit) {
 }
 
 @Composable
-internal fun WorldOwnerHomeItemsDialog(onDismiss: () -> Unit, initialMode:Int=0) {
+internal fun WorldOwnerHomeItemsDialog(onDismiss: () -> Unit, initialMode:Int=0, onAction:(String)->Unit = {}) {
     val context = LocalContext.current
     val ledger = remember(context) { SkyfallLedger(context) }
     val rev by SkyfallLedger.revisions.collectAsState()
@@ -200,14 +205,18 @@ internal fun WorldOwnerHomeItemsDialog(onDismiss: () -> Unit, initialMode:Int=0)
     val origins=remember(rev){ledger.giftOrigins("user")}
     val furniture = world.items.filter { it.ownerCharacterId == DigitalWorldStore.OWNER_HOME_ID }
     val shownFurniture=remember(furniture){buildDigitalRoomProps(furniture).map{it.item.id}.toSet()}
-    var mode by remember { mutableStateOf(initialMode) }
+    var mode by remember(initialMode) { mutableStateOf(initialMode) }
+    var wardrobeFilter by remember { mutableIntStateOf(0) }
+    val wardrobeGroups = listOf("全部" to emptySet<String>(), "上装" to setOf("top"), "下装" to setOf("bottom"), "裙装" to setOf("dress"), "鞋履" to setOf("shoes"), "配饰" to setOf("bag","neck","hat","hair","glasses"))
+    val ownedClothes = DigitalWorldEconomy.wearables.filter { (goods[it.name] ?: 0) > 0 }
+    val visibleClothes = ownedClothes.filter { wardrobeFilter == 0 || it.slot in wardrobeGroups[wardrobeFilter].second }
     var showBodyEditor by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var editId by remember { mutableStateOf<String?>(null) }
     var position by remember { mutableStateOf("") }
     var buying by remember { mutableStateOf<String?>(null) }
     val balance = remember(rev) { ledger.wallet("user", "你") }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text("我的家 · 物品") },
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(if(mode == 3) "我的衣柜" else "我的家 · 物品") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -251,15 +260,45 @@ internal fun WorldOwnerHomeItemsDialog(onDismiss: () -> Unit, initialMode:Int=0)
                             }
                         }
                         3 -> {
-                            item { Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                com.jiacimu.lulu.games.GameCharacterPawn(null, "我", false, 1f, appearance = outfit, identity = "user", coat = Color(0xFFBD8F9F))
-                                Column { Text("已穿戴：\n" + outfit.clothes.values.joinToString("、").ifBlank { "基础衣装" });TextButton(onClick={showBodyEditor=true}){Text("自定义外观")} }
-                            } }
-                            items(goods.entries.filter { !DigitalWorldEconomy.byName(it.key)?.slot.isNullOrBlank() }, key = { it.key }) { entry ->
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    DigitalWorldEconomy.byName(entry.key)?.let{WorldItemArt(it,edge=48.dp)}
-                                    Text(entry.key,Modifier.weight(1f))
-                                    TextButton(onClick = { runCatching { ledger.wear("user", entry.key) }.onFailure { message = it.message.orEmpty() } }) { Text(if(entry.key in outfit.clothes.values) "取下" else "穿戴") }
+                            item {
+                                Surface(shape=RoundedCornerShape(16.dp),color=MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.55f)) {
+                                    Row(Modifier.fillMaxWidth().padding(12.dp),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                                        Box(Modifier.size(96.dp,136.dp),contentAlignment=androidx.compose.ui.Alignment.Center) {
+                                            com.jiacimu.lulu.games.GameCharacterPawn(null,"我",false,1f,modifier=Modifier.fillMaxSize(),appearance=outfit,identity="user",coat=Color(0xFFBD8F9F))
+                                        }
+                                        Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                                            Text("今日穿搭",fontWeight=FontWeight.Bold,fontSize=16.sp)
+                                            Text(outfit.clothes.values.joinToString(" · ").ifBlank{"基础衣装"},fontSize=12.sp)
+                                            Text("${ownedClothes.size} 款已拥有服饰",fontSize=11.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                                            TextButton(onClick={showBodyEditor=true},contentPadding=PaddingValues(0.dp)){Text("调整发型与外观")}
+                                        }
+                                    }
+                                }
+                            }
+                            item {
+                                Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+                                    wardrobeGroups.forEachIndexed { index, group -> FilterChip(wardrobeFilter==index,{wardrobeFilter=index},{Text(group.first)}) }
+                                }
+                            }
+                            if(visibleClothes.isEmpty()) item {
+                                Text(if(ownedClothes.isEmpty()) "衣柜还是空的，去生活商店选一件喜欢的衣服吧。收到的服饰也会自动出现在这里。" else "这个分类还没有服饰。",fontSize=13.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            items(visibleClothes,key={it.id}) { product ->
+                                val worn=outfit.clothes[product.slot]==product.name
+                                Surface(shape=RoundedCornerShape(12.dp),color=if(worn)MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.30f)) {
+                                    Row(Modifier.fillMaxWidth().padding(8.dp),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                                        WorldItemArt(product,edge=48.dp)
+                                        Column(Modifier.weight(1f)) {
+                                            Text(product.name,fontWeight=FontWeight.Medium)
+                                            Text(if(worn) "正在穿戴" else "拥有 ${goods[product.name] ?: 0} 件",fontSize=11.sp)
+                                        }
+                                        TextButton(onClick={
+                                            runCatching{ledger.wear("user",product.name,!worn)}.onSuccess {
+                                                message=if(worn) "已取下${product.name}" else "已换上${product.name}"
+                                                runCatching{onAction(if(worn) "我取下了${product.name}。" else "我换上了${product.name}。")}
+                                            }.onFailure { message=it.message.orEmpty() }
+                                        }) { Text(if(worn) "取下" else "换上") }
+                                    }
                                 }
                             }
                         }

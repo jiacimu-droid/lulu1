@@ -161,6 +161,31 @@ class SkyfallLedgerTest {
         assertEquals(2,ledger.inventoryCount("user","毛绒玩偶"))
     }
 
+    @Test fun changingOutfitsPreservesWalletOwnershipAndOtherAccessories() {
+        app.getSharedPreferences("skyfall_wallets_v1", Context.MODE_PRIVATE).edit().clear().commit()
+        val book=SkyfallLedger(app)
+        book.buy("user","你","user","奶油衬衫",150,"shirt")
+        book.buy("user","你","user","樱花百褶裙",210,"skirt")
+        book.buy("user","你","user","奶油碎花连衣裙",340,"dress")
+        book.buy("role:a","甲","user","杏色贝雷帽",145,"gift-hat")
+        val balance=book.wallet("user","你")
+        val owned=book.inventoryItems("user")
+        book.wear("user","奶油衬衫",true)
+        book.wear("user","樱花百褶裙",true)
+        book.wear("user","杏色贝雷帽",true)
+        book.wear("user","奶油碎花连衣裙",true)
+        assertNull(book.appearance("user").clothes["top"])
+        assertNull(book.appearance("user").clothes["bottom"])
+        assertEquals("杏色贝雷帽",book.appearance("user").clothes["hat"])
+        book.wear("user","奶油碎花连衣裙",false)
+        book.wear("user","奶油衬衫",true)
+        val reopened=SkyfallLedger(app)
+        assertEquals("奶油衬衫",reopened.appearance("user").clothes["top"])
+        assertEquals("杏色贝雷帽",reopened.appearance("user").clothes["hat"])
+        assertEquals(owned,reopened.inventoryItems("user"))
+        assertEquals(balance,reopened.wallet("user","你"))
+    }
+
     @Test fun wardrobeAndFoodAreOwnedPersistentAndDoNotDuplicate() {
         app.getSharedPreferences("skyfall_wallets_v1", Context.MODE_PRIVATE).edit().clear().commit()
         val book=SkyfallLedger(app)

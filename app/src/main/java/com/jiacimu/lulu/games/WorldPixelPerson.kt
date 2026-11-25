@@ -60,7 +60,11 @@ internal fun DrawScope.drawWorldPixelPerson(identity: String, coat: Color,
             val dy=if(i==0)step else -step
             val w=if(side)7 else 8
             shape(bottom,x,-20+dy,w,17);p(shade(bottom,1.12f),x+2,-16+dy,2,9)
-            shape(shoe,x-1,-5+dy,w+3,5);p(Color(0xFFD8CBC0),x,-2+dy,w+1,1)
+            when(part("shoes")?.id){
+                "boots"->{shape(shoe,x,-11+dy,w,10);p(shade(shoe,1.17f),x+2,-9+dy,w-4,2);shape(shoe,x-1,-5+dy,w+3,5)}
+                "slippers"->{shape(shoe,x-1,-5+dy,w+3,5);p(shade(shoe,1.22f),x,-5+dy,w,2);p(skin,x+2,-6+dy,w-3,2)}
+                else->{shape(shoe,x-1,-5+dy,w+3,5);p(Color(0xFFD8CBC0),x,-2+dy,w+1,1)}
+            }
         }
         if(dress!=null||part("bottom")?.id=="skirt"){
             for(i in 0..10){val width=(if(side)13 else 20)+i/3;p(ink,-width/2,-25+i,width,1);p(bottom,1-width/2,-25+i,width-2,1)}
@@ -77,6 +81,7 @@ internal fun DrawScope.drawWorldPixelPerson(identity: String, coat: Color,
         when(part("top")?.id){
             "hoodie"->{p(shade(top,.74f),tx+2,-38+shift,tw-4,4);p(Color(0xFFF3E4D6),-3,-34+shift,1,7);p(Color(0xFFF3E4D6),3,-34+shift,1,7);shape(shade(top,1.05f),-5,-25+shift,10,6)}
             "sweater"->{repeat(4){i->p(shade(top,.86f),tx+3+i*3,-33+shift,1,12)};p(shade(top,1.12f),tx+2,-21+shift,tw-4,2)}
+            "coat"->{p(Color(0xFFF1DFCB),-3,-37+shift,6,15);p(shade(top,.75f),-5,-37+shift,2,10);p(shade(top,.75f),3,-37+shift,2,10);p(shade(top,.77f),tx+2,-25+shift,4,4);p(shade(top,.77f),tx+tw-6,-25+shift,4,4);p(ink,0,-24+shift,1,1)}
             else->{p(Color(0xFFF8E9D9),-4,-39+shift,4,3);p(Color(0xFFF8E9D9),1,-39+shift,4,3);p(shade(top,.76f),0,-35+shift,1,13);repeat(3){p(ink,0,-32+shift+it*4,1,1)}}
         }
         if(dress!=null){p(Color(0xFFF5E2CF),-7,-31+shift,2,2);p(Color(0xFFF5E2CF),4,-25+shift,2,2)}

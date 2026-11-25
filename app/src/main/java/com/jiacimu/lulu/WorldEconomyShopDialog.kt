@@ -22,14 +22,23 @@ internal fun WorldEconomyShopDialog(onDismiss: () -> Unit) {
     val context=LocalContext.current
     val ledger=remember(context){SkyfallLedger(context)}
     val rev by SkyfallLedger.revisions.collectAsState()
-    val balance=remember(rev){ledger.wallet("user","你")}
+    var clock by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(Unit){while(true){kotlinx.coroutines.delay(60_000);clock++}}
+    val balance=remember(rev,clock){ledger.wallet("user","你")}
     val inventory=remember(rev){ledger.inventoryItems("user")}
     var tab by remember{mutableIntStateOf(0)}
     var selected by remember{mutableStateOf<DigitalWorldEconomy.Product?>(null)}
     var message by remember{mutableStateOf("")}
     val catalog=remember(tab){DigitalWorldEconomy.products.filter { p->when(tab){1->p.servings>0;2->p.slot.isNotBlank();3->p.servings==0&&p.slot.isBlank();else->true} }}
-    AlertDialog(onDismissRequest=onDismiss,title={Text("生活商店 · $balance 数字币")},text={
+    AlertDialog(onDismissRequest=onDismiss,title={Text("生活商店")},text={
         Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+            Surface(shape=RoundedCornerShape(14.dp),color=MaterialTheme.colorScheme.secondaryContainer) {
+                Row(Modifier.fillMaxWidth().padding(12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                    WorldCoinArt(Modifier.size(30.dp))
+                    Column(Modifier.weight(1f)) { Text("我的数字币",fontSize=11.sp);Text("%,d".format(balance),fontSize=23.sp,fontWeight=androidx.compose.ui.text.font.FontWeight.Bold) }
+                    Text("生活余额",fontSize=11.sp)
+                }
+            }
             Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)){
                 listOf("全部","饮食","服饰","纪念品").forEachIndexed{i,label->FilterChip(tab==i,{tab=i},{Text(label)})}
             }
@@ -40,7 +49,7 @@ internal fun WorldEconomyShopDialog(onDismiss: () -> Unit) {
                         Row(Modifier.fillMaxWidth().padding(8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(9.dp)){
                             WorldItemArt(product)
                             Column(Modifier.weight(1f)){Text(product.name);Text(if(product.servings>0)"可享用 ${product.servings} 次" else if(product.slot.isNotBlank())"可穿戴" else "可布置家园",fontSize=11.sp);inventory[product.name]?.let{Text("已拥有 $it 件",fontSize=11.sp)}}
-                            TextButton(enabled=balance>=product.price,onClick={selected=product}){Text("${product.price} 数字币")}
+                            TextButton(enabled=balance>=product.price,onClick={selected=product}){Text(if(balance>=product.price) "${product.price} 币" else "余额不足")}
                         }
                     }
                 }
@@ -50,7 +59,7 @@ internal fun WorldEconomyShopDialog(onDismiss: () -> Unit) {
     selected?.let{product->
         val request=remember(product.id){UUID.randomUUID().toString()}
         AlertDialog(onDismissRequest={selected=null},title={Text("购买${product.name}")},text={
-            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){WorldItemArt(product,edge=84.dp);Text("支付 ${product.price} 数字币，商品将进入你的物品栏。")}
-        },confirmButton={TextButton(enabled=balance>=product.price,onClick={runCatching{ledger.buy("user","你","user",product.name,product.price,request)}.onSuccess{message="已购买${product.name}";selected=null}.onFailure{message=it.message.orEmpty();selected=null}}){Text("确认购买")}},dismissButton={TextButton(onClick={selected=null}){Text("取消")}})
+            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){WorldItemArt(product,edge=84.dp);Column(verticalArrangement=Arrangement.spacedBy(4.dp)){Text("支付 ${product.price} 数字币");Text("购买后余额 ${balance-product.price}",fontSize=12.sp);Text(if(product.slot.isNotBlank()) "服饰将自动进入衣柜，回家即可换装。" else "商品将进入随身背包。",fontSize=12.sp)}}
+        },confirmButton={TextButton(enabled=balance>=product.price,onClick={runCatching{ledger.buy("user","你","user",product.name,product.price,request)}.onSuccess{message=if(product.slot.isNotBlank()) "已购买${product.name} · 已放入衣柜" else "已购买${product.name} · 已放入背包";selected=null}.onFailure{message=it.message.orEmpty();selected=null}}){Text("确认购买")}},dismissButton={TextButton(onClick={selected=null}){Text("取消")}})
     }
 }
