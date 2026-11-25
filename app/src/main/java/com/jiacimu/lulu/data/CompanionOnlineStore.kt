@@ -1163,6 +1163,16 @@ internal object CompanionSleepHandoff {
                 }.onFailure { return Result(false, "挂心复查未保存：${it.message.orEmpty().take(120)}") }
             }
         }
+        // Sleep changes presence, not the lifetime of an unresolved objective.
+        // Preserve authored plans; recover once for a recent actionable goal.
+        if (ProactivePerceptionPolicyStore.get(characterId).enabled) {
+            runCatching {
+                CharacterInnerLifeStore.ensureMotiveSleepHandoff(characterId, now)
+                RoleDayScheduleStore.ensureConcernSleepHandoff(context, characterId, now)
+            }.onFailure {
+                return Result(false, "目标休眠交接未保存：${it.message.orEmpty().take(100)}")
+            }
+        }
         if (outstanding.isEmpty()) return Result(true)
         val name = MigratedDomainStores.characters.get(characterId).displayName
         val created = mutableListOf<com.jiacimu.lulu.system.LuluAlarm>()

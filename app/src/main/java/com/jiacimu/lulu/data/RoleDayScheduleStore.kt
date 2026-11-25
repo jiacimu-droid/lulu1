@@ -347,6 +347,36 @@ object RoleDayScheduleStore {
         )
     }
 
+    /** Bounded, grounded recovery for an actionable concern. No timer prose
+     * can manufacture new urgency, and a linked goal owns its own clock. */
+    @Synchronized
+    internal fun ensureConcernSleepHandoff(context: Context, characterId: String, now: Instant) {
+        val state = CharacterInnerLifeStore.snapshot(characterId)
+        val active = CharacterOpenConcernRuntime.active(state.optJSONArray("openConcerns"), now)
+        val existing = plans(context, characterId)
+        val motives = CharacterMotiveState.active(state.optJSONArray("motives"))
+        for (concern in active) {
+            val id = concern.optString("id")
+            if (id.isBlank() || existing.any { it.concernId == id && it.status in setOf("planned", "due") &&
+                    it.lastWakeHandoffAt == null && it.concernStillOpen(now) }) continue
+            if (motives.any { it.optString("id") == concern.optString("motiveId") }) continue
+            val outcome = concern.optJSONObject("lastOutcome")
+            if (concern.optString("possibleNextStep").isBlank() && outcome == null) continue
+            val sourceId = outcome?.optString("id").orEmpty().ifBlank { concern.optString("evidenceId") }
+            val source = SharedExperienceTimeline.eventsByIds(characterId, listOf(sourceId))
+                .singleOrNull() ?: continue
+            if (source.occurredAt.isAfter(now) || source.occurredAt.isBefore(now.minusSeconds(1800))) continue
+            if (source.source in setOf("online-awareness", "background-awareness", "strict-mode")) continue
+            if (existing.any { it.concernId == id && it.originEvidenceId == sourceId &&
+                    it.originEvidenceRevision == source.revision }) continue
+            arrange(context, characterId, "休眠交接 · " + concern.optString("focus").take(80),
+                "执行器保底复查机会：原关注仍未解决；由本人判断实际效果、是否继续或停止",
+                now.plusSeconds(150), now, selfInitiated = true, concernId = id,
+                originEvidenceId = sourceId, originEvidenceRevision = source.revision,
+                quickConcernCheck = true)
+        }
+    }
+
     internal fun hasImminentQuickConcernCheck(context: Context, characterId: String,
         now: Instant, horizonMillis: Long): Boolean = plans(context, characterId).any {
         it.quickConcernCheck && it.status in setOf("planned", "due") &&
