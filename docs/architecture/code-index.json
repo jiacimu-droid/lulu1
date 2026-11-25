@@ -571,7 +571,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 361
+        "line": 362
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterActivityExpectation.kt",
@@ -2945,7 +2945,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 332
+        "line": 343
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerHistoryArchive.kt",
@@ -3291,7 +3291,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt",
-        "line": 97
+        "line": 115
       }
     ],
     "acceptsCompletion": [
@@ -8415,7 +8415,7 @@
     "recentContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 269
+        "line": 280
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
@@ -8429,31 +8429,31 @@
     "pendingMethods": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 284
+        "line": 295
       }
     ],
     "reviewContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 299
+        "line": 310
       }
     ],
     "reviewMethods": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 310
+        "line": 321
       }
     ],
     "immediateMethods": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 325
+        "line": 336
       }
     ],
     "dependenciesValid": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 394
+        "line": 405
       }
     ],
     "proposals": [
@@ -8569,7 +8569,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt",
-        "line": 121
+        "line": 139
       },
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellTextInput.kt",
@@ -19505,7 +19505,7 @@
     "stillAuthorized": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 1346
+        "line": 1363
       }
     ],
     "LuluDeviceToolBridge": [
@@ -20568,40 +20568,46 @@
         "line": 35
       }
     ],
+    "learnableLabel": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt",
+        "line": 61
+      }
+    ],
     "expectedPages": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt",
-        "line": 57
-      }
-    ],
-    "Edge": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt",
-        "line": 66
-      }
-    ],
-    "Route": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt",
-        "line": 69
-      }
-    ],
-    "routes": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt",
         "line": 74
       }
     ],
+    "Edge": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt",
+        "line": 84
+      }
+    ],
+    "Route": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt",
+        "line": 87
+      }
+    ],
+    "routes": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt",
+        "line": 92
+      }
+    ],
     "resolution": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt",
-        "line": 101
+        "line": 119
       }
     ],
     "allowsTouchFallback": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt",
-        "line": 107
+        "line": 125
       }
     ],
     "nextStalledCount": [
@@ -22886,10 +22892,16 @@
         "line": 20
       }
     ],
+    "edge": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
+        "line": 114
+      }
+    ],
     "recorded": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
-        "line": 444
+        "line": 483
       }
     ],
     "CharacterExplorationContinuityTest": [
@@ -32543,8 +32555,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-      "lines": 379,
-      "sha256": "14deee8e921f5a2d36dbc21c4a439fb9d0968e5525e7cf02db88775cff16b010",
+      "lines": 380,
+      "sha256": "8cbc81cd55c27b60ba53956214a600b68c3ec4a868b8361995fd05c90dffe188",
       "symbols": [
         {
           "name": "Capability",
@@ -32584,7 +32596,7 @@
         },
         {
           "name": "context",
-          "line": 361
+          "line": 362
         }
       ]
     },
@@ -33150,8 +33162,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-      "lines": 404,
-      "sha256": "20d59b1529ab5f7974b7168cba1e7f5d790cbc3a925d5b9fa6b51ae81834e9ca",
+      "lines": 415,
+      "sha256": "8c77596525c036009742da2a5c21dc05a11959d36a0d95651120b471af011b32",
       "symbols": [
         {
           "name": "Receipt",
@@ -33171,31 +33183,31 @@
         },
         {
           "name": "recentContext",
-          "line": 269
+          "line": 280
         },
         {
           "name": "pendingMethods",
-          "line": 284
+          "line": 295
         },
         {
           "name": "reviewContext",
-          "line": 299
-        },
-        {
-          "name": "reviewMethods",
           "line": 310
         },
         {
+          "name": "reviewMethods",
+          "line": 321
+        },
+        {
           "name": "immediateMethods",
-          "line": 325
+          "line": 336
         },
         {
           "name": "prepare",
-          "line": 332
+          "line": 343
         },
         {
           "name": "dependenciesValid",
-          "line": 394
+          "line": 405
         }
       ]
     },
@@ -45716,7 +45728,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneContinuation.kt",
       "lines": 965,
-      "sha256": "9ea0c00a0900eb71d38ff03152c9621e1f9787af454193f06c792be88fba9247",
+      "sha256": "b0c7759b2e2544b33b21fd9bb72225f37a57186cbbe52b6e5784a7f263662cbc",
       "symbols": [
         {
           "name": "Outcome",
@@ -45784,8 +45796,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-      "lines": 2459,
-      "sha256": "67cd5e3b40a42268dc9f7ef34a214adba014ebea24497e44b257282ddb0417c5",
+      "lines": 2488,
+      "sha256": "736e35b9b92ce37e7451ffb929b64794b05be04ce8b2b92e3098accd414251ea",
       "symbols": [
         {
           "name": "resumeByOwner",
@@ -45821,7 +45833,7 @@
         },
         {
           "name": "stillAuthorized",
-          "line": 1346
+          "line": 1363
         }
       ]
     },
@@ -45882,8 +45894,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluForegroundPhoneSession.kt",
-      "lines": 430,
-      "sha256": "30f020a227d3871ae351f258706f902340c1d2f3f4bf2c777c8a7fa906bcd1c1",
+      "lines": 433,
+      "sha256": "3fbcf3cbd30d206ca21da304f66eecaf275fd5ae083a20af8f638c9fbd4b7273",
       "symbols": [
         {
           "name": "activeFor",
@@ -46957,8 +46969,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt",
-      "lines": 159,
-      "sha256": "f407dfac6d431691ef0932fcd5de47cff4f159f9639a3c7b65d5c7545216e877",
+      "lines": 177,
+      "sha256": "83bd41dde1ba0d730246592560fd4913506fc07187279bd1f7844ff33a4b3eaf",
       "symbols": [
         {
           "name": "label",
@@ -46977,36 +46989,40 @@
           "line": 35
         },
         {
+          "name": "learnableLabel",
+          "line": 61
+        },
+        {
           "name": "expectedPages",
-          "line": 57
-        },
-        {
-          "name": "Edge",
-          "line": 66
-        },
-        {
-          "name": "Route",
-          "line": 69
-        },
-        {
-          "name": "routes",
           "line": 74
         },
         {
+          "name": "Edge",
+          "line": 84
+        },
+        {
+          "name": "Route",
+          "line": 87
+        },
+        {
+          "name": "routes",
+          "line": 92
+        },
+        {
           "name": "Resolution",
-          "line": 97
+          "line": 115
         },
         {
           "name": "resolution",
-          "line": 101
+          "line": 119
         },
         {
           "name": "allowsTouchFallback",
-          "line": 107
+          "line": 125
         },
         {
           "name": "result",
-          "line": 121
+          "line": 139
         }
       ]
     },
@@ -50497,16 +50513,20 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
-      "lines": 475,
-      "sha256": "d8a102f4d61d99130243d01dfe51a2637af71c5e05931ab93153030d84c862e9",
+      "lines": 514,
+      "sha256": "2453950f24247074c0fc6103b796f2d4e90e30a8b0f4872beb33356bd43d68ac",
       "symbols": [
         {
           "name": "CharacterExperienceLearningTest",
           "line": 20
         },
         {
+          "name": "edge",
+          "line": 114
+        },
+        {
           "name": "recorded",
-          "line": 444
+          "line": 483
         }
       ]
     },
@@ -55313,8 +55333,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/system/LuluVirtualNavigationTest.kt",
-      "lines": 80,
-      "sha256": "1413ef623d3cbad112d948285c1f73506b86496a4cc6882057c02da343c16c6a",
+      "lines": 157,
+      "sha256": "62ec2c7f1902c98a1a6d0f63e56ea6b770dee955df2702ed349efe6ed4ad249b",
       "symbols": [
         {
           "name": "LuluVirtualNavigationTest",
