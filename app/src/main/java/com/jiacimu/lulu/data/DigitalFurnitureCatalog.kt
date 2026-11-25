@@ -158,6 +158,7 @@ object DigitalFurnitureCatalog {
     )
 
     fun resolve(item: DigitalWorldItem): DigitalFurnitureStyle {
+        styles.firstOrNull { it.id == item.type }?.let { return it }
         val haystack = listOf(item.type, item.name, item.appearance).joinToString(" ").lowercase()
         val kind = kindFor(haystack)
         val candidates = styles.filter { it.kind == kind }

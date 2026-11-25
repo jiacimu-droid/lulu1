@@ -41,9 +41,9 @@ internal fun WorldEconomyShopDialog(onDismiss: () -> Unit) {
                                 balance = ledger.wallet("user", "你")
                                 inventory = ledger.inventorySummary("user")
                             }) { Text("购买") }
-                            if (product.id in setOf("tea", "cake") && ledger.inventoryCount("user", product.name) > 0) {
+                            if (product.servings > 0 && ledger.inventoryCount("user", product.name) > 0) {
                                 TextButton(onClick = {
-                                    runCatching { ledger.consume("user", product.name) }
+                                    runCatching { ledger.useFood("user", product.name, finish = true) }
                                         .onSuccess { message = "已享用" + product.name }
                                         .onFailure { message = it.message.orEmpty() }
                                     inventory = ledger.inventorySummary("user")
