@@ -97,7 +97,7 @@ object LuluLocationProvider {
             gps.cancel()
             null
         } else gps.await()
-        if (!preciseAllowed(context)) return@coroutineScope null
+        if (!preciseAllowed(context) || LuluAmapLocation.enabled(app) || !systemEnabled(context)) return@coroutineScope null
         val active = choose(listOfNotNull(primary, native), 30_000L)
         (active ?: choose(listOfNotNull(primary, native, bestSystemLocation(app)), 120_000L))?.also {
             recent = Location(it)

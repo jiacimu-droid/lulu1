@@ -76,7 +76,9 @@ fun LuluCapabilitiesScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var refreshKey by remember { mutableIntStateOf(0) }
-    var freshLocationLabel by remember { mutableStateOf<String?>(null) }
+    val amapRevision by LuluAmapLocation.revisions.collectAsState()
+    val amapStatus by LuluAmapLocation.status.collectAsState()
+    var freshLocationLabel by remember(amapRevision) { mutableStateOf<String?>(null) }
     var locating by remember { mutableStateOf(false) }
     var musicTestReport by remember { mutableStateOf("") }
     var messageBannerTestReport by remember { mutableStateOf("") }
@@ -155,9 +157,13 @@ fun LuluCapabilitiesScreen(onBack: () -> Unit) {
         if (!snapshot.preciseLocation || locating) return
         locating = true
         scope.launch {
-            freshLocationLabel = LuluLocationProvider.freshLocation(context)?.let(LuluLocationProvider::label)
-                ?: "暂时没有获取到新位置，请确认系统定位已开启"
-            locating = false
+            try {
+                val revisionAtStart = amapRevision
+                val result = LuluLocationProvider.freshLocation(context)
+                if (revisionAtStart == LuluAmapLocation.revisions.value)
+                    freshLocationLabel = result?.let(LuluLocationProvider::label)
+                        ?: "暂时没有获取到新位置，请确认系统定位已开启"
+            } finally { locating = false }
         }
     }
 
@@ -195,7 +201,8 @@ fun LuluCapabilitiesScreen(onBack: () -> Unit) {
                 CapabilityRow(
                     Icons.Outlined.LocationOn,
                     "精确位置",
-                    if (locating) "正在主动获取高精度位置…" else freshLocationLabel ?: snapshot.locationLabel,
+                    if (LuluAmapLocation.enabled(context)) "高德定位 · $amapStatus"
+                    else if (locating) "正在主动获取高精度位置…" else freshLocationLabel ?: snapshot.locationLabel,
                     snapshot.preciseLocation,
                 ) {
                     runtimeLauncher.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
