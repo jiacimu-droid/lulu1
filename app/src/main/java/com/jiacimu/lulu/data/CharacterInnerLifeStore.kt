@@ -308,6 +308,15 @@ object CharacterInnerLifeStore {
         if (root.toString() != before) save(role, root)
     }
 
+    @Synchronized internal fun ensureMotiveSleepHandoff(role: String, now: Instant) {
+        val root = snapshot(role)
+        var changed = false
+        CharacterMotiveState.active(root.optJSONArray("motives")).forEach {
+            if (CharacterMotiveProgress.ensureSleepHandoff(it, now)) changed = true
+        }
+        if (changed) save(role, root)
+    }
+
     @Synchronized internal fun claimMotiveReview(role: String, id: String, token: String,
         now: Instant = Instant.now(), coalesceDue: Boolean = true): Boolean {
         val root = snapshot(role)
@@ -347,6 +356,7 @@ object CharacterInnerLifeStore {
         if (plan.token != token || now.isBefore(plan.dueAt)) return false
         if (!plan.fallback) motive.put("skippedReviewPlan", plan.token)
         if (plan.attention) CharacterMotiveProgress.clearAttention(motive)
+        if (plan.sleepRecovery) motive.remove("sleepReviewAt")
         motive.remove("fallbackReviewAt")
         CharacterMotiveProgress.ensureFollowUp(motive, nextMotiveReviewAt(role, root, now), now)
         save(role, root)
@@ -874,6 +884,7 @@ object CharacterInnerLifeStore {
                                 .put("closedBecause", reason).put("closureEvidenceId", proofId)
                                 .remove("waitingFor")
                             CharacterMotiveProgress.clearAttention(item)
+                            item.remove("sleepReviewAt")
                             continue
                         }
                         if (op == "revise") {
@@ -896,6 +907,7 @@ object CharacterInnerLifeStore {
                             item.put("status", "released").put("closedAt", now.toString())
                                 .put("closedBecause", reason).put("closureEvidenceId", evidenceId)
                             CharacterMotiveProgress.clearAttention(item)
+                            item.remove("sleepReviewAt")
                         } else {
                             if (op != "revise") item.put("status", if (op == "pause") "paused" else "active")
                             CharacterMotiveProgress.applyPlan(item, change, evidenceId, now)

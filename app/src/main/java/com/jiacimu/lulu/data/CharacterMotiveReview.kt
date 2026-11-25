@@ -19,7 +19,8 @@ import java.util.concurrent.TimeUnit
 
 /** A scheduling projection of innerLife.motives, never another goal ledger. */
 internal data class CharacterMotiveReview(val id: String, val dueAt: Instant, val token: String,
-                                        val fallback: Boolean = false, val attention: Boolean = false) {
+                                        val fallback: Boolean = false, val attention: Boolean = false,
+                                        val sleepRecovery: Boolean = false) {
     fun attentionEligible(state: JSONObject, now: Instant): Boolean =
         !attention || CharacterMotiveState.active(state.optJSONArray("motives"))
             .firstOrNull { it.optString("id") == id }?.let {
@@ -51,7 +52,7 @@ internal data class CharacterMotiveReview(val id: String, val dueAt: Instant, va
                 // not a copy of mutable strategy prose. Renewing the same slot
                 // must not invalidate the still-pending worker or replay a deadline.
                 val identity = when (field) {
-                    "targetAt" -> listOf(id, at.toString(), field)
+                    "targetAt", "sleepReviewAt" -> listOf(id, at.toString(), field)
                     "attentionReviewAt" -> listOf(id, at.toString(), field,
                         motive.optString("reviewEverySeconds"))
                     else -> fields
@@ -59,7 +60,8 @@ internal data class CharacterMotiveReview(val id: String, val dueAt: Instant, va
                 val content = identity.joinToString("\u0000")
                 val token = MessageDigest.getInstance("SHA-256").digest(content.toByteArray())
                     .joinToString("") { "%02x".format(it) }
-                return CharacterMotiveReview(id, at, token, field == "fallbackReviewAt", field == "attentionReviewAt")
+                return CharacterMotiveReview(id, at, token, field == "fallbackReviewAt",
+                    field == "attentionReviewAt", field == "sleepReviewAt")
             }
             val reviewedAt = runCatching { Instant.parse(motive.optString("reviewedAt")) }.getOrNull()
             fun unreviewed(plan: CharacterMotiveReview): Boolean =
@@ -70,7 +72,7 @@ internal data class CharacterMotiveReview(val id: String, val dueAt: Instant, va
                 CharacterMotiveProgress.attentionInterval(motive) != null &&
                     CharacterMotiveProgress.attentionUntil(motive)?.let { !plan.dueAt.isAfter(it) } == true
             }
-            return listOfNotNull(candidate("reviewAfter"), candidate("targetAt"), attention)
+            return listOfNotNull(candidate("reviewAfter"), candidate("targetAt"), attention, candidate("sleepReviewAt"))
                 .filter(::unreviewed).minByOrNull { it.dueAt } ?: candidate("fallbackReviewAt")
         }
 
@@ -196,7 +198,8 @@ class CharacterMotiveReviewWorker(context: Context, params: WorkerParameters) : 
             else "持续动机到期复查：检查本人已保存的下一步、真实结果和新证据，自行选择继续、等待或放下",
             // An authored future review is the role's own chosen wake. Cadence
             // recovery remains a quiet background assessment, not forced online life.
-            targetCharacterId = role, force = true, preserveOffline = pending.fallback || pending.attention,
+            targetCharacterId = role, force = true,
+            preserveOffline = pending.fallback || pending.attention || pending.sleepRecovery,
             motiveReviewId = id, motiveReviewToken = token)
         val remains = CharacterMotiveReview.pending(CharacterInnerLifeStore.snapshot(role))
             .any { it.id == id && it.token == token }
