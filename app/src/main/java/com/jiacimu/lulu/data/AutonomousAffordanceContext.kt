@@ -84,7 +84,7 @@ internal object AutonomousAffordanceContext {
         appendLine("真正读到的结果可以让本人形成新疑问、改变看法、想向别人分享或觉得无趣就放下；可用 plan_personal_activity 安排以后再查。单调感与新鲜感是想法线索，不是必须上网或分享的程序配额。")
         appendLine("- 想把一件真实生活小事、自己的幽默或感受写给好友看：可选 tool=publish_moment,args={text:本人想说的话}，或在聊天时选 appraisal.ownActivity={stage:decided,action:moment,text:本人想发的正文,whyNow:自己的理由}；只选一种执行路径。自己的主观感受可以分享，未亲历的事不能伪称亲历，用户私事不擅自公开。")
         if (friends.isNotEmpty()) {
-            appendLine("想找人聊时可以主动开话题、分享自己的新发现，不必等收件人先发；可直接用 send_character_message，也可选 appraisal.ownActivity={stage:decided,action:friend_message,targetCharacterId:真实联系人ID,text:本人原话,whyNow:自己的理由}，二者勿重复。当前好友：")
+            appendLine("想找人聊时可以主动开话题、分享自己的新发现，不必等收件人先发；可直接用 send_character_message，也可选 appraisal.ownActivity={stage:decided,action:friend_message,targetCharacterId:真实联系人ID,bubbles:[本人每次按发送的原话],whyNow:自己的理由}，二者勿重复。当前好友：")
             friends.take(5).forEach { (id, name) ->
                 appendLine("  · $name；send_character_message 的 targetCharacterId=$id")
             }

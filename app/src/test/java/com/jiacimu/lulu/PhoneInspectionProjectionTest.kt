@@ -120,6 +120,10 @@ class PhoneInspectionProjectionTest {
         val another = multi.copy(id = "next", content = "补一句")
         val different = another.copy(id = "new", batchId = "new-batch")
         val bubbles = inspectedNativeRows("a", listOf(multi, another, different), emptyMap(), avatars)
+        assertEquals(listOf(multi.content, another.content, different.content),
+            bubbles.map { it.message.content })
+        assertEquals(listOf(multi.id, another.id, different.id), bubbles.map { it.message.id })
+        assertEquals(3, bubbles.size)
         assertTrue(sameQqMessageGroup(bubbles[0].message, bubbles[1].message))
         assertFalse(sameQqMessageGroup(bubbles[1].message, bubbles[2].message))
     }

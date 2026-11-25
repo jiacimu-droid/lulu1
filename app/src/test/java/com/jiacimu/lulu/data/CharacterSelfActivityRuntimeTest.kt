@@ -12,6 +12,24 @@ import org.robolectric.annotation.Config
 class CharacterSelfActivityRuntimeTest {
     private val available = setOf("real-book-7")
 
+    @Test fun friendActivityPreservesAuthoredBubblesAndRejectsConflictingBody() {
+        val idea = JSONObject().put("stage", "decided").put("action", "friend_message")
+            .put("targetCharacterId", "resident:friend")
+            .put("bubbles", org.json.JSONArray().put("嗯").put("其实我").put("还想问一句"))
+        val parsed = CharacterSelfActivityRuntime.parse(idea, available, true)!!
+        assertEquals("send_character_message", parsed.tool)
+        assertEquals(listOf("嗯", "其实我", "还想问一句"), ResidentMessageBubbles.texts(parsed.args))
+        assertFalse(parsed.args.has("text"))
+        assertNull(CharacterSelfActivityRuntime.parse(JSONObject(idea.toString())
+            .put("text", "重复正文"), available, true))
+        val legacy = JSONObject(idea.toString()).apply {
+            remove("bubbles")
+            put("text", "旧版正文")
+        }
+        assertEquals(listOf("旧版正文"), ResidentMessageBubbles.texts(
+            CharacterSelfActivityRuntime.parse(legacy, available, true)!!.args))
+    }
+
     @Test fun deletingAnOriginOrReceiptWithdrawsTheLinkedQueuedIdeaOrCompletedSummary() {
         val context = org.robolectric.RuntimeEnvironment.getApplication() as android.content.Context
         val prefs = context.getSharedPreferences("lulu_own_activity_followthrough_v1", 0)
