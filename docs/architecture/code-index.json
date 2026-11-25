@@ -1177,11 +1177,11 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEmbeddingIndex.kt",
-        "line": 26
+        "line": 27
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEmbeddingLifecycle.kt",
-        "line": 33
+        "line": 34
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryExtractionJobStore.kt",
@@ -3727,7 +3727,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
-        "line": 167
+        "line": 189
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/XhsReadingReceipt.kt",
@@ -3797,7 +3797,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
-        "line": 1493
+        "line": 1497
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ShortVideoMobileReading.kt",
@@ -6271,7 +6271,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEmbeddingIndex.kt",
-        "line": 53
+        "line": 82
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
@@ -7183,7 +7183,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
-        "line": 550
+        "line": 552
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryInspectionStore.kt",
@@ -7893,11 +7893,11 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
-        "line": 204
+        "line": 226
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
-        "line": 208
+        "line": 233
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeEpisodeStore.kt",
@@ -8369,11 +8369,11 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
-        "line": 131
+        "line": 153
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
-        "line": 142
+        "line": 164
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/StarWishDomain.kt",
@@ -8511,7 +8511,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
-        "line": 1464
+        "line": 1468
       }
     ],
     "DevelopmentKind": [
@@ -10611,7 +10611,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt",
-        "line": 225
+        "line": 226
       }
     ],
     "CompanionOnlineReason": [
@@ -10969,7 +10969,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEmbeddingIndex.kt",
-        "line": 41
+        "line": 67
       },
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellTextInput.kt",
@@ -12403,67 +12403,67 @@
     "lastSuccessfulExtraction": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
-        "line": 471
+        "line": 473
       }
     ],
     "invalidateDerivedFromEvent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
-        "line": 776
+        "line": 778
       }
     ],
     "allowsRawRecall": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
-        "line": 818
+        "line": 820
       }
     ],
     "shouldFlushPendingTail": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
-        "line": 831
+        "line": 833
       }
     ],
     "hasUnprocessedEvents": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
-        "line": 860
+        "line": 862
       }
     ],
     "pendingMessageCount": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
-        "line": 873
+        "line": 875
       }
     ],
     "pendingTimelineEvents": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
-        "line": 879
+        "line": 881
       }
     ],
     "contextTimelineEvents": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
-        "line": 923
+        "line": 925
       }
     ],
     "refreshInspection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
-        "line": 1041
+        "line": 1045
       }
     ],
     "MemoryDebugState": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
-        "line": 1330
+        "line": 1334
       }
     ],
     "grams": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
-        "line": 1433
+        "line": 1437
       }
     ],
     "ApiUsageSource": [
@@ -13268,10 +13268,28 @@
         "line": 79
       }
     ],
+    "Document": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEmbeddingIndex.kt",
+        "line": 43
+      }
+    ],
+    "documents": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEmbeddingIndex.kt",
+        "line": 48
+      }
+    ],
+    "legacyKey": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEmbeddingIndex.kt",
+        "line": 70
+      }
+    ],
     "put": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEmbeddingIndex.kt",
-        "line": 71
+        "line": 102
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluScreenFrameHandoff.kt",
@@ -13293,7 +13311,7 @@
     "removeMemory": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEmbeddingIndex.kt",
-        "line": 98
+        "line": 126
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryRecallUsageStore.kt",
@@ -13302,6 +13320,22 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryValidityStore.kt",
         "line": 77
+      }
+    ],
+    "has": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEmbeddingIndex.kt",
+        "line": 139
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/ApocalypseChapterSummaryV5.kt",
+        "line": 45
+      }
+    ],
+    "retain": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEmbeddingIndex.kt",
+        "line": 144
       }
     ],
     "MemoryExtractionJob": [
@@ -13425,13 +13459,13 @@
     "liveEvents": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
-        "line": 190
+        "line": 212
       }
     ],
     "ranked": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
-        "line": 226
+        "line": 251
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/OriginalEvidenceSpans.kt",
@@ -24406,6 +24440,12 @@
         "line": 14
       }
     ],
+    "DeepMemoryRetrievalRegressionTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/DeepMemoryRetrievalRegressionTest.kt",
+        "line": 7
+      }
+    ],
     "DeepSeekSearchIntegrationTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/DeepSeekSearchIntegrationTest.kt",
@@ -33923,7 +33963,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
       "lines": 211,
-      "sha256": "e247a5b1d2f682b73eb6a34eaf2f0a24110772352768ea2e755406de783fd7f9",
+      "sha256": "1b1991055d67589995c6de53c5b78e0b1f8a521128f17fbf2fd2ea99b0b9d241",
       "symbols": [
         {
           "name": "hasAuthoredMomentaryIdea",
@@ -36639,8 +36679,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DeviceSituationHistory.kt",
-      "lines": 105,
-      "sha256": "0e4bafbde830b2f3bf3927d0614882ae3c038750be926bc5b0381f99e734429b",
+      "lines": 113,
+      "sha256": "8eb3cd60015a919caf76f062d29d9ca7a0d953dbbd64850bab7c9502a5c6002e",
       "symbols": [
         {
           "name": "render",
@@ -38011,8 +38051,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
-      "lines": 1553,
-      "sha256": "859aad9f14728f662bd6b40b361566b861adf6ab32afae8d1ac277431cae9619",
+      "lines": 1557,
+      "sha256": "5a8658fbb542e6eb4424d40f9053935b559ac52cd461a08934f3f5f2438037f8",
       "symbols": [
         {
           "name": "LocalMemoryRepository",
@@ -38028,59 +38068,59 @@
         },
         {
           "name": "lastSuccessfulExtraction",
-          "line": 471
+          "line": 473
         },
         {
           "name": "snapshot",
-          "line": 550
+          "line": 552
         },
         {
           "name": "invalidateDerivedFromEvent",
-          "line": 776
+          "line": 778
         },
         {
           "name": "allowsRawRecall",
-          "line": 818
+          "line": 820
         },
         {
           "name": "shouldFlushPendingTail",
-          "line": 831
+          "line": 833
         },
         {
           "name": "hasUnprocessedEvents",
-          "line": 860
+          "line": 862
         },
         {
           "name": "pendingMessageCount",
-          "line": 873
+          "line": 875
         },
         {
           "name": "pendingTimelineEvents",
-          "line": 879
+          "line": 881
         },
         {
           "name": "contextTimelineEvents",
-          "line": 923
+          "line": 925
         },
         {
           "name": "refreshInspection",
-          "line": 1041
+          "line": 1045
         },
         {
           "name": "MemoryDebugState",
-          "line": 1330
+          "line": 1334
         },
         {
           "name": "grams",
-          "line": 1433
+          "line": 1437
         },
         {
           "name": "ids",
-          "line": 1464
+          "line": 1468
         },
         {
           "name": "valid",
-          "line": 1493
+          "line": 1497
         }
       ]
     },
@@ -38783,39 +38823,59 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEmbeddingIndex.kt",
-      "lines": 129,
-      "sha256": "9d328dac28dd4688533994ed0ddb3ea5c2a72affdbd4fb5cbd5a00ec054f88b7",
+      "lines": 169,
+      "sha256": "7089ef820a91e03cc61ca96978ebc9032650a06d5951b53821408bd6141bf804",
       "symbols": [
         {
           "name": "initialize",
-          "line": 26
+          "line": 27
+        },
+        {
+          "name": "Document",
+          "line": 43
+        },
+        {
+          "name": "documents",
+          "line": 48
         },
         {
           "name": "key",
-          "line": 41
+          "line": 67
+        },
+        {
+          "name": "legacyKey",
+          "line": 70
         },
         {
           "name": "get",
-          "line": 53
+          "line": 82
         },
         {
           "name": "put",
-          "line": 71
+          "line": 102
         },
         {
           "name": "removeMemory",
-          "line": 98
+          "line": 126
+        },
+        {
+          "name": "has",
+          "line": 139
+        },
+        {
+          "name": "retain",
+          "line": 144
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEmbeddingLifecycle.kt",
-      "lines": 129,
-      "sha256": "45d54c7f216424edbb2c8a371dc1cd814a40438d8ef343be2a78c8b466723f2d",
+      "lines": 131,
+      "sha256": "1db37a6d4af2756dba6c90cf3f80691ae6b3faea5657b830c321f2f59405cf5e",
       "symbols": [
         {
           "name": "initialize",
-          "line": 33
+          "line": 34
         }
       ]
     },
@@ -39034,36 +39094,36 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
-      "lines": 254,
-      "sha256": "18d6428d596ff8b6dc1e2023c44df9167cd40eac03dbf0a3018ca664a3364ab9",
+      "lines": 279,
+      "sha256": "4c34d98a66dedfcea088569e8f27655b48f3fd4048791e141c7d9380c79fbb74",
       "symbols": [
         {
           "name": "matches",
-          "line": 131
+          "line": 153
         },
         {
           "name": "matches",
-          "line": 142
+          "line": 164
         },
         {
           "name": "from",
-          "line": 167
+          "line": 189
         },
         {
           "name": "liveEvents",
-          "line": 190
+          "line": 212
         },
         {
           "name": "find",
-          "line": 204
+          "line": 226
         },
         {
           "name": "find",
-          "line": 208
+          "line": 233
         },
         {
           "name": "ranked",
-          "line": 226
+          "line": 251
         }
       ]
     },
@@ -40460,8 +40520,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/RelevantMemoryRecall.kt",
-      "lines": 607,
-      "sha256": "4d0a71a7c17837b3f51199e0d4fa1f9ff97e46945eb30d7265fd8b517edda916",
+      "lines": 618,
+      "sha256": "328618423a82ad2dcc687b6fc4374abfb66ffab84549900eccbd0226774bb374",
       "symbols": [
         {
           "name": "MemoryRecallResult",
@@ -41195,8 +41255,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/UnifiedMemoryOrchestrator.kt",
-      "lines": 390,
-      "sha256": "2c6e936868e00b8e08d23dff98869eb9d9d637f1cadb230e9a351a1cdd05bb9b",
+      "lines": 394,
+      "sha256": "bd5cfc2e45830a488a3ae8977599362e6b5eec80d22edbe56ac153da8392e608",
       "symbols": [
         {
           "name": "UnifiedMemoryRequest",
@@ -41295,12 +41355,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt",
-      "lines": 351,
-      "sha256": "992d4f71a36ae37a054e0e967e2b84d787e7f29406439ad81ebc82a2e53af018",
+      "lines": 352,
+      "sha256": "91f89af3990a609f8ef8ff0daeed30cfc6020fc70f1ffcd7cdaf9092ab42a1e0",
       "symbols": [
         {
           "name": "age",
-          "line": 225
+          "line": 226
         }
       ]
     },
@@ -53031,6 +53091,17 @@
       ]
     },
     {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/DeepMemoryRetrievalRegressionTest.kt",
+      "lines": 23,
+      "sha256": "23eef820f53f35910a08c63c01a6af7d4ad9380a2eaac61a66e25e236568a690",
+      "symbols": [
+        {
+          "name": "DeepMemoryRetrievalRegressionTest",
+          "line": 7
+        }
+      ]
+    },
+    {
       "path": "app/src/test/java/com/jiacimu/lulu/data/DeepSeekSearchIntegrationTest.kt",
       "lines": 40,
       "sha256": "3dbd7d808191fad812e9291327e790dbaa4f3e6fd5dc770fcfa9dfe82ebbf337",
@@ -53065,8 +53136,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/DeviceSituationHistoryTest.kt",
-      "lines": 64,
-      "sha256": "b377cb0dd11ae7be0f4a2abbd89fc1fd8c8ec4559ef56f56c3b13677e7dffe94",
+      "lines": 74,
+      "sha256": "9d925ff0dd4676896d855d893e190a349ca4945a9ad68fbfedc648d8429c1f5f",
       "symbols": [
         {
           "name": "DeviceSituationHistoryTest",

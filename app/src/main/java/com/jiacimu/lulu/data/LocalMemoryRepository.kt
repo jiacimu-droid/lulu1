@@ -223,6 +223,7 @@ class LocalMemoryRepository internal constructor(
                     可选 tier(Core|Stable)、strength(1-10)、subject、slot、supersedes(旧事实ID数组)、occurredAt、
                     sceneKey、measureKind、measureValue、measureUnit；没有真实依据就省略这些可选字段，
                     绝不为凑齐长表格补虚构字段。用户明确说要长期记住的重要事实应标 tier=Core。
+                    一条记忆只记录一个可独立回忆的事实或完整条件约定；同一句话若有多个不同对象、偏好或时间点，分别返回条目并分别引用证据。不得拆散同一条件与结果、否定词或数值单位。subject 和 slot 尽量使用原话中明确且具体的对象及事实类型，方便后续按对象、事件和时间召回。
                     每条来源必须包含至少一个目标用户事件。Core 用于用户郑重要求持续遵守或长期牢记的稳定事实，包括重要边界、关系、安排及明确要求始终记住的偏好；普通喜好用 Stable。
                     相处中的条件约定要保留完整触发条件和表达要求，例如“做某种互动时要带上指定拟声”；不能摘要成笼统的“喜欢亲密”而丢掉具体要求。用户反复强调、明确拒绝的相处方式与稳定称呼应进入 Core。
                     ‘今天不吃辣’不是‘以后不喜欢辣’；‘记住’后面的临时提醒交给责任系统，不保存为长期核心事实。
@@ -410,6 +411,7 @@ class LocalMemoryRepository internal constructor(
                 把当事人日后可能回想起的真实经历、感受及稳定事实整理成简短记忆。只返回完整 JSON 数组。
                 每条 {"kind":"Fact|Emotion|Timeline","content":"人物、事情及必要语境","sourceEventIds":["eventId"]}。
                 Fact 保留明确的长期事实、偏好、关系、边界与安排。临时情况按当时经历记录。主人明确要求长久记住的稳定事实用 tier=Core，普通偏好用 Stable，其他用 Episode。
+                每条是可独立检索的语义单元：不同事件、不同时间、不同对象或不同稳定事实分开，保留各自人物、条件、地点、结果和原话关键词；同一事件的因果或条件不得被切断，不重复写无新信息的摘要。明确区分事件发生时间与聊天提到该事件的时间；不清楚实际时间则不要编造 occurredAt。
                 Emotion 写明是谁、当时的感受、已知诱因。若前因或后果在本批另有原话或工具回执，可一起引用，方便从情绪想起整件事。
                 Timeline 记录有辨识细节的真实经历，包括普通日常小事。寒暄、重复陪伴、睡前故事、假设和虚构演绎不提取为现实经历。已交由任务系统执行的约定无需再摘录。
                 perspective 默认为 Record，按原话或回执注明主体，区分当事人陈述、实际观察与执行结果。只有角色本人实际说出或在「此刻」记录的感受才能使用 Subjective，并引用本人那条记录。
@@ -991,9 +993,11 @@ class LocalMemoryRepository internal constructor(
                     evidence.none(SharedTimelineEvent::isOwnSubjectiveMemorySource)) continue
                 val ownFeelingAt = if (kind == MemoryKind.Emotion && perspective == MemoryPerspective.Subjective)
                     evidence.firstOrNull { it.isOwnSubjectiveMemorySource() }?.occurredAt else null
-                val occurredAt = item.optString("occurredAt").trim().takeIf(String::isNotBlank)
+                val observedAt = evidence.maxOf { it.occurredAt }
+                val occurredAt = ownFeelingAt ?: item.optString("occurredAt").trim().takeIf(String::isNotBlank)
                     ?.let { value -> runCatching { Instant.parse(value) }.getOrNull() }
-                    ?: ownFeelingAt ?: evidence.minOf { it.occurredAt }
+                    ?.takeUnless { it.isAfter(observedAt) }
+                    ?: evidence.minOf { it.occurredAt }
                 val attributedContent = if (evidence.isNotEmpty() && evidence.all {
                     it.evidenceLabel.startsWith("主观表达") || it.evidenceLabel.startsWith("对话记录")
                 }) "[表达记录的摘要，非独立执行事实] $content" else content

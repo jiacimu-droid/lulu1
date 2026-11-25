@@ -32,6 +32,10 @@ internal fun memoryTemporalQuery(query: String): String = query.lineSequence().l
 private val calendarDate = Regex("""(?:(\d{4})年)?(\d{1,2})月(\d{1,2})[日号]""")
 private val isoDate = Regex("""\d{4}-\d{2}-\d{2}""")
 private val daysAgo = Regex("""(\d{1,3})天前""")
+private val weekDay = Regex("""(上上周|上上星期|上周|上星期|这周|本周|这个星期)([一二三四五六日天])""")
+private val weeksAgo = Regex("""(\d{1,3})个?(?:周|星期)前""")
+private val monthsAgo = Regex("""(\d{1,3})个?月前""")
+private val calendarMonth = Regex("""(?:(\d{4})年)?(\d{1,2})月(?:份)?(?![\d日号])""")
 private val clockTime = Regex("""(?<!\d)(\d{1,2})(?:[:：](\d{2})|(?:点|时)(?:(\d{1,2})分?|半)?)(?!\d)""")
 private val morning = Regex("早上|上午|清晨|今早|昨早")
 private val evening = Regex("晚上|夜里|昨晚|昨夜|今晚|夜间|夜晚")
@@ -51,7 +55,12 @@ internal fun memoryTimeRange(
             }.getOrNull()
             if (date != null && year.isBlank() && date > today) date.minusYears(1) else date
         }
-    val day = exact ?: when {
+    val weekday = weekDay.find(focused)?.destructured?.let { (week, weekday) ->
+        val offset = when { week.startsWith("上上") -> 14L; week.startsWith("上") -> 7L; else -> 0L }
+        val number = "一二三四五六日".indexOf(if (weekday == "天") '日' else weekday.single())
+        weekStart.minusDays(offset).plusDays(number.toLong())
+    }
+    val day = exact ?: weekday ?: when {
         "前天" in focused -> yesterday.minusDays(1)
         listOf("昨天", "昨晚", "昨夜", "昨早").any(focused::contains) -> yesterday
         listOf("今天", "今早", "今晚").any(focused::contains) -> today
@@ -82,7 +91,20 @@ internal fun memoryTimeRange(
         }
         return start.atZone(zone).toInstant() to end.atZone(zone).toInstant()
     }
+    val explicitMonth = calendarMonth.find(focused)?.destructured?.let { (year, number) ->
+        runCatching {
+            val value = YearMonth.of(year.toIntOrNull() ?: today.year, number.toInt())
+            if (year.isBlank() && value > month) value.minusYears(1) else value
+        }.getOrNull()
+    }
+    val relativeMonth = monthsAgo.find(focused)?.groupValues?.get(1)?.toLongOrNull()?.let(month::minusMonths)
+    val relativeWeek = weeksAgo.find(focused)?.groupValues?.get(1)?.toLongOrNull()?.let { weekStart.minusWeeks(it) }
     val (start, end) = when {
+        explicitMonth != null -> explicitMonth.atDay(1) to explicitMonth.plusMonths(1).atDay(1)
+        relativeMonth != null -> relativeMonth.atDay(1) to relativeMonth.plusMonths(1).atDay(1)
+        relativeWeek != null -> relativeWeek to relativeWeek.plusWeeks(1)
+        "上上个月" in focused -> month.minusMonths(2).atDay(1) to month.minusMonths(1).atDay(1)
+        "上上周" in focused || "上上星期" in focused -> weekStart.minusWeeks(2) to weekStart.minusWeeks(1)
         "上个月" in focused -> month.minusMonths(1).atDay(1) to month.atDay(1)
         "这个月" in focused || "本月" in focused -> month.atDay(1) to month.plusMonths(1).atDay(1)
         "上周" in focused || "上星期" in focused -> weekStart.minusDays(7) to weekStart
@@ -204,7 +226,10 @@ internal object RawTimelineMemoryRecall {
 
     fun find(characterId: String, query: String, limit: Int = 16): List<SharedTimelineEvent> =
         find(query, liveEvents(characterId,
-            range = memoryTimeRange(RelevantMemoryRecall.focusQuery(query))), limit)
+            range = memoryTimeRange(RelevantMemoryRecall.focusQuery(query))?.let { range ->
+                if (Duration.between(range.first, range.second).toMinutes() == 1L)
+                    range.first.minusSeconds(900) to range.second.plusSeconds(900) else range
+            }), limit)
 
     fun find(
         query: String, live: List<SharedTimelineEvent>, limit: Int = 16,
