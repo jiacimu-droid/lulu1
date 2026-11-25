@@ -31,6 +31,8 @@ import java.time.Duration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.conflate
 import com.jiacimu.lulu.data.*
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -80,20 +82,26 @@ internal fun CompanionPresenceDialog(
     // immediately even for a character with years of experiences.
     var past by remember(characterId, messageAnchor?.messageAt) { mutableStateOf<List<CharacterStateHistoryRow>>(emptyList()) }
     var historyLoaded by remember(characterId, messageAnchor?.messageAt) { mutableStateOf(false) }
-    LaunchedEffect(characterId, selectedTab, displayHistory, mindRevision, sourceRevision,
-        messageAnchor?.messageAt) {
+    val latestDisplayHistory by rememberUpdatedState(displayHistory)
+    val latestAnchor by rememberUpdatedState(messageAnchor)
+    LaunchedEffect(characterId, selectedTab, messageAnchor?.messageAt) {
         if (selectedTab != 1) return@LaunchedEffect
-        // Coalesce rapid writes without replacing already visible rows with a spinner.
-        if (historyLoaded) delay(250L)
-        val cutoff = messageAnchor?.let { anchor ->
-            maxOf(anchor.messageAt, anchor.state?.updatedAt ?: anchor.messageAt)
-        } ?: Instant.now()
-        val built = withContext(Dispatchers.IO) {
-            if (messageAnchor == null) CharacterStateHistory.recentEntries(characterId, displayHistory, cutoff)
-            else CharacterStateHistory.entries(characterId, displayHistory, cutoff, maxEntries = 50)
-        }
-        past = built
-        historyLoaded = true
+        // Process one read to completion, then the newest invalidation. A busy
+        // character must not repeatedly cancel the first load and starve the UI.
+        snapshotFlow { Triple(latestDisplayHistory, mindRevision, sourceRevision) }
+            .conflate().collect { (historyToBuild, _, _) ->
+                if (historyLoaded) delay(250L)
+                val anchor = latestAnchor
+                val cutoff = anchor?.let {
+                    maxOf(it.messageAt, it.state?.updatedAt ?: it.messageAt)
+                } ?: Instant.now()
+                val built = withContext(Dispatchers.IO) {
+                    if (anchor == null) CharacterStateHistory.recentEntries(characterId, historyToBuild, cutoff)
+                    else CharacterStateHistory.entries(characterId, historyToBuild, cutoff, maxEntries = 50)
+                }
+                past = built
+                historyLoaded = true
+            }
     }
     val latestHeartMoment = PresenceHistoryPresentation.latestVoice(
         displayState, displayHistory, messageAnchored = messageAnchor != null,
