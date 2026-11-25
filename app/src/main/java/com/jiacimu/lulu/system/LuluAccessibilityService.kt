@@ -35,6 +35,7 @@ class LuluAccessibilityService : AccessibilityService() {
     private val passiveEventBudget = LuluAccessibilityEventBudget()
     // Only a local main-screen check; never a ten-second paid model loop.
     private val strictPulseHandler = Handler(Looper.getMainLooper())
+    private val appLockNotice by lazy { LuluAppLockNotice(this) }
     private val strictPulse = object : Runnable {
         override fun run() {
             if (instance !== this@LuluAccessibilityService) return
@@ -107,7 +108,8 @@ class LuluAccessibilityService : AccessibilityService() {
 
     override fun onDestroy() {
         passiveEventBudget.reset()
-        strictPulseHandler.removeCallbacks(strictPulse)
+        strictPulseHandler.removeCallbacksAndMessages(null)
+        appLockNotice.dismiss()
         if (instance === this) instance = null
         mutableState.value = AccessibilitySnapshot()
         super.onDestroy()
@@ -234,6 +236,30 @@ class LuluAccessibilityService : AccessibilityService() {
             return runCatching {
                 service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
             }.getOrDefault(false)
+        }
+
+        internal fun interceptOwnerApp(
+            pkg: String, endsAt: Long, reason: String, stillLocked: () -> Boolean,
+        ): Boolean {
+            val service = instance ?: return false
+            if (ownerForegroundPackage() != pkg || !stillLocked()) return false
+            val back = runCatching {
+                service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+            }.getOrDefault(false)
+            service.appLockNotice.show(pkg, endsAt, reason)
+            if (!back) return ownerForegroundPackage() == pkg && stillLocked() && requestOwnerHome()
+            service.strictPulseHandler.postDelayed({
+                if (instance === service && ownerForegroundPackage() == pkg && stillLocked()) {
+                    requestOwnerHome()
+                }
+            }, 420L)
+            return true
+        }
+
+        internal fun dismissAppLockNotice() {
+            instance?.let {
+                android.os.Handler(Looper.getMainLooper()).post { it.appLockNotice.dismiss() }
+            }
         }
 
         /** An authorized, single foreground switch, initiated FROM the bound
