@@ -24,6 +24,77 @@ internal object LuluVirtualNavigation {
         }
     }
 
+    const val PAGE_KEYS = "navigationPageKeys"
+    private val pagePattern = Regex("[0-9a-f]{24}")
+
+    fun validPageKey(key: String): Boolean = pagePattern.matches(key)
+
+    /** PhoneGo selected-tab identity, adapted to a strict local structural key.
+     * No display/window IDs, screen coordinates, typed drafts or raw private
+     * labels are stored in the key. Dynamic layouts fail closed, not fuzzy-click. */
+    fun pageKey(packageName: String, elements: JSONArray?): String {
+        if (packageName.isBlank() || elements == null) return ""
+        val anchors = (0 until elements.length()).mapNotNull { index ->
+            val n = elements.optJSONObject(index) ?: return@mapNotNull null
+            if (n.optBoolean("editable") || n.optBoolean("scrollable") || n.optBoolean("checkable"))
+                return@mapNotNull null
+            val name = label(n.optString("name"))
+            val rid = n.optString("resourceId")
+            if ((!n.optBoolean("clickable") && !n.optBoolean("selected")) ||
+                (name.isBlank() && rid.isBlank()) || name.length > 60) return@mapNotNull null
+            val y = n.optInt("y", -1)
+            val chrome = y in 0..240 || y in 760..1000 || n.optBoolean("selected")
+            chrome to listOf(name, rid, n.optString("role"),
+                n.optBoolean("selected").toString()).joinToString("|")
+        }
+        val chrome = anchors.filter { it.first }.map { it.second }.distinct().sorted()
+        val all = anchors.map { it.second }.distinct().sorted()
+        // Include body controls too: two detail screens can have identical
+        // headers/tab bars. Conservatively miss rather than conflate them.
+        if (all.size < 2) return ""
+        return LuluVirtualUiPolicy.fingerprint(listOf(packageName, "chrome") + chrome + listOf("body") + all)
+    }
+
+    fun expectedPages(args: JSONObject, labelCount: Int): List<String>? {
+        val array = args.optJSONArray(PAGE_KEYS) ?: return null
+        if (array.length() != labelCount + 1) return null
+        return (0 until array.length()).map { i ->
+            val key = array.opt(i) as? String ?: return null
+            key.takeIf(::validPageKey) ?: return null
+        }
+    }
+
+    data class Edge(val from: String, val to: String, val label: String, val evidenceId: String,
+        val verified: Boolean)
+    data class Route(val labels: List<String>, val pages: List<String>, val evidenceIds: List<String>)
+
+    /** Newest observation of each directed label wins; a failed/changed
+     * transition shadows an older success. Compose relative routes by BFS,
+     * never assume a cold-start path can run from an arbitrary screen. */
+    fun routes(current: String, newestFirst: List<Edge>): List<Route> {
+        if (!validPageKey(current)) return emptyList()
+        val graph = newestFirst.filter { validPageKey(it.from) && it.label.isNotBlank() }
+            .distinctBy { it.from to it.label }
+            .filter { it.verified && validPageKey(it.to) && it.from != it.to }
+            .groupBy { it.from }
+        val queue = java.util.ArrayDeque<Route>()
+        queue.add(Route(emptyList(), listOf(current), emptyList()))
+        val best = linkedMapOf<String, Route>()
+        while (queue.isNotEmpty() && best.size < 16) {
+            val path = queue.removeFirst()
+            if (path.labels.size >= MAX_STEPS) continue
+            for (edge in graph[path.pages.last()].orEmpty()) {
+                if (edge.to in path.pages || edge.to in best) continue
+                val next = Route(path.labels + edge.label, path.pages + edge.to,
+                    (path.evidenceIds + edge.evidenceId).distinct())
+                best[edge.to] = next
+                queue.add(next)
+                if (best.size >= 16) break
+            }
+        }
+        return best.values.sortedByDescending { it.labels.size }.take(4)
+    }
+
     enum class Resolution(val code: String) {
         UNIQUE(""), MISSING("navigation_label_not_found"), AMBIGUOUS("navigation_label_ambiguous")
     }
@@ -43,15 +114,23 @@ internal object LuluVirtualNavigation {
         pauseReason: suspend () -> String?,
         click: suspend (String) -> JSONObject,
         changed: suspend (JSONObject) -> Boolean,
+        pageKey: suspend () -> String = { "" },
+        expectedPages: List<String>? = null,
     ): JSONObject {
         val steps = JSONArray()
         fun result(completed: Boolean, error: String = "") = JSONObject()
             .put("navigationAttempted", true).put("navigationCompleted", completed)
             .put("navigationSteps", steps).put("navigationError", error)
-        for (label in labels) {
+        if (expectedPages != null && expectedPages.size != labels.size + 1)
+            return result(false, "navigation_page_guard_invalid")
+        for ((index, label) in labels.withIndex()) {
             pauseReason()?.let { return result(false, it) }
-            val step = JSONObject().put("label", label)
+            val before = pageKey()
+            val step = JSONObject().put("label", label).put("fromPage", before)
             steps.put(step)
+            if (expectedPages != null && before != expectedPages[index])
+                return result(false, "navigation_source_page_changed")
+            pauseReason()?.let { return result(false, it) }
             val receipt = try {
                 click(label)
             } catch (cancelled: CancellationException) {
@@ -68,6 +147,11 @@ internal object LuluVirtualNavigation {
             val changedPage = changed(receipt)
             step.put("uiChanged", changedPage)
             if (!changedPage) return result(false, "navigation_change_unverified")
+            pauseReason()?.let { return result(false, it) }
+            val after = pageKey()
+            step.put("toPage", after)
+            if (expectedPages != null && after != expectedPages[index + 1])
+                return result(false, "navigation_destination_page_changed")
         }
         return result(true)
     }
