@@ -739,7 +739,7 @@ private fun HomeLocationAwarenessCard(refreshKey: Int) {
                     notice = if (saved) "" else "请先设参考地点、始终允许精确定位，并为所选角色开启设备读取与主动感知。"
                     if (saved && enabled) {
                         com.jiacimu.lulu.data.BackgroundCompanionControl.refresh(context)
-                        scope.launch { HomeLocationAwareness.sampleWhenDue(context) }
+                        scope.launch { withContext(Dispatchers.IO) { HomeLocationAwareness.sampleWhenDue(context) } }
                     }
                 })
             }
