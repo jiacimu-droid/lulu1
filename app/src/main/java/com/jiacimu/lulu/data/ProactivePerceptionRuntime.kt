@@ -566,16 +566,35 @@ object ProactivePerceptionRuntime {
                             CharacterInnerLifeStore.snapshot(characterId).optJSONArray("openConcerns"), now,
                         ).isNotEmpty()
                     val effectiveTrigger = when {
-                        onlineExpiryAtMillis > 0L || strictReviewSessionId.isNotBlank() -> trigger
+                        onlineExpiryAtMillis > 0L || strictReviewSessionId.isNotBlank() || motiveReviewId.isNotBlank() -> trigger
                         trigger.contains("挂心") || trigger.contains("承诺") -> trigger
                         pendingConcern -> "挂心/承诺待回看"
                         else -> trigger
                     }
                     // A failed or interrupted model call must not consume the future
                     // appointment. Check plan identity now; acknowledge only on success.
-                    if (motiveReviewId.isNotBlank() &&
-                        CharacterMotiveReview.pending(CharacterInnerLifeStore.snapshot(characterId))
-                            .none { it.id == motiveReviewId && it.token == motiveReviewToken }) continue
+                    if (motiveReviewId.isNotBlank()) {
+                        val currentState = CharacterInnerLifeStore.snapshot(characterId)
+                        val review = CharacterMotiveReview.pending(currentState).firstOrNull {
+                            it.id == motiveReviewId && it.token == motiveReviewToken
+                        } ?: continue
+                        val wallNow = Instant.now()
+                        if (review.dueAt.isAfter(wallNow)) continue
+                        if (review.attention) {
+                            if (!review.attentionEligible(currentState, wallNow)) {
+                                CharacterInnerLifeStore.deferStaleMotiveReview(
+                                    characterId, review.id, review.token, wallNow)
+                                continue
+                            }
+                            // Shared minimum between independent paid perceptions.
+                            // Actual chat and explicit one-off responsibilities are
+                            // not throttled by this voluntary attention plan.
+                            val last = prefs.getLong("last_evaluation_$characterId", 0L)
+                            if (last > 0L && wallNow.toEpochMilli() - last < 60_000L) continue
+                            if (RoleDayScheduleStore.hasImminentQuickConcernCheck(
+                                    appContext, characterId, wallNow, 10_000L)) continue
+                        }
+                    }
                     check(prefs.edit().putLong("last_evaluation_$characterId", now.toEpochMilli()).commit()) {
                         "感知时间未保存"
                     }
@@ -593,7 +612,7 @@ object ProactivePerceptionRuntime {
                     val visibleMotives = CharacterMotiveState.workingSet(reviewState.optJSONArray("motives"), now)
                         .mapTo(hashSetOf()) { it.optString("id") }
                     val reviewedMotives = CharacterMotiveReview.pending(reviewState)
-                        .filter { it.id in visibleMotives }
+                        .filter { it.id in visibleMotives && !it.dueAt.isAfter(now) }
                     val result = runCatching {
                         evaluateCharacter(appContext, conversation, effectiveTrigger, now,
                             requiredInteractionEvidenceId, onlineExpiryAtMillis, onlineRevision,

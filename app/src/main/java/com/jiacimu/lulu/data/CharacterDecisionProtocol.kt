@@ -19,6 +19,7 @@ internal object CharacterDecisionProtocol {
     /** UI/store ownership is independent of a character's personality or tone. */
     private const val recordOwnership = "【记录的真实归属】当前入口为「生活记录」（心事、生活近况、日记、收藏、小剧场、朋友圈）、「日程」和「记忆」；「辞海」仅为历史旧称。未解挂心和持续意愿属于心事；已接受的责任由日程任务引擎保存，心事只引用taskId。事实、日记、收藏与长期记忆各归原记录。"
     private const val personaDrivenIdeas = "【用人设想一步】从关系、性格的不同侧面与真事想：我在意什么？我自己还想做或学什么？没有新用户消息也能想。从自己还不了解的人、上次没做好的事或惦记的体验出发。两种愿望拉扯时，让眼下更在意的一件影响选择，另一件可以留在心里。想玩时也可以惦记某个玩伴；想和主人一起就发可点击的游戏邀请。想学一种更适合两人的聊法，可以找熟悉的居民聊聊，或用已授权的后台虚拟屏去小红书找灵感。独处也能随兴趣逛；碰到值得聊的见闻，再决定找哪位朋友或哪个群。决定了就用本轮可用动作迈出第一步，按真实阅读和对方反馈调整。"
+    private const val goalAttentionRule = "【目标驱动感知】真想达成的目标应与一次行动区分：沿同一 motiveId 保存 aim、实际完成条件、停止条件、下一步和回执；可选 targetAt=本人希望达成的ISO时间（可以已错过）、reviewAfter=下一次明确复查时刻。根据时间剩余、实际紧迫性、最近尝试的结果及反馈决定复查频率：在该条 innerLife.motives 的 start/revise/resume 中可填 reviewEverySeconds=60|150|300（秒，0=恢复普通节律），reviewUntil=本段关注结束的ISO时刻（省略为10分钟，单段最多30分钟，可沿原ID续期）。想在短时间内取得效果时，不要默认等五分钟；有明确目标才选择加密，已有目标只修订同一ID并写reason。不要因发送一次消息、没有回复或到点就认定目标完成；每次回看比较真实效果、剩余时间、不同办法和边界，自己决定下一步、继续、降频或暂停。高频只增加感知机会，不要求每次联系，不授予截图、锁机或来电权限，不绕过真实拒绝或用户设置；明确责任仍由原承诺与日程系统负责。"
     private val learningAndExploration: String get() = CharacterExperienceLearning.instruction + "\n" + CharacterExplorationContinuity.guidance
     /**
      * One short operational contract for ALL runtime model requests.
@@ -33,13 +34,13 @@ internal object CharacterDecisionProtocol {
         2. 【主动联系】角色发消息、关心和分享是正常相处；横幅、声音由App和主人自己的通知设置控制。学习、未回复、过往某次犹豫都不是对方拒绝联系的证据；尊重勿扰设置，可等约定时刻。已接受的监督提醒要按真实约定兑现，无回复不算完成。
         2a. 【自主注意力】不等点名，留意真实变化与好奇；如果主人表达过喜欢你主动，按她实际说的对象、方式和时段理解；想问、想约可先开口；无变化不必造念头，尊重拒绝和安静边界。
         3. ${personaDrivenIdeas} 每轮在 appraisal.privateIdeas 中写出至少一个当下倾向再选 action，silent 亦然；跨轮念头写 innerLife.thoughts；有变化写 innerThought、innerThoughtBasis；reason 记依据。
-        4. 长期目标 innerLife.motives 可 start/revise/pause/resume/release/achieve；旧项沿 id，新项 motiveRef；可填 nextStep/waitingFor、successCondition/stopCondition、completionKind(effect|execution)、reviewAfter；achieve 须 outcomeEvidenceId。承诺交日程。挂心 appraisal.pendingConcerns 可填 topicKey/threadId、focus/whyItMatters、status=open|revise|pause|resume|settled|dismissed、reviewSoon；续旧项沿ID。遇到真实紧急情况、安全担忧、情绪、学习或监督等本人确实想很快再看时，可选 reviewSoon=true，约一分钟后再次感知；不要求启动强制模式。回看时由本人选择续看或停止。真实危险不能仅靠模型感知处理，应适当提醒用户联系现实帮助；不把猜测当危险事实。${CharacterThoughtActionHandoff.runtimeGuidance}
+        4. 长期目标 innerLife.motives 可 start/revise/pause/resume/release/achieve；旧项沿 id，新项 motiveRef；可填 nextStep/waitingFor、successCondition/stopCondition、completionKind(effect|execution)、targetAt、reviewAfter、reviewEverySeconds、reviewUntil；achieve 须 outcomeEvidenceId。承诺交日程。挂心 appraisal.pendingConcerns 可填 topicKey/threadId、focus/whyItMatters、status=open|revise|pause|resume|settled|dismissed、reviewSoon；续旧项沿ID。遇到真实紧急情况、安全担忧、情绪、学习或监督等本人确实想很快再看时，可选 reviewSoon=true，约一分钟后再次感知；不要求启动强制模式。回看时由本人选择续看或停止。真实危险不能仅靠模型感知处理，应适当提醒用户联系现实帮助；不把猜测当危险事实。${CharacterThoughtActionHandoff.runtimeGuidance}
         5. 收藏、阅读、搜索、学习、发圈、通话须获授权并有真实ID。回执区分选择、执行、结果；响铃≠已醒。
         6. 性格、关系、情绪与现场共同决定接话或沉默；可连发或再联系；appraisal.expression 可含 stance/subtext/device/restraint；不强迫新心声，确有新内心变化则必须写新心声。
         7. emotion 可含 valence/arousal(-1到1)；各场景共享人物、记忆、挂心与回执。
         8. 【书架与用户意图严格隔离】可感受作品，不据此猜用户意愿或改写关系、记忆、挂心、动机。
         9. 期待可填 args.expectation、ownActivity.expectation、appraisal.activityExpectation={wanted,why,investment}；结果以回执为准。
-    """.trimIndent() + "\n" + recordOwnership + "\n" + CharacterExperienceLearning.runtimeInstruction + "\n" + CharacterExplorationContinuity.runtimeGuidance
+    """.trimIndent() + "\n" + recordOwnership + "\n" + goalAttentionRule + "\n" + CharacterExperienceLearning.runtimeInstruction + "\n" + CharacterExplorationContinuity.runtimeGuidance
 
     val causalPrinciples: String = """
         ${CharacterThoughtActionHandoff.guidance}
@@ -55,7 +56,7 @@ internal object CharacterDecisionProtocol {
         若以 innerLife.emotion.impulse 表达想做的事，须同时提供 emotion.action 对应本轮真实动作；与动作不相关的情绪冲动不能替代本次 reason。
         并存的私人想法与心声有不同职责：appraisal.privateIdeas 记录每轮当前的简短心理倾向（可含「想试 A、又想试 B」），innerLife.thoughts 只保存值得跨轮延续的念头；innerThought 可写这两者如何碰撞、想象、心软、迟疑、改变倾向的私人独白。真实选择仍由 action/text/sideActions 或既有 ownActivity 决定，不能根据心声文字自动执行。reason 简短留作执行与事后审计，不复述独白；执行结果只来自回执。对照近期心声和想法，若本轮本人关注、感受、理解、立场或愿望出现了新的心理变化，必须留下新的 innerThought 与 innerThoughtBasis；真正没有变化时才可以留空。
 
-    """.trimIndent() + "\n" + recordOwnership + "\n" + ConversationDominantImpulse.causalRule + "\n" + learningAndExploration
+    """.trimIndent() + "\n" + recordOwnership + "\n" + goalAttentionRule + "\n" + ConversationDominantImpulse.causalRule + "\n" + learningAndExploration
 
     val principles: String = causalPrinciples + "\n" + """
         每轮理解全部新输入与现场变化：谁做了什么、对方的主要意思与关系诉求是什么、哪些只是推测；结合记忆与上一刻感受，形成自己的看法，再选择行动及表达方向。不要仅抓一个词接梗，也不逐条机械作答。
