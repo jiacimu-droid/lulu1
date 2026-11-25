@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-25T11:47:53.467638+00:00",
-  "commit": "b6fa1df6bfe1daecf7c0de2c697cd5f98a7aeffc",
+  "generatedAt": "2026-11-25T11:50:38.544275+00:00",
+  "commit": "45229bc33e06c75c0499b5eca3eac200d269d8df",
   "branch": "main",
-  "sourceFingerprint": "e2bf16ff2361c5b4bc85931c9719342c144273a84bace3f92de6e8920e414704",
+  "sourceFingerprint": "d70d2d8bfb497c2ff3bfdd2c4c6af8f6dc2cc56c6310ebb67f4406172b622619",
   "summary": {
-    "files": 1528,
-    "lines": 330433,
-    "symbols": 4706
+    "files": 1530,
+    "lines": 330648,
+    "symbols": 4718
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -373,7 +373,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 194
+        "line": 288
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatch.kt",
@@ -911,7 +911,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldPublicPlaces.kt",
-        "line": 55
+        "line": 57
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/IslandBuildingControls.kt",
@@ -1135,7 +1135,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 100
+        "line": 101
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/InMemoryRepositories.kt",
@@ -1259,7 +1259,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 900
+        "line": 940
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/health/GadgetbridgeHealthStore.kt",
@@ -1793,25 +1793,25 @@
     "sceneLabel": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldMapLobby.kt",
-        "line": 130
+        "line": 131
       }
     ],
     "openScene": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldMapLobby.kt",
-        "line": 145
+        "line": 146
       }
     ],
     "talkTo": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldMapLobby.kt",
-        "line": 150
+        "line": 151
       }
     ],
     "toggleVoice": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldMapLobby.kt",
-        "line": 160
+        "line": 161
       }
     ],
     "DigitalWorldMeetingApp": [
@@ -3041,7 +3041,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 468
+        "line": 551
       }
     ],
     "describe": [
@@ -5099,7 +5099,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 233
+        "line": 316
       }
     ],
     "tick": [
@@ -6180,6 +6180,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/IslandGameOpenMic.kt",
         "line": 31
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
+        "line": 222
       }
     ],
     "generated": [
@@ -6869,7 +6873,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 168
+        "line": 260
       },
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellClipboard.kt",
@@ -8301,7 +8305,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldActivityStateStore.kt",
-        "line": 314
+        "line": 329
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldLifeEventStore.kt",
@@ -8309,7 +8313,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 978
+        "line": 1005
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryExtractionJobStore.kt",
@@ -10833,7 +10837,7 @@
     "locationActivitySummary": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldActivityCatalog.kt",
-        "line": 212
+        "line": 214
       }
     ],
     "briefContextFor": [
@@ -10857,7 +10861,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 226
+        "line": 245
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RealityWorldWindow.kt",
@@ -10875,25 +10879,25 @@
     "beginReading": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldActivityStateStore.kt",
-        "line": 236
+        "line": 251
       }
     ],
     "ongoingActivity": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldActivityStateStore.kt",
-        "line": 248
+        "line": 263
       }
     ],
     "pauseActivity": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldActivityStateStore.kt",
-        "line": 259
+        "line": 274
       }
     ],
     "endActivity": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldActivityStateStore.kt",
-        "line": 273
+        "line": 288
       }
     ],
     "recipients": [
@@ -10904,6 +10908,24 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/GroupSocialOpportunity.kt",
         "line": 10
+      }
+    ],
+    "Product": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldEconomy.kt",
+        "line": 6
+      }
+    ],
+    "productFor": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldEconomy.kt",
+        "line": 18
+      }
+    ],
+    "furniturePrice": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldEconomy.kt",
+        "line": 19
       }
     ],
     "maybeEvolve": [
@@ -11111,13 +11133,13 @@
     "explorationPlaces": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldPublicPlaces.kt",
-        "line": 51
+        "line": 53
       }
     ],
     "contains": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldPublicPlaces.kt",
-        "line": 57
+        "line": 59
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/UserMessageFavorites.kt",
@@ -11131,7 +11153,7 @@
     "isBuiltIn": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldPublicPlaces.kt",
-        "line": 58
+        "line": 60
       }
     ],
     "MeetingReality": [
@@ -11203,161 +11225,161 @@
     "homeLocation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 109
+        "line": 128
       }
     ],
     "ensureHome": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 113
+        "line": 132
       }
     ],
     "readingShelf": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 162
+        "line": 181
       }
     ],
     "itemsAtHome": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 167
+        "line": 186
       }
     ],
     "itemsAtLocation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 193
+        "line": 212
       }
     ],
     "syncNativeResidentLocation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 204
+        "line": 223
       }
     ],
     "locationOf": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 222
+        "line": 241
       }
     ],
     "performAction": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 279
+        "line": 299
       }
     ],
     "startMeeting": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 474
+        "line": 501
       }
     ],
     "appendMeetingTurn": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 527
+        "line": 554
       }
     ],
     "commitResidentEncounter": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 545
+        "line": 572
       }
     ],
     "meetingLocationOptions": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 571
+        "line": 598
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 604
+        "line": 631
       }
     ],
     "invitationLocationOptions": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 597
+        "line": 624
       }
     ],
     "moveMeeting": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 607
+        "line": 634
       }
     ],
     "endMeeting": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 663
+        "line": 690
       }
     ],
     "deleteMeeting": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 688
+        "line": 715
       }
     ],
     "deleteMeetingExchange": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 715
+        "line": 742
       }
     ],
     "rewindMeetingExchanges": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 753
+        "line": 780
       }
     ],
     "pruneEmptyMeetings": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 822
+        "line": 849
       }
     ],
     "meetingInputEvidenceId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 832
+        "line": 859
       }
     ],
     "meetingExchangeEvidenceId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 834
+        "line": 861
       }
     ],
     "recordMeetingOriginalInput": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 837
+        "line": 864
       }
     ],
     "recordMeetingExchangeObservation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 850
+        "line": 877
       }
     ],
     "recordMeetingTimeline": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 864
+        "line": 891
       }
     ],
     "meetingContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 894
+        "line": 921
       }
     ],
     "retireResidentPresence": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 967
+        "line": 994
       }
     ],
     "strongest": [
@@ -16233,7 +16255,7 @@
     "place": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/BoardDiceGames.kt",
-        "line": 810
+        "line": 813
       }
     ],
     "finishAdventure": [
@@ -17113,55 +17135,55 @@
     "closeUnmatchedCards": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 449
+        "line": 450
       }
     ],
     "resetMemoryMatch": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 470
+        "line": 471
       }
     ],
     "answerMood": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 472
+        "line": 473
       }
     ],
     "resetMoodGuess": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 486
+        "line": 487
       }
     ],
     "recordExternalGame": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 488
+        "line": 489
       }
     ],
     "playAutonomousGame": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 577
+        "line": 617
       }
     ],
     "attachCharacterReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 745
+        "line": 785
       }
     ],
     "clearRecords": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 763
+        "line": 803
       }
     ],
     "LuluGames": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 893
+        "line": 933
       }
     ],
     "Home": [
@@ -17846,40 +17868,88 @@
         "line": 111
       }
     ],
+    "wallet": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
+        "line": 171
+      }
+    ],
+    "credit": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
+        "line": 181
+      }
+    ],
+    "inventoryCount": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
+        "line": 198
+      }
+    ],
+    "inventorySummary": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
+        "line": 202
+      }
+    ],
+    "buy": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
+        "line": 207
+      }
+    ],
+    "reserveFurniture": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
+        "line": 234
+      }
+    ],
+    "pendingFurniture": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
+        "line": 246
+      }
+    ],
+    "acknowledgeFurniture": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
+        "line": 251
+      }
+    ],
     "beginSeries": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 213
+        "line": 296
       }
     ],
     "interruptActiveSession": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 275
+        "line": 358
       }
     ],
     "requestEnd": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 303
+        "line": 386
       }
     ],
     "settle": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 330
+        "line": 413
       }
     ],
     "settleRoleDuel": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 368
+        "line": 451
       }
     ],
     "ranking": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 502
+        "line": 585
       }
     ],
     "release": [
@@ -27222,8 +27292,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/DigitalFurnitureDialogs.kt",
-      "lines": 193,
-      "sha256": "7a4d93daf6a0e81006fea1dde5290a517d0a3929690ed167d219fd2c06655a8f",
+      "lines": 195,
+      "sha256": "bed6c371d49580a002ca173c4f7021461a571d5fcfb9bd643ffc6792666f2e19",
       "symbols": []
     },
     {
@@ -27427,24 +27497,24 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldMapLobby.kt",
-      "lines": 833,
-      "sha256": "448aaca89a7d22d323f578d581571a7825ca08756f529a98536d8ba74e987004",
+      "lines": 836,
+      "sha256": "af26aa37afe40eee2d3bbe8d3e0d9b755b997d82ae81bfae84f7a350df356364",
       "symbols": [
         {
           "name": "sceneLabel",
-          "line": 130
+          "line": 131
         },
         {
           "name": "openScene",
-          "line": 145
+          "line": 146
         },
         {
           "name": "talkTo",
-          "line": 150
+          "line": 151
         },
         {
           "name": "toggleVoice",
-          "line": 160
+          "line": 161
         }
       ]
     },
@@ -31330,6 +31400,12 @@
           "line": 275
         }
       ]
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/WorldEconomyShopDialog.kt",
+      "lines": 43,
+      "sha256": "84616581feb26d9f0880001da71e993a90de179c89f8e71affd7e1ce7df617d6",
+      "symbols": []
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/WorldLifeEpisodeReader.kt",
@@ -35538,8 +35614,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldActivityCatalog.kt",
-      "lines": 271,
-      "sha256": "15ff195329b907de72bc492a7b5d519bf06c0ad0ec6f825579a99c3a31ff1ba7",
+      "lines": 273,
+      "sha256": "f3b1e49a0a833bff26ba32bcbb2415de10361eb871109326e08f5558c4c42c0d",
       "symbols": [
         {
           "name": "optionsFor",
@@ -35559,14 +35635,14 @@
         },
         {
           "name": "locationActivitySummary",
-          "line": 212
+          "line": 214
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldActivityStateStore.kt",
-      "lines": 323,
-      "sha256": "a7943095bc0d74e162542f8c5054bb8ae8e1b70070e2aa1f4d6eb9101b441993",
+      "lines": 338,
+      "sha256": "671dd776d5898a822974aad13ddf80100e3f45454af087342517e025b9970747",
       "symbols": [
         {
           "name": "initialize",
@@ -35586,23 +35662,23 @@
         },
         {
           "name": "beginReading",
-          "line": 236
+          "line": 251
         },
         {
           "name": "ongoingActivity",
-          "line": 248
+          "line": 263
         },
         {
           "name": "pauseActivity",
-          "line": 259
+          "line": 274
         },
         {
           "name": "endActivity",
-          "line": 273
+          "line": 288
         },
         {
           "name": "clearCharacter",
-          "line": 314
+          "line": 329
         }
       ]
     },
@@ -35625,6 +35701,25 @@
         {
           "name": "collect",
           "line": 18
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldEconomy.kt",
+      "lines": 28,
+      "sha256": "f52fbd016f927c481476abb79479d1e825f3f6ed50182ab6a9985f2d97961afd",
+      "symbols": [
+        {
+          "name": "Product",
+          "line": 6
+        },
+        {
+          "name": "productFor",
+          "line": 18
+        },
+        {
+          "name": "furniturePrice",
+          "line": 19
         }
       ]
     },
@@ -35876,24 +35971,24 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldPublicPlaces.kt",
-      "lines": 60,
-      "sha256": "1443199ea47b4b54f4e594ede2f31b1f3fe83408a55c73674b32757cfa46b304",
+      "lines": 62,
+      "sha256": "fbbcf7f6356b1c5f46dc4b58d1d6674bf0ed818fb8243a32b9d09110196322f9",
       "symbols": [
         {
           "name": "explorationPlaces",
-          "line": 51
+          "line": 53
         },
         {
           "name": "label",
-          "line": 55
-        },
-        {
-          "name": "contains",
           "line": 57
         },
         {
+          "name": "contains",
+          "line": 59
+        },
+        {
           "name": "isBuiltIn",
-          "line": 58
+          "line": 60
         }
       ]
     },
@@ -35927,8 +36022,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-      "lines": 1267,
-      "sha256": "e97b6ff49bee2026bc95f94055317a757a5292473a4eef89042bc452f3d353fa",
+      "lines": 1294,
+      "sha256": "4f3d223530a21c2c66eb57c249de8ac9674020b47848cdebcc53629fecba8f96",
       "symbols": [
         {
           "name": "MeetingReality",
@@ -35976,123 +36071,123 @@
         },
         {
           "name": "initialize",
-          "line": 100
+          "line": 101
         },
         {
           "name": "homeLocation",
-          "line": 109
+          "line": 128
         },
         {
           "name": "ensureHome",
-          "line": 113
+          "line": 132
         },
         {
           "name": "readingShelf",
-          "line": 162
+          "line": 181
         },
         {
           "name": "itemsAtHome",
-          "line": 167
+          "line": 186
         },
         {
           "name": "itemsAtLocation",
-          "line": 193
+          "line": 212
         },
         {
           "name": "syncNativeResidentLocation",
-          "line": 204
+          "line": 223
         },
         {
           "name": "locationOf",
-          "line": 222
+          "line": 241
         },
         {
           "name": "contextFor",
-          "line": 226
+          "line": 245
         },
         {
           "name": "performAction",
-          "line": 279
+          "line": 299
         },
         {
           "name": "startMeeting",
-          "line": 474
+          "line": 501
         },
         {
           "name": "appendMeetingTurn",
-          "line": 527
+          "line": 554
         },
         {
           "name": "commitResidentEncounter",
-          "line": 545
+          "line": 572
         },
         {
           "name": "meetingLocationOptions",
-          "line": 571
+          "line": 598
         },
         {
           "name": "invitationLocationOptions",
-          "line": 597
+          "line": 624
         },
         {
           "name": "meetingLocationOptions",
-          "line": 604
+          "line": 631
         },
         {
           "name": "moveMeeting",
-          "line": 607
+          "line": 634
         },
         {
           "name": "endMeeting",
-          "line": 663
+          "line": 690
         },
         {
           "name": "deleteMeeting",
-          "line": 688
-        },
-        {
-          "name": "deleteMeetingExchange",
           "line": 715
         },
         {
+          "name": "deleteMeetingExchange",
+          "line": 742
+        },
+        {
           "name": "rewindMeetingExchanges",
-          "line": 753
+          "line": 780
         },
         {
           "name": "pruneEmptyMeetings",
-          "line": 822
+          "line": 849
         },
         {
           "name": "meetingInputEvidenceId",
-          "line": 832
+          "line": 859
         },
         {
           "name": "meetingExchangeEvidenceId",
-          "line": 834
+          "line": 861
         },
         {
           "name": "recordMeetingOriginalInput",
-          "line": 837
-        },
-        {
-          "name": "recordMeetingExchangeObservation",
-          "line": 850
-        },
-        {
-          "name": "recordMeetingTimeline",
           "line": 864
         },
         {
+          "name": "recordMeetingExchangeObservation",
+          "line": 877
+        },
+        {
+          "name": "recordMeetingTimeline",
+          "line": 891
+        },
+        {
           "name": "meetingContext",
-          "line": 894
+          "line": 921
         },
         {
           "name": "retireResidentPresence",
-          "line": 967
+          "line": 994
         },
         {
           "name": "clearCharacter",
-          "line": 978
+          "line": 1005
         }
       ]
     },
@@ -39315,8 +39410,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentDailyRoutine.kt",
-      "lines": 196,
-      "sha256": "62aed202a45232cd28fb87e033a5474b529e0f815a7010e304dc5b7230ef20d8",
+      "lines": 205,
+      "sha256": "87cdd0d7c1c1d374fb1d8402ae085a3ebe62ccc8360dfee5f71bbe0874c618ab",
       "symbols": [
         {
           "name": "plan",
@@ -41368,7 +41463,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/AutonomousDuelGames.kt",
       "lines": 372,
-      "sha256": "9295d5ee0988cb3cf22edb81804c5814b35139de9ff257e119e9282a3fe455d9",
+      "sha256": "4b7c67db61dc025d777c4bf77f9703505eafdc15b541a703ef6ca19077e6278e",
       "symbols": [
         {
           "name": "Match",
@@ -41517,8 +41612,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/BoardDiceGames.kt",
-      "lines": 924,
-      "sha256": "47c3c63a07e07568391db395fb7a14d77facd6f6951d4dfb37bac7702acf4caf",
+      "lines": 927,
+      "sha256": "5c478dec698aeed3c52ed93208259b1b910c54ced99015069199c83776d0a86e",
       "symbols": [
         {
           "name": "persistMatch",
@@ -41546,7 +41641,7 @@
         },
         {
           "name": "place",
-          "line": 810
+          "line": 813
         }
       ]
     },
@@ -42628,8 +42723,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-      "lines": 904,
-      "sha256": "93f3717109297c73fc331c80270c893e33109ae164a4021765ffdbc6b39cf9ed",
+      "lines": 944,
+      "sha256": "7b7a49ff40b7acfc33ac4581a3cdbdc42be4e195d25b4bdd97a5a51a738c8735",
       "symbols": [
         {
           "name": "available",
@@ -42721,43 +42816,43 @@
         },
         {
           "name": "closeUnmatchedCards",
-          "line": 449
+          "line": 450
         },
         {
           "name": "resetMemoryMatch",
-          "line": 470
+          "line": 471
         },
         {
           "name": "answerMood",
-          "line": 472
+          "line": 473
         },
         {
           "name": "resetMoodGuess",
-          "line": 486
+          "line": 487
         },
         {
           "name": "recordExternalGame",
-          "line": 488
+          "line": 489
         },
         {
           "name": "playAutonomousGame",
-          "line": 577
+          "line": 617
         },
         {
           "name": "attachCharacterReply",
-          "line": 745
+          "line": 785
         },
         {
           "name": "clearRecords",
-          "line": 763
+          "line": 803
         },
         {
           "name": "LuluGames",
-          "line": 893
+          "line": 933
         },
         {
           "name": "initialize",
-          "line": 900
+          "line": 940
         }
       ]
     },
@@ -43595,8 +43690,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallGameScreen.kt",
-      "lines": 904,
-      "sha256": "b40cb01baa4024dbba7f8d4082a401a62ff517ad29d620a0b4b3d97bc51dbee5",
+      "lines": 862,
+      "sha256": "19e89894eef0e588f500860e6b1063ad1ce3cf8fc0c0acad06a28250ed0dc5ba",
       "symbols": [
         {
           "name": "refresh",
@@ -43606,8 +43701,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-      "lines": 510,
-      "sha256": "5342d19d6b65919bd96330afd8d88b060e75e77cbf12a89af9564bd07184db48",
+      "lines": 593,
+      "sha256": "f5d01a1eba7b715df77f4c65d5ef06bded91fdb1be88ab3d00c5c9e3e6b633cd",
       "symbols": [
         {
           "name": "currentHourSlot",
@@ -43650,44 +43745,80 @@
           "line": 111
         },
         {
+          "name": "wallet",
+          "line": 171
+        },
+        {
+          "name": "credit",
+          "line": 181
+        },
+        {
+          "name": "inventoryCount",
+          "line": 198
+        },
+        {
+          "name": "inventorySummary",
+          "line": 202
+        },
+        {
+          "name": "buy",
+          "line": 207
+        },
+        {
+          "name": "consume",
+          "line": 222
+        },
+        {
+          "name": "reserveFurniture",
+          "line": 234
+        },
+        {
+          "name": "pendingFurniture",
+          "line": 246
+        },
+        {
+          "name": "acknowledgeFurniture",
+          "line": 251
+        },
+        {
           "name": "snapshot",
-          "line": 168
+          "line": 260
         },
         {
           "name": "claim",
-          "line": 194
+          "line": 288
         },
         {
           "name": "beginSeries",
-          "line": 213
+          "line": 296
         },
         {
           "name": "begin",
-          "line": 233
+          "line": 316
         },
         {
           "name": "interruptActiveSession",
-          "line": 275
+          "line": 358
         },
         {
           "name": "requestEnd",
-          "line": 303
+          "line": 386
         },
         {
           "name": "settle",
-          "line": 330
+          "line": 413
         },
         {
           "name": "settleRoleDuel",
-          "line": 368
+          "line": 451
         },
         {
           "name": "Entry",
-          "line": 468
+          "line": 551
         },
         {
           "name": "ranking",
-          "line": 502
+          "line": 585
         }
       ]
     },
