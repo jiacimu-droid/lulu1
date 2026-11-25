@@ -32,6 +32,27 @@ internal fun CharacterDevelopmentSettings(characterId: String) {
             color = LuluColors.Muted, fontSize = 13.sp)
         Text("这些修订直接参与统一人格输入；初始身份与用户设定保持原样。",
             color = LuluColors.Muted, fontSize = 12.sp)
+        val lastReflection = remember(characterId, reflectionRevision) {
+            CharacterDevelopmentRuntime.lastStatus(characterId)
+        }
+        if (lastReflection.isNotBlank())
+            Text("最近复盘：$lastReflection", color = LuluColors.Muted, fontSize = 12.sp)
+        var feedbackOpen by remember(characterId) { mutableStateOf(false) }
+        TextButton(onClick = { feedbackOpen = !feedbackOpen }) {
+            Text(if (feedbackOpen) "收起互动评价" else "查看互动评价")
+        }
+        if (feedbackOpen) {
+            val feedback = remember(characterId, evidenceRevision) {
+                SharedExperienceTimeline.eventsByIdPrefix(characterId, "persona-feedback:")
+                    .sortedByDescending { it.occurredAt }.take(12)
+            }
+            if (feedback.isEmpty()) Text("暂无评价；长按私聊中的角色回复即可点赞或点踩。", fontSize = 12.sp, color = LuluColors.Muted)
+            feedback.forEach { event ->
+                Text(recordTime(event.occurredAt), color = LuluColors.Muted, fontSize = 11.sp)
+                Text(event.content, fontSize = 13.sp)
+                HorizontalDivider(color = LuluColors.Border)
+            }
+        }
         TextButton(onClick = { permissionsOpen = !permissionsOpen }) {
             Text(if (permissionsOpen) "收起自主修订权限" else "管理自主修订权限")
         }
@@ -71,11 +92,6 @@ internal fun CharacterDevelopmentSettings(characterId: String) {
         }
         HorizontalDivider(color = LuluColors.Border)
         Text("经历形成的倾向", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-        val lastReflection = remember(characterId, reflectionRevision) {
-            CharacterDevelopmentRuntime.lastStatus(characterId)
-        }
-        if (lastReflection.isNotBlank())
-            Text(lastReflection, color = LuluColors.Muted, fontSize = 12.sp)
         if (current.isEmpty()) Text("还没有形成持续的变化", color = LuluColors.Muted, fontSize = 13.sp)
         current.filter { it.selfRevisionReason.isBlank() }.groupBy { it.kind }.forEach { (kind, records) ->
             Text(kind.label, fontWeight = FontWeight.Medium, fontSize = 14.sp)
