@@ -213,6 +213,7 @@ internal fun DigitalWorldMapLobby(
             },
             actions = {
                 TextButton(onClick = { showShop = true }) { Text("钱包·商店") }
+                if (activeHomeId == DigitalWorldStore.OWNER_HOME_ID) TextButton(onClick = { showShop = true }) { Text("家中物品") }
                 if (activeHomeId != null || activeSceneCode == null) {
                     MeetingToolButton(
                         icon = Icons.Outlined.Chair,
@@ -254,6 +255,7 @@ internal fun DigitalWorldMapLobby(
             if (walkingStreet) {
                 val addresses = buildList {
                     add(DigitalStreetAddress(DigitalWorldStore.CLOUD_MEADOW, "云眠原"))
+                    add(DigitalStreetAddress(DigitalWorldStore.OWNER_HOME_CODE, "我的家"))
                     DigitalWorldPublicPlaces.all.forEach { add(DigitalStreetAddress(it.code, it.label)) }
                     DigitalWorldExpansionStore.places().forEach { add(DigitalStreetAddress(it.code, it.label)) }
                     mapCompanionCharacters(characters, profiles).forEach { character ->
@@ -350,6 +352,7 @@ private fun DigitalWorldRouteDock(
     val stops = remember(characters, profiles, world.homes, activeSceneCode, expansionRevision) {
         buildList {
             add(DigitalWorldStore.CLOUD_MEADOW)
+            add(DigitalWorldStore.OWNER_HOME_CODE)
             addAll(DigitalWorldPublicPlaces.all.map { it.code })
             addAll(DigitalWorldExpansionStore.places().map { it.code })
             mapCompanionCharacters(characters, profiles)
@@ -474,6 +477,8 @@ private fun DigitalWorldMapPage(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+        item { MapPlaceCard(Modifier.fillMaxWidth(), "我的家", "专属住宅 · 礼物与家具", Icons.Outlined.Home,
+            emptyList(), { onOpenScene(DigitalWorldStore.OWNER_HOME_CODE) }, DigitalWorldStore.OWNER_HOME_CODE) }
         item { WorldMapSectionHeading("云境与户外", "真正可以抵达的开放空间", Icons.Outlined.Landscape) }
         item {
             MapPlaceCard(Modifier.fillMaxWidth(), "云眠原", "云海 · 漫步", Icons.Outlined.Cloud,

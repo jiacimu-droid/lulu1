@@ -156,9 +156,10 @@ internal object DigitalWorldActivityStateStore {
                 require(DigitalWorldStore.locationOf(characterId) == DigitalWorldPublicPlaces.SHOP) { "需到生活商店" }
                 val product = DigitalWorldEconomy.productFor(activityId)
                 val recipient = if (activityId.startsWith("shop_gift_")) "user" else wallet
-                economy.buy(wallet, name, recipient, product.name, product.price)
+                val receipt = economy.buy(wallet, name, recipient, product.name, product.price)
+                if (recipient == "user") WorldEconomyChatReceipt.deliverRoleToUser(checkNotNull(appContext), characterId, receipt)
                 "${name}支付 ${product.price} 世界币购买${product.name}" +
-                    if (recipient == "user") "，已送入主人的物品栏。" else "，已放入本人随身物品。"
+                    if (recipient == "user") "，已送入主人家中的礼物物品栏。" else "，已放入本人随身物品。"
             }
             "watch_tv", "watch_tv_from_sofa", "change_channel" -> error("电视尚未接入节目源，不能记录观看了节目")
             "browse_games", "choose_arcade" -> "${name}查看了游戏馆的方块小岛、迷雾摸金及保留的经典游戏；尚未开始对局。"

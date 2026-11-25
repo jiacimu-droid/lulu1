@@ -325,6 +325,7 @@ fun PhoneInspectionScreen(initialRoleId: String?, onBack: () -> Unit) {
                         "observations" -> "屏幕记录"
                         "browser" -> "浏览器"
                         "memos" -> "备忘录"
+                        "wallet" -> "钱包"
                         "activity" -> "行动记录"
                         else -> "查手机"
                     },
@@ -396,6 +397,8 @@ fun PhoneInspectionScreen(initialRoleId: String?, onBack: () -> Unit) {
                         phoneApp = app
                     },
                 )
+            } else if (phoneApp == "wallet") {
+                WorldWalletScreen("role:$actualRole", identity?.displayName ?: "角色")
             } else if (phoneApp == "album") {
                 RolePhoneAlbum(actualRole)
             } else if (phoneApp == "observations") {

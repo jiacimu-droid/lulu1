@@ -154,8 +154,9 @@ internal class SkyfallLedger(context: Context) {
     private val lock = companionLock
 
     private fun read() = JSONObject(prefs.getString("ledger", "{}") ?: "{}")
-    private fun save(json: JSONObject) = check(prefs.edit().putString("ledger", json.toString()).commit()) {
-        "虚拟游戏币存档失败，未继续操作"
+    private fun save(json: JSONObject) {
+        check(prefs.edit().putString("ledger", json.toString()).commit()) { "世界币存档失败，未继续操作" }
+        changes.value += 1L
     }
 
     private fun wallets(db: JSONObject): JSONObject = db.optJSONObject("wallets")
@@ -227,9 +228,84 @@ internal class SkyfallLedger(context: Context) {
                 }
             }
             val amount = row.optLong("amount")
-            val delta = if (received) "" else "  " + (if (amount > 0) "+" else "") + amount
+            val delta = if (received && row.optString("kind") == "transfer") "  +" + (-amount) else if (received) "" else "  " + (if (amount > 0) "+" else "") + amount
             row.optLong("at") to (label + delta)
         }.sortedByDescending { it.first }.take(12).map { it.second }.toList()
+    }
+
+    data class WorldTransaction(val id: String, val from: String, val to: String, val label: String,
+        val delta: Long, val at: Long, val note: String, val kind: String, val amount: Long)
+    data class WorldWalletView(val balance: Long, val rows: List<WorldTransaction>)
+
+    fun walletView(id: String, name: String): WorldWalletView = synchronized(lock) {
+        val balance = wallet(id, name)
+        val db = read()
+        val rs = receipts(db)
+        val rows = rs.keys().asSequence().mapNotNull { key ->
+            val row = rs.optJSONObject(key) ?: return@mapNotNull null
+            val from = row.optString("owner")
+            val to = row.optString("recipient")
+            if (from != id && to != id) return@mapNotNull null
+            val amount = row.optLong("amount")
+            val kind = row.optString("kind")
+            val received = to == id && from != id
+            val delta = if (received) { if (kind == "transfer") -amount else 0L } else amount
+            val label = when {
+                kind == "transfer" -> if (received) "收到转账" else "转出"
+                received -> "收到礼物 · " + row.optString("sku", row.optString("label"))
+                row.has("sku") -> "购买 · " + row.optString("sku")
+                else -> row.optString("label").ifBlank {
+                    when {
+                        key.startsWith("duty-") -> "工作工资"
+                        key.startsWith("community-") -> "庭院工作"
+                        key.startsWith("world-win-") -> "竞技奖励"
+                        key.startsWith("world-solo-") -> "单人挑战"
+                        key.startsWith("legacy-") -> "旧资产迁移"
+                        else -> "账户变动"
+                    }
+                }
+            }
+            WorldTransaction(key, from, to, label, delta, row.optLong("at"), row.optString("note"), kind, amount)
+        }.sortedByDescending { it.at }.toList()
+        WorldWalletView(balance, rows)
+    }
+
+    fun transfer(from: String, fromName: String, to: String, toName: String, amount: Long,
+        note: String, requestId: String): String = synchronized(lock) {
+        require(from != to && from.isNotBlank() && to.isNotBlank() && amount > 0)
+        require(requestId.isNotBlank() && requestId.length <= 160)
+        val key = "transfer-$from-$requestId"
+        val db = read()
+        val rs = receipts(db)
+        rs.optJSONObject(key)?.let { existing ->
+            require(existing.optString("recipient") == to && existing.optLong("amount") == -amount) { "转账编号已用于其他交易" }
+            return@synchronized key
+        }
+        val payer = getWallet(db, from, fromName)
+        require(payer.getLong("coins") >= amount) { "世界币余额不足" }
+        val receiver = getWallet(db, to, toName)
+        val next = Math.addExact(receiver.getLong("coins"), amount)
+        payer.put("coins", payer.getLong("coins") - amount)
+        receiver.put("coins", next)
+        rs.put(key, JSONObject().put("kind", "transfer").put("owner", from).put("recipient", to)
+            .put("amount", -amount).put("note", note.take(100)).put("at", System.currentTimeMillis()))
+        save(db)
+        key
+    }
+
+    fun markReceiptNotification(key: String): Boolean = synchronized(lock) {
+        val db = read(); val row = receipts(db).optJSONObject(key) ?: return@synchronized false
+        if (row.optBoolean("notified")) return@synchronized false
+        row.put("notified", true); save(db); true
+    }
+
+    fun receiptCard(key: String, from: String, to: String): WorldTransaction? = synchronized(lock) {
+        val row = receipts(read()).optJSONObject(key) ?: return@synchronized null
+        if (row.optString("owner") != from || row.optString("recipient") != to || from == to) return@synchronized null
+        val kind = row.optString("kind")
+        if (kind !in setOf("transfer", "gift")) return@synchronized null
+        WorldTransaction(key, from, to, if (kind == "transfer") "世界币转账" else row.optString("sku"),
+            row.optLong("amount"), row.optLong("at"), row.optString("note"), kind, row.optLong("amount"))
     }
 
     fun inventoryCount(id: String, sku: String): Int = synchronized(lock) {
@@ -251,9 +327,11 @@ internal class SkyfallLedger(context: Context) {
         require(count < 100) { "该物品库存已满" }
         account.put("coins", account.getLong("coins") - price)
         inv.put(sku, count + 1)
-        receipts(db).put("purchase-" + UUID.randomUUID(), JSONObject()
+        val key = "purchase-" + UUID.randomUUID()
+        receipts(db).put(key, JSONObject().put("kind", if (recipient != id) "gift" else "purchase")
             .put("owner", id).put("recipient", recipient).put("sku", sku).put("amount", -price).put("at", System.currentTimeMillis()))
         save(db)
+        key
     }
 
     fun consume(id: String, sku: String) = synchronized(lock) {
@@ -276,7 +354,9 @@ internal class SkyfallLedger(context: Context) {
         val account = getWallet(db, id, name)
         require(account.getLong("coins") >= price) { "世界币不足，需要 $price 枚" }
         account.put("coins", account.getLong("coins") - price)
-        rs.put(key, JSONObject().put("owner", id).put("amount", -price).put("label", "购置家具 · " + item.optString("name")).put("at", System.currentTimeMillis()).put("pendingFurniture", item))
+        val recipient = item.optString("recipientWallet", id)
+        rs.put(key, JSONObject().put("owner", id).put("recipient", recipient).put("kind", if (recipient == id) "purchase" else "gift")
+            .put("sku", item.optString("name")).put("amount", -price).put("label", "购置家具 · " + item.optString("name")).put("at", System.currentTimeMillis()).put("pendingFurniture", item))
         save(db)
     }
 
@@ -600,7 +680,11 @@ internal class SkyfallLedger(context: Context) {
                 .put("stake", it.stake).put("payout", it.payout).put("jump", it.jump)) }
         })
 
-    private companion object { val companionLock = Any() }
+    companion object {
+        private val companionLock = Any()
+        private val changes = kotlinx.coroutines.flow.MutableStateFlow(0L)
+        val revisions: kotlinx.coroutines.flow.StateFlow<Long> = changes
+    }
 }
 
 /** The same all-time score book for owner games, companions, and native-resident duels. */

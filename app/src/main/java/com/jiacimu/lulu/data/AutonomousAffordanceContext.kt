@@ -119,6 +119,7 @@ internal object AutonomousAffordanceContext {
         }
         if (digital) {
             appendLine("- 当前已经位于：" + location + "。数字世界行动必须使用真实地点/活动 ID。")
+            appendLine("- 转账：digital_world_action 的 worldAction=transfer_world_coins，targetCharacterId=user 或已认识的真实角色ID，amount=正整数，note=备注，transactionId=此次意图唯一编号（重试保持不变）。送主人家具：worldAction=gift_home_furniture，styleId=家具目录真实ID，transactionId=唯一编号；扣款并送到主人家，不是现实付款。")
             appendLine("- 若想赚钱，可以前往共生庭院执行 community_work；想购物或送主人礼物，可去 shared:life_shop，选择真实商品活动 ID；是否工作、储蓄或消费由本人决定。")
             appendLine("- 选择 reading + 有效 readingBookId 后，执行器会沿真实世界状态进入家中阅读角书架，无需先拆成几次模型调用；只有读完提交后才出阅读回执。")
             if (locationActivities.isNotEmpty()) {

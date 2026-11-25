@@ -23,7 +23,7 @@ internal fun WorldEconomyShopDialog(onDismiss: () -> Unit) {
     AlertDialog(onDismissRequest = onDismiss, title = { Text("生活商店 · $balance 世界币") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("随身物品：" + inventory.ifBlank { "暂无" })
+                Text("我的家 · 物品：" + inventory.ifBlank { "暂无" })
                 Text("完成单人快艇骰子或记忆配对，每种每日首次奖励50；多人胜者奖励150。", style = MaterialTheme.typography.bodySmall)
                 if (message.isNotBlank()) Text(message)
                 TextButton(onClick = { history = !history; receipts = ledger.transactionSummary("user") }) { Text(if (history) "返回商品" else "收支明细") }

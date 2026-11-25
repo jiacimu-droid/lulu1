@@ -1146,6 +1146,36 @@ internal object CompanionActionRuntime {
                     return@runCatching CompanionActionResult(true, DigitalWorldLiveScene.request(characterId, worldAction, now))
                 }
                 val activityId = args.optString("activityId").trim().lowercase()
+                if (worldAction == "transfer_world_coins") {
+                    require(DigitalLifeProfileStore.isEnabled(characterId)) { "只有数字生命可以转账" }
+                    val target = args.optString("targetCharacterId").trim()
+                    require(target.isNotBlank() && target != characterId) { "请选择真实收款人" }
+                    val toOwner = target == "user"
+                    require(toOwner || (DigitalLifeProfileStore.isEnabled(target) &&
+                        CharacterSocialRelationship.knowsEachOther(characterId, target))) { "只能向真实认识的数字人物转账" }
+                    val targetName = if (toOwner) "主人" else MigratedDomainStores.characters.get(target).displayName
+                    val amount = args.optLong("amount", 0L)
+                    val request = args.optString("transactionId").trim()
+                    require(request.isNotBlank()) { "转账必须提供本次意图的唯一 transactionId，重试沿用原编号" }
+                    val ledger = com.jiacimu.lulu.games.SkyfallLedger(context)
+                    val receipt = ledger.transfer("role:$characterId", character.displayName,
+                        if (toOwner) "user" else "role:$target", targetName, amount, args.optString("note"), request)
+                    if (toOwner) WorldEconomyChatReceipt.deliverRoleToUser(context, characterId, receipt)
+                    else {
+                        ResidentSocialMailbox.initialize(context)
+                        if (ledger.markReceiptNotification(receipt)) {
+                            ResidentSocialMailbox.sendBubbles(characterId, target,
+                                listOf("已到账的世界币转账：$amount 枚 [世界币凭证|$receipt]"), at = now, requestPeerReview = requestPeerReview)
+                        }
+                    }
+                    return@runCatching CompanionActionResult(true, "已向$targetName 转账 $amount 世界币，已到账", evidenceId = receipt)
+                }
+                if (worldAction == "gift_home_furniture") {
+                    val receipt = DigitalWorldStore.giftFurnitureToOwner(characterId, args.optString("styleId"), now,
+                        args.optString("transactionId"))
+                    WorldEconomyChatReceipt.deliverRoleToUser(context, characterId, receipt)
+                    return@runCatching CompanionActionResult(true, "家具已购买并交付到主人的家", evidenceId = receipt)
+                }
                 if (worldAction == "interact_resident") {
                     val residentResult = DigitalWorldResidentInteractionRuntime.interact(
                         context = context,

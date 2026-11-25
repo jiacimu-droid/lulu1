@@ -197,6 +197,9 @@ fun QqStyleChatDetailScreen(
             .sortedBy { it.dueAt ?: java.time.Instant.MAX }.firstOrNull()
     }
     val character = MigratedDomainStores.characters.get(characterId)
+    var showWorldTransfer by remember(conversationId) { mutableStateOf(false) }
+    if (showWorldTransfer) WorldTransferDialog(characterId, character.displayName, conversationId,
+        onDismiss = { showWorldTransfer = false })
     val chatNickname = remember(characterId, lifeStates) {
         CharacterLifeStore.state(characterId).optJSONObject("socialNames")
             ?.optString("selfNickname").orEmpty().ifBlank { character.displayName }
@@ -926,6 +929,7 @@ fun QqStyleChatDetailScreen(
                                     characterAvatarUri = character.avatarUri,
                                 ))
                             }) else null,
+                            onTransfer = if (groupChat == null) ({ showWorldTransfer = true }) else null,
                             onSendOnly = { payload -> appendDraft(payload) },
                             onSendVoice = { transcript, pcm ->
                                 runCatching {
@@ -1035,6 +1039,7 @@ fun QqStyleChatDetailScreen(
                                 image = imageMessage,
                                 mine = message.sender == LuluChatMessage.Sender.User,
                                 characterName = author.displayName,
+                            walletPeerId = if (groupChat == null) characterId else null,
                                 characterAvatarUri = author.avatarUri,
                                 userAvatar = userAvatar,
                                 userAvatarUri = userAvatarUri,
