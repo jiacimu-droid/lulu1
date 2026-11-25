@@ -7,6 +7,14 @@ import org.junit.Test
 class LuluAppLockAttemptTest {
     private val attempt = LuluAppLockAttempt()
 
+    @Test fun `lockdown sends home immediately and retries without back`() {
+        assertEquals(Action.HOME, attempt.observe("video.app", 4, 1000, homeFirst = true))
+        assertEquals(Action.NONE, attempt.observe("video.app", 4, 1200, homeFirst = true))
+        assertEquals(Action.HOME, attempt.observe("video.app", 4, 1400, homeFirst = true))
+        assertEquals(Action.NONE, attempt.observe(null, 9, 1410, homeFirst = true))
+        assertEquals(Action.HOME, attempt.observe("video.app", 4, 1420, homeFirst = true))
+    }
+
     @Test fun `a fast reopen gets its own immediate back`() {
         assertEquals(Action.BACK, attempt.observe("video.app", 4, 1000))
         assertEquals(Action.NONE, attempt.observe(null, 9, 1010))

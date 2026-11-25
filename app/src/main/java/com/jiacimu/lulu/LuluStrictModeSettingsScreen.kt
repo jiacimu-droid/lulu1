@@ -126,7 +126,13 @@ fun LuluStrictModeSettingsScreen(
             Text("目标：" + (active?.optString("goal")?.ifBlank { "旧版会话，未提供目标" } ?: "目前没有正在进行的监督"))
             Text("安全租约到期：$endsAt（并不代表监督目标完成）")
             if (active != null) {
-                Text("限制应用：" + if (blockedLabels.isEmpty()) "除例外外的普通应用" else blockedLabels)
+                Text("限制应用：" + when (active.optString("mode")) {
+                    "lockdown" -> "所有非保护普通应用"
+                    "home" -> blockedLabels
+                    else -> if (blockedLabels.isEmpty()) "除例外外的普通应用" else blockedLabels
+                })
+                if (LuluStrictMode.usesFastEnforcer(active.optString("mode")))
+                    Text("本机执行：" + LuluStrictMode.enforcementStatus(context))
                 Button(onClick = {
                     LuluStrictMode.ownerStop(context, "主人主动结束并撤销自动重启授权")
                     revision++

@@ -12,6 +12,7 @@ import com.jiacimu.lulu.data.MigratedDomainStores
 import com.jiacimu.lulu.system.LuluStrictMode
 import com.jiacimu.lulu.system.LuluUsageLock
 import org.json.JSONArray
+import kotlinx.coroutines.delay
 
 /** The owner nominates a companion, NOT a list of "bad" apps. */
 @Composable
@@ -20,6 +21,9 @@ fun LuluUsageLockSettingsSection(onOpenCapabilities: () -> Unit) {
     var revision by remember { mutableIntStateOf(0) }
     var menuOpen by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) {
+        while (true) { delay(1_000); revision++ }
+    }
     @Suppress("UNUSED_VARIABLE") val update = revision
     val characters by MigratedDomainStores.characters.settings.collectAsState()
     val roles = characters.values.filterNot { it.characterId.startsWith("resident:") }
@@ -84,7 +88,14 @@ fun LuluUsageLockSettingsSection(onOpenCapabilities: () -> Unit) {
         style = MaterialTheme.typography.bodySmall)
     if (strict != null) {
         val list = (0 until blocked.length()).joinToString("、") { blocked.optString(it) }
-        Text("角色已启动限制：" + (if (list.isBlank()) strict.optString("mode") else list))
+        Text("角色已登记限制：" + when (strict.optString("mode")) {
+            "lockdown" -> "全面限制普通应用"
+            "home" -> list.ifBlank { "指定应用" }
+            "return" -> "切回露露机"
+            else -> "仅观察"
+        })
+        if (LuluStrictMode.usesFastEnforcer(strict.optString("mode")))
+            Text("本机执行：" + LuluStrictMode.enforcementStatus(context))
         Text("理由：" + strict.optString("goal"))
     } else {
         Text("角色发起的本次应用限制：暂无")

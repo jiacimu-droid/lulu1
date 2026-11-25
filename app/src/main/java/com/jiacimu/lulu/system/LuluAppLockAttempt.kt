@@ -8,7 +8,7 @@ internal class LuluAppLockAttempt {
     private var windowId = -1
     private var nextActionAt = 0L
 
-    fun observe(blockedPackage: String?, observedWindow: Int, now: Long): Action {
+    fun observe(blockedPackage: String?, observedWindow: Int, now: Long, homeFirst: Boolean = false): Action {
         if (blockedPackage == null) {
             target = null
             return Action.NONE
@@ -16,8 +16,8 @@ internal class LuluAppLockAttempt {
         if (target != blockedPackage) {
             target = blockedPackage
             windowId = observedWindow
-            nextActionAt = now + 150L
-            return Action.BACK
+            nextActionAt = now + (if (homeFirst) 400L else 150L)
+            return if (homeFirst) Action.HOME else Action.BACK
         }
         if (windowId == observedWindow && now < nextActionAt) return Action.NONE
         windowId = observedWindow

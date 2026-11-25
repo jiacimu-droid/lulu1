@@ -110,7 +110,10 @@ class LuluAccessibilityService : AccessibilityService() {
 
     override fun onUnbind(intent: android.content.Intent?): Boolean {
         appLockEnforcer.close()
-        if (instance === this) instance = null
+        if (instance === this) {
+            instance = null
+            mutableState.value = AccessibilitySnapshot()
+        }
         return super.onUnbind(intent)
     }
 

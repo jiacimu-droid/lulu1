@@ -49,6 +49,22 @@ internal object LuluStrictMode {
     private var lastPackage = ""
     private var lastObservationAt = 0L
     private var lastReturnAttemptAt = 0L
+    @Volatile private var enforcementDiagnostic: Pair<String, String>? = null
+
+    internal fun usesFastEnforcer(mode: String) = mode == "home" || mode == "lockdown"
+
+    internal fun reportEnforcement(id: String, detail: String) {
+        enforcementDiagnostic = id to detail
+    }
+
+    internal fun enforcementStatus(context: Context): String {
+        val session = active(context) ?: return "未启用"
+        if (!LuluAccessibilityService.state.value.connected) return "未执行：无障碍服务未连接"
+        if (!LuluScreenAwareness.directReturnAllowed(context) && session.optString("mode") != "observe")
+            return "未执行：直接切回授权已关闭"
+        return enforcementDiagnostic?.takeIf { it.first == session.optString("id") }?.second
+            ?: "会话已登记，尚未取得实际拦截回执"
+    }
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -210,6 +226,7 @@ internal object LuluStrictMode {
             .put("blockedPackages", JSONArray(blocked.toList()))
         if (!prefs(context).edit().putString(ACTIVE, session.toString()).commit())
             return response(false, "failed", "无法持久化强制监督会话")
+        enforcementDiagnostic = null
         LuluAccessibilityService.refreshAppLock()
         lastPackage = ""
         lastObservationAt = 0L
@@ -246,6 +263,7 @@ internal object LuluStrictMode {
             .put("goal", state.optString("goal"))
             .put("blockedPackages", state.optJSONArray("blockedPackages") ?: JSONArray())
             .put("endsAt", Instant.ofEpochMilli(state.optLong("endsAt")).toString())
+            .put("execution", enforcementStatus(context))
             .put("recent", prefs(context).getString("recent_" + state.optString("id"), "[]"))
             .toString()
     }
@@ -274,7 +292,7 @@ internal object LuluStrictMode {
             return
         }
         // Targeted app locks are handled immediately by the accessibility service.
-        if (session.optString("mode") == "home") return
+        if (usesFastEnforcer(session.optString("mode"))) return
         if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
             stop(context, session.optString("id"), "监督通知已关闭")
             return
@@ -327,9 +345,12 @@ internal object LuluStrictMode {
     }
 
     fun recordAppLockObservation(context: Context, id: String, role: String,
-        target: String, foreground: String, accepted: Boolean) {
-        val confirmed = accepted && foreground.isNotBlank() && foreground != target
-        val detail = "锁定应用=$target；返回请求接收=$accepted；切回后核实=$foreground；成功=$confirmed"
+        target: String, foreground: String, accepted: Boolean, mode: String = "home") {
+        val launcher = if (mode == "lockdown") LuluAccessibilityService.ownerHomePackage(context) else null
+        val confirmed = accepted && foreground.isNotBlank() &&
+            (if (mode == "lockdown") foreground == launcher else foreground != target)
+        val detail = "锁定应用=$target；模式=$mode；返回请求接收=$accepted；切回后核实=$foreground；成功=$confirmed"
+        reportEnforcement(id, if (confirmed) "已核实拦截 $target" else "拦截未确认：$target；前台=$foreground")
         val at = Instant.now()
         val app = runCatching {
             context.packageManager.getApplicationLabel(context.packageManager.getApplicationInfo(target, 0)).toString()
@@ -339,10 +360,10 @@ internal object LuluStrictMode {
             // No extra model call is scheduled by a targeted lock interception.
             SharedExperienceTimeline.record("app-lock-visit-" + UUID.randomUUID(), role,
                 "应用锁拦截", "手机", JSONObject().put("app", app).put("packageName", target)
-                    .put("confirmed", confirmed).put("accepted", accepted).toString(),
+                    .put("confirmed", confirmed).put("accepted", accepted).put("mode", mode).toString(),
                 occurredAt = at, sessionId = id, source = "app-lock-interception",
                 evidenceKind = EventEvidenceKind.ToolResult, triggerExtraction = false)
-            storeObservation(context.applicationContext, id, role, detail, requestReview = false)
+            storeObservation(context.applicationContext, id, role, detail, requestReview = mode == "lockdown")
         }
     }
 
@@ -388,6 +409,7 @@ internal object LuluStrictMode {
         lastPackage = ""
         lastObservationAt = 0L
         lastReturnAttemptAt = 0L
+        enforcementDiagnostic = null
         context.getSystemService(NotificationManager::class.java).cancel(NOTICE_ID)
         LuluAccessibilityService.refreshAppLock()
         WorkManager.getInstance(context.applicationContext)
@@ -415,7 +437,10 @@ internal object LuluStrictMode {
             (value.optString("mode") != "observe" &&
                 !LuluScreenAwareness.directReturnAllowed(context)))
             stop(context, value.optString("id"), "授权、通知或时限失效")
-        else showNotice(context, value)
+        else {
+            showNotice(context, value)
+            LuluAccessibilityService.refreshAppLock()
+        }
     }
 
     fun modelContext(context: Context, role: String): String {
@@ -434,7 +459,7 @@ internal object LuluStrictMode {
             "不能仅因提示词示例就默认全面限制，也不可无目标永久开启。" +
             "你可决定何时停止或重新启动；安全租约默认最多120分钟，并不代表任务完成。" +
             "目标确证达成后主动 stop，未证实可继续或安排稍后复查。" +
-            "已获得授权时本机约10秒检查前台应用、约20秒交同一角色模型复议（系统后台可能延迟），" +
+            "home/lockdown 通过主屏窗口事件和约180毫秒本地补查执行；其他观察模式约10秒检查前台，约20秒交同一角色模型复议（系统后台可能延迟），" +
             "不是每10秒截图或付费；锁屏、无回复并不能证明睡着。" +
             "这里只能切换前台，不能真正强停或系统级锁死第三方 App；" +
             "系统/支付/通话/隐私应用受保护，主人可从设置或通知随时关闭并撤销未来重启权。" +
