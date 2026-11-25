@@ -204,7 +204,7 @@ internal fun StudyPomodoroScreen(
                             ) {
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text("10 秒微休息", fontWeight = FontWeight.SemiBold, color = StudyDesign.ink)
-                                    Text("随机每 3～5 分钟响一次，10 秒结束再响一次",
+                                    Text("随机每 5～7 分钟响一次，10 秒结束再响一次",
                                         color = StudyDesign.muted, fontSize = 12.sp)
                                 }
                                 Switch(
@@ -214,10 +214,13 @@ internal fun StudyPomodoroScreen(
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 TextButton(onClick = { previewSound(MicroRestCue.Start) }) {
-                                    Text("试听开始声", fontSize = 12.sp)
+                                    Text("微休息开始", fontSize = 12.sp)
                                 }
                                 TextButton(onClick = { previewSound(MicroRestCue.End) }) {
-                                    Text("试听结束声", fontSize = 12.sp)
+                                    Text("微休息结束", fontSize = 12.sp)
+                                }
+                                TextButton(onClick = { previewSound(MicroRestCue.SessionFinished) }) {
+                                    Text("计时结束", fontSize = 12.sp)
                                 }
                             }
                             if (audioPreviewFailed) Text(
@@ -382,11 +385,15 @@ private fun PomodoroFocusScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 TextButton(onClick = { onPreviewMicroRestChime(MicroRestCue.Start) },
                     enabled = mode == PomodoroTimerMode.Countdown) {
-                    Text("试听开始声", color = palette.secondaryText, fontSize = 12.sp)
+                    Text("微休息开始", color = palette.secondaryText, fontSize = 12.sp)
                 }
                 TextButton(onClick = { onPreviewMicroRestChime(MicroRestCue.End) },
                     enabled = mode == PomodoroTimerMode.Countdown) {
-                    Text("试听结束声", color = palette.secondaryText, fontSize = 12.sp)
+                    Text("微休息结束", color = palette.secondaryText, fontSize = 12.sp)
+                }
+                TextButton(onClick = { onPreviewMicroRestChime(MicroRestCue.SessionFinished) },
+                    enabled = mode == PomodoroTimerMode.Countdown) {
+                    Text("计时结束", color = palette.secondaryText, fontSize = 12.sp)
                 }
             }
             if (audioPreviewFailed) {

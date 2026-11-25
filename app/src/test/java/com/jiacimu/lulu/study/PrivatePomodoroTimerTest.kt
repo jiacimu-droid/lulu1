@@ -12,6 +12,31 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [28])
 class PrivatePomodoroTimerTest {
+    @Test fun countdownCompletionIsEmittedOnceEvenWithoutMicroRest() {
+        val context = RuntimeEnvironment.getApplication() as Context
+        context.getSharedPreferences("lulu_study_focus", Context.MODE_PRIVATE).edit().clear().commit()
+        val timer = PomodoroCompanionStore.create(context)
+        timer.setDuration(1)
+        timer.beginSession("专注学习", PomodoroTimerMode.Countdown, startedAtEpochMillis = 100_000L)
+        assertFalse(timer.state.value.microRestEnabled)
+        assertFalse(timer.syncCountdownClock(159_999L))
+        assertTrue(timer.syncCountdownClock(160_000L))
+        assertFalse(timer.syncCountdownClock(160_001L))
+        assertFalse(PomodoroCompanionStore.create(context).syncCountdownClock(160_002L))
+    }
+
+    @Test fun completionChimeIsLongerAndDistinctFromBothMicroRestCues() {
+        val start = PomodoroMicroRestChime.samples(MicroRestCue.Start)
+        val end = PomodoroMicroRestChime.samples(MicroRestCue.End)
+        val finish = PomodoroMicroRestChime.samples(MicroRestCue.SessionFinished)
+        assertEquals(31_752, start.size)
+        assertEquals(start.size, end.size)
+        assertEquals(123_480, finish.size)
+        assertFalse(start.contentEquals(end))
+        assertTrue(finish.copyOfRange(88_200, 110_250).any { it.toInt() != 0 })
+        assertTrue(kotlin.math.abs(finish.last().toInt()) < 100)
+    }
+
     @Test fun defaultTaskIsShortAndLegacyDefaultMigratesWithoutReplacingCustomTask() {
         val context = RuntimeEnvironment.getApplication() as Context
         val prefs = context.getSharedPreferences("lulu_study_focus", Context.MODE_PRIVATE)
@@ -160,7 +185,7 @@ class PrivatePomodoroTimerTest {
 
         timer.updateMicroRestEnabled(true, nowMillis = 100_000L)
         val next = timer.state.value.microRestNextAtEpochMillis
-        assertTrue(next in 280_000L..400_000L)
+        assertTrue(next in 400_000L..520_000L)
         assertFalse(timer.syncMicroRestClock(nowMillis = next - 1L))
         assertTrue(timer.syncMicroRestClock(nowMillis = next))
         assertEquals(10, timer.state.value.microRestRemainingSeconds)
@@ -170,7 +195,7 @@ class PrivatePomodoroTimerTest {
         assertFalse(timer.syncMicroRestClock(nowMillis = next + 10_000L))
         assertEquals(0, timer.state.value.microRestRemainingSeconds)
         assertTrue(timer.state.value.microRestNextAtEpochMillis in
-            (next + 190_000L)..(next + 310_000L))
+            (next + 310_000L)..(next + 430_000L))
         assertEquals(1_900_000L, timer.state.value.countdownEndAtEpochMillis)
     }
 
