@@ -2415,7 +2415,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt",
-        "line": 199
+        "line": 219
       }
     ],
     "split": [
@@ -7786,6 +7786,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt",
         "line": 1106
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockAttempt.kt",
+        "line": 35
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluInstalledAppResolver.kt",
@@ -19729,7 +19733,7 @@
     "onWindow": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt",
-        "line": 31
+        "line": 33
       }
     ],
     "showCover": [
@@ -46398,8 +46402,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockAttempt.kt",
-      "lines": 32,
-      "sha256": "3f30eb3570c139a061b2a9813eba44faee321c98a242d54a12c23ff3c30e5fb7",
+      "lines": 39,
+      "sha256": "92dcc24aaa2545abec0a046162ff7488f40b61082643e266bc037496fda4b489",
       "symbols": [
         {
           "name": "Action",
@@ -46412,25 +46416,29 @@
         {
           "name": "backRejected",
           "line": 27
+        },
+        {
+          "name": "resolve",
+          "line": 35
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt",
-      "lines": 208,
-      "sha256": "9f1130b81e7df61148e9c316caee75a47c34cde94c428f6a41fc972d8afbab46",
+      "lines": 230,
+      "sha256": "c9f1a3836ab980ec9a47b8b91f789ed80cfb2b5f52f8c99c6a479709fb8e29e1",
       "symbols": [
         {
           "name": "refresh",
-          "line": 26
+          "line": 28
         },
         {
           "name": "onWindow",
-          "line": 31
+          "line": 33
         },
         {
           "name": "close",
-          "line": 199
+          "line": 219
         }
       ]
     },
@@ -55672,8 +55680,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/system/LuluAppLockAttemptTest.kt",
-      "lines": 43,
-      "sha256": "87e101527459e9e54658ab6ab1f3ddf9a0c73d1c8f2236ce12da4110f75925df",
+      "lines": 51,
+      "sha256": "580cff54f78a460b1aa8b998ce0f3cd107f594dce9c73b6e0805979806eec6b6",
       "symbols": [
         {
           "name": "LuluAppLockAttemptTest",

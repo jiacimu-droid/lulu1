@@ -32,6 +32,12 @@ import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 
 /** Role-selected, temporary app supervision. The owner can revoke it at any time. */
 internal object LuluStrictMode {
@@ -40,7 +46,10 @@ internal object LuluStrictMode {
     private const val ACTIVE = "active"
     private const val CHANNEL = "lulu_strict_mode"
     private const val NOTICE_ID = 42081
-    internal const val REVIEW_GAP = 20_000L
+    internal const val REVIEW_GAP = 60_000L
+    private val reviewScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val reviewInFlight = AtomicBoolean(false)
+    @Volatile private var reviewDiagnostic: Pair<String, String>? = null
     internal const val LOCAL_SAMPLE_GAP = 10_000L
     private const val MAX_LEASE_MINUTES = 120
     private val writer = Executors.newSingleThreadExecutor { task ->
@@ -234,7 +243,10 @@ internal object LuluStrictMode {
         lastPackage = ""
         lastObservationAt = 0L
         lastReturnAttemptAt = 0L
-        if (previous == null) prefs(context).edit().putLong("lastReview", 0L).apply()
+        if (previous == null) {
+            prefs(context).edit().putLong("lastReview", now).apply()
+            reviewDiagnostic = null
+        }
         showNotice(context, session)
         // Expiry is a local time limit, not a character decision to continue watching.
         val expiry = OneTimeWorkRequestBuilder<LuluStrictExpiryWorker>()
@@ -267,6 +279,8 @@ internal object LuluStrictMode {
             .put("blockedPackages", state.optJSONArray("blockedPackages") ?: JSONArray())
             .put("endsAt", Instant.ofEpochMilli(state.optLong("endsAt")).toString())
             .put("execution", enforcementStatus(context))
+            .put("review", reviewStatus(context))
+            .put("reviewIntervalSeconds", REVIEW_GAP / 1000)
             .put("recent", prefs(context).getString("recent_" + state.optString("id"), "[]"))
             .toString()
     }
@@ -285,6 +299,89 @@ internal object LuluStrictMode {
     @Synchronized
     fun onPulse(context: Context) {
         observeForeground(context, null)
+        requestPeriodicReview(context)
+    }
+
+    internal fun reviewDue(startedAt: Long, lastAttemptAt: Long, now: Long): Boolean =
+        now >= maxOf(startedAt, lastAttemptAt) &&
+            now - maxOf(startedAt, lastAttemptAt) >= REVIEW_GAP
+
+    internal fun reviewAllowed(context: Context, id: String, role: String): Boolean {
+        val session = active(context) ?: return false
+        return id.isNotBlank() && session.optString("id") == id &&
+            session.optString("characterId") == role &&
+            LuluAccessibilityService.state.value.connected &&
+            (session.optString("mode") == "observe" || LuluScreenAwareness.directReturnAllowed(context)) &&
+            NotificationManagerCompat.from(context).areNotificationsEnabled()
+    }
+
+    internal fun reviewStatus(context: Context): String {
+        val session = active(context) ?: return "未启用"
+        val id = session.optString("id")
+        return reviewDiagnostic?.takeIf { it.first == id }?.second ?: "高频感知：约每1分钟复议"
+    }
+
+    /** The existing connected service pulse provides the deadline even when
+     * the owner never switches apps. No extra screenshot or polling model. */
+    @Synchronized
+    internal fun requestPeriodicReview(context: Context) {
+        val app = context.applicationContext
+        val session = active(app) ?: return
+        val id = session.optString("id")
+        val role = session.optString("characterId")
+        if (!reviewAllowed(app, id, role)) return
+        val now = System.currentTimeMillis()
+        val p = prefs(app)
+        if (!reviewDue(session.optLong("startedAt"), p.getLong("lastReview", 0L), now) ||
+            !reviewInFlight.compareAndSet(false, true)) return
+        if (!p.edit().putLong("lastReview", now).commit()) {
+            reviewInFlight.set(false)
+            return
+        }
+        // Snapshot only non-sensitive, observed foreground evidence, on the
+        // accessibility callback thread. Do not infer sleep from a dark screen.
+        val observed = runCatching {
+            val locked = app.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked
+            val interactive = app.getSystemService(PowerManager::class.java)?.isInteractive
+            val pkg = if (interactive == true && locked == false)
+                LuluAccessibilityService.ownerForegroundPackage().orEmpty() else ""
+            when {
+                interactive == false -> "屏幕未唤醒；不能证明已经睡着"
+                locked == true -> "设备锁屏；不能证明已经睡着"
+                pkg.isBlank() -> "当前主屏应用未核实"
+                LuluScreenAwareness.isExcluded(app, pkg) -> "当前是受保护窗口，不读取应用内容"
+                else -> "当前主屏应用=$pkg"
+            }
+        }.getOrDefault("本次主屏状态采样失败；实际情况未知")
+        reviewDiagnostic = id to "高频感知正在排队或执行"
+        reviewScope.launch {
+            try {
+                if (!reviewAllowed(app, id, role)) return@launch
+                initializeBackgroundRuntime(app)
+                if (!reviewAllowed(app, id, role)) return@launch
+                val snapshot = p.getString("recent_" + id, "[]").orEmpty().take(4500)
+                SharedExperienceTimeline.record(
+                    "strict-review-" + id + "-" + now, role, "临时强制监督", "手机",
+                    "本次真实状态（采样时刻=$now）：$observed；最近应用变化与拦截核验：$snapshot",
+                    source = "strict-mode", evidenceKind = EventEvidenceKind.Observation,
+                    triggerExtraction = false)
+                val evaluated = ProactivePerceptionRuntime.runDueCycle(app,
+                    "强制监督一分钟复议：根据本人目标、当前真实屏幕状态与拦截回执，自行决定提醒、继续、调整或结束；未收到回复或锁屏不能证明目标完成",
+                    targetCharacterId = role, force = true, strictReviewSessionId = id)
+                if (reviewAllowed(app, id, role)) {
+                    reviewDiagnostic = id to if (evaluated > 0)
+                        "最近一次高频感知已完成；约1分钟后再次检查"
+                    else "本轮未产生独立感知（聊天/电话/近期感知或其他运行条件）；下个周期复查"
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                if (reviewAllowed(app, id, role))
+                    reviewDiagnostic = id to "本轮高频感知未完成；下个周期复查"
+            } finally {
+                reviewInFlight.set(false)
+            }
+        }
     }
 
     private fun observeForeground(context: Context, expectedPackage: String?) {
@@ -360,18 +457,17 @@ internal object LuluStrictMode {
         }.getOrDefault(target)
         writer.execute {
             // One durable receipt per actual visit, not every watchdog sample.
-            // No extra model call is scheduled by a targeted lock interception.
+            // No extra model call is scheduled per interception.
             SharedExperienceTimeline.record("app-lock-visit-" + UUID.randomUUID(), role,
                 "应用锁拦截", "手机", JSONObject().put("app", app).put("packageName", target)
                     .put("confirmed", confirmed).put("accepted", accepted).put("mode", mode).toString(),
                 occurredAt = at, sessionId = id, source = "app-lock-interception",
                 evidenceKind = EventEvidenceKind.ToolResult, triggerExtraction = false)
-            storeObservation(context.applicationContext, id, role, detail, requestReview = mode == "lockdown")
+            storeObservation(context.applicationContext, id, role, detail)
         }
     }
 
-    private fun storeObservation(context: Context, id: String, role: String, detail: String,
-        requestReview: Boolean = true) {
+    private fun storeObservation(context: Context, id: String, role: String, detail: String) {
         if (active(context)?.optString("id") != id) return
         val now = System.currentTimeMillis()
         val p = prefs(context)
@@ -381,18 +477,7 @@ internal object LuluStrictMode {
         for (index in (old.length() - 9).coerceAtLeast(0) until old.length()) next.put(old.opt(index))
         next.put(JSONObject().put("at", now).put("detail", detail))
         p.edit().putString(key, next.toString()).apply()
-        // Per-switch evidence stays in the bounded session log. Only a single
-        // batch enters the raw character timeline when a paid review is due.
-        val lastReview = p.getLong("lastReview", 0L)
-        if (requestReview && now - lastReview >= REVIEW_GAP &&
-            p.edit().putLong("lastReview", now).commit()) {
-            val request = OneTimeWorkRequestBuilder<LuluStrictReviewWorker>()
-                .setInitialDelay(8, TimeUnit.SECONDS)
-                .setInputData(Data.Builder().putString("sessionId", id)
-                    .putString("characterId", role).build()).build()
-            WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
-                "lulu-strict-review-" + id, ExistingWorkPolicy.KEEP, request)
-        }
+        // Evidence is consumed by the independent minute review, not a model call per switch.
     }
 
     private fun record(role: String, id: String, detail: String, kind: EventEvidenceKind) {
@@ -413,6 +498,7 @@ internal object LuluStrictMode {
         lastObservationAt = 0L
         lastReturnAttemptAt = 0L
         enforcementDiagnostic = null
+        reviewDiagnostic = null
         context.getSystemService(NotificationManager::class.java).cancel(NOTICE_ID)
         LuluAccessibilityService.refreshAppLock()
         WorkManager.getInstance(context.applicationContext)
@@ -462,7 +548,7 @@ internal object LuluStrictMode {
             "不能仅因提示词示例就默认全面限制，也不可无目标永久开启。" +
             "你可决定何时停止或重新启动；安全租约默认最多120分钟，并不代表任务完成。" +
             "目标确证达成后主动 stop，未证实可继续或安排稍后复查。" +
-            "home/lockdown 通过主屏窗口事件和约180毫秒本地补查执行；其他观察模式约10秒检查前台，约20秒交同一角色模型复议（系统后台可能延迟），" +
+            "home/lockdown 通过主屏窗口事件和约180毫秒本地补查执行；其他观察模式约10秒检查前台；有效监督期间约每1分钟由同一角色进行真实复议（不依赖切换应用；聊天/电话优先，系统休眠可能延迟），" +
             "不是每10秒截图或付费；锁屏、无回复并不能证明睡着。" +
             "这里只能切换前台，不能真正强停或系统级锁死第三方 App；" +
             "系统/支付/通话/隐私应用受保护，主人可从设置或通知随时关闭并撤销未来重启权。" +
@@ -484,28 +570,9 @@ class LuluStrictModeReceiver : BroadcastReceiver() {
 class LuluStrictReviewWorker(context: Context, params: WorkerParameters) :
     CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        val role = inputData.getString("characterId").orEmpty()
-        val id = inputData.getString("sessionId").orEmpty()
-        val current = LuluStrictMode.active(applicationContext)
-        if (id.isBlank() || current?.optString("id") != id ||
-            current?.optString("characterId") != role) return Result.success()
-        return runCatching {
-            initializeBackgroundRuntime(applicationContext)
-            val fresh = LuluStrictMode.status(applicationContext, role)
-            val snapshot = JSONObject(fresh).optString("recent").take(4500)
-            if (LuluStrictMode.active(applicationContext)?.optString("id") != id)
-                return@runCatching Result.success()
-            SharedExperienceTimeline.record(
-                "strict-review-" + id + "-" + System.currentTimeMillis(),
-                role, "临时强制监督", "手机",
-                "本段监督最近的真实应用变化与切回核验：" + snapshot,
-                source = "strict-mode", evidenceKind = EventEvidenceKind.Observation,
-                triggerExtraction = false)
-            ProactivePerceptionRuntime.runDueCycle(applicationContext,
-                "目标监督本次真实应用证据不是入睡或专注成果证明。请本人决定是否达成、继续、改变力度、结束或安排稍后复查，不要仅凭无回复结案",
-                targetCharacterId = role, force = true)
-            Result.success()
-        }.getOrElse { Result.retry() }
+        // Old installations may still have an event-driven worker queued.
+        // The live service owns the new recurring deadline; do not double-charge.
+        return Result.success()
     }
 }
 

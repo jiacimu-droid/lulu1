@@ -300,9 +300,10 @@ object ProactivePerceptionRuntime {
         immediateCommitmentId: String = "",
         recoverExpiredWindowMillis: Long = 0L,
         failedPerceptionAtMillis: Long = 0L,
+        strictReviewSessionId: String = "",
     ): Int {
         // The targeted resumption must never fall through to the global sweep.
-        if (immediateCommitmentId.isNotBlank() && targetCharacterId == null) return 0
+        if ((immediateCommitmentId.isNotBlank() || strictReviewSessionId.isNotBlank()) && targetCharacterId == null) return 0
         // The passive sweep releases ownership between people. A new message
         // for B can run even while A is waiting for a model or website.
         if (targetCharacterId == null) {
@@ -319,6 +320,9 @@ object ProactivePerceptionRuntime {
         val dispatchedAtMillis = System.currentTimeMillis()
         return cycleMutex.withLock(targetCharacterId) {
             currentCoroutineContext().ensureActive()
+            if (strictReviewSessionId.isNotBlank() &&
+                !com.jiacimu.lulu.system.LuluStrictMode.reviewAllowed(context, strictReviewSessionId, targetCharacterId))
+                return@withLock 0
             if (recoverExpiredWindowMillis > 0L && !needsFailedExpiryRecovery(
                     context, targetCharacterId, recoverExpiredWindowMillis, failedPerceptionAtMillis,
                 )) return@withLock 0
@@ -551,12 +555,18 @@ object ProactivePerceptionRuntime {
                             continue
                         }
                     }
+                    if (strictReviewSessionId.isNotBlank()) {
+                        val strict = com.jiacimu.lulu.system.LuluStrictMode
+                        if (!strict.reviewAllowed(appContext, strictReviewSessionId, characterId)) continue
+                        val last = prefs.getLong("last_evaluation_$characterId", 0L)
+                        if (last > 0L && System.currentTimeMillis() - last < strict.REVIEW_GAP) continue
+                    }
                     val pendingConcern = prefs.getBoolean("pending_concern_promise_$characterId", false) &&
                         CharacterOpenConcernRuntime.recent(
                             CharacterInnerLifeStore.snapshot(characterId).optJSONArray("openConcerns"), now,
                         ).isNotEmpty()
                     val effectiveTrigger = when {
-                        onlineExpiryAtMillis > 0L -> trigger
+                        onlineExpiryAtMillis > 0L || strictReviewSessionId.isNotBlank() -> trigger
                         trigger.contains("挂心") || trigger.contains("承诺") -> trigger
                         pendingConcern -> "挂心/承诺待回看"
                         else -> trigger

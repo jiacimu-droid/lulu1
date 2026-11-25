@@ -125,6 +125,7 @@ fun LuluStrictModeSettingsScreen(
             Text("状态：$mode")
             Text("目标：" + (active?.optString("goal")?.ifBlank { "旧版会话，未提供目标" } ?: "目前没有正在进行的监督"))
             Text("安全租约到期：$endsAt（并不代表监督目标完成）")
+            if (active != null) Text("角色感知：" + LuluStrictMode.reviewStatus(context))
             if (active != null) {
                 Text("限制应用：" + when (active.optString("mode")) {
                     "lockdown" -> "所有非保护普通应用"
