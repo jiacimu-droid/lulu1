@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-25T19:44:21.514701+00:00",
-  "commit": "04e7f7123ec7ec0e4a09d13ef7b9e3473b04aafe",
+  "generatedAt": "2026-11-25T19:44:55.116836+00:00",
+  "commit": "94d331846849cadba4871cce0044ee5ad6288531",
   "branch": "main",
-  "sourceFingerprint": "cb506694039cfe76fffbaac16e68bf9609972919a57af8cfd6a315c7b4eb138d",
+  "sourceFingerprint": "fa3f5fe6cc413454b53617a5ac5c55dc5239bbb022129632b5211c904525449b",
   "summary": {
     "files": 1552,
     "lines": 335960,
@@ -33034,7 +33034,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/AndroidEnvironmentPerception.kt",
       "lines": 216,
-      "sha256": "b83d40de030cca10d635bf0574ed1ee65a1b204d73d199731c68f611b04c9fcf",
+      "sha256": "b27abd68b43f7dee52b39bfbd68539ac195ef83302883e420d533560ce1903be",
       "symbols": [
         {
           "name": "enabled",
