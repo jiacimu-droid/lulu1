@@ -85,6 +85,7 @@ internal fun QqMessageRow(
     onLongClick: () -> Unit,
     onSwipeReply: () -> Unit,
     onAcceptGame: (String) -> Unit,
+    walletPeerId: String? = null,
 ) {
     val context = LocalContext.current
     // The chat screen has already projected recalled messages out of its
@@ -96,6 +97,10 @@ internal fun QqMessageRow(
     }
 
     val mine = message.sender == LuluChatMessage.Sender.User
+    val walletCard = remember(message.id, message.content, walletPeerId) {
+        walletPeerId?.let { peer -> com.jiacimu.lulu.data.WorldEconomyChatReceipt.resolve(context, message.content,
+            if (mine) "user" else "role:$peer", if (mine) "role:$peer" else "user") }
+    }
     val bubbleStyle = qqBubbleStyle(mine)
     val forwardBundle = remember(message.content) { decodeQqForwardedChat(message.content) }
     val xhsShare = remember(message.content) { decodeQqXhsSharedNote(message.content) }
@@ -240,7 +245,12 @@ internal fun QqMessageRow(
                     }
                     Spacer(Modifier.height(5.dp))
                 }
-                bubbles.filter(String::isNotBlank).forEachIndexed { index, bubble ->
+                if (walletCard != null) {
+                    MessageLineWithTime(mine, showTime, timeText) { bubbleModifier ->
+                        WorldMoneyCard(walletCard, bubbleModifier, onLongClick)
+                    }
+                }
+                (if (walletCard != null) emptyList() else bubbles).filter(String::isNotBlank).forEachIndexed { index, bubble ->
                     val isLastBubble = index == bubbles.lastIndex
                     MessageLineWithTime(
                         mine, showTime && isLastBubble && sharedLinks.links.isEmpty() && gameInvite == null,

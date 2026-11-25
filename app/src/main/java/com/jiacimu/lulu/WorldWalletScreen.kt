@@ -1,0 +1,144 @@
+package com.jiacimu.lulu
+
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.jiacimu.lulu.data.MigratedDomainStores
+import com.jiacimu.lulu.data.WorldEconomyChatReceipt
+import com.jiacimu.lulu.games.SkyfallLedger
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.UUID
+
+private fun walletName(id: String): String = when {
+    id == "user" -> "我"
+    id.startsWith("role:") -> MigratedDomainStores.characters.get(id.removePrefix("role:")).displayName
+    else -> ""
+}
+
+@Composable
+internal fun WorldWalletScreen(walletId: String, ownerName: String) {
+    val context = LocalContext.current
+    val ledger = remember(context) { SkyfallLedger(context) }
+    val revision by SkyfallLedger.revisions.collectAsState()
+    val view = remember(walletId, ownerName, revision) { ledger.walletView(walletId, ownerName) }
+    var period by remember(walletId) { mutableStateOf(0) }
+    val zone = ZoneId.systemDefault()
+    val today = LocalDate.now(zone)
+    val start = when(period) { 0 -> today; 1 -> today.minusDays((today.dayOfWeek.value - 1).toLong()); else -> today.withDayOfMonth(1) }
+    val rows = view.rows.filter { it.at > 0 && Instant.ofEpochMilli(it.at).atZone(zone).toLocalDate() in start..today }
+    val income = rows.filter { it.delta > 0 }.sumOf { it.delta }
+    val expense = -rows.filter { it.delta < 0 }.sumOf { it.delta }
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentPadding = PaddingValues(vertical = 15.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Surface(shape = RoundedCornerShape(22.dp), color = Color(0xFF28564A)) {
+                Column(Modifier.fillMaxWidth().padding(20.dp)) {
+                    Text("$ownerName · 世界币余额", color = Color.White.copy(alpha = .85f), fontSize = 13.sp)
+                    Spacer(Modifier.height(9.dp))
+                    Text("%,d".format(view.balance), color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+                    Text("仅数字世界使用 · 不可兑换现实货币", color = Color.White.copy(alpha = .72f), fontSize = 11.sp)
+                }
+            }
+        }
+        item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("今日", "本周", "本月").forEachIndexed { index, label ->
+                FilterChip(selected = period == index, onClick = { period = index }, label = { Text(label) })
+            }
+        } }
+        item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Surface(Modifier.weight(1f), shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+                Column(Modifier.padding(14.dp)) { Text("收入"); Text("+$income", fontSize = 22.sp, color = Color(0xFF27815B)) }
+            }
+            Surface(Modifier.weight(1f), shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+                Column(Modifier.padding(14.dp)) { Text("支出"); Text("-$expense", fontSize = 22.sp) }
+            }
+        } }
+        item { Text("交易明细", fontWeight = FontWeight.Bold, fontSize = 17.sp) }
+        if (rows.isEmpty()) item { Text("本时段暂无交易") }
+        rows.groupBy { Instant.ofEpochMilli(it.at).atZone(zone).toLocalDate() }.forEach { (day, entries) ->
+            item { Text("$day   收入 +${entries.filter { it.delta > 0 }.sumOf { it.delta }}  支出 -${-entries.filter { it.delta < 0 }.sumOf { it.delta }}", fontSize = 12.sp) }
+            items(entries, key = { it.id }) { row ->
+                WalletTransactionRow(row, walletId)
+                HorizontalDivider()
+            }
+        }
+        val old = view.rows.filter { it.at <= 0 }
+        if (old.isNotEmpty()) {
+            item { Text("旧记录（无可靠日期，不计入统计）") }
+            items(old, key = { it.id }) { WalletTransactionRow(it, walletId) }
+        }
+    }
+}
+
+@Composable
+private fun WalletTransactionRow(row: SkyfallLedger.WorldTransaction, walletId: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        Column(Modifier.weight(1f)) {
+            Text(row.label, fontWeight = FontWeight.Medium)
+            val other = if (row.from == walletId) row.to else row.from
+            val detail = listOf(walletName(other), row.note, if (row.at > 0) Instant.ofEpochMilli(row.at).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm")) else "").filter { it.isNotBlank() }.joinToString(" · ")
+            if (detail.isNotBlank()) Text(detail, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text(if (row.delta > 0) "+${row.delta}" else if (row.delta == 0L) "礼物" else row.delta.toString(), color = if (row.delta > 0) Color(0xFF27815B) else MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+@Composable
+internal fun WorldTransferDialog(characterId: String, name: String, conversationId: String, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val ledger = remember(context) { SkyfallLedger(context) }
+    val balance = remember { ledger.wallet("user", "你") }
+    var amount by remember { mutableStateOf("") }
+    var note by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf("") }
+    val request = remember { UUID.randomUUID().toString() }
+    var committed by remember { mutableStateOf<String?>(null) }
+    AlertDialog(onDismissRequest = onDismiss, title = { Text("转账给$name") },
+        text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("可用余额：$balance 世界币")
+            OutlinedTextField(amount, { amount = it.filter(Char::isDigit).take(12) }, label = { Text("金额") }, singleLine = true, enabled = committed == null)
+            OutlinedTextField(note, { note = it.take(100) }, label = { Text("备注（选填）") }, enabled = committed == null)
+            if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+        } },
+        confirmButton = { TextButton(enabled = (amount.toLongOrNull() ?: 0L) > 0L, onClick = {
+            runCatching {
+                val value = requireNotNull(amount.toLongOrNull())
+                val key = committed ?: ledger.transfer("user", "你", "role:$characterId", name, value, note, request).also { committed = it }
+                val chat = MigratedDomainStores.chat
+                if (chat.messages(conversationId).value.none { it.content.contains(WorldEconomyChatReceipt.marker(key)) })
+                    chat.sendUserMessage(conversationId, "已到账转账 $value 世界币 ${WorldEconomyChatReceipt.marker(key)}")
+            }.onSuccess { onDismiss() }.onFailure { error = if (committed != null) "已到账，聊天凭证未发送；可重试发送凭证，不会重复扣款。" else it.message.orEmpty() }
+        }) { Text(if (committed == null) "确认转账" else "补发凭证") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("关闭") } })
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun WorldMoneyCard(row: SkyfallLedger.WorldTransaction, modifier: Modifier = Modifier, onLongClick: () -> Unit) {
+    var details by remember { mutableStateOf(false) }
+    Surface(modifier.widthIn(min = 180.dp).combinedClickable(onClick = { details = true }, onLongClick = onLongClick),
+        shape = RoundedCornerShape(15.dp), color = Color(0xFFFAE4B9)) {
+        Column(Modifier.padding(14.dp)) {
+            Text(if (row.kind == "transfer") "${-row.amount} 世界币" else "礼物 · ${row.label}", color = Color(0xFF5E421D), fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Text(if (row.kind == "transfer") "已到账" else "已送达家园", color = Color(0xFF735B37), fontSize = 12.sp)
+            if (row.note.isNotBlank()) Text(row.note, color = Color(0xFF735B37))
+        }
+    }
+    if (details) AlertDialog(onDismissRequest = { details = false }, title = { Text(if (row.kind == "transfer") "转账详情" else "礼物详情") },
+        text = { Text("${walletName(row.from)} → ${walletName(row.to)}\n${if (row.kind == "transfer") "${-row.amount} 世界币" else row.label}\n${row.note}\n交易已完成") },
+        confirmButton = { TextButton(onClick = { details = false }) { Text("关闭") } })
+}

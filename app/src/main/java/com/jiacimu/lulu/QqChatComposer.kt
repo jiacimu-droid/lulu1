@@ -49,6 +49,7 @@ internal fun QqChatComposer(
     onVideoCall: (() -> Unit)? = null,
     onWatchTogether: (() -> Unit)? = null,
     onListenTogether: (() -> Unit)? = null,
+    onTransfer: (() -> Unit)? = null,
     onSendOnly: (QqComposerPayload) -> Boolean,
     onSendVoice: (String, ByteArray) -> Boolean,
     onWakeOrReply: (QqComposerPayload) -> Boolean,
@@ -332,6 +333,15 @@ internal fun QqChatComposer(
                             showTools = false
                             onCall()
                         }
+                    }
+                }
+                if (!groupMode && onTransfer != null) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
+                        QqComposerTool("转账", Icons.Outlined.AccountBalanceWallet, Modifier.weight(1f)) {
+                            showTools = false
+                            onTransfer()
+                        }
+                        repeat(3) { Spacer(Modifier.weight(1f)) }
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {

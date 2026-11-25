@@ -103,11 +103,43 @@ object DigitalWorldStore {
         prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         mutable.value = decode(prefs?.getString(KEY_STATE, null))
         economy = com.jiacimu.lulu.games.SkyfallLedger(context)
-        synchronized(lock) { recoverFurnitureLocked() }
+        synchronized(lock) { ensureOwnerHomeLocked(); recoverFurnitureLocked() }
         DigitalWorldLifeEventStore.initialize(context.applicationContext)
         DigitalWorldActivityStateStore.initialize(context.applicationContext)
         WorldLifeEpisodeStore.initialize(context.applicationContext)
         DigitalWorldResidentEpisodeStore.initialize(context.applicationContext)
+    }
+
+    const val OWNER_HOME_ID = "__world_owner__"
+    const val OWNER_HOME_CODE = "home:__world_owner__"
+    private fun ensureOwnerHomeLocked() {
+        if (mutable.value.homes.containsKey(OWNER_HOME_ID)) return
+        val home = DigitalHome(OWNER_HOME_ID, "我的家", Instant.now())
+        val prior = mutable.value
+        mutable.value = prior.copy(homes = prior.homes + (OWNER_HOME_ID to home))
+        try { persistLocked(synchronous = true) } catch (e: Exception) { mutable.value = prior; throw e }
+    }
+
+    fun giftFurnitureToOwner(characterId: String, styleId: String, now: Instant, requestId: String): String = synchronized(lock) {
+        require(DigitalLifeProfileStore.isEnabled(characterId)) { "只有数字生命可以购买家具礼物" }
+        require(requestId.isNotBlank() && requestId.length <= 160) { "请提供唯一交易编号" }
+        val style = DigitalFurnitureCatalog.styles.firstOrNull { it.id == styleId } ?: error("家具目录没有这个商品")
+        ensureOwnerHomeLocked()
+        recoverFurnitureLocked()
+        val id = UUID.nameUUIDFromBytes("owner-furniture:$characterId:$requestId".toByteArray(Charsets.UTF_8)).toString()
+        val key = "furniture-$id"
+        economy.receiptCard(key, "role:$characterId", "user")?.let {
+            require(it.label == style.displayName) { "此编号已用于另一件礼物" }
+            return@synchronized key
+        }
+        require(itemsAtHome(OWNER_HOME_ID).size < MAX_HOME_ITEMS) { "主人家中已没有家具空位" }
+        val name = MigratedDomainStores.characters.get(characterId).displayName
+        economy.reserveFurniture("role:$characterId", name, DigitalWorldEconomy.furniturePrice(style.kind),
+            JSONObject().put("id", id).put("owner", OWNER_HOME_ID).put("recipientWallet", "user")
+                .put("type", style.kind.name.lowercase()).put("name", style.displayName)
+                .put("appearance", style.displayName).put("position", "待主人布置").put("at", now.toString()))
+        recoverFurnitureLocked()
+        key
     }
 
     private fun recoverFurnitureLocked() {
@@ -266,6 +298,7 @@ object DigitalWorldStore {
             economy.transactionSummary("role:$characterId").take(4).takeIf { it.isNotEmpty() }?.let { appendLine("近期本人收支：${it.joinToString("；")}") }
             appendLine("本人随身物品：${economy.inventorySummary("role:$characterId").ifBlank { "暂无付费物品" }}。")
             appendLine("收入：庭院公共整理每日一次120世界币；在岗居民按真实到岗时段180；竞技胜者150。可在生活商店购买、送主人礼物；赠送只是物品到账，不代表对方已使用。")
+            appendLine("主人有独立家园（$OWNER_HOME_CODE），赠送家具使用 gift_home_furniture、styleId、transactionId；家具目录：${DigitalFurnitureCatalog.styles.joinToString("、") { "${it.id}=${it.displayName}" }}。")
             appendLine("家具价格：${DigitalFurnitureKind.entries.joinToString("、") { "${DigitalFurnitureCatalog.kindLabel(it)}=${DigitalWorldEconomy.furniturePrice(it)}" }} 世界币。")
             appendLine("当前位置：${locationLabel(locationOf(characterId))}")
             appendLine(DigitalWorldEnvironment.snapshot(Instant.now()).context())
@@ -602,6 +635,7 @@ object DigitalWorldStore {
     fun meetingLocationOptions(participantIds: List<String>): List<String> = buildList {
         add("世界入口")
         add("云眠原")
+        add("我的家")
         DigitalWorldPublicPlaces.all.forEach { place -> if (place.label !in this) add(place.label) }
         // NPC homes are real addresses too, not interchangeable with their public neighborhoods.
         DigitalWorldExpansionStore.residents().forEach { resident ->
