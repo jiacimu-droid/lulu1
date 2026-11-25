@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`742184b0489300d17ae15c89187afb218b99cf64`
+- 基准提交：`8b0da6ec7715e4b97396f733386cded1749ab570`
 - 分支：`main`
 - 已索引文件：1561
-- 已索引代码/文本行：337118
-- 已发现符号：4877
+- 已索引代码/文本行：337159
+- 已发现符号：4881
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -896,7 +896,7 @@
 | `app/src/main/java/com/jiacimu/lulu/system/LuluForegroundPhoneSession.kt` | 433 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluInstalledAppResolver.kt` | 64 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluLocalAdbAddress.kt` | 60 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluLocationProvider.kt` | 69 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluLocationProvider.kt` | 110 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluMediaPlayback.kt` | 231 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluMediaVolume.kt` | 111 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluMikaAppSwitch.kt` | 33 | 2 |
