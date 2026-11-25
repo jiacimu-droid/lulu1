@@ -7,6 +7,7 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
+import android.view.View
 import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -21,7 +22,15 @@ internal class LuluAppLockNotice(private val service: AccessibilityService) {
     private val handler = Handler(Looper.getMainLooper())
     private val manager = service.getSystemService(WindowManager::class.java)
     private var card: LinearLayout? = null
+    private var cover: View? = null
     private val remove = Runnable { dismiss() }
+
+    private fun appearance(): com.jiacimu.lulu.data.LuluAppearance {
+        LuluAppearanceStore.initialize(service)
+        LuluCssStore.initialize(service)
+        return LuluCssSheet.parse(LuluCssStore.css.value)
+            .profile("Home", LuluAppearanceStore.state.value.active("Home"))
+    }
 
     fun show(pkg: String, endsAt: Long, reason: String) {
         dismiss()
@@ -31,10 +40,7 @@ internal class LuluAppLockNotice(private val service: AccessibilityService) {
         val until = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(endsAt))
         val detail = "$label · $until 解锁"
         val windowManager = manager ?: return
-        LuluAppearanceStore.initialize(service)
-        LuluCssStore.initialize(service)
-        val profile = LuluCssSheet.parse(LuluCssStore.css.value)
-            .profile("Home", LuluAppearanceStore.state.value.active("Home"))
+        val profile = appearance()
         val palette = profile.palette
         val view = LinearLayout(service).apply {
             orientation = LinearLayout.VERTICAL
@@ -76,6 +82,28 @@ internal class LuluAppLockNotice(private val service: AccessibilityService) {
         handler.removeCallbacks(remove)
         card?.let { runCatching { manager?.removeViewImmediate(it) } }
         card = null
+    }
+
+    fun showCover() {
+        val windowManager = manager ?: return
+        if (cover != null) return
+        val profile = appearance()
+        val view = line("应用已锁定", 16f, profile.palette.ink.toInt(), true).apply {
+            gravity = Gravity.CENTER
+            setBackgroundColor(profile.palette.card.toInt() or 0xFF000000.toInt())
+            setOnTouchListener { _, _ -> true }
+        }
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.OPAQUE,
+        )
+        runCatching { windowManager.addView(view, params) }.onSuccess { cover = view }
+    }
+
+    fun removeCover() {
+        cover?.let { runCatching { manager?.removeViewImmediate(it) } }
+        cover = null
     }
 
     private fun dp(size: Int): Int = (size * service.resources.displayMetrics.density + 0.5f).toInt()
