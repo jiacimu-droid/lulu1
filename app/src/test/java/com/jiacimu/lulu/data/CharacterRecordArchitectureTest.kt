@@ -148,6 +148,30 @@ class CharacterRecordArchitectureTest {
         assertFalse(CharacterRuntime.personalityRuntimeContext(role).contains("不同的表达方式"))
     }
 
+    @Test fun recentHeartHistoryIsBoundedWithoutDeletingOldMoments() {
+        val old = CompanionPresenceState(role, innerThought = "很久前的心声", mood = "平静",
+            updatedAt = now.minusSeconds(8L * 24 * 3600))
+        val moments = (0 until 45).map { index ->
+            CompanionPresenceState(role, innerThought = "独立心声记录 $index", mood = "心情 $index",
+                updatedAt = now.minusSeconds(index * 3600L))
+        }
+        val original = moments + old
+        val recent = CharacterStateHistory.recentEntries(role, original, now)
+        assertEquals(CharacterStateHistory.RECENT_LIMIT, recent.size)
+        assertTrue(recent.all { !it.at.isBefore(now.minusSeconds(7L * 24 * 3600)) })
+        assertEquals(now, recent.first().at)
+        val oldView = CharacterStateHistory.entries(role, original, old.updatedAt)
+        assertTrue(oldView.any { it.moment?.innerThought == old.innerThought })
+        assertEquals(46, original.size)
+    }
+
+    @Test fun recentHeartHistoryDoesNotShowOnlyExpiredMoments() {
+        val old = CompanionPresenceState(role, innerThought = "以前的心声", mood = "安静",
+            updatedAt = now.minusSeconds(8L * 24 * 3600))
+        assertTrue(CharacterStateHistory.recentEntries(role, listOf(old), now).isEmpty())
+        assertTrue(CharacterStateHistory.entries(role, listOf(old), old.updatedAt).isNotEmpty())
+    }
+
     @Test fun stateAndDecisionAreOneHistoryMomentAndDeletingItKeepsOriginalChat() {
         SharedExperienceTimeline.record("history-user", role, "私聊", "用户", "我先学一会儿", now,
             triggerExtraction = false, source = "message", evidenceKind = EventEvidenceKind.UserStatement)
