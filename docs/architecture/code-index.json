@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-25T14:27:29.607392+00:00",
-  "commit": "fbc065a5264857e0f35cd781d6775d71951254cb",
+  "generatedAt": "2026-11-25T15:03:20.542387+00:00",
+  "commit": "562b7db7c44fd8b2d2002716c1af605880969e5f",
   "branch": "main",
-  "sourceFingerprint": "6b2c9a49e3f6294f9571b474efb0c9f8e92182362ee7277745534fbf7393df72",
+  "sourceFingerprint": "2833b00e260ad313f5545570ae1e8d86ac9b7deeb21e219318ba3819aff09a54",
   "summary": {
     "files": 1542,
-    "lines": 332648,
-    "symbols": 4777
+    "lines": 332680,
+    "symbols": 4778
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -964,6 +964,12 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CharacterCreateScreen.kt",
         "line": 71
+      }
+    ],
+    "requestProfileAutofill": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/CharacterLifeSettings.kt",
+        "line": 46
       }
     ],
     "CharacterMemoryFeatureScreen": [
@@ -8263,7 +8269,7 @@
     "ids": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
-        "line": 394
+        "line": 404
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
@@ -27321,9 +27327,14 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CharacterLifeSettings.kt",
-      "lines": 292,
-      "sha256": "792045469c5c299771052cd05442acb5294fcfc144839aa6828a0052302aeb33",
-      "symbols": []
+      "lines": 316,
+      "sha256": "a3bd6676fb304c9e5f6d39daab0d9f2dc4dbc1e60849ba4b6868efa061edd27b",
+      "symbols": [
+        {
+          "name": "requestProfileAutofill",
+          "line": 46
+        }
+      ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CharacterMemoryFeatureScreen.kt",
@@ -33206,8 +33217,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
-      "lines": 437,
-      "sha256": "1a4511dfc3a888444be98e6465394b0b2e4bece9ee4b7c297a7befa2f3f8433a",
+      "lines": 447,
+      "sha256": "5b7aab9ea7426de6c42fc49ff2c8d5d02d6e1ba8480a058f5f31cdbf537e631e",
       "symbols": [
         {
           "name": "snapshot",
@@ -33263,7 +33274,7 @@
         },
         {
           "name": "ids",
-          "line": 394
+          "line": 404
         }
       ]
     },
@@ -38237,8 +38248,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySemanticConsolidation.kt",
-      "lines": 457,
-      "sha256": "1829183c2e01f0359f75e3830cbe31b5262ce208511978a8a9c0ca9dc4265df2",
+      "lines": 455,
+      "sha256": "8ee366fc8659f17d3a50d0088f58c3aa6807362f92e0d6219215b111d1fe12b8",
       "symbols": [
         {
           "name": "report",
