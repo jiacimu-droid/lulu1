@@ -2142,14 +2142,14 @@ object LuluDeviceToolBridge {
                 .getFromLocation(best.latitude, best.longitude, 1)
                 ?.firstOrNull()
         }.getOrNull()
-        val readableAddress = address?.let { value ->
+        val readableAddress = LuluAmapLocation.area(best).ifBlank { address?.let { value ->
             listOfNotNull(
                 value.subLocality,
                 value.locality,
                 value.adminArea,
                 value.countryName,
             ).map(String::trim).filter(String::isNotBlank).distinct().joinToString("，")
-        }.orEmpty()
+        }.orEmpty() }
         val confidence = when {
             stale -> "stale"
             best.accuracy <= 30f -> "high"
@@ -2158,7 +2158,7 @@ object LuluDeviceToolBridge {
         }
         val reliabilityNote = buildString {
             when (confidence) {
-                "high" -> append("GPS 精度较高")
+                "high" -> append("定位报告精度较高")
                 "medium" -> append("只能判断大致街区范围")
                 "low" -> append("定位精度较低，只能判断城区范围")
                 else -> append("位置数据已经过旧，不应当作当前位置")

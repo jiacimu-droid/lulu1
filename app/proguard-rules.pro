@@ -11,3 +11,7 @@
 # This only affects minified variants (release). The phone variant is
 # intentionally D8-only until a device-tested refactor lands.
 -keep class com.jiacimu.lulu.system.LuluDeviceToolBridge { *; }
+
+# AMap location SDK runtime and native entrypoints.
+-keep class com.amap.api.** { *; }
+-keep class com.loc.** { *; }

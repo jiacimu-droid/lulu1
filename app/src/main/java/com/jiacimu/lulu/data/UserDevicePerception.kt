@@ -14,6 +14,7 @@ import androidx.core.content.ContextCompat
 import com.jiacimu.lulu.health.HealthRolePerception
 import com.jiacimu.lulu.system.LuluAccessibilityService
 import com.jiacimu.lulu.system.LuluLocationProvider
+import com.jiacimu.lulu.system.LuluAmapLocation
 import com.jiacimu.lulu.system.LuluScreenAwareness
 import com.jiacimu.lulu.system.LuluMediaPlayback
 import com.jiacimu.lulu.ai.LuluMusicSensoryRuntime
@@ -317,7 +318,7 @@ internal object UserDevicePerception {
         // Cached coordinates are an observation, not a reason to wait for a
         // network geocoder before every conversational model call.
         val locale = Locale.getDefault()
-        val readable = LocationAddressCache.shared.peekOrRefresh(
+        val readable = LuluAmapLocation.area(location).ifBlank { LocationAddressCache.shared.peekOrRefresh(
             LocationAddressCache.Key(location.latitude, location.longitude, locale.toLanguageTag()),
         ) {
             if (!Geocoder.isPresent()) return@peekOrRefresh ""
@@ -328,7 +329,7 @@ internal object UserDevicePerception {
                     listOfNotNull(address.subLocality, address.locality, address.adminArea, address.countryName)
                         .map(String::trim).filter(String::isNotBlank).distinct().joinToString("，")
                 }.orEmpty()
-        }
+        } }
         return "${readable.ifBlank { "仅获得坐标，未获得可靠行政区地址" }}；精度约${location.accuracy.toInt()}米；数据约${ageMinutes}分钟前（实际定位时间=${Instant.ofEpochMilli(location.time)}）"
     }
 
