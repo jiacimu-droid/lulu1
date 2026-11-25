@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`9d71d169f069da0b1cd6544b5678c60d074d4d72`
+- 基准提交：`38dc5339e95b33c939cfbb07777c6951683c3563`
 - 分支：`main`
 - 已索引文件：1542
-- 已索引代码/文本行：332721
+- 已索引代码/文本行：332729
 - 已发现符号：4778
 
 | 文件 | 行数 | 符号数 |
@@ -1130,7 +1130,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/AutonomousGameOutcomeTest.kt` | 84 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/AutonomousLearningRuntimeTest.kt` | 332 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/AutonomousSharingWakeContractTest.kt` | 40 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/AutonomousSocialWakeAnchorsTest.kt` | 48 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/AutonomousSocialWakeAnchorsTest.kt` | 56 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/AutonomyCallAndReceiptTest.kt` | 149 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/data/BackgroundMessageDeliveryTest.kt` | 257 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/BackgroundModelRequestBudgetTest.kt` | 86 | 1 |
