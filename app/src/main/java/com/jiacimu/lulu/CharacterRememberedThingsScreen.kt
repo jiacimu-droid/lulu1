@@ -82,7 +82,7 @@ fun MemoryFeatureScreen(onBack: () -> Unit, personalCharacterId: String? = null,
     }
     var count by rememberSaveable(characterId, area, search) { mutableIntStateOf(40) }
     val memoryTab = area == 0 || area == 1 || area == 4
-    val memories = if (memoryTab || management) key(characterId) {
+    val memories = if (area == 0 || area == 1 || management) key(characterId) {
         val rows by remember(characterId) { repository.observeMemories(characterId).flowOn(Dispatchers.Default) }
             .collectAsState(initial = emptyList())
         rows
@@ -173,9 +173,16 @@ fun MemoryFeatureScreen(onBack: () -> Unit, personalCharacterId: String? = null,
         memories.count { it.isCoreMemory() && MemoryValidityStore.isActive(it.id) &&
             memoryHasLiveSources(it, characterId) }
     } ?: 0 else 0
-    val timelinePage = if (area == 2) memoryRead(characterId, timelineRevision, search, count) {
-        if (search.isNotBlank()) delay(200)
-        SharedExperienceTimeline.browseEvents(characterId, search, count + 1)
+    val timelinePage = if (area == 2) key(characterId, search) {
+        val page by produceState<List<SharedTimelineEvent>?>(null, timelineRevision, count) {
+            // Keep the current rows while loading the next page or refreshing a revision.
+            // A different character or search starts with an empty, isolated result.
+            if (search.isNotBlank()) delay(200)
+            value = withContext(Dispatchers.IO) {
+                SharedExperienceTimeline.browseEvents(characterId, search, count + 1)
+            }
+        }
+        page
     } else null
     val timeline = timelinePage.orEmpty().take(count)
     val timelineHasMore = (timelinePage?.size ?: 0) > count

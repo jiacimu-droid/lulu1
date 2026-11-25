@@ -176,13 +176,58 @@ internal object CharacterExperienceLearning {
         }
     }
 
+    /** PhoneGo/PhoneCLI map-and-replay adapted to Lulu's existing verified
+     * navigation executor. Historical routes are candidates, never authority. */
+    private data class NavigationMethod(val packageName: String, val action: String,
+        val labels: List<String>, val verified: Boolean, val evidenceId: String)
+
+    private fun navigationMethod(event: SharedTimelineEvent): NavigationMethod? {
+        val attempt = receipt(event) ?: return null
+        if (attempt.tool != "background_phone") return null
+        val root = runCatching { JSONObject(event.content) }.getOrNull() ?: return null
+        val result = root.optJSONObject("result")
+            ?: runCatching { JSONObject(root.optString("result")) }.getOrNull() ?: return null
+        if (result.optString("mode") != "independent_virtual_display") return null
+        val args = runCatching { JSONObject(root.optString("fingerprint").substringAfter(':')) }
+            .getOrNull() ?: return null
+        val action = args.optString("action")
+        if (action !in setOf("launch", "navigate")) return null
+        val labels = com.jiacimu.lulu.system.LuluVirtualNavigation.labels(args) ?: return null
+        val pkg = result.optString("packageName").ifBlank { args.optString("packageName") }
+        if (!pkg.matches(Regex("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+"))) return null
+        if (args.optString("packageName").let { it.isNotBlank() && it != pkg }) return null
+        val steps = result.optJSONArray("navigationSteps")
+        val verified = attempt.success && result.optBoolean("targetWindowVerified") &&
+            result.optBoolean("navigationCompleted") && steps?.length() == labels.size &&
+            labels.indices.all { index ->
+                val step = steps?.optJSONObject(index) ?: return@all false
+                step.optString("label") == labels[index] &&
+                    step.optBoolean("accepted") && step.optBoolean("uiChanged")
+            }
+        return NavigationMethod(pkg, action, labels, verified, event.id)
+    }
+
+    private fun navigationContext(events: List<SharedTimelineEvent>): String {
+        val methods = events.sortedByDescending { it.occurredAt }.mapNotNull(::navigationMethod)
+            .distinctBy { Triple(it.packageName, it.action, it.labels) }
+            .filter { it.verified }.take(3)
+        if (methods.isEmpty()) return ""
+        return buildString {
+            appendLine("【本人已验证的手机导航经验】历史路径不是当前画面或授权。有相关目标时可选择 background_phone 的 launch/navigate + navigationLabels 复用，逐步核对真实控件与页面变化；失败先观察再选新路径，不重复外发。")
+            methods.forEach { method ->
+                appendLine("- 证据ID=${method.evidenceId}；packageName=${method.packageName}；action=${method.action}；navigationLabels=${JSONArray(method.labels)}")
+            }
+        }.trimEnd()
+    }
+
     fun recentContext(characterId: String, excluded: Set<String> = emptySet()): String {
         val events = SharedExperienceTimeline.recentToolResults(characterId, Instant.now(), 64)
         val newest = eligible(characterId, events, excluded)
         val attempts = (newest.distinctBy { receipt(it)?.tool } + newest)
             .distinctBy { it.id }.take(4).asReversed()
-        if (attempts.isEmpty()) return ""
-        return "【最近工具尝试】回执可供当前行动参考。\n" + renderAttempts(attempts)
+        val recent = if (attempts.isEmpty()) "" else
+            "【最近工具尝试】回执可供当前行动参考。\n" + renderAttempts(attempts)
+        return listOf(recent, navigationContext(newest)).filter(String::isNotBlank).joinToString("\n")
     }
 
     /** Advance only after an accepted decision sees this batch. Old and rare
@@ -291,7 +336,8 @@ internal object CharacterExperienceLearning {
             .put("topic", topic).put("understanding", understanding)
             .put("applicableWhen", whenToUse).put("avoidWhen", proposal.optString("avoidWhen").trim())
             .put("uncertainty", proposal.optString("uncertainty").trim())
-            .put("question", "").put("tool", result.tool).put("executionStatus", result.status)
+            .put("question", "").put("tool", result.tool).put("operation", result.operation)
+            .put("executionStatus", result.status)
             .put("feedbackEvidenceId", feedbackId).put("feedbackQuote", quote)
             .put("revisesEvidenceId", proposal.optString("revisesEvidenceId").trim()).put("at", now.toString())
             .put("applications", JSONArray()).put("challenges", JSONArray())
