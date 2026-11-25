@@ -46,13 +46,16 @@ data class CharacterDefinitionSnapshot(
 /** Every Full-context gateway call uses this same assembly, including voice and meetings. */
 object CharacterRuntime {
     /** Read live stores at prompt assembly; never use a conversation's cached role definition. */
-    fun definition(characterId: String, includeOriginalWorld: Boolean = true): CharacterDefinitionSnapshot {
+    fun definition(characterId: String, includeOriginalWorld: Boolean = true,
+        unavailableEventIds: Set<String> = emptySet(),
+    ): CharacterDefinitionSnapshot {
         val character = MigratedDomainStores.characters.get(characterId)
         // One live relationship projection for the user and every other known
         // person. No Jiang-Du-specific relationship prompt branch here.
         val persona = listOf(
             character.persona,
             CharacterLifeStore.profileContext(characterId),
+            if (includeOriginalWorld) CharacterDevelopmentStore.personaEvolutionContext(characterId, unavailableEventIds) else "",
         ).filter(String::isNotBlank).joinToString("\n\n")
         if (!includeOriginalWorld) {
             return CharacterDefinitionSnapshot(
@@ -75,7 +78,11 @@ object CharacterRuntime {
     fun definitionChanges(characterId: String): Flow<CharacterDefinitionSnapshot> = combine(
         MigratedDomainStores.characters.settings, CharacterIdentityStore.identities, CharacterLifeStore.states,
         DigitalLifeProfileStore.profiles,
-    ) { _, _, _, _ -> definition(characterId) }.distinctUntilChanged { old, new -> old.hasSameConfiguration(new) }
+    ) { _, _, _, _ -> Unit }.let { settingsChanges ->
+        combine(settingsChanges, CharacterDevelopmentStore.revisions, SharedExperienceTimeline.revisions) { _, _, _ ->
+            definition(characterId)
+        }
+    }.distinctUntilChanged { old, new -> old.hasSameConfiguration(new) }
 
     suspend fun memory(
         characterId: String,
