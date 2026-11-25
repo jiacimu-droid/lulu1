@@ -116,6 +116,15 @@ class SkyfallLedgerTest {
         assertNotNull(book.receiptCard(key, "role:a", "user"))
     }
 
+    @Test fun bodyCustomizationIsPersistentAndAccountSpecific() {
+        val book=SkyfallLedger(app)
+        book.customizeBody("user",3,2,1)
+        val restored=SkyfallLedger(app).appearance("user")
+        assertEquals(3,restored.hairStyle);assertEquals(2,restored.hairColor);assertEquals(1,restored.skinTone)
+        assertEquals(-1,book.appearance("role:other").hairStyle)
+        assertThrows(IllegalArgumentException::class.java){book.customizeBody("user",9,0,0)}
+    }
+
     @Test fun wardrobeAndFoodAreOwnedPersistentAndDoNotDuplicate() {
         app.getSharedPreferences("skyfall_wallets_v1", Context.MODE_PRIVATE).edit().clear().commit()
         val book=SkyfallLedger(app)

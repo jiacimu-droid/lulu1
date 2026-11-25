@@ -136,11 +136,12 @@ internal fun worldFurniturePoint(position: String): WorldVector? {
 
 internal fun canPlaceOwnerFurniture(props: List<DigitalRoomProp>, id: String, point: WorldVector): Boolean {
     val prop = props.firstOrNull { it.item.id == id } ?: return false
-    val b = centeredBounds(point,prop.bounds.width,prop.bounds.height)
+    val (w,h)=if(prop.item.position.startsWith("surface:")) furnitureSize(prop.style.kind) else prop.bounds.width to prop.bounds.height
+    val b = centeredBounds(point,w,h)
     val wall = prop.style.kind in setOf(DigitalFurnitureKind.WALL_ART,DigitalFurnitureKind.CLOCK,DigitalFurnitureKind.MIRROR)
     if (b.left < 70f || b.right > 1530f || b.top < (if(wall) 75f else 248f) || b.bottom > (if(wall) 220f else 975f)) return false
     if (prop.style.kind == DigitalFurnitureKind.RUG) return true
-    return props.none { it.item.id != id && it.style.kind != DigitalFurnitureKind.RUG && overlap(b.expanded(16f),it.bounds) }
+    return props.none { it.item.id != id && it.style.kind != DigitalFurnitureKind.RUG && !it.item.position.startsWith("surface:$id,") && overlap(b.expanded(16f),it.bounds) }
 }
 
 private fun semanticSpots(position: String): List<WorldVector> {
