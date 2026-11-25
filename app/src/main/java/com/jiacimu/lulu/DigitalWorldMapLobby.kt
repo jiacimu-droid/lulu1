@@ -219,7 +219,7 @@ internal fun DigitalWorldMapLobby(
                 } else {
                     TextButton(onClick = { showShop = true }) { Text("商店") }
                 }
-                TextButton(onClick = { showOwnerWallet = true }) { Text("钱包") }
+                WorldBalanceButton(onClick = { showOwnerWallet = true })
                 if (activeHomeId != null || activeSceneCode == null) {
                     MeetingToolButton(
                         icon = Icons.Outlined.Chair,

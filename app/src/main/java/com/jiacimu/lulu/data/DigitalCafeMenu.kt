@@ -29,7 +29,7 @@ internal object DigitalCafeMenu {
     fun byOrder(action: String): DigitalCafeOffering? = offerings.firstOrNull { it.orderActivity == action }
     fun byConsume(action: String): DigitalCafeOffering? = offerings.firstOrNull { it.consumeActivity == action }
     fun locationOptions(): List<Pair<String, String>> = offerings.flatMap { item ->
-        listOf(item.orderActivity to "点一份${item.name}（${DigitalWorldEconomy.CAFE_PRICE}世界币）", item.consumeActivity to "${item.verb}一份${item.name}")
+        listOf(item.orderActivity to "点一份${item.name}（${DigitalWorldEconomy.CAFE_PRICE}数字币）", item.consumeActivity to "${item.verb}一份${item.name}")
     }
     fun names(): String = offerings.joinToString("、") { it.name }
 }

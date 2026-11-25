@@ -183,7 +183,7 @@ internal object DigitalWorldActivityCatalog {
         )
         DigitalWorldPublicPlaces.SHOP -> DigitalWorldEconomy.shopOptions + DigitalWorldEconomy.consumeOptions
         DigitalWorldPublicPlaces.COURTYARD -> listOf(
-            "community_work" to "完成一次庭院公共整理工作（每日一次，120世界币）",
+            "community_work" to "完成一次庭院公共整理工作（每日一次，120数字币）",
             "courtyard_walk" to "沿庭院慢慢散步",
             "courtyard_sit" to "去长椅坐坐",
             "watch_sky" to "抬头看看天色",

@@ -20,7 +20,7 @@ internal object DigitalWorldPublicPlaces {
     const val SHOP = "shared:life_shop"
 
     private val builtIns: List<DigitalWorldPublicPlace> = listOf(
-        DigitalWorldPublicPlace(SHOP, "生活商店", "饮食 · 礼物 · 日用品", "以世界币购买商品，可送给主人。"),
+        DigitalWorldPublicPlace(SHOP, "生活商店", "饮食 · 礼物 · 日用品", "以数字币购买商品，可送给主人。"),
         DigitalWorldPublicPlace(
             GAME_HALL,
             "游戏馆",

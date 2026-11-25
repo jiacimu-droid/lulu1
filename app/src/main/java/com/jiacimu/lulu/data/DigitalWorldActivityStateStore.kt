@@ -55,7 +55,7 @@ internal object DigitalWorldActivityStateStore {
                 val item = checkNotNull(DigitalCafeMenu.byOrder(activityId))
                 val server = availableBarista(now,context) ?: error("咖啡角店员暂时无法接待；可使用自助台")
                 book.buy("user","你","user",item.name,DigitalWorldEconomy.CAFE_PRICE,requestId)
-                "店员${server.name}实际准备了${item.name}，支付 ${DigitalWorldEconomy.CAFE_PRICE} 世界币，已放入随身物品。"
+                "店员${server.name}实际准备了${item.name}，支付 ${DigitalWorldEconomy.CAFE_PRICE} 数字币，已放入随身物品。"
             }
             in DigitalCafeMenu.consumeActionIds, "slow_drink", "have_snack" -> {
                 val sku = DigitalCafeMenu.byConsume(activityId)?.name ?: if(activityId=="slow_drink") "温水" else "原味饼干"
@@ -133,7 +133,7 @@ internal object DigitalWorldActivityStateStore {
             if (cafeInventory.isNotEmpty()) appendLine("咖啡角随身物品：${cafeInventory.joinToString("；")}。")
             if (DigitalWorldStore.locationOf(characterId) == DigitalWorldPublicPlaces.CAFE) {
                 val server = availableBarista(now)
-                if (server != null) appendLine("店员${server.name}在岗，可点=${DigitalCafeMenu.names()}，每份 ${DigitalWorldEconomy.CAFE_PRICE} 世界币。")
+                if (server != null) appendLine("店员${server.name}在岗，可点=${DigitalCafeMenu.names()}，每份 ${DigitalWorldEconomy.CAFE_PRICE} 数字币。")
                 else appendLine("店员暂时无法接待，自助台仍有温水和饼干。")
                 appendLine("点单只入库；实际喝完或吃完才结算身体。")
             }
@@ -174,7 +174,7 @@ internal object DigitalWorldActivityStateStore {
                 require(DigitalWorldStore.locationOf(characterId) == DigitalWorldPublicPlaces.COURTYARD) { "需到共生庭院" }
                 val day = now.atZone(java.time.ZoneId.systemDefault()).toLocalDate()
                 require(economy.credit(wallet, name, 120, "community-$wallet-$day")) { "今天的庭院整理工作已经完成并领取报酬" }
-                "${name}完成庭院公共整理工作，获得 120 世界币。"
+                "${name}完成庭院公共整理工作，获得 120 数字币。"
             }
             in DigitalWorldEconomy.consumeActions -> {
                 val product = DigitalWorldEconomy.productFor(activityId)
@@ -187,7 +187,7 @@ internal object DigitalWorldActivityStateStore {
                 val recipient = if (activityId.startsWith("shop_gift_")) "user" else wallet
                 val receipt = economy.buy(wallet, name, recipient, product.name, product.price, transactionId)
                 if (recipient == "user") WorldEconomyChatReceipt.deliverRoleToUser(checkNotNull(appContext), characterId, receipt)
-                "${name}支付 ${product.price} 世界币购买${product.name}" +
+                "${name}支付 ${product.price} 数字币购买${product.name}" +
                     if (recipient == "user") "，已送入主人家中的礼物物品栏。" else "，已放入本人随身物品。"
             }
             "watch_tv", "watch_tv_from_sofa", "change_channel" -> error("电视尚未接入节目源，不能记录观看了节目")
@@ -215,7 +215,7 @@ internal object DigitalWorldActivityStateStore {
                     ?: error("咖啡角店员暂时无法接待；可使用自助台")
                 val price = DigitalWorldEconomy.CAFE_PRICE
                 economy.buy(wallet, name, wallet, item.name, price, transactionId)
-                "浮光咖啡角店员${server.name}实际为${name}准备了一份${item.name}；支付 $price 世界币，已入库，尚未食用。"
+                "浮光咖啡角店员${server.name}实际为${name}准备了一份${item.name}；支付 $price 数字币，已入库，尚未食用。"
             }
             in DigitalCafeMenu.consumeActionIds -> {
                 val item = checkNotNull(DigitalCafeMenu.byConsume(activityId))

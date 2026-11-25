@@ -28,9 +28,9 @@ internal fun WorldCafeOrderDialog(sceneCode:String,onDismiss:()->Unit,onOrder:(S
     val inventory=remember(rev){ledger.inventoryItems("user")}
     var selected by remember { mutableStateOf<DigitalCafeOffering?>(null) }
     var feedback by remember { mutableStateOf("") }
-    AlertDialog(onDismissRequest=onDismiss,title={Text("浮光咖啡角 · $balance 币")},text={
+    AlertDialog(onDismissRequest=onDismiss,title={Text("浮光咖啡角 · $balance 数字币")},text={
         Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
-            Text("饮品与点心 · 每份 ${DigitalWorldEconomy.CAFE_PRICE} 世界币",fontSize=12.sp)
+            Text("饮品与点心 · 每份 ${DigitalWorldEconomy.CAFE_PRICE} 数字币",fontSize=12.sp)
             if(feedback.isNotBlank()) Text(feedback,fontSize=12.sp)
             LazyColumn(Modifier.heightIn(max=320.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
                 items(DigitalCafeMenu.offerings,key={it.id}){item->
@@ -47,7 +47,7 @@ internal fun WorldCafeOrderDialog(sceneCode:String,onDismiss:()->Unit,onOrder:(S
     selected?.let{item->
         val request=remember(item.id){UUID.randomUUID().toString()}
         AlertDialog(onDismissRequest={selected=null},title={Text("点一份${item.name}")},
-            text={Text("支付 ${DigitalWorldEconomy.CAFE_PRICE} 世界币。")},
+            text={Text("支付 ${DigitalWorldEconomy.CAFE_PRICE} 数字币。")},
             confirmButton={TextButton(enabled=balance>=DigitalWorldEconomy.CAFE_PRICE,onClick={
                 runCatching{DigitalWorldActivityStateStore.applyOwnerCafe(context,sceneCode,item.orderActivity,Instant.now(),request)}
                     .onSuccess{feedback=it;selected=null;runCatching{onOrder(item.orderActivity,it)}}
