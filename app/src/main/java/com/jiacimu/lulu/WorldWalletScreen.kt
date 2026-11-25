@@ -168,6 +168,7 @@ internal fun WorldOwnerHomeItemsDialog(onDismiss: () -> Unit) {
     val placed = remember(rev) { ledger.placedGifts("user") }
     val furniture = world.items.filter { it.ownerCharacterId == DigitalWorldStore.OWNER_HOME_ID }
     var mode by remember { mutableStateOf(0) }
+    var showBodyEditor by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var editId by remember { mutableStateOf<String?>(null) }
     var position by remember { mutableStateOf("") }
@@ -217,7 +218,7 @@ internal fun WorldOwnerHomeItemsDialog(onDismiss: () -> Unit) {
                         3 -> {
                             item { Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 com.jiacimu.lulu.games.GameCharacterPawn(null, "我", false, 1f, appearance = outfit, identity = "user", coat = Color(0xFFBD8F9F))
-                                Text("已穿戴：\n" + outfit.clothes.values.joinToString("、").ifBlank { "基础衣装" })
+                                Column { Text("已穿戴：\n" + outfit.clothes.values.joinToString("、").ifBlank { "基础衣装" });TextButton(onClick={showBodyEditor=true}){Text("自定义外观")} }
                             } }
                             items(goods.entries.filter { !DigitalWorldEconomy.byName(it.key)?.slot.isNullOrBlank() }, key = { it.key }) { entry ->
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -239,6 +240,7 @@ internal fun WorldOwnerHomeItemsDialog(onDismiss: () -> Unit) {
                 }
             }
         }, confirmButton = { TextButton(onClick = onDismiss) { Text("关闭") } })
+    if(showBodyEditor) WorldBodyEditorDialog("user",onDismiss={showBodyEditor=false})
     editId?.let { id ->
         AlertDialog(onDismissRequest = { editId = null }, title = { Text("调整摆放位置") },
             text = { OutlinedTextField(position, { position = it.take(120) }, label = { Text("位置") }) },
@@ -329,4 +331,28 @@ internal fun WorldGiftDialog(characterId: String, name: String, conversationId: 
             }.onSuccess { onDismiss() }.onFailure { error=if(committed!=null) "礼物已到账，可重试发送凭证，不重复扣款" else it.message.orEmpty() }
         }){Text(if(committed==null) "确认送礼" else "补发凭证")}
     }, dismissButton={TextButton(onClick=onDismiss){Text("取消")}})
+}
+
+
+@Composable
+internal fun WorldBodyEditorDialog(walletId:String,onDismiss:()->Unit) {
+    val context=LocalContext.current
+    val ledger=remember(context){SkyfallLedger(context)}
+    val initial=remember(walletId){ledger.appearance(walletId)}
+    var hair by remember(walletId){mutableStateOf(initial.hairStyle.coerceIn(0,3))}
+    var color by remember(walletId){mutableStateOf(initial.hairColor.coerceIn(0,4))}
+    var skin by remember(walletId){mutableStateOf(initial.skinTone.coerceIn(0,3))}
+    AlertDialog(onDismissRequest=onDismiss,title={Text("我的数字身体")},text={
+        Column(verticalArrangement=Arrangement.spacedBy(7.dp)) {
+            Box(Modifier.fillMaxWidth(),contentAlignment=androidx.compose.ui.Alignment.Center){
+                com.jiacimu.lulu.games.GameCharacterPawn(null,"我",false,1f,appearance=initial.copy(hairStyle=hair,hairColor=color,skinTone=skin),identity=walletId,coat=Color(0xFFBD8F9F))
+            }
+            Text("发型")
+            Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)){listOf("短发","齐刘海","长发","侧马尾").forEachIndexed{i,label->FilterChip(hair==i,{hair=i},{Text(label)})}}
+            Text("发色")
+            Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)){listOf("深棕","栗棕","浅棕","蓝黑","金棕").forEachIndexed{i,label->FilterChip(color==i,{color=i},{Text(label)})}}
+            Text("肤色")
+            Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){(0..3).forEach{i->FilterChip(skin==i,{skin=i},{Text("${i+1}")})}}
+        }
+    },confirmButton={TextButton(onClick={ledger.customizeBody(walletId,hair,color,skin);onDismiss()}){Text("保存")}},dismissButton={TextButton(onClick=onDismiss){Text("取消")}})
 }

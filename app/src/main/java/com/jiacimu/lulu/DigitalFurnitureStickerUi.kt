@@ -40,7 +40,12 @@ internal fun FurnitureSticker(
     val base = stickerColor(style.colorKey)
     Box(modifier.size(width, height), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(width, height)) {
-            drawFurnitureSticker(style, base)
+            val (w,h)=furnitureSize(style.kind)
+            val zoom=minOf(size.width/(w*1.18f),size.height/(h*2.1f))
+            val bw=w*zoom; val bh=h*zoom
+            val left=(size.width-bw)/2; val top=size.height*.76f-bh*.70f
+            val prop=DigitalRoomProp(item,style,com.jiacimu.lulu.games.WorldRectangle(left,top,left+bw,top+bh),false)
+            if (!drawCozyPixelFurniture(prop,furnitureColor(style.colorKey))) drawFurnitureSticker(style,base)
         }
     }
 }

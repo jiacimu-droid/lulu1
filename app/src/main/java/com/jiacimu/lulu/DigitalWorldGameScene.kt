@@ -205,8 +205,7 @@ internal fun DigitalWorldGameScene(
     var decorating by remember(sceneKey) { mutableStateOf(false) }
     var showBag by remember(sceneKey) { mutableStateOf(false) }
     var playerRest by remember(sceneKey) { mutableStateOf<Pair<String, ResidentPose>?>(null) }
-    var selectedFurniture by remember(sceneKey) { mutableStateOf<String?>(null) }
-    var dragPoint by remember(sceneKey) { mutableStateOf<WorldVector?>(null) }
+
     val nativeHomeProps = remember(nativeHome) { nativeHome?.let(::nativeResidentHomeProps).orEmpty() }
     val interactiveProps = nativeHomeProps + props
     val venueAnchors = remember(sceneCode) { DigitalWorldVenueAnchors.forScene(sceneCode) }
@@ -773,26 +772,7 @@ internal fun DigitalWorldGameScene(
     Box(
         modifier.fillMaxSize().clipToBounds().background(Color(0xFF091311)).onSizeChanged { viewportSize = it },
     ) {
-        val moveInputModifier = if (decorating && homeCharacterId == DigitalWorldStore.OWNER_HOME_ID) {
-            Modifier.pointerInput(sceneKey, viewportSize, props, worldScale) {
-                detectDragGestures(onDragStart = { tap ->
-                    val point = WorldVector(tap.x / worldScale + camera.x, tap.y / worldScale + camera.y)
-                    selectedFurniture = props.lastOrNull { it.bounds.expanded(28f).let { b -> point.x in b.left..b.right && point.y in b.top..b.bottom } }?.item?.id
-                    dragPoint = selectedFurniture?.let { point }
-                }, onDragCancel = { dragPoint = null; selectedFurniture = null }, onDragEnd = {
-                    val id = selectedFurniture; val point = dragPoint
-                    if (id != null && point != null) runCatching {
-                        require(canPlaceOwnerFurniture(props, id, point)) { "这里放不下，请换个位置" }
-                        val pos = "xy:${point.x.roundToInt()},${point.y.roundToInt()}"
-                        if (id.startsWith("gift:")) wardrobe.moveGift("user",id,pos) else DigitalWorldStore.arrangeOwnerFurniture(id,pos)
-                    }.onSuccess { interactionMessage = "摆放已保存" }.onFailure { interactionMessage = it.message.orEmpty() }
-                    dragPoint = null; selectedFurniture = null
-                }) { change, _ ->
-                    change.consume()
-                    if (selectedFurniture != null) dragPoint = WorldVector(change.position.x / worldScale + camera.x, change.position.y / worldScale + camera.y)
-                }
-            }
-        } else if (controlsEnabled && selectedTarget == null) {
+        val moveInputModifier = if (controlsEnabled && !decorating && selectedTarget == null) {
             Modifier.pointerInput(sceneKey, viewportSize) {
                 detectTapGestures { tap ->
                     val point = WorldVector(tap.x / worldScale + camera.x, tap.y / worldScale + camera.y)
@@ -839,12 +819,6 @@ internal fun DigitalWorldGameScene(
                     drawDigitalDiscoveredWorld(discoveredPlace, lightPhase)
                 } else if (!drawDigitalPublicPlaceWorld(sceneCode, lightPhase)) {
                     drawDigitalSharedWorld(sceneCode, lightPhase)
-                }
-                if (decorating) dragPoint?.let { point ->
-                    props.firstOrNull { it.item.id == selectedFurniture }?.let { prop ->
-                        val valid = canPlaceOwnerFurniture(props, prop.item.id, point)
-                        drawRoundRect(if (valid) Color(0xFF7CB69A).copy(alpha=.55f) else Color(0xFFE38A82).copy(alpha=.65f), Offset(point.x-prop.bounds.width/2,point.y-prop.bounds.height/2), Size(prop.bounds.width,prop.bounds.height), CornerRadius(8f))
-                    }
                 }
                 drawDigitalExplorationMarkers(discoverySpots, discoveredSpots, lightPhase)
                 drawDigitalVenueOutcomes(sceneCode, venueAnchors, finishedVenueActivities, lightPhase)
@@ -999,9 +973,11 @@ internal fun DigitalWorldGameScene(
 
         if (homeCharacterId == DigitalWorldStore.OWNER_HOME_ID && controlsEnabled) {
             Surface(Modifier.align(Alignment.TopEnd).padding(12.dp).zIndex(5000f), shape = RoundedCornerShape(14.dp), color = Color(0xFFF6E9D9)) {
-                TextButton(onClick = { decorating = !decorating; selectedFurniture = null; dragPoint = null; tapTarget = null; joystick = WorldVector.Zero; menuTargetKey = null }) { Text(if (decorating) "完成布置" else "自由布置", color = Color(0xFF634C40)) }
+                TextButton(onClick = { decorating = true; tapTarget = null; joystick = WorldVector.Zero; menuTargetKey = null; playerRest = null }) { Text("自由布置", color = Color(0xFF634C40)) }
             }
-            if (decorating) Text("拖动家具到空位，松手保存", Modifier.align(Alignment.TopCenter).padding(top = 58.dp).zIndex(5000f).background(Color(0xEFFFF2E0), RoundedCornerShape(10.dp)).padding(8.dp), color = Color(0xFF634C40), fontSize = 11.sp)
+            if (decorating) WorldHomeEditor(props, onDismiss={ decorating=false }, onSave={ id,pos ->
+                if(id.startsWith("gift:")) wardrobe.moveGift("user",id,pos) else DigitalWorldStore.arrangeOwnerFurniture(id,pos)
+            })
         }
         if (showExplorationHud) {
             DigitalWorldAmbientHud(
