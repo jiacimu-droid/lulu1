@@ -65,6 +65,31 @@ internal object LuluStrictMode {
     internal fun highFrequency(session: JSONObject): Boolean =
         session.optBoolean("highFrequency", true)
 
+    /** A new intervention starts with close attention, independently of its
+     * lease. Repeated adjustments of the same restriction do not reset it. */
+    internal fun startsHighFrequencyPhase(previous: JSONObject?, mode: String,
+        blocked: Set<String>): Boolean {
+        if (previous == null) return true
+        if (mode != "observe" && mode != previous.optString("mode")) return true
+        if (mode != "home") return false
+        val old = previous.optJSONArray("blockedPackages") ?: JSONArray()
+        val oldPackages = (0 until old.length()).map { old.optString(it) }.toSet()
+        return blocked.any { it !in oldPackages }
+    }
+
+    internal fun chooseHighFrequency(previous: JSONObject?, newPhase: Boolean,
+        requested: Boolean?, now: Long): Boolean {
+        if (newPhase || previous == null) return true
+        val current = highFrequency(previous)
+        if (requested == false && current) {
+            val since = previous.optLong("highFrequencySince", previous.optLong("startedAt"))
+            // Give a newly started high-frequency phase its first minute
+            // before accepting a downgrade. Stopping supervision is always allowed.
+            if (now - since < REVIEW_GAP) return true
+        }
+        return requested ?: current
+    }
+
     internal fun reportEnforcement(id: String, detail: String) {
         enforcementDiagnostic = id to detail
     }
@@ -193,7 +218,7 @@ internal object LuluStrictMode {
             return response(false, "unavailable", "无法确认默认手机桌面，请先设置默认桌面或检查系统权限")
         if (args.has("highFrequency") && args.opt("highFrequency") !is Boolean)
             return response(false, "invalid", "highFrequency 必须为 true 或 false")
-        val fastReview = args.optBoolean("highFrequency", previous?.let(::highFrequency) ?: true)
+        val requestedFrequency = if (args.has("highFrequency")) args.optBoolean("highFrequency") else null
         val goal = args.optString("goal", previous?.optString("goal").orEmpty()).trim()
         if (goal.isBlank() || goal.length > 160)
             return response(false, "invalid", "请由角色提供本次具体监督目标（1至160字）")
@@ -234,10 +259,16 @@ internal object LuluStrictMode {
         if (mode == "home" && blocked.isEmpty())
             return response(false, "invalid", "指定应用切回桌面模式至少要选择一个应用；全应用限制请用 lockdown")
         val now = System.currentTimeMillis()
+        val newPhase = startsHighFrequencyPhase(previous, mode, blocked)
+        val fastReview = chooseHighFrequency(previous, newPhase, requestedFrequency, now)
+        val enteringHigh = newPhase || (fastReview && previous?.let(::highFrequency) != true)
+        val highSince = if (!fastReview) 0L else if (enteringHigh) now
+            else previous?.optLong("highFrequencySince", previous.optLong("startedAt")) ?: now
         val session = JSONObject()
             .put("id", previous?.optString("id") ?: UUID.randomUUID().toString())
             .put("characterId", role).put("mode", mode).put("goal", goal)
             .put("highFrequency", fastReview)
+            .put("highFrequencySince", highSince)
             .put("origin", if (LuluUsageLock.roleAuthorized(context, role)) "usage_guard" else previous?.optString("origin", "standalone") ?: "standalone")
             .put("startedAt", previous?.optLong("startedAt") ?: now)
             .put("endsAt", if (retainDeadline) previous!!.optLong("endsAt") else
@@ -252,7 +283,7 @@ internal object LuluStrictMode {
         lastPackage = ""
         lastObservationAt = 0L
         lastReturnAttemptAt = 0L
-        if (previous == null || fastReview != highFrequency(previous)) {
+        if (enteringHigh || previous == null || fastReview != highFrequency(previous)) {
             prefs(context).edit().putLong("lastReview", now).apply()
             reviewDiagnostic = null
         }
@@ -275,7 +306,9 @@ internal object LuluStrictMode {
             .put("sessionId", session.optString("id"))
             .put("mode", mode).put("goal", goal).put("highFrequency", fastReview)
             .put("endsAt", Instant.ofEpochMilli(session.optLong("endsAt")).toString())
-            .put("summary", "目标监督已启动或调整；安全租约到期不代表目标已完成").toString()
+            .put("summary", if (requestedFrequency == false && fastReview)
+                "新干预先进入高频感知，首分钟后可根据实际反馈降频；安全租约到期不代表目标完成"
+                else "目标监督已启动或调整；安全租约到期不代表目标已完成").toString()
     }
 
     fun status(context: Context, role: String, includeRecent: Boolean = true): String {
@@ -290,6 +323,7 @@ internal object LuluStrictMode {
             .put("execution", enforcementStatus(context))
             .put("review", reviewStatus(context))
             .put("highFrequency", highFrequency(state))
+            .put("highFrequencySince", state.optLong("highFrequencySince", state.optLong("startedAt")))
             .put("reviewIntervalSeconds", if (highFrequency(state)) REVIEW_GAP / 1000 else 0)
             .apply {
                 if (includeRecent) put("recent", prefs(context).getString("recent_" + state.optString("id"), "[]"))
@@ -611,7 +645,7 @@ internal object LuluStrictMode {
             "不能仅因提示词示例就默认全面限制，也不可无目标永久开启。" +
             "你可决定何时停止或重新启动；安全租约默认最多120分钟，并不代表任务完成。" +
             "目标确证达成后主动 stop，未证实可继续或安排稍后复查。" +
-            "home/lockdown 通过主屏窗口事件和约180毫秒本地补查执行；其他观察模式约10秒检查前台；start/adjust 可选择 highFrequency=true（约每分钟真实复议）或 false（普通节律，锁定仍有效）；默认沿用已有选择，新监督默认高频，可随时调整。角色也可在无强制监督时通过 appraisal.pendingConcerns.reviewSoon=true 选择一分钟关心回看；聊天/电话优先，系统休眠可能延迟，" +
+            "home/lockdown 通过主屏窗口事件和约180毫秒本地补查执行；其他观察模式约10秒检查前台；新启监督、切换到新的限制档位或扩大指定锁定范围时，自动先进入约一分钟一次的高频感知。首分钟后，你根据真实应用记录、用户原话及当前情况自主决定何时 adjust highFrequency=false（只恢复普通感知，锁定与原截止时间保持）或继续高频；没有固定结束时长，不因无回复自动判断目标达成。后续情况变化时可 adjust highFrequency=true 再次加密感知；停止整个监督始终可用。角色也可在无强制监督时通过 appraisal.pendingConcerns.reviewSoon=true 选择一分钟关心回看；聊天/电话优先，系统休眠可能延迟，" +
             "不是每10秒截图或付费；锁屏、无回复并不能证明睡着。" +
             "这里只能切换前台，不能真正强停或系统级锁死第三方 App；" +
             "系统/支付/通话/隐私应用受保护，主人可从设置或通知随时关闭并撤销未来重启权。" +

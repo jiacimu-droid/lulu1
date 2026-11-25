@@ -78,6 +78,27 @@ class LuluStrictModeTest {
         assertTrue(LuluStrictMode.shouldReturn("lockdown", "game.app", "app.lulu", emptySet(), false))
     }
 
+    @Test fun newRestrictionsBeginHighThenRoleCanDowngradeWithoutUnlocking() {
+        val now = 100_000L
+        assertTrue(LuluStrictMode.startsHighFrequencyPhase(null, "lockdown", emptySet()))
+        assertTrue(LuluStrictMode.chooseHighFrequency(null, true, false, now))
+        val active = JSONObject().put("mode", "lockdown").put("startedAt", now)
+            .put("highFrequency", true).put("highFrequencySince", now)
+        assertFalse(LuluStrictMode.startsHighFrequencyPhase(active, "lockdown", emptySet()))
+        assertTrue(LuluStrictMode.chooseHighFrequency(active, false, false, now + 59_999))
+        assertFalse(LuluStrictMode.chooseHighFrequency(active, false, false, now + 60_000))
+        val quiet = JSONObject(active.toString()).put("highFrequency", false)
+        assertFalse(LuluStrictMode.chooseHighFrequency(quiet, false, null, now + 120_000))
+        assertTrue(LuluStrictMode.chooseHighFrequency(quiet, false, true, now + 120_000))
+        val targeted = JSONObject().put("mode", "home").put("highFrequency", false)
+            .put("blockedPackages", org.json.JSONArray().put("game.app"))
+        assertFalse(LuluStrictMode.startsHighFrequencyPhase(targeted, "home", setOf("game.app")))
+        assertTrue(LuluStrictMode.startsHighFrequencyPhase(targeted, "home", setOf("game.app", "other.app")))
+        assertTrue(LuluStrictMode.startsHighFrequencyPhase(targeted, "lockdown", emptySet()))
+        assertTrue(LuluStrictMode.chooseHighFrequency(targeted, true, false, now))
+        assertTrue(LuluStrictMode.shouldReturn("lockdown", "game.app", "app.lulu", emptySet(), false))
+    }
+
     @Test fun supervisionReviewIsDueWithoutAppEventsAndNeverBeforeTheMinute() {
         assertFalse(LuluStrictMode.reviewDue(1_000L, 0L, 60_999L))
         assertTrue(LuluStrictMode.reviewDue(1_000L, 0L, 61_000L))
