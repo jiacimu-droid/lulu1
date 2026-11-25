@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`24a128ddf51cb07bccb3517a7f7d06a116359851`
+- 基准提交：`7a7c1ceb8e6ad7069a78b4d371616095e8690d12`
 - 分支：`main`
 - 已索引文件：1546
-- 已索引代码/文本行：334944
-- 已发现符号：4829
+- 已索引代码/文本行：335021
+- 已发现符号：4830
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -272,7 +272,7 @@
 | `app/src/main/java/com/jiacimu/lulu/PhoneSubtitleLayout.kt` | 128 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneSubtitleProgress.kt` | 19 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/PhoneTranscriptAssembler.kt` | 17 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/PresenceGoalPresentation.kt` | 180 | 4 |
+| `app/src/main/java/com/jiacimu/lulu/PresenceGoalPresentation.kt` | 236 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/PresencePresentation.kt` | 66 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/ProactiveIncomingCallOverlay.kt` | 255 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/ProviderCallInput.kt` | 564 | 7 |
@@ -479,7 +479,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentAlarmTiming.kt` | 21 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentCallFeedback.kt` | 85 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentCallRetryPolicy.kt` | 85 | 6 |
-| `app/src/main/java/com/jiacimu/lulu/data/CommitmentDecisionProtocol.kt` | 91 | 2 |
+| `app/src/main/java/com/jiacimu/lulu/data/CommitmentDecisionProtocol.kt` | 92 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentDecisionRuntime.kt` | 152 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentExecutor.kt` | 557 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentLexiconSync.kt` | 137 | 2 |
@@ -646,7 +646,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/TokenConsolePresentation.kt` | 177 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt` | 769 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/data/TransientConversationStyle.kt` | 95 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/data/UnifiedMemoryOrchestrator.kt` | 383 | 7 |
+| `app/src/main/java/com/jiacimu/lulu/data/UnifiedMemoryOrchestrator.kt` | 390 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/data/UnifiedReplyAndActionPolicy.kt` | 49 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/UserAvatarVisionWorker.kt` | 114 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/UserDataUpgradeGuard.kt` | 163 | 4 |
@@ -1052,7 +1052,7 @@
 | `app/src/test/java/com/jiacimu/lulu/PhoneSubtitleLayoutTest.kt` | 60 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/PhoneSubtitleProgressTest.kt` | 37 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/PhoneTranscriptAssemblerTest.kt` | 21 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/PresenceGoalPresentationTest.kt` | 47 | 2 |
+| `app/src/test/java/com/jiacimu/lulu/PresenceGoalPresentationTest.kt` | 60 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/PresencePresentationTest.kt` | 120 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/QqChatComposerDisplayTest.kt` | 26 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/QqChatImageDisplayTest.kt` | 62 | 1 |
