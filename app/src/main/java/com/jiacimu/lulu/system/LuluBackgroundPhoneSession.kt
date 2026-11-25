@@ -947,6 +947,23 @@ internal object LuluBackgroundPhoneSession {
             }
     }
 
+    /** A normal semantic tap can discover a map edge without another model
+     * call. Store only a verified page transition or its failed attempt;
+     * never turn a possibly completed business action into a macro. */
+    private fun JSONObject.attachLearnedNavigation(applied: JSONObject?, uiSettled: Boolean): JSONObject {
+        val label = applied?.optString("learnedNavigationLabel").orEmpty()
+        val from = applied?.optString("learnedNavigationFrom").orEmpty()
+        if (label.isBlank() || !LuluVirtualNavigation.validPageKey(from) ||
+            !optBoolean("targetWindowVerified")) return this
+        val to = optString("navigationPageKey")
+        val accepted = applied?.optBoolean("accepted") == true
+        val verified = accepted && uiSettled && LuluVirtualNavigation.validPageKey(to) && from != to
+        return put("navigationLearned", true).put("navigationCompleted", verified)
+            .put("navigationSteps", org.json.JSONArray().put(JSONObject()
+                .put("label", label).put("fromPage", from).put("toPage", to)
+                .put("accepted", accepted).put("uiChanged", verified)))
+    }
+
     private fun JSONObject.attachNavigationReceipt(navigation: JSONObject?): JSONObject {
         if (navigation == null) return this
         val completed = navigation.optBoolean("navigationCompleted")
@@ -1489,7 +1506,18 @@ internal object LuluBackgroundPhoneSession {
                             ordinaryInteractionAllowed = true, longPress = args.optBoolean("longPress"))
                     }
                     JSONObject().put("accepted", clicked).put("dispatchAttempted", true)
-                        .put("outwardEffectUnverified", true).put("displayId", id)
+                        .put("outwardEffectUnverified", true).put("displayId", id).apply {
+                            if (!wantsLink && !args.optBoolean("longPress") &&
+                                beforeUiFingerprint == prior.fingerprint) {
+                                val elements = beforeUi?.optJSONArray("elements")
+                                val label = LuluVirtualNavigation.learnableLabel(elements, args.getString("elementRef"))
+                                val from = LuluVirtualNavigation.pageKey(activeApp, elements)
+                                if (label != null && LuluVirtualNavigation.validPageKey(from)) {
+                                    put("learnedNavigationLabel", label)
+                                    put("learnedNavigationFrom", from)
+                                }
+                            }
+                        }
                 }
                 "swipe" -> {
                     // Follow Mika ScreenAccessibility: dispatchGesture with an
@@ -2434,6 +2462,7 @@ internal object LuluBackgroundPhoneSession {
                     else "未观察到预期文字，动作结果仍未核实；不得称任务完成")
                 .attachSearchReceipt(applied).attachMomentReceipt(receipts.momentReceipt).attachCommentReceipt(receipts.commentReceipt).attachNavigationReceipt(receipts.navigationReceipt)
             attachUiEvidence(finalReceipt, characterId, id, activeApp, if (hasFrame) pixels else null)
+            if (action == "tap_element") finalReceipt.attachLearnedNavigation(applied, uiSettled)
             if (action == "swipe") {
                 finalReceipt.put("scrollOutcome", LuluVirtualScrollOutcome.classify(
                     applied?.optBoolean("accepted") != false, true,
