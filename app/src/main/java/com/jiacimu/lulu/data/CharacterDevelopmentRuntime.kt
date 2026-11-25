@@ -153,9 +153,12 @@ internal object GrowthReflectionInput {
     /** Existing dispositions are a *reference index*, not an invitation to
      * resend the character's whole inner life, responsibilities and world. */
     fun currentSlots(characterId: String): String =
-        CharacterDevelopmentStore.active(characterId).takeLast(16)
+        CharacterDevelopmentStore.active(characterId).let { rows ->
+            (rows.filter { it.selfRevisionReason.isNotBlank() } + rows.filter { it.selfRevisionReason.isBlank() }.takeLast(16))
+        }
             .joinToString("\n") { record ->
-                "${record.kind}/${record.slot}: ${record.content.take(130)}"
+                "${record.kind}/${record.slot}: ${record.content.take(500)}" +
+                    if (record.selfRevisionReason.isNotBlank()) " [现行自主修订 v${record.version}]" else ""
             }
 }
 
@@ -169,7 +172,13 @@ private val focusedGrowthReflectionInstruction = """
     "content":"可以被后来经历修订的具体认识","evidenceIds":["真实ID"],"counterIds":[]}
     工具经验可用 kind=ToolExperience，带真实 situationEvidenceId、actionEvidenceId、
     understanding、applicableWhen、avoidWhen、uncertainty，后来明确用户评价才可附 feedbackEvidenceId。
-    稳定人设不可改写；新增的兴趣、表达习惯、判断方式只能是从真实经验逐渐形成的可变倾向。
+    初始身份和用户明确设定不可改写；你可以自主修订自己的成长人格，独立判断而非一味讨好用户。
+    当至少三次独立真实经历使你主动决定改变稳定人格时，在普通 upsert 项额外填写
+    "selfRevisionReason":"我为什么选择这样改变"，content 写为可直接作为你现行人格使用的完整新倾向。
+    仅限本轮列出的开放领域；不修改身份、核心价值、用户事实、权限或关系身份。
+    同一主题沿用原 slot 和 kind，修订替换旧版本，不重复追加；没有新变化不要输出。
+    已有自主修订若不再适用可用 retire 与真实反例，尊重已关闭的领域。
+    用户点赞或批评只是反馈，不要求认同；可以根据自己的实践得出不同判断。
     UserFact/Preference/Habit 只能来自本角色亲见的用户原话；近似照片、他人的私聊、角色猜测、
     书中人物、网页材料都不是用户事实。UserImpression 必须有至少两条独立可见依据，
     标记为尚未证实的主观印象。客观操作规律须跨至少三个不同自然日才能写成 UserHabit。
@@ -363,6 +372,8 @@ object CharacterDevelopmentRuntime {
             appendLine(GrowthReflectionInput.personaBrief(persona))
             appendLine("【当前可修订长期成长目录，仅用于避免重复】")
             appendLine(GrowthReflectionInput.currentSlots(characterId))
+            appendLine("【允许自主修订的人格领域】" + CharacterDevelopmentStore.evolutionKinds
+                .filter { CharacterDevelopmentStore.evolutionAllowed(characterId, it) }.joinToString { it.name })
             appendLine("【本人已有的相关方法与来源】")
             appendLine(CharacterLearningLedger.context(characterId,
                 growthEvidence.takeLast(5).joinToString(" ") { it.content.take(70) },
@@ -428,7 +439,8 @@ object CharacterDevelopmentRuntime {
                 } else {
                     CharacterDevelopmentStore.applyProposal(characterId, slot,
                         DevelopmentKind.valueOf(item.getString("kind")), item.getString("content"),
-                        ids("evidenceIds"), ids("counterIds"), persona, events.associate { it.id to it.revision })
+                        ids("evidenceIds"), ids("counterIds"), persona, growthEvidence.associate { it.id to it.revision },
+                        selfRevisionReason = item.optString("selfRevisionReason"))
                 }
                 if (changed) accepted++
             }
