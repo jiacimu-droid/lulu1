@@ -124,6 +124,43 @@ internal fun buildDigitalRoomProps(items: List<DigitalWorldItem>): List<DigitalR
     return result
 }
 
+/** Distance to the physical footprint, not its center: large furniture remains usable from its edge. */
+internal fun roomPropDistance(point: WorldVector, prop: DigitalRoomProp): Float =
+    point.distanceTo(WorldVector(point.x.coerceIn(prop.bounds.left, prop.bounds.right),
+        point.y.coerceIn(prop.bounds.top, prop.bounds.bottom)))
+
+/** Topmost visible object wins; rugs are behind furniture, attached gifts above their own parent. */
+internal fun roomPropHit(props: List<DigitalRoomProp>, point: WorldVector): DigitalRoomProp? {
+    fun hit(prop: DigitalRoomProp): Boolean =
+        point.x in prop.bounds.left-8f..prop.bounds.right+8f &&
+            point.y in prop.bounds.top-(if (prop.style.kind == DigitalFurnitureKind.RUG) 0f else 28f)..prop.bounds.bottom+8f
+    return worldDepthNodes(props, emptyList()).asReversed().firstNotNullOfOrNull { node -> node.prop?.takeIf(::hit) }
+        ?: props.lastOrNull { it.style.kind == DigitalFurnitureKind.RUG && hit(it) }
+}
+
+/** The drag preview uses exactly the same attachment geometry as the persisted scene. */
+internal fun previewRoomFurniture(props: List<DigitalRoomProp>, id: String, point: WorldVector, rotation: Int): List<DigitalRoomProp> {
+    val selected = props.firstOrNull { it.item.id == id } ?: return props
+    val surface = giftSurfacePosition(props, id, point)
+    val (w,h) = orientedFurnitureSize(selected.style.kind, rotation)
+    val parent = surface?.let { pos -> props.firstOrNull { it.item.id == pos.removePrefix("surface:").substringBefore(",") } }
+    val target = if (parent != null && surface != null) {
+        val ratio = surface.substringAfterLast(",").toFloatOrNull() ?: .5f
+        centeredBounds(WorldVector(parent.bounds.left+parent.bounds.width*ratio, parent.bounds.top+parent.bounds.height*.32f),w*.70f,h*.70f)
+    } else centeredBounds(point,w,h)
+    val moved = selected.copy(item=selected.item.copy(position=surface ?: "xy:${point.x},${point.y},rot:$rotation"), bounds=target)
+    return props.map { prop ->
+        when {
+            prop.item.id == id -> moved
+            prop.item.position.startsWith("surface:$id,") -> {
+                val ratio = prop.item.position.substringAfterLast(",").toFloatOrNull()?.coerceIn(.16f,.84f) ?: .5f
+                prop.copy(bounds=centeredBounds(WorldVector(target.left+target.width*ratio,target.top+target.height*.32f),prop.bounds.width,prop.bounds.height))
+            }
+            else -> prop
+        }
+    }
+}
+
 internal fun isGiftSurface(prop: DigitalRoomProp): Boolean = prop.style.kind in setOf(DigitalFurnitureKind.TABLE,DigitalFurnitureKind.COFFEE_TABLE,DigitalFurnitureKind.DESK,DigitalFurnitureKind.NIGHTSTAND,DigitalFurnitureKind.SHELF,DigitalFurnitureKind.CABINET)
 
 internal fun giftSurfacePosition(props: List<DigitalRoomProp>, id: String, point: WorldVector): String? {
@@ -380,9 +417,9 @@ internal fun DrawScope.drawDigitalHomeWorld(props: List<DigitalRoomProp>, lightP
     )
 
     props.filter { it.style.kind == DigitalFurnitureKind.RUG }.forEach { drawDigitalProp(it, lightPhase) }
-    if(drawFloorFurniture) props.filterNot { it.style.kind == DigitalFurnitureKind.RUG }
-        .sortedWith(compareBy<DigitalRoomProp> { it.item.position.startsWith("surface:") }.thenBy { it.bounds.bottom })
-        .forEach { drawDigitalProp(it, lightPhase) }
+    if(drawFloorFurniture) worldDepthNodes(props, emptyList()).forEach { node ->
+        node.prop?.let { drawDigitalProp(it, lightPhase) }
+    }
 
     // Warm pools from the lived-in room, plus dust motes in the window light.
     drawCircle(Brush.radialGradient(listOf(Color(0xFFFFD996).copy(alpha = .09f), Color.Transparent)), 330f, Offset(420f, 760f))
