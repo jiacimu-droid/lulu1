@@ -796,7 +796,8 @@ class CompanionModelGateway(
             }
 
             val definition = if (fullContext || personaContext)
-                com.jiacimu.lulu.data.CharacterRuntime.definition(characterId, includeOriginalWorld = originalWorldContext)
+                com.jiacimu.lulu.data.CharacterRuntime.definition(characterId, includeOriginalWorld = originalWorldContext,
+                    unavailableEventIds = request.unavailableEventIds.toSet())
             else null
             val displayName = definition?.displayName.orEmpty().ifBlank { "角色" }
             // Speech observations and retrieval-specific examples are per-turn data,
