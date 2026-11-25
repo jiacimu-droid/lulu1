@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`98e7e5a7b405b00431aa16b7aea6af595737e5ba`
+- 基准提交：`ee16d54cc61a384eeaec90d84cec9fd5a749b2cc`
 - 分支：`main`
 - 已索引文件：1543
-- 已索引代码/文本行：334428
-- 已发现符号：4800
+- 已索引代码/文本行：334399
+- 已发现符号：4805
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -130,10 +130,10 @@
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorld3DTrialRoom.kt` | 338 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldArcadeScreen.kt` | 102 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldAtlas.kt` | 138 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/DigitalWorldCozyFurnitureArt.kt` | 154 | 5 |
+| `app/src/main/java/com/jiacimu/lulu/DigitalWorldCozyFurnitureArt.kt` | 186 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldDiscoveredArt.kt` | 106 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldExplorationSpots.kt` | 105 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/DigitalWorldGameArt.kt` | 785 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/DigitalWorldGameArt.kt` | 723 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt` | 1747 | 21 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldMapArt.kt` | 208 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldMapLobby.kt` | 851 | 4 |
@@ -516,7 +516,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldActivityStateStore.kt` | 372 | 10 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldArrivalAudience.kt` | 14 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldBulletin.kt` | 119 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldEconomy.kt` | 65 | 5 |
+| `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldEconomy.kt` | 66 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldEnvironment.kt` | 50 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldEventRules.java` | 69 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldEvolutionRuntime.kt` | 275 | 2 |

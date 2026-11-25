@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-25T18:08:32.320699+00:00",
-  "commit": "98e7e5a7b405b00431aa16b7aea6af595737e5ba",
+  "generatedAt": "2026-11-25T18:11:22.283709+00:00",
+  "commit": "ee16d54cc61a384eeaec90d84cec9fd5a749b2cc",
   "branch": "main",
-  "sourceFingerprint": "b02345eefb945cea02e5683751856dffc5767baa10389612f367feeb38a01756",
+  "sourceFingerprint": "5d0de5be25ba085ea711160382c887328100ea14f6759a7e3a9b36557483bfc5",
   "summary": {
     "files": 1543,
-    "lines": 334428,
-    "symbols": 4800
+    "lines": 334399,
+    "symbols": 4805
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -1564,40 +1564,70 @@
         "line": 321
       }
     ],
-    "px": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldCozyFurnitureArt.kt",
-        "line": 17
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldCozyFurnitureArt.kt",
-        "line": 35
-      }
-    ],
     "shade": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldCozyFurnitureArt.kt",
-        "line": 30
+        "line": 28
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt",
         "line": 28
       }
     ],
+    "px": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldCozyFurnitureArt.kt",
+        "line": 33
+      }
+    ],
+    "soft": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldCozyFurnitureArt.kt",
+        "line": 34
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/WorldItemArt.kt",
+        "line": 36
+      }
+    ],
     "box": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldCozyFurnitureArt.kt",
-        "line": 36
+        "line": 38
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt",
         "line": 896
       }
     ],
-    "leaf": [
+    "pixelOval": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldCozyFurnitureArt.kt",
+        "line": 44
+      }
+    ],
+    "grain": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldCozyFurnitureArt.kt",
+        "line": 51
+      }
+    ],
+    "stitches": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldCozyFurnitureArt.kt",
         "line": 54
+      }
+    ],
+    "pillow": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldCozyFurnitureArt.kt",
+        "line": 55
+      }
+    ],
+    "leaf": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldCozyFurnitureArt.kt",
+        "line": 77
       }
     ],
     "forScene": [
@@ -1618,6 +1648,28 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluMikaScreenDiagnosis.kt",
         "line": 76
+      }
+    ],
+    "p": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameArt.kt",
+        "line": 324
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/WorldItemArt.kt",
+        "line": 35
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt",
+        "line": 52
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicSignatureJewels.kt",
+        "line": 37
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt",
+        "line": 31
       }
     ],
     "Resident": [
@@ -6602,30 +6654,6 @@
         "line": 30
       }
     ],
-    "p": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/WorldItemArt.kt",
-        "line": 35
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt",
-        "line": 52
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicSignatureJewels.kt",
-        "line": 37
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt",
-        "line": 31
-      }
-    ],
-    "soft": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/WorldItemArt.kt",
-        "line": 36
-      }
-    ],
     "outlined": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/WorldItemArt.kt",
@@ -11131,19 +11159,19 @@
     "byName": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldEconomy.kt",
-        "line": 53
+        "line": 54
       }
     ],
     "productFor": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldEconomy.kt",
-        "line": 55
+        "line": 56
       }
     ],
     "furniturePrice": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldEconomy.kt",
-        "line": 56
+        "line": 57
       }
     ],
     "maybeEvolve": [
@@ -27836,28 +27864,44 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldCozyFurnitureArt.kt",
-      "lines": 154,
-      "sha256": "4957da4dd216e833b0d9a0a65c0219f4923c037efcb6b76181161838071f690f",
+      "lines": 186,
+      "sha256": "c440aa60b262987ff48c031796b5c1a4c9ad8a380e38121ff408436985cf02ae",
       "symbols": [
         {
-          "name": "px",
-          "line": 17
-        },
-        {
           "name": "shade",
-          "line": 30
+          "line": 28
         },
         {
           "name": "px",
-          "line": 35
+          "line": 33
+        },
+        {
+          "name": "soft",
+          "line": 34
         },
         {
           "name": "box",
-          "line": 36
+          "line": 38
+        },
+        {
+          "name": "pixelOval",
+          "line": 44
+        },
+        {
+          "name": "grain",
+          "line": 51
+        },
+        {
+          "name": "stitches",
+          "line": 54
+        },
+        {
+          "name": "pillow",
+          "line": 55
         },
         {
           "name": "leaf",
-          "line": 54
+          "line": 77
         }
       ]
     },
@@ -27880,12 +27924,16 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameArt.kt",
-      "lines": 785,
-      "sha256": "6b66d3e0cbcae3d59f5f0c4e00cef71fe8e3300d70e4e9235187be37d72b5d0a",
+      "lines": 723,
+      "sha256": "62bebd183c30c56a83a038ff98fcca14c89bd2746aacd87dd8d52aa9717462cf",
       "symbols": [
         {
           "name": "hit",
           "line": 134
+        },
+        {
+          "name": "p",
+          "line": 324
         }
       ]
     },
@@ -36304,8 +36352,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldEconomy.kt",
-      "lines": 65,
-      "sha256": "51937b6617341a886b691315811d27a80be61cbf0c76b84c705abb1b362a7289",
+      "lines": 66,
+      "sha256": "b5cd6598f41be069418571fb72d06a856cdbaafd3d63f072c0c84a907c01299c",
       "symbols": [
         {
           "name": "starter",
@@ -36317,15 +36365,15 @@
         },
         {
           "name": "byName",
-          "line": 53
+          "line": 54
         },
         {
           "name": "productFor",
-          "line": 55
+          "line": 56
         },
         {
           "name": "furniturePrice",
-          "line": 56
+          "line": 57
         }
       ]
     },
