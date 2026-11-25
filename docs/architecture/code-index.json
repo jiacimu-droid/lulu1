@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-25T18:52:37.337818+00:00",
-  "commit": "7a7c1ceb8e6ad7069a78b4d371616095e8690d12",
+  "generatedAt": "2026-11-25T19:21:41.162650+00:00",
+  "commit": "8ed9818c158834bb17eaba6a05ee8797c0f67e97",
   "branch": "main",
-  "sourceFingerprint": "6c35ffc87e8c5eb7efe516afeed06ea976d3f48d3745fcdf33fb218bc10bd234",
+  "sourceFingerprint": "7b2c4d722b119320e7259c2d6d3eb0baa08f0aea28ac9c1c1331c5155efc2ad0",
   "summary": {
-    "files": 1546,
-    "lines": 335021,
-    "symbols": 4830
+    "files": 1547,
+    "lines": 335157,
+    "symbols": 4832
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -1273,7 +1273,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/health/GadgetbridgeHealthStore.kt",
-        "line": 86
+        "line": 89
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/health/HealthCycleStore.kt",
@@ -2559,7 +2559,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/health/GadgetbridgeHealthStore.kt",
-        "line": 801
+        "line": 852
       }
     ],
     "hintFor": [
@@ -5256,6 +5256,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SoupGeneration.kt",
         "line": 135
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/health/GadgetbridgeHealthStore.kt",
+        "line": 332
       }
     ],
     "clearAttachment": [
@@ -7871,7 +7875,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/health/GadgetbridgeHealthStore.kt",
-        "line": 525
+        "line": 559
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt",
@@ -10565,7 +10569,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt",
-        "line": 202
+        "line": 215
       }
     ],
     "CompanionOnlineReason": [
@@ -18685,49 +18689,49 @@
     "mergeHealthMcp": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/health/GadgetbridgeHealthStore.kt",
-        "line": 151
+        "line": 154
       }
     ],
     "JSONObject": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/health/GadgetbridgeHealthStore.kt",
-        "line": 158
+        "line": 161
       }
     ],
     "disconnect": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/health/GadgetbridgeHealthStore.kt",
-        "line": 197
+        "line": 200
       }
     ],
     "picked": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/health/GadgetbridgeHealthStore.kt",
-        "line": 325
+        "line": 359
       }
     ],
     "sum": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/health/GadgetbridgeHealthStore.kt",
-        "line": 327
+        "line": 361
       }
     ],
     "average": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/health/GadgetbridgeHealthStore.kt",
-        "line": 330
+        "line": 364
       }
     ],
     "minimum": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/health/GadgetbridgeHealthStore.kt",
-        "line": 333
+        "line": 367
       }
     ],
     "maximum": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/health/GadgetbridgeHealthStore.kt",
-        "line": 336
+        "line": 370
       }
     ],
     "savePeriod": [
@@ -18805,7 +18809,7 @@
     "recordLatestSleep": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/health/HealthRolePerception.kt",
-        "line": 165
+        "line": 189
       }
     ],
     "LuluReadingScreen": [
@@ -26248,6 +26252,12 @@
         "line": 13
       }
     ],
+    "HealthRolePerceptionTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/health/HealthRolePerceptionTest.kt",
+        "line": 6
+      }
+    ],
     "MiniTheaterLibraryTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/study/MiniTheaterLibraryTest.kt",
@@ -33588,7 +33598,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
       "lines": 211,
-      "sha256": "74a4fe32a4be398b238dfebeb621392533b60d52c51034660b07c7a7fc6ce5ee",
+      "sha256": "cd3bf3440382ee3be1686abc3b894f6d91784784819c5bcb49e461bebb4fcc9f",
       "symbols": [
         {
           "name": "hasAuthoredMomentaryIdea",
@@ -40945,12 +40955,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt",
-      "lines": 300,
-      "sha256": "ece0a0b58bf5265e66ea510cc5dc85fb2c021e4c22063a9b1b3fa59b67a43bb3",
+      "lines": 313,
+      "sha256": "17b27f29c3a8805f3b0191c127874886301c187672a26551361cfcd0e67eb699",
       "symbols": [
         {
           "name": "age",
-          "line": 202
+          "line": 215
         }
       ]
     },
@@ -45147,52 +45157,56 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/health/GadgetbridgeHealthStore.kt",
-      "lines": 907,
-      "sha256": "d9faf08322d27686135f551ab56356319454087537bed5617611f7dddc32e524",
+      "lines": 958,
+      "sha256": "da513c39e03b8fb6b5c65fb358e9289d5dcb94ec2f73e3389d1258abadd2d3e4",
       "symbols": [
         {
           "name": "initialize",
-          "line": 86
+          "line": 89
         },
         {
           "name": "mergeHealthMcp",
-          "line": 151
+          "line": 154
         },
         {
           "name": "JSONObject",
-          "line": 158
+          "line": 161
         },
         {
           "name": "disconnect",
-          "line": 197
+          "line": 200
+        },
+        {
+          "name": "field",
+          "line": 332
         },
         {
           "name": "picked",
-          "line": 325
+          "line": 359
         },
         {
           "name": "sum",
-          "line": 327
+          "line": 361
         },
         {
           "name": "average",
-          "line": 330
+          "line": 364
         },
         {
           "name": "minimum",
-          "line": 333
+          "line": 367
         },
         {
           "name": "maximum",
-          "line": 336
+          "line": 370
         },
         {
           "name": "find",
-          "line": 525
+          "line": 559
         },
         {
           "name": "schedule",
-          "line": 801
+          "line": 852
         }
       ]
     },
@@ -45248,8 +45262,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/health/HealthRolePerception.kt",
-      "lines": 187,
-      "sha256": "35da217e18bc571266b72eea564f3cb290b3ce86d958e05ef0ce1ea85cac07de",
+      "lines": 211,
+      "sha256": "a9cbaf2b436ff410e929b93e3eae6583159f4c5291f83cdc5b6a8f49118747e8",
       "symbols": [
         {
           "name": "clock",
@@ -45285,7 +45299,7 @@
         },
         {
           "name": "recordLatestSleep",
-          "line": 165
+          "line": 189
         }
       ]
     },
@@ -54571,8 +54585,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/UserDevicePerceptionTest.kt",
-      "lines": 88,
-      "sha256": "46e4d263d085f21789286f99bb670acc98a936fadf4b4addf26a224f89151e09",
+      "lines": 99,
+      "sha256": "570fdaaab798b110ec6e6b89cf3f6ce149ec2df3a8a1c90c68b1fff73e57055a",
       "symbols": [
         {
           "name": "UserDevicePerceptionTest",
@@ -55608,6 +55622,17 @@
         {
           "name": "record",
           "line": 185
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/health/HealthRolePerceptionTest.kt",
+      "lines": 37,
+      "sha256": "7e376bf1a1c5c23d08ec6471f3cdf2d3b6c1c2a376a82cb03ffaefb5c9e6e03e",
+      "symbols": [
+        {
+          "name": "HealthRolePerceptionTest",
+          "line": 6
         }
       ]
     },
