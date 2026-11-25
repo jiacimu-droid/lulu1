@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`e417fb901edced5e0656159cf426eea8b92a73fd`
+- 基准提交：`085a97d58be39ab38fd46e67dbbdf28f4c085170`
 - 分支：`main`
 - 已索引文件：1542
-- 已索引代码/文本行：333222
-- 已发现符号：4783
+- 已索引代码/文本行：333342
+- 已发现符号：4784
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -631,10 +631,10 @@
 | `app/src/main/java/com/jiacimu/lulu/data/ResidentSocialMailbox.kt` | 325 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/data/ResidentWorldLifeOpportunities.kt` | 84 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/RoleAvatarVisualActions.kt` | 151 | 6 |
-| `app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt` | 1185 | 23 |
+| `app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt` | 1195 | 23 |
 | `app/src/main/java/com/jiacimu/lulu/data/RoleReadablePerformanceBridge.kt` | 24 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/SearchActionIntegrity.kt` | 45 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt` | 1056 | 24 |
+| `app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt` | 1069 | 24 |
 | `app/src/main/java/com/jiacimu/lulu/data/ShortVideoMobileReading.kt` | 269 | 16 |
 | `app/src/main/java/com/jiacimu/lulu/data/SpontaneousInnerVoiceGuide.kt` | 27 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/data/TimedContactCommitmentParser.kt` | 64 | 1 |
@@ -873,7 +873,7 @@
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt` | 2618 | 82 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAlarmSystem.kt` | 317 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAppLockAttempt.kt` | 39 | 4 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt` | 230 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt` | 238 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAppLockNotice.kt` | 119 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAudibleWakeRinger.kt` | 78 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneArgumentPolicy.kt` | 178 | 8 |
@@ -908,7 +908,7 @@
 | `app/src/main/java/com/jiacimu/lulu/system/LuluSharedWebLinks.kt` | 61 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluShoppingAssistPolicy.kt` | 45 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluShoppingLinkShare.kt` | 225 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt` | 593 | 14 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt` | 642 | 15 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatch.kt` | 486 | 14 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatchOverlay.kt` | 179 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt` | 331 | 20 |
@@ -1291,7 +1291,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/NarrativeMemoryRecallIntegrationTest.kt` | 162 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/data/NativeResidentLifeIntegrationTest.kt` | 384 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/OnlineChatBatchStoreTest.kt` | 290 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt` | 1298 | 3 |
+| `app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt` | 1331 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/data/OnlineContinuationPolicyTest.kt` | 133 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/OnlineExpiryUnfinishedWorkTest.kt` | 151 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/PerceptionStimulusLedgerTest.kt` | 112 | 1 |
@@ -1499,7 +1499,7 @@
 | `app/src/test/java/com/jiacimu/lulu/system/LuluShoppingAssistConsentTest.kt` | 34 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/system/LuluShoppingAssistPolicyTest.kt` | 34 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/system/LuluShoppingLinkShareTest.kt` | 215 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/system/LuluStrictModeTest.kt` | 175 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/system/LuluStrictModeTest.kt` | 182 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/system/LuluStudyWatchTest.kt` | 251 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/system/LuluUsageLockPolicyTest.kt` | 23 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/system/LuluVirtualA11yTraversalTest.kt` | 85 | 1 |
