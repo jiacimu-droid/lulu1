@@ -28,6 +28,10 @@ internal object MemoryRecallUsageStore {
         prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     }
 
+    @Synchronized
+    fun observedSince(characterId: String): Instant? =
+        prefs?.getString("observed:$characterId", null)?.let { runCatching { Instant.parse(it) }.getOrNull() }
+
     /** Absence of legacy counters is not evidence of non-use. Start a fresh observation window. */
     @Synchronized
     fun observationStartedAt(characterId: String, now: Instant): Instant? {
