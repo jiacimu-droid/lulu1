@@ -87,6 +87,40 @@ class OnlineChatExperienceTest {
             .isBefore(originalDeadline))
     }
 
+    @Test fun actionableConcernSurvivesSleepWithOneGroundedRecoveryNotAnAuthoredAction() {
+        val context = RuntimeEnvironment.getApplication() as Context
+        initializeStores(context)
+        runCatching { androidx.work.WorkManager.initialize(context, androidx.work.Configuration.Builder().build()) }
+        CharacterInnerLifeStore.initialize(context)
+        CompanionOnlineStore.initialize(context)
+        val role = MigratedDomainStores.characters.create("休眠交接保底").characterId
+        val now = java.time.Instant.now()
+        val event = "sleep-handoff-$role"
+        SharedExperienceTimeline.record(event, role, "私聊", "用户", "目前还没有取得结果",
+            now.minusSeconds(10), triggerExtraction = false, evidenceKind = EventEvidenceKind.UserStatement)
+        CharacterInnerLifeStore.recordCausalTransition(role, event,
+            JSONObject().put("pendingConcerns", org.json.JSONArray().put(JSONObject()
+                .put("status", "open").put("topicKey", "unfinished")
+                .put("focus", "想确认实际结果").put("whyItMatters", "仍在意实际效果")
+                .put("possibleNextStep", "根据真实反馈重新考虑"))),
+            null, null, "silent", "", "", now)
+        CompanionOnlineStore.wakeCharacter(role, CompanionOnlineReason.NewActivity,
+            "真实用户反馈", perceiveNow = false, now = now)
+        assertTrue(CompanionOnlineStore.goOfflineByChoice(role, now))
+        val plan = RoleDayScheduleStore.plans(context, role).single()
+        assertTrue(plan.recoveryConcernCheck)
+        assertFalse(plan.selfInitiated)
+        assertTrue(plan.isConcernCheck())
+        assertEquals(now.plusSeconds(150), plan.dueAt)
+        assertTrue(CompanionSleepHandoff.ensure(context, role, null, now.plusSeconds(1)).ok)
+        assertEquals(1, RoleDayScheduleStore.plans(context, role).size)
+        RoleDayScheduleStore.acknowledgeDueDecisions(context, role, at = plan.dueAt)
+        assertTrue(CompanionSleepHandoff.ensure(context, role, null, plan.dueAt.plusSeconds(1)).ok)
+        assertEquals(1, RoleDayScheduleStore.plans(context, role).size)
+        assertEquals(1, CharacterOpenConcernRuntime.active(
+            CharacterInnerLifeStore.snapshot(role).optJSONArray("openConcerns"), plan.dueAt).size)
+    }
+
     @Test fun fiveMinuteReappraisalCanSaveANewConcernAndHandItOffBeforeRest() {
         val context = RuntimeEnvironment.getApplication() as Context
         initializeStores(context)
