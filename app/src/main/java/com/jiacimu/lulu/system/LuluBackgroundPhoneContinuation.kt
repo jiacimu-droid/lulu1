@@ -201,7 +201,8 @@ internal object LuluBackgroundPhoneContinuation {
         val indexes = (0 until list.length()).sortedByDescending { index ->
             val node = list.optJSONObject(index)
             when {
-                node?.optBoolean("editable") == true -> 3
+                node?.optBoolean("editable") == true -> 4
+                node?.optBoolean("scrollable") == true -> 3
                 LuluVirtualCommentPolicy.isSubmitLabel(node?.optString("name").orEmpty()) ->
                     if (editorYs.any { kotlin.math.abs(it - (node?.optInt("y") ?: -1000)) <= 100 }) 2 else 1
                 else -> 0
@@ -285,7 +286,7 @@ internal object LuluBackgroundPhoneContinuation {
         shouldYield: () -> Boolean = { false },
         completionMode: String? = null,
         commitmentTaskId: String? = null,
-    ): Outcome = LuluBackgroundPhoneSession.duringWork(characterId) {
+    ): Outcome = LuluBackgroundPhoneSession.duringWork(context, characterId) {
         runContinuation(context, characterId, connection, title, requestId, userText, roleReason,
             initialArgs, initialReceipt, initialImage, userRequested, shouldYield, completionMode, commitmentTaskId)
     }

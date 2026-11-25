@@ -31,11 +31,44 @@ internal object LuluBackgroundPhoneSession {
     private val activeWork = MutableStateFlow<Map<String, Int>>(emptyMap())
     val runningWork = activeWork.asStateFlow()
 
-    suspend fun <T> duringWork(characterId: String, work: suspend () -> T): T {
+    // PhoneGo observed HyperOS freezing its foreground agent behind the
+    // launcher. Use the existing WAKE_LOCK permission only while a real
+    // authorized phone task is active. Each lease expires even on process loss.
+    private const val PHONE_WAKE_LEASE_MS = 10 * 60_000L
+    private val wakeLeases = mutableSetOf<android.os.PowerManager.WakeLock>()
+
+    private fun acquireWorkWakeLease(context: Context, characterId: String): android.os.PowerManager.WakeLock? =
+        synchronized(wakeLeases) {
+            if (ownerHasPaused(context) || !LuluRolePhoneAuthorization.isGranted(context, characterId))
+                return@synchronized null
+            runCatching {
+                context.getSystemService(android.os.PowerManager::class.java)
+                    .newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "Lulu:ActivePhoneWork")
+                    .apply { setReferenceCounted(false); acquire(PHONE_WAKE_LEASE_MS) }
+                    .also { wakeLeases.add(it) }
+            }.getOrNull()
+        }
+
+    private fun releaseWorkWakeLease(lease: android.os.PowerManager.WakeLock?) {
+        if (lease == null) return
+        synchronized(wakeLeases) {
+            wakeLeases.remove(lease)
+            runCatching { if (lease.isHeld) lease.release() }
+        }
+    }
+
+    private fun releaseAllWorkWakeLeases() = synchronized(wakeLeases) {
+        wakeLeases.forEach { lease -> runCatching { if (lease.isHeld) lease.release() } }
+        wakeLeases.clear()
+    }
+
+    suspend fun <T> duringWork(context: Context, characterId: String, work: suspend () -> T): T {
+        val lease = acquireWorkWakeLease(context, characterId)
         activeWork.update { it + (characterId to (it.getOrDefault(characterId, 0) + 1)) }
         return try {
             work()
         } finally {
+            releaseWorkWakeLease(lease)
             activeWork.update {
                 val count = it.getOrDefault(characterId, 0)
                 if (count <= 1) it - characterId else it + (characterId to (count - 1))
@@ -470,6 +503,7 @@ internal object LuluBackgroundPhoneSession {
         // The in-memory flag takes effect immediately, before an in-flight
         // model/ADB command releases the lock.
         stoppedByOwner = true
+        releaseAllWorkWakeLeases()
         val ownerContext = context ?: appContext
         if (ownerContext != null) {
             check(ownerContext.getSharedPreferences(OWNER_PREF, Context.MODE_PRIVATE)
@@ -1021,7 +1055,7 @@ internal object LuluBackgroundPhoneSession {
 
     suspend fun execute(
         context: Context, characterId: String, requestId: String, args: JSONObject,
-    ): String = duringWork(characterId) { executeOwned(context, characterId, requestId, args) }
+    ): String = duringWork(context, characterId) { executeOwned(context, characterId, requestId, args) }
 
     private suspend fun executeOwned(
         context: Context, characterId: String, requestId: String, args: JSONObject,
