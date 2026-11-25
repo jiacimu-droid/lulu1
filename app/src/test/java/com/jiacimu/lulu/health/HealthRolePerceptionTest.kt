@@ -23,6 +23,25 @@ class HealthRolePerceptionTest {
         assertFalse(text.contains("110次/分"))
     }
 
+    @Test fun trendUsesOnlyDistinctNonconflictingPastSamples() {
+        val now = Instant.parse("2026-11-25T19:00:00Z")
+        val end = now.epochSecond
+        val text = HealthRolePerception.recentActivityContext(listOf(
+            GadgetbridgeActivitySample(end - 2400, 66, null),
+            GadgetbridgeActivitySample(end - 1200, 72, null),
+            GadgetbridgeActivitySample(end - 1200, 72, null),
+            GadgetbridgeActivitySample(end - 600, 150, null),
+            GadgetbridgeActivitySample(end - 600, 90, null),
+            GadgetbridgeActivitySample(end - 60, 78, null),
+            GadgetbridgeActivitySample(end + 1, 110, null),
+        ), now)
+        assertTrue(text.contains("近30分钟心率2个测量点，范围72—78次/分"))
+        assertTrue(text.contains("近60分钟心率3个测量点，范围66—78次/分"))
+        assertTrue(text.contains("首末66→78"))
+        assertFalse(text.contains("150次/分"))
+        assertFalse(text.contains("110次/分"))
+    }
+
     @Test fun missingAndOldSamplesStayUnknown() {
         val now = Instant.parse("2026-11-25T19:00:00Z")
         val text = HealthRolePerception.recentActivityContext(listOf(

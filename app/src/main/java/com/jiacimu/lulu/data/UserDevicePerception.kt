@@ -93,7 +93,7 @@ internal object UserDevicePerception {
             ?.takeIf { !it.isAfter(now) && Duration.between(it, now).toMinutes() in 0L..30L }
             ?.let { "露露机确有触摸事件；距今${Duration.between(it, now).toMinutes()}分钟" }
             ?: "近30分钟无可核实的露露机触摸记录（不等于没有操作其他应用）"
-        val health = HealthRolePerception.context(now).ifBlank { "未连接健康 App" }
+        val health = HealthRolePerception.reviewContext(now).ifBlank { "未连接健康 App" }
         commitmentReviewEvidenceCue(
             now.atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME),
             screen, interaction, foreground, lastTouch, health,
@@ -115,7 +115,7 @@ internal object UserDevicePerception {
         appendLine("真实使用事件=${usage.take(500)}")
         appendLine("露露机实际触摸=${appTouch.take(160)}")
         appendLine("最近前台应用=${foreground.take(210)}")
-        appendLine("健康/穿戴来源=${health.take(550)}")
+        appendLine("健康/穿戴来源=${health.take(850)}")
         appendLine(fusionGuidance)
         appendLine("判断边界：近期真实交互或触摸是该时段手机被操作的正向线索，" +
             "与‘没有任何使用活动’相矛盾；前台切换只证明切换。屏幕亮、手机在用" +

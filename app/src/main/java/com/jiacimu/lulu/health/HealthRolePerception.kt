@@ -61,14 +61,17 @@ internal object HealthRolePerception {
         GadgetbridgeHealthStore.initialize(context.applicationContext)
     }
 
-    fun recentSleeps(limit: Int = 7): List<HealthSleepObservation> {
+    fun recentSleeps(limit: Int = 7, now: Instant = Instant.now()): List<HealthSleepObservation> {
         val state = GadgetbridgeHealthStore.state.value
         return state.days
             .asSequence()
             .filter { value ->
-                value.sleepMinutes != null || value.sleepStartEpochSeconds != null ||
-                    value.sleepEndEpochSeconds != null || value.deepSleepMinutes != null ||
-                    value.lightSleepMinutes != null || value.remSleepMinutes != null
+                !value.date.isAfter(now.atZone(ZoneId.systemDefault()).toLocalDate()) &&
+                    listOfNotNull(value.sleepStartEpochSeconds, value.sleepEndEpochSeconds)
+                        .all { it <= now.epochSecond } &&
+                    (value.sleepMinutes != null || value.sleepStartEpochSeconds != null ||
+                        value.sleepEndEpochSeconds != null || value.deepSleepMinutes != null ||
+                        value.lightSleepMinutes != null || value.remSleepMinutes != null)
             }
             .sortedBy(GadgetbridgeDaySummary::date)
             .toList()
@@ -116,13 +119,15 @@ internal object HealthRolePerception {
         if (!state.connected) return ""
         val today = now.atZone(ZoneId.systemDefault()).toLocalDate()
         val day = state.days.filter { !it.date.isAfter(today) }.maxByOrNull { it.date }
-        val sleep = latestSleep()
-        if (day == null && sleep == null) return "健康 App 已连接，但暂时没有可读数据"
+        val sleeps = recentSleeps(now = now)
+        val sleep = sleeps.lastOrNull()
+        if (day == null && sleep == null && state.activitySamples.isEmpty())
+            return "健康 App 已连接，但暂时没有可读数据"
         val facts = buildList {
             add("健康来源=已导入的健康记录；导入时间不等于实际测量时间")
             sleep?.let { add("最近一次睡眠：${it.rawFact()}") }
             add(recentActivityContext(state.activitySamples, now))
-            val trend = recentSleeps().dropLast(1).takeLast(3)
+            val trend = sleeps.dropLast(1).takeLast(3)
             if (trend.isNotEmpty()) {
                 add(
                     "此前睡眠=" + trend.joinToString("；") { item ->
@@ -169,7 +174,13 @@ internal object HealthRolePerception {
     internal fun recentActivityContext(samples: List<GadgetbridgeActivitySample>, now: Instant): String = buildString {
         val end = now.epochSecond
         val valid = samples.filter { it.epochSeconds in (end - 7200)..end }
-        val heart = valid.filter { it.heartRate != null }.maxByOrNull { it.epochSeconds }
+        val heartSamples = valid.filter { (it.heartRate ?: 0) in 25..240 }
+            .groupBy { it.epochSeconds }
+            .mapNotNull { (_, rows) ->
+                // Conflicting readings at the same instant cannot be resolved by row order.
+                rows.firstOrNull()?.takeIf { rows.map { row -> row.heartRate }.distinct().size == 1 }
+            }.sortedBy { it.epochSeconds }
+        val heart = heartSamples.lastOrNull()
         if (heart == null) append("近2小时心率采样未知")
         else {
             val at = Instant.ofEpochSecond(heart.epochSeconds)
@@ -185,6 +196,34 @@ internal object HealthRolePerception {
             }
         }
         append("；不得仅凭心率、步数或缺样判断焦虑、疲劳、清醒或入睡")
+        append(heartTrendCue(heartSamples, end))
+    }
+
+    /** Read-only numeric comparisons, not a diagnosis or an estimate of live heart rate. */
+    private fun heartTrendCue(samples: List<GadgetbridgeActivitySample>, end: Long): String = buildString {
+        for (minutes in listOf(30, 60)) {
+            val rows = samples.filter { it.epochSeconds > end - minutes * 60L }
+            append("；近${minutes}分钟心率")
+            if (rows.isEmpty()) append("无采样")
+            else if (rows.size == 1) append("仅1个测量点，变化未知")
+            else {
+                val values = rows.mapNotNull { it.heartRate }
+                append("${rows.size}个测量点，范围${values.minOrNull()}—${values.maxOrNull()}次/分")
+                append("，首末${values.first()}→${values.last()}（采样相隔${(rows.last().epochSeconds - rows.first().epochSeconds) / 60}分钟）")
+            }
+        }
+        append("；仅比较已测样本，非连续监测")
+    }
+
+    /** Review gets fresh samples and dated sleep first; daily summaries cannot crowd them out. */
+    fun reviewContext(now: Instant = Instant.now()): String {
+        val state = GadgetbridgeHealthStore.state.value
+        if (!state.connected) return ""
+        return buildList {
+            add("已导入健康记录（测量时间不等于同步时间）")
+            recentSleeps(limit = 1, now = now).lastOrNull()?.let { add("最近睡眠：${it.rawFact()}") }
+            add(recentActivityContext(state.activitySamples, now))
+        }.joinToString("；")
     }
 
     fun recordLatestSleep(characterId: String): HealthSleepObservation? {

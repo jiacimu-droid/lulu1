@@ -70,6 +70,10 @@ class UserDevicePerceptionTest {
         assertTrue(report.contains("真实触摸"))
         assertTrue(report.contains("健康说明"))
         assertTrue(report.length < 2_500)
+        val recent = "近期心率样本；" + "睡眠事实".repeat(150) + "近60分钟心率趋势"
+        val trendReport = UserDevicePerception.commitmentReviewEvidenceCue(
+            "2026-11-04T01:30:00+08:00", true, "有交互", "前台", "触摸", recent)
+        assertTrue(trendReport.contains("近60分钟心率趋势"))
     }
 
     @Test fun combinedEvidenceKeepsWindowCountsAndUncertainty() {
