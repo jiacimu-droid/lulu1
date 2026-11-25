@@ -351,7 +351,7 @@
 | `app/src/main/java/com/jiacimu/lulu/VoiceUsageAudit.kt` | 72 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/VoiceWakeHandoff.kt` | 51 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/VoiceWakePolicy.kt` | 18 | 4 |
-| `app/src/main/java/com/jiacimu/lulu/VoiceWakeService.kt` | 255 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/VoiceWakeService.kt` | 257 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/VoiceWakeSettings.kt` | 95 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/WatchPlaybackEvidence.kt` | 87 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/WatchTogetherRoom.kt` | 872 | 7 |

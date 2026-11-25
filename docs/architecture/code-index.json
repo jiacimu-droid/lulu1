@@ -6721,7 +6721,7 @@
     "VoiceWakeService": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/VoiceWakeService.kt",
-        "line": 31
+        "line": 33
       }
     ],
     "pause": [
@@ -32629,12 +32629,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/VoiceWakeService.kt",
-      "lines": 255,
-      "sha256": "b942cfe1a66593ef209b91f42c051e6224570e84a6f8b953d3afbca55b64e28b",
+      "lines": 257,
+      "sha256": "9f4c536914dfde75910a9c11a0ab5740ed6d7455543246f8f41fb36f4894090f",
       "symbols": [
         {
           "name": "VoiceWakeService",
-          "line": 31
+          "line": 33
         }
       ]
     },
