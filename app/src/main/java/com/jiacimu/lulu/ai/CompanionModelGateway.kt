@@ -1308,6 +1308,13 @@ class CompanionModelGateway(
                 instruction = instruction, reduced = true,
                 currentIsActualUserMessage = dialogueRequest,
             ) else fullAudit
+            // Compare only locally assembled, actually successful system prompts. No
+            // prompt text or digests are persisted; this is not provider hit telemetry.
+            val prefixReuse = if (fullContext) PromptPrefixReuseAudit.observe(
+                listOf(characterId, connection.baseUrl, connection.model),
+                if (sentReduced) reducedSections else systemOnlySections,
+                modelStartedAt,
+            ) else null
             LuluRepositories.performance.recordGeneration(
                 source = source,
                 title = attemptedModel?.let { "$title · $it" } ?: title,
@@ -1319,6 +1326,9 @@ class CompanionModelGateway(
                 modelOutputCharacters = reply.text.length,
                 cachedTokens = reply.cachedTokens,
                 cacheUsageReported = reply.cacheUsageReported,
+                sharedSystemPrefixBytes = prefixReuse?.sharedBytes,
+                previousSystemRequestGapMillis = prefixReuse?.gapMillis,
+                firstChangedSystemSection = prefixReuse?.firstChangedSection.orEmpty(),
                 estimatedInputTokens = actualAudit.estimatedTextTokens,
                 estimatedOutputTokens = estimateTokens(reply.text.length),
                 breakdown = actualAudit.breakdown,
@@ -1597,7 +1607,7 @@ class CompanionModelGateway(
         }
     }
 
-    private suspend fun requestPostStreamingReply(
+    internal suspend fun requestPostStreamingReply(
         url: String,
         headers: Map<String, String>,
         body: JSONObject,

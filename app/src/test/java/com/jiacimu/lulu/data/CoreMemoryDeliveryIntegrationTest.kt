@@ -105,4 +105,20 @@ class CoreMemoryDeliveryIntegrationTest {
         assertFalse(context.getSharedPreferences("lulu_core_memory_injection_audit_v1",
             Context.MODE_PRIVATE).getString("role:$role", "").orEmpty().contains("核心事实正文"))
     }
+    @Test fun appendingNewCorePreservesOlderRenderedPrefixAndEditsRemainVisible() {
+        fun memory(id: String, text: String, time: String) = MemoryEntry(
+            id = id, characterId = "core-order", content = text, kind = MemoryKind.Fact,
+            source = "手动", occurredAt = null, createdAt = Instant.parse(time),
+            strength = 5, pinned = true, canRecallProactively = true, tier = MemoryTier.Core,
+        )
+        val old = memory("a", "旧核心", "2026-01-01T00:00:00Z")
+        val newer = memory("b", "新核心", "2026-01-02T00:00:00Z")
+        val before = CoreMemoryDelivery.render(listOf(old))
+        val after = CoreMemoryDelivery.render(listOf(newer, old))
+        assertTrue(after.startsWith(before + "\n"))
+        assertTrue(after.contains("新核心"))
+        assertEquals(after, CoreMemoryDelivery.render(listOf(old, newer)))
+        assertFalse(CoreMemoryDelivery.render(listOf(newer)).contains("旧核心"))
+        assertTrue(CoreMemoryDelivery.render(listOf(old.copy(content = "已纠正核心"), newer)).contains("已纠正核心"))
+    }
 }

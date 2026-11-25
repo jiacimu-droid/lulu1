@@ -430,6 +430,10 @@
         "line": 128
       },
       {
+        "path": "app/src/test/java/com/jiacimu/lulu/ai/PromptCacheSectionOrderTest.kt",
+        "line": 48
+      },
+      {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
         "line": 692
       },
@@ -1031,7 +1035,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1915
+        "line": 1941
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
@@ -3164,6 +3168,10 @@
         "line": 34
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/ai/GeminiUsageRequestPolicy.kt",
+        "line": 14
+      },
+      {
         "path": "app/src/main/java/com/jiacimu/lulu/data/AppointmentClock.kt",
         "line": 21
       },
@@ -4829,7 +4837,7 @@
     "duration": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreenOptimized.kt",
-        "line": 332
+        "line": 336
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatTimingTrace.kt",
@@ -5661,7 +5669,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 471
+        "line": 472
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
@@ -6705,59 +6713,59 @@
     "ModelConnectionStore": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 155
+        "line": 156
       }
     ],
     "saveConfiguration": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 161
+        "line": 162
       }
     ],
     "deleteConfiguration": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 200
+        "line": 201
       }
     ],
     "addArchive": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 220
+        "line": 221
       }
     ],
     "updateArchiveReasoningEffort": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 246
+        "line": 247
       }
     ],
     "reasoningEffortFor": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 258
+        "line": 259
       }
     ],
     "removeArchive": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 269
+        "line": 270
       }
     ],
     "selectArchive": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 288
+        "line": 289
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 294
+        "line": 295
       }
     ],
     "selectedArchiveId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 307
+        "line": 308
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
@@ -6767,13 +6775,13 @@
     "clearSleepArchive": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 312
+        "line": 313
       }
     ],
     "resolveConnection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 316
+        "line": 317
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
@@ -6783,19 +6791,19 @@
     "archiveLabel": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 326
+        "line": 327
       }
     ],
     "normalizeBaseUrl": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 469
+        "line": 470
       }
     ],
     "project": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 485
+        "line": 486
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt",
@@ -6809,49 +6817,79 @@
     "asUserMessages": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 499
+        "line": 500
       }
     ],
     "CompanionModelGateway": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 504
+        "line": 505
       }
     ],
     "worldBookSection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 868
+        "line": 871
       }
     ],
     "positionedBooks": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 874
+        "line": 877
+      }
+    ],
+    "readCacheUsage": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
+        "line": 1628
       }
     ],
     "publishVisibleProgress": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1627
+        "line": 1644
       }
     ],
     "consumeEvent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1639
+        "line": 1656
       }
     ],
     "LuluAiServices": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1905
+        "line": 1931
+      }
+    ],
+    "cacheTokens": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ai/GeminiUsageRequestPolicy.kt",
+        "line": 12
+      }
+    ],
+    "expectsFinalUsage": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ai/GeminiUsageRequestPolicy.kt",
+        "line": 21
+      }
+    ],
+    "isFinalUsage": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ai/GeminiUsageRequestPolicy.kt",
+        "line": 24
+      }
+    ],
+    "shouldFinishChoiceStream": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ai/GeminiUsageRequestPolicy.kt",
+        "line": 27
       }
     ],
     "addStreamingUsageWhenSupported": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/GeminiUsageRequestPolicy.kt",
-        "line": 12
+        "line": 30
       }
     ],
     "configured": [
@@ -12201,61 +12239,61 @@
     "ApiDailyRequestCount": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalPerformanceRepository.kt",
-        "line": 43
+        "line": 44
       }
     ],
     "ApiUsageSummary": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalPerformanceRepository.kt",
-        "line": 50
+        "line": 51
       }
     ],
     "TokenBreakdownItem": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalPerformanceRepository.kt",
-        "line": 61
+        "line": 62
       }
     ],
     "TokenConsoleRecord": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalPerformanceRepository.kt",
-        "line": 67
+        "line": 68
       }
     ],
     "PerformanceTimingRecord": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalPerformanceRepository.kt",
-        "line": 101
+        "line": 103
       }
     ],
     "PerformanceErrorRecord": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalPerformanceRepository.kt",
-        "line": 117
+        "line": 119
       }
     ],
     "List": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalPerformanceRepository.kt",
-        "line": 127
+        "line": 129
       }
     ],
     "LocalPerformanceRepository": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalPerformanceRepository.kt",
-        "line": 140
+        "line": 142
       }
     ],
     "recordModelHandoff": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalPerformanceRepository.kt",
-        "line": 257
+        "line": 259
       }
     ],
     "updateDurations": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalPerformanceRepository.kt",
-        "line": 408
+        "line": 413
       }
     ],
     "Key": [
@@ -30486,8 +30524,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreenOptimized.kt",
-      "lines": 590,
-      "sha256": "dda021d422b284763687b7f93852c62dbb01755c0fedf7240738de118a08ea6d",
+      "lines": 594,
+      "sha256": "0844077ab4b9ac5bdde37525db50fe9c9025ff8653ab6e7117f590268e3d1c87",
       "symbols": [
         {
           "name": "OptimizedPerformanceFeatureScreen",
@@ -30495,7 +30533,7 @@
         },
         {
           "name": "duration",
-          "line": 332
+          "line": 336
         }
       ]
     },
@@ -32152,8 +32190,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-      "lines": 1923,
-      "sha256": "23adb912389c65d30572ab580ee9f2ba996da99d660632e906ea0b1b9bb94f08",
+      "lines": 1949,
+      "sha256": "84e1c333f56953cababe48998b88989d75185f1e139a5d15f8fdaab473bbefdf",
       "symbols": [
         {
           "name": "ApiConfiguration",
@@ -32189,110 +32227,134 @@
         },
         {
           "name": "ModelConnectionStore",
-          "line": 155
+          "line": 156
         },
         {
           "name": "saveConfiguration",
-          "line": 161
+          "line": 162
         },
         {
           "name": "deleteConfiguration",
-          "line": 200
+          "line": 201
         },
         {
           "name": "addArchive",
-          "line": 220
+          "line": 221
         },
         {
           "name": "updateArchiveReasoningEffort",
-          "line": 246
+          "line": 247
         },
         {
           "name": "reasoningEffortFor",
-          "line": 258
+          "line": 259
         },
         {
           "name": "removeArchive",
-          "line": 269
+          "line": 270
         },
         {
           "name": "selectArchive",
-          "line": 288
+          "line": 289
         },
         {
           "name": "selectArchive",
-          "line": 294
+          "line": 295
         },
         {
           "name": "selectedArchiveId",
-          "line": 307
+          "line": 308
         },
         {
           "name": "clearSleepArchive",
-          "line": 312
+          "line": 313
         },
         {
           "name": "resolveConnection",
-          "line": 316
+          "line": 317
         },
         {
           "name": "archiveLabel",
-          "line": 326
+          "line": 327
         },
         {
           "name": "normalizeBaseUrl",
-          "line": 469
+          "line": 470
         },
         {
           "name": "create",
-          "line": 471
+          "line": 472
         },
         {
           "name": "project",
-          "line": 485
+          "line": 486
         },
         {
           "name": "asUserMessages",
-          "line": 499
+          "line": 500
         },
         {
           "name": "CompanionModelGateway",
-          "line": 504
+          "line": 505
         },
         {
           "name": "worldBookSection",
-          "line": 868
+          "line": 871
         },
         {
           "name": "positionedBooks",
-          "line": 874
+          "line": 877
+        },
+        {
+          "name": "readCacheUsage",
+          "line": 1628
         },
         {
           "name": "publishVisibleProgress",
-          "line": 1627
+          "line": 1644
         },
         {
           "name": "consumeEvent",
-          "line": 1639
+          "line": 1656
         },
         {
           "name": "LuluAiServices",
-          "line": 1905
+          "line": 1931
         },
         {
           "name": "initialize",
-          "line": 1915
+          "line": 1941
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/GeminiUsageRequestPolicy.kt",
-      "lines": 21,
-      "sha256": "3eede6f74f11bb2ed53f9f18120f8f0e373b6e1441489487faa548cfe4fc0815",
+      "lines": 40,
+      "sha256": "33fb43e1ba0118ee367132387492822b372ce81f2c39fd2fd1574309f735224b",
       "symbols": [
         {
-          "name": "addStreamingUsageWhenSupported",
+          "name": "cacheTokens",
           "line": 12
+        },
+        {
+          "name": "read",
+          "line": 14
+        },
+        {
+          "name": "expectsFinalUsage",
+          "line": 21
+        },
+        {
+          "name": "isFinalUsage",
+          "line": 24
+        },
+        {
+          "name": "shouldFinishChoiceStream",
+          "line": 27
+        },
+        {
+          "name": "addStreamingUsageWhenSupported",
+          "line": 30
         }
       ]
     },
@@ -32421,8 +32483,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/PromptCacheSectionOrder.kt",
-      "lines": 24,
-      "sha256": "0e19fc333f729921c31b948faa2973de7bb7ba0487df48eb4e4bfa5f70d03fc4",
+      "lines": 25,
+      "sha256": "cf531fbb2c7c932d48945a5ca793cc328c41ee24fe531f66f754b32fa71c0626",
       "symbols": [
         {
           "name": "arrange",
@@ -37514,8 +37576,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/LocalPerformanceRepository.kt",
-      "lines": 666,
-      "sha256": "1b671374f2a5927cf8523c62418462e9d6380483cddc00098f431fc0f9bfdd8b",
+      "lines": 677,
+      "sha256": "740154fd4883de1e4fea51b9b4085068406bc762de86ddd94bf562c76be5ed9d",
       "symbols": [
         {
           "name": "ApiUsageSource",
@@ -37531,43 +37593,43 @@
         },
         {
           "name": "ApiDailyRequestCount",
-          "line": 43
+          "line": 44
         },
         {
           "name": "ApiUsageSummary",
-          "line": 50
+          "line": 51
         },
         {
           "name": "TokenBreakdownItem",
-          "line": 61
+          "line": 62
         },
         {
           "name": "TokenConsoleRecord",
-          "line": 67
+          "line": 68
         },
         {
           "name": "PerformanceTimingRecord",
-          "line": 101
+          "line": 103
         },
         {
           "name": "PerformanceErrorRecord",
-          "line": 117
+          "line": 119
         },
         {
           "name": "List",
-          "line": 127
+          "line": 129
         },
         {
           "name": "LocalPerformanceRepository",
-          "line": 140
+          "line": 142
         },
         {
           "name": "recordModelHandoff",
-          "line": 257
+          "line": 259
         },
         {
           "name": "updateDurations",
-          "line": 408
+          "line": 413
         }
       ]
     },
@@ -50441,8 +50503,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiUsageRequestPolicyTest.kt",
-      "lines": 37,
-      "sha256": "def902a427d488e18c43022e2eb2f9306ab906b6dbe2c9b3853f6485ff7ff79a",
+      "lines": 50,
+      "sha256": "2373b356b316d7bd14e85e710032a3acd05ba8b580407f43e312b38b4ad977ed",
       "symbols": [
         {
           "name": "GeminiUsageRequestPolicyTest",
@@ -50574,12 +50636,16 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/PromptCacheSectionOrderTest.kt",
-      "lines": 48,
-      "sha256": "e2348cf44dda68d133ee6af6684f717cc9a5b8abbb155e864be81a6c90e59ab4",
+      "lines": 62,
+      "sha256": "d7c6ce50f7ab113e7269972cc8ee9972644374a712066ff6d9d9ec99f0a36931",
       "symbols": [
         {
           "name": "PromptCacheSectionOrderTest",
           "line": 5
+        },
+        {
+          "name": "prompt",
+          "line": 48
         }
       ]
     },
