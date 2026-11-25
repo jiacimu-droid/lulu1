@@ -266,7 +266,7 @@ internal fun WorldOwnerHomeItemsDialog(onDismiss: () -> Unit, initialMode:Int=0)
                         5 -> {
                             item { Text("家中的收纳 · 取出才会回到随身背包",fontSize=12.sp) }
                             if(stored.isEmpty())item{Text("收纳柜暂时是空的")}
-                            items(stored.entries,key={it.key}){entry ->
+                            items(stored.entries.toList(),key={it.key}){entry ->
                                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
                                     DigitalWorldEconomy.byName(entry.key)?.let{WorldItemArt(it,edge=48.dp)}
                                     Column(Modifier.weight(1f)){Text(entry.key);Text("已收起 ${entry.value} 件",fontSize=11.sp)}
