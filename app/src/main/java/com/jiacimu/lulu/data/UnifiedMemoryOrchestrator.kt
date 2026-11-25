@@ -54,6 +54,8 @@ data class UnifiedMemoryContext(
     val retrievalFocus: String = "",
     /** Read-only groups of existing event IDs, not another fact store. */
     val recentTurns: List<RecentSemanticTimeline.Turn> = emptyList(),
+    /** Exact matching vector slices are transient retrieval hints, not edited memories. */
+    val matchedExcerpts: Map<String, String> = emptyMap(),
 ) {
     // A context object is also passed between scenes and low-budget renderers.
     // Never trust the incoming lists as already scoped: even if an adapter
@@ -150,7 +152,7 @@ data class UnifiedMemoryContext(
         val recentBudget = (remainingBudget * 0.42).toInt()
         val evidenceBudget = (remainingBudget * 0.36).toInt()
         val summaryBudget = (remainingBudget - recentBudget - evidenceBudget).coerceAtLeast(120)
-        val summary = PromptMemoryRenderer.renderWithTrace(ownedMemories, summaryBudget)
+        val summary = PromptMemoryRenderer.renderWithTrace(ownedMemories, summaryBudget, matchedExcerpts)
         recordActualPrompt(summary, evidenceBudget, recentBudget)
         // 同类记录统计只给事实（次数、日期、数值），怎么说由模型自己决定；本轮没有可量同类记录时为空。
         val patternNote = MemoryPatternNotes.build(ownedMemories, LuluRepositories.memory.snapshot(characterId), characterId)
@@ -204,7 +206,8 @@ object UnifiedMemoryOrchestrator {
         val memories = selectMemoryWithinBudget(recalled.filterNot { it.id in coreIds }.filter { memory ->
             val sourceIds = memory.sourceEventIds()
             sourceIds.isEmpty() || sourceIds.any { sourceId -> sourceId !in seenIds }
-        }, characterBudget = memoryCharacterBudget.coerceAtLeast(0), safetyLimit = recallLimit)
+        }, characterBudget = memoryCharacterBudget.coerceAtLeast(0), safetyLimit = recallLimit,
+            projectedLengths = recall.matchedExcerpts.mapValues { it.value.length })
         val focus = RelevantMemoryRecall.focusQuery(query)
         val dateRange = memoryTimeRange(focus)
         // Explicit dates follow the character/time SQLite index instead of
@@ -247,6 +250,7 @@ object UnifiedMemoryOrchestrator {
             sourceEvents = sourceEvents,
             recentEvents = promptRecentEvents,
             recentTurns = promptRecentTurns,
+            matchedExcerpts = recall.matchedExcerpts.filterKeys(retained::contains),
             activeTaskContext = activeTasks,
             evidenceCharacterBudget = evidenceCharacterBudget,
             recentCharacterBudget = recentCharacterBudget,

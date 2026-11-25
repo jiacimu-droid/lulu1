@@ -31,7 +31,7 @@ internal object MemoryEmbeddingIndex {
             val target = File(root, DIRECTORY)
             // App/test contexts may be recreated while this singleton survives.
             // Do not keep writing to a stale (or deleted) cache directory.
-            if (directory == target && target.isDirectory) return
+            if (directory == target && target.isDirectory && facetsDirectory?.isDirectory == true) return
             // V1 filenames did not retain any reversible memory identity, so they could not be
             // removed when a source memory was deleted. Drop that cache once during V2 migration.
             runCatching { File(root, LEGACY_DIRECTORY).deleteRecursively() }
@@ -41,7 +41,7 @@ internal object MemoryEmbeddingIndex {
         }
     }
 
-    data class Document(val key: String, val text: String)
+    data class Document(val key: String, val text: String, val exactExcerpt: String? = null)
 
     /** Metadata is a retrieval hint, not a new fact. Atomic extracted memories
      * get one vector; long legacy/manual entries also get overlapping views. */
@@ -50,18 +50,19 @@ internal object MemoryEmbeddingIndex {
             .filter(String::isNotBlank).distinct().joinToString("；")
         val body = memory.content
         val views = buildList {
-            add(if (body.length <= 2400) body else body.take(1200) + "\n" + body.takeLast(1200))
+            add(null to (if (body.length <= 2400) body else body.take(1200) + "\n" + body.takeLast(1200)))
             if (body.length > 650) {
                 val last = (body.length - 600).coerceAtLeast(0)
                 val starts = (0..last step 480).toList().let { (it + last).distinct() }
                 val selected = if (starts.size <= 8) starts else
                     (0..7).map { starts[it * (starts.size - 1) / 7] }
-                selected.forEach { start -> add(body.substring(start, minOf(start + 600, body.length))) }
+                selected.forEach { start -> add(start to body.substring(start, minOf(start + 600, body.length))) }
             }
-        }.filter(String::isNotBlank).distinct()
-        return views.mapIndexed { index, view ->
+        }.filter { it.second.isNotBlank() }.distinctBy { it.second }
+        return views.mapIndexed { index, (start, view) ->
             val text = if (metadata.isBlank()) view else "$metadata\n$view"
-            Document("v3|${connection.baseUrl.trimEnd('/')}|${connection.model}|${memory.id}|$index|${sha256(text)}", text)
+            val excerpt = start?.let { "【记忆原文片段字符${it + 1}-${it + view.length}/${body.length}；其余未注入】$view" }
+            Document("v3|${connection.baseUrl.trimEnd('/')}|${connection.model}|${memory.id}|$index|${sha256(text)}", text, excerpt)
         }
     }
 
@@ -95,7 +96,9 @@ internal object MemoryEmbeddingIndex {
         if (vector == null) {
             file.delete()
         } else {
-            file.setLastModified(System.currentTimeMillis())
+            // Durable active facets are not LRU-evicted; avoid rewriting
+            // filesystem metadata on every recall.
+            Unit
         }
         vector
     }

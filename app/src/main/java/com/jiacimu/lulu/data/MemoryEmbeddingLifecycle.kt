@@ -3,6 +3,7 @@ package com.jiacimu.lulu.data
 import android.content.Context
 import com.jiacimu.lulu.LuluRepositories
 import com.jiacimu.lulu.core.MemoryEntry
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -25,7 +26,7 @@ internal object MemoryEmbeddingLifecycle {
     private const val BATCH_SIZE = 24
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val characterJobs = mutableMapOf<String, Job>()
-    private val signatures = mutableMapOf<String, Map<String, Int>>()
+    private val signatures = ConcurrentHashMap<String, Map<String, Int>>()
     private val indexMutex = Mutex()
     private var started = false
     private var appContext: Context? = null
@@ -67,9 +68,10 @@ internal object MemoryEmbeddingLifecycle {
     }
 
     private suspend fun sync(characterId: String, memories: List<MemoryEntry>) = indexMutex.withLock {
+        val validIds = liveMemoryIds(memories, characterId)
         val active = memories.filter { memory ->
-            memory.canRecallProactively &&
-                MemoryValidityStore.isActive(memory.id) && memoryHasLiveSources(memory, characterId) &&
+            memory.canRecallProactively && !memory.isCoreMemory() &&
+                MemoryValidityStore.isActive(memory.id) && memory.id in validIds &&
                 DigitalLifeProfileStore.allowsTimestamp(characterId, memory.occurredAt ?: memory.createdAt)
         }
         val previous = signatures[characterId].orEmpty()
@@ -93,9 +95,10 @@ internal object MemoryEmbeddingLifecycle {
         // caches, failed writes and interrupted migrations must recover.
         val documents = active.associate { memory -> memory.id to MemoryEmbeddingIndex.documents(connection, memory) }
         val missing = active.sortedByDescending { it.occurredAt ?: it.createdAt }.flatMap { memory ->
-            documents.getValue(memory.id).filterNot { MemoryEmbeddingIndex.has(it.key, memory.id) }
-                .map { memory to it }
-        }
+            documents.getValue(memory.id).mapIndexedNotNull { index, document ->
+                if (MemoryEmbeddingIndex.has(document.key, memory.id)) null else Triple(index, memory, document)
+            }
+        }.sortedBy { it.first }.map { it.second to it.third }
         // Bounded incremental migration avoids billing a whole library on the
         // first app launch. Subsequent emissions and periodic scans resume it.
         missing.take(BATCH_SIZE * 2).chunked(BATCH_SIZE).forEach { batch ->
@@ -116,7 +119,8 @@ internal object MemoryEmbeddingLifecycle {
                 }
             }
         }
-        active.forEach { memory ->
+        val touched = missing.take(BATCH_SIZE * 2).mapTo(hashSetOf()) { it.first.id }
+        active.filter { it.id in touched || previous[it.id] != current[it.id] }.forEach { memory ->
             val keys = documents.getValue(memory.id).mapTo(hashSetOf()) { it.key }
             if (keys.isNotEmpty() && keys.all { MemoryEmbeddingIndex.has(it, memory.id) }) {
                 MemoryEmbeddingIndex.retain(memory.id, keys)
@@ -126,5 +130,6 @@ internal object MemoryEmbeddingLifecycle {
     }
 
     private fun signature(memory: MemoryEntry): Int = 31 * memory.content.hashCode() +
-        17 * memory.content.length + memory.canRecallProactively.hashCode()
+        17 * memory.content.length + memory.canRecallProactively.hashCode() +
+        31 * memory.subject.hashCode() + 17 * memory.slot.hashCode() + memory.sceneKey.hashCode()
 }
