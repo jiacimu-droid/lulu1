@@ -93,6 +93,13 @@ class LuluStrictModeTest {
             emptySet(), false, blocked))
     }
 
+    @Test fun bothLockModesUseTheImmediateEnforcer() {
+        assertTrue(LuluStrictMode.usesFastEnforcer("home"))
+        assertTrue(LuluStrictMode.usesFastEnforcer("lockdown"))
+        assertFalse(LuluStrictMode.usesFastEnforcer("return"))
+        assertFalse(LuluStrictMode.usesFastEnforcer("observe"))
+    }
+
     @Test fun fullLockdownBlocksAllOrdinaryAppsButNotLuluOrProtectedSystem() {
         val lulu = "com.jiacimu.lulu"
         val ordinaryVideo = "com.ss.android.ugc.aweme"
