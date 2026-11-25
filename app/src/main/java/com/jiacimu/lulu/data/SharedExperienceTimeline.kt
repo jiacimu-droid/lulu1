@@ -543,9 +543,10 @@ object SharedExperienceTimeline {
 
     /** Select verified-navigation candidates before the working-set limit.
      * Parsed validation and owner/source revision gates remain in the caller. */
-    internal fun recentNavigationResults(characterId: String, now: Instant): List<SharedTimelineEvent> =
-        query(characterId, 24, until = now, sources = setOf("tool-router"),
-            contentContains = "navigationCompleted")
+    internal fun recentNavigationResults(characterId: String, now: Instant,
+        packageName: String? = null): List<SharedTimelineEvent> =
+        query(characterId, if (packageName == null) 24 else 64, until = now, sources = setOf("tool-router"),
+            contentContains = "navigationCompleted", contentContainsAlso = packageName)
 
     fun recentEvents(characterId: String, limit: Int): List<SharedTimelineEvent> =
         if (limit <= 0) emptyList() else query(characterId, limit).sortedBy(SharedTimelineEvent::occurredAt)
@@ -832,7 +833,7 @@ object SharedExperienceTimeline {
         sourceLike: String? = null, after: Instant? = null,
         until: Instant? = null, statementOnly: Boolean = false,
         sources: Set<String> = emptySet(), before: SharedTimelineEvent? = null,
-        contentContains: String? = null): List<SharedTimelineEvent> {
+        contentContains: String? = null, contentContainsAlso: String? = null): List<SharedTimelineEvent> {
         val database = helper?.readableDatabase ?: return emptyList()
         // Session conversations must preserve the observed INSERT sequence
         // for events sharing one millisecond. IDs are opaque and are NOT a
@@ -854,6 +855,7 @@ object SharedExperienceTimeline {
             if (until != null) add("occurred_at <= ?")
             if (statementOnly) add("evidence_kind IN (?, ?)")
             if (contentContains != null) add("instr(content, ?) > 0")
+            if (contentContainsAlso != null) add("instr(content, ?) > 0")
             if (before != null) add("(occurred_at < ? OR (occurred_at = ? AND id < ?))")
         }.joinToString(" AND ")
         val args = buildList {
@@ -869,6 +871,7 @@ object SharedExperienceTimeline {
                 add(EventEvidenceKind.CharacterStatement.name)
             }
             if (contentContains != null) add(contentContains)
+            if (contentContainsAlso != null) add(contentContainsAlso)
             if (before != null) {
                 add(before.occurredAt.toEpochMilli().toString())
                 add(before.occurredAt.toEpochMilli().toString())
