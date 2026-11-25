@@ -1211,36 +1211,18 @@ internal object CompanionActionRuntime {
                     )
                     val locationAfter = DigitalWorldStore.locationOf(characterId)
                     WorldLifeEpisodeStore.initialize(context)
-                    val recentEpisode = WorldLifeEpisodeStore.recentAt(
-                        characterId, locationAfter, now,
-                    )
-                    // Actual life incidents are inherently eventful; a routine
-                    // move/rest is NOT a story merely because it was executed.
-                    // For ordinary leisure the character's own optional scene
-                    // intention is the signal, not a keyword/word-count rule.
-                    val meaningfulWorldEvent = worldAction == "handle_incident"
-                    val hasPersonalSceneIntent =
-                        args.optString("lifeScene").isNotBlank() ||
-                            args.optString("lifeSceneTitle").isNotBlank()
-                    // When arriving among other characters, the actual encounter gets
-                    // its own one-time literary chapter. Do not also publish a
-                    // same-minute generic outing chapter for the same arrival.
-                    val joiningEncounter = previousLocation != locationAfter &&
-                        DigitalWorldStore.state.value.characterLocations.any { (otherId, place) ->
-                            otherId != characterId && place == locationAfter &&
-                                DigitalLifeProfileStore.isEnabled(otherId)
-                        }
+                    // Social encounters own their witnessed chapters. Ordinary
+                    // movement and leisure are recorded without a literary job.
                     val shouldWriteScene = worldResult.evidenceId.isNotBlank() &&
-                        (meaningfulWorldEvent ||
-                            (worldAction in leisureActions && hasPersonalSceneIntent &&
-                                recentEpisode == null && !joiningEncounter))
+                        WorldLifeNarrativeGuide.shouldQueuePersonalEpisode(
+                            worldAction, args.optString("lifeSceneTitle"), args.optString("lifeScene"))
                     // The world receipt is already durable. Writing is a separate
                     // best-effort task; failures must never reverse the real action.
                     if (shouldWriteScene) {
                         runCatching {
                             WorldLifeEpisodeWorker.enqueue(context, characterId, locationAfter,
                                 worldResult.evidenceId, args.optString("lifeSceneTitle"), args.optString("lifeScene"),
-                                category = if (meaningfulWorldEvent) "incident" else "outing")
+                                category = "incident")
                         }.onFailure { error ->
                             com.jiacimu.lulu.LuluRepositories.performance.recordError(
                                 source = "生活小剧场", title = "后台写作排程未完成",

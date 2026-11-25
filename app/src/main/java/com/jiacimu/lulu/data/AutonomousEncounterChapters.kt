@@ -189,6 +189,14 @@ internal object AutonomousEncounterChapters {
             appendLine("【人物已设定的外在气质与说话风格，仅供文学表现，不是新事件或任何人讲过的话】")
             appendLine(WorldSceneParticipantProfile.context(ids, forNarrator = true))
             appendLine(WorldSceneParticipantProfile.instruction)
+            val earlierMeetings = DigitalWorldStore.state.value.meetings.filter { past ->
+                past.id != meeting.id && past.endedAt?.let { !it.isAfter(meeting.startedAt) } == true
+            }
+            val sharedPast = AutonomousSocialRuntime.witnessedSharedEncounterContext(ids, earlierMeetings)
+            if (sharedPast.isNotBlank()) {
+                appendLine("【此前共同亲历的真实会面｜只用于承接，不是本场新增事件】")
+                appendLine(sharedPast)
+            }
             appendLine("【当事人共同可见的现有关系事实】")
             appendLine(CharacterSocialRelationship.contextForGroup(ids).ifBlank { "尚无全部见证者共同确认的既往互动" })
             appendLine("【本场主人到访与离场｜按各角色实际收到的原始通知隔离；不能从只有到访的通知推断主人仍在】")
@@ -236,12 +244,13 @@ internal object AutonomousEncounterChapters {
                     并分别呈现每位在场者从公开行为角度能看见的不同侧面。
                     输出一个 JSON 对象：
                     {"chapters":[{"characterId":"真实参与者ID","title":"鲜活具体的篇名","scene":"围绕本次真实事件充分展开、有完整发展与收束的短篇"}]}
-                    chapters 必须包含名单里的每人各一篇，不能重复 ID，不要 JSON 外说明。
+                    若本场只有重复寒暄、没有值得展开的具体互动或个人观察，可依文末规则整场 publication=skip，不输出 chapters；若决定成篇，chapters 必须包含名单里的每人各一篇，不能重复 ID，不要 JSON 外说明。
                     同一场戏可以有很多真实对话轮次，也可以在意外小事后出现格外尴尬的沉默：
                     关系生疏的人可能无从接话，熟悉的人可能自然打趣，甚至关系紧张的人可能更难堪。
                     只依据真实角色外在设定和已证实的行为写出趣味、节奏、态度、细微波折，
                     而不是把事实压缩成一段风景或一句寒暄。人物可以不同意、冷淡、尴尬、说笑，
                     不强制亲密或煽情。每篇自然围绕自己可见的行为选择组织，不要求同一开头。
+                    若与之前共同经历相连，简洁承接已说过的事，让读者理解关系为什么延续或变化；若本次留下真实未决事项，让它成为自然余味。不同视角可以有完全不同的理解，不代写无证据的情感变化，不把文学正文变成下一次会面的事实。
                     请按角色自己的到访通知与当时已保存的心声，承接其为何来到这里、是否要找主人及随后如何改变想法。
                     不能凭角色收到到访通知就假设主人现在仍在场，也不能把主人写成已参与本场角色对话；若确有离场通知，要让其作为可知的事实进入对应视角。
                     私人心境只用于所属 characterId 的章节，绝不能写成其他角色知道的内容，或引用成已说出口的台词；没有证据时留白，不为剧情补造动机。

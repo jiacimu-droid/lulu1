@@ -514,6 +514,12 @@ internal object AutonomousSocialRuntime {
                     appendLine(WorldSceneParticipantProfile.instruction)
                     appendLine("已有共同亲历的公开会面：${sharedPast.ifBlank { "暂无" }}")
                     appendLine("双方共同可见的现有关系事实：$socialHistory")
+                    // Pairwise history belongs only to the people who witnessed it.
+                    if (participantIds.size > 2) peers.forEach { peer ->
+                        val pairPast = witnessedSharedEncounterContext(listOf(speakerId, peer),
+                            DigitalWorldStore.state.value.meetings)
+                        if (pairPast.isNotBlank()) appendLine("【你与${characters.getValue(peer).displayName}亲历的旧会面】\n$pairPast")
+                    }
                     appendLine("你本人对对方的主观看法（对方未必知道）：")
                     appendLine(CharacterSocialRelationship.perspectivesFor(speakerId, peers))
                     if (scenePlan.moment != null && directedMoment == null)
@@ -545,6 +551,7 @@ internal object AutonomousSocialRuntime {
                     choice=quiet 时 beats 为空；若想开口或做动作，choice=engage，reason 不为空。
                     允许说话、小玩笑、观念不同、邀请、婉拒、主动帮忙、关心、紧张和不喜欢；
                     不要求每轮发生大事，更不强制每个人成为朋友。根据真实关系和个人性格自然选择。
+                    再次相遇时，若旧会面存在真正说过的邀约、约定、竞争、分歧、共同兴趣或尚未谈完的事，结合自己的愿望决定继续、拒绝、追问、改期、放下或换话题，不要每次从陌生人寒暄开始。
                     如果已经有人说话，优先决定是否要回应这句真正说出口的话，不要机械重新寒暄。
                     仅可记录本人公开发言和微动作；不能替对方表演、宣布对方心意、替对方接受邀请。
                     提出一起玩、下次见、加好友可以是口头愿望，不等于完成游戏、预约或建立好友关系。
@@ -553,6 +560,7 @@ internal object AutonomousSocialRuntime {
                     私人想法只回传到本人心理系统，不能当作公开事实，不能越权知晓其他人私聊、记忆或日记。
                     假如本轮实际看到、听到的情况让你有新的未出口念头，给 innerThought 配本人此时的依据：innerThoughtBasis={"focus":"刚感知到的具体言行或处境","change":"本人产生的新反应","unsaidWhy":"若适用，为什么没说"}。有新的心情可加 mood。即便决定安静，也可以记录这些私人反应；没有就留空。
                     你可以对其他人的实际行为形成个人评价、挂心或未来意愿，但没有证据就留空。
+                    有具体新印象、原印象被证实或修正时，用 innerLife.social={targetId:在场真实ID,interpretation:本人看法,reason:具体已见言行} 记录自己的方向性理解；对方的看法由对方自己保存。真正想日后再见、继续共同兴趣或兑现承诺时，用已有 motives 或实际 steps 安排；没有变化可省略，不因为小说需要制造愿望。
                     若此次相遇让你确实想马上做件有结果的事，可另选填 appraisal={"ownActivity":{"stage":"decided","action":"digital_world|solo_game","worldAction":"use_location|handle_incident","activityId":"上文列出的当前地点真实活动ID","incidentId":"真实持续事件ID","approach":"该事件支持的操作","gameId":"block_island","whyNow":"此刻自己决定行动的原因"}}。
                     独立游戏选 solo_game，gameId 必须是 memory_match、yacht_dice、block_island 或 relic_escape 四个真实可玩的ID之一；小岛可玩一段并保留永久存档，摸金要实际撤离才带出藏品；可自主决定是否要独玩或邀请熟人另行对战，不必只选骰子。世界动作选 digital_world，按真实参数填写。没有当场行动的意愿就完全省略 appraisal。
                     你只能替自己决定后续行动，不能让对方也执行；必须经已有执行器验证成功后才算做过，邀请别人不等于别人同意。
@@ -675,6 +683,7 @@ internal object AutonomousSocialRuntime {
         val directorInstruction = """
                 你是生活小剧场导演，必须尊重人物既有性格和真实关系，而非机械安排寒暄。你的职责是编排已经在同一真实地点碰面的人如何获得交流机会；不能为了剧情热闹安排他们改变地点，更不能让所有人都聚到咖啡馆。
                 陌生、尴尬、亲密、互相戒备或熟络的人，其停顿、玩笑、试探和边界完全不同。
+                把数字世界当作连续发展的群像故事而非独立小品。先检查共同亲历的旧会面中是否有真实未完话题、约定、比赛、分歧或共同兴趣；适合当前场合就安排接续的具体机会，不预写结局。初次相遇从双方真实目的和地点可用活动中寻找交集。让出场机会形成因果推进：提出一件具体事、让对方自主回应、再给当事人根据刚才回应作选择的空间。不要用重复的客套闲聊凑足段数。
                 有趣来自两个人真实性格的碰撞，也可以来自尴尬的安静；不必每次搞笑、跌倒或恋爱。
                 已有世界事件若确实发生，可以围绕它编排交流；没有新事件，也完全可以凭双方真实兴趣、关系和正在做的事形成完整互动。创意策划不能制造实际事故、拍照、物品或对方行为。
                 优先承接人物这次移动的原有目的及主人到访／离场记录：有人为找主人而来时，不要硬改写成互不相干的闲聊；可安排询问、寻找或等待的互动机会，但不能宣称已经见到主人。再从各人完整稳定人设、实际关系与现场用途里选一件这几个人碰在一起才有趣的事：具体的兴趣差异、想试探又拿不准的邀请、已有话题上的不同意见，或你选择的小插曲。给出场面与行动机会，不能只写“开场、推进、余味”标签；不套统一客气、温柔或尴尬模板。
