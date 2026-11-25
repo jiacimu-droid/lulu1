@@ -28,6 +28,17 @@ internal object MemoryRecallUsageStore {
         prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     }
 
+    /** Absence of legacy counters is not evidence of non-use. Start a fresh observation window. */
+    @Synchronized
+    fun observationStartedAt(characterId: String, now: Instant): Instant? {
+        val storage = prefs ?: return null
+        if (characterId.isBlank()) return null
+        val key = "observed:$characterId"
+        val existing = storage.getString(key, null)?.let { runCatching { Instant.parse(it) }.getOrNull() }
+        if (existing != null && !existing.isAfter(now)) return existing
+        return if (storage.edit().putString(key, now.toString()).commit()) now else null
+    }
+
     /** Read once for ranking/UI; never parse the full JSON per candidate memory. */
     @Synchronized
     fun snapshot(characterId: String): Map<String, MemoryRecallUsage> {
@@ -92,7 +103,7 @@ internal object MemoryRecallUsageStore {
     /** A reset/new life must not inherit private recall history from the old one. */
     @Synchronized
     fun clearCharacter(characterId: String) {
-        if (characterId.isNotBlank()) prefs?.edit()?.remove("usage:$characterId")?.commit()
+        if (characterId.isNotBlank()) prefs?.edit()?.remove("usage:$characterId")?.remove("observed:$characterId")?.commit()
     }
 
     /** Remove private usage metadata with a user-deleted memory. */
