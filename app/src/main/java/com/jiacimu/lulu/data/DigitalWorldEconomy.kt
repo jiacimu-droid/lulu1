@@ -2,7 +2,19 @@ package com.jiacimu.lulu.data
 
 /** All prices are program-owned; model prose cannot choose a price or mint money. */
 internal object DigitalWorldEconomy {
+    const val CURRENCY = "数字币"
+    const val OWNER_START = 8888L
+    const val ROLE_START = 2800L
+    const val RESIDENT_START = 1200L
+    const val OWNER_DAILY = 200L
+    const val OWNER_WEEKLY = 1200L
+    const val LEGACY_START = 1500L
     const val CAFE_PRICE = 24L
+    fun starter(id:String):Long = when {
+        id=="user" -> OWNER_START
+        id.startsWith("role:resident:") -> RESIDENT_START
+        else -> ROLE_START
+    }
     data class Product(val id: String, val name: String, val price: Long, val slot: String = "", val servings: Int = 0, val tint: Long = 0xFFD6A57EL)
     val products = listOf(
         Product("tea", "果茶", 20, servings = 4, tint = 0xFFF5AD73), Product("cake", "小蛋糕", 35, servings = 3, tint = 0xFFF1B2C2),
@@ -19,8 +31,8 @@ internal object DigitalWorldEconomy {
         Product("clip", "星星发夹", 55, "hair", tint = 0xFFF4D274), Product("glasses", "圆框眼镜", 110, "glasses", tint = 0xFF79584D),
     )
     val shopOptions = products.flatMap {
-        listOf("shop_buy_${it.id}" to "购买${it.name}（${it.price}世界币）",
-            "shop_gift_${it.id}" to "送给主人${it.name}（${it.price}世界币）")
+        listOf("shop_buy_${it.id}" to "购买${it.name}（${it.price}数字币）",
+            "shop_gift_${it.id}" to "送给主人${it.name}（${it.price}数字币）")
     }
     val shopActions = shopOptions.map { it.first }.toSet()
     val consumeOptions = products.filter { it.servings > 0 }.map {

@@ -149,31 +149,64 @@ internal data class SkyfallInterrupted(val round: SkyfallRound?, val series: Sky
  * cannot undo a reserved stake. Every action is keyed by an actual round or claim slot.
  * Never represented as a shared, cross-installation/global ranking.
  */
-internal class SkyfallLedger(context: Context) {
+internal class SkyfallLedger(context: Context, private val clock: () -> java.time.Instant = { java.time.Instant.now() }) {
     private val prefs = context.applicationContext.getSharedPreferences("skyfall_wallets_v1", Context.MODE_PRIVATE)
     private val lock = companionLock
 
     private fun read() = JSONObject(prefs.getString("ledger", "{}") ?: "{}")
     private fun save(json: JSONObject) {
-        check(prefs.edit().putString("ledger", json.toString()).commit()) { "世界币存档失败，未继续操作" }
+        check(prefs.edit().putString("ledger", json.toString()).commit()) { "数字币存档失败，未继续操作" }
         changes.value += 1L
     }
 
     private fun wallets(db: JSONObject): JSONObject = db.optJSONObject("wallets")
         ?: JSONObject().also { db.put("wallets", it) }
 
-    private fun getWallet(db: JSONObject, id: String, name: String): JSONObject =
-        wallets(db).optJSONObject(id) ?: JSONObject().put("coins", 1500L)
-            .put("name", name).put("day", "").put("hour", -1L)
-            .also { wallets(db).put(id, it) }
+    private fun getWallet(db: JSONObject, id: String, name: String): JSONObject {
+        val all = wallets(db)
+        val now = clock()
+        val day = now.atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+        val week = day.minusDays((day.dayOfWeek.value-1).toLong())
+        val policy = com.jiacimu.lulu.data.DigitalWorldEconomy
+        val previous = all.optJSONObject(id)
+        val account = previous ?: JSONObject().put("coins",policy.starter(id))
+            .put("name",name).put("day","").put("hour",-1L).also {
+                all.put(id,it)
+                addReceipt(db,"world-starter-$id",id,policy.starter(id),"初始安家金",now.toEpochMilli())
+            }
+        if (id=="user") {
+            if (!account.optBoolean("ownerEconomyV2")) {
+                if (previous != null) {
+                    val bonus = policy.OWNER_START-policy.LEGACY_START
+                    account.put("coins",Math.addExact(account.getLong("coins"),bonus))
+                    addReceipt(db,"owner-starter-upgrade-v2",id,bonus,"主人安家金补发",now.toEpochMilli())
+                }
+                account.put("ownerEconomyV2",true).put("ownerAllowanceDay",day.toString()).put("ownerAllowanceWeek",week.toString())
+            } else {
+                fun grant(slot:String,stamp:java.time.LocalDate,amount:Long,label:String) {
+                    val old = runCatching { java.time.LocalDate.parse(account.optString(slot)) }.getOrNull()
+                    if (old == null || !stamp.isAfter(old)) return
+                    val key = "$id-$slot-$stamp"
+                    if (!receipts(db).has(key)) {
+                        account.put("coins",Math.addExact(account.getLong("coins"),amount))
+                        addReceipt(db,key,id,amount,label,now.toEpochMilli())
+                    }
+                    account.put(slot,stamp.toString())
+                }
+                grant("ownerAllowanceDay",day,policy.OWNER_DAILY,"每日生活津贴")
+                grant("ownerAllowanceWeek",week,policy.OWNER_WEEKLY,"每周生活津贴")
+            }
+        }
+        return account
+    }
 
     // Retain the old storage file and lock: all world spending and jump settlement
     // share the same authoritative wallet and survive process death.
     fun wallet(id: String, name: String): Long = synchronized(lock) {
         val db = read()
-        val existing = wallets(db).optJSONObject(id)
+        val existing = wallets(db).optJSONObject(id)?.toString()
         val account = getWallet(db, id, name)
-        if (existing == null) save(db)
+        if (existing != account.toString()) save(db)
         account.getLong("coins")
     }
 
@@ -283,7 +316,7 @@ internal class SkyfallLedger(context: Context) {
             return@synchronized key
         }
         val payer = getWallet(db, from, fromName)
-        require(payer.getLong("coins") >= amount) { "世界币余额不足" }
+        require(payer.getLong("coins") >= amount) { "数字币余额不足" }
         val receiver = getWallet(db, to, toName)
         val next = Math.addExact(receiver.getLong("coins"), amount)
         payer.put("coins", payer.getLong("coins") - amount)
@@ -299,7 +332,7 @@ internal class SkyfallLedger(context: Context) {
         if (row.optString("owner") != from || row.optString("recipient") != to || from == to) return@synchronized null
         val kind = row.optString("kind")
         if (kind !in setOf("transfer", "gift")) return@synchronized null
-        WorldTransaction(key, from, to, if (kind == "transfer") "世界币转账" else row.optString("sku"),
+        WorldTransaction(key, from, to, if (kind == "transfer") "数字币转账" else row.optString("sku"),
             row.optLong("amount"), row.optLong("at"), row.optString("note"), kind, row.optLong("amount"))
     }
 
@@ -450,7 +483,7 @@ internal class SkyfallLedger(context: Context) {
             return@synchronized key
         }
         val account = getWallet(db, id, name)
-        require(account.getLong("coins") >= price) { "世界币不足，需要 $price 枚" }
+        require(account.getLong("coins") >= price) { "数字币不足，需要 $price 枚" }
         val inv = inventory(db, recipient)
         val count = inv.optInt(sku)
         require(count < 100) { "该物品库存已满" }
@@ -487,7 +520,7 @@ internal class SkyfallLedger(context: Context) {
             return@synchronized
         }
         val account = getWallet(db, id, name)
-        require(account.getLong("coins") >= price) { "世界币不足，需要 $price 枚" }
+        require(account.getLong("coins") >= price) { "数字币不足，需要 $price 枚" }
         account.put("coins", account.getLong("coins") - price)
         val recipient = item.optString("recipientWallet", id)
         rs.put(key, JSONObject().put("owner", id).put("recipient", recipient).put("kind", if (recipient == id) "purchase" else "gift")
@@ -557,7 +590,7 @@ internal class SkyfallLedger(context: Context) {
             entrants.map { (id, name) ->
                 val account = getWallet(db, id, name)
                 val opening = account.optLong("coins")
-                require(opening >= 100L) { "$name 至少需要100枚世界币才能报名十轮赛，可通过工作或其他比赛赚取" }
+                require(opening >= 100L) { "$name 至少需要100枚数字币才能报名十轮赛，可通过工作或其他比赛赚取" }
                 SkyfallSeriesSeat(id, name, opening)
             })
         db.put("series", writeSeries(series))
@@ -577,7 +610,7 @@ internal class SkyfallLedger(context: Context) {
         val ws = wallets(db)
         bets.forEach { bet ->
             val account = getWallet(db, bet.id, bet.name)
-            require(SkyfallRules.validStake(bet.stake, account.optLong("coins"))) { bet.name + "的世界币不足" }
+            require(SkyfallRules.validStake(bet.stake, account.optLong("coins"))) { bet.name + "的数字币不足" }
             if (series != null) {
                 val seat = series.seats.first { it.id == bet.id }
                 val matchBank = Math.addExact(seat.opening, seat.net).coerceAtLeast(0L)
@@ -739,7 +772,7 @@ internal class SkyfallLedger(context: Context) {
         players.forEach { bet ->
             val account = getWallet(db, bet.id, bet.name)
             require(SkyfallRules.validStake(bet.stake, account.optLong("coins"))) {
-                bet.name + "本局世界币不足，仍未开始比赛"
+                bet.name + "本局数字币不足，仍未开始比赛"
             }
         }
         val crash = SkyfallRules.drawCrash()
