@@ -24,7 +24,15 @@ internal class LuluAppLockEnforcer(private val service: LuluAccessibilityService
     private var windowHint: LuluLockWindowHint? = null
 
     private data class Foreground(val pkg: String, val windowId: Int)
-    private data class Receipt(val session: String, val role: String, val pkg: String, val mode: String, var accepted: Boolean)
+    private data class Receipt(val session: String, val role: String, val pkg: String, val mode: String,
+        var accepted: Boolean, val visitId: String = java.util.UUID.randomUUID().toString(),
+        val attemptedAt: Long = System.currentTimeMillis())
+
+    private fun startVisit(id: String, role: String, pkg: String, mode: String, accepted: Boolean) {
+        val visit = Receipt(id, role, pkg, mode, accepted)
+        receipt = visit
+        LuluStrictMode.recordAppLockAttempt(service, id, role, pkg, mode, accepted, visit.visitId)
+    }
 
     fun refresh() {
         if (Looper.myLooper() == Looper.getMainLooper()) scan()
@@ -143,7 +151,7 @@ internal class LuluAppLockEnforcer(private val service: LuluAccessibilityService
                 notice.showCover()
                 val accepted = if (LuluAccessibilityService.ownerAppVisible(service)) false
                     else service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
-                receipt = Receipt(id, session.optString("characterId"), pkg, mode, accepted)
+                startVisit(id, session.optString("characterId"), pkg, mode, accepted)
                 LuluStrictMode.reportEnforcement(id, "已尝试返回 $pkg；系统接收=$accepted，等待核实")
                 notice.show(pkg, endsAt, session.optString("goal"))
                 if (!accepted) {
@@ -157,7 +165,7 @@ internal class LuluAppLockEnforcer(private val service: LuluAccessibilityService
                 val first = receipt == null
                 val accepted = LuluAccessibilityService.requestOwnerHome()
                 if (first) {
-                    receipt = Receipt(id, session.optString("characterId"), pkg, mode, accepted)
+                    startVisit(id, session.optString("characterId"), pkg, mode, accepted)
                     notice.show(pkg, endsAt, session.optString("goal"))
                 } else receipt?.let { it.accepted = it.accepted || accepted }
                 LuluStrictMode.reportEnforcement(id, "已尝试切回桌面：$pkg；系统接收=$accepted，等待核实")
@@ -192,7 +200,7 @@ internal class LuluAppLockEnforcer(private val service: LuluAccessibilityService
         val previous = receipt ?: return
         receipt = null
         LuluStrictMode.recordAppLockObservation(service, previous.session, previous.role,
-            previous.pkg, after, previous.accepted, previous.mode)
+            previous.pkg, after, previous.accepted, previous.mode, previous.visitId, previous.attemptedAt)
     }
 
     private fun resetVisit() {

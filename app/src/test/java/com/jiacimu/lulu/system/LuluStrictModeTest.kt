@@ -71,6 +71,13 @@ class LuluStrictModeTest {
         assertTrue(LuluStrictMode.REVIEW_GAP > LuluStrictMode.LOCAL_SAMPLE_GAP)
     }
 
+    @Test fun supervisionCadenceCanBeChosenWithoutChangingLockPolicy() {
+        assertTrue(LuluStrictMode.highFrequency(JSONObject()))
+        assertFalse(LuluStrictMode.highFrequency(JSONObject().put("highFrequency", false)))
+        assertTrue(LuluStrictMode.highFrequency(JSONObject().put("highFrequency", true)))
+        assertTrue(LuluStrictMode.shouldReturn("lockdown", "game.app", "app.lulu", emptySet(), false))
+    }
+
     @Test fun supervisionReviewIsDueWithoutAppEventsAndNeverBeforeTheMinute() {
         assertFalse(LuluStrictMode.reviewDue(1_000L, 0L, 60_999L))
         assertTrue(LuluStrictMode.reviewDue(1_000L, 0L, 61_000L))
