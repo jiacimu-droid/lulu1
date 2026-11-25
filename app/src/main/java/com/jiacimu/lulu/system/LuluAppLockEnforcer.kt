@@ -76,6 +76,12 @@ internal class LuluAppLockEnforcer(private val service: LuluAccessibilityService
             notice.dismiss()
             return
         }
+        if (LuluAccessibilityService.ownerAppVisible(service, event)) {
+            resetVisit()
+            notice.dismiss()
+            LuluStrictMode.reportEnforcement(id, "露露机自身始终放行")
+            return
+        }
         val foreground = focusedWindow(event)
         if (foreground == null) {
             notice.removeCover()
@@ -104,11 +110,17 @@ internal class LuluAppLockEnforcer(private val service: LuluAccessibilityService
             LuluStrictMode.stop(service, id, "监督通知已关闭")
             return
         }
+        if (LuluAccessibilityService.ownerAppVisible(service, event)) {
+            resetVisit()
+            notice.dismiss()
+            return
+        }
         val now = SystemClock.elapsedRealtime()
         when (attempt.observe(pkg, foreground.windowId, now, homeFirst = mode == "lockdown")) {
             LuluAppLockAttempt.Action.BACK -> {
                 notice.showCover()
-                val accepted = service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+                val accepted = if (LuluAccessibilityService.ownerAppVisible(service)) false
+                    else service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
                 receipt = Receipt(id, session.optString("characterId"), pkg, mode, accepted)
                 LuluStrictMode.reportEnforcement(id, "已尝试返回 $pkg；系统接收=$accepted，等待核实")
                 notice.show(pkg, endsAt, session.optString("goal"))
@@ -143,7 +155,8 @@ internal class LuluAppLockEnforcer(private val service: LuluAccessibilityService
                 it.type != AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY &&
                 it.type != AccessibilityWindowInfo.TYPE_MAGNIFICATION_OVERLAY &&
                 it.type != AccessibilityWindowInfo.TYPE_SPLIT_SCREEN_DIVIDER
-        }.maxByOrNull { it.layer } ?: return null
+        }.sortedWith(compareByDescending<AccessibilityWindowInfo> { it.isActive || it.isFocused }
+            .thenByDescending { it.layer }).firstOrNull() ?: return null
         // Only fall back to a matching, verified real-display application event.
         val pkg = window.root?.packageName?.toString()?.takeIf(String::isNotBlank)
             ?: event?.takeIf {

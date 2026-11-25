@@ -93,6 +93,17 @@ class LuluStrictModeTest {
             emptySet(), false, blocked))
     }
 
+    @Test fun ownInstalledPackageIsNeverBlockedEvenByExplicitRoleList() {
+        for (mode in listOf("home", "lockdown", "return", "observe")) {
+            for (pkg in listOf("app.lulu", "com.jiacimu.lulu", "custom.lulu.debug")) {
+                assertFalse(LuluStrictMode.shouldReturn(mode, pkg, "custom.lulu.debug",
+                    emptySet(), false, setOf(pkg)))
+            }
+        }
+        assertTrue(LuluStrictMode.shouldReturn("lockdown", "app.lulu.other", "app.lulu",
+            emptySet(), false))
+    }
+
     @Test fun bothLockModesUseTheImmediateEnforcer() {
         assertTrue(LuluStrictMode.usesFastEnforcer("home"))
         assertTrue(LuluStrictMode.usesFastEnforcer("lockdown"))

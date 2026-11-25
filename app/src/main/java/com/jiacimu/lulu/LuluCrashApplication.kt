@@ -13,6 +13,7 @@ class LuluCrashApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         StartupFailureRecovery.install(this)
+        AutomaticVoiceForeground.install(this)
         StartupFailureRecovery.stage("Android Application 启动完成；等待桌面 Activity")
     }
 
