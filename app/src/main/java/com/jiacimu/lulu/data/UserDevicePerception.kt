@@ -50,6 +50,8 @@ internal object UserDevicePerception {
             LuluScreenAwareness.recentAppActivity(context, now.toEpochMilli())
         }.getOrDefault("暂时无法读取系统使用记录"))
         appendLine("用户设备位置：${locationContext(context, refreshLocation)}")
+        AndroidEnvironmentPerception.context(context, characterId, now)
+            .takeIf(String::isNotBlank)?.let(::appendLine)
         appendLine("用户设备最近通知（总摘录最多500字）：${notificationContext(now)}")
         val musicAllowed = listOfNotNull(
             CapabilityRegistry.find("list_media_sessions"),
@@ -97,7 +99,8 @@ internal object UserDevicePerception {
         commitmentReviewEvidenceCue(
             now.atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME),
             screen, interaction, foreground, lastTouch, health,
-        )
+        ) + AndroidEnvironmentPerception.context(context, characterId, now, compact = true)
+            .takeIf(String::isNotBlank)?.let { "\n" + it }.orEmpty()
     }
 
     /** Pure and bounded projection: strong time-stamped facts go first. */

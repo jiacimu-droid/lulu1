@@ -45505,7 +45505,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/health/GadgetbridgeHealthStore.kt",
       "lines": 958,
-      "sha256": "da513c39e03b8fb6b5c65fb358e9289d5dcb94ec2f73e3389d1258abadd2d3e4",
+      "sha256": "6db244410d60dbb0009ac2b59dad179fc4d6b1c56ebcd16b736acb8e4adec603",
       "symbols": [
         {
           "name": "initialize",
