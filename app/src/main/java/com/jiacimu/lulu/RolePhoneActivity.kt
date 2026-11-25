@@ -51,6 +51,9 @@ private fun inspectedSupervisionEvent(event: SharedTimelineEvent): InspectedPhon
                 row(if (body.contains("监督方式=home")) "应用锁 · 已生效" else "强制监督 · 已生效", body)
             else -> null // Periodic internal review is not another action.
         }
+        "app-lock-attempt" -> if (kind == EventEvidenceKind.ToolResult && json != null) {
+            row("应用锁 · 尝试打开", json.optString("app") + " · 已尝试拦截，退出待核实", true)
+        } else null
         "app-lock-interception" -> if (kind == EventEvidenceKind.ToolResult && json != null) {
             val confirmed = json.optBoolean("confirmed")
             row("应用锁 · 拦截", json.optString("app") +
@@ -94,7 +97,12 @@ internal fun inspectedPhoneActions(events: List<SharedTimelineEvent>, limit: Int
         "stop_study_watch" to "学习监督 · 停止请求",
         "go_offline" to "结束在线感知",
     )
+    val completedVisits = events.asSequence().filter {
+        it.source == "app-lock-interception" && it.evidenceKind == EventEvidenceKind.ToolResult
+    }.map { it.id.removePrefix("app-lock-visit-") }.toSet()
     return events.asSequence()
+        .filterNot { it.source == "app-lock-attempt" &&
+            it.id.removePrefix("app-lock-attempt-") in completedVisits }
         .sortedByDescending(SharedTimelineEvent::occurredAt)
         .mapNotNull { event ->
             if (event.source != "tool-router") return@mapNotNull inspectedSupervisionEvent(event)

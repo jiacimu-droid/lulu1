@@ -551,7 +551,7 @@ object SharedExperienceTimeline {
     /** Read the original action sources directly, so unrelated chats cannot hide receipts. */
     internal fun recentPhoneActionEvidence(characterId: String, limit: Int): List<SharedTimelineEvent> {
         if (characterId.isBlank() || limit <= 0) return emptyList()
-        val native = setOf("strict-mode", "app-lock-interception", "study-watch-consent", "study-watch",
+        val native = setOf("strict-mode", "app-lock-attempt", "app-lock-interception", "study-watch-consent", "study-watch",
             "screen-consent", "online-awareness", "background-awareness")
         val sources = native.flatMap { query(characterId, limit * 3, sources = setOf(it)) }
         return sources + query(characterId, limit * 8, sources = setOf("tool-router"))
@@ -563,7 +563,7 @@ object SharedExperienceTimeline {
         val statement = recentStatementEvents(characterId, now, 80)
             .lastOrNull { it.evidenceKind == EventEvidenceKind.UserStatement }?.occurredAt
         val observed = query(characterId, 40, until = now,
-            sources = setOf("app-lock-interception", "study-watch", "online-awareness", "background-awareness"))
+            sources = setOf("app-lock-attempt", "app-lock-interception", "study-watch", "online-awareness", "background-awareness"))
             .filter { it.evidenceKind == EventEvidenceKind.Observation ||
                 it.evidenceKind == EventEvidenceKind.ToolResult }
             .maxOfOrNull { it.occurredAt }
