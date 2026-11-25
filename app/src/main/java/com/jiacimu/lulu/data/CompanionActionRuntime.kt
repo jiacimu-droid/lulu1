@@ -1153,6 +1153,10 @@ internal object CompanionActionRuntime {
                     val toOwner = target == "user"
                     require(toOwner || (DigitalLifeProfileStore.isEnabled(target) &&
                         CharacterSocialRelationship.knowsEachOther(characterId, target))) { "只能向真实认识的数字人物转账" }
+                    if (!toOwner) {
+                        ResidentSocialMailbox.initialize(context)
+                        require(ResidentSocialMailbox.canContact(characterId, target)) { "暂不能联系该收款人" }
+                    }
                     val targetName = if (toOwner) "主人" else MigratedDomainStores.characters.get(target).displayName
                     val amount = args.optLong("amount", 0L)
                     val request = args.optString("transactionId").trim()
@@ -1163,7 +1167,7 @@ internal object CompanionActionRuntime {
                     if (toOwner) WorldEconomyChatReceipt.deliverRoleToUser(context, characterId, receipt)
                     else {
                         ResidentSocialMailbox.initialize(context)
-                        if (ledger.markReceiptNotification(receipt)) {
+                        if (ResidentSocialMailbox.historyForInspection(characterId).none { it.fromId == characterId && it.toId == target && it.content.contains(WorldEconomyChatReceipt.marker(receipt)) }) {
                             ResidentSocialMailbox.sendBubbles(characterId, target,
                                 listOf("已到账的世界币转账：$amount 枚 [世界币凭证|$receipt]"), at = now, requestPeerReview = requestPeerReview)
                         }

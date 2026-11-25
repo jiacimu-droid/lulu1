@@ -100,6 +100,8 @@ internal fun DigitalWorldMapLobby(
     var streetEntryCode by remember { mutableStateOf<String?>(null) }
     var showCatalog by remember { mutableStateOf(false) }
     var showShop by remember { mutableStateOf(false) }
+    var showOwnerWallet by remember { mutableStateOf(false) }
+    var showOwnerItems by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
     var showRelationships by remember { mutableStateOf(false) }
     var pendingLegacyQuickStart by remember { mutableStateOf<String?>(null) }
@@ -212,8 +214,12 @@ internal fun DigitalWorldMapLobby(
                 }
             },
             actions = {
-                TextButton(onClick = { showShop = true }) { Text("钱包·商店") }
-                if (activeHomeId == DigitalWorldStore.OWNER_HOME_ID) TextButton(onClick = { showShop = true }) { Text("家中物品") }
+                if (activeHomeId == DigitalWorldStore.OWNER_HOME_ID) {
+                    TextButton(onClick = { showOwnerItems = true }) { Text("物品") }
+                } else {
+                    TextButton(onClick = { showShop = true }) { Text("商店") }
+                }
+                TextButton(onClick = { showOwnerWallet = true }) { Text("钱包") }
                 if (activeHomeId != null || activeSceneCode == null) {
                     MeetingToolButton(
                         icon = Icons.Outlined.Chair,
@@ -332,6 +338,8 @@ internal fun DigitalWorldMapLobby(
         }
     }
 
+    if (showOwnerWallet) WorldOwnerWalletDialog(onDismiss = { showOwnerWallet = false })
+    if (showOwnerItems) WorldOwnerHomeItemsDialog(onDismiss = { showOwnerItems = false })
     if (showShop) WorldEconomyShopDialog(onDismiss = { showShop = false })
     if (showCatalog) StyledFurnitureCatalogDialog(onDismiss = { showCatalog = false })
     if (showRelationships) DigitalWorldSocialGraphDialog(onDismiss = { showRelationships = false })

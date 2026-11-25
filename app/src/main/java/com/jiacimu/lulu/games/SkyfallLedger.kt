@@ -293,12 +293,6 @@ internal class SkyfallLedger(context: Context) {
         key
     }
 
-    fun markReceiptNotification(key: String): Boolean = synchronized(lock) {
-        val db = read(); val row = receipts(db).optJSONObject(key) ?: return@synchronized false
-        if (row.optBoolean("notified")) return@synchronized false
-        row.put("notified", true); save(db); true
-    }
-
     fun receiptCard(key: String, from: String, to: String): WorldTransaction? = synchronized(lock) {
         val row = receipts(read()).optJSONObject(key) ?: return@synchronized null
         if (row.optString("owner") != from || row.optString("recipient") != to || from == to) return@synchronized null
@@ -310,6 +304,11 @@ internal class SkyfallLedger(context: Context) {
 
     fun inventoryCount(id: String, sku: String): Int = synchronized(lock) {
         inventory(read(), id).optInt(sku)
+    }
+
+    fun inventoryItems(id: String): Map<String, Int> = synchronized(lock) {
+        val inv = inventory(read(), id)
+        inv.keys().asSequence().associateWith { inv.optInt(it) }.filterValues { it > 0 }.toSortedMap()
     }
 
     fun inventorySummary(id: String): String = synchronized(lock) {

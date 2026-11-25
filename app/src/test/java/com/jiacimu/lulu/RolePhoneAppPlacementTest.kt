@@ -22,6 +22,7 @@ class RolePhoneAppPlacementTest {
         assertFalse("moments must be under chat", "moments" in desktop)
         assertFalse("favorites must be under chat My", "favorites" in desktop)
         assertFalse("QQ My must not be duplicated", "profile" in desktop)
-        assertEquals(8, desktop.size)
+        assertTrue("wallet is independent", "wallet" in desktop)
+        assertEquals(9, desktop.size)
     }
 }

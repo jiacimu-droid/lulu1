@@ -3,6 +3,7 @@ package com.jiacimu.lulu
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -15,6 +16,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jiacimu.lulu.data.MigratedDomainStores
+import com.jiacimu.lulu.data.DigitalWorldStore
+import com.jiacimu.lulu.data.DigitalWorldEconomy
+import com.jiacimu.lulu.data.DigitalFurnitureCatalog
 import com.jiacimu.lulu.data.WorldEconomyChatReceipt
 import com.jiacimu.lulu.games.SkyfallLedger
 import java.time.Instant
@@ -141,4 +145,88 @@ internal fun WorldMoneyCard(row: SkyfallLedger.WorldTransaction, modifier: Modif
     if (details) AlertDialog(onDismissRequest = { details = false }, title = { Text(if (row.kind == "transfer") "转账详情" else "礼物详情") },
         text = { Text("${walletName(row.from)} → ${walletName(row.to)}\n${if (row.kind == "transfer") "${-row.amount} 世界币" else row.label}\n${row.note}\n交易已完成") },
         confirmButton = { TextButton(onClick = { details = false }) { Text("关闭") } })
+}
+
+
+@Composable
+internal fun WorldOwnerWalletDialog(onDismiss: () -> Unit) {
+    AlertDialog(onDismissRequest = onDismiss, title = { Text("我的钱包") },
+        text = { Box(Modifier.heightIn(max = 460.dp)) { WorldWalletScreen("user", "我") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("关闭") } })
+}
+
+@Composable
+internal fun WorldOwnerHomeItemsDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val ledger = remember(context) { SkyfallLedger(context) }
+    val rev by SkyfallLedger.revisions.collectAsState()
+    val world by DigitalWorldStore.state.collectAsState()
+    val goods = remember(rev) { ledger.inventoryItems("user") }
+    val furniture = world.items.filter { it.ownerCharacterId == DigitalWorldStore.OWNER_HOME_ID }
+    var mode by remember { mutableStateOf(0) }
+    var message by remember { mutableStateOf("") }
+    var editId by remember { mutableStateOf<String?>(null) }
+    var position by remember { mutableStateOf("") }
+    var buying by remember { mutableStateOf<String?>(null) }
+    val balance = remember(rev) { ledger.wallet("user", "你") }
+    AlertDialog(onDismissRequest = onDismiss, title = { Text("我的家 · 物品") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("礼物与商品", "家具", "买家具").forEachIndexed { index, title ->
+                        FilterChip(selected = mode == index, onClick = { mode = index }, label = { Text(title) })
+                    }
+                }
+                if (message.isNotBlank()) Text(message, fontSize = 12.sp)
+                LazyColumn(Modifier.heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    when (mode) {
+                        0 -> {
+                            if (goods.isEmpty()) item { Text("还没有礼物或商品") }
+                            items(goods.entries.toList(), key = { it.key }) { entry ->
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text("${entry.key} ×${entry.value}")
+                                    if (entry.key in DigitalWorldEconomy.products.filter { it.id in setOf("tea", "cake") }.map { it.name }) {
+                                        TextButton(onClick = { runCatching { ledger.consume("user", entry.key) }.onSuccess { message = "已享用" + entry.key }.onFailure { message = it.message.orEmpty() } }) { Text("享用") }
+                                    }
+                                }
+                            }
+                        }
+                        1 -> {
+                            if (furniture.isEmpty()) item { Text("还没有家具") }
+                            items(furniture, key = { it.id }) { item ->
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Column(Modifier.weight(1f)) { Text(item.name); Text(item.position, fontSize = 11.sp) }
+                                    TextButton(onClick = { editId = item.id; position = item.position }) { Text("摆放") }
+                                }
+                            }
+                        }
+                        else -> {
+                            item { Text("可用余额 $balance 世界币") }
+                            items(DigitalFurnitureCatalog.styles, key = { it.id }) { style ->
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Column(Modifier.weight(1f)) { Text(style.displayName); Text("${DigitalWorldEconomy.furniturePrice(style.kind)} 世界币", fontSize = 11.sp) }
+                                    TextButton(enabled = balance >= DigitalWorldEconomy.furniturePrice(style.kind), onClick = { buying = style.id }) { Text("购买") }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }, confirmButton = { TextButton(onClick = onDismiss) { Text("关闭") } })
+    editId?.let { id ->
+        AlertDialog(onDismissRequest = { editId = null }, title = { Text("调整摆放位置") },
+            text = { OutlinedTextField(position, { position = it.take(120) }, label = { Text("位置") }) },
+            confirmButton = { TextButton(onClick = {
+                runCatching { DigitalWorldStore.arrangeOwnerFurniture(id, position) }.onSuccess { message = "已保存摆放位置"; editId = null }.onFailure { message = it.message.orEmpty() }
+            }) { Text("保存") } }, dismissButton = { TextButton(onClick = { editId = null }) { Text("取消") } })
+    }
+    buying?.let { id ->
+        val style = DigitalFurnitureCatalog.styles.first { it.id == id }
+        val request = remember(id) { UUID.randomUUID().toString() }
+        AlertDialog(onDismissRequest = { buying = null }, title = { Text("购买${style.displayName}") },
+            text = { Text("支付 ${DigitalWorldEconomy.furniturePrice(style.kind)} 世界币并送到我的家？") },
+            confirmButton = { TextButton(onClick = {
+                runCatching { DigitalWorldStore.buyOwnerFurniture(id, request) }.onSuccess { message = "家具已送到家"; buying = null }.onFailure { message = it.message.orEmpty() }
+            }) { Text("确认购买") } }, dismissButton = { TextButton(onClick = { buying = null }) { Text("取消") } })
+    }
 }
