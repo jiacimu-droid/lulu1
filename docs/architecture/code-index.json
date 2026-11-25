@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-25T12:37:37.313489+00:00",
-  "commit": "54b095c20d750a90e69ee8afbde7326619b64ae6",
+  "generatedAt": "2026-11-25T12:39:16.505245+00:00",
+  "commit": "e10cf089ba185128d6e0bef97c4e3791c33540e8",
   "branch": "main",
-  "sourceFingerprint": "5d742f03209086ed009d7cd2b9c0f4d7db6d21624c7d01380b2313eae632cdde",
+  "sourceFingerprint": "a4dcf4a8816da8b2fb4df1a8a2e95dd118d3def100137589b18269109328a4ba",
   "summary": {
     "files": 1538,
-    "lines": 332044,
-    "symbols": 4764
+    "lines": 332119,
+    "symbols": 4765
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -3067,7 +3067,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt",
-        "line": 363
+        "line": 380
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/games/YachtMatchContinuityTest.kt",
@@ -3569,7 +3569,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1675
+        "line": 1682
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
@@ -10273,53 +10273,53 @@
     "world": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1565
+        "line": 1572
       }
     ],
     "requestsPrivateReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1623
+        "line": 1630
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1624
+        "line": 1631
       }
     ],
     "recordedReceiptId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1637
+        "line": 1644
       }
     ],
     "completedEvidence": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1644
+        "line": 1651
       }
     ],
     "firstUnacknowledged": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1658
+        "line": 1665
       }
     ],
     "awaitsPrimaryConversation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1668
+        "line": 1675
       }
     ],
     "requiresCompletion": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1739
+        "line": 1746
       }
     ],
     "availableContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 2117
+        "line": 2124
       }
     ],
     "age": [
@@ -22594,6 +22594,12 @@
         "line": 8
       }
     ],
+    "actor": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/WorldHomeEditorTest.kt",
+        "line": 40
+      }
+    ],
     "WorldLifeEpisodeParagraphsTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/WorldLifeEpisodeParagraphsTest.kt",
@@ -27633,8 +27639,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldCozyFurnitureArt.kt",
-      "lines": 141,
-      "sha256": "564e213d7d1a6ab5b4773ccc44147b5a11683b30d677f094c28be83e127ad8ed",
+      "lines": 154,
+      "sha256": "4957da4dd216e833b0d9a0a65c0219f4923c037efcb6b76181161838071f690f",
       "symbols": [
         {
           "name": "px",
@@ -27677,8 +27683,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameArt.kt",
-      "lines": 737,
-      "sha256": "092640c794db424a783dcd0d75c717536917885b140cf2965a4f398c4c081ed0",
+      "lines": 748,
+      "sha256": "2b6e859f745670689b3bd578455ffa61d1c7a5310b433741cdfc3c8fb8ce8286",
       "symbols": []
     },
     {
@@ -31692,8 +31698,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/WorldHomeEditor.kt",
-      "lines": 91,
-      "sha256": "49291917ac46f61d1edd88633fa34ecf9cc6dd18b3a6e9aa1a0040456bf4c996",
+      "lines": 96,
+      "sha256": "18bba7ed1b2f741da849425d8d8614dd02076ed147b10c5e4b8651294ce6fdec",
       "symbols": [
         {
           "name": "pick",
@@ -31743,8 +31749,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt",
-      "lines": 385,
-      "sha256": "b03a7389a190ba487f3730e63c7bddb136412e5f9d3bc153c53177e5ccd91ee6",
+      "lines": 386,
+      "sha256": "0644b02baf573251a5ce6806a1858769ffa3f7b071b0f05377bf3c07934b0706",
       "symbols": []
     },
     {
@@ -32497,7 +32503,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousAffordanceContext.kt",
       "lines": 183,
-      "sha256": "0b17530c3f75c219a00922b9491b39703b8b3b41f58463df1123ceb45a1593e7",
+      "sha256": "29fb78508606c7455385f66af06e692fb1955b92119a4b314c73befeda229548",
       "symbols": [
         {
           "name": "recentSoloGames",
@@ -35289,8 +35295,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-      "lines": 2165,
-      "sha256": "629d534a7af7bf6968445762fbb1e557600098ee1ced9f6031ecdc4142b12325",
+      "lines": 2172,
+      "sha256": "9fe133d39ec8d2f489d4bd43d61d83f57ad97979d316089bf3129f25e4aaae99",
       "symbols": [
         {
           "name": "asJson",
@@ -35310,43 +35316,43 @@
         },
         {
           "name": "world",
-          "line": 1565
+          "line": 1572
         },
         {
           "name": "requestsPrivateReply",
-          "line": 1623
+          "line": 1630
         },
         {
           "name": "requestsPrivateReply",
-          "line": 1624
+          "line": 1631
         },
         {
           "name": "recordedReceiptId",
-          "line": 1637
-        },
-        {
-          "name": "completedEvidence",
           "line": 1644
         },
         {
+          "name": "completedEvidence",
+          "line": 1651
+        },
+        {
           "name": "firstUnacknowledged",
-          "line": 1658
+          "line": 1665
         },
         {
           "name": "awaitsPrimaryConversation",
-          "line": 1668
-        },
-        {
-          "name": "from",
           "line": 1675
         },
         {
+          "name": "from",
+          "line": 1682
+        },
+        {
           "name": "requiresCompletion",
-          "line": 1739
+          "line": 1746
         },
         {
           "name": "availableContext",
-          "line": 2117
+          "line": 2124
         }
       ]
     },
@@ -35976,7 +35982,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldActivityStateStore.kt",
       "lines": 344,
-      "sha256": "950c686d148dcafee60974b04814b0e9f13b1942bbad992ea9896767be6402e5",
+      "sha256": "357897a01bae895b4e170883d54fb2ce88f24b6ffb6a0fa4990fa3fe508cfa53",
       "symbols": [
         {
           "name": "initialize",
@@ -36361,7 +36367,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
       "lines": 1379,
-      "sha256": "e05b6e307b491fd73fe9d051e59d7100d20ba3bfb502eaa554c58c68faf7b5c4",
+      "sha256": "69d0e2d7a19e9e341b47688d3bb0da744a9eb1318e301edd5e45ff9796079fc4",
       "symbols": [
         {
           "name": "MeetingReality",
@@ -49906,12 +49912,16 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/WorldHomeEditorTest.kt",
-      "lines": 33,
-      "sha256": "d20a308492f8ff2e5c2efa289f95738a18addf5fd7abc73ad525ae6fc7f10eb0",
+      "lines": 54,
+      "sha256": "cf0aed7a0792ef5e14d1548d13e124ff50e5e43bc5889689477673c07408b453",
       "symbols": [
         {
           "name": "WorldHomeEditorTest",
           "line": 8
+        },
+        {
+          "name": "actor",
+          "line": 40
         }
       ]
     },
@@ -54890,8 +54900,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt",
-      "lines": 381,
-      "sha256": "19b6b8db64d80fb1a075c4aaeda6a37f165399e3fcc8212ab748c5ecafa2852f",
+      "lines": 398,
+      "sha256": "ff5b4b24ad524df82bf4dcd7741442fe78ed545ce0856ebffbc865ac6dda5513",
       "symbols": [
         {
           "name": "SkyfallLedgerTest",
@@ -54899,7 +54909,7 @@
         },
         {
           "name": "record",
-          "line": 363
+          "line": 380
         }
       ]
     },
