@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`7c95e665ba15422ca424574ec3618a3a81ecfd56`
+- 基准提交：`0a5600e41db7ec54bbff289fbc5165ee88c75eac`
 - 分支：`main`
 - 已索引文件：1543
-- 已索引代码/文本行：333673
+- 已索引代码/文本行：333688
 - 已发现符号：4788
 
 | 文件 | 行数 | 符号数 |
@@ -134,7 +134,7 @@
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldDiscoveredArt.kt` | 106 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldExplorationSpots.kt` | 105 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldGameArt.kt` | 785 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt` | 1731 | 21 |
+| `app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt` | 1739 | 21 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldMapArt.kt` | 208 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldMapLobby.kt` | 851 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldMeetingApp.kt` | 650 | 5 |
@@ -355,7 +355,7 @@
 | `app/src/main/java/com/jiacimu/lulu/WorldItemArt.kt` | 48 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/WorldLifeEpisodeReader.kt` | 274 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/WorldSceneDepthArt.kt` | 42 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt` | 387 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt` | 394 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/XhsAppBrowserSession.kt` | 195 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/XhsShareToRoleDialog.kt` | 115 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ai/ActorSceneWirePolicy.kt` | 48 | 4 |
