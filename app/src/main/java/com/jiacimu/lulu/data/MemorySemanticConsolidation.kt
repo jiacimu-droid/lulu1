@@ -141,7 +141,10 @@ internal object MemorySemanticConsolidation {
             val now = Instant.now()
             val dailyKey = "daily:$characterId"
             if (due(storage.getString(dailyKey, null), now, Duration.ofDays(1))) {
-                LuluRepositories.memory.maintain(characterId)
+                kotlinx.coroutines.withContext(Dispatchers.IO) {
+                    LuluRepositories.memory.maintain(characterId)
+                    LuluRepositories.memory.pruneStaleRoutineMemories(characterId, now)
+                }
                 check(storage.edit().putString(dailyKey, now.toString()).commit()) { "每日维护进度保存失败" }
                 // Reuse the existing evidence-linked user habit learning engine.
                 CharacterDevelopmentRuntime.request(characterId)
