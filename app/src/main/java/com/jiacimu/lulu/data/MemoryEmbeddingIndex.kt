@@ -143,6 +143,10 @@ internal object MemoryEmbeddingIndex {
         fileFor(key, memoryId)?.let { it.isFile && it.length() >= 8 } == true
     }
 
+    fun hasLegacy(key: String, memoryId: String): Boolean = synchronized(lock) {
+        legacyFileFor(key, memoryId)?.let { it.isFile && it.length() >= 8 } == true
+    }
+
     /** Drop obsolete model/content facets only after the new set is durable. */
     fun retain(memoryId: String, keys: Set<String>) = synchronized(lock) {
         val keep = keys.mapTo(hashSetOf()) { "${sha256(it)}.vec" }
