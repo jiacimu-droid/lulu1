@@ -121,6 +121,17 @@ object RelevantMemoryRecall {
             memory.id to score(memory, effectiveTerms, recentCue, now,
                 usage[memory.id]?.successfulInjections ?: 0)
         }
+        // Soft aging changes only ordinary lexical priority, never the relevance gate,
+        // date/affect lookup, vector eligibility, or the protected core channel.
+        val observedSince = MemoryRecallUsageStore.observedSince(characterId) ?: now
+        val priority = if (range != null || affect != null) lexicalScores else memories.associate { memory ->
+            val penalty = when {
+                memory.isStaleRoutineSummary(now.minus(Duration.ofDays(60)), observedSince, usage[memory.id]) -> 0.35
+                memory.isStaleRoutineSummary(now.minus(Duration.ofDays(30)), observedSince, usage[memory.id]) -> 0.15
+                else -> 0.0
+            }
+            memory.id to ((lexicalScores[memory.id] ?: 0.0) - penalty)
+        }
         val lexicalRanked = memories
             .asSequence()
             .filter { memory ->
@@ -131,7 +142,7 @@ object RelevantMemoryRecall {
             }
             .sortedWith(
                 compareByDescending<MemoryEntry>(MemoryEntry::pinned)
-                    .thenByDescending { memory -> lexicalScores[memory.id] ?: 0.0 }
+                    .thenByDescending { memory -> priority[memory.id] ?: 0.0 }
                     .thenByDescending { memory -> memory.occurredAt ?: memory.createdAt },
             )
             .take(LEXICAL_CANDIDATES)
