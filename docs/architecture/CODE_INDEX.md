@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`9232b16af8ba20c31df5c563b8eebba0d5bec67b`
+- 基准提交：`4bb05ab758c532d127d1657b3ad5f3697bb5f21a`
 - 分支：`main`
 - 已索引文件：1560
-- 已索引代码/文本行：337077
+- 已索引代码/文本行：337079
 - 已发现符号：4874
 
 | 文件 | 行数 | 符号数 |
@@ -351,7 +351,7 @@
 | `app/src/main/java/com/jiacimu/lulu/VoiceUsageAudit.kt` | 72 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/VoiceWakeHandoff.kt` | 51 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/VoiceWakePolicy.kt` | 18 | 4 |
-| `app/src/main/java/com/jiacimu/lulu/VoiceWakeService.kt` | 255 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/VoiceWakeService.kt` | 257 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/VoiceWakeSettings.kt` | 95 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/WatchPlaybackEvidence.kt` | 87 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/WatchTogetherRoom.kt` | 872 | 7 |

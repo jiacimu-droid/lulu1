@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-25T19:49:32.146589+00:00",
-  "commit": "9232b16af8ba20c31df5c563b8eebba0d5bec67b",
+  "generatedAt": "2026-11-25T19:50:13.968863+00:00",
+  "commit": "4bb05ab758c532d127d1657b3ad5f3697bb5f21a",
   "branch": "main",
-  "sourceFingerprint": "d604e1c7a05ba9934aa2fb931b0e17559bc439026d8cd69a6e96d3813e5c0f56",
+  "sourceFingerprint": "4dba19b3533c88a86f37d6435f2c74464f975f9ca0649e0d0995330a7228428d",
   "summary": {
     "files": 1560,
-    "lines": 337077,
+    "lines": 337079,
     "symbols": 4874
   },
   "symbolIndex": {
@@ -6709,7 +6709,7 @@
     "VoiceWakeService": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/VoiceWakeService.kt",
-        "line": 31
+        "line": 33
       }
     ],
     "pause": [
@@ -32363,12 +32363,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/VoiceWakeService.kt",
-      "lines": 255,
-      "sha256": "b942cfe1a66593ef209b91f42c051e6224570e84a6f8b953d3afbca55b64e28b",
+      "lines": 257,
+      "sha256": "9f4c536914dfde75910a9c11a0ab5740ed6d7455543246f8f41fb36f4894090f",
       "symbols": [
         {
           "name": "VoiceWakeService",
-          "line": 31
+          "line": 33
         }
       ]
     },
