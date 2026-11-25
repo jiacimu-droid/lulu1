@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-25T19:56:56.720366+00:00",
-  "commit": "8f6d9a859564078c4d84803712f2629014bd8d77",
+  "generatedAt": "2026-11-25T19:59:01.942033+00:00",
+  "commit": "fae00ddf8d2e019a177a99320daff72179e1188f",
   "branch": "main",
-  "sourceFingerprint": "d895af0de82f1c4aa32153955d0280122a452c0e1a66219ee68e7a274de421c6",
+  "sourceFingerprint": "fc1169e9b6e5c374e91c3a8664cc2304ff96b21a858e4f67f29611b3669e80f3",
   "summary": {
-    "files": 1563,
-    "lines": 337514,
-    "symbols": 4894
+    "files": 1565,
+    "lines": 337752,
+    "symbols": 4901
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -671,7 +671,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/HomeLocationAwareness.kt",
-        "line": 85
+        "line": 88
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/TransientConversationStyle.kt",
@@ -943,7 +943,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluLocationProvider.kt",
-        "line": 105
+        "line": 113
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt",
@@ -2463,7 +2463,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterPerceptionContext.kt",
-        "line": 339
+        "line": 341
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterUnfinishedActionContext.kt",
@@ -3809,7 +3809,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluLocationProvider.kt",
-        "line": 37
+        "line": 44
       }
     ],
     "LuluAppearanceScreen": [
@@ -8306,6 +8306,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterCausalAppraisalStage.kt",
         "line": 78
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/HomeLocationAwareness.kt",
+        "line": 219
       }
     ],
     "hasCompletedDecision": [
@@ -9711,7 +9715,7 @@
     "stimulus": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterPerceptionContext.kt",
-        "line": 322
+        "line": 324
       }
     ],
     "keepOrBlank": [
@@ -11005,7 +11009,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/HomeLocationAwareness.kt",
-        "line": 107
+        "line": 111
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactiveMessageGate.kt",
@@ -12159,23 +12163,47 @@
     "roleAllowed": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/HomeLocationAwareness.kt",
-        "line": 73
+        "line": 74
+      }
+    ],
+    "shouldMonitor": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/HomeLocationAwareness.kt",
+        "line": 81
       }
     ],
     "canObserve": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/HomeLocationAwareness.kt",
-        "line": 80
+        "line": 82
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatch.kt",
         "line": 120
       }
     ],
+    "sentinelArchive": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/HomeLocationAwareness.kt",
+        "line": 227
+      }
+    ],
+    "sentinelNote": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/HomeLocationAwareness.kt",
+        "line": 229
+      }
+    ],
+    "sentinelDefersWake": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/HomeLocationAwareness.kt",
+        "line": 258
+      }
+    ],
     "latestEventAllowed": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/HomeLocationAwareness.kt",
-        "line": 191
+        "line": 263
       }
     ],
     "serperKey": [
@@ -14513,25 +14541,25 @@
     "batchSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 935
+        "line": 943
       }
     ],
     "deferSupersededDecision": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 940
+        "line": 948
       }
     ],
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3291
+        "line": 3299
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4054
+        "line": 4062
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -14567,151 +14595,151 @@
     "scheduleWorldArrival": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 265
+        "line": 268
       }
     ],
     "scheduleResidentMail": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 283
+        "line": 286
       }
     ],
     "scheduleGroupMessageReview": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 307
+        "line": 310
       }
     ],
     "scheduleSoon": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 346
+        "line": 349
       }
     ],
     "scheduleConcernPromise": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 349
+        "line": 352
       }
     ],
     "scheduleManual": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 353
+        "line": 356
       }
     ],
     "scheduleMissedCommitmentReview": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 366
+        "line": 369
       }
     ],
     "scheduleSelfPlanned": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 391
+        "line": 394
       }
     ],
     "scheduleOnline": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 398
+        "line": 401
       }
     ],
     "scheduleOnlineReflection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 541
+        "line": 544
       }
     ],
     "scheduleCoalescedLifeReview": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 566
+        "line": 569
       }
     ],
     "scheduleOnlineExpiryDecision": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 594
+        "line": 597
       }
     ],
     "scheduleEmotionalAftercare": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 617
+        "line": 620
       }
     ],
     "scheduleResidentEpisodeReview": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 645
+        "line": 648
       }
     ],
     "scheduleLifeFollowThrough": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 667
+        "line": 670
       }
     ],
     "scheduleSocialNoticeReview": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 697
+        "line": 700
       }
     ],
     "scheduleOwnIdeaFollowThrough": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 726
+        "line": 729
       }
     ],
     "scheduleUnfinishedCommitmentRecovery": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 754
+        "line": 757
       }
     ],
     "scheduleActionFollowThrough": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 876
+        "line": 879
       }
     ],
     "scheduleInteractionReflection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 903
+        "line": 906
       }
     ],
     "scheduleInteractionRetry": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 930
+        "line": 933
       }
     ],
     "cancelOnline": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 947
+        "line": 950
       }
     ],
     "ProactivePerceptionWorker": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 961
+        "line": 964
       }
     ],
     "ProactivePerceptionReceiver": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 1252
+        "line": 1256
       }
     ],
     "ProactivePerceptionBootReceiver": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 1260
+        "line": 1264
       }
     ],
     "ProactiveSendReceipt": [
@@ -20468,16 +20496,22 @@
         "line": 28
       }
     ],
-    "ageMillis": [
+    "systemEnabled": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluLocationProvider.kt",
         "line": 31
       }
     ],
+    "ageMillis": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluLocationProvider.kt",
+        "line": 38
+      }
+    ],
     "bestSystemLocation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluLocationProvider.kt",
-        "line": 96
+        "line": 104
       }
     ],
     "observation": [
@@ -24778,6 +24812,12 @@
         "line": 9
       }
     ],
+    "HomeLocationSentinelTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/HomeLocationSentinelTest.kt",
+        "line": 11
+      }
+    ],
     "ImageSearchProviderTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ImageSearchProviderTest.kt",
@@ -27128,8 +27168,8 @@
     },
     {
       "path": "app/src/main/AndroidManifest.xml",
-      "lines": 219,
-      "sha256": "4835216c40680030d3de61857c3d67bfab03ff1a073d9666bd7da1a34083fd5e",
+      "lines": 220,
+      "sha256": "8b735361b2ad9c91b6dd4bc83b879a56ce4a3859aca67f169f20286ed024e845",
       "symbols": []
     },
     {
@@ -29951,8 +29991,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluCapabilitiesScreen.kt",
-      "lines": 764,
-      "sha256": "4078ea4d144e1dcaaaa574cc9728d8ce411b2a57210827db5e61141046bb32a6",
+      "lines": 787,
+      "sha256": "84905f3f5aad7b0bc0cc512236bb5158a49192f36413ef59e255a09823b254e8",
       "symbols": [
         {
           "name": "LuluCapabilitiesScreen",
@@ -33579,8 +33619,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/BackgroundCompanionService.kt",
-      "lines": 218,
-      "sha256": "716752b1e313686323ca467810e0af0576e3a6246c2e52cd8b463b1712f22aa7",
+      "lines": 234,
+      "sha256": "de56192e9eeb9512ebab3df35e7490051ca6537adfd59d3be7491fce31106c50",
       "symbols": [
         {
           "name": "BackgroundCompanionStatus",
@@ -33611,7 +33651,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/BackgroundModelRequestBudget.kt",
       "lines": 71,
-      "sha256": "44598132f9e7bd31d39260abb34cc099f88b2d56bf5100fb1b7c8585addf33dc",
+      "sha256": "25e00ffd935b99b7cdedbedf6d617bddeb50730d1c834377b00908f9030ebd98",
       "symbols": [
         {
           "name": "claim",
@@ -35156,8 +35196,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterPerceptionContext.kt",
-      "lines": 355,
-      "sha256": "ee39e86535bfe4717a8786f9f55224152c6e1aacf70b83b89d338b2ab4c92587",
+      "lines": 357,
+      "sha256": "cd1c84dcbbb325ed2e0f5003926c35b0626b09ac8c9e4e621795cb5fb8cb0881",
       "symbols": [
         {
           "name": "integrate",
@@ -35197,11 +35237,11 @@
         },
         {
           "name": "stimulus",
-          "line": 322
+          "line": 324
         },
         {
           "name": "render",
-          "line": 339
+          "line": 341
         }
       ]
     },
@@ -37757,8 +37797,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/HomeLocationAwareness.kt",
-      "lines": 198,
-      "sha256": "1b8f2fe685c14702f148680f9a3d3e7ac100ee4538194a2fa72cbaac451916c2",
+      "lines": 271,
+      "sha256": "14872408f633bea0f98469b474ef20d73bc82a792f29b686e88db658bedc4fb9",
       "symbols": [
         {
           "name": "Zone",
@@ -37790,25 +37830,51 @@
         },
         {
           "name": "roleAllowed",
-          "line": 73
+          "line": 74
+        },
+        {
+          "name": "shouldMonitor",
+          "line": 81
         },
         {
           "name": "canObserve",
-          "line": 80
+          "line": 82
         },
         {
           "name": "context",
-          "line": 85
+          "line": 88
         },
         {
           "name": "evaluate",
-          "line": 107
+          "line": 111
+        },
+        {
+          "name": "latestPending",
+          "line": 219
+        },
+        {
+          "name": "sentinelArchive",
+          "line": 227
+        },
+        {
+          "name": "sentinelNote",
+          "line": 229
+        },
+        {
+          "name": "sentinelDefersWake",
+          "line": 258
         },
         {
           "name": "latestEventAllowed",
-          "line": 191
+          "line": 263
         }
       ]
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/data/HomeLocationSentinel.kt",
+      "lines": 73,
+      "sha256": "fc7b43acf18db515325cec399c810b69738360c0ee93d49e6d51f761e90bcde7",
+      "symbols": []
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ImageSearchProvider.kt",
@@ -40216,8 +40282,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 4121,
-      "sha256": "0004c6e688ec6f1fd46682361960c185e6e4352d1b40dc8afa65bbaf7718cce8",
+      "lines": 4129,
+      "sha256": "5d7ac035d95e7e83eaad22d6f69971ff9a9c0a697475daff4a76139d09d96626",
       "symbols": [
         {
           "name": "ProactivePerceptionRuntime",
@@ -40241,26 +40307,26 @@
         },
         {
           "name": "batchSuperseded",
-          "line": 935
+          "line": 943
         },
         {
           "name": "deferSupersededDecision",
-          "line": 940
+          "line": 948
         },
         {
           "name": "awaitsReadReply",
-          "line": 3291
+          "line": 3299
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 4054
+          "line": 4062
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-      "lines": 1316,
-      "sha256": "1990e97fde1a11c3ee52423d56121645e4907656fa7672e7e07bf388324edfb6",
+      "lines": 1320,
+      "sha256": "1c20f97422f4bd271a94fe6dc0bc5960a14cc7d2d8c5cebaa91f480eb6688ae1",
       "symbols": [
         {
           "name": "ProactivePerceptionScheduler",
@@ -40288,103 +40354,103 @@
         },
         {
           "name": "scheduleWorldArrival",
-          "line": 265
+          "line": 268
         },
         {
           "name": "scheduleResidentMail",
-          "line": 283
+          "line": 286
         },
         {
           "name": "scheduleGroupMessageReview",
-          "line": 307
+          "line": 310
         },
         {
           "name": "scheduleSoon",
-          "line": 346
-        },
-        {
-          "name": "scheduleConcernPromise",
           "line": 349
         },
         {
+          "name": "scheduleConcernPromise",
+          "line": 352
+        },
+        {
           "name": "scheduleManual",
-          "line": 353
+          "line": 356
         },
         {
           "name": "scheduleMissedCommitmentReview",
-          "line": 366
+          "line": 369
         },
         {
           "name": "scheduleSelfPlanned",
-          "line": 391
+          "line": 394
         },
         {
           "name": "scheduleOnline",
-          "line": 398
+          "line": 401
         },
         {
           "name": "scheduleOnlineReflection",
-          "line": 541
+          "line": 544
         },
         {
           "name": "scheduleCoalescedLifeReview",
-          "line": 566
+          "line": 569
         },
         {
           "name": "scheduleOnlineExpiryDecision",
-          "line": 594
+          "line": 597
         },
         {
           "name": "scheduleEmotionalAftercare",
-          "line": 617
+          "line": 620
         },
         {
           "name": "scheduleResidentEpisodeReview",
-          "line": 645
+          "line": 648
         },
         {
           "name": "scheduleLifeFollowThrough",
-          "line": 667
+          "line": 670
         },
         {
           "name": "scheduleSocialNoticeReview",
-          "line": 697
+          "line": 700
         },
         {
           "name": "scheduleOwnIdeaFollowThrough",
-          "line": 726
+          "line": 729
         },
         {
           "name": "scheduleUnfinishedCommitmentRecovery",
-          "line": 754
+          "line": 757
         },
         {
           "name": "scheduleActionFollowThrough",
-          "line": 876
+          "line": 879
         },
         {
           "name": "scheduleInteractionReflection",
-          "line": 903
+          "line": 906
         },
         {
           "name": "scheduleInteractionRetry",
-          "line": 930
+          "line": 933
         },
         {
           "name": "cancelOnline",
-          "line": 947
+          "line": 950
         },
         {
           "name": "ProactivePerceptionWorker",
-          "line": 961
+          "line": 964
         },
         {
           "name": "ProactivePerceptionReceiver",
-          "line": 1252
+          "line": 1256
         },
         {
           "name": "ProactivePerceptionBootReceiver",
-          "line": 1260
+          "line": 1264
         }
       ]
     },
@@ -47473,8 +47539,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluLocationProvider.kt",
-      "lines": 110,
-      "sha256": "c6e138cedd58bf79e8eeea2e887a50a31a20a6774e43bf5ed50abcf4268ec929",
+      "lines": 119,
+      "sha256": "cb4c9c3bedee8752a6e0fa7d38bf21a4385c6b651e83afd99621b57b25dc7c4a",
       "symbols": [
         {
           "name": "LuluLocationProvider",
@@ -47489,20 +47555,24 @@
           "line": 28
         },
         {
-          "name": "ageMillis",
+          "name": "systemEnabled",
           "line": 31
         },
         {
+          "name": "ageMillis",
+          "line": 38
+        },
+        {
           "name": "valid",
-          "line": 37
+          "line": 44
         },
         {
           "name": "bestSystemLocation",
-          "line": 96
+          "line": 104
         },
         {
           "name": "label",
-          "line": 105
+          "line": 113
         }
       ]
     },
@@ -53525,12 +53595,23 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/HomeLocationAwarenessTest.kt",
-      "lines": 40,
-      "sha256": "30508c3da1b423efa181bcf94c7bf8c0ee2f372d4af63395d0d8bd54d29d01b6",
+      "lines": 47,
+      "sha256": "858ca06cb84e544ab7791a4bb260badf311b2dd54c35951b3cf0f31674588036",
       "symbols": [
         {
           "name": "HomeLocationAwarenessTest",
           "line": 9
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/HomeLocationSentinelTest.kt",
+      "lines": 22,
+      "sha256": "6ae13285cf2d2aac97c6e5053ad0ab532d7ad1b2e006145ee56ccf64c6f60f27",
+      "symbols": [
+        {
+          "name": "HomeLocationSentinelTest",
+          "line": 11
         }
       ]
     },
