@@ -64,6 +64,17 @@ class GrowthReflectionInputTest {
         assertTrue(GrowthReflectionInput.evidenceText(selected).length < 20_000)
     }
 
+    @Test fun naturalRelationshipFeedbackSurvivesLaterOrdinaryChatWithoutRatings() {
+        val feedback = event(0, EventEvidenceKind.UserStatement)
+            .copy(content = "你说话太官方，我不喜欢这种说话")
+        val newer = (1..40).map { event(it, EventEvidenceKind.UserStatement, it * 60L) }
+        val selected = GrowthReflectionInput.select(listOf(feedback) + newer)
+        assertTrue(selected.any { it.id == feedback.id })
+        assertTrue(selected.any { it.id == newer.last().id })
+        assertFalse(selected.any { it.source == "persona-feedback" })
+        assertTrue(GrowthReflectionInput.evidenceText(selected).contains(feedback.content))
+    }
+
     @Test fun personaIsNeverChangedWhenSelectingACompactWorkingCopy() {
         val persona = "不变的核心人设；" + "本人长期稳定价值观".repeat(1_200) +
             "末尾真实人格约束"
