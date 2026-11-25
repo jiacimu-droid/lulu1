@@ -1,5 +1,7 @@
 package com.jiacimu.lulu.data
 
+import com.jiacimu.lulu.LuluRepositories
+
 import com.jiacimu.lulu.core.MemoryEntry
 import com.jiacimu.lulu.core.MemoryTier
 import java.time.Duration
@@ -131,7 +133,9 @@ internal fun liveMemoryIds(memories: List<MemoryEntry>, characterId: String): Se
     val sources = SharedExperienceTimeline.withoutRecalledGroupSpeech(
         SharedExperienceTimeline.eventsByIds(characterId, owned.flatMap(MemoryEntry::sourceIds).distinct())
     ).associateBy { it.id }
+    val visible = LuluRepositories.memory.filterRawRecall(sources.values.toList()).mapTo(hashSetOf()) { it.id }
     return owned.filter { memory ->
+        (!memory.slot.startsWith("周期归纳:") || memory.sourceIds().all(visible::contains)) &&
         memory.sourceIds().all { id -> sources[id]?.let { event ->
             memory.sourceRevisions[id]?.let { it == event.revision } ?: true
         } == true }

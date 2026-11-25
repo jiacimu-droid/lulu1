@@ -216,10 +216,10 @@ internal object RawTimelineMemoryRecall {
     ): List<SharedTimelineEvent> {
         val candidates = if (range != null) SharedExperienceTimeline.eventsInRange(characterId, range.first, range.second)
             else SharedExperienceTimeline.all(characterId)
-        val live = SharedExperienceTimeline.withoutRecalledGroupSpeech(candidates).filter {
-            it.id !in excluded && DigitalLifeProfileStore.allowsTimestamp(characterId, it.occurredAt) &&
-                LuluRepositories.memory.allowsRawRecall(it)
-        }
+        val live = LuluRepositories.memory.filterRawRecall(
+            SharedExperienceTimeline.withoutRecalledGroupSpeech(candidates).filter {
+                it.id !in excluded && DigitalLifeProfileStore.allowsTimestamp(characterId, it.occurredAt)
+            })
         val liveIds = live.mapTo(mutableSetOf(), SharedTimelineEvent::id)
         return live.filter { event -> event.presenceParentEventId()?.let(liveIds::contains) != false }
     }
