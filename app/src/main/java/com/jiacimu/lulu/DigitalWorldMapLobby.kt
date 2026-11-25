@@ -99,6 +99,7 @@ internal fun DigitalWorldMapLobby(
     var walkingStreet by remember(launchInStreet) { mutableStateOf(launchInStreet) }
     var streetEntryCode by remember { mutableStateOf<String?>(null) }
     var showCatalog by remember { mutableStateOf(false) }
+    var showShop by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
     var showRelationships by remember { mutableStateOf(false) }
     var pendingLegacyQuickStart by remember { mutableStateOf<String?>(null) }
@@ -210,6 +211,7 @@ internal fun DigitalWorldMapLobby(
                 }
             },
             actions = {
+                TextButton(onClick = { showShop = true }) { Text("商店") }
                 if (activeHomeId != null || activeSceneCode == null) {
                     MeetingToolButton(
                         icon = Icons.Outlined.Chair,
@@ -327,6 +329,7 @@ internal fun DigitalWorldMapLobby(
         }
     }
 
+    if (showShop) WorldEconomyShopDialog(onDismiss = { showShop = false })
     if (showCatalog) StyledFurnitureCatalogDialog(onDismiss = { showCatalog = false })
     if (showRelationships) DigitalWorldSocialGraphDialog(onDismiss = { showRelationships = false })
 }

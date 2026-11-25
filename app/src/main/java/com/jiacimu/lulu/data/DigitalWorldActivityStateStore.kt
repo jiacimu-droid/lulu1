@@ -97,14 +97,14 @@ internal object DigitalWorldActivityStateStore {
                 DigitalFurnitureCatalog.resolve(it).kind in setOf(DigitalFurnitureKind.TV, DigitalFurnitureKind.TABLE_LAMP, DigitalFurnitureKind.FLOOR_LAMP)
             }.forEach { appendLine("${it.name}开关：${if (p.getBoolean("power:${it.id}", false)) "开" else "关"}；电视尚未接入节目源。") }
             val cafeInventory = DigitalCafeMenu.offerings.mapNotNull { item ->
-                p.getInt(item.inventoryPrefix + characterId, 0).takeIf { it > 0 }?.let {
+                (p.getInt(item.inventoryPrefix + characterId, 0) + (appContext?.let { com.jiacimu.lulu.games.SkyfallLedger(it).inventoryCount("role:$characterId", item.name) } ?: 0)).takeIf { it > 0 }?.let {
                     "${item.name} ${it} 份"
                 }
             }
             if (cafeInventory.isNotEmpty()) appendLine("咖啡角随身物品：${cafeInventory.joinToString("；")}。")
             if (DigitalWorldStore.locationOf(characterId) == DigitalWorldPublicPlaces.CAFE) {
                 val server = availableBarista(now)
-                if (server != null) appendLine("店员${server.name}在岗，可点=${DigitalCafeMenu.names()}。")
+                if (server != null) appendLine("店员${server.name}在岗，可点=${DigitalCafeMenu.names()}，每份 ${DigitalWorldEconomy.CAFE_PRICE} 世界币。")
                 else appendLine("店员暂时无法接待，自助台仍有温水和饼干。")
                 appendLine("点单只入库；实际喝完或吃完才结算身体。")
             }
@@ -136,9 +136,25 @@ internal object DigitalWorldActivityStateStore {
         // transition time only AFTER this replacement successfully commits.
         val editor = p.edit()
         val name = MigratedDomainStores.characters.get(characterId).displayName
+        val economy = com.jiacimu.lulu.games.SkyfallLedger(checkNotNull(appContext))
+        val wallet = "role:$characterId"
         val result = if (activityId.startsWith("reality_")) {
             RealityWorldWindowRuntime.executeActivity(characterId, activityId, now)
         } else when (activityId) {
+            "community_work" -> {
+                require(DigitalWorldStore.locationOf(characterId) == DigitalWorldPublicPlaces.COURTYARD) { "需到共生庭院" }
+                val day = now.atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+                require(economy.credit(wallet, name, 120, "community-$wallet-$day")) { "今天的庭院整理工作已经完成并领取报酬" }
+                "${name}完成庭院公共整理工作，获得 120 世界币。"
+            }
+            in DigitalWorldEconomy.shopActions -> {
+                require(DigitalWorldStore.locationOf(characterId) == DigitalWorldPublicPlaces.SHOP) { "需到生活商店" }
+                val product = DigitalWorldEconomy.productFor(activityId)
+                val recipient = if (activityId.startsWith("shop_gift_")) "user" else wallet
+                economy.buy(wallet, name, recipient, product.name, product.price)
+                "${name}支付 ${product.price} 世界币购买${product.name}" +
+                    if (recipient == "user") "，已送入主人的物品栏。" else "，已放入本人随身物品。"
+            }
             "watch_tv", "watch_tv_from_sofa", "change_channel" -> error("电视尚未接入节目源，不能记录观看了节目")
             "browse_games", "choose_arcade" -> "${name}查看了游戏馆的方块小岛、迷雾摸金及保留的经典游戏；尚未开始对局。"
             "check_scoreboard" -> {
@@ -163,18 +179,17 @@ internal object DigitalWorldActivityStateStore {
                 val server = availableBarista(now)
                     ?: error("咖啡角店员暂时无法接待；可使用自助台")
                 val key = item.inventoryPrefix + characterId
-                val count = p.getInt(key, 0)
-                require(count < Int.MAX_VALUE) { "已超过数字物品数量上限" }
-                editor.putInt(key, count + 1)
-                "浮光咖啡角店员${server.name}实际为${name}准备了一份${item.name}；${name}领取后放入随身物品，尚未食用。"
+                val price = DigitalWorldEconomy.CAFE_PRICE
+                economy.buy(wallet, name, wallet, item.name, price)
+                "浮光咖啡角店员${server.name}为${name}准备了一份${item.name}；支付 $price 世界币，已入库，尚未食用。"
             }
             in DigitalCafeMenu.consumeActionIds -> {
                 val item = checkNotNull(DigitalCafeMenu.byConsume(activityId))
                 val key = item.inventoryPrefix + characterId
                 val count = p.getInt(key, 0)
-                require(count > 0) { "随身没有${item.name}，需要先点单" }
-                editor.putInt(key, count - 1)
-                "${name}${item.verb}了一份${item.name}；剩余 ${count - 1} 份。"
+                if (count > 0) editor.putInt(key, count - 1)
+                else economy.consume(wallet, item.name)
+                "${name}${item.verb}了一份${item.name}。"
             }
             "slow_drink", "have_snack" -> {
                 val drink = activityId == "slow_drink"

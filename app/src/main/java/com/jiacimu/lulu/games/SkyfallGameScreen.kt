@@ -61,11 +61,11 @@ private suspend fun skyfallRoleDecision(
 ): Result<SkyfallRoleChoice> {
     if (wallet < 100L) return Result.success(SkyfallRoleChoice(null))
     val facts = buildString {
-        appendLine("【极限跳伞·真实对局】你是$name，自己的虚拟游戏币余额$wallet。主人这次下注$ownerStake。")
+        appendLine("【极限跳伞·真实对局】你是$name，自己的虚拟世界币余额$wallet。主人这次下注$ownerStake。")
         appendLine("本游戏没有真实金钱与兑换。你的投入、是否加入、开伞目标必须由你自己决定。")
         if (series != null) {
             val self = series.seats.firstOrNull { it.id == "role:$id" }
-            appendLine("当前十轮赛第${series.rounds + 1}轮。胜负看本场净收益／开赛财富，而不是谁原来更有钱；赛外赠币不计分。")
+            appendLine("当前十轮赛第${series.rounds + 1}轮。胜负看本场净收益／开赛财富，而不是谁原来更有钱；赛外收入不计分。")
             if (self != null) appendLine("你的开赛资金${self.opening}，本场已净赚${self.net}（${self.returnPercent}%）。")
             appendLine("当前赛场排名：" + series.standings.joinToString("、") {
                 it.name + " " + String.format(Locale.US, "%+.1f%%", it.returnPercent)
@@ -115,7 +115,7 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
     val game by store.state.collectAsState()
     val allRoles by MigratedDomainStores.characters.settings.collectAsState()
     val scope = rememberCoroutineScope()
-    var saved by remember { mutableStateOf(book.snapshot()) }
+    var saved by remember { book.wallet("user", "你"); mutableStateOf(book.snapshot()) }
     var bet by remember { mutableStateOf(500L) }
     var altitudeX by remember { mutableDoubleStateOf(1.0) }
     var seconds by remember { mutableFloatStateOf(0f) }
@@ -156,7 +156,7 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
     val isLanding = playing != null && SkyfallRevealClock.startAt(playing) > 0L
     GameLiveOwnerConversation("skyfall", "极限跳伞", roomId, live) {
         buildString {
-            appendLine("极限跳伞真实公开现场，全部是虚拟游戏币。")
+            appendLine("极限跳伞真实公开现场，全部是虚拟世界币。")
             appendLine("当前状态：" + when {
                 finished != null -> "已实际结算"
                 awaiting || isLanding -> "结果尚未揭晓"
@@ -317,7 +317,7 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
                     color = Color.White.copy(alpha = .76f), fontSize = 11.sp)
                 TextButton(onClick = { wealthVisible = true },
                     contentPadding = PaddingValues(horizontal = 7.dp, vertical = 0.dp)) {
-                    Text("游戏币财富总榜", color = Color(0xFFFFE6AC), fontSize = 12.sp)
+                    Text("世界币财富总榜", color = Color(0xFFFFE6AC), fontSize = 12.sp)
                 }
             }
             if (series != null && series.seats.size > 1) {
@@ -382,7 +382,7 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
                 }
                 finished != null -> {
                     Text(if (mine?.payout == 0L)
-                        "坠毁  −" + scoreText(mine.stake) + " 游戏币"
+                        "坠毁  −" + scoreText(mine.stake) + " 世界币"
                         else "安全开伞  +" + scoreText((mine?.payout ?: 0L) - (mine?.stake ?: 0L)),
                         color = if (mine?.payout == 0L) Color(0xFFFFCDB6)
                             else Color(0xFFBCFFE2), fontSize = 20.sp, fontWeight = FontWeight.Bold)
@@ -411,7 +411,7 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
                                     fontSize = 23.sp, fontWeight = FontWeight.Black)
                                 Text("累计净盈亏 " +
                                     (if (standings.first().net > 0L) "+" else "") +
-                                    scoreText(standings.first().net) + " 游戏币",
+                                    scoreText(standings.first().net) + " 世界币",
                                     color = Color.White, fontSize = 14.sp)
                             } else {
                                 val tied = java.math.BigInteger.valueOf(standings[0].net).multiply(
@@ -436,27 +436,10 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
                                 else "只有你、飞机和未知的危险点 · 安稳落地才算赢",
                                 color = Color.White.copy(alpha = .82f), fontSize = 12.sp)
                         }
-                        Text("我的游戏币 " + scoreText(actor.coins) +
+                        Text("我的世界币 " + scoreText(actor.coins) +
                             "  ·  参赛 " + (1 + game.selectedCharacterIds.filter { it in allRoles.keys }.distinct().take(3).size) + " 人",
                             color = Color(0xFFDAF0EF), fontSize = 13.sp)
-                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                            OutlinedButton(
-                                onClick = {
-                                    runCatching { book.claim("user", "你", daily = true) }
-                                        .onSuccess { refresh() }.onFailure { error = it.message.orEmpty() }
-                                }, enabled = actor.lastDaily < LocalDate.now(ZoneId.systemDefault()).toString(),
-                                modifier = Modifier.weight(1f),
-                                border = BorderStroke(1.dp, Color(0x77FFFFFF)),
-                            ) { Text("每日 +10,000", color = Color.White, fontSize = 12.sp) }
-                            OutlinedButton(
-                                onClick = {
-                                    runCatching { book.claim("user", "你", daily = false) }
-                                        .onSuccess { refresh() }.onFailure { error = it.message.orEmpty() }
-                                }, enabled = actor.lastHour < SkyfallRules.currentHourSlot(),
-                                modifier = Modifier.weight(1f),
-                                border = BorderStroke(1.dp, Color(0x77FFFFFF)),
-                            ) { Text("整点 +2,000", color = Color.White, fontSize = 12.sp) }
-                        }
+
                         Button(
                             onClick = {
                                 runCatching {
@@ -464,7 +447,7 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
                                         game.selectedCharacterIds.filter { it in allRoles.keys }
                                             .distinct().take(3).mapNotNull { id ->
                                                 val name = allRoles[id]?.displayName ?: return@mapNotNull null
-                                                book.claim("role:$id", name, daily = true)
+                                                book.wallet("role:$id", name)
                                                 "role:$id" to name
                                             }
                                     book.beginSeries(roster)
@@ -480,36 +463,11 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
                     } else {
                     Text("地面在哪里？谁也不知道。", color = Color.White,
                         fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                    Text("当前游戏币 " + scoreText(actor.coins) +
+                    Text("当前世界币 " + scoreText(actor.coins) +
                         "  ·  本场可押 " + scoreText(spendable),
                         color = Color(0xFFE0F0F2), fontSize = 14.sp)
-                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        OutlinedButton(
-                            onClick = {
-                                runCatching { book.claim("user", "你", daily = true) }
-                                    .onSuccess { refresh() }.onFailure {
-                                        error = it.message.orEmpty()
-                                    }
-                            },
-                            enabled = actor.lastDaily < LocalDate.now(ZoneId.systemDefault()).toString(),
-                            modifier = Modifier.weight(1f),
-                            border = BorderStroke(1.dp, Color(0x77FFFFFF)),
-                            contentPadding = PaddingValues(horizontal = 4.dp),
-                        ) { Text("每日 +10,000", color = Color.White, fontSize = 12.sp) }
-                        OutlinedButton(
-                            onClick = {
-                                runCatching { book.claim("user", "你", daily = false) }
-                                    .onSuccess { refresh() }.onFailure {
-                                        error = it.message.orEmpty()
-                                    }
-                            },
-                            enabled = actor.lastHour < SkyfallRules.currentHourSlot(),
-                            modifier = Modifier.weight(1f),
-                            border = BorderStroke(1.dp, Color(0x77FFFFFF)),
-                            contentPadding = PaddingValues(horizontal = 4.dp),
-                        ) { Text("整点 +2,000", color = Color.White, fontSize = 12.sp) }
-                    }
-                    Text("投入游戏币", color = Color.White.copy(alpha = .85f), fontSize = 12.sp)
+
+                    Text("投入世界币", color = Color.White.copy(alpha = .85f), fontSize = 12.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         listOf(
                             100L, 1_000L, 10_000L,
@@ -553,7 +511,7 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
                                         val id = seat.id.removePrefix("role:")
                                         val name = seat.name
                                         val actorId = seat.id
-                                        book.claim(actorId, name, daily = true)
+                                        book.wallet(actorId, name)
                                         val wallet = minOf(
                                             book.snapshot().wallets.first { it.id == actorId }.coins,
                                             Math.addExact(seat.opening, seat.net).coerceAtLeast(0L))
@@ -572,21 +530,21 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
                                         choice.reply?.let { reply ->
                                             com.jiacimu.lulu.data.CharacterObservedMoment.recordScene(
                                                 id, reply, "极限跳伞", roomId, "round-${round.id}",
-                                                if (choice.bet == null) "本轮本人选择观战" else "本轮本人实际投入${choice.bet.stake}游戏币，结果尚未揭晓",
+                                                if (choice.bet == null) "本轮本人选择观战" else "本轮本人实际投入${choice.bet.stake}世界币，结果尚未揭晓",
                                                 outward = choice.speech,
                                             )
                                         }
                                         live.companionSaid(id, choice.speech, "round-${round.id}-$id")
                                     }
                                 } catch (ex: Exception) {
-                                    error = ex.message ?: "本局未开始，游戏币未扣除"
+                                    error = ex.message ?: "本局未开始，世界币未扣除"
                                 } finally { thinking = false }
                             }
                         },
                     ) { Text(if (thinking) "同伴正在决定下注…" else
                         "第 " + (series.rounds + 1) + " 轮 · 投入 " + scoreText(bet),
                         fontSize = 17.sp, fontWeight = FontWeight.Black) }
-                    Text("纯虚拟游戏币  ·  最低开伞倍率 1.05×",
+                    Text("纯虚拟世界币  ·  最低开伞倍率 1.05×",
                         color = Color.White.copy(alpha = .75f), fontSize = 11.sp,
                         modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
                     }
@@ -596,10 +554,10 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
         if (wealthVisible) {
             AlertDialog(
                 onDismissRequest = { wealthVisible = false },
-                title = { Text("游戏币 · 财富总榜") },
+                title = { Text("世界币 · 财富总榜") },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("按每人当前真实游戏币余额排名 · 本设备已有玩家与角色",
+                        Text("按每人当前真实世界币余额排名 · 本设备已有玩家与角色",
                             fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         LazyColumn(Modifier.heightIn(max = 355.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)) {

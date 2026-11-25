@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.jiacimu.lulu.data.DigitalWorldEconomy
 import com.jiacimu.lulu.data.DigitalFurnitureCatalog
 import com.jiacimu.lulu.data.DigitalFurnitureStyle
 import com.jiacimu.lulu.data.DigitalWorldItem
@@ -113,7 +114,7 @@ private fun FurnitureCatalogCard(style: DigitalFurnitureStyle, modifier: Modifie
         updatedAt = Instant.EPOCH,
     )
     Surface(
-        modifier = modifier.height(116.dp),
+        modifier = modifier.height(134.dp),
         color = Color(0xFFFAF9F6),
         shape = RoundedCornerShape(17.dp),
         border = BorderStroke(.8.dp, Color(0xFFDEDAD4)),
@@ -134,6 +135,7 @@ private fun FurnitureCatalogCard(style: DigitalFurnitureStyle, modifier: Modifie
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            Text("${DigitalWorldEconomy.furniturePrice(style.kind)} 世界币", fontSize = 11.sp, color = Color(0xFF706C66))
         }
     }
 }

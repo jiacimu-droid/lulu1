@@ -95,16 +95,35 @@ object DigitalWorldStore {
     val state: StateFlow<DigitalWorldState> = mutable.asStateFlow()
     private var prefs: android.content.SharedPreferences? = null
     private val lock = Any()
+    private lateinit var economy: com.jiacimu.lulu.games.SkyfallLedger
 
     @Synchronized
     fun initialize(context: Context) {
         if (prefs != null) return
         prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         mutable.value = decode(prefs?.getString(KEY_STATE, null))
+        economy = com.jiacimu.lulu.games.SkyfallLedger(context)
+        synchronized(lock) { recoverFurnitureLocked() }
         DigitalWorldLifeEventStore.initialize(context.applicationContext)
         DigitalWorldActivityStateStore.initialize(context.applicationContext)
         WorldLifeEpisodeStore.initialize(context.applicationContext)
         DigitalWorldResidentEpisodeStore.initialize(context.applicationContext)
+    }
+
+    private fun recoverFurnitureLocked() {
+        for (raw in economy.pendingFurniture()) {
+            val id = raw.getString("id")
+            val owner = raw.getString("owner")
+            if (mutable.value.items.none { it.id == id }) {
+                val at = Instant.parse(raw.getString("at"))
+                val item = DigitalWorldItem(id, owner, raw.getString("type"), raw.getString("name"),
+                    raw.getString("appearance"), raw.getString("position"), at, at)
+                val previous = mutable.value
+                mutable.value = previous.copy(items = previous.items + item)
+                try { persistLocked(synchronous = true) } catch (e: Exception) { mutable.value = previous; throw e }
+            }
+            economy.acknowledgeFurniture(id)
+        }
     }
 
     fun homeLocation(characterId: String): String =
@@ -243,6 +262,7 @@ object DigitalWorldStore {
             .toList()
         return buildString {
             appendLine("【数字世界权威状态｜只能据此描述，禁止凭空增加家具、房间或地点】")
+            appendLine("本人世界币余额：${economy.wallet("role:$characterId", MigratedDomainStores.characters.get(characterId).displayName)}；家具按目录价格购买，不能凭空生成。")
             appendLine("当前位置：${locationLabel(locationOf(characterId))}")
             appendLine(DigitalWorldEnvironment.snapshot(Instant.now()).context())
             appendLine(DigitalWorldActivityStateStore.contextFor(characterId))
@@ -316,6 +336,8 @@ object DigitalWorldStore {
                     // Multiple pieces may naturally share a human-facing name (two chairs, two lamps,
                     // matching cushions, etc.). Stable item IDs, appearance and position distinguish them;
                     // never turn naming into an artificial anti-repeat rule.
+                    recoverFurnitureLocked()
+                    require(itemsAtHome(characterId).size < MAX_HOME_ITEMS) { "家中物品已满" }
                     val item = DigitalWorldItem(
                         UUID.randomUUID().toString(),
                         characterId,
@@ -326,8 +348,13 @@ object DigitalWorldStore {
                         now,
                         now,
                     )
-                    mutable.value = mutable.value.copy(items = mutable.value.items + item)
-                    "${character.displayName}在自己的家中构建了“$name”，放在$position。外观：$appearance"
+                    val price = DigitalWorldEconomy.furniturePrice(DigitalFurnitureCatalog.resolve(item).kind)
+                    economy.reserveFurniture("role:$characterId", character.displayName, price,
+                        JSONObject().put("id", item.id).put("owner", characterId).put("type", type)
+                            .put("name", name).put("appearance", appearance).put("position", position)
+                            .put("at", now.toString()))
+                    recoverFurnitureLocked()
+                    "${character.displayName}花费 $price 世界币购买了“$name”，放在$position。外观：$appearance"
                 }
                 "move_home_item" -> {
                     require(locationOf(characterId) == homeLocation(characterId)) { "只有回到自己家中才能移动家具" }

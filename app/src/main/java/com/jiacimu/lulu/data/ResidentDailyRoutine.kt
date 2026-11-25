@@ -134,7 +134,15 @@ internal object ResidentDailyRoutine {
         for (resident in residents.sortedByDescending { it.isCafeBarista }) {
             val plan = plan(resident, at, context = app)
             val key = at.atZone(ZoneId.systemDefault()).toLocalDate().toString() + ":" + plan.slot
-            if (resident.dutyKey == key) continue
+            if (resident.dutyKey == key) {
+                val id = ResidentCharacterBridge.characterId(resident.id)
+                if (plan.slot in setOf("morning", "afternoon", "shift", "late_shift") &&
+                    resident.currentLocationCode == plan.location &&
+                    CompanionOnlineStore.residentIsAwake(app, id, at)) {
+                    com.jiacimu.lulu.games.SkyfallLedger(app).credit("role:$id", resident.name, 180, "duty-$id-$key")
+                }
+                continue
+            }
             val canonical = DigitalWorldExpansionStore.commitResidentDuty(
                 resident.id, plan.location, key, plan.activity, at) ?: continue
             val characterId = ResidentCharacterBridge.characterId(resident.id)
@@ -146,6 +154,7 @@ internal object ResidentDailyRoutine {
             if (!CompanionOnlineStore.residentIsAwake(app, characterId, at)) {
                 body = body.copy(recoveryMode = "offline_sleep", recoveryUntil = null)
             } else if (plan.slot in setOf("morning", "afternoon", "shift", "late_shift")) {
+                com.jiacimu.lulu.games.SkyfallLedger(app).credit("role:$characterId", resident.name, 180, "duty-$characterId-$key")
                 body = body.copy(energy = (body.energy - 3.0).coerceAtLeast(0.0),
                     comfort = (body.comfort - 1.5).coerceAtLeast(0.0))
             }

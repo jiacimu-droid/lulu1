@@ -444,6 +444,7 @@ class LuluGameStore internal constructor(context: Context) {
                 .toString(),
             playedWithCharacterOverride = !solo,
             characterIdOverride = next.opponentId ?: "",
+            recordIdOverride = next.id,
         )
     }
 
@@ -499,7 +500,11 @@ class LuluGameStore internal constructor(context: Context) {
         recordIdOverride: String? = null,
         characterSoloOverride: Boolean = false,
     ): String {
-        if (recordIdOverride != null && mutableState.value.records.any { it.id == recordIdOverride }) return recordIdOverride
+        if (recordIdOverride != null) mutableState.value.records.firstOrNull { it.id == recordIdOverride }?.let {
+            // Reconcile a retry without awarding the same match twice.
+            awardWorldWinner(it)
+            return recordIdOverride
+        }
         val snapshot = mutableState.value
         val record = LuluGameRecord(
             id = recordIdOverride ?: UUID.randomUUID().toString(),
@@ -520,6 +525,7 @@ class LuluGameStore internal constructor(context: Context) {
                 records = (listOf(record) + state.records).take(MAX_RECORDS),
             )
         }
+        awardWorldWinner(record)
         if (record.type == LuluGameType.YachtDice) {
             YachtHighScores(applicationContext).ingest(record)
         }
@@ -573,6 +579,40 @@ class LuluGameStore internal constructor(context: Context) {
             )
         }
         return record.id
+    }
+
+    private fun awardWorldWinner(record: LuluGameRecord) {
+        val details = runCatching { JSONObject(record.detailsJson) }.getOrNull() ?: return
+        val challenge = details.optString("challengeId")
+        val winners = details.optJSONArray("winnerIds")
+        val winner = when {
+            challenge.isNotBlank() && record.type in setOf(LuluGameType.YachtDice, LuluGameType.MemoryMatch) ->
+                if (winners?.length() == 1) "role:" + winners.getString(0) else null
+            record.type == LuluGameType.YachtDice && details.optBoolean("completed") &&
+                details.optString("mode") == "competitive" ->
+                if (winners?.length() == 1) winners.getString(0) else null
+            record.type == LuluGameType.MemoryMatch && details.optString("mode") == "competitive" -> {
+                val owner = details.optInt("moves", -1)
+                val role = details.optInt("opponentMoves", -1)
+                when {
+                    owner < 0 || role < 0 || record.characterId.isBlank() -> null
+                    owner < role -> "user"
+                    role < owner -> "role:${record.characterId}"
+                    else -> null
+                }
+            }
+            record.type == LuluGameType.Gomoku && record.playedWithCharacter ->
+                when (details.optString("outcome")) {
+                    "用户获胜" -> "user"
+                    "平局", "" -> null
+                    else -> "role:${record.characterId}"
+                }
+            else -> null
+        } ?: return
+        if (winner == "role:" || (winner != "user" && !winner.startsWith("role:"))) return
+        val name = if (winner == "user") "你" else MigratedDomainStores.characters.get(winner.removePrefix("role:")).displayName
+        SkyfallLedger(applicationContext).credit(winner, name, 150L,
+            "world-win-" + (challenge.ifBlank { record.id }))
     }
 
     fun playAutonomousGame(
