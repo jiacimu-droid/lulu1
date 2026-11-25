@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-25T12:08:34.944205+00:00",
-  "commit": "179b8835b9fb72e61fb1996460d24ddabe69ab6d",
+  "generatedAt": "2026-11-25T12:25:56.836907+00:00",
+  "commit": "ef6d2e372a66e45437b72f5ec50b47c11c99aa5a",
   "branch": "main",
-  "sourceFingerprint": "83f5e4378a86fbbb37f4ac53adaa0659f109119bd1f1f487812e8793ecccfaa8",
+  "sourceFingerprint": "32e7e3a8ae1f476b2190fac55aa077e2fbcb0ce1ce24d217c7a9f8b835d72617",
   "summary": {
-    "files": 1534,
-    "lines": 331647,
-    "symbols": 4750
+    "files": 1535,
+    "lines": 331789,
+    "symbols": 4754
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -373,7 +373,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 498
+        "line": 503
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatch.kt",
@@ -1565,7 +1565,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt",
-        "line": 21
+        "line": 22
       }
     ],
     "shade": [
@@ -1575,7 +1575,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt",
-        "line": 18
+        "line": 19
       }
     ],
     "box": [
@@ -1631,13 +1631,13 @@
     "furniturePoseFor": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 239
+        "line": 238
       }
     ],
     "loadPosition": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1659
+        "line": 1635
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ApocalypseExplorationScene.kt",
@@ -1647,85 +1647,85 @@
     "loadQuest": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1668
+        "line": 1644
       }
     ],
     "loadDiscoveries": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1670
+        "line": 1646
       }
     ],
     "loadAcquaintedResidents": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1672
+        "line": 1648
       }
     ],
     "saveAcquaintedResidents": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1674
+        "line": 1650
       }
     ],
     "loadVenueActivities": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1676
+        "line": 1652
       }
     ],
     "saveVenueActivity": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1679
+        "line": 1655
       }
     ],
     "loadNativePosition": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1682
+        "line": 1658
       }
     ],
     "saveNativePositions": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1690
+        "line": 1666
       }
     ],
     "saveDiscoveries": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1700
+        "line": 1676
       }
     ],
     "loadHandHoldingId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1703
+        "line": 1679
       }
     ],
     "loadFollowerIds": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1705
+        "line": 1681
       }
     ],
     "loadSuspendedFollowers": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1708
+        "line": 1684
       }
     ],
     "saveCompanionship": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1711
+        "line": 1687
       }
     ],
     "save": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1719
+        "line": 1695
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluAdvancedSettingsScreens.kt",
@@ -2128,6 +2128,10 @@
         "line": 342
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/WorldHomeEditor.kt",
+        "line": 40
+      },
+      {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterTurnStateCommit.kt",
         "line": 63
       },
@@ -2235,7 +2239,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt",
-        "line": 19
+        "line": 20
       }
     ],
     "engine": [
@@ -3079,7 +3083,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 787
+        "line": 792
       }
     ],
     "describe": [
@@ -5137,7 +5141,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 526
+        "line": 531
       }
     ],
     "tick": [
@@ -5372,6 +5376,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SharedMusicWindowController.kt",
         "line": 51
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/WorldHomeEditor.kt",
+        "line": 39
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
@@ -6221,7 +6229,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 427
+        "line": 432
       }
     ],
     "generated": [
@@ -6524,6 +6532,12 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/WatchTogetherRoom.kt",
         "line": 275
+      }
+    ],
+    "pick": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/WorldHomeEditor.kt",
+        "line": 36
       }
     ],
     "setNavigationHandler": [
@@ -6911,7 +6925,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 470
+        "line": 475
       },
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellClipboard.kt",
@@ -18006,130 +18020,136 @@
         "line": 310
       }
     ],
+    "customizeBody": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
+        "line": 318
+      }
+    ],
     "wear": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 317
+        "line": 322
       }
     ],
     "remainingServings": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 332
+        "line": 337
       }
     ],
     "useFood": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 338
+        "line": 343
       }
     ],
     "PlacedGift": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 356
+        "line": 361
       }
     ],
     "placedGifts": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 358
+        "line": 363
       }
     ],
     "placeGift": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 364
+        "line": 369
       }
     ],
     "moveGift": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 380
+        "line": 385
       }
     ],
     "storeGift": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 385
+        "line": 390
       }
     ],
     "inventoryCount": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 389
+        "line": 394
       }
     ],
     "inventoryItems": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 393
+        "line": 398
       }
     ],
     "inventorySummary": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 398
+        "line": 403
       }
     ],
     "buy": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 403
+        "line": 408
       }
     ],
     "reserveFurniture": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 442
+        "line": 447
       }
     ],
     "pendingFurniture": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 456
+        "line": 461
       }
     ],
     "acknowledgeFurniture": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 461
+        "line": 466
       }
     ],
     "beginSeries": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 506
+        "line": 511
       }
     ],
     "interruptActiveSession": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 569
+        "line": 574
       }
     ],
     "requestEnd": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 598
+        "line": 603
       }
     ],
     "settle": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 625
+        "line": 630
       }
     ],
     "settleRoleDuel": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 671
+        "line": 676
       }
     ],
     "ranking": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 821
+        "line": 826
       }
     ],
     "release": [
@@ -18301,7 +18321,7 @@
     "tint": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt",
-        "line": 20
+        "line": 21
       }
     ],
     "mergeHealthMcp": [
@@ -27478,8 +27498,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/DigitalFurnitureStickerUi.kt",
-      "lines": 881,
-      "sha256": "9a2f57331355a9df31c9b058edd818ce06bd94d5dbb50fa234002ae0af3142d1",
+      "lines": 886,
+      "sha256": "f46b306f0e93d0060675f499a9efa2b4eaf0d99e523908d559aecbe50d92af3d",
       "symbols": []
     },
     {
@@ -27597,14 +27617,14 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameArt.kt",
-      "lines": 692,
-      "sha256": "114ebfa91e3a58580306eb0b2c4264f3786e9787a981624e950c9a47ccfd23f6",
+      "lines": 725,
+      "sha256": "06a537cae45011867b9ae48223e16e08d307b06f5d35061c97a6e42e24750065",
       "symbols": []
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-      "lines": 1724,
-      "sha256": "6eb16379c44e035b7b6e5e67655e275c7ea8ab1238b3b136ce64d348c3dae482",
+      "lines": 1700,
+      "sha256": "3b428e759e59094ec4ae8f76eb4d5c41dc07a3e51aef8090c77a4b7fa844672f",
       "symbols": [
         {
           "name": "Resident",
@@ -27628,67 +27648,67 @@
         },
         {
           "name": "furniturePoseFor",
-          "line": 239
+          "line": 238
         },
         {
           "name": "loadPosition",
-          "line": 1659
+          "line": 1635
         },
         {
           "name": "loadQuest",
-          "line": 1668
+          "line": 1644
         },
         {
           "name": "loadDiscoveries",
-          "line": 1670
+          "line": 1646
         },
         {
           "name": "loadAcquaintedResidents",
-          "line": 1672
+          "line": 1648
         },
         {
           "name": "saveAcquaintedResidents",
-          "line": 1674
+          "line": 1650
         },
         {
           "name": "loadVenueActivities",
-          "line": 1676
+          "line": 1652
         },
         {
           "name": "saveVenueActivity",
-          "line": 1679
+          "line": 1655
         },
         {
           "name": "loadNativePosition",
-          "line": 1682
+          "line": 1658
         },
         {
           "name": "saveNativePositions",
-          "line": 1690
+          "line": 1666
         },
         {
           "name": "saveDiscoveries",
-          "line": 1700
+          "line": 1676
         },
         {
           "name": "loadHandHoldingId",
-          "line": 1703
+          "line": 1679
         },
         {
           "name": "loadFollowerIds",
-          "line": 1705
+          "line": 1681
         },
         {
           "name": "loadSuspendedFollowers",
-          "line": 1708
+          "line": 1684
         },
         {
           "name": "saveCompanionship",
-          "line": 1711
+          "line": 1687
         },
         {
           "name": "save",
-          "line": 1719
+          "line": 1695
         }
       ]
     },
@@ -31611,6 +31631,25 @@
       "symbols": []
     },
     {
+      "path": "app/src/main/java/com/jiacimu/lulu/WorldHomeEditor.kt",
+      "lines": 87,
+      "sha256": "25a7aa447f284e5aeedb6c50b6bcd8f58447387693e0ca0cfea1ed34649ca4bb",
+      "symbols": [
+        {
+          "name": "pick",
+          "line": 36
+        },
+        {
+          "name": "select",
+          "line": 39
+        },
+        {
+          "name": "commit",
+          "line": 40
+        }
+      ]
+    },
+    {
       "path": "app/src/main/java/com/jiacimu/lulu/WorldLifeEpisodeReader.kt",
       "lines": 274,
       "sha256": "9c076178fc22ab98fbb25b433323f6a93a5761dcd098eb207a0d3cddf26ae693",
@@ -31618,8 +31657,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt",
-      "lines": 333,
-      "sha256": "f6a6f08b6ff0491043571bdaca673724d5b45f472e7b66c4cddac85a1f0bab1d",
+      "lines": 359,
+      "sha256": "ca6edbe832bc990b9ed2168a67a62db515d074475f98f101161cb0844be06ff1",
       "symbols": []
     },
     {
@@ -42078,8 +42117,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/GameCharacterPawn.kt",
-      "lines": 37,
-      "sha256": "18871c6dd85975ba2c7ebd7cf524a1cb2b2942cb67dd6e2be032a3e5a1511b13",
+      "lines": 38,
+      "sha256": "ab7a57a222d8d3cf8bd2bf12dddd7ae4238b3d4514150a0375c26282765e8f49",
       "symbols": []
     },
     {
@@ -43945,8 +43984,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-      "lines": 829,
-      "sha256": "e47204cd222bd3d59fc7dddefcd73c05410da865a5d4a56c238de121d3728cca",
+      "lines": 834,
+      "sha256": "5d216b8b593d8f02edb596fbb9ad5e8b2fc82d7533977e9b287ed2ebae76f0d8",
       "symbols": [
         {
           "name": "currentHourSlot",
@@ -44029,108 +44068,112 @@
           "line": 310
         },
         {
+          "name": "customizeBody",
+          "line": 318
+        },
+        {
           "name": "wear",
-          "line": 317
+          "line": 322
         },
         {
           "name": "remainingServings",
-          "line": 332
+          "line": 337
         },
         {
           "name": "useFood",
-          "line": 338
+          "line": 343
         },
         {
           "name": "PlacedGift",
-          "line": 356
+          "line": 361
         },
         {
           "name": "placedGifts",
-          "line": 358
+          "line": 363
         },
         {
           "name": "placeGift",
-          "line": 364
+          "line": 369
         },
         {
           "name": "moveGift",
-          "line": 380
-        },
-        {
-          "name": "storeGift",
           "line": 385
         },
         {
+          "name": "storeGift",
+          "line": 390
+        },
+        {
           "name": "inventoryCount",
-          "line": 389
+          "line": 394
         },
         {
           "name": "inventoryItems",
-          "line": 393
-        },
-        {
-          "name": "inventorySummary",
           "line": 398
         },
         {
-          "name": "buy",
+          "name": "inventorySummary",
           "line": 403
         },
         {
+          "name": "buy",
+          "line": 408
+        },
+        {
           "name": "consume",
-          "line": 427
+          "line": 432
         },
         {
           "name": "reserveFurniture",
-          "line": 442
+          "line": 447
         },
         {
           "name": "pendingFurniture",
-          "line": 456
-        },
-        {
-          "name": "acknowledgeFurniture",
           "line": 461
         },
         {
+          "name": "acknowledgeFurniture",
+          "line": 466
+        },
+        {
           "name": "snapshot",
-          "line": 470
+          "line": 475
         },
         {
           "name": "claim",
-          "line": 498
+          "line": 503
         },
         {
           "name": "beginSeries",
-          "line": 506
+          "line": 511
         },
         {
           "name": "begin",
-          "line": 526
+          "line": 531
         },
         {
           "name": "interruptActiveSession",
-          "line": 569
+          "line": 574
         },
         {
           "name": "requestEnd",
-          "line": 598
+          "line": 603
         },
         {
           "name": "settle",
-          "line": 625
+          "line": 630
         },
         {
           "name": "settleRoleDuel",
-          "line": 671
+          "line": 676
         },
         {
           "name": "Entry",
-          "line": 787
+          "line": 792
         },
         {
           "name": "ranking",
-          "line": 821
+          "line": 826
         }
       ]
     },
@@ -44368,24 +44411,24 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt",
-      "lines": 76,
-      "sha256": "cdde7bbab5e16ddf1c40d4d8c28ef4fe47ebd1c257f87b7560b83bf91e98196a",
+      "lines": 85,
+      "sha256": "8a53b8253e64ee7948aa18d8f10729eb2ea7e623cc389e7dff0484c00d20a019",
       "symbols": [
         {
           "name": "shade",
-          "line": 18
-        },
-        {
-          "name": "part",
           "line": 19
         },
         {
-          "name": "tint",
+          "name": "part",
           "line": 20
         },
         {
-          "name": "px",
+          "name": "tint",
           "line": 21
+        },
+        {
+          "name": "px",
+          "line": 22
         }
       ]
     },
