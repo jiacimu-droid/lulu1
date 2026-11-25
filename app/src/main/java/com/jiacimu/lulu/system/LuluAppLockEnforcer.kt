@@ -20,6 +20,8 @@ internal class LuluAppLockEnforcer(private val service: LuluAccessibilityService
     private var normalEventTimeout: Long? = null
     private var lease: String? = null
     private var receipt: Receipt? = null
+    private var lastContentScanAt = -1L
+    private var windowHint: LuluLockWindowHint? = null
 
     private data class Foreground(val pkg: String, val windowId: Int)
     private data class Receipt(val session: String, val role: String, val pkg: String, val mode: String, var accepted: Boolean)
@@ -31,9 +33,29 @@ internal class LuluAppLockEnforcer(private val service: LuluAccessibilityService
 
     fun onWindow(event: AccessibilityEvent) {
         if (lease == null) return
-        if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
-            event.eventType != AccessibilityEvent.TYPE_WINDOWS_CHANGED) return
-        if (Build.VERSION.SDK_INT >= 30 && event.displayId > Display.DEFAULT_DISPLAY) return
+        if (Build.VERSION.SDK_INT >= 30 && event.displayId != Display.DEFAULT_DISPLAY) return
+        val now = SystemClock.uptimeMillis()
+        when (event.eventType) {
+            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> Unit
+            AccessibilityEvent.TYPE_WINDOWS_CHANGED -> Unit
+            AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED,
+            AccessibilityEvent.TYPE_VIEW_CLICKED,
+            AccessibilityEvent.TYPE_VIEW_SCROLLED -> {
+                if (lastContentScanAt >= 0 && now - lastContentScanAt < 100L) return
+                lastContentScanAt = now
+            }
+            else -> return
+        }
+        // A recent event is only a candidate; the display-0 window ID and
+        // application-window type must still be verified before acting.
+        if (Build.VERSION.SDK_INT >= 30 &&
+            event.eventType != AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
+            val pkg = event.packageName?.toString().orEmpty()
+            if (pkg.isNotBlank() && event.windowId >= 0 &&
+                now - event.eventTime in 0L..500L) {
+                windowHint = LuluLockWindowHint(pkg, event.windowId, event.eventTime)
+            }
+        }
         scan(event)
     }
 
@@ -82,7 +104,7 @@ internal class LuluAppLockEnforcer(private val service: LuluAccessibilityService
             LuluStrictMode.reportEnforcement(id, "露露机自身始终放行")
             return
         }
-        val foreground = focusedWindow(event)
+        val foreground = focusedWindow()
         if (foreground == null) {
             notice.removeCover()
             LuluStrictMode.reportEnforcement(id, "等待主屏窗口识别，尚未确认拦截")
@@ -144,7 +166,7 @@ internal class LuluAppLockEnforcer(private val service: LuluAccessibilityService
         }
     }
 
-    private fun focusedWindow(event: AccessibilityEvent?): Foreground? {
+    private fun focusedWindow(): Foreground? {
         val windows = if (Build.VERSION.SDK_INT >= 30)
             service.windowsOnAllDisplays.get(Display.DEFAULT_DISPLAY).orEmpty() else service.windows.orEmpty()
         val window = windows.asSequence().filter {
@@ -159,11 +181,9 @@ internal class LuluAppLockEnforcer(private val service: LuluAccessibilityService
             .thenByDescending { it.layer }).firstOrNull() ?: return null
         // Only fall back to a matching, verified real-display application event.
         val pkg = window.root?.packageName?.toString()?.takeIf(String::isNotBlank)
-            ?: event?.takeIf {
-                Build.VERSION.SDK_INT >= 30 && it.displayId == Display.DEFAULT_DISPLAY &&
-                    it.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
-                    it.windowId == window.id && window.type == AccessibilityWindowInfo.TYPE_APPLICATION
-            }?.packageName?.toString()?.takeIf(String::isNotBlank)
+            ?: windowHint?.resolve(window.id,
+                window.type == AccessibilityWindowInfo.TYPE_APPLICATION &&
+                    (window.isActive || window.isFocused), SystemClock.uptimeMillis())
             ?: return null
         return Foreground(pkg, window.id)
     }
@@ -200,6 +220,8 @@ internal class LuluAppLockEnforcer(private val service: LuluAccessibilityService
     fun close() {
         handler.removeCallbacksAndMessages(null)
         lease = null
+        windowHint = null
+        lastContentScanAt = -1L
         resetVisit()
         notice.dismiss()
         setFastEvents(false)
