@@ -265,6 +265,9 @@ fun LuluCapabilitiesScreen(onBack: () -> Unit) {
                 }
             }
 
+            item { AndroidEnvironmentSettings(refreshKey) {
+                runtimeLauncher.launch(arrayOf(Manifest.permission.READ_CALENDAR))
+            } }
             item { CapabilitySectionTitle("授权工具") }
             item {
                 CapabilityRow(
@@ -431,6 +434,50 @@ private fun CapabilityRow(
             Text(if (enabled) "已开启" else "去开启", color = if (enabled) CapabilityInk else CapabilityMuted, fontSize = 12.sp)
             Spacer(Modifier.width(4.dp))
             Icon(Icons.Outlined.ChevronRight, null, tint = CapabilityMuted)
+        }
+    }
+}
+
+@Composable
+private fun AndroidEnvironmentSettings(refreshKey: Int, requestCalendar: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val source = com.jiacimu.lulu.data.AndroidEnvironmentPerception
+    var sensors by remember(refreshKey) { mutableStateOf(source.enabled(context, source.SENSORS)) }
+    var schedule by remember(refreshKey) { mutableStateOf(source.enabled(context, source.SCHEDULE)) }
+    var calendar by remember(refreshKey) { mutableStateOf(source.enabled(context, source.CALENDAR)) }
+    var preview by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    val granted = remember(refreshKey) { context.granted(Manifest.permission.READ_CALENDAR) }
+    Surface(shape = RoundedCornerShape(18.dp), color = CapabilityCard,
+        border = BorderStroke(1.dp, CapabilityBorder)) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("现实环境感知", color = CapabilityInk, fontWeight = FontWeight.Bold)
+            Text("仅供已开启本角色设备读取授权的非居民角色；在原有感知轮次读取，不后台持续录制。", color = CapabilityMuted, fontSize = 12.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("姿态、运动、光线、距离", Modifier.weight(1f), color = CapabilityInk)
+                Switch(sensors, { sensors = it; source.setEnabled(context, source.SENSORS, it); preview = "" })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("勿扰、铃声及下一系统闹钟", Modifier.weight(1f), color = CapabilityInk)
+                Switch(schedule, { schedule = it; source.setEnabled(context, source.SCHEDULE, it); preview = "" })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("系统日历近期日程", Modifier.weight(1f), color = CapabilityInk)
+                Switch(calendar, { calendar = it; source.setEnabled(context, source.CALENDAR, it); preview = ""; if (it && !granted) requestCalendar() })
+            }
+            Text(if (granted) "日历系统权限已授予；私密日程仅显示时间，不读取备注及参与者。"
+                else "尚无系统日历权限；关闭任一开关立即停止新读取。", color = CapabilityMuted, fontSize = 12.sp)
+            if (calendar && !granted) OutlinedButton(onClick = requestCalendar) { Text("授予日历读取权限") }
+            OutlinedButton(enabled = !busy, onClick = {
+                busy = true
+                scope.launch {
+                    try {
+                        preview = withContext(Dispatchers.IO) { source.ownerPreview(context) }
+                    } finally { busy = false }
+                }
+            }) { Text(if (busy) "正在读取" else "查看本机实际感知") }
+            if (preview.isNotBlank()) Text(preview, color = CapabilityInk, fontSize = 12.sp)
         }
     }
 }

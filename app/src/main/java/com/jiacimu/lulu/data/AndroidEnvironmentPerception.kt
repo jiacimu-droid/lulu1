@@ -1,0 +1,215 @@
+package com.jiacimu.lulu.data
+
+import android.Manifest
+import android.app.AlarmManager
+import android.app.NotificationManager
+import android.content.ContentUris
+import android.content.Context
+import android.content.pm.PackageManager
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.media.AudioManager
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.SystemClock
+import android.provider.CalendarContract
+import androidx.core.content.ContextCompat
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.sqrt
+
+/** Local, bounded observations. No additional model call, sensor stream, or private memory store. */
+internal object AndroidEnvironmentPerception {
+    const val SENSORS = "sensors"
+    const val SCHEDULE = "schedule"
+    const val CALENDAR = "calendar"
+    private const val PREFS = "lulu_android_environment_v1"
+
+    fun enabled(context: Context, key: String): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(key, false)
+
+    fun setEnabled(context: Context, key: String, enabled: Boolean) {
+        require(key in setOf(SENSORS, SCHEDULE, CALENDAR))
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(key, enabled).apply()
+    }
+
+    private fun roleAllowed(context: Context, characterId: String): Boolean =
+        CapabilityRegistry.find("get_battery")?.let {
+            CapabilityRegistry.allows(context, characterId, it, userRequested = false)
+        } == true
+
+    /** Both normal perception and outcome review run off the main thread. */
+    fun context(context: Context, characterId: String, now: Instant, compact: Boolean = false): String {
+        if (!roleAllowed(context, characterId)) return ""
+        val result = observe(context, now, compact)
+        return result.takeIf { roleAllowed(context, characterId) }.orEmpty()
+    }
+
+    fun ownerPreview(context: Context): String =
+        observe(context, Instant.now(), false).ifBlank { "尚未开启新的环境感知开关" }
+
+    private fun observe(context: Context, now: Instant, compact: Boolean): String = buildList {
+        if (enabled(context, SENSORS)) {
+            val sensor = runCatching { sensorContext(context) }.getOrDefault("设备传感器读取失败，状态未知")
+            if (enabled(context, SENSORS)) add(sensor)
+        }
+        if (enabled(context, SCHEDULE)) {
+            val state = runCatching { scheduleContext(context, now) }.getOrDefault("系统模式/闹钟暂不可读")
+            if (enabled(context, SCHEDULE)) add(state)
+        }
+        if (!compact && enabled(context, CALENDAR)) {
+            val calendar = runCatching { calendarContext(context, now) }.getOrDefault("系统日历读取失败，日程未知")
+            if (enabled(context, CALENDAR) && calendarGranted(context)) add(calendar)
+            else if (enabled(context, CALENDAR)) add("系统日历未获读取权限")
+        }
+    }.takeIf { it.isNotEmpty() }?.joinToString("\n", prefix = "【现实环境｜本轮局部设备观察，不等同于用户姿势、情绪或睡眠】\n").orEmpty()
+
+    internal data class Sample(val values: FloatArray, val elapsedNanos: Long)
+    private val sensorTypes = listOf(Sensor.TYPE_GRAVITY, Sensor.TYPE_ACCELEROMETER,
+        Sensor.TYPE_GYROSCOPE, Sensor.TYPE_LIGHT, Sensor.TYPE_PROXIMITY, Sensor.TYPE_LINEAR_ACCELERATION)
+
+    private fun sensorContext(context: Context): String {
+        val manager = context.getSystemService(SensorManager::class.java) ?: return "传感器服务不可用"
+        val available = sensorTypes.mapNotNull { manager.getDefaultSensor(it) }
+        if (available.isEmpty()) return "设备未提供所需传感器"
+        val samples = mutableMapOf<Int, MutableList<Sample>>()
+        val lock = Any()
+        val thread = HandlerThread("lulu-environment-sample").apply { start() }
+        val started = SystemClock.elapsedRealtimeNanos()
+        val listener = object : SensorEventListener {
+            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+            override fun onSensorChanged(event: SensorEvent) {
+                if (event.timestamp < started || event.values.any { !it.isFinite() }) return
+                synchronized(lock) {
+                    val rows = samples.getOrPut(event.sensor.type) { mutableListOf() }
+                    if (rows.size < 32) rows.add(Sample(event.values.copyOf(), event.timestamp))
+                }
+            }
+        }
+        try {
+            val handler = Handler(thread.looper)
+            available.forEach { manager.registerListener(listener, it, SensorManager.SENSOR_DELAY_NORMAL, handler) }
+            // A brief low-rate sample is enough to describe device state, not to track a person.
+            Thread.sleep(650)
+        } finally {
+            manager.unregisterListener(listener)
+            thread.quitSafely()
+        }
+        val observed = synchronized(lock) { samples.mapValues { it.value.toList() } }
+        val at = Instant.now()
+        val gravity = observed[Sensor.TYPE_GRAVITY]?.lastOrNull()?.values
+            ?: observed[Sensor.TYPE_ACCELEROMETER]?.lastOrNull()?.values
+        val gyro = observed[Sensor.TYPE_GYROSCOPE].orEmpty().mapNotNull { magnitude(it.values) }
+        val linear = observed[Sensor.TYPE_LINEAR_ACCELERATION].orEmpty().mapNotNull { magnitude(it.values) }
+        val light = observed[Sensor.TYPE_LIGHT]?.lastOrNull()?.values?.firstOrNull()
+        val proximity = observed[Sensor.TYPE_PROXIMITY]?.lastOrNull()?.values?.firstOrNull()
+        val maxRange = available.firstOrNull { it.type == Sensor.TYPE_PROXIMITY }?.maximumRange
+        return buildString {
+            append("手机传感器采样结束=$at（约0.65秒观测；非连续监测）")
+            append("；手机姿态=${gravity?.let(::orientation) ?: "未知"}")
+            append("；陀螺仪=${motionLabel(gyro, "rad/s")}")
+            append("；线性加速度=${motionLabel(linear, "m/s²")}")
+            append("；环境光=${light?.takeIf { it >= 0 }?.let { "${decimal(it)} lux" } ?: "未知"}")
+            append("；距离传感器=${proximityLabel(proximity, maxRange)}")
+            append("；只能描述手机，不能断言人正在躺着、运动或睡着；锁屏/后台/缺硬件可能无样本")
+        }
+    }
+
+    internal fun orientation(values: FloatArray): String {
+        if (values.size < 3 || values.take(3).any { !it.isFinite() }) return "未知"
+        val (x, y, z) = values
+        val norm = magnitude(values) ?: return "未知"
+        if (norm !in 7f..13f) return "运动中或重力样本不可靠，未知"
+        if (abs(z) / norm >= 0.85f) return if (z > 0) "近水平，屏幕朝上" else "近水平，屏幕朝下"
+        if (abs(y) / norm >= 0.85f) return "近竖直，手机纵向"
+        if (abs(x) / norm >= 0.85f) return "近竖直，手机横向"
+        return "倾斜"
+    }
+
+    private fun magnitude(v: FloatArray): Float? =
+        if (v.size < 3 || v.take(3).any { !it.isFinite() }) null
+        else sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).takeIf { it.isFinite() }
+
+    private fun decimal(n: Float) = String.format(Locale.ROOT, "%.2f", n)
+
+    internal fun motionLabel(values: List<Float>, unit: String): String {
+        val valid = values.filter { it.isFinite() && it >= 0 }
+        return if (valid.isEmpty()) "未知" else
+            "${valid.size}个样本，峰值${decimal(valid.maxOrNull()!!)} $unit（仅设备运动）"
+    }
+
+    internal fun proximityLabel(value: Float?, maxRange: Float?): String {
+        if (value == null || maxRange == null || !value.isFinite() || !maxRange.isFinite() ||
+            value < 0 || maxRange <= 0) return "未知"
+        return if (value < maxRange) "近物，读数${decimal(value)} cm" else "未检测到近物"
+    }
+
+    private fun scheduleContext(context: Context, now: Instant): String {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val dnd = when (manager?.currentInterruptionFilter) {
+            NotificationManager.INTERRUPTION_FILTER_ALL -> "全部通知"
+            NotificationManager.INTERRUPTION_FILTER_PRIORITY -> "仅优先通知"
+            NotificationManager.INTERRUPTION_FILTER_NONE -> "勿扰"
+            NotificationManager.INTERRUPTION_FILTER_ALARMS -> "仅闹钟"
+            else -> "未知"
+        }
+        val audio = context.getSystemService(AudioManager::class.java)
+        val ringer = when (audio?.ringerMode) {
+            AudioManager.RINGER_MODE_NORMAL -> "响铃"
+            AudioManager.RINGER_MODE_VIBRATE -> "振动"
+            AudioManager.RINGER_MODE_SILENT -> "静音"
+            else -> "未知"
+        }
+        val next = context.getSystemService(AlarmManager::class.java)?.nextAlarmClock?.triggerTime
+            ?.takeIf { it >= now.toEpochMilli() }?.let { localTime(it) }
+        return "系统勿扰=$dnd；铃声=$ringer；Android公开的下一次系统闹钟=${next ?: "无可读记录"}（不是全部闹钟，也不证明一定响铃）"
+    }
+
+    private fun calendarGranted(context: Context): Boolean =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
+
+    private fun localTime(ms: Long): String = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault())
+        .format(DateTimeFormatter.ofPattern("MM-dd HH:mm"))
+
+    private fun calendarContext(context: Context, now: Instant): String {
+        if (!calendarGranted(context)) return "系统日历未获读取权限"
+        val begin = now.toEpochMilli()
+        val end = begin + 24L * 60 * 60 * 1000
+        val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also {
+            ContentUris.appendId(it, begin)
+            ContentUris.appendId(it, end)
+        }.build()
+        // No descriptions, attendees, meeting links, account names, or locations are read.
+        val columns = arrayOf(CalendarContract.Instances.BEGIN, CalendarContract.Instances.END,
+            CalendarContract.Instances.TITLE, CalendarContract.Instances.ACCESS_LEVEL,
+            CalendarContract.Instances.ALL_DAY, CalendarContract.Instances.STATUS)
+        val rows = context.contentResolver.query(uri, columns, null, null, CalendarContract.Instances.BEGIN + " ASC")
+            ?.use { cursor ->
+                buildList {
+                    while (size < 6 && cursor.moveToNext()) {
+                        if (cursor.getInt(5) == CalendarContract.Events.STATUS_CANCELED) continue
+                        val start = cursor.getLong(0)
+                        val finish = cursor.getLong(1)
+                        if (finish <= begin || start >= end || finish < start) continue
+                        val access = cursor.getInt(3)
+                        val title = calendarTitle(cursor.getString(2), access)
+                        val time = if (cursor.getInt(4) == 1)
+                            Instant.ofEpochMilli(start).atZone(java.time.ZoneOffset.UTC).toLocalDate().toString() + " 全天"
+                        else "${localTime(start)}—${localTime(finish)}"
+                        add("$time $title")
+                    }
+                }
+            } ?: return "系统日历暂不可读"
+        return if (rows.isEmpty()) "系统日历未来24小时无可读日程（不代表没有其他安排）"
+            else "系统日历未来24小时（最多6条，日程不等于实际发生）：${rows.joinToString("；")}"
+    }
+
+    internal fun calendarTitle(title: String?, access: Int): String =
+        if (access != CalendarContract.Events.ACCESS_PUBLIC) "日程（非公开标题隐藏）"
+        else title.orEmpty().replace(Regex("[\\r\\n]+"), " ").trim().take(60).ifBlank { "日程" }
+}
