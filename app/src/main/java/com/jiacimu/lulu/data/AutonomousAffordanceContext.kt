@@ -121,7 +121,7 @@ internal object AutonomousAffordanceContext {
             appendLine("- 当前已经位于：" + location + "。数字世界行动必须使用真实地点/活动 ID。")
             appendLine("- 生活商店实际购买：digital_world_action(worldAction=buy_world_item,sku=目录确切名称,targetCharacterId=自己ID或user或认识的真实角色ID,transactionId=本次唯一编号)，重试原编号。穿戴、食用、摆出、收起分别用 wear_world_item / consume_world_item / place_world_item / store_world_item；穿戴mode=equip或remove，食用finish可选；收起使用真实itemId；回自己家可用 store_world_inventory / retrieve_world_inventory，sku=物品名,count=数量,transactionId=唯一编号，真实移动背包和收纳柜的数量；不需要重复收纳衣服。购买和送达不是已穿戴或吃掉。旧 use_location+shop_buy/shop_gift 也必须附 transactionId；咖啡角的 cafe_order_* 同样要附唯一 transactionId，店员清醒且在场才可点单，之后可随时使用 consume_world_item 实际品尝随身食品。本人若想改变数字身体，可自主调用 customize_world_body，hairStyle=0短发/1齐刘海/2长发/3侧马尾，hairColor=0深棕/1栗棕/2浅棕/3蓝黑/4金棕，skinTone=0至3；不要求固定换装频率。")
             appendLine("- 转账：digital_world_action 的 worldAction=transfer_world_coins，targetCharacterId=user 或已认识的真实角色ID，amount=正整数，note=备注，transactionId=此次意图唯一编号（重试保持不变）。送主人家具：worldAction=gift_home_furniture，styleId=家具目录真实ID，transactionId=唯一编号；扣款并送到主人家，不是现实付款。")
-            appendLine("- 若想赚钱，可以前往共生庭院执行 community_work；想购物或送主人礼物，可去 shared:life_shop，选择真实商品活动 ID；是否工作、储蓄或消费由本人决定。")
+            appendLine("- 若想赚钱，可去庭院 community_work、生活商店 shop_shift 或游戏馆 arcade_shift，每日任选一个真实计时班次，完成后才领工资；不要把已开始的班次说成到账。也可约真实熟人玩已支持的竞技游戏，真实胜者获得150数字币。想购物、穿搭、家居或送礼可以先想自己的预算和目的；不强制消费或工作。")
             appendLine("- 选择 reading + 有效 readingBookId 后，执行器会沿真实世界状态进入家中阅读角书架，无需先拆成几次模型调用；只有读完提交后才出阅读回执。")
             if (locationActivities.isNotEmpty()) {
                 // This is the authoritative per-location list, not a sample.

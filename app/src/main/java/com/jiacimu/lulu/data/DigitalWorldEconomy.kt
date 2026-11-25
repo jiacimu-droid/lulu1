@@ -10,6 +10,12 @@ internal object DigitalWorldEconomy {
     const val OWNER_WEEKLY = 1200L
     const val LEGACY_START = 1500L
     const val CAFE_PRICE = 24L
+    const val DUEL_REWARD=150L
+    data class Work(val id:String,val place:String,val name:String,val minutes:Long,val pay:Long)
+    val jobs=listOf(Work("community_work",DigitalWorldPublicPlaces.COURTYARD,"庭院整理",30,120),Work("shop_shift",DigitalWorldPublicPlaces.SHOP,"商店理货",30,150),Work("arcade_shift",DigitalWorldPublicPlaces.GAME_HALL,"游戏馆维护",40,180))
+    val workIds=jobs.map{it.id}.toSet()
+    fun job(id:String)=jobs.firstOrNull{it.id==id}
+    fun workOptions(place:String)=jobs.filter{it.place==place}.map{it.id to "${it.name}（${it.minutes}分钟，完成后${it.pay}数字币）"}
     fun starter(id:String):Long = when {
         id=="user" -> OWNER_START
         id.startsWith("role:resident:") -> RESIDENT_START

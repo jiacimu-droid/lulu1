@@ -223,10 +223,12 @@ internal class SkyfallLedger(context: Context, private val clock: () -> java.tim
         return true
     }
 
-    fun credit(id: String, name: String, amount: Long, receipt: String): Boolean = synchronized(lock) {
+    fun hasReceipt(id:String,key:String):Boolean=synchronized(lock){ receipts(read()).optJSONObject(key)?.optString("owner")==id }
+
+    fun credit(id: String, name: String, amount: Long, receipt: String, label:String="", at:Long=System.currentTimeMillis()): Boolean = synchronized(lock) {
         val db = read()
         val added = creditLocked(db, id, name, amount, receipt)
-        if (added) save(db)
+        if (added) { if(label.isNotBlank())receipts(db).optJSONObject(receipt)?.put("label",label)?.put("at",at);save(db) }
         added
     }
 

@@ -163,7 +163,7 @@ internal object DigitalWorldActivityCatalog {
             "cloud_feel" to "感受云质的温度",
             "cloud_edge" to "走到云缘看看远处",
         )
-        DigitalWorldPublicPlaces.GAME_HALL -> listOf(
+        DigitalWorldPublicPlaces.GAME_HALL -> DigitalWorldEconomy.workOptions(DigitalWorldPublicPlaces.GAME_HALL) + listOf(
             "browse_games" to "逛逛机台",
             "choose_arcade" to "挑一台想玩的机器",
             "check_scoreboard" to "看看成绩榜",
@@ -181,9 +181,8 @@ internal object DigitalWorldActivityCatalog {
             "slow_drink" to "慢慢喝一会儿",
             "cafe_linger" to "在店里放空一会儿",
         )
-        DigitalWorldPublicPlaces.SHOP -> DigitalWorldEconomy.shopOptions + DigitalWorldEconomy.consumeOptions
-        DigitalWorldPublicPlaces.COURTYARD -> listOf(
-            "community_work" to "完成一次庭院公共整理工作（每日一次，120数字币）",
+        DigitalWorldPublicPlaces.SHOP -> DigitalWorldEconomy.workOptions(DigitalWorldPublicPlaces.SHOP) + DigitalWorldEconomy.shopOptions + DigitalWorldEconomy.consumeOptions
+        DigitalWorldPublicPlaces.COURTYARD -> DigitalWorldEconomy.workOptions(DigitalWorldPublicPlaces.COURTYARD) + listOf(
             "courtyard_walk" to "沿庭院慢慢散步",
             "courtyard_sit" to "去长椅坐坐",
             "watch_sky" to "抬头看看天色",
@@ -233,7 +232,7 @@ internal object DigitalWorldActivityCatalog {
         val consumed = if (locationCode == DigitalWorldPublicPlaces.CAFE) DigitalCafeMenu.byConsume(activityId) else null
         if (ordered != null) return "${characterName}在浮光咖啡角点了一份${ordered.name}。"
         if (consumed != null) return "$characterName${consumed.verb}了一份${consumed.name}。"
-        if (activityId in DigitalWorldEconomy.shopActions || activityId in DigitalWorldEconomy.consumeActions || activityId == "community_work")
+        if (activityId in DigitalWorldEconomy.shopActions || activityId in DigitalWorldEconomy.consumeActions || activityId in DigitalWorldEconomy.workIds)
             return "${characterName}选择了该经济活动，等待实际执行。"
         val worldLight = DigitalWorldEnvironment.snapshot(observedAt).light
         val action = when (activityId) {
