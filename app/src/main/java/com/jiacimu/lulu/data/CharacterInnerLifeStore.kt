@@ -1522,8 +1522,23 @@ object CharacterInnerLifeStore {
                 CharacterMotiveState.paused(goals)).mapTo(hashSetOf()) {
                     it.optString("id")
                 }
+            // Resolve an explicitly chosen same-turn motiveRef only after
+            // the canonical goal exists. Never infer a link from similar prose.
+            val linkedAppraisal = JSONObject(concernAppraisal?.toString() ?: "{}")
+            val linkedProposals = JSONArray()
+            CharacterOpenConcernRuntime.proposals(concernAppraisal).forEach { source ->
+                val proposal = JSONObject(source.toString())
+                if (proposal.optString("motiveId").isBlank()) {
+                    val linked = CharacterMotiveProgress.resolveMotiveId(
+                        goals, "", proposal.optString("motiveRef"), evidenceId)
+                    if (linked.isNotBlank()) proposal.put("motiveId", linked)
+                }
+                linkedProposals.put(proposal)
+            }
+            linkedAppraisal.remove("pendingConcern")
+            linkedAppraisal.put("pendingConcerns", linkedProposals)
             root.put("openConcerns", CharacterOpenConcernRuntime.update(
-                open, concernAppraisal, evidenceId, now, validGoalIds, currentObservation,
+                open, linkedAppraisal, evidenceId, now, validGoalIds, currentObservation,
             ))
         }
         save(characterId, root)
@@ -1760,6 +1775,17 @@ object CharacterInnerLifeStore {
         if (updated.toString() != before.toString()) {
             root.put("openConcerns", updated)
             save(characterId, root)
+            val linked = CharacterOpenConcernRuntime.active(updated, now).firstOrNull {
+                it.optString("id") == concernId &&
+                    it.optJSONObject("lastOutcome")?.optString("id") == receiptId
+            }?.optString("motiveId").orEmpty()
+            if (linked.isNotBlank() && CharacterMotiveProgress.resolveMotiveId(
+                    root.optJSONArray("motives"), linked, "", "") == linked &&
+                CharacterActionEvidence.resolve(characterId, receiptId) != null) {
+                // The same real receipt can inform its explicitly linked goal.
+                // Goal store de-duplicates receiptId and validates success.
+                recordActionResult(characterId, linked, receiptId, action, success, outcome, now)
+            }
         }
     }
 
