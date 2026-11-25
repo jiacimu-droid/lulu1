@@ -106,6 +106,45 @@ class CharacterExperienceLearningTest {
         assertFalse(CharacterExperienceLearning.recentContext(role).contains("证据ID=fresh-path"))
     }
 
+    @Test fun pageGraphCompilesSeparateVerifiedAttemptsForSameOwnerAndWithdrawsInvalidEdges() {
+        val a = "a".repeat(24)
+        val b = "b".repeat(24)
+        val c = "c".repeat(24)
+        val pkg = "com.tencent.mm"
+        fun edge(id: String, seconds: Long, from: String, to: String, label: String,
+            success: Boolean, passive: Boolean = false) {
+            val args = JSONObject().put("action", if (passive) "tap_element" else "navigate")
+                .put("packageName", pkg)
+            if (!passive) args.put("navigationLabels", JSONArray(listOf(label)))
+            val step = JSONObject().put("label", label).put("fromPage", from).put("toPage", to)
+                .put("accepted", success).put("uiChanged", success)
+            val result = JSONObject().put("success", success)
+                .put("status", if (success) "observed" else "unverified")
+                .put("mode", "independent_virtual_display").put("packageName", pkg)
+                .put("targetWindowVerified", true).put("navigationLearned", passive)
+                .put("navigationCompleted", success).put("navigationSteps", JSONArray(listOf(step)))
+            val payload = JSONObject().put("tool", "background_phone").put("fingerprint", "background_phone:$args")
+                .put("status", result.getString("status")).put("result", result.toString())
+            SharedExperienceTimeline.record(id, role, "实际工具执行", "执行器", payload.toString(),
+                now.plusSeconds(seconds), triggerExtraction = false, source = "tool-router",
+                evidenceKind = EventEvidenceKind.ToolResult)
+        }
+        edge("graph-first", 10, a, b, "发现", true, passive = true)
+        edge("graph-second", 20, b, c, "朋友圈", true)
+        val hints = CharacterExperienceLearning.navigationHints(role, pkg, a)
+        assertTrue(hints.contains("发现 → 朋友圈"))
+        assertTrue(hints.contains("navigationPageKeys"))
+        assertTrue(hints.contains("graph-first") && hints.contains("graph-second"))
+        assertTrue(CharacterExperienceLearning.navigationHints("another-role", pkg, a).isEmpty())
+        assertTrue(CharacterExperienceLearning.navigationHints(role, "com.other.app", a).isEmpty())
+        assertFalse(CharacterExperienceLearning.navigationHints(role, pkg, a, setOf("graph-second"))
+            .contains("朋友圈"))
+        edge("graph-failure", 30, b, "", "朋友圈", false)
+        assertFalse(CharacterExperienceLearning.navigationHints(role, pkg, a).contains("朋友圈"))
+        SharedExperienceTimeline.deleteEvent("graph-first")
+        assertTrue(CharacterExperienceLearning.navigationHints(role, pkg, a).isEmpty())
+    }
+
     @Test fun distinctToolMethodsRemainAvailableAfterTheirRecentReceiptsAgeOut() {
         val music = tool("music-method", tool = "control_music")
         val game = tool("game-method", seconds = 11, tool = "play_solo_game")
