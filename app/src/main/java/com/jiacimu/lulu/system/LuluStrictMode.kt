@@ -198,8 +198,9 @@ internal object LuluStrictMode {
         if (goal.isBlank() || goal.length > 160)
             return response(false, "invalid", "请由角色提供本次具体监督目标（1至160字）")
         // The lease is a safety backstop, never evidence of goal completion.
+        val retainDeadline = previous != null && !args.has("minutes")
         val duration = args.optInt("minutes", if (mode == "home") 0 else MAX_LEASE_MINUTES)
-        if (duration !in 5..MAX_LEASE_MINUTES)
+        if (!retainDeadline && duration !in 5..MAX_LEASE_MINUTES)
             return response(false, "invalid", "请由角色提供 5 至 120 分钟的本次监督时长")
         val exceptions = mutableSetOf<String>()
         val chosen: JSONArray = if (args.has("exceptPackages")) {
@@ -239,8 +240,9 @@ internal object LuluStrictMode {
             .put("highFrequency", fastReview)
             .put("origin", if (LuluUsageLock.roleAuthorized(context, role)) "usage_guard" else previous?.optString("origin", "standalone") ?: "standalone")
             .put("startedAt", previous?.optLong("startedAt") ?: now)
-            .put("endsAt", minOf(now + duration * 60_000L,
-                (previous?.optLong("startedAt") ?: now) + 120L * 60_000L))
+            .put("endsAt", if (retainDeadline) previous!!.optLong("endsAt") else
+                minOf(now + duration * 60_000L,
+                    (previous?.optLong("startedAt") ?: now) + 120L * 60_000L))
             .put("exceptPackages", JSONArray(exceptions.toList()))
             .put("blockedPackages", JSONArray(blocked.toList()))
         if (!prefs(context).edit().putString(ACTIVE, session.toString()).commit())
@@ -276,7 +278,7 @@ internal object LuluStrictMode {
             .put("summary", "目标监督已启动或调整；安全租约到期不代表目标已完成").toString()
     }
 
-    fun status(context: Context, role: String): String {
+    fun status(context: Context, role: String, includeRecent: Boolean = true): String {
         val state = active(context)
         if (state?.optString("characterId") != role)
             return response(true, "inactive", "本角色当前没有有效强制模式")
@@ -289,7 +291,9 @@ internal object LuluStrictMode {
             .put("review", reviewStatus(context))
             .put("highFrequency", highFrequency(state))
             .put("reviewIntervalSeconds", if (highFrequency(state)) REVIEW_GAP / 1000 else 0)
-            .put("recent", prefs(context).getString("recent_" + state.optString("id"), "[]"))
+            .apply {
+                if (includeRecent) put("recent", prefs(context).getString("recent_" + state.optString("id"), "[]"))
+            }
             .toString()
     }
 
@@ -341,8 +345,12 @@ internal object LuluStrictMode {
         if (!reviewAllowed(app, id, role)) return
         val now = System.currentTimeMillis()
         val p = prefs(app)
-        if (!reviewDue(session.optLong("startedAt"), p.getLong("lastReview", 0L), now) ||
-            !reviewInFlight.compareAndSet(false, true)) return
+        if (!reviewDue(session.optLong("startedAt"), p.getLong("lastReview", 0L), now)) return
+        // Prefer the existing role-authored minute appointment if it is due
+        // now or about to run. Both consume the same live supervision context.
+        if (com.jiacimu.lulu.data.RoleDayScheduleStore.hasImminentQuickConcernCheck(
+                app, role, Instant.ofEpochMilli(now), LOCAL_SAMPLE_GAP)) return
+        if (!reviewInFlight.compareAndSet(false, true)) return
         if (!p.edit().putLong("lastReview", now).commit()) {
             reviewInFlight.set(false)
             return
@@ -463,6 +471,12 @@ internal object LuluStrictMode {
         val at = Instant.now()
         val app = appLabel(context, target)
         writer.execute {
+            SharedExperienceTimeline.record("app-lock-attempt-" + visitId, role,
+                "应用锁尝试", "手机", JSONObject().put("app", app).put("packageName", target)
+                    .put("accepted", accepted).put("mode", mode).put("visitId", visitId)
+                    .put("confirmed", false).toString(), occurredAt = at, sessionId = id,
+                source = "app-lock-attempt", evidenceKind = EventEvidenceKind.ToolResult,
+                triggerExtraction = false)
             storeObservation(context.applicationContext, id, role,
                 "尝试打开 $app ($target)；模式=$mode；系统接收=$accepted；退出尚未核实",
                 JSONObject().put("kind", "attempt").put("visitId", visitId)
@@ -486,7 +500,7 @@ internal object LuluStrictMode {
             SharedExperienceTimeline.record("app-lock-visit-" + visitId, role,
                 "应用锁拦截", "手机", JSONObject().put("app", app).put("packageName", target)
                     .put("confirmed", confirmed).put("accepted", accepted).put("mode", mode)
-                    .put("attemptedAt", attemptedAt).put("afterPackage", foreground).toString(),
+                    .put("visitId", visitId).put("attemptedAt", attemptedAt).put("afterPackage", foreground).toString(),
                 occurredAt = at, sessionId = id, source = "app-lock-interception",
                 evidenceKind = EventEvidenceKind.ToolResult, triggerExtraction = false)
             storeObservation(context.applicationContext, id, role,
@@ -581,7 +595,7 @@ internal object LuluStrictMode {
         if (role.startsWith("resident:")) return ""
         return "【角色自主目标监督】主人授权=" + (ownerGranted(context) || LuluUsageLock.roleAuthorized(context, role)) +
             "；直接切回授权=" + LuluScreenAwareness.directReturnAllowed(context) +
-            "；本角色状态=" + status(context, role) + "。" +
+            "；本角色状态=" + status(context, role, includeRecent = false) + "。" +
             (active(context)?.takeIf { it.optString("characterId") == role }
                 ?.let { "\n【本段真实应用操作记录】\n" + recentObservationContext(context, it.optString("id")) }
                 .orEmpty()) +
