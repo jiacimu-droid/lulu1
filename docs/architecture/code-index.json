@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-25T17:50:26.495034+00:00",
-  "commit": "ffa7ec85aed7c3442bd42690ad31bd48de344e84",
+  "generatedAt": "2026-11-25T17:51:22.668730+00:00",
+  "commit": "dc464323d368de345c45f675311a32188f4f587e",
   "branch": "main",
-  "sourceFingerprint": "faf471a871aab2ed76a5b22b162d22acfe1e88a9691bd2837d5dedc0ce56df6c",
+  "sourceFingerprint": "5cf7b9cf564245b2ddc0fcf65737b639af828570e7677850de30c3643c8bcf90",
   "summary": {
     "files": 1543,
-    "lines": 333907,
+    "lines": 333979,
     "symbols": 4790
   },
   "symbolIndex": {
@@ -2345,7 +2345,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterPerceptionContext.kt",
-        "line": 326
+        "line": 337
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterUnfinishedActionContext.kt",
@@ -5599,7 +5599,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterPerceptionContext.kt",
-        "line": 208
+        "line": 219
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryExtractionJobStore.kt",
@@ -6419,7 +6419,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterPerceptionContext.kt",
-        "line": 86
+        "line": 97
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CoreMemoryDelivery.kt",
@@ -9355,13 +9355,13 @@
     "integrate": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterPerceptionContext.kt",
-        "line": 18
+        "line": 19
       }
     ],
     "acknowledge": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterPerceptionContext.kt",
-        "line": 74
+        "line": 85
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/IslandTeamInbox.kt",
@@ -9371,37 +9371,37 @@
     "liveEvidenceIds": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterPerceptionContext.kt",
-        "line": 93
+        "line": 104
       }
     ],
     "outcomeEvidenceId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterPerceptionContext.kt",
-        "line": 117
+        "line": 128
       }
     ],
     "latestObservedEvidenceId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterPerceptionContext.kt",
-        "line": 126
+        "line": 137
       }
     ],
     "personalOutcome": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterPerceptionContext.kt",
-        "line": 134
+        "line": 145
       }
     ],
     "selectRecent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterPerceptionContext.kt",
-        "line": 201
+        "line": 212
       }
     ],
     "stimulus": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterPerceptionContext.kt",
-        "line": 309
+        "line": 320
       }
     ],
     "keepOrBlank": [
@@ -14037,25 +14037,25 @@
     "batchSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 930
+        "line": 935
       }
     ],
     "deferSupersededDecision": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 935
+        "line": 940
       }
     ],
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3286
+        "line": 3291
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4049
+        "line": 4054
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -23431,13 +23431,13 @@
     "assertComplete": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMotiveContinuityTest.kt",
-        "line": 156
+        "line": 193
       }
     ],
     "motive": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMotiveContinuityTest.kt",
-        "line": 316
+        "line": 353
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterThoughtActionHandoffTest.kt",
@@ -33891,8 +33891,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeDiagnostics.kt",
-      "lines": 53,
-      "sha256": "b62ff99d13cbd42129ee43ad2ec275db6ba7bcc2e57a24357628fec787206ae9",
+      "lines": 65,
+      "sha256": "beddbb7cfe4852d5113e09848c1b1ede6c6cbc1d163ebfe9a7c6b224d22651cc",
       "symbols": [
         {
           "name": "lines",
@@ -34364,52 +34364,52 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterPerceptionContext.kt",
-      "lines": 342,
-      "sha256": "7b1a5b04b83e1f89708a68be3048fdaac5612a8699321d0ecf5c47f6e91cf1cf",
+      "lines": 353,
+      "sha256": "d722a4aeb6c1119aa82e993151db4fe566dc8be0aad43155bfa320330f2176a2",
       "symbols": [
         {
           "name": "integrate",
-          "line": 18
+          "line": 19
         },
         {
           "name": "acknowledge",
-          "line": 74
+          "line": 85
         },
         {
           "name": "recent",
-          "line": 86
+          "line": 97
         },
         {
           "name": "liveEvidenceIds",
-          "line": 93
+          "line": 104
         },
         {
           "name": "outcomeEvidenceId",
-          "line": 117
+          "line": 128
         },
         {
           "name": "latestObservedEvidenceId",
-          "line": 126
+          "line": 137
         },
         {
           "name": "personalOutcome",
-          "line": 134
+          "line": 145
         },
         {
           "name": "selectRecent",
-          "line": 201
+          "line": 212
         },
         {
           "name": "pending",
-          "line": 208
+          "line": 219
         },
         {
           "name": "stimulus",
-          "line": 309
+          "line": 320
         },
         {
           "name": "render",
-          "line": 326
+          "line": 337
         }
       ]
     },
@@ -34821,8 +34821,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterTurnStateCommit.kt",
-      "lines": 105,
-      "sha256": "ddc469f6e0c071fa3e95bf4c30177c05dac39cc9c8e6426d0b7d4b570c3846a1",
+      "lines": 112,
+      "sha256": "b23991ad092ce7766cba07fd93902e928e8568a7731c989a396719907a9d2550",
       "symbols": [
         {
           "name": "recordDurableDecision",
@@ -39256,8 +39256,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 4116,
-      "sha256": "8cf87233a5de740595d218d1d800895db4d080761c5d1273bfea558b6e73d46f",
+      "lines": 4121,
+      "sha256": "0004c6e688ec6f1fd46682361960c185e6e4352d1b40dc8afa65bbaf7718cce8",
       "symbols": [
         {
           "name": "ProactivePerceptionRuntime",
@@ -39281,19 +39281,19 @@
         },
         {
           "name": "batchSuperseded",
-          "line": 930
-        },
-        {
-          "name": "deferSupersededDecision",
           "line": 935
         },
         {
+          "name": "deferSupersededDecision",
+          "line": 940
+        },
+        {
           "name": "awaitsReadReply",
-          "line": 3286
+          "line": 3291
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 4049
+          "line": 4054
         }
       ]
     },
@@ -51327,8 +51327,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMotiveContinuityTest.kt",
-      "lines": 350,
-      "sha256": "ff6287f0a32b8df9c17d3b47f08d588b477402f1708e5fea84eadd71eff90369",
+      "lines": 387,
+      "sha256": "706be6b1e26971f595476bbc6419bb341ba590de2d4f3320682d2ba3970b8128",
       "symbols": [
         {
           "name": "CharacterMotiveContinuityTest",
@@ -51336,11 +51336,11 @@
         },
         {
           "name": "assertComplete",
-          "line": 156
+          "line": 193
         },
         {
           "name": "motive",
-          "line": 316
+          "line": 353
         }
       ]
     },
