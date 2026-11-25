@@ -177,7 +177,8 @@ internal object AutonomousActionWireProtocol {
                 setOf("packageName", "appName", "screenSnapshotId", "elementRef",
                     "x", "y", "startX", "startY", "endX", "endY", "durationMs",
                     "expectedText", "sendToChat", "sendLinkToChat", "sendProductLinkToChat",
-                    "caption", "recipient", "mode", "reportToUser").forEach { key ->
+                    "caption", "recipient", "mode", "reportToUser", "navigationLabels", "navigationPageKeys",
+                    "scrollElementRef", "editorRef", "inputX", "inputY").forEach { key ->
                     if (!args.has(key) && step.has(key)) args.put(key, step.opt(key))
                 }
             }
@@ -227,7 +228,8 @@ internal object AutonomousActionWireProtocol {
         val fixed = JSONObject(original.toString()).put("action", verb)
         listOf("packageName", "appName", "text", "screenSnapshotId", "elementRef",
             "x", "y", "startX", "startY", "endX", "endY", "durationMs",
-            "expectedText", "recipient").forEach { key ->
+            "expectedText", "recipient", "mode", "navigationLabels", "navigationPageKeys",
+            "scrollElementRef", "editorRef", "inputX", "inputY").forEach { key ->
             if (!fixed.has(key) && patch.has(key)) fixed.put(key, patch.opt(key))
         }
         return fixed.takeIf { policy.invalidReason(verb, it) == null }

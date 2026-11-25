@@ -19061,7 +19061,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 774
+        "line": 808
       }
     ],
     "safeVirtualTapTarget": [
@@ -19413,31 +19413,31 @@
     "onCurrentDisplay": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneContinuation.kt",
-        "line": 305
+        "line": 306
       }
     ],
     "ownerHasNewInput": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneContinuation.kt",
-        "line": 317
+        "line": 318
       }
     ],
     "rememberCompletionReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneContinuation.kt",
-        "line": 327
+        "line": 328
       }
     ],
     "linkDeliveryCompletion": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneContinuation.kt",
-        "line": 341
+        "line": 342
       }
     ],
     "rememberGesture": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneContinuation.kt",
-        "line": 367
+        "line": 368
       }
     ],
     "showForeground": [
@@ -19461,31 +19461,31 @@
     "resumeByOwner": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 50
+        "line": 83
       }
     ],
     "ownerHasPaused": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 55
+        "line": 88
       }
     ],
     "connected": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 140
+        "line": 173
       }
     ],
     "OwnerPreviewFrame": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 149
+        "line": 182
       }
     ],
     "fingerprint": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 214
+        "line": 247
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualUiPolicy.kt",
@@ -19495,17 +19495,17 @@
     "stopped": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 604
+        "line": 638
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 885
+        "line": 919
       }
     ],
     "stillAuthorized": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 1363
+        "line": 1397
       }
     ],
     "LuluDeviceToolBridge": [
@@ -45727,8 +45727,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneContinuation.kt",
-      "lines": 965,
-      "sha256": "b0c7759b2e2544b33b21fd9bb72225f37a57186cbbe52b6e5784a7f263662cbc",
+      "lines": 966,
+      "sha256": "3f5a51a5552194ca6e889fa85f1098ced4755156c5fa9aed08095624380f733f",
       "symbols": [
         {
           "name": "Outcome",
@@ -45740,23 +45740,23 @@
         },
         {
           "name": "onCurrentDisplay",
-          "line": 305
+          "line": 306
         },
         {
           "name": "ownerHasNewInput",
-          "line": 317
+          "line": 318
         },
         {
           "name": "rememberCompletionReceipt",
-          "line": 327
+          "line": 328
         },
         {
           "name": "linkDeliveryCompletion",
-          "line": 341
+          "line": 342
         },
         {
           "name": "rememberGesture",
-          "line": 367
+          "line": 368
         }
       ]
     },
@@ -45796,44 +45796,44 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-      "lines": 2488,
-      "sha256": "736e35b9b92ce37e7451ffb929b64794b05be04ce8b2b92e3098accd414251ea",
+      "lines": 2522,
+      "sha256": "e1346942c4848b9b79b77f5b7af92e151aaa74c932ef350546111ad876a8647d",
       "symbols": [
         {
           "name": "resumeByOwner",
-          "line": 50
+          "line": 83
         },
         {
           "name": "ownerHasPaused",
-          "line": 55
+          "line": 88
         },
         {
           "name": "connected",
-          "line": 140
+          "line": 173
         },
         {
           "name": "OwnerPreviewFrame",
-          "line": 149
+          "line": 182
         },
         {
           "name": "fingerprint",
-          "line": 214
+          "line": 247
         },
         {
           "name": "stopped",
-          "line": 604
+          "line": 638
         },
         {
           "name": "denied",
-          "line": 774
+          "line": 808
         },
         {
           "name": "stopped",
-          "line": 885
+          "line": 919
         },
         {
           "name": "stillAuthorized",
-          "line": 1363
+          "line": 1397
         }
       ]
     },
