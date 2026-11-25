@@ -18,9 +18,7 @@ import com.jiacimu.lulu.games.WorldVector
  * 长椅” corresponds to something the player can actually see.
  */
 internal fun DrawScope.drawDigitalPublicPlaceWorld(sceneCode: String, lightPhase: Float): Boolean = when (sceneCode) {
-    DigitalWorldPublicPlaces.GAME_HALL -> { drawGameHallWorld(lightPhase); true }
-    DigitalWorldPublicPlaces.CAFE -> { drawCafeWorld(lightPhase); true }
-    DigitalWorldPublicPlaces.COURTYARD -> { drawCourtyardWorld(lightPhase); true }
+    DigitalWorldPublicPlaces.GAME_HALL, DigitalWorldPublicPlaces.CAFE, DigitalWorldPublicPlaces.COURTYARD, DigitalWorldPublicPlaces.SHOP -> { drawPixelVenue(sceneCode,lightPhase); true }
     else -> false
 }
 

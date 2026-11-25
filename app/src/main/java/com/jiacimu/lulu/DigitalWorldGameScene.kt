@@ -211,6 +211,7 @@ internal fun DigitalWorldGameScene(
     var showBag by remember(sceneKey) { mutableStateOf(false) }
     var homeItemsMode by remember(sceneKey) { mutableStateOf<Int?>(null) }
     var cafeMenu by remember(sceneKey) { mutableStateOf(false) }
+    var shopMenu by remember(sceneKey) { mutableStateOf(false) }
     var playerRest by remember(sceneKey) { mutableStateOf<Pair<String, ResidentPose>?>(null) }
 
     val interactiveProps = props
@@ -1107,7 +1108,7 @@ internal fun DigitalWorldGameScene(
 
         // The home doorway is visibly on the north wall, not at the player's spawn.
         val isIndoorExit = homeCharacterId != null || nativeHome != null ||
-            sceneCode in setOf(DigitalWorldPublicPlaces.CAFE, DigitalWorldPublicPlaces.GAME_HALL)
+            sceneCode in setOf(DigitalWorldPublicPlaces.CAFE, DigitalWorldPublicPlaces.GAME_HALL, DigitalWorldPublicPlaces.SHOP)
         val doorCenter = if (homeCharacterId != null || nativeHome != null)
             WorldVector(800f, 250f) else WorldVector(800f, 925f)
         if (controlsEnabled && onExitToStreet != null && isIndoorExit &&
@@ -1168,6 +1169,7 @@ internal fun DigitalWorldGameScene(
             latestObservedBehavior?.invoke(receipt)
             WorldFirstExplorationMemory.record(context=context,worldId="digital-world",locationId=sceneCode,locationLabel=placeLabel,action=receipt)
         })
+        if (shopMenu) WorldEconomyShopDialog(onDismiss={shopMenu=false})
         if (cafeMenu) WorldCafeOrderDialog(sceneCode, onDismiss={cafeMenu=false}, onOrder={ activityId, receipt ->
             if (stateStore.saveVenueActivity(finishedVenueActivities + activityId)) finishedVenueActivities=finishedVenueActivities+activityId
             interactionMessage=receipt
@@ -1277,6 +1279,7 @@ internal fun DigitalWorldGameScene(
                             homeItemsMode=if(choice.propActivityId=="open_wardrobe")3 else 5
                             tapTarget=null; pendingFurniture=null; joystick=WorldVector.Zero
                         }
+                        choice.venueActivityId == "open_shop_menu" -> { shopMenu=true; tapTarget=null; pendingFurniture=null; joystick=WorldVector.Zero }
                         choice.venueActivityId == "open_cafe_menu" -> { cafeMenu = true; tapTarget=null; pendingFurniture=null; joystick=WorldVector.Zero }
                         choice.quickSummary != null -> {
                             val activity = choice.venueActivityId
@@ -1494,7 +1497,8 @@ private fun buildInteractionChoices(
         } else emptyList()
         val cafe = if (sceneCode == DigitalWorldPublicPlaces.CAFE && target.anchor.id=="cafe-counter")
             listOf(DigitalInteractionChoice("咖啡馆菜单","查看饮品、点心及价格",venueActivityId="open_cafe_menu")) else emptyList()
-        games + cafe + allowed.filterNot { it.first == "choose_arcade" || it.first in com.jiacimu.lulu.data.DigitalCafeMenu.orderActionIds }.map { (activityId, label) ->
+        val shop = if(sceneCode==DigitalWorldPublicPlaces.SHOP) listOf(DigitalInteractionChoice("浏览生活商店","购买真实商品与服饰",venueActivityId="open_shop_menu")) else emptyList()
+        games + cafe + shop + allowed.filterNot { it.first == "choose_arcade" || it.first in com.jiacimu.lulu.data.DigitalCafeMenu.orderActionIds || it.first in com.jiacimu.lulu.data.DigitalWorldEconomy.shopActions || it.first in com.jiacimu.lulu.data.DigitalWorldEconomy.workIds }.map { (activityId, label) ->
             DigitalInteractionChoice(
                 label = label,
                 detail = target.anchor.label,
