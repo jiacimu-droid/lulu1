@@ -17,9 +17,21 @@ internal object CharacterLifeDiagnostics {
         if (motives.isNotEmpty()) {
             val waiting = motives.count { it.optString("status") == "waiting_feedback" }
             add("持续目标 · ${motives.size} 项；其中等待真实效果 ${waiting} 项")
+            val attention = motives.mapNotNull { motive ->
+                val interval = CharacterMotiveProgress.attentionInterval(motive)
+                val until = CharacterMotiveProgress.attentionUntil(motive)
+                if (interval != null && until != null && until.isAfter(now)) interval else null
+            }
+            if (attention.isNotEmpty())
+                add("目标感知 · ${attention.size} 项主动加密；最快约 ${attention.minOrNull()} 秒一次（共享角色感知）")
             CharacterMotiveReview.pending(state).firstOrNull()?.let { next ->
                 val at = DateTimeFormatter.ofPattern("MM-dd HH:mm").withZone(zone).format(next.dueAt)
-                val kind = if (next.fallback) "普通感知复查机会" else "角色自行选定的复查时刻"
+                val kind = when {
+                    next.attention && next.attentionEligible(state, now) -> "目标高频感知机会"
+                    next.attention -> "高频计划已过期，待恢复普通感知"
+                    next.fallback -> "普通感知复查机会"
+                    else -> "角色自行选定的复查时刻"
+                }
                 add("下一次考虑 · $at（$kind，实际是否执行以调度与运行回执为准）")
             }
         }

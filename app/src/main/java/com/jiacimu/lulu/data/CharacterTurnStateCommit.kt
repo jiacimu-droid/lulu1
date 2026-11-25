@@ -86,6 +86,13 @@ internal object CharacterTurnStateCommit {
             selectedAction, innerThought, reason, now, alternatives, recordInnerVoice,
             voiceFingerprint, observationId, afterCausalRecord,
         )
+        // A real foreground/chat/call decision is also a perception
+        // opportunity. Acknowledge only the plan versions captured in its
+        // input, never a newer revision or a future goal appointment.
+        perception.dueMotiveReviews.forEach { review ->
+            CharacterInnerLifeStore.claimMotiveReview(
+                characterId, review.id, review.token, Instant.now(), coalesceDue = false)
+        }
         if (CharacterOpenConcernRuntime.proposals(appraisal).any { it.opt("reviewSoon") == true }) {
             runCatching {
                 RoleDayScheduleStore.arrangeQuickConcernCheck(

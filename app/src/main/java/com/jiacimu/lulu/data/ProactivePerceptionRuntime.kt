@@ -269,7 +269,8 @@ object ProactivePerceptionRuntime {
             // erase this character's *next* autonomous wake from WorkManager.
             // Re-evaluate after the promised alarm has had time to execute.
             val ordinaryDue = dueAtFor(context, conversation, policy, prefs, now)
-            val attentionDue = CharacterMotiveReviewScheduler.nextAttention(characterId, now)?.let {
+            val attention = CharacterMotiveReviewScheduler.nextAttention(characterId, now)
+            val attentionDue = attention?.let {
                 val eligible = CharacterMotiveReview.eligibleAt(it.dueAt, policy, ZoneId.systemDefault())
                 val last = prefs.getLong("last_evaluation_$characterId", 0L)
                 // A due slot may have lost its first opportunity to real chat,
@@ -277,7 +278,8 @@ object ProactivePerceptionRuntime {
                 // Reuse existing clock and back off rather than arm a past alarm in a tight loop.
                 val pacing = if (last > 0L) Instant.ofEpochMilli(last).plusSeconds(60) else eligible
                 val busy = OnlineChatBatchStore.shouldDeferBackgroundWake(context, characterId) ||
-                    CompanionOnlineStore.unreadChatSnapshot(characterId).text.isNotBlank()
+                    CompanionOnlineStore.unreadChatSnapshot(characterId).text.isNotBlank() ||
+                    RoleDayScheduleStore.hasImminentQuickConcernCheck(context, characterId, now, 10_000L)
                 val retryAt = if (busy || (eligible.isBefore(now) &&
                     prefs.getLong("last_terminal_model_rejection_$characterId", 0L) > 0L))
                     now.plusSeconds(30) else eligible
@@ -293,7 +295,10 @@ object ProactivePerceptionRuntime {
             val afterAlarm = GoalDeadlinePerceptionPolicy.passiveResumeAt(
                 CommitmentTaskStore.snapshot(characterId), now)
             val regular = if (afterAlarm != null) maxOf(ordinaryDue, afterAlarm) else ordinaryDue
-            listOfNotNull(regular, attentionDue).minOrNull()
+            // A due attention slot and a regular wake share a decision. Do
+            // not keep scheduling a past ordinary alarm while that slot is paced.
+            if (attention != null && attentionDue != null && !attention.dueAt.isAfter(now))
+                attentionDue else listOfNotNull(regular, attentionDue).minOrNull()
         }.minOrNull()
     }
 
