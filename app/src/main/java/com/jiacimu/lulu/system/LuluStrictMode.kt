@@ -210,6 +210,7 @@ internal object LuluStrictMode {
             .put("blockedPackages", JSONArray(blocked.toList()))
         if (!prefs(context).edit().putString(ACTIVE, session.toString()).commit())
             return response(false, "failed", "无法持久化强制监督会话")
+        LuluAccessibilityService.refreshAppLock()
         lastPackage = ""
         lastObservationAt = 0L
         lastReturnAttemptAt = 0L
@@ -249,8 +250,7 @@ internal object LuluStrictMode {
             .toString()
     }
 
-    /** Window events and ten-second local pulse use the same owner-screen policy.
-     * The model is NOT called for each observation or accessibility event. */
+    /** General supervision uses its existing low-frequency observation path. */
     @Synchronized
     fun onWindowChanged(context: Context, event: AccessibilityEvent) {
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
@@ -273,6 +273,8 @@ internal object LuluStrictMode {
             stop(context, session.optString("id"), "切回授权已撤销")
             return
         }
+        // Targeted app locks are handled immediately by the accessibility service.
+        if (session.optString("mode") == "home") return
         if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
             stop(context, session.optString("id"), "监督通知已关闭")
             return
@@ -283,11 +285,7 @@ internal object LuluStrictMode {
         val foreground = LuluAccessibilityService.ownerForegroundPackage().orEmpty()
         if (foreground.isBlank() || (expectedPackage != null && expectedPackage != foreground)) return
         val mode = session.optString("mode")
-        if (LuluScreenAwareness.isExcluded(context, foreground)) {
-            // An intervening launcher or protected screen means the next launch is a new attempt.
-            if (mode == "home") lastPackage = ""
-            return
-        }
+        if (LuluScreenAwareness.isExcluded(context, foreground)) return
         val now = System.currentTimeMillis()
         val changed = lastPackage != foreground
         if (!changed && now - lastObservationAt < LOCAL_SAMPLE_GAP) return
@@ -307,19 +305,8 @@ internal object LuluStrictMode {
         val attempt = interrupt && (changed || now - lastReturnAttemptAt >= LOCAL_SAMPLE_GAP)
         if (attempt) lastReturnAttemptAt = now
         val id = session.optString("id")
-        val deadline = session.optLong("endsAt")
         val accepted = when {
             !attempt -> false
-            mode == "home" -> LuluAccessibilityService.interceptOwnerApp(
-                foreground, deadline, session.optString("goal"),
-            ) {
-                val current = active(context) ?: return@interceptOwnerApp false
-                current.optString("id") == id && current.optLong("endsAt") == deadline &&
-                    current.optString("mode") == "home" &&
-                    LuluScreenAwareness.directReturnAllowed(context) &&
-                    context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == false &&
-                    context.getSystemService(PowerManager::class.java)?.isInteractive == true
-            }
             mode == "lockdown" -> LuluAccessibilityService.requestOwnerHome()
             else -> LuluAccessibilityService.requestLuluForeground(context)
         }
@@ -328,7 +315,6 @@ internal object LuluStrictMode {
             val after = LuluAccessibilityService.ownerForegroundPackage().orEmpty()
             val confirmed = attempt && accepted && after.isNotBlank() &&
                 when (session.optString("mode")) {
-                    "home" -> after != foreground
                     "lockdown" -> homePackage != null && after == homePackage
                     "return" -> after == context.packageName
                     else -> false
@@ -338,6 +324,13 @@ internal object LuluStrictMode {
                 "；切回后核实=" + after + "；成功=" + confirmed
             writer.execute { storeObservation(context, id, session.optString("characterId"), detail) }
         }, if (attempt) 650L else 100L)
+    }
+
+    fun recordAppLockObservation(context: Context, id: String, role: String,
+        target: String, foreground: String, accepted: Boolean) {
+        val confirmed = accepted && foreground.isNotBlank() && foreground != target
+        val detail = "锁定应用=$target；返回请求接收=$accepted；切回后核实=$foreground；成功=$confirmed"
+        writer.execute { storeObservation(context.applicationContext, id, role, detail) }
     }
 
     private fun storeObservation(context: Context, id: String, role: String, detail: String) {
@@ -382,7 +375,7 @@ internal object LuluStrictMode {
         lastObservationAt = 0L
         lastReturnAttemptAt = 0L
         context.getSystemService(NotificationManager::class.java).cancel(NOTICE_ID)
-        LuluAccessibilityService.dismissAppLockNotice()
+        LuluAccessibilityService.refreshAppLock()
         WorkManager.getInstance(context.applicationContext)
             .cancelUniqueWork("lulu-strict-review-" + sessionId)
         WorkManager.getInstance(context.applicationContext)
