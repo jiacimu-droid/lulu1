@@ -307,12 +307,15 @@ internal class SkyfallLedger(context: Context) {
         val all = db.optJSONObject(key) ?: JSONObject().also { db.put(key, it) }
         return all.optJSONObject(id) ?: JSONObject().also { all.put(id, it) }
     }
-    fun appearance(id: String, now: Long = System.currentTimeMillis()): WorldAppearance = synchronized(lock) {
-        val db = read()
+    fun appearances(ids: Collection<String>, now: Long = System.currentTimeMillis()): Map<String, WorldAppearance> = synchronized(lock) {
+        val db=read(); ids.distinct().associateWith { appearanceLocked(db,it,now) }
+    }
+    fun appearance(id: String, now: Long = System.currentTimeMillis()): WorldAppearance = synchronized(lock) { appearanceLocked(read(),id,now) }
+    private fun appearanceLocked(db:JSONObject,id:String,now:Long): WorldAppearance {
         val worn = personalObject(db, "worldWear", id)
         val held = personalObject(db, "worldHeld", id)
         val body=personalObject(db,"worldBody",id)
-        WorldAppearance(worn.keys().asSequence().associateWith { worn.optString(it) },
+        return WorldAppearance(worn.keys().asSequence().associateWith { worn.optString(it) },
             held.optString("sku").takeIf { held.optLong("until") > now }.orEmpty(), held.optLong("until"),body.optInt("hairStyle",-1),body.optInt("hairColor",-1),body.optInt("skinTone",-1))
     }
     fun customizeBody(id:String,hairStyle:Int,hairColor:Int,skinTone:Int) = synchronized(lock) {
@@ -366,7 +369,15 @@ internal class SkyfallLedger(context: Context) {
             PlacedGift(key, it.optString("sku"), it.optString("position"), it.optString("giver"), it.optLong("at"))
         } }.toList()
     }
-    fun placeGift(id: String, sku: String): String = synchronized(lock) {
+    data class GiftOrigin(val receiptId:String,val sku:String,val from:String,val at:Long,val placed:Boolean)
+    fun giftOrigins(id:String):List<GiftOrigin> = synchronized(lock) {
+        val db=read(); val rs=receipts(db); val placed=personalObject(db,"worldPlacedGifts",id)
+        rs.keys().asSequence().mapNotNull { key -> val row=rs.optJSONObject(key) ?: return@mapNotNull null
+            if(row.optString("kind")!="gift" || row.optString("recipient")!=id) return@mapNotNull null
+            GiftOrigin(key,row.optString("sku"),row.optString("owner"),row.optLong("at"),placed.has("gift:$key"))
+        }.sortedByDescending { it.at }.toList()
+    }
+    fun placeGift(id: String, sku: String, originReceipt:String?=null): String = synchronized(lock) {
         val product = com.jiacimu.lulu.data.DigitalWorldEconomy.byName(sku) ?: error("未知物品")
         require(product.id in setOf("flower","plush","book")) { "这件物品不支持摆放" }
         val db = read()
@@ -374,8 +385,9 @@ internal class SkyfallLedger(context: Context) {
         val used = placed.keys().asSequence().count { placed.optJSONObject(it)?.optString("sku") == sku }
         require(used < inventory(db,id).optInt(sku)) { "已把全部同款物品放在家中" }
         val rs = receipts(db)
-        val receipt = rs.keys().asSequence().filter { key -> val row=rs.optJSONObject(key); row != null && row.optString("recipient") == id && row.optString("sku") == sku && !placed.has("gift:$key") }
-            .sortedBy { rs.optJSONObject(it)?.optLong("at") ?: 0L }.firstOrNull()
+        val candidates = rs.keys().asSequence().filter { key -> val row=rs.optJSONObject(key); row != null && row.optString("recipient") == id && row.optString("sku") == sku && !placed.has("gift:$key") }.toList()
+        if(originReceipt!=null) require(originReceipt in candidates) { "这份礼物不存在、归属错误或已经摆出" }
+        val receipt = originReceipt ?: candidates.minByOrNull { rs.optJSONObject(it)?.optLong("at") ?: 0L }
         val key = if(receipt != null) "gift:$receipt" else "gift:" + UUID.randomUUID()
         val row = receipt?.let { rs.optJSONObject(it) }
         placed.put(key, JSONObject().put("sku",sku).put("position","待布置").put("giver",row?.optString("owner").orEmpty()).put("at",row?.optLong("at") ?: 0L))
@@ -434,7 +446,8 @@ internal class SkyfallLedger(context: Context) {
         val db = read()
         val inv = inventory(db, id)
         val count = inv.optInt(sku)
-        require(count > 0) { "随身没有这件物品" }
+        val placed=personalObject(db,"worldPlacedGifts",id)
+        require(count > placed.keys().asSequence().count { placed.optJSONObject(it)?.optString("sku")==sku }) { "没有未摆出的这件物品" }
         if (count == 1) inv.remove(sku) else inv.put(sku, count - 1)
         personalObject(db, "worldServings", id).remove(sku)
         val worn = personalObject(db, "worldWear", id)
@@ -449,7 +462,10 @@ internal class SkyfallLedger(context: Context) {
         val db = read()
         val rs = receipts(db)
         val key = "furniture-" + item.getString("id")
-        if (rs.has(key)) return@synchronized
+        rs.optJSONObject(key)?.let { existing ->
+            require(existing.optString("owner")==id && existing.optString("recipient")==item.optString("recipientWallet",id) && existing.optLong("amount")==-price && existing.optString("sku")==item.optString("name")) { "家具交易编号已用于其他商品" }
+            return@synchronized
+        }
         val account = getWallet(db, id, name)
         require(account.getLong("coins") >= price) { "世界币不足，需要 $price 枚" }
         account.put("coins", account.getLong("coins") - price)

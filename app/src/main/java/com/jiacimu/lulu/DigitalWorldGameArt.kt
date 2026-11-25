@@ -42,6 +42,7 @@ internal data class DigitalRoomProp(
  */
 internal fun buildDigitalRoomProps(items: List<DigitalWorldItem>): List<DigitalRoomProp> {
     if (items.isEmpty()) return emptyList()
+    val visibleItems=items.filterNot { it.position.startsWith("stored:") }
     val wallKinds = setOf(DigitalFurnitureKind.WALL_ART, DigitalFurnitureKind.CLOCK, DigitalFurnitureKind.MIRROR)
     val result = mutableListOf<DigitalRoomProp>()
 
@@ -49,13 +50,13 @@ internal fun buildDigitalRoomProps(items: List<DigitalWorldItem>): List<DigitalR
         WorldVector(230f, 137f), WorldVector(455f, 137f), WorldVector(690f, 137f),
         WorldVector(930f, 137f), WorldVector(1_170f, 137f), WorldVector(1_390f, 137f),
     )
-    items.filter { DigitalFurnitureCatalog.resolve(it).kind in wallKinds }.forEachIndexed { index, item ->
+    visibleItems.filter { DigitalFurnitureCatalog.resolve(it).kind in wallKinds }.forEachIndexed { index, item ->
         val style = DigitalFurnitureCatalog.resolve(item)
         val (w, h) = furnitureSize(style.kind)
         result += DigitalRoomProp(item, style, centeredBounds(worldFurniturePoint(item.position) ?: wallSpots[index % wallSpots.size], w, h), false)
     }
 
-    val rugs = items.filter { DigitalFurnitureCatalog.resolve(it).kind == DigitalFurnitureKind.RUG }
+    val rugs = visibleItems.filter { DigitalFurnitureCatalog.resolve(it).kind == DigitalFurnitureKind.RUG }
     rugs.forEachIndexed { index, item ->
         val spots = listOf(
             WorldVector(800f, 670f), WorldVector(470f, 760f), WorldVector(1_130f, 760f), WorldVector(800f, 875f),
@@ -65,8 +66,8 @@ internal fun buildDigitalRoomProps(items: List<DigitalWorldItem>): List<DigitalR
     }
 
     val occupied = mutableListOf<WorldRectangle>()
-    val surfaceItems = items.filter { it.type.startsWith("world_gift_") && it.position.startsWith("surface:") }
-    val floorItems = items.filter {
+    val surfaceItems = visibleItems.filter { it.type.startsWith("world_gift_") && it.position.startsWith("surface:") }
+    val floorItems = visibleItems.filter {
         val kind = DigitalFurnitureCatalog.resolve(it).kind
         kind !in wallKinds && kind != DigitalFurnitureKind.RUG && item !in surfaceItems
     }.sortedWith(compareByDescending<DigitalWorldItem> { worldFurniturePoint(it.position) != null }.thenByDescending { furnitureArea(DigitalFurnitureCatalog.resolve(it).kind) })

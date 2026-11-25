@@ -23,13 +23,10 @@ internal fun DrawScope.drawCozyPixelFurniture(prop: DigitalRoomProp, base: Color
             }
         }; return true
     }
-    if (kind !in setOf(DigitalFurnitureKind.SOFA,DigitalFurnitureKind.BED,DigitalFurnitureKind.TABLE,
-        DigitalFurnitureKind.COFFEE_TABLE,DigitalFurnitureKind.DESK,DigitalFurnitureKind.CHAIR,DigitalFurnitureKind.NIGHTSTAND,
-        DigitalFurnitureKind.SHELF,DigitalFurnitureKind.CABINET,DigitalFurnitureKind.TV)) return false
     val b = prop.bounds
     val line = Color(0xFF6E554C)
-    val wood = Color(0xFFAE815F)
-    val lightWood = Color(0xFFDDB58B)
+    val wood = if(prop.style.colorKey in setOf("walnut","black","navy")) Color(0xFF96735C) else Color(0xFFAE815F)
+    val lightWood = if(prop.style.colorKey=="walnut") Color(0xFFB68B69) else Color(0xFFDDB58B)
     fun shade(c: Color, k: Float) = c.copy(red=(c.red*k).coerceIn(0f,1f),green=(c.green*k).coerceIn(0f,1f),blue=(c.blue*k).coerceIn(0f,1f))
     val fabric = base.copy(red=(base.red*.75f+.23f).coerceAtMost(1f),green=(base.green*.75f+.20f).coerceAtMost(1f),blue=(base.blue*.75f+.16f).coerceAtMost(1f))
     val deep = shade(fabric,.76f); val pale = shade(fabric,1.16f)
@@ -38,6 +35,65 @@ internal fun DrawScope.drawCozyPixelFurniture(prop: DigitalRoomProp, base: Color
         fun px(c: Color,x:Int,y:Int,w:Int,h:Int) { drawRect(c,Offset(x.toFloat(),y.toFloat()),Size(w.toFloat(),h.toFloat())) }
         fun box(c:Color,x:Int,y:Int,w:Int,h:Int) { px(line,x,y,w,h); px(c,x+1,y+1,w-2,h-2); px(shade(c,1.12f),x+1,y+1,w-2,1); px(shade(c,.80f),x+1,y+h-2,w-2,1) }
         when(kind) {
+            DigitalFurnitureKind.RUG -> {
+                val edge=shade(fabric,.72f)
+                if(prop.style.pattern in setOf("round","cloud","oval")) {
+                    drawOval(edge,Offset(1f,1f),Size(46f,30f));drawOval(pale,Offset(3f,3f),Size(42f,26f));drawOval(fabric,Offset(5f,5f),Size(38f,22f))
+                    drawOval(pale,Offset(11f,9f),Size(26f,14f),style=androidx.compose.ui.graphics.drawscope.Stroke(1f))
+                } else {
+                    box(edge,1,2,46,28);box(fabric,3,4,42,24)
+                    repeat(10){i->px(pale,4+i*4,0,2,2);px(pale,4+i*4,30,2,2)}
+                    if(prop.style.pattern=="check"){repeat(5){i->px(pale,5+i*8,5,2,22)};repeat(3){i->px(pale,4,6+i*7,40,2)}}
+                    else {repeat(4){i->px(pale,4,6+i*6,40,1)};px(edge,5,5,1,22);px(edge,42,5,1,22)}
+                }
+            }
+            DigitalFurnitureKind.PLANT -> {
+                val green=Color(0xFF729676);val bright=Color(0xFFA3BD87)
+                box(wood,13,20,22,11);px(lightWood,15,22,18,6);px(Color(0xFF765945),14,20,20,3)
+                px(green,22,-14,3,36);px(green,11,-6,12,3);px(green,25,3,13,3)
+                fun leaf(x:Int,y:Int,w:Int,h:Int){px(green,x+2,y,w-4,h);px(green,x,y+2,w,h-4);px(bright,x+2,y+2,w-5,2)}
+                leaf(15,-19,17,12);leaf(3,-11,17,13);leaf(27,-6,18,12);leaf(7,4,16,13);leaf(25,9,15,10)
+            }
+            DigitalFurnitureKind.FLOOR_LAMP,DigitalFurnitureKind.TABLE_LAMP -> {
+                val top=if(kind==DigitalFurnitureKind.FLOOR_LAMP)-36 else -10
+                box(wood,12,26,24,5);px(line,22,top+15,4,27-top);px(lightWood,23,top+15,2,25-top)
+                px(line,13,top,22,4);px(line,9,top+4,30,12);px(line,6,top+16,36,4)
+                px(Color(0xFFF5DCAD),14,top+1,20,4);px(Color(0xFFFFEBC5),10,top+5,28,11);px(Color(0xFFDBB882),7,top+17,34,2)
+                px(Color(0xFFFFF8D9),15,top+5,2,11);px(Color(0xFFF2D5A0),31,top+5,2,11)
+            }
+            DigitalFurnitureKind.MIRROR -> {
+                box(wood,8,-7,32,38);box(Color(0xFFB2D0CD),11,-4,26,32)
+                px(Color(0xFFF1F4EB),14,0,2,18);px(Color(0xFFE1EAE2),17,2,2,12);px(Color(0xFF92B4B2),13,25,22,2)
+            }
+            DigitalFurnitureKind.WALL_ART -> {
+                box(wood,2,0,44,31);box(Color(0xFFF7EBDD),5,3,38,25)
+                px(Color(0xFFA9C9C2),8,6,32,18);px(Color(0xFFF2D4A5),29,8,5,5)
+                px(Color(0xFF9DB28A),8,19,32,5);px(Color(0xFF77977D),10,15,12,7);px(Color(0xFF77977D),22,13,10,8)
+                px(Color(0xFF526F62),12,18,2,6);px(Color(0xFF526F62),30,17,2,7)
+            }
+            DigitalFurnitureKind.CLOCK -> {
+                drawOval(line,Offset(8f,0f),Size(32f,32f));drawOval(lightWood,Offset(10f,2f),Size(28f,28f));drawOval(Color(0xFFFFF4E1),Offset(12f,4f),Size(24f,24f))
+                px(line,23,6,2,3);px(line,23,23,2,3);px(line,14,15,3,2);px(line,31,15,3,2)
+                px(line,23,11,2,7);px(line,24,16,7,2);px(Color(0xFFC28F73),23,15,2,2)
+            }
+            DigitalFurnitureKind.CUSHION -> {
+                box(deep,5,5,38,24);box(fabric,8,4,32,24);px(pale,10,7,28,2);px(pale,10,9,2,14)
+                if(prop.style.pattern=="check") {repeat(4){i->px(pale,11+i*7,9,1,15)};repeat(3){i->px(pale,10,10+i*5,28,1)}}
+                else {px(pale,22,12,4,9);px(pale,19,15,10,3)}
+            }
+            DigitalFurnitureKind.BASKET -> {
+                box(wood,4,7,40,24);box(lightWood,5,6,38,22);box(Color(0xFF89664F),8,7,32,6)
+                repeat(6){i->px(wood,7+i*6,14,2,13)};repeat(3){i->px(wood,6,16+i*4,36,1)}
+                px(lightWood,14,0,20,3);px(wood,12,2,3,8);px(wood,33,2,3,8)
+            }
+            DigitalFurnitureKind.DECOR -> {
+                when(prop.style.pattern){
+                    "record" -> {box(wood,3,6,42,25);drawOval(Color(0xFF48454A),Offset(7f,9f),Size(24f,17f));drawOval(Color(0xFFD3A98D),Offset(15f,14f),Size(8f,6f));px(line,36,9,2,12);px(line,31,20,7,2)}
+                    "candle" -> {box(Color(0xFFEAD9C4),9,13,12,17);box(Color(0xFFD6B6A5),27,8,12,22);px(Color(0xFFE9B96C),14,6,3,6);px(Color(0xFFF6D79A),32,0,3,7)}
+                    "musicbox" -> {box(wood,5,9,38,21);box(lightWood,5,0,38,11);px(Color(0xFFC3A274),22,18,5,3);px(line,40,17,6,2)}
+                    else -> {box(fabric,8,10,32,20);box(pale,10,5,28,10);px(Color(0xFFF7E8CC),22,6,4,23);px(Color(0xFFF7E8CC),8,12,32,3)}
+                }
+            }
             DigitalFurnitureKind.SOFA -> {
                 px(line,3,27,5,4);px(wood,4,27,3,3);px(line,40,27,5,4);px(wood,41,27,3,3)
                 box(deep,2,-6,44,22);box(fabric,4,-5,40,16)
