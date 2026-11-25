@@ -599,7 +599,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 2052
+        "line": 2074
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStore.kt",
@@ -671,7 +671,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/health/HealthRolePerception.kt",
-        "line": 113
+        "line": 116
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatch.kt",
@@ -8734,6 +8734,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
         "line": 310
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/health/HealthRolePerception.kt",
+        "line": 219
       }
     ],
     "reviewMethods": [
@@ -18889,19 +18893,19 @@
     "latestSleep": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/health/HealthRolePerception.kt",
-        "line": 78
+        "line": 81
       }
     ],
     "sleepJudgmentContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/health/HealthRolePerception.kt",
-        "line": 100
+        "line": 103
       }
     ],
     "recordLatestSleep": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/health/HealthRolePerception.kt",
-        "line": 189
+        "line": 228
       }
     ],
     "LuluReadingScreen": [
@@ -23663,13 +23667,13 @@
     "social": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterInnerLifeStoreTest.kt",
-        "line": 701
+        "line": 714
       }
     ],
     "feeling": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterInnerLifeStoreTest.kt",
-        "line": 800
+        "line": 813
       }
     ],
     "CharacterKnowledgeBoundaryTest": [
@@ -34382,8 +34386,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-      "lines": 2242,
-      "sha256": "d2ce125158c03dc8ba29aaedae95dac6834a09c140af6978c3afdbfceefbbccc",
+      "lines": 2249,
+      "sha256": "c9b2e19f3e824bd742e58c6cfca0fcd8d19e8452df2cb58f71480964039814bf",
       "symbols": [
         {
           "name": "CharacterInnerLifeStore",
@@ -34431,7 +34435,7 @@
         },
         {
           "name": "context",
-          "line": 2052
+          "line": 2074
         }
       ]
     },
@@ -41216,7 +41220,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt",
       "lines": 313,
-      "sha256": "17b27f29c3a8805f3b0191c127874886301c187672a26551361cfcd0e67eb699",
+      "sha256": "69cc806649ebe8e176d65f54431c1903598146621b0650efc9b1fce045b2dc42",
       "symbols": [
         {
           "name": "age",
@@ -45605,8 +45609,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/health/HealthRolePerception.kt",
-      "lines": 211,
-      "sha256": "a9cbaf2b436ff410e929b93e3eae6583159f4c5291f83cdc5b6a8f49118747e8",
+      "lines": 250,
+      "sha256": "342ae4f3449aa55356073ea07f551d240d11b38f2a1f7fe81c4f1056270e2431",
       "symbols": [
         {
           "name": "clock",
@@ -45630,19 +45634,23 @@
         },
         {
           "name": "latestSleep",
-          "line": 78
+          "line": 81
         },
         {
           "name": "sleepJudgmentContext",
-          "line": 100
+          "line": 103
         },
         {
           "name": "context",
-          "line": 113
+          "line": 116
+        },
+        {
+          "name": "reviewContext",
+          "line": 219
         },
         {
           "name": "recordLatestSleep",
-          "line": 189
+          "line": 228
         }
       ]
     },
@@ -51931,8 +51939,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterInnerLifeStoreTest.kt",
-      "lines": 963,
-      "sha256": "2071d95033ef2511cc9a3b39408cd89a5b06b3a183eb8315a63186212d172b6e",
+      "lines": 976,
+      "sha256": "1972a58447389745e80c7fff04b2d1482b607615e3b129ed085eb8deb8b5eafd",
       "symbols": [
         {
           "name": "CharacterInnerLifeStoreTest",
@@ -51948,11 +51956,11 @@
         },
         {
           "name": "social",
-          "line": 701
+          "line": 714
         },
         {
           "name": "feeling",
-          "line": 800
+          "line": 813
         }
       ]
     },
@@ -54928,8 +54936,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/UserDevicePerceptionTest.kt",
-      "lines": 99,
-      "sha256": "570fdaaab798b110ec6e6b89cf3f6ce149ec2df3a8a1c90c68b1fff73e57055a",
+      "lines": 103,
+      "sha256": "f8f3d68b5be56ca89a39538961fe82a054490ac4c101f52fa27c0fb29d36b341",
       "symbols": [
         {
           "name": "UserDevicePerceptionTest",
@@ -55993,8 +56001,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/health/HealthRolePerceptionTest.kt",
-      "lines": 37,
-      "sha256": "7e376bf1a1c5c23d08ec6471f3cdf2d3b6c1c2a376a82cb03ffaefb5c9e6e03e",
+      "lines": 56,
+      "sha256": "987acbf8f85aa75aaf9757484e020ee60888fb50fd7a213961e6da01fbcb72c8",
       "symbols": [
         {
           "name": "HealthRolePerceptionTest",
