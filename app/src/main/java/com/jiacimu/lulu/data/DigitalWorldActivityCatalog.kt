@@ -170,8 +170,9 @@ internal object DigitalWorldActivityCatalog {
             "sit_arcade" to "去休息区坐坐",
             "arcade_linger" to "在灯光和音效里待一会儿",
         )
-        DigitalWorldPublicPlaces.CAFE -> (if (DigitalWorldExpansionStore.residentsAt(DigitalWorldPublicPlaces.CAFE)
-                .any { it.isCafeBarista }) DigitalCafeMenu.locationOptions() else emptyList()) + listOf(
+        DigitalWorldPublicPlaces.CAFE -> DigitalCafeMenu.locationOptions().filter { (id,_) ->
+            id in DigitalCafeMenu.consumeActionIds || DigitalWorldExpansionStore.residentsAt(DigitalWorldPublicPlaces.CAFE).any { it.isCafeBarista }
+        } + listOf(
             "order_drink" to "领取一杯温水",
             "order_snack" to "领取一份原味饼干",
             "cafe_sit" to "找个座位坐下",

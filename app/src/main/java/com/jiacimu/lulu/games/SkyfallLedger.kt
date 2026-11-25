@@ -252,6 +252,7 @@ internal class SkyfallLedger(context: Context) {
             val delta = if (received) { if (kind == "transfer") -amount else 0L } else amount
             val label = when {
                 kind == "transfer" -> if (received) "收到转账" else "转出"
+                kind == "supply" -> "自助领取 · " + row.optString("sku")
                 received -> "收到礼物 · " + row.optString("sku", row.optString("label"))
                 row.has("sku") -> "购买 · " + row.optString("sku")
                 else -> row.optString("label").ifBlank {
@@ -416,6 +417,25 @@ internal class SkyfallLedger(context: Context) {
     fun inventorySummary(id: String): String = synchronized(lock) {
         val inv = inventory(read(), id)
         inv.keys().asSequence().sorted().map { "${it} ×${inv.optInt(it)}" }.joinToString("、")
+    }
+
+    /** Self-service supplies have a fixed catalogue and no money movement. */
+    fun takeCafeSupply(id: String, sku: String, requestId: String): String = synchronized(lock) {
+        require(id.isNotBlank() && requestId.isNotBlank() && requestId.length <= 160)
+        require(sku in com.jiacimu.lulu.data.DigitalWorldEconomy.freeCafeSupplies) { "不属于免费自助供应品" }
+        val db = read()
+        val key = "cafe-supply-$id-$requestId"
+        val rs = receipts(db)
+        rs.optJSONObject(key)?.let { existing ->
+            require(existing.optString("owner")==id && existing.optString("sku")==sku && existing.optString("kind")=="supply") { "领取编号已用于其他物品" }
+            return@synchronized key
+        }
+        val inv = inventory(db,id)
+        require(inv.optInt(sku)<100) { "随身同类物品已满" }
+        inv.put(sku,inv.optInt(sku)+1)
+        rs.put(key,JSONObject().put("kind","supply").put("owner",id).put("recipient",id).put("sku",sku).put("amount",0L).put("label","自助领取 · $sku").put("at",System.currentTimeMillis()))
+        save(db)
+        key
     }
 
     fun buy(id: String, name: String, recipient: String, sku: String, price: Long, requestId: String? = null) = synchronized(lock) {

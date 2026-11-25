@@ -24,8 +24,10 @@ internal fun WorldItemArt(product:DigitalWorldEconomy.Product,modifier:Modifier=
             fun box(color:Color,x:Int,y:Int,w:Int,h:Int){px(ink,x,y,w,h);px(color,x+1,y+1,w-2,h-2)}
             drawOval(Color(0xFF876E5C).copy(alpha=.15f),Offset(5f,26f),Size(22f,3f))
             when(product.id){
-                "tea","milk_tea","coffee"->{box(c,8,9,16,17);px(cream,8,8,16,3);px(ink,7,7,18,1);px(ink,19,3,2,6);px(cream,10,12,2,10);if(product.id=="milk_tea"){repeat(4){i->px(ink,10+i*3,22+i%2,2,2)}};if(product.id=="coffee"){box(c,23,12,4,9)}}
+                "tea","milk_tea","coffee","hot_coffee","flower_tea","cocoa","water"->{box(c,8,9,16,17);px(cream,8,8,16,3);px(ink,7,7,18,1);px(ink,19,3,2,6);px(cream,10,12,2,10);if(product.id=="milk_tea"){repeat(4){i->px(ink,10+i*3,22+i%2,2,2)}};if(product.id in setOf("coffee","hot_coffee","cocoa","flower_tea")){box(c,23,12,4,9)}}
                 "cake"->{box(cream,6,12,20,14);px(rose,7,17,18,3);px(cream,7,13,18,3);px(rose,13,8,6,4);px(Color(0xFF7B9C72),15,6,2,2)}
+                "sandwich"->{box(cream,5,9,22,17);px(Color(0xFF86A878),6,15,20,3);px(rose,6,18,20,2);px(c,6,21,20,3)}
+                "biscuit"->{box(c,6,9,20,17);repeat(5){i->px(ink,9+i%3*5,12+i/3*6,2,2)}}
                 "bread"->{box(c,5,13,22,11);box(c,9,9,14,11);px(cream,11,11,2,8);px(cream,17,11,2,8)}
                 "flower"->{box(Color(0xFFEACDB1),10,18,12,10);px(Color(0xFF789A76),15,7,2,13);px(Color(0xFF789A76),9,14,6,2);box(rose,5,5,9,9);box(rose,18,4,9,9);px(cream,8,8,3,3);px(cream,21,7,3,3)}
                 "plush"->{box(c,6,5,6,6);box(c,20,5,6,6);box(c,9,7,14,12);box(c,11,18,10,10);box(c,6,20,6,6);box(c,20,20,6,6);px(ink,12,11,2,2);px(ink,18,11,2,2);px(rose,14,18,4,2);px(ink,15,15,2,1)}

@@ -204,6 +204,7 @@ internal fun DigitalWorldGameScene(
     }
     var decorating by remember(sceneKey) { mutableStateOf(false) }
     var showBag by remember(sceneKey) { mutableStateOf(false) }
+    var cafeMenu by remember(sceneKey) { mutableStateOf(false) }
     var playerRest by remember(sceneKey) { mutableStateOf<Pair<String, ResidentPose>?>(null) }
 
     val nativeHomeProps = remember(nativeHome) { nativeHome?.let(::nativeResidentHomeProps).orEmpty() }
@@ -1135,6 +1136,7 @@ internal fun DigitalWorldGameScene(
                     GameSoundEffects.play(GameSoundEffect.Interact)
                     joystick = WorldVector.Zero
                     tapTarget = null
+                    pendingFurniture = null
                     menuTargetKey = when (target) {
                         is DigitalNearbyTarget.Resident -> "npc:${target.motion.character.characterId}"
                         is DigitalNearbyTarget.NativeResident -> "native:${target.motion.resident.id}"
@@ -1149,6 +1151,11 @@ internal fun DigitalWorldGameScene(
         }
 
         if (showBag) WorldSceneBagDialog(onDismiss = { showBag = false })
+        if (cafeMenu) WorldCafeOrderDialog(sceneCode, onDismiss={cafeMenu=false}, onOrder={ receipt ->
+            interactionMessage=receipt
+            latestObservedBehavior?.invoke(receipt)
+            WorldFirstExplorationMemory.record(context=context,worldId="digital-world",locationId=sceneCode,locationLabel=placeLabel,action=receipt)
+        })
         if (controlsEnabled && !decorating && selectedTarget != null) {
             DigitalInteractionMenu(
                 target = selectedTarget,
@@ -1248,6 +1255,7 @@ internal fun DigitalWorldGameScene(
                             latestObservedBehavior?.invoke("主动找${com.jiacimu.lulu.data.MigratedDomainStores.characters.get(choice.dialogueCharacterId).displayName}开始交流")
                             onCharacterClick(choice.dialogueCharacterId)
                         }
+                        choice.venueActivityId == "open_cafe_menu" -> { cafeMenu = true }
                         choice.quickSummary != null -> {
                             val activity = choice.venueActivityId
                             val prop = (selectedTarget as? DigitalNearbyTarget.Prop)?.prop
@@ -1256,14 +1264,20 @@ internal fun DigitalWorldGameScene(
                                     playerRest = prop.item.id to pose; joystick = WorldVector.Zero; tapTarget = null
                                 }
                             }
+                            val cafeAction = sceneCode == DigitalWorldPublicPlaces.CAFE && activity in setOf("order_drink","order_snack","slow_drink","have_snack")
+                            val actualSummary = if (cafeAction && activity != null) runCatching {
+                                com.jiacimu.lulu.data.DigitalWorldActivityStateStore.applyOwnerCafe(context,sceneCode,activity,java.time.Instant.now(),java.util.UUID.randomUUID().toString())
+                            }.getOrElse { error -> interactionMessage=error.message.orEmpty(); null } else choice.quickSummary
+                            if (actualSummary == null) return@DigitalInteractionMenu
                             val saved = if (activity == null) true else
                                 stateStore.saveVenueActivity(finishedVenueActivities + activity)
                             if (saved) {
                                 if (activity != null) finishedVenueActivities = finishedVenueActivities + activity
                                 questStage = questStage.coerceAtLeast(2)
                                 queuedActions = (queuedActions + DigitalQueuedAction(
-                                    label = choice.label, summary = choice.quickSummary)).takeLast(4)
-                            } else interactionMessage = "这个活动的场景状态暂时没能保存"
+                                    label = choice.label, summary = actualSummary)).takeLast(4)
+                            } else if (cafeAction) { interactionMessage = actualSummary + "（场景标记未保存）"; latestObservedBehavior?.invoke(actualSummary) }
+                            else interactionMessage = "这个活动的场景状态暂时没能保存"
                         }
                         choice.storyPrompt != null -> {
                             val targetCharacterId = (selectedTarget as? DigitalNearbyTarget.Resident)?.motion?.character?.characterId
@@ -1452,7 +1466,9 @@ private fun buildInteractionChoices(
                 DigitalInteractionChoice(title, "进入《$title》 · 可选择真实在场的同伴", gameId = id)
             }
         } else emptyList()
-        games + allowed.filterNot { it.first == "choose_arcade" }.map { (activityId, label) ->
+        val cafe = if (sceneCode == DigitalWorldPublicPlaces.CAFE && target.anchor.id=="cafe-counter")
+            listOf(DigitalInteractionChoice("咖啡馆菜单","查看饮品、点心及价格",venueActivityId="open_cafe_menu")) else emptyList()
+        games + cafe + allowed.filterNot { it.first == "choose_arcade" || it.first in com.jiacimu.lulu.data.DigitalCafeMenu.orderActionIds }.map { (activityId, label) ->
             DigitalInteractionChoice(
                 label = label,
                 detail = target.anchor.label,
