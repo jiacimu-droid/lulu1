@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`277a0128aa09516b8f896c4fa03868a1035ed4d4`
+- 基准提交：`ed9a14a5ee18bd95709e3120d59e9dabcfd99a4b`
 - 分支：`main`
-- 已索引文件：1543
-- 已索引代码/文本行：334608
-- 已发现符号：4813
+- 已索引文件：1544
+- 已索引代码/文本行：334714
+- 已发现符号：4823
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -134,7 +134,7 @@
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldDiscoveredArt.kt` | 106 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldExplorationSpots.kt` | 105 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldGameArt.kt` | 723 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt` | 1757 | 21 |
+| `app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt` | 1761 | 21 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldMapArt.kt` | 208 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldMapLobby.kt` | 857 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldMeetingApp.kt` | 650 | 5 |
@@ -144,12 +144,13 @@
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldMeetingUiV2.kt` | 509 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldNativeHomeFixtures.kt` | 26 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldNativeResidentsArt.kt` | 27 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/DigitalWorldPublicPlaceArt.kt` | 364 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/DigitalWorldPixelVenueArt.kt` | 100 | 10 |
+| `app/src/main/java/com/jiacimu/lulu/DigitalWorldPublicPlaceArt.kt` | 362 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldResidentProfiles.kt` | 192 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldScenePage.kt` | 211 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldSocialGraph.kt` | 324 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldUprightFurnitureArt.kt` | 89 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/DigitalWorldVenueAnchors.kt` | 117 | 2 |
+| `app/src/main/java/com/jiacimu/lulu/DigitalWorldVenueAnchors.kt` | 121 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldVisitorAwareness.kt` | 137 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldWalkableStreet.kt` | 513 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ElevenLabsDialogueStream.kt` | 112 | 0 |
