@@ -7,6 +7,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -48,12 +50,16 @@ private val sea = Color(0xFF176D65)
 private fun xText(x: Double) = String.format(Locale.US, "%.2f×", x)
 private fun scoreText(coins: Long) = String.format(Locale.US, "%,d", coins)
 
+private data class SkyfallRoleChoice(
+    val bet: SkyfallBet?, val speech: String = "", val reply: com.jiacimu.lulu.ai.ModelReply? = null,
+)
+
 /** Role makes its own complete decision before this round, without its hidden crash result. */
 private suspend fun skyfallRoleDecision(
     id: String, name: String, wallet: Long, ownerStake: Long,
-    history: List<SkyfallHistory>, series: SkyfallSeries?,
-): Result<SkyfallBet?> {
-    if (wallet < 100L) return Result.success(null)
+    history: List<SkyfallHistory>, series: SkyfallSeries?, ownerSpeech: String,
+): Result<SkyfallRoleChoice> {
+    if (wallet < 100L) return Result.success(SkyfallRoleChoice(null))
     val facts = buildString {
         appendLine("【极限跳伞·真实对局】你是$name，自己的虚拟游戏币余额$wallet。主人这次下注$ownerStake。")
         appendLine("本游戏没有真实金钱与兑换。你的投入、是否加入、开伞目标必须由你自己决定。")
@@ -69,12 +75,13 @@ private suspend fun skyfallRoleDecision(
         appendLine("开伞成功拿回投入乘倍率；到达或超过危险线则失败。每局独立抽取：95米5%，100–199米48%，200–299米23%，300–399米12%，400–499米6%，500–699米3%，700–999米1.7%，1000–1499米1%，1500–2199米0.3%。")
         appendLine("此前公开的几局危险线（无法推断未来）：")
         history.take(5).forEach { appendLine(xText(it.crash)) }
+        appendLine("主人最近说的话：$ownerSpeech")
     }
     val instruction = "请根据你本人的人格、关系、竞技心态和风险喜好选择。只能返回JSON：" +
         "{\"action\":\"play\",\"stake\":500,\"exit\":2.5,\"say\":\"这把试试。\"}" +
         "或{\"action\":\"skip\",\"say\":\"我先观战。\"}。" +
         "这些数字只是格式例子，不能机械照抄。play的stake必须是100至" +
-        minOf(SkyfallRules.MAX_STAKE, wallet) + "的整数；exit是1.05至" + SkyfallRules.MAX_MULTIPLIER.toLong() + "的数字（仅技术计算限制，玩家看不到终点）。不要预言隐藏线或假装已经玩完。"
+        minOf(SkyfallRules.MAX_STAKE, wallet) + "的整数；exit是1.05至" + SkyfallRules.MAX_MULTIPLIER.toLong() + "的数字（仅技术计算限制，玩家看不到终点）。不要预言隐藏线或假装已经玩完。say是做出决定后真正想说的话，可为空，不必公布私下开伞目标。"
     return LuluAiServices.gateway.generate(
         characterId = id, facts = facts, instruction = instruction,
         source = "游戏·极限跳伞本人策略", title = "跳伞下注与开伞目标",
@@ -83,7 +90,7 @@ private suspend fun skyfallRoleDecision(
     ).mapCatching { reply ->
         val json = JSONObject(reply.text.trim().removePrefix("```json")
             .removePrefix("```").removeSuffix("```").trim())
-        when (json.optString("action")) {
+        val bet = when (json.optString("action")) {
             "skip" -> null
             "play" -> {
                 val stake = json.getLong("stake")
@@ -96,6 +103,7 @@ private suspend fun skyfallRoleDecision(
             }
             else -> error("角色未返回有效选择")
         }
+        SkyfallRoleChoice(bet, json.optString("say").trim().take(180), reply)
     }
 }
 
@@ -123,6 +131,12 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
     fun refresh() { saved = book.snapshot() }
     val playing = saved.round
     val series = saved.series
+    val lobbyId = remember { java.util.UUID.randomUUID().toString() }
+    val roomId = series?.id ?: lobbyId
+    val roleIds = (series?.seats?.filter { it.id.startsWith("role:") }
+        ?.map { it.id.removePrefix("role:") }
+        ?: game.selectedCharacterIds.filter { it in allRoles.keys }.distinct().take(3))
+    val live = rememberGameLiveSession("skyfall", roomId, roleIds)
     val matchBudget = series?.seats?.firstOrNull { it.id == "user" }?.let {
         Math.addExact(it.opening, it.net).coerceAtLeast(0L)
     } ?: actor.coins
@@ -140,6 +154,25 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
     val crashed = finished != null && mine?.payout == 0L
     val opened = playing?.userJump != null || ((mine?.payout ?: 0L) > 0L)
     val isLanding = playing != null && SkyfallRevealClock.startAt(playing) > 0L
+    GameLiveOwnerConversation("skyfall", "极限跳伞", roomId, live) {
+        buildString {
+            appendLine("极限跳伞真实公开现场，全部是虚拟游戏币。")
+            appendLine("当前状态：" + when {
+                finished != null -> "已实际结算"
+                awaiting || isLanding -> "结果尚未揭晓"
+                playing != null -> "正在自由落体"
+                else -> "准备下一跳"
+            })
+            if (playing != null && !awaiting && !isLanding) appendLine("当前公开距离：" + SkyfallRules.distanceAt(altitudeX).toLong() + "米")
+            appendLine("公开投入：" + (playing?.bets?.joinToString("、") { it.name + " " + it.stake } ?: "主人准备投入 $bet"))
+            appendLine("本场比分：" + (series?.standings?.joinToString("、") { it.name + " " + it.net } ?: "尚未开始"))
+            finished?.let { result ->
+                appendLine("已结算的危险线：" + xText(result.crash))
+                appendLine(result.results.joinToString("、") { it.name + " 拿回 " + it.payout })
+            }
+            appendLine("未揭晓危险线及其他玩家私下开伞目标不可知。")
+        }
+    }
     SideEffect {
         audio.update(soundEnabled, playing != null, opened, crashed, altitudeX,
             waiting = isLanding && landingProgress < 1f)
@@ -196,7 +229,8 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Color(0xFF081826))) {
+    Column(Modifier.fillMaxSize().imePadding().background(Color(0xFF081826))) {
+    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().background(Color(0xFF081826))) {
         val visualSeats = if (playing != null) playing.bets.map { seat ->
             SkyfallVisualSeat(seat.id, seat.name,
                 exit = if (seat.id == "user") playing.userJump else seat.target)
@@ -274,6 +308,7 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
         }
 
         Column(Modifier.fillMaxWidth().align(Alignment.BottomCenter)
+            .heightIn(max = maxHeight * .76f).verticalScroll(rememberScrollState())
             .padding(horizontal = 21.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -513,6 +548,7 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
                                 error = ""
                                 try {
                                     val participants = mutableListOf(SkyfallBet("user", "你", bet))
+                                    val decisions = mutableListOf<Pair<String, SkyfallRoleChoice>>()
                                     for (seat in series.seats.filter { it.id.startsWith("role:") }) {
                                         val id = seat.id.removePrefix("role:")
                                         val name = seat.name
@@ -522,14 +558,26 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
                                             book.snapshot().wallets.first { it.id == actorId }.coins,
                                             Math.addExact(seat.opening, seat.net).coerceAtLeast(0L))
                                         val decision = skyfallRoleDecision(
-                                            id, name, wallet, bet, book.snapshot().history, series
+                                            id, name, wallet, bet, book.snapshot().history, series, live.lastOwnerLine
                                         ).getOrThrow()
-                                        if (decision != null) participants += decision
+                                        decision.bet?.let { participants += it }
+                                        decisions += id to decision
                                     }
-                                    book.begin(participants)
+                                    val round = book.begin(participants)
                                     altitudeX = 1.0
                                     seconds = 0f
                                     refresh()
+                                    // Announce only the accepted choice, never an uncommitted bet or future result.
+                                    for ((id, choice) in decisions) {
+                                        choice.reply?.let { reply ->
+                                            com.jiacimu.lulu.data.CharacterObservedMoment.recordScene(
+                                                id, reply, "极限跳伞", roomId, "round-${round.id}",
+                                                if (choice.bet == null) "本轮本人选择观战" else "本轮本人实际投入${choice.bet.stake}游戏币，结果尚未揭晓",
+                                                outward = choice.speech,
+                                            )
+                                        }
+                                        live.companionSaid(id, choice.speech, "round-${round.id}-$id")
+                                    }
                                 } catch (ex: Exception) {
                                     error = ex.message ?: "本局未开始，游戏币未扣除"
                                 } finally { thinking = false }
@@ -571,6 +619,8 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
                 },
             )
         }
+    }
+    GameTalkBar(live)
     }
 }
 

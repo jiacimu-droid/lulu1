@@ -19,6 +19,8 @@ internal object GameTeamConversationTimeline {
         "turtle_soup" to "海龟汤",
         "yacht_dice" to "快艇骰子",
         "memory_match" to "记忆配对",
+        "gomoku" to "五子棋",
+        "skyfall" to "极限跳伞",
     )
     private fun room(game: String, run: String) = "game-session-" + game + "-" + run
     private fun eventId(game: String, run: String, utterance: String, recipient: String) =
