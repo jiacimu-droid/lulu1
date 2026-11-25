@@ -1146,6 +1146,22 @@ internal object CompanionActionRuntime {
                     return@runCatching CompanionActionResult(true, DigitalWorldLiveScene.request(characterId, worldAction, now))
                 }
                 val activityId = args.optString("activityId").trim().lowercase()
+                if (worldAction == "consume_world_item" || worldAction == "place_world_item") {
+                    require(DigitalLifeProfileStore.isEnabled(characterId)) { "只有数字生命可使用数字物品" }
+                    val sku = args.optString("sku").trim()
+                    val ledger = com.jiacimu.lulu.games.SkyfallLedger(context)
+                    val summary = if (worldAction == "consume_world_item") {
+                        val left=ledger.useFood("role:$characterId",sku,finish=args.optBoolean("finish"))
+                        if(left==0) "实际享用完$sku" else "实际享用了一口$sku，本份还剩$left 份"
+                    } else {
+                        require(DigitalWorldStore.locationOf(characterId)==DigitalWorldStore.homeLocation(characterId)) { "需要回到自己家" }
+                        ledger.placeGift("role:$characterId",sku)
+                        "实际将$sku 摆入自己的家"
+                    }
+                    val id="world-item-${UUID.randomUUID()}"
+                    SharedExperienceTimeline.record(eventId=id,characterId=characterId,channel="数字世界",speaker=character.displayName,content=summary,occurredAt=now)
+                    return@runCatching CompanionActionResult(true,summary,evidenceId=id)
+                }
                 if (worldAction == "wear_world_item") {
                     require(DigitalLifeProfileStore.isEnabled(characterId)) { "只有数字生命可换装" }
                     val sku = args.optString("sku").trim()
