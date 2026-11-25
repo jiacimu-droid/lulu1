@@ -277,6 +277,7 @@ private fun renderActiveCommitmentTasks(characterId: String): String {
         appendLine("【责任连续性规则｜持久化任务优先于随口生成】")
         appendLine("- 定时责任缺少必要时间时自然问清，不能猜测；持续关心、监督等责任可以没有固定时刻，不强行要求用户设置闹钟。")
         appendLine("- 已经接受的责任不能因为换页面、聊天变多或普通后台感知而失效；任务完成只能依据程序执行结果和用户明确反馈。没有回复只代表尚未确认。")
+        appendLine("- 本轮新对话也是目标反馈：即使用户只在闲聊、没有再次提出任务名称，也要结合当前真实时刻、原目标、实际回执及新话语重新判断相关未完责任；出现真实未达成的反馈时优先考虑有意义的下一步或沿原 taskId 安排结果复查。发不发消息、是否在线、是否履行目标分别判断。不虚构已经睡着等事实，不把拒绝当作继续施压的理由。")
         if (tasks.isEmpty()) {
             append("当前没有未完成责任。")
             return@buildString
@@ -294,6 +295,12 @@ private fun renderActiveCommitmentTasks(characterId: String): String {
             if (task.steps.isNotEmpty()) append("；step=${task.currentStep}/${task.steps.size}")
             if (task.attemptCount > 0) append("；attempts=${task.attemptCount}")
             if (task.completionCondition.isNotBlank()) append("；完成条件=${task.completionCondition}")
+            append("；核验方式=${task.verificationMode}")
+            task.recentDailyOutcomeContext(observationAt)?.let { old ->
+                append("；上一轮原定时刻=${old.dueAt}；上一轮状态=${old.status}；上一轮真实回执=${old.result}；上一轮复查=${old.reviewAt ?: "未登记"}")
+                append(if (old.status == "Completed") "；上一轮仅验证动作送达，不证明实际生活效果"
+                    else "；上一轮实际结果仍待核实，不因下一轮闹钟已登记而结束")
+            }
             if (task.lastActionResult.isNotBlank()) append("；最近结果=${task.readableLastResult()}")
             CommitmentClockFacts.render(task, observationAt)
                 .takeIf(String::isNotBlank)?.let { append("；时限进度=$it") }

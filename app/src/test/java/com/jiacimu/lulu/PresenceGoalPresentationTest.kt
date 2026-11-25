@@ -14,6 +14,19 @@ import java.time.ZoneId
 @Config(manifest = Config.NONE, sdk = [28])
 class PresenceGoalPresentationTest {
     private val now = Instant.parse("2026-11-26T01:00:00Z")
+    @Test fun responsibilityIsVisibleEvenWithoutAnAutonomousMotive() {
+        val task = com.jiacimu.lulu.data.CommitmentTask(id = "duty", characterId = "r",
+            goal = "监督实际休息", completionCondition = "有真实效果反馈",
+            status = com.jiacimu.lulu.data.CommitmentTaskStatus.WaitingForFeedback,
+            dueAt = now.minusSeconds(7200), lastActionResult = "已经提醒")
+        val view = PresenceGoalPresentation.read(JSONObject(), null, now, tasks = listOf(task))
+        assertEquals(0, view.activeCount)
+        assertEquals("duty", view.responsibilities.single().id)
+        assertEquals("已尝试 · 效果待核实", view.responsibilities.single().status)
+        assertTrue(view.responsibilities.single().lines.any { it.contains("已经提醒") })
+        assertTrue(view.responsibilities.single().lines.any { it.contains("暂无独立安排") })
+    }
+
     @Test fun concernsNeverMasqueradeAsGoalsAndEmptyStateIsExplicit() {
         val mind = JSONObject().put("openConcerns", JSONArray().put(JSONObject().put("focus", "想确认效果")))
         val view = PresenceGoalPresentation.read(mind, null, now)
