@@ -50,6 +50,16 @@ class DeviceSituationHistoryTest {
         assertFalse(text.contains("30.01"))
     }
 
+    @Test fun lateFallbackHistoryIsOrderedByEventTimeNotReadTime() {
+        val old = DeviceSituationFrame(now - 120_000, true, app("current", now - 120_000), null)
+        val next = DeviceSituationFrame(now, false, app("older", now - 240_000, false), null)
+        val rows = DeviceSituationHistory.merge(listOf(old), next, true, false, { false })
+        val text = DeviceSituationHistory.render(rows, now)
+        assertTrue(text.indexOf("older") < text.indexOf("current"))
+        assertTrue(text.contains("可交互"))
+        assertTrue(text.contains("不可交互"))
+    }
+
     @Test fun usageHistoryIsNotOwnerScreenAndRepeatedCachedFixIsNotMovement() {
         val pos = DevicePositionObservation(now - 300_000, 30.0, 104.0, 15.0)
         val old = DeviceSituationFrame(now - 200_000, true, app("map", now - 300_000, false), pos)

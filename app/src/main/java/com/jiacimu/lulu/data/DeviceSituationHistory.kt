@@ -85,11 +85,19 @@ internal object DeviceSituationHistory {
     internal fun render(rows: List<DeviceSituationFrame>, now: Long): String = buildString {
         val valid = rows.filter { it.atMillis in (now - WINDOW)..now }
         val apps = valid.mapNotNull { it.app }
-            .distinctBy { Triple(it.packageName, it.observedAt, it.ownerDisplay) }.takeLast(8)
+            .distinctBy { Triple(it.packageName, it.observedAt, it.ownerDisplay) }
+            .sortedBy { it.observedAt }.takeLast(8)
         val positions = valid.mapNotNull { it.position }.distinctBy { it.observedAt }.sortedBy { it.observedAt }
         if (apps.isEmpty() && positions.isEmpty()) return@buildString
         appendLine("【连续现实观察｜最近一小时，按真实采样，不是连续监控】")
         apps.forEach { appendLine("- 应用：${it.render()}") }
+        val screen = valid.filter { it.screenInteractive != null }.fold(mutableListOf<DeviceSituationFrame>()) { changes, row ->
+            if (changes.lastOrNull()?.screenInteractive != row.screenInteractive) changes.add(row)
+            changes
+        }.takeLast(4)
+        if (screen.isNotEmpty()) appendLine("- 屏幕采样：" + screen.joinToString(" → ") {
+            "${clock(it.atMillis)} ${if (it.screenInteractive == true) "可交互" else "不可交互"}"
+        } + "（只反映设备，不证明人在使用或入睡）")
         val last = positions.lastOrNull()
         if (last != null) {
             appendLine("- 最新有效位置样本：${clock(last.observedAt)}，距今${(now - last.observedAt) / 60_000}分钟，精度约${last.accuracyMeters.toInt()}米")
