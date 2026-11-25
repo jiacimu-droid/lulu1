@@ -20,6 +20,19 @@ class WorldHomeEditorTest {
         val moved=buildDigitalRoomProps(listOf(table.copy(position="xy:900,650"),gift.copy(position=surface)))
         assertEquals(300f,moved.first{it.item.id=="gift"}.bounds.center.x-flower.bounds.center.x,.01f)
     }
+    @Test fun mixedRoomRendersEachOwnedObjectOnlyOnce() {
+        val table=item("table","table","原木桌","xy:600,500")
+        val gift=item("gift","world_gift_flower","鲜花","surface:table,0.5")
+        val rug=item("rug","rug","地毯","xy:800,700")
+        val art=item("art","wall_art","装饰画","xy:450,137")
+        val stored=item("stored","chair","椅子","stored:xy:900,550")
+        val props=buildDigitalRoomProps(listOf(table,gift,rug,art,stored))
+        assertEquals(4,props.size)
+        assertEquals(setOf("table","gift","rug","art"),props.map{it.item.id}.toSet())
+        assertFalse(props.single{it.item.id=="gift"}.blocksMovement)
+        assertFalse(props.single{it.item.id=="rug"}.blocksMovement)
+        assertFalse(props.single{it.item.id=="art"}.blocksMovement)
+    }
     @Test fun rotatedBedHasRotatedCollisionAndStoredFurnitureIsNotVisible() {
         val bed=item("bed","bed_cream","奶油软床","xy:600,500,rot:90")
         val props=buildDigitalRoomProps(listOf(bed))
