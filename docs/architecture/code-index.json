@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-25T19:30:18.626642+00:00",
-  "commit": "323d341b7785fbba94242338c522be4861f1e548",
+  "generatedAt": "2026-11-25T19:40:31.361596+00:00",
+  "commit": "6a0fe14a9e582a77e8686c8433fa30697c823c14",
   "branch": "main",
-  "sourceFingerprint": "19cb221b4a868f3f9e4a3472b7d1e0a379ef7d7de4093889671eba57336eb7b1",
+  "sourceFingerprint": "958ba80cf32c0a3c04aeb660d5869c5c8d38ccb92ef50625546de8c1e8c4fee8",
   "summary": {
-    "files": 1549,
-    "lines": 335535,
-    "symbols": 4838
+    "files": 1551,
+    "lines": 335739,
+    "symbols": 4841
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -2078,6 +2078,10 @@
         "line": 55
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/DeviceSituationHistory.kt",
+        "line": 34
+      },
+      {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldEnvironment.kt",
         "line": 40
       },
@@ -2472,6 +2476,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CoreMemoryDelivery.kt",
         "line": 16
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/DeviceSituationHistory.kt",
+        "line": 11
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DriveState.kt",
@@ -10591,7 +10599,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt",
-        "line": 218
+        "line": 225
       }
     ],
     "CompanionOnlineReason": [
@@ -24324,6 +24332,12 @@
         "line": 13
       }
     ],
+    "DeviceSituationHistoryTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/DeviceSituationHistoryTest.kt",
+        "line": 5
+      }
+    ],
     "DialogueMoveEngineTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/DialogueMoveEngineTest.kt",
@@ -33649,7 +33663,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
       "lines": 211,
-      "sha256": "cd3bf3440382ee3be1686abc3b894f6d91784784819c5bcb49e461bebb4fcc9f",
+      "sha256": "e247a5b1d2f682b73eb6a34eaf2f0a24110772352768ea2e755406de783fd7f9",
       "symbols": [
         {
           "name": "hasAuthoredMomentaryIdea",
@@ -36360,6 +36374,21 @@
         {
           "name": "accepts",
           "line": 23
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/data/DeviceSituationHistory.kt",
+      "lines": 105,
+      "sha256": "0e4bafbde830b2f3bf3927d0614882ae3c038750be926bc5b0381f99e734429b",
+      "symbols": [
+        {
+          "name": "render",
+          "line": 11
+        },
+        {
+          "name": "observe",
+          "line": 34
         }
       ]
     },
@@ -41006,12 +41035,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt",
-      "lines": 316,
-      "sha256": "5636201e488196f1f2a5b5f2e8a42ac73f89193df810d2a6350ed660339511be",
+      "lines": 351,
+      "sha256": "992d4f71a36ae37a054e0e967e2b84d787e7f29406439ad81ebc82a2e53af018",
       "symbols": [
         {
           "name": "age",
-          "line": 218
+          "line": 225
         }
       ]
     },
@@ -52688,6 +52717,17 @@
         {
           "name": "DevelopmentReflectionGenerationTest",
           "line": 13
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/DeviceSituationHistoryTest.kt",
+      "lines": 64,
+      "sha256": "b377cb0dd11ae7be0f4a2abbd89fc1fd8c8ec4559ef56f56c3b13677e7dffe94",
+      "symbols": [
+        {
+          "name": "DeviceSituationHistoryTest",
+          "line": 5
         }
       ]
     },
