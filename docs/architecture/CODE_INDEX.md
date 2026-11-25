@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`ae2505375f586c2b82d056037ad80954f75c14dd`
+- 基准提交：`54b095c20d750a90e69ee8afbde7326619b64ae6`
 - 分支：`main`
-- 已索引文件：1537
-- 已索引代码/文本行：332016
-- 已发现符号：4763
+- 已索引文件：1538
+- 已索引代码/文本行：332044
+- 已发现符号：4764
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -124,7 +124,7 @@
 | `app/src/main/java/com/jiacimu/lulu/DesktopGridLayout.kt` | 192 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/DesktopWorldBulletinCard.kt` | 212 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalFurnitureDialogs.kt` | 195 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/DigitalFurnitureStickerUi.kt` | 886 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/DigitalFurnitureStickerUi.kt` | 887 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalResidentFurniturePose.kt` | 35 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalStreetJourney.kt` | 37 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorld3DTrialRoom.kt` | 338 | 2 |
@@ -133,8 +133,8 @@
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldCozyFurnitureArt.kt` | 141 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldDiscoveredArt.kt` | 106 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldExplorationSpots.kt` | 105 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/DigitalWorldGameArt.kt` | 727 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt` | 1700 | 21 |
+| `app/src/main/java/com/jiacimu/lulu/DigitalWorldGameArt.kt` | 737 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt` | 1675 | 21 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldMapArt.kt` | 208 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldMapLobby.kt` | 851 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldMeetingApp.kt` | 650 | 5 |
@@ -353,6 +353,7 @@
 | `app/src/main/java/com/jiacimu/lulu/WorldHomeEditor.kt` | 91 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/WorldItemArt.kt` | 46 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/WorldLifeEpisodeReader.kt` | 274 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/WorldSceneDepthArt.kt` | 42 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt` | 385 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/XhsAppBrowserSession.kt` | 195 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/XhsShareToRoleDialog.kt` | 115 | 0 |
