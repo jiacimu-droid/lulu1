@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.location.Geocoder
+import android.location.Location
 import android.os.BatteryManager
 import androidx.core.content.ContextCompat
 import com.jiacimu.lulu.health.HealthRolePerception
@@ -44,12 +45,18 @@ internal object UserDevicePerception {
         appendLine("用户屏幕交互状态：${when (isScreenInteractive) { true -> "屏幕可交互（亮屏）"; false -> "屏幕未处于交互状态（可能锁屏或熄屏，绝非睡眠证明）"; null -> "未知" }}")
         appendLine("用户手机电量：${runCatching { batteryContext(context, now) }.getOrDefault("暂时不可用")}")
         appendLine("【设备观察边界】前台应用与应用时长仅是来源和时间有限的使用记录，不能直接推断用户此刻在忙、正在学习或需要独处。她没有回复，也不等于她已经读过消息或不需要关心；学习情况以真实学习状态及获准的屏幕观察为准，缺少证据就保持未知。")
-        appendLine("用户设备最近前台应用：${if (LuluScreenAwareness.appTracking(context)) foregroundAppContext(context, now) else "已关闭应用感知"}")
-        appendLine("用户设备真实使用事件：${runCatching { recentInteractionContext(context, now) }.getOrDefault("暂时无法读取使用事件；不代表用户没有操作手机")}")
-        appendLine("用户最近两小时的应用活动：" + runCatching {
+        val appAllowed = appObservationAllowed(context, characterId)
+        val locationAllowed = locationObservationAllowed(context, characterId)
+        val appObservation = if (appAllowed) foregroundObservation(context, now) else null
+        appendLine("用户设备最近前台应用：${appObservation?.render() ?: "未授权、已关闭或无可用观察"}")
+        appendLine("用户设备真实使用事件：${if (appAllowed) runCatching { recentInteractionContext(context, now) }.getOrDefault("暂时无法读取使用事件；不代表用户没有操作手机") else "未授权应用感知"}")
+        appendLine("用户最近两小时的应用活动：" + if (appAllowed) runCatching {
             LuluScreenAwareness.recentAppActivity(context, now.toEpochMilli())
-        }.getOrDefault("暂时无法读取系统使用记录"))
-        appendLine("用户设备位置：${locationContext(context, refreshLocation)}")
+        }.getOrDefault("暂时无法读取系统使用记录") else "未授权应用感知")
+        val location = if (locationAllowed) readLocation(context, refreshLocation) else null
+        appendLine("用户设备位置：${if (locationAllowed) locationContext(context, location, now) else "未授权"}")
+        situationContext(context, characterId, now, isScreenInteractive, appObservation, location)
+            .takeIf(String::isNotBlank)?.let(::appendLine)
         AndroidEnvironmentPerception.context(context, characterId, now)
             .takeIf(String::isNotBlank)?.let(::appendLine)
         appendLine("用户设备最近通知（总摘录最多500字）：${notificationContext(now)}")
@@ -82,15 +89,14 @@ internal object UserDevicePerception {
         HealthRolePerception.recordLatestSleep(characterId)
         val screen = (context.getSystemService(Context.POWER_SERVICE)
             as? android.os.PowerManager)?.isInteractive
-        val tracking = LuluScreenAwareness.appTracking(context)
+        val tracking = appObservationAllowed(context, characterId)
         val interaction = if (tracking)
             runCatching { recentInteractionContext(context, now) }
                 .getOrDefault("Android 使用事件暂时不可用，活动未知")
         else "主人未授权应用使用感知，近期交互未知"
-        val foreground = if (tracking)
-            runCatching { foregroundAppContext(context, now) }
-                .getOrDefault("前台应用暂不可读")
-        else "未开启应用使用感知"
+        val appObservation = if (tracking) foregroundObservation(context, now) else null
+        val foreground = appObservation?.render() ?: "未授权或前台应用暂不可读"
+        val location = if (locationObservationAllowed(context, characterId)) readLocation(context, false) else null
         val lastTouch = UserInteractionPresenceStore.state.value.lastTouchAt
             ?.takeIf { !it.isAfter(now) && Duration.between(it, now).toMinutes() in 0L..30L }
             ?.let { "露露机确有触摸事件；距今${Duration.between(it, now).toMinutes()}分钟" }
@@ -99,7 +105,8 @@ internal object UserDevicePerception {
         commitmentReviewEvidenceCue(
             now.atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME),
             screen, interaction, foreground, lastTouch, health,
-        ) + AndroidEnvironmentPerception.context(context, characterId, now, compact = true)
+        ) + situationContext(context, characterId, now, screen, appObservation, location)
+            .takeIf(String::isNotBlank)?.let { "\n" + it }.orEmpty() + AndroidEnvironmentPerception.context(context, characterId, now, compact = true)
             .takeIf(String::isNotBlank)?.let { "\n" + it }.orEmpty()
     }
 
@@ -232,51 +239,79 @@ internal object UserDevicePerception {
         }
     }
 
-    private fun foregroundAppContext(context: Context, now: Instant): String {
-        val accessibility = LuluAccessibilityService.state.value
-        val freshAccessibility = accessibility.capturedAt?.let {
-            Duration.between(it, now).abs().toMinutes() <= 15
+    private fun appObservationAllowed(context: Context, characterId: String): Boolean =
+        LuluScreenAwareness.appTracking(context) && CapabilityRegistry.find("get_current_app")?.let {
+            CapabilityRegistry.allows(context, characterId, it, userRequested = false)
         } == true
-        val packageName = if (
-            accessibility.connected && freshAccessibility && accessibility.packageName.isNotBlank()
-        ) {
-            accessibility.packageName
-        } else runCatching {
-            val usage = context.getSystemService(UsageStatsManager::class.java)
-            val end = System.currentTimeMillis()
+
+    private fun locationObservationAllowed(context: Context, characterId: String): Boolean =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED && CapabilityRegistry.find("get_location")?.let {
+            CapabilityRegistry.allows(context, characterId, it, userRequested = false)
+        } == true
+
+    private fun foregroundObservation(context: Context, now: Instant): DeviceAppObservation? {
+        val end = now.toEpochMilli()
+        // Read ONLY the owner's display-0 package, not the role's virtual screen or UI text.
+        val interactive = (context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager)?.isInteractive
+        val owner = if (interactive == true) runCatching {
+            LuluAccessibilityService.ownerForegroundPackage()
+        }.getOrNull() else null
+        if (!owner.isNullOrBlank()) {
+            if (LuluScreenAwareness.isExcluded(context, owner)) return null
+            return DeviceAppObservation(owner, appLabel(context, owner), end, true)
+        }
+        // UsageEvents does not identify the display or who opened the app. Do not promote it to a main-screen observation.
+        return runCatching {
+            val usage = context.getSystemService(UsageStatsManager::class.java) ?: return@runCatching null
             val events = usage.queryEvents(end - 15 * 60_000L, end)
             val event = UsageEvents.Event()
             var latestPackage = ""
             var latestTime = 0L
             while (events.hasNextEvent()) {
                 events.getNextEvent(event)
-                if (event.eventType == UsageEvents.Event.ACTIVITY_RESUMED && event.timeStamp >= latestTime) {
+                if (event.eventType == UsageEvents.Event.ACTIVITY_RESUMED &&
+                    event.timeStamp in (end - 15 * 60_000L)..end && event.timeStamp >= latestTime) {
                     latestPackage = event.packageName.orEmpty()
                     latestTime = event.timeStamp
                 }
             }
-            latestPackage
-        }.getOrDefault("")
-        if (packageName.isBlank() || LuluScreenAwareness.isExcluded(context, packageName)) return "未授权、隐私排除或近期没有记录"
-        val appLabel = runCatching {
-            val info = context.packageManager.getApplicationInfo(packageName, 0)
-            context.packageManager.getApplicationLabel(info).toString()
+            if (LuluScreenAwareness.isExcluded(context, latestPackage)) null
+            else DeviceAppObservation(latestPackage, appLabel(context, latestPackage), latestTime, false)
         }.getOrNull()
-        val observed = if (appLabel.isNullOrBlank() || appLabel == packageName) packageName
-            else "$appLabel（$packageName）"
-        val source = if (accessibility.connected && freshAccessibility && accessibility.packageName == packageName)
-            "无障碍近期观察" else "最近15分钟的使用记录"
-        return "$observed（来源：$source；不保证仍是此刻前台应用）"
     }
 
-    private suspend fun locationContext(context: Context, refresh: Boolean): String {
-        if (
-            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) !=
-            PackageManager.PERMISSION_GRANTED
-        ) return "未授权"
-        val location = runCatching { if (refresh) LuluLocationProvider.freshLocation(context) else LuluLocationProvider.bestSystemLocation(context) }.getOrNull()
-            ?: return "暂时没有新位置"
-        val ageMinutes = (System.currentTimeMillis() - location.time).coerceAtLeast(0L) / 60_000L
+    private fun appLabel(context: Context, packageName: String): String = runCatching {
+        val info = context.packageManager.getApplicationInfo(packageName, 0)
+        context.packageManager.getApplicationLabel(info).toString().replace(Regex("\\s+"), " ").take(40)
+    }.getOrDefault(packageName)
+
+    private suspend fun readLocation(context: Context, refresh: Boolean): Location? =
+        runCatching { if (refresh) LuluLocationProvider.freshLocation(context)
+            else LuluLocationProvider.bestSystemLocation(context) }.getOrNull()
+
+    private fun situationContext(
+        context: Context, characterId: String, now: Instant, screen: Boolean?,
+        app: DeviceAppObservation?, location: Location?,
+    ): String {
+        val appAllowed = appObservationAllowed(context, characterId)
+        val locationAllowed = locationObservationAllowed(context, characterId)
+        val frame = DeviceSituationFrame(
+            atMillis = now.toEpochMilli(),
+            screenInteractive = screen,
+            app = app.takeIf { appAllowed && !LuluScreenAwareness.isExcluded(context, it?.packageName.orEmpty()) },
+            position = location?.takeIf { locationAllowed && it.hasAccuracy() }?.let {
+                DevicePositionObservation(it.time, it.latitude, it.longitude, it.accuracy.toDouble())
+            },
+        )
+        return DeviceSituationHistory.observe(characterId, frame, appAllowed, locationAllowed) {
+            LuluScreenAwareness.isExcluded(context, it)
+        }
+    }
+
+    private suspend fun locationContext(context: Context, location: Location?, now: Instant): String {
+        if (location == null || location.time <= 0 || location.time > now.toEpochMilli()) return "暂时没有可靠位置"
+        val ageMinutes = (now.toEpochMilli() - location.time) / 60_000L
         // Cached coordinates are an observation, not a reason to wait for a
         // network geocoder before every conversational model call.
         val locale = Locale.getDefault()
@@ -292,7 +327,7 @@ internal object UserDevicePerception {
                         .map(String::trim).filter(String::isNotBlank).distinct().joinToString("，")
                 }.orEmpty()
         }
-        return "${readable.ifBlank { "仅获得坐标，未获得可靠行政区地址" }}；精度约${location.accuracy.toInt()}米；数据约${ageMinutes}分钟前"
+        return "${readable.ifBlank { "仅获得坐标，未获得可靠行政区地址" }}；精度约${location.accuracy.toInt()}米；数据约${ageMinutes}分钟前（实际定位时间=${Instant.ofEpochMilli(location.time)}）"
     }
 
     private fun notificationContext(now: Instant): String {
