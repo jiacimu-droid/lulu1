@@ -13,6 +13,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import java.time.Instant
 import org.json.JSONArray
@@ -798,10 +799,33 @@ object SharedExperienceTimeline {
         }
     }
 
+    /** Bounded newest-first browser, including the displayed text of structured receipts. */
+    internal suspend fun browseEvents(characterId: String, search: String, limit: Int): List<SharedTimelineEvent> {
+        if (limit <= 0 || characterId.isBlank()) return emptyList()
+        val term = search.trim()
+        if (term.isEmpty()) return query(characterId, limit)
+        val matches = mutableListOf<SharedTimelineEvent>()
+        var before: SharedTimelineEvent? = null
+        while (matches.size < limit) {
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
+            val page = query(characterId, 160, before = before)
+            if (page.isEmpty()) break
+            for (event in page) {
+                if ((event.channel + event.speaker + CharacterRecordProjection.eventText(event)).contains(term, true)) {
+                    matches.add(event)
+                    if (matches.size == limit) break
+                }
+            }
+            if (page.size < 160) break
+            before = page.last()
+        }
+        return matches
+    }
+
     private fun query(characterId: String, limit: Int?, sessionId: String? = null,
         sourceLike: String? = null, after: Instant? = null,
         until: Instant? = null, statementOnly: Boolean = false,
-        sources: Set<String> = emptySet()): List<SharedTimelineEvent> {
+        sources: Set<String> = emptySet(), before: SharedTimelineEvent? = null): List<SharedTimelineEvent> {
         val database = helper?.readableDatabase ?: return emptyList()
         // Session conversations must preserve the observed INSERT sequence
         // for events sharing one millisecond. IDs are opaque and are NOT a
@@ -822,6 +846,7 @@ object SharedExperienceTimeline {
             if (after != null) add("occurred_at >= ?")
             if (until != null) add("occurred_at <= ?")
             if (statementOnly) add("evidence_kind IN (?, ?)")
+            if (before != null) add("(occurred_at < ? OR (occurred_at = ? AND id < ?))")
         }.joinToString(" AND ")
         val args = buildList {
             add(characterId)
@@ -834,6 +859,11 @@ object SharedExperienceTimeline {
             if (statementOnly) {
                 add(EventEvidenceKind.UserStatement.name)
                 add(EventEvidenceKind.CharacterStatement.name)
+            }
+            if (before != null) {
+                add(before.occurredAt.toEpochMilli().toString())
+                add(before.occurredAt.toEpochMilli().toString())
+                add(before.id)
             }
         }.toTypedArray()
         return database.query(
