@@ -18,10 +18,7 @@ internal object CoreMemoryDelivery {
         if (memories.isEmpty()) "" else buildString {
             appendLine("【持续生效的核心记忆｜独立于普通召回名额】")
             appendLine("仅在有关时自然使用，不逐条复述；当前明确纠正优先，临时状态不覆盖长期事实。")
-            // Stable oldest-created-first order: adding a core memory appends to the
-            // prefix rather than invalidating every older entry. Edits/removals remain
-            // immediately authoritative; the displayed event time is unchanged.
-            memories.sortedWith(compareBy<MemoryEntry> { it.createdAt }.thenBy { it.id }).forEach {
+            memories.forEach {
                 // Core memories previously carried no time at all, so the
                 // model could not tell a years-old fact from a fresh one.
                 val at = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")

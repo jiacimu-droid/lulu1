@@ -39,7 +39,6 @@ data class ApiUsageRecord(
     val completionTokens: Long,
     val cachedTokens: Long,
     val estimated: Boolean,
-    val cacheUsageReported: Boolean? = null,
 )
 
 data class ApiDailyRequestCount(
@@ -98,10 +97,6 @@ data class TokenConsoleRecord(
     val streamedRequest: Boolean = false,
     /** Opaque per-turn link to planner/expression/delivery. No private message content. */
     val turnTraceId: String = "",
-    val cacheUsageReported: Boolean? = null,
-    val sharedSystemPrefixBytes: Long? = null,
-    val previousSystemRequestGapMillis: Long? = null,
-    val firstChangedSystemSection: String = "",
 )
 
 data class PerformanceTimingRecord(
@@ -304,10 +299,6 @@ class LocalPerformanceRepository(context: Context) : PerformanceRepository {
         turnTraceId: String = "",
         requestId: String = UUID.randomUUID().toString(),
         networkStages: List<Pair<String, Long>> = emptyList(),
-        cacheUsageReported: Boolean? = null,
-        sharedSystemPrefixBytes: Long? = null,
-        previousSystemRequestGapMillis: Long? = null,
-        firstChangedSystemSection: String = "",
     ) {
         val effectiveInput = reportedInputTokens.takeIf { value -> value > 0 }
             ?: estimatedInputTokens.coerceAtLeast(0)
@@ -325,7 +316,6 @@ class LocalPerformanceRepository(context: Context) : PerformanceRepository {
             promptTokens = effectiveInput.toLong(),
             completionTokens = effectiveOutput.toLong(),
             cachedTokens = cachedTokens.coerceAtLeast(0).toLong(),
-            cacheUsageReported = cacheUsageReported,
             estimated = reportedInputTokens <= 0 || reportedOutputTokens <= 0,
         )
         val console = TokenConsoleRecord(
@@ -341,10 +331,6 @@ class LocalPerformanceRepository(context: Context) : PerformanceRepository {
             effectiveInputTokens = effectiveInput.toLong(),
             effectiveOutputTokens = effectiveOutput.toLong(),
             cachedTokens = cachedTokens.coerceAtLeast(0).toLong(),
-            cacheUsageReported = cacheUsageReported,
-            sharedSystemPrefixBytes = sharedSystemPrefixBytes,
-            previousSystemRequestGapMillis = previousSystemRequestGapMillis,
-            firstChangedSystemSection = firstChangedSystemSection,
             breakdown = breakdown,
             auditVersion = auditVersion,
             textCharacters = textCharacters,
@@ -517,7 +503,6 @@ class LocalPerformanceRepository(context: Context) : PerformanceRepository {
         .put("promptTokens", value.promptTokens)
         .put("completionTokens", value.completionTokens)
         .put("cachedTokens", value.cachedTokens)
-        .put("cacheUsageReported", value.cacheUsageReported)
         .put("estimated", value.estimated)
 
     private fun decodeUsage(item: JSONObject): ApiUsageRecord = ApiUsageRecord(
@@ -531,8 +516,6 @@ class LocalPerformanceRepository(context: Context) : PerformanceRepository {
         promptTokens = item.optLong("promptTokens").coerceAtLeast(0L),
         completionTokens = item.optLong("completionTokens").coerceAtLeast(0L),
         cachedTokens = item.optLong("cachedTokens").coerceAtLeast(0L),
-        cacheUsageReported = if (item.has("cacheUsageReported") && !item.isNull("cacheUsageReported"))
-            item.optBoolean("cacheUsageReported") else null,
         estimated = item.optBoolean("estimated"),
     )
 
@@ -549,10 +532,6 @@ class LocalPerformanceRepository(context: Context) : PerformanceRepository {
         .put("effectiveInputTokens", value.effectiveInputTokens)
         .put("effectiveOutputTokens", value.effectiveOutputTokens)
         .put("cachedTokens", value.cachedTokens)
-        .put("cacheUsageReported", value.cacheUsageReported)
-        .put("sharedSystemPrefixBytes", value.sharedSystemPrefixBytes)
-        .put("previousSystemRequestGapMillis", value.previousSystemRequestGapMillis)
-        .put("firstChangedSystemSection", value.firstChangedSystemSection)
         .put("auditVersion", value.auditVersion)
         .put("textCharacters", value.textCharacters)
         .put("coveredTextCharacters", value.coveredTextCharacters)
@@ -596,11 +575,6 @@ class LocalPerformanceRepository(context: Context) : PerformanceRepository {
         effectiveInputTokens = item.optLong("effectiveInputTokens").coerceAtLeast(0L),
         effectiveOutputTokens = item.optLong("effectiveOutputTokens").coerceAtLeast(0L),
         cachedTokens = item.optLong("cachedTokens").coerceAtLeast(0L),
-        cacheUsageReported = if (item.has("cacheUsageReported") && !item.isNull("cacheUsageReported"))
-            item.optBoolean("cacheUsageReported") else null,
-        sharedSystemPrefixBytes = item.nullableLong("sharedSystemPrefixBytes"),
-        previousSystemRequestGapMillis = item.nullableLong("previousSystemRequestGapMillis"),
-        firstChangedSystemSection = item.optString("firstChangedSystemSection"),
         auditVersion = item.optInt("auditVersion"),
         textCharacters = item.optInt("textCharacters").coerceAtLeast(0),
         coveredTextCharacters = item.optLong("coveredTextCharacters").coerceAtLeast(0L),
