@@ -28,24 +28,42 @@ internal object MemoryRecallUsageStore {
         prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     }
 
+    /** Absence of legacy counters is not evidence of non-use. Start a fresh observation window. */
+    @Synchronized
+    fun observationStartedAt(characterId: String, now: Instant): Instant? {
+        val storage = prefs ?: return null
+        if (characterId.isBlank()) return null
+        val key = "observed:$characterId"
+        val existing = storage.getString(key, null)?.let { runCatching { Instant.parse(it) }.getOrNull() }
+        if (existing != null && !existing.isAfter(now)) return existing
+        return if (storage.edit().putString(key, now.toString()).commit()) now else null
+    }
+
     /** Read once for ranking/UI; never parse the full JSON per candidate memory. */
     @Synchronized
-    fun snapshot(characterId: String): Map<String, MemoryRecallUsage> {
-        if (characterId.isBlank()) return emptyMap()
-        val records = runCatching { JSONObject(prefs?.getString("usage:$characterId", "{}") ?: "{}") }
-            .getOrDefault(JSONObject())
-        return buildMap {
-            val keys = records.keys()
-            while (keys.hasNext()) {
-                val id = keys.next()
-                val item = records.optJSONObject(id) ?: continue
-                put(id, MemoryRecallUsage(
-                    successfulInjections = item.optInt("injections", 0).coerceAtLeast(0),
-                    lastInjectedAt = item.optString("lastAt").takeIf(String::isNotBlank)
-                        ?.let { runCatching { Instant.parse(it) }.getOrNull() },
-                ))
+    fun snapshot(characterId: String): Map<String, MemoryRecallUsage> =
+        maintenanceSnapshot(characterId).orEmpty()
+
+    /** Fail closed for destructive housekeeping if a usage record is unreadable. */
+    @Synchronized
+    fun maintenanceSnapshot(characterId: String): Map<String, MemoryRecallUsage>? {
+        val storage = prefs ?: return null
+        if (characterId.isBlank()) return null
+        return runCatching {
+            val records = JSONObject(storage.getString("usage:$characterId", "{}") ?: "{}")
+            buildMap {
+                val keys = records.keys()
+                while (keys.hasNext()) {
+                    val id = keys.next()
+                    val item = records.getJSONObject(id)
+                    val count = item.getInt("injections")
+                    require(count >= 0)
+                    val lastAt = item.optString("lastAt").takeIf(String::isNotBlank)?.let(Instant::parse)
+                    require(count == 0 || lastAt != null)
+                    put(id, MemoryRecallUsage(count, lastAt))
+                }
             }
-        }
+        }.getOrNull()
     }
 
     @Synchronized
@@ -92,7 +110,7 @@ internal object MemoryRecallUsageStore {
     /** A reset/new life must not inherit private recall history from the old one. */
     @Synchronized
     fun clearCharacter(characterId: String) {
-        if (characterId.isNotBlank()) prefs?.edit()?.remove("usage:$characterId")?.commit()
+        if (characterId.isNotBlank()) prefs?.edit()?.remove("usage:$characterId")?.remove("observed:$characterId")?.commit()
     }
 
     /** Remove private usage metadata with a user-deleted memory. */
