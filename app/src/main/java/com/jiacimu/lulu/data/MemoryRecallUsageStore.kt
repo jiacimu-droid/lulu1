@@ -41,22 +41,29 @@ internal object MemoryRecallUsageStore {
 
     /** Read once for ranking/UI; never parse the full JSON per candidate memory. */
     @Synchronized
-    fun snapshot(characterId: String): Map<String, MemoryRecallUsage> {
-        if (characterId.isBlank()) return emptyMap()
-        val records = runCatching { JSONObject(prefs?.getString("usage:$characterId", "{}") ?: "{}") }
-            .getOrDefault(JSONObject())
-        return buildMap {
-            val keys = records.keys()
-            while (keys.hasNext()) {
-                val id = keys.next()
-                val item = records.optJSONObject(id) ?: continue
-                put(id, MemoryRecallUsage(
-                    successfulInjections = item.optInt("injections", 0).coerceAtLeast(0),
-                    lastInjectedAt = item.optString("lastAt").takeIf(String::isNotBlank)
-                        ?.let { runCatching { Instant.parse(it) }.getOrNull() },
-                ))
+    fun snapshot(characterId: String): Map<String, MemoryRecallUsage> =
+        maintenanceSnapshot(characterId).orEmpty()
+
+    /** Fail closed for destructive housekeeping if a usage record is unreadable. */
+    @Synchronized
+    fun maintenanceSnapshot(characterId: String): Map<String, MemoryRecallUsage>? {
+        val storage = prefs ?: return null
+        if (characterId.isBlank()) return null
+        return runCatching {
+            val records = JSONObject(storage.getString("usage:$characterId", "{}") ?: "{}")
+            buildMap {
+                val keys = records.keys()
+                while (keys.hasNext()) {
+                    val id = keys.next()
+                    val item = records.getJSONObject(id)
+                    val count = item.getInt("injections")
+                    require(count >= 0)
+                    val lastAt = item.optString("lastAt").takeIf(String::isNotBlank)?.let(Instant::parse)
+                    require(count == 0 || lastAt != null)
+                    put(id, MemoryRecallUsage(count, lastAt))
+                }
             }
-        }
+        }.getOrNull()
     }
 
     @Synchronized
