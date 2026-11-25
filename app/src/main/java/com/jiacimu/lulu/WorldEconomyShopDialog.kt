@@ -22,6 +22,7 @@ internal fun WorldEconomyShopDialog(onDismiss: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("随身物品：" + inventory.ifBlank { "暂无" })
+                Text("完成单人快艇骰子或记忆配对，每种每日首次奖励50；多人胜者奖励150。", style = MaterialTheme.typography.bodySmall)
                 if (message.isNotBlank()) Text(message)
                 LazyColumn(Modifier.heightIn(max = 380.dp)) {
                     items(DigitalWorldEconomy.products, key = { it.id }) { product ->
@@ -34,6 +35,14 @@ internal fun WorldEconomyShopDialog(onDismiss: () -> Unit) {
                                 balance = ledger.wallet("user", "你")
                                 inventory = ledger.inventorySummary("user")
                             }) { Text("购买") }
+                            if (product.id in setOf("tea", "cake") && ledger.inventoryCount("user", product.name) > 0) {
+                                TextButton(onClick = {
+                                    runCatching { ledger.consume("user", product.name) }
+                                        .onSuccess { message = "已享用" + product.name }
+                                        .onFailure { message = it.message.orEmpty() }
+                                    inventory = ledger.inventorySummary("user")
+                                }) { Text("享用") }
+                            }
                         }
                     }
                 }

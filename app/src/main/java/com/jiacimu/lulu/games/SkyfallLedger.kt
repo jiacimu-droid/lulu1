@@ -179,16 +179,21 @@ internal class SkyfallLedger(context: Context) {
     private fun receipts(db: JSONObject): JSONObject = db.optJSONObject("worldReceipts")
         ?: JSONObject().also { db.put("worldReceipts", it) }
 
-    fun credit(id: String, name: String, amount: Long, receipt: String): Boolean = synchronized(lock) {
+    private fun creditLocked(db: JSONObject, id: String, name: String, amount: Long, receipt: String): Boolean {
         require(amount > 0 && receipt.isNotBlank())
-        val db = read()
         val rs = receipts(db)
-        if (rs.has(receipt)) return@synchronized false
+        if (rs.has(receipt)) return false
         val a = getWallet(db, id, name)
         a.put("coins", Math.addExact(a.getLong("coins"), amount))
         rs.put(receipt, JSONObject().put("owner", id).put("amount", amount))
-        save(db)
-        true
+        return true
+    }
+
+    fun credit(id: String, name: String, amount: Long, receipt: String): Boolean = synchronized(lock) {
+        val db = read()
+        val added = creditLocked(db, id, name, amount, receipt)
+        if (added) save(db)
+        added
     }
 
     private fun inventory(db: JSONObject, id: String): JSONObject {
@@ -438,6 +443,13 @@ internal class SkyfallLedger(context: Context) {
                         net = Math.addExact(seat.net, r.payout - r.stake))
                 })
             db.put("series", writeSeries(next))
+            if (next.complete && next.seats.size > 1) {
+                val ranked = next.standings
+                val a = ranked[0]; val b = ranked[1]
+                val left = java.math.BigInteger.valueOf(a.net).multiply(java.math.BigInteger.valueOf(b.opening))
+                val right = java.math.BigInteger.valueOf(b.net).multiply(java.math.BigInteger.valueOf(a.opening))
+                if (left > right) creditLocked(db, a.id, a.name, 150, "world-win-skyfall-${next.id}")
+            }
         }
         save(db)
         result
@@ -458,8 +470,10 @@ internal class SkyfallLedger(context: Context) {
         }
         val db = read()
         val past = db.optJSONArray("history") ?: JSONArray()
-        for (i in 0 until past.length()) {
-            val row = past.optJSONObject(i) ?: continue
+        val archived = receipts(db).optJSONObject("skyfall-duel-$matchId")?.optJSONObject("outcome")
+        val lookup = if (archived != null) JSONArray().put(archived) else past
+        for (i in 0 until lookup.length()) {
+            val row = lookup.optJSONObject(i) ?: continue
             if (row.optString("id") == matchId) {
                 val results = row.optJSONArray("results") ?: JSONArray()
                 return@synchronized SkyfallHistory(matchId, row.optLong("at"),
@@ -488,6 +502,14 @@ internal class SkyfallLedger(context: Context) {
             SkyfallOutcome(bet.id, bet.name, bet.stake, prize, bet.target)
         }
         val final = SkyfallHistory(matchId, now, crash, results)
+        val a = results[0]; val b = results[1]
+        val left = java.math.BigInteger.valueOf(a.payout).multiply(java.math.BigInteger.valueOf(b.stake))
+        val right = java.math.BigInteger.valueOf(b.payout).multiply(java.math.BigInteger.valueOf(a.stake))
+        if (left != right) {
+            val winner = if (left > right) a else b
+            creditLocked(db, winner.id, winner.name, 150, "world-win-skyfall-$matchId")
+        }
+        receipts(db).put("skyfall-duel-$matchId", JSONObject().put("outcome", writeHistory(final)))
         val next = JSONArray().put(writeHistory(final))
         for (i in 0 until min(49, past.length())) next.put(past.get(i))
         db.put("history", next)

@@ -205,7 +205,7 @@ object DigitalWorldStore {
             append("尚有$remaining 个可用物品位置；")
             append(if (atHome) "此刻在本人家中" else "此刻不在本人家中")
             append("。建设、移动、移除自家物品必须本人确实在家；建设还需有空位；移动/移除必须提供确实归本人所有的 itemId。")
-            append("没有注册的货币、材料、赠礼/转让能力不能靠台词凭空使用；已有食物库存以数字世界活动状态的真实结算为准。")
+            append("世界币与购物库存以权威钱包为准；未注册的货币、材料、转让能力不能靠台词凭空使用。家具需要付费购买，基础书架和原有家具无需重新购买。")
             append("计划制作、表达赠送意愿与实际物品变更是不同的事；执行失败应保留失败回执，不能声称已制作或已送达。")
         }
     }
@@ -263,6 +263,9 @@ object DigitalWorldStore {
         return buildString {
             appendLine("【数字世界权威状态｜只能据此描述，禁止凭空增加家具、房间或地点】")
             appendLine("本人世界币余额：${economy.wallet("role:$characterId", MigratedDomainStores.characters.get(characterId).displayName)}；家具按目录价格购买，不能凭空生成。")
+            appendLine("本人随身物品：${economy.inventorySummary("role:$characterId").ifBlank { "暂无付费物品" }}。")
+            appendLine("收入：庭院公共整理每日一次120世界币；在岗居民按真实到岗时段180；竞技胜者150。可在生活商店购买、送主人礼物；赠送只是物品到账，不代表对方已使用。")
+            appendLine("家具价格：${DigitalFurnitureKind.entries.joinToString("、") { "${DigitalFurnitureCatalog.kindLabel(it)}=${DigitalWorldEconomy.furniturePrice(it)}" }} 世界币。")
             appendLine("当前位置：${locationLabel(locationOf(characterId))}")
             appendLine(DigitalWorldEnvironment.snapshot(Instant.now()).context())
             appendLine(DigitalWorldActivityStateStore.contextFor(characterId))
@@ -274,7 +277,7 @@ object DigitalWorldStore {
             if (items.isEmpty()) appendLine("- 空无一物") else items.forEach { item ->
                 appendLine("- itemId=${item.id}；${item.name}；${item.appearance}；位置=${item.position}")
             }
-            appendLine("共享区域：云眠原、游戏馆、阅读馆、浮光咖啡角、共生庭院。它们都是持久存在的数字地点，不是一次剧情临时生成的背景。")
+            appendLine("共享区域：云眠原、游戏馆、浮光咖啡角、共生庭院、生活商店。它们都是持久存在的数字地点，不是一次剧情临时生成的背景。")
             appendLine("云眠原由可承托数字身体的感官云质构成，能传递柔软、温度、重量和包裹感，不是现实水汽。")
             if (currentItems.isNotEmpty()) {
                 appendLine("当前位置可真实使用的家具：")

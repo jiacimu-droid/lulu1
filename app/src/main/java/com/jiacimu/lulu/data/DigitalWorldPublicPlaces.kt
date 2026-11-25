@@ -52,7 +52,7 @@ internal object DigitalWorldPublicPlaces {
         }
 
     fun explorationPlaces(): List<DigitalWorldPublicPlace> = all.filter {
-        it.code !in setOf(GAME_HALL, CAFE, COURTYARD)
+        it.code !in setOf(GAME_HALL, CAFE, COURTYARD, SHOP)
     }.distinctBy { it.code }
 
     fun label(code: String): String? = all.firstOrNull { it.code == code }?.label

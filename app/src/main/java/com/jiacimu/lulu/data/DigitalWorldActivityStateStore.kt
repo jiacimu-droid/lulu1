@@ -147,6 +147,11 @@ internal object DigitalWorldActivityStateStore {
                 require(economy.credit(wallet, name, 120, "community-$wallet-$day")) { "今天的庭院整理工作已经完成并领取报酬" }
                 "${name}完成庭院公共整理工作，获得 120 世界币。"
             }
+            in DigitalWorldEconomy.consumeActions -> {
+                val product = DigitalWorldEconomy.productFor(activityId)
+                economy.consume(wallet, product.name)
+                "${name}${if (product.id == "tea") "喝完" else "吃完"}了随身的${product.name}。"
+            }
             in DigitalWorldEconomy.shopActions -> {
                 require(DigitalWorldStore.locationOf(characterId) == DigitalWorldPublicPlaces.SHOP) { "需到生活商店" }
                 val product = DigitalWorldEconomy.productFor(activityId)
