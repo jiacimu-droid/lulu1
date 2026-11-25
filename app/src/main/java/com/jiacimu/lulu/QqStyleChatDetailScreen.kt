@@ -1039,7 +1039,6 @@ fun QqStyleChatDetailScreen(
                                 image = imageMessage,
                                 mine = message.sender == LuluChatMessage.Sender.User,
                                 characterName = author.displayName,
-                            walletPeerId = if (groupChat == null) characterId else null,
                                 characterAvatarUri = author.avatarUri,
                                 userAvatar = userAvatar,
                                 userAvatarUri = userAvatarUri,
@@ -1062,6 +1061,7 @@ fun QqStyleChatDetailScreen(
                     val row: @Composable () -> Unit = {
                         QqMessageRow(
                             message = message,
+                            walletPeerId = if (groupChat == null) characterId else null,
                             characterName = author.displayName,
                             characterAvatarUri = author.avatarUri,
                             characterLabel = groupChat?.members?.firstOrNull { it.characterId == author.characterId }?.groupNickname?.ifBlank { author.displayName } ?: author.displayName,

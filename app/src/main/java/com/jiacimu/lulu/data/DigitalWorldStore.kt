@@ -120,6 +120,31 @@ object DigitalWorldStore {
         try { persistLocked(synchronous = true) } catch (e: Exception) { mutable.value = prior; throw e }
     }
 
+    fun arrangeOwnerFurniture(itemId: String, position: String) = synchronized(lock) {
+        val place = position.trim().take(120)
+        require(place.isNotBlank()) { "摆放位置不能为空" }
+        require(mutable.value.items.any { it.id == itemId && it.ownerCharacterId == OWNER_HOME_ID }) { "这不是主人家中的物品" }
+        val prior = mutable.value
+        mutable.value = prior.copy(items = prior.items.map {
+            if (it.id == itemId) it.copy(position = place, updatedAt = Instant.now()) else it
+        })
+        try { persistLocked(synchronous = true) } catch (e: Exception) { mutable.value = prior; throw e }
+    }
+
+    fun buyOwnerFurniture(styleId: String, requestId: String): String = synchronized(lock) {
+        val style = DigitalFurnitureCatalog.styles.firstOrNull { it.id == styleId } ?: error("没有这件家具")
+        ensureOwnerHomeLocked(); recoverFurnitureLocked()
+        val id = UUID.nameUUIDFromBytes("owner-buy:$requestId".toByteArray(Charsets.UTF_8)).toString()
+        if (mutable.value.items.any { it.id == id && it.ownerCharacterId == OWNER_HOME_ID }) return@synchronized id
+        require(itemsAtHome(OWNER_HOME_ID).size < MAX_HOME_ITEMS) { "家中家具已满" }
+        economy.reserveFurniture("user", "你", DigitalWorldEconomy.furniturePrice(style.kind),
+            JSONObject().put("id", id).put("owner", OWNER_HOME_ID).put("recipientWallet", "user")
+                .put("type", style.kind.name.lowercase()).put("name", style.displayName)
+                .put("appearance", style.displayName).put("position", "待布置").put("at", Instant.now().toString()))
+        recoverFurnitureLocked()
+        id
+    }
+
     fun giftFurnitureToOwner(characterId: String, styleId: String, now: Instant, requestId: String): String = synchronized(lock) {
         require(DigitalLifeProfileStore.isEnabled(characterId)) { "只有数字生命可以购买家具礼物" }
         require(requestId.isNotBlank() && requestId.length <= 160) { "请提供唯一交易编号" }

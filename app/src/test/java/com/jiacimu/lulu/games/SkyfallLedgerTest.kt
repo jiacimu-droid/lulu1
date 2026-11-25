@@ -84,6 +84,38 @@ class SkyfallLedgerTest {
         assertEquals(0, ledger.inventoryCount("user", "果茶"))
     }
 
+    @Test fun transferConservesMoneyAndRetriesDoNotChargeTwice() {
+        app.getSharedPreferences("skyfall_wallets_v1", Context.MODE_PRIVATE).edit().clear().commit()
+        val book = SkyfallLedger(app)
+        book.wallet("user", "你"); book.wallet("role:a", "甲")
+        val key = book.transfer("user", "你", "role:a", "甲", 200L, "生日", "one")
+        assertEquals(key, book.transfer("user", "你", "role:a", "甲", 200L, "生日", "one"))
+        assertEquals(1300L, book.wallet("user", "你"))
+        assertEquals(1700L, book.wallet("role:a", "甲"))
+        assertEquals(-200L, book.walletView("user", "你").rows.first { it.id == key }.delta)
+        assertEquals(200L, book.walletView("role:a", "甲").rows.first { it.id == key }.delta)
+        assertNull(book.receiptCard(key, "role:a", "user"))
+        assertNotNull(book.receiptCard(key, "user", "role:a"))
+        assertThrows(IllegalArgumentException::class.java) {
+            book.transfer("user", "你", "role:a", "甲", 1301L, "", "two")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            book.transfer("user", "你", "role:a", "甲", 1L, "", "one")
+        }
+        assertEquals(3000L, book.wallet("user", "你") + book.wallet("role:a", "甲"))
+    }
+
+    @Test fun giftIsNotCashIncomeAndOnlyTheRecipientReceivesTheItem() {
+        app.getSharedPreferences("skyfall_wallets_v1", Context.MODE_PRIVATE).edit().clear().commit()
+        val book = SkyfallLedger(app)
+        val key = book.buy("role:a", "甲", "user", "果茶", 20)
+        assertEquals(1, book.inventoryCount("user", "果茶"))
+        assertEquals(0, book.inventoryCount("role:a", "果茶"))
+        assertEquals(0L, book.walletView("user", "你").rows.first { it.id == key }.delta)
+        assertEquals(-20L, book.walletView("role:a", "甲").rows.first { it.id == key }.delta)
+        assertNotNull(book.receiptCard(key, "role:a", "user"))
+    }
+
     @Test fun oldWalletAndPendingFurnitureSurviveWithoutSecondCharge() {
         val prefs = app.getSharedPreferences("skyfall_wallets_v1", Context.MODE_PRIVATE)
         val old = JSONObject().put("wallets", JSONObject().put("role:one", JSONObject().put("coins", 720L)))

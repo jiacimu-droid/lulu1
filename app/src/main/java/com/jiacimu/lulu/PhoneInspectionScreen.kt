@@ -786,6 +786,8 @@ internal data class InspectedChatRow(
     val speaker: String,
     val avatarUri: String?,
     val detail: String = "",
+    val walletFrom: String = "",
+    val walletTo: String = "",
 )
 
 @Composable
@@ -817,6 +819,8 @@ private fun InspectedOriginalChat(
             if (message.sender == LuluChatMessage.Sender.User) ownerAvatarUri else senderId?.let(avatars::get),
             listOfNotNull("主人代发".takeIf { message.onBehalfByOwner },
                 "语音消息 · 自动转写".takeIf { message.voiceNote }).joinToString(" · "),
+            walletFrom = if (conversation.groupChat != null) "" else if (message.sender == LuluChatMessage.Sender.User) "user" else "role:$roleId",
+            walletTo = if (conversation.groupChat != null) "" else if (message.sender == LuluChatMessage.Sender.User) "role:$roleId" else "user",
         )
     }
     InspectedChatRows(rows, conversation.groupChat?.showMemberNames == true)
@@ -836,6 +840,7 @@ internal fun inspectedNativeRows(
                 authorCharacterId = letter.fromId, replyBatchId = letter.batchId),
             names[letter.fromId] ?: letter.fromId, avatars[letter.fromId],
             if (letter.author == "owner-on-behalf") "主人代发" else "",
+            walletFrom = "role:${letter.fromId}", walletTo = "role:${letter.toId}",
         )
     }
 
@@ -851,6 +856,7 @@ private fun InspectedNativeChat(
 
 @Composable
 private fun InspectedChatRows(rows: List<InspectedChatRow>, showNames: Boolean) {
+    val walletContext = androidx.compose.ui.platform.LocalContext.current
     val preferences by LuluAppPreferencesStore.state.collectAsState()
     if (rows.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -882,7 +888,15 @@ private fun InspectedChatRows(rows: List<InspectedChatRow>, showNames: Boolean) 
                     val timeText = remember(message.createdAt) {
                         message.createdAt.atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm"))
                     }
-                    if (image != null) {
+                    val moneyCard = remember(message.id, message.content, row.walletFrom, row.walletTo) {
+                        if (row.walletFrom.isBlank() || row.walletTo.isBlank()) null else
+                            com.jiacimu.lulu.data.WorldEconomyChatReceipt.resolve(walletContext, message.content, row.walletFrom, row.walletTo)
+                    }
+                    if (moneyCard != null) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
+                            WorldMoneyCard(moneyCard, onLongClick = {})
+                        }
+                    } else if (image != null) {
                         QqChatImageRow(image = image, mine = mine,
                             characterName = row.speaker, characterAvatarUri = row.avatarUri,
                             userAvatar = row.speaker.take(1), userAvatarUri = row.avatarUri,
