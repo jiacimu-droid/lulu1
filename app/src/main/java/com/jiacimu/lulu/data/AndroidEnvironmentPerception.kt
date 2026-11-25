@@ -188,9 +188,9 @@ internal object AndroidEnvironmentPerception {
         val columns = arrayOf(CalendarContract.Instances.BEGIN, CalendarContract.Instances.END,
             CalendarContract.Instances.TITLE, CalendarContract.Instances.ACCESS_LEVEL,
             CalendarContract.Instances.ALL_DAY, CalendarContract.Instances.STATUS)
-        val rows = context.contentResolver.query(uri, columns, null, null, CalendarContract.Instances.BEGIN + " ASC")
+        val rows: List<String> = context.contentResolver.query(uri, columns, null, null, CalendarContract.Instances.BEGIN + " ASC")
             ?.use { cursor ->
-                buildList {
+                buildList<String> {
                     while (size < 6 && cursor.moveToNext()) {
                         if (cursor.getInt(5) == CalendarContract.Events.STATUS_CANCELED) continue
                         val start = cursor.getLong(0)
