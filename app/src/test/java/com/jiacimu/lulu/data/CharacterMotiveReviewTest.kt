@@ -16,6 +16,32 @@ class CharacterMotiveReviewTest {
     private fun motive() = JSONObject("""{"id":"g","status":"active","aim":"接着读这本书",
         "nextStep":"看下一章","reviewAfter":"2026-10-18T15:30:00Z","planEvidenceId":"real-source"}""")
 
+    @Test fun sleepHandoffRecoversOneUnresolvedActionableGoalWithoutInventingCompletion() {
+        val now = Instant.parse("2026-10-18T15:00:00Z")
+        val m = motive().apply {
+            remove("reviewAfter")
+            put("createdAt", now.minusSeconds(60).toString())
+            put("status", "waiting_feedback")
+        }
+        assertTrue(CharacterMotiveProgress.ensureSleepHandoff(m, now))
+        val recovery = CharacterMotiveReview.from(m)!!
+        assertTrue(recovery.sleepRecovery)
+        assertEquals(now.plusSeconds(150), recovery.dueAt)
+        assertFalse(CharacterMotiveProgress.ensureSleepHandoff(m, now.plusSeconds(10)))
+        CharacterMotiveProgress.consumeAttentionDue(m, recovery.dueAt)
+        assertFalse(CharacterMotiveProgress.ensureSleepHandoff(m, recovery.dueAt))
+        assertEquals("waiting_feedback", m.optString("status"))
+        m.put("outcomes", JSONArray().put(JSONObject().put("id", "new-real-attempt")
+            .put("at", recovery.dueAt.toString())))
+        assertTrue(CharacterMotiveProgress.ensureSleepHandoff(m, recovery.dueAt))
+        CharacterMotiveProgress.applyPlan(m, JSONObject().put("reviewEverySeconds", 0),
+            "role-chose-normal", recovery.dueAt)
+        assertFalse(m.has("sleepReviewAt"))
+        assertFalse(CharacterMotiveProgress.ensureSleepHandoff(m, recovery.dueAt))
+        m.put("status", "paused")
+        assertNull(CharacterMotiveReview.from(m))
+    }
+
     @Test fun revisionPauseAndClaimInvalidateOnlyTheMatchingPlan() {
         val m = motive()
         val original = CharacterMotiveReview.from(m)!!
