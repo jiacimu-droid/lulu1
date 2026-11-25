@@ -180,6 +180,22 @@ class SkyfallLedgerTest {
         assertEquals(0,book.inventoryCount("user","珍珠奶茶"))
         assertThrows(IllegalArgumentException::class.java) { book.useFood("user","珍珠奶茶") }
     }
+    @Test fun realHomeStoragePreservesOwnershipAndBlocksConsumptionUntilRetrieved() {
+        app.getSharedPreferences("skyfall_wallets_v1",Context.MODE_PRIVATE).edit().clear().commit()
+        val book=SkyfallLedger(app)
+        book.buy("user","你","user","珍珠奶茶",25)
+        book.moveInventory("user","珍珠奶茶",1,true,"put")
+        book.moveInventory("user","珍珠奶茶",1,true,"put")
+        assertEquals(1,book.inventoryCount("user","珍珠奶茶"))
+        assertEquals(1,book.storedItems("user")["珍珠奶茶"])
+        assertNull(book.bagItems("user")["珍珠奶茶"])
+        assertThrows(IllegalArgumentException::class.java){book.useFood("user","珍珠奶茶")}
+        book.moveInventory("user","珍珠奶茶",1,false,"take")
+        assertEquals(1,SkyfallLedger(app).bagItems("user")["珍珠奶茶"])
+        assertEquals(4,book.useFood("user","珍珠奶茶"))
+        assertThrows(IllegalArgumentException::class.java){book.moveInventory("user","珍珠奶茶",1,true)}
+        assertFalse(book.walletView("user","你").rows.any{it.kind=="storage"})
+    }
     @Test fun placedGiftKeepsOriginAndCannotBeDuplicated() {
         app.getSharedPreferences("skyfall_wallets_v1", Context.MODE_PRIVATE).edit().clear().commit()
         val book=SkyfallLedger(app)
