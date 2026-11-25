@@ -22,7 +22,7 @@ internal class LuluAppLockEnforcer(private val service: LuluAccessibilityService
     private var receipt: Receipt? = null
 
     private data class Foreground(val pkg: String, val windowId: Int)
-    private data class Receipt(val session: String, val role: String, val pkg: String, var accepted: Boolean)
+    private data class Receipt(val session: String, val role: String, val pkg: String, val mode: String, var accepted: Boolean)
 
     fun refresh() {
         if (Looper.myLooper() == Looper.getMainLooper()) scan()
@@ -34,16 +34,16 @@ internal class LuluAppLockEnforcer(private val service: LuluAccessibilityService
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
             event.eventType != AccessibilityEvent.TYPE_WINDOWS_CHANGED) return
         if (Build.VERSION.SDK_INT >= 30 && event.displayId > Display.DEFAULT_DISPLAY) return
-        scan()
+        scan(event)
     }
 
-    private fun scan() {
+    private fun scan(event: AccessibilityEvent? = null) {
         handler.removeCallbacks(watchdog)
         if (!LuluAccessibilityService.isBound(service)) {
             close()
             return
         }
-        val session = LuluStrictMode.active(service)?.takeIf { it.optString("mode") == "home" }
+        val session = LuluStrictMode.active(service)?.takeIf { LuluStrictMode.usesFastEnforcer(it.optString("mode")) }
         if (session == null || !LuluScreenAwareness.directReturnAllowed(service)) {
             close()
             return
@@ -55,7 +55,8 @@ internal class LuluAppLockEnforcer(private val service: LuluAccessibilityService
             close()
             return
         }
-        val currentLease = "$id:$endsAt"
+        val mode = session.optString("mode")
+        val currentLease = "$id:$endsAt:$mode"
         if (lease != currentLease) {
             if (!androidx.core.app.NotificationManagerCompat.from(service).areNotificationsEnabled()) {
                 close()
@@ -75,19 +76,26 @@ internal class LuluAppLockEnforcer(private val service: LuluAccessibilityService
             notice.dismiss()
             return
         }
-        val foreground = focusedWindow()
+        val foreground = focusedWindow(event)
         if (foreground == null) {
             notice.removeCover()
+            LuluStrictMode.reportEnforcement(id, "等待主屏窗口识别，尚未确认拦截")
             return
         }
         val pkg = foreground.pkg
         if (receipt?.pkg != pkg) finishVisit(pkg)
         val blocked = session.optJSONArray("blockedPackages")
         val exceptions = session.optJSONArray("exceptPackages")
-        val targeted = blocked != null && (0 until blocked.length()).any { blocked.optString(it) == pkg }
-        val excepted = exceptions != null && (0 until exceptions.length()).any { exceptions.optString(it) == pkg }
-        if (!targeted || excepted || pkg == service.packageName ||
-            pkg == LuluAccessibilityService.ownerHomePackage(service) || LuluScreenAwareness.isExcluded(service, pkg)) {
+        val blockedSet = (0 until (blocked?.length() ?: 0)).map { blocked!!.optString(it) }.toSet()
+        val exceptionSet = (0 until (exceptions?.length() ?: 0)).map { exceptions!!.optString(it) }.toSet()
+        val launcher = LuluAccessibilityService.ownerHomePackage(service)
+        if (launcher == null) {
+            resetVisit()
+            LuluStrictMode.reportEnforcement(id, "无法确认默认桌面，暂停拦截")
+            return
+        }
+        val protected = pkg == launcher || pkg == "android" || LuluScreenAwareness.isExcluded(service, pkg)
+        if (!LuluStrictMode.shouldReturn(mode, pkg, service.packageName, exceptionSet, protected, blockedSet)) {
             resetVisit()
             return
         }
@@ -97,11 +105,12 @@ internal class LuluAppLockEnforcer(private val service: LuluAccessibilityService
             return
         }
         val now = SystemClock.elapsedRealtime()
-        when (attempt.observe(pkg, foreground.windowId, now)) {
+        when (attempt.observe(pkg, foreground.windowId, now, homeFirst = mode == "lockdown")) {
             LuluAppLockAttempt.Action.BACK -> {
                 notice.showCover()
                 val accepted = service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
-                receipt = Receipt(id, session.optString("characterId"), pkg, accepted)
+                receipt = Receipt(id, session.optString("characterId"), pkg, mode, accepted)
+                LuluStrictMode.reportEnforcement(id, "已尝试返回 $pkg；系统接收=$accepted，等待核实")
                 notice.show(pkg, endsAt, session.optString("goal"))
                 if (!accepted) {
                     attempt.backRejected(now)
@@ -110,24 +119,36 @@ internal class LuluAppLockEnforcer(private val service: LuluAccessibilityService
                 }
             }
             LuluAppLockAttempt.Action.HOME -> {
-                notice.showCover()
-                val accepted = service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
-                receipt?.let { it.accepted = it.accepted || accepted }
+                if (mode == "home") notice.showCover()
+                val first = receipt == null
+                val accepted = LuluAccessibilityService.requestOwnerHome()
+                if (first) {
+                    receipt = Receipt(id, session.optString("characterId"), pkg, mode, accepted)
+                    notice.show(pkg, endsAt, session.optString("goal"))
+                } else receipt?.let { it.accepted = it.accepted || accepted }
+                LuluStrictMode.reportEnforcement(id, "已尝试切回桌面：$pkg；系统接收=$accepted，等待核实")
             }
             LuluAppLockAttempt.Action.NONE -> Unit
         }
     }
 
-    private fun focusedWindow(): Foreground? {
+    private fun focusedWindow(event: AccessibilityEvent?): Foreground? {
         val windows = if (Build.VERSION.SDK_INT >= 30)
             service.windowsOnAllDisplays.get(Display.DEFAULT_DISPLAY).orEmpty() else service.windows.orEmpty()
         val window = windows.asSequence().filter {
-            (it.isActive || it.isFocused) && it.type != AccessibilityWindowInfo.TYPE_INPUT_METHOD &&
+            it.type != AccessibilityWindowInfo.TYPE_INPUT_METHOD &&
                 it.type != AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY &&
                 it.type != AccessibilityWindowInfo.TYPE_MAGNIFICATION_OVERLAY &&
                 it.type != AccessibilityWindowInfo.TYPE_SPLIT_SCREEN_DIVIDER
         }.maxByOrNull { it.layer } ?: return null
-        val pkg = window.root?.packageName?.toString()?.takeIf(String::isNotBlank) ?: return null
+        // Only fall back to a matching, verified real-display application event.
+        val pkg = window.root?.packageName?.toString()?.takeIf(String::isNotBlank)
+            ?: event?.takeIf {
+                Build.VERSION.SDK_INT >= 30 && it.displayId == Display.DEFAULT_DISPLAY &&
+                    it.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
+                    it.windowId == window.id && window.type == AccessibilityWindowInfo.TYPE_APPLICATION
+            }?.packageName?.toString()?.takeIf(String::isNotBlank)
+            ?: return null
         return Foreground(pkg, window.id)
     }
 
@@ -135,7 +156,7 @@ internal class LuluAppLockEnforcer(private val service: LuluAccessibilityService
         val previous = receipt ?: return
         receipt = null
         LuluStrictMode.recordAppLockObservation(service, previous.session, previous.role,
-            previous.pkg, after, previous.accepted)
+            previous.pkg, after, previous.accepted, previous.mode)
     }
 
     private fun resetVisit() {
