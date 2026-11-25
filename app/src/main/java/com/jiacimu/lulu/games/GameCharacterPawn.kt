@@ -30,7 +30,8 @@ internal fun GameCharacterPawn(
             scale(if (facingX < -.08f) -unit else unit, unit, pivot = Offset.Zero)
             if (pose == ResidentPose.LIE) rotate(-90f, pivot = Offset(0f, -17f))
         }) {
-            drawWorldPixelPerson(identity, coat, appearance, if (moving && pose == ResidentPose.STAND) walk else 0f, pose, player)
+            val sip = appearance.held.isNotBlank() && walk > .05f
+            drawWorldPixelPerson(identity, coat, appearance, if (moving && pose == ResidentPose.STAND) walk else 0f, pose, player, sip)
         }
     }
 }

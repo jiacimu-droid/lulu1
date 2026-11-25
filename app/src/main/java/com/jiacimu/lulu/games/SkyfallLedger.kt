@@ -302,7 +302,7 @@ internal class SkyfallLedger(context: Context) {
             row.optLong("amount"), row.optLong("at"), row.optString("note"), kind, row.optLong("amount"))
     }
 
-    data class WorldAppearance(val clothes: Map<String, String> = emptyMap(), val held: String = "", val heldUntil: Long = 0L)
+    data class WorldAppearance(val clothes: Map<String, String> = emptyMap(), val held: String = "", val heldUntil: Long = 0L, val hairStyle: Int = -1, val hairColor: Int = -1, val skinTone: Int = -1)
     private fun personalObject(db: JSONObject, key: String, id: String): JSONObject {
         val all = db.optJSONObject(key) ?: JSONObject().also { db.put(key, it) }
         return all.optJSONObject(id) ?: JSONObject().also { all.put(id, it) }
@@ -311,8 +311,13 @@ internal class SkyfallLedger(context: Context) {
         val db = read()
         val worn = personalObject(db, "worldWear", id)
         val held = personalObject(db, "worldHeld", id)
+        val body=personalObject(db,"worldBody",id)
         WorldAppearance(worn.keys().asSequence().associateWith { worn.optString(it) },
-            held.optString("sku").takeIf { held.optLong("until") > now }.orEmpty(), held.optLong("until"))
+            held.optString("sku").takeIf { held.optLong("until") > now }.orEmpty(), held.optLong("until"),body.optInt("hairStyle",-1),body.optInt("hairColor",-1),body.optInt("skinTone",-1))
+    }
+    fun customizeBody(id:String,hairStyle:Int,hairColor:Int,skinTone:Int) = synchronized(lock) {
+        require(hairStyle in 0..3 && hairColor in 0..4 && skinTone in 0..3) { "外观参数无效" }
+        val db=read();personalObject(db,"worldBody",id).put("hairStyle",hairStyle).put("hairColor",hairColor).put("skinTone",skinTone);save(db)
     }
     fun wear(id: String, sku: String, equip: Boolean? = null) = synchronized(lock) {
         val product = com.jiacimu.lulu.data.DigitalWorldEconomy.byName(sku) ?: error("商品不存在")

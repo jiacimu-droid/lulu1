@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import com.jiacimu.lulu.data.DigitalFurnitureCatalog
 import com.jiacimu.lulu.data.DigitalFurnitureKind
 import com.jiacimu.lulu.data.DigitalFurnitureStyle
@@ -28,6 +29,7 @@ internal data class DigitalRoomProp(
     val bounds: WorldRectangle,
     val blocksMovement: Boolean,
 ) {
+    val flipped: Boolean get() = item.position.endsWith(",flip")
     val obstacle: WorldObstacle? = if (blocksMovement) {
         WorldObstacle(item.id, bounds, item.name, digitalFurnitureAction(item, style.kind))
     } else null
@@ -63,9 +65,10 @@ internal fun buildDigitalRoomProps(items: List<DigitalWorldItem>): List<DigitalR
     }
 
     val occupied = mutableListOf<WorldRectangle>()
+    val surfaceItems = items.filter { it.type.startsWith("world_gift_") && it.position.startsWith("surface:") }
     val floorItems = items.filter {
         val kind = DigitalFurnitureCatalog.resolve(it).kind
-        kind !in wallKinds && kind != DigitalFurnitureKind.RUG
+        kind !in wallKinds && kind != DigitalFurnitureKind.RUG && item !in surfaceItems
     }.sortedWith(compareByDescending<DigitalWorldItem> { worldFurniturePoint(it.position) != null }.thenByDescending { furnitureArea(DigitalFurnitureCatalog.resolve(it).kind) })
 
     floorItems.forEachIndexed { index, item ->
@@ -98,7 +101,29 @@ internal fun buildDigitalRoomProps(items: List<DigitalWorldItem>): List<DigitalR
         )
         result += DigitalRoomProp(item, style, bounds, blocks)
     }
+    surfaceItems.forEach { item ->
+        val style=DigitalFurnitureCatalog.resolve(item)
+        val parentId=item.position.removePrefix("surface:").substringBefore(",")
+        val parent=result.firstOrNull { it.item.id == parentId && isGiftSurface(it) }
+        val center=if(parent!=null) {
+            val x=item.position.split(",").getOrNull(1)?.toFloatOrNull()?.coerceIn(.16f,.84f) ?: .5f
+            WorldVector(parent.bounds.left+parent.bounds.width*x,parent.bounds.top+parent.bounds.height*.32f)
+        } else WorldVector(790f,780f)
+        val (w,h)=furnitureSize(style.kind)
+        result += DigitalRoomProp(item,style,centeredBounds(center,w*.70f,h*.70f),false)
+    }
     return result
+}
+
+internal fun isGiftSurface(prop: DigitalRoomProp): Boolean = prop.style.kind in setOf(DigitalFurnitureKind.TABLE,DigitalFurnitureKind.COFFEE_TABLE,DigitalFurnitureKind.DESK,DigitalFurnitureKind.NIGHTSTAND,DigitalFurnitureKind.SHELF,DigitalFurnitureKind.CABINET)
+
+internal fun giftSurfacePosition(props: List<DigitalRoomProp>, id: String, point: WorldVector): String? {
+    val gift=props.firstOrNull { it.item.id==id && it.item.type.startsWith("world_gift_") } ?: return null
+    val parent=props.lastOrNull { it.item.id!=gift.item.id && isGiftSurface(it) && point.x in it.bounds.left..it.bounds.right && point.y in it.bounds.top..it.bounds.bottom } ?: return null
+    val siblings=props.filter { it.item.id!=id && it.item.position.startsWith("surface:${parent.item.id},") }
+    val ratio=((point.x-parent.bounds.left)/parent.bounds.width).coerceIn(.16f,.84f)
+    if(siblings.any { kotlin.math.abs(it.bounds.center.x-(parent.bounds.left+parent.bounds.width*ratio)) < (it.bounds.width+gift.bounds.width)*.36f }) return null
+    return "surface:${parent.item.id},$ratio"
 }
 
 internal fun worldFurniturePoint(position: String): WorldVector? {
@@ -204,7 +229,7 @@ private fun centeredBounds(c: WorldVector, w: Float, h: Float) =
 private fun overlap(a: WorldRectangle, b: WorldRectangle) =
     a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
 
-private fun furnitureSize(kind: DigitalFurnitureKind): Pair<Float, Float> = when (kind) {
+internal fun furnitureSize(kind: DigitalFurnitureKind): Pair<Float, Float> = when (kind) {
     DigitalFurnitureKind.BED -> 245f to 148f
     DigitalFurnitureKind.SOFA -> 220f to 102f
     DigitalFurnitureKind.COFFEE_TABLE -> 138f to 78f
@@ -333,7 +358,7 @@ internal fun DrawScope.drawDigitalHomeWorld(props: List<DigitalRoomProp>, lightP
 
     props.filter { it.style.kind == DigitalFurnitureKind.RUG }.forEach { drawDigitalProp(it, lightPhase) }
     props.filterNot { it.style.kind == DigitalFurnitureKind.RUG }
-        .sortedBy { it.bounds.bottom }
+        .sortedWith(compareBy<DigitalRoomProp> { it.item.position.startsWith("surface:") }.thenBy { it.bounds.bottom })
         .forEach { drawDigitalProp(it, lightPhase) }
 
     // Warm pools from the lived-in room, plus dust motes in the window light.
@@ -391,7 +416,15 @@ internal fun DrawScope.drawDigitalSharedWorld(sceneCode: String, lightPhase: Flo
     }
 }
 
-private fun DrawScope.drawDigitalProp(prop: DigitalRoomProp, lightPhase: Float) {
+internal fun DrawScope.drawDigitalProp(prop: DigitalRoomProp, lightPhase: Float) {
+    if (prop.flipped) {
+        withTransform({ scale(-1f,1f,pivot=Offset(prop.bounds.center.x,prop.bounds.center.y)) }) {
+            drawDigitalPropBody(prop,lightPhase)
+        }
+    } else drawDigitalPropBody(prop,lightPhase)
+}
+
+private fun DrawScope.drawDigitalPropBody(prop: DigitalRoomProp, lightPhase: Float) {
     val kind = prop.style.kind
     val b = prop.bounds
     val color = furnitureColor(prop.style.colorKey)
@@ -670,7 +703,7 @@ private fun DrawScope.drawDecor(b: WorldRectangle, color: Color) {
 
 private fun WorldVector.toOffset() = Offset(x, y)
 
-private fun furnitureColor(key: String): Color = when (key) {
+internal fun furnitureColor(key: String): Color = when (key) {
     "sage", "olive", "leaf", "cactus" -> Color(0xFF758D7B)
     "sky", "navy" -> Color(0xFF687F88)
     "rose" -> Color(0xFF9B7C78)
