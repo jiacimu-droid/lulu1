@@ -44,4 +44,18 @@ class PromptCacheSectionOrderTest {
         assertTrue(all.indexOfFirst { it.first == "本轮任务指令" } <
             all.indexOfFirst { it.first == "角色世界书/BOTTOM" })
     }
+    @Test fun changingSceneRulesDoesNotInvalidateCommonIdentityAndCore() {
+        fun prompt(scene: String) = PromptCacheSectionOrder.arrange(
+            topWorldBooks = emptyList(), fixedSections = listOf("角色人设" to "stable"),
+            normalWorldBooks = emptyList(), memorySections = listOf("核心记忆" to "core", "召回" to "live"),
+            liveScene = listOf("现场" to "now"), dynamicTail = emptyList(), bottomWorldBooks = emptyList(),
+            sceneRules = listOf("本轮表达规则" to scene),
+        )
+        val chat = prompt("私聊")
+        val pulse = prompt("自主感知")
+        assertEquals(chat.take(2), pulse.take(2))
+        assertEquals("核心记忆", chat[1].first)
+        assertNotEquals(chat[2], pulse[2])
+        assertEquals(chat.drop(3), pulse.drop(3))
+    }
 }
