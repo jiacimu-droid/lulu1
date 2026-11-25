@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-25T06:16:28.147915+00:00",
-  "commit": "262ccc29639bde02f58d4325384419a894cef421",
+  "generatedAt": "2026-11-25T07:59:13.086141+00:00",
+  "commit": "39967b202f16c3f587de88fc8fc30ebefc0d0392",
   "branch": "main",
-  "sourceFingerprint": "3c2da2c6074f7ee8e3b573cf8180c71558257f3ef9594b182f7e090c743d8ce9",
+  "sourceFingerprint": "97fa41b2ba4a4642175cfa166db579be0c2a7bae819f3cb42216a85bbb48759f",
   "summary": {
     "files": 1526,
-    "lines": 329663,
-    "symbols": 4694
+    "lines": 329747,
+    "symbols": 4700
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -3283,7 +3283,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt",
-        "line": 26
+        "line": 97
       }
     ],
     "acceptsCompletion": [
@@ -8549,7 +8549,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt",
-        "line": 48
+        "line": 121
       },
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellTextInput.kt",
@@ -20440,16 +20440,52 @@
         "line": 22
       }
     ],
+    "validPageKey": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt",
+        "line": 29
+      }
+    ],
+    "pageKey": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt",
+        "line": 35
+      }
+    ],
+    "expectedPages": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt",
+        "line": 57
+      }
+    ],
+    "Edge": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt",
+        "line": 66
+      }
+    ],
+    "Route": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt",
+        "line": 69
+      }
+    ],
+    "routes": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt",
+        "line": 74
+      }
+    ],
     "resolution": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt",
-        "line": 30
+        "line": 101
       }
     ],
     "allowsTouchFallback": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt",
-        "line": 36
+        "line": 107
       }
     ],
     "nextStalledCount": [
@@ -46538,8 +46574,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt",
-      "lines": 75,
-      "sha256": "a079aedd62f72a74cb316b2f1a7a8d136bec02bac163472f2226e5d58b5aba40",
+      "lines": 159,
+      "sha256": "f407dfac6d431691ef0932fcd5de47cff4f159f9639a3c7b65d5c7545216e877",
       "symbols": [
         {
           "name": "label",
@@ -46550,20 +46586,44 @@
           "line": 16
         },
         {
+          "name": "validPageKey",
+          "line": 29
+        },
+        {
+          "name": "pageKey",
+          "line": 35
+        },
+        {
+          "name": "expectedPages",
+          "line": 57
+        },
+        {
+          "name": "Edge",
+          "line": 66
+        },
+        {
+          "name": "Route",
+          "line": 69
+        },
+        {
+          "name": "routes",
+          "line": 74
+        },
+        {
           "name": "Resolution",
-          "line": 26
+          "line": 97
         },
         {
           "name": "resolution",
-          "line": 30
+          "line": 101
         },
         {
           "name": "allowsTouchFallback",
-          "line": 36
+          "line": 107
         },
         {
           "name": "result",
-          "line": 48
+          "line": 121
         }
       ]
     },

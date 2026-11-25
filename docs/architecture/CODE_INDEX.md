@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`262ccc29639bde02f58d4325384419a894cef421`
+- 基准提交：`39967b202f16c3f587de88fc8fc30ebefc0d0392`
 - 分支：`main`
 - 已索引文件：1526
-- 已索引代码/文本行：329663
-- 已发现符号：4694
+- 已索引代码/文本行：329747
+- 已发现符号：4700
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -905,7 +905,7 @@
 | `app/src/main/java/com/jiacimu/lulu/system/LuluVirtualCommentPolicy.kt` | 71 | 10 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluVirtualFrameSafety.kt` | 12 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluVirtualHumanGate.kt` | 33 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt` | 75 | 6 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt` | 159 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNoFramePolicy.kt` | 29 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluVirtualScrollOutcome.kt` | 39 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluVirtualSearchFieldPolicy.kt` | 37 | 3 |
