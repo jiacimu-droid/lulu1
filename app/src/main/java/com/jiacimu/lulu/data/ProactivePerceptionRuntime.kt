@@ -3186,7 +3186,11 @@ object ProactivePerceptionRuntime {
                 context = appContext, characterId = character.characterId,
                 connection = connection, title = character.displayName + "后台手机任务",
                 requestId = actionRequestId, userText = userText,
-                roleReason = listOf(responsibilityGoal, actionReason).filter(String::isNotBlank).joinToString("\n"),
+                roleReason = listOf(responsibilityGoal, actionReason,
+                    if (!hasFreshUserMessage &&
+                        com.jiacimu.lulu.system.LuluBackgroundPhoneArgumentPolicy.privateBrowse(actionArgs))
+                        CharacterSelfActivityRuntime.privateBrowseGoal(actionArgs, actionReason)
+                    else "").filter(String::isNotBlank).distinct().joinToString("\n"),
                 initialArgs = actionArgs, initialReceipt = actual.toString(),
                 initialImage = frame,
                 userRequested = CharacterInitiativeRuntime.isExplicitUserToolRequest(

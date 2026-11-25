@@ -10,6 +10,13 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.jiacimu.lulu.study.ReadingBackgroundBridge
+import com.jiacimu.lulu.ai.LuluAiServices
+import com.jiacimu.lulu.ai.ScopedModelSelections
+import com.jiacimu.lulu.system.LuluBackgroundPhoneArgumentPolicy
+import com.jiacimu.lulu.system.LuluBackgroundPhoneContinuation
+import com.jiacimu.lulu.system.LuluBackgroundPhoneSession
+import com.jiacimu.lulu.system.LuluRolePhoneAuthorization
+import com.jiacimu.lulu.system.LuluScreenFrameHandoff
 import org.json.JSONObject
 import java.time.Instant
 import java.util.UUID
@@ -58,6 +65,12 @@ internal object CharacterSelfActivityRuntime {
                     .put("reportToUser", false)
                 if (packageName.isNotBlank()) args.put("packageName", packageName.take(160))
                 else args.put("appName", appName.take(100))
+                // Preserve the role's own subject, if any. A desire to browse
+                // casually is equally valid; no invented search terms.
+                input.optString("query").trim().takeIf(String::isNotBlank)
+                    ?.let { args.put("query", it.take(300)) }
+                input.optString("goal").trim().takeIf(String::isNotBlank)
+                    ?.let { args.put("goal", it.take(500)) }
                 Proposal("background_phone", args, "打开已授权的独立手机屏探索")
             }
             "research" -> {
@@ -333,6 +346,25 @@ internal object CharacterSelfActivityRuntime {
             ?.let { runCatching { JSONObject(it) }.getOrNull() }
             ?.takeIf { System.currentTimeMillis() - it.optLong("createdAt") in 0L..(4 * 60 * 60_000L) }
 
+    /** Only this fresh private-screen receipt can enter the continuous loop. */
+    internal fun canContinuePrivateBrowse(args: JSONObject, receipt: JSONObject): Boolean =
+        LuluBackgroundPhoneArgumentPolicy.privateBrowse(args) &&
+            LuluBackgroundPhoneContinuation.hasFreshExecutionReceipt(receipt) &&
+            receipt.optString("mode") == LuluBackgroundPhoneArgumentPolicy.INDEPENDENT_MODE &&
+            receipt.optString("status") !in setOf("denied", "waiting_user") &&
+            !receipt.optBoolean("needsHuman") &&
+            receipt.optString("errorCode") != "new_user_input" &&
+            args.optString("action") != "stop"
+
+    internal fun privateBrowseGoal(args: JSONObject, reason: String): String = buildString {
+        val app = args.optString("appName").ifBlank { args.optString("packageName") }
+        appendLine("本人选择在独立后台屏探索：" + app)
+        if (reason.isNotBlank()) appendLine("本人原来的理由：" + reason)
+        args.optString("goal").takeIf(String::isNotBlank)?.let { appendLine("本人明确目标：" + it) }
+        args.optString("query").takeIf(String::isNotBlank)?.let { appendLine("本人想了解的问题：" + it) }
+        append("没有主人下达的任务也可以自主探索。打开应用只是准备；看真实内容、决定是否搜索、阅读或继续浏览，按本人实际兴趣决定结束。")
+    }
+
     /** A successful physical receipt consumes its old consideration. */
     internal fun resolveConsideration(context: Context, characterId: String, action: String) {
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -452,15 +484,67 @@ class CharacterSelfActivityWorker(context: Context, params: WorkerParameters) :
             // Delay the physical action until the call releases ownership;
             // do not impersonate simultaneous unrelated activities.
             if (CompanionPresenceStore.isInCall(characterId)) return Result.retry()
+            val tool = entry.optString("tool")
+            val args = entry.optJSONObject("args") ?: JSONObject()
+            val phone = tool == "background_phone"
+            val requestId = "self-activity-$id"
+            val connection = if (phone) {
+                // Use the same role-specific chat model as the autonomous wake.
+                if (LuluBackgroundPhoneSession.ownerHasPaused(applicationContext) ||
+                    !LuluRolePhoneAuthorization.isGranted(applicationContext, characterId)) {
+                    CharacterSelfActivityRuntime.markResult(applicationContext, characterId, id,
+                        false, "主人停止或未授权独立手机探索", attempted = false)
+                    return Result.success()
+                }
+                if (LuluBackgroundPhoneSession.runningWork.value.isNotEmpty()) return Result.retry()
+                val archive = ScopedModelSelections.selectedCharacterChatArchiveId(
+                    characterId, LuluAiServices.connectionStore.library.value)
+                if (archive == null) {
+                    CharacterSelfActivityRuntime.markResult(applicationContext, characterId, id,
+                        false, "没有可用的角色聊天模型，未打开应用", attempted = false)
+                    return Result.success()
+                }
+                LuluAiServices.connectionStore.resolveConnection(archive)
+            } else null
             CharacterSelfActivityRuntime.markRunning(applicationContext, characterId, id)
-            val raw = ToolRouter.execute(applicationContext, characterId,
-                entry.optString("tool"), entry.optJSONObject("args") ?: JSONObject(),
-                requestId = "self-activity-$id")
-            val outcome = JSONObject(raw)
-            val success = outcome.optBoolean("success")
-            val summary = outcome.optString("summary").ifBlank {
-                outcome.optString("error").ifBlank { "执行器没有确认结果" }
+            suspend fun executeActivity(): Pair<Boolean, String> {
+                val raw = ToolRouter.execute(applicationContext, characterId, tool, args,
+                    requestId = requestId, autonomousLifeTurn = true,
+                    reason = entry.optString("whyNow"), motiveId = motiveId,
+                    causeEvidenceId = entry.optString("evidenceId"))
+                val outcome = JSONObject(raw)
+                val firstSummary = outcome.optString("summary").ifBlank {
+                    outcome.optString("error").ifBlank { "执行器没有确认结果" }
+                }
+                if (!phone) return outcome.optBoolean("success") to firstSummary
+                val frame = LuluScreenFrameHandoff.take(characterId, requestId)
+                if (connection == null ||
+                    !CharacterSelfActivityRuntime.canContinuePrivateBrowse(args, outcome)) {
+                    return false to ("自主探索没有进入连续操作；第一步真实回执：" + firstSummary)
+                }
+                // The same worker now follows every actual frame, without waiting
+                // for the next five-minute perception or re-launching the app.
+                val continuation = LuluBackgroundPhoneContinuation.continueFrom(
+                    context = applicationContext, characterId = characterId,
+                    connection = connection, title = "本人手机探索",
+                    requestId = requestId, userText = "",
+                    roleReason = CharacterSelfActivityRuntime.privateBrowseGoal(args, entry.optString("whyNow")),
+                    initialArgs = args, initialReceipt = raw, initialImage = frame,
+                    userRequested = false,
+                    shouldYield = {
+                        CompanionPresenceStore.isInCall(characterId) ||
+                            CharacterSelfActivityRuntime.byId(applicationContext, characterId, id) == null
+                    },
+                )
+                val done = continuation.finishedByRole &&
+                    (outcome.optBoolean("targetWindowVerified") || continuation.actions > 0)
+                return done to ("自主探索额外实际执行" + continuation.actions + "步；" +
+                    if (done) "本人决定结束；" + continuation.notes.takeLast(180)
+                    else "未完成或已暂缓；" + continuation.notes.takeLast(180))
             }
+            val (success, summary) = if (phone)
+                LuluBackgroundPhoneSession.duringWork(applicationContext, characterId) { executeActivity() }
+            else executeActivity()
             CharacterSelfActivityRuntime.markResult(applicationContext, characterId, id, success, summary)
             // The factual tool receipt precedes any psychological conclusion.
             // Decisions remain private, revisable records; only executor proof can
@@ -474,7 +558,9 @@ class CharacterSelfActivityWorker(context: Context, params: WorkerParameters) :
                 actionSignature = entry.optString("signature"),
                 causalEvidenceId = entry.optString("evidenceId"),
             )
-            if (success) ProactivePerceptionScheduler.scheduleActionFollowThrough(
+            // Phone continuation already performed its own immediate same-role
+            // perception/learning; avoid a duplicate wake just for opening an app.
+            if (success && !phone) ProactivePerceptionScheduler.scheduleActionFollowThrough(
                 applicationContext, characterId, id,
             )
             Result.success()
