@@ -95,6 +95,9 @@ internal object LuluForegroundPhoneSession {
             return rejection(action, "另一角色已使用可见主屏，请主人先停止", "owned_by_other_role", "waiting_user")
         if (!LuluBackgroundPhoneArgumentPolicy.isSupportedAction(action))
             return rejection(action, "不支持的主屏操作；请根据当前实际控件选择launch/observe/tap/tap_element/type/swipe/back/navigate", "unsupported_action")
+        if (args.has(LuluVirtualNavigation.PAGE_KEYS) || (action == "swipe" && args.has("scrollElementRef")) ||
+            (action == "type" && args.has("editorRef")))
+            return rejection(action, "该操作仅支持已授权的独立虚拟屏；没有触碰主屏", "independent_display_required")
         LuluBackgroundPhoneArgumentPolicy.invalidReason(action, args)?.let { reason ->
             return rejection(action, reason, "invalid_action_arguments")
         }
