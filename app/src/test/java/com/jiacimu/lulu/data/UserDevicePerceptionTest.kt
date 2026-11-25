@@ -72,6 +72,17 @@ class UserDevicePerceptionTest {
         assertTrue(report.length < 2_500)
     }
 
+    @Test fun combinedEvidenceKeepsWindowCountsAndUncertainty() {
+        val cue = UserDevicePerception.interactionWindowCue(3, 8)
+        assertTrue(cue.contains("3次/8次"))
+        assertTrue(cue.contains("不是使用分钟数"))
+        assertTrue(UserDevicePerception.interactionWindowCue(0, 0).contains("不证明无活动"))
+        val guidance = UserDevicePerception.fusionGuidance
+        assertTrue(guidance.contains("上次回执"))
+        assertTrue(guidance.contains("不必每轮行动"))
+        assertTrue(guidance.contains("一次提醒或送达不是效果"))
+    }
+
     @Test fun batteryDecreaseShowsOnlyChargeTrendNotAwakeOrAsleep() {
         val now = 10_000_000L
         val cue = UserDevicePerception.batteryDeltaCue(

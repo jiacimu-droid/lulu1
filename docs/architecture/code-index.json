@@ -631,7 +631,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentDecisionProtocol.kt",
-        "line": 40
+        "line": 41
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionContactClock.kt",
@@ -3267,7 +3267,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PresenceGoalPresentation.kt",
-        "line": 30
+        "line": 32
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
@@ -5178,16 +5178,22 @@
         "line": 23
       }
     ],
-    "View": [
+    "Responsibility": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PresenceGoalPresentation.kt",
         "line": 26
       }
     ],
+    "View": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/PresenceGoalPresentation.kt",
+        "line": 27
+      }
+    ],
     "clock": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PresenceGoalPresentation.kt",
-        "line": 33
+        "line": 36
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTask.kt",
@@ -10387,7 +10393,7 @@
     "drafts": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentDecisionProtocol.kt",
-        "line": 64
+        "line": 65
       }
     ],
     "handled": [
@@ -22627,7 +22633,7 @@
     "goal": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/PresenceGoalPresentationTest.kt",
-        "line": 25
+        "line": 38
       }
     ],
     "PresencePresentationTest": [
@@ -31058,24 +31064,28 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/PresenceGoalPresentation.kt",
-      "lines": 180,
-      "sha256": "4802a618da666545151287853bd803af55d1bea21f41a050c6381a1a56bfc75f",
+      "lines": 236,
+      "sha256": "0e45b139aa8b03bdee18235393c599eb186a8fc270ad0dd1621835173421062c",
       "symbols": [
         {
           "name": "Goal",
           "line": 23
         },
         {
-          "name": "View",
+          "name": "Responsibility",
           "line": 26
         },
         {
+          "name": "View",
+          "line": 27
+        },
+        {
           "name": "read",
-          "line": 30
+          "line": 32
         },
         {
           "name": "clock",
-          "line": 33
+          "line": 36
         }
       ]
     },
@@ -35819,16 +35829,16 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentDecisionProtocol.kt",
-      "lines": 91,
-      "sha256": "0ddc3a5bcd2c942c55d6f1f6674ec1e170be2416a488b1f92ee048f3105c65ed",
+      "lines": 92,
+      "sha256": "56b18d7f730347ef2d3d569a648f411b6c61e3795a0a30b72cc1887065177f90",
       "symbols": [
         {
           "name": "context",
-          "line": 40
+          "line": 41
         },
         {
           "name": "drafts",
-          "line": 64
+          "line": 65
         }
       ]
     },
@@ -41095,8 +41105,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/UnifiedMemoryOrchestrator.kt",
-      "lines": 383,
-      "sha256": "fd455e6f3b7ee2052ac01246cfaf57a36f46bc99c9d39ec171696d5eec22b538",
+      "lines": 390,
+      "sha256": "2c6e936868e00b8e08d23dff98869eb9d9d637f1cadb230e9a351a1cdd05bb9b",
       "symbols": [
         {
           "name": "UnifiedMemoryRequest",
@@ -50295,8 +50305,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/PresenceGoalPresentationTest.kt",
-      "lines": 47,
-      "sha256": "67d6924be2f94983afc1d90a4718c74aba9cde7393baad55e701c2cb06e3a549",
+      "lines": 60,
+      "sha256": "4ae6035b1dff95bd13918542a0a147807dfe793c4645d3ad6f5e41cf7aba4706",
       "symbols": [
         {
           "name": "PresenceGoalPresentationTest",
@@ -50304,7 +50314,7 @@
         },
         {
           "name": "goal",
-          "line": 25
+          "line": 38
         }
       ]
     },

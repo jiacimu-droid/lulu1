@@ -60,6 +60,7 @@ internal object UserDevicePerception {
         LuluMusicSensoryRuntime.roleContext(context, characterId, now)
             .takeIf(String::isNotBlank)?.let(::appendLine)
         appendLine("用户健康/手环数据：${HealthRolePerception.context(now).ifBlank { "未连接健康 App" }}")
+        appendLine(fusionGuidance)
     }.trim() }
 
     /**
@@ -115,6 +116,7 @@ internal object UserDevicePerception {
         appendLine("露露机实际触摸=${appTouch.take(160)}")
         appendLine("最近前台应用=${foreground.take(210)}")
         appendLine("健康/穿戴来源=${health.take(550)}")
+        appendLine(fusionGuidance)
         appendLine("判断边界：近期真实交互或触摸是该时段手机被操作的正向线索，" +
             "与‘没有任何使用活动’相矛盾；前台切换只证明切换。屏幕亮、手机在用" +
             "仍无法单独判定是谁操作、此刻是否还醒着；无事件或息屏也不能当作入睡成功。")
@@ -173,17 +175,23 @@ internal object UserDevicePerception {
         val manager = context.getSystemService(UsageStatsManager::class.java)
             ?: return "系统使用事件不可用，活动未知"
         val end = now.toEpochMilli()
-        val events = manager.queryEvents(end - 30L * 60_000L, end)
+        val events = manager.queryEvents(end - 60L * 60_000L, end)
         val event = UsageEvents.Event()
         var interactionAt = 0L
         var foregroundChangeAt = 0L
         var foregroundPackage = ""
+        var interactions30 = 0
+        var interactions60 = 0
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
-            if (event.timeStamp > end || event.timeStamp <= end - 30L * 60_000L) continue
+            if (event.timeStamp > end || event.timeStamp <= end - 60L * 60_000L ||
+                event.packageName.isNullOrBlank() || LuluScreenAwareness.isExcluded(context, event.packageName)) continue
             when (event.eventType) {
-                UsageEvents.Event.USER_INTERACTION ->
+                UsageEvents.Event.USER_INTERACTION -> {
+                    interactions60++
+                    if (event.timeStamp > end - 30L * 60_000L) interactions30++
                     interactionAt = maxOf(interactionAt, event.timeStamp)
+                }
                 UsageEvents.Event.ACTIVITY_RESUMED -> if (event.timeStamp >= foregroundChangeAt) {
                     foregroundChangeAt = event.timeStamp
                     foregroundPackage = event.packageName.orEmpty()
@@ -191,8 +199,13 @@ internal object UserDevicePerception {
             }
         }
         return activityEvidenceCue(end, interactionAt, foregroundChangeAt,
-            foregroundPackage.isNotBlank())
+            foregroundPackage.isNotBlank()) + interactionWindowCue(interactions30, interactions60)
     }
+
+    internal fun interactionWindowCue(count30: Int, count60: Int): String =
+        "；近30/60分钟非排除应用上报交互事件分别为${count30}次/${count60}次（事件次数不是使用分钟数；零或缺报不证明无活动）"
+
+    internal const val fusionGuidance = "【综合现实感知】结合时间、近期原话与个人习惯、设备交互、健康样本及已有目标/上次回执；先辨别观测来源、时间和矛盾，再由本人判断可能的处境及未知。不要把日汇总当实时、把手机使用当情绪、把无数据当睡眠。仍想取得的实际效果沿原目标继续，选择下一步、询问或复查；一次提醒或送达不是效果。若证据不足，可保留不确定，不必每轮行动或新增目标。"
 
     /** Portable rendering also tested without any Android usage service. */
     internal fun activityEvidenceCue(
@@ -241,7 +254,7 @@ internal object UserDevicePerception {
             }
             latestPackage
         }.getOrDefault("")
-        if (packageName.isBlank()) return "未授权或近期没有记录"
+        if (packageName.isBlank() || LuluScreenAwareness.isExcluded(context, packageName)) return "未授权、隐私排除或近期没有记录"
         val appLabel = runCatching {
             val info = context.packageManager.getApplicationInfo(packageName, 0)
             context.packageManager.getApplicationLabel(info).toString()

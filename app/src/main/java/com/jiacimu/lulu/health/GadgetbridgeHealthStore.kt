@@ -58,12 +58,15 @@ internal data class GadgetbridgeDaySummary(
     val floorsClimbed: Int? = null,
 )
 
+internal data class GadgetbridgeActivitySample(val epochSeconds: Long, val heartRate: Int?, val steps: Int?)
+
 internal data class GadgetbridgeHealthState(
     val sourceUri: String = "",
     val sourceName: String = "",
     val tableName: String = "",
     val lastImportedAt: Instant? = null,
     val days: List<GadgetbridgeDaySummary> = emptyList(),
+    val activitySamples: List<GadgetbridgeActivitySample> = emptyList(),
     val importing: Boolean = false,
     val error: String = "",
 ) {
@@ -232,6 +235,7 @@ internal object GadgetbridgeHealthStore {
                 tableName = parsed.tableName,
                 lastImportedAt = Instant.now(),
                 days = parsed.days,
+                activitySamples = parsed.activitySamples,
                 importing = false,
                 error = "",
             ),
@@ -241,6 +245,7 @@ internal object GadgetbridgeHealthStore {
     private data class ParsedDatabase(
         val tableName: String,
         val days: List<GadgetbridgeDaySummary>,
+        val activitySamples: List<GadgetbridgeActivitySample>,
     )
 
     private fun readDatabase(database: SQLiteDatabase): ParsedDatabase {
@@ -311,7 +316,36 @@ internal object GadgetbridgeHealthStore {
         return ParsedDatabase(
             tableName = usedTables.take(6).joinToString("、").ifBlank { activityTable ?: "健康数据" },
             days = normalized,
+            activitySamples = activityTable?.let { table ->
+                runCatching { readRecentActivitySamples(database, table, tableColumns.getValue(table)) }
+                    .getOrDefault(emptyList())
+            }.orEmpty(),
         )
+    }
+
+    // Cache only a bounded recent slice of the already authorized export. Import time is not sample time.
+    private fun readRecentActivitySamples(
+        database: SQLiteDatabase, table: String, columns: Map<String, String>,
+    ): List<GadgetbridgeActivitySample> {
+        val timestamp = columns["TIMESTAMP"] ?: return emptyList()
+        val epoch = normalizedEpochSql(quote(timestamp))
+        fun field(vararg names: String) = names.firstNotNullOfOrNull { columns[it]?.let(::quote) } ?: "NULL"
+        val hr = field("HEART_RATE", "HEARTRATE", "BPM")
+        val steps = field("STEPS", "STEP_COUNT")
+        if (hr == "NULL" && steps == "NULL") return emptyList()
+        val end = Instant.now().epochSecond
+        val sql = "SELECT $epoch AS observed_at, $hr AS hr, $steps AS steps FROM ${quote(table)} " +
+            "WHERE CAST($epoch AS INTEGER) BETWEEN CAST(? AS INTEGER) AND CAST(? AS INTEGER) ORDER BY CAST($epoch AS INTEGER) DESC LIMIT 2048"
+        return database.rawQuery(sql, arrayOf((end - 7200).toString(), end.toString())).use { cursor ->
+            buildList {
+                while (cursor.moveToNext()) {
+                    val at = cursor.nullableLong("observed_at") ?: continue
+                    val heart = cursor.validInt("hr", 25, 240)
+                    val count = cursor.validInt("steps", 0, 150_000)
+                    if (heart != null || count != null) add(GadgetbridgeActivitySample(at, heart, count))
+                }
+            }
+        }
     }
 
     private fun readActivitySummary(
@@ -713,6 +747,13 @@ internal object GadgetbridgeHealthStore {
         put("sourceName", state.sourceName)
         put("tableName", state.tableName)
         put("lastImportedAt", state.lastImportedAt?.toString().orEmpty())
+        put("activitySamples", JSONArray().apply {
+            state.activitySamples.forEach { sample -> put(JSONObject().apply {
+                put("at", sample.epochSeconds)
+                putNullable("hr", sample.heartRate)
+                putNullable("steps", sample.steps)
+            }) }
+        })
         put("days", JSONArray().apply {
             state.days.forEach { day ->
                 put(JSONObject().apply {
@@ -792,6 +833,16 @@ internal object GadgetbridgeHealthStore {
             tableName = root.optString("tableName"),
             lastImportedAt = root.optString("lastImportedAt").takeIf(String::isNotBlank)?.let(Instant::parse),
             days = days,
+            activitySamples = buildList {
+                val samples = root.optJSONArray("activitySamples") ?: JSONArray()
+                for (i in 0 until minOf(samples.length(), 2048)) {
+                    val item = samples.optJSONObject(i) ?: continue
+                    val at = item.nullableLong("at")?.takeIf { it > 0 } ?: continue
+                    val hr = item.nullableInt("hr")?.takeIf { it in 25..240 }
+                    val steps = item.nullableInt("steps")?.takeIf { it in 0..150_000 }
+                    if (hr != null || steps != null) add(GadgetbridgeActivitySample(at, hr, steps))
+                }
+            },
         )
     }.getOrDefault(GadgetbridgeHealthState())
 }
