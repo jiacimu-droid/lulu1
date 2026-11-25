@@ -70,6 +70,55 @@ class CharacterExperienceLearningTest {
         .put("applicableWhen", "有新的线索想自己跟进时")
         .put("avoidWhen", "当次条件和上次不一样时先核实")
 
+    private fun nav(id: String, seconds: Long, verified: Boolean = true,
+        allStepsChanged: Boolean = true) {
+        val labels = JSONArray(listOf("发现", "朋友圈"))
+        val args = JSONObject().put("action", "launch").put("packageName", "com.tencent.mm")
+            .put("navigationLabels", labels)
+        val steps = JSONArray(listOf("发现", "朋友圈").map {
+            JSONObject().put("label", it).put("accepted", true).put("uiChanged", allStepsChanged)
+        })
+        val result = JSONObject().put("success", verified).put("status", if (verified) "observed" else "unverified")
+            .put("mode", "independent_virtual_display").put("packageName", "com.tencent.mm")
+            .put("targetWindowVerified", true).put("navigationCompleted", verified).put("navigationSteps", steps)
+        val body = JSONObject().put("tool", "background_phone").put("fingerprint", "background_phone:$args")
+            .put("status", result.getString("status")).put("result", result.toString())
+        SharedExperienceTimeline.record(id, role, "实际工具执行", "执行器", body.toString(),
+            now.plusSeconds(seconds), triggerExtraction = false, source = "tool-router",
+            evidenceKind = EventEvidenceKind.ToolResult)
+    }
+
+    @Test fun olderVerifiedNavigationSurvivesUnrelatedToolTrafficButNotRetractionOrNewFailure() {
+        nav("old-path", 10)
+        repeat(70) { tool("unrelated-$it", seconds = 20L + it) }
+        val recalled = CharacterExperienceLearning.recentContext(role)
+        assertTrue(recalled.contains("证据ID=old-path"))
+        assertTrue(recalled.contains("navigationLabels=[\"发现\",\"朋友圈\"]"))
+        assertFalse(CharacterExperienceLearning.recentContext(role, setOf("old-path")).contains("证据ID=old-path"))
+        assertFalse(CharacterExperienceLearning.recentContext("another-role").contains("证据ID=old-path"))
+        nav("new-failure", 100, verified = false)
+        assertFalse(CharacterExperienceLearning.recentContext(role).contains("证据ID=old-path"))
+        nav("new-unverified-step", 101, allStepsChanged = false)
+        assertFalse(CharacterExperienceLearning.recentContext(role).contains("证据ID=new-unverified-step"))
+        nav("fresh-path", 102)
+        assertTrue(CharacterExperienceLearning.recentContext(role).contains("证据ID=fresh-path"))
+        SharedExperienceTimeline.deleteEvent("fresh-path")
+        assertFalse(CharacterExperienceLearning.recentContext(role).contains("证据ID=fresh-path"))
+    }
+
+    @Test fun distinctToolMethodsRemainAvailableAfterTheirRecentReceiptsAgeOut() {
+        val music = tool("music-method", tool = "control_music")
+        val game = tool("game-method", seconds = 11, tool = "play_solo_game")
+        val song = tool("song-method", seconds = 12, tool = "sing_song")
+        val offered = listOf(music, game, song)
+        CharacterExperienceLearning.reviewMethods(context, role,
+            JSONArray(offered.map { method(it.id) }), offered)
+        val recalled = CharacterLearningLedger.context(role, "完全无关的话题")
+        assertTrue(recalled.contains("music-method"))
+        assertTrue(recalled.contains("game-method"))
+        assertTrue(recalled.contains("song-method"))
+    }
+
     @Test fun allActiveRegisteredToolsShareTheSameReviewPath() {
         val registry = CapabilityRegistry.device + CapabilityRegistry.application + CapabilityRegistry.external
         val tools = registry.filterNot { it.retired }
