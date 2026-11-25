@@ -43,15 +43,26 @@ internal fun CharacterLifeSettings(
     }
     var autofillPending by remember(characterId) { mutableStateOf(false) }
     var autofillResult by remember(characterId) { mutableStateOf("") }
-    LaunchedEffect(characterId, seedPersona, seedIdentity) {
+    fun requestProfileAutofill() {
+        if (autofillPending) return
+        val connection = com.jiacimu.lulu.data.MemoryModelRuntime.extractionConnection()
+        if (connection == null) {
+            autofillResult = "请先配置记忆提取模型；未调用聊天模型"
+            return
+        }
         val profile = CharacterLifeStore.state(characterId).optJSONObject("profile")
         val missingFields = listOf("speechHabits", "interests")
             .filter { profile?.optString(it).isNullOrBlank() }
         val key = "review:$characterId:${seedPersona.hashCode()}:${seedIdentity.hashCode()}"
-        if (missingFields.isEmpty() || seedPersona.isBlank() || autofillPrefs.getBoolean(key, false)) return@LaunchedEffect
+        if (missingFields.isEmpty() || seedPersona.isBlank()) return
+        if (autofillPrefs.getBoolean(key, false)) {
+            autofillResult = "此版原始设定已整理；没有依据的字段可手动填写"
+            return
+        }
         // Mark BEFORE dispatch so navigating back never starts another paid request.
         autofillPrefs.edit().putBoolean(key, true).apply()
         autofillPending = true
+        scope.launch {
         try {
             // Growth is adaptive and evidence-backed, not part of user-editable
             // original persona. Never silently copy learned habits into seed data.
@@ -70,6 +81,7 @@ internal fun CharacterLifeSettings(
                 title = "人格字段一次性整理",
                 maxTokens = 360,
                 contextMode = com.jiacimu.lulu.ai.CompanionContextMode.Isolated,
+                connectionOverride = connection,
             ).getOrNull()?.text?.let(ModelStructuredOutput::objectOrNull)
             var saved = 0
             missingFields.forEach { field ->
@@ -80,14 +92,26 @@ internal fun CharacterLifeSettings(
                     saved++
                 }
             }
-            autofillResult = if (saved > 0) "已根据原有设定整理 $saved 项，可随时修改" else "没有可靠依据的兴趣保持未设定"
+            autofillResult = when {
+                response == null -> "整理失败；未自动重试，原设定保留，可手动填写"
+                saved > 0 -> "已根据原有设定整理 $saved 项，可随时修改"
+                else -> "没有可靠依据的兴趣保持未设定"
+            }
         } finally {
             autofillPending = false
+        }
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text("稳定倾向", style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.SemiBold)
+        if (seedPersona.isNotBlank() && listOf("speechHabits", "interests").any {
+                root.optJSONObject("profile")?.optString(it).isNullOrBlank()
+            }) {
+            OutlinedButton(onClick = { requestProfileAutofill() }, enabled = !autofillPending) {
+                Text("按需整理语言习惯与兴趣（记忆模型）")
+            }
+        }
         if (autofillPending) Text("正在整理已知语言习惯与兴趣…",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
