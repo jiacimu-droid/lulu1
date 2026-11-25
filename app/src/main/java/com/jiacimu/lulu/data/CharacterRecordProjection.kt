@@ -118,16 +118,18 @@ internal object CharacterRecordProjection {
     fun decisions(characterId: String, cutoff: Instant = Instant.now()): List<DecisionMoment> {
         val root = CharacterInnerLifeStore.snapshot(characterId)
         val array = root.optJSONArray("decisions") ?: return emptyList()
-        return (0 until array.length()).mapNotNull { index ->
+        val candidates = (0 until array.length()).mapNotNull { index ->
             val row = array.optJSONObject(index) ?: return@mapNotNull null
             val at = runCatching { Instant.parse(row.optString("at")) }.getOrNull() ?: return@mapNotNull null
             if (at.isAfter(cutoff)) return@mapNotNull null
             val evidence = row.optString("causalEvidenceId")
-            if (evidence.isNotBlank() && SharedExperienceTimeline.eventsByIds(characterId,
-                    listOf(evidence)).isEmpty()) return@mapNotNull null
             DecisionMoment(row.optString("id").ifBlank { "decision:$at:$index" }, at,
                 actionLabel(row.optString("selected")), row.optString("reason"),
                 row.optString("outcome"), evidence)
-        }.distinctBy { it.id }.sortedByDescending { it.at }
+        }
+        val valid = SharedExperienceTimeline.eventsByIds(characterId,
+            candidates.map { it.evidenceId }.filter(String::isNotBlank)).mapTo(hashSetOf()) { it.id }
+        return candidates.filter { it.evidenceId.isBlank() || it.evidenceId in valid }
+            .distinctBy { it.id }.sortedByDescending { it.at }
     }
 }
