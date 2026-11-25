@@ -54,6 +54,27 @@ class WorldHomeEditorTest {
         val order=worldDepthNodes(props,listOf(actor("behind",400f),actor("seated",500f,"sofa"),actor("front",650f))).map{it.actor?.id ?: it.prop?.item?.id}
         assertEquals(listOf("behind","sofa","seated","front"),order)
     }
+    @Test fun rotatedBedCanBeUsedFromItsPhysicalEdge() {
+        val bed=item("bed","bed_cream","奶油软床","xy:600,500,rot:90")
+        val prop=buildDigitalRoomProps(listOf(bed)).single()
+        val approach=digitalItemApproachPoint(prop,listOfNotNull(prop.obstacle))!!
+        assertTrue(approach.distanceTo(prop.bounds.center)>142f)
+        assertEquals(76f,roomPropDistance(approach,prop),.01f)
+        assertNotNull(digitalItemApproachPoint(prop,listOfNotNull(prop.obstacle),WorldVector(400f,800f)))
+    }
+    @Test fun attachmentPreviewMatchesCommittedLayoutAndHitOrder() {
+        val table=item("table","table","原木桌","xy:600,500")
+        val gift=item("gift","world_gift_flower","鲜花","surface:table,0.5")
+        val rug=item("rug","rug","地毯","xy:600,500")
+        val props=buildDigitalRoomProps(listOf(table,gift,rug))
+        val flower=props.single{it.item.id=="gift"}
+        assertEquals("gift",roomPropHit(props,flower.bounds.center)?.item?.id)
+        val moved=previewRoomFurniture(props,"table",WorldVector(900f,650f),90)
+        val committed=buildDigitalRoomProps(listOf(table.copy(position="xy:900,650,rot:90"),gift,rug))
+        assertEquals(committed.single{it.item.id=="gift"}.bounds,moved.single{it.item.id=="gift"}.bounds)
+        assertEquals(committed.single{it.item.id=="table"}.bounds,moved.single{it.item.id=="table"}.bounds)
+        assertEquals(3,moved.size)
+    }
     @Test fun exactCoordinatesAndFacingArePreserved() {
         val sofa=item("sofa","sofa_cream","奶油沙发","xy:600,500,flip")
         val props=buildDigitalRoomProps(listOf(sofa))

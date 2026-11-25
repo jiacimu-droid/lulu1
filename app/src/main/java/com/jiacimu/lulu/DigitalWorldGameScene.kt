@@ -257,6 +257,7 @@ internal fun DigitalWorldGameScene(
     var camera by remember(sceneKey) { mutableStateOf(WorldVector.Zero) }
     var joystick by remember(sceneKey) { mutableStateOf(WorldVector.Zero) }
     var tapTarget by remember(sceneKey) { mutableStateOf<WorldVector?>(null) }
+    var pendingFurniture by remember(sceneKey) { mutableStateOf<String?>(null) }
     var facingX by remember(sceneKey) { mutableFloatStateOf(1f) }
     var viewportSize by remember { mutableStateOf(IntSize.Zero) }
     var questStage by remember(sceneKey) { mutableIntStateOf(stateStore.loadQuest()) }
@@ -415,6 +416,7 @@ internal fun DigitalWorldGameScene(
         if (!controlsEnabled) {
             joystick = WorldVector.Zero
             tapTarget = null
+            pendingFurniture = null
             interactionMessage = ""
             menuTargetKey = null
         }
@@ -448,6 +450,8 @@ internal fun DigitalWorldGameScene(
     LaunchedEffect(sceneKey, obstacles, viewportSize, residents.map { it.characterId }, nativeResidents.map { it.id }, controlsEnabled, props, venueAnchors, activeFollowerIds, residentActivities, sceneDestinations, effectiveHoldingId) {
         var previousFrame = withFrameNanos { it }
         var lastCollisionSound = 0L
+        var routedDestination: WorldVector? = null
+        var tapPath = emptyList<WorldVector>()
         while (isActive) {
             withFrameNanos { frame ->
                 val delta = ((frame - previousFrame) / 1_000_000_000f).coerceIn(0f, .05f)
@@ -475,14 +479,30 @@ internal fun DigitalWorldGameScene(
                         escortPath = escortPath.drop(1)
                     }
                 } else escortPath = emptyList()
-                val destination = if (controlsEnabled) tapTarget else null
-                val automatic = destination?.let { target ->
-                    val deltaVector = target - playerPosition
-                    if (deltaVector.length < 22f) {
+                val destination = if (controlsEnabled && !decorating && joystick.length <= .08f) tapTarget else null
+                if (destination != routedDestination) {
+                    routedDestination = destination
+                    tapPath = destination?.let { com.jiacimu.lulu.games.worldFollowPath(
+                        playerPosition, it, DIGITAL_WORLD_BOUNDS, obstacles, 31f) }.orEmpty()
+                    if (destination != null && tapPath.isEmpty()) {
                         tapTarget = null
-                        WorldVector.Zero
-                    } else deltaVector.normalized()
-                } ?: WorldVector.Zero
+                        pendingFurniture = null
+                        interactionMessage = "这里暂时走不到，请换个位置"
+                    }
+                }
+                while (tapPath.isNotEmpty() && playerPosition.distanceTo(tapPath.first()) <= 5f) {
+                    tapPath = tapPath.drop(1)
+                }
+                if (destination != null && tapPath.isEmpty() && tapTarget != null) {
+                    val prop = interactiveProps.firstOrNull { it.item.id == pendingFurniture }
+                    if (prop != null && roomPropDistance(playerPosition,prop) <= 142f) {
+                        menuTargetKey = "prop:${prop.item.id}"
+                        interactionMessage = ""
+                    }
+                    pendingFurniture = null
+                    tapTarget = null
+                }
+                val automatic = tapPath.firstOrNull()?.let { (it-playerPosition).normalized() } ?: WorldVector.Zero
                 val direction = when {
                     !controlsEnabled || decorating -> WorldVector.Zero
                     playerRest != null && !manuallyMoving -> WorldVector.Zero
@@ -495,20 +515,22 @@ internal fun DigitalWorldGameScene(
                 if (direction.length > .04f) {
                     playerRest?.let{(id,_)->interactiveProps.firstOrNull{it.item.id==id}?.let{prop->digitalItemApproachPoint(prop,obstacles)?.let{playerPosition=it}}}
                     playerRest = null
-                    if (joystick.length > .08f) tapTarget = null
+                    if (joystick.length > .08f) { tapTarget = null; pendingFurniture = null }
                     facingX = direction.x.takeIf { kotlin.math.abs(it) > .04f } ?: facingX
                     val result = moveInWorld(
                         position = playerPosition,
                         direction = direction,
                         speed = 255f,
-                        deltaSeconds = delta,
+                        deltaSeconds = if (destination != null && joystick.length <= .08f) minOf(delta,(tapPath.firstOrNull()?.distanceTo(playerPosition) ?: 0f)/255f) else delta,
                         radius = 31f,
                         bounds = DIGITAL_WORLD_BOUNDS,
                         obstacles = obstacles,
                     )
                     playerPosition = result.position
                     if (result.collided) {
+                        if (tapTarget != null) interactionMessage = "前方有障碍，请换个位置"
                         tapTarget = null
+                        pendingFurniture = null
                         val now = System.currentTimeMillis()
                         if (now - lastCollisionSound > 420L) {
                             GameSoundEffects.play(GameSoundEffect.Bump)
@@ -704,8 +726,10 @@ internal fun DigitalWorldGameScene(
     val nearestDiscovery = discoverySpots.minByOrNull { playerPosition.distanceTo(it.position) }?.let { spot ->
         DigitalNearbyTarget.Discovery(spot, playerPosition.distanceTo(spot.position))
     }
-    val nearestProp = interactiveProps.minByOrNull { playerPosition.distanceTo(it.bounds.center) }?.let { prop ->
-        DigitalNearbyTarget.Prop(prop, playerPosition.distanceTo(prop.bounds.center))
+    val nearbyProps = interactiveProps.filter { roomPropDistance(playerPosition,it) <= 142f }
+    val nearestProp = (nearbyProps.filterNot { it.style.kind == com.jiacimu.lulu.data.DigitalFurnitureKind.RUG }
+        .ifEmpty { nearbyProps }).minByOrNull { roomPropDistance(playerPosition,it) }?.let { prop ->
+        DigitalNearbyTarget.Prop(prop, roomPropDistance(playerPosition,prop))
     }
     val nearestVenue = venueAnchors.minByOrNull { playerPosition.distanceTo(it.position) }?.let { anchor ->
         DigitalNearbyTarget.Venue(anchor, playerPosition.distanceTo(anchor.position))
@@ -748,7 +772,7 @@ internal fun DigitalWorldGameScene(
         menuTargetKey?.startsWith("prop:") == true -> {
             val id = menuTargetKey!!.removePrefix("prop:")
             interactiveProps.firstOrNull { it.item.id == id }?.let {
-                DigitalNearbyTarget.Prop(it, playerPosition.distanceTo(it.bounds.center))
+                DigitalNearbyTarget.Prop(it, roomPropDistance(playerPosition,it))
             }
         }
         menuTargetKey?.startsWith("venue:") == true -> {
@@ -782,6 +806,8 @@ internal fun DigitalWorldGameScene(
         buildInteractionChoices(selectedTarget, residents, sceneCode, placeLabel, effectiveHoldingId, activeFollowerIds, discoveredSpots)
     }
 
+    val latestTapNpcMotions by rememberUpdatedState(npcMotions)
+    val latestTapNativeMotions by rememberUpdatedState(nativeMotions)
     Box(
         modifier.fillMaxSize().clipToBounds().background(Color(0xFF091311)).onSizeChanged { viewportSize = it },
     ) {
@@ -789,12 +815,14 @@ internal fun DigitalWorldGameScene(
             Modifier.pointerInput(sceneKey, viewportSize, interactiveProps) {
                 detectTapGestures { tap ->
                     val point = WorldVector(tap.x / worldScale + camera.x, tap.y / worldScale + camera.y)
-                    val native = nativeMotions.firstOrNull { motion ->
+                    pendingFurniture = null
+                    tapTarget = null
+                    val native = latestTapNativeMotions.firstOrNull { motion ->
                         kotlin.math.abs(motion.position.x - point.x) < 45f &&
                             point.y >= motion.position.y - 118f && point.y <= motion.position.y + 20f
                     }
-                    val companion=npcMotions.filter{motion->kotlin.math.abs(motion.position.x-point.x)<40f && point.y in motion.position.y-118f..motion.position.y+18f}.maxByOrNull{it.position.y}
-                    val furniture=interactiveProps.filter{p->point.x in p.bounds.left..p.bounds.right && point.y in p.bounds.top-25f..p.bounds.bottom}.maxByOrNull{it.bounds.bottom}
+                    val companion=latestTapNpcMotions.filter{motion->kotlin.math.abs(motion.position.x-point.x)<40f && point.y in motion.position.y-118f..motion.position.y+18f}.maxByOrNull{it.position.y}
+                    val furniture=roomPropHit(interactiveProps,point)
                     val discovery = discoverySpots.minByOrNull { it.position.distanceTo(point) }
                         ?.takeIf { it.position.distanceTo(point) < 48f }
                     when {
@@ -810,7 +838,15 @@ internal fun DigitalWorldGameScene(
                             }
                         }
                         furniture!=null -> {
-                            if(playerPosition.distanceTo(furniture.bounds.center)<=190f)menuTargetKey="prop:${furniture.item.id}" else {tapTarget=digitalItemApproachPoint(furniture,obstacles);interactionMessage="走近${furniture.item.name}后可以使用"}
+                            if(roomPropDistance(playerPosition,furniture)<=142f) menuTargetKey="prop:${furniture.item.id}"
+                            else {
+                                val target = digitalItemApproachPoint(furniture,obstacles,playerPosition)
+                                if(target != null) {
+                                    pendingFurniture = furniture.item.id
+                                    tapTarget = target
+                                    interactionMessage = "正在走向${furniture.item.name}"
+                                } else interactionMessage = "${furniture.item.name}周围暂时没有可到达的位置"
+                            }
                         }
                         discovery != null -> {
                             if (playerPosition.distanceTo(discovery.position) <= discovery.radius + 40f) {
@@ -943,7 +979,7 @@ internal fun DigitalWorldGameScene(
 
         if (homeCharacterId == DigitalWorldStore.OWNER_HOME_ID && controlsEnabled) {
             Surface(Modifier.align(Alignment.TopEnd).padding(12.dp).zIndex(5000f), shape = RoundedCornerShape(14.dp), color = Color(0xFFF6E9D9)) {
-                TextButton(onClick = { decorating = true; tapTarget = null; joystick = WorldVector.Zero; menuTargetKey = null; playerRest = null }) { Text("自由布置", color = Color(0xFF634C40)) }
+                TextButton(onClick = { decorating = true; tapTarget = null; pendingFurniture = null; joystick = WorldVector.Zero; menuTargetKey = null; playerRest = null }) { Text("自由布置", color = Color(0xFF634C40)) }
             }
             if (decorating) WorldHomeEditor(props, onDismiss={ decorating=false }, onSave={ id,pos ->
                 if(id.startsWith("gift:")) wardrobe.moveGift("user",id,pos) else DigitalWorldStore.arrangeOwnerFurniture(id,pos)
@@ -1579,6 +1615,7 @@ private fun rememberUserAvatar(context: Context): Pair<String, String?> =
 internal fun digitalItemApproachPoint(
     prop: DigitalRoomProp,
     obstacles: List<com.jiacimu.lulu.games.WorldObstacle>,
+    from: WorldVector? = null,
 ): WorldVector? {
     val bounds = prop.bounds
     val center = bounds.center
@@ -1588,12 +1625,15 @@ internal fun digitalItemApproachPoint(
         WorldVector(bounds.left - 76f, center.y),
         WorldVector(bounds.right + 76f, center.y),
     )
-    return candidates.firstOrNull { candidate ->
+    val valid = candidates.filter { candidate ->
         candidate.x >= DIGITAL_WORLD_BOUNDS.left + 34f &&
             candidate.x <= DIGITAL_WORLD_BOUNDS.right - 34f &&
             candidate.y >= DIGITAL_WORLD_BOUNDS.top + 34f &&
             candidate.y <= DIGITAL_WORLD_BOUNDS.bottom - 34f &&
             obstacles.none { circleIntersects(candidate, 34f, it.bounds) }
+    }
+    return if (from == null) valid.firstOrNull() else valid.sortedBy { from.distanceTo(it) }.firstOrNull {
+        com.jiacimu.lulu.games.worldFollowPath(from,it,DIGITAL_WORLD_BOUNDS,obstacles,31f).isNotEmpty()
     }
 }
 
