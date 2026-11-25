@@ -271,7 +271,7 @@ internal fun WorldOwnerHomeItemsDialog(onDismiss: () -> Unit, initialMode:Int=0)
                                     DigitalWorldEconomy.byName(entry.key)?.let{WorldItemArt(it,edge=48.dp)}
                                     Column(Modifier.weight(1f)){Text(entry.key);Text("已收起 ${entry.value} 件",fontSize=11.sp)}
                                     TextButton(onClick={runCatching{ledger.moveInventory("user",entry.key,1,false)}.onSuccess{message="已取回背包"}.onFailure{message=it.message.orEmpty()}}){Text("取出")}
-                                    if(DigitalWorldEconomy.byName(entry.key)?.id in setOf("flower","plush","book"))TextButton(onClick={runCatching{ledger.placeGift("user",entry.key)}.onSuccess{message="已摆到房间"}.onFailure{message=it.message.orEmpty()}}){Text("摆出")}
+                                    if(DigitalWorldEconomy.byName(entry.key)?.id in setOf("flower","plush","book"))TextButton(onClick={runCatching{ledger.placeGift("user",entry.key,fromStorage=true)}.onSuccess{message="已摆到房间"}.onFailure{message=it.message.orEmpty()}}){Text("摆出")}
                                 }
                             }
                         }

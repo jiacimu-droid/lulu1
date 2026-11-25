@@ -150,7 +150,7 @@ internal fun DigitalWorldMapLobby(
     fun openScene(code: String) {
         openSceneCode = code
         onLocationChanged(sceneLabel(code))
-        if (code == DigitalWorldPublicPlaces.SHOP) showShop = true
+
     }
 
     fun talkTo(characterId: String, location: String) {

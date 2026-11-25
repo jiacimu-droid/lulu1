@@ -108,6 +108,10 @@ internal object DigitalWorldVenueAnchors {
                 radius = 130f,
             ),
         )
+        DigitalWorldPublicPlaces.SHOP -> listOf(
+            DigitalVenueAnchor("shop-counter", "收银柜台",WorldVector(1170f,420f),com.jiacimu.lulu.data.DigitalWorldEconomy.shopActions.toList(),140f),
+            DigitalVenueAnchor("shop-shelves", "生活商品货架",WorldVector(450f,620f),com.jiacimu.lulu.data.DigitalWorldEconomy.shopActions.toList(),145f),
+        )
         else -> emptyList()
     }
 
