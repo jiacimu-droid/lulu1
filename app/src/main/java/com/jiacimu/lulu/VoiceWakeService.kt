@@ -26,6 +26,8 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 /** User-started microphone FGS. Pre-wake speech is processed on-device and never persisted/uploaded. */
 class VoiceWakeService : Service() {
@@ -47,8 +49,8 @@ class VoiceWakeService : Service() {
     private var target = ""
     private var phrase = ""
     private var roleName = ""
-    private var armed = false
-    private var waiting = false
+    @Volatile private var armed = false
+    @Volatile private var waiting = false
     private var overlay: Button? = null
     private var tone: ToneGenerator? = null
     private var callWatch: Job? = null
@@ -104,14 +106,14 @@ class VoiceWakeService : Service() {
         VoiceWakeHandoff.onCleared = { removeOverlay(); waiting = false }
         arm()
         callWatch = scope.launch {
-            LuluVoiceCallSession.state.collect { state ->
-                if (VoiceWakePolicy.isCallBusy(state.phase)) {
+            LuluVoiceCallSession.state.map { it.phase }.distinctUntilChanged().collect { phase ->
+                if (VoiceWakePolicy.isCallBusy(phase)) {
                     armed = false
                     input.stop()
                     inference?.cancel()
                     mutableStatus.value = "语音交流中，唤醒监听暂停"
                     updateNotice()
-                } else if (!waiting && !armed && state.phase in setOf(CallPhase.Ended, CallPhase.Idle)) {
+                } else if (!waiting && !armed && phase in setOf(CallPhase.Ended, CallPhase.Idle)) {
                     // Never compete for the microphone with a call still finishing.
                     delay(800)
                     if (!waiting && !armed && !VoiceWakePolicy.isCallBusy(LuluVoiceCallSession.state.value.phase)) arm()
@@ -223,7 +225,7 @@ class VoiceWakeService : Service() {
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setContentTitle(title).setContentText(message)
-            .setContentIntent(open).setOngoing(ongoing).setOnlyAlertOnce(true)
+            .setContentIntent(open).setOngoing(ongoing).setOnlyAlertOnce(true).setSilent(ongoing)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .addAction(android.R.drawable.ic_menu_close_clear_cancel, "停止监听", stop).build()
     }
