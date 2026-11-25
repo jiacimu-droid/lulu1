@@ -69,8 +69,8 @@ internal fun buildDigitalRoomProps(items: List<DigitalWorldItem>): List<DigitalR
 
     val occupied = mutableListOf<WorldRectangle>()
     val surfaceItems = visibleItems.filter { it.type.startsWith("world_gift_") && it.position.startsWith("surface:") }
-    val floorItems = visibleItems.filter {
-        val kind = DigitalFurnitureCatalog.resolve(it).kind
+    val floorItems = visibleItems.filter { item ->
+        val kind = DigitalFurnitureCatalog.resolve(item).kind
         kind !in wallKinds && kind != DigitalFurnitureKind.RUG && item !in surfaceItems
     }.sortedWith(compareByDescending<DigitalWorldItem> { worldFurniturePoint(it.position) != null }.thenByDescending { furnitureArea(DigitalFurnitureCatalog.resolve(it).kind) })
 
