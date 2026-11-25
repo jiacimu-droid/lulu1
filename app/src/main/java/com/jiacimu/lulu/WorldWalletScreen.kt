@@ -44,7 +44,7 @@ internal fun WorldWalletScreen(walletId: String, ownerName: String) {
     var period by remember(walletId) { mutableStateOf(0) }
     val zone = ZoneId.systemDefault()
     val today = LocalDate.now(zone)
-    val start = when(period) { 0 -> today; 1 -> today.minusDays((today.dayOfWeek.value - 1).toLong()); else -> today.withDayOfMonth(1) }
+    val start = when(period) { 0 -> today; 1 -> today.minusDays((today.dayOfWeek.value - 1).toLong()); 2 -> today.withDayOfMonth(1); else -> LocalDate.MIN }
     val rows = view.rows.filter { it.at > 0 && Instant.ofEpochMilli(it.at).atZone(zone).toLocalDate() in start..today }
     val income = rows.filter { it.delta > 0 }.sumOf { it.delta }
     val expense = -rows.filter { it.delta < 0 }.sumOf { it.delta }
@@ -61,7 +61,7 @@ internal fun WorldWalletScreen(walletId: String, ownerName: String) {
             }
         }
         item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("今日", "本周", "本月").forEachIndexed { index, label ->
+            listOf("今日", "本周", "本月","全部").forEachIndexed { index, label ->
                 FilterChip(selected = period == index, onClick = { period = index }, label = { Text(label) })
             }
         } }
@@ -166,6 +166,7 @@ internal fun WorldOwnerHomeItemsDialog(onDismiss: () -> Unit) {
     val goods = remember(rev) { ledger.inventoryItems("user") }
     val outfit = remember(rev) { ledger.appearance("user") }
     val placed = remember(rev) { ledger.placedGifts("user") }
+    val origins=remember(rev){ledger.giftOrigins("user")}
     val furniture = world.items.filter { it.ownerCharacterId == DigitalWorldStore.OWNER_HOME_ID }
     var mode by remember { mutableStateOf(0) }
     var showBodyEditor by remember { mutableStateOf(false) }
@@ -178,7 +179,7 @@ internal fun WorldOwnerHomeItemsDialog(onDismiss: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("物品", "家具", "买家具", "衣柜").forEachIndexed { index, title ->
+                    listOf("物品", "家具", "买家具", "衣柜","礼物记录").forEachIndexed { index, title ->
                         FilterChip(selected = mode == index, onClick = { mode = index }, label = { Text(title) })
                     }
                 }
@@ -189,8 +190,9 @@ internal fun WorldOwnerHomeItemsDialog(onDismiss: () -> Unit) {
                             if (goods.isEmpty()) item { Text("还没有礼物或商品") }
                             items(goods.entries.filter { DigitalWorldEconomy.byName(it.key)?.slot.isNullOrBlank() }, key = { it.key }) { entry ->
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text("${entry.key} ×${entry.value}")
                                     val product = DigitalWorldEconomy.byName(entry.key)
+                                    if(product!=null) WorldItemArt(product,edge=44.dp)
+                                    Text("${entry.key} ×${entry.value}",Modifier.weight(1f))
                                     if (product?.id in setOf("flower","plush","book")) {
                                         TextButton(enabled = placed.count { it.sku == entry.key } < entry.value, onClick = { runCatching { ledger.placeGift("user",entry.key) }.onSuccess { message = "已放到房间，可自由布置" }.onFailure { message = it.message.orEmpty() } }) { Text("摆出") }
                                     }
@@ -210,8 +212,9 @@ internal fun WorldOwnerHomeItemsDialog(onDismiss: () -> Unit) {
                             } }
                             items(furniture, key = { it.id }) { item ->
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Column(Modifier.weight(1f)) { Text(item.name); Text(item.position, fontSize = 11.sp) }
-                                    TextButton(onClick = { editId = item.id; position = item.position }) { Text("摆放") }
+                                    FurnitureSticker(item,DigitalFurnitureCatalog.resolve(item),preview=true)
+                                    Column(Modifier.weight(1f)) { Text(item.name); Text(if(item.position.startsWith("stored:")) "仓库中" else "房间中", fontSize = 11.sp) }
+                                    TextButton(onClick = { runCatching{DigitalWorldStore.setOwnerFurnitureStored(item.id,!item.position.startsWith("stored:"))}.onFailure{message=it.message.orEmpty()} }) { Text(if(item.position.startsWith("stored:")) "摆出" else "收起") }
                                 }
                             }
                         }
@@ -222,8 +225,20 @@ internal fun WorldOwnerHomeItemsDialog(onDismiss: () -> Unit) {
                             } }
                             items(goods.entries.filter { !DigitalWorldEconomy.byName(it.key)?.slot.isNullOrBlank() }, key = { it.key }) { entry ->
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text(entry.key)
+                                    DigitalWorldEconomy.byName(entry.key)?.let{WorldItemArt(it,edge=48.dp)}
+                                    Text(entry.key,Modifier.weight(1f))
                                     TextButton(onClick = { runCatching { ledger.wear("user", entry.key) }.onFailure { message = it.message.orEmpty() } }) { Text(if(entry.key in outfit.clothes.values) "取下" else "穿戴") }
+                                }
+                            }
+                        }
+                        4 -> {
+                            if(origins.isEmpty()) item {Text("还没有收到礼物")}
+                            items(origins,key={it.receiptId}) { gift ->
+                                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                                    val product=DigitalWorldEconomy.byName(gift.sku)
+                                    if(product!=null) WorldItemArt(product,edge=44.dp)
+                                    Column(Modifier.weight(1f)){Text(gift.sku);Text("来自 "+walletName(gift.from),fontSize=11.sp);Text(Instant.ofEpochMilli(gift.at).atZone(ZoneId.systemDefault()).toLocalDate().toString(),fontSize=11.sp)}
+                                    if(product?.id in setOf("flower","plush","book")) TextButton(enabled=!gift.placed && (goods[gift.sku]?:0)>placed.count{it.sku==gift.sku},onClick={runCatching{ledger.placeGift("user",gift.sku,gift.receiptId)}.onFailure{message=it.message.orEmpty()}}){Text(if(gift.placed)"已摆出" else "摆出")}
                                 }
                             }
                         }
@@ -231,6 +246,7 @@ internal fun WorldOwnerHomeItemsDialog(onDismiss: () -> Unit) {
                             item { Text("可用余额 $balance 世界币") }
                             items(DigitalFurnitureCatalog.styles, key = { it.id }) { style ->
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    FurnitureSticker(com.jiacimu.lulu.data.DigitalWorldItem("preview",DigitalWorldStore.OWNER_HOME_ID,style.id,style.displayName,style.displayName,"",Instant.EPOCH,Instant.EPOCH),style,preview=true)
                                     Column(Modifier.weight(1f)) { Text(style.displayName); Text("${DigitalWorldEconomy.furniturePrice(style.kind)} 世界币", fontSize = 11.sp) }
                                     TextButton(enabled = balance >= DigitalWorldEconomy.furniturePrice(style.kind), onClick = { buying = style.id }) { Text("购买") }
                                 }
@@ -295,44 +311,53 @@ internal fun WorldSceneBagDialog(onDismiss: () -> Unit) {
 
 
 @Composable
-internal fun WorldGiftDialog(characterId: String, name: String, conversationId: String, onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    val ledger = remember(context) { SkyfallLedger(context) }
+internal fun WorldGiftDialog(characterId:String,name:String,conversationId:String,onDismiss:()->Unit){
+    val context=LocalContext.current
+    val ledger=remember(context){SkyfallLedger(context)}
     val rev by SkyfallLedger.revisions.collectAsState()
-    val balance = remember(rev) { ledger.wallet("user", "你") }
-    var selected by remember { mutableStateOf<DigitalWorldEconomy.Product?>(null) }
-    var error by remember { mutableStateOf("") }
-    var committed by remember { mutableStateOf<String?>(null) }
-    val request = remember { UUID.randomUUID().toString() }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text("送给$name 的礼物") }, text = {
-        Column {
-            Text("我的余额：$balance 世界币")
+    val balance=remember(rev){ledger.wallet("user","你")}
+    var furniture by remember{mutableStateOf(false)}
+    var selected by remember{mutableStateOf<String?>(null)}
+    var committed by remember{mutableStateOf<String?>(null)}
+    var error by remember{mutableStateOf("")}
+    val request=remember{UUID.randomUUID().toString()}
+    val product=DigitalWorldEconomy.products.firstOrNull{it.id==selected && !furniture}
+    val style=DigitalFurnitureCatalog.styles.firstOrNull{it.id==selected && furniture}
+    val label=product?.name ?: style?.displayName.orEmpty()
+    val price=product?.price ?: style?.let{DigitalWorldEconomy.furniturePrice(it.kind)} ?: 0L
+    AlertDialog(onDismissRequest=onDismiss,title={Text("送给$name · $balance 币")},text={
+        Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                FilterChip(!furniture,{if(committed==null){furniture=false;selected=null}},{Text("生活礼物")})
+                FilterChip(furniture,{if(committed==null){furniture=true;selected=null}},{Text("家园家具")})
+            }
             if(error.isNotBlank()) Text(error,color=MaterialTheme.colorScheme.error)
-            LazyColumn(Modifier.heightIn(max=360.dp)) {
-                items(DigitalWorldEconomy.products,key={it.id}) { product ->
-                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
-                        Text(product.name,Modifier.weight(1f))
-                        TextButton(enabled=committed==null && balance>=product.price,onClick={selected=product}) {
-                            Text(if(selected==product) "已选 · ${product.price}" else "${product.price} 币")
-                        }
+            LazyColumn(Modifier.heightIn(max=330.dp),verticalArrangement=Arrangement.spacedBy(5.dp)){
+                if(!furniture) items(DigitalWorldEconomy.products,key={it.id}){p->
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                        WorldItemArt(p,edge=48.dp);Text(p.name,Modifier.weight(1f))
+                        TextButton(enabled=committed==null&&balance>=p.price,onClick={selected=p.id}){Text(if(selected==p.id)"已选" else "${p.price} 币")}
+                    }
+                } else items(DigitalFurnitureCatalog.styles,key={it.id}){s->
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                        FurnitureSticker(com.jiacimu.lulu.data.DigitalWorldItem("preview",characterId,s.id,s.displayName,s.displayName,"",Instant.EPOCH,Instant.EPOCH),s,preview=true)
+                        Text(s.displayName,Modifier.weight(1f));val cost=DigitalWorldEconomy.furniturePrice(s.kind)
+                        TextButton(enabled=committed==null&&balance>=cost,onClick={selected=s.id}){Text(if(selected==s.id)"已选" else "$cost 币")}
                     }
                 }
             }
-            selected?.let { Text("确认将「${it.name}」送给$name？") }
+            if(label.isNotBlank()) Text("「$label」 · $price 世界币")
         }
-    }, confirmButton={
-        TextButton(enabled=selected!=null,onClick={
-            val product=selected ?: return@TextButton
-            runCatching {
-                val key=committed ?: ledger.buy("user","你","role:$characterId",product.name,product.price,request).also { committed=it }
+    },confirmButton={
+        TextButton(enabled=label.isNotBlank()&&(committed!=null||balance>=price),onClick={
+            runCatching{
+                val key=committed ?: (if(style!=null) DigitalWorldStore.giftFurnitureToCharacter(characterId,style.id,request) else ledger.buy("user","你","role:$characterId",label,price,request)).also{committed=it}
                 val chat=MigratedDomainStores.chat
-                if(chat.messages(conversationId).value.none{it.content.contains(WorldEconomyChatReceipt.marker(key))})
-                    chat.sendUserMessage(conversationId,"送给你的礼物：${product.name} ${WorldEconomyChatReceipt.marker(key)}")
-            }.onSuccess { onDismiss() }.onFailure { error=if(committed!=null) "礼物已到账，可重试发送凭证，不重复扣款" else it.message.orEmpty() }
-        }){Text(if(committed==null) "确认送礼" else "补发凭证")}
-    }, dismissButton={TextButton(onClick=onDismiss){Text("取消")}})
+                if(chat.messages(conversationId).value.none{it.content.contains(WorldEconomyChatReceipt.marker(key))})chat.sendUserMessage(conversationId,"送给你的礼物：$label ${WorldEconomyChatReceipt.marker(key)}")
+            }.onSuccess{onDismiss()}.onFailure{error=if(committed!=null)"礼物已到账，可重试补发凭证，不重复扣款" else it.message.orEmpty()}
+        }){Text(if(committed==null)"确认送礼" else "补发凭证")}
+    },dismissButton={TextButton(onClick=onDismiss){Text("取消")}})
 }
-
 
 @Composable
 internal fun WorldBodyEditorDialog(walletId:String,onDismiss:()->Unit) {
