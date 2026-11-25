@@ -7,6 +7,10 @@ import android.media.AudioManager
 import android.media.AudioTrack
 import android.util.Log
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,8 +22,8 @@ import kotlin.random.Random
 enum class PomodoroTimerMode { Countdown, CountUp }
 enum class PomodoroSkin { Light, Dark }
 
-/** Audible boundaries of a micro-rest; never a per-second ticker. */
-enum class MicroRestCue { Start, End }
+/** Distinct audible timer events; never a per-second ticker. */
+enum class MicroRestCue { Start, End, SessionFinished }
 
 data class PomodoroCompanionPreferences(
     val task: String = "专注学习",
@@ -35,7 +39,7 @@ data class PomodoroCompanionPreferences(
     val countUpRunning: Boolean = false,
     val countUpElapsedSeconds: Int = 0,
     val countUpAnchorEpochMillis: Long = 0L,
-    // Session-local random 3–5 minute pauses; never creates role messages.
+    // Session-local random 5–7 minute pauses; never creates role messages.
     val microRestEnabled: Boolean = false,
     val microRestNextAtEpochMillis: Long = 0L,
     val microRestEndsAtEpochMillis: Long = 0L,
@@ -351,8 +355,8 @@ class PomodoroCompanionStore private constructor(context: Context) {
         private const val KEY_COUNT_UP_ELAPSED = "count_up_elapsed"
         private const val KEY_COUNT_UP_ANCHOR = "count_up_anchor"
         private const val MICRO_REST_DURATION_MS = 10_000L
-        private const val MICRO_REST_MIN_DELAY_MS = 180_000L
-        private const val MICRO_REST_MAX_DELAY_MS = 300_000L
+        private const val MICRO_REST_MIN_DELAY_MS = 300_000L
+        private const val MICRO_REST_MAX_DELAY_MS = 420_000L
         private const val KEY_MICRO_REST_ENABLED = "micro_rest_enabled"
         private const val KEY_MICRO_REST_NEXT = "micro_rest_next"
         private const val KEY_MICRO_REST_ENDS = "micro_rest_ends"
@@ -364,7 +368,7 @@ class PomodoroCompanionStore private constructor(context: Context) {
 }
 
 /**
- * One audible two-note cue at the start of a 10-second micro-rest.
+ * Short cues for micro-rest boundaries and a distinct sustained countdown completion chime.
  * Use the device's MEDIA volume, not the often-silenced notification channel.
  * Write static PCM before checking readiness, and keep the track alive through playback.
  * No alarm-volume override, paid model call, or repeated alerts.
@@ -372,6 +376,7 @@ class PomodoroCompanionStore private constructor(context: Context) {
 internal object PomodoroMicroRestChime {
     private const val SAMPLE_RATE = 44_100
     private const val TOTAL_MS = 720L
+    private const val FINISH_MS = 2_800L
     private const val TAG = "PomodoroChime"
 
     // MODE_STATIC starts in STATE_NO_STATIC_DATA, not STATE_INITIALIZED.
@@ -420,7 +425,7 @@ internal object PomodoroMicroRestChime {
                 false
             } else {
                 track.play()
-                delay(TOTAL_MS + 120L)
+                delay(pcm.size * 1000L / SAMPLE_RATE + 120L)
                 // play() returning is not evidence that audio frames were rendered.
                 val rendered = track.playbackHeadPosition > 0
                 if (!rendered) Log.w(TAG, "Audio track did not advance")
@@ -437,7 +442,8 @@ internal object PomodoroMicroRestChime {
         }
     }
 
-    private fun samples(cue: MicroRestCue): ShortArray {
+    internal fun samples(cue: MicroRestCue): ShortArray {
+        if (cue == MicroRestCue.SessionFinished) return completionSamples()
         val notes = if (cue == MicroRestCue.Start) doubleArrayOf(880.0, 1174.66)
             else doubleArrayOf(1174.66, 880.0)
         val total = (SAMPLE_RATE * TOTAL_MS / 1000L).toInt()
@@ -461,6 +467,25 @@ internal object PomodoroMicroRestChime {
             }
         }
     }
+
+    /** Original three-note bell with a sustained, gently fading final note. */
+    private fun completionSamples(): ShortArray {
+        val total = (SAMPLE_RATE * FINISH_MS / 1000L).toInt()
+        return ShortArray(total) { index ->
+            val millis = index * 1000.0 / SAMPLE_RATE
+            val (start, duration, frequency) = when {
+                millis < 320.0 -> Triple(0.0, 320.0, 659.25)
+                millis < 680.0 -> Triple(320.0, 360.0, 783.99)
+                else -> Triple(680.0, 2120.0, 1046.50)
+            }
+            val elapsed = millis - start
+            val attack = (elapsed / 18.0).coerceIn(0.0, 1.0)
+            val decay = (1.0 - elapsed / duration).coerceIn(0.0, 1.0)
+            val phase = 2.0 * Math.PI * frequency * elapsed / 1000.0
+            val tone = kotlin.math.sin(phase) + 0.16 * kotlin.math.sin(phase * 2.0)
+            (tone * attack * decay * Short.MAX_VALUE * 0.55).toInt().toShort()
+        }
+    }
 }
 
 /**
@@ -470,12 +495,18 @@ internal object PomodoroMicroRestChime {
  */
 object PomodoroCompanionSessions {
     private var internal: PomodoroCompanionStore? = null
+    private lateinit var soundContext: Context
+    // Independent of the focus screen and countdown effect, which disappear at zero.
+    private val soundScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     val store: PomodoroCompanionStore
         get() = checkNotNull(internal) { "PomodoroCompanionSessions 尚未初始化" }
 
     fun initialize(context: Context) {
-        if (internal == null) internal = PomodoroCompanionStore.create(context.applicationContext)
+        if (internal == null) {
+            soundContext = context.applicationContext
+            internal = PomodoroCompanionStore.create(soundContext)
+        }
     }
 
     fun beginSession(task: String, mode: PomodoroTimerMode) {
@@ -485,7 +516,16 @@ object PomodoroCompanionSessions {
     fun toggleCountUp() = store.toggleCountUp()
     fun toggleCountdown() = store.toggleCountdown()
     fun syncCountUpClock(): Int = store.syncCountUpClock()
-    fun syncCountdownClock(): Boolean = store.syncCountdownClock()
+    @Synchronized
+    fun syncCountdownClock(): Boolean {
+        val finished = store.syncCountdownClock()
+        if (finished) soundScope.launch {
+            if (!PomodoroMicroRestChime.play(soundContext, MicroRestCue.SessionFinished)) {
+                Log.w("PomodoroChime", "Countdown completion cue could not be played")
+            }
+        }
+        return finished
+    }
     fun syncMicroRestClock(): Boolean = store.syncMicroRestClock()
     fun syncMicroRestClockEvent(): MicroRestCue? = store.syncMicroRestClockEvent()
     fun currentCountUpSeconds(): Int = store.currentCountUpSeconds()
@@ -508,6 +548,6 @@ object PomodoroCompanionSessions {
     }
 
     fun handleNaturalCompletion() {
-        store.syncCountdownClock()
+        syncCountdownClock()
     }
 }
