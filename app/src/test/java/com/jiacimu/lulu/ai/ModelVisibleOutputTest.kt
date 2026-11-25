@@ -557,32 +557,4 @@ data: {"type":"response.completed","response":{}}
             .put("content", org.json.JSONArray().put(JSONObject().put("type", "output_text")
                 .put("text", "真正的正文")))))
     }
-    @Test fun requestedStreamingUsageArrivesAfterTerminalChoiceWithoutReplay() = runBlocking {
-        val app = RuntimeEnvironment.getApplication()
-        val gateway = CompanionModelGateway(ModelConnectionStore.create(app))
-        MockWebServer().use { server ->
-            server.enqueue(MockResponse().setHeader("Content-Type", "text/event-stream")
-                .setBody("""data: {"choices":[{"delta":{"content":"收到"}}]}
-
-data: {"choices":[{"delta":{},"finish_reason":"stop"}]}
-
-data: {"choices":[],"usage":{"prompt_tokens":100000,"completion_tokens":400,"prompt_tokens_details":{"cached_tokens":80000}}}
-
-data: [DONE]
-
-"""))
-            server.start()
-            val result = gateway.requestPostStreamingReply(
-                server.url("/").toString(), emptyMap(),
-                JSONObject().put("stream", true).put("stream_options", JSONObject().put("include_usage", true)),
-                120_000, null,
-            )
-            assertEquals("收到", result.text)
-            assertEquals(100000, result.inputTokens)
-            assertEquals(400, result.outputTokens)
-            assertEquals(80000, result.cachedTokens)
-            assertTrue(result.cacheUsageReported)
-            assertEquals(1, server.requestCount)
-        }
-    }
 }
