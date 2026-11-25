@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`dc464323d368de345c45f675311a32188f4f587e`
+- 基准提交：`c032329aa5785c0f0527fff337a8acd51bc984c9`
 - 分支：`main`
 - 已索引文件：1543
-- 已索引代码/文本行：333979
+- 已索引代码/文本行：333996
 - 已发现符号：4790
 
 | 文件 | 行数 | 符号数 |
@@ -442,8 +442,8 @@
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterMomentSnapshot.kt` | 213 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterMotivationOwnership.kt` | 47 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveDeliberation.kt` | 51 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveProgress.kt` | 189 | 7 |
-| `app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveReview.kt` | 194 | 11 |
+| `app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveProgress.kt` | 194 | 7 |
+| `app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveReview.kt` | 206 | 11 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveState.kt` | 92 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterObservedMoment.kt` | 150 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterOpenConcernRuntime.kt` | 385 | 17 |

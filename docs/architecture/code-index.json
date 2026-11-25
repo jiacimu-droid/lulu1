@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-25T17:51:22.668730+00:00",
-  "commit": "dc464323d368de345c45f675311a32188f4f587e",
+  "generatedAt": "2026-11-25T17:52:26.607063+00:00",
+  "commit": "c032329aa5785c0f0527fff337a8acd51bc984c9",
   "branch": "main",
-  "sourceFingerprint": "5cf7b9cf564245b2ddc0fcf65737b639af828570e7677850de30c3643c8bcf90",
+  "sourceFingerprint": "a343394af9d653edfa503305e508388c656057991670d2d66e06b9dc2ca60b8d",
   "summary": {
     "files": 1543,
-    "lines": 333979,
+    "lines": 333996,
     "symbols": 4790
   },
   "symbolIndex": {
@@ -2445,7 +2445,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveReview.kt",
-        "line": 103
+        "line": 104
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CloudTaskBridge.kt",
@@ -6535,7 +6535,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveReview.kt",
-        "line": 150
+        "line": 162
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/PhoneXhsReadWorker.kt",
@@ -8399,7 +8399,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 479
+        "line": 475
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
@@ -8803,13 +8803,13 @@
     "needsPostOnlineReflection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 453
+        "line": 449
       }
     ],
     "backedBy": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 494
+        "line": 490
       }
     ],
     "interactionContext": [
@@ -9151,7 +9151,7 @@
     "brief": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveProgress.kt",
-        "line": 118
+        "line": 123
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/ReadingReactionPolicy.kt",
@@ -9161,25 +9161,25 @@
     "ensureFollowUp": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveProgress.kt",
-        "line": 133
+        "line": 138
       }
     ],
     "resolveMotiveId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveProgress.kt",
-        "line": 144
+        "line": 149
       }
     ],
     "bindStepMotive": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveProgress.kt",
-        "line": 162
+        "line": 167
       }
     ],
     "invalidatePlanIfSourceDeleted": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveProgress.kt",
-        "line": 180
+        "line": 185
       }
     ],
     "attentionEligible": [
@@ -9229,7 +9229,7 @@
     "CharacterMotiveReviewWorker": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveReview.kt",
-        "line": 158
+        "line": 170
       }
     ],
     "isActive": [
@@ -33764,7 +33764,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
       "lines": 2204,
-      "sha256": "0bfda93066f8f02c1cac3f19beb7e67981fdbf61df9a097354edb7fb6b1af92d",
+      "sha256": "865d5eaa08e8c809ac977e3f23fe944d7ee3ea200fa9464bcfce520d11c8906a",
       "symbols": [
         {
           "name": "CharacterInnerLifeStore",
@@ -33776,15 +33776,15 @@
         },
         {
           "name": "needsPostOnlineReflection",
-          "line": 453
+          "line": 449
         },
         {
           "name": "invalidateEvidence",
-          "line": 479
+          "line": 475
         },
         {
           "name": "backedBy",
-          "line": 494
+          "line": 490
         },
         {
           "name": "interactionContext",
@@ -34149,8 +34149,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveProgress.kt",
-      "lines": 189,
-      "sha256": "ad3bb152233b16635bdf9d910089922e657b38e850f20a17a2ce747df809fb19",
+      "lines": 194,
+      "sha256": "fe40ada5e4be36d8155dd4c8b81a61736f9d2f79f207cb77c66993342abcd960",
       "symbols": [
         {
           "name": "applyPlan",
@@ -34162,30 +34162,30 @@
         },
         {
           "name": "brief",
-          "line": 118
+          "line": 123
         },
         {
           "name": "ensureFollowUp",
-          "line": 133
+          "line": 138
         },
         {
           "name": "resolveMotiveId",
-          "line": 144
+          "line": 149
         },
         {
           "name": "bindStepMotive",
-          "line": 162
+          "line": 167
         },
         {
           "name": "invalidatePlanIfSourceDeleted",
-          "line": 180
+          "line": 185
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveReview.kt",
-      "lines": 194,
-      "sha256": "e9f57671f07e8824c5ad61b3ca36ea4edf672e60d3ce486e61de32f6754fd47a",
+      "lines": 206,
+      "sha256": "f4c58ece0643735cd039f9de39e1b1f120b46be42d1c0a9c66e58e29835b873e",
       "symbols": [
         {
           "name": "attentionEligible",
@@ -34221,15 +34221,15 @@
         },
         {
           "name": "schedule",
-          "line": 103
+          "line": 104
         },
         {
           "name": "restore",
-          "line": 150
+          "line": 162
         },
         {
           "name": "CharacterMotiveReviewWorker",
-          "line": 158
+          "line": 170
         }
       ]
     },
