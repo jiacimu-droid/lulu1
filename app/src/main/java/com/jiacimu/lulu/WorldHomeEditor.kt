@@ -30,7 +30,7 @@ import kotlin.math.roundToInt
 internal fun WorldHomeEditor(props:List<DigitalRoomProp>,onDismiss:()->Unit,onSave:(String,String)->Unit) {
     var selected by remember { mutableStateOf<String?>(null) }
     var point by remember { mutableStateOf<WorldVector?>(null) }
-    var flip by remember { mutableStateOf(false) }
+    var rotation by remember { mutableIntStateOf(0) }
     var status by remember { mutableStateOf("点击选中，拖动到想放的位置") }
     var draggingNow by remember { mutableStateOf(false) }
     val latestProps by rememberUpdatedState(props)
@@ -40,14 +40,14 @@ internal fun WorldHomeEditor(props:List<DigitalRoomProp>,onDismiss:()->Unit,onSa
     fun pick(at:WorldVector):DigitalRoomProp?=latestProps.sortedBy { it.item.position.startsWith("surface:") }.lastOrNull { p->
         at.x in p.bounds.left-12f..p.bounds.right+12f && at.y in p.bounds.top-30f..p.bounds.bottom+12f
     }
-    fun select(p:DigitalRoomProp?) { selected=p?.item?.id;point=p?.bounds?.center;flip=p?.flipped==true }
+    fun select(p:DigitalRoomProp?) { selected=p?.item?.id;point=p?.bounds?.center;rotation=p?.rotation ?: 0 }
     fun commit() {
         val id=selected ?: return
         val at=point ?: return
         val surface=giftSurfacePosition(latestProps,id,at)
-        val valid=surface!=null || canPlaceOwnerFurniture(latestProps,id,at)
+        val valid=surface!=null || canPlaceOwnerFurniture(latestProps,id,at,rotation)
         if(!valid){status="这里没有足够空间，请换个位置";return}
-        val pos=surface ?: ("xy:${at.x.roundToInt()},${at.y.roundToInt()}" + if(flip) ",flip" else "")
+        val pos=surface ?: "xy:${at.x.roundToInt()},${at.y.roundToInt()},rot:$rotation"
         runCatching{latestSave(id,pos)}.onSuccess{status=if(surface!=null) "已放在家具表面" else "摆放已保存"; if(surface!=null) select(null)}.onFailure{status=it.message.orEmpty()}
     }
     Dialog(onDismissRequest=onDismiss,properties=DialogProperties(usePlatformDefaultWidth=false)){
@@ -69,10 +69,10 @@ internal fun WorldHomeEditor(props:List<DigitalRoomProp>,onDismiss:()->Unit,onSa
                         val visible=if(moving) props.filterNot{it.item.id==selected} else props
                         drawDigitalHomeWorld(visible,.55f)
                         if(original!=null && at!=null){
-                            val b=original.bounds
-                            val target=WorldRectangle(at.x-b.width/2,at.y-b.height/2,at.x+b.width/2,at.y+b.height/2)
-                            val valid=canPlaceOwnerFurniture(props,original.item.id,at)||giftSurfacePosition(props,original.item.id,at)!=null
-                            val preview=original.copy(item=original.item.copy(position="xy:0,0"+if(flip)",flip" else ""),bounds=target)
+                            val (w,h)=if(original.item.position.startsWith("surface:") && !moving) original.bounds.width to original.bounds.height else orientedFurnitureSize(original.style.kind,rotation)
+                            val target=WorldRectangle(at.x-w/2,at.y-h/2,at.x+w/2,at.y+h/2)
+                            val valid=canPlaceOwnerFurniture(props,original.item.id,at,rotation)||giftSurfacePosition(props,original.item.id,at)!=null
+                            val preview=original.copy(item=original.item.copy(position="xy:0,0,rot:$rotation"),bounds=target)
                             if(moving) drawDigitalProp(preview,.55f)
                             drawRect(if(valid)Color(0xFF4F936F) else Color(0xFFCE6A6A),Offset(target.left,target.top),Size(target.width,target.height),style=Stroke(7f))
                         }
@@ -80,7 +80,12 @@ internal fun WorldHomeEditor(props:List<DigitalRoomProp>,onDismiss:()->Unit,onSa
                 }
                 Text(status,fontSize=12.sp,color=Color(0xFF624A40),modifier=Modifier.padding(top=6.dp))
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                    TextButton(enabled=selected!=null,onClick={flip=!flip;commit()}){Text("左右转向")}
+                    TextButton(enabled=selected!=null,onClick={
+                        val prop=latestProps.firstOrNull{it.item.id==selected} ?: return@TextButton
+                        val previous=rotation;rotation=(rotation+if(supportsSideFurniture(prop.style.kind))90 else 180)%360
+                        val at=point
+                        if(at!=null&&canPlaceOwnerFurniture(latestProps,prop.item.id,at,rotation))commit() else {rotation=previous;status="转向后空间不足"}
+                    }){Text("旋转 / 转向")}
                     TextButton(enabled=selected!=null,onClick={commit()}){Text("保存位置")}
                     TextButton(enabled=selected!=null,onClick={select(null)}){Text("取消选中")}
                 }

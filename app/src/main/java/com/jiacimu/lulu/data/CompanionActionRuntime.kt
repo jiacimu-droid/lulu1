@@ -1176,6 +1176,12 @@ internal object CompanionActionRuntime {
                     SharedExperienceTimeline.record(eventId=id,characterId=characterId,channel="数字世界",speaker=character.displayName,content=summary,occurredAt=now)
                     return@runCatching CompanionActionResult(true,summary,evidenceId=id)
                 }
+                if(worldAction=="customize_world_body") {
+                    require(DigitalLifeProfileStore.isEnabled(characterId)) { "没有数字身体" }
+                    val ledger=com.jiacimu.lulu.games.SkyfallLedger(context)
+                    ledger.customizeBody("role:$characterId",args.optInt("hairStyle",-1),args.optInt("hairColor",-1),args.optInt("skinTone",-1))
+                    return@runCatching CompanionActionResult(true,"已保存本人数字身体外观",evidenceId="body:$characterId:${now.toEpochMilli()}")
+                }
                 if (worldAction == "wear_world_item") {
                     require(DigitalLifeProfileStore.isEnabled(characterId)) { "只有数字生命可换装" }
                     val sku = args.optString("sku").trim()
@@ -1275,6 +1281,7 @@ internal object CompanionActionRuntime {
                                 "前往活动地点失败：${travel.summary}")
                     }
                 }
+                if(worldAction=="use_location" && activityId in DigitalWorldEconomy.shopActions) require(args.optString("transactionId").isNotBlank()) { "购买需提供 transactionId，重试保持同一编号" }
                 val worldResult = DigitalWorldStore.performAction(characterId, worldAction, args, now)
                 if (worldResult.success) {
                     // The executor records a single authoritative world action.

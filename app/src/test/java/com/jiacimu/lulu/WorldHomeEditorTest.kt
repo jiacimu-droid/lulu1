@@ -20,6 +20,27 @@ class WorldHomeEditorTest {
         val moved=buildDigitalRoomProps(listOf(table.copy(position="xy:900,650"),gift.copy(position=surface)))
         assertEquals(300f,moved.first{it.item.id=="gift"}.bounds.center.x-flower.bounds.center.x,.01f)
     }
+    @Test fun rotatedBedHasRotatedCollisionAndStoredFurnitureIsNotVisible() {
+        val bed=item("bed","bed_cream","奶油软床","xy:600,500,rot:90")
+        val props=buildDigitalRoomProps(listOf(bed))
+        assertEquals(90,props.single().rotation)
+        assertEquals(148f,props.single().bounds.width,.01f)
+        assertEquals(245f,props.single().bounds.height,.01f)
+        assertTrue(buildDigitalRoomProps(listOf(bed.copy(position="stored:"+bed.position))).isEmpty())
+    }
+    @Test fun attachedGiftHidesWithStoredTableAndReturnsAtOriginalPosition() {
+        val table=item("table","table","原木桌","xy:600,500")
+        val gift=item("gift","world_gift_plush","毛绒玩偶","surface:table,0.5")
+        assertEquals(2,buildDigitalRoomProps(listOf(table,gift)).size)
+        assertTrue(buildDigitalRoomProps(listOf(table.copy(position="stored:"+table.position),gift)).isEmpty())
+    }
+    @Test fun depthOrderingHonorsFurnitureAndRestingPerson() {
+        val sofa=item("sofa","sofa_cream","奶油沙发","xy:600,500")
+        val props=buildDigitalRoomProps(listOf(sofa))
+        fun actor(id:String,y:Float,resting:String?=null)=WorldSceneActor(id,WorldVector(600f,y),1f,if(resting==null)ResidentPose.STAND else ResidentPose.SIT,androidx.compose.ui.graphics.Color.White,com.jiacimu.lulu.games.SkyfallLedger.WorldAppearance(),false,restingOn=resting)
+        val order=worldDepthNodes(props,listOf(actor("behind",400f),actor("seated",500f,"sofa"),actor("front",650f))).map{it.actor?.id ?: it.prop?.item?.id}
+        assertEquals(listOf("behind","sofa","seated","front"),order)
+    }
     @Test fun exactCoordinatesAndFacingArePreserved() {
         val sofa=item("sofa","sofa_cream","奶油沙发","xy:600,500,flip")
         val props=buildDigitalRoomProps(listOf(sofa))

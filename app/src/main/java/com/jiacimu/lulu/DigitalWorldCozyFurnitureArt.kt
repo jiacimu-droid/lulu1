@@ -95,6 +95,12 @@ internal fun DrawScope.drawCozyPixelFurniture(prop: DigitalRoomProp, base: Color
                 }
             }
             DigitalFurnitureKind.SOFA -> {
+                if(prop.rotation%180!=0){
+                    box(deep,0,0,15,31);box(pale,2,2,11,27);box(fabric,13,2,32,28)
+                    box(deep,10,0,37,6);box(deep,10,26,37,6);box(pale,15,7,28,9);box(fabric,15,17,28,8)
+                    box(Color(0xFFF3DCC6),12,8,12,7);box(Color(0xFFB4C1A3),12,18,12,7)
+                    return@withTransform
+                }
                 px(line,3,27,5,4);px(wood,4,27,3,3);px(line,40,27,5,4);px(wood,41,27,3,3)
                 box(deep,2,-6,44,22);box(fabric,4,-5,40,16)
                 val n=if(prop.style.pattern=="modular") 3 else 2
@@ -104,6 +110,12 @@ internal fun DrawScope.drawCozyPixelFurniture(prop: DigitalRoomProp, base: Color
                 px(Color(0xFFC99589),13,4,1,3);px(Color(0xFFC99589),12,5,3,1)
             }
             DigitalFurnitureKind.BED -> {
+                if(prop.rotation%180!=0){
+                    box(wood,1,0,46,31);box(lightWood,0,-4,10,35);box(Color(0xFFFFF1DF),8,2,36,26)
+                    box(Color(0xFFFFF9ED),9,4,12,10);box(Color(0xFFFFF9ED),9,17,12,9)
+                    box(fabric,23,2,21,26);px(pale,24,4,2,22);if(prop.style.pattern in setOf("stripe","check"))repeat(4){i->px(pale,27,5+i*5,15,1)}
+                    px(wood,3,29,42,2);return@withTransform
+                }
                 box(wood,1,-5,46,36);box(lightWood,2,-6,44,8);box(Color(0xFFFFF1DF),3,2,42,25)
                 box(Color(0xFFFFF9ED),6,4,16,8);box(Color(0xFFFFF9ED),26,4,16,8)
                 box(fabric,3,14,42,15);px(pale,5,15,38,2)
@@ -124,6 +136,7 @@ internal fun DrawScope.drawCozyPixelFurniture(prop: DigitalRoomProp, base: Color
                 box(Color(0xFF52575D),1,-14,46,28);px(Color(0xFF7F9A99),4,-11,40,22);px(Color(0xFFC7D9D1),6,-9,16,1);px(Color(0xFF4C716F),5,8,38,2);px(line,20,12,8,3)
             }
             DigitalFurnitureKind.CHAIR -> {
+                if(prop.rotation%180!=0){box(wood,3,-7,12,31);box(fabric,5,-5,8,25);box(pale,13,11,29,16);px(wood,15,25,3,6);px(wood,37,25,3,6);return@withTransform}
                 box(wood,9,-10,30,25);box(fabric,11,-7,26,17);box(wood,7,10,34,17);box(pale,9,12,30,12)
                 px(line,9,25,4,6);px(wood,10,25,2,5);px(line,35,25,4,6);px(wood,36,25,2,5)
             }

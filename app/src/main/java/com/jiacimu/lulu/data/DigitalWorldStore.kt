@@ -471,7 +471,7 @@ object DigitalWorldStore {
                     val ownerId = if (currentLocation.startsWith("resident-home:"))
                         ResidentCharacterBridge.characterId(currentLocation.removePrefix("resident-home:"))
                         else currentLocation.removePrefix("home:")
-                    val item = mutable.value.items.firstOrNull { it.id == itemId && it.ownerCharacterId == ownerId }
+                    val item = mutable.value.items.firstOrNull { it.id == itemId && it.ownerCharacterId == ownerId && !it.position.startsWith("stored:") }
                         ?: error("指定家具不在角色当前所在地点")
                     val blocked = DigitalWorldLifeEventStore.blockingSummaryForItem(item.id)
                     require(blocked == null || activityId !in setOf("lie_down", "rest", "nap", "sleep", "sit", "curl_up")) {
@@ -493,7 +493,7 @@ object DigitalWorldStore {
                         activityId.ifBlank { "(缺失)" } + "；此地可用：" +
                         DigitalWorldActivityCatalog.locationOptions(locationCode)
                             .joinToString("/") { it.first }.ifBlank { "(无)" })
-                    DigitalWorldActivityStateStore.apply(characterId, null, activityId, description, now)
+                    DigitalWorldActivityStateStore.apply(characterId, null, activityId, description, now, args.optString("transactionId").takeIf{it.isNotBlank()})
                 }
                 "handle_incident" -> {
                     val incidentId = args.optString("incidentId").trim()

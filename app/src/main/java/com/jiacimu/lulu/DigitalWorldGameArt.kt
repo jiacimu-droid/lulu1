@@ -29,7 +29,8 @@ internal data class DigitalRoomProp(
     val bounds: WorldRectangle,
     val blocksMovement: Boolean,
 ) {
-    val flipped: Boolean get() = item.position.endsWith(",flip")
+    val rotation: Int get() = worldFurnitureRotation(item.position)
+    val flipped: Boolean get() = rotation==180 || rotation==270
     val obstacle: WorldObstacle? = if (blocksMovement) {
         WorldObstacle(item.id, bounds, item.name, digitalFurnitureAction(item, style.kind))
     } else null
@@ -62,7 +63,8 @@ internal fun buildDigitalRoomProps(items: List<DigitalWorldItem>): List<DigitalR
             WorldVector(800f, 670f), WorldVector(470f, 760f), WorldVector(1_130f, 760f), WorldVector(800f, 875f),
         )
         val style = DigitalFurnitureCatalog.resolve(item)
-        result += DigitalRoomProp(item, style, centeredBounds(worldFurniturePoint(item.position) ?: spots[index % spots.size], 350f, 205f), false)
+        val (w,h)=orientedFurnitureSize(style.kind,worldFurnitureRotation(item.position))
+        result += DigitalRoomProp(item, style, centeredBounds(worldFurniturePoint(item.position) ?: spots[index % spots.size], w,h), false)
     }
 
     val occupied = mutableListOf<WorldRectangle>()
@@ -75,7 +77,7 @@ internal fun buildDigitalRoomProps(items: List<DigitalWorldItem>): List<DigitalR
     floorItems.forEachIndexed { index, item ->
         val style = DigitalFurnitureCatalog.resolve(item)
         val kind = style.kind
-        val (w, h) = furnitureSize(kind)
+        val (w, h) = orientedFurnitureSize(kind,worldFurnitureRotation(item.position))
         val semantic = semanticSpots(item.position)
         val preferred = preferredFurnitureSpots(kind)
         val candidates = (semantic + preferred + genericFurnitureSpots()).distinct()
@@ -141,9 +143,18 @@ internal fun worldFurniturePoint(position: String): WorldVector? {
     return if (x.isFinite() && y.isFinite()) WorldVector(x,y) else null
 }
 
-internal fun canPlaceOwnerFurniture(props: List<DigitalRoomProp>, id: String, point: WorldVector): Boolean {
+internal fun worldFurnitureRotation(position:String):Int {
+    val text=position.substringAfterLast(",")
+    return if(text=="flip")180 else text.removePrefix("rot:").toIntOrNull()?.takeIf{ text.startsWith("rot:") && it in setOf(0,90,180,270)} ?: 0
+}
+internal fun supportsSideFurniture(kind:DigitalFurnitureKind):Boolean = kind in setOf(DigitalFurnitureKind.BED,DigitalFurnitureKind.SOFA,DigitalFurnitureKind.CHAIR,DigitalFurnitureKind.TABLE,DigitalFurnitureKind.COFFEE_TABLE,DigitalFurnitureKind.DESK,DigitalFurnitureKind.RUG)
+internal fun orientedFurnitureSize(kind:DigitalFurnitureKind,rotation:Int):Pair<Float,Float> {
+    val (w,h)=furnitureSize(kind)
+    return if(supportsSideFurniture(kind)&&rotation%180!=0) h to w else w to h
+}
+internal fun canPlaceOwnerFurniture(props: List<DigitalRoomProp>, id: String, point: WorldVector, rotation:Int?=null): Boolean {
     val prop = props.firstOrNull { it.item.id == id } ?: return false
-    val (w,h)=if(prop.item.position.startsWith("surface:")) furnitureSize(prop.style.kind) else prop.bounds.width to prop.bounds.height
+    val (w,h)=if(rotation!=null || prop.item.position.startsWith("surface:")) orientedFurnitureSize(prop.style.kind,rotation ?: prop.rotation) else prop.bounds.width to prop.bounds.height
     val b = centeredBounds(point,w,h)
     val wall = prop.style.kind in setOf(DigitalFurnitureKind.WALL_ART,DigitalFurnitureKind.CLOCK,DigitalFurnitureKind.MIRROR)
     if (b.left < 70f || b.right > 1530f || b.top < (if(wall) 75f else 248f) || b.bottom > (if(wall) 220f else 975f)) return false

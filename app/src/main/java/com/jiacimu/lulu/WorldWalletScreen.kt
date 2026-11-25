@@ -168,6 +168,7 @@ internal fun WorldOwnerHomeItemsDialog(onDismiss: () -> Unit) {
     val placed = remember(rev) { ledger.placedGifts("user") }
     val origins=remember(rev){ledger.giftOrigins("user")}
     val furniture = world.items.filter { it.ownerCharacterId == DigitalWorldStore.OWNER_HOME_ID }
+    val shownFurniture=remember(furniture){buildDigitalRoomProps(furniture).map{it.item.id}.toSet()}
     var mode by remember { mutableStateOf(0) }
     var showBodyEditor by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
@@ -213,7 +214,7 @@ internal fun WorldOwnerHomeItemsDialog(onDismiss: () -> Unit) {
                             items(furniture, key = { it.id }) { item ->
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     FurnitureSticker(item,DigitalFurnitureCatalog.resolve(item),preview=true)
-                                    Column(Modifier.weight(1f)) { Text(item.name); Text(if(item.position.startsWith("stored:")) "仓库中" else "房间中", fontSize = 11.sp) }
+                                    Column(Modifier.weight(1f)) { Text(item.name); Text(if(item.position.startsWith("stored:")) "仓库中" else if(item.id in shownFurniture) "房间中" else "空间不足 · 待布置", fontSize = 11.sp) }
                                     TextButton(onClick = { runCatching{DigitalWorldStore.setOwnerFurnitureStored(item.id,!item.position.startsWith("stored:"))}.onFailure{message=it.message.orEmpty()} }) { Text(if(item.position.startsWith("stored:")) "摆出" else "收起") }
                                 }
                             }

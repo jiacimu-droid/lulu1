@@ -125,6 +125,23 @@ class SkyfallLedgerTest {
         assertThrows(IllegalArgumentException::class.java){book.customizeBody("user",9,0,0)}
     }
 
+    @Test fun selectedGiftOriginAndRepeatedPurchaseAreAccountSafe() {
+        val ledger=SkyfallLedger(app)
+        val a=ledger.buy("role:a","甲","user","毛绒玩偶",150,"gift-a")
+        val b=ledger.buy("role:b","乙","user","毛绒玩偶",150,"gift-b")
+        val balance=ledger.wallet("role:b","乙")
+        assertEquals(b,ledger.buy("role:b","乙","user","毛绒玩偶",150,"gift-b"))
+        assertEquals(balance,ledger.wallet("role:b","乙"))
+        assertEquals(2,ledger.inventoryCount("user","毛绒玩偶"))
+        val chosen=ledger.placeGift("user","毛绒玩偶",b)
+        assertEquals("role:b",ledger.placedGifts("user").single().giver)
+        assertThrows(IllegalArgumentException::class.java){ledger.placeGift("user","毛绒玩偶",b)}
+        assertThrows(IllegalArgumentException::class.java){ledger.placeGift("role:a","毛绒玩偶",a)}
+        ledger.storeGift("user",chosen)
+        assertTrue(ledger.giftOrigins("user").any{it.receiptId==b && !it.placed})
+        assertEquals(2,ledger.inventoryCount("user","毛绒玩偶"))
+    }
+
     @Test fun wardrobeAndFoodAreOwnedPersistentAndDoNotDuplicate() {
         app.getSharedPreferences("skyfall_wallets_v1", Context.MODE_PRIVATE).edit().clear().commit()
         val book=SkyfallLedger(app)
