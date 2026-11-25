@@ -162,9 +162,101 @@ internal class SkyfallLedger(context: Context) {
         ?: JSONObject().also { db.put("wallets", it) }
 
     private fun getWallet(db: JSONObject, id: String, name: String): JSONObject =
-        wallets(db).optJSONObject(id) ?: JSONObject().put("coins", 0L)
+        wallets(db).optJSONObject(id) ?: JSONObject().put("coins", 1500L)
             .put("name", name).put("day", "").put("hour", -1L)
             .also { wallets(db).put(id, it) }
+
+    // Retain the old storage file and lock: all world spending and jump settlement
+    // share the same authoritative wallet and survive process death.
+    fun wallet(id: String, name: String): Long = synchronized(lock) {
+        val db = read()
+        val existing = wallets(db).optJSONObject(id)
+        val account = getWallet(db, id, name)
+        if (existing == null) save(db)
+        account.getLong("coins")
+    }
+
+    private fun receipts(db: JSONObject): JSONObject = db.optJSONObject("worldReceipts")
+        ?: JSONObject().also { db.put("worldReceipts", it) }
+
+    fun credit(id: String, name: String, amount: Long, receipt: String): Boolean = synchronized(lock) {
+        require(amount > 0 && receipt.isNotBlank())
+        val db = read()
+        val rs = receipts(db)
+        if (rs.has(receipt)) return@synchronized false
+        val a = getWallet(db, id, name)
+        a.put("coins", Math.addExact(a.getLong("coins"), amount))
+        rs.put(receipt, JSONObject().put("owner", id).put("amount", amount))
+        save(db)
+        true
+    }
+
+    private fun inventory(db: JSONObject, id: String): JSONObject {
+        val all = db.optJSONObject("worldInventory") ?: JSONObject().also { db.put("worldInventory", it) }
+        return all.optJSONObject(id) ?: JSONObject().also { all.put(id, it) }
+    }
+
+    fun inventoryCount(id: String, sku: String): Int = synchronized(lock) {
+        inventory(read(), id).optInt(sku)
+    }
+
+    fun inventorySummary(id: String): String = synchronized(lock) {
+        val inv = inventory(read(), id)
+        inv.keys().asSequence().sorted().map { "${it} ×${inv.optInt(it)}" }.joinToString("、")
+    }
+
+    fun buy(id: String, name: String, recipient: String, sku: String, price: Long) = synchronized(lock) {
+        require(price > 0 && sku.isNotBlank() && recipient.isNotBlank())
+        val db = read()
+        val account = getWallet(db, id, name)
+        require(account.getLong("coins") >= price) { "世界币不足，需要 $price 枚" }
+        val inv = inventory(db, recipient)
+        val count = inv.optInt(sku)
+        require(count < 100) { "该物品库存已满" }
+        account.put("coins", account.getLong("coins") - price)
+        inv.put(sku, count + 1)
+        receipts(db).put("purchase-" + UUID.randomUUID(), JSONObject()
+            .put("owner", id).put("recipient", recipient).put("sku", sku).put("amount", -price))
+        save(db)
+    }
+
+    fun consume(id: String, sku: String) = synchronized(lock) {
+        val db = read()
+        val inv = inventory(db, id)
+        val count = inv.optInt(sku)
+        require(count > 0) { "随身没有这件物品" }
+        if (count == 1) inv.remove(sku) else inv.put(sku, count - 1)
+        save(db)
+    }
+
+    // Payment and delivery intent commit together; the world store acknowledges
+    // only after persisting the actual item and recovers pending delivery on restart.
+    fun reserveFurniture(id: String, name: String, price: Long, item: JSONObject) = synchronized(lock) {
+        require(price > 0)
+        val db = read()
+        val rs = receipts(db)
+        val key = "furniture-" + item.getString("id")
+        if (rs.has(key)) return@synchronized
+        val account = getWallet(db, id, name)
+        require(account.getLong("coins") >= price) { "世界币不足，需要 $price 枚" }
+        account.put("coins", account.getLong("coins") - price)
+        rs.put(key, JSONObject().put("owner", id).put("amount", -price).put("pendingFurniture", item))
+        save(db)
+    }
+
+    fun pendingFurniture(): List<JSONObject> = synchronized(lock) {
+        val rs = receipts(read())
+        rs.keys().asSequence().mapNotNull { rs.optJSONObject(it)?.optJSONObject("pendingFurniture") }.toList()
+    }
+
+    fun acknowledgeFurniture(itemId: String) = synchronized(lock) {
+        val db = read()
+        val receipt = receipts(db).optJSONObject("furniture-$itemId") ?: return@synchronized
+        if (receipt.has("pendingFurniture")) {
+            receipt.remove("pendingFurniture")
+            save(db)
+        }
+    }
 
     fun snapshot(): SkyfallSnapshot = synchronized(lock) {
         val db = read()
@@ -192,19 +284,10 @@ internal class SkyfallLedger(context: Context) {
         }, db.optJSONObject("series")?.let(::parseSeries))
     }
 
-    fun claim(id: String, name: String, daily: Boolean, now: Instant = Instant.now()): Boolean = synchronized(lock) {
-        val db = read()
-        val person = getWallet(db, id, name)
-        val dayKey = LocalDate.ofInstant(now, ZoneId.systemDefault()).toString()
-        val hourKey = SkyfallRules.currentHourSlot(now)
-        if (daily && person.optString("day") >= dayKey) return@synchronized false
-        if (!daily && person.optLong("hour", -1L) >= hourKey) return@synchronized false
-        val gift = if (daily) SkyfallRules.DAILY_GIFT else SkyfallRules.HOURLY_GIFT
-        person.put("coins", Math.addExact(person.optLong("coins"), gift))
-        person.put("name", name)
-        if (daily) person.put("day", dayKey) else person.put("hour", hourKey)
-        save(db)
-        true
+    @Deprecated("World currency is earned outside skyfall")
+    fun claim(id: String, name: String, daily: Boolean, now: Instant = Instant.now()): Boolean {
+        wallet(id, name)
+        return false
     }
 
     /** Start a persistent ten-round match; all entrants' opening balances are snapshotted.
@@ -223,7 +306,7 @@ internal class SkyfallLedger(context: Context) {
             entrants.map { (id, name) ->
                 val account = getWallet(db, id, name)
                 val opening = account.optLong("coins")
-                require(opening >= 100L) { "$name 至少需要100枚游戏币才能报名十轮赛，可先领取赠币" }
+                require(opening >= 100L) { "$name 至少需要100枚世界币才能报名十轮赛，可通过工作或其他比赛赚取" }
                 SkyfallSeriesSeat(id, name, opening)
             })
         db.put("series", writeSeries(series))
@@ -243,7 +326,7 @@ internal class SkyfallLedger(context: Context) {
         val ws = wallets(db)
         bets.forEach { bet ->
             val account = getWallet(db, bet.id, bet.name)
-            require(SkyfallRules.validStake(bet.stake, account.optLong("coins"))) { bet.name + "的游戏币不足" }
+            require(SkyfallRules.validStake(bet.stake, account.optLong("coins"))) { bet.name + "的世界币不足" }
             if (series != null) {
                 val seat = series.seats.first { it.id == bet.id }
                 val matchBank = Math.addExact(seat.opening, seat.net).coerceAtLeast(0L)
@@ -393,7 +476,7 @@ internal class SkyfallLedger(context: Context) {
         players.forEach { bet ->
             val account = getWallet(db, bet.id, bet.name)
             require(SkyfallRules.validStake(bet.stake, account.optLong("coins"))) {
-                bet.name + "本局游戏币不足，仍未开始比赛"
+                bet.name + "本局世界币不足，仍未开始比赛"
             }
         }
         val crash = SkyfallRules.drawCrash()

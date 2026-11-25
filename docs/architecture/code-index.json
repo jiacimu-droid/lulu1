@@ -507,7 +507,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/BoardDiceGames.kt",
-        "line": 779
+        "line": 786
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
@@ -2341,7 +2341,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GameLiveSession.kt",
-        "line": 129
+        "line": 130
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/IslandCompanionVoice.kt",
@@ -3192,10 +3192,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/BoardDiceGames.kt",
         "line": 102
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/BoardDiceGames.kt",
-        "line": 822
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityEventBudget.kt",
@@ -16321,7 +16317,7 @@
     "place": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/BoardDiceGames.kt",
-        "line": 798
+        "line": 810
       }
     ],
     "finishAdventure": [
@@ -16499,37 +16495,37 @@
     "setMicrophoneEnabled": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GameLiveSession.kt",
-        "line": 80
+        "line": 81
       }
     ],
     "changeCompanionAudioEnabled": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GameLiveSession.kt",
-        "line": 90
+        "line": 91
       }
     ],
     "receiveOwner": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GameLiveSession.kt",
-        "line": 99
+        "line": 100
       }
     ],
     "companionSaid": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GameLiveSession.kt",
-        "line": 110
+        "line": 111
       }
     ],
     "fixedHostSaid": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GameLiveSession.kt",
-        "line": 122
+        "line": 123
       }
     ],
     "connectAudio": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GameLiveSession.kt",
-        "line": 135
+        "line": 137
       }
     ],
     "typeFor": [
@@ -16559,31 +16555,31 @@
     "recordOwner": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GameTeamConversationTimeline.kt",
-        "line": 26
+        "line": 28
       }
     ],
     "recordCompanion": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GameTeamConversationTimeline.kt",
-        "line": 34
+        "line": 36
       }
     ],
     "recordSoupConclusion": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GameTeamConversationTimeline.kt",
-        "line": 81
+        "line": 83
       }
     ],
     "recordEngineAcceptedAction": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GameTeamConversationTimeline.kt",
-        "line": 142
+        "line": 144
       }
     ],
     "recentLines": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GameTeamConversationTimeline.kt",
-        "line": 170
+        "line": 172
       }
     ],
     "vectorFor": [
@@ -25392,6 +25388,12 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/games/GameTeamSpeechPressureTest.kt",
         "line": 17
+      }
+    ],
+    "GomokuLiveDecisionTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/games/GomokuLiveDecisionTest.kt",
+        "line": 10
       }
     ],
     "IslandActorPlayTest": [
@@ -41846,8 +41848,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/BoardDiceGames.kt",
-      "lines": 925,
-      "sha256": "6905e8ed8918ab9ce9199f3edfde2c2e4828ddd2407b247899b529389129c6b4",
+      "lines": 924,
+      "sha256": "47c3c63a07e07568391db395fb7a14d77facd6f6951d4dfb37bac7702acf4caf",
       "symbols": [
         {
           "name": "persistMatch",
@@ -41871,15 +41873,11 @@
         },
         {
           "name": "finish",
-          "line": 779
+          "line": 786
         },
         {
           "name": "place",
-          "line": 798
-        },
-        {
-          "name": "reset",
-          "line": 822
+          "line": 810
         }
       ]
     },
@@ -42147,37 +42145,43 @@
       ]
     },
     {
+      "path": "app/src/main/java/com/jiacimu/lulu/games/GameLiveBoardDecisions.kt",
+      "lines": 109,
+      "sha256": "a436b05f35483d8aac3a60e0250c18483e5aa69c7a97bba0b67bfcfac76e7266",
+      "symbols": []
+    },
+    {
       "path": "app/src/main/java/com/jiacimu/lulu/games/GameLiveSession.kt",
-      "lines": 326,
-      "sha256": "b57835a37b589d6bf4542a2fba82c43cc4f1e16b0ca533a419952fc3bfd168db",
+      "lines": 328,
+      "sha256": "aa398f6f2bff8d24c60a9b2fb007791becab8022cad106c4b82f39cb6d5ddbaf",
       "symbols": [
         {
           "name": "setMicrophoneEnabled",
-          "line": 80
+          "line": 81
         },
         {
           "name": "changeCompanionAudioEnabled",
-          "line": 90
+          "line": 91
         },
         {
           "name": "receiveOwner",
-          "line": 99
+          "line": 100
         },
         {
           "name": "companionSaid",
-          "line": 110
+          "line": 111
         },
         {
           "name": "fixedHostSaid",
-          "line": 122
+          "line": 123
         },
         {
           "name": "close",
-          "line": 129
+          "line": 130
         },
         {
           "name": "connectAudio",
-          "line": 135
+          "line": 137
         }
       ]
     },
@@ -42261,28 +42265,28 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/GameTeamConversationTimeline.kt",
-      "lines": 179,
-      "sha256": "76210c48d5f2b1a2376a427b1c56d4853525cf3606d34a3231a06d23fb48d4fb",
+      "lines": 181,
+      "sha256": "639fe5de56849d9a068023cbfc6b1cce38edfb9e432cbe54737cf0e23a08845b",
       "symbols": [
         {
           "name": "recordOwner",
-          "line": 26
+          "line": 28
         },
         {
           "name": "recordCompanion",
-          "line": 34
+          "line": 36
         },
         {
           "name": "recordSoupConclusion",
-          "line": 81
+          "line": 83
         },
         {
           "name": "recordEngineAcceptedAction",
-          "line": 142
+          "line": 144
         },
         {
           "name": "recentLines",
-          "line": 170
+          "line": 172
         }
       ]
     },
@@ -43938,12 +43942,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallGameScreen.kt",
-      "lines": 854,
-      "sha256": "cebf66d7969943ea750716694829ea33e0462f0ff8e723983ba1c68b39f4eb2d",
+      "lines": 904,
+      "sha256": "b40cb01baa4024dbba7f8d4082a401a62ff517ad29d620a0b4b3d97bc51dbee5",
       "symbols": [
         {
           "name": "refresh",
-          "line": 123
+          "line": 131
         }
       ]
     },
@@ -54155,6 +54159,17 @@
         {
           "name": "GameTeamSpeechPressureTest",
           "line": 17
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/games/GomokuLiveDecisionTest.kt",
+      "lines": 21,
+      "sha256": "6a7c2ecd531dfa56b2b757c7cc6c02d264598b1edfb0719701837b4219f111b8",
+      "symbols": [
+        {
+          "name": "GomokuLiveDecisionTest",
+          "line": 10
         }
       ]
     },

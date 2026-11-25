@@ -180,7 +180,9 @@ internal object DigitalWorldActivityCatalog {
             "slow_drink" to "慢慢喝一会儿",
             "cafe_linger" to "在店里放空一会儿",
         )
+        DigitalWorldPublicPlaces.SHOP -> DigitalWorldEconomy.shopOptions
         DigitalWorldPublicPlaces.COURTYARD -> listOf(
+            "community_work" to "完成一次庭院公共整理工作（每日一次，120世界币）",
             "courtyard_walk" to "沿庭院慢慢散步",
             "courtyard_sit" to "去长椅坐坐",
             "watch_sky" to "抬头看看天色",

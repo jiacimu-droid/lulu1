@@ -280,7 +280,7 @@ internal object AutonomousDuelGames {
             )
             val ledger = SkyfallLedger(context)
             actors.forEachIndexed { index, actor ->
-                ledger.claim("role:$actor", names[index], daily = true, now = now)
+                ledger.wallet("role:$actor", names[index])
             }
             val outcome = ledger.settleRoleDuel("duel-$id", bets, now.toEpochMilli())
             val details = outcome.results.joinToString("；") { result ->

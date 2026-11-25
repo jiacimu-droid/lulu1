@@ -795,6 +795,9 @@ internal fun GomokuScreen(store: LuluGameStore, runId: String, onRestart: () -> 
             if (outcome == "用户获胜") 20 else 5,
             "用户执黑、${character.displayName}执白，共走${moves}手，结果：$outcome。",
             JSONObject().put("outcome", outcome).put("moves", moves).put("board", JSONArray(finalBoard)).toString(),
+            characterIdOverride = characterId,
+            playedWithCharacterOverride = true,
+            recordIdOverride = runId,
         )
         saveGameAsSharedMemory(scope, store, recordId)
         requestGameRoleResponse(
