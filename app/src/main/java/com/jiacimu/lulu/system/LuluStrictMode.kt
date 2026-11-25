@@ -85,11 +85,14 @@ internal object LuluStrictMode {
                 LuluScreenAwareness.appTracking(context) }
     }
 
+    internal fun isOwnPackage(pkg: String, runtimePackage: String): Boolean =
+        pkg.isNotBlank() && (pkg == runtimePackage || pkg == "app.lulu" || pkg == "com.jiacimu.lulu")
+
     internal fun shouldReturn(
         mode: String, foreground: String, lulu: String,
         exceptions: Set<String>, isProtected: Boolean,
         blockedPackages: Set<String> = emptySet(),
-    ): Boolean = foreground.isNotBlank() && foreground != lulu && !isProtected &&
+    ): Boolean = foreground.isNotBlank() && !isOwnPackage(foreground, lulu) && !isProtected &&
         when (mode) {
             // Lockdown is an explicit separate role choice. No custom allowlist
             // overrides it; Android/system/privacy exceptions are still enforced.
@@ -206,7 +209,7 @@ internal object LuluStrictMode {
             val pkg = blockedArray.optString(index)
             if (!pkg.matches(Regex("[a-zA-Z0-9_]+(\\.[a-zA-Z0-9_]+)+")))
                 return response(false, "invalid", "禁止应用必须是真实包名")
-            if (LuluScreenAwareness.isExcluded(context, pkg) || pkg == context.packageName || pkg == ownerLauncher)
+            if (LuluScreenAwareness.isExcluded(context, pkg) || isOwnPackage(pkg, context.packageName) || pkg == ownerLauncher)
                 return response(false, "denied", "系统、隐私或露露机自身不能加入禁止应用")
             blocked.add(pkg)
         }
@@ -317,7 +320,7 @@ internal object LuluStrictMode {
         }
         val homePackage = LuluAccessibilityService.ownerHomePackage(context)
         // A launcher is a safe escape surface, never something to intercept.
-        val interrupt = homePackage != null && foreground != homePackage &&
+        val interrupt = !LuluAccessibilityService.ownerAppVisible(context) && homePackage != null && foreground != homePackage &&
             shouldReturn(session.optString("mode"), foreground,
                 context.packageName, except, false, blocked)
         val attempt = interrupt && (changed || now - lastReturnAttemptAt >= LOCAL_SAMPLE_GAP)

@@ -240,10 +240,28 @@ class LuluAccessibilityService : AccessibilityService() {
                 ?.activityInfo?.packageName?.takeIf { it.isNotBlank() && it != "android" }
         }
 
+        /** A positive self-visibility signal overrides a stale foreign root.
+         * Only display 0 may affect the owner's app-lock decisions. */
+        internal fun ownerAppVisible(context: android.content.Context, event: AccessibilityEvent? = null): Boolean {
+            if (com.jiacimu.lulu.AutomaticVoiceForeground.ownerActivityVisible()) return true
+            val runtime = context.applicationContext.packageName
+            if (event != null && (Build.VERSION.SDK_INT < 30 || event.displayId == Display.DEFAULT_DISPLAY) &&
+                LuluStrictMode.isOwnPackage(event.packageName?.toString().orEmpty(), runtime)) return true
+            val service = instance ?: return false
+            val windows = if (Build.VERSION.SDK_INT >= 30)
+                service.windowsOnAllDisplays.get(Display.DEFAULT_DISPLAY).orEmpty() else service.windows.orEmpty()
+            return windows.any { window ->
+                (window.isActive || window.isFocused) &&
+                    window.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION &&
+                    LuluStrictMode.isOwnPackage(window.root?.packageName?.toString().orEmpty(), runtime)
+            }
+        }
+
         /** Home is an accessibility global action, not force-stop or an
          * application lock. A true return result still requires observation. */
         fun requestOwnerHome(): Boolean {
             val service = instance ?: return false
+            if (ownerAppVisible(service)) return false
             return runCatching {
                 service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
             }.getOrDefault(false)
