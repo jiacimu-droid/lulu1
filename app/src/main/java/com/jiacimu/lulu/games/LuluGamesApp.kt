@@ -121,7 +121,7 @@ fun LuluGamesApp(
     var pendingRoute by remember { mutableStateOf<GameRoute?>(null) }
     var endGameConfirmation by remember(route) { mutableStateOf(false) }
     var endGameError by remember(route) { mutableStateOf("") }
-    val gomokuRunId = remember(route) { java.util.UUID.randomUUID().toString() }
+    var gomokuRunId by remember(route) { mutableStateOf(java.util.UUID.randomUUID().toString()) }
     val context = LocalContext.current
 
     fun stepBack() {
@@ -406,7 +406,11 @@ fun LuluGamesApp(
                 GameRoute.TurtleSoup -> TurtleSoupScreen(store)
                 GameRoute.YachtDice -> YachtDiceScreen(store)
                 GameRoute.Skyfall -> SkyfallGameScreen(store, soundEnabled = bgmEnabled)
-                GameRoute.Gomoku -> GomokuScreen(store)
+                GameRoute.Gomoku -> key(gomokuRunId) {
+                    GomokuScreen(store, gomokuRunId, onRestart = {
+                        gomokuRunId = java.util.UUID.randomUUID().toString()
+                    })
+                }
                 GameRoute.MemoryMatch -> ImmersiveMemoryMatchScreen(store)
                 GameRoute.Records -> GameRecordsScreen(state, store, onReplay = { route = GameRoute.Replay(it) })
                 is GameRoute.Replay -> GameReplayScreen(

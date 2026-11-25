@@ -77,6 +77,7 @@ internal class GameLiveSession(
         private set
     var playbackError by mutableStateOf("")
     var onOwnerMessage: (String, Boolean) -> Unit = { _, _ -> }
+    private var closed = false
 
     fun setMicrophoneEnabled(enabled: Boolean) {
         if (participantIds.isEmpty() && !allowSoloHost) return
@@ -101,7 +102,7 @@ internal class GameLiveSession(
         val text = raw.trim()
         // A final STT callback may arrive after the owner tapped mute.
         // IslandGameOpenMic already validates the actual capture generation.
-        if (text.isEmpty()) return
+        if (closed || text.isEmpty()) return
         lastOwnerLine = text
         onOwnerMessage(text, fromSpeech)
     }
@@ -109,7 +110,7 @@ internal class GameLiveSession(
     /** Call only for speech the character really produced, not for an intended move. */
     fun companionSaid(actorId: String, raw: String, utteranceId: String) {
         val line = raw.trim()
-        if (actorId !in participantIds || line.isBlank()) return
+        if (closed || actorId !in participantIds || line.isBlank()) return
         lastCompanionLine = line
         lastSpeakerId = actorId
         GameTeamConversationTimeline.recordCompanion(
@@ -128,6 +129,7 @@ internal class GameLiveSession(
     }
 
     fun close() {
+        closed = true
         companionAudioEnabled = false
         voice.setEnabled(false)
         mic.stop()

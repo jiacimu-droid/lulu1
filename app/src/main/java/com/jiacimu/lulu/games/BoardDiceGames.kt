@@ -767,18 +767,26 @@ internal fun scoreYacht(category: YachtCategory, dice: List<Int>): Int {
 }
 
 @Composable
-internal fun GomokuScreen(store: LuluGameStore) {
+internal fun GomokuScreen(store: LuluGameStore, runId: String, onRestart: () -> Unit) {
     val state by store.state.collectAsState()
-    val character = MigratedDomainStores.characters.get(state.selectedCharacterId)
+    val characterId = state.selectedCharacterId
+    val character = MigratedDomainStores.characters.get(characterId)
     val scope = rememberCoroutineScope()
+    val live = rememberGameLiveSession("gomoku", runId, listOf(characterId).filter(String::isNotBlank))
     var board by remember { mutableStateOf(List(225) { 0 }) }
     var status by remember { mutableStateOf("轮到你了") }
     var finished by remember { mutableStateOf(false) }
     var moves by remember { mutableIntStateOf(0) }
-    var roleResponse by remember { mutableStateOf(GameRoleResponse()) }
+    var roleTurn by remember { mutableStateOf(false) }
+    var decisionError by remember { mutableStateOf("") }
+    var retry by remember { mutableIntStateOf(0) }
+    GameLiveOwnerConversation("gomoku", "五子棋", runId, live) {
+        "五子棋真实棋盘，主人执黑，你执白。状态：$status，共走$moves手。\n" + gomokuPublicBoard(board)
+    }
 
     fun finish(outcome: String, finalBoard: List<Int>) {
         finished = true
+        roleTurn = false
         status = outcome
         val recordId = store.recordExternalGame(
             LuluGameType.Gomoku,
@@ -792,50 +800,70 @@ internal fun GomokuScreen(store: LuluGameStore) {
         requestGameRoleResponse(
             scope, store, recordId, "五子棋结果：$outcome，共走${moves}手。",
             "根据真实棋局结果，以角色自己的语气回应1-3句，不得修改胜负。",
-            "五子棋结算", { roleResponse = it }, maxTokens = 240,
+            "五子棋结算", { answer ->
+                if (!answer.loading && answer.text.isNotBlank()) {
+                    live.companionSaid(characterId, answer.text, "final-$recordId")
+                }
+            }, maxTokens = 6144, characterIdOverride = characterId,
         )
     }
 
     fun place(row: Int, col: Int) {
-        if (finished) return
+        if (finished || roleTurn) return
         val index = row * 15 + col
         if (board[index] != 0) return
-        var next = board.toMutableList().also { it[index] = 1 }.toList()
-        moves += 1
-        if (hasGomokuFive(next, 1)) {
-            board = next
-            finish("用户获胜", next)
-            return
-        }
-        val open = next.indices.filter { next[it] == 0 }
-        if (open.isEmpty()) {
-            board = next
-            finish("平局", next)
-            return
-        }
-        val roleIndex = chooseGomokuMove(next)
-        next = next.toMutableList().also { it[roleIndex] = 2 }.toList()
+        val next = board.toMutableList().also { it[index] = 1 }.toList()
         moves += 1
         board = next
-        if (hasGomokuFive(next, 2)) finish("角色获胜", next) else status = "轮到你了"
+        when {
+            hasGomokuFive(next, 1) -> finish("用户获胜", next)
+            next.none { it == 0 } -> finish("平局", next)
+            else -> {
+                roleTurn = true
+                decisionError = ""
+                status = "${character.displayName}正在思考"
+            }
+        }
     }
 
-    fun reset() {
-        board = List(225) { 0 }
+    LaunchedEffect(runId, roleTurn, retry) {
+        if (!roleTurn || finished) return@LaunchedEffect
+        val snapshot = board.toList()
+        val decision = requestGomokuRoleChoice(characterId, snapshot, live.lastOwnerLine)
+        if (board != snapshot || !roleTurn || finished) return@LaunchedEffect
+        val choice = decision.getOrElse {
+            decisionError = it.message ?: "角色尚未决定落子"
+            status = "等待角色重新决定"
+            return@LaunchedEffect
+        }
+        val next = snapshot.toMutableList().also { it[choice.index] = 2 }.toList()
+        board = next
+        moves += 1
+        roleTurn = false
         status = "轮到你了"
-        finished = false
-        moves = 0
-        roleResponse = GameRoleResponse()
+        choice.reply?.let { reply ->
+            com.jiacimu.lulu.data.CharacterObservedMoment.recordScene(
+                characterId, reply, "五子棋", runId, "move-$moves",
+                "真实落子：第${choice.index / 15 + 1}行、第${choice.index % 15 + 1}列。\n" + gomokuPublicBoard(next),
+                outward = choice.speech,
+            )
+        }
+        live.companionSaid(characterId, choice.speech, "move-$moves")
+        when {
+            hasGomokuFive(next, 2) -> finish("角色获胜", next)
+            next.none { it == 0 } -> finish("平局", next)
+        }
     }
 
-    GamePageList {
-        item { GameRolePanel(character.displayName, roleResponse) }
+    Column(Modifier.fillMaxSize().imePadding()) {
+        Box(Modifier.weight(1f)) {
+        GamePageList {
         item { Text(status, Modifier.padding(horizontal = 4.dp), fontWeight = FontWeight.SemiBold) }
         item {
             Canvas(
-                modifier = Modifier.fillMaxWidth().aspectRatio(1f).pointerInput(board, finished) {
+                modifier = Modifier.fillMaxWidth().aspectRatio(1f).pointerInput(board, finished, roleTurn) {
                     detectTapGestures { offset ->
-                        if (finished) return@detectTapGestures
+                        if (finished || roleTurn) return@detectTapGestures
                         val cell = size.width / 15f
                         val col = (offset.x / cell).toInt().coerceIn(0, 14)
                         val row = (offset.y / cell).toInt().coerceIn(0, 14)
@@ -862,48 +890,19 @@ internal fun GomokuScreen(store: LuluGameStore) {
                 }
             }
         }
-        item { Button(onClick = ::reset, modifier = Modifier.fillMaxWidth()) { Text("重新开局") } }
+        if (decisionError.isNotBlank()) item {
+            Text(decisionError, color = MaterialTheme.colorScheme.error)
+            Button(onClick = {
+                decisionError = ""
+                status = "${character.displayName}正在思考"
+                retry += 1
+            }) { Text("重试角色落子") }
+        }
+        item { Button(onClick = onRestart, modifier = Modifier.fillMaxWidth()) { Text("重新开局") } }
+        }
+        }
+        GameTalkBar(live)
     }
-}
-
-private fun chooseGomokuMove(board: List<Int>): Int {
-    val open = board.indices.filter { board[it] == 0 }
-    open.firstOrNull { candidate -> board.withStone(candidate, 2).let { hasGomokuFive(it, 2) } }?.let { return it }
-    open.firstOrNull { candidate -> board.withStone(candidate, 1).let { hasGomokuFive(it, 1) } }?.let { return it }
-    val nearby = open.filter { index ->
-        val row = index / 15
-        val col = index % 15
-        board.indices.any { other -> board[other] != 0 && abs(other / 15 - row) <= 2 && abs(other % 15 - col) <= 2 }
-    }.ifEmpty { open }
-    return nearby.maxByOrNull { index ->
-        linePotential(board.withStone(index, 2), index, 2) * 3 +
-            linePotential(board.withStone(index, 1), index, 1) * 2 -
-            distanceFromCenter(index)
-    } ?: open.random()
-}
-
-private fun List<Int>.withStone(index: Int, player: Int): List<Int> = toMutableList().also { it[index] = player }
-
-private fun distanceFromCenter(index: Int): Int = abs(index / 15 - 7) + abs(index % 15 - 7)
-
-private fun linePotential(board: List<Int>, index: Int, player: Int): Int {
-    val row = index / 15
-    val col = index % 15
-    return listOf(1 to 0, 0 to 1, 1 to 1, 1 to -1).maxOf { (dr, dc) ->
-        1 + countDirection(board, row, col, dr, dc, player) + countDirection(board, row, col, -dr, -dc, player)
-    }
-}
-
-private fun countDirection(board: List<Int>, row: Int, col: Int, dr: Int, dc: Int, player: Int): Int {
-    var count = 0
-    var r = row + dr
-    var c = col + dc
-    while (r in 0..14 && c in 0..14 && board[r * 15 + c] == player) {
-        count += 1
-        r += dr
-        c += dc
-    }
-    return count
 }
 
 private fun hasGomokuFive(board: List<Int>, player: Int): Boolean {
