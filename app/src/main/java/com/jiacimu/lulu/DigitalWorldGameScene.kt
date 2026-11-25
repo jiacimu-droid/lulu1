@@ -60,7 +60,7 @@ import com.jiacimu.lulu.data.DigitalWorldPublicPlaces
 import com.jiacimu.lulu.data.DigitalWorldState
 import com.jiacimu.lulu.data.DigitalWorldStore
 import com.jiacimu.lulu.data.WorldFirstExplorationMemory
-import com.jiacimu.lulu.games.GameCharacterPawn
+import com.jiacimu.lulu.games.drawWorldPixelPerson
 import com.jiacimu.lulu.games.GameSoundEffect
 import com.jiacimu.lulu.games.GameSoundEffects
 import com.jiacimu.lulu.games.WorldActionButton
@@ -324,6 +324,7 @@ internal fun DigitalWorldGameScene(
     }
 
     val ambience = rememberInfiniteTransition(label = "digital-world-light")
+    val walkPhase by ambience.animateFloat(initialValue=-1f,targetValue=1f,animationSpec=infiniteRepeatable(tween(230),RepeatMode.Reverse),label="world-walk")
     val lightPhase by ambience.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
@@ -407,6 +408,9 @@ internal fun DigitalWorldGameScene(
         }
     }
 
+    LaunchedEffect(obstacles,decorating) {
+        if(!decorating && playerRest==null && obstacles.any{circleIntersects(playerPosition,31f,it.bounds)}) playerPosition=digitalSafeStart(playerPosition,obstacles)
+    }
     LaunchedEffect(controlsEnabled) {
         if (!controlsEnabled) {
             joystick = WorldVector.Zero
@@ -489,6 +493,7 @@ internal fun DigitalWorldGameScene(
                     else -> WorldVector.Zero
                 }
                 if (direction.length > .04f) {
+                    playerRest?.let{(id,_)->interactiveProps.firstOrNull{it.item.id==id}?.let{prop->digitalItemApproachPoint(prop,obstacles)?.let{playerPosition=it}}}
                     playerRest = null
                     if (joystick.length > .08f) tapTarget = null
                     facingX = direction.x.takeIf { kotlin.math.abs(it) > .04f } ?: facingX
@@ -765,6 +770,14 @@ internal fun DigitalWorldGameScene(
         if (selectedTarget == null || !controlsEnabled) menuTargetKey = null
     }
 
+    val rest=playerRest?.let{(id,pose)->interactiveProps.firstOrNull{it.item.id==id}?.let{it to pose}}
+    val playerPose=rest?.second ?: ResidentPose.STAND
+    val renderPosition=rest?.let{DigitalResidentFurniturePose.anchor(it.first.bounds,it.second)} ?: playerPosition
+    val sceneActors=buildList {
+        npcMotions.forEach { m -> add(WorldSceneActor(m.character.characterId,m.position,m.facingX,m.pose,Color(0xFF849FAD),appearances["role:${m.character.characterId}"] ?: SkyfallLedger.WorldAppearance(),m.pose==ResidentPose.STAND && m.busyUntil<=System.currentTimeMillis()&&m.position.distanceTo(m.target)>20f,restingOn=interactiveProps.firstOrNull{prop->m.pose!=ResidentPose.STAND && prop.bounds.center.distanceTo(m.position)<prop.bounds.width*.6f}?.item?.id)) }
+        nativeMotions.forEach{m->val id=com.jiacimu.lulu.data.ResidentCharacterBridge.characterId(m.resident.id);val seed=id.hashCode() and Int.MAX_VALUE;val c=listOf(Color(0xFF91B3A1),Color(0xFFBF8DA0),Color(0xFF8EA6C6),Color(0xFFCBA37F),Color(0xFF87A17C))[seed%5];add(WorldSceneActor(id,m.position,m.facingX,ResidentPose.STAND,c,appearances["role:$id"] ?: SkyfallLedger.WorldAppearance(),m.position.distanceTo(m.target)>18f))}
+        add(WorldSceneActor("user",renderPosition,facingX,playerPose,Color(0xFFBD8F9F),appearances["user"] ?: SkyfallLedger.WorldAppearance(),controlsEnabled&&(joystick.length>.08f||tapTarget!=null),true,rest?.first?.item?.id))
+    }
     val interactionChoices = remember(selectedTarget, residents, interactiveProps, sceneCode, placeLabel, effectiveHoldingId, activeFollowerIds, discoveredSpots) {
         buildInteractionChoices(selectedTarget, residents, sceneCode, placeLabel, effectiveHoldingId, activeFollowerIds, discoveredSpots)
     }
@@ -773,16 +786,21 @@ internal fun DigitalWorldGameScene(
         modifier.fillMaxSize().clipToBounds().background(Color(0xFF091311)).onSizeChanged { viewportSize = it },
     ) {
         val moveInputModifier = if (controlsEnabled && !decorating && selectedTarget == null) {
-            Modifier.pointerInput(sceneKey, viewportSize) {
+            Modifier.pointerInput(sceneKey, viewportSize, interactiveProps) {
                 detectTapGestures { tap ->
                     val point = WorldVector(tap.x / worldScale + camera.x, tap.y / worldScale + camera.y)
                     val native = nativeMotions.firstOrNull { motion ->
                         kotlin.math.abs(motion.position.x - point.x) < 45f &&
                             point.y >= motion.position.y - 118f && point.y <= motion.position.y + 20f
                     }
+                    val companion=npcMotions.filter{motion->kotlin.math.abs(motion.position.x-point.x)<40f && point.y in motion.position.y-118f..motion.position.y+18f}.maxByOrNull{it.position.y}
+                    val furniture=interactiveProps.filter{p->point.x in p.bounds.left..p.bounds.right && point.y in p.bounds.top-25f..p.bounds.bottom}.maxByOrNull{it.bounds.bottom}
                     val discovery = discoverySpots.minByOrNull { it.position.distanceTo(point) }
                         ?.takeIf { it.position.distanceTo(point) < 48f }
                     when {
+                        companion!=null -> {
+                            if(playerPosition.distanceTo(companion.position)<=175f) menuTargetKey="npc:${companion.character.characterId}" else {tapTarget=companion.position;interactionMessage="走近${companion.character.displayName}再互动"}
+                        }
                         native != null -> {
                             if (playerPosition.distanceTo(native.position) <= 175f) {
                                 menuTargetKey = "native:${native.resident.id}"
@@ -790,6 +808,9 @@ internal fun DigitalWorldGameScene(
                                 tapTarget = native.position
                                 interactionMessage = "走近${native.resident.name}再打个招呼"
                             }
+                        }
+                        furniture!=null -> {
+                            if(playerPosition.distanceTo(furniture.bounds.center)<=190f)menuTargetKey="prop:${furniture.item.id}" else {tapTarget=digitalItemApproachPoint(furniture,obstacles);interactionMessage="走近${furniture.item.name}后可以使用"}
                         }
                         discovery != null -> {
                             if (playerPosition.distanceTo(discovery.position) <= discovery.radius + 40f) {
@@ -814,7 +835,7 @@ internal fun DigitalWorldGameScene(
                 scale(worldScale, worldScale, pivot = Offset.Zero)
             }) {
                 if (homeCharacterId != null || nativeHome != null) {
-                    drawDigitalHomeWorld(interactiveProps, lightPhase)
+                    drawDigitalHomeWorld(interactiveProps, lightPhase, drawFloorFurniture=false)
                 } else if (discoveredPlace != null) {
                     drawDigitalDiscoveredWorld(discoveredPlace, lightPhase)
                 } else if (!drawDigitalPublicPlaceWorld(sceneCode, lightPhase)) {
@@ -822,11 +843,7 @@ internal fun DigitalWorldGameScene(
                 }
                 drawDigitalExplorationMarkers(discoverySpots, discoveredSpots, lightPhase)
                 drawDigitalVenueOutcomes(sceneCode, venueAnchors, finishedVenueActivities, lightPhase)
-                drawNativeWorldResidents(nativeMotions.map { motion ->
-                    DigitalNativeResidentPose(motion.resident, motion.position,
-                        motion.position.distanceTo(motion.target) > 18f, motion.facingX,
-                        appearances["role:${com.jiacimu.lulu.data.ResidentCharacterBridge.characterId(motion.resident.id)}"] ?: SkyfallLedger.WorldAppearance())
-                }, lightPhase)
+                drawWorldSceneDepth(if(homeCharacterId!=null || nativeHome!=null)interactiveProps else emptyList(),sceneActors,walkPhase,lightPhase)
                 // The player actually greeted these residents on an earlier
                 // visit. Their tiny recognition marks survive scene reloads.
                 nativeMotions.filter { it.resident.id in acquaintedResidents }.forEach { motion ->
@@ -871,21 +888,21 @@ internal fun DigitalWorldGameScene(
             Canvas(Modifier.matchParentSize()) {
                 val playerHand = Offset(
                     (playerPosition.x - camera.x) * worldScale,
-                    (playerPosition.y - camera.y) * worldScale - 42.dp.toPx(),
+                    (renderPosition.y - camera.y - 47f) * worldScale,
                 )
                 val companionHand = Offset(
                     (heldResident.position.x - camera.x) * worldScale,
-                    (heldResident.position.y - camera.y) * worldScale - 42.dp.toPx(),
+                    (heldResident.position.y - camera.y - 47f) * worldScale,
                 )
                 val handDirection = (companionHand - playerHand).let { vector ->
                     val magnitude = vector.getDistance().coerceAtLeast(1f)
                     vector / magnitude
                 }
-                val nearPlayer = playerHand + handDirection * 17.dp.toPx()
-                val nearCompanion = companionHand - handDirection * 17.dp.toPx()
+                val nearPlayer = playerHand + handDirection * (25f*worldScale)
+                val nearCompanion = companionHand - handDirection * (25f*worldScale)
                 drawLine(
                     Color(0xFFFFD4BC), nearPlayer, nearCompanion,
-                    strokeWidth = 4.dp.toPx(),
+                    strokeWidth = 5f*worldScale,
                     cap = androidx.compose.ui.graphics.StrokeCap.Round,
                 )
                 drawCircle(Color(0xFFFFE5D4), 3.dp.toPx(), nearPlayer)
@@ -893,37 +910,12 @@ internal fun DigitalWorldGameScene(
             }
         }
 
-        val halfPawnWidth = with(density) { 31.dp.toPx() }
-        val pawnFoot = with(density) { 84.dp.toPx() }
         npcMotions.forEach { motion ->
-            val screenX = (motion.position.x - camera.x) * worldScale
-            val screenY = (motion.position.y - camera.y) * worldScale
-            GameCharacterPawn(
-                avatarUri = motion.character.avatarUri,
-                fallback = motion.character.displayName.take(1),
-                moving = motion.pose == ResidentPose.STAND &&
-                    motion.busyUntil <= System.currentTimeMillis() && motion.position.distanceTo(motion.target) > 20f,
-                pose = motion.pose,
-                facingX = motion.facingX,
-                coat = Color(0xFF849FAD),
-                identity = motion.character.characterId,
-                appearance = appearances["role:${motion.character.characterId}"] ?: SkyfallLedger.WorldAppearance(),
-                modifier = Modifier
-                    .offset {
-                        val halfWidth = if (motion.pose == ResidentPose.LIE) with(density) { 47.dp.toPx() } else halfPawnWidth
-                        val foot = if (motion.pose == ResidentPose.LIE) with(density) { 61.dp.toPx() }
-                            else if (motion.pose == ResidentPose.SIT) with(density) { 72.dp.toPx() } else pawnFoot
-                        IntOffset((screenX - halfWidth).roundToInt(), (screenY - foot).roundToInt())
-                    }
-                    .zIndex(motion.position.y)
-                    .clickable(enabled = controlsEnabled && selectedTarget == null && !decorating) {
-                        tapTarget = motion.position
-                        interactionMessage = "靠近 ${motion.character.displayName} 后可以选择怎么相处"
-                    },
-            )
+            val screenX=(motion.position.x-camera.x)*worldScale
+            val screenY=(motion.position.y-camera.y)*worldScale
             if (showExplorationHud && motion.activityLabel.isNotBlank()) {
                 Surface(
-                    modifier = Modifier.offset { IntOffset((screenX - with(density) { 54.dp.toPx() }).roundToInt(), (screenY - with(density) { 112.dp.toPx() }).roundToInt()) }.zIndex(motion.position.y + 4f),
+                    modifier = Modifier.offset { IntOffset((screenX - with(density) { 54.dp.toPx() }).roundToInt(), (screenY - 132f*worldScale).roundToInt()) }.zIndex(motion.position.y + 4f),
                     color = Color(0xD90E1916),
                     shape = RoundedCornerShape(99.dp),
                     border = BorderStroke(1.dp, Color.White.copy(alpha = .10f)),
@@ -949,28 +941,6 @@ internal fun DigitalWorldGameScene(
             }
         }
 
-        val rest = playerRest?.let { (id, pose) -> interactiveProps.firstOrNull { it.item.id == id }?.let { it to pose } }
-        val playerPose = rest?.second ?: ResidentPose.STAND
-        val renderPosition = rest?.let { DigitalResidentFurniturePose.anchor(it.first.bounds, it.second) } ?: playerPosition
-        val playerScreenX = (renderPosition.x - camera.x) * worldScale
-        val playerScreenY = (renderPosition.y - camera.y) * worldScale
-        GameCharacterPawn(
-            avatarUri = userAvatar.second,
-            fallback = userAvatar.first,
-            moving = controlsEnabled && (joystick.length > .08f || tapTarget != null),
-            facingX = facingX,
-            player = true,
-            pose = playerPose,
-            coat = Color(0xFFBD8F9F),
-            identity = "user",
-            appearance = appearances["user"] ?: SkyfallLedger.WorldAppearance(),
-            modifier = Modifier.offset {
-                val half = if(playerPose==ResidentPose.LIE) with(density){47.5.dp.toPx()} else halfPawnWidth
-                val foot = if(playerPose==ResidentPose.LIE) with(density){61.dp.toPx()} else if(playerPose==ResidentPose.SIT) with(density){72.dp.toPx()} else pawnFoot
-                IntOffset((playerScreenX-half).roundToInt(),(playerScreenY-foot).roundToInt())
-            }.zIndex(renderPosition.y + .5f),
-        )
-
         if (homeCharacterId == DigitalWorldStore.OWNER_HOME_ID && controlsEnabled) {
             Surface(Modifier.align(Alignment.TopEnd).padding(12.dp).zIndex(5000f), shape = RoundedCornerShape(14.dp), color = Color(0xFFF6E9D9)) {
                 TextButton(onClick = { decorating = true; tapTarget = null; joystick = WorldVector.Zero; menuTargetKey = null; playerRest = null }) { Text("自由布置", color = Color(0xFF634C40)) }
@@ -978,6 +948,11 @@ internal fun DigitalWorldGameScene(
             if (decorating) WorldHomeEditor(props, onDismiss={ decorating=false }, onSave={ id,pos ->
                 if(id.startsWith("gift:")) wardrobe.moveGift("user",id,pos) else DigitalWorldStore.arrangeOwnerFurniture(id,pos)
             })
+        }
+        if (playerRest!=null && controlsEnabled && !decorating) {
+            Surface(Modifier.align(Alignment.BottomCenter).padding(bottom=controlsBottomPadding+56.dp).zIndex(5000f),shape=RoundedCornerShape(14.dp),color=Color(0xFFF6E9D9)){
+                TextButton(onClick={playerRest?.let{(id,_)->interactiveProps.firstOrNull{it.item.id==id}?.let{prop->digitalItemApproachPoint(prop,obstacles)?.let{playerPosition=it}}};playerRest=null}){Text("起身",color=Color(0xFF634C40))}
+            }
         }
         if (showExplorationHud) {
             DigitalWorldAmbientHud(

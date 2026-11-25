@@ -41,9 +41,10 @@ internal fun FurnitureSticker(
     Box(modifier.size(width, height), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(width, height)) {
             val (w,h)=furnitureSize(style.kind)
-            val zoom=minOf(size.width/(w*1.18f),size.height/(h*2.1f))
+            val rise=when(style.kind){DigitalFurnitureKind.FLOOR_LAMP->1.2f;DigitalFurnitureKind.SHELF,DigitalFurnitureKind.CABINET->.75f;DigitalFurnitureKind.PLANT,DigitalFurnitureKind.TV->.65f;DigitalFurnitureKind.BED->if(style.pattern=="canopy").6f else .25f;else->.35f}
+            val zoom=minOf(size.width/(w*1.12f),size.height/(h*(1.1f+rise)))
             val bw=w*zoom; val bh=h*zoom
-            val left=(size.width-bw)/2; val top=size.height*.76f-bh*.70f
+            val left=(size.width-bw)/2; val top=(size.height-bh*(1+rise))/2+bh*rise
             val prop=DigitalRoomProp(item,style,com.jiacimu.lulu.games.WorldRectangle(left,top,left+bw,top+bh),false)
             if (!drawCozyPixelFurniture(prop,furnitureColor(style.colorKey))) drawFurnitureSticker(style,base)
         }
