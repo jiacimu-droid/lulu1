@@ -88,6 +88,25 @@ internal object LuluBackgroundPhoneArgumentPolicy {
                 (action == "launch" && args.has(LuluVirtualNavigation.LABELS))) &&
             LuluVirtualNavigation.labels(args) == null)
             return "navigationLabels 需要按顺序提供1到4个页面上准确可见的导航名称"
+        if (args.has(LuluVirtualNavigation.PAGE_KEYS) &&
+            (action !in setOf("launch", LuluVirtualNavigation.ACTION) ||
+                LuluVirtualNavigation.expectedPages(args, LuluVirtualNavigation.labels(args)?.size ?: -1) == null ||
+                args.optString("mode") != INDEPENDENT_MODE))
+            return "navigationPageKeys必须对应已核实的独立屏导航路径，每一步都需对应准确的前后页面；mode必须为independent_virtual_display"
+        if (action == "swipe" && args.has("scrollElementRef")) {
+            if (args.optString("mode") != INDEPENDENT_MODE ||
+                args.optString("scrollElementRef").isBlank() || args.optString("screenSnapshotId").isBlank())
+                return "控件滚动必须指定独立屏mode、当前screenSnapshotId及scrollElementRef"
+            val dy = (integer(args, "endY") ?: 0) - (integer(args, "startY") ?: 0)
+            val dx = (integer(args, "endX") ?: 0) - (integer(args, "startX") ?: 0)
+            if (kotlin.math.abs(dy.toLong()) < 50 || kotlin.math.abs(dx.toLong()) > kotlin.math.abs(dy.toLong()) / 2)
+                return "控件滚动仅支持明确的纵向滑动；横向或其他手势请使用普通swipe"
+        }
+        if (action == "type" && args.has("editorRef") &&
+            (args.optString("mode") != INDEPENDENT_MODE ||
+                args.optString("editorRef").isBlank() || args.optString("screenSnapshotId").isBlank() ||
+                args.has("inputX") || args.has("inputY")))
+            return "按真实输入框编号输入必须指定独立屏mode、当前screenSnapshotId及editorRef，不能混用旧坐标"
         return when (action) {
         "tap", "long_press" -> coordinateError(args, listOf("x", "y")) ?: when {
             args.optString("screenSnapshotId").isBlank() -> "看图点击或长按必须绑定当前screenSnapshotId"

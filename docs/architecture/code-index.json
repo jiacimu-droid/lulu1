@@ -3291,7 +3291,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt",
-        "line": 26
+        "line": 97
       }
     ],
     "acceptsCompletion": [
@@ -8565,7 +8565,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt",
-        "line": 48
+        "line": 121
       },
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellTextInput.kt",
@@ -20536,16 +20536,52 @@
         "line": 22
       }
     ],
+    "validPageKey": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt",
+        "line": 29
+      }
+    ],
+    "pageKey": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt",
+        "line": 35
+      }
+    ],
+    "expectedPages": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt",
+        "line": 57
+      }
+    ],
+    "Edge": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt",
+        "line": 66
+      }
+    ],
+    "Route": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt",
+        "line": 69
+      }
+    ],
+    "routes": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt",
+        "line": 74
+      }
+    ],
     "resolution": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt",
-        "line": 30
+        "line": 101
       }
     ],
     "allowsTouchFallback": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt",
-        "line": 36
+        "line": 107
       }
     ],
     "nextStalledCount": [
@@ -46885,8 +46921,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt",
-      "lines": 75,
-      "sha256": "a079aedd62f72a74cb316b2f1a7a8d136bec02bac163472f2226e5d58b5aba40",
+      "lines": 159,
+      "sha256": "f407dfac6d431691ef0932fcd5de47cff4f159f9639a3c7b65d5c7545216e877",
       "symbols": [
         {
           "name": "label",
@@ -46897,20 +46933,44 @@
           "line": 16
         },
         {
+          "name": "validPageKey",
+          "line": 29
+        },
+        {
+          "name": "pageKey",
+          "line": 35
+        },
+        {
+          "name": "expectedPages",
+          "line": 57
+        },
+        {
+          "name": "Edge",
+          "line": 66
+        },
+        {
+          "name": "Route",
+          "line": 69
+        },
+        {
+          "name": "routes",
+          "line": 74
+        },
+        {
           "name": "Resolution",
-          "line": 26
+          "line": 97
         },
         {
           "name": "resolution",
-          "line": 30
+          "line": 101
         },
         {
           "name": "allowsTouchFallback",
-          "line": 36
+          "line": 107
         },
         {
           "name": "result",
-          "line": 48
+          "line": 121
         }
       ]
     },

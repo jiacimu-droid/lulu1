@@ -117,6 +117,8 @@ internal object LuluBackgroundPhoneSession {
         return output.put("screenSnapshotId", token)
             .put("uiTreeFingerprint", if (semanticObserved) fingerprint else "")
             .put("interactiveElements", if (semanticObserved) elements else org.json.JSONArray())
+            .put("navigationPageKey", if (semanticObserved)
+                LuluVirtualNavigation.pageKey(packageName, elements) else "")
             .put("focusedEditorVerified", withContext(Dispatchers.Main) {
                 LuluAccessibilityService.hasFocusedVirtualEditor(id, packageName)
             })
@@ -1187,7 +1189,8 @@ internal object LuluBackgroundPhoneSession {
                     .toString()
             }
             if (LuluBackgroundPhoneArgumentPolicy.needsSnapshot(action) ||
-                (action == "type" && args.has("inputX") && args.has("inputY"))) {
+                (action == "type" && (args.has("editorRef") || (args.has("inputX") && args.has("inputY")))) ||
+                (action == "swipe" && args.has("scrollElementRef"))) {
                 val snapshot = lastObservedUi
                 val requestedSnapshot = args.optString("screenSnapshotId")
                 val requestedElement = args.optString("elementRef")
@@ -1498,10 +1501,16 @@ internal object LuluBackgroundPhoneSession {
                         "无法建立独立屏滑动前的图像时间戳屏障"
                     }
                     withContext(Dispatchers.Main) {
-                        LuluAccessibilityService.swipeVirtualDisplay(
+                        if (args.has("scrollElementRef")) {
+                            val fingerprint = lastObservedUi?.fingerprint.orEmpty()
+                            lastObservedUi = null
+                            LuluAccessibilityService.scrollVirtualElement(id, activeApp, fingerprint,
+                                args.getString("scrollElementRef"), args.getInt("endY") < args.getInt("startY"),
+                                ::stillAuthorized)
+                        } else LuluAccessibilityService.swipeVirtualDisplay(
                             id, activeApp, args.getInt("startX"), args.getInt("startY"),
                             args.getInt("endX"), args.getInt("endY"),
-                            args.optInt("durationMs", 400),
+                            args.optInt("durationMs", 400), ::stillAuthorized,
                         )
                     }
                 }
@@ -1564,7 +1573,14 @@ internal object LuluBackgroundPhoneSession {
                             "无法建立后台屏文字输入的画面核验屏障"
                         }
                         withContext(Dispatchers.Main) {
-                            LuluAccessibilityService.typeFocusedVirtualEditor(id, activeApp, value)
+                            if (args.has("editorRef")) {
+                                val fingerprint = lastObservedUi?.fingerprint.orEmpty()
+                                lastObservedUi = null
+                                LuluAccessibilityService.typeVirtualElement(id, activeApp, fingerprint,
+                                    args.getString("editorRef"), value, ::stillAuthorized)
+                            } else if (stillAuthorized())
+                                LuluAccessibilityService.typeFocusedVirtualEditor(id, activeApp, value)
+                            else JSONObject().put("accepted", false).put("errorCode", "virtual_input_target_unverified")
                         }
                     }
                 }
@@ -2070,6 +2086,10 @@ internal object LuluBackgroundPhoneSession {
                     changed = { outcome ->
                         awaitStableUi(id, activeApp, outcome.optString("navigationBaseline"), navigation = true)
                     },
+                    pageKey = { withContext(Dispatchers.Main) {
+                        LuluAccessibilityService.virtualNavigationPageKey(id, activeApp)
+                    } },
+                    expectedPages = LuluVirtualNavigation.expectedPages(args, navigationLabels.size),
                 ).put("navigationLaunchedApp", action == "launch")
             }
             // A new frame is observed after the action. A successful dispatch
