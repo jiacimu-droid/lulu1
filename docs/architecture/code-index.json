@@ -13332,10 +13332,16 @@
         "line": 45
       }
     ],
+    "hasLegacy": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEmbeddingIndex.kt",
+        "line": 145
+      }
+    ],
     "retain": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEmbeddingIndex.kt",
-        "line": 147
+        "line": 151
       }
     ],
     "MemoryExtractionJob": [
@@ -14807,13 +14813,13 @@
     "MemoryRecallResult": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RelevantMemoryRecall.kt",
-        "line": 19
+        "line": 21
       }
     ],
     "bonus": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RelevantMemoryRecall.kt",
-        "line": 35
+        "line": 37
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicContractBoard.kt",
@@ -14823,25 +14829,25 @@
     "RelevantMemoryRecall": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RelevantMemoryRecall.kt",
-        "line": 45
+        "line": 47
       }
     ],
     "sourceEvidenceEvents": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RelevantMemoryRecall.kt",
-        "line": 262
+        "line": 264
       }
     ],
     "sourceEvidenceForPrompt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RelevantMemoryRecall.kt",
-        "line": 298
+        "line": 300
       }
     ],
     "formatForPrompt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RelevantMemoryRecall.kt",
-        "line": 324
+        "line": 326
       }
     ],
     "characterId": [
@@ -38823,8 +38829,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEmbeddingIndex.kt",
-      "lines": 172,
-      "sha256": "bb6ed5f677a6f95cba45d2e322a18416e68fc6ff06f626fef8b6b3bc33031ac3",
+      "lines": 176,
+      "sha256": "096ee53d6d544d3fd421b59879ddcc395d7b57164dd551f5ba4f56b1e1e38055",
       "symbols": [
         {
           "name": "initialize",
@@ -38863,8 +38869,12 @@
           "line": 142
         },
         {
+          "name": "hasLegacy",
+          "line": 145
+        },
+        {
           "name": "retain",
-          "line": 147
+          "line": 151
         }
       ]
     },
@@ -40520,32 +40530,32 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/RelevantMemoryRecall.kt",
-      "lines": 628,
-      "sha256": "567dff6ce191afe8252a54c8b73fc7bf1fca37092349549d9540c581ba60addd",
+      "lines": 649,
+      "sha256": "8a9c7d965f1d5797c4a74554210dd128cb7525ee10039955ca4da38441f06310",
       "symbols": [
         {
           "name": "MemoryRecallResult",
-          "line": 19
+          "line": 21
         },
         {
           "name": "bonus",
-          "line": 35
+          "line": 37
         },
         {
           "name": "RelevantMemoryRecall",
-          "line": 45
+          "line": 47
         },
         {
           "name": "sourceEvidenceEvents",
-          "line": 262
+          "line": 264
         },
         {
           "name": "sourceEvidenceForPrompt",
-          "line": 298
+          "line": 300
         },
         {
           "name": "formatForPrompt",
-          "line": 324
+          "line": 326
         }
       ]
     },
