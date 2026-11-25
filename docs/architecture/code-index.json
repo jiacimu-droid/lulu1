@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-25T12:35:00.839785+00:00",
-  "commit": "98f78e5df374f7c1a9f929470edbee9c84661344",
+  "generatedAt": "2026-11-25T12:35:59.607758+00:00",
+  "commit": "ae2505375f586c2b82d056037ad80954f75c14dd",
   "branch": "main",
-  "sourceFingerprint": "79129230bf04201cd9bc3473899cf37cfd8c0821ffc93adb80c4138603d8eaa4",
+  "sourceFingerprint": "8be1ef4b4313aee9cf9a9c31820d02c2e7ebcb9b02ebe0558255d2a40f40855c",
   "summary": {
-    "files": 1536,
-    "lines": 331946,
-    "symbols": 4761
+    "files": 1537,
+    "lines": 332016,
+    "symbols": 4763
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -1564,6 +1564,10 @@
         "line": 35
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/WorldItemArt.kt",
+        "line": 23
+      },
+      {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt",
         "line": 22
       }
@@ -1582,6 +1586,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldCozyFurnitureArt.kt",
         "line": 36
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/WorldItemArt.kt",
+        "line": 24
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt",
@@ -31672,8 +31680,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/WorldEconomyShopDialog.kt",
-      "lines": 58,
-      "sha256": "cb9cf77cc0edd6b94f58814b0b444024b3faadd17e065e2a4068baa48705f536",
+      "lines": 57,
+      "sha256": "03c2a9a32fa48a393413f86a38d31419f6d0849e060ad61ae7dd3f09caf77a41",
       "symbols": []
     },
     {
@@ -31696,6 +31704,21 @@
       ]
     },
     {
+      "path": "app/src/main/java/com/jiacimu/lulu/WorldItemArt.kt",
+      "lines": 46,
+      "sha256": "1d30b5f931c919bf3496e2defa3bc821509cfc5c865425e18579fbcd28bbbe7b",
+      "symbols": [
+        {
+          "name": "px",
+          "line": 23
+        },
+        {
+          "name": "box",
+          "line": 24
+        }
+      ]
+    },
+    {
       "path": "app/src/main/java/com/jiacimu/lulu/WorldLifeEpisodeReader.kt",
       "lines": 274,
       "sha256": "9c076178fc22ab98fbb25b433323f6a93a5761dcd098eb207a0d3cddf26ae693",
@@ -31703,8 +31726,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt",
-      "lines": 360,
-      "sha256": "c5b3634f77b489c7ee22c23e53fd09e93e4c9cfddb69d69e715d0a4a19969fce",
+      "lines": 385,
+      "sha256": "b03a7389a190ba487f3730e63c7bddb136412e5f9d3bc153c53177e5ccd91ee6",
       "symbols": []
     },
     {

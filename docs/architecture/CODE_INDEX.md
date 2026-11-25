@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`98f78e5df374f7c1a9f929470edbee9c84661344`
+- 基准提交：`ae2505375f586c2b82d056037ad80954f75c14dd`
 - 分支：`main`
-- 已索引文件：1536
-- 已索引代码/文本行：331946
-- 已发现符号：4761
+- 已索引文件：1537
+- 已索引代码/文本行：332016
+- 已发现符号：4763
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -349,10 +349,11 @@
 | `app/src/main/java/com/jiacimu/lulu/VoiceUsageAudit.kt` | 72 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/WatchPlaybackEvidence.kt` | 87 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/WatchTogetherRoom.kt` | 872 | 7 |
-| `app/src/main/java/com/jiacimu/lulu/WorldEconomyShopDialog.kt` | 58 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/WorldEconomyShopDialog.kt` | 57 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/WorldHomeEditor.kt` | 91 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/WorldItemArt.kt` | 46 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/WorldLifeEpisodeReader.kt` | 274 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt` | 360 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt` | 385 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/XhsAppBrowserSession.kt` | 195 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/XhsShareToRoleDialog.kt` | 115 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ai/ActorSceneWirePolicy.kt` | 48 | 4 |
