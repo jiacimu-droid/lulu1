@@ -33,4 +33,17 @@ class GeminiUsageRequestPolicyTest {
             "https://generativelanguage.googleapis.com.evil.example/openai", spoofed)
         assertFalse(spoofed.has("stream_options"))
     }
+    @Test fun finishReasonDoesNotDiscardRequestedUsageTail() {
+        assertFalse(GeminiUsageRequestPolicy.shouldFinishChoiceStream(true, true, false))
+        assertTrue(GeminiUsageRequestPolicy.shouldFinishChoiceStream(true, true, true))
+        assertTrue(GeminiUsageRequestPolicy.shouldFinishChoiceStream(true, false, false))
+        assertFalse(GeminiUsageRequestPolicy.shouldFinishChoiceStream(false, true, true))
+        val usage = JSONObject().put("prompt_tokens", 100000).put("completion_tokens", 400)
+        assertTrue(GeminiUsageRequestPolicy.isFinalUsage(usage))
+        assertNull(GeminiUsageRequestPolicy.cacheTokens(usage))
+        usage.put("prompt_tokens_details", JSONObject().put("cached_tokens", 0))
+        assertEquals(0, GeminiUsageRequestPolicy.cacheTokens(usage))
+        usage.put("prompt_tokens_details", JSONObject().put("cached_tokens", 80000))
+        assertEquals(80000, GeminiUsageRequestPolicy.cacheTokens(usage))
+    }
 }

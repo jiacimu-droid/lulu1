@@ -151,6 +151,7 @@ data class ModelReply(
     val diagnosticTurnTraceId: String = "",
     internal val privateMoment: JSONObject? = null,
     internal val privateMomentOwner: String = "",
+    val cacheUsageReported: Boolean = false,
 )
 
 class ModelConnectionStore private constructor(context: Context) {
@@ -814,6 +815,11 @@ class CompanionModelGateway(
                     query = request.retrievalQuery(),
                     includeDialogueExamples = effectiveMode != CompanionContextMode.PersonaAndScenario,
                 ) else ""
+            val expressionGuide = if (effectiveMode != CompanionContextMode.Isolated)
+                com.jiacimu.lulu.data.CharacterExpressionGuide.forGeneration(
+                    source, includeTurnTaking = !instruction.contains(
+                        com.jiacimu.lulu.data.CharacterExpressionGuide.casualChatRhythm),
+                ) else ""
             val baseRules = buildString {
                 when (effectiveMode) {
                     CompanionContextMode.Full -> {
@@ -840,10 +846,7 @@ class CompanionModelGateway(
                 if (effectiveMode != CompanionContextMode.Isolated) {
                     // Scene instructions may already contain the shared turn-taking guide.
                     // Deduplicate authored static rules only, never user events or evidence.
-                    appendLine(com.jiacimu.lulu.data.CharacterExpressionGuide.forGeneration(
-                        source, includeTurnTaking = !instruction.contains(
-                            com.jiacimu.lulu.data.CharacterExpressionGuide.casualChatRhythm),
-                    ))
+                    if (!fullContext) appendLine(expressionGuide)
                     // Object-specific relationship authority is rendered once below from
                     // CharacterRuntime. A title keyword must never add a second role script.
                     if (effectiveMode == CompanionContextMode.Ensemble) {
@@ -1064,6 +1067,7 @@ class CompanionModelGateway(
                         "本轮本人头像观察说明" to roleAvatar?.promptNote.orEmpty(),
                         "权威现实时钟" to authoritativeClock),
                 bottomWorldBooks = bottomWorldBooks,
+                sceneRules = if (fullContext) listOf("本轮表达规则" to expressionGuide) else emptyList(),
             )
             // Do not promote user-editable world-book data into a high-priority system role.
             val (systemOnlySections, worldBookReference) = WorldBookWireBoundary.project(systemSections)
@@ -1314,6 +1318,7 @@ class CompanionModelGateway(
                 reportedReasoningTokens = reply.reasoningTokens,
                 modelOutputCharacters = reply.text.length,
                 cachedTokens = reply.cachedTokens,
+                cacheUsageReported = reply.cacheUsageReported,
                 estimatedInputTokens = actualAudit.estimatedTextTokens,
                 estimatedOutputTokens = estimateTokens(reply.text.length),
                 breakdown = actualAudit.breakdown,
@@ -1447,6 +1452,7 @@ class CompanionModelGateway(
                 inputTokens = usage?.optInt("input_tokens") ?: 0,
                 outputTokens = usage?.optInt("output_tokens") ?: 0,
                 cachedTokens = usage?.optInt("cache_read_input_tokens") ?: 0,
+                cacheUsageReported = GeminiUsageRequestPolicy.cacheTokens(usage) != null,
                 finishReason = json.optString("stop_reason").takeIf(String::isNotBlank),
             ).also { onStreamText?.invoke(it.text) }
         }
@@ -1517,7 +1523,7 @@ class CompanionModelGateway(
     private fun modelReplyFromJson(json: JSONObject): ModelReply {
         val text = extractModelText(json)
         val usage = json.optJSONObject("usage")
-        val promptDetails = usage?.optJSONObject("prompt_tokens_details")
+        val reportedCache = GeminiUsageRequestPolicy.cacheTokens(usage)
         val choice = json.optJSONArray("choices")?.optJSONObject(0)
         val message = choice?.optJSONObject("message")
         val finishReason = choice?.optString("finish_reason")?.takeIf(String::isNotBlank)
@@ -1543,7 +1549,8 @@ class CompanionModelGateway(
             inputTokens = usage?.optInt("prompt_tokens") ?: 0,
             outputTokens = usage?.optInt("completion_tokens") ?: 0,
             reasoningTokens = reasoningTokens,
-            cachedTokens = promptDetails?.optInt("cached_tokens") ?: 0,
+            cachedTokens = reportedCache ?: 0,
+            cacheUsageReported = reportedCache != null,
             finishReason = finishReason,
         )
     }
@@ -1614,6 +1621,16 @@ class CompanionModelGateway(
             var outputTokens = 0
             var reasoningTokens: Int? = null
             var cachedTokens = 0
+            var cacheUsageReported = false
+            val expectsFinalUsage = GeminiUsageRequestPolicy.expectsFinalUsage(body)
+            var finalUsageSeen = false
+            var usageTailDeadlineSet = false
+            fun readCacheUsage(usage: JSONObject?) {
+                GeminiUsageRequestPolicy.cacheTokens(usage)?.let {
+                    cachedTokens = it
+                    cacheUsageReported = true
+                }
+            }
             var finishReason: String? = null
             var streamFinished = false
             var sawTerminalMarker = false
@@ -1651,7 +1668,7 @@ class CompanionModelGateway(
                     "error" -> error(chunk.optJSONObject("error")?.optString("message").orEmpty().ifBlank { "Claude流式请求失败" })
                     "message_start" -> chunk.optJSONObject("message")?.optJSONObject("usage")?.let {
                         inputTokens = it.optInt("input_tokens", inputTokens)
-                        cachedTokens = it.optInt("cache_read_input_tokens", cachedTokens)
+                        readCacheUsage(it)
                     }
                     "content_block_delta" -> chunk.optJSONObject("delta")?.let { delta ->
                         if (delta.optString("type") == "text_delta") content.append(delta.optString("text"))
@@ -1676,8 +1693,7 @@ class CompanionModelGateway(
                                 outputTokens = usage.optInt("output_tokens", outputTokens)
                                 sawOutputUsage = true
                             }
-                            cachedTokens = usage.optJSONObject("input_tokens_details")
-                                ?.optInt("cached_tokens", cachedTokens) ?: cachedTokens
+                            readCacheUsage(usage)
                             usage.optJSONObject("output_tokens_details")?.let { details ->
                                 if (details.has("reasoning_tokens") && !details.isNull("reasoning_tokens"))
                                     reasoningTokens = details.optInt("reasoning_tokens").coerceAtLeast(0)
@@ -1736,26 +1752,35 @@ class CompanionModelGateway(
                         if (detail.has("reasoning_tokens") && !detail.isNull("reasoning_tokens"))
                             reasoningTokens = detail.optInt("reasoning_tokens").coerceAtLeast(0)
                     }
-                    cachedTokens = usage.optJSONObject("prompt_tokens_details")
-                        ?.optInt("cached_tokens", cachedTokens)
-                        ?: cachedTokens
+                    readCacheUsage(usage)
+                    if (GeminiUsageRequestPolicy.isFinalUsage(usage)) finalUsageSeen = true
                 }
                 publishVisibleProgress()
                 // Some OpenAI-compatible relays emit a terminal finish_reason but
                 // omit [DONE] or keep the SSE connection open. Once that final
                 // choice arrives, waiting for EOF strands an already billed reply
                 // until the read timeout. Claude still finishes on message_stop.
-                if (terminalChoiceReason != null) {
-                    streamFinished = true
-                    sawTerminalMarker = true
-                }
+                if (terminalChoiceReason != null) sawTerminalMarker = true
+                if (GeminiUsageRequestPolicy.shouldFinishChoiceStream(
+                        sawTerminalMarker, expectsFinalUsage, finalUsageSeen)) streamFinished = true
                 return true
             }
 
-            checkNotNull(connection.body) { "接口返回了空内容" }.byteStream().bufferedReader(Charsets.UTF_8).use { reader ->
+            val responseBody = checkNotNull(connection.body) { "接口返回了空内容" }
+            responseBody.byteStream().bufferedReader(Charsets.UTF_8).use { reader ->
                 val eventData = StringBuilder()
                 while (!streamFinished) {
-                    val line = reader.readLine() ?: break
+                    // Google may send usage in a separate SSE event AFTER finish_reason.
+                    // Bound only the trailing accounting wait, never the model thinking time.
+                    if (expectsFinalUsage && sawTerminalMarker && !usageTailDeadlineSet) {
+                        responseBody.source().timeout().deadline(3, java.util.concurrent.TimeUnit.SECONDS)
+                        responseBody.source().timeout().timeout(3, java.util.concurrent.TimeUnit.SECONDS)
+                        usageTailDeadlineSet = true
+                    }
+                    val line = try { reader.readLine() } catch (error: java.io.IOException) {
+                        if (usageTailDeadlineSet && content.isNotBlank()) break
+                        throw error
+                    } ?: break
                     when {
                         line.isBlank() -> {
                             if (eventData.isNotEmpty()) {
@@ -1816,6 +1841,7 @@ class CompanionModelGateway(
                 outputTokens = outputTokens,
                 reasoningTokens = reasoningTokens,
                 cachedTokens = cachedTokens,
+                cacheUsageReported = cacheUsageReported,
                 finishReason = finishReason,
             )
         }

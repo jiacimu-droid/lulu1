@@ -107,7 +107,10 @@ private fun FastUsageTab(onClear: () -> Unit) {
             Text(record.model.ifBlank { "未返回模型名" }, color = FastPerformanceMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             FastMetric("输入", record.promptTokens.fastTokens())
             FastMetric("输出", record.completionTokens.fastTokens())
-            FastMetric("缓存", record.cachedTokens.fastTokens())
+            val cacheKnown = record.cacheUsageReported == true || record.cachedTokens > 0L
+            FastMetric("缓存", if (cacheKnown) record.cachedTokens.fastTokens() else "接口未报告")
+            if (cacheKnown && !record.estimated && record.promptTokens > 0L)
+                FastMetric("命中率", "%.1f%%".format((record.cachedTokens * 100.0 / record.promptTokens).coerceIn(0.0, 100.0)))
         }
     }
 }
@@ -218,8 +221,9 @@ private fun FastConsoleTab(onClear: () -> Unit) {
                 }
                 if (diagnosticsExpanded) {
                     HorizontalDivider(color = FastPerformanceBorder)
-                    FastMetric("缓存 Token", record.cachedTokens.toString())
-                    if (record.reportedInputTokens > 0L) {
+                    val cacheKnown = record.cacheUsageReported == true || record.cachedTokens > 0L
+                    FastMetric("缓存 Token", if (cacheKnown) record.cachedTokens.toString() else "接口未报告")
+                    if (cacheKnown && record.reportedInputTokens > 0L) {
                         val cacheRate = (record.cachedTokens.toDouble() * 100.0 /
                             record.reportedInputTokens.toDouble()).coerceIn(0.0, 100.0)
                         FastMetric("输入缓存命中占比", "%.1f%%".format(cacheRate))
