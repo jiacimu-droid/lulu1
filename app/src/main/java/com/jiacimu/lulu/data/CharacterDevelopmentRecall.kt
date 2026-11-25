@@ -10,6 +10,7 @@ internal object CharacterDevelopmentRecall {
         query: String,
         limit: Int,
         now: Instant = Instant.now(),
+        semanticIds: Set<String> = emptySet(),
     ): List<DevelopmentRecord> {
         if (limit <= 0) return emptyList()
         val queryTerms = memorySearchTerms(query.take(4_000))
@@ -20,7 +21,8 @@ internal object CharacterDevelopmentRecall {
             val age = Duration.between(record.createdAt, now).toHours().coerceAtLeast(0) / 24.0
             val maturity = if (record.maturity == DevelopmentMaturity.Established) 1.5 else 0.0
             val confidence = record.confidence.takeIf { it.isFinite() }?.coerceIn(0.0, 1.0) ?: 0.0
-            Candidate(record, terms, relevance * 4.0 + maturity + confidence + 1.0 / (1.0 + age / 30.0))
+            val semantic = if (MemoryAuxiliaryIndex.developmentId(record.characterId, record.id) in semanticIds) 28.0 else 0.0
+            Candidate(record, terms, relevance * 4.0 + semantic + maturity + confidence + 1.0 / (1.0 + age / 30.0))
         }.toMutableList()
         val chosen = mutableListOf<Candidate>()
         while (candidates.isNotEmpty() && chosen.size < limit) {

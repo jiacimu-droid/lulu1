@@ -38,6 +38,7 @@ import com.jiacimu.lulu.data.CoreMemoryInjectionAudit
 import com.jiacimu.lulu.data.LocalMemoryRepository
 import com.jiacimu.lulu.data.MemorySemanticConsolidation
 import com.jiacimu.lulu.data.MemoryPeriodSynthesis
+import com.jiacimu.lulu.data.MemoryEmbeddingLifecycle
 import com.jiacimu.lulu.data.MemoryExtractionJobStore
 import com.jiacimu.lulu.data.MemoryRecallUsageStore
 import com.jiacimu.lulu.data.CharacterDevelopmentRuntime
@@ -344,6 +345,8 @@ internal fun MemoryManagementSheet(characterId: String, personal: Boolean, memor
                 }
             }
             Text("提取与召回状态", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            val vectorCoverage by MemoryEmbeddingLifecycle.coverageState.collectAsState()
+            Text(vectorCoverage[characterId] ?: "向量索引 · 等待后台扫描", fontSize = 12.sp, lineHeight = 18.sp, color = FeatureBlueGray)
             Text("待提取 $backlog 轮 · 已成功下发过的普通记忆 $usedMemories 条（候选命中和失败请求不计）",
                 fontSize = 12.sp, color = FeatureBlueGray, lineHeight = 18.sp)
             Text("上次成功提取：${lastExtractedAt?.atZone(ZoneId.systemDefault())?.format(MemoryDateTimeFormatter) ?: "暂无可追溯记录"}",

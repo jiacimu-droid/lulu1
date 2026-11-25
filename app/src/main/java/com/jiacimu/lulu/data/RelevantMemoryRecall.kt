@@ -25,6 +25,7 @@ data class MemoryRecallResult(
     val notes: List<String> = emptyList(),
     val excluded: Map<String, String> = emptyMap(),
     val matchedExcerpts: Map<String, String> = emptyMap(),
+    val auxiliaryHits: Set<String> = emptySet(),
 )
 
 /**
@@ -75,7 +76,7 @@ object RelevantMemoryRecall {
     suspend fun recallDetailed(
         characterId: String, query: String, limit: Int = 96,
         now: Instant = Instant.now(), localOnly: Boolean = false,
-        paidRanking: Boolean = true,
+        paidRanking: Boolean = true, excludedEvidence: Set<String> = emptySet(),
     ): MemoryRecallResult {
         val cleanQuery = focusQuery(query)
         if (cleanQuery.isBlank()) return MemoryRecallResult()
@@ -99,6 +100,7 @@ object RelevantMemoryRecall {
         val memories = allMemories
             .asSequence()
             .filter { memory -> MemoryValidityStore.isActive(memory.id) && memory.canRecallProactively && !memory.isCoreMemory() && memory.id in validIds }
+            .filter { memory -> memory.sourceIds().none(excludedEvidence::contains) }
             .filter { memory ->
                 DigitalLifeProfileStore.allowsTimestamp(
                     characterId,
@@ -110,7 +112,10 @@ object RelevantMemoryRecall {
                 at <= now && (range == null || range.includes(at))
             }
             .toList()
-        if (memories.isEmpty()) return MemoryRecallResult(excluded = excluded)
+        val auxiliary = if (!localOnly && paidRanking && MemoryModelRuntime.vectorEnabled())
+            MemoryAuxiliaryIndex.entries(characterId, excludedEvidence, now).filter { range == null || range.includes(it.occurredAt ?: it.createdAt) }
+            else emptyList()
+        if (memories.isEmpty() && auxiliary.isEmpty()) return MemoryRecallResult(excluded = excluded)
 
         // 超高频词没有区分度：出现在 15% 以上候选记忆里的词会让通用记忆挤掉具体记忆，
         // 所以先把它从关键词集合里拿掉。记忆太少时频率没有意义，直接跳过；如果拿掉后一个词
@@ -163,11 +168,15 @@ object RelevantMemoryRecall {
         val embeddingResult = if (!localOnly && paidRanking && MemoryModelRuntime.vectorEnabled()) {
             val connection = MemoryModelRuntime.embeddingConnection()
             if (connection == null) EmbeddingRankResult(notes = listOf("向量召回未配置连接，已使用本地检索")) else {
-                rankByEmbedding(characterId, connection, cleanQuery, memories, lexicalPositiveIds)
+                val auxiliaryLexical = auxiliary.filter { hasLexicalSignal(it, effectiveTerms) }.mapTo(hashSetOf()) { it.id }
+                rankByEmbedding(characterId, connection, cleanQuery, memories + auxiliary, lexicalPositiveIds + auxiliaryLexical)
             }
         } else EmbeddingRankResult()
         notes += embeddingResult.notes
-        val vectorRanked = embeddingResult.ranked
+        val auxiliaryHits = embeddingResult.ranked.filter { MemoryAuxiliaryIndex.isAuxiliary(it.id) &&
+            it.id in embeddingResult.similarities }.mapTo(hashSetOf()) { it.id }
+        val vectorRanked = embeddingResult.ranked.filterNot { MemoryAuxiliaryIndex.isAuxiliary(it.id) }
+        if (auxiliaryHits.isNotEmpty()) notes += "联合向量检索匹配成长/学习/工具经验 ${auxiliaryHits.size} 条（仍按原有来源和上下文预算筛选）"
         val pinnedRanked = memories.filter(MemoryEntry::pinned)
             .sortedByDescending { it.occurredAt ?: it.createdAt }
 
@@ -195,7 +204,7 @@ object RelevantMemoryRecall {
                 pinnedRanked to 5.0,
             ),
         ).take(RERANK_POOL)
-        if (candidates.isEmpty()) return MemoryRecallResult(notes = notes, excluded = excluded)
+        if (candidates.isEmpty()) return MemoryRecallResult(notes = notes, excluded = excluded, auxiliaryHits = auxiliaryHits)
 
         // Reranking every proactive pulse is not a memory requirement. A
         // vector-free shortlist already has lexical and source-graph ordering;
@@ -254,7 +263,7 @@ object RelevantMemoryRecall {
             append("重要性=${memory.strength}；发生时间=${memory.occurredAt ?: memory.createdAt}")
         } }
         return MemoryRecallResult(ranked.take(limit.coerceIn(1, 128)), ranked, reasons, notes, excluded,
-            embeddingResult.matchedExcerpts)
+            embeddingResult.matchedExcerpts.filterKeys { !MemoryAuxiliaryIndex.isAuxiliary(it) }, auxiliaryHits)
     }
 
     /**
@@ -436,8 +445,8 @@ object RelevantMemoryRecall {
                 .filter { it.id !in lexicalPositiveIds &&
                     (similarities[it.id] ?: -1.0) >= threshold }
                 .sortedByDescending { similarities[it.id] ?: -1.0 }
-                .take(8)
-                .map(MemoryEntry::id).toSet()
+                .groupBy { MemoryAuxiliaryIndex.isAuxiliary(it.id) }.values
+                .flatMap { it.take(8) }.map(MemoryEntry::id).toSet()
         }.orEmpty()
 
         val ranked = memories
@@ -452,8 +461,8 @@ object RelevantMemoryRecall {
                     .thenByDescending { memory -> similarities[memory.id] ?: -1.0 }
                     .thenByDescending { memory -> memory.occurredAt ?: memory.createdAt },
             )
-            .take(VECTOR_CANDIDATES)
-            .toList()
+            .toList().groupBy { MemoryAuxiliaryIndex.isAuxiliary(it.id) }.values
+            .flatMap { group -> group.take(if (group.firstOrNull()?.let { MemoryAuxiliaryIndex.isAuxiliary(it.id) } == true) 32 else VECTOR_CANDIDATES) }
         return EmbeddingRankResult(ranked, similarities, notes,
             matchedExcerpts.filterKeys { id -> ranked.any { it.id == id } })
     }

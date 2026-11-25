@@ -146,13 +146,17 @@ object SharedExperienceTimeline {
     /** One explicit, editable user evaluation per actual private character reply.
      * Uses the original timeline, never sends a fake chat bubble or requests a new model call. */
     @Synchronized
-    fun recordPersonaFeedback(characterId: String, messageId: String, liked: Boolean, comment: String): Boolean {
+    fun recordPersonaFeedback(characterId: String, messageId: String, liked: Boolean, comment: String,
+        expectedReply: String? = null,
+    ): Boolean {
         val original = eventsByIds(characterId, listOf(messageId)).singleOrNull() ?: return false
         if (original.evidenceKind != EventEvidenceKind.CharacterStatement || original.channel != "私聊") return false
+        if (expectedReply != null && original.content != expectedReply.trim()) return false
         val id = "persona-feedback:$messageId:${original.revision}"
         val text = "用户评价角色回复：" + (if (liked) "点赞" else "点踩") +
             "\n原回复：" + original.content.take(150) +
             "\n用户评价：" + comment.trim().take(500)
+        if (eventsByIds(characterId, listOf(id)).singleOrNull()?.content == text.trim()) return true
         record(id, characterId, "人格反馈", "用户", text, triggerExtraction = false,
             source = "persona-feedback", evidenceKind = EventEvidenceKind.UserStatement)
         val saved = eventsByIds(characterId, listOf(id)).singleOrNull()?.content == text.trim()

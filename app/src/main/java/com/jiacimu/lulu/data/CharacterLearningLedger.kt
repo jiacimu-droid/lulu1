@@ -47,6 +47,34 @@ internal object CharacterLearningLedger {
         return valid.filterNot { it.optString("sourceEvidenceId") in replaced }
     }
 
+    /** Project active, evidence-linked learning into the common index. */
+    @Synchronized fun embeddingEntries(characterId: String): List<com.jiacimu.lulu.core.MemoryEntry> =
+        activeRecords(characterId).mapNotNull { item ->
+            val id = item.optString("sourceEvidenceId")
+            val main = source(characterId, id) ?: return@mapNotNull null
+            val dependencies = linkedMapOf(main.id to main.revision)
+            val versions = item.optJSONObject("evidenceRevisions")
+            if (versions != null) {
+                for (key in versions.keys().asSequence()) {
+                    val event = source(characterId, key) ?: return@mapNotNull null
+                    if (event.revision != versions.optLong(key, -1L)) return@mapNotNull null
+                    dependencies[event.id] = event.revision
+                }
+            }
+            val fields = listOf("topic", "understanding", "question", "uncertainty",
+                "applicableWhen", "avoidWhen", "tool", "operation", "executionStatus",
+                "methodImpression", "methodWhen", "methodAvoid", "feedbackQuote")
+                .mapNotNull { key -> item.optString(key).trim().takeIf(String::isNotBlank) }
+            if (fields.isEmpty()) return@mapNotNull null
+            com.jiacimu.lulu.core.MemoryEntry(
+                MemoryAuxiliaryIndex.learningId(characterId, id), characterId,
+                fields.joinToString("；"), com.jiacimu.lulu.core.MemoryKind.Fact,
+                "timeline-events:" + dependencies.keys.joinToString("|"), main.occurredAt,
+                main.occurredAt, 5, false, true, subject = item.optString("topic"),
+                slot = if (item.optString("kind") == "experience") "工具与相处经验" else "学习理解",
+                sourceRevisions = dependencies)
+        }
+
     /** Material text and real source stay intact; this only erases this role's
      * interpretation and all revisions that depended on it. */
     @Synchronized fun listInsights(characterId: String): List<InsightRow> {
@@ -647,7 +675,7 @@ internal object CharacterLearningLedger {
 
     /** All Full-context routes use this bounded topical recall; old relevant evidence can win. */
     @Synchronized fun context(characterId: String, query: String, compact: Boolean = true,
-        excludedEvidence: Set<String> = emptySet()): String {
+        excludedEvidence: Set<String> = emptySet(), semanticIds: Set<String> = emptySet()): String {
         val active = activeRecords(characterId).filterNot { item ->
             item.optString("sourceEvidenceId") in excludedEvidence ||
                 item.optJSONObject("evidenceRevisions")?.keys()?.asSequence()?.any(excludedEvidence::contains) == true
@@ -661,7 +689,8 @@ internal object CharacterLearningLedger {
             val chunks = listOf("topic", "question", "applicableWhen", "avoidWhen", "tool", "operation", "methodImpression", "methodWhen", "methodAvoid")
                 .flatMap { item.optString(it).lowercase().windowed(2) }.distinct()
             return (if (topic.length > 2 && text.contains(topic)) 30 else 0) +
-                chunks.count(text::contains).coerceAtMost(12)
+                chunks.count(text::contains).coerceAtMost(12) +
+                if (MemoryAuxiliaryIndex.learningId(characterId, item.optString("sourceEvidenceId")) in semanticIds) 24 else 0
         }
         // Score once per record rather than re-scanning all fields on each
         // comparison. This protects CPU as lifelong experience grows.

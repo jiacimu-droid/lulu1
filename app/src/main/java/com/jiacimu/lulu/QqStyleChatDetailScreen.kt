@@ -1161,7 +1161,8 @@ fun QqStyleChatDetailScreen(
                     feedbackMessage = null
                     scope.launch {
                         val saved = withContext(Dispatchers.IO) {
-                            SharedExperienceTimeline.recordPersonaFeedback(characterId, message.id, liked, comment)
+                            SharedExperienceTimeline.recordPersonaFeedback(characterId, message.id, liked, comment,
+                                expectedReply = qqForwardContextText(message.content))
                         }
                         snackbar.showSnackbar(if (saved) "已保存成长反馈" else "未保存：原回复不存在或已变化")
                     }
