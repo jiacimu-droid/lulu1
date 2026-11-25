@@ -244,6 +244,7 @@ internal class SkyfallLedger(context: Context, private val clock: () -> java.tim
         val rs = receipts(read())
         rs.keys().asSequence().mapNotNull { key ->
             val row = rs.optJSONObject(key) ?: return@mapNotNull null
+            if(row.optString("kind")=="storage")return@mapNotNull null
             val owned = row.optString("owner") == id
             val received = row.optString("recipient") == id && !owned
             if (!owned && !received) return@mapNotNull null
@@ -276,6 +277,7 @@ internal class SkyfallLedger(context: Context, private val clock: () -> java.tim
         val rs = receipts(db)
         val rows = rs.keys().asSequence().mapNotNull { key ->
             val row = rs.optJSONObject(key) ?: return@mapNotNull null
+            if(row.optString("kind")=="storage")return@mapNotNull null
             val from = row.optString("owner")
             val to = row.optString("recipient")
             if (from != id && to != id) return@mapNotNull null
@@ -383,7 +385,7 @@ internal class SkyfallLedger(context: Context, private val clock: () -> java.tim
         val db = read()
         val inv = inventory(db, id)
         val count = inv.optInt(sku)
-        require(count > 0) { "没有这件食物" }
+        require(bagCount(db,id,sku) > 0) { "随身没有这件食物；若在收纳柜里请先取出" }
         val parts = personalObject(db, "worldServings", id)
         val remaining = if (finish) 0 else (parts.optInt(sku, product.servings) - 1).coerceAtLeast(0)
         if (remaining == 0) {
@@ -419,11 +421,13 @@ internal class SkyfallLedger(context: Context, private val clock: () -> java.tim
         val used = placed.keys().asSequence().count { placed.optJSONObject(it)?.optString("sku") == sku }
         require(used < inventory(db,id).optInt(sku)) { "已把全部同款物品放在家中" }
         val rs = receipts(db)
-        val candidates = rs.keys().asSequence().filter { key -> val row=rs.optJSONObject(key); row != null && row.optString("recipient") == id && row.optString("sku") == sku && !placed.has("gift:$key") }.toList()
+        val candidates = rs.keys().asSequence().filter { key -> val row=rs.optJSONObject(key); row != null && row.optString("recipient") == id && row.optString("sku") == sku && row.optString("kind") in setOf("gift","purchase") && !placed.has("gift:$key") }.toList()
         if(originReceipt!=null) require(originReceipt in candidates) { "这份礼物不存在、归属错误或已经摆出" }
         val receipt = originReceipt ?: candidates.minByOrNull { rs.optJSONObject(it)?.optLong("at") ?: 0L }
         val key = if(receipt != null) "gift:$receipt" else "gift:" + UUID.randomUUID()
         val row = receipt?.let { rs.optJSONObject(it) }
+        val stored=storedCount(db,id,sku)
+        if(stored>0){if(stored==1)storage(db,id).remove(sku) else storage(db,id).put(sku,stored-1)}
         placed.put(key, JSONObject().put("sku",sku).put("position","待布置").put("giver",row?.optString("owner").orEmpty()).put("at",row?.optLong("at") ?: 0L))
         save(db)
         key
@@ -435,7 +439,52 @@ internal class SkyfallLedger(context: Context, private val clock: () -> java.tim
     }
     fun storeGift(id: String, key: String) = synchronized(lock) {
         val db = read(); val placed = personalObject(db,"worldPlacedGifts",id)
-        require(placed.has(key)) { "物品不在这个家中" }; placed.remove(key); save(db)
+        val gift=placed.optJSONObject(key) ?: error("物品不在这个家中")
+        val sku=gift.optString("sku");val old=storedCount(db,id,sku)
+        placed.remove(key);storage(db,id).put(sku,old+1);save(db)
+    }
+
+    private fun storage(db:JSONObject,id:String) = personalObject(db,"worldStoredInventory",id)
+    private fun placedCount(db:JSONObject,id:String,sku:String):Int {
+        val placed=personalObject(db,"worldPlacedGifts",id)
+        return placed.keys().asSequence().count { placed.optJSONObject(it)?.optString("sku")==sku }
+    }
+    private fun storedCount(db:JSONObject,id:String,sku:String):Int =
+        storage(db,id).optInt(sku).coerceIn(0,(inventory(db,id).optInt(sku)-placedCount(db,id,sku)).coerceAtLeast(0))
+    private fun bagCount(db:JSONObject,id:String,sku:String):Int =
+        (inventory(db,id).optInt(sku)-placedCount(db,id,sku)-storedCount(db,id,sku)).coerceAtLeast(0)
+    fun bagItems(id:String):Map<String,Int> = synchronized(lock){
+        val db=read()
+        inventory(db,id).keys().asSequence().associateWith{bagCount(db,id,it)}.filterValues{it>0}.toSortedMap()
+    }
+    fun storedItems(id:String):Map<String,Int> = synchronized(lock){
+        val db=read()
+        inventory(db,id).keys().asSequence().associateWith{storedCount(db,id,it)}.filterValues{it>0}.toSortedMap()
+    }
+    fun moveInventory(id:String,sku:String,amount:Int,store:Boolean,requestId:String?=null)=synchronized(lock){
+        require(amount in 1..100 && sku.isNotBlank())
+        val product=com.jiacimu.lulu.data.DigitalWorldEconomy.byName(sku) ?: error("未知物品")
+        require(product.slot.isBlank()){"服饰已有独立衣柜，不需要重复收纳"}
+        val db=read()
+        val key=requestId?.let{
+            require(it.isNotBlank() && it.length<=160)
+            "storage-$id-$it"
+        }
+        val rs=receipts(db)
+        if(key!=null)rs.optJSONObject(key)?.let{row->
+            require(row.optString("owner")==id && row.optString("sku")==sku && row.optInt("count")==amount && row.optBoolean("store")==store){"收纳编号已用于其他动作"}
+            return@synchronized
+        }
+        val old=storedCount(db,id,sku)
+        if(store){
+            val available=bagCount(db,id,sku)
+            require(amount<=available){"背包里没有这么多可收起的物品"}
+            require(!personalObject(db,"worldServings",id).has(sku)||amount<available){"已经打开的这一份请先享用完"}
+        }else require(amount<=old){"收纳柜里没有这么多物品"}
+        val value=old+if(store)amount else -amount
+        if(value==0)storage(db,id).remove(sku) else storage(db,id).put(sku,value)
+        if(key!=null)rs.put(key,JSONObject().put("owner",id).put("sku",sku).put("kind","storage").put("count",amount).put("store",store).put("at",System.currentTimeMillis()))
+        save(db)
     }
 
     fun inventoryCount(id: String, sku: String): Int = synchronized(lock) {
@@ -500,7 +549,7 @@ internal class SkyfallLedger(context: Context, private val clock: () -> java.tim
         val inv = inventory(db, id)
         val count = inv.optInt(sku)
         val placed=personalObject(db,"worldPlacedGifts",id)
-        require(count > placed.keys().asSequence().count { placed.optJSONObject(it)?.optString("sku")==sku }) { "没有未摆出的这件物品" }
+        require(bagCount(db,id,sku)>0) { "没有未摆出且在背包里的这件物品" }
         if (count == 1) inv.remove(sku) else inv.put(sku, count - 1)
         personalObject(db, "worldServings", id).remove(sku)
         val worn = personalObject(db, "worldWear", id)
