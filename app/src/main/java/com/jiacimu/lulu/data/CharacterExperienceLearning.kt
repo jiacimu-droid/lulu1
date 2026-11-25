@@ -227,7 +227,9 @@ internal object CharacterExperienceLearning {
             .distinctBy { it.id }.take(4).asReversed()
         val recent = if (attempts.isEmpty()) "" else
             "【最近工具尝试】回执可供当前行动参考。\n" + renderAttempts(attempts)
-        return listOf(recent, navigationContext(newest)).filter(String::isNotBlank).joinToString("\n")
+        val routes = eligible(characterId,
+            SharedExperienceTimeline.recentNavigationResults(characterId, Instant.now()), excluded)
+        return listOf(recent, navigationContext(routes)).filter(String::isNotBlank).joinToString("\n")
     }
 
     /** Advance only after an accepted decision sees this batch. Old and rare
