@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-25T19:59:01.942033+00:00",
-  "commit": "fae00ddf8d2e019a177a99320daff72179e1188f",
+  "generatedAt": "2026-11-25T19:59:43.616131+00:00",
+  "commit": "8e055716eb8ab16c47e78f51bf6975fd8c55ac70",
   "branch": "main",
-  "sourceFingerprint": "fc1169e9b6e5c374e91c3a8664cc2304ff96b21a858e4f67f29611b3669e80f3",
+  "sourceFingerprint": "35deb3df0b7043e1873666eb5afb0cfa5be940f7062a014ac91fce4892986587",
   "summary": {
     "files": 1565,
     "lines": 337752,
@@ -29992,7 +29992,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluCapabilitiesScreen.kt",
       "lines": 787,
-      "sha256": "84905f3f5aad7b0bc0cc512236bb5158a49192f36413ef59e255a09823b254e8",
+      "sha256": "75a28e7274abfa1b103ad16d257e9033e129f35c9272e6d4bf2f9ba02f2ae972",
       "symbols": [
         {
           "name": "LuluCapabilitiesScreen",
