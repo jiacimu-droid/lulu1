@@ -174,6 +174,37 @@ class DigitalWorldActivityTransitionTest {
         })
     }
 
+    @Test fun voluntaryShiftPaysOnlyAfterDueTimeAndDoesNotPayAgain() {
+        val at=now.plusSeconds(60)
+        val wallet="role:$role";val ledger=com.jiacimu.lulu.games.SkyfallLedger(context)
+        val initial=ledger.wallet(wallet,"活动交接测试")
+        assertTrue(DigitalWorldStore.performAction(role,"visit_public_place",JSONObject().put("locationCode",DigitalWorldPublicPlaces.COURTYARD),at).success)
+        val args=JSONObject().put("activityId","community_work")
+        val start=DigitalWorldStore.performAction(role,"use_location",args,at)
+        assertTrue(start.summary,start.success)
+        assertTrue(start.summary.contains("尚未到账"))
+        assertEquals(initial,ledger.wallet(wallet,"活动交接测试"))
+        DigitalWorldActivityStateStore.settleDueActivity(role,at.plusSeconds(1799))
+        assertEquals(initial,ledger.wallet(wallet,"活动交接测试"))
+        DigitalWorldActivityStateStore.settleDueActivity(role,at.plusSeconds(1800))
+        DigitalWorldActivityStateStore.settleDueActivity(role,at.plusSeconds(1801))
+        assertEquals(initial+120L,ledger.wallet(wallet,"活动交接测试"))
+        assertTrue(JSONObject(activity()).optString("outcome").contains("已到账"))
+        assertFalse(DigitalWorldStore.performAction(role,"use_location",args,at.plusSeconds(1802)).success)
+    }
+
+    @Test fun leavingShiftBeforeDueCancelsWithoutPay() {
+        val at=now.plusSeconds(60)
+        val wallet="role:$role";val ledger=com.jiacimu.lulu.games.SkyfallLedger(context)
+        val initial=ledger.wallet(wallet,"活动交接测试")
+        assertTrue(DigitalWorldStore.performAction(role,"visit_public_place",JSONObject().put("locationCode",DigitalWorldPublicPlaces.SHOP),at).success)
+        assertTrue(DigitalWorldStore.performAction(role,"use_location",JSONObject().put("activityId","shop_shift"),at).success)
+        assertTrue(DigitalWorldStore.performAction(role,"go_home",JSONObject(),at.plusSeconds(300)).success)
+        DigitalWorldActivityStateStore.settleDueActivity(role,at.plusSeconds(3600))
+        assertEquals(initial,ledger.wallet(wallet,"活动交接测试"))
+        assertEquals("cancelled",JSONObject(activity()).optString("status"))
+    }
+
     @Test fun rejectedActionDoesNotEndRestOrCreateAWorldOutcome() {
         val before = activity()
         val body = CharacterLifeStore.bodyState(role).toString()

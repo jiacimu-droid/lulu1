@@ -178,6 +178,7 @@ internal object EmbodiedBodyPhysics {
             return experienced.copy(comfort = bounded(current.comfort + item.comfortGain))
         }
         return when (activityId) {
+            in DigitalWorldEconomy.workIds -> experienced.copy(energy=bounded(current.energy-3.0),comfort=bounded(current.comfort-1.0))
             "slow_drink" -> experienced.copy(comfort = bounded(current.comfort + 3.0))
             "have_snack" -> experienced.copy(comfort = bounded(current.comfort + 2.0))
             else -> experienced

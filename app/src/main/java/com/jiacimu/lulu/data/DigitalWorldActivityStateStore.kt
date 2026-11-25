@@ -14,7 +14,7 @@ internal object DigitalWorldActivityStateStore {
         "sit", "sit_on_bed", "lie_down", "rest", "nap", "sleep", "curl_up", "sit_at_desk",
         "sit_by_table", "sit_on_rug", "lie_on_rug", "hug_cushion", "cloud_sit", "cloud_rest",
         "reading_session", "reading_rest", "cafe_sit", "window_cafe", "courtyard_sit", "sit_arcade", "home_quiet_rest",
-    )
+    ) + DigitalWorldEconomy.workIds
 
     @Synchronized
     fun initialize(context: Context) {
@@ -111,6 +111,7 @@ internal object DigitalWorldActivityStateStore {
                     "active" -> appendLine(
                         "当前活动：${current.optString("summary")}；开始时间=${current.optString("startedAt")}；计划自然结束=${current.optString("plannedEndAt")}。在程序结算前只能说活动正在进行，不能擅自增加已经休息/睡眠的时长。",
                     )
+                    "cancelled" -> appendLine("最近中断：${current.optString("summary")}；${current.optString("outcome")}。")
                     "paused" -> appendLine(
                         "暂停中的活动：${current.optString("summary")}；开始=${current.optString("startedAt")}；暂停=${current.optString("pausedAt")}；原因=${current.optString("outcome")}。暂停不等于已经完成。",
                     )
@@ -163,6 +164,8 @@ internal object DigitalWorldActivityStateStore {
         // A rejected food, media or location request did not interrupt real rest.
         // The existing body projection settles the previous activity at the
         // transition time only AFTER this replacement successfully commits.
+        val prior=runCatching{JSONObject(p.getString("activity:$characterId","{}").orEmpty())}.getOrDefault(JSONObject())
+        if(prior.optString("status")=="active" && prior.optString("activityId") in DigitalWorldEconomy.workIds) error("目前还在工作班次中；可继续聊天或离开地点中断，不能同时开始另一项生活活动")
         val editor = p.edit()
         val name = MigratedDomainStores.characters.get(characterId).displayName
         val economy = com.jiacimu.lulu.games.SkyfallLedger(checkNotNull(appContext))
@@ -170,11 +173,12 @@ internal object DigitalWorldActivityStateStore {
         val result = if (activityId.startsWith("reality_")) {
             RealityWorldWindowRuntime.executeActivity(characterId, activityId, now)
         } else when (activityId) {
-            "community_work" -> {
-                require(DigitalWorldStore.locationOf(characterId) == DigitalWorldPublicPlaces.COURTYARD) { "需到共生庭院" }
-                val day = now.atZone(java.time.ZoneId.systemDefault()).toLocalDate()
-                require(economy.credit(wallet, name, 120, "community-$wallet-$day")) { "今天的庭院整理工作已经完成并领取报酬" }
-                "${name}完成庭院公共整理工作，获得 120 数字币。"
+            in DigitalWorldEconomy.workIds -> {
+                val job=checkNotNull(DigitalWorldEconomy.job(activityId))
+                require(DigitalWorldStore.locationOf(characterId)==job.place){"需先到${DigitalWorldStore.locationLabel(job.place)}"}
+                val day=now.atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+                require(!economy.hasReceipt(wallet,"work-shift-$wallet-$day")&&!economy.hasReceipt(wallet,"community-$wallet-$day")){"今天的兼职报酬已经领取"}
+                "${name}开始${job.name}，预计 ${job.minutes} 分钟后完成，可获得 ${job.pay} 数字币；目前尚未到账。"
             }
             in DigitalWorldEconomy.consumeActions -> {
                 val product = DigitalWorldEconomy.productFor(activityId)
@@ -319,14 +323,23 @@ internal object DigitalWorldActivityStateStore {
     }
 
     @Synchronized
-    fun endActivity(characterId: String) {
-        finishActivity(characterId, Instant.now(), "活动自然结束或角色转入下一项行动")
+    fun endActivity(characterId: String,now:Instant=Instant.now()) {
+        finishActivity(characterId, now, "活动自然结束或角色转入下一项行动")
     }
+
+    @Synchronized
+    fun settleDueActivity(characterId:String,now:Instant) { settleTimedActivity(characterId,now) }
 
     private fun finishActivity(characterId: String, now: Instant, outcome: String) {
         val p = prefs ?: return
         val activity = runCatching { JSONObject(p.getString("activity:$characterId", "{}").orEmpty()) }.getOrNull() ?: return
-        if (!activity.has("activityId") || activity.optString("status") == "completed") return
+        if (!activity.has("activityId") || activity.optString("status") in setOf("completed","cancelled")) return
+        if(activity.optString("activityId") in DigitalWorldEconomy.workIds){
+            activity.put("status","cancelled").put("endedAt",now.toString()).put("outcome","工作提前中断，未达到结算条件，未领取工资")
+            check(p.edit().putString("activity:$characterId",activity.toString()).commit()){ "工作中断状态保存失败" }
+            EmbodiedBodyRuntime.onWorldActivityEnded(characterId,now)
+            return
+        }
         activity.put("status", "completed")
             .put("endedAt", now.toString())
             .put("outcome", outcome.take(300))
@@ -344,6 +357,30 @@ internal object DigitalWorldActivityStateStore {
             ?.let { runCatching { Instant.parse(it) }.getOrNull() }
             ?: return
         if (planned.isAfter(now)) return
+        val job=DigitalWorldEconomy.job(activity.optString("activityId"))
+        if(job!=null){
+            if(DigitalWorldStore.locationOf(characterId)!=job.place){
+                finishActivity(characterId,now,"工作地点已改变")
+                return
+            }
+            val started=runCatching{Instant.parse(activity.optString("startedAt"))}.getOrNull() ?: return
+            val day=started.atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+            val name=MigratedDomainStores.characters.get(characterId).displayName
+            val wallet="role:$characterId";val receipt="work-shift-$wallet-$day"
+            val economy=com.jiacimu.lulu.games.SkyfallLedger(checkNotNull(appContext))
+            // The wage and idempotency key commit atomically in the same wallet.
+            if(economy.hasReceipt(wallet,"community-$wallet-$day")){
+                finishActivity(characterId,now,"今日工资已结算")
+                return
+            }
+            economy.credit(wallet,name,job.pay,receipt,"${job.name}工资",planned.toEpochMilli())
+            val result="${name}完成了${job.name}，工资 ${job.pay} 数字币已到账。"
+            SharedExperienceTimeline.record(eventId=receipt,characterId=characterId,channel="数字世界",speaker=name,content=result,occurredAt=planned,triggerExtraction=false)
+            activity.put("status","completed").put("endedAt",planned.toString()).put("outcome",result)
+            check(p.edit().putString("activity:$characterId",activity.toString()).commit()){ "工资已到账，活动状态保存失败，可恢复" }
+            EmbodiedBodyRuntime.onWorldActivityEnded(characterId,planned)
+            return
+        }
         activity.put("status", "completed")
             .put("endedAt", planned.toString())
             .put("outcome", "达到该活动的程序时长后自然结束；结束时间由世界状态结算，不由模型猜测")
@@ -353,6 +390,7 @@ internal object DigitalWorldActivityStateStore {
     }
 
     private fun activityDuration(activityId: String): Duration = when (activityId) {
+        in DigitalWorldEconomy.workIds -> Duration.ofMinutes(checkNotNull(DigitalWorldEconomy.job(activityId)).minutes)
         "sleep" -> Duration.ofHours(2)
         "nap" -> Duration.ofMinutes(45)
         "rest", "cloud_rest", "reading_rest", "home_quiet_rest", "lie_down", "lie_on_rug", "curl_up" -> Duration.ofMinutes(30)

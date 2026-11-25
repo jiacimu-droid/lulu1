@@ -366,7 +366,7 @@ object DigitalWorldStore {
             economy.placedGifts(ownedWallet).takeIf{it.isNotEmpty()}?.let { gifts -> appendLine("本人摆出的纪念品："+gifts.joinToString("；"){ "${it.sku}，itemId=${it.id}，位置=${it.position}" }) }
             appendLine("本人随身物品与衣柜：${economy.bagItems(ownedWallet).entries.joinToString("、"){"${it.key}×${it.value}"}.ifBlank{"暂无商品"}}。")
             appendLine("本人家中收纳柜：${economy.storedItems(ownedWallet).entries.joinToString("、"){"${it.key}×${it.value}"}.ifBlank{"空"}}。收纳不会丢失所有权；取出后才可享用。回自己家可用 store_world_inventory / retrieve_world_inventory，sku、count、transactionId。")
-            appendLine("收入：庭院公共整理每日一次120数字币；在岗居民按真实到岗时段180；竞技胜者150。可在生活商店购买、送主人礼物；赠送只是物品到账，不代表对方已使用。")
+            appendLine("收入：每日可自主选择一次兼职，${DigitalWorldEconomy.jobs.joinToString("；"){ "${it.name}=${it.id}，${it.minutes}分钟/${it.pay}数字币" }}。开始工作不等于已领工资，留在实际地点直至结算；提前离开未完成不发工资。在岗居民另按真实到岗时段180；真实竞技胜者150。可以为了本人喜欢的食物、服饰、家居、送礼和娱乐而储蓄或工作，也可选择不工作。")
             appendLine("本人当前穿戴：${economy.appearance("role:$characterId").clothes.values.joinToString("、").ifBlank { "基础衣装" }}。已拥有的服饰可用 digital_world_action(worldAction=wear_world_item,sku=物品确切名称,mode=equip或remove)，只能使用真实拥有的物品。食物可用 consume_world_item,sku=真实名称,finish=true或false（一次一口）；纪念品在自己家可用 place_world_item,sku=真实名称。")
             appendLine("主人有独立家园（$OWNER_HOME_CODE），赠送家具使用 gift_home_furniture、styleId、transactionId；家具目录：${DigitalFurnitureCatalog.styles.joinToString("、") { "${it.id}=${it.displayName}" }}。")
             appendLine("家具价格：${DigitalFurnitureKind.entries.joinToString("、") { "${DigitalFurnitureCatalog.kindLabel(it)}=${DigitalWorldEconomy.furniturePrice(it)}" }} 数字币。")
@@ -414,6 +414,7 @@ object DigitalWorldStore {
         require(DigitalLifeProfileStore.isEnabled(characterId)) { "只有数字生命能在后台自主建设和游览数字世界" }
         val character = MigratedDomainStores.characters.get(characterId)
         ensureHome(characterId, character.displayName, now)
+        DigitalWorldActivityStateStore.settleDueActivity(characterId,now)
         val summary = synchronized(lock) {
             val from = locationLabel(locationOf(characterId))
             when (normalizedAction) {
@@ -563,7 +564,7 @@ object DigitalWorldStore {
         }
         // Looking at the surroundings doesn't interrupt an ongoing rest.
         if (normalizedAction !in setOf("use_home_item", "use_location", "observe_scene"))
-            DigitalWorldActivityStateStore.endActivity(characterId)
+            DigitalWorldActivityStateStore.endActivity(characterId,now)
         synchronized(lock) {
             appendEventLocked(characterId, normalizedAction, summary, now)
             persistLocked()
