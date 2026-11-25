@@ -92,7 +92,8 @@ internal object GrowthReflectionInput {
         }.takeLast(4)
         val culture = events.filter { it.channel.contains("阅读") || it.channel.contains("游戏") }
             .takeLast(4)
-        val core = (events.takeLast(7) + owner.takeLast(7) + distinctOldDates +
+        val ratings = events.filter { it.source == "persona-feedback" }.takeLast(6)
+        val core = (events.takeLast(7) + owner.takeLast(7) + distinctOldDates + ratings +
             tool + observed + spoken + culture).distinctBy { it.id }
         return core.sortedBy { it.occurredAt }
     }
@@ -157,7 +158,7 @@ internal object GrowthReflectionInput {
             (rows.filter { it.selfRevisionReason.isNotBlank() } + rows.filter { it.selfRevisionReason.isBlank() }.takeLast(16))
         }
             .joinToString("\n") { record ->
-                "${record.kind}/${record.slot}: ${record.content.take(500)}" +
+                "${record.kind}/${record.slot}: ${record.content.take(if (record.selfRevisionReason.isNotBlank()) 500 else 130)}" +
                     if (record.selfRevisionReason.isNotBlank()) " [现行自主修订 v${record.version}]" else ""
             }
 }
@@ -317,6 +318,7 @@ object CharacterDevelopmentRuntime {
             timeline.filter { it.isDevelopmentExposure() &&
                 it.evidenceKind != EventEvidenceKind.UserStatement }.takeLast(10) +
             (earlierDailyExamples + userStatements.takeLast(12)) +
+            timeline.filter { it.source == "persona-feedback" }.takeLast(12) +
             timeline.filter { it.evidenceKind == EventEvidenceKind.CharacterStatement &&
                 it.source !in setOf("journal:own", "moment:self") }.takeLast(16) +
             timeline.filter { it.evidenceKind == EventEvidenceKind.CharacterStatement &&
@@ -434,7 +436,7 @@ object CharacterDevelopmentRuntime {
                 val disposition = item.optString("disposition", "upsert").lowercase()
                 val changed = if (disposition == "retire") {
                     CharacterDevelopmentStore.retireSlotWithCounterEvidence(
-                        characterId, slot, ids("counterIds"), persona, events.associate { it.id to it.revision },
+                        characterId, slot, ids("counterIds"), persona, growthEvidence.associate { it.id to it.revision },
                     )
                 } else {
                     CharacterDevelopmentStore.applyProposal(characterId, slot,

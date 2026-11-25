@@ -60,6 +60,55 @@ class TimelineLedgerTest {
         assertFalse(CharacterDevelopmentStore.active(role).any { it.slot == "comfort:playful" })
     }
 
+    @Test fun autonomousPersonaRevisionsAreLiveVersionedRoleScopedAndWithdrawable() {
+        val context = RuntimeEnvironment.getApplication() as Context
+        LuluRepositories.initialize(context)
+        MigratedDomainStores.initialize(context)
+        SharedExperienceTimeline.initialize(context)
+        CharacterDevelopmentStore.initialize(context)
+        MigratedDomainStores.characters.initialize(context)
+        val role = MigratedDomainStores.characters.create("进化测试", "独立判断").characterId
+        val other = MigratedDomainStores.characters.create("其他角色", "温和").characterId
+        val original = CharacterRuntime.personaConstraintSnapshot(role)
+        val conversation = MigratedDomainStores.chat.ensureConversation(role, "人格进化测试")
+        val evidence = (1..3).map {
+            MigratedDomainStores.chat.sendUserMessage(conversation.id, "第${it}次真实相处反馈").id
+        }
+        val reply = MigratedDomainStores.chat.appendCharacterMessage(conversation.id, "我认真考虑后再行动", role)
+        assertTrue(SharedExperienceTimeline.recordPersonaFeedback(role, reply.id, true, "欣赏独立判断"))
+        assertFalse(SharedExperienceTimeline.recordPersonaFeedback(other, reply.id, false, "不应串人"))
+        val rating = SharedExperienceTimeline.eventsByIdPrefix(role, "persona-feedback:${reply.id}:").single()
+        val kind = DevelopmentKind.Judgment
+        fun revise(text: String, ids: List<String> = evidence) =
+            CharacterDevelopmentStore.applyProposal(role, "judgment:test", kind, text, ids, emptyList(), original,
+                selfRevisionReason = "从相处经历自主形成")
+        assertFalse(revise("证据不足", evidence.take(1)))
+        val before = CharacterRuntime.definition(role)
+        assertTrue(revise("先听清情况再判断"))
+        assertTrue(CharacterRuntime.definition(role).persona.contains("先听清情况再判断"))
+        assertFalse(before.hasSameConfiguration(CharacterRuntime.definition(role)))
+        assertFalse(CharacterRuntime.definition(other).persona.contains("先听清情况再判断"))
+        assertFalse(CharacterRuntime.definition(role, unavailableEventIds = setOf(evidence.first())).persona.contains("先听清情况再判断"))
+        assertEquals(original, CharacterRuntime.personaConstraintSnapshot(role))
+        CharacterDevelopmentStore.setEvolutionAllowed(role, kind, false)
+        assertFalse(revise("锁定后不得修改"))
+        assertTrue(CharacterRuntime.definition(role).persona.contains("先听清情况再判断"))
+        CharacterDevelopmentStore.setEvolutionAllowed(role, kind, true)
+        assertTrue(revise("先听清情况，再核对自己的判断", evidence + rating.id))
+        val history = CharacterDevelopmentStore.history(role).filter { it.slot == "judgment:test" }
+        assertEquals(listOf(1, 2), history.map { it.version })
+        assertFalse(CharacterRuntime.definition(role).persona.contains("先听清情况再判断"))
+        assertTrue(CharacterRuntime.definition(role).persona.contains("先听清情况，再核对自己的判断"))
+        SharedExperienceTimeline.deleteEvent(reply.id)
+        assertTrue(SharedExperienceTimeline.eventsByIds(role, listOf(rating.id)).isEmpty())
+        assertTrue(CharacterDevelopmentStore.personaRevisions(role).isEmpty())
+        assertFalse(CharacterRuntime.definition(role).persona.contains("先听清情况，再核对自己的判断"))
+        assertTrue(revise("新的真实变化"))
+        val active = CharacterDevelopmentStore.personaRevisions(role).single()
+        CharacterDevelopmentStore.retire(role, active.id)
+        assertTrue(CharacterDevelopmentStore.personaRevisions(role).isEmpty())
+    }
+
     @Test fun oldPhoneTabVisitsRemainInArchiveButNeverEnterMemoryOrRecalledMood() {
         val context = RuntimeEnvironment.getApplication() as Context
         LuluRepositories.initialize(context)
