@@ -27,7 +27,7 @@ internal fun GameCharacterPawn(
         drawOval(Color(0xFF42352D).copy(alpha = .18f), Offset(foot.x - unit * 11f, foot.y - unit * 2f), androidx.compose.ui.geometry.Size(unit * 22f, unit * 4f))
         withTransform({
             translate(foot.x, foot.y)
-            scale(unit * if (facingX < -.08f) -1f else unit, unit, pivot = Offset.Zero)
+            scale(if (facingX < -.08f) -unit else unit, unit, pivot = Offset.Zero)
             if (pose == ResidentPose.LIE) rotate(-90f, pivot = Offset(0f, -17f))
         }) {
             drawWorldPixelPerson(identity, coat, appearance, if (moving && pose == ResidentPose.STAND) walk else 0f, pose, player)
