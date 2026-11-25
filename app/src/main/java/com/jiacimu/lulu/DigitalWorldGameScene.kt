@@ -410,7 +410,8 @@ internal fun DigitalWorldGameScene(
         }
     }
 
-    LaunchedEffect(obstacles,decorating) {
+    LaunchedEffect(obstacles,decorating,interactiveProps) {
+        if (playerRest?.first?.let { id -> interactiveProps.none { it.item.id==id } } == true) playerRest=null
         if(!decorating && playerRest==null && obstacles.any{circleIntersects(playerPosition,31f,it.bounds)}) playerPosition=digitalSafeStart(playerPosition,obstacles)
     }
     LaunchedEffect(controlsEnabled) {
@@ -418,6 +419,8 @@ internal fun DigitalWorldGameScene(
             joystick = WorldVector.Zero
             tapTarget = null
             pendingFurniture = null
+            cafeMenu = false
+            showBag = false
             interactionMessage = ""
             menuTargetKey = null
         }
@@ -1115,7 +1118,7 @@ internal fun DigitalWorldGameScene(
 
         if (controlsEnabled && !decorating) {
             Surface(Modifier.align(Alignment.BottomCenter).padding(bottom = controlsBottomPadding + 8.dp).zIndex(5000f), shape = RoundedCornerShape(14.dp), color = Color(0xFFF6E9D9)) {
-                TextButton(onClick = { showBag = true }) { Text("随身物品", color = Color(0xFF634C40)) }
+                TextButton(onClick = { showBag = true; tapTarget=null; pendingFurniture=null; joystick=WorldVector.Zero; menuTargetKey=null }) { Text("随身物品", color = Color(0xFF634C40)) }
             }
             WorldVirtualJoystick(
                 value = joystick,
@@ -1150,8 +1153,13 @@ internal fun DigitalWorldGameScene(
             )
         }
 
-        if (showBag) WorldSceneBagDialog(onDismiss = { showBag = false })
-        if (cafeMenu) WorldCafeOrderDialog(sceneCode, onDismiss={cafeMenu=false}, onOrder={ receipt ->
+        if (showBag) WorldSceneBagDialog(onDismiss = { showBag = false }, onAction = { receipt ->
+            interactionMessage=receipt
+            latestObservedBehavior?.invoke(receipt)
+            WorldFirstExplorationMemory.record(context=context,worldId="digital-world",locationId=sceneCode,locationLabel=placeLabel,action=receipt)
+        })
+        if (cafeMenu) WorldCafeOrderDialog(sceneCode, onDismiss={cafeMenu=false}, onOrder={ activityId, receipt ->
+            if (stateStore.saveVenueActivity(finishedVenueActivities + activityId)) finishedVenueActivities=finishedVenueActivities+activityId
             interactionMessage=receipt
             latestObservedBehavior?.invoke(receipt)
             WorldFirstExplorationMemory.record(context=context,worldId="digital-world",locationId=sceneCode,locationLabel=placeLabel,action=receipt)
@@ -1255,7 +1263,7 @@ internal fun DigitalWorldGameScene(
                             latestObservedBehavior?.invoke("主动找${com.jiacimu.lulu.data.MigratedDomainStores.characters.get(choice.dialogueCharacterId).displayName}开始交流")
                             onCharacterClick(choice.dialogueCharacterId)
                         }
-                        choice.venueActivityId == "open_cafe_menu" -> { cafeMenu = true }
+                        choice.venueActivityId == "open_cafe_menu" -> { cafeMenu = true; tapTarget=null; pendingFurniture=null; joystick=WorldVector.Zero }
                         choice.quickSummary != null -> {
                             val activity = choice.venueActivityId
                             val prop = (selectedTarget as? DigitalNearbyTarget.Prop)?.prop

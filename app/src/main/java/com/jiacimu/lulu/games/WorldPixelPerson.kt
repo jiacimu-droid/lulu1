@@ -78,7 +78,7 @@ internal fun DrawScope.drawWorldPixelPerson(identity: String, coat: Color,
     DigitalWorldEconomy.byName(appearance.held)?.let { product ->
         val lift=if(sip) -4 else 2
         val c = Color(product.tint)
-        if (product.id in setOf("cake", "bread")) { px(ink,8,-25+shift+lift,7,5); px(c,9,-25+shift+lift,5,4); px(Color(0xFFFFE6CD),9,-25+shift+lift,5,1) }
+        if (product.id in setOf("cake", "bread", "sandwich", "biscuit")) { px(ink,8,-25+shift+lift,7,5); px(c,9,-25+shift+lift,5,4); px(Color(0xFFFFE6CD),9,-25+shift+lift,5,1) }
         else { px(ink,8,-29+shift+lift,7,10); px(c,9,-28+shift+lift,5,8); px(Color(0xFFFFE9D3),8,-29+shift+lift,7,2); px(ink,12,-33+shift+lift,1,4); if(product.id == "milk_tea") { px(ink,10,-22+shift+lift,1,1); px(ink,12,-21+shift+lift,1,1) } }
     }
 }

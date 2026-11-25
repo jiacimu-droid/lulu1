@@ -278,7 +278,7 @@ internal fun WorldOwnerHomeItemsDialog(onDismiss: () -> Unit) {
 
 
 @Composable
-internal fun WorldSceneBagDialog(onDismiss: () -> Unit) {
+internal fun WorldSceneBagDialog(onDismiss: () -> Unit, onAction:(String)->Unit = {}) {
     val context = LocalContext.current
     val ledger = remember(context) { SkyfallLedger(context) }
     val rev by SkyfallLedger.revisions.collectAsState()
@@ -301,8 +301,15 @@ internal fun WorldSceneBagDialog(onDismiss: () -> Unit) {
                         }
                         TextButton(onClick = {
                             runCatching {
-                                if(product.servings>0) ledger.useFood("user",entry.key) else ledger.wear("user",entry.key)
-                            }.onSuccess { onDismiss() }.onFailure { error=it.message.orEmpty() }
+                                if(product.servings>0) {
+                                    val remaining=ledger.useFood("user",entry.key)
+                                    if(remaining==0) "我享用完了${entry.key}。" else "我享用了一口${entry.key}，这份还剩 $remaining 口。"
+                                } else {
+                                    val equip=entry.key !in outfit.clothes.values
+                                    ledger.wear("user",entry.key,equip)
+                                    if(equip) "我换上了${entry.key}。" else "我取下了${entry.key}。"
+                                }
+                            }.onSuccess { receipt -> onDismiss();runCatching{onAction(receipt)} }.onFailure { error=it.message.orEmpty() }
                         }) { Text(if(product.servings>0) "享用一口" else if(entry.key in outfit.clothes.values) "取下" else "穿戴") }
                     }
                 }
