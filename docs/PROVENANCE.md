@@ -1,3 +1,9 @@
+## 2026-11-25：PhoneGo 导航图、重放及 Android 操作能力整合
+
+- 上游 [HKUDS/PhoneGo](https://github.com/HKUDS/PhoneGo) `869621c0f0a5c75f96e393b81c41c8346e707b73`，MIT 原始版权与许可随 APK 的 `assets/licenses/PhoneGo_LICENSE.txt` 保留。参考 `phoneagent/core/app_map.py`（选中页签与相对路径）、`phoneagent/core/macro.py`（语义步骤和页面校验）、`phoneagent/build_map.py` 与 `docs/map-building.md`（页面探索和逐步保存），以及 `PhoneAgentAccessibilityService.kt`（节点滚动、SET_TEXT）、`AgentService.kt`（HyperOS 有时限唤醒）。
+- Lulu 原生适配：以本角色已有 ToolRouter/SharedExperienceTimeline 真实回执为边，普通安全语义点击和 navigate 实际页面变化增量学习；按当前页面和包名编译相对路径，逐步核实当前真实控件及前后页面；失败边不重放，用户撤回/跨角色隔离沿用既有证据规则。精确节点滚动与编辑框聚焦输入进入现有独立屏，保留读回/权限/支付门禁。新增任务期有时限唤醒锁，STOP/结束释放；不增加收费模型。
+- 有意不搬用上游首次模糊匹配、旧坐标兜底、强制停止其他 App、主屏镜像回退、自动读取/记录系统配对码、单独 Python/HTTP Agent 与批量盲点式爬取：这些会与独立屏隔离、原人物、隐私或真实回执冲突。现有本机 ADB TLS/mDNS、真实尺寸、独立焦点、输入和窗口校验继续使用；无障碍空树页面仍依赖已有视觉执行。图为按使用增量推导的有界工作集，不等于已完成任意 App 全量爬图或真机兼容性验证。
+
 ## 2026-11-25：PhoneGo / PhoneCLI 导航路径经验复用（ORIGINAL，设计参考）
 
 - 参考 [HKUDS/PhoneGo](https://github.com/HKUDS/PhoneGo) 快照 `869621c0f0a5c75f96e393b81c41c8346e707b73`（MIT），`phoneagent/core/app_map.py`、`phoneagent/core/macro.py` 的已知路径复用和未知现场重新探索思路。此次为 Lulu 原生 Kotlin 独立适配，未复制上游 Python 源码或引入第二个 Agent。
