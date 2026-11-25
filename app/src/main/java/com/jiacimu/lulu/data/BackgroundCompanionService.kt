@@ -70,6 +70,7 @@ object BackgroundCompanionControl {
 class BackgroundCompanionService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var runner: Job? = null
+    private var locationRunner: Job? = null
     private var wakeLock: PowerManager.WakeLock? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -98,6 +99,14 @@ class BackgroundCompanionService : Service() {
                 initializeBackgroundRuntime(applicationContext)
                 ProactivePerceptionRuntime.initialize(applicationContext)
                 ProactivePerceptionScheduler.schedule(applicationContext)
+                if (locationRunner?.isActive != true) locationRunner = scope.launch {
+                    while (isActive && BackgroundCompanionControl.enabled(applicationContext)) {
+                        try { HomeLocationAwareness.sampleWhenDue(applicationContext) }
+                        catch (cancelled: CancellationException) { throw cancelled }
+                        catch (_: Exception) { /* keep local monitoring alive */ }
+                        delay(30_000L)
+                    }
+                }
                 while (isActive && BackgroundCompanionControl.enabled(applicationContext)) {
                     AutonomousPerceptionAttempts.recoverInterrupted(applicationContext)
                     val due = ProactivePerceptionRuntime.nextDueAt(applicationContext)

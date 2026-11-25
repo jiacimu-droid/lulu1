@@ -56,6 +56,7 @@ internal object UserDevicePerception {
         val location = if (locationAllowed) readLocation(context, refreshLocation) else null
         val observedNow = if (refreshLocation) maxOf(now, Instant.now()) else now
         appendLine("用户设备位置：${if (locationObservationAllowed(context, characterId)) locationContext(context, location, observedNow) else "未授权"}")
+        HomeLocationAwareness.context(context, characterId, observedNow).takeIf(String::isNotBlank)?.let(::appendLine)
         situationContext(context, characterId, observedNow, isScreenInteractive, appObservation, location)
             .takeIf(String::isNotBlank)?.let(::appendLine)
         AndroidEnvironmentPerception.context(context, characterId, now)

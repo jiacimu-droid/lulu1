@@ -203,6 +203,7 @@ internal object CharacterPerceptionContext {
                     "game-invitation-accepted", "game-party-joined",
                     "game-party-started", "game-party-left",
                     "game-match-result", "duel-game", "duel-invite") ||
+                    (event.source == HomeLocationAwareness.SOURCE && Duration.between(event.occurredAt, now) <= Duration.ofHours(2)) ||
                     ResidentSocialMailbox.witnessedMessage(event)?.toId == event.characterId ||
                     event.source.startsWith("reading:") || event.channel.startsWith("数字世界事件"))) ||
             (event.evidenceKind == EventEvidenceKind.ToolResult &&
@@ -238,6 +239,7 @@ internal object CharacterPerceptionContext {
             if (page.isEmpty()) break
             val unread = page.filter { event ->
                 isPerceptible(event, now) &&
+                    (event.source != HomeLocationAwareness.SOURCE || HomeLocationAwareness.latestEventAllowed(context, characterId, event.id)) &&
                     !PerceptionStimulusLedger.hasSeen(context, characterId, event.id, event.revision)
             }
             unhandled += withLiveOutcomeEvidence(characterId, unread).take(12 - unhandled.size)
