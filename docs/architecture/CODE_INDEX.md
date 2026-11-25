@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`e10cf089ba185128d6e0bef97c4e3791c33540e8`
+- 基准提交：`76fdd20ac102bacebebcf2f60f1b3f93fcb64065`
 - 分支：`main`
 - 已索引文件：1538
-- 已索引代码/文本行：332119
+- 已索引代码/文本行：332132
 - 已发现符号：4765
 
 | 文件 | 行数 | 符号数 |
@@ -1091,7 +1091,7 @@
 | `app/src/test/java/com/jiacimu/lulu/WatchTogetherSubtitleTest.kt` | 44 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/WorldBookListPreviewTest.kt` | 21 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/WorldExplorationContractsTest.kt` | 73 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/WorldHomeEditorTest.kt` | 54 | 2 |
+| `app/src/test/java/com/jiacimu/lulu/WorldHomeEditorTest.kt` | 67 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/WorldLifeEpisodeParagraphsTest.kt` | 82 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ai/ActorSceneWirePolicyTest.kt` | 74 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ai/CharacterChatModelSelectionTest.kt` | 188 | 1 |

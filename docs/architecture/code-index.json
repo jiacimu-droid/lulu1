@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-25T12:39:16.505245+00:00",
-  "commit": "e10cf089ba185128d6e0bef97c4e3791c33540e8",
+  "generatedAt": "2026-11-25T13:08:03.956431+00:00",
+  "commit": "76fdd20ac102bacebebcf2f60f1b3f93fcb64065",
   "branch": "main",
-  "sourceFingerprint": "a4dcf4a8816da8b2fb4df1a8a2e95dd118d3def100137589b18269109328a4ba",
+  "sourceFingerprint": "ce80933d8cbe3c533aee968bbbae2e1916d8a5b8071a51467fd64ba622ac84c7",
   "summary": {
     "files": 1538,
-    "lines": 332119,
+    "lines": 332132,
     "symbols": 4765
   },
   "symbolIndex": {
@@ -22597,7 +22597,7 @@
     "actor": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/WorldHomeEditorTest.kt",
-        "line": 40
+        "line": 53
       }
     ],
     "WorldLifeEpisodeParagraphsTest": [
@@ -27684,7 +27684,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameArt.kt",
       "lines": 748,
-      "sha256": "2b6e859f745670689b3bd578455ffa61d1c7a5310b433741cdfc3c8fb8ce8286",
+      "sha256": "de364b2df8b1d93d7b3b222ad507efdfef290dc1f7e2e3cd97925f6620ed1ec1",
       "symbols": []
     },
     {
@@ -49912,8 +49912,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/WorldHomeEditorTest.kt",
-      "lines": 54,
-      "sha256": "cf0aed7a0792ef5e14d1548d13e124ff50e5e43bc5889689477673c07408b453",
+      "lines": 67,
+      "sha256": "fa7876011959a3c8c01e7790121a581de2e1fca3bee4e1a7e250ba832bd3412e",
       "symbols": [
         {
           "name": "WorldHomeEditorTest",
@@ -49921,7 +49921,7 @@
         },
         {
           "name": "actor",
-          "line": 40
+          "line": 53
         }
       ]
     },
