@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-25T08:03:40.259568+00:00",
-  "commit": "b75ff5971e46216e3abe8b80c2181ac4a84600af",
+  "generatedAt": "2026-11-25T08:04:37.106519+00:00",
+  "commit": "21ae2205f0fd75035ad31bf6e93f7cbd00e37bee",
   "branch": "main",
-  "sourceFingerprint": "e8f194eb0a69c75427570cd9655f467077264dc05bd764a694bde45b2803c5b9",
+  "sourceFingerprint": "7b70cfe9b51dacec1ac68ec8fd42bcf4419d076cb86ac9500a007cc59383a0db",
   "summary": {
     "files": 1526,
-    "lines": 330221,
+    "lines": 330246,
     "symbols": 4706
   },
   "symbolIndex": {
@@ -7383,7 +7383,7 @@
     "normalize": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousActionWireProtocol.kt",
-        "line": 398
+        "line": 400
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterStateHistory.kt",
@@ -19317,31 +19317,31 @@
     "onCurrentDisplay": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneContinuation.kt",
-        "line": 306
+        "line": 315
       }
     ],
     "ownerHasNewInput": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneContinuation.kt",
-        "line": 318
+        "line": 327
       }
     ],
     "rememberCompletionReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneContinuation.kt",
-        "line": 328
+        "line": 337
       }
     ],
     "linkDeliveryCompletion": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneContinuation.kt",
-        "line": 342
+        "line": 351
       }
     ],
     "rememberGesture": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneContinuation.kt",
-        "line": 368
+        "line": 377
       }
     ],
     "showForeground": [
@@ -32061,8 +32061,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousActionWireProtocol.kt",
-      "lines": 507,
-      "sha256": "2ff6ed11ac288e50471ffed1b333c1f173af8fb2b5d0d73d602431169731d5e0",
+      "lines": 509,
+      "sha256": "6f2353c71791f389267468da60514543398489410db99cb99a460e7490ee3ce4",
       "symbols": [
         {
           "name": "normalizePrivateStickerReply",
@@ -32078,7 +32078,7 @@
         },
         {
           "name": "normalize",
-          "line": 398
+          "line": 400
         }
       ]
     },
@@ -45380,8 +45380,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneContinuation.kt",
-      "lines": 966,
-      "sha256": "3f5a51a5552194ca6e889fa85f1098ced4755156c5fa9aed08095624380f733f",
+      "lines": 989,
+      "sha256": "351ff88599ea7811ffab0b70fa653c8f0a819d13b0aa748f8b1c8b27f1da9130",
       "symbols": [
         {
           "name": "Outcome",
@@ -45393,23 +45393,23 @@
         },
         {
           "name": "onCurrentDisplay",
-          "line": 306
+          "line": 315
         },
         {
           "name": "ownerHasNewInput",
-          "line": 318
+          "line": 327
         },
         {
           "name": "rememberCompletionReceipt",
-          "line": 328
+          "line": 337
         },
         {
           "name": "linkDeliveryCompletion",
-          "line": 342
+          "line": 351
         },
         {
           "name": "rememberGesture",
-          "line": 368
+          "line": 377
         }
       ]
     },
