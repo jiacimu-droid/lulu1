@@ -44,4 +44,12 @@ class AutonomousSocialWakeAnchorsTest {
         assertTrue(ProactivePerceptionRuntime.autonomousConversationAnchors(
             listOf(orphan, study), setOf("a")).isEmpty())
     }
+
+    @Test fun economicalEncounterNeverAppliesToCompanionsOrExplicitInteractions() {
+        assertTrue(AutonomousSocialRuntime.isEconomyResidentEncounter(listOf("resident:a", "resident:b"), ""))
+        assertFalse(AutonomousSocialRuntime.isEconomyResidentEncounter(listOf("resident:a", "companion"), ""))
+        assertFalse(AutonomousSocialRuntime.isEconomyResidentEncounter(listOf("resident:a", "resident:b"), "邀请一起玩"))
+        assertFalse(AutonomousSocialRuntime.isEconomyResidentEncounter(listOf("resident:a"), ""))
+    }
+
 }

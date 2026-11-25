@@ -166,4 +166,35 @@ class MemorySemanticConsolidationTest {
         MemoryValidityStore.removeMemory(oldId)
     }
 
+
+    @Test fun paidPairsSkipImpossibleMergesAndKeepUnchangedCheckpointAcrossAdditions() {
+        val at = Instant.parse("2026-11-10T08:00:00Z")
+        val a = com.jiacimu.lulu.core.MemoryEntry(
+            "a", "role", "主人喜欢红茶",
+            com.jiacimu.lulu.core.MemoryKind.Fact, "timeline-events:event-a",
+            at, at, 5, false, true, subject = "主人", slot = "饮品")
+        val b = a.copy(id = "b")
+        val unrelated = a.copy(id = "c", content = "主人喜欢散步", slot = "运动")
+        val distinct = a.copy(id = "d", content = "主人不喜欢红茶")
+        val original = MemorySemanticConsolidation.paidReviewPairs(listOf(a, b)).single()
+        val after = MemorySemanticConsolidation.paidReviewPairs(listOf(unrelated, b, distinct, a))
+        assertEquals(listOf(original.key), after.map { it.key })
+        val changed = MemorySemanticConsolidation.paidReviewPairs(listOf(a, b.copy(content = "主人喜欢红茶，不加糖")))
+        assertEquals(1, changed.size)
+        assertNotEquals(original.key, changed.single().key)
+        assertTrue(MemorySemanticConsolidation.paidReviewPairs(listOf(a, b.copy(
+            characterId = "other"))).isEmpty())
+    }
+
+    @Test fun paidPairsDoNotRebuyComparisonForSeparateExperiences() {
+        val at = Instant.parse("2026-11-10T08:00:00Z")
+        val a = com.jiacimu.lulu.core.MemoryEntry(
+            "a", "role", "一起散步很开心",
+            com.jiacimu.lulu.core.MemoryKind.Timeline, "timeline-events:event-a",
+            at, at, 5, false, true)
+        val b = a.copy(id = "b", source = "timeline-events:event-b",
+            occurredAt = at.plusSeconds(86_400))
+        assertTrue(MemorySemanticConsolidation.paidReviewPairs(listOf(a, b)).isEmpty())
+    }
+
 }
