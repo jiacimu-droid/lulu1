@@ -20,25 +20,52 @@ internal data class CharacterStateHistoryRow(
 
 /** One chronological view of the original snapshots, thoughts and decisions. No new persistence. */
 internal object CharacterStateHistory {
+    const val RECENT_LIMIT = 30
+    private const val RECENT_FIELD_LIMIT = 60
+
+    /** The ordinary history tab is a bounded recent view. No archived data is deleted. */
+    fun recentEntries(characterId: String, history: List<CompanionPresenceState>, cutoff: Instant): List<CharacterStateHistoryRow> =
+        entries(characterId, history, cutoff,
+            mind = CharacterInnerLifeStore.historySnapshot(characterId, RECENT_FIELD_LIMIT),
+            maxEntries = RECENT_LIMIT, oldestAt = cutoff.minusSeconds(7L * 24 * 60 * 60))
+
     fun entries(characterId: String, history: List<CompanionPresenceState>, cutoff: Instant,
         mind: JSONObject = CharacterInnerLifeStore.historySnapshot(characterId, 200),
         decisions: List<CharacterRecordProjection.DecisionMoment> = CharacterRecordProjection.decisions(characterId, cutoff),
         maxEntries: Int = Int.MAX_VALUE,
+        oldestAt: Instant = Instant.MIN,
     ): List<CharacterStateHistoryRow> {
+        fun inWindow(at: Instant) = !at.isAfter(cutoff) && !at.isBefore(oldestAt)
         // The "此刻" panel is a recent preview, not the source of truth.
         // Select candidates before the costly history/evidence joins rather
         // than building hundreds of cards and throwing them away afterward.
         val visibleHistory = if (maxEntries == Int.MAX_VALUE) history else history
-            .asSequence().filter { !it.updatedAt.isAfter(cutoff) }
+            .asSequence().filter { inWindow(it.updatedAt) }
             .sortedByDescending { it.updatedAt }
             .take(maxEntries.coerceAtLeast(1) * 3).toList()
         val visibleDecisions = if (maxEntries == Int.MAX_VALUE) decisions else decisions
-            .asSequence().filter { !it.at.isAfter(cutoff) }
+            .asSequence().filter { inWindow(it.at) }
             .sortedByDescending { it.at }
             .take(maxEntries.coerceAtLeast(1) * 3).toList()
+        // Validate all candidate source IDs in batches before joining the cards.
+        // eventsByIds retains the same character and withdrawal/privacy checks.
+        val fields = listOf("causalTransitions" to "at", "thoughts" to "at",
+            "emotionHistory" to "startedAt", "openConcerns" to "updatedAt",
+            "closedConcerns" to "closedAt")
+        val evidenceIds = buildSet<String> {
+            for ((field, timeField) in fields) {
+                val items = mind.optJSONArray(field) ?: continue
+                for (i in 0 until items.length()) {
+                    val item = items.optJSONObject(i) ?: continue
+                    val at = runCatching { Instant.parse(item.optString(timeField)) }.getOrNull() ?: continue
+                    if (inWindow(at)) item.optString("evidenceId").takeIf(String::isNotBlank)?.let { add(it) }
+                }
+            }
+        }
+        val validEvidence = SharedExperienceTimeline.eventsByIds(characterId, evidenceIds).mapTo(hashSetOf()) { it.id }
         val rows = mutableListOf<CharacterStateHistoryRow>()
         val consumed = mutableSetOf<String>()
-        PresenceHistoryPresentation.entries(visibleHistory.filter { !it.updatedAt.isAfter(cutoff) }).forEach { entry ->
+        PresenceHistoryPresentation.entries(visibleHistory.filter { inWindow(it.updatedAt) }).forEach { entry ->
             val moment = entry.state
             val linked = visibleDecisions.filter { it.id !in consumed && (it.at == moment.updatedAt ||
                 (moment.provenanceId.isNotBlank() && it.evidenceId == moment.provenanceId &&
@@ -58,7 +85,7 @@ internal object CharacterStateHistory {
                 (linked.map { it.evidenceId } + moment.provenanceId)
                     .filter(String::isNotBlank).distinct(), "moment")
         }
-        visibleDecisions.filterNot { it.id in consumed }.forEach { decision ->
+        visibleDecisions.filter { inWindow(it.at) && it.id !in consumed }.forEach { decision ->
             rows += CharacterStateHistoryRow("decision:${decision.id}", decision.at, decision.action, "",
                 decisions = listOf(decision), evidenceIds = listOf(decision.evidenceId).filter(String::isNotBlank),
                 deletionKind = "decision", deletionKey = decision.id)
@@ -69,10 +96,9 @@ internal object CharacterStateHistory {
         for (index in transitionStart until (transitions?.length() ?: 0)) {
             val change = transitions?.optJSONObject(index) ?: continue
             val at = runCatching { Instant.parse(change.optString("at")) }.getOrNull() ?: continue
-            if (at.isAfter(cutoff)) continue
+            if (!inWindow(at)) continue
             val evidenceId = change.optString("evidenceId")
-            if (evidenceId.isBlank() || SharedExperienceTimeline.eventsByIds(characterId,
-                    listOf(evidenceId)).isEmpty()) continue
+            if (evidenceId.isBlank() || evidenceId !in validEvidence) continue
             val delta = change.optJSONObject("stateDelta")
             val concurrentIdeas = change.optJSONObject("appraisal")?.optJSONArray("privateIdeas")
             val ideaLines = (0 until (concurrentIdeas?.length() ?: 0))
@@ -121,10 +147,9 @@ internal object CharacterStateHistory {
                 val item = items.optJSONObject(index) ?: continue
                 val at = runCatching { Instant.parse(item.optString(timeField)) }.getOrNull() ?: continue
                 // In particular, never show an old message today's revised concern text.
-                if (at.isAfter(cutoff)) continue
+                if (!inWindow(at)) continue
                 val evidence = item.optString("evidenceId")
-                if (evidence.isNotBlank() && SharedExperienceTimeline.eventsByIds(characterId,
-                        listOf(evidence)).isEmpty()) continue
+                if (evidence.isNotBlank() && evidence !in validEvidence) continue
                 val (title, detail) = describe(item)
                 if (detail.isBlank()) continue
                 val existing = rows.indexOfFirst { row ->
