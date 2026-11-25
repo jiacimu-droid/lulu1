@@ -30258,7 +30258,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluCapabilitiesScreen.kt",
       "lines": 787,
-      "sha256": "84905f3f5aad7b0bc0cc512236bb5158a49192f36413ef59e255a09823b254e8",
+      "sha256": "75a28e7274abfa1b103ad16d257e9033e129f35c9272e6d4bf2f9ba02f2ae972",
       "symbols": [
         {
           "name": "LuluCapabilitiesScreen",
