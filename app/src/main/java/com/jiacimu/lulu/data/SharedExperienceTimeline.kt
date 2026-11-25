@@ -557,6 +557,19 @@ object SharedExperienceTimeline {
         return sources + query(characterId, limit * 8, sources = setOf("tool-router"))
     }
 
+    /** Fresh external anchors for voluntary short concern checks. A model's
+     * own timer-generated review is not new external evidence. */
+    internal fun latestQuickConcernAnchor(characterId: String, now: Instant): Instant? {
+        val statement = recentStatementEvents(characterId, now, 80)
+            .lastOrNull { it.evidenceKind == EventEvidenceKind.UserStatement }?.occurredAt
+        val observed = query(characterId, 40, until = now,
+            sources = setOf("app-lock-interception", "study-watch", "online-awareness", "background-awareness"))
+            .filter { it.evidenceKind == EventEvidenceKind.Observation ||
+                it.evidenceKind == EventEvidenceKind.ToolResult }
+            .maxOfOrNull { it.occurredAt }
+        return listOfNotNull(statement, observed).maxOrNull()
+    }
+
     fun recentEvents(characterId: String, limit: Int): List<SharedTimelineEvent> =
         if (limit <= 0) emptyList() else query(characterId, limit).sortedBy(SharedTimelineEvent::occurredAt)
 

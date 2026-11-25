@@ -308,9 +308,11 @@ object RoleDayScheduleStore {
         }
         if (choices.isEmpty()) return
         val dueAt = now.plus(quickConcernInterval)
-        val lastStatement = SharedExperienceTimeline.recentStatementEvents(characterId, now, 80)
-            .lastOrNull { it.channel == "私聊" && it.evidenceKind == EventEvidenceKind.UserStatement } ?: return
-        if (dueAt.isAfter(lastStatement.occurredAt.plus(quickConcernWindow))) return
+        // A role can choose a short concern check in any scene, not just private
+        // chat. Only actual user statements or observed device events extend
+        // the bounded evidence window; synthetic periodic reviews cannot.
+        val anchor = SharedExperienceTimeline.latestQuickConcernAnchor(characterId, now) ?: return
+        if (dueAt.isAfter(anchor.plus(quickConcernWindow))) return
 
         val decisionEvent = SharedExperienceTimeline.eventsByIds(characterId, listOf(decisionEvidenceId))
             .singleOrNull() ?: return
@@ -343,6 +345,14 @@ object RoleDayScheduleStore {
             concernId = concern.getString("id"), originEvidenceId = decisionEvent.id,
             originEvidenceRevision = decisionEvent.revision, quickConcernCheck = true,
         )
+    }
+
+    internal fun hasImminentQuickConcernCheck(context: Context, characterId: String,
+        now: Instant, horizonMillis: Long): Boolean = plans(context, characterId).any {
+        it.quickConcernCheck && it.status in setOf("planned", "due") &&
+            it.lastWakeHandoffAt == null && it.concernStillOpen(now) &&
+            !it.dueAt.isAfter(now.plusMillis(horizonMillis)) &&
+            !it.dueAt.isBefore(now.minusMillis(horizonMillis))
     }
 
     internal fun futureConcernChecks(context: Context, characterId: String, now: Instant): Map<String, Instant> =
