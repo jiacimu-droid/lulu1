@@ -353,6 +353,9 @@ fun QqStyleChatDetailScreen(
         }
     }
     var selectedMessage by remember { mutableStateOf<LuluChatMessage?>(null) }
+    var feedbackMessage by remember(conversationId) { mutableStateOf<LuluChatMessage?>(null) }
+    var feedbackLiked by remember(conversationId) { mutableStateOf(true) }
+    var feedbackComment by remember(conversationId) { mutableStateOf("") }
     var replyingToId by rememberSaveable(conversationId) { mutableStateOf<String?>(null) }
     val replyingTo = replyingToId?.let(messageById::get)
     var multiSelectMode by remember { mutableStateOf(false) }
@@ -1140,6 +1143,33 @@ fun QqStyleChatDetailScreen(
         }
     }
 
+    feedbackMessage?.let { message ->
+        AlertDialog(onDismissRequest = { feedbackMessage = null },
+            title = { Text(if (feedbackLiked) "点赞这条回复" else "点踩这条回复") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("这是供角色自主反思的评价，不会直接修改其人格。", fontSize = 13.sp)
+                    OutlinedTextField(feedbackComment, { feedbackComment = it.take(500) },
+                        label = { Text("想告诉角色的感受（选填）") },
+                        modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 5)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val liked = feedbackLiked
+                    val comment = feedbackComment
+                    feedbackMessage = null
+                    scope.launch {
+                        val saved = withContext(Dispatchers.IO) {
+                            SharedExperienceTimeline.recordPersonaFeedback(characterId, message.id, liked, comment)
+                        }
+                        snackbar.showSnackbar(if (saved) "已保存成长反馈" else "未保存：原回复不存在或已变化")
+                    }
+                }) { Text("保存评价") }
+            },
+            dismissButton = { TextButton(onClick = { feedbackMessage = null }) { Text("取消") } })
+    }
+
     selectedMessage?.let { message ->
         ModalBottomSheet(onDismissRequest = { selectedMessage = null }, containerColor = QqPage) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1164,6 +1194,19 @@ fun QqStyleChatDetailScreen(
                     }
                     QqMessageAction(Icons.Outlined.DeleteOutline, "删除", danger = true) {
                         ChatAutoVoicePlayback.remove(message.id); MigratedDomainStores.chat.deleteMessage(message.id); selectedMessage = null
+                    }
+                }
+                if (groupChat == null && message.sender == LuluChatMessage.Sender.Character &&
+                    decodeQqChatImage(message.content) == null) {
+                    HorizontalDivider(color = QqBorder)
+                    Text("给角色的成长反馈", color = QqMuted, fontSize = 12.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        TextButton(onClick = {
+                            feedbackLiked = true; feedbackComment = ""; feedbackMessage = message; selectedMessage = null
+                        }) { Text("点赞 · 认可") }
+                        TextButton(onClick = {
+                            feedbackLiked = false; feedbackComment = ""; feedbackMessage = message; selectedMessage = null
+                        }) { Text("点踩 · 不认同") }
                     }
                 }
                 if (message.sender == LuluChatMessage.Sender.Character && decodeQqChatImage(message.content) == null) {

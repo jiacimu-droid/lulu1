@@ -37,6 +37,7 @@ import com.jiacimu.lulu.data.CoreMemoryDelivery
 import com.jiacimu.lulu.data.CoreMemoryInjectionAudit
 import com.jiacimu.lulu.data.LocalMemoryRepository
 import com.jiacimu.lulu.data.MemorySemanticConsolidation
+import com.jiacimu.lulu.data.MemoryPeriodSynthesis
 import com.jiacimu.lulu.data.MemoryExtractionJobStore
 import com.jiacimu.lulu.data.MemoryRecallUsageStore
 import com.jiacimu.lulu.data.CharacterDevelopmentRuntime
@@ -359,12 +360,19 @@ internal fun MemoryManagementSheet(characterId: String, personal: Boolean, memor
                         color = MaterialTheme.colorScheme.error, lineHeight = 18.sp)
             }
             Text("每日小整理 · 每周大整理", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-            Text("开启后自动提取长期事实、情绪和真实日常经历；每天检查本地重复项，每周按需使用后台记忆模型核对语义重复。偏好与习惯由已有成长系统学习，不需要手动按整理。应用停止运行时不会准点调用，下次启动会补查；无变化的批次不重复付费。",
+            Text("开启后自动提取长期事实、情绪和真实日常经历；每日／每周归纳已结束的日历周期内真实经历，并按需核对语义重复。日小结与周大结同时到期时合并为一次后台请求。偏好与习惯由已有成长系统学习，不需要手动按整理。应用停止运行时不会准点调用，下次启动会补查；无变化的批次不重复付费。",
                 fontSize = 12.sp, lineHeight = 18.sp, color = FeatureBlueGray)
             Text("两种视角：客观记录 ${memories.count { it.perspective == com.jiacimu.lulu.core.MemoryPerspective.Record }} · 角色主观 ${memories.count { it.perspective == com.jiacimu.lulu.core.MemoryPerspective.Subjective }}（分别整理，不互相合并）",
                 fontSize = 12.sp, color = FeatureBlueGray)
             Text("原有分类：长期事实 ${memories.count { it.kind == MemoryKind.Fact }} · 情绪印象 ${memories.count { it.kind == MemoryKind.Emotion }} · 重要经历 ${memories.count { it.kind == MemoryKind.Timeline }}",
                 fontSize = 12.sp, color = FeatureBlueGray)
+            val periodRevision by MemoryPeriodSynthesis.revisions.collectAsState()
+            val dailySynthesis = remember(characterId, periodRevision) { MemoryPeriodSynthesis.status(appContext, characterId, "day") }
+            val weeklySynthesis = remember(characterId, periodRevision) { MemoryPeriodSynthesis.status(appContext, characterId, "week") }
+            Text("日小结：$dailySynthesis", fontSize = 12.sp, lineHeight = 18.sp, color = FeatureBlueGray)
+            Text("周大结：$weeklySynthesis", fontSize = 12.sp, lineHeight = 18.sp, color = FeatureBlueGray)
+            Text("有效周期归纳 ${memories.count { it.slot.startsWith("周期归纳:") && MemoryValidityStore.isActive(it.id) }} 条 · 可在经历记忆中查看；使用后台模型可能计费。",
+                fontSize = 12.sp, lineHeight = 18.sp, color = FeatureBlueGray)
             val dailyCheckedAt = MemorySemanticConsolidation.lastDailyMaintenanceAt(characterId)
             Text("上次每日本地维护：${dailyCheckedAt?.atZone(ZoneId.systemDefault())?.format(MemoryDateTimeFormatter) ?: "暂无成功记录"}",
                 fontSize = 12.sp, color = FeatureBlueGray)
