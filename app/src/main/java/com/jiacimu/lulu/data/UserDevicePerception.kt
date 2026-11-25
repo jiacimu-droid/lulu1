@@ -54,8 +54,9 @@ internal object UserDevicePerception {
             LuluScreenAwareness.recentAppActivity(context, now.toEpochMilli())
         }.getOrDefault("暂时无法读取系统使用记录") else "未授权应用感知")
         val location = if (locationAllowed) readLocation(context, refreshLocation) else null
-        appendLine("用户设备位置：${if (locationAllowed) locationContext(context, location, now) else "未授权"}")
-        situationContext(context, characterId, now, isScreenInteractive, appObservation, location)
+        val observedNow = if (refreshLocation) maxOf(now, Instant.now()) else now
+        appendLine("用户设备位置：${if (locationObservationAllowed(context, characterId)) locationContext(context, location, observedNow) else "未授权"}")
+        situationContext(context, characterId, observedNow, isScreenInteractive, appObservation, location)
             .takeIf(String::isNotBlank)?.let(::appendLine)
         AndroidEnvironmentPerception.context(context, characterId, now)
             .takeIf(String::isNotBlank)?.let(::appendLine)
