@@ -256,7 +256,7 @@ object DigitalWorldStore {
 
     fun readingShelf(characterId: String): DigitalWorldItem? =
         itemsAtHome(characterId).firstOrNull {
-            DigitalFurnitureCatalog.resolve(it).kind == DigitalFurnitureKind.SHELF
+            !it.position.startsWith("stored:") && DigitalFurnitureCatalog.resolve(it).kind == DigitalFurnitureKind.SHELF
         }
 
     fun itemsAtHome(characterId: String): List<DigitalWorldItem> =
@@ -288,9 +288,9 @@ object DigitalWorldStore {
     fun itemsAtLocation(characterId: String): List<DigitalWorldItem> {
         val location = locationOf(characterId)
         if (location.startsWith("resident-home:"))
-            return itemsAtHome(ResidentCharacterBridge.characterId(location.removePrefix("resident-home:")))
+            return itemsAtHome(ResidentCharacterBridge.characterId(location.removePrefix("resident-home:"))).filterNot{it.position.startsWith("stored:")}
         if (!location.startsWith("home:")) return emptyList()
-        return itemsAtHome(location.removePrefix("home:"))
+        return itemsAtHome(location.removePrefix("home:")).filterNot{it.position.startsWith("stored:")}
     }
 
     /** Mirrors a committed native movement into the SAME character-location projection.

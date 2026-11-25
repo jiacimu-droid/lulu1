@@ -88,9 +88,13 @@ internal fun buildDigitalRoomProps(items: List<DigitalWorldItem>): List<DigitalR
             .map { candidates[(start + it) % candidates.size] }
             .firstOrNull { spot ->
                 val trial = centeredBounds(spot, w, h).expanded(18f)
-                occupied.none { overlap(trial, it) }
+                trial.left>=70f && trial.right<=1530f && trial.top>=240f && trial.bottom<=975f && occupied.none { overlap(trial, it) }
             }
-            ?: WorldVector(215f + index % 7 * 195f, 890f - index % 3 * 70f)
+            ?: (0..12).asSequence().flatMap{row->(0..22).asSequence().map{col->WorldVector(105f+col*63f,265f+row*56f)}}.firstOrNull{spot->
+                val trial=centeredBounds(spot,w,h).expanded(12f)
+                trial.left>=70f&&trial.right<=1530f&&trial.top>=240f&&trial.bottom<=975f&&occupied.none{overlap(trial,it)}
+            }
+            ?: return@forEachIndexed
         val bounds = centeredBounds(center, w, h)
         occupied += bounds.expanded(16f)
         val blocks = kind !in setOf(
@@ -106,10 +110,12 @@ internal fun buildDigitalRoomProps(items: List<DigitalWorldItem>): List<DigitalR
         val style=DigitalFurnitureCatalog.resolve(item)
         val parentId=item.position.removePrefix("surface:").substringBefore(",")
         val parent=result.firstOrNull { it.item.id == parentId && isGiftSurface(it) }
+        // A packed table keeps its attached belongings in storage with it.
+        if(parent==null && items.any{it.id==parentId && it.position.startsWith("stored:")})return@forEach
         val center=if(parent!=null) {
             val x=item.position.split(",").getOrNull(1)?.toFloatOrNull()?.coerceIn(.16f,.84f) ?: .5f
             WorldVector(parent.bounds.left+parent.bounds.width*x,parent.bounds.top+parent.bounds.height*.32f)
-        } else WorldVector(790f,780f)
+        } else genericFurnitureSpots().firstOrNull{spot-> result.none{overlap(centeredBounds(spot,65f,60f),it.bounds)}} ?: WorldVector(790f,780f)
         val (w,h)=furnitureSize(style.kind)
         result += DigitalRoomProp(item,style,centeredBounds(center,w*.70f,h*.70f),false)
     }
@@ -264,7 +270,7 @@ private fun digitalFurnitureAction(item: DigitalWorldItem, kind: DigitalFurnitur
     else -> "我走近${item.name}，仔细看了看。"
 }
 
-internal fun DrawScope.drawDigitalHomeWorld(props: List<DigitalRoomProp>, lightPhase: Float) {
+internal fun DrawScope.drawDigitalHomeWorld(props: List<DigitalRoomProp>, lightPhase: Float, drawFloorFurniture:Boolean=true) {
     drawRect(
         Brush.radialGradient(
             listOf(Color(0xFFB8C9B3), Color(0xFF8FAD9B), Color(0xFF718E81)),
@@ -343,6 +349,10 @@ internal fun DrawScope.drawDigitalHomeWorld(props: List<DigitalRoomProp>, lightP
     drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF7F938C), Color(0xFF435B54))), Offset(748f, 105f), Size(104f, 104f), CornerRadius(5f))
     drawCircle(Color(0xFFE1C083), 7f, Offset(838f, 157f))
 
+    // Linen curtain and small architectural highlights are background art, not pretend inventory.
+    drawRect(Color(0xFFF4E7D4),Offset(1038f,79f),Size(18f,131f));drawRect(Color(0xFFD4BDA5),Offset(1050f,79f),Size(6f,131f))
+    drawRect(Color(0xFFF4E7D4),Offset(1410f,79f),Size(20f,131f));drawRect(Color(0xFFD4BDA5),Offset(1424f,79f),Size(6f,131f))
+    drawRect(Color(0xFFA98464),Offset(1032f,76f),Size(405f,7f));drawRect(Color(0xFFF1D6B5),Offset(1050f,201f),Size(370f,8f))
     val windowLight = Path().apply {
         moveTo(1_070f, 187f)
         lineTo(1_395f, 187f)
@@ -359,7 +369,7 @@ internal fun DrawScope.drawDigitalHomeWorld(props: List<DigitalRoomProp>, lightP
     )
 
     props.filter { it.style.kind == DigitalFurnitureKind.RUG }.forEach { drawDigitalProp(it, lightPhase) }
-    props.filterNot { it.style.kind == DigitalFurnitureKind.RUG }
+    if(drawFloorFurniture) props.filterNot { it.style.kind == DigitalFurnitureKind.RUG }
         .sortedWith(compareBy<DigitalRoomProp> { it.item.position.startsWith("surface:") }.thenBy { it.bounds.bottom })
         .forEach { drawDigitalProp(it, lightPhase) }
 
