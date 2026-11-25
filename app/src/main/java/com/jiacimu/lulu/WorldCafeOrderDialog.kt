@@ -20,7 +20,7 @@ import java.util.UUID
 
 /** A real menu, never a fake completed activity. The same wallet and bag are used everywhere. */
 @Composable
-internal fun WorldCafeOrderDialog(sceneCode:String,onDismiss:()->Unit,onOrder:(String)->Unit) {
+internal fun WorldCafeOrderDialog(sceneCode:String,onDismiss:()->Unit,onOrder:(String,String)->Unit) {
     val context=LocalContext.current
     val ledger=remember(context){SkyfallLedger(context)}
     val rev by SkyfallLedger.revisions.collectAsState()
@@ -50,7 +50,7 @@ internal fun WorldCafeOrderDialog(sceneCode:String,onDismiss:()->Unit,onOrder:(S
             text={Text("支付 ${DigitalWorldEconomy.CAFE_PRICE} 世界币。")},
             confirmButton={TextButton(enabled=balance>=DigitalWorldEconomy.CAFE_PRICE,onClick={
                 runCatching{DigitalWorldActivityStateStore.applyOwnerCafe(context,sceneCode,item.orderActivity,Instant.now(),request)}
-                    .onSuccess{feedback=it;onOrder(it);selected=null}
+                    .onSuccess{feedback=it;selected=null;runCatching{onOrder(item.orderActivity,it)}}
                     .onFailure{feedback=it.message.orEmpty();selected=null}
             }){Text("确认")}},dismissButton={TextButton(onClick={selected=null}){Text("取消")}})
     }

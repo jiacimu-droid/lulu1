@@ -1148,7 +1148,7 @@ internal object CompanionActionRuntime {
                 val activityId = args.optString("activityId").trim().lowercase()
                 if (worldAction == "buy_world_item") {
                     require(DigitalLifeProfileStore.isEnabled(characterId) && DigitalWorldStore.locationOf(characterId)==DigitalWorldPublicPlaces.SHOP) { "请先到生活商店" }
-                    val product=DigitalWorldEconomy.byName(args.optString("sku").trim()) ?: error("没有这个商品")
+                    val product=DigitalWorldEconomy.products.firstOrNull { it.name == args.optString("sku").trim() } ?: error("生活商店没有这件商品；咖啡角菜单请到咖啡角点单")
                     val target=args.optString("targetCharacterId").trim().ifBlank{characterId}
                     val self=target==characterId;val owner=target=="user"
                     require(self||owner||(DigitalLifeProfileStore.isEnabled(target)&&CharacterSocialRelationship.knowsEachOther(characterId,target))) { "请选择真实认识的收礼人" }
@@ -1281,7 +1281,7 @@ internal object CompanionActionRuntime {
                                 "前往活动地点失败：${travel.summary}")
                     }
                 }
-                if(worldAction=="use_location" && activityId in DigitalWorldEconomy.shopActions) require(args.optString("transactionId").isNotBlank()) { "购买需提供 transactionId，重试保持同一编号" }
+                if(worldAction=="use_location" && (activityId in DigitalWorldEconomy.shopActions || activityId in DigitalCafeMenu.orderActionIds)) require(args.optString("transactionId").isNotBlank()) { "购买需提供 transactionId，重试保持同一编号" }
                 val worldResult = DigitalWorldStore.performAction(characterId, worldAction, args, now)
                 if (worldResult.success) {
                     // The executor records a single authoritative world action.
