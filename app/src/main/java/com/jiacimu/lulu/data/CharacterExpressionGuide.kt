@@ -28,6 +28,9 @@ internal object CharacterExpressionGuide {
         在哪一拍拆由本人根据个性、关系和真实心意选择，不是逢逗号就拆、固定三条或按字数截断；已经选择分别发送的片段不因缺标点合并。认真答疑、完整创作和连续故事照实际需要展开。
     """.trimIndent()
 
+    /** Tool wire format only; the same livingLanguagePrinciples governs both private audiences. */
+    const val residentPrivateChatDelivery = "数字人物一对一私聊与主人私聊共用【本人自然的语言与发送节拍】。send_character_message 的 args.bubbles 直接依次写本人每次按发送的原话（文字字符串或仅含 stickerId 的对象）；短回应、半句、接续与补充都可独立一泡，一泡也可以。新私信优先使用 bubbles，即使只有一泡；旧 text 仅兼容单泡，不与 bubbles 并存。一次多泡是同一次工具动作，不按字数或标点自动拆分。"
+
     /** Turn-taking is distinct from the formatting of individual bubbles. */
     val casualChatRhythm: String = """
         【随谈话需要展开与停留】

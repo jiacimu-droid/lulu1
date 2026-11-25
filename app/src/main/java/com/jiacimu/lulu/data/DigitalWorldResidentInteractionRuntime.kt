@@ -56,7 +56,7 @@ internal object DigitalWorldResidentInteractionRuntime {
                 val canContact = ResidentSocialMailbox.canContact(characterId, nativeId)
                 "${resident.name}当前休眠。本次选择的现场活动 activityId=$normalized 未执行，没有自动代发消息。targetCharacterId=$nativeId。" +
                     if (canContact)
-                        "如果本人还想联系，可另选 send_character_message 并亲自填写 text 留私信（休眠期间可送达，但不代表已读或回复）；若尚非好友且没有待处理申请，也可另选 send_friend_request。"
+                        "如果本人还想联系，可另选 send_character_message 并亲自填写 bubbles 留私信（休眠期间可送达，但不代表已读或回复）；若尚非好友且没有待处理申请，也可另选 send_friend_request。"
                     else "目前缺少已确认的联系依据，不能凭空发送私信或好友申请；可等对方清醒后实际认识。"
             }
             val episodeStep = if (normalized in DigitalWorldResidentEpisodeStore.interactions)

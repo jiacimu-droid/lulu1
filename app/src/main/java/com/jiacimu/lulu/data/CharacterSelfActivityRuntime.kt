@@ -74,11 +74,12 @@ internal object CharacterSelfActivityRuntime {
             }
             "friend_message" -> {
                 val target = input.optString("targetCharacterId").trim()
-                val text = input.optString("text").trim()
-                if (target.isBlank() || text.isBlank()) return null
-                Proposal("send_character_message", JSONObject()
-                    .put("targetCharacterId", target).put("text", text.take(2_000)),
-                    "给实际认识的人发一条自己的消息")
+                if (target.isBlank()) return null
+                val args = JSONObject().put("targetCharacterId", target)
+                if (input.has("bubbles")) args.put("bubbles", input.opt("bubbles"))
+                if (input.has("text")) args.put("text", input.opt("text"))
+                if (ResidentMessageBubbles.contractError(args) != null) return null
+                Proposal("send_character_message", args, "给实际认识的人发送自己选定的消息")
             }
             "group_message" -> {
                 val groupId = input.optString("groupId").trim()
