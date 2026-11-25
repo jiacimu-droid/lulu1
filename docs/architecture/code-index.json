@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-24T14:33:46.787548+00:00",
-  "commit": "66bb609eebd5cc76562ad9cbcee822b7398e9edb",
+  "generatedAt": "2026-11-25T05:52:19.879872+00:00",
+  "commit": "a8fe091d4cf47af0bde367c95aea71005baac91b",
   "branch": "main",
-  "sourceFingerprint": "7b4f6524424ce326d4fab0f9ca23b921acaebc30e8a2eed990ce9b6745eab3be",
+  "sourceFingerprint": "632ceb817c25e3ca9d7448ba463d2be1e934bbaa73fb630491d09bd655574f49",
   "summary": {
     "files": 1526,
-    "lines": 329275,
-    "symbols": 4689
+    "lines": 329303,
+    "symbols": 4691
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -3517,7 +3517,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1618
+        "line": 1600
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
@@ -7435,7 +7435,7 @@
     "AutonomousEncounterChaptersWorker": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousEncounterChapters.kt",
-        "line": 326
+        "line": 335
       }
     ],
     "Outcome": [
@@ -10193,53 +10193,53 @@
     "world": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1508
+        "line": 1490
       }
     ],
     "requestsPrivateReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1566
+        "line": 1548
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1567
+        "line": 1549
       }
     ],
     "recordedReceiptId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1580
+        "line": 1562
       }
     ],
     "completedEvidence": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1587
+        "line": 1569
       }
     ],
     "firstUnacknowledged": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1601
+        "line": 1583
       }
     ],
     "awaitsPrimaryConversation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1611
+        "line": 1593
       }
     ],
     "requiresCompletion": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1682
+        "line": 1664
       }
     ],
     "availableContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 2060
+        "line": 2042
       }
     ],
     "age": [
@@ -15356,16 +15356,28 @@
         "line": 18
       }
     ],
+    "shouldQueuePersonalEpisode": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeNarrativeGuide.kt",
+        "line": 6
+      }
+    ],
+    "acceptsQueuedEpisode": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeNarrativeGuide.kt",
+        "line": 10
+      }
+    ],
     "skipReason": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeNarrativeGuide.kt",
-        "line": 16
+        "line": 25
       }
     ],
     "sourceFacts": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeNarrativeGuide.kt",
-        "line": 22
+        "line": 31
       }
     ],
     "Profile": [
@@ -32020,8 +32032,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousEncounterChapters.kt",
-      "lines": 370,
-      "sha256": "da535a900531a080304497a84beede6bb5ec47656cc165996a005bb7c6a357b9",
+      "lines": 379,
+      "sha256": "f5030b19a79f67b16129157b79646cfca7ba7da0a18ec0d28ab2b9a0f5e3d4bd",
       "symbols": [
         {
           "name": "enqueue",
@@ -32033,7 +32045,7 @@
         },
         {
           "name": "AutonomousEncounterChaptersWorker",
-          "line": 326
+          "line": 335
         }
       ]
     },
@@ -32126,8 +32138,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousSocialRuntime.kt",
-      "lines": 1032,
-      "sha256": "49c2ef220daaa347147eaa766ba70888dca1d73b20583fc7661f63337b1fac23",
+      "lines": 1041,
+      "sha256": "787c36f1ff39e5607b777036eb728fa22633568a50cd5956c282490e89d2d08e",
       "symbols": []
     },
     {
@@ -34779,8 +34791,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-      "lines": 2108,
-      "sha256": "3e09fa88a7e956241a49824aaae5b475cf81e6fd2d1150df55ef8479b77f7585",
+      "lines": 2090,
+      "sha256": "01995699fd55c579726bfa923bc93901bea1bf3710c5dbc284b1a2d57b7d77b3",
       "symbols": [
         {
           "name": "asJson",
@@ -34800,43 +34812,43 @@
         },
         {
           "name": "world",
-          "line": 1508
+          "line": 1490
         },
         {
           "name": "requestsPrivateReply",
-          "line": 1566
+          "line": 1548
         },
         {
           "name": "requestsPrivateReply",
-          "line": 1567
+          "line": 1549
         },
         {
           "name": "recordedReceiptId",
-          "line": 1580
+          "line": 1562
         },
         {
           "name": "completedEvidence",
-          "line": 1587
+          "line": 1569
         },
         {
           "name": "firstUnacknowledged",
-          "line": 1601
+          "line": 1583
         },
         {
           "name": "awaitsPrimaryConversation",
-          "line": 1611
+          "line": 1593
         },
         {
           "name": "from",
-          "line": 1618
+          "line": 1600
         },
         {
           "name": "requiresCompletion",
-          "line": 1682
+          "line": 1664
         },
         {
           "name": "availableContext",
-          "line": 2060
+          "line": 2042
         }
       ]
     },
@@ -35822,7 +35834,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldResidentInteractionRuntime.kt",
       "lines": 278,
-      "sha256": "0c1467f2e017d686e60b8e8786e8f9afdf59d75cde29caddc41efef2fae927d3",
+      "sha256": "3eda46ea1daca80307ae8f721d161125a309fb67f598ecf77fcbe528131f91a6",
       "symbols": []
     },
     {
@@ -40150,8 +40162,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeEpisodeWorker.kt",
-      "lines": 141,
-      "sha256": "e64ca6243c49f719946f67ed80fbd342244c2958dafc06d0368e4881033945cc",
+      "lines": 144,
+      "sha256": "0dbb2594ca7ab90991d21639e031a2cfa6a468292d408c7846a95325d40fa9d5",
       "symbols": [
         {
           "name": "WorldLifeEpisodeWorker",
@@ -40161,16 +40173,24 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeNarrativeGuide.kt",
-      "lines": 28,
-      "sha256": "5450f30344e554a8db78e5a2d8b35761de5b0195bf270d754a851f82102268c0",
+      "lines": 37,
+      "sha256": "3a38c275236ca458e2053b0cceb85c59ce459ebd2031f4a741d9781a310c346d",
       "symbols": [
         {
+          "name": "shouldQueuePersonalEpisode",
+          "line": 6
+        },
+        {
+          "name": "acceptsQueuedEpisode",
+          "line": 10
+        },
+        {
           "name": "skipReason",
-          "line": 16
+          "line": 25
         },
         {
           "name": "sourceFacts",
-          "line": 22
+          "line": 31
         }
       ]
     },
@@ -53294,8 +53314,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/WorldLifeNarrativeGuideTest.kt",
-      "lines": 33,
-      "sha256": "81ec9f8a7cfd1611bac0b6f16db242129e579dfc9e34227fbc5b0dc7b441fabd",
+      "lines": 49,
+      "sha256": "90670d37586485537ac9db145b668951e9a8234068bc827e91b75bbb1cc91875",
       "symbols": [
         {
           "name": "WorldLifeNarrativeGuideTest",
