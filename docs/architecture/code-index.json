@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-25T16:51:12.062712+00:00",
-  "commit": "fbf3d0a4a096937aec457fe5b9af58860b3b03cb",
+  "generatedAt": "2026-11-25T16:51:50.311498+00:00",
+  "commit": "5875ae56d0be1c42323e31eec20d1dfda23929bf",
   "branch": "main",
-  "sourceFingerprint": "343590f13bba6bb26d037d19b92ca7da8692fd72d1db91bcc53901419ad2dbf7",
+  "sourceFingerprint": "c2bda33b3b439283163ab5159757a8157f38f94cc417bdb0f8f73f31e7c7e70d",
   "summary": {
     "files": 1542,
-    "lines": 333033,
+    "lines": 333036,
     "symbols": 4782
   },
   "symbolIndex": {
@@ -2415,7 +2415,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt",
-        "line": 183
+        "line": 186
       }
     ],
     "split": [
@@ -46074,8 +46074,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt",
-      "lines": 192,
-      "sha256": "71ae43c683e3c74412ac9b400c311f0ee3eb316d51d03ef8c033c81278bcfe63",
+      "lines": 195,
+      "sha256": "c44a6e7fee6a8f740f4f01656adf47c153f8373c0a674c47be9ed1a4f009256a",
       "symbols": [
         {
           "name": "refresh",
@@ -46087,7 +46087,7 @@
         },
         {
           "name": "close",
-          "line": 183
+          "line": 186
         }
       ]
     },

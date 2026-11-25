@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`fbf3d0a4a096937aec457fe5b9af58860b3b03cb`
+- 基准提交：`5875ae56d0be1c42323e31eec20d1dfda23929bf`
 - 分支：`main`
 - 已索引文件：1542
-- 已索引代码/文本行：333033
+- 已索引代码/文本行：333036
 - 已发现符号：4782
 
 | 文件 | 行数 | 符号数 |
@@ -873,7 +873,7 @@
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt` | 2600 | 82 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAlarmSystem.kt` | 317 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAppLockAttempt.kt` | 32 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt` | 192 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt` | 195 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAppLockNotice.kt` | 119 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAudibleWakeRinger.kt` | 78 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneArgumentPolicy.kt` | 178 | 8 |
