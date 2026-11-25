@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -31,7 +32,10 @@ internal fun WorldHomeEditor(props:List<DigitalRoomProp>,onDismiss:()->Unit,onSa
     var point by remember { mutableStateOf<WorldVector?>(null) }
     var flip by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("点击选中，拖动到想放的位置") }
+    var draggingNow by remember { mutableStateOf(false) }
     val latestProps by rememberUpdatedState(props)
+    val config=LocalConfiguration.current
+    val canvasWidth=minOf((config.screenWidthDp-36).coerceAtLeast(120).dp,(config.screenHeightDp-145).coerceAtLeast(110).dp*(1600f/1050f))
     val latestSave by rememberUpdatedState(onSave)
     fun pick(at:WorldVector):DigitalRoomProp?=latestProps.sortedBy { it.item.position.startsWith("surface:") }.lastOrNull { p->
         at.x in p.bounds.left-12f..p.bounds.right+12f && at.y in p.bounds.top-30f..p.bounds.bottom+12f
@@ -44,24 +48,24 @@ internal fun WorldHomeEditor(props:List<DigitalRoomProp>,onDismiss:()->Unit,onSa
         val valid=surface!=null || canPlaceOwnerFurniture(latestProps,id,at)
         if(!valid){status="这里没有足够空间，请换个位置";return}
         val pos=surface ?: ("xy:${at.x.roundToInt()},${at.y.roundToInt()}" + if(flip) ",flip" else "")
-        runCatching{latestSave(id,pos)}.onSuccess{status=if(surface!=null) "已放在家具表面" else "摆放已保存"}.onFailure{status=it.message.orEmpty()}
+        runCatching{latestSave(id,pos)}.onSuccess{status=if(surface!=null) "已放在家具表面" else "摆放已保存"; if(surface!=null) select(null)}.onFailure{status=it.message.orEmpty()}
     }
     Dialog(onDismissRequest=onDismiss,properties=DialogProperties(usePlatformDefaultWidth=false)){
         Surface(Modifier.fillMaxWidth().padding(8.dp),shape=RoundedCornerShape(18.dp),color=Color(0xFFFFF4E4)){
             Column(Modifier.padding(10.dp)){
                 Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text("我的家 · 布置",color=Color(0xFF624A40),modifier=Modifier.weight(1f));TextButton(onClick=onDismiss){Text("完成")}}
-                Canvas(Modifier.fillMaxWidth().aspectRatio(1600f/1050f)
+                Canvas(Modifier.align(Alignment.CenterHorizontally).width(canvasWidth).aspectRatio(1600f/1050f)
                     .background(Color(0xFF8FAD9B),RoundedCornerShape(12.dp))
                     .pointerInput(Unit){detectTapGestures{tap->val s=minOf(size.width/1600f,size.height/1050f);select(pick(WorldVector(tap.x/s,tap.y/s)))}}
                     .pointerInput(Unit){var dragging=false;var startPoint=WorldVector.Zero;var itemCenter=WorldVector.Zero
-                        detectDragGestures(onDragStart={tap->val s=minOf(size.width/1600f,size.height/1050f);startPoint=WorldVector(tap.x/s,tap.y/s);val p=pick(startPoint);select(p);dragging=p!=null;itemCenter=p?.bounds?.center ?: startPoint},
-                            onDragCancel={dragging=false;point=null},onDragEnd={dragging=false;commit()}){change,_->change.consume();if(dragging){val s=minOf(size.width/1600f,size.height/1050f);point=itemCenter+(WorldVector(change.position.x/s,change.position.y/s)-startPoint)}}
+                        detectDragGestures(onDragStart={tap->draggingNow=true;val s=minOf(size.width/1600f,size.height/1050f);startPoint=WorldVector(tap.x/s,tap.y/s);val p=pick(startPoint);select(p);dragging=p!=null;itemCenter=p?.bounds?.center ?: startPoint},
+                            onDragCancel={dragging=false;draggingNow=false;select(null)},onDragEnd={dragging=false;draggingNow=false;commit()}){change,_->change.consume();if(dragging){val s=minOf(size.width/1600f,size.height/1050f);point=itemCenter+(WorldVector(change.position.x/s,change.position.y/s)-startPoint)}}
                     }){
                     val s=minOf(size.width/1600f,size.height/1050f)
                     withTransform({scale(s,s,pivot=Offset.Zero)}){
                         val original=props.firstOrNull{it.item.id==selected}
                         val at=point
-                        val moving=original!=null && at!=null
+                        val moving=original!=null && at!=null && draggingNow
                         val visible=if(moving) props.filterNot{it.item.id==selected} else props
                         drawDigitalHomeWorld(visible,.55f)
                         if(original!=null && at!=null){
@@ -69,7 +73,7 @@ internal fun WorldHomeEditor(props:List<DigitalRoomProp>,onDismiss:()->Unit,onSa
                             val target=WorldRectangle(at.x-b.width/2,at.y-b.height/2,at.x+b.width/2,at.y+b.height/2)
                             val valid=canPlaceOwnerFurniture(props,original.item.id,at)||giftSurfacePosition(props,original.item.id,at)!=null
                             val preview=original.copy(item=original.item.copy(position="xy:0,0"+if(flip)",flip" else ""),bounds=target)
-                            drawDigitalProp(preview,.55f)
+                            if(moving) drawDigitalProp(preview,.55f)
                             drawRect(if(valid)Color(0xFF4F936F) else Color(0xFFCE6A6A),Offset(target.left,target.top),Size(target.width,target.height),style=Stroke(7f))
                         }
                     }

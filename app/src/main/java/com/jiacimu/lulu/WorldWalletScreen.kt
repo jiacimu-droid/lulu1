@@ -339,9 +339,10 @@ internal fun WorldBodyEditorDialog(walletId:String,onDismiss:()->Unit) {
     val context=LocalContext.current
     val ledger=remember(context){SkyfallLedger(context)}
     val initial=remember(walletId){ledger.appearance(walletId)}
-    var hair by remember(walletId){mutableStateOf(initial.hairStyle.coerceIn(0,3))}
-    var color by remember(walletId){mutableStateOf(initial.hairColor.coerceIn(0,4))}
-    var skin by remember(walletId){mutableStateOf(initial.skinTone.coerceIn(0,3))}
+    val seed=walletId.hashCode() and Int.MAX_VALUE
+    var hair by remember(walletId){mutableStateOf(initial.hairStyle.takeIf{it in 0..3} ?: (seed/3)%4)}
+    var color by remember(walletId){mutableStateOf(initial.hairColor.takeIf{it in 0..4} ?: seed%5)}
+    var skin by remember(walletId){mutableStateOf(initial.skinTone.takeIf{it in 0..3} ?: (seed/7)%4)}
     AlertDialog(onDismissRequest=onDismiss,title={Text("我的数字身体")},text={
         Column(verticalArrangement=Arrangement.spacedBy(7.dp)) {
             Box(Modifier.fillMaxWidth(),contentAlignment=androidx.compose.ui.Alignment.Center){
