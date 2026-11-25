@@ -121,6 +121,7 @@ internal object HealthRolePerception {
         val facts = buildList {
             add("健康来源=已导入的健康记录；导入时间不等于实际测量时间")
             sleep?.let { add("最近一次睡眠：${it.rawFact()}") }
+            add(recentActivityContext(state.activitySamples, now))
             val trend = recentSleeps().dropLast(1).takeLast(3)
             if (trend.isNotEmpty()) {
                 add(
@@ -131,7 +132,6 @@ internal object HealthRolePerception {
                     },
                 )
             }
-            add(recentActivityContext(state.activitySamples, now))
             day?.let { add("以下为${it.date}的日汇总（${if (it.date == today) "当天已导入部分" else "历史数据，不代表今天"}）") }
             day?.steps?.takeIf { it > 0 }?.let { add("步数=$it") }
             day?.calories?.let { add("活动热量=${it}千卡") }

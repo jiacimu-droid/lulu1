@@ -335,7 +335,7 @@ internal object GadgetbridgeHealthStore {
         if (hr == "NULL" && steps == "NULL") return emptyList()
         val end = Instant.now().epochSecond
         val sql = "SELECT $epoch AS observed_at, $hr AS hr, $steps AS steps FROM ${quote(table)} " +
-            "WHERE $epoch BETWEEN ? AND ? ORDER BY $epoch DESC LIMIT 2048"
+            "WHERE CAST($epoch AS INTEGER) BETWEEN CAST(? AS INTEGER) AND CAST(? AS INTEGER) ORDER BY CAST($epoch AS INTEGER) DESC LIMIT 2048"
         return database.rawQuery(sql, arrayOf((end - 7200).toString(), end.toString())).use { cursor ->
             buildList {
                 while (cursor.moveToNext()) {
