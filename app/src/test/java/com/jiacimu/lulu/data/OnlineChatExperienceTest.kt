@@ -1230,6 +1230,39 @@ class OnlineChatExperienceTest {
         assertTrue(conversation.id in unread.conversationIds)
     }
 
+    @Test fun quickConcernCanUseRealDeviceEvidenceWithoutPrivateChat() {
+        val context = RuntimeEnvironment.getApplication()
+        initializeStores(context)
+        runCatching { androidx.work.WorkManager.initialize(context, androidx.work.Configuration.Builder().build()) }
+        CharacterInnerLifeStore.initialize(context)
+        val role = MigratedDomainStores.characters.create("独立安全挂心").characterId
+        val now = java.time.Instant.now()
+        val event = "observed-app-$role"
+        SharedExperienceTimeline.record(event, role, "应用锁拦截", "手机",
+            """{"app":"第五人格","confirmed":true}""", now,
+            triggerExtraction = false, source = "app-lock-interception",
+            evidenceKind = EventEvidenceKind.ToolResult)
+        val appraisal = JSONObject().put("pendingConcerns", org.json.JSONArray().put(
+            JSONObject().put("topicKey", "device-check").put("reviewSoon", true)
+                .put("focus", "想稍后看她有没有继续打开").put("whyItMatters", "刚才实际有一次应用拦截"),
+        ))
+        CharacterTurnStateCommit.commit(
+            context = context, characterId = role,
+            perception = CharacterPerceptionInput(emptyList(), null), direct = emptyList(),
+            claimDirect = true, evidenceId = event, appraisal = appraisal, innerLife = null,
+            innerThoughtBasis = null, selectedAction = "silent", innerThought = "", reason = "", now = now,
+        )
+        val plan = RoleDayScheduleStore.plans(context, role).single()
+        assertTrue(plan.quickConcernCheck)
+        assertEquals(plan.createdAt.plusSeconds(60), plan.dueAt)
+        assertTrue(RoleDayScheduleStore.hasImminentQuickConcernCheck(context, role, plan.dueAt, 10_000L))
+        assertEquals(now.toEpochMilli(), SharedExperienceTimeline.latestQuickConcernAnchor(role, now)?.toEpochMilli())
+        SharedExperienceTimeline.record("timer-$role", role, "临时强制监督", "手机", "周期回看",
+            now.plusSeconds(30), triggerExtraction = false, source = "strict-mode",
+            evidenceKind = EventEvidenceKind.Observation)
+        assertEquals(now.toEpochMilli(), SharedExperienceTimeline.latestQuickConcernAnchor(role, now.plusSeconds(30))?.toEpochMilli())
+    }
+
     @Test fun quickConcernReviewCanRepeatWithoutAnIncomingReplyAndStopsWhenPaused() {
         val context = RuntimeEnvironment.getApplication()
         initializeStores(context)

@@ -153,7 +153,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
-        "line": 491
+        "line": 523
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatch.kt",
@@ -273,7 +273,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 574
+        "line": 584
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/IslandTravel.kt",
@@ -1353,7 +1353,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 624
+        "line": 634
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/UserMessageFavorites.kt",
@@ -2415,7 +2415,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt",
-        "line": 219
+        "line": 227
       }
     ],
     "split": [
@@ -4791,7 +4791,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
-        "line": 271
+        "line": 278
       }
     ],
     "errorNote": [
@@ -6561,7 +6561,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
-        "line": 521
+        "line": 553
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt",
@@ -7031,7 +7031,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 437
+        "line": 447
       }
     ],
     "Snapshot": [
@@ -8359,7 +8359,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
-        "line": 88
+        "line": 91
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatch.kt",
@@ -8461,7 +8461,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 963
+        "line": 973
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/ReadingBackgroundBridge.kt",
@@ -8535,7 +8535,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 768
+        "line": 781
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeEpisodeStore.kt",
@@ -8599,7 +8599,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 784
+        "line": 797
       }
     ],
     "informativeAction": [
@@ -9425,7 +9425,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
-        "line": 534
+        "line": 579
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt",
@@ -12119,7 +12119,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 942
+        "line": 955
       }
     ],
     "LegacyLuluImportResult": [
@@ -14939,43 +14939,43 @@
     "nextPlannedWakeAt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 362
+        "line": 372
       }
     ],
     "nextSelfDirectedWakeAt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 369
+        "line": 379
       }
     ],
     "restorePending": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 419
+        "line": 429
       }
     ],
     "cancelPendingLinkedCommitmentPlans": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 601
+        "line": 611
       }
     ],
     "removeLinkedCommitmentPlans": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 635
+        "line": 645
       }
     ],
     "mergeMatchingDailyCallPlans": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 654
+        "line": 664
       }
     ],
     "reschedule": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 673
+        "line": 683
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/health/HealthCycleStore.kt",
@@ -14985,37 +14985,37 @@
     "canBegin": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 762
+        "line": 772
       }
     ],
     "completeFromReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 780
+        "line": 790
       }
     ],
     "markDue": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 831
+        "line": 841
       }
     ],
     "dueContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 930
+        "line": 940
       }
     ],
     "RoleScheduleWakeWorker": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 970
+        "line": 980
       }
     ],
     "canResume": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 986
+        "line": 996
       }
     ],
     "RoleReadablePerformanceBridge": [
@@ -15121,37 +15121,37 @@
     "recentEvents": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 559
+        "line": 572
       }
     ],
     "recentUserActivities": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 714
+        "line": 727
       }
     ],
     "recentXhsReadings": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 723
+        "line": 736
       }
     ],
     "sessionEvents": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 755
+        "line": 768
       }
     ],
     "sessionStatementEvents": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 764
+        "line": 777
       }
     ],
     "exportBackup": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 924
+        "line": 937
       }
     ],
     "Limits": [
@@ -19733,7 +19733,7 @@
     "onWindow": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt",
-        "line": 33
+        "line": 41
       }
     ],
     "showCover": [
@@ -20503,19 +20503,19 @@
     "ownerGranted": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
-        "line": 82
+        "line": 85
       }
     ],
     "command": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
-        "line": 157
+        "line": 160
       }
     ],
     "onWindowChanged": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
-        "line": 290
+        "line": 298
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt",
@@ -20525,41 +20525,47 @@
     "onPulse": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
-        "line": 300
+        "line": 308
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt",
         "line": 169
       }
     ],
+    "recordAppLockAttempt": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
+        "line": 461
+      }
+    ],
     "recordAppLockObservation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
-        "line": 446
+        "line": 472
       }
     ],
     "ownerStop": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
-        "line": 516
+        "line": 548
       }
     ],
     "LuluStrictModeReceiver": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
-        "line": 559
+        "line": 608
       }
     ],
     "LuluStrictReviewWorker": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
-        "line": 569
+        "line": 618
       }
     ],
     "LuluStrictExpiryWorker": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
-        "line": 580
+        "line": 629
       }
     ],
     "canObserve": [
@@ -33448,7 +33454,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
       "lines": 210,
-      "sha256": "6a13dd23c4551005dbaf85a5fa814cb353c0db0155fcb75b2962b02545f01c1a",
+      "sha256": "659f534f3bbcc78320a65bfb7741167f80e8de8abbf8d55525bf32af4e0a93a2",
       "symbols": [
         {
           "name": "hasAuthoredMomentaryIdea",
@@ -40250,8 +40256,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-      "lines": 1185,
-      "sha256": "9350cc26728cc7662b071e12f6bb032d5f0f7c595009ed5973819f32a1f40331",
+      "lines": 1195,
+      "sha256": "e79dc72a72deb725956d2c8a682ebb124af985b1a6e3afe83533f143e28ee05a",
       "symbols": [
         {
           "name": "RoleDayPlan",
@@ -40279,71 +40285,71 @@
         },
         {
           "name": "nextPlannedWakeAt",
-          "line": 362
+          "line": 372
         },
         {
           "name": "nextSelfDirectedWakeAt",
-          "line": 369
+          "line": 379
         },
         {
           "name": "restorePending",
-          "line": 419
+          "line": 429
         },
         {
           "name": "arrange",
-          "line": 437
+          "line": 447
         },
         {
           "name": "cancel",
-          "line": 574
+          "line": 584
         },
         {
           "name": "cancelPendingLinkedCommitmentPlans",
-          "line": 601
+          "line": 611
         },
         {
           "name": "remove",
-          "line": 624
+          "line": 634
         },
         {
           "name": "removeLinkedCommitmentPlans",
-          "line": 635
+          "line": 645
         },
         {
           "name": "mergeMatchingDailyCallPlans",
-          "line": 654
+          "line": 664
         },
         {
           "name": "reschedule",
-          "line": 673
+          "line": 683
         },
         {
           "name": "canBegin",
-          "line": 762
+          "line": 772
         },
         {
           "name": "completeFromReceipt",
-          "line": 780
+          "line": 790
         },
         {
           "name": "markDue",
-          "line": 831
+          "line": 841
         },
         {
           "name": "dueContext",
-          "line": 930
+          "line": 940
         },
         {
           "name": "clearCharacter",
-          "line": 963
+          "line": 973
         },
         {
           "name": "RoleScheduleWakeWorker",
-          "line": 970
+          "line": 980
         },
         {
           "name": "canResume",
-          "line": 986
+          "line": 996
         }
       ]
     },
@@ -40375,8 +40381,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-      "lines": 1056,
-      "sha256": "a3f2def322041e13e843b6b0b2c18beffe7360c0676cf9cbb1118132493c248a",
+      "lines": 1069,
+      "sha256": "6cb9c50c2b0b90039703cf498c2b8b20ba332e5aca3746b32541b983fd55a1e7",
       "symbols": [
         {
           "name": "SharedTimelineEvent",
@@ -40440,39 +40446,39 @@
         },
         {
           "name": "recentEvents",
-          "line": 559
+          "line": 572
         },
         {
           "name": "recentUserActivities",
-          "line": 714
+          "line": 727
         },
         {
           "name": "recentXhsReadings",
-          "line": 723
+          "line": 736
         },
         {
           "name": "sessionEvents",
-          "line": 755
-        },
-        {
-          "name": "sessionStatementEvents",
-          "line": 764
-        },
-        {
-          "name": "recentContext",
           "line": 768
         },
         {
+          "name": "sessionStatementEvents",
+          "line": 777
+        },
+        {
+          "name": "recentContext",
+          "line": 781
+        },
+        {
           "name": "remember",
-          "line": 784
+          "line": 797
         },
         {
           "name": "exportBackup",
-          "line": 924
+          "line": 937
         },
         {
           "name": "importBackup",
-          "line": 942
+          "line": 955
         }
       ]
     },
@@ -46425,20 +46431,20 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt",
-      "lines": 230,
-      "sha256": "c9f1a3836ab980ec9a47b8b91f789ed80cfb2b5f52f8c99c6a479709fb8e29e1",
+      "lines": 238,
+      "sha256": "7514a59e74a885d7e04f0e789da188e47581ccdcd9c5e595fa1915998e811c15",
       "symbols": [
         {
           "name": "refresh",
-          "line": 28
+          "line": 36
         },
         {
           "name": "onWindow",
-          "line": 33
+          "line": 41
         },
         {
           "name": "close",
-          "line": 219
+          "line": 227
         }
       ]
     },
@@ -47305,64 +47311,68 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
-      "lines": 593,
-      "sha256": "7244a92e3e03f569d6e2bf8ddaab283281fa13e38e490d092aab4406d283aa70",
+      "lines": 642,
+      "sha256": "9ef43235acea1ae64f4120abef20a7adfff65c72a01ef9afb940d704c5941690",
       "symbols": [
         {
           "name": "ownerGranted",
-          "line": 82
+          "line": 85
         },
         {
           "name": "active",
-          "line": 88
+          "line": 91
         },
         {
           "name": "command",
-          "line": 157
+          "line": 160
         },
         {
           "name": "status",
-          "line": 271
+          "line": 278
         },
         {
           "name": "onWindowChanged",
-          "line": 290
+          "line": 298
         },
         {
           "name": "onPulse",
-          "line": 300
+          "line": 308
+        },
+        {
+          "name": "recordAppLockAttempt",
+          "line": 461
         },
         {
           "name": "recordAppLockObservation",
-          "line": 446
+          "line": 472
         },
         {
           "name": "stop",
-          "line": 491
+          "line": 523
         },
         {
           "name": "ownerStop",
-          "line": 516
+          "line": 548
         },
         {
           "name": "restore",
-          "line": 521
+          "line": 553
         },
         {
           "name": "modelContext",
-          "line": 534
+          "line": 579
         },
         {
           "name": "LuluStrictModeReceiver",
-          "line": 559
+          "line": 608
         },
         {
           "name": "LuluStrictReviewWorker",
-          "line": 569
+          "line": 618
         },
         {
           "name": "LuluStrictExpiryWorker",
-          "line": 580
+          "line": 629
         }
       ]
     },
@@ -53307,8 +53317,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
-      "lines": 1298,
-      "sha256": "28789208461d6cfdebdfabf3d912b865b95d50df38818358f830d7eb65bd8337",
+      "lines": 1331,
+      "sha256": "58114ef8bb424301c645807834032539102fd4c5ea037abfcc9a5272a6a6dc32",
       "symbols": [
         {
           "name": "OnlineChatExperienceTest",
@@ -56038,8 +56048,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/system/LuluStrictModeTest.kt",
-      "lines": 175,
-      "sha256": "b643f253502c1e869e63629ed71616aa5bfb1d9081b49c9d1d43998531ec481b",
+      "lines": 182,
+      "sha256": "acb4bfe111f033d0c23af900342b68925708fa0b7c94b71d435026b87121e5a6",
       "symbols": [
         {
           "name": "LuluStrictModeTest",

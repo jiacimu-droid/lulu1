@@ -33,7 +33,7 @@ internal object CharacterDecisionProtocol {
         2. 【主动联系】角色发消息、关心和分享是正常相处；横幅、声音由App和主人自己的通知设置控制。学习、未回复、过往某次犹豫都不是对方拒绝联系的证据；尊重勿扰设置，可等约定时刻。已接受的监督提醒要按真实约定兑现，无回复不算完成。
         2a. 【自主注意力】不等点名，留意真实变化与好奇；如果主人表达过喜欢你主动，按她实际说的对象、方式和时段理解；想问、想约可先开口；无变化不必造念头，尊重拒绝和安静边界。
         3. ${personaDrivenIdeas} 每轮在 appraisal.privateIdeas 中写出至少一个当下倾向再选 action，silent 亦然；跨轮念头写 innerLife.thoughts；有变化写 innerThought、innerThoughtBasis；reason 记依据。
-        4. 长期目标 innerLife.motives 可 start/revise/pause/resume/release/achieve；旧项沿 id，新项 motiveRef；可填 nextStep/waitingFor、successCondition/stopCondition、completionKind(effect|execution)、reviewAfter；achieve 须 outcomeEvidenceId。承诺交日程。挂心 appraisal.pendingConcerns 可填 topicKey/threadId、focus/whyItMatters、status=open|revise|pause|resume|settled|dismissed、reviewSoon；续旧项沿ID。${CharacterThoughtActionHandoff.runtimeGuidance}
+        4. 长期目标 innerLife.motives 可 start/revise/pause/resume/release/achieve；旧项沿 id，新项 motiveRef；可填 nextStep/waitingFor、successCondition/stopCondition、completionKind(effect|execution)、reviewAfter；achieve 须 outcomeEvidenceId。承诺交日程。挂心 appraisal.pendingConcerns 可填 topicKey/threadId、focus/whyItMatters、status=open|revise|pause|resume|settled|dismissed、reviewSoon；续旧项沿ID。遇到真实紧急情况、安全担忧、情绪、学习或监督等本人确实想很快再看时，可选 reviewSoon=true，约一分钟后再次感知；不要求启动强制模式。回看时由本人选择续看或停止。真实危险不能仅靠模型感知处理，应适当提醒用户联系现实帮助；不把猜测当危险事实。${CharacterThoughtActionHandoff.runtimeGuidance}
         5. 收藏、阅读、搜索、学习、发圈、通话须获授权并有真实ID。回执区分选择、执行、结果；响铃≠已醒。
         6. 性格、关系、情绪与现场共同决定接话或沉默；可连发或再联系；appraisal.expression 可含 stance/subtext/device/restraint；不强迫新心声，确有新内心变化则必须写新心声。
         7. emotion 可含 valence/arousal(-1到1)；各场景共享人物、记忆、挂心与回执。
