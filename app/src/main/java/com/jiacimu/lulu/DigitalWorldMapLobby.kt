@@ -102,6 +102,7 @@ internal fun DigitalWorldMapLobby(
     var showShop by remember { mutableStateOf(false) }
     var showOwnerWallet by remember { mutableStateOf(false) }
     var showOwnerItems by remember { mutableStateOf(false) }
+    var showOwnerBag by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
     var showRelationships by remember { mutableStateOf(false) }
     var pendingLegacyQuickStart by remember { mutableStateOf<String?>(null) }
@@ -259,7 +260,7 @@ internal fun DigitalWorldMapLobby(
 
         if (!immersiveDiorama) Row(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
             WorldBalanceButton(onClick={showOwnerWallet=true})
-            TextButton(onClick={showOwnerItems=true}){Text("我的物品")}
+            TextButton(onClick={if(activeHomeId==DigitalWorldStore.OWNER_HOME_ID)showOwnerItems=true else showOwnerBag=true}){Text(if(activeHomeId==DigitalWorldStore.OWNER_HOME_ID)"我的物品" else "背包")}
         }
         if (activeSceneCode == null) {
             if (walkingStreet) {
@@ -343,6 +344,7 @@ internal fun DigitalWorldMapLobby(
     }
 
     if (showOwnerWallet) WorldOwnerWalletDialog(onDismiss = { showOwnerWallet = false })
+    if (showOwnerBag) WorldSceneBagDialog(onDismiss={showOwnerBag=false})
     if (showOwnerItems) WorldOwnerHomeItemsDialog(onDismiss = { showOwnerItems = false })
     if (showShop) WorldEconomyShopDialog(onDismiss = { showShop = false })
     if (showCatalog) StyledFurnitureCatalogDialog(onDismiss = { showCatalog = false })

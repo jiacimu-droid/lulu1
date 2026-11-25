@@ -415,7 +415,7 @@ internal class SkyfallLedger(context: Context, private val clock: () -> java.tim
             GiftOrigin(key,row.optString("sku"),row.optString("owner"),row.optLong("at"),placed.has("gift:$key"))
         }.sortedByDescending { it.at }.toList()
     }
-    fun placeGift(id: String, sku: String, originReceipt:String?=null): String = synchronized(lock) {
+    fun placeGift(id: String, sku: String, originReceipt:String?=null,fromStorage:Boolean?=null): String = synchronized(lock) {
         val product = com.jiacimu.lulu.data.DigitalWorldEconomy.byName(sku) ?: error("未知物品")
         require(product.id in setOf("flower","plush","book")) { "这件物品不支持摆放" }
         val db = read()
@@ -429,7 +429,9 @@ internal class SkyfallLedger(context: Context, private val clock: () -> java.tim
         val key = if(receipt != null) "gift:$receipt" else "gift:" + UUID.randomUUID()
         val row = receipt?.let { rs.optJSONObject(it) }
         val stored=storedCount(db,id,sku)
-        if(stored>0){if(stored==1)storage(db,id).remove(sku) else storage(db,id).put(sku,stored-1)}
+        if(fromStorage==true) require(stored>0){"收纳柜里没有这件物品"}
+        if(fromStorage==false) require(inventory(db,id).optInt(sku)-used-stored>0){"背包里没有这件物品"}
+        if(stored>0 && fromStorage!=false){if(stored==1)storage(db,id).remove(sku) else storage(db,id).put(sku,stored-1)}
         placed.put(key, JSONObject().put("sku",sku).put("position","待布置").put("giver",row?.optString("owner").orEmpty()).put("at",row?.optLong("at") ?: 0L))
         save(db)
         key
