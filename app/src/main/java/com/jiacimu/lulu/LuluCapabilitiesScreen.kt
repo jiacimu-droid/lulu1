@@ -700,6 +700,10 @@ private fun HomeLocationAwarenessCard(refreshKey: Int) {
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf("") }
     var confirmHome by remember { mutableStateOf(false) }
+    var choosingSentinel by remember { mutableStateOf(false) }
+    val models by com.jiacimu.lulu.ai.LuluAiServices.connectionStore.library.collectAsState()
+    val sentinelId = remember(revision) { HomeLocationAwareness.sentinelArchive(context) }
+    val sentinelLabel = models.archives.firstOrNull { it.id == sentinelId }?.let(com.jiacimu.lulu.ai.LuluAiServices.connectionStore::archiveLabel)
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         permissionRevision++
         notice = if (it) "已授权后台定位" else "尚未允许后台定位，可在系统应用权限中设置"
@@ -742,9 +746,30 @@ private fun HomeLocationAwarenessCard(refreshKey: Int) {
                 })
             }
             Text("最近状态：${settings.status}", fontSize = 12.sp, color = CapabilityMuted)
+            HorizontalDivider(color = CapabilityBorder)
+            Text("省钱哨兵（可选）", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            Text(sentinelLabel ?: if (sentinelId == null) "未选：确认出入后直接交角色" else "所选模型已不可用：交角色",
+                fontSize = 12.sp, color = CapabilityMuted)
+            Text("所选模型只读取少量近期私聊/电话原话和出入事件，确认已说明行程时省去额外唤醒；可能产生API费用，不读取参考坐标。",
+                fontSize = 12.sp, color = CapabilityMuted)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { choosingSentinel = true }) { Text("选择哨兵模型") }
+                if (sentinelId != null) TextButton(onClick = { HomeLocationAwareness.selectSentinel(context, null) }) { Text("不用哨兵") }
+            }
+            Text(HomeLocationAwareness.sentinelNote(context), fontSize = 12.sp, color = CapabilityMuted)
             if (notice.isNotBlank()) Text(notice, color = CapabilityMuted, fontSize = 12.sp)
         }
     }
+    if (choosingSentinel) ModelArchivePickerSheet(
+        title = "出入感知 · 哨兵模型", subtitle = "选择便宜的文字模型；它只作事件筛选，不扮演角色。",
+        selectedArchiveId = sentinelId,
+        onSelect = { id ->
+            if (models.archives.any { it.id == id && !it.model.startsWith("jev-") }) {
+                HomeLocationAwareness.selectSentinel(context, id)
+                choosingSentinel = false
+            } else notice = "请选择能生成文字的模型"
+        },
+        onDismiss = { choosingSentinel = false })
     if (confirmHome) AlertDialog(onDismissRequest = { confirmHome = false },
         title = { Text("保存当前地点？") },
         text = { Text("请在家或宿舍内操作，坐标仅用于本机判断500米出入范围，不发送参考坐标给模型。") },

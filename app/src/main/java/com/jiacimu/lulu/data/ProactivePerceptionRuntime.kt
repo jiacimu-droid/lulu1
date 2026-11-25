@@ -393,6 +393,14 @@ object ProactivePerceptionRuntime {
                     ))) return@withLock 0
             // Mark the event finished only when a *decision* is recorded. A process
             // may die after the private appraisal is committed but before action.
+            if (targetCharacterId != null && requiredInteractionEvidenceId?.startsWith("owner-zone-") == true) {
+                val event = SharedExperienceTimeline.eventsByIds(targetCharacterId, listOf(requiredInteractionEvidenceId)).firstOrNull()
+                if (event == null || !HomeLocationAwareness.latestEventAllowed(context, targetCharacterId, event.id) ||
+                    HomeLocationAwareness.sentinelDefersWake(context, event.id) ||
+                    PerceptionStimulusLedger.hasSeen(context, targetCharacterId, event.id, event.revision) ||
+                    OnlineChatBatchStore.shouldDeferBackgroundWake(context, targetCharacterId) ||
+                    CompanionPresenceStore.isInCall(targetCharacterId)) return@withLock 0
+            }
             if (targetCharacterId != null && !requiredInteractionEvidenceId.isNullOrBlank() &&
                 CharacterCausalAppraisalStage.hasCompletedDecision(targetCharacterId, requiredInteractionEvidenceId)) {
                 return@withLock 0

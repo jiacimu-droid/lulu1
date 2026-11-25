@@ -26,7 +26,7 @@ internal object HomeLocationAwareness {
     data class Home(val latitude: Double, val longitude: Double, val accuracy: Double)
     data class Fix(val at: Long, val latitude: Double, val longitude: Double, val accuracy: Double)
     data class State(val stable: Zone = Zone.Unknown, val candidate: Zone = Zone.Unknown,
-        val candidateAt: Long = 0L, val lastFixAt: Long = 0L)
+        val candidateAt: Long = 0L, val lastFixAt: Long = 0L, val observed: Zone = Zone.Unknown)
     data class Evaluation(val state: State, val transition: Zone? = null)
     data class Settings(val enabled: Boolean, val role: String, val home: Home?, val status: String)
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -40,7 +40,8 @@ internal object HomeLocationAwareness {
     }
     private fun clearState(editor: android.content.SharedPreferences.Editor) =
         editor.remove("stable").remove("candidate").remove("candidateAt").remove("lastFixAt")
-            .remove("latestEvent").remove("latestAt")
+            .remove("latestEvent").remove("latestAt").remove("observed")
+            .remove("sentinelEvent").remove("sentinelDecision").remove("sentinelNote")
     @Synchronized fun setRole(context: Context, role: String) {
         if (settings(context).role == role) return
         check(clearState(prefs(context).edit()).putString("role", role).putBoolean("enabled", false)
@@ -77,6 +78,8 @@ internal object HomeLocationAwareness {
             CapabilityRegistry.find("get_location")?.let {
                 CapabilityRegistry.allows(context, role, it, userRequested = false)
             } == true
+    fun shouldMonitor(context: Context): Boolean = canObserve(context, settings(context).role)
+
     fun canObserve(context: Context, role: String): Boolean {
         val s = settings(context)
         return s.enabled && s.role == role && s.home != null && roleAllowed(context, role) &&
@@ -88,7 +91,8 @@ internal object HomeLocationAwareness {
         val age = now.toEpochMilli() - p.getLong("lastFixAt", 0L)
         val status = p.getString("stable", Zone.Unknown.name)
         val candidate = p.getString("candidate", Zone.Unknown.name)
-        val description = if (age in 0L..600_000L && candidate == Zone.Unknown.name)
+        val observed = p.getString("observed", Zone.Unknown.name)
+        val description = if (age in 0L..600_000L && candidate == Zone.Unknown.name && observed == status)
             when (status) {
                 Zone.Inside.name -> "上次确认设备位于自设参考位置范围内"
                 Zone.Outside.name -> "上次确认设备位于自设参考位置范围外"
@@ -117,7 +121,7 @@ internal object HomeLocationAwareness {
             meters - error >= RADIUS -> Zone.Outside
             else -> Zone.Unknown
         }
-        val base = prior.copy(lastFixAt = fix.at)
+        val base = prior.copy(lastFixAt = fix.at, observed = observed)
         if (observed == Zone.Unknown || observed == prior.stable)
             return Evaluation(base.copy(candidate = Zone.Unknown, candidateAt = 0L))
         if (prior.candidate != observed || fix.at - prior.candidateAt > 600_000L)
@@ -129,7 +133,8 @@ internal object HomeLocationAwareness {
     private fun readState(p: android.content.SharedPreferences) = State(
         runCatching { Zone.valueOf(p.getString("stable", "Unknown").orEmpty()) }.getOrDefault(Zone.Unknown),
         runCatching { Zone.valueOf(p.getString("candidate", "Unknown").orEmpty()) }.getOrDefault(Zone.Unknown),
-        p.getLong("candidateAt", 0L), p.getLong("lastFixAt", 0L))
+        p.getLong("candidateAt", 0L), p.getLong("lastFixAt", 0L),
+        runCatching { Zone.valueOf(p.getString("observed", "Unknown").orEmpty()) }.getOrDefault(Zone.Unknown))
     private fun status(context: Context, value: String) {
         val p = prefs(context)
         if (p.getString("status", "") == value) return
@@ -153,6 +158,8 @@ internal object HomeLocationAwareness {
             val current = settings(context)
             if (!canObserve(context, s.role) || current.home != s.home) return@synchronized
             if (fix == null || !LuluLocationProvider.valid(fix, 120_000L) || fix.accuracy > 100f) {
+                prefs(context).edit().putString("observed", Zone.Unknown.name)
+                    .remove("candidate").remove("candidateAt").apply()
                 status(context, "等待可靠定位（精度需100米以内）；不推断离家或返回")
                 return@synchronized
             }
@@ -164,7 +171,7 @@ internal object HomeLocationAwareness {
             val next = result.state
             val editor = p.edit().putString("stable", next.stable.name)
                 .putString("candidate", next.candidate.name).putLong("candidateAt", next.candidateAt)
-                .putLong("lastFixAt", next.lastFixAt)
+                .putLong("lastFixAt", next.lastFixAt).putString("observed", next.observed.name)
             var eventId: String? = null
             result.transition?.let { zone ->
                 val at = Instant.ofEpochMilli(fix.time)
@@ -175,9 +182,11 @@ internal object HomeLocationAwareness {
                     occurredAt = at, source = SOURCE, evidenceKind = EventEvidenceKind.Observation)
                 if (SharedExperienceTimeline.eventsByIds(s.role, listOf(id)).none { it.id == id }) return@synchronized
                 editor.putString("latestEvent", id).putLong("latestAt", fix.time)
+                    .remove("sentinelEvent").remove("sentinelDecision").remove("sentinelNote")
                 eventId = id
             }
             val label = when {
+                next.observed == Zone.Unknown -> "边界附近，尚不能确认"
                 next.candidate != Zone.Unknown -> "等待第二次独立定位确认"
                 next.stable == Zone.Inside -> "上次确认范围内"
                 next.stable == Zone.Outside -> "上次确认范围外"
@@ -188,6 +197,42 @@ internal object HomeLocationAwareness {
             eventId?.let { ProactivePerceptionScheduler.scheduleOwnerLocation(context, s.role, it) }
         }
     }
+    fun sentinelArchive(context: Context): String? = prefs(context).getString("sentinelArchive", null)
+    fun sentinelNote(context: Context): String = prefs(context).getString("sentinelNote", "尚无哨兵判断").orEmpty()
+
+    @Synchronized fun selectSentinel(context: Context, archive: String?) {
+        val editor = prefs(context).edit()
+        if (archive == null) editor.remove("sentinelArchive") else editor.putString("sentinelArchive", archive)
+        check(editor.commit())
+        updates.value += 1
+    }
+
+    /** Claim before the possibly billed handoff. No repeat charge after process
+     * death; an interrupted/failed sentinel cannot veto the character. */
+    @Synchronized fun claimSentinel(context: Context, role: String, eventId: String): Boolean {
+        if (!latestEventAllowed(context, role, eventId)) return false
+        val p = prefs(context)
+        if (p.getString("sentinelEvent", null) == eventId) return false
+        check(p.edit().putString("sentinelEvent", eventId).putString("sentinelDecision", "attempted")
+            .putString("sentinelNote", "正在判断是否已有明确行程说明").commit())
+        updates.value += 1
+        return true
+    }
+
+    @Synchronized fun finishSentinel(context: Context, role: String, id: String, wake: Boolean, note: String) {
+        if (!latestEventAllowed(context, role, id)) return
+        val p = prefs(context)
+        if (p.getString("sentinelEvent", null) != id) return
+        check(p.edit().putString("sentinelDecision", if (wake) "wake" else "normal")
+            .putString("sentinelNote", note).commit())
+        updates.value += 1
+    }
+
+    fun sentinelDefersWake(context: Context, id: String): Boolean {
+        val p = prefs(context)
+        return p.getString("sentinelEvent", null) == id && p.getString("sentinelDecision", null) == "normal"
+    }
+
     fun latestEventAllowed(context: Context, role: String, id: String): Boolean {
         if (!canObserve(context, role)) return false
         val p = prefs(context)

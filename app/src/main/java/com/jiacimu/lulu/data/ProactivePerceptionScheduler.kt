@@ -987,6 +987,7 @@ class ProactivePerceptionWorker(
                 CompanionOnlineStore.unreadChatSnapshot(characterId).text.isNotBlank() ||
                 MigratedDomainStores.chat.conversations.value.any { it.characterId == characterId && ChatGenerationActivity.isRunning(it.id) })
                 return@runCatching if (runAttemptCount < 2) Result.retry() else Result.success()
+            if (!HomeLocationSentinel.shouldWake(applicationContext, characterId, event)) return@runCatching Result.success()
         }
         // An accepted missed alarm must not silently consume its only
         // recovery chance while the owner's primary chat/call is still busy.

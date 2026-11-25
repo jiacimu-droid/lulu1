@@ -29,6 +29,13 @@ class HomeLocationAwarenessTest {
         assertEquals(state, evaluate(home, state, fix(100_000, 900.0, 200.0), 100_000).state)
         assertEquals(state, evaluate(home, state, fix(100_000, 900.0), 400_000).state)
     }
+    @Test fun boundaryObservationIsNotReportedAsCurrentStableZone() {
+        val state = State(stable = Zone.Inside, observed = Zone.Inside)
+        val result = evaluate(home, state, fix(100_000, 505.0), 100_000)
+        assertEquals(Zone.Inside, result.state.stable)
+        assertEquals(Zone.Unknown, result.state.observed)
+        assertNull(result.transition)
+    }
     @Test fun longGapRestartsConfirmation() {
         val state = State(stable = Zone.Outside)
         val first = evaluate(home, state, fix(100_000, 0.0), 100_000).state
