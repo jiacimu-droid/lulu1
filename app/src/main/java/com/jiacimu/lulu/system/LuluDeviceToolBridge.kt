@@ -2134,8 +2134,8 @@ object LuluDeviceToolBridge {
         val best = LuluLocationProvider.freshLocation(context)
             ?: error("暂时没有可用定位，请确认系统定位已开启后再试")
 
-        val ageMillis = (System.currentTimeMillis() - best.time).coerceAtLeast(0L)
-        val stale = ageMillis > 10 * 60_000L
+        val ageMillis = LuluLocationProvider.ageMillis(best).coerceAtLeast(0L)
+        val stale = ageMillis > 2 * 60_000L
         val address = runCatching {
             if (!Geocoder.isPresent()) return@runCatching null
             Geocoder(context, Locale.getDefault())
