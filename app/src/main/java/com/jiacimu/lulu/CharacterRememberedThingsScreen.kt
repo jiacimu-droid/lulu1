@@ -27,6 +27,8 @@ import com.jiacimu.lulu.design.LuluColors
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flowOn
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -34,6 +36,16 @@ import java.util.UUID
 
 internal fun recordTime(at: Instant): String = at.atZone(ZoneId.systemDefault())
     .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
+
+/** Cancel stale tab/role/search reads and never run database projections on the UI thread. */
+@Composable
+private fun <T> memoryRead(vararg keys: Any?, read: suspend () -> T): T? {
+    val result = remember(*keys) { mutableStateOf<T?>(null) }
+    LaunchedEffect(*keys) {
+        result.value = withContext(Dispatchers.IO) { read() }
+    }
+    return result.value
+}
 
 /** Desktop and personal navigation share the same original sources and deletion paths. */
 @Composable
@@ -69,26 +81,41 @@ fun MemoryFeatureScreen(onBack: () -> Unit, personalCharacterId: String? = null,
         selectedEventIds = emptySet()
     }
     var count by rememberSaveable(characterId, area, search) { mutableIntStateOf(40) }
-    val memories by repository.observeMemories(characterId).collectAsState(initial = emptyList())
+    val memoryTab = area == 0 || area == 1 || area == 4
+    val memories = if (memoryTab || management) key(characterId) {
+        val rows by remember(characterId) { repository.observeMemories(characterId).flowOn(Dispatchers.Default) }
+            .collectAsState(initial = emptyList())
+        rows
+    } else emptyList()
     val validityRevision by MemoryValidityStore.revisions.collectAsState()
-    val life by LuluRepositories.lexicon.observeEntries(characterId, LexiconSection.Life).collectAsState(initial = emptyList())
-    val concerns by LuluRepositories.lexicon.observeEntries(characterId, LexiconSection.Concern).collectAsState(initial = emptyList())
+    val life = if (area == 0) key(characterId) {
+        val rows by remember(characterId) {
+            LuluRepositories.lexicon.observeEntries(characterId, LexiconSection.Life).flowOn(Dispatchers.Default)
+        }.collectAsState(initial = emptyList())
+        rows
+    } else emptyList()
+    val concerns = if (area == 0) key(characterId) {
+        val rows by remember(characterId) {
+            LuluRepositories.lexicon.observeEntries(characterId, LexiconSection.Concern).flowOn(Dispatchers.Default)
+        }.collectAsState(initial = emptyList())
+        rows
+    } else emptyList()
     val knowledgeRevision by CharacterLearningLedger.revisions.collectAsState()
     val ownerRevision by CharacterDevelopmentStore.revisions.collectAsState()
     val timelineRevision by SharedExperienceTimeline.revisions.collectAsState()
     val mindRevision by CharacterInnerLifeStore.revisions.collectAsState()
-    val ownerFacts = remember(characterId, ownerRevision, timelineRevision) {
+    val ownerFacts = if (area == 3) memoryRead(characterId, ownerRevision, timelineRevision) {
         CharacterDevelopmentStore.active(characterId)
             .filter { it.kind in setOf(DevelopmentKind.UserPreference, DevelopmentKind.UserHabit,
                 DevelopmentKind.UserFact, DevelopmentKind.UserImpression, DevelopmentKind.VerifiedMethod) }
             .sortedByDescending { it.createdAt }
-    }
-    val ownerMatches = ownerFacts.filter {
+    }.orEmpty() else emptyList()
+    val ownerMatches = remember(ownerFacts, search) { ownerFacts.filter {
         search.isBlank() || (it.kind.label + it.slot + it.content).contains(search.trim(), ignoreCase = true)
-    }
+    } }
     // A readable projection of the original per-character learning records.
     // Category comes from the model's stable slot, not a second profile database.
-    val ownerGroups = ownerMatches.groupBy { record ->
+    val ownerGroups = remember(ownerMatches) { ownerMatches.groupBy { record ->
         when {
             record.kind == DevelopmentKind.VerifiedMethod -> "相处与陪伴"
             record.kind in setOf(DevelopmentKind.UserPreference, DevelopmentKind.UserHabit) -> "喜好与日常习惯"
@@ -101,10 +128,10 @@ fun MemoryFeatureScreen(onBack: () -> Unit, personalCharacterId: String? = null,
             record.slot.startsWith("user:relationship:") -> "重要的人与关系"
             else -> "其他关于主人的认识"
         }
-    }
-    val observedRoutines = remember(characterId, timelineRevision) {
+    } }
+    val observedRoutines = if (area == 3) memoryRead(characterId, timelineRevision) {
         UserRoutinePatterns.recent(characterId)
-    }
+    }.orEmpty() else emptyList()
     val matchingRoutines = observedRoutines.filter { pattern ->
         search.isBlank() || (pattern.label + pattern.timeLabel).contains(search.trim(), ignoreCase = true)
     }
@@ -114,45 +141,44 @@ fun MemoryFeatureScreen(onBack: () -> Unit, personalCharacterId: String? = null,
         if (personalCharacterId == null && characterId !in characters && characters.isNotEmpty())
             characterId = characters.keys.first()
     }
-    val rememberedState by produceState("" to emptyList<CharacterRememberedItem>(),
-        characterId, memories, life, concerns, knowledgeRevision, timelineRevision, validityRevision) {
-        value = characterId to withContext(Dispatchers.IO) {
-            CharacterRecordProjection.remembered(characterId, memories,
+    // The selected tab alone builds its projection; source validation and search stay off-main.
+    val remembered = if (memoryTab) memoryRead(characterId, area, memories, life, concerns,
+        knowledgeRevision, timelineRevision, validityRevision, search, perspectiveFilter) {
+        val sourceRows = when {
+            area == 1 -> CharacterRecordProjection.remembered(characterId,
+                memories.filter { it.isCoreMemory() }, emptyList(), emptyList())
+            area == 4 -> CharacterRecordProjection.remembered(characterId, emptyList(),
+                CharacterLearningLedger.listInsights(characterId), emptyList())
+            perspectiveFilter == "life" -> life
+                .filter { it.characterId == characterId && lexiconHasLiveSources(it) }
+                .map { note -> CharacterRememberedItem("note:${note.id}", note.title,
+                    note.content, note.updatedAt, note.sourceEventIds, note = note) }
+                .sortedByDescending { it.at }
+            else -> CharacterRecordProjection.remembered(characterId, memories,
                 CharacterLearningLedger.listInsights(characterId), life + concerns)
         }
-    }
-    val remembered = if (rememberedState.first == characterId) rememberedState.second.filter {
-        search.isBlank() || (it.title + it.content).contains(search.trim(), true)
-    } else emptyList()
-    // The Life filter displays every original editable note, including notes
-    // also summarized in another memory item. The general timeline can still
-    // deduplicate identical projections without hiding a note from its editor.
-    val visibleRemembered = if (perspectiveFilter == "life") life
-        .filter { it.characterId == characterId && lexiconHasLiveSources(it) }
-        .map { note -> CharacterRememberedItem("note:${note.id}", note.title,
-            note.content, note.updatedAt, note.sourceEventIds, note = note) }
-        .filter { search.isBlank() || (it.title + it.content).contains(search.trim(), true) }
-        .sortedByDescending { it.at }
-    else remembered.filter { row ->
-        when (perspectiveFilter) {
-            "record" -> row.memory?.perspective == MemoryPerspective.Record
-            "subjective" -> row.memory?.perspective == MemoryPerspective.Subjective
-            else -> true
+        sourceRows.filter { row ->
+            (search.isBlank() || (row.title + row.content).contains(search.trim(), true)) &&
+                (area != 0 || when (perspectiveFilter) {
+                    "record" -> row.memory?.perspective == MemoryPerspective.Record
+                    "subjective" -> row.memory?.perspective == MemoryPerspective.Subjective
+                    else -> true
+                })
         }
-    }
-    val coreRemembered = remembered.filter { it.memory?.isCoreMemory() == true }
-    val growthRecords = remembered.filter { it.insight != null }
-    val activeCoreCount = memories.count { it.isCoreMemory() &&
-        MemoryValidityStore.isActive(it.id) && memoryHasLiveSources(it, characterId) }
-    val timelineState by produceState("" to emptyList<SharedTimelineEvent>(), characterId, timelineRevision) {
-        value = characterId to withContext(Dispatchers.IO) { SharedExperienceTimeline.all(characterId).asReversed() }
-    }
-    val timeline = remember(characterId, timelineState, search) {
-        timelineState.second.filter { it.characterId == characterId &&
-            (search.isBlank() || (it.channel + it.speaker + CharacterRecordProjection.eventText(it))
-                .contains(search.trim(), true))
-        }
-    }
+    }.orEmpty() else emptyList()
+    val visibleRemembered = if (area == 0) remembered else emptyList()
+    val coreRemembered = if (area == 1) remembered else emptyList()
+    val growthRecords = if (area == 4) remembered else emptyList()
+    val activeCoreCount = if (area == 1) memoryRead(characterId, memories, timelineRevision, validityRevision) {
+        memories.count { it.isCoreMemory() && MemoryValidityStore.isActive(it.id) &&
+            memoryHasLiveSources(it, characterId) }
+    } ?: 0 else 0
+    val timelinePage = if (area == 2) memoryRead(characterId, timelineRevision, search, count) {
+        if (search.isNotBlank()) delay(200)
+        SharedExperienceTimeline.browseEvents(characterId, search, count + 1)
+    } else null
+    val timeline = timelinePage.orEmpty().take(count)
+    val timelineHasMore = (timelinePage?.size ?: 0) > count
     LuluCssScaffold(containerColor = LuluColors.Paper, snackbarHost = { SnackbarHost(notices) }, topBar = {
         LuluCssTopAppBar(title = { Column {
             Text("记忆", fontWeight = FontWeight.SemiBold)
@@ -225,7 +251,7 @@ fun MemoryFeatureScreen(onBack: () -> Unit, personalCharacterId: String? = null,
                                 filteredIds.all { it in selectedEventIds }) emptySet() else filteredIds
                         }, enabled = !batchDeleting && filteredIds.isNotEmpty()) {
                             Text(if (filteredIds.isNotEmpty() && filteredIds.all { it in selectedEventIds })
-                                "取消全选" else "全选筛选结果")
+                                "取消全选" else "全选已加载")
                         }
                         Spacer(Modifier.weight(1f))
                         TextButton(onClick = { confirmBatchDelete = true },
@@ -333,7 +359,8 @@ fun MemoryFeatureScreen(onBack: () -> Unit, personalCharacterId: String? = null,
                             onRecall = { row.memory?.let { scope.launch { repository.toggleRecall(it.id) } } })
                     }
                 } else {
-                    if (timeline.isEmpty()) item { Text("还没有匹配的原始记录", color = LuluColors.Muted) }
+                    if (timelinePage == null) item { Text("正在读取原始记录…", color = LuluColors.Muted) }
+                    else if (timeline.isEmpty()) item { Text("还没有匹配的原始记录", color = LuluColors.Muted) }
                     items(timeline.take(count), key = { it.id }) { event ->
                         // Search filters which cards are visible, NOT which later
                         // receipts count as evidence for the opened event.
@@ -350,7 +377,7 @@ fun MemoryFeatureScreen(onBack: () -> Unit, personalCharacterId: String? = null,
                                 )
                             }
                             Box(Modifier.weight(1f)) {
-                                CharacterOriginalEventCard(event, timelineState.second, timelineRevision, mindRevision,
+                                CharacterOriginalEventCard(event, timelineRevision, mindRevision,
                                     onDelete = { deletingEvent = event })
                             }
                         }
@@ -363,8 +390,8 @@ fun MemoryFeatureScreen(onBack: () -> Unit, personalCharacterId: String? = null,
                     4 -> growthRecords.size
                     else -> visibleRemembered.size
                 }
-                if (total > count) item { TextButton(onClick = { count += 40 }, modifier = Modifier.fillMaxWidth()) {
-                    Text("继续加载 · 还有 ${total - count} 条")
+                if (total > count || (area == 2 && timelineHasMore)) item { TextButton(onClick = { count += 40 }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (area == 2) "继续加载" else "继续加载 · 还有 ${total - count} 条")
                 } }
             }
         }
@@ -493,13 +520,15 @@ private fun RememberedItemCard(row: CharacterRememberedItem, characterId: String
 internal fun CharacterEvidenceDetails(characterId: String, evidenceIds: Collection<String>, showInfluences: Boolean = true) {
     val timelineRevision by SharedExperienceTimeline.revisions.collectAsState()
     val developmentRevision by CharacterDevelopmentStore.revisions.collectAsState()
-    val sources = remember(characterId, evidenceIds, timelineRevision) {
+    val sourceResult = memoryRead(characterId, evidenceIds, timelineRevision) {
         SharedExperienceTimeline.eventsByIds(characterId, evidenceIds)
     }
-    val effects = remember(characterId, evidenceIds, timelineRevision, developmentRevision, showInfluences) {
-        if (showInfluences) CharacterRecordProjection.influences(characterId, evidenceIds) else emptyList()
-    }
-    if (sources.isEmpty()) Text(if (evidenceIds.isEmpty()) "手动记录" else "原始依据已撤回",
+    val sources = sourceResult.orEmpty()
+    val effects = if (showInfluences) memoryRead(characterId, evidenceIds, timelineRevision, developmentRevision) {
+        CharacterRecordProjection.influences(characterId, evidenceIds)
+    }.orEmpty() else emptyList()
+    if (sourceResult == null) Text("正在读取依据…", color = LuluColors.Muted, fontSize = 12.sp)
+    else if (sources.isEmpty()) Text(if (evidenceIds.isEmpty()) "手动记录" else "原始依据已撤回",
         color = LuluColors.Muted, fontSize = 12.sp)
     sources.forEach { source ->
         HorizontalDivider(color = LuluColors.Border)
@@ -514,18 +543,20 @@ internal fun CharacterEvidenceDetails(characterId: String, evidenceIds: Collecti
 
 @Composable
 private fun CharacterOriginalEventCard(event: SharedTimelineEvent,
-    timeline: List<SharedTimelineEvent>, timelineRevision: Long, mindRevision: Long,
+    timelineRevision: Long, mindRevision: Long,
     onDelete: () -> Unit) {
     val context = LocalContext.current
     var expanded by rememberSaveable(event.id) { mutableStateOf(false) }
     val developmentRevision by CharacterDevelopmentStore.revisions.collectAsState()
     // No timeline-wide key comparison or database read for collapsed cards.
-    val trace = if (expanded) remember(event.id, event.revision, timelineRevision, mindRevision, timeline) {
-        CharacterCausalTrace.inspect(context, event.characterId, event, timeline)
-    } else emptyList()
-    val effects = remember(event.id, developmentRevision, expanded) {
-        if (expanded) CharacterRecordProjection.influences(event.characterId, listOf(event.id)) else emptyList()
-    }
+    val trace = if (expanded) memoryRead(event.id, event.revision, timelineRevision, mindRevision) {
+        // The causal trace must see receipts outside the current UI page.
+        CharacterCausalTrace.inspect(context.applicationContext, event.characterId, event,
+            SharedExperienceTimeline.all(event.characterId))
+    }.orEmpty() else emptyList()
+    val effects = if (expanded) memoryRead(event.id, event.revision, developmentRevision, timelineRevision) {
+        CharacterRecordProjection.influences(event.characterId, listOf(event.id))
+    }.orEmpty() else emptyList()
     CharacterRecordCard {
         Text("${event.channel} · ${event.speaker}", color = LuluColors.Muted, fontSize = 12.sp)
         Text(CharacterRecordProjection.eventText(event), fontSize = 15.sp, lineHeight = 24.sp,
