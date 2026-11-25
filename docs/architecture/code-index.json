@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-25T19:59:43.616131+00:00",
-  "commit": "8e055716eb8ab16c47e78f51bf6975fd8c55ac70",
+  "generatedAt": "2026-11-25T20:13:19.061155+00:00",
+  "commit": "fd0e0d046bce4c6f680874f7808d9e2fd159b74a",
   "branch": "main",
-  "sourceFingerprint": "35deb3df0b7043e1873666eb5afb0cfa5be940f7062a014ac91fce4892986587",
+  "sourceFingerprint": "6ee7dc25621596b58367ae5b0a05969a03e350a7917b20607e7a3d3b7d3ba3e8",
   "summary": {
-    "files": 1565,
-    "lines": 337752,
-    "symbols": 4901
+    "files": 1567,
+    "lines": 338037,
+    "symbols": 4909
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -791,7 +791,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCapabilitiesScreen.kt",
-        "line": 111
+        "line": 114
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/QqShoppingProductLinkOpener.kt",
@@ -943,7 +943,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluLocationProvider.kt",
-        "line": 113
+        "line": 116
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt",
@@ -2358,6 +2358,10 @@
         "line": 47
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
+        "line": 38
+      },
+      {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt",
         "line": 68
       }
@@ -3283,7 +3287,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCapabilitiesScreen.kt",
-        "line": 504
+        "line": 508
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluWidgetDailyRole.kt",
@@ -3939,13 +3943,13 @@
     "LuluCapabilitiesScreen": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCapabilitiesScreen.kt",
-        "line": 72
+        "line": 75
       }
     ],
     "refreshLocation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCapabilitiesScreen.kt",
-        "line": 150
+        "line": 153
       }
     ],
     "wishTitle": [
@@ -10376,6 +10380,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CloudTaskBridge.kt",
         "line": 30
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
+        "line": 43
       }
     ],
     "tasks": [
@@ -10697,7 +10705,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt",
-        "line": 227
+        "line": 228
       }
     ],
     "CompanionOnlineReason": [
@@ -20182,6 +20190,40 @@
         "line": 304
       }
     ],
+    "hasKey": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
+        "line": 40
+      }
+    ],
+    "disable": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
+        "line": 51
+      }
+    ],
+    "signingSha1": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
+        "line": 63
+      }
+    ],
+    "cached": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
+        "line": 73
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/UserMessageFavoritesTest.kt",
+        "line": 22
+      }
+    ],
+    "area": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
+        "line": 79
+      }
+    ],
     "Action": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockAttempt.kt",
@@ -20511,7 +20553,7 @@
     "bestSystemLocation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluLocationProvider.kt",
-        "line": 104
+        "line": 106
       }
     ],
     "observation": [
@@ -26072,12 +26114,6 @@
         "line": 16
       }
     ],
-    "cached": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/UserMessageFavoritesTest.kt",
-        "line": 22
-      }
-    ],
     "UserRoutinePatternsTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/UserRoutinePatternsTest.kt",
@@ -26726,6 +26762,12 @@
         "line": 6
       }
     ],
+    "LuluAmapLocationPolicyTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/system/LuluAmapLocationPolicyTest.kt",
+        "line": 5
+      }
+    ],
     "LuluAppLockAttemptTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/system/LuluAppLockAttemptTest.kt",
@@ -27162,14 +27204,14 @@
   "files": [
     {
       "path": "app/build.gradle.kts",
-      "lines": 240,
-      "sha256": "8e1284026a69a6fac70aac91d0ae19f67927b5e4f050656c20a269003d2672a7",
+      "lines": 241,
+      "sha256": "cdf4ca26896f1cc6bbb079ae3160b785ee5d8e47e3d5c549b250a78f1edf6cde",
       "symbols": []
     },
     {
       "path": "app/src/main/AndroidManifest.xml",
-      "lines": 220,
-      "sha256": "8b735361b2ad9c91b6dd4bc83b879a56ce4a3859aca67f169f20286ed024e845",
+      "lines": 224,
+      "sha256": "df85501a2caa0d8333830145425f749a1980d00cebca1ce6c0f2dd9bcf4431db",
       "symbols": []
     },
     {
@@ -29991,24 +30033,24 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluCapabilitiesScreen.kt",
-      "lines": 787,
-      "sha256": "75a28e7274abfa1b103ad16d257e9033e129f35c9272e6d4bf2f9ba02f2ae972",
+      "lines": 865,
+      "sha256": "13a96efd6480ff52d81454a7537bb0fafe55392ebe4649a85cfeece811d8571f",
       "symbols": [
         {
           "name": "LuluCapabilitiesScreen",
-          "line": 72
+          "line": 75
         },
         {
           "name": "open",
-          "line": 111
+          "line": 114
         },
         {
           "name": "refreshLocation",
-          "line": 150
+          "line": 153
         },
         {
           "name": "read",
-          "line": 504
+          "line": 508
         }
       ]
     },
@@ -30134,8 +30176,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluFirstRunAgreement.kt",
-      "lines": 185,
-      "sha256": "42340258de110814cdfc056f8dcf66a5ccdc74bbf0949613183109c7a33ad067",
+      "lines": 187,
+      "sha256": "eb617e995da3e903c6437309678b60eb9780e6af37d0cf40cd4952cbcee251ae",
       "symbols": [
         {
           "name": "accepted",
@@ -41606,12 +41648,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt",
-      "lines": 353,
-      "sha256": "27a269dc01812963e0e28a6b86c63941b251d5bb36ff24accd1df7aaf03f4d86",
+      "lines": 354,
+      "sha256": "4f1d8a27fca52b551c6fac93e6352cd5b3551d71decde24b5d8ea3e42913e4c7",
       "symbols": [
         {
           "name": "age",
-          "line": 227
+          "line": 228
         }
       ]
     },
@@ -47191,6 +47233,41 @@
       ]
     },
     {
+      "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
+      "lines": 182,
+      "sha256": "c8e125e3b46959058582ed59470951236a34de4ba591324f99dab27d1e4f146a",
+      "symbols": [
+        {
+          "name": "enabled",
+          "line": 38
+        },
+        {
+          "name": "hasKey",
+          "line": 40
+        },
+        {
+          "name": "configure",
+          "line": 43
+        },
+        {
+          "name": "disable",
+          "line": 51
+        },
+        {
+          "name": "signingSha1",
+          "line": 63
+        },
+        {
+          "name": "cached",
+          "line": 73
+        },
+        {
+          "name": "area",
+          "line": 79
+        }
+      ]
+    },
+    {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockAttempt.kt",
       "lines": 39,
       "sha256": "92dcc24aaa2545abec0a046162ff7488f40b61082643e266bc037496fda4b489",
@@ -47428,7 +47505,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluDeviceToolBridge.kt",
       "lines": 2381,
-      "sha256": "a746c54d28aff8e3e906bf71f41ae10d65ccc92cd76a94eb494197fd05725dfc",
+      "sha256": "e093fc725229554e8471da5550344b407b1b61ce6c367ae690b68c3effa6a227",
       "symbols": [
         {
           "name": "LuluDeviceToolBridge",
@@ -47539,8 +47616,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluLocationProvider.kt",
-      "lines": 119,
-      "sha256": "cb4c9c3bedee8752a6e0fa7d38bf21a4385c6b651e83afd99621b57b25dc7c4a",
+      "lines": 122,
+      "sha256": "6355cb3d31e6aea14d7089429f4878546e939e2ee67e833e96f74c858022f321",
       "symbols": [
         {
           "name": "LuluLocationProvider",
@@ -47568,11 +47645,11 @@
         },
         {
           "name": "bestSystemLocation",
-          "line": 104
+          "line": 106
         },
         {
           "name": "label",
-          "line": 113
+          "line": 116
         }
       ]
     },
@@ -56588,6 +56665,17 @@
         {
           "name": "LuluAccessibilityEventBudgetTest",
           "line": 6
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/system/LuluAmapLocationPolicyTest.kt",
+      "lines": 14,
+      "sha256": "ccbae3201dfdf54cd77ca167fba9a3efd9ff5a9c8059caea847bea82ad6264a8",
+      "symbols": [
+        {
+          "name": "LuluAmapLocationPolicyTest",
+          "line": 5
         }
       ]
     },
