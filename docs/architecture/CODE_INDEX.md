@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`d38a10b6fc2092a5a15611dcb04aa2d53bc4de22`
+- 基准提交：`2dc068a8d9d0bb26b71d8ec38285b261ad6c504a`
 - 分支：`main`
 - 已索引文件：1542
-- 已索引代码/文本行：333342
+- 已索引代码/文本行：333364
 - 已发现符号：4784
 
 | 文件 | 行数 | 符号数 |
@@ -299,7 +299,7 @@
 | `app/src/main/java/com/jiacimu/lulu/QqXhsSharedNoteCard.kt` | 206 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/RainyConvenienceDiorama.kt` | 782 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/ResidentDecisionRecoveryControl.kt` | 196 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/RolePhoneActivity.kt` | 267 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/RolePhoneActivity.kt` | 275 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/RolePhoneAlbum.kt` | 257 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/RolePhoneBrowserHistory.kt` | 151 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/RolePhoneDesktop.kt` | 138 | 0 |
@@ -908,7 +908,7 @@
 | `app/src/main/java/com/jiacimu/lulu/system/LuluSharedWebLinks.kt` | 61 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluShoppingAssistPolicy.kt` | 45 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluShoppingLinkShare.kt` | 225 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt` | 642 | 15 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt` | 656 | 15 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatch.kt` | 486 | 14 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatchOverlay.kt` | 179 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt` | 331 | 20 |
