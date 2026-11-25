@@ -220,6 +220,53 @@ internal object CharacterExperienceLearning {
         }.trimEnd()
     }
 
+    /** Build a local directed navigation graph from actual owned receipts.
+     * Partial verified prefixes are useful; the failed edge itself is not.
+     * No second agent, speculative crawling or persistent duplicate memory. */
+    internal fun navigationHints(characterId: String, packageName: String, currentPage: String,
+        excluded: Set<String> = emptySet()): String {
+        val nav = com.jiacimu.lulu.system.LuluVirtualNavigation
+        if (packageName.isBlank() || !nav.validPageKey(currentPage) ||
+            !CapabilityRegistry.canChoose("background_phone")) return ""
+        val events = eligible(characterId, SharedExperienceTimeline.recentNavigationResults(
+            characterId, Instant.now(), packageName), excluded)
+        val edges = events.sortedWith(compareByDescending<SharedTimelineEvent> { it.occurredAt }
+            .thenByDescending { it.id }).flatMap { event ->
+            val method = navigationMethod(event) ?: return@flatMap emptyList()
+            if (method.packageName != packageName) return@flatMap emptyList()
+            val root = runCatching { JSONObject(event.content) }.getOrNull() ?: return@flatMap emptyList()
+            val result = root.optJSONObject("result")
+                ?: runCatching { JSONObject(root.optString("result")) }.getOrNull() ?: return@flatMap emptyList()
+            val steps = result.optJSONArray("navigationSteps") ?: return@flatMap emptyList()
+            // If the window was no longer ours, don't derive a destination.
+            if (!result.optBoolean("targetWindowVerified")) return@flatMap emptyList()
+            (0 until minOf(steps.length(), method.labels.size)).mapNotNull { i ->
+                val step = steps.optJSONObject(i) ?: return@mapNotNull null
+                if (!step.has("accepted") || step.optString("label") != method.labels[i]) return@mapNotNull null
+                val from = step.optString("fromPage")
+                val to = step.optString("toPage")
+                if (!nav.validPageKey(from)) return@mapNotNull null
+                val guardMismatch = i == steps.length() - 1 &&
+                    result.optString("navigationError") == "navigation_destination_page_changed"
+                com.jiacimu.lulu.system.LuluVirtualNavigation.Edge(from, to, method.labels[i], event.id,
+                    !guardMismatch && step.optBoolean("accepted") && step.optBoolean("uiChanged") &&
+                        nav.validPageKey(to) && from != to)
+            }
+        }
+        val routes = nav.routes(currentPage, edges)
+        if (routes.isEmpty()) return ""
+        return buildString {
+            appendLine("【当前独立屏可复用导航】以下来自本人实际已核实的页面图。按本人目标选择其一即可在一次navigate中依次执行；不要修改页面校验键，不匹配会停下重新观察。不是完成业务的证据。")
+            routes.forEach { route ->
+                val args = JSONObject().put("mode", "independent_virtual_display")
+                    .put("action", "navigate").put("packageName", packageName)
+                    .put("navigationLabels", JSONArray(route.labels))
+                    .put("navigationPageKeys", JSONArray(route.pages))
+                appendLine("路径=${route.labels.joinToString(" → ")}；args=$args；来源=${route.evidenceIds.joinToString()}")
+            }
+        }.trimEnd()
+    }
+
     fun recentContext(characterId: String, excluded: Set<String> = emptySet()): String {
         val events = SharedExperienceTimeline.recentToolResults(characterId, Instant.now(), 64)
         val newest = eligible(characterId, events, excluded)
