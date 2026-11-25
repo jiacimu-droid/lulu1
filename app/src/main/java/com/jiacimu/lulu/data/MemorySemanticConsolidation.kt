@@ -162,7 +162,7 @@ internal object MemorySemanticConsolidation {
                 // Keep its existing cursor and check again when budget returns.
                 if (residentActivityPaused(characterId)) return@withLock
                 val retryKey = "weeklyAttempt:$characterId"
-                if (!due(storage.getString(retryKey, null), now, Duration.ofHours(12))) return@withLock
+                if (!due(storage.getString(retryKey, null), now, Duration.ofHours(24))) return@withLock
                 // Record attempts BEFORE the paid call to avoid hourly retry storms after crashes.
                 check(storage.edit().putString(retryKey, now.toString()).commit()) { "每周尝试时间保存失败" }
                 try {
@@ -203,70 +203,45 @@ internal object MemorySemanticConsolidation {
         val allMemories = LuluRepositories.memory.snapshot(characterId)
         val activeFacts = candidates(characterId)
         val totalRecords = allMemories.size
-        val snapshotKey = "reviewSnapshotV2:$characterId"
-        val cursorKey = "cursorV2:$characterId"
-        val previousIds = runCatching {
-            val saved = JSONArray(storage.getString(snapshotKey, "[]"))
-            (0 until saved.length()).map { saved.getString(it) }
-        }.getOrDefault(emptyList())
-        val byId = allMemories.associateBy(MemoryEntry::id)
-        // A started multi-batch review keeps the same candidate ordering even if
-        // earlier batches archive duplicates. Otherwise a shifted cursor skips records.
-        val canResume = previousIds.isNotEmpty() && previousIds.all(byId::containsKey) &&
-            storage.getInt(cursorKey, 0) > 0
-        val facts = if (canResume) previousIds.mapNotNull(byId::get) else activeFacts
-        if (facts.size < 2) {
-            publish(characterId, MemoryReviewStatus(phase = MemoryReviewPhase.Skipped,
-                totalRecords = totalRecords, eligibleRecords = facts.size,
-                detail = "仅 ${facts.size} 条记忆有可核对的有效来源（至少需要2条），未发起模型调用"))
-            return 0
-        }
-        val fingerprint = fingerprint(activeFacts)
-        val windows = reviewWindows(facts)
+        // Checkpoints are per candidate pair and exact revisions, not offsets in
+        // a mutable whole-library list. New memories only add new comparisons.
+        val reviewedKey = "reviewedPairsV3:$characterId"
+        val allPairs = paidReviewPairs(activeFacts)
+        val activeKeys = allPairs.mapTo(hashSetOf()) { it.key }
+        val reviewed = storage.getStringSet(reviewedKey, emptySet()).orEmpty()
+            .filterTo(hashSetOf()) { it in activeKeys }
+        val pending = allPairs.filterNot { it.key in reviewed }
+        val windows = pending.chunked(35)
+        val totalBatches = windows.size
         if (windows.isEmpty()) {
+            check(storage.edit().putStringSet(reviewedKey, reviewed.toSet())
+                .putInt("remaining:$characterId", 0).commit())
             publish(characterId, MemoryReviewStatus(phase = MemoryReviewPhase.Skipped,
-                totalRecords = totalRecords, eligibleRecords = facts.size,
-                detail = "不同类别中没有两条可相互比较的有效记忆，未调用模型"))
+                totalRecords = totalRecords, eligibleRecords = activeFacts.size,
+                detail = "没有新增、修改或尚未审核的可安全合并候选；未调用模型"))
             return 0
         }
-        val start = if (canResume) storage.getInt(cursorKey, 0).coerceIn(0, windows.lastIndex) else 0
-        if (start == 0 && !force && storage.getString("digestV2:$characterId", null) == fingerprint) {
-            publish(characterId, MemoryReviewStatus(phase = MemoryReviewPhase.Skipped,
-                totalRecords = totalRecords, eligibleRecords = facts.size,
-                reviewedBatches = windows.size, totalBatches = windows.size,
-                detail = "本批候选事实已经审核过且没有新增变化；没有再次扣费"))
-            return 0
-        }
-
-        // While a resident is paused, avoid starting the paid
-        // semantic review. No checkpoints, weekly completion or source facts
-        // change; the next maintenance window can resume normally.
         if (residentActivityPaused(characterId)) {
-            publish(characterId, report(characterId).copy(
-                phase = MemoryReviewPhase.Partial,
-                totalRecords = totalRecords, eligibleRecords = facts.size,
-                reviewedBatches = start, totalBatches = windows.size,
-                detail = "居民活动已暂停，语义审核延期；原始记忆与批次进度保留"))
+            publish(characterId, MemoryReviewStatus(phase = MemoryReviewPhase.Partial,
+                totalRecords = totalRecords, eligibleRecords = activeFacts.size,
+                totalBatches = totalBatches, detail = "居民活动已暂停；待审核候选保留"))
             return 0
-        }
-        // The original candidate set is persisted before the first paid request.
-        if (start == 0) {
-            check(storage.edit().putString(snapshotKey, JSONArray(facts.map(MemoryEntry::id)).toString())
-                .putInt(cursorKey, 0).remove("digestV2:$characterId").commit()) {
-                "未能保存审核范围，本次不调用 API"
-            }
         }
         val connection = MemoryModelRuntime.extractionConnection()
             ?: error("请先配置后台「记忆提取」模型，本次未调用前台聊天 API")
-        // Bound paid work per run, not permanent storage. A visible partial report accompanies every cap.
-        val end = (start + if (force) 3 else 2).coerceAtMost(windows.size)
+        val start = 0
+        // Automatic maintenance buys at most one batch per role per day.
+        // Explicit manual review can continue three batches; neither loses evidence.
+        val end = minOf(if (force) 3 else 1, totalBatches)
+        check(storage.edit().putInt("remaining:$characterId", totalBatches).commit())
         var archived = 0
         publish(characterId, MemoryReviewStatus(phase = MemoryReviewPhase.Running,
-            totalRecords = totalRecords, eligibleRecords = facts.size,
+            totalRecords = totalRecords, eligibleRecords = activeFacts.size,
             reviewedBatches = start, totalBatches = windows.size,
             detail = "正在审核第 ${start + 1} / ${windows.size} 批有效来源记忆"))
-        for ((offset, window) in windows.subList(start, end).withIndex()) {
-            if (window.size < 2) continue
+        for ((offset, batch) in windows.subList(start, end).withIndex()) {
+            val window = batch.flatMap { listOf(it.first, it.second) }.distinctBy { it.id }
+            val allowedPairs = batch.mapTo(hashSetOf()) { setOf(it.first.id, it.second.id) }
             // The owner can pause this resident between
             // batches. Never buy a request merely to receive quota rejection.
             if (residentActivityPaused(characterId)) {
@@ -281,11 +256,11 @@ internal object MemorySemanticConsolidation {
             }
             val reply = LuluAiServices.gateway.generate(
                 characterId = characterId,
-                facts = evidence,
+                facts = evidence + "\n【仅审核这些候选对】\n" + batch.joinToString("\n") { "${it.first.id} ↔ ${it.second.id}" },
                 instruction = """
                     对当前列表中有真实来源的记忆做严格语义去重，不修改、不推测任何事实。
                     输出完整 JSON 对象 {"groups":[["idA","idB"]]}，没有可确证的重复返回 {"groups":[]}。
-                    每组至少两个真实 id，同一 id 不得出现在两组。
+                    每组至少两个真实 id，同一 id 不得出现在两组。仅审核指定候选对；每条被合并记录与保留者须为候选对。
                     只把同一人物、记忆视角（客观记录/本人主观）、类型、含义、适用条件和时间完全一致的记录归为一组。主观感受不可当成客观事件合并。
                     经历与情绪必须指向同一个原始事件；不同时间的重复经历与不同情绪不合并。
                     相似主题、相反偏好、纠正和事实过期、主观印象、互相补充的细节都不是重复。
@@ -312,47 +287,39 @@ internal object MemorySemanticConsolidation {
                     // scene detail. The keeper must itself contain the wording
                     // of every record being hidden from ordinary recall.
                     val keeper = safeKeeperForEquivalentGroup(current) ?: return@synchronized
-                    val redundant = current.filter { it.id != keeper.id }
+                    val redundant = current.filter { it.id != keeper.id && setOf(it.id, keeper.id) in allowedPairs }
                     if (redundant.isNotEmpty()) {
                         MemoryValidityStore.markEquivalent(redundant.map { it.id }, keeper.id)
                         archived += redundant.size
                     }
                 }
             }
-            check(storage.edit().putInt(cursorKey, start + offset + 1)
+            // A valid negative answer is also a completed comparison. On failure
+            // the exact pair remains pending; an edited record has a new key.
+            reviewed.addAll(batch.map { it.key })
+            check(storage.edit().putStringSet(reviewedKey, reviewed.toSet())
                 .putInt("remaining:$characterId", windows.size - start - offset - 1).commit()) {
                 "当前批次进度未能保存，后续可重新审核"
             }
             publish(characterId, MemoryReviewStatus(phase = MemoryReviewPhase.Running,
-                totalRecords = totalRecords, eligibleRecords = facts.size,
+                totalRecords = totalRecords, eligibleRecords = activeFacts.size,
                 reviewedBatches = start + offset + 1, totalBatches = windows.size,
                 archived = archived,
                 detail = "已审核 ${start + offset + 1} / ${windows.size} 批，本轮确认同义归档 ${archived} 条"))
         }
-        val reviewSnapshot = facts.associateBy(MemoryEntry::id)
-        val newFactsLeft = candidates(characterId).any { memory ->
-            val previous = reviewSnapshot[memory.id]
-            previous == null || previous != memory
+        val remainingPairs = paidReviewPairs(candidates(characterId)).filterNot { it.key in reviewed }
+        val remainingBatches = (remainingPairs.size + 34) / 35
+        val fullyReviewed = remainingPairs.isEmpty()
+        check(storage.edit().putInt("remaining:$characterId", remainingBatches).commit()) {
+            "语义整理检查点保存失败"
         }
-        val fullyReviewed = end == windows.size && !newFactsLeft
-        val editor = storage.edit().putInt("remaining:$characterId", windows.size - end)
-            .putInt(cursorKey, if (end == windows.size) 0 else end)
-        if (end == windows.size) {
-            editor.remove(snapshotKey)
-            if (fullyReviewed) editor.putString("digestV2:$characterId", fingerprint(candidates(characterId)))
-            else editor.remove("digestV2:$characterId")
-        } else editor.remove("digestV2:$characterId")
-        check(editor.commit()) { "语义整理检查点保存失败" }
         publish(characterId, MemoryReviewStatus(
             phase = if (fullyReviewed) MemoryReviewPhase.Completed else MemoryReviewPhase.Partial,
-            totalRecords = totalRecords, eligibleRecords = facts.size,
-            reviewedBatches = end, totalBatches = windows.size,
+            totalRecords = totalRecords, eligibleRecords = activeFacts.size,
+            reviewedBatches = end, totalBatches = end + remainingBatches,
             archived = archived,
-            detail = when {
-                fullyReviewed -> "本轮已检查全部 ${windows.size} 批有效来源记忆，确认归档 ${archived} 条；手动记忆不自动合并"
-                newFactsLeft -> "原定批次审核完毕，但审核期间又出现新记忆；请再次点击审核新增内容"
-                else -> "本轮归档 ${archived} 条，剩余 ${windows.size - end} 批尚未审核；再次点击可以继续"
-            },
+            detail = if (fullyReviewed) "新增候选已审核，确认归档 $archived 条；原始证据保留"
+                else "本轮归档 $archived 条，剩余 $remainingBatches 批候选；可手动继续或次日自动处理",
         ))
         return archived
     }
@@ -380,6 +347,37 @@ internal object MemorySemanticConsolidation {
 
     internal fun reviewWindows(items: List<MemoryEntry>): List<List<MemoryEntry>> =
         items.groupBy { it.kind to it.perspective }.values.flatMap { overlappingReviewWindows(it) }
+
+    internal data class PaidReviewPair(val first: MemoryEntry, val second: MemoryEntry, val key: String)
+
+    /**
+     * The existing commit guard refuses any pair without equal scope and
+     * lossless text containment. Do not pay a model to compare pairs it could
+     * never archive. Scope buckets avoid a cross-library quadratic scan.
+     */
+    internal fun paidReviewPairs(items: List<MemoryEntry>): List<PaidReviewPair> {
+        val revisions = items.associate { memory ->
+            memory.id to MessageDigest.getInstance("SHA-256")
+                .digest(memory.toString().toByteArray(Charsets.UTF_8))
+                .joinToString("") { "%02x".format(it) }
+        }
+        return buildList {
+            items.groupBy { memory ->
+                listOf(memory.characterId, memory.kind, memory.perspective, memory.subject.trim(),
+                    memory.slot.trim(), memory.sceneKey.trim(), memory.measureKind.trim(),
+                    memory.measureValue, memory.measureUnit.trim())
+            }.values.forEach { bucket ->
+                val sorted = bucket.sortedBy { it.id }
+                for (i in sorted.indices) for (j in i + 1 until sorted.size) {
+                    val first = sorted[i]
+                    val second = sorted[j]
+                    if (safeKeeperForEquivalentGroup(listOf(first, second)) == null) continue
+                    add(PaidReviewPair(first, second,
+                        "${revisions.getValue(first.id)}:${revisions.getValue(second.id)}"))
+                }
+            }
+        }
+    }
 
     private fun fingerprint(memories: List<MemoryEntry>): String {
         val bytes = memories.joinToString("|") { "${it.id}:${it.content}:${it.sourceRevisions}" }.toByteArray(Charsets.UTF_8)
