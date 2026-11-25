@@ -184,10 +184,9 @@ internal object DigitalWorldActivityStateStore {
                 val item = checkNotNull(DigitalCafeMenu.byOrder(activityId))
                 val server = availableBarista(now)
                     ?: error("咖啡角店员暂时无法接待；可使用自助台")
-                val key = item.inventoryPrefix + characterId
                 val price = DigitalWorldEconomy.CAFE_PRICE
-                economy.buy(wallet, name, wallet, item.name, price)
-                "浮光咖啡角店员${server.name}为${name}准备了一份${item.name}；支付 $price 世界币，已入库，尚未食用。"
+                economy.buy(wallet, name, wallet, item.name, price, transactionId)
+                "浮光咖啡角店员${server.name}实际为${name}准备了一份${item.name}；支付 $price 世界币，已入库，尚未食用。"
             }
             in DigitalCafeMenu.consumeActionIds -> {
                 val item = checkNotNull(DigitalCafeMenu.byConsume(activityId))
