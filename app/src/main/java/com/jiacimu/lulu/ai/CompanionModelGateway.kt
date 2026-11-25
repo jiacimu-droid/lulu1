@@ -1006,8 +1006,10 @@ class CompanionModelGateway(
             val recallQuery = request.retrievalQuery()
             val working = if (fullContext) com.jiacimu.lulu.data.MemoryWorkingSet.assemble(
                 unifiedMemory, lexicon, recalledAuxiliary, budget, deliveredCoreSection,
-                ownerKnowledge = com.jiacimu.lulu.data.CharacterDevelopmentRecall.select(ownerRecords, recallQuery, 12),
-                growth = com.jiacimu.lulu.data.CharacterDevelopmentRecall.select(growthRecords, recallQuery, 12)) else null
+                ownerKnowledge = com.jiacimu.lulu.data.CharacterDevelopmentRecall.select(ownerRecords, recallQuery, 12,
+                    semanticIds = unifiedMemory.auxiliaryHits),
+                growth = com.jiacimu.lulu.data.CharacterDevelopmentRecall.select(growthRecords, recallQuery, 12,
+                    semanticIds = unifiedMemory.auxiliaryHits)) else null
             val memorySections = if (working != null) listOf(
                 "核心记忆" to deliveredCoreSection,
                 "未完成责任" to unifiedMemory.activeTaskContext,

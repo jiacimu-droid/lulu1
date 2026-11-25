@@ -48,6 +48,7 @@ object CharacterRecordReset {
         CharacterLifeStore.clearHistory(cleanId)
         CharacterCuriosityRuntime.clear(cleanId)
         CharacterLearningLedger.clearCharacter(cleanId)
+        MemoryEmbeddingLifecycle.clearRole(cleanId)
         CharacterLearningAgenda.clearCharacter(cleanId)
         CharacterRelationalInitiative.clear(cleanId)
         CharacterInnerLifeStore.clear(cleanId)

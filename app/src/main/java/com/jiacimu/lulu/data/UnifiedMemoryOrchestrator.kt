@@ -56,6 +56,7 @@ data class UnifiedMemoryContext(
     val recentTurns: List<RecentSemanticTimeline.Turn> = emptyList(),
     /** Exact matching vector slices are transient retrieval hints, not edited memories. */
     val matchedExcerpts: Map<String, String> = emptyMap(),
+    val auxiliaryHits: Set<String> = emptySet(),
 ) {
     // A context object is also passed between scenes and low-budget renderers.
     // Never trust the incoming lists as already scoped: even if an adapter
@@ -198,7 +199,7 @@ object UnifiedMemoryOrchestrator {
             shouldExcludeReplyDerivedMemory(memory.source, excluded)
         }
         val coreIds = core.mapTo(mutableSetOf(), MemoryEntry::id)
-        val recall = RelevantMemoryRecall.recallDetailed(characterId, query, recallLimit, localOnly = localOnly, paidRanking = paidRanking)
+        val recall = RelevantMemoryRecall.recallDetailed(characterId, query, recallLimit, localOnly = localOnly, paidRanking = paidRanking, excludedEvidence = excluded)
         val recalled = recall.memories
             .filter { memory -> MemoryValidityStore.isActive(memory.id) }
             .filter { memory -> memoryHasLiveSources(memory, characterId) }
@@ -251,6 +252,7 @@ object UnifiedMemoryOrchestrator {
             recentEvents = promptRecentEvents,
             recentTurns = promptRecentTurns,
             matchedExcerpts = recall.matchedExcerpts.filterKeys(retained::contains),
+            auxiliaryHits = recall.auxiliaryHits,
             activeTaskContext = activeTasks,
             evidenceCharacterBudget = evidenceCharacterBudget,
             recentCharacterBudget = recentCharacterBudget,
@@ -258,7 +260,7 @@ object UnifiedMemoryOrchestrator {
             inspectionId = inspectionId,
             retrievalFocus = request.currentInput.ifBlank { request.taskIntent.ifBlank { query } },
             understandingContext = CharacterLearningLedger.context(characterId, query,
-                compact = memoryCharacterBudget < 6_000, excludedEvidence = excluded),
+                compact = memoryCharacterBudget < 6_000, excludedEvidence = excluded, semanticIds = recall.auxiliaryHits),
         )
     }
 

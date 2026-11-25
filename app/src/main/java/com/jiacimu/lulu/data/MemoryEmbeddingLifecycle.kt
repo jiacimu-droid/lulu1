@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -30,6 +32,18 @@ internal object MemoryEmbeddingLifecycle {
     private val indexMutex = Mutex()
     private var started = false
     private var appContext: Context? = null
+    private val coverage = MutableStateFlow<Map<String, String>>(emptyMap())
+    val coverageState = coverage.asStateFlow()
+    private fun updateCoverage(role: String, message: String) { coverage.value = coverage.value + (role to message) }
+    private fun manifest(context: Context) = context.getSharedPreferences("lulu_memory_index_manifest_v1", Context.MODE_PRIVATE)
+    fun clearRole(role: String) {
+        val app = appContext ?: return
+        val storage = manifest(app)
+        (storage.getStringSet(role, emptySet()).orEmpty() + signatures.remove(role).orEmpty().keys)
+            .forEach(MemoryEmbeddingIndex::removeMemory)
+        storage.edit().remove(role).commit()
+        updateCoverage(role, "已清除旧索引")
+    }
 
     @Synchronized
     fun initialize(context: Context) {
@@ -51,7 +65,7 @@ internal object MemoryEmbeddingLifecycle {
                 val live = settings.keys
                 characterJobs.keys.filterNot(live::contains).forEach { characterId ->
                     characterJobs.remove(characterId)?.cancel()
-                    signatures.remove(characterId)?.keys?.forEach(MemoryEmbeddingIndex::removeMemory)
+                    clearRole(characterId)
                 }
                 live.forEach { characterId ->
                     if (characterId in characterJobs) return@forEach
@@ -69,28 +83,41 @@ internal object MemoryEmbeddingLifecycle {
 
     private suspend fun sync(characterId: String, memories: List<MemoryEntry>) = indexMutex.withLock {
         val validIds = liveMemoryIds(memories, characterId)
-        val active = memories.filter { memory ->
+        val ordinary = memories.filter { memory ->
             memory.canRecallProactively && !memory.isCoreMemory() &&
                 MemoryValidityStore.isActive(memory.id) && memory.id in validIds &&
                 DigitalLifeProfileStore.allowsTimestamp(characterId, memory.occurredAt ?: memory.createdAt)
         }
+        val auxiliary = if (MemoryModelRuntime.vectorEnabled()) MemoryAuxiliaryIndex.entries(characterId) else emptyList()
+        val active = ordinary + auxiliary
         val previous = signatures[characterId].orEmpty()
         val model = MemoryModelRuntime.embeddingConnection()
         val modelKey = "${model?.baseUrl}|${model?.model}"
         val current = active.associate { memory -> memory.id to (31 * signature(memory) + modelKey.hashCode()) }
-        (previous.keys - current.keys).forEach(MemoryEmbeddingIndex::removeMemory)
+        val app = appContext ?: return@withLock
+        val manifest = manifest(app)
+        val previousIds = previous.keys + manifest.getStringSet(characterId, emptySet()).orEmpty()
+        val liveIds = if (MemoryModelRuntime.vectorEnabled()) current.keys else current.keys + previousIds.filter(MemoryAuxiliaryIndex::isAuxiliary)
+        (previousIds - liveIds).forEach(MemoryEmbeddingIndex::removeMemory)
+        check(manifest.edit().putStringSet(characterId, liveIds.toSet()).commit())
 
         if (!MemoryModelRuntime.vectorEnabled()) {
             // Do not mark the active memories as indexed while vectors are disabled. If the setting
             // is later enabled, the next memory emission or app restart will index the full set.
             signatures[characterId] = previous.filterKeys(current::containsKey)
+            updateCoverage(characterId, "向量检索未开启；原始记忆和本地检索仍可用")
             return@withLock
         }
-        val connection = MemoryModelRuntime.embeddingConnection() ?: return@withLock
-        val app = appContext ?: return@withLock
+        val connection = MemoryModelRuntime.embeddingConnection() ?: run {
+            updateCoverage(characterId, "待配置 Embedding 模型")
+            return@withLock
+        }
         // Residents retain full local evidence search; this optional indexing
         // must not secretly consume their owner-selected daily model slots.
-        if (characterId.startsWith("resident:")) return@withLock
+        if (characterId.startsWith("resident:")) {
+            updateCoverage(characterId, "居民使用本地检索，避免额外向量收费")
+            return@withLock
+        }
         // Recheck actual disk coverage, not just in-process signatures. Old
         // caches, failed writes and interrupted migrations must recover.
         val documents = active.associate { memory -> memory.id to MemoryEmbeddingIndex.documents(connection, memory) }
@@ -99,6 +126,10 @@ internal object MemoryEmbeddingLifecycle {
                 if (MemoryEmbeddingIndex.has(document.key, memory.id)) null else Triple(index, memory, document)
             }
         }.sortedBy { it.first }.map { it.second to it.third }
+        val total = documents.values.sumOf { it.size }
+        fun report(pending: Int) = updateCoverage(characterId,
+            "已索引向量 ${(total - pending).coerceAtLeast(0)}/$total · 普通记忆 ${ordinary.size} 条 · 成长/学习/工具经验 ${auxiliary.size} 条 · 待补 $pending")
+        report(missing.size)
         // Bounded incremental migration avoids billing a whole library on the
         // first app launch. Subsequent emissions and periodic scans resume it.
         missing.take(BATCH_SIZE * 2).chunked(BATCH_SIZE).forEach { batch ->
@@ -108,12 +139,15 @@ internal object MemoryEmbeddingLifecycle {
             val vectors = com.jiacimu.lulu.ai.LuluAiServices.gateway
                 .embed(connection, batch.map { it.second.text })
                 .getOrNull()?.takeIf { it.size == batch.size } ?: return@withLock
+            val currentAux = if (batch.any { MemoryAuxiliaryIndex.isAuxiliary(it.first.id) })
+                MemoryAuxiliaryIndex.entries(characterId).associateBy { it.id } else emptyMap()
             batch.forEachIndexed { index, (memory, document) ->
                 synchronized(SharedExperienceTimeline) {
                     if (MemoryModelRuntime.vectorEnabled() &&
                         MemoryModelRuntime.embeddingConnection() == connection &&
                         memoryHasLiveSources(memory, characterId) && MemoryValidityStore.isActive(memory.id) &&
-                        LuluRepositories.memory.snapshot(characterId).any { it == memory }) {
+                        (if (MemoryAuxiliaryIndex.isAuxiliary(memory.id)) currentAux[memory.id] == memory
+                            else LuluRepositories.memory.snapshot(characterId).any { it == memory })) {
                         MemoryEmbeddingIndex.put(document.key, memory.id, vectors[index])
                     }
                 }
@@ -127,6 +161,7 @@ internal object MemoryEmbeddingLifecycle {
             }
         }
         signatures[characterId] = current
+        report(missing.count { (memory, document) -> !MemoryEmbeddingIndex.has(document.key, memory.id) })
     }
 
     private fun signature(memory: MemoryEntry): Int = 31 * memory.content.hashCode() +
