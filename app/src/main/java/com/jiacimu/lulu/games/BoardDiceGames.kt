@@ -781,7 +781,7 @@ internal fun GomokuScreen(store: LuluGameStore, runId: String, onRestart: () -> 
     var decisionError by remember { mutableStateOf("") }
     var retry by remember { mutableIntStateOf(0) }
     GameLiveOwnerConversation("gomoku", "五子棋", runId, live) {
-        "五子棋真实棋盘，主人执黑，你执白。状态：$status，共走$moves手。\n" + gomokuPublicBoard(board)
+        "五子棋真实棋盘，主人执黑，你执白。状态：$status，共走${moves}手。\n" + gomokuPublicBoard(board)
     }
 
     fun finish(outcome: String, finalBoard: List<Int>) {
