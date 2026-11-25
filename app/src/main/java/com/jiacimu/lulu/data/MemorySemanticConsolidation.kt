@@ -149,6 +149,17 @@ internal object MemorySemanticConsolidation {
                 // Reuse the existing evidence-linked user habit learning engine.
                 CharacterDevelopmentRuntime.request(characterId)
             }
+            // Calendar synthesis is independent of duplicate audit checkpoints.
+            // A stopped application resumes on the next normal maintenance check.
+            appContext?.let { app ->
+                if (!residentActivityPaused(characterId)) {
+                    val policy = LuluRepositories.memory.observePolicy(characterId).first()
+                    val protected = LuluRepositories.memory.contextTimelineTurns(characterId)
+                        .takeLast(policy.excludedRecentMessages.coerceAtLeast(0))
+                        .flatMap { it.events }.mapTo(hashSetOf()) { it.id }
+                    MemoryPeriodSynthesis.maintain(app, characterId, now, protected)
+                }
+            }
             val weeklyKey = "weekly:$characterId"
             val previous = storage.getString(weeklyKey, null)
             if (previous == null) {

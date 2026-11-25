@@ -1,0 +1,214 @@
+package com.jiacimu.lulu.data
+
+import android.content.Context
+import com.jiacimu.lulu.LuluRepositories
+import com.jiacimu.lulu.ai.CompanionContextMode
+import com.jiacimu.lulu.ai.LuluAiServices
+import com.jiacimu.lulu.core.MemoryEntry
+import com.jiacimu.lulu.core.MemoryKind
+import com.jiacimu.lulu.core.MemoryTier
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONObject
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.UUID
+
+/**
+ * Daily/weekly synthesis of already witnessed, source-valid episodes.
+ * The only durable conclusions are ordinary MemoryEntry records. Preferences
+ * store scheduling/audit metadata, never another copy of personal history.
+ */
+internal object MemoryPeriodSynthesis {
+    private const val PREFS = "lulu_memory_period_schedule_v1"
+    private val changes = MutableStateFlow(0L)
+    val revisions = changes.asStateFlow()
+
+    internal data class Period(val kind: String, val start: LocalDate, val end: LocalDate) {
+        val key get() = "$kind:$start"
+        val label get() = if (kind == "day") "日小结" else "周大结"
+        fun range(zone: ZoneId) = start.atStartOfDay(zone).toInstant() to end.atStartOfDay(zone).toInstant()
+    }
+
+    internal fun closedPeriods(now: Instant, zone: ZoneId): List<Period> {
+        val today = now.atZone(zone).toLocalDate()
+        val monday = today.minusDays((today.dayOfWeek.value - 1).toLong())
+        return listOf(Period("day", today.minusDays(1), today),
+            Period("week", monday.minusWeeks(1), monday))
+    }
+
+    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    fun status(context: Context, role: String, kind: String): String =
+        prefs(context).getString("status:$role:$kind", null) ?: "尚未完成过"
+
+    private fun publish(context: Context, role: String, period: Period, text: String, completed: Boolean = false) {
+        val editor = prefs(context).edit().putString("status:$role:${period.kind}", "${period.start} · $text")
+        if (completed) editor.putString("done:$role:${period.kind}", period.key)
+        check(editor.commit()) { "周期归纳检查点保存失败" }
+        changes.value += 1
+    }
+
+    private data class Input(val period: Period, val events: List<SharedTimelineEvent>, val eligibleCount: Int)
+
+    /** One background request when either closed period has enough real material.
+     * Daily and weekly share a call when due together. No whole-history billing on
+     * upgrade; a stopped app checks the latest completed calendar periods. */
+    suspend fun maintain(context: Context, role: String, now: Instant, protectedIds: Set<String>) {
+        if (role.isBlank() || role.startsWith("resident:")) return
+        val zone = ZoneId.systemDefault()
+        val storage = prefs(context)
+        val due = closedPeriods(now, zone).filter { storage.getString("done:$role:${it.kind}", null) != it.key }
+        if (due.isEmpty()) return
+        val attemptKey = "attempt:$role"
+        val lastAttempt = storage.getString(attemptKey, null)?.let { runCatching { Instant.parse(it) }.getOrNull() }
+        if (lastAttempt != null && !lastAttempt.isAfter(now) && Duration.between(lastAttempt, now) < Duration.ofHours(20)) return
+        val inputs = due.mapNotNull { period ->
+            val range = period.range(zone)
+            // Never bypass the user's recent-turn protection. If a closed period
+            // still overlaps protected turns, leave it pending, not falsely done.
+            val events = RawTimelineMemoryRecall.liveEvents(role, range = range)
+                .filter { it.occurredAt < range.second && it.occurredAt <= now &&
+                    it.source !in setOf("online-awareness", "background-awareness") &&
+                    it.evidenceKind in setOf(EventEvidenceKind.UserStatement, EventEvidenceKind.CharacterStatement,
+                        EventEvidenceKind.Observation, EventEvidenceKind.ToolResult) }
+            if (events.any { it.id in protectedIds }) {
+                publish(context, role, period, "等待近期保护窗口移出")
+                return@mapNotNull null
+            }
+            val count = events.size
+            val distinctDays = events.map { it.occurredAt.atZone(zone).toLocalDate() }.distinct().size
+            if (count < 2 || (period.kind == "week" && distinctDays < 2)) {
+                publish(context, role, period, "可归纳事件不足；未调用模型，原文保留", completed = true)
+                return@mapNotNull null
+            }
+            val limit = if (period.kind == "day") 24 else 36
+            val selected = memoryTemporalCoverage(events.sortedByDescending { it.occurredAt },
+                range, limit, SharedTimelineEvent::occurredAt, SharedTimelineEvent::id) { event ->
+                when (event.evidenceKind) {
+                    EventEvidenceKind.UserStatement -> 3
+                    EventEvidenceKind.ToolResult -> 2
+                    EventEvidenceKind.Observation -> 1
+                    else -> 0
+                }
+            }
+            Input(period, selected, count)
+        }
+        if (inputs.isEmpty()) return
+        val connection = MemoryModelRuntime.extractionConnection()
+        if (connection == null) {
+            inputs.forEach { publish(context, role, it.period, "待配置后台记忆提取模型") }
+            return
+        }
+        val evidence = inputs.joinToString("|") { input ->
+            input.period.key + ":" + input.events.joinToString(",") { "${it.id}@${it.revision}" }
+        }
+        if (!BackgroundModelRequestBudget.claim(context, role, "记忆维护", "周期经历归纳", now, evidence)) return
+        check(storage.edit().putString(attemptKey, now.toString()).commit()) { "周期归纳尝试未能保存" }
+        inputs.forEach { publish(context, role, it.period, "正在归纳 ${it.events.size}/${it.eligibleCount} 条有权限的事件") }
+        try {
+            val facts = inputs.joinToString("\n\n") { input ->
+                "【period=${input.period.key}；${input.period.label}；${input.period.start} 至 ${input.period.end.minusDays(1)}；本次是抽样原始证据 ${input.events.size}/${input.eligibleCount}，不能声称覆盖全部】\n" +
+                    input.events.joinToString("\n") { event ->
+                        val body = event.evidenceContent
+                        val excerpt = if (body.length <= 600) body else
+                            body.take(300) + "【中间原文未提供】" + body.takeLast(300)
+                        "[id=${event.id}@${event.revision}][${memoryLocalTime(event.occurredAt, zone)}][${event.evidenceKind}][${event.channel}] ${event.speaker}：$excerpt"
+                    }
+            }
+            val reply = LuluAiServices.gateway.generate(
+                characterId = role, facts = facts,
+                instruction = """
+                    按每个提供的 period 分别归纳本人真实可见的历史经历，目的是未来按话题和时间回忆，而不是记录新事实。
+                    每个 period 返回一个对象，格式 {"periods":[{"period":"原样复制period","items":[{"topic":"具体主题","content":"带日期、人物、具体经历、条件与可确认的结果","sourceEventIds":["真实id1","真实id2"]}]}]}。
+                    每个 period 最多4条；无值得跨事件串联的真实内容可返回 items=[]。每条引用2至6个直接支持内容的不同事件ID，只能属于该 period，不可编造。
+                    周归纳每条至少有两个不同日期的事件，关注跨日延续、变化、重复经历和未解决的事，不重复逐日摘要。
+                    日归纳关注同日不同事件之间有证据的联系，不按时间接近擅自推断因果。保留用户原话是陈述、角色说法是表达、真实工具回执才是执行结果的区别。
+                    不把愿望、计划、主观印象、假设、虚构故事写成事实，不推断睡着、学习完成、满意或人格变化；不改变任何核心记忆、偏好或任务状态。
+                    只能归纳实际收到的证据，不说本日/周只发生了这些事情；没有足够证据就留空。仅返回完整 JSON。
+                """.trimIndent(), source = "记忆维护", title = "周期经历归纳",
+                maxTokens = 3_600, contextMode = CompanionContextMode.Isolated,
+                connectionOverride = connection,
+            ).getOrThrow()
+            val parsed = parse(reply.text, inputs.associate { it.period.key to it.events }, zone)
+            // Revalidate the complete offered source set, not only returned IDs.
+            // A withdrawn correction can invalidate the model's interpretation.
+            inputs.forEach { input ->
+                val latest = RawTimelineMemoryRecall.liveEvents(role, range = input.period.range(zone))
+                    .associateBy { it.id }
+                check(input.events.all { latest[it.id] == it }) { "归纳期间原始证据已变化；保留待重试" }
+            }
+            for (input in inputs) {
+                val items = parsed.getValue(input.period.key)
+                for (item in items) {
+                    val sources = item.events
+                    val key = UUID.nameUUIDFromBytes(("period:$role:${input.period.key}:" +
+                        sources.map { it.id }.sorted().joinToString("|")).toByteArray(Charsets.UTF_8)).toString()
+                    // Same period + same sources has a deterministic identity;
+                    // retry after partial commit cannot multiply memories.
+                    LuluRepositories.memory.upsert(MemoryEntry(
+                        id = "period-$key", characterId = role,
+                        content = "【${input.period.label} ${input.period.start}~${input.period.end.minusDays(1)}】${item.topic}：${item.content}",
+                        kind = MemoryKind.Timeline,
+                        source = "timeline-events:" + sources.joinToString("|") { it.id },
+                        occurredAt = sources.maxOf { it.occurredAt }, createdAt = now,
+                        strength = 5, pinned = false, canRecallProactively = true, tier = MemoryTier.Episode,
+                        subject = item.topic, slot = "周期归纳:${input.period.key}",
+                        sourceRevisions = sources.associate { it.id to it.revision },
+                    ))
+                }
+                val persisted = LuluRepositories.memory.snapshot(role).count {
+                    it.slot == "周期归纳:${input.period.key}" && MemoryValidityStore.isActive(it.id) &&
+                        memoryHasLiveSources(it, role)
+                }
+                publish(context, role, input.period,
+                    "已审核 ${input.events.size}/${input.eligibleCount} 条；当前有效小结 $persisted 条", completed = true)
+            }
+        } catch (cancelled: CancellationException) {
+            inputs.forEach { publish(context, role, it.period, "中断；原始证据保留") }
+            throw cancelled
+        } catch (_: Exception) {
+            inputs.forEach { publish(context, role, it.period, "归纳未完成（模型、格式或来源变化）；保留原文，按周期退避") }
+        }
+    }
+
+    internal data class Summary(val topic: String, val content: String, val events: List<SharedTimelineEvent>)
+
+    /** Reject malformed, hallucinated, cross-period and duplicate source groups. */
+    internal fun parse(raw: String, offered: Map<String, List<SharedTimelineEvent>>,
+        zone: ZoneId): Map<String, List<Summary>> {
+        val root = JSONObject(raw.trim().removePrefix("```json").removePrefix("```").removeSuffix("```").trim())
+        val periods = root.getJSONArray("periods")
+        val result = linkedMapOf<String, List<Summary>>()
+        for (i in 0 until periods.length()) {
+            val obj = periods.getJSONObject(i)
+            val key = obj.getString("period")
+            val sources = offered[key]?.associateBy { it.id } ?: error("未提供的周期")
+            check(key !in result)
+            val items = obj.getJSONArray("items")
+            check(items.length() <= 4)
+            val groups = hashSetOf<Set<String>>()
+            result[key] = (0 until items.length()).map { index ->
+                val item = items.getJSONObject(index)
+                val topic = item.getString("topic").trim()
+                val content = item.getString("content").trim()
+                check(topic.isNotBlank() && topic.length <= 100 && content.isNotBlank() && content.length <= 1200)
+                val ids = item.getJSONArray("sourceEventIds")
+                val events = (0 until ids.length()).map { n ->
+                    val rawId = ids.getString(n)
+                    sources[rawId] ?: sources.values.singleOrNull { "${it.id}@${it.revision}" == rawId }
+                        ?: error("无效的归纳证据")
+                }
+                check(events.size in 2..6 && events.map { it.id }.distinct().size == events.size)
+                check(groups.add(events.mapTo(hashSetOf()) { it.id }))
+                if (key.startsWith("week:")) check(events.map { it.occurredAt.atZone(zone).toLocalDate() }.distinct().size >= 2)
+                Summary(topic, content, events.sortedBy { it.occurredAt })
+            }
+        }
+        check(result.keys == offered.keys) { "缺少周期归纳结果" }
+        return result
+    }
+}
