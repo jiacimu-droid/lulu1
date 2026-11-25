@@ -340,17 +340,19 @@ internal object LuluStrictMode {
         }
         // Snapshot only non-sensitive, observed foreground evidence, on the
         // accessibility callback thread. Do not infer sleep from a dark screen.
-        val locked = app.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked
-        val interactive = app.getSystemService(PowerManager::class.java)?.isInteractive
-        val pkg = if (interactive == true && locked == false)
-            LuluAccessibilityService.ownerForegroundPackage().orEmpty() else ""
-        val observed = when {
-            interactive == false -> "屏幕未唤醒；不能证明已经睡着"
-            locked == true -> "设备锁屏；不能证明已经睡着"
-            pkg.isBlank() -> "当前主屏应用未核实"
-            LuluScreenAwareness.isExcluded(app, pkg) -> "当前是受保护窗口，不读取应用内容"
-            else -> "当前主屏应用=$pkg"
-        }
+        val observed = runCatching {
+            val locked = app.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked
+            val interactive = app.getSystemService(PowerManager::class.java)?.isInteractive
+            val pkg = if (interactive == true && locked == false)
+                LuluAccessibilityService.ownerForegroundPackage().orEmpty() else ""
+            when {
+                interactive == false -> "屏幕未唤醒；不能证明已经睡着"
+                locked == true -> "设备锁屏；不能证明已经睡着"
+                pkg.isBlank() -> "当前主屏应用未核实"
+                LuluScreenAwareness.isExcluded(app, pkg) -> "当前是受保护窗口，不读取应用内容"
+                else -> "当前主屏应用=$pkg"
+            }
+        }.getOrDefault("本次主屏状态采样失败；实际情况未知")
         reviewDiagnostic = id to "高频感知正在排队或执行"
         reviewScope.launch {
             try {
