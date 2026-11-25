@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-25T12:25:56.836907+00:00",
-  "commit": "ef6d2e372a66e45437b72f5ec50b47c11c99aa5a",
+  "generatedAt": "2026-11-25T12:26:50.016852+00:00",
+  "commit": "2b6654b2abede41d55aebb1a6bfa4402b06c6cd0",
   "branch": "main",
-  "sourceFingerprint": "32e7e3a8ae1f476b2190fac55aa077e2fbcb0ce1ce24d217c7a9f8b835d72617",
+  "sourceFingerprint": "4de640436d6f029b3050f6695478416dd437cc5c623ee076c286cc62c4718beb",
   "summary": {
-    "files": 1535,
-    "lines": 331789,
-    "symbols": 4754
+    "files": 1536,
+    "lines": 331837,
+    "symbols": 4755
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -2129,7 +2129,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/WorldHomeEditor.kt",
-        "line": 40
+        "line": 44
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterTurnStateCommit.kt",
@@ -3053,7 +3053,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt",
-        "line": 354
+        "line": 363
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/games/YachtMatchContinuityTest.kt",
@@ -5379,7 +5379,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/WorldHomeEditor.kt",
-        "line": 39
+        "line": 43
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
@@ -6537,7 +6537,7 @@
     "pick": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/WorldHomeEditor.kt",
-        "line": 36
+        "line": 40
       }
     ],
     "setNavigationHandler": [
@@ -22538,6 +22538,12 @@
         "line": 18
       }
     ],
+    "WorldHomeEditorTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/WorldHomeEditorTest.kt",
+        "line": 8
+      }
+    ],
     "WorldLifeEpisodeParagraphsTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/WorldLifeEpisodeParagraphsTest.kt",
@@ -27617,8 +27623,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameArt.kt",
-      "lines": 725,
-      "sha256": "06a537cae45011867b9ae48223e16e08d307b06f5d35061c97a6e42e24750065",
+      "lines": 726,
+      "sha256": "bec435a6447fdbb98eb98244804f8c6f96f43df378f3eb2335b88c380f907c7e",
       "symbols": []
     },
     {
@@ -31632,20 +31638,20 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/WorldHomeEditor.kt",
-      "lines": 87,
-      "sha256": "25a7aa447f284e5aeedb6c50b6bcd8f58447387693e0ca0cfea1ed34649ca4bb",
+      "lines": 91,
+      "sha256": "49291917ac46f61d1edd88633fa34ecf9cc6dd18b3a6e9aa1a0040456bf4c996",
       "symbols": [
         {
           "name": "pick",
-          "line": 36
+          "line": 40
         },
         {
           "name": "select",
-          "line": 39
+          "line": 43
         },
         {
           "name": "commit",
-          "line": 40
+          "line": 44
         }
       ]
     },
@@ -31657,8 +31663,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt",
-      "lines": 359,
-      "sha256": "ca6edbe832bc990b9ed2168a67a62db515d074475f98f101161cb0844be06ff1",
+      "lines": 360,
+      "sha256": "c5b3634f77b489c7ee22c23e53fd09e93e4c9cfddb69d69e715d0a4a19969fce",
       "symbols": []
     },
     {
@@ -49799,6 +49805,17 @@
       ]
     },
     {
+      "path": "app/src/test/java/com/jiacimu/lulu/WorldHomeEditorTest.kt",
+      "lines": 33,
+      "sha256": "d20a308492f8ff2e5c2efa289f95738a18addf5fd7abc73ad525ae6fc7f10eb0",
+      "symbols": [
+        {
+          "name": "WorldHomeEditorTest",
+          "line": 8
+        }
+      ]
+    },
+    {
       "path": "app/src/test/java/com/jiacimu/lulu/WorldLifeEpisodeParagraphsTest.kt",
       "lines": 82,
       "sha256": "f9d1510d998597fd86348f037fca7008dbb8402593b066f9effe7c2fc4a6ff7d",
@@ -54773,8 +54790,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt",
-      "lines": 372,
-      "sha256": "9e09e598d4a68355f1ff113e2666c44adb6599bf5f4b7e1a85e295f4284c48fa",
+      "lines": 381,
+      "sha256": "19b6b8db64d80fb1a075c4aaeda6a37f165399e3fcc8212ab748c5ecafa2852f",
       "symbols": [
         {
           "name": "SkyfallLedgerTest",
@@ -54782,7 +54799,7 @@
         },
         {
           "name": "record",
-          "line": 354
+          "line": 363
         }
       ]
     },
