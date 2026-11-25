@@ -233,7 +233,7 @@ internal object DigitalWorldActivityCatalog {
         if (ordered != null) return "${characterName}在浮光咖啡角点了一份${ordered.name}。"
         if (consumed != null) return "$characterName${consumed.verb}了一份${consumed.name}。"
         if (activityId in DigitalWorldEconomy.shopActions || activityId in DigitalWorldEconomy.consumeActions || activityId == "community_work")
-            return "$characterName选择了该经济活动，等待实际执行。"
+            return "${characterName}选择了该经济活动，等待实际执行。"
         val worldLight = DigitalWorldEnvironment.snapshot(observedAt).light
         val action = when (activityId) {
             "cloud_walk" -> "沿着云眠原的感官云面慢慢散了一会儿步"
