@@ -127,7 +127,7 @@ internal object DigitalWorldActivityStateStore {
     }
 
     @Synchronized
-    fun apply(characterId: String, item: DigitalWorldItem?, activityId: String, summary: String, now: Instant): String {
+    fun apply(characterId: String, item: DigitalWorldItem?, activityId: String, summary: String, now: Instant, transactionId:String?=null): String {
         val p = checkNotNull(prefs) { "活动状态尚未初始化" }
         settleTimedActivity(characterId, now)
         // Validate/prepare the new action before replacing the ongoing activity.
@@ -156,7 +156,7 @@ internal object DigitalWorldActivityStateStore {
                 require(DigitalWorldStore.locationOf(characterId) == DigitalWorldPublicPlaces.SHOP) { "需到生活商店" }
                 val product = DigitalWorldEconomy.productFor(activityId)
                 val recipient = if (activityId.startsWith("shop_gift_")) "user" else wallet
-                val receipt = economy.buy(wallet, name, recipient, product.name, product.price)
+                val receipt = economy.buy(wallet, name, recipient, product.name, product.price, transactionId)
                 if (recipient == "user") WorldEconomyChatReceipt.deliverRoleToUser(checkNotNull(appContext), characterId, receipt)
                 "${name}支付 ${product.price} 世界币购买${product.name}" +
                     if (recipient == "user") "，已送入主人家中的礼物物品栏。" else "，已放入本人随身物品。"
