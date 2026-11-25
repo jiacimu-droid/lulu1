@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`9597f99a4c4b069c97c4753d64a4f660f0131ffc`
+- 基准提交：`947e5e1312d955e9bcc776cad10959b738d0b558`
 - 分支：`main`
 - 已索引文件：1542
-- 已索引代码/文本行：333099
-- 已发现符号：4782
+- 已索引代码/文本行：333136
+- 已发现符号：4783
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -872,8 +872,8 @@
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityEventBudget.kt` | 32 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt` | 2618 | 82 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAlarmSystem.kt` | 317 | 9 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluAppLockAttempt.kt` | 32 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt` | 208 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluAppLockAttempt.kt` | 39 | 4 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt` | 230 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAppLockNotice.kt` | 119 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAudibleWakeRinger.kt` | 78 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneArgumentPolicy.kt` | 178 | 8 |
@@ -1469,7 +1469,7 @@
 | `app/src/test/java/com/jiacimu/lulu/study/TheaterSwipeDirectionTest.kt` | 23 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/study/TheaterWorldBookContextTest.kt` | 38 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/system/LuluAccessibilityEventBudgetTest.kt` | 34 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/system/LuluAppLockAttemptTest.kt` | 43 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/system/LuluAppLockAttemptTest.kt` | 51 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/system/LuluBackgroundPhoneArgumentPolicyTest.kt` | 148 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/system/LuluBackgroundPhoneCommandOutcomeTest.kt` | 31 | 4 |
 | `app/src/test/java/com/jiacimu/lulu/system/LuluBackgroundPhoneContinuationYieldTest.kt` | 258 | 2 |
