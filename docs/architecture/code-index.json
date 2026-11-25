@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-25T18:05:18.797514+00:00",
-  "commit": "9608d221346a5ad73d0e63014e72655d515d4dfd",
+  "generatedAt": "2026-11-25T18:06:13.358282+00:00",
+  "commit": "c4fd85a3538815299987fb74ea7de62deb5a1d91",
   "branch": "main",
-  "sourceFingerprint": "70860b7d6ac0e212128c8449247d7cd8e3345e5b8608de06fc11d1a72c1822eb",
+  "sourceFingerprint": "c3c09edf395d6f423aa63eb75a2d98b6ec7ebde2128edfcb68410891b7c1c987",
   "summary": {
     "files": 1543,
-    "lines": 334243,
-    "symbols": 4792
+    "lines": 334275,
+    "symbols": 4793
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -6608,6 +6608,16 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/WorldSceneDepthArt.kt",
         "line": 20
+      }
+    ],
+    "p": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt",
+        "line": 52
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicSignatureJewels.kt",
+        "line": 37
       }
     ],
     "setNavigationHandler": [
@@ -17980,12 +17990,6 @@
         "line": 61
       }
     ],
-    "p": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicSignatureJewels.kt",
-        "line": 37
-      }
-    ],
     "stroke": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicSignatureJewels.kt",
@@ -27706,7 +27710,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/DigitalFurnitureDialogs.kt",
       "lines": 195,
-      "sha256": "bed6c371d49580a002ca173c4f7021461a571d5fcfb9bd643ffc6792666f2e19",
+      "sha256": "31bf34a5b4a36dc4ec8d301ee2b9b95bd72dbdc24a090356faaf92af3788f0db",
       "symbols": []
     },
     {
@@ -27943,7 +27947,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldMapLobby.kt",
       "lines": 851,
-      "sha256": "155d614cc58f3c6d12c8ac7724f0a1bc49fa6809a2fa1ed36a227cc78f69b8e2",
+      "sha256": "1882463e3aa7cc4bf2002e5e7462f6d5d321f93ce6a93eed3211f45e69f77265",
       "symbols": [
         {
           "name": "sceneLabel",
@@ -28058,8 +28062,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldScenePage.kt",
-      "lines": 208,
-      "sha256": "f18107db6250757a0610527b410a64cd59f73e45697338a0c1bd773a20bff8dc",
+      "lines": 211,
+      "sha256": "06a5ff7f1f44e0c9fcc9489946b6672738cdba1d19612e13a7f57d432f3fa4b3",
       "symbols": []
     },
     {
@@ -31854,13 +31858,13 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/WorldCafeOrderDialog.kt",
       "lines": 58,
-      "sha256": "1bd105b62fa77bb05fa99b969b1762c235c5afafe69cb9aa584b893cc74ca372",
+      "sha256": "c95d6603fc9f6c45e41ca9c07a77f4f8f79ad858ce8b8d6d9268c7a08dab4bcf",
       "symbols": []
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/WorldEconomyShopDialog.kt",
       "lines": 57,
-      "sha256": "03c2a9a32fa48a393413f86a38d31419f6d0849e060ad61ae7dd3f09caf77a41",
+      "sha256": "ca2f601f043e82ab99ce8ac4d430523fa3d8683271ea0bfddc9cb99c14f091ad",
       "symbols": []
     },
     {
@@ -31916,9 +31920,14 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt",
-      "lines": 394,
-      "sha256": "29a01b4cdee63018822f0fa3a844c5ebfdc01974ddf6dcb953ec258ec9edc21e",
-      "symbols": []
+      "lines": 423,
+      "sha256": "1f03423fff4db346f51269a3e6bc754de1854c5efcd236818b80ca1ce9e22724",
+      "symbols": [
+        {
+          "name": "p",
+          "line": 52
+        }
+      ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/XhsAppBrowserSession.kt",
@@ -35968,7 +35977,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalCafeMenu.kt",
       "lines": 36,
-      "sha256": "c7f2cab6c5fb7be250cea29a5283d19a85e8a3980159b1cf8f5e6819594c6fe7",
+      "sha256": "f0c5353a06e3558a3d909793b1f8a657566fbb98a1b166f432c2852e7bf8284c",
       "symbols": [
         {
           "name": "byOrder",
@@ -36138,7 +36147,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldActivityCatalog.kt",
       "lines": 276,
-      "sha256": "3ecbd3bc16fbd57ea4cdd77744e0bcab9383ee75a4cd618d65d4571e685c7f1e",
+      "sha256": "35162e70100e65aeff09fd23ac299229b17758795e6f337d17a8f59adb04358f",
       "symbols": [
         {
           "name": "optionsFor",
@@ -36165,7 +36174,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldActivityStateStore.kt",
       "lines": 372,
-      "sha256": "c6fe1f061af6af036a8240b600e3aa8baa3348a7bdf044bbccbd4beca437de9b",
+      "sha256": "b536fca3512eaeb8954396ded8117bfcd67243dfcf7d6136b0eb9fec20fbf50d",
       "symbols": [
         {
           "name": "initialize",
@@ -36507,7 +36516,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldPublicPlaces.kt",
       "lines": 62,
-      "sha256": "e698afb80ad2aed818c67e4429485b345df7023943ccc0c4e72bfcaff28af00f",
+      "sha256": "81ddf1b1ec102a69ecf8f382e85c3495314fc9327232746982bf40eeea74fe4b",
       "symbols": [
         {
           "name": "explorationPlaces",
@@ -40833,7 +40842,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/WorldEconomyChatReceipt.kt",
       "lines": 25,
-      "sha256": "e1c48b5a7b4d84f2d3075967dbda75cb0b999451c02ce1d77fc417004c9da9f2",
+      "sha256": "545c15d658ed8f4f7aaf2170e6b34180d63076ee52ffa568d5e0236200b4e71e",
       "symbols": [
         {
           "name": "marker",
@@ -44265,7 +44274,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallGameScreen.kt",
       "lines": 863,
-      "sha256": "4fa349df4dbbf73130674ecb1158327811272199b1cec0b5c8d4b46a25daf8c6",
+      "sha256": "b1f77d8554326a4c648397c6cdff0991d3374f791ef7c0a7d4b03e0d5326a7c3",
       "symbols": [
         {
           "name": "refresh",
