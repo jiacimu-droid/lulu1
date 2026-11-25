@@ -570,6 +570,10 @@
         "line": 27
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/AndroidEnvironmentPerception.kt",
+        "line": 47
+      },
+      {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
         "line": 362
       },
@@ -2070,6 +2074,10 @@
         "line": 55
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/DeviceSituationHistory.kt",
+        "line": 34
+      },
+      {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldEnvironment.kt",
         "line": 40
       },
@@ -2330,6 +2338,10 @@
         "line": 14
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/AndroidEnvironmentPerception.kt",
+        "line": 32
+      },
+      {
         "path": "app/src/main/java/com/jiacimu/lulu/data/BackgroundCompanionService.kt",
         "line": 41
       },
@@ -2464,6 +2476,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CoreMemoryDelivery.kt",
         "line": 16
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/DeviceSituationHistory.kt",
+        "line": 11
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DriveState.kt",
@@ -3259,7 +3275,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCapabilitiesScreen.kt",
-        "line": 454
+        "line": 501
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluWidgetDailyRole.kt",
@@ -4042,6 +4058,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/MeetingVoicePlayback.kt",
         "line": 72
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/AndroidEnvironmentPerception.kt",
+        "line": 35
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/BackgroundCompanionService.kt",
@@ -7626,6 +7646,12 @@
         "line": 173
       }
     ],
+    "ownerPreview": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/AndroidEnvironmentPerception.kt",
+        "line": 52
+      }
+    ],
     "Reading": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/AppointmentClock.kt",
@@ -10585,7 +10611,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt",
-        "line": 215
+        "line": 225
       }
     ],
     "CompanionOnlineReason": [
@@ -23204,6 +23230,12 @@
         "line": 18
       }
     ],
+    "AndroidEnvironmentPerceptionTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/AndroidEnvironmentPerceptionTest.kt",
+        "line": 6
+      }
+    ],
     "AppointmentClockTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/AppointmentClockTest.kt",
@@ -24390,6 +24422,12 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/DevelopmentReflectionGenerationTest.kt",
         "line": 13
+      }
+    ],
+    "DeviceSituationHistoryTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/DeviceSituationHistoryTest.kt",
+        "line": 5
       }
     ],
     "DialogueMoveEngineTest": [
@@ -27066,8 +27104,8 @@
     },
     {
       "path": "app/src/main/AndroidManifest.xml",
-      "lines": 211,
-      "sha256": "f62b70683f385075383cb8a761fcfcfaf59b31e9a34f4701c070e7915a1004bc",
+      "lines": 212,
+      "sha256": "0a91052c664d4eedad43508a614cf88d8772b71d3e0e9d71cbfccd361dd9b5f9",
       "symbols": []
     },
     {
@@ -29889,8 +29927,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluCapabilitiesScreen.kt",
-      "lines": 639,
-      "sha256": "50b217de8d20f7c7f63feef37a76e5bf466b69a3ad9df4227f33508be25b7c74",
+      "lines": 686,
+      "sha256": "b56514db3c4d6991c4f27f06d467d17c2ec49d553d80301d2efc346d88bd9c66",
       "symbols": [
         {
           "name": "LuluCapabilitiesScreen",
@@ -29906,7 +29944,7 @@
         },
         {
           "name": "read",
-          "line": 454
+          "line": 501
         }
       ]
     },
@@ -33214,6 +33252,29 @@
       ]
     },
     {
+      "path": "app/src/main/java/com/jiacimu/lulu/data/AndroidEnvironmentPerception.kt",
+      "lines": 216,
+      "sha256": "b83d40de030cca10d635bf0574ed1ee65a1b204d73d199731c68f611b04c9fcf",
+      "symbols": [
+        {
+          "name": "enabled",
+          "line": 32
+        },
+        {
+          "name": "setEnabled",
+          "line": 35
+        },
+        {
+          "name": "context",
+          "line": 47
+        },
+        {
+          "name": "ownerPreview",
+          "line": 52
+        }
+      ]
+    },
+    {
       "path": "app/src/main/java/com/jiacimu/lulu/data/AppointmentClock.kt",
       "lines": 29,
       "sha256": "a17a3458715cb4e767f562a4dcdcd6b0f354ae59a2984d6b1b82aa4d2c37452d",
@@ -33862,7 +33923,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
       "lines": 211,
-      "sha256": "cd3bf3440382ee3be1686abc3b894f6d91784784819c5bcb49e461bebb4fcc9f",
+      "sha256": "e247a5b1d2f682b73eb6a34eaf2f0a24110772352768ea2e755406de783fd7f9",
       "symbols": [
         {
           "name": "hasAuthoredMomentaryIdea",
@@ -36573,6 +36634,21 @@
         {
           "name": "accepts",
           "line": 23
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/data/DeviceSituationHistory.kt",
+      "lines": 105,
+      "sha256": "0e4bafbde830b2f3bf3927d0614882ae3c038750be926bc5b0381f99e734429b",
+      "symbols": [
+        {
+          "name": "render",
+          "line": 11
+        },
+        {
+          "name": "observe",
+          "line": 34
         }
       ]
     },
@@ -41219,12 +41295,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt",
-      "lines": 313,
-      "sha256": "69cc806649ebe8e176d65f54431c1903598146621b0650efc9b1fce045b2dc42",
+      "lines": 351,
+      "sha256": "992d4f71a36ae37a054e0e967e2b84d787e7f29406439ad81ebc82a2e53af018",
       "symbols": [
         {
           "name": "age",
-          "line": 215
+          "line": 225
         }
       ]
     },
@@ -51195,6 +51271,17 @@
       ]
     },
     {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/AndroidEnvironmentPerceptionTest.kt",
+      "lines": 29,
+      "sha256": "ceb9ecb8c5051e68caba55348c99d10c2809471875ebd4f6f25cf5282efd7926",
+      "symbols": [
+        {
+          "name": "AndroidEnvironmentPerceptionTest",
+          "line": 6
+        }
+      ]
+    },
+    {
       "path": "app/src/test/java/com/jiacimu/lulu/data/AppointmentClockTest.kt",
       "lines": 28,
       "sha256": "41811e6472526e4330af5fd8ba5acd2fe105c9f3a25d510d176357c1a0592794",
@@ -52973,6 +53060,17 @@
         {
           "name": "DevelopmentReflectionGenerationTest",
           "line": 13
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/DeviceSituationHistoryTest.kt",
+      "lines": 64,
+      "sha256": "b377cb0dd11ae7be0f4a2abbd89fc1fd8c8ec4559ef56f56c3b13677e7dffe94",
+      "symbols": [
+        {
+          "name": "DeviceSituationHistoryTest",
+          "line": 5
         }
       ]
     },
