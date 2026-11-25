@@ -139,6 +139,8 @@ internal class LuluAppLockEnforcer(private val service: LuluAccessibilityService
     }
 
     private fun resetVisit() {
+        // A screen-off, service stop or lease change is not proof of an exit.
+        if (receipt != null) finishVisit("")
         receipt = null
         attempt.observe(null, -1, 0)
         notice.removeCover()

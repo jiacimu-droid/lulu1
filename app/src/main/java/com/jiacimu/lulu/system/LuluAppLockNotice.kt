@@ -51,7 +51,7 @@ internal class LuluAppLockNotice(private val service: AccessibilityService) {
                 cornerRadius = dp(profile.corner).toFloat()
                 setStroke(dp(1), palette.border.toInt())
             }
-            addView(line("今天应用已被锁定", 16f, palette.ink.toInt(), true))
+            addView(line("应用已锁定", 16f, palette.ink.toInt(), true))
             addView(line(detail, 13f, palette.muted.toInt()).apply {
                 setPadding(0, dp(5), 0, 0)
             })

@@ -118,4 +118,27 @@ class RolePhoneActivityTest {
         assertEquals(48, rows.size)
         assertEquals(now.minusSeconds(1), rows.first().occurredAt)
     }
+    @Test fun supervisionHistoryUsesRealNativeEvidenceAndKeepsPendingDistinct() {
+        fun native(id: String, source: String, body: String, kind: EventEvidenceKind) =
+            tool("background_phone", "succeeded", 1, source = source, kind = kind)
+                .copy(id = id, content = body)
+        val rows = inspectedPhoneActions(listOf(
+            tool("start_study_watch", "pending", 2),
+            native("study-watch-approved-x", "study-watch-consent", "主人同意30分钟；截图尚未发生", EventEvidenceKind.UserStatement),
+            native("strict-mode-x", "strict-mode", "监督方式=home；禁止应用=抖音", EventEvidenceKind.ToolResult),
+            native("app-lock-visit-x", "app-lock-interception", """{"app":"抖音","confirmed":true}""", EventEvidenceKind.ToolResult),
+            native("app-lock-visit-y", "app-lock-interception", """{"app":"抖音","confirmed":false}""", EventEvidenceKind.ToolResult),
+            native("screen-x", "study-watch", """{"success":false,"summary":"屏幕未取得"}""", EventEvidenceKind.ToolResult),
+            native("awake-x", "background-awareness", "实际读取了当前时间", EventEvidenceKind.Observation),
+            native("fake", "background-awareness", "假记录", EventEvidenceKind.CharacterStatement)
+        ))
+        assertEquals(7, rows.size)
+        assertTrue(rows.any { it.label == "学习监督 · 申请" && it.isUnverified })
+        assertTrue(rows.any { it.label == "学习监督 · 已开启" && it.outcome.contains("截图尚未发生") })
+        assertTrue(rows.any { it.label == "应用锁 · 已生效" })
+        assertTrue(rows.any { it.label == "应用锁 · 拦截" && !it.isUnverified })
+        assertTrue(rows.any { it.label == "应用锁 · 拦截" && it.isUnverified })
+        assertTrue(rows.any { it.label == "学习监督 · 查看屏幕" && it.isUnverified })
+        assertTrue(rows.any { it.label == "后台感知 · 已执行" })
+    }
 }

@@ -548,6 +548,15 @@ object SharedExperienceTimeline {
         query(characterId, if (packageName == null) 24 else 64, until = now, sources = setOf("tool-router"),
             contentContains = "navigationCompleted", contentContainsAlso = packageName)
 
+    /** Read the original action sources directly, so unrelated chats cannot hide receipts. */
+    internal fun recentPhoneActionEvidence(characterId: String, limit: Int): List<SharedTimelineEvent> {
+        if (characterId.isBlank() || limit <= 0) return emptyList()
+        val native = setOf("strict-mode", "app-lock-interception", "study-watch-consent", "study-watch",
+            "screen-consent", "online-awareness", "background-awareness")
+        val sources = native.flatMap { query(characterId, limit * 3, sources = setOf(it)) }
+        return sources + query(characterId, limit * 8, sources = setOf("tool-router"))
+    }
+
     fun recentEvents(characterId: String, limit: Int): List<SharedTimelineEvent> =
         if (limit <= 0) emptyList() else query(characterId, limit).sortedBy(SharedTimelineEvent::occurredAt)
 
