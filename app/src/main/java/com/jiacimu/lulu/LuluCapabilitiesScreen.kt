@@ -44,6 +44,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.jiacimu.lulu.ai.ModelUsage
 import com.jiacimu.lulu.ai.archiveIdFor
 import com.jiacimu.lulu.data.CompanionPresenceStore
+import com.jiacimu.lulu.data.HomeLocationAwareness
+import com.jiacimu.lulu.data.MigratedDomainStores
 import com.jiacimu.lulu.health.GadgetbridgeHealthStore
 import com.jiacimu.lulu.system.LuluAccessibilityService
 import com.jiacimu.lulu.system.LuluScreenAwareness
@@ -196,6 +198,7 @@ fun LuluCapabilitiesScreen(onBack: () -> Unit) {
                     runtimeLauncher.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
                 }
             }
+            item { HomeLocationAwarenessCard(refreshKey) }
             item {
                 CapabilityRow(
                     Icons.Outlined.Apps,
@@ -682,4 +685,79 @@ private fun LuluScreenAwarenessSettings() {
             }) { Text("同意开启") } },
             dismissButton = { TextButton(onClick = { showConsent = false }) { Text("取消") } })
     }
+}
+
+
+@Composable
+private fun HomeLocationAwarenessCard(refreshKey: Int) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val revision by HomeLocationAwareness.revisions.collectAsState()
+    val roles by MigratedDomainStores.characters.settings.collectAsState()
+    val settings = remember(refreshKey, revision) { HomeLocationAwareness.settings(context) }
+    var permissionRevision by remember { mutableIntStateOf(0) }
+    val background = remember(refreshKey, revision, permissionRevision) { LuluLocationProvider.backgroundAllowed(context) }
+    var busy by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf("") }
+    var confirmHome by remember { mutableStateOf(false) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        permissionRevision++
+        notice = if (it) "已授权后台定位" else "尚未允许后台定位，可在系统应用权限中设置"
+    }
+    Surface(shape = RoundedCornerShape(16.dp), color = CapabilityCard,
+        border = BorderStroke(1.dp, CapabilityBorder)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("离家 / 回家感知", fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = CapabilityInk)
+            Text("本地500米范围 · 两次可靠定位确认 · 只向所选角色提供出入事件，参考坐标仅保存在本机。",
+                fontSize = 12.sp, color = CapabilityMuted)
+            Text("接收角色", fontSize = 13.sp, color = CapabilityInk)
+            roles.filterKeys { !it.startsWith("resident:") }.forEach { (id, role) ->
+                Row(Modifier.fillMaxWidth().clickable { HomeLocationAwareness.setRole(context, id) },
+                    verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(selected = settings.role == id, onClick = { HomeLocationAwareness.setRole(context, id) })
+                    Text(role.displayName.ifBlank { "未命名角色" }, color = CapabilityInk)
+                }
+            }
+            Text(settings.home?.let { "已保存参考地点（误差约 ${it.accuracy.toInt()} 米）" } ?: "尚未设置参考地点",
+                color = CapabilityMuted, fontSize = 12.sp)
+            OutlinedButton(enabled = !busy, onClick = { confirmHome = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(if (busy) "获取高精度定位…" else "将当前位置设为家 / 宿舍")
+            }
+            if (settings.home != null) TextButton(onClick = { HomeLocationAwareness.clearHome(context) }) { Text("删除参考位置并暂停") }
+            if (!background) OutlinedButton(onClick = {
+                if (!LuluLocationProvider.preciseAllowed(context)) {
+                    notice = "请先在上方授权精确位置"
+                } else if (Build.VERSION.SDK_INT == 29) launcher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+                else runCatching { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))) }
+            }, modifier = Modifier.fillMaxWidth()) { Text("系统定位权限 · 始终允许") }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("开启出入感知", Modifier.weight(1f), color = CapabilityInk)
+                Switch(checked = settings.enabled, onCheckedChange = { enabled ->
+                    val saved = HomeLocationAwareness.setEnabled(context, enabled)
+                    notice = if (saved) "" else "请先设参考地点、始终允许精确定位，并为所选角色开启设备读取与主动感知。"
+                    if (saved && enabled) {
+                        com.jiacimu.lulu.data.BackgroundCompanionControl.refresh(context)
+                        scope.launch { HomeLocationAwareness.sampleWhenDue(context) }
+                    }
+                })
+            }
+            Text("最近状态：${settings.status}", fontSize = 12.sp, color = CapabilityMuted)
+            if (notice.isNotBlank()) Text(notice, color = CapabilityMuted, fontSize = 12.sp)
+        }
+    }
+    if (confirmHome) AlertDialog(onDismissRequest = { confirmHome = false },
+        title = { Text("保存当前地点？") },
+        text = { Text("请在家或宿舍内操作，坐标仅用于本机判断500米出入范围，不发送参考坐标给模型。") },
+        confirmButton = { TextButton(onClick = {
+            confirmHome = false
+            busy = true
+            scope.launch {
+                try {
+                    val fix = LuluLocationProvider.freshLocation(context)
+                    notice = if (fix != null && HomeLocationAwareness.setHome(context, fix))
+                        "参考位置已保存，请开启出入感知" else "当前定位不够新或误差超过50米，请在信号较好的地方重试。"
+                } finally { busy = false }
+            }
+        }) { Text("确定") } },
+        dismissButton = { TextButton(onClick = { confirmHome = false }) { Text("取消") } })
 }

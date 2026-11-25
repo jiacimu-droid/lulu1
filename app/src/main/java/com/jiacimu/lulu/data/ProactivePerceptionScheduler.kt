@@ -247,6 +247,20 @@ object ProactivePerceptionScheduler {
             }.getOrElse { "系统排程读取失败：${it.message.orEmpty().take(100)}" }
         }
 
+    /** Only a confirmed opt-in zone transition can create this wake. */
+    internal fun scheduleOwnerLocation(context: Context, characterId: String, evidenceId: String) {
+        if (!HomeLocationAwareness.latestEventAllowed(context, characterId, evidenceId)) return
+        val request = OneTimeWorkRequestBuilder<ProactivePerceptionWorker>()
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .setInitialDelay(5_000L, TimeUnit.MILLISECONDS)
+            .setInputData(Data.Builder()
+                .putString("trigger", "现实位置变化：已确认设备出入自设参考范围。结合近期真实交流与原有约定判断是否已提及、是否值得关心；没有提及不等于故意隐瞒，不要求移动中的用户马上回复。")
+                .putString("characterId", characterId).putString("interactionEvidenceId", evidenceId)
+                .putBoolean("ownerLocationWake", true).putBoolean("force", true).build()).build()
+        WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
+            "lulu-owner-zone-$characterId-$evidenceId", ExistingWorkPolicy.KEEP, request)
+    }
+
     /** One location arrival -> one targeted assessment, without requiring prior online status. */
     fun scheduleWorldArrival(context: Context, characterId: String, evidenceId: String) {
         if (characterId.isBlank() || evidenceId.isBlank()) return
@@ -962,6 +976,18 @@ class ProactivePerceptionWorker(
         val trigger = inputData.getString("trigger").orEmpty().ifBlank { "角色时间间隔" }
         val characterId = inputData.getString("characterId")?.takeIf(String::isNotBlank)
         val force = inputData.getBoolean("force", false)
+        if (trigger == "后台调度守护" && characterId == null) HomeLocationAwareness.sampleWhenDue(applicationContext)
+        if (inputData.getBoolean("ownerLocationWake", false)) {
+            val id = inputData.getString("interactionEvidenceId").orEmpty()
+            if (characterId == null || !HomeLocationAwareness.latestEventAllowed(applicationContext, characterId, id)) return@runCatching Result.success()
+            val event = SharedExperienceTimeline.eventsByIds(characterId, listOf(id)).firstOrNull()
+                ?: return@runCatching Result.success()
+            if (PerceptionStimulusLedger.hasSeen(applicationContext, characterId, id, event.revision)) return@runCatching Result.success()
+            if (CompanionPresenceStore.isInCall(characterId) ||
+                CompanionOnlineStore.unreadChatSnapshot(characterId).text.isNotBlank() ||
+                MigratedDomainStores.chat.conversations.value.any { it.characterId == characterId && ChatGenerationActivity.isRunning(it.id) })
+                return@runCatching if (runAttemptCount < 2) Result.retry() else Result.success()
+        }
         // An accepted missed alarm must not silently consume its only
         // recovery chance while the owner's primary chat/call is still busy.
         // No model request occurs on these bounded local retry attempts.
