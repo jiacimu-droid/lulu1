@@ -214,6 +214,9 @@ fun CharacterSettingsScreenV2(
             }
 
             if (section == 1) item {
+                CharacterV2Card { CharacterDevelopmentSettings(characterId) }
+            }
+            if (section == 1) item {
                 CharacterV2Card {
                     Text("人格与表达", fontWeight = FontWeight.Bold, fontSize = 19.sp)
                     OutlinedTextField(
@@ -227,8 +230,6 @@ fun CharacterSettingsScreenV2(
                     )
 
                     CharacterLifeSettings(characterId, seedPersona = persona, seedIdentity = identity)
-                    HorizontalDivider()
-                    CharacterDevelopmentSettings(characterId)
                 }
             }
             if (section == 0) {
