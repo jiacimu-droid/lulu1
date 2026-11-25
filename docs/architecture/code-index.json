@@ -1711,7 +1711,7 @@
     "loadPosition": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1696
+        "line": 1703
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ApocalypseExplorationScene.kt",
@@ -1721,85 +1721,85 @@
     "loadQuest": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1705
+        "line": 1712
       }
     ],
     "loadDiscoveries": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1707
+        "line": 1714
       }
     ],
     "loadAcquaintedResidents": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1709
+        "line": 1716
       }
     ],
     "saveAcquaintedResidents": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1711
+        "line": 1718
       }
     ],
     "loadVenueActivities": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1713
+        "line": 1720
       }
     ],
     "saveVenueActivity": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1716
+        "line": 1723
       }
     ],
     "loadNativePosition": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1719
+        "line": 1726
       }
     ],
     "saveNativePositions": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1727
+        "line": 1734
       }
     ],
     "saveDiscoveries": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1737
+        "line": 1744
       }
     ],
     "loadHandHoldingId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1740
+        "line": 1747
       }
     ],
     "loadFollowerIds": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1742
+        "line": 1749
       }
     ],
     "loadSuspendedFollowers": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1745
+        "line": 1752
       }
     ],
     "saveCompanionship": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1748
+        "line": 1755
       }
     ],
     "save": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1756
+        "line": 1763
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluAdvancedSettingsScreens.kt",
@@ -3197,7 +3197,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt",
-        "line": 415
+        "line": 440
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/games/YachtMatchContinuityTest.kt",
@@ -3264,6 +3264,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluWidgetDailyRole.kt",
         "line": 62
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/PresenceGoalPresentation.kt",
+        "line": 30
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
@@ -5166,6 +5170,32 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/PerceptionStimulus.kt",
         "line": 25
+      }
+    ],
+    "Goal": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/PresenceGoalPresentation.kt",
+        "line": 23
+      }
+    ],
+    "View": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/PresenceGoalPresentation.kt",
+        "line": 26
+      }
+    ],
+    "clock": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/PresenceGoalPresentation.kt",
+        "line": 33
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTask.kt",
+        "line": 234
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/health/HealthRolePerception.kt",
+        "line": 24
       }
     ],
     "uniqueMood": [
@@ -10410,16 +10440,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTask.kt",
         "line": 232
-      }
-    ],
-    "clock": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTask.kt",
-        "line": 234
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/health/HealthRolePerception.kt",
-        "line": 24
       }
     ],
     "CommitmentTaskDraft": [
@@ -22598,6 +22618,18 @@
         "line": 5
       }
     ],
+    "PresenceGoalPresentationTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/PresenceGoalPresentationTest.kt",
+        "line": 15
+      }
+    ],
+    "goal": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/PresenceGoalPresentationTest.kt",
+        "line": 25
+      }
+    ],
     "PresencePresentationTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/PresencePresentationTest.kt",
@@ -28098,8 +28130,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CompanionPresenceDialog.kt",
-      "lines": 874,
-      "sha256": "6b9620d3a3495ccc07a368a780ff2e4145e2f036b6b1c63b1aae46f5f56f3e5d",
+      "lines": 792,
+      "sha256": "a52f7ff3ef4c5436f1ed62758fbee88034cd7b1e229cb4045997abcceedef18c",
       "symbols": []
     },
     {
@@ -28305,8 +28337,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-      "lines": 1761,
-      "sha256": "d7ba92f142c559c42803a04457684f821c653a14db8c196a95a0fbf80943526d",
+      "lines": 1768,
+      "sha256": "c03dfc30d83b0576328216150646324f76b2b974569cd8947eedb23e5c86fbde",
       "symbols": [
         {
           "name": "Resident",
@@ -28334,63 +28366,63 @@
         },
         {
           "name": "loadPosition",
-          "line": 1696
+          "line": 1703
         },
         {
           "name": "loadQuest",
-          "line": 1705
+          "line": 1712
         },
         {
           "name": "loadDiscoveries",
-          "line": 1707
+          "line": 1714
         },
         {
           "name": "loadAcquaintedResidents",
-          "line": 1709
-        },
-        {
-          "name": "saveAcquaintedResidents",
-          "line": 1711
-        },
-        {
-          "name": "loadVenueActivities",
-          "line": 1713
-        },
-        {
-          "name": "saveVenueActivity",
           "line": 1716
         },
         {
+          "name": "saveAcquaintedResidents",
+          "line": 1718
+        },
+        {
+          "name": "loadVenueActivities",
+          "line": 1720
+        },
+        {
+          "name": "saveVenueActivity",
+          "line": 1723
+        },
+        {
           "name": "loadNativePosition",
-          "line": 1719
+          "line": 1726
         },
         {
           "name": "saveNativePositions",
-          "line": 1727
+          "line": 1734
         },
         {
           "name": "saveDiscoveries",
-          "line": 1737
+          "line": 1744
         },
         {
           "name": "loadHandHoldingId",
-          "line": 1740
+          "line": 1747
         },
         {
           "name": "loadFollowerIds",
-          "line": 1742
+          "line": 1749
         },
         {
           "name": "loadSuspendedFollowers",
-          "line": 1745
+          "line": 1752
         },
         {
           "name": "saveCompanionship",
-          "line": 1748
+          "line": 1755
         },
         {
           "name": "save",
-          "line": 1756
+          "line": 1763
         }
       ]
     },
@@ -31025,6 +31057,29 @@
       ]
     },
     {
+      "path": "app/src/main/java/com/jiacimu/lulu/PresenceGoalPresentation.kt",
+      "lines": 180,
+      "sha256": "4802a618da666545151287853bd803af55d1bea21f41a050c6381a1a56bfc75f",
+      "symbols": [
+        {
+          "name": "Goal",
+          "line": 23
+        },
+        {
+          "name": "View",
+          "line": 26
+        },
+        {
+          "name": "read",
+          "line": 30
+        },
+        {
+          "name": "clock",
+          "line": 33
+        }
+      ]
+    },
+    {
       "path": "app/src/main/java/com/jiacimu/lulu/PresencePresentation.kt",
       "lines": 66,
       "sha256": "2d46461dde9037ea4f100a7e6b725bf530ba9b0908b8b73d10787c3064d9eff7",
@@ -32366,8 +32421,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/WorldEconomyShopDialog.kt",
-      "lines": 57,
-      "sha256": "ca2f601f043e82ab99ce8ac4d430523fa3d8683271ea0bfddc9cb99c14f091ad",
+      "lines": 66,
+      "sha256": "5a5bf0a2ed638c5b7990159b31ac8f3b11bdabeb4a67980a6c92dabe630f78cc",
       "symbols": []
     },
     {
@@ -32443,8 +32498,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt",
-      "lines": 437,
-      "sha256": "9e42c3fe1b79f5e06afd6ba07bc6e35fd022b2842a2f381b5b69d0b6979d4273",
+      "lines": 476,
+      "sha256": "a0ccf23d879d65dafa2b3cb50457a97a6a661220a31a513664df17c9ecb73c2c",
       "symbols": [
         {
           "name": "p",
@@ -45369,8 +45424,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt",
-      "lines": 125,
-      "sha256": "52bc054c6edff8c997a1e2b1e4a8cbba97edbff7765279649e644e36c3707d7b",
+      "lines": 130,
+      "sha256": "6bb25071ef79482fde36557836c25db9ed1b3f551f3aa80309f4fd8208976011",
       "symbols": [
         {
           "name": "shade",
@@ -50235,6 +50290,21 @@
         {
           "name": "PhoneTranscriptAssemblerTest",
           "line": 5
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/PresenceGoalPresentationTest.kt",
+      "lines": 47,
+      "sha256": "67d6924be2f94983afc1d90a4718c74aba9cde7393baad55e701c2cb06e3a549",
+      "symbols": [
+        {
+          "name": "PresenceGoalPresentationTest",
+          "line": 15
+        },
+        {
+          "name": "goal",
+          "line": 25
         }
       ]
     },
@@ -55858,8 +55928,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt",
-      "lines": 433,
-      "sha256": "7edb3de105c38364e53d3064f51fafe709805b9ce52944081a87149c7c9b0cf7",
+      "lines": 458,
+      "sha256": "77f8eec5c85f1f07e1d341aba0fea5550016801a48a6f1305f427127ad7213ed",
       "symbols": [
         {
           "name": "SkyfallLedgerTest",
@@ -55867,7 +55937,7 @@
         },
         {
           "name": "record",
-          "line": 415
+          "line": 440
         }
       ]
     },
