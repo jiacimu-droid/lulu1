@@ -98,6 +98,43 @@ class CharacterMotiveContinuityTest {
         assertEquals(next, CharacterMotiveReview.from(goal()))
     }
 
+    @Test fun urgentGoalKeepsItsIdentityThroughDeliveryReviewReloadAndDowngrade() {
+        change("start", now, JSONObject().put("aim", "按当前计划取得真实结果")
+            .put("why", "本人希望及时处理").put("nextStep", "先尝试一项行动")
+            .put("successCondition", "收到实际结果反馈")
+            .put("targetAt", now.plusSeconds(900).toString())
+            .put("reviewEverySeconds", 60))
+        val id = goal().getString("id")
+        val first = CharacterMotiveReview.from(goal())!!
+        assertTrue(first.attention)
+        assertEquals(now.plusSeconds(60), first.dueAt)
+        delivered(now.plusSeconds(30))
+        assertEquals(id, goal().getString("id"))
+        assertEquals("waiting_feedback", goal().getString("status"))
+        val pending = CharacterMotiveReview.from(goal())!!
+        assertEquals(first, pending)
+        assertTrue(CharacterInnerLifeStore.claimMotiveReview(role, id, pending.token, pending.dueAt))
+        val next = CharacterMotiveReview.from(goal())!!
+        assertTrue(next.attention)
+        assertEquals(now.plusSeconds(120), next.dueAt)
+        assertFalse(CharacterInnerLifeStore.claimMotiveReview(role, id, pending.token, next.dueAt))
+        CharacterInnerLifeStore::class.java.getDeclaredField("prefs").apply { isAccessible = true }
+            .set(CharacterInnerLifeStore, null)
+        CharacterInnerLifeStore.initialize(context)
+        assertEquals(next, CharacterMotiveReview.from(goal()))
+        change("revise", now.plusSeconds(90), JSONObject().put("reviewEverySeconds", 0))
+        assertEquals(id, goal().getString("id"))
+        assertEquals("waiting_feedback", goal().getString("status"))
+        assertEquals(now.plusSeconds(900), CharacterMotiveReview.from(goal())!!.dueAt)
+        assertFalse(CharacterMotiveReview.from(goal())!!.attention)
+        change("revise", now.plusSeconds(100), JSONObject().put("reviewEverySeconds", 60))
+        assertTrue(CharacterMotiveReview.from(goal())!!.attention)
+        change("pause", now.plusSeconds(110))
+        assertNull(CharacterMotiveReview.from(goal()))
+        assertFalse(goal().has("reviewEverySeconds"))
+        assertEquals("", CharacterInnerLifeStore.snapshot(other).optString("motives"))
+    }
+
     @Test fun authoredWakeTimeSurvivesAnAttemptAndPauseStopsIt() {
         val wake = now.plusSeconds(600)
         start(wake)

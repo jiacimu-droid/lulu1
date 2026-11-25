@@ -9,6 +9,7 @@ import org.json.JSONObject
 internal data class CharacterPerceptionInput(
     val freshStimuli: List<PerceptionStimulus>,
     val combined: PerceptionStimulus?,
+    val dueMotiveReviews: List<CharacterMotiveReview> = emptyList(),
 )
 
 /** Only this character's witnessed events. No omniscient reads of other rooms or private chats.
@@ -62,9 +63,19 @@ internal object CharacterPerceptionContext {
                 !PerceptionStimulusLedger.hasSeen(context, characterId, stimulus.evidenceId, stimulus.revision)
             else PerceptionStimulusLedger.claim(context, characterId, stimulus)
         }
+        // Snapshot only due goals in the same attention working set the
+        // full-character prompt reads. A later plan revision cannot be
+        // acknowledged by this older model turn.
+        val observedAt = Instant.now()
+        val mind = CharacterInnerLifeStore.snapshot(characterId)
+        val visible = CharacterMotiveState.workingSet(mind.optJSONArray("motives"), observedAt)
+            .mapTo(hashSetOf()) { it.optString("id") }
         return CharacterPerceptionInput(
             freshStimuli = fresh,
             combined = PerceptionStimulusResolver.combine(fresh),
+            dueMotiveReviews = CharacterMotiveReview.pending(mind).filter {
+                it.id in visible && !it.dueAt.isAfter(observedAt) && it.attentionEligible(mind, observedAt)
+            },
         )
     }
 
