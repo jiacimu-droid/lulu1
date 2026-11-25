@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`76fdd20ac102bacebebcf2f60f1b3f93fcb64065`
+- 基准提交：`fcde8e309ec0efc9b1c629b0cf67232911dc4547`
 - 分支：`main`
-- 已索引文件：1538
-- 已索引代码/文本行：332132
-- 已发现符号：4765
+- 已索引文件：1539
+- 已索引代码/文本行：332268
+- 已发现符号：4767
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -870,8 +870,9 @@
 | `app/src/main/java/com/jiacimu/lulu/system/CommitmentAlarmService.kt` | 106 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/system/Live2DPhoneMotionRepair.kt` | 78 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityEventBudget.kt` | 32 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt` | 2581 | 82 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt` | 2607 | 82 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAlarmSystem.kt` | 317 | 9 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluAppLockNotice.kt` | 91 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAudibleWakeRinger.kt` | 78 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneArgumentPolicy.kt` | 178 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneContinuation.kt` | 989 | 7 |
@@ -905,7 +906,7 @@
 | `app/src/main/java/com/jiacimu/lulu/system/LuluSharedWebLinks.kt` | 61 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluShoppingAssistPolicy.kt` | 45 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluShoppingLinkShare.kt` | 225 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt` | 472 | 13 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt` | 491 | 13 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatch.kt` | 486 | 14 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatchOverlay.kt` | 179 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt` | 331 | 20 |
