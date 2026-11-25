@@ -71,6 +71,17 @@ class BackgroundCompanionService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var runner: Job? = null
     private var locationRunner: Job? = null
+    private var locationForeground = false
+
+    private fun foreground(location: Boolean) {
+        val notice = notification(this, ongoing = true)
+        if (Build.VERSION.SDK_INT >= 29) {
+            val base = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
+            val type = base or if (location) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0
+            startForeground(NOTIFICATION_ID, notice, type)
+        } else startForeground(NOTIFICATION_ID, notice)
+        locationForeground = location
+    }
     private var wakeLock: PowerManager.WakeLock? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -84,10 +95,7 @@ class BackgroundCompanionService : Service() {
             return START_NOT_STICKY
         }
         try {
-            val notice = notification(this, ongoing = true)
-            if (Build.VERSION.SDK_INT >= 34) {
-                startForeground(NOTIFICATION_ID, notice, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-            } else startForeground(NOTIFICATION_ID, notice)
+            foreground(false)
         } catch (error: Exception) {
             BackgroundCompanionControl.report(false, "常驻启动失败：${error.message.orEmpty().take(100)}")
             stopSelf()
@@ -101,7 +109,15 @@ class BackgroundCompanionService : Service() {
                 ProactivePerceptionScheduler.schedule(applicationContext)
                 if (locationRunner?.isActive != true) locationRunner = scope.launch {
                     while (isActive && BackgroundCompanionControl.enabled(applicationContext)) {
-                        try { HomeLocationAwareness.sampleWhenDue(applicationContext) }
+                        try {
+                            val desired = HomeLocationAwareness.shouldMonitor(applicationContext)
+                            if (desired != locationForeground) {
+                                // Explicit background grant is required before adding the location type.
+                                // Failure leaves the original companion service alive.
+                                runCatching { foreground(desired) }
+                            }
+                            HomeLocationAwareness.sampleWhenDue(applicationContext)
+                        }
                         catch (cancelled: CancellationException) { throw cancelled }
                         catch (_: Exception) { /* keep local monitoring alive */ }
                         delay(30_000L)

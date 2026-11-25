@@ -246,9 +246,15 @@ internal object CharacterPerceptionContext {
             after = page.last()
             if (page.size < pageSize) break
         }
-        return (unhandled + incoming).distinctBy { it.id }
+        // Prioritize the latest still-authorized zone cue even if older
+        // unrelated unprocessed observations fill the bounded batch.
+        val zone = SharedExperienceTimeline.recentEvents(characterId, 120).lastOrNull { event ->
+            event.source == HomeLocationAwareness.SOURCE && isPerceptible(event, now) &&
+                HomeLocationAwareness.latestEventAllowed(context, characterId, event.id) &&
+                !PerceptionStimulusLedger.hasSeen(context, characterId, event.id, event.revision)
+        }
+        return (listOfNotNull(zone) + unhandled + incoming).distinctBy { it.id }.take(12)
             .sortedWith(compareBy<SharedTimelineEvent> { it.occurredAt }.thenBy { it.id })
-            .take(12)
     }
 
     /** The same evidence intake for any initiator: result text is an observation, not a claim
