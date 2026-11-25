@@ -187,15 +187,22 @@ internal fun DigitalWorldGameScene(
     // Native homes retain their existing fixed starter furniture. Additional
     // furniture built by the resident is taken from the SAME persisted world
     // inventory as a protagonist home; never fabricate it from a dialogue.
-    val displayRoomItems = remember(roomItems, nativeHome) {
-        if (nativeHome == null) roomItems
-        else roomItems.filterNot { it.id.startsWith("home-reading-shelf-") }
+    val placedGifts = remember(roomOwnerId, wardrobeRevision) {
+        roomOwnerId?.let { owner -> wardrobe.placedGifts(if(owner == DigitalWorldStore.OWNER_HOME_ID) "user" else "role:$owner").map { gift ->
+            val at = java.time.Instant.ofEpochMilli(gift.at)
+            val type = when(gift.sku) { "鲜花" -> "world_gift_flower"; "毛绒玩偶" -> "world_gift_plush"; else -> "world_gift_book" }
+            com.jiacimu.lulu.data.DigitalWorldItem(gift.id, owner, type, gift.sku, gift.sku, gift.position, at, at)
+        } }.orEmpty()
+    }
+    val displayRoomItems = remember(roomItems, nativeHome, placedGifts) {
+        (if (nativeHome == null) roomItems else roomItems.filterNot { it.id.startsWith("home-reading-shelf-") }) + placedGifts
     }
     val props = remember(displayRoomItems) { buildDigitalRoomProps(displayRoomItems) }
     val appearances = remember(wardrobeRevision, wardrobeClock, residents, nativeResidents) {
         (residents.map { "role:${it.characterId}" } + nativeResidents.map { "role:resident:${it.id}" } + "user").distinct().associateWith { wardrobe.appearance(it, wardrobeClock) }
     }
     var decorating by remember(sceneKey) { mutableStateOf(false) }
+    var showBag by remember(sceneKey) { mutableStateOf(false) }
     var selectedFurniture by remember(sceneKey) { mutableStateOf<String?>(null) }
     var dragPoint by remember(sceneKey) { mutableStateOf<WorldVector?>(null) }
     val nativeHomeProps = remember(nativeHome) { nativeHome?.let(::nativeResidentHomeProps).orEmpty() }
@@ -509,7 +516,7 @@ internal fun DigitalWorldGameScene(
                     worldWidth = DIGITAL_WORLD_WIDTH,
                     worldHeight = DIGITAL_WORLD_HEIGHT,
                 )
-                camera = camera.lerp(targetCamera, delta * 5.5f)
+                if (!decorating) camera = camera.lerp(targetCamera, delta * 5.5f)
 
                 val now = System.currentTimeMillis()
                 npcMotions = npcMotions.mapIndexed { index, motion ->
@@ -763,7 +770,7 @@ internal fun DigitalWorldGameScene(
         modifier.fillMaxSize().clipToBounds().background(Color(0xFF091311)).onSizeChanged { viewportSize = it },
     ) {
         val moveInputModifier = if (decorating && homeCharacterId == DigitalWorldStore.OWNER_HOME_ID) {
-            Modifier.pointerInput(sceneKey, viewportSize, props, worldScale, camera) {
+            Modifier.pointerInput(sceneKey, viewportSize, props, worldScale) {
                 detectDragGestures(onDragStart = { tap ->
                     val point = WorldVector(tap.x / worldScale + camera.x, tap.y / worldScale + camera.y)
                     selectedFurniture = props.lastOrNull { it.bounds.expanded(28f).let { b -> point.x in b.left..b.right && point.y in b.top..b.bottom } }?.item?.id
@@ -772,7 +779,8 @@ internal fun DigitalWorldGameScene(
                     val id = selectedFurniture; val point = dragPoint
                     if (id != null && point != null) runCatching {
                         require(canPlaceOwnerFurniture(props, id, point)) { "这里放不下，请换个位置" }
-                        DigitalWorldStore.arrangeOwnerFurniture(id, "xy:${point.x.roundToInt()},${point.y.roundToInt()}")
+                        val pos = "xy:${point.x.roundToInt()},${point.y.roundToInt()}"
+                        if (id.startsWith("gift:")) wardrobe.moveGift("user",id,pos) else DigitalWorldStore.arrangeOwnerFurniture(id,pos)
                     }.onSuccess { interactionMessage = "摆放已保存" }.onFailure { interactionMessage = it.message.orEmpty() }
                     dragPoint = null; selectedFurniture = null
                 }) { change, _ ->
@@ -822,7 +830,7 @@ internal fun DigitalWorldGameScene(
                 scale(worldScale, worldScale, pivot = Offset.Zero)
             }) {
                 if (homeCharacterId != null || nativeHome != null) {
-                    drawDigitalHomeWorld(if (nativeHome != null) nativeHomeProps else props, lightPhase)
+                    drawDigitalHomeWorld(interactiveProps, lightPhase)
                 } else if (discoveredPlace != null) {
                     drawDigitalDiscoveredWorld(discoveredPlace, lightPhase)
                 } else if (!drawDigitalPublicPlaceWorld(sceneCode, lightPhase)) {
@@ -979,7 +987,7 @@ internal fun DigitalWorldGameScene(
 
         if (homeCharacterId == DigitalWorldStore.OWNER_HOME_ID && controlsEnabled) {
             Surface(Modifier.align(Alignment.TopEnd).padding(12.dp).zIndex(5000f), shape = RoundedCornerShape(14.dp), color = Color(0xFFF6E9D9)) {
-                TextButton(onClick = { decorating = !decorating; selectedFurniture = null; dragPoint = null; tapTarget = null }) { Text(if (decorating) "完成布置" else "自由布置", color = Color(0xFF634C40)) }
+                TextButton(onClick = { decorating = !decorating; selectedFurniture = null; dragPoint = null; tapTarget = null; joystick = WorldVector.Zero; menuTargetKey = null }) { Text(if (decorating) "完成布置" else "自由布置", color = Color(0xFF634C40)) }
             }
             if (decorating) Text("拖动家具到空位，松手保存", Modifier.align(Alignment.TopCenter).padding(top = 58.dp).zIndex(5000f).background(Color(0xEFFFF2E0), RoundedCornerShape(10.dp)).padding(8.dp), color = Color(0xFF634C40), fontSize = 11.sp)
         }
@@ -1105,7 +1113,10 @@ internal fun DigitalWorldGameScene(
             }
         }
 
-        if (controlsEnabled) {
+        if (controlsEnabled && !decorating) {
+            Surface(Modifier.align(Alignment.BottomCenter).padding(bottom = controlsBottomPadding + 8.dp).zIndex(5000f), shape = RoundedCornerShape(14.dp), color = Color(0xFFF6E9D9)) {
+                TextButton(onClick = { showBag = true }) { Text("随身物品", color = Color(0xFF634C40)) }
+            }
             WorldVirtualJoystick(
                 value = joystick,
                 onValueChanged = { next ->
@@ -1138,7 +1149,8 @@ internal fun DigitalWorldGameScene(
             )
         }
 
-        if (controlsEnabled && selectedTarget != null) {
+        if (showBag) WorldSceneBagDialog(onDismiss = { showBag = false })
+        if (controlsEnabled && !decorating && selectedTarget != null) {
             DigitalInteractionMenu(
                 target = selectedTarget,
                 choices = interactionChoices,

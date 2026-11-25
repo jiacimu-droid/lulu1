@@ -37,6 +37,11 @@ data class DigitalFurnitureStyle(
  * Natural model prose is resolved into one stable 2D sticker style, so old saves stay renderable.
  */
 object DigitalFurnitureCatalog {
+    private val giftStyles = listOf(
+        DigitalFurnitureStyle("world_gift_flower", DigitalFurnitureKind.DECOR, "鲜花", "rose", "gift_flower"),
+        DigitalFurnitureStyle("world_gift_plush", DigitalFurnitureKind.DECOR, "毛绒玩偶", "cream", "gift_plush"),
+        DigitalFurnitureStyle("world_gift_book", DigitalFurnitureKind.DECOR, "纪念手账", "sage", "gift_book"),
+    )
     val styles: List<DigitalFurnitureStyle> = listOf(
         DigitalFurnitureStyle("bed_cream", DigitalFurnitureKind.BED, "奶油软床", "cream", keywords = listOf("奶油", "米白", "奶白", "柔软")),
         DigitalFurnitureStyle("bed_stripe_blue", DigitalFurnitureKind.BED, "蓝白条纹床", "sky", "stripe", listOf("条纹", "蓝白", "浅蓝")),
@@ -158,7 +163,7 @@ object DigitalFurnitureCatalog {
     )
 
     fun resolve(item: DigitalWorldItem): DigitalFurnitureStyle {
-        styles.firstOrNull { it.id == item.type }?.let { return it }
+        (giftStyles + styles).firstOrNull { it.id == item.type }?.let { return it }
         val haystack = listOf(item.type, item.name, item.appearance).joinToString(" ").lowercase()
         val kind = kindFor(haystack)
         val candidates = styles.filter { it.kind == kind }

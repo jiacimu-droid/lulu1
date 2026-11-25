@@ -116,6 +116,38 @@ class SkyfallLedgerTest {
         assertNotNull(book.receiptCard(key, "role:a", "user"))
     }
 
+    @Test fun wardrobeAndFoodAreOwnedPersistentAndDoNotDuplicate() {
+        app.getSharedPreferences("skyfall_wallets_v1", Context.MODE_PRIVATE).edit().clear().commit()
+        val book=SkyfallLedger(app)
+        assertThrows(IllegalArgumentException::class.java) { book.wear("user","奶油衬衫") }
+        book.buy("user","你","user","奶油衬衫",150)
+        book.buy("user","你","user","奶油碎花连衣裙",340)
+        book.wear("user","奶油衬衫",true);book.wear("user","奶油衬衫",true)
+        assertEquals("奶油衬衫",SkyfallLedger(app).appearance("user").clothes["top"])
+        book.wear("user","奶油碎花连衣裙",true)
+        assertNull(book.appearance("user").clothes["top"])
+        assertEquals("奶油碎花连衣裙",book.appearance("user").clothes["dress"])
+        book.buy("user","你","user","珍珠奶茶",25)
+        assertEquals(4,book.useFood("user","珍珠奶茶"))
+        assertEquals(1,book.inventoryCount("user","珍珠奶茶"))
+        assertEquals(4,SkyfallLedger(app).remainingServings("user","珍珠奶茶"))
+        repeat(4) { book.useFood("user","珍珠奶茶") }
+        assertEquals(0,book.inventoryCount("user","珍珠奶茶"))
+        assertThrows(IllegalArgumentException::class.java) { book.useFood("user","珍珠奶茶") }
+    }
+    @Test fun placedGiftKeepsOriginAndCannotBeDuplicated() {
+        app.getSharedPreferences("skyfall_wallets_v1", Context.MODE_PRIVATE).edit().clear().commit()
+        val book=SkyfallLedger(app)
+        book.buy("role:a","甲","user","毛绒玩偶",150)
+        val id=book.placeGift("user","毛绒玩偶")
+        book.moveGift("user",id,"xy:600,550")
+        val gift=SkyfallLedger(app).placedGifts("user").single()
+        assertEquals("role:a",gift.giver); assertEquals("xy:600,550",gift.position)
+        assertThrows(IllegalArgumentException::class.java) { book.placeGift("user","毛绒玩偶") }
+        book.storeGift("user",id);assertTrue(book.placedGifts("user").isEmpty())
+        assertEquals(1,book.inventoryCount("user","毛绒玩偶"))
+    }
+
     @Test fun oldWalletAndPendingFurnitureSurviveWithoutSecondCharge() {
         val prefs = app.getSharedPreferences("skyfall_wallets_v1", Context.MODE_PRIVATE)
         val old = JSONObject().put("wallets", JSONObject().put("role:one", JSONObject().put("coins", 720L)))

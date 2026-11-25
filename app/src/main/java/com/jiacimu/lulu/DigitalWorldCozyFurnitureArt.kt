@@ -11,6 +11,18 @@ import com.jiacimu.lulu.data.DigitalFurnitureKind
 /** Hand-drawn, orthographic pixel furniture. The visible footprint remains the actual collision box. */
 internal fun DrawScope.drawCozyPixelFurniture(prop: DigitalRoomProp, base: Color): Boolean {
     val kind = prop.style.kind
+    if (prop.style.pattern.startsWith("gift_")) {
+        val b = prop.bounds
+        withTransform({ translate(b.left,b.top); scale(b.width/24f,b.height/24f,pivot=Offset.Zero) }) {
+            fun px(c:Color,x:Int,y:Int,w:Int,h:Int) { drawRect(c,Offset(x.toFloat(),y.toFloat()),Size(w.toFloat(),h.toFloat())) }
+            val ink=Color(0xFF77564C); val cream=Color(0xFFF4D8B8);val rose=Color(0xFFD88FA1);val green=Color(0xFF789B78)
+            when(prop.style.pattern) {
+                "gift_flower" -> {px(ink,7,12,10,10);px(Color(0xFFE9C9A8),8,13,8,8);px(green,11,3,2,12);px(green,6,7,6,2);px(green,13,6,5,2);px(rose,4,1,7,7);px(rose,13,0,7,7);px(Color(0xFFF4D595),6,3,3,3);px(Color(0xFFF4D595),15,2,3,3)}
+                "gift_plush" -> {px(ink,3,2,6,6);px(ink,15,2,6,6);px(ink,5,5,14,11);px(cream,6,6,12,9);px(ink,7,14,10,9);px(cream,8,15,8,7);px(cream,4,16,4,5);px(cream,16,16,4,5);px(ink,8,8,2,2);px(ink,14,8,2,2);px(rose,10,14,4,2);px(ink,11,11,2,1)}
+                else -> {px(ink,4,2,16,20);px(green,5,3,14,17);px(cream,7,19,12,2);px(Color(0xFFF3D4A5),8,7,8,1);px(Color(0xFFF3D4A5),8,9,5,1);px(rose,15,2,2,7)}
+            }
+        }; return true
+    }
     if (kind !in setOf(DigitalFurnitureKind.SOFA,DigitalFurnitureKind.BED,DigitalFurnitureKind.TABLE,
         DigitalFurnitureKind.COFFEE_TABLE,DigitalFurnitureKind.DESK,DigitalFurnitureKind.CHAIR,DigitalFurnitureKind.NIGHTSTAND,
         DigitalFurnitureKind.SHELF,DigitalFurnitureKind.CABINET,DigitalFurnitureKind.TV)) return false

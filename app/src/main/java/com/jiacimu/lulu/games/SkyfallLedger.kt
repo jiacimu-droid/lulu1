@@ -314,13 +314,15 @@ internal class SkyfallLedger(context: Context) {
         WorldAppearance(worn.keys().asSequence().associateWith { worn.optString(it) },
             held.optString("sku").takeIf { held.optLong("until") > now }.orEmpty(), held.optLong("until"))
     }
-    fun wear(id: String, sku: String) = synchronized(lock) {
+    fun wear(id: String, sku: String, equip: Boolean? = null) = synchronized(lock) {
         val product = com.jiacimu.lulu.data.DigitalWorldEconomy.byName(sku) ?: error("商品不存在")
         require(product.slot.isNotBlank()) { "不是服饰" }
         val db = read()
         require(inventory(db, id).optInt(sku) > 0) { "没有这件服饰" }
         val worn = personalObject(db, "worldWear", id)
-        if (worn.optString(product.slot) == sku) worn.remove(product.slot) else {
+        val wasWorn = worn.optString(product.slot) == sku
+        val shouldWear = equip ?: !wasWorn
+        if (!shouldWear) { if (wasWorn) worn.remove(product.slot) } else {
             if (product.slot == "dress") { worn.remove("top"); worn.remove("bottom") }
             if (product.slot in setOf("top", "bottom")) worn.remove("dress")
             worn.put(product.slot, sku)
@@ -350,6 +352,39 @@ internal class SkyfallLedger(context: Context) {
         held.put("sku", sku).put("until", System.currentTimeMillis() + 3500L)
         save(db)
         remaining
+    }
+
+    data class PlacedGift(val id: String, val sku: String, val position: String, val giver: String, val at: Long)
+    fun placedGifts(id: String): List<PlacedGift> = synchronized(lock) {
+        val placed = personalObject(read(), "worldPlacedGifts", id)
+        placed.keys().asSequence().mapNotNull { key -> placed.optJSONObject(key)?.let {
+            PlacedGift(key, it.optString("sku"), it.optString("position"), it.optString("giver"), it.optLong("at"))
+        } }.toList()
+    }
+    fun placeGift(id: String, sku: String): String = synchronized(lock) {
+        val product = com.jiacimu.lulu.data.DigitalWorldEconomy.byName(sku) ?: error("未知物品")
+        require(product.id in setOf("flower","plush","book")) { "这件物品不支持摆放" }
+        val db = read()
+        val placed = personalObject(db, "worldPlacedGifts", id)
+        val used = placed.keys().asSequence().count { placed.optJSONObject(it)?.optString("sku") == sku }
+        require(used < inventory(db,id).optInt(sku)) { "已把全部同款物品放在家中" }
+        val rs = receipts(db)
+        val receipt = rs.keys().asSequence().filter { key -> val row=rs.optJSONObject(key); row?.optString("recipient") == id && row.optString("sku") == sku && !placed.has("gift:$key") }
+            .sortedBy { rs.optJSONObject(it)?.optLong("at") ?: 0L }.firstOrNull()
+        val key = if(receipt != null) "gift:$receipt" else "gift:" + UUID.randomUUID()
+        val row = receipt?.let { rs.optJSONObject(it) }
+        placed.put(key, JSONObject().put("sku",sku).put("position","待布置").put("giver",row?.optString("owner").orEmpty()).put("at",row?.optLong("at") ?: 0L))
+        save(db)
+        key
+    }
+    fun moveGift(id: String, key: String, position: String) = synchronized(lock) {
+        val db = read(); val placed = personalObject(db,"worldPlacedGifts",id)
+        val gift = placed.optJSONObject(key) ?: error("物品不在这个家中")
+        gift.put("position",position); save(db)
+    }
+    fun storeGift(id: String, key: String) = synchronized(lock) {
+        val db = read(); val placed = personalObject(db,"worldPlacedGifts",id)
+        require(placed.has(key)) { "物品不在这个家中" }; placed.remove(key); save(db)
     }
 
     fun inventoryCount(id: String, sku: String): Int = synchronized(lock) {

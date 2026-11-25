@@ -4,6 +4,8 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -163,6 +165,7 @@ internal fun WorldOwnerHomeItemsDialog(onDismiss: () -> Unit) {
     val world by DigitalWorldStore.state.collectAsState()
     val goods = remember(rev) { ledger.inventoryItems("user") }
     val outfit = remember(rev) { ledger.appearance("user") }
+    val placed = remember(rev) { ledger.placedGifts("user") }
     val furniture = world.items.filter { it.ownerCharacterId == DigitalWorldStore.OWNER_HOME_ID }
     var mode by remember { mutableStateOf(0) }
     var message by remember { mutableStateOf("") }
@@ -173,7 +176,7 @@ internal fun WorldOwnerHomeItemsDialog(onDismiss: () -> Unit) {
     AlertDialog(onDismissRequest = onDismiss, title = { Text("我的家 · 物品") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("物品", "家具", "买家具", "衣柜").forEachIndexed { index, title ->
                         FilterChip(selected = mode == index, onClick = { mode = index }, label = { Text(title) })
                     }
@@ -187,6 +190,9 @@ internal fun WorldOwnerHomeItemsDialog(onDismiss: () -> Unit) {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text("${entry.key} ×${entry.value}")
                                     val product = DigitalWorldEconomy.byName(entry.key)
+                                    if (product?.id in setOf("flower","plush","book")) {
+                                        TextButton(enabled = placed.count { it.sku == entry.key } < entry.value, onClick = { runCatching { ledger.placeGift("user",entry.key) }.onSuccess { message = "已放到房间，可自由布置" }.onFailure { message = it.message.orEmpty() } }) { Text("摆出") }
+                                    }
                                     if (product != null && product.servings > 0) {
                                         Column { Text("${ledger.remainingServings("user",entry.key)}/${product.servings}份", fontSize = 11.sp)
                                             TextButton(onClick = { runCatching { ledger.useFood("user", entry.key) }.onSuccess { message = if(it == 0) "已享用完${entry.key}" else "剩余 $it 份" }.onFailure { message = it.message.orEmpty() } }) { Text("享用一口") }
@@ -196,7 +202,11 @@ internal fun WorldOwnerHomeItemsDialog(onDismiss: () -> Unit) {
                             }
                         }
                         1 -> {
-                            if (furniture.isEmpty()) item { Text("还没有家具") }
+                            if (furniture.isEmpty() && placed.isEmpty()) item { Text("还没有家具") }
+                            items(placed, key = { it.id }) { gift -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Column(Modifier.weight(1f)) { Text(gift.sku); if(gift.giver.isNotBlank()) Text("来自 " + walletName(gift.giver), fontSize = 11.sp) }
+                                TextButton(onClick = { ledger.storeGift("user",gift.id) }) { Text("收起") }
+                            } }
                             items(furniture, key = { it.id }) { item ->
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Column(Modifier.weight(1f)) { Text(item.name); Text(item.position, fontSize = 11.sp) }
@@ -245,4 +255,38 @@ internal fun WorldOwnerHomeItemsDialog(onDismiss: () -> Unit) {
                 runCatching { DigitalWorldStore.buyOwnerFurniture(id, request) }.onSuccess { message = "家具已送到家"; buying = null }.onFailure { message = it.message.orEmpty() }
             }) { Text("确认购买") } }, dismissButton = { TextButton(onClick = { buying = null }) { Text("取消") } })
     }
+}
+
+
+@Composable
+internal fun WorldSceneBagDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val ledger = remember(context) { SkyfallLedger(context) }
+    val rev by SkyfallLedger.revisions.collectAsState()
+    val goods = remember(rev) { ledger.inventoryItems("user") }
+    val outfit = remember(rev) { ledger.appearance("user") }
+    var error by remember { mutableStateOf("") }
+    AlertDialog(onDismissRequest = onDismiss, title = { Text("随身物品") }, text = {
+        Column {
+            if(error.isNotBlank()) Text(error, color=MaterialTheme.colorScheme.error)
+            LazyColumn(Modifier.heightIn(max=350.dp)) {
+                val available = goods.entries.filter { entry -> DigitalWorldEconomy.byName(entry.key)?.let { it.servings>0 || it.slot.isNotBlank() } == true }
+                if(available.isEmpty()) item { Text("暂时没有饮食或服饰，可去生活商店购买") }
+                items(available,key={it.key}) { entry ->
+                    val product = requireNotNull(DigitalWorldEconomy.byName(entry.key))
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
+                        Column(Modifier.weight(1f)) {
+                            Text("${entry.key} ×${entry.value}")
+                            if(product.servings>0) Text("当前这份剩余 ${ledger.remainingServings("user",entry.key)}/${product.servings}",fontSize=11.sp)
+                        }
+                        TextButton(onClick = {
+                            runCatching {
+                                if(product.servings>0) ledger.useFood("user",entry.key) else ledger.wear("user",entry.key)
+                            }.onSuccess { onDismiss() }.onFailure { error=it.message.orEmpty() }
+                        }) { Text(if(product.servings>0) "享用一口" else if(entry.key in outfit.clothes.values) "取下" else "穿戴") }
+                    }
+                }
+            }
+        }
+    }, confirmButton={TextButton(onClick=onDismiss){Text("关闭")}})
 }
