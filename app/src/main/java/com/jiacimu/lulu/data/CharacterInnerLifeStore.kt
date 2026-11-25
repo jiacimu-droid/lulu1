@@ -322,6 +322,7 @@ object CharacterInnerLifeStore {
             if (pending.id == id || (coalesceDue && !pending.dueAt.isAfter(now))) {
                 if (!pending.fallback) item.put("reviewedPlan", pending.token)
                 item.put("reviewedAt", now.toString()).remove("fallbackReviewAt")
+                CharacterMotiveProgress.consumeAttentionDue(item, now)
                 CharacterMotiveProgress.ensureFollowUp(item, nextMotiveReviewAt(role, root, now), now)
             }
         }
@@ -345,6 +346,7 @@ object CharacterInnerLifeStore {
         val plan = CharacterMotiveReview.from(motive) ?: return false
         if (plan.token != token || now.isBefore(plan.dueAt)) return false
         if (!plan.fallback) motive.put("skippedReviewPlan", plan.token)
+        if (plan.attention) CharacterMotiveProgress.clearAttention(motive)
         motive.remove("fallbackReviewAt")
         CharacterMotiveProgress.ensureFollowUp(motive, nextMotiveReviewAt(role, root, now), now)
         save(role, root)
@@ -871,6 +873,7 @@ object CharacterInnerLifeStore {
                             item.put("status", "achieved").put("closedAt", now.toString())
                                 .put("closedBecause", reason).put("closureEvidenceId", proofId)
                                 .remove("waitingFor")
+                            CharacterMotiveProgress.clearAttention(item)
                             continue
                         }
                         if (op == "revise") {
@@ -888,6 +891,7 @@ object CharacterInnerLifeStore {
                         if (op == "release") {
                             item.put("status", "released").put("closedAt", now.toString())
                                 .put("closedBecause", reason).put("closureEvidenceId", evidenceId)
+                            CharacterMotiveProgress.clearAttention(item)
                         } else {
                             if (op != "revise") item.put("status", if (op == "pause") "paused" else "active")
                             CharacterMotiveProgress.applyPlan(item, change, evidenceId, now)
@@ -1265,11 +1269,8 @@ object CharacterInnerLifeStore {
             .firstOrNull { it.optString("id") == motiveId } ?: return
         val previous = motive.optJSONArray("outcomes") ?: JSONArray()
         if ((0 until previous.length()).any { previous.optJSONObject(it)?.optString("id") == receiptId }) return
-        val dueReview = CharacterMotiveReview.from(motive)?.takeIf { !it.dueAt.isAfter(now) }
-        if (dueReview != null) {
-            if (!dueReview.fallback) motive.put("reviewedPlan", dueReview.token)
-            motive.put("reviewedAt", now.toString()).remove("fallbackReviewAt")
-        }
+        // An executor receipt is not a new model perception and cannot
+        // consume a due goal review. Preserve it for the owner's next decision.
         motive.put("lastAttemptOutcome", if (success) "delivered_waiting_feedback" else "needs_review")
         motive.put("lastAttemptAt", now.toString())
         if (success && CharacterMotiveState.isActive(motive)) {

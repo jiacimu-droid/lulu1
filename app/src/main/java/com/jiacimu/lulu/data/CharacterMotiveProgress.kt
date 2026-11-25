@@ -6,7 +6,65 @@ import java.time.Instant
 
 /** One read-only view of a motive plan; authoritative state remains in innerLife.motives. */
 internal object CharacterMotiveProgress {
-    private val planFields = listOf("nextStep", "waitingFor", "reviewAfter", "successCondition", "stopCondition", "completionKind")
+    private val planFields = listOf("nextStep", "waitingFor", "reviewAfter", "targetAt", "successCondition", "stopCondition", "completionKind")
+    internal const val DEFAULT_ATTENTION_LEASE_SECONDS = 600L
+    internal const val MAX_ATTENTION_LEASE_SECONDS = 1800L
+
+    internal fun clearAttention(motive: JSONObject) {
+        listOf("reviewEverySeconds", "reviewUntil", "attentionReviewAt").forEach { motive.remove(it) }
+    }
+
+    internal fun attentionInterval(motive: JSONObject): Long? =
+        motive.optLong("reviewEverySeconds").takeIf { it in setOf(60L, 150L, 300L) }
+
+    internal fun attentionUntil(motive: JSONObject): Instant? =
+        runCatching { Instant.parse(motive.optString("reviewUntil")) }.getOrNull()
+
+    /** No urgency is inferred from the wording or priority of the goal.
+     * The same model explicitly chooses a bounded, renewable attention lease. */
+    private fun applyAttention(target: JSONObject, proposal: JSONObject, now: Instant): Boolean {
+        if (!proposal.has("reviewEverySeconds")) return false
+        val raw = proposal.opt("reviewEverySeconds") as? Number ?: return false
+        val seconds = raw.toLong()
+        if (raw.toDouble() != seconds.toDouble() || seconds !in setOf(0L, 60L, 150L, 300L)) return false
+        if (seconds == 0L) {
+            val hadAttention = attentionInterval(target) != null
+            clearAttention(target)
+            return hadAttention
+        }
+        val until = if (proposal.has("reviewUntil")) {
+            runCatching { Instant.parse(proposal.optString("reviewUntil")) }.getOrNull()
+                ?.takeIf { it.isAfter(now) } ?: return false
+        } else now.plusSeconds(DEFAULT_ATTENTION_LEASE_SECONDS)
+        val bounded = minOf(until, now.plusSeconds(MAX_ATTENTION_LEASE_SECONDS))
+        val existing = runCatching { Instant.parse(target.optString("attentionReviewAt")) }.getOrNull()
+        val next = if (attentionInterval(target) == seconds && existing != null && existing.isAfter(now))
+            minOf(existing, now.plusSeconds(seconds)) else now.plusSeconds(seconds)
+        val before = target.toString()
+        target.put("reviewEverySeconds", seconds).put("reviewUntil", bounded.toString())
+        if (!next.isAfter(bounded)) target.put("attentionReviewAt", next.toString())
+        else target.remove("attentionReviewAt")
+        return before != target.toString()
+    }
+
+    internal fun consumeAttentionDue(motive: JSONObject, at: Instant) {
+        val due = runCatching { Instant.parse(motive.optString("attentionReviewAt")) }.getOrNull()
+        if (due != null && !due.isAfter(at)) motive.remove("attentionReviewAt")
+    }
+
+    private fun maintainAttention(motive: JSONObject, now: Instant) {
+        val seconds = attentionInterval(motive) ?: return
+        val until = attentionUntil(motive)
+        if (until == null || !until.isAfter(now)) {
+            clearAttention(motive)
+            return
+        }
+        val old = runCatching { Instant.parse(motive.optString("attentionReviewAt")) }.getOrNull()
+        if (old != null && !old.isAfter(until)) return
+        val next = now.plusSeconds(seconds)
+        if (!next.isAfter(until)) motive.put("attentionReviewAt", next.toString())
+        else motive.remove("attentionReviewAt")
+    }
 
     fun applyPlan(target: JSONObject, proposal: JSONObject, evidenceId: String, now: Instant) {
         var changed = false
@@ -16,6 +74,9 @@ internal object CharacterMotiveProgress {
             val clean = when (key) {
                 "reviewAfter" -> value.takeIf {
                     it.isBlank() || runCatching { !Instant.parse(it).isBefore(now) }.getOrDefault(false)
+                }
+                "targetAt" -> value.takeIf {
+                    it.isBlank() || runCatching { Instant.parse(it) }.isSuccess
                 }
                 "completionKind" -> value.takeIf { it in setOf("", "effect", "execution") }
                 // These are authored semantic conditions, not display summaries.
@@ -30,6 +91,9 @@ internal object CharacterMotiveProgress {
                 changed = true
             }
         }
+        if (CharacterMotiveState.isActive(target)) {
+            if (applyAttention(target, proposal, now)) changed = true
+        } else clearAttention(target)
         if (changed) {
             target.put("planEvidenceId", evidenceId.take(220))
             // Revising a next step does not silently book the old past clock
@@ -57,12 +121,18 @@ internal object CharacterMotiveProgress {
         motive.optString("stopCondition").trim().takeIf(String::isNotBlank)?.let { add("停止/暂缓条件：$it") }
         motive.optString("nextStep").trim().takeIf(String::isNotBlank)?.let { add("拟议下一步：$it") }
         motive.optString("waitingFor").trim().takeIf(String::isNotBlank)?.let { add("正在等待：$it") }
+        motive.optString("targetAt").trim().takeIf(String::isNotBlank)?.let { add("本人希望达成的时间：$it（不是完成证明）") }
         motive.optString("reviewAfter").trim().takeIf(String::isNotBlank)?.let { add("重新考虑时间：$it") }
+        attentionInterval(motive)?.let { seconds ->
+            add("本人选择的目标感知：每${seconds}秒；本段授权至${motive.optString("reviewUntil")}，可续、降频或停止")
+        }
+        motive.optString("attentionReviewAt").trim().takeIf(String::isNotBlank)?.let { add("下一次目标感知：$it") }
     }.joinToString("；")
 
     /** A recovery opportunity at the existing perception cadence, not an authored appointment. */
     fun ensureFollowUp(motive: JSONObject, fallbackAt: Instant, now: Instant) {
         if (!CharacterMotiveState.isActive(motive)) return
+        maintainAttention(motive, now)
         val explicit = runCatching { Instant.parse(motive.optString("reviewAfter")) }.getOrNull()
         if (explicit != null && explicit.isAfter(now)) return
         val existing = runCatching { Instant.parse(motive.optString("fallbackReviewAt")) }.getOrNull()
@@ -110,6 +180,7 @@ internal object CharacterMotiveProgress {
     fun invalidatePlanIfSourceDeleted(motive: JSONObject, eventId: String): Boolean {
         if (motive.optString("planEvidenceId") != eventId) return false
         planFields.forEach { motive.remove(it) }
+        clearAttention(motive)
         motive.remove("fallbackReviewAt")
         motive.remove("planEvidenceId")
         return true

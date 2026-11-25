@@ -19,7 +19,7 @@ import java.util.concurrent.TimeUnit
 
 /** A scheduling projection of innerLife.motives, never another goal ledger. */
 internal data class CharacterMotiveReview(val id: String, val dueAt: Instant, val token: String,
-                                        val fallback: Boolean = false) {
+                                        val fallback: Boolean = false, val attention: Boolean = false) {
     companion object {
         /**
          * WorkManager/OEM battery restrictions often delay a review well past
@@ -41,17 +41,23 @@ internal data class CharacterMotiveReview(val id: String, val dueAt: Instant, va
                 if (motive.optString("successCondition").isNotBlank() || motive.optString("stopCondition").isNotBlank())
                     fields.addAll(listOf(motive.optString("successCondition"), motive.optString("stopCondition")))
                 if (motive.optString("completionKind") == "execution") fields.add("execution")
+                if (field == "targetAt" || field == "attentionReviewAt") fields.add(field)
                 val content = fields.joinToString("\u0000")
                 val token = MessageDigest.getInstance("SHA-256").digest(content.toByteArray())
                     .joinToString("") { "%02x".format(it) }
-                return CharacterMotiveReview(id, at, token, field == "fallbackReviewAt")
+                return CharacterMotiveReview(id, at, token, field == "fallbackReviewAt", field == "attentionReviewAt")
             }
-            val explicit = candidate("reviewAfter")
             val reviewedAt = runCatching { Instant.parse(motive.optString("reviewedAt")) }.getOrNull()
-            if (explicit != null && motive.optString("reviewedPlan") != explicit.token &&
-                motive.optString("skippedReviewPlan") != explicit.token &&
-                (reviewedAt == null || explicit.dueAt.isAfter(reviewedAt))) return explicit
-            return candidate("fallbackReviewAt")
+            fun unreviewed(plan: CharacterMotiveReview): Boolean =
+                motive.optString("reviewedPlan") != plan.token &&
+                    motive.optString("skippedReviewPlan") != plan.token &&
+                    (reviewedAt == null || plan.dueAt.isAfter(reviewedAt))
+            val attention = candidate("attentionReviewAt")?.takeIf { plan ->
+                CharacterMotiveProgress.attentionInterval(motive) != null &&
+                    CharacterMotiveProgress.attentionUntil(motive)?.let { !plan.dueAt.isAfter(it) } == true
+            }
+            return listOfNotNull(candidate("reviewAfter"), candidate("targetAt"), attention)
+                .filter(::unreviewed).minByOrNull { it.dueAt } ?: candidate("fallbackReviewAt")
         }
 
         fun pending(state: JSONObject): List<CharacterMotiveReview> =
@@ -83,9 +89,8 @@ internal object CharacterMotiveReviewScheduler {
 
     fun schedule(context: Context, role: String, state: JSONObject, force: Boolean = false) {
         val policy = ProactivePerceptionPolicyStore.get(role)
-        // Unscheduled wishes ride the existing ordinary perception pulse.
-        // Only the role's authored time gets a dedicated wake; otherwise a
-        // large goal set could accidentally create one paid loop per batch.
+        // One earliest dedicated wake for this role, not one loop per goal.
+        // Ordinary fallback still rides the existing ordinary perception pulse.
         val next = CharacterMotiveReview.pending(state).firstOrNull { !it.fallback }
         if (!policy.enabled || next == null) { submitted.remove(role); return }
         val due = CharacterMotiveReview.eligibleAt(next.dueAt, policy, ZoneId.systemDefault())
@@ -125,7 +130,12 @@ class CharacterMotiveReviewWorker(context: Context, params: WorkerParameters) : 
         val due = CharacterMotiveReview.eligibleAt(pending.dueAt, policy, ZoneId.systemDefault())
         val now = Instant.now()
         if (now.isBefore(due)) return Result.retry()
-        if (CharacterMotiveReview.tooLateForDedicatedReview(due, now)) {
+        val leaseEnded = pending.attention &&
+            CharacterMotiveState.active(CharacterInnerLifeStore.snapshot(role).optJSONArray("motives"))
+                .firstOrNull { it.optString("id") == id }?.let {
+                    CharacterMotiveProgress.attentionUntil(it)?.isBefore(now) != false
+                } != false
+        if (leaseEnded || CharacterMotiveReview.tooLateForDedicatedReview(due, now)) {
             // An hours-old check is not an order to contact someone. Retain
             // its still-open motive for ordinary perception, without marking
             // an appraisal that never happened.
@@ -135,10 +145,11 @@ class CharacterMotiveReviewWorker(context: Context, params: WorkerParameters) : 
         // The ordinary per-person owner claims the exact plan after checking
         // call/unread ownership. A busy conversation defers, never consumes it.
         ProactivePerceptionRuntime.runDueCycle(applicationContext,
-            "持续动机到期复查：检查本人已保存的下一步、真实结果和新证据，自行选择继续、等待或放下",
+            if (pending.attention) "目标高频感知：检查本人目标的时限、实际反馈和上次行动效果，自主选择下一步、续期、降频或暂停；不重复旧动作"
+            else "持续动机到期复查：检查本人已保存的下一步、真实结果和新证据，自行选择继续、等待或放下",
             // An authored future review is the role's own chosen wake. Cadence
             // recovery remains a quiet background assessment, not forced online life.
-            targetCharacterId = role, force = true, preserveOffline = pending.fallback,
+            targetCharacterId = role, force = true, preserveOffline = pending.fallback || pending.attention,
             motiveReviewId = id, motiveReviewToken = token)
         val remains = CharacterMotiveReview.pending(CharacterInnerLifeStore.snapshot(role))
             .any { it.id == id && it.token == token }
