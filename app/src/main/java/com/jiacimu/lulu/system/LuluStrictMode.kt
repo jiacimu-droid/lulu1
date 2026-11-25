@@ -62,6 +62,9 @@ internal object LuluStrictMode {
 
     internal fun usesFastEnforcer(mode: String) = mode == "home" || mode == "lockdown"
 
+    internal fun highFrequency(session: JSONObject): Boolean =
+        session.optBoolean("highFrequency", true)
+
     internal fun reportEnforcement(id: String, detail: String) {
         enforcementDiagnostic = id to detail
     }
@@ -188,6 +191,9 @@ internal object LuluStrictMode {
         // exemption or verify success; fail closed instead of a lock/retry loop.
         if (mode != "observe" && LuluAccessibilityService.ownerHomePackage(context) == null)
             return response(false, "unavailable", "无法确认默认手机桌面，请先设置默认桌面或检查系统权限")
+        if (args.has("highFrequency") && args.opt("highFrequency") !is Boolean)
+            return response(false, "invalid", "highFrequency 必须为 true 或 false")
+        val fastReview = args.optBoolean("highFrequency", previous?.let(::highFrequency) ?: true)
         val goal = args.optString("goal", previous?.optString("goal").orEmpty()).trim()
         if (goal.isBlank() || goal.length > 160)
             return response(false, "invalid", "请由角色提供本次具体监督目标（1至160字）")
@@ -230,6 +236,7 @@ internal object LuluStrictMode {
         val session = JSONObject()
             .put("id", previous?.optString("id") ?: UUID.randomUUID().toString())
             .put("characterId", role).put("mode", mode).put("goal", goal)
+            .put("highFrequency", fastReview)
             .put("origin", if (LuluUsageLock.roleAuthorized(context, role)) "usage_guard" else previous?.optString("origin", "standalone") ?: "standalone")
             .put("startedAt", previous?.optLong("startedAt") ?: now)
             .put("endsAt", minOf(now + duration * 60_000L,
@@ -243,7 +250,7 @@ internal object LuluStrictMode {
         lastPackage = ""
         lastObservationAt = 0L
         lastReturnAttemptAt = 0L
-        if (previous == null) {
+        if (previous == null || fastReview != highFrequency(previous)) {
             prefs(context).edit().putLong("lastReview", now).apply()
             reviewDiagnostic = null
         }
@@ -259,12 +266,12 @@ internal object LuluStrictMode {
             record(role, "strict-mode-" + session.optString("id") + "-" + now,
                 "角色目标=" + goal + "；监督方式=" + mode + "；安全租约到期=" +
                     Instant.ofEpochMilli(session.optLong("endsAt")) +
-                    "；禁止应用=" + blocked.joinToString() + "；例外应用=" + exceptions.joinToString() +
+                    "；高频感知=" + fastReview + "；禁止应用=" + blocked.joinToString() + "；例外应用=" + exceptions.joinToString() +
                     "。主人可随时退出", EventEvidenceKind.ToolResult)
         }
         return JSONObject().put("success", true).put("status", "active")
             .put("sessionId", session.optString("id"))
-            .put("mode", mode).put("goal", goal)
+            .put("mode", mode).put("goal", goal).put("highFrequency", fastReview)
             .put("endsAt", Instant.ofEpochMilli(session.optLong("endsAt")).toString())
             .put("summary", "目标监督已启动或调整；安全租约到期不代表目标已完成").toString()
     }
@@ -280,7 +287,8 @@ internal object LuluStrictMode {
             .put("endsAt", Instant.ofEpochMilli(state.optLong("endsAt")).toString())
             .put("execution", enforcementStatus(context))
             .put("review", reviewStatus(context))
-            .put("reviewIntervalSeconds", REVIEW_GAP / 1000)
+            .put("highFrequency", highFrequency(state))
+            .put("reviewIntervalSeconds", if (highFrequency(state)) REVIEW_GAP / 1000 else 0)
             .put("recent", prefs(context).getString("recent_" + state.optString("id"), "[]"))
             .toString()
     }
@@ -309,7 +317,7 @@ internal object LuluStrictMode {
     internal fun reviewAllowed(context: Context, id: String, role: String): Boolean {
         val session = active(context) ?: return false
         return id.isNotBlank() && session.optString("id") == id &&
-            session.optString("characterId") == role &&
+            session.optString("characterId") == role && highFrequency(session) &&
             LuluAccessibilityService.state.value.connected &&
             (session.optString("mode") == "observe" || LuluScreenAwareness.directReturnAllowed(context)) &&
             NotificationManagerCompat.from(context).areNotificationsEnabled()
@@ -318,6 +326,7 @@ internal object LuluStrictMode {
     internal fun reviewStatus(context: Context): String {
         val session = active(context) ?: return "未启用"
         val id = session.optString("id")
+        if (!highFrequency(session)) return "角色选择普通感知；本地限制仍有效"
         return reviewDiagnostic?.takeIf { it.first == id }?.second ?: "高频感知：约每1分钟复议"
     }
 
@@ -359,7 +368,7 @@ internal object LuluStrictMode {
                 if (!reviewAllowed(app, id, role)) return@launch
                 initializeBackgroundRuntime(app)
                 if (!reviewAllowed(app, id, role)) return@launch
-                val snapshot = p.getString("recent_" + id, "[]").orEmpty().take(4500)
+                val snapshot = recentObservationContext(app, id)
                 SharedExperienceTimeline.record(
                     "strict-review-" + id + "-" + now, role, "临时强制监督", "手机",
                     "本次真实状态（采样时刻=$now）：$observed；最近应用变化与拦截核验：$snapshot",
@@ -444,38 +453,61 @@ internal object LuluStrictMode {
         }, if (attempt) 650L else 100L)
     }
 
+    private fun appLabel(context: Context, pkg: String): String = runCatching {
+        context.packageManager.getApplicationLabel(context.packageManager.getApplicationInfo(pkg, 0)).toString()
+    }.getOrDefault(pkg)
+
+    /** Record the visit immediately; final exit verification is separate. */
+    fun recordAppLockAttempt(context: Context, id: String, role: String, target: String,
+        mode: String, accepted: Boolean, visitId: String) {
+        val at = Instant.now()
+        val app = appLabel(context, target)
+        writer.execute {
+            storeObservation(context.applicationContext, id, role,
+                "尝试打开 $app ($target)；模式=$mode；系统接收=$accepted；退出尚未核实",
+                JSONObject().put("kind", "attempt").put("visitId", visitId)
+                    .put("app", app).put("packageName", target).put("accepted", accepted), at.toEpochMilli())
+        }
+    }
+
     fun recordAppLockObservation(context: Context, id: String, role: String,
-        target: String, foreground: String, accepted: Boolean, mode: String = "home") {
+        target: String, foreground: String, accepted: Boolean, mode: String = "home",
+        visitId: String = UUID.randomUUID().toString(), attemptedAt: Long = System.currentTimeMillis()) {
         val launcher = if (mode == "lockdown") LuluAccessibilityService.ownerHomePackage(context) else null
         val confirmed = accepted && foreground.isNotBlank() &&
             (if (mode == "lockdown") foreground == launcher else foreground != target)
         val detail = "锁定应用=$target；模式=$mode；返回请求接收=$accepted；切回后核实=$foreground；成功=$confirmed"
         reportEnforcement(id, if (confirmed) "已核实拦截 $target" else "拦截未确认：$target；前台=$foreground")
         val at = Instant.now()
-        val app = runCatching {
-            context.packageManager.getApplicationLabel(context.packageManager.getApplicationInfo(target, 0)).toString()
-        }.getOrDefault(target)
+        val app = appLabel(context, target)
         writer.execute {
             // One durable receipt per actual visit, not every watchdog sample.
             // No extra model call is scheduled per interception.
-            SharedExperienceTimeline.record("app-lock-visit-" + UUID.randomUUID(), role,
+            SharedExperienceTimeline.record("app-lock-visit-" + visitId, role,
                 "应用锁拦截", "手机", JSONObject().put("app", app).put("packageName", target)
-                    .put("confirmed", confirmed).put("accepted", accepted).put("mode", mode).toString(),
+                    .put("confirmed", confirmed).put("accepted", accepted).put("mode", mode)
+                    .put("attemptedAt", attemptedAt).put("afterPackage", foreground).toString(),
                 occurredAt = at, sessionId = id, source = "app-lock-interception",
                 evidenceKind = EventEvidenceKind.ToolResult, triggerExtraction = false)
-            storeObservation(context.applicationContext, id, role, detail)
+            storeObservation(context.applicationContext, id, role,
+                "$app ($target)；$detail",
+                JSONObject().put("kind", "result").put("visitId", visitId)
+                    .put("app", app).put("packageName", target).put("accepted", accepted)
+                    .put("confirmed", confirmed).put("afterPackage", foreground), at.toEpochMilli())
         }
     }
 
-    private fun storeObservation(context: Context, id: String, role: String, detail: String) {
+    private fun storeObservation(context: Context, id: String, role: String, detail: String,
+        fields: JSONObject = JSONObject(), observedAt: Long = System.currentTimeMillis()) {
         if (active(context)?.optString("id") != id) return
         val now = System.currentTimeMillis()
         val p = prefs(context)
         val key = "recent_" + id
         val old = runCatching { JSONArray(p.getString(key, "[]")) }.getOrDefault(JSONArray())
         val next = JSONArray()
-        for (index in (old.length() - 9).coerceAtLeast(0) until old.length()) next.put(old.opt(index))
-        next.put(JSONObject().put("at", now).put("detail", detail))
+        for (index in (old.length() - 19).coerceAtLeast(0) until old.length()) next.put(old.opt(index))
+        next.put(fields.put("at", observedAt).put("time", Instant.ofEpochMilli(observedAt)
+            .atZone(java.time.ZoneId.systemDefault()).toString()).put("detail", detail))
         p.edit().putString(key, next.toString()).apply()
         // Evidence is consumed by the independent minute review, not a model call per switch.
     }
@@ -532,11 +564,28 @@ internal object LuluStrictMode {
         }
     }
 
+    private fun recentObservationContext(context: Context, id: String): String {
+        val arr = runCatching { JSONArray(prefs(context).getString("recent_" + id, "[]")) }
+            .getOrDefault(JSONArray())
+        return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }.takeLast(12)
+            .joinToString("\n") { row ->
+                val time = row.optString("time").ifBlank {
+                    Instant.ofEpochMilli(row.optLong("at")).atZone(java.time.ZoneId.systemDefault()).toString()
+                }
+                time + "：" + row.optString("detail") +
+                    row.optString("visitId").takeIf(String::isNotBlank)?.let { "；同次尝试ID=$it" }.orEmpty()
+            }
+    }
+
     fun modelContext(context: Context, role: String): String {
         if (role.startsWith("resident:")) return ""
         return "【角色自主目标监督】主人授权=" + (ownerGranted(context) || LuluUsageLock.roleAuthorized(context, role)) +
             "；直接切回授权=" + LuluScreenAwareness.directReturnAllowed(context) +
             "；本角色状态=" + status(context, role) + "。" +
+            (active(context)?.takeIf { it.optString("characterId") == role }
+                ?.let { "\n【本段真实应用操作记录】\n" + recentObservationContext(context, it.optString("id")) }
+                .orEmpty()) +
+            "\n一次拦截尝试和后续结果有同一 visitId，不要误算成两次打开；已尝试不等于使用成功。可按本人判断主动发私聊、提醒或继续观察，不机械发送。\n" +
             "strict_supervision 支持 start/adjust/stop/status；start 必须提供真实具体 goal，" +
             "mode=observe 只观察；mode=return 切回露露机；mode=home 限时锁定指定普通 App，重复打开会先返回并显示解锁时间，仍停在该 App 才回桌面；" +
             "mode=lockdown 是单独的全面限制模式：当你认为主人现在不该使用其他普通 App 时，" +
@@ -548,7 +597,7 @@ internal object LuluStrictMode {
             "不能仅因提示词示例就默认全面限制，也不可无目标永久开启。" +
             "你可决定何时停止或重新启动；安全租约默认最多120分钟，并不代表任务完成。" +
             "目标确证达成后主动 stop，未证实可继续或安排稍后复查。" +
-            "home/lockdown 通过主屏窗口事件和约180毫秒本地补查执行；其他观察模式约10秒检查前台；有效监督期间约每1分钟由同一角色进行真实复议（不依赖切换应用；聊天/电话优先，系统休眠可能延迟），" +
+            "home/lockdown 通过主屏窗口事件和约180毫秒本地补查执行；其他观察模式约10秒检查前台；start/adjust 可选择 highFrequency=true（约每分钟真实复议）或 false（普通节律，锁定仍有效）；默认沿用已有选择，新监督默认高频，可随时调整。角色也可在无强制监督时通过 appraisal.pendingConcerns.reviewSoon=true 选择一分钟关心回看；聊天/电话优先，系统休眠可能延迟，" +
             "不是每10秒截图或付费；锁屏、无回复并不能证明睡着。" +
             "这里只能切换前台，不能真正强停或系统级锁死第三方 App；" +
             "系统/支付/通话/隐私应用受保护，主人可从设置或通知随时关闭并撤销未来重启权。" +
