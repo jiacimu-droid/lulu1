@@ -104,6 +104,7 @@ object DigitalWorldStore {
         mutable.value = decode(prefs?.getString(KEY_STATE, null))
         economy = com.jiacimu.lulu.games.SkyfallLedger(context)
         synchronized(lock) { ensureOwnerHomeLocked(); recoverFurnitureLocked() }
+        economy.wallet("user","你")
         DigitalWorldLifeEventStore.initialize(context.applicationContext)
         DigitalWorldActivityStateStore.initialize(context.applicationContext)
         WorldLifeEpisodeStore.initialize(context.applicationContext)
@@ -113,11 +114,29 @@ object DigitalWorldStore {
     const val OWNER_HOME_ID = "__world_owner__"
     const val OWNER_HOME_CODE = "home:__world_owner__"
     private fun ensureOwnerHomeLocked() {
-        if (mutable.value.homes.containsKey(OWNER_HOME_ID)) return
+        if (mutable.value.homes.containsKey(OWNER_HOME_ID)) { ensureStarterStorageLocked(OWNER_HOME_ID,Instant.now());return }
         val home = DigitalHome(OWNER_HOME_ID, "我的家", Instant.now())
         val prior = mutable.value
         mutable.value = prior.copy(homes = prior.homes + (OWNER_HOME_ID to home))
         try { persistLocked(synchronous = true) } catch (e: Exception) { mutable.value = prior; throw e }
+        ensureStarterStorageLocked(OWNER_HOME_ID,home.createdAt)
+    }
+
+    private fun ensureStarterStorageLocked(id:String,now:Instant) {
+        val p=prefs ?: return
+        val key="starter_storage_v2:$id"
+        if(p.getBoolean(key,false))return
+        val prior=mutable.value
+        val items=prior.items.filter{it.ownerCharacterId==id}
+        val desired=listOf("cabinet_tall" to "原木高柜衣橱","cabinet_wood" to "木质收纳柜")
+        val add=desired.filterNot{(type,_)->items.any{DigitalFurnitureCatalog.resolve(it).id==type}}.take((MAX_HOME_ITEMS-items.size).coerceAtLeast(0)).map{(type,name)->
+            DigitalWorldItem("starter-$type-$id",id,type,name,name,"待布置",now,now)
+        }
+        if(add.isNotEmpty()){
+            mutable.value=prior.copy(items=prior.items+add)
+            try{persistLocked(synchronous=true)}catch(e:Exception){mutable.value=prior;throw e}
+        }
+        check(p.edit().putBoolean(key,true).commit()){ "基础收纳标记保存失败" }
     }
 
     fun arrangeOwnerFurniture(itemId: String, position: String) = synchronized(lock) {
@@ -217,6 +236,7 @@ object DigitalWorldStore {
                 }
                 val provisioned = ensureStarterShelfLocked(characterId, now)
                 if (missingLocation || provisioned) persistLocked()
+                ensureStarterStorageLocked(characterId,now)
                 return existing
             }
             val home = DigitalHome(characterId, "${displayName.ifBlank { "角色" }}的家", now)
@@ -225,8 +245,10 @@ object DigitalWorldStore {
                 characterLocations = mutable.value.characterLocations + (characterId to homeLocation(characterId)),
             )
             appendEventLocked(characterId, "home_created",
-                "${home.name}在数字世界中形成了，室内有一组可交互的基础书架，其他家具可由角色自行布置。", now)
+                "${home.name}在数字世界中形成了，室内有一组可交互的基础书架，还有基础衣柜与收纳柜，其他家具可由角色自行布置。", now)
             ensureStarterShelfLocked(characterId, now)
+            ensureStarterStorageLocked(characterId,now)
+            economy.wallet("role:$characterId",displayName)
             persistLocked()
             return home
         }
@@ -280,7 +302,7 @@ object DigitalWorldStore {
             append("尚有$remaining 个可用物品位置；")
             append(if (atHome) "此刻在本人家中" else "此刻不在本人家中")
             append("。建设、移动、移除自家物品必须本人确实在家；建设还需有空位；移动/移除必须提供确实归本人所有的 itemId。")
-            append("世界币与购物库存以权威钱包为准；未注册的货币、材料、转让能力不能靠台词凭空使用。家具需要付费购买，基础书架和原有家具无需重新购买。")
+            append("数字币与购物库存以权威钱包为准；未注册的货币、材料、转让能力不能靠台词凭空使用。家具需要付费购买，基础书架和原有家具无需重新购买。")
             append("计划制作、表达赠送意愿与实际物品变更是不同的事；执行失败应保留失败回执，不能声称已制作或已送达。")
         }
     }
@@ -337,16 +359,17 @@ object DigitalWorldStore {
             .toList()
         return buildString {
             appendLine("【数字世界权威状态｜只能据此描述，禁止凭空增加家具、房间或地点】")
-            appendLine("本人世界币余额：${economy.wallet("role:$characterId", MigratedDomainStores.characters.get(characterId).displayName)}；家具按目录价格购买，不能凭空生成。")
+            appendLine("本人数字币余额：${economy.wallet("role:$characterId", MigratedDomainStores.characters.get(characterId).displayName)}；家具按目录价格购买，不能凭空生成。")
             economy.transactionSummary("role:$characterId").take(4).takeIf { it.isNotEmpty() }?.let { appendLine("近期本人收支：${it.joinToString("；")}") }
             val ownedWallet="role:$characterId"
             economy.giftOrigins(ownedWallet).take(8).takeIf{it.isNotEmpty()}?.let { gifts -> appendLine("本人真实收到的礼物历史："+gifts.joinToString("；"){ "${it.sku}（来自${it.from}，凭证${it.receiptId}）" }) }
             economy.placedGifts(ownedWallet).takeIf{it.isNotEmpty()}?.let { gifts -> appendLine("本人摆出的纪念品："+gifts.joinToString("；"){ "${it.sku}，itemId=${it.id}，位置=${it.position}" }) }
-            appendLine("本人随身物品：${economy.inventorySummary("role:$characterId").ifBlank { "暂无付费物品" }}。")
-            appendLine("收入：庭院公共整理每日一次120世界币；在岗居民按真实到岗时段180；竞技胜者150。可在生活商店购买、送主人礼物；赠送只是物品到账，不代表对方已使用。")
+            appendLine("本人随身物品与衣柜：${economy.bagItems(ownedWallet).entries.joinToString("、"){"${it.key}×${it.value}"}.ifBlank{"暂无商品"}}。")
+            appendLine("本人家中收纳柜：${economy.storedItems(ownedWallet).entries.joinToString("、"){"${it.key}×${it.value}"}.ifBlank{"空"}}。收纳不会丢失所有权；取出后才可享用。回自己家可用 store_world_inventory / retrieve_world_inventory，sku、count、transactionId。")
+            appendLine("收入：庭院公共整理每日一次120数字币；在岗居民按真实到岗时段180；竞技胜者150。可在生活商店购买、送主人礼物；赠送只是物品到账，不代表对方已使用。")
             appendLine("本人当前穿戴：${economy.appearance("role:$characterId").clothes.values.joinToString("、").ifBlank { "基础衣装" }}。已拥有的服饰可用 digital_world_action(worldAction=wear_world_item,sku=物品确切名称,mode=equip或remove)，只能使用真实拥有的物品。食物可用 consume_world_item,sku=真实名称,finish=true或false（一次一口）；纪念品在自己家可用 place_world_item,sku=真实名称。")
             appendLine("主人有独立家园（$OWNER_HOME_CODE），赠送家具使用 gift_home_furniture、styleId、transactionId；家具目录：${DigitalFurnitureCatalog.styles.joinToString("、") { "${it.id}=${it.displayName}" }}。")
-            appendLine("家具价格：${DigitalFurnitureKind.entries.joinToString("、") { "${DigitalFurnitureCatalog.kindLabel(it)}=${DigitalWorldEconomy.furniturePrice(it)}" }} 世界币。")
+            appendLine("家具价格：${DigitalFurnitureKind.entries.joinToString("、") { "${DigitalFurnitureCatalog.kindLabel(it)}=${DigitalWorldEconomy.furniturePrice(it)}" }} 数字币。")
             appendLine("当前位置：${locationLabel(locationOf(characterId))}")
             appendLine(DigitalWorldEnvironment.snapshot(Instant.now()).context())
             appendLine(DigitalWorldActivityStateStore.contextFor(characterId))
@@ -438,7 +461,7 @@ object DigitalWorldStore {
                             .put("name", name).put("appearance", appearance).put("position", position)
                             .put("at", now.toString()))
                     recoverFurnitureLocked()
-                    "${character.displayName}花费 $price 世界币购买了“$name”，放在$position。外观：$appearance"
+                    "${character.displayName}花费 $price 数字币购买了“$name”，放在$position。外观：$appearance"
                 }
                 "move_home_item" -> {
                     require(locationOf(characterId) == homeLocation(characterId)) { "只有回到自己家中才能移动家具" }

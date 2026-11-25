@@ -208,6 +208,7 @@ internal fun DigitalWorldGameScene(
     }
     var decorating by remember(sceneKey) { mutableStateOf(false) }
     var showBag by remember(sceneKey) { mutableStateOf(false) }
+    var homeItemsMode by remember(sceneKey) { mutableStateOf<Int?>(null) }
     var cafeMenu by remember(sceneKey) { mutableStateOf(false) }
     var playerRest by remember(sceneKey) { mutableStateOf<Pair<String, ResidentPose>?>(null) }
 
@@ -993,6 +994,7 @@ internal fun DigitalWorldGameScene(
             Surface(Modifier.align(Alignment.TopEnd).padding(12.dp).zIndex(5000f), shape = RoundedCornerShape(14.dp), color = Color(0xFFF6E9D9)) {
                 TextButton(onClick = { decorating = true; tapTarget = null; pendingFurniture = null; joystick = WorldVector.Zero; menuTargetKey = null; playerRest = null }) { Text("自由布置", color = Color(0xFF634C40)) }
             }
+            homeItemsMode?.let{mode->WorldOwnerHomeItemsDialog(onDismiss={homeItemsMode=null},initialMode=mode)}
             if (decorating) WorldHomeEditor(props, onDismiss={ decorating=false }, onSave={ id,pos ->
                 if(id.startsWith("gift:")) wardrobe.moveGift("user",id,pos) else DigitalWorldStore.arrangeOwnerFurniture(id,pos)
             })
@@ -1271,6 +1273,10 @@ internal fun DigitalWorldGameScene(
                             latestObservedBehavior?.invoke("主动找${com.jiacimu.lulu.data.MigratedDomainStores.characters.get(choice.dialogueCharacterId).displayName}开始交流")
                             onCharacterClick(choice.dialogueCharacterId)
                         }
+                        choice.propActivityId in setOf("open_wardrobe","open_storage") -> {
+                            homeItemsMode=if(choice.propActivityId=="open_wardrobe")3 else 5
+                            tapTarget=null; pendingFurniture=null; joystick=WorldVector.Zero
+                        }
                         choice.venueActivityId == "open_cafe_menu" -> { cafeMenu = true; tapTarget=null; pendingFurniture=null; joystick=WorldVector.Zero }
                         choice.quickSummary != null -> {
                             val activity = choice.venueActivityId
@@ -1471,7 +1477,11 @@ private fun buildInteractionChoices(
                 ),
             )
         } else emptyList()
-        quick + shared
+        val storage=if(item.ownerCharacterId==DigitalWorldStore.OWNER_HOME_ID && target.prop.style.kind in setOf(DigitalFurnitureKind.CABINET,DigitalFurnitureKind.BASKET,DigitalFurnitureKind.NIGHTSTAND)){
+            val wardrobe=target.prop.style.pattern=="tall"
+            listOf(DigitalInteractionChoice(if(wardrobe)"打开衣柜" else "打开收纳柜",if(wardrobe)"查看真实拥有的服装" else "收起或取出物品",propActivityId=if(wardrobe)"open_wardrobe" else "open_storage"))
+        }else emptyList()
+        storage + quick + shared
     }
     is DigitalNearbyTarget.Venue -> {
         val allowed = DigitalWorldActivityCatalog.locationOptions(sceneCode).filter { it.first in target.anchor.activityIds }

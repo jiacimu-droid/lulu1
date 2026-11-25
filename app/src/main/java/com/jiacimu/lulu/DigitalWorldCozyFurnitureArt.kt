@@ -30,7 +30,7 @@ internal fun DrawScope.drawCozyPixelFurniture(prop: DigitalRoomProp, base: Color
     val deep = shade(fabric,.76f); val pale = shade(fabric,1.16f)
     drawRect(Color(0xFF755B44).copy(alpha=.14f), Offset(b.left+3f,b.bottom-b.height*.12f),Size(b.width-6f,b.height*.16f))
     withTransform({ translate(b.left,b.top); scale(b.width/48f,b.height/32f,pivot=Offset.Zero) }) {
-        fun px(c: Color,x:Int,y:Int,w:Int,h:Int) { drawRect(c,Offset(x.toFloat(),y.toFloat()),Size(w.toFloat(),h.toFloat())) }
+        fun px(c: Color,x:Int,y:Int,w:Int,h:Int) { if(w>0&&h>0)drawRect(c,Offset(x.toFloat(),y.toFloat()),Size(w.toFloat(),h.toFloat())) }
         fun soft(c:Color,x:Int,y:Int,w:Int,h:Int){
             if(w<5||h<5){if(w>0&&h>0)px(c,x,y,w,h);return}
             px(c,x+2,y,w-4,h);px(c,x,y+2,w,h-4);px(c,x+1,y+1,w-2,h-2)
