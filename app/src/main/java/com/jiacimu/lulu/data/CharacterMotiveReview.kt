@@ -20,6 +20,12 @@ import java.util.concurrent.TimeUnit
 /** A scheduling projection of innerLife.motives, never another goal ledger. */
 internal data class CharacterMotiveReview(val id: String, val dueAt: Instant, val token: String,
                                         val fallback: Boolean = false, val attention: Boolean = false) {
+    fun attentionEligible(state: JSONObject, now: Instant): Boolean =
+        !attention || CharacterMotiveState.active(state.optJSONArray("motives"))
+            .firstOrNull { it.optString("id") == id }?.let {
+                CharacterMotiveProgress.attentionUntil(it)?.let { until -> !now.isAfter(until) } == true
+            } == true
+
     companion object {
         /**
          * WorkManager/OEM battery restrictions often delay a review well past
@@ -41,8 +47,16 @@ internal data class CharacterMotiveReview(val id: String, val dueAt: Instant, va
                 if (motive.optString("successCondition").isNotBlank() || motive.optString("stopCondition").isNotBlank())
                     fields.addAll(listOf(motive.optString("successCondition"), motive.optString("stopCondition")))
                 if (motive.optString("completionKind") == "execution") fields.add("execution")
-                if (field == "targetAt" || field == "attentionReviewAt") fields.add(field)
-                val content = fields.joinToString("\u0000")
+                // A deadline and a repeated-attention slot are actual times,
+                // not a copy of mutable strategy prose. Renewing the same slot
+                // must not invalidate the still-pending worker or replay a deadline.
+                val identity = when (field) {
+                    "targetAt" -> listOf(id, at.toString(), field)
+                    "attentionReviewAt" -> listOf(id, at.toString(), field,
+                        motive.optString("reviewEverySeconds"))
+                    else -> fields
+                }
+                val content = identity.joinToString("\u0000")
                 val token = MessageDigest.getInstance("SHA-256").digest(content.toByteArray())
                     .joinToString("") { "%02x".format(it) }
                 return CharacterMotiveReview(id, at, token, field == "fallbackReviewAt", field == "attentionReviewAt")
@@ -109,6 +123,20 @@ internal object CharacterMotiveReviewScheduler {
         submitted[role] = signature
     }
 
+    /** Strict-mode and voluntary attention can share a nearby actual decision. */
+    internal fun hasImminentAttention(role: String, now: Instant, horizonMillis: Long): Boolean {
+        val policy = ProactivePerceptionPolicyStore.get(role)
+        if (!policy.enabled) return false
+        val state = CharacterInnerLifeStore.snapshot(role)
+        return CharacterMotiveReview.pending(state).any {
+            it.attention && it.attentionEligible(state, now) &&
+                !it.dueAt.isBefore(now.minusMillis(horizonMillis)) &&
+                !it.dueAt.isAfter(now.plusMillis(horizonMillis)) &&
+                !CharacterMotiveReview.eligibleAt(it.dueAt, policy, ZoneId.systemDefault())
+                    .isAfter(now.plusMillis(horizonMillis))
+        }
+    }
+
     fun restore(context: Context) {
         CharacterInnerLifeStore.characterIds().forEach { role ->
             CharacterInnerLifeStore.restoreMotiveFollowUps(role)
@@ -130,11 +158,7 @@ class CharacterMotiveReviewWorker(context: Context, params: WorkerParameters) : 
         val due = CharacterMotiveReview.eligibleAt(pending.dueAt, policy, ZoneId.systemDefault())
         val now = Instant.now()
         if (now.isBefore(due)) return Result.retry()
-        val leaseEnded = pending.attention &&
-            CharacterMotiveState.active(CharacterInnerLifeStore.snapshot(role).optJSONArray("motives"))
-                .firstOrNull { it.optString("id") == id }?.let {
-                    CharacterMotiveProgress.attentionUntil(it)?.isBefore(now) != false
-                } != false
+        val leaseEnded = !pending.attentionEligible(CharacterInnerLifeStore.snapshot(role), now)
         if (leaseEnded || CharacterMotiveReview.tooLateForDedicatedReview(due, now)) {
             // An hours-old check is not an order to contact someone. Retain
             // its still-open motive for ordinary perception, without marking

@@ -384,6 +384,8 @@ internal object LuluStrictMode {
         // now or about to run. Both consume the same live supervision context.
         if (com.jiacimu.lulu.data.RoleDayScheduleStore.hasImminentQuickConcernCheck(
                 app, role, Instant.ofEpochMilli(now), LOCAL_SAMPLE_GAP)) return
+        if (com.jiacimu.lulu.data.CharacterMotiveReviewScheduler.hasImminentAttention(
+                role, Instant.ofEpochMilli(now), LOCAL_SAMPLE_GAP)) return
         if (!reviewInFlight.compareAndSet(false, true)) return
         if (!p.edit().putLong("lastReview", now).commit()) {
             reviewInFlight.set(false)

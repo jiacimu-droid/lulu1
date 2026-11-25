@@ -124,7 +124,7 @@ internal object CharacterMotiveProgress {
         motive.optString("targetAt").trim().takeIf(String::isNotBlank)?.let { add("本人希望达成的时间：$it（不是完成证明）") }
         motive.optString("reviewAfter").trim().takeIf(String::isNotBlank)?.let { add("重新考虑时间：$it") }
         attentionInterval(motive)?.let { seconds ->
-            add("本人选择的目标感知：每${seconds}秒；本段授权至${motive.optString("reviewUntil")}，可续、降频或停止")
+            add("本人选择的目标感知：每${seconds}秒；本段关注计划至${motive.optString("reviewUntil")}，可续、降频或停止")
         }
         motive.optString("attentionReviewAt").trim().takeIf(String::isNotBlank)?.let { add("下一次目标感知：$it") }
     }.joinToString("；")
