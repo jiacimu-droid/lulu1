@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`8ac94daea8379ce80494e9876055ca256797309e`
+- 基准提交：`812f78c57af0a031d9ad11ffbc26cb65c0f2703b`
 - 分支：`main`
 - 已索引文件：1526
-- 已索引代码/文本行：329391
-- 已发现符号：4691
+- 已索引代码/文本行：329480
+- 已发现符号：4693
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -542,7 +542,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/LegacyConversationMigration.kt` | 166 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/LegacyLuluBackupImporter.kt` | 548 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/LexiconMemoryContext.kt` | 63 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt` | 1485 | 17 |
+| `app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt` | 1553 | 17 |
 | `app/src/main/java/com/jiacimu/lulu/data/LocalPerformanceRepository.kt` | 666 | 13 |
 | `app/src/main/java/com/jiacimu/lulu/data/LocationAddressCache.kt` | 41 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/LuluAppPreferences.kt` | 103 | 5 |
@@ -568,9 +568,9 @@
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryInspectionStore.kt` | 112 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryModelRuntime.kt` | 33 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryPatternNotes.kt` | 212 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/data/MemoryRecallUsageStore.kt` | 109 | 6 |
+| `app/src/main/java/com/jiacimu/lulu/data/MemoryRecallUsageStore.kt` | 127 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt` | 254 | 7 |
-| `app/src/main/java/com/jiacimu/lulu/data/MemorySemanticConsolidation.kt` | 454 | 6 |
+| `app/src/main/java/com/jiacimu/lulu/data/MemorySemanticConsolidation.kt` | 457 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemorySourceIntegrityRuntime.kt` | 42 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemorySupersessionAutomation.kt` | 235 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryValidityStore.kt` | 138 | 10 |
