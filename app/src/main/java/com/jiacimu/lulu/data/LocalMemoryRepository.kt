@@ -659,6 +659,59 @@ class LocalMemoryRepository internal constructor(
         return removed
     }
 
+    /**
+     * Only discard very weak, automatically extracted routine summaries. Original evidence
+     * and chat history remain authoritative and searchable; never use the raw-forget path.
+     * Missing/corrupt counters, manual entries, stable facts, feelings and linked tasks
+     * are not proof of expendability.
+     */
+    internal fun pruneStaleRoutineMemories(characterId: String, now: Instant = extractionClock()): Int {
+        val observed = MemoryRecallUsageStore.observationStartedAt(characterId, now) ?: return 0
+        val usage = MemoryRecallUsageStore.maintenanceSnapshot(characterId) ?: return 0
+        val cutoff = now.minus(java.time.Duration.ofDays(90))
+        val candidates = state.value.entries.asSequence()
+            .filter { it.characterId == characterId && it.isStaleRoutineSummary(cutoff, observed, usage[it.id]) }
+            .filter { MemoryValidityStore.isActive(it.id) }
+            .sortedBy { it.createdAt }
+            .filter { memory ->
+                val ids = memory.sourceIds()
+                val events = SharedExperienceTimeline.eventsByIds(characterId, ids)
+                events.size == ids.distinct().size && events.all { event ->
+                    memory.sourceRevisions[event.id] == event.revision &&
+                        event.source == "message" && event.taskId.isBlank() &&
+                        event.evidenceKind == EventEvidenceKind.CharacterStatement
+                } && memoryHasLiveSources(memory, characterId)
+            }.take(40).toList()
+        if (candidates.isEmpty()) return 0
+        var removed = emptyList<MemoryEntry>()
+        // Serialize with the canonical event deletion/edit path. Recheck usage and
+        // the complete entry before any removal, not merely the earlier candidate ID.
+        synchronized(SharedExperienceTimeline) {
+            val latestUsage = MemoryRecallUsageStore.maintenanceSnapshot(characterId) ?: return 0
+            val selected = candidates.filter { memory ->
+                memory.isStaleRoutineSummary(cutoff, observed, latestUsage[memory.id]) &&
+                    MemoryValidityStore.isActive(memory.id) && memoryHasLiveSources(memory, characterId)
+            }.toSet()
+            if (selected.isEmpty()) return 0
+            mutate { current ->
+                removed = current.entries.filter { it in selected }
+                val ids = removed.mapTo(hashSetOf(), MemoryEntry::id)
+                if (ids.isEmpty()) current else current.copy(
+                    entries = current.entries.filterNot { it.id in ids },
+                    deletedMemoryKeys = current.deletedMemoryKeys + removed.map(MemoryEntry::scopedMemoryKey),
+                    deletedMemoryIds = current.deletedMemoryIds + (characterId to
+                        (current.deletedMemoryIds[characterId].orEmpty() + ids)),
+                )
+            }
+        }
+        removed.forEach { memory ->
+            MemoryValidityStore.removeMemory(memory.id)
+            MemoryRecallUsageStore.removeMemory(characterId, memory.id)
+        }
+        if (removed.isNotEmpty()) refreshDebug("已清理 ${removed.size} 条长期未使用的低价值摘要，原始记录保留", characterId)
+        return removed.size
+    }
+
     /** Conservative local maintenance: merge exact and very-high-similarity duplicates only. */
     suspend fun maintain(characterId: String): Int = maintain(characterId, silent = false)
 
@@ -1482,3 +1535,18 @@ internal fun parseMemoryTier(raw: String, kind: MemoryKind): MemoryTier =
         "core" -> MemoryTier.Core
         else -> MemoryTier.Stable
     }
+
+
+/** Pure policy for daily housekeeping; age starts at creation and verified last use. */
+internal fun MemoryEntry.isStaleRoutineSummary(
+    cutoff: Instant, observationStartedAt: Instant, usage: MemoryRecallUsage?,
+): Boolean {
+    if (isCoreMemory() || tier != MemoryTier.Episode || kind != MemoryKind.Timeline ||
+        perspective != MemoryPerspective.Record || strength > 2 || !canRecallProactively ||
+        subject.isNotBlank() || slot.isNotBlank() || measureKind.isNotBlank() ||
+        !source.startsWith("timeline-events:") || sourceIds().isEmpty() ||
+        !sourceIds().all(sourceRevisions::containsKey)) return false
+    val lastUse = usage?.lastInjectedAt ?: observationStartedAt
+    return !createdAt.isAfter(cutoff) && !(occurredAt ?: createdAt).isAfter(cutoff) &&
+        !lastUse.isAfter(cutoff)
+}
