@@ -1661,7 +1661,7 @@ internal object ResidentDailyDecision {
      * Discovered public locations become real leisure options without
      * pretending that a story's invented location is traversable. */
     internal fun leisureLocationOptions(): List<String> =
-        listOf("home", "cafe", "games", "courtyard") +
+        listOf("home", "cafe", "games", "courtyard", "shop") +
             DigitalWorldPublicPlaces.explorationPlaces().map { it.code }
 
     fun allowedLeisureLocation(value: String): String? =
@@ -1671,6 +1671,7 @@ internal object ResidentDailyDecision {
         "cafe" -> DigitalWorldPublicPlaces.CAFE
         "games" -> DigitalWorldPublicPlaces.GAME_HALL
         "courtyard" -> DigitalWorldPublicPlaces.COURTYARD
+        "shop" -> DigitalWorldPublicPlaces.SHOP
         in DigitalWorldPublicPlaces.explorationPlaces().map { it.code } -> option
         else -> nativeHome
     }

@@ -422,6 +422,7 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
                                     "十轮赛冠军 · " + standings.first().name,
                                     color = Color(0xFFFFE6AC), fontSize = 22.sp,
                                     fontWeight = FontWeight.Black)
+                                if (!tied) Text("冠军奖励 +150 世界币", color = Color.White, fontSize = 12.sp)
                                 Text(standings.joinToString("    ") {
                                     it.name + " " + String.format(Locale.US, "%+.1f%%", it.returnPercent)
                                 }, color = Color.White, fontSize = 12.sp)

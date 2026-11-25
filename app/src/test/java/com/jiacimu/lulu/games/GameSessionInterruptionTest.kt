@@ -88,8 +88,8 @@ class GameSessionInterruptionTest {
         app.getSharedPreferences("skyfall_wallets_v1", Context.MODE_PRIVATE).edit().clear().commit()
         val book = SkyfallLedger(app)
         val at = Instant.parse("2026-11-22T07:00:00Z")
-        book.claim("user", "你", daily = true, now = at)
-        book.claim("role:role-a", "同伴", daily = true, now = at)
+        book.wallet("user", "你")
+        book.wallet("role:role-a", "同伴")
         val walletsBefore = book.snapshot().wallets.associate { it.id to it.coins }
         val round = book.begin(listOf(
             SkyfallBet("user", "你", 500L),
