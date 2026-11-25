@@ -149,8 +149,8 @@ internal object DigitalWorldActivityStateStore {
             }
             in DigitalWorldEconomy.consumeActions -> {
                 val product = DigitalWorldEconomy.productFor(activityId)
-                economy.consume(wallet, product.name)
-                "${name}${if (product.id == "tea") "喝完" else "吃完"}了随身的${product.name}。"
+                economy.useFood(wallet, product.name, finish = true)
+                "${name}实际享用完了随身的${product.name}。"
             }
             in DigitalWorldEconomy.shopActions -> {
                 require(DigitalWorldStore.locationOf(characterId) == DigitalWorldPublicPlaces.SHOP) { "需到生活商店" }

@@ -162,6 +162,7 @@ internal fun WorldOwnerHomeItemsDialog(onDismiss: () -> Unit) {
     val rev by SkyfallLedger.revisions.collectAsState()
     val world by DigitalWorldStore.state.collectAsState()
     val goods = remember(rev) { ledger.inventoryItems("user") }
+    val outfit = remember(rev) { ledger.appearance("user") }
     val furniture = world.items.filter { it.ownerCharacterId == DigitalWorldStore.OWNER_HOME_ID }
     var mode by remember { mutableStateOf(0) }
     var message by remember { mutableStateOf("") }
@@ -173,7 +174,7 @@ internal fun WorldOwnerHomeItemsDialog(onDismiss: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("礼物与商品", "家具", "买家具").forEachIndexed { index, title ->
+                    listOf("物品", "家具", "买家具", "衣柜").forEachIndexed { index, title ->
                         FilterChip(selected = mode == index, onClick = { mode = index }, label = { Text(title) })
                     }
                 }
@@ -182,11 +183,14 @@ internal fun WorldOwnerHomeItemsDialog(onDismiss: () -> Unit) {
                     when (mode) {
                         0 -> {
                             if (goods.isEmpty()) item { Text("还没有礼物或商品") }
-                            items(goods.entries.toList(), key = { it.key }) { entry ->
+                            items(goods.entries.filter { DigitalWorldEconomy.byName(it.key)?.slot.isNullOrBlank() }, key = { it.key }) { entry ->
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text("${entry.key} ×${entry.value}")
-                                    if (entry.key in DigitalWorldEconomy.products.filter { it.id in setOf("tea", "cake") }.map { it.name }) {
-                                        TextButton(onClick = { runCatching { ledger.consume("user", entry.key) }.onSuccess { message = "已享用" + entry.key }.onFailure { message = it.message.orEmpty() } }) { Text("享用") }
+                                    val product = DigitalWorldEconomy.byName(entry.key)
+                                    if (product != null && product.servings > 0) {
+                                        Column { Text("${ledger.remainingServings("user",entry.key)}/${product.servings}份", fontSize = 11.sp)
+                                            TextButton(onClick = { runCatching { ledger.useFood("user", entry.key) }.onSuccess { message = if(it == 0) "已享用完${entry.key}" else "剩余 $it 份" }.onFailure { message = it.message.orEmpty() } }) { Text("享用一口") }
+                                        }
                                     }
                                 }
                             }
@@ -197,6 +201,18 @@ internal fun WorldOwnerHomeItemsDialog(onDismiss: () -> Unit) {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Column(Modifier.weight(1f)) { Text(item.name); Text(item.position, fontSize = 11.sp) }
                                     TextButton(onClick = { editId = item.id; position = item.position }) { Text("摆放") }
+                                }
+                            }
+                        }
+                        3 -> {
+                            item { Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                com.jiacimu.lulu.games.GameCharacterPawn(null, "我", false, 1f, appearance = outfit, identity = "user", coat = Color(0xFFBD8F9F))
+                                Text("已穿戴：\n" + outfit.clothes.values.joinToString("、").ifBlank { "基础衣装" })
+                            } }
+                            items(goods.entries.filter { !DigitalWorldEconomy.byName(it.key)?.slot.isNullOrBlank() }, key = { it.key }) { entry ->
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(entry.key)
+                                    TextButton(onClick = { runCatching { ledger.wear("user", entry.key) }.onFailure { message = it.message.orEmpty() } }) { Text(if(entry.key in outfit.clothes.values) "取下" else "穿戴") }
                                 }
                             }
                         }

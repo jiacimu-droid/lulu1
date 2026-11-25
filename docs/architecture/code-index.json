@@ -35961,7 +35961,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldActivityCatalog.kt",
       "lines": 275,
-      "sha256": "6d07ef49eac5c6cd66e843af162dfdabb839fa13087d1ca9f2b80f4fb72e2b3d",
+      "sha256": "202d2f839fc4f6ddbd74a470e63dcd4385f74dd07d391f301b4b116c7aa133cd",
       "symbols": [
         {
           "name": "optionsFor",
@@ -42057,7 +42057,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/BoardDiceGames.kt",
       "lines": 927,
-      "sha256": "5c3f0fc64159b140fb04fe23f40c0156357313df33541532dea38f7bf13e1eae",
+      "sha256": "1ea127004432dbf01b40b51b7b0fe568af4e5deea4604981070ed390777d6024",
       "symbols": [
         {
           "name": "persistMatch",

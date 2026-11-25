@@ -139,7 +139,7 @@ object DigitalWorldStore {
         require(itemsAtHome(OWNER_HOME_ID).size < MAX_HOME_ITEMS) { "家中家具已满" }
         economy.reserveFurniture("user", "你", DigitalWorldEconomy.furniturePrice(style.kind),
             JSONObject().put("id", id).put("owner", OWNER_HOME_ID).put("recipientWallet", "user")
-                .put("type", style.kind.name.lowercase()).put("name", style.displayName)
+                .put("type", style.id).put("name", style.displayName)
                 .put("appearance", style.displayName).put("position", "待布置").put("at", Instant.now().toString()))
         recoverFurnitureLocked()
         id
@@ -161,7 +161,7 @@ object DigitalWorldStore {
         val name = MigratedDomainStores.characters.get(characterId).displayName
         economy.reserveFurniture("role:$characterId", name, DigitalWorldEconomy.furniturePrice(style.kind),
             JSONObject().put("id", id).put("owner", OWNER_HOME_ID).put("recipientWallet", "user")
-                .put("type", style.kind.name.lowercase()).put("name", style.displayName)
+                .put("type", style.id).put("name", style.displayName)
                 .put("appearance", style.displayName).put("position", "待主人布置").put("at", now.toString()))
         recoverFurnitureLocked()
         key
@@ -323,6 +323,7 @@ object DigitalWorldStore {
             economy.transactionSummary("role:$characterId").take(4).takeIf { it.isNotEmpty() }?.let { appendLine("近期本人收支：${it.joinToString("；")}") }
             appendLine("本人随身物品：${economy.inventorySummary("role:$characterId").ifBlank { "暂无付费物品" }}。")
             appendLine("收入：庭院公共整理每日一次120世界币；在岗居民按真实到岗时段180；竞技胜者150。可在生活商店购买、送主人礼物；赠送只是物品到账，不代表对方已使用。")
+            appendLine("本人当前穿戴：${economy.appearance("role:$characterId").clothes.values.joinToString("、").ifBlank { "基础衣装" }}。已拥有的服饰可用 digital_world_action(worldAction=wear_world_item,sku=物品确切名称)，穿上同一件再次调用则脱下。")
             appendLine("主人有独立家园（$OWNER_HOME_CODE），赠送家具使用 gift_home_furniture、styleId、transactionId；家具目录：${DigitalFurnitureCatalog.styles.joinToString("、") { "${it.id}=${it.displayName}" }}。")
             appendLine("家具价格：${DigitalFurnitureKind.entries.joinToString("、") { "${DigitalFurnitureCatalog.kindLabel(it)}=${DigitalWorldEconomy.furniturePrice(it)}" }} 世界币。")
             appendLine("当前位置：${locationLabel(locationOf(characterId))}")

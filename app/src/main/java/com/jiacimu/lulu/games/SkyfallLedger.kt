@@ -302,6 +302,56 @@ internal class SkyfallLedger(context: Context) {
             row.optLong("amount"), row.optLong("at"), row.optString("note"), kind, row.optLong("amount"))
     }
 
+    data class WorldAppearance(val clothes: Map<String, String> = emptyMap(), val held: String = "", val heldUntil: Long = 0L)
+    private fun personalObject(db: JSONObject, key: String, id: String): JSONObject {
+        val all = db.optJSONObject(key) ?: JSONObject().also { db.put(key, it) }
+        return all.optJSONObject(id) ?: JSONObject().also { all.put(id, it) }
+    }
+    fun appearance(id: String, now: Long = System.currentTimeMillis()): WorldAppearance = synchronized(lock) {
+        val db = read()
+        val worn = personalObject(db, "worldWear", id)
+        val held = personalObject(db, "worldHeld", id)
+        WorldAppearance(worn.keys().asSequence().associateWith { worn.optString(it) },
+            held.optString("sku").takeIf { held.optLong("until") > now }.orEmpty(), held.optLong("until"))
+    }
+    fun wear(id: String, sku: String) = synchronized(lock) {
+        val product = com.jiacimu.lulu.data.DigitalWorldEconomy.byName(sku) ?: error("商品不存在")
+        require(product.slot.isNotBlank()) { "不是服饰" }
+        val db = read()
+        require(inventory(db, id).optInt(sku) > 0) { "没有这件服饰" }
+        val worn = personalObject(db, "worldWear", id)
+        if (worn.optString(product.slot) == sku) worn.remove(product.slot) else {
+            if (product.slot == "dress") { worn.remove("top"); worn.remove("bottom") }
+            if (product.slot in setOf("top", "bottom")) worn.remove("dress")
+            worn.put(product.slot, sku)
+        }
+        save(db)
+    }
+    fun remainingServings(id: String, sku: String): Int = synchronized(lock) {
+        val total = com.jiacimu.lulu.data.DigitalWorldEconomy.byName(sku)?.servings ?: 0
+        val db = read()
+        if (inventory(db, id).optInt(sku) <= 0) 0 else personalObject(db, "worldServings", id).optInt(sku, total)
+    }
+    /** One bite or sip consumes only one portion. The final portion removes exactly one owned unit. */
+    fun useFood(id: String, sku: String, finish: Boolean = false): Int = synchronized(lock) {
+        val product = com.jiacimu.lulu.data.DigitalWorldEconomy.byName(sku) ?: error("商品不存在")
+        require(product.servings > 0) { "不是可食用物品" }
+        val db = read()
+        val inv = inventory(db, id)
+        val count = inv.optInt(sku)
+        require(count > 0) { "没有这件食物" }
+        val parts = personalObject(db, "worldServings", id)
+        val remaining = if (finish) 0 else (parts.optInt(sku, product.servings) - 1).coerceAtLeast(0)
+        if (remaining == 0) {
+            parts.remove(sku)
+            if (count == 1) inv.remove(sku) else inv.put(sku, count - 1)
+        } else parts.put(sku, remaining)
+        val held = personalObject(db, "worldHeld", id)
+        held.put("sku", sku).put("until", System.currentTimeMillis() + 3500L)
+        save(db)
+        remaining
+    }
+
     fun inventoryCount(id: String, sku: String): Int = synchronized(lock) {
         inventory(read(), id).optInt(sku)
     }
@@ -339,6 +389,9 @@ internal class SkyfallLedger(context: Context) {
         val count = inv.optInt(sku)
         require(count > 0) { "随身没有这件物品" }
         if (count == 1) inv.remove(sku) else inv.put(sku, count - 1)
+        personalObject(db, "worldServings", id).remove(sku)
+        val worn = personalObject(db, "worldWear", id)
+        if (count == 1) worn.keys().asSequence().filter { worn.optString(it) == sku }.toList().forEach { worn.remove(it) }
         save(db)
     }
 

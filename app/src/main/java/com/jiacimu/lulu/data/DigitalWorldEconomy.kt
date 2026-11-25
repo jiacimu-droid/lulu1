@@ -3,22 +3,32 @@ package com.jiacimu.lulu.data
 /** All prices are program-owned; model prose cannot choose a price or mint money. */
 internal object DigitalWorldEconomy {
     const val CAFE_PRICE = 24L
-    data class Product(val id: String, val name: String, val price: Long)
+    data class Product(val id: String, val name: String, val price: Long, val slot: String = "", val servings: Int = 0, val tint: Long = 0xFFD6A57EL)
     val products = listOf(
-        Product("tea", "果茶", 20), Product("cake", "小蛋糕", 35),
+        Product("tea", "果茶", 20, servings = 4, tint = 0xFFF5AD73), Product("cake", "小蛋糕", 35, servings = 3, tint = 0xFFF1B2C2),
+        Product("milk_tea", "珍珠奶茶", 25, servings = 5, tint = 0xFFC99870), Product("coffee", "拿铁", 28, servings = 4, tint = 0xFFAE7957),
+        Product("bread", "可颂", 18, servings = 3, tint = 0xFFD9974F),
         Product("flower", "鲜花", 65), Product("book", "纪念手账", 90),
-        Product("bag", "帆布包", 180), Product("handbag", "精致手提包", 480),
-        Product("scarf", "围巾", 220), Product("plush", "毛绒玩偶", 150),
+        Product("bag", "帆布包", 180, "bag", tint = 0xFFE9D7B4), Product("handbag", "精致手提包", 480, "bag", tint = 0xFF98694F),
+        Product("scarf", "围巾", 220, "neck", tint = 0xFFBD7888), Product("plush", "毛绒玩偶", 150),
+        Product("shirt", "奶油衬衫", 150, "top", tint = 0xFFEFE4CE), Product("sweater", "鼠尾草针织衫", 220, "top", tint = 0xFF91AF91),
+        Product("hoodie", "雾蓝连帽衫", 240, "top", tint = 0xFF8CAAC7), Product("skirt", "樱花百褶裙", 210, "bottom", tint = 0xFFD891A7),
+        Product("pants", "深蓝长裤", 160, "bottom", tint = 0xFF536883), Product("dress", "奶油碎花连衣裙", 340, "dress", tint = 0xFFEFC8AE),
+        Product("shoes", "小白鞋", 120, "shoes", tint = 0xFFF5EDE2), Product("boots", "焦糖短靴", 200, "shoes", tint = 0xFF9B6954),
+        Product("hat", "杏色贝雷帽", 145, "hat", tint = 0xFFCEAB83), Product("bow", "樱粉蝴蝶结", 70, "hair", tint = 0xFFE28FA7),
+        Product("clip", "星星发夹", 55, "hair", tint = 0xFFF4D274), Product("glasses", "圆框眼镜", 110, "glasses", tint = 0xFF79584D),
     )
     val shopOptions = products.flatMap {
         listOf("shop_buy_${it.id}" to "购买${it.name}（${it.price}世界币）",
             "shop_gift_${it.id}" to "送给主人${it.name}（${it.price}世界币）")
     }
     val shopActions = shopOptions.map { it.first }.toSet()
-    val consumeOptions = products.filter { it.id in setOf("tea", "cake") }.map {
+    val consumeOptions = products.filter { it.servings > 0 }.map {
         "shop_consume_${it.id}" to "食用随身${it.name}（需要已购买）"
     }
     val consumeActions = consumeOptions.map { it.first }.toSet()
+    fun byName(name: String): Product? = products.firstOrNull { it.name == name }
+    val wearables = products.filter { it.slot.isNotBlank() }
     fun productFor(action: String): Product = products.first { it.id == action.removePrefix("shop_buy_").removePrefix("shop_gift_").removePrefix("shop_consume_") }
 
     fun furniturePrice(kind: DigitalFurnitureKind): Long = when (kind) {

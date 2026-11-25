@@ -1146,6 +1146,15 @@ internal object CompanionActionRuntime {
                     return@runCatching CompanionActionResult(true, DigitalWorldLiveScene.request(characterId, worldAction, now))
                 }
                 val activityId = args.optString("activityId").trim().lowercase()
+                if (worldAction == "wear_world_item") {
+                    require(DigitalLifeProfileStore.isEnabled(characterId)) { "只有数字生命可换装" }
+                    val sku = args.optString("sku").trim()
+                    val ledger = com.jiacimu.lulu.games.SkyfallLedger(context)
+                    ledger.wear("role:$characterId", sku)
+                    val equipped = sku in ledger.appearance("role:$characterId").clothes.values
+                    val evidence = SharedExperienceTimeline.record(eventId = "wear-${UUID.randomUUID()}", characterId = characterId, channel = "数字世界", speaker = character.displayName, content = if(equipped) "实际穿戴了$sku" else "实际取下了$sku", occurredAt = now)
+                    return@runCatching CompanionActionResult(true, if(equipped) "已实际穿戴$sku" else "已取下$sku")
+                }
                 if (worldAction == "transfer_world_coins") {
                     require(DigitalLifeProfileStore.isEnabled(characterId)) { "只有数字生命可以转账" }
                     val target = args.optString("targetCharacterId").trim()

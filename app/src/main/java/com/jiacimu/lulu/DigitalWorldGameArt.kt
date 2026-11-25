@@ -50,7 +50,7 @@ internal fun buildDigitalRoomProps(items: List<DigitalWorldItem>): List<DigitalR
     items.filter { DigitalFurnitureCatalog.resolve(it).kind in wallKinds }.forEachIndexed { index, item ->
         val style = DigitalFurnitureCatalog.resolve(item)
         val (w, h) = furnitureSize(style.kind)
-        result += DigitalRoomProp(item, style, centeredBounds(wallSpots[index % wallSpots.size], w, h), false)
+        result += DigitalRoomProp(item, style, centeredBounds(worldFurniturePoint(item.position) ?: wallSpots[index % wallSpots.size], w, h), false)
     }
 
     val rugs = items.filter { DigitalFurnitureCatalog.resolve(it).kind == DigitalFurnitureKind.RUG }
@@ -59,14 +59,14 @@ internal fun buildDigitalRoomProps(items: List<DigitalWorldItem>): List<DigitalR
             WorldVector(800f, 670f), WorldVector(470f, 760f), WorldVector(1_130f, 760f), WorldVector(800f, 875f),
         )
         val style = DigitalFurnitureCatalog.resolve(item)
-        result += DigitalRoomProp(item, style, centeredBounds(spots[index % spots.size], 350f, 205f), false)
+        result += DigitalRoomProp(item, style, centeredBounds(worldFurniturePoint(item.position) ?: spots[index % spots.size], 350f, 205f), false)
     }
 
     val occupied = mutableListOf<WorldRectangle>()
     val floorItems = items.filter {
         val kind = DigitalFurnitureCatalog.resolve(it).kind
         kind !in wallKinds && kind != DigitalFurnitureKind.RUG
-    }.sortedByDescending { furnitureArea(DigitalFurnitureCatalog.resolve(it).kind) }
+    }.sortedWith(compareByDescending<DigitalWorldItem> { worldFurniturePoint(it.position) != null }.thenByDescending { furnitureArea(DigitalFurnitureCatalog.resolve(it).kind) })
 
     floorItems.forEachIndexed { index, item ->
         val style = DigitalFurnitureCatalog.resolve(item)
@@ -76,7 +76,11 @@ internal fun buildDigitalRoomProps(items: List<DigitalWorldItem>): List<DigitalR
         val preferred = preferredFurnitureSpots(kind)
         val candidates = (semantic + preferred + genericFurnitureSpots()).distinct()
         val start = ((item.id + item.position).hashCode() and Int.MAX_VALUE) % candidates.size.coerceAtLeast(1)
-        val center = candidates.indices.asSequence()
+        val explicit = worldFurniturePoint(item.position)?.takeIf { spot ->
+            val trial = centeredBounds(spot,w,h)
+            trial.left >= 70f && trial.right <= 1530f && trial.top >= 248f && trial.bottom <= 975f && occupied.none { overlap(trial,it) }
+        }
+        val center = explicit ?: candidates.indices.asSequence()
             .map { candidates[(start + it) % candidates.size] }
             .firstOrNull { spot ->
                 val trial = centeredBounds(spot, w, h).expanded(18f)
@@ -95,6 +99,23 @@ internal fun buildDigitalRoomProps(items: List<DigitalWorldItem>): List<DigitalR
         result += DigitalRoomProp(item, style, bounds, blocks)
     }
     return result
+}
+
+internal fun worldFurniturePoint(position: String): WorldVector? {
+    if (!position.startsWith("xy:")) return null
+    val parts = position.removePrefix("xy:").split(",")
+    val x = parts.getOrNull(0)?.toFloatOrNull() ?: return null
+    val y = parts.getOrNull(1)?.toFloatOrNull() ?: return null
+    return if (x.isFinite() && y.isFinite()) WorldVector(x,y) else null
+}
+
+internal fun canPlaceOwnerFurniture(props: List<DigitalRoomProp>, id: String, point: WorldVector): Boolean {
+    val prop = props.firstOrNull { it.item.id == id } ?: return false
+    val b = centeredBounds(point,prop.bounds.width,prop.bounds.height)
+    val wall = prop.style.kind in setOf(DigitalFurnitureKind.WALL_ART,DigitalFurnitureKind.CLOCK,DigitalFurnitureKind.MIRROR)
+    if (b.left < 70f || b.right > 1530f || b.top < (if(wall) 75f else 248f) || b.bottom > (if(wall) 220f else 975f)) return false
+    if (prop.style.kind == DigitalFurnitureKind.RUG) return true
+    return props.none { it.item.id != id && it.style.kind != DigitalFurnitureKind.RUG && overlap(b.expanded(16f),it.bounds) }
 }
 
 private fun semanticSpots(position: String): List<WorldVector> {
@@ -219,7 +240,7 @@ private fun digitalFurnitureAction(item: DigitalWorldItem, kind: DigitalFurnitur
 internal fun DrawScope.drawDigitalHomeWorld(props: List<DigitalRoomProp>, lightPhase: Float) {
     drawRect(
         Brush.radialGradient(
-            listOf(Color(0xFF27352F), Color(0xFF0C1311), Color(0xFF060A09)),
+            listOf(Color(0xFFB8C9B3), Color(0xFF8FAD9B), Color(0xFF718E81)),
             center = Offset(1_250f, 120f),
             radius = 1_450f,
         ),
@@ -238,10 +259,10 @@ internal fun DrawScope.drawDigitalHomeWorld(props: List<DigitalRoomProp>, lightP
         Offset(54f, 70f), Size(1_492f, 170f), CornerRadius(30f, 30f),
     )
     drawRect(
-        Brush.verticalGradient(listOf(Color(0xFF876F5B), Color(0xFF5C4A3E), Color(0xFF3B312A))),
+        Brush.verticalGradient(listOf(Color(0xFFDDBA92), Color(0xFFCBA37E), Color(0xFFBD9875))),
         Offset(54f, 228f), Size(1_492f, 772f),
     )
-    drawRect(Color(0xFF6B594B), Offset(54f, 218f), Size(1_492f, 16f))
+    drawRect(Color(0xFFA98464), Offset(54f, 218f), Size(1_492f, 16f))
     drawLine(Color.White.copy(alpha = .24f), Offset(60f, 219f), Offset(1_540f, 219f), 2f)
 
     // Orthographic, staggered plank seams: the room is viewed from above,
@@ -375,6 +396,7 @@ private fun DrawScope.drawDigitalProp(prop: DigitalRoomProp, lightPhase: Float) 
     val b = prop.bounds
     val color = furnitureColor(prop.style.colorKey)
     val pattern = prop.style.pattern
+    if (drawCozyPixelFurniture(prop, color)) return
 
     when (kind) {
         DigitalFurnitureKind.RUG -> {
