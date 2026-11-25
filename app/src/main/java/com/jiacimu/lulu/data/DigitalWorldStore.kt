@@ -263,6 +263,7 @@ object DigitalWorldStore {
         return buildString {
             appendLine("【数字世界权威状态｜只能据此描述，禁止凭空增加家具、房间或地点】")
             appendLine("本人世界币余额：${economy.wallet("role:$characterId", MigratedDomainStores.characters.get(characterId).displayName)}；家具按目录价格购买，不能凭空生成。")
+            economy.transactionSummary("role:$characterId").take(4).takeIf { it.isNotEmpty() }?.let { appendLine("近期本人收支：${it.joinToString("；")}") }
             appendLine("本人随身物品：${economy.inventorySummary("role:$characterId").ifBlank { "暂无付费物品" }}。")
             appendLine("收入：庭院公共整理每日一次120世界币；在岗居民按真实到岗时段180；竞技胜者150。可在生活商店购买、送主人礼物；赠送只是物品到账，不代表对方已使用。")
             appendLine("家具价格：${DigitalFurnitureKind.entries.joinToString("、") { "${DigitalFurnitureCatalog.kindLabel(it)}=${DigitalWorldEconomy.furniturePrice(it)}" }} 世界币。")

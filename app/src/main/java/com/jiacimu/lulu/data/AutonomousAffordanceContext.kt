@@ -119,6 +119,7 @@ internal object AutonomousAffordanceContext {
         }
         if (digital) {
             appendLine("- 当前已经位于：" + location + "。数字世界行动必须使用真实地点/活动 ID。")
+            appendLine("- 若想赚钱，可以前往共生庭院执行 community_work；想购物或送主人礼物，可去 shared:life_shop，选择真实商品活动 ID；是否工作、储蓄或消费由本人决定。")
             appendLine("- 选择 reading + 有效 readingBookId 后，执行器会沿真实世界状态进入家中阅读角书架，无需先拆成几次模型调用；只有读完提交后才出阅读回执。")
             if (locationActivities.isNotEmpty()) {
                 // This is the authoritative per-location list, not a sample.
@@ -142,7 +143,7 @@ internal object AutonomousAffordanceContext {
                         "；家具=" + label.take(70) + "；position=自己决定的新位置")
                 }
                 if (homeCapacityRemaining > 0) {
-                    appendLine("- 家里还有${homeCapacityRemaining}个可用位置。若本人真想添置家具，可以选 action=digital_world，worldAction=build_home_item，并亲自填写 itemType/name/appearance/position；执行成功后才有新家具。")
+                    appendLine("- 家里还有${homeCapacityRemaining}个可用位置。若本人真想添置家具，可以选 action=digital_world，worldAction=build_home_item，并亲自填写 itemType/name/appearance/position；按权威价格从本人世界币扣款并成功交付后才有新家具。")
                 }
             } else {
                 appendLine("- 不在自己家中，不能直接建设或搬动家具；想布置家园可以先选择 worldAction=go_home，然后再根据真实地点作决定。")

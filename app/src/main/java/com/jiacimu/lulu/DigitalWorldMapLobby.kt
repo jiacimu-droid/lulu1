@@ -147,6 +147,7 @@ internal fun DigitalWorldMapLobby(
     fun openScene(code: String) {
         openSceneCode = code
         onLocationChanged(sceneLabel(code))
+        if (code == DigitalWorldPublicPlaces.SHOP) showShop = true
     }
 
     fun talkTo(characterId: String, location: String) {
@@ -395,6 +396,7 @@ private fun routeIcon(code: String): androidx.compose.ui.graphics.vector.ImageVe
     DigitalWorldStore.CLOUD_MEADOW -> Icons.Outlined.Cloud
     DigitalWorldPublicPlaces.GAME_HALL -> Icons.Outlined.SportsEsports
     DigitalWorldPublicPlaces.CAFE -> Icons.Outlined.LocalCafe
+    DigitalWorldPublicPlaces.SHOP -> Icons.Outlined.Storefront
     DigitalWorldPublicPlaces.COURTYARD -> Icons.Outlined.Park
     else -> Icons.Outlined.Home
 }

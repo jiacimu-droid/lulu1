@@ -185,7 +185,7 @@ internal class SkyfallLedger(context: Context) {
         if (rs.has(receipt)) return false
         val a = getWallet(db, id, name)
         a.put("coins", Math.addExact(a.getLong("coins"), amount))
-        rs.put(receipt, JSONObject().put("owner", id).put("amount", amount))
+        rs.put(receipt, JSONObject().put("owner", id).put("amount", amount).put("at", System.currentTimeMillis()))
         return true
     }
 
@@ -199,6 +199,37 @@ internal class SkyfallLedger(context: Context) {
     private fun inventory(db: JSONObject, id: String): JSONObject {
         val all = db.optJSONObject("worldInventory") ?: JSONObject().also { db.put("worldInventory", it) }
         return all.optJSONObject(id) ?: JSONObject().also { all.put(id, it) }
+    }
+
+    private fun addReceipt(db: JSONObject, key: String, owner: String, amount: Long, label: String, at: Long) {
+        receipts(db).put(key, JSONObject().put("owner", owner).put("amount", amount)
+            .put("label", label).put("at", at))
+    }
+
+    fun transactionSummary(id: String): List<String> = synchronized(lock) {
+        val rs = receipts(read())
+        rs.keys().asSequence().mapNotNull { key ->
+            val row = rs.optJSONObject(key) ?: return@mapNotNull null
+            val owned = row.optString("owner") == id
+            val received = row.optString("recipient") == id && !owned
+            if (!owned && !received) return@mapNotNull null
+            val label = row.optString("label").ifBlank {
+                when {
+                    received -> "收到礼物 · " + row.optString("sku")
+                    row.has("sku") -> "购买 · " + row.optString("sku")
+                    key.startsWith("duty-") -> "工作工资"
+                    key.startsWith("community-") -> "庭院工作"
+                    key.startsWith("world-win-") -> "竞技奖励"
+                    key.startsWith("world-solo-") -> "单人挑战"
+                    key.startsWith("furniture-") -> "购置家具"
+                    key.startsWith("legacy-") -> "旧资产迁移"
+                    else -> "账户变动"
+                }
+            }
+            val amount = row.optLong("amount")
+            val delta = if (received) "" else "  " + (if (amount > 0) "+" else "") + amount
+            row.optLong("at") to (label + delta)
+        }.sortedByDescending { it.first }.take(12).map { it.second }.toList()
     }
 
     fun inventoryCount(id: String, sku: String): Int = synchronized(lock) {
@@ -221,7 +252,7 @@ internal class SkyfallLedger(context: Context) {
         account.put("coins", account.getLong("coins") - price)
         inv.put(sku, count + 1)
         receipts(db).put("purchase-" + UUID.randomUUID(), JSONObject()
-            .put("owner", id).put("recipient", recipient).put("sku", sku).put("amount", -price))
+            .put("owner", id).put("recipient", recipient).put("sku", sku).put("amount", -price).put("at", System.currentTimeMillis()))
         save(db)
     }
 
@@ -245,7 +276,7 @@ internal class SkyfallLedger(context: Context) {
         val account = getWallet(db, id, name)
         require(account.getLong("coins") >= price) { "世界币不足，需要 $price 枚" }
         account.put("coins", account.getLong("coins") - price)
-        rs.put(key, JSONObject().put("owner", id).put("amount", -price).put("pendingFurniture", item))
+        rs.put(key, JSONObject().put("owner", id).put("amount", -price).put("label", "购置家具 · " + item.optString("name")).put("at", System.currentTimeMillis()).put("pendingFurniture", item))
         save(db)
     }
 
@@ -336,7 +367,7 @@ internal class SkyfallLedger(context: Context) {
                 val seat = series.seats.first { it.id == bet.id }
                 val matchBank = Math.addExact(seat.opening, seat.net).coerceAtLeast(0L)
                 require(bet.stake <= matchBank) {
-                    bet.name + "本场剩余可押 " + matchBank + " 枚；赛事外赠币不能增大比赛本金"
+                    bet.name + "本场剩余可押 " + matchBank + " 枚；赛事外收入不能增大比赛本金"
                 }
             }
             if (bet.id != "user") require(bet.target != null &&
@@ -350,6 +381,7 @@ internal class SkyfallLedger(context: Context) {
         }
         val round = SkyfallRound(UUID.randomUUID().toString(), now, SkyfallRules.drawCrash(), bets)
         db.put("round", writeRound(round))
+        bets.forEach { addReceipt(db, "stake-${round.id}-${it.id}", it.id, -it.stake, "极限跳伞投入", now) }
         save(db)
         round
     }
@@ -372,6 +404,7 @@ internal class SkyfallLedger(context: Context) {
         current?.bets?.filterNot { it.id == "user" }?.forEach { teammate ->
             val wallet = accounts.getJSONObject(teammate.id)
             wallet.put("coins", Math.addExact(wallet.getLong("coins"), teammate.stake))
+            addReceipt(db, "refund-${current?.id}-${teammate.id}", teammate.id, teammate.stake, "跳伞中断退回", now)
         }
         val abandoned = runCatching {
             JSONArray(db.optJSONArray("interrupted_sessions")?.toString() ?: "[]")
@@ -426,6 +459,7 @@ internal class SkyfallLedger(context: Context) {
             val returned = if (jump == null) 0L else SkyfallRules.payout(bet.stake, jump, current.crash)
             val wallet = ws.getJSONObject(bet.id)
             wallet.put("coins", Math.addExact(wallet.getLong("coins"), returned))
+            addReceipt(db, "payout-${current.id}-${bet.id}", bet.id, returned, "极限跳伞结算", now)
             SkyfallOutcome(bet.id, bet.name, bet.stake, returned, jump)
         }
         val result = SkyfallHistory(current.id, now, current.crash, results)
@@ -498,6 +532,8 @@ internal class SkyfallLedger(context: Context) {
             val account = accounts.getJSONObject(bet.id)
             val prize = SkyfallRules.payout(bet.stake, bet.target!!, crash)
             account.put("coins", Math.addExact(account.getLong("coins") - bet.stake, prize))
+            addReceipt(db, "duel-stake-$matchId-${bet.id}", bet.id, -bet.stake, "双人跳伞投入", now)
+            addReceipt(db, "duel-payout-$matchId-${bet.id}", bet.id, prize, "双人跳伞结算", now)
             account.put("name", bet.name)
             SkyfallOutcome(bet.id, bet.name, bet.stake, prize, bet.target)
         }
