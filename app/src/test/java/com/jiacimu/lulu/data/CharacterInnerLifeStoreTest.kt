@@ -237,6 +237,9 @@ class CharacterInnerLifeStoreTest {
             val wish = JSONObject().put("op", "start")
                 .put("aim", "不同探索方向${index}")
                 .put("why", "本人在乎这条具体线索")
+                .put("successCondition", "实际取得独立证据${index}才算完成")
+                .put("stopCondition", "该方向${index}明确不再适用")
+                .put("completionKind", "effect")
             val change = JSONObject().put("motives", JSONArray().put(wish))
             CharacterInnerLifeStore.observe(
                 role, "motive-focus-$index", "本人对新的方向形成持续想法",
@@ -266,6 +269,16 @@ class CharacterInnerLifeStoreTest {
             assertTrue("Live motive $index lost from model input",
                 text.contains("目标不同探索方向$index") ||
                     text.contains("目标=不同探索方向$index"))
+        }
+        val compact = CharacterInnerLifeStore.compactContext(role, now)
+        assertEquals(13, compact.lineSequence().count { it.startsWith("· 持续动机 id=") })
+        for (index in 0 until 19) {
+            val condition = "实际取得独立证据${index}才算完成"
+            val stop = "该方向${index}明确不再适用"
+            assertTrue("Full goal condition missing: $index", text.contains(condition))
+            assertTrue("Compact goal condition missing: $index", compact.contains(condition))
+            assertTrue("Full stop condition missing: $index", text.contains(stop))
+            assertTrue("Compact stop condition missing: $index", compact.contains(stop))
         }
         CharacterInnerLifeStore.clear(role)
     }
