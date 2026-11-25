@@ -94,8 +94,8 @@ internal object LuluBackgroundPhoneContinuation {
     internal fun needsSnapshotReinspection(action: String, receipt: JSONObject?): Boolean {
         if (receipt == null) return false
         val snapshotAction = LuluBackgroundPhoneArgumentPolicy.needsSnapshot(action) ||
-            (action == "type" && (receipt.optString("action") == "type"))
-        if ((!snapshotAction && action !in setOf("back", "swipe")) || receipt.optBoolean("messageSendAttempted") ||
+            action == "type"
+        if ((!snapshotAction && action !in setOf("back", "swipe", "navigate", "launch")) || receipt.optBoolean("messageSendAttempted") ||
             receipt.optBoolean("messageSendClicked") ||
             receipt.optBoolean("commentPublishAttempted") ||
             receipt.optBoolean("momentPublishAttempted")) return false
@@ -110,6 +110,13 @@ internal object LuluBackgroundPhoneContinuation {
             receipt.optString("actionErrorCode").ifBlank { receipt.optString("errorCode") }.isNotBlank() &&
             receipt.optString("status") !in setOf("denied", "waiting_user") &&
             !receipt.optBoolean("needsHuman")) return true
+        if (action in setOf("navigate", "launch") &&
+            receipt.optString("navigationError") in setOf("navigation_source_page_changed",
+                "navigation_destination_page_changed", "navigation_label_not_found",
+                "navigation_label_ambiguous", "navigation_change_unverified") &&
+            receipt.optString("mode") == LuluBackgroundPhoneArgumentPolicy.INDEPENDENT_MODE &&
+            receipt.optBoolean("targetWindowVerified") &&
+            receipt.optString("screenSnapshotId").isBlank()) return true
         return when (receipt.optString("errorCode")) {
             "invalid_action_arguments" ->
                 receipt.optBoolean("sessionPreserved") &&
@@ -210,7 +217,9 @@ internal object LuluBackgroundPhoneContinuation {
             else "$ref=${label.ifBlank { if (editable) "文字输入框" else "无标签控件" }}" +
                 (if (editable) "（可编辑，位置${element.optInt("x")},${element.optInt("y")}）" else "") +
                 (if (element.optBoolean("clickable")) "（可点）" else "") +
-                (if (longClickable) "（可长按，位置${element.optInt("x")},${element.optInt("y")}）" else "")
+                (if (longClickable) "（可长按，位置${element.optInt("x")},${element.optInt("y")}）" else "") +
+                (if (element.optBoolean("scrollable")) "（可滚动容器）" else "") +
+                (if (element.optBoolean("selected")) "（已选中）" else "")
         }
         val headers = json.optJSONArray("chatHeaderTexts")
         val headerText = if (headers == null || headers.length() == 0) "" else {
@@ -473,6 +482,13 @@ internal object LuluBackgroundPhoneContinuation {
                 (imageInLearningRequest || visibleReadingText.isNotBlank())
             val offerLearning = privateBrowse && witnessedIndependentScreen
             val readingEvidenceId = "tool-$characterId-$screenAttemptId"
+            val routeHints = if (!visibleMainScreen && hasFreshExecutionReceipt(readingReceipt) &&
+                readingReceipt?.optBoolean("targetWindowVerified") == true &&
+                readingReceipt.optString("screenSnapshotId").isNotBlank())
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    com.jiacimu.lulu.data.CharacterExperienceLearning.navigationHints(characterId,
+                        readingReceipt.optString("packageName"), readingReceipt.optString("navigationPageKey"))
+                } else ""
             val response = LuluAiServices.gateway.generate(
                 characterId = characterId,
                 facts = buildString {
@@ -490,12 +506,13 @@ internal object LuluBackgroundPhoneContinuation {
                     appendLine(history.toString().takeLast(9_000))
                     lastScreenReceipt?.toString()?.let(::uiReferenceSummary)
                         ?.takeIf(String::isNotBlank)?.let { appendLine("当前可操作画面：$it") }
+                    if (routeHints.isNotBlank()) appendLine(routeHints)
                     if (offerLearning && visibleReadingText.isNotBlank()) {
                         appendLine("【当前已核对的可见文字｜站外资料】${visibleReadingText.take(2_000)}")
                     }
                     appendLine("可选择的本机工具：background_phone")
                     if (visibleMainScreen) appendLine("当前模式=foreground_accessibility。你操作的是主人正在看见的主屏，不是独立后台屏。主屏切换或锁屏即停止；每次必须先核新截图/控件token再行动。无无线调试无需ADB。主屏暂支持launch/observe/tap/tap_element/swipe/type/back/navigate/focus_search等逐步动作；发送微信应点选真实输入框、精确读回草稿，再由本人点击真实发送控件并检查对话。主屏暂不支持send_chat_message/publish_comment等复合自动发表，sendLinkToChat不能自动回传卡片，不得冒充送达。")
-                    else appendLine("当前模式=independent_virtual_display。只按独立屏上的真实画面与控件操作，不要触碰主人主屏。")
+                    else appendLine("当前模式=independent_virtual_display。只按独立屏上的真实画面与控件操作，不要触碰主人主屏。安全的可见导航名称可一次选择navigate+navigationLabels，实际成功后会记录页面关系。已有当前页面图时可原样使用带navigationPageKeys的路径。可滚动容器用swipe+scrollElementRef及当前screenSnapshotId（保留起终坐标表示纵向方向）；明确输入框可用type+editorRef及当前screenSnapshotId直接聚焦写草稿，二者均明确mode=independent_virtual_display。无这些控件时按新画面选普通手势或输入坐标；不要重复未知效果。")
                     if (verifyCompletion) {
                         appendLine("本次行动可引用的真实回执ID：" + completionReceipts.toList().takeLast(12).joinToString())
                         appendLine("承诺完成时使用 {\"decision\":\"finish\",\"reason\":\"这些证据怎样满足原目标\",\"completionEvidenceIds\":[\"本次实际回执ID\"]}。仅打开App、滑动或看到候选不能证明链接已经发出。若确有阻碍，使用 ask 或 defer 保留未完成责任。")
