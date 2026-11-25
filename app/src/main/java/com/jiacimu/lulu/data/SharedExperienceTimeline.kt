@@ -143,6 +143,23 @@ object SharedExperienceTimeline {
             })
     }
 
+    /** One explicit, editable user evaluation per actual private character reply.
+     * Uses the original timeline, never sends a fake chat bubble or requests a new model call. */
+    @Synchronized
+    fun recordPersonaFeedback(characterId: String, messageId: String, liked: Boolean, comment: String): Boolean {
+        val original = eventsByIds(characterId, listOf(messageId)).singleOrNull() ?: return false
+        if (original.evidenceKind != EventEvidenceKind.CharacterStatement || original.channel != "私聊") return false
+        val id = "persona-feedback:$messageId:${original.revision}"
+        val text = "用户评价角色回复：" + (if (liked) "点赞" else "点踩") +
+            "\n原回复：" + original.content.take(150) +
+            "\n用户评价：" + comment.trim().take(500)
+        record(id, characterId, "人格反馈", "用户", text, triggerExtraction = false,
+            source = "persona-feedback", evidenceKind = EventEvidenceKind.UserStatement)
+        val saved = eventsByIds(characterId, listOf(id)).singleOrNull()?.content == text.trim()
+        if (saved) CharacterDevelopmentRuntime.request(characterId)
+        return saved
+    }
+
     @Synchronized
     fun record(
         eventId: String,
@@ -452,6 +469,11 @@ object SharedExperienceTimeline {
     /** A copied executor summary must not outlive the native experience it references. */
     private fun withdrawDependentPersonalReceipts(eventId: String) {
         val database = helper?.readableDatabase ?: return
+        // A rating belongs to the exact source message revision, never to a replacement reply.
+        val ratings = database.query("timeline_events", arrayOf("id"),
+            "source = ? AND id LIKE ? ESCAPE '\\'", arrayOf("persona-feedback", escapedPrefix("persona-feedback:$eventId:")),
+            null, null, null).use { cursor -> buildList { while (cursor.moveToNext()) add(cursor.getString(0)) } }
+        ratings.filterNot { it == eventId }.forEach(::deleteEvent)
         val rawMessageId = eventId.substringBefore(":group:")
         val dependents = database.query("timeline_events", arrayOf("id", "content"),
             "source = ? AND (content LIKE ? OR content LIKE ?)",
