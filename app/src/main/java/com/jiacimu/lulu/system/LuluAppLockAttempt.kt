@@ -29,3 +29,10 @@ internal class LuluAppLockAttempt {
         nextActionAt = now
     }
 }
+
+/** A short-lived real-display event hint never overrides an observed root or system dialog. */
+internal data class LuluLockWindowHint(val pkg: String, val windowId: Int, val eventAt: Long) {
+    fun resolve(currentWindowId: Int, activeApplication: Boolean, now: Long): String? =
+        pkg.takeIf { it.isNotBlank() && activeApplication && windowId == currentWindowId &&
+            now - eventAt in 0L..500L }
+}

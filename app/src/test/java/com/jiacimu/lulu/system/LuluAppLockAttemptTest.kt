@@ -15,6 +15,14 @@ class LuluAppLockAttemptTest {
         assertEquals(Action.HOME, attempt.observe("video.app", 4, 1420, homeFirst = true))
     }
 
+    @Test fun `a fresh event can identify a rootless active application but not another window`() {
+        val hint = LuluLockWindowHint("com.tencent.mobileqq", 7, 1000)
+        assertEquals("com.tencent.mobileqq", hint.resolve(7, true, 1100))
+        assertEquals(null, hint.resolve(8, true, 1100))
+        assertEquals(null, hint.resolve(7, false, 1100))
+        assertEquals(null, hint.resolve(7, true, 1501))
+    }
+
     @Test fun `a fast reopen gets its own immediate back`() {
         assertEquals(Action.BACK, attempt.observe("video.app", 4, 1000))
         assertEquals(Action.NONE, attempt.observe(null, 9, 1010))
