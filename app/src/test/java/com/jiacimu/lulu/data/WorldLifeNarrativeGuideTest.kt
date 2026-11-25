@@ -7,6 +7,22 @@ import java.time.Instant
 @org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
 @org.robolectric.annotation.Config(manifest = org.robolectric.annotation.Config.NONE, sdk = [28])
 class WorldLifeNarrativeGuideTest {
+    @Test fun soloRoutineDoesNotBecomeAnEpisodeEvenWithLegacyStorySeed() {
+        listOf("visit_public_place", "visit_cloud_meadow", "go_home", "use_location", "use_home_item").forEach { action ->
+            assertFalse(WorldLifeNarrativeGuide.shouldQueuePersonalEpisode(action, "热咖啡", "想写一篇"))
+        }
+        assertFalse(WorldLifeNarrativeGuide.acceptsQueuedEpisode("outing", "旧标题", "旧种子"))
+        assertFalse(WorldLifeNarrativeGuide.acceptsQueuedEpisode("incident", "", ""))
+        assertFalse(WorldLifeNarrativeGuide.acceptsQueuedEpisode("unknown", "标题", "种子"))
+    }
+
+    @Test fun actualEncounterAndExplicitExceptionalIncidentRemainEligible() {
+        assertTrue(WorldLifeNarrativeGuide.acceptsQueuedEpisode("encounter", "", ""))
+        assertTrue(WorldLifeNarrativeGuide.shouldQueuePersonalEpisode("handle_incident", "", "本人想记录真实事件"))
+        assertTrue(WorldLifeNarrativeGuide.acceptsQueuedEpisode("incident", "特别的经历", ""))
+        assertFalse(WorldLifeNarrativeGuide.shouldQueuePersonalEpisode("handle_incident", " ", ""))
+    }
+
     @Test fun readerLengthAndRoutineWordsNeverChooseSkipForTheModel() {
         assertNull(WorldLifeNarrativeGuide.skipReason("走进咖啡店，点了一杯咖啡，然后坐下。"))
         assertNull(WorldLifeNarrativeGuide.skipReason("""{"scene":"走进咖啡店，点了一杯咖啡，然后坐下。"}"""))

@@ -26,6 +26,9 @@ class WorldLifeEpisodeWorker(context: Context, params: WorkerParameters) : Corou
             val source = SharedExperienceTimeline.eventsByIds(role, listOf(id)).firstOrNull()
                 ?: return@withLock Result.success()
             val category = inputData.getString("category").orEmpty().ifBlank { "outing" }
+            if (!WorldLifeNarrativeGuide.acceptsQueuedEpisode(category,
+                    inputData.getString("title").orEmpty(), inputData.getString("seed").orEmpty()))
+                return@withLock Result.success()
             val sourceIds = (listOf(id) + inputData.getStringArray("sourceEvidenceIds").orEmpty())
                 .distinct().take(if (category == "encounter") 32 else 16)
             val verified = SharedExperienceTimeline.eventsByIds(role, sourceIds)
