@@ -130,11 +130,11 @@
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorld3DTrialRoom.kt` | 338 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldArcadeScreen.kt` | 102 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldAtlas.kt` | 138 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/DigitalWorldCozyFurnitureArt.kt` | 154 | 5 |
+| `app/src/main/java/com/jiacimu/lulu/DigitalWorldCozyFurnitureArt.kt` | 186 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldDiscoveredArt.kt` | 106 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldExplorationSpots.kt` | 105 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/DigitalWorldGameArt.kt` | 785 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt` | 1739 | 21 |
+| `app/src/main/java/com/jiacimu/lulu/DigitalWorldGameArt.kt` | 723 | 2 |
+| `app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt` | 1747 | 21 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldMapArt.kt` | 208 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldMapLobby.kt` | 851 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldMeetingApp.kt` | 650 | 5 |
@@ -354,7 +354,7 @@
 | `app/src/main/java/com/jiacimu/lulu/WorldHomeEditor.kt` | 96 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/WorldItemArt.kt` | 152 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/WorldLifeEpisodeReader.kt` | 274 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/WorldSceneDepthArt.kt` | 42 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/WorldSceneDepthArt.kt` | 43 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt` | 423 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/XhsAppBrowserSession.kt` | 195 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/XhsShareToRoleDialog.kt` | 115 | 0 |
@@ -516,7 +516,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldActivityStateStore.kt` | 372 | 10 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldArrivalAudience.kt` | 14 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldBulletin.kt` | 119 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldEconomy.kt` | 65 | 5 |
+| `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldEconomy.kt` | 66 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldEnvironment.kt` | 50 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldEventRules.java` | 69 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldEvolutionRuntime.kt` | 275 | 2 |
@@ -826,7 +826,7 @@
 | `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt` | 808 | 16 |
 | `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupTable.kt` | 557 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/WorldFollowPath.kt` | 56 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt` | 85 | 4 |
+| `app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt` | 125 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/games/YachtMatchSnapshot.kt` | 95 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/health/GadgetbridgeHealthScreen.kt` | 660 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/health/GadgetbridgeHealthStore.kt` | 907 | 11 |

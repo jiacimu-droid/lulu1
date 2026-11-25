@@ -23,6 +23,7 @@ internal object DigitalWorldEconomy {
         Product("flower", "鲜花", 65), Product("book", "纪念手账", 90),
         Product("bag", "帆布包", 180, "bag", tint = 0xFFE9D7B4), Product("handbag", "精致手提包", 480, "bag", tint = 0xFF98694F),
         Product("scarf", "围巾", 220, "neck", tint = 0xFFBD7888), Product("plush", "毛绒玩偶", 150),
+        Product("coat","栗色短外套",260,"top",tint=0xFFB28777), Product("slippers","软绒家居鞋",75,"shoes",tint=0xFFD5A5AE),
         Product("shirt", "奶油衬衫", 150, "top", tint = 0xFFEFE4CE), Product("sweater", "鼠尾草针织衫", 220, "top", tint = 0xFF91AF91),
         Product("hoodie", "雾蓝连帽衫", 240, "top", tint = 0xFF8CAAC7), Product("skirt", "樱花百褶裙", 210, "bottom", tint = 0xFFD891A7),
         Product("pants", "深蓝长裤", 160, "bottom", tint = 0xFF536883), Product("dress", "奶油碎花连衣裙", 340, "dress", tint = 0xFFEFC8AE),

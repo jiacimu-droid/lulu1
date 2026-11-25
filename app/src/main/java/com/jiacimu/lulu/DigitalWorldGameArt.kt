@@ -319,119 +319,57 @@ private fun digitalFurnitureAction(item: DigitalWorldItem, kind: DigitalFurnitur
 }
 
 internal fun DrawScope.drawDigitalHomeWorld(props: List<DigitalRoomProp>, lightPhase: Float, drawFloorFurniture:Boolean=true) {
-    drawRect(
-        Brush.radialGradient(
-            listOf(Color(0xFFB8C9B3), Color(0xFF8FAD9B), Color(0xFF718E81)),
-            center = Offset(1_250f, 120f),
-            radius = 1_450f,
-        ),
-        size = Size(DIGITAL_WORLD_WIDTH, DIGITAL_WORLD_HEIGHT),
-    )
-    drawRoundRect(Color.Black.copy(alpha = .46f), Offset(30f, 44f), Size(1_540f, 974f), CornerRadius(42f))
-
-    // Back wall and deep wooden floor. Fewer, softer perspective lines make the room feel less like
-    // graph paper and give furniture more visual weight.
-    drawRoundRect(
-        Brush.verticalGradient(listOf(Color(0xFFE8E1D6), Color(0xFFD5CCC0))),
-        Offset(54f, 70f), Size(1_492f, 930f), CornerRadius(30f),
-    )
-    drawRoundRect(
-        Brush.verticalGradient(listOf(Color(0xFFE8E2D9), Color(0xFFD8D0C5))),
-        Offset(54f, 70f), Size(1_492f, 170f), CornerRadius(30f, 30f),
-    )
-    drawRect(
-        Brush.verticalGradient(listOf(Color(0xFFDDBA92), Color(0xFFCBA37E), Color(0xFFBD9875))),
-        Offset(54f, 228f), Size(1_492f, 772f),
-    )
-    drawRect(Color(0xFFA98464), Offset(54f, 218f), Size(1_492f, 16f))
-    drawLine(Color.White.copy(alpha = .24f), Offset(60f, 219f), Offset(1_540f, 219f), 2f)
-
-    // Orthographic, staggered plank seams: the room is viewed from above,
-    // not through a one-point-perspective tunnel. Keep grain quiet under furniture.
-    for (row in 0..8) {
-        val y = 274f + row * 87f
-        drawLine(Color(0xFF261E19).copy(alpha = .12f), Offset(56f, y), Offset(1_544f, y), 2.3f)
-        drawLine(Color(0xFFFFECDD).copy(alpha = .075f), Offset(56f, y + 3f), Offset(1_544f, y + 3f), 1.6f)
-        val stagger = if (row % 2 == 0) 80f else 260f
-        for (column in 0..4) {
-            val x = stagger + column * 365f
-            if (x in 60f..1540f) {
-                drawLine(Color(0xFF261E19).copy(alpha = .10f),
-                    Offset(x, y + 5f), Offset(x, (y + 82f).coerceAtMost(998f)), 2f)
+    // Original pixel-tile room backdrop. Architectural details are not owned
+    // furniture; all interactive furniture still uses the authoritative props.
+    fun p(c:Color,x:Float,y:Float,w:Float,h:Float){drawRect(c,Offset(x,y),Size(w,h))}
+    val moss=Color(0xFF93ADA0);val wall=Color(0xFFECE1D1);val trim=Color(0xFFA88B72)
+    p(moss,0f,0f,DIGITAL_WORLD_WIDTH,DIGITAL_WORLD_HEIGHT)
+    repeat(20){i->p(Color(0xFFA2B7A7),((i*173)%1500).toFloat(),((i*89)%1000).toFloat(),12f,4f)}
+    p(Color(0xFF647D72),32f,48f,1536f,968f)
+    p(Color(0xFFB59D84),48f,64f,1504f,940f)
+    p(wall,56f,72f,1488f,148f)
+    p(Color(0xFFF6EDDE),56f,72f,1488f,12f)
+    p(Color(0xFFD5C1AC),56f,196f,1488f,24f)
+    p(trim,56f,216f,1488f,16f)
+    p(Color(0xFF9B765B),56f,232f,1488f,768f)
+    val boards=listOf(Color(0xFFD6B28A),Color(0xFFDEBC94),Color(0xFFD3AD85),Color(0xFFDAB58E),Color(0xFFCFAB86))
+    for(row in 0..9){
+        val y=236f+row*76f
+        if(y>=996f)continue
+        val height=minOf(72f,996f-y)
+        for(col in 0..5){
+            val x=56f+col*300f-(if(row%2==0)0f else 150f)
+            val left=maxOf(x,56f);val right=minOf(x+296f,1544f)
+            if(right<=left)continue
+            val c=boards[(row*3+col)%boards.size]
+            p(c,left,y,right-left,height)
+            p(Color(0xFFE9CAA5),left,y,right-left,4f)
+            if(right-left>40f){
+                repeat(3){k->val gx=left+12f+((row*37+col*23+k*61)%maxOf(1,(right-left-32f).toInt()));p(Color(0xFFC59E77),gx,y+12f+k*16f,minOf(28f,right-gx),4f)}
             }
         }
     }
-    // Irregular low-opacity wood grain makes the material feel organic.
-    repeat(30) { i ->
-        val x = 88f + ((i * 179) % 1_395)
-        val y = 294f + ((i * 113) % 675)
-        drawLine(Color(0xFFFFE8D4).copy(alpha = .035f),
-            Offset(x, y), Offset((x + 76f).coerceAtMost(1_536f), y), 1.3f)
-    }
-
-    // Architectural details: one low storage wall, one large window, one entrance. These are stable
-    // room facts and visually anchor the furniture without pretending to be interactable objects.
-    drawRoundRect(Color(0xFF9E8B78), Offset(96f, 105f), Size(485f, 82f), CornerRadius(11f))
-    drawRoundRect(Color(0xFFF4EEE5).copy(alpha = .46f), Offset(109f, 116f), Size(459f, 57f), CornerRadius(7f))
-    repeat(5) { i ->
-        drawLine(Color(0xFF6B5B4D).copy(alpha = .40f), Offset(128f + i * 88f, 124f), Offset(128f + i * 88f, 165f), 2f)
-    }
-
-    drawRoundRect(Color(0xFF2B3733), Offset(1_058f, 88f), Size(350f, 112f), CornerRadius(17f))
-    drawRoundRect(
-        Brush.verticalGradient(listOf(Color(0xFF9DB9B2), Color(0xFF55736D), Color(0xFF1D3430))),
-        Offset(1_071f, 100f), Size(324f, 88f), CornerRadius(10f),
-    )
-    repeat(14) { i ->
-        val bw = 13f + i % 3 * 5f
-        val bh = 22f + (i * 17 % 48)
-        val bx = 1_082f + i * 21f
-        drawRect(Color(0xFF142723).copy(alpha = .77f), Offset(bx, 186f - bh), Size(bw, bh))
-        if (i % 2 == 0) drawCircle(Color(0xFFFFDA8D).copy(alpha = .42f + lightPhase * .18f), 2.2f, Offset(bx + bw / 2f, 177f - bh * .45f))
-    }
-    drawRect(Color(0xFF203C36), Offset(1_223f, 100f), Size(8f, 88f))
-    drawRect(Color(0xFF203C36), Offset(1_071f, 140f), Size(324f, 7f))
-    drawLine(Color.White.copy(alpha = .34f), Offset(1_085f, 110f), Offset(1_365f, 110f), 2f)
-
-    drawRoundRect(Color(0xFF3B4843), Offset(730f, 87f), Size(140f, 122f), CornerRadius(8f))
-    drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF7F938C), Color(0xFF435B54))), Offset(748f, 105f), Size(104f, 104f), CornerRadius(5f))
-    drawCircle(Color(0xFFE1C083), 7f, Offset(838f, 157f))
-
-    // Linen curtain and small architectural highlights are background art, not pretend inventory.
-    drawRect(Color(0xFFF4E7D4),Offset(1038f,79f),Size(18f,131f));drawRect(Color(0xFFD4BDA5),Offset(1050f,79f),Size(6f,131f))
-    drawRect(Color(0xFFF4E7D4),Offset(1410f,79f),Size(20f,131f));drawRect(Color(0xFFD4BDA5),Offset(1424f,79f),Size(6f,131f))
-    drawRect(Color(0xFFA98464),Offset(1032f,76f),Size(405f,7f));drawRect(Color(0xFFF1D6B5),Offset(1050f,201f),Size(370f,8f))
-    val windowLight = Path().apply {
-        moveTo(1_070f, 187f)
-        lineTo(1_395f, 187f)
-        lineTo(1_535f, 805f)
-        lineTo(1_005f, 665f)
-        close()
-    }
-    drawPath(
-        windowLight,
-        Brush.linearGradient(
-            listOf(Color(0xFFFFF5D7).copy(alpha = .18f + lightPhase * .08f), Color(0xFFB9E5D8).copy(alpha = .05f), Color.Transparent),
-            Offset(1_255f, 185f), Offset(1_315f, 760f),
-        ),
-    )
-
+    // Window with pixel sill, distant blocky rooftops, curtains and discrete sunlight.
+    p(Color(0xFF6D594D),1040f,80f,392f,124f)
+    p(Color(0xFFB4D2CE),1052f,92f,368f,100f)
+    p(Color(0xFFE0EDE1),1052f,92f,368f,24f)
+    repeat(10){k->val bx=1060f+k*35f;val bh=28f+(k*17%48);p(Color(0xFF77958A),bx,192f-bh,28f,bh);p(Color(0xFFD9D5AD),bx+8f,200f-bh,8f,8f)}
+    p(Color(0xFF8B6C55),1228f,92f,12f,100f);p(Color(0xFF8B6C55),1052f,140f,368f,8f)
+    p(Color(0xFFFFF1DC),1028f,76f,28f,136f);p(Color(0xFFDCC5AD),1044f,84f,8f,124f)
+    p(Color(0xFFFFF1DC),1420f,76f,28f,136f);p(Color(0xFFDCC5AD),1436f,84f,8f,124f)
+    p(Color(0xFFBA9777),1020f,72f,436f,8f);p(Color(0xFFF2D7B8),1036f,196f,400f,12f)
+    // Door and wall trim keep the same exit anchor.
+    p(Color(0xFF8C6A55),724f,80f,152f,136f);p(Color(0xFFD1AA83),736f,88f,128f,128f)
+    p(Color(0xFFE0BB91),744f,96f,112f,48f);p(Color(0xFFBA916E),744f,152f,112f,56f)
+    p(Color(0xFF8C6A55),840f,156f,8f,12f);p(Color(0xFFE9BC79),840f,156f,8f,4f)
+    repeat(6){k->val x=1072f-k*12f;val y=244f+k*72f;p(Color(0xFFFFF1CB).copy(alpha=.09f+lightPhase*.035f),x,y,360f+k*24f,72f)}
     props.filter { it.style.kind == DigitalFurnitureKind.RUG }.forEach { drawDigitalProp(it, lightPhase) }
     if(drawFloorFurniture) worldDepthNodes(props, emptyList()).forEach { node ->
         node.prop?.let { drawDigitalProp(it, lightPhase) }
     }
 
-    // Warm pools from the lived-in room, plus dust motes in the window light.
-    drawCircle(Brush.radialGradient(listOf(Color(0xFFFFD996).copy(alpha = .09f), Color.Transparent)), 330f, Offset(420f, 760f))
-    drawCircle(Brush.radialGradient(listOf(Color(0xFFB8F0DE).copy(alpha = .06f), Color.Transparent)), 360f, Offset(1_260f, 700f))
-    repeat(20) { i ->
-        drawCircle(
-            Color(0xFFFFF3CF).copy(alpha = .08f + (i % 4) * .025f),
-            1.5f + i % 3,
-            Offset(1_005f + (i * 67 % 470), 245f + (i * 79 % 520)),
-        )
-    }
-    drawRoundRect(Color.White.copy(alpha = .10f), Offset(54f, 70f), Size(1_492f, 930f), CornerRadius(30f), style = Stroke(3f))
+    repeat(14){k->p(Color(0xFFFFF6DE).copy(alpha=.16f),1060f+(k*57%350),260f+(k*73%400),4f,4f)}
+
 }
 
 internal fun DrawScope.drawDigitalSharedWorld(sceneCode: String, lightPhase: Float) {
