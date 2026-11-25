@@ -1,3 +1,9 @@
+## 2026-11-25：PhoneGo / PhoneCLI 导航路径经验复用（ORIGINAL，设计参考）
+
+- 参考 [HKUDS/PhoneGo](https://github.com/HKUDS/PhoneGo) 快照 `869621c0f0a5c75f96e393b81c41c8346e707b73`（MIT），`phoneagent/core/app_map.py`、`phoneagent/core/macro.py` 的已知路径复用和未知现场重新探索思路。此次为 Lulu 原生 Kotlin 独立适配，未复制上游 Python 源码或引入第二个 Agent。
+- 仅从本角色已验证的独立屏导航回执召回候选，复用现有逐步验证的 navigate；失败、撤回、未核实步骤不作为可复用成功。旧坐标、快照及请求 ID 不复用；不新增模型轮次。
+- 全工具的主观经验保留在原学习账本，新增具体操作类型与不同工具的有界提醒。完整地图编译、PhoneGo 安卓底层移植、CI/真机验证仍需分别完成。
+
 ## 2026-11-18：统一网页世界新增 Kenney 美术图库（CC0 / THIRD_PARTY）
 
 - 本轮仅用于 `preview/worlds.html` 预览阶段。正式 Android 原生场景、角色/武器/珍宝规则与正式存档 **未**因本轮替换。代码 `world-joystick.js`、`world-art-catalog.js`、`worlds.js` 的场景接线为 Lulu 原创，第三方 PNG 仍归 Kenney CC0。
