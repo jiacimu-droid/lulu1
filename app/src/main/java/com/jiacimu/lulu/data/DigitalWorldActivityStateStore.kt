@@ -175,7 +175,7 @@ internal object DigitalWorldActivityStateStore {
         } else when (activityId) {
             in DigitalWorldEconomy.workIds -> {
                 val job=checkNotNull(DigitalWorldEconomy.job(activityId))
-                require(DigitalWorldStore.locationOf(characterId)==job.place){"需先到${DigitalWorldStore.locationLabel(job.place)}"}
+                require(DigitalWorldStore.locationOf(characterId)==job.place){"需先到${(DigitalWorldPublicPlaces.label(job.place) ?: job.place)}"}
                 val day=now.atZone(java.time.ZoneId.systemDefault()).toLocalDate()
                 require(!economy.hasReceipt(wallet,"work-shift-$wallet-$day")&&!economy.hasReceipt(wallet,"community-$wallet-$day")){"今天的兼职报酬已经领取"}
                 "${name}开始${job.name}，预计 ${job.minutes} 分钟后完成，可获得 ${job.pay} 数字币；目前尚未到账。"
