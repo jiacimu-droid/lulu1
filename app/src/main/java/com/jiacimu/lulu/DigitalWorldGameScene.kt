@@ -200,7 +200,7 @@ internal fun DigitalWorldGameScene(
     }
     val props = remember(displayRoomItems) { buildDigitalRoomProps(displayRoomItems) }
     val appearances = remember(wardrobeRevision, wardrobeClock, residents, nativeResidents) {
-        (residents.map { "role:${it.characterId}" } + nativeResidents.map { "role:resident:${it.id}" } + "user").distinct().associateWith { wardrobe.appearance(it, wardrobeClock) }
+        wardrobe.appearances(residents.map { "role:${it.characterId}" } + nativeResidents.map { "role:${com.jiacimu.lulu.data.ResidentCharacterBridge.characterId(it.id)}" } + "user",wardrobeClock)
     }
     var decorating by remember(sceneKey) { mutableStateOf(false) }
     var showBag by remember(sceneKey) { mutableStateOf(false) }
@@ -825,7 +825,7 @@ internal fun DigitalWorldGameScene(
                 drawNativeWorldResidents(nativeMotions.map { motion ->
                     DigitalNativeResidentPose(motion.resident, motion.position,
                         motion.position.distanceTo(motion.target) > 18f, motion.facingX,
-                        appearances["role:resident:${motion.resident.id}"] ?: SkyfallLedger.WorldAppearance())
+                        appearances["role:${com.jiacimu.lulu.data.ResidentCharacterBridge.characterId(motion.resident.id)}"] ?: SkyfallLedger.WorldAppearance())
                 }, lightPhase)
                 // The player actually greeted these residents on an earlier
                 // visit. Their tiny recognition marks survive scene reloads.

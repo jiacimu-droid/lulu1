@@ -131,11 +131,29 @@ object DigitalWorldStore {
         try { persistLocked(synchronous = true) } catch (e: Exception) { mutable.value = prior; throw e }
     }
 
+    fun setOwnerFurnitureStored(itemId:String,stored:Boolean) = synchronized(lock) {
+        val item=mutable.value.items.firstOrNull{it.id==itemId && it.ownerCharacterId==OWNER_HOME_ID} ?: error("不是主人拥有的家具")
+        val position=if(stored) "stored:"+item.position.removePrefix("stored:") else item.position.removePrefix("stored:")
+        arrangeOwnerFurniture(itemId,position.take(120))
+    }
+    fun giftFurnitureToCharacter(characterId:String,styleId:String,requestId:String):String = synchronized(lock) {
+        require(DigitalLifeProfileStore.isEnabled(characterId)) { "对方还没有数字家园" }
+        require(requestId.isNotBlank() && requestId.length<=160)
+        val style=DigitalFurnitureCatalog.styles.firstOrNull{it.id==styleId} ?: error("家具不存在")
+        ensureHome(characterId,MigratedDomainStores.characters.get(characterId).displayName);recoverFurnitureLocked()
+        val id=UUID.nameUUIDFromBytes("user-furniture:$characterId:$requestId".toByteArray(Charsets.UTF_8)).toString()
+        val key="furniture-$id"
+        economy.receiptCard(key,"user","role:$characterId")?.let { require(it.label==style.displayName);return@synchronized key }
+        require(itemsAtHome(characterId).size<MAX_HOME_ITEMS) { "对方家园已满" }
+        economy.reserveFurniture("user","你",DigitalWorldEconomy.furniturePrice(style.kind),JSONObject().put("id",id).put("owner",characterId).put("recipientWallet","role:$characterId").put("type",style.id).put("name",style.displayName).put("appearance",style.displayName).put("position","待布置").put("at",Instant.now().toString()))
+        recoverFurnitureLocked();key
+    }
+
     fun buyOwnerFurniture(styleId: String, requestId: String): String = synchronized(lock) {
         val style = DigitalFurnitureCatalog.styles.firstOrNull { it.id == styleId } ?: error("没有这件家具")
         ensureOwnerHomeLocked(); recoverFurnitureLocked()
         val id = UUID.nameUUIDFromBytes("owner-buy:$requestId".toByteArray(Charsets.UTF_8)).toString()
-        if (mutable.value.items.any { it.id == id && it.ownerCharacterId == OWNER_HOME_ID }) return@synchronized id
+        mutable.value.items.firstOrNull { it.id==id && it.ownerCharacterId==OWNER_HOME_ID }?.let { require(it.type==style.id || it.name==style.displayName) { "交易编号已用于其他家具" };return@synchronized id }
         require(itemsAtHome(OWNER_HOME_ID).size < MAX_HOME_ITEMS) { "家中家具已满" }
         economy.reserveFurniture("user", "你", DigitalWorldEconomy.furniturePrice(style.kind),
             JSONObject().put("id", id).put("owner", OWNER_HOME_ID).put("recipientWallet", "user")
@@ -321,6 +339,9 @@ object DigitalWorldStore {
             appendLine("【数字世界权威状态｜只能据此描述，禁止凭空增加家具、房间或地点】")
             appendLine("本人世界币余额：${economy.wallet("role:$characterId", MigratedDomainStores.characters.get(characterId).displayName)}；家具按目录价格购买，不能凭空生成。")
             economy.transactionSummary("role:$characterId").take(4).takeIf { it.isNotEmpty() }?.let { appendLine("近期本人收支：${it.joinToString("；")}") }
+            val ownedWallet="role:$characterId"
+            economy.giftOrigins(ownedWallet).take(8).takeIf{it.isNotEmpty()}?.let { gifts -> appendLine("本人真实收到的礼物历史："+gifts.joinToString("；"){ "${it.sku}（来自${it.from}，凭证${it.receiptId}）" }) }
+            economy.placedGifts(ownedWallet).takeIf{it.isNotEmpty()}?.let { gifts -> appendLine("本人摆出的纪念品："+gifts.joinToString("；"){ "${it.sku}，itemId=${it.id}，位置=${it.position}" }) }
             appendLine("本人随身物品：${economy.inventorySummary("role:$characterId").ifBlank { "暂无付费物品" }}。")
             appendLine("收入：庭院公共整理每日一次120世界币；在岗居民按真实到岗时段180；竞技胜者150。可在生活商店购买、送主人礼物；赠送只是物品到账，不代表对方已使用。")
             appendLine("本人当前穿戴：${economy.appearance("role:$characterId").clothes.values.joinToString("、").ifBlank { "基础衣装" }}。已拥有的服饰可用 digital_world_action(worldAction=wear_world_item,sku=物品确切名称,mode=equip或remove)，只能使用真实拥有的物品。食物可用 consume_world_item,sku=真实名称,finish=true或false（一次一口）；纪念品在自己家可用 place_world_item,sku=真实名称。")

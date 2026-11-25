@@ -1146,7 +1146,22 @@ internal object CompanionActionRuntime {
                     return@runCatching CompanionActionResult(true, DigitalWorldLiveScene.request(characterId, worldAction, now))
                 }
                 val activityId = args.optString("activityId").trim().lowercase()
-                if (worldAction == "consume_world_item" || worldAction == "place_world_item") {
+                if (worldAction == "buy_world_item") {
+                    require(DigitalLifeProfileStore.isEnabled(characterId) && DigitalWorldStore.locationOf(characterId)==DigitalWorldPublicPlaces.SHOP) { "请先到生活商店" }
+                    val product=DigitalWorldEconomy.byName(args.optString("sku").trim()) ?: error("没有这个商品")
+                    val target=args.optString("targetCharacterId").trim().ifBlank{characterId}
+                    val self=target==characterId;val owner=target=="user"
+                    require(self||owner||(DigitalLifeProfileStore.isEnabled(target)&&CharacterSocialRelationship.knowsEachOther(characterId,target))) { "请选择真实认识的收礼人" }
+                    if(!self&&!owner){ResidentSocialMailbox.initialize(context);require(ResidentSocialMailbox.canContact(characterId,target))}
+                    val request=args.optString("transactionId").trim();require(request.isNotBlank()){ "请提供本次购买唯一编号" }
+                    val ledger=com.jiacimu.lulu.games.SkyfallLedger(context)
+                    val receipt=ledger.buy("role:$characterId",character.displayName,if(owner)"user" else "role:$target",product.name,product.price,request)
+                    if(owner) WorldEconomyChatReceipt.deliverRoleToUser(context,characterId,receipt)
+                    else if(!self && ResidentSocialMailbox.historyForInspection(characterId).none{it.fromId==characterId&&it.toId==target&&it.content.contains(WorldEconomyChatReceipt.marker(receipt))}) ResidentSocialMailbox.sendBubbles(characterId,target,listOf("送给你的礼物：${product.name} ${WorldEconomyChatReceipt.marker(receipt)}"),at=now,requestPeerReview=requestPeerReview)
+                    val summary=if(self)"已购买${product.name}，进入本人库存" else "已购买并实际送达${product.name}"
+                    return@runCatching CompanionActionResult(true,summary,evidenceId=receipt)
+                }
+                if (worldAction == "consume_world_item" || worldAction == "place_world_item" || worldAction=="store_world_item") {
                     require(DigitalLifeProfileStore.isEnabled(characterId)) { "只有数字生命可使用数字物品" }
                     val sku = args.optString("sku").trim()
                     val ledger = com.jiacimu.lulu.games.SkyfallLedger(context)
@@ -1155,8 +1170,7 @@ internal object CompanionActionRuntime {
                         if(left==0) "实际享用完$sku" else "实际享用了一口$sku，本份还剩$left 份"
                     } else {
                         require(DigitalWorldStore.locationOf(characterId)==DigitalWorldStore.homeLocation(characterId)) { "需要回到自己家" }
-                        ledger.placeGift("role:$characterId",sku)
-                        "实际将$sku 摆入自己的家"
+                        if(worldAction=="store_world_item"){ledger.storeGift("role:$characterId",args.optString("itemId")); "实际收起家中的纪念品"} else {ledger.placeGift("role:$characterId",sku,args.optString("receiptId").takeIf{it.isNotBlank()});"实际将$sku 摆入自己的家"}
                     }
                     val id="world-item-${UUID.randomUUID()}"
                     SharedExperienceTimeline.record(eventId=id,characterId=characterId,channel="数字世界",speaker=character.displayName,content=summary,occurredAt=now)
