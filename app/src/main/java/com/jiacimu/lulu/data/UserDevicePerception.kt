@@ -311,7 +311,7 @@ internal object UserDevicePerception {
     }
 
     private suspend fun locationContext(context: Context, location: Location?, now: Instant): String {
-        if (location == null || location.time <= 0 || location.time > now.toEpochMilli()) return "暂时没有可靠位置"
+        if (location == null || !LuluLocationProvider.valid(location, 120_000L) || location.time > now.toEpochMilli()) return "暂时没有可靠位置"
         val ageMinutes = (now.toEpochMilli() - location.time) / 60_000L
         // Cached coordinates are an observation, not a reason to wait for a
         // network geocoder before every conversational model call.
