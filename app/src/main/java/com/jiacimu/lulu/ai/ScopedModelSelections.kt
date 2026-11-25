@@ -123,7 +123,8 @@ object ScopedModelSelections {
         // in character chat, resident management or the stable fallback.
         when (scope) {
             RESIDENT_SOCIAL -> return selectedArchiveId(RESIDENT_DAILY, library)
-            WORLD_SOCIAL, WORLD_SCENE, WORLD_LIFE ->
+            WORLD_SCENE -> return worldSceneArchiveId(library)
+            WORLD_SOCIAL, WORLD_LIFE ->
                 return library.archiveIdFor(ModelUsage.Sleep)
             EXPRESSION -> return null // Legacy separate writer no longer overrides the character.
         }
@@ -162,7 +163,7 @@ object ScopedModelSelections {
 
     fun worldSceneArchiveId(
         library: ModelLibraryState = LuluAiServices.connectionStore.library.value,
-    ): String? = library.archiveIdFor(ModelUsage.Sleep)
+    ): String? = residentSocialArchiveId(library) ?: library.archiveIdFor(ModelUsage.Sleep)
 
     fun worldLifeArchiveId(characterId: String,
         library: ModelLibraryState = LuluAiServices.connectionStore.library.value,

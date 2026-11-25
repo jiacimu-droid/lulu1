@@ -51,4 +51,22 @@ class DevelopmentReflectionGenerationTest {
         assertTrue(reopened.getBoolean("pending:$characterId", false))
         assertTrue(DevelopmentReflectionGeneration.acknowledge(reopened, characterId, version))
     }
+
+    @Test fun paidLongTermReflectionUsesDailyIntervalWithoutBlockingNewEvidence() {
+        val now = 1_800_000_000_000L
+        assertTrue(CharacterDevelopmentRuntime.dailyReflectionDue(0L, now))
+        assertFalse(CharacterDevelopmentRuntime.dailyReflectionDue(now - 3_600_000L, now))
+        assertFalse(CharacterDevelopmentRuntime.dailyReflectionDue(now - 86_399_999L, now))
+        assertTrue(CharacterDevelopmentRuntime.dailyReflectionDue(now - 86_400_000L, now))
+        val context = RuntimeEnvironment.getApplication() as Context
+        val prefs = context.getSharedPreferences("development-daily-evidence-test", Context.MODE_PRIVATE)
+        prefs.edit().clear().commit()
+        val role = "growth-daily"
+        val first = DevelopmentReflectionGeneration.request(prefs, role)
+        assertFalse(CharacterDevelopmentRuntime.dailyReflectionDue(now - 1000L, now))
+        val second = DevelopmentReflectionGeneration.request(prefs, role)
+        assertTrue(second > first)
+        assertEquals(second, DevelopmentReflectionGeneration.pendingGeneration(prefs, role))
+    }
+
 }

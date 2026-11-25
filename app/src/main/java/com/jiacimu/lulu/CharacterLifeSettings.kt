@@ -53,14 +53,25 @@ internal fun CharacterLifeSettings(
         val profile = CharacterLifeStore.state(characterId).optJSONObject("profile")
         val missingFields = listOf("speechHabits", "interests")
             .filter { profile?.optString(it).isNullOrBlank() }
-        val key = "review:$characterId:${seedPersona.hashCode()}:${seedIdentity.hashCode()}"
+        val key = "manualReview:$characterId:${seedPersona.hashCode()}:${seedIdentity.hashCode()}"
+        val attemptKey = "$key:attempt"
         if (missingFields.isEmpty() || seedPersona.isBlank()) return
         if (autofillPrefs.getBoolean(key, false)) {
             autofillResult = "此版原始设定已整理；没有依据的字段可手动填写"
             return
         }
-        // Mark BEFORE dispatch so navigating back never starts another paid request.
-        autofillPrefs.edit().putBoolean(key, true).apply()
+        // Opening the page is always free. A user-requested failed attempt can
+        // be retried explicitly after the ambiguity window, never automatically.
+        val now = System.currentTimeMillis()
+        val previousAttempt = autofillPrefs.getLong(attemptKey, 0L)
+        if (previousAttempt > 0 && now >= previousAttempt && now - previousAttempt < 15L * 60_000L) {
+            autofillResult = "刚尝试过整理，请稍后手动重试，避免重复收费"
+            return
+        }
+        if (!autofillPrefs.edit().putLong(attemptKey, now).commit()) {
+            autofillResult = "未能保存整理进度，本次未调用模型"
+            return
+        }
         autofillPending = true
         scope.launch {
         try {
@@ -92,8 +103,9 @@ internal fun CharacterLifeSettings(
                     saved++
                 }
             }
+            if (response != null) autofillPrefs.edit().putBoolean(key, true).apply()
             autofillResult = when {
-                response == null -> "整理失败；未自动重试，原设定保留，可手动填写"
+                response == null -> "整理失败；原设定保留，稍后可手动重试或直接填写"
                 saved > 0 -> "已根据原有设定整理 $saved 项，可随时修改"
                 else -> "没有可靠依据的兴趣保持未设定"
             }

@@ -266,6 +266,9 @@ object CharacterDevelopmentRuntime {
         }
     }
 
+    internal fun dailyReflectionDue(lastAttempt: Long, now: Long): Boolean =
+        lastAttempt <= 0L || now < lastAttempt || now - lastAttempt >= 24L * 60 * 60_000L
+
     private suspend fun reflect(characterId: String) {
         val p = prefs ?: return
         val observedGeneration = DevelopmentReflectionGeneration.snapshot(p, characterId)
@@ -274,7 +277,7 @@ object CharacterDevelopmentRuntime {
         // A persona edit must not bypass the paid consolidation interval.
         // In-turn subjective learning and evidence collection are independent.
         val lastAttempt = p.getLong("attempt:$characterId", 0)
-        if (lastAttempt > 0 && now >= lastAttempt && now - lastAttempt < 24L * 60 * 60_000L) {
+        if (!dailyReflectionDue(lastAttempt, now)) {
             note(characterId, "每日长期成长整理间隔中；新经历保留")
             return
         }
