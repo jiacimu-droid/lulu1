@@ -46,12 +46,18 @@ internal object CharacterRecordProjection {
     fun remembered(characterId: String, memories: List<MemoryEntry>,
                    insights: List<CharacterLearningLedger.InsightRow>,
                    notes: List<LexiconEntry>): List<CharacterRememberedItem> {
-        val items = memories.filter { it.characterId == characterId &&
-            MemoryValidityStore.isActive(it.id) && memoryHasLiveSources(it, characterId) }.map { memory ->
+        val owned = memories.filter { it.characterId == characterId && MemoryValidityStore.isActive(it.id) }
+        // Batch source lookups rather than one SQLite cursor per historical summary/insight.
+        val sourceIds = owned.flatMap { it.sourceIds() } + insights.map { it.sourceEvidenceId }
+        val raw = SharedExperienceTimeline.eventsByIds(characterId, sourceIds)
+        val rawIds = raw.mapTo(hashSetOf()) { it.id }
+        val live = SharedExperienceTimeline.withoutRecalledGroupSpeech(raw).associateBy { it.id }
+        val items = owned.filter { memory -> memory.sourceIds().all { id ->
+            live[id]?.let { event -> memory.sourceRevisions[id]?.let { it == event.revision } ?: true } == true
+        } }.map { memory ->
             CharacterRememberedItem("memory:${memory.id}", "记住的事", memory.content,
                 memory.occurredAt ?: memory.createdAt, memory.sourceIds(), memory = memory)
-        } + insights.filter { SharedExperienceTimeline.eventsByIds(characterId,
-            listOf(it.sourceEvidenceId)).isNotEmpty() }.map { insight ->
+        } + insights.filter { it.sourceEvidenceId in rawIds }.map { insight ->
             CharacterRememberedItem("understanding:${insight.sourceEvidenceId}", insight.topic,
                 insight.understanding, insight.occurredAt, insight.sourceIds.ifEmpty { listOf(insight.sourceEvidenceId) }, insight = insight)
         } + notes.filter { it.characterId == characterId &&
