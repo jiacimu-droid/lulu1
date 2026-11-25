@@ -108,6 +108,11 @@ internal object CharacterMotiveProgress {
 
     /** Waiting never orders a tool call. New evidence can still change the plan. */
     fun isDue(motive: JSONObject, now: Instant = Instant.now()): Boolean {
+        if (!CharacterMotiveState.isActive(motive)) return false
+        val pending = CharacterMotiveReview.from(motive)
+        if (pending != null && !pending.fallback && !pending.dueAt.isAfter(now) &&
+            (!pending.attention || attentionUntil(motive)?.let { !now.isAfter(it) } == true))
+            return true
         val time = motive.optString("reviewAfter").trim()
         if (time.isNotBlank()) {
             val parsed = runCatching { Instant.parse(time) }.getOrNull() ?: return false

@@ -100,12 +100,24 @@ internal data class CharacterMotiveReview(val id: String, val dueAt: Instant, va
 
 internal object CharacterMotiveReviewScheduler {
     private val submitted = ConcurrentHashMap<String, String>()
+    private val nativeAttention = ConcurrentHashMap<String, String>()
 
     fun schedule(context: Context, role: String, state: JSONObject, force: Boolean = false) {
         val policy = ProactivePerceptionPolicyStore.get(role)
+        val now = Instant.now()
+        val pending = CharacterMotiveReview.pending(state)
+        val attention = pending.firstOrNull { it.attention && it.attentionEligible(state, now) }
+            ?.takeIf { policy.enabled }
+        val nativeSignature = attention?.let { it.token + ":" +
+            CharacterMotiveReview.eligibleAt(it.dueAt, policy, ZoneId.systemDefault()).toEpochMilli() }
+        val previousNative = if (nativeSignature == null) nativeAttention.remove(role)
+            else nativeAttention.put(role, nativeSignature)
+        // Rearm only when the actual slot changed (including cancellation),
+        // not on every inner voice, tool receipt or unrelated state save.
+        if (previousNative != nativeSignature) ProactivePerceptionScheduler.scheduleNextDue(context)
         // One earliest dedicated wake for this role, not one loop per goal.
         // Ordinary fallback still rides the existing ordinary perception pulse.
-        val next = CharacterMotiveReview.pending(state).firstOrNull { !it.fallback }
+        val next = pending.firstOrNull { !it.fallback }
         if (!policy.enabled || next == null) { submitted.remove(role); return }
         val due = CharacterMotiveReview.eligibleAt(next.dueAt, policy, ZoneId.systemDefault())
         val signature = next.token + ":" + due.toEpochMilli()
