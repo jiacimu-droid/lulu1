@@ -67,8 +67,16 @@ class LuluStrictModeTest {
 
     @Test fun highIntensityIsLocalAndBoundedBySeparatePaidReviewGap() {
         assertEquals(10_000L, LuluStrictMode.LOCAL_SAMPLE_GAP)
-        assertEquals(20_000L, LuluStrictMode.REVIEW_GAP)
+        assertEquals(60_000L, LuluStrictMode.REVIEW_GAP)
         assertTrue(LuluStrictMode.REVIEW_GAP > LuluStrictMode.LOCAL_SAMPLE_GAP)
+    }
+
+    @Test fun supervisionReviewIsDueWithoutAppEventsAndNeverBeforeTheMinute() {
+        assertFalse(LuluStrictMode.reviewDue(1_000L, 0L, 60_999L))
+        assertTrue(LuluStrictMode.reviewDue(1_000L, 0L, 61_000L))
+        assertFalse(LuluStrictMode.reviewDue(1_000L, 61_000L, 120_999L))
+        assertTrue(LuluStrictMode.reviewDue(1_000L, 61_000L, 121_000L))
+        assertFalse(LuluStrictMode.reviewDue(1_000L, 61_000L, 500L))
     }
 
     @Test fun blockedAppsAndHomeModeRespectExplicitExceptions() {
