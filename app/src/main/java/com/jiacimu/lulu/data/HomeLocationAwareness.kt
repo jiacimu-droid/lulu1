@@ -41,7 +41,7 @@ internal object HomeLocationAwareness {
     private fun clearState(editor: android.content.SharedPreferences.Editor) =
         editor.remove("stable").remove("candidate").remove("candidateAt").remove("lastFixAt")
             .remove("latestEvent").remove("latestAt").remove("observed")
-            .remove("sentinelEvent").remove("sentinelDecision").remove("sentinelNote")
+            .remove("sentinelEvent").remove("sentinelDecision").remove("sentinelNote").remove("wakeEnqueued")
     @Synchronized fun setRole(context: Context, role: String) {
         if (settings(context).role == role) return
         check(clearState(prefs(context).edit()).putString("role", role).putBoolean("enabled", false)
@@ -148,6 +148,9 @@ internal object HomeLocationAwareness {
             status(context, "暂停采集：需始终允许精确定位、角色设备读取及主动感知授权")
             return@withLock
         }
+        // Repair a process death between committing the transition and handing
+        // it to WorkManager. Only the same stable evidence identity is retried.
+        recoverWake(context, s.role)
         val now = System.currentTimeMillis()
         if (now - lastAttempt in 0L until 120_000L) return@withLock
         lastAttempt = now
@@ -164,7 +167,8 @@ internal object HomeLocationAwareness {
                 return@synchronized
             }
             val p = prefs(context)
-            val prior = readState(p)
+            val saved = readState(p)
+            val prior = if (saved.lastFixAt > fix.time + 120_000L || fix.time - saved.lastFixAt > 86_400_000L) State() else saved
             val result = evaluate(s.home ?: return@synchronized, prior,
                 Fix(fix.time, fix.latitude, fix.longitude, fix.accuracy.toDouble()), System.currentTimeMillis())
             if (result.state == prior) return@synchronized
@@ -178,11 +182,11 @@ internal object HomeLocationAwareness {
                 val id = "owner-zone-" + UUID.nameUUIDFromBytes(("${s.role}:${fix.time}:$zone").toByteArray(Charsets.UTF_8))
                 val action = if (zone == Zone.Outside) "从范围内到范围外（可能离开参考地点）" else "从范围外到范围内（可能返回参考地点）"
                 SharedExperienceTimeline.record(id, s.role, "现实设备定位", "系统观察",
-                    "用户自愿开启的定位感知：两次有效设备定位确认$action；参考半径500米，最后定位精度约${fix.accuracy.roundToInt()}米。未取得本人行程、目的地、交通方式或是否事先提及的直接证据。结合真实聊天与已有约定自主判断，不要求在移动中立即回复。",
+                    "用户自愿开启的定位感知：两次有效设备定位确认$action；参考半径500米，最后定位精度约${fix.accuracy.roundToInt()}米；该时间是确认变化的时间，不是确切出入时间。未取得本人行程、目的地、交通方式或是否事先提及的直接证据。结合真实聊天与已有约定自主判断，不要求在移动中立即回复。",
                     occurredAt = at, source = SOURCE, evidenceKind = EventEvidenceKind.Observation)
                 if (SharedExperienceTimeline.eventsByIds(s.role, listOf(id)).none { it.id == id }) return@synchronized
                 editor.putString("latestEvent", id).putLong("latestAt", fix.time)
-                    .remove("sentinelEvent").remove("sentinelDecision").remove("sentinelNote")
+                    .remove("sentinelEvent").remove("sentinelDecision").remove("sentinelNote").remove("wakeEnqueued")
                 eventId = id
             }
             val label = when {
@@ -194,9 +198,33 @@ internal object HomeLocationAwareness {
             }
             check(editor.putString("status", "$label · ${DeviceSituationHistory.clock(fix.time)} · 精度约${fix.accuracy.roundToInt()}米").commit())
             updates.value += 1
-            eventId?.let { ProactivePerceptionScheduler.scheduleOwnerLocation(context, s.role, it) }
+            eventId?.let { enqueueWake(context, s.role, it) }
         }
     }
+    private fun enqueueWake(context: Context, role: String, eventId: String) {
+        if (ProactivePerceptionScheduler.scheduleOwnerLocation(context, role, eventId))
+            prefs(context).edit().putString("wakeEnqueued", eventId).commit()
+    }
+
+    private fun recoverWake(context: Context, role: String) {
+        val p = prefs(context)
+        val id = p.getString("latestEvent", "").orEmpty()
+        if (id.isBlank() || id == p.getString("wakeEnqueued", "") ||
+            !latestEventAllowed(context, role, id)) return
+        val event = SharedExperienceTimeline.eventsByIds(role, listOf(id)).firstOrNull() ?: return
+        if (PerceptionStimulusLedger.hasSeen(context, role, id, event.revision)) {
+            p.edit().putString("wakeEnqueued", id).commit()
+        } else enqueueWake(context, role, id)
+    }
+
+    fun latestPending(context: Context, role: String): SharedTimelineEvent? {
+        val id = prefs(context).getString("latestEvent", "").orEmpty()
+        if (id.isBlank() || !latestEventAllowed(context, role, id)) return null
+        return SharedExperienceTimeline.eventsByIds(role, listOf(id)).firstOrNull {
+            it.source == SOURCE && !PerceptionStimulusLedger.hasSeen(context, role, it.id, it.revision)
+        }
+    }
+
     fun sentinelArchive(context: Context): String? = prefs(context).getString("sentinelArchive", null)
     fun sentinelNote(context: Context): String = prefs(context).getString("sentinelNote", "尚无哨兵判断").orEmpty()
 

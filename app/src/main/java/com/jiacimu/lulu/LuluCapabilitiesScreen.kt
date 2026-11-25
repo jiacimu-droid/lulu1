@@ -561,9 +561,7 @@ private fun Context.hasAccessibilityAccess(): Boolean {
 private fun Context.lastLocationLabel(): String {
     if (!granted(Manifest.permission.ACCESS_FINE_LOCATION)) return "未授权"
     val location = LuluLocationProvider.bestSystemLocation(this)
-    return location?.let {
-        "位置：%.6f, %.6f · 精度约 %.0f 米".format(it.latitude, it.longitude, it.accuracy)
-    } ?: "已授权，等待设备产生新的定位"
+    return location?.let(LuluLocationProvider::label) ?: "已授权，等待设备产生新的可靠定位"
 }
 
 private fun Context.recentForegroundPackage(): String? {
@@ -741,7 +739,7 @@ private fun HomeLocationAwarenessCard(refreshKey: Int) {
                     notice = if (saved) "" else "请先设参考地点、始终允许精确定位，并为所选角色开启设备读取与主动感知。"
                     if (saved && enabled) {
                         com.jiacimu.lulu.data.BackgroundCompanionControl.refresh(context)
-                        scope.launch { HomeLocationAwareness.sampleWhenDue(context) }
+                        scope.launch { withContext(Dispatchers.IO) { HomeLocationAwareness.sampleWhenDue(context) } }
                     }
                 })
             }

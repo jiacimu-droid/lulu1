@@ -248,8 +248,8 @@ object ProactivePerceptionScheduler {
         }
 
     /** Only a confirmed opt-in zone transition can create this wake. */
-    internal fun scheduleOwnerLocation(context: Context, characterId: String, evidenceId: String) {
-        if (!HomeLocationAwareness.latestEventAllowed(context, characterId, evidenceId)) return
+    internal fun scheduleOwnerLocation(context: Context, characterId: String, evidenceId: String): Boolean {
+        if (!HomeLocationAwareness.latestEventAllowed(context, characterId, evidenceId)) return false
         val request = OneTimeWorkRequestBuilder<ProactivePerceptionWorker>()
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .setInitialDelay(5_000L, TimeUnit.MILLISECONDS)
@@ -257,8 +257,11 @@ object ProactivePerceptionScheduler {
                 .putString("trigger", "现实位置变化：已确认设备出入自设参考范围。结合近期真实交流与原有约定判断是否已提及、是否值得关心；没有提及不等于故意隐瞒，不要求移动中的用户马上回复。")
                 .putString("characterId", characterId).putString("interactionEvidenceId", evidenceId)
                 .putBoolean("ownerLocationWake", true).putBoolean("force", true).build()).build()
-        WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
-            "lulu-owner-zone-$characterId-$evidenceId", ExistingWorkPolicy.KEEP, request)
+        return runCatching {
+            WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
+                "lulu-owner-zone-$characterId-$evidenceId", ExistingWorkPolicy.KEEP, request).result.get(8, TimeUnit.SECONDS)
+            true
+        }.getOrDefault(false)
     }
 
     /** One location arrival -> one targeted assessment, without requiring prior online status. */
