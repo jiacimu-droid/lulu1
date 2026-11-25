@@ -71,27 +71,29 @@ internal fun CompanionPresenceDialog(
     LaunchedEffect(characterId) {
         while (true) { delay(15_000L); now = Instant.now() }
     }
-    // History contains EVERY saved meaningful moment, including the newest one.
-    // "Current" never enumerates the character's accumulated private thought store.
+    // The normal history tab is a short recent preview. The original records
+    // and message-anchored historical view retain their existing storage.
     val mindRevision by CharacterInnerLifeStore.revisions.collectAsState()
     val sourceRevision by SharedExperienceTimeline.revisions.collectAsState()
     // Build the potentially multi-year causal/history projection only when the
     // history tab is requested, off the UI thread. Avatar taps must open "此刻"
     // immediately even for a character with years of experiences.
-    var past by remember(characterId) { mutableStateOf<List<CharacterStateHistoryRow>>(emptyList()) }
-    var historyLoading by remember(characterId) { mutableStateOf(false) }
+    var past by remember(characterId, messageAnchor?.messageAt) { mutableStateOf<List<CharacterStateHistoryRow>>(emptyList()) }
+    var historyLoaded by remember(characterId, messageAnchor?.messageAt) { mutableStateOf(false) }
     LaunchedEffect(characterId, selectedTab, displayHistory, mindRevision, sourceRevision,
         messageAnchor?.messageAt) {
         if (selectedTab != 1) return@LaunchedEffect
-        historyLoading = true
+        // Coalesce rapid writes without replacing already visible rows with a spinner.
+        if (historyLoaded) delay(250L)
         val cutoff = messageAnchor?.let { anchor ->
             maxOf(anchor.messageAt, anchor.state?.updatedAt ?: anchor.messageAt)
         } ?: Instant.now()
-        val built = withContext(Dispatchers.Default) {
-            CharacterStateHistory.entries(characterId, displayHistory, cutoff, maxEntries = 50)
+        val built = withContext(Dispatchers.IO) {
+            if (messageAnchor == null) CharacterStateHistory.recentEntries(characterId, displayHistory, cutoff)
+            else CharacterStateHistory.entries(characterId, displayHistory, cutoff, maxEntries = 50)
         }
         past = built
-        historyLoading = false
+        historyLoaded = true
     }
     val latestHeartMoment = PresenceHistoryPresentation.latestVoice(
         displayState, displayHistory, messageAnchored = messageAnchor != null,
@@ -306,11 +308,14 @@ internal fun CompanionPresenceDialog(
                             }
                         }
                     } else {
-                        if (historyLoading) item(key = "history-loading") {
+                        if (messageAnchor == null) item(key = "history-window") {
+                            Text("最近 7 天 · 最多 30 条", color = Color(0xFF7A7A7E), fontSize = 12.sp)
+                        }
+                        if (!historyLoaded) item(key = "history-loading") {
                             Text("正在读取心声历史…", color = Color(0xFF7A7A7E))
                         } else {
                             if (past.isEmpty()) item(key = "empty-history") {
-                                Text("还没有留下可查看的历史状态。", color = Color(0xFF7A7A7E))
+                                Text(if (messageAnchor == null) "最近 7 天没有心声记录。" else "还没有留下可查看的历史状态。", color = Color(0xFF7A7A7E))
                             }
                             items(past, key = { it.key }) { entry -> CharacterMomentHistoryCard(characterId, entry) }
                         }
