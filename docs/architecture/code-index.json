@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-25T18:06:33.012474+00:00",
-  "commit": "e70cbfa3ee6ac4a04dc505adffeef8ec921ae784",
+  "generatedAt": "2026-11-25T18:07:22.161142+00:00",
+  "commit": "0080b381ec1b4f81783147a6f32ce673e1a74403",
   "branch": "main",
-  "sourceFingerprint": "c3c09edf395d6f423aa63eb75a2d98b6ec7ebde2128edfcb68410891b7c1c987",
+  "sourceFingerprint": "6b4b13ae34620198fb371f3acee512189c183367d5639185d839bf1c4b7869ce",
   "summary": {
     "files": 1543,
-    "lines": 334275,
-    "symbols": 4793
+    "lines": 334379,
+    "symbols": 4798
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -1574,10 +1574,6 @@
         "line": 35
       },
       {
-        "path": "app/src/main/java/com/jiacimu/lulu/WorldItemArt.kt",
-        "line": 23
-      },
-      {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt",
         "line": 22
       }
@@ -1596,10 +1592,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldCozyFurnitureArt.kt",
         "line": 36
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/WorldItemArt.kt",
-        "line": 24
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt",
@@ -6604,13 +6596,21 @@
         "line": 40
       }
     ],
-    "depth": [
+    "tint": [
       {
-        "path": "app/src/main/java/com/jiacimu/lulu/WorldSceneDepthArt.kt",
-        "line": 20
+        "path": "app/src/main/java/com/jiacimu/lulu/WorldItemArt.kt",
+        "line": 34
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt",
+        "line": 21
       }
     ],
     "p": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/WorldItemArt.kt",
+        "line": 35
+      },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt",
         "line": 52
@@ -6618,6 +6618,42 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicSignatureJewels.kt",
         "line": 37
+      }
+    ],
+    "soft": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/WorldItemArt.kt",
+        "line": 36
+      }
+    ],
+    "outlined": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/WorldItemArt.kt",
+        "line": 40
+      }
+    ],
+    "seam": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/WorldItemArt.kt",
+        "line": 45
+      }
+    ],
+    "sparkle": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/WorldItemArt.kt",
+        "line": 46
+      }
+    ],
+    "petal": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/WorldItemArt.kt",
+        "line": 47
+      }
+    ],
+    "depth": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/WorldSceneDepthArt.kt",
+        "line": 20
       }
     ],
     "setNavigationHandler": [
@@ -18472,12 +18508,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WorldFollowPath.kt",
         "line": 13
-      }
-    ],
-    "tint": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt",
-        "line": 21
       }
     ],
     "mergeHealthMcp": [
@@ -31888,16 +31918,36 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/WorldItemArt.kt",
-      "lines": 48,
-      "sha256": "8951e9b495114eb9e74dd3bcc87d486df695fdc7c2b2d23a502f6c4f0e086f48",
+      "lines": 152,
+      "sha256": "2c647e0ebb93a30451afbde4fb5ba417afbceffed2b3ce5954c2577a41abc8dc",
       "symbols": [
         {
-          "name": "px",
-          "line": 23
+          "name": "tint",
+          "line": 34
         },
         {
-          "name": "box",
-          "line": 24
+          "name": "p",
+          "line": 35
+        },
+        {
+          "name": "soft",
+          "line": 36
+        },
+        {
+          "name": "outlined",
+          "line": 40
+        },
+        {
+          "name": "seam",
+          "line": 45
+        },
+        {
+          "name": "sparkle",
+          "line": 46
+        },
+        {
+          "name": "petal",
+          "line": 47
         }
       ]
     },

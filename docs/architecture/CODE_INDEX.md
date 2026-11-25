@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`e70cbfa3ee6ac4a04dc505adffeef8ec921ae784`
+- 基准提交：`0080b381ec1b4f81783147a6f32ce673e1a74403`
 - 分支：`main`
 - 已索引文件：1543
-- 已索引代码/文本行：334275
-- 已发现符号：4793
+- 已索引代码/文本行：334379
+- 已发现符号：4798
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -352,7 +352,7 @@
 | `app/src/main/java/com/jiacimu/lulu/WorldCafeOrderDialog.kt` | 58 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/WorldEconomyShopDialog.kt` | 57 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/WorldHomeEditor.kt` | 96 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/WorldItemArt.kt` | 48 | 2 |
+| `app/src/main/java/com/jiacimu/lulu/WorldItemArt.kt` | 152 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/WorldLifeEpisodeReader.kt` | 274 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/WorldSceneDepthArt.kt` | 42 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt` | 423 | 1 |
