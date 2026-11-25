@@ -178,6 +178,12 @@
             android:foregroundServiceType="shortService" />
 
         <service
+            android:name=".VoiceWakeService"
+            android:exported="false"
+            android:stopWithTask="false"
+            android:foregroundServiceType="microphone" />
+
+        <service
             android:name=".LuluVoiceCallService"
             android:enabled="true"
             android:exported="false"
