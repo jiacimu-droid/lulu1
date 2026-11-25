@@ -313,7 +313,9 @@ internal object LuluBackgroundPhoneContinuation {
         val visibleMainScreen = displayMode == LuluBackgroundPhoneArgumentPolicy.FOREGROUND_MODE
         val privateBrowse = !userRequested && LuluBackgroundPhoneArgumentPolicy.privateBrowse(initialArgs)
         fun onCurrentDisplay(args: JSONObject): JSONObject =
-            LuluBackgroundPhoneArgumentPolicy.inheritMode(args, displayMode)
+            LuluBackgroundPhoneArgumentPolicy.inheritMode(args, displayMode).apply {
+                if (privateBrowse && !has("reportToUser")) put("reportToUser", false)
+            }
         if (!hasFreshExecutionReceipt(firstReceipt)) {
             return Outcome(
                 notes = "本次没有重新执行后台手机：只恢复了同一请求ID的历史回执。" +
@@ -507,7 +509,9 @@ internal object LuluBackgroundPhoneContinuation {
                     // role-authored goal must never disappear after step twelve.
                     appendLine("本人始终要完成的原目标与选择理由：" + roleReason.take(900))
                     if (privateBrowse) {
-                        appendLine("这是你给自己留的浏览时间。按真实画面决定跟着兴趣搜索、看下一条、或者到这里就好。想起什么可以留下私人感想，想分享才选择分享；无需给主人交结果。")
+                        appendLine("这是你给自己留的浏览时间，不需要主人给指令。打开App只是进入现场，不等于已实现兴趣或读到内容。记住自己为什么来：按实际画面选择搜索、点开感兴趣的内容、阅读、滑动，或者确实没兴趣了再决定结束。后续操作在本次任务立即接续，不等五分钟感知。想起什么可以留下私人感想，想分享才选择分享；无需给主人交结果。")
+                        initialArgs.optString("goal").takeIf(String::isNotBlank)?.let { appendLine("本人原目标：" + it.take(500)) }
+                        initialArgs.optString("query").takeIf(String::isNotBlank)?.let { appendLine("本人原问题：" + it.take(300)) }
                     } else {
                         appendLine("你自己刚才决定开展的同一项后台手机任务，不是新人物。")
                     }
@@ -569,7 +573,9 @@ internal object LuluBackgroundPhoneContinuation {
                 source = "角色本人·手机任务下一步",
                 capturePrivateMoment = true,
                 title = title,
-                maxTokens = if (offerLearning) 1_050 else 850,
+                // A thinking model must have room for a real structured action;
+                // tiny budgets can be exhausted before it emits any JSON.
+                maxTokens = if (privateBrowse) 6_144 else if (offerLearning) 1_050 else 850,
                 connectionOverride = connection,
                 usage = ModelUsage.Chat,
                 imageDataUrls = listOfNotNull(image),

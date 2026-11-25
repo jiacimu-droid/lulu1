@@ -343,4 +343,25 @@ class CharacterSelfActivityRuntimeTest {
         assertNull(CharacterSelfActivityRuntime.latestConsideration(context, role))
     }
 
+    @Test fun ownPhoneExplorationPreservesGoalAndRequiresFreshIndependentReceipt() {
+        val proposal = CharacterSelfActivityRuntime.parse(
+            JSONObject().put("stage", "decided").put("action", "browse_phone")
+                .put("appName", "小红书").put("query", "机器人进展")
+                .put("goal", "了解新技术"), emptySet(), true)!!
+        val args = proposal.args
+        val goal = CharacterSelfActivityRuntime.privateBrowseGoal(args, "自己感兴趣")
+        assertTrue(goal.contains("机器人进展"))
+        assertTrue(goal.contains("了解新技术"))
+        assertTrue(goal.contains("自己感兴趣"))
+        val receipt = JSONObject().put("mode", "independent_virtual_display")
+            .put("status", "succeeded").put("success", true)
+        assertTrue(CharacterSelfActivityRuntime.canContinuePrivateBrowse(args, receipt))
+        receipt.put("replayedHistoricalReceipt", true)
+        assertFalse(CharacterSelfActivityRuntime.canContinuePrivateBrowse(args, receipt))
+        receipt.put("replayedHistoricalReceipt", false).put("needsHuman", true)
+        assertFalse(CharacterSelfActivityRuntime.canContinuePrivateBrowse(args, receipt))
+        receipt.put("needsHuman", false).put("mode", "foreground_accessibility")
+        assertFalse(CharacterSelfActivityRuntime.canContinuePrivateBrowse(args, receipt))
+    }
+
 }

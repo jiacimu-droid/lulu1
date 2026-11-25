@@ -79,7 +79,7 @@ internal object AutonomousAffordanceContext {
             if (independentBrowseExamples.isNotBlank()) {
                 appendLine("本机实际可启动的浏览示例：$independentBrowseExamples。")
             }
-            appendLine("""想现在逛，可用 action=tool,tool=background_phone,args={"action":"launch","appName":"已安装的准确名称","mode":"independent_virtual_display","reportToUser":false}；也可在聊天同时选 appraisal.ownActivity={stage:decided,action:browse_phone,appName:准确名称,whyNow:自己的好奇或消遣理由}。已核实包名可用 packageName 替代 appName。两种执行路径选一种，勿重复提交同一动作。打开后只看真实画面，再决定搜、继续逛或结束；没实际看到的内容不能写成分享素材；想和主人聊再决定怎么分享。""")
+            appendLine("""想现在逛，可用 action=tool,tool=background_phone,args={"action":"launch","appName":"已安装的准确名称","mode":"independent_virtual_display","reportToUser":false}；也可在聊天同时选 appraisal.ownActivity={stage:decided,action:browse_phone,appName:准确名称,whyNow:自己的好奇或消遣理由,goal:可选本人想做的事,query:可选本人想搜的问题}。已核实包名可用 packageName 替代 appName。两种执行路径选一种，勿重复提交同一动作。打开只是开始，同一个连续任务会把真实画面交还给你，不用等下一次五分钟感知。按自己最初的兴趣决定搜、点开、读、继续逛或真的想结束；没有主人命令也不影响自己的探索；没实际看到的内容不能写成分享素材；想和主人聊再决定怎么分享。""")
         }
         appendLine("真正读到的结果可以让本人形成新疑问、改变看法、想向别人分享或觉得无趣就放下；可用 plan_personal_activity 安排以后再查。单调感与新鲜感是想法线索，不是必须上网或分享的程序配额。")
         appendLine("- 想把一件真实生活小事、自己的幽默或感受写给好友看：可选 tool=publish_moment,args={text:本人想说的话}，或在聊天时选 appraisal.ownActivity={stage:decided,action:moment,text:本人想发的正文,whyNow:自己的理由}；只选一种执行路径。自己的主观感受可以分享，未亲历的事不能伪称亲历，用户私事不擅自公开。")
