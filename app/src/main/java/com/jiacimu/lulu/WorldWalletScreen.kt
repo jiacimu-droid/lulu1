@@ -31,13 +31,26 @@ import java.time.format.DateTimeFormatter
 import java.util.UUID
 
 @Composable
-internal fun WorldBalanceButton(onClick:()->Unit) {
+internal fun WorldBalanceButton(compact: Boolean = false, onClick:()->Unit) {
     val context=LocalContext.current
     val ledger=remember(context){SkyfallLedger(context)}
     val revision by SkyfallLedger.revisions.collectAsState()
     var clock by remember { mutableLongStateOf(0L) }
     LaunchedEffect(Unit) { while(true) { kotlinx.coroutines.delay(60_000); clock++ } }
     val balance=remember(revision,clock){ledger.wallet("user","你")}
+    if (compact) {
+        Surface(onClick = onClick, shape = RoundedCornerShape(22.dp), color = Color(0xFFF4F6F1),
+            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE0E7DC))) {
+            Row(Modifier.heightIn(min = 44.dp).padding(horizontal = 13.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                WorldCoinArt(Modifier.size(19.dp))
+                Text("%,d".format(balance), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF355747))
+                Text("钱包", fontSize = 11.sp, color = Color(0xFF526F60))
+            }
+        }
+        return
+    }
     Surface(onClick=onClick,shape=RoundedCornerShape(12.dp),color=Color(0xFFE6EDE5)) {
         Row(Modifier.padding(horizontal=9.dp,vertical=8.dp),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)){
             WorldCoinArt(Modifier.size(18.dp))
