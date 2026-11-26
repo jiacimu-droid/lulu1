@@ -246,7 +246,10 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
         // Flight has its own measured stage: neither standings nor conversation
         // can cover a parachute, and opening the chute does not resize the stage.
         val flightTime = if (prepared || countingDown) 0.0 else ((animationNow - playing.openedAt).coerceAtLeast(0L) / 1000.0)
-        val flightX = if (prepared || countingDown) 1.0 else SkyfallRules.flightMultiplierAt(flightTime, playing.paced).coerceAtMost(playing.crash)
+        val publicTime = if (playing.endingSince > 0L)
+            minOf(flightTime, (playing.endingSince - playing.openedAt).coerceAtLeast(0L) / 1000.0)
+            else flightTime
+        val flightX = if (prepared || countingDown) 1.0 else SkyfallRules.flightMultiplierAt(publicTime, playing.paced).coerceAtMost(playing.crash)
         val flightSeats = playing.bets.map { seat ->
             val exit = if (seat.id == "user") playing.userJump else seat.target?.takeIf {
                 it <= flightX && it < playing.crash

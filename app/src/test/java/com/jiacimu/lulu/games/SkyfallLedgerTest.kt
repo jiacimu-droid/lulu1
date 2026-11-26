@@ -15,6 +15,43 @@ import java.time.Instant
 class SkyfallLedgerTest {
     private val app get() = RuntimeEnvironment.getApplication() as Context
 
+    @Test fun preparedRoundWaitsForPlayerAnd107MeterImpactHasARealOpeningWindow() {
+        val prefs = app.getSharedPreferences("skyfall_wallets_v1", Context.MODE_PRIVATE)
+        prefs.edit().clear().commit()
+        val ledger = SkyfallLedger(app)
+        val at = 1_800_000_000_000L
+        ledger.wallet("user", "你")
+        val round = ledger.begin(listOf(SkyfallBet("user", "你", 100L)), now = at, prepare = true)
+        // Pin the hidden line in the persisted fixture; no randomness in this regression.
+        val db = JSONObject(prefs.getString("ledger", "{}")!!)
+        db.getJSONObject("round").put("crash", kotlin.math.exp(7.0 * .12 / 40.0))
+        assertTrue(prefs.edit().putString("ledger", db.toString()).commit())
+        assertEquals(0L, ledger.requestEnd(round.id, null, now = at + 90_000L).endingSince)
+        assertEquals(0L, SkyfallLedger(app).snapshot().round!!.openedAt)
+        val armed = ledger.launch(round.id, now = at + 90_000L)
+        val start = armed.openedAt
+        assertEquals(at + 90_000L + SkyfallRules.LAUNCH_COUNTDOWN_MS, start)
+        assertNull(ledger.requestEnd(round.id, 1.01, now = start - 1L).userJump)
+        assertEquals(start, ledger.launch(round.id, now = start + 1L).openedAt)
+        val x = SkyfallRules.flightMultiplierAt(1.2, paced = true)
+        assertTrue(x >= SkyfallRules.MIN_JUMP)
+        assertTrue(SkyfallRules.distanceAt(x) in 103..105)
+        assertTrue(x < armed.crash)
+        val clicked = ledger.requestEnd(round.id, x, now = start + 1_200L)
+        assertEquals(x, clicked.userJump!!, 1e-9)
+        assertTrue(clicked.endingSince > 0L)
+        val result = ledger.settle(round.id, now = SkyfallRevealClock.earliestResultAt(clicked))
+        assertTrue(result.results.single().payout >= 100L)
+    }
+
+    @Test fun earlyFlightPacingPreservesDistanceMappingAnd95MeterImpact() {
+        assertEquals(100, SkyfallRules.distanceAt(SkyfallRules.flightMultiplierAt(0.0, true)))
+        assertEquals(120, SkyfallRules.distanceAt(SkyfallRules.flightMultiplierAt(5.0, true)))
+        assertEquals(160, SkyfallRules.distanceAt(SkyfallRules.flightMultiplierAt(6.0, true)))
+        assertTrue(SkyfallRules.drawCrash(0.0) < SkyfallRules.flightMultiplierAt(0.0, true))
+        assertEquals(1.2, SkyfallRules.flightSecondsAt(SkyfallRules.flightMultiplierAt(1.2, true), true), 1e-9)
+    }
+
     @Test fun earlyExitCannotGuaranteeFreeCoinsAndDistributionIsConsistent() {
         assertEquals(100, SkyfallRules.distanceAt(1.0))
         assertTrue(SkyfallRules.distanceAt(2.0) in 330..332)
