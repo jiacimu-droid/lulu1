@@ -1079,8 +1079,7 @@ object ProactivePerceptionRuntime {
         val salientInteraction = observedWorld.firstOrNull { event ->
             event.id == requiredInteractionEvidenceId && CharacterCausalAppraisalStage.eligible(event)
         } ?: CharacterCausalAppraisalStage.latestPending(observedWorld)
-        // Normal perception uses timestamped system observations. A fresh GPS fix
-        // belongs to the explicit location tool, not every incoming chat bubble.
+        // Reuse a recent authorized fix; refresh missing/aging location independently of home monitoring.
         val deviceContext = UserDevicePerception.context(appContext, characterId, now)
         com.jiacimu.lulu.study.ReadingReflectionStore.initialize(appContext)
         val lastReading = com.jiacimu.lulu.study.ReadingReflectionStore.records.value

@@ -110,12 +110,13 @@ class BackgroundCompanionService : Service() {
                 if (locationRunner?.isActive != true) locationRunner = scope.launch {
                     while (isActive && BackgroundCompanionControl.enabled(applicationContext)) {
                         try {
-                            val desired = HomeLocationAwareness.shouldMonitor(applicationContext)
+                            val desired = UserDevicePerception.shouldWarmLocation(applicationContext) || HomeLocationAwareness.shouldMonitor(applicationContext)
                             if (desired != locationForeground) {
                                 // Explicit background grant is required before adding the location type.
                                 // Failure leaves the original companion service alive.
                                 runCatching { foreground(desired) }
                             }
+                            if (locationForeground) UserDevicePerception.warmLocation(applicationContext)
                             HomeLocationAwareness.sampleWhenDue(applicationContext)
                         }
                         catch (cancelled: CancellationException) { throw cancelled }

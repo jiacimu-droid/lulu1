@@ -24,11 +24,26 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/** Shared observed user state. Missing permissions remain unknown; chat uses cached location. */
+/** Shared observed user state. Location is independent of any home zone. */
 internal object UserDevicePerception {
+    private val positionLock = Mutex()
+    private var lastPositionAttempt = 0L
+    internal fun shouldWarmLocation(context: Context): Boolean =
+        LuluLocationProvider.backgroundAllowed(context) && LuluLocationProvider.systemEnabled(context) &&
+            MigratedDomainStores.characters.settings.value.keys.any { role ->
+                ProactivePerceptionPolicyStore.get(role).enabled && locationObservationAllowed(context, role)
+            }
+
+    /** Keep a real recent fix ready without waking a model or requiring a home reference. */
+    internal suspend fun warmLocation(context: Context) {
+        if (shouldWarmLocation(context)) readLocation(context, false) { shouldWarmLocation(context) }
+    }
     suspend fun context(
         context: Context,
         characterId: String,
@@ -54,8 +69,8 @@ internal object UserDevicePerception {
         appendLine("用户最近两小时的应用活动：" + if (appAllowed) runCatching {
             LuluScreenAwareness.recentAppActivity(context, now.toEpochMilli())
         }.getOrDefault("暂时无法读取系统使用记录") else "未授权应用感知")
-        val location = if (locationAllowed) readLocation(context, refreshLocation) else null
-        val observedNow = if (refreshLocation) maxOf(now, Instant.now()) else now
+        val location = if (locationAllowed) readLocation(context, refreshLocation) { locationObservationAllowed(context, characterId) } else null
+        val observedNow = maxOf(now, Instant.now())
         appendLine("用户设备位置：${if (locationObservationAllowed(context, characterId)) locationContext(context, location, observedNow) else "未授权"}")
         HomeLocationAwareness.context(context, characterId, observedNow).takeIf(String::isNotBlank)?.let(::appendLine)
         situationContext(context, characterId, observedNow, isScreenInteractive, appObservation, location)
@@ -99,7 +114,7 @@ internal object UserDevicePerception {
         else "主人未授权应用使用感知，近期交互未知"
         val appObservation = if (tracking) foregroundObservation(context, now) else null
         val foreground = appObservation?.render() ?: "未授权或前台应用暂不可读"
-        val location = if (locationObservationAllowed(context, characterId)) readLocation(context, false) else null
+        val location = if (locationObservationAllowed(context, characterId)) readLocation(context, false) { locationObservationAllowed(context, characterId) } else null
         val lastTouch = UserInteractionPresenceStore.state.value.lastTouchAt
             ?.takeIf { !it.isAfter(now) && Duration.between(it, now).toMinutes() in 0L..30L }
             ?.let { "露露机确有触摸事件；距今${Duration.between(it, now).toMinutes()}分钟" }
@@ -289,9 +304,21 @@ internal object UserDevicePerception {
         context.packageManager.getApplicationLabel(info).toString().replace(Regex("\\s+"), " ").take(40)
     }.getOrDefault(packageName)
 
-    private suspend fun readLocation(context: Context, refresh: Boolean): Location? =
-        runCatching { if (refresh) LuluLocationProvider.freshLocation(context)
-            else LuluLocationProvider.bestSystemLocation(context) }.getOrNull()
+    private suspend fun readLocation(context: Context, refresh: Boolean, allowed: () -> Boolean): Location? =
+        positionLock.withLock {
+            if (!allowed() || !LuluLocationProvider.systemEnabled(context)) return@withLock null
+            val cached = LuluLocationProvider.bestSystemLocation(context)
+            if (!refresh && cached != null && LuluLocationProvider.ageMillis(cached) < 90_000L) return@withLock cached
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (!refresh && lastPositionAttempt > 0L && now - lastPositionAttempt in 0L until 30_000L) return@withLock cached
+            lastPositionAttempt = now
+            val fix = try { LuluLocationProvider.freshLocation(context) }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { null }
+            if (!allowed() || !LuluLocationProvider.systemEnabled(context)) return@withLock null
+            // A failed refresh must not turn an expired observation into a current fix.
+            fix ?: LuluLocationProvider.bestSystemLocation(context)
+        }
 
     private fun situationContext(
         context: Context, characterId: String, now: Instant, screen: Boolean?,
@@ -313,12 +340,13 @@ internal object UserDevicePerception {
     }
 
     private suspend fun locationContext(context: Context, location: Location?, now: Instant): String {
-        if (location == null || !LuluLocationProvider.valid(location, 120_000L) || location.time > now.toEpochMilli()) return "暂时没有可靠位置"
+        if (location == null || !LuluLocationProvider.valid(location, 120_000L) || location.time > now.toEpochMilli()) return if (!LuluLocationProvider.systemEnabled(context)) "系统定位未开启" else if (LuluAmapLocation.enabled(context)) "暂时没有可靠位置；${LuluAmapLocation.status.value}" else "暂时没有可靠位置"
         val ageMinutes = (now.toEpochMilli() - location.time) / 60_000L
         // Cached coordinates are an observation, not a reason to wait for a
         // network geocoder before every conversational model call.
         val locale = Locale.getDefault()
-        val readable = if (location.provider == LuluAmapLocation.PROVIDER) LuluAmapLocation.area(location) else LocationAddressCache.shared.peekOrRefresh(
+        val amapArea = if (location.provider == LuluAmapLocation.PROVIDER) LuluAmapLocation.area(location) else ""
+        val readable = amapArea.ifBlank { LocationAddressCache.shared.peekOrRefresh(
             LocationAddressCache.Key(location.latitude, location.longitude, locale.toLanguageTag()),
         ) {
             if (!Geocoder.isPresent()) return@peekOrRefresh ""
@@ -329,7 +357,7 @@ internal object UserDevicePerception {
                     listOfNotNull(address.subLocality, address.locality, address.adminArea, address.countryName)
                         .map(String::trim).filter(String::isNotBlank).distinct().joinToString("，")
                 }.orEmpty()
-        }
+        } }
         return "${readable.ifBlank { "仅获得坐标，未获得可靠行政区地址" }}；来源=${location.provider}；精度约${location.accuracy.toInt()}米；数据约${ageMinutes}分钟前（实际定位时间=${Instant.ofEpochMilli(location.time)}）"
     }
 
