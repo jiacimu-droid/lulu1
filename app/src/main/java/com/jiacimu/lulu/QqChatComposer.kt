@@ -7,6 +7,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -285,106 +289,148 @@ internal fun QqChatComposer(
 
         if (showTools) {
             HorizontalDivider(color = QqBorder.copy(alpha = 0.35f))
-            Column(
-                Modifier.fillMaxWidth().padding(horizontal = 9.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    QqComposerTool("图片", Icons.Outlined.AddPhotoAlternate, Modifier.weight(1f)) {
+            // All available actions share the same six-slot page layout.
+            // Keep their original callbacks and private/group visibility.
+            val actions = buildList<@Composable (Modifier) -> Unit> {
+                add { cell ->
+                    QqComposerTool("图片", Icons.Outlined.AddPhotoAlternate, cell) {
                         showTools = false
                         imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     }
-                    QqComposerTool("表情", Icons.Outlined.EmojiEmotions, Modifier.weight(1f)) {
+                }
+                add { cell ->
+                    QqComposerTool("表情", Icons.Outlined.EmojiEmotions, cell) {
                         showTools = false
                         showStickerShelf = true
                     }
-                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Surface(
-                            modifier = Modifier.size(58.dp),
-                            color = QqIconSurface, shape = RoundedCornerShape(15.dp),
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                ModelArchiveIconButton(
-                                    usage = ModelUsage.Chat,
-                                    characterId = characterId.takeUnless { groupMode },
-                                    title = if (groupMode) "公共聊天模型" else "当前角色聊天模型",
-                                    subtitle = if (groupMode) "只设置未单独选择的角色的默认模型。"
-                                        else "这里只修改当前角色，其他角色原来的模型保持不变。",
-                                    icon = Icons.Outlined.SwapHoriz,
-                                    contentDescription = "切换聊天模型",
-                                    tint = QqInk,
-                                    accent = QqInk,
-                                    background = QqPage,
-                                    ink = QqInk,
-                                    muted = QqMuted,
-                                    border = QqBorder,
-                                )
+                }
+                add { cell ->
+                        Column(cell, horizontalAlignment = Alignment.CenterHorizontally) {
+                            Surface(
+                                modifier = Modifier.size(58.dp),
+                                color = QqIconSurface, shape = RoundedCornerShape(15.dp),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    ModelArchiveIconButton(
+                                        usage = ModelUsage.Chat,
+                                        characterId = characterId.takeUnless { groupMode },
+                                        title = if (groupMode) "公共聊天模型" else "当前角色聊天模型",
+                                        subtitle = if (groupMode) "只设置未单独选择的角色的默认模型。"
+                                            else "这里只修改当前角色，其他角色原来的模型保持不变。",
+                                        icon = Icons.Outlined.SwapHoriz,
+                                        contentDescription = "切换聊天模型",
+                                        tint = QqInk,
+                                        accent = QqInk,
+                                        background = QqPage,
+                                        ink = QqInk,
+                                        muted = QqMuted,
+                                        border = QqBorder,
+                                    )
+                                }
                             }
+                            Spacer(Modifier.height(5.dp))
+                            Text("模型", fontSize = 11.sp, color = QqMuted, maxLines = 1)
                         }
-                        Spacer(Modifier.height(5.dp))
-                        Text("模型", fontSize = 11.sp, color = QqMuted, maxLines = 1)
-                    }
-                    if (groupMode) {
-                        QqComposerTool("@成员", Icons.Outlined.AlternateEmail, Modifier.weight(1f)) {
+                }
+                if (groupMode) {
+                    add { cell ->
+                        QqComposerTool("@成员", Icons.Outlined.AlternateEmail, cell) {
                             showTools = false
                             onMention()
                         }
-                    } else {
-                        QqComposerTool("电话", Icons.Outlined.Call, Modifier.weight(1f)) {
-                            showTools = false
-                            onCall()
-                        }
                     }
                 }
-                if (!groupMode && onTransfer != null) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
-                        QqComposerTool("转账", Icons.Outlined.AccountBalanceWallet, Modifier.weight(1f)) {
+                add { cell ->
+                    QqComposerTool("电话", Icons.Outlined.Call, cell) {
+                        showTools = false
+                        onCall()
+                    }
+                }
+                if (!groupMode) {
+                    if (onTransfer != null) add { cell ->
+                        QqComposerTool("转账", Icons.Outlined.AccountBalanceWallet, cell) {
                             showTools = false
                             onTransfer()
                         }
-                        if (onGift != null) QqComposerTool("送礼", Icons.Outlined.CardGiftcard, Modifier.weight(1f)) {
-                            showTools = false; onGift()
-                        } else Spacer(Modifier.weight(1f))
-                        repeat(2) { Spacer(Modifier.weight(1f)) }
+                    }
+                    if (onGift != null) add { cell ->
+                        QqComposerTool("送礼", Icons.Outlined.CardGiftcard, cell) {
+                            showTools = false
+                            onGift()
+                        }
+                    }
+                    if (onVideoCall != null) add { cell ->
+                        QqComposerTool("视频", Icons.Outlined.Videocam, cell) {
+                            showTools = false
+                            onVideoCall()
+                        }
+                    }
+                    if (onWatchTogether != null) add { cell ->
+                        QqComposerTool("一起看", Icons.Outlined.Theaters, cell) {
+                            showTools = false
+                            onWatchTogether()
+                        }
+                    }
+                    if (onListenTogether != null) add { cell ->
+                        QqComposerTool("一起听", Icons.Outlined.MusicNote, cell) {
+                            showTools = false
+                            onListenTogether()
+                        }
                     }
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    if (groupMode) {
-                        QqComposerTool("电话", Icons.Outlined.Call, Modifier.weight(1f)) {
-                            showTools = false
-                            onCall()
-                        }
-                    } else {
-                        if (onVideoCall != null) {
-                            QqComposerTool("视频", Icons.Outlined.Videocam, Modifier.weight(1f)) {
-                                showTools = false
-                                onVideoCall()
-                            }
-                        }
-                        if (onWatchTogether != null) {
-                            QqComposerTool("一起看", Icons.Outlined.Theaters, Modifier.weight(1f)) {
-                                showTools = false
-                                onWatchTogether()
-                            }
-                        }
-                        if (onListenTogether != null) {
-                            QqComposerTool("一起听", Icons.Outlined.MusicNote, Modifier.weight(1f)) {
-                                showTools = false
-                                onListenTogether()
-                            }
-                        }
-                    }
+                add { cell ->
                     QqComposerTool(
                         if (receiving) "停止回复" else "催回复",
                         if (receiving) Icons.Outlined.StopCircle else Icons.Outlined.MarkChatRead,
-                        Modifier.weight(1f),
+                        cell,
                     ) {
                         showTools = false
                         if (receiving) onStop() else onWakeOrReply(QqComposerPayload(""))
                     }
-                    if (groupMode) {
-                        Spacer(Modifier.weight(1f))
-                        Spacer(Modifier.weight(1f))
+                }
+            }
+            val pages = actions.chunked(6)
+            val pagerState = rememberPagerState { pages.size }
+            Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.Top,
+                ) { page ->
+                    Column(
+                        Modifier.fillMaxWidth().padding(horizontal = 9.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        repeat(2) { row ->
+                            Row(Modifier.fillMaxWidth()) {
+                                repeat(3) { column ->
+                                    val action = pages.getOrNull(page)?.getOrNull(row * 3 + column)
+                                    if (action != null) {
+                                        action(Modifier.weight(1f))
+                                    } else {
+                                        Spacer(Modifier.weight(1f).height(80.dp))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                if (pages.size > 1) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(top = 10.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        repeat(pages.size) { page ->
+                            Box(
+                                Modifier.padding(horizontal = 4.dp)
+                                    .size(6.dp)
+                                    .background(
+                                        QqMuted.copy(alpha = if (page == pagerState.currentPage) 1f else 0.28f),
+                                        CircleShape,
+                                    ),
+                            )
+                        }
                     }
                 }
             }
