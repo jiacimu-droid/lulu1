@@ -191,7 +191,7 @@ private fun SettingsEntryScreen(
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 36.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp),
         ) {
             if (searchQuery.isNotBlank()) {
                 item(key = "result-count") {
@@ -301,7 +301,7 @@ private fun SettingsEntryRow(
             modifier = Modifier.fillMaxWidth()
                 .then(if (LocalLuluAppearance.current.isJournal())
                     Modifier.journalPaper(LocalLuluAppearance.current) else Modifier)
-                .padding(horizontal = 15.dp, vertical = 14.dp),
+                .padding(horizontal = 13.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Surface(shape = RoundedCornerShape(13.dp),
@@ -309,12 +309,12 @@ private fun SettingsEntryRow(
                 Icon(
                     icon,
                     null,
-                    modifier = Modifier.padding(11.dp).size(21.dp),
+                    modifier = Modifier.padding(8.dp).size(20.dp),
                     tint = SettingsHomeAccentStrong,
                 )
             }
             Spacer(Modifier.width(12.dp))
-            Text(title, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold,
+            Text(title, modifier = Modifier.weight(1f), fontWeight = FontWeight.Medium,
                 fontSize = 15.sp, color = SettingsHomeInk)
             Icon(Icons.Outlined.ChevronRight, null, tint = SettingsHomeMuted)
         }

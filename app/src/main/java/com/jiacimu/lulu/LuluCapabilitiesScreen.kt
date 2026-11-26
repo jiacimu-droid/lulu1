@@ -63,12 +63,12 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-private val CapabilityPaper = Color.White
-private val CapabilityCard = Color(0xFFFCFCFC)
-private val CapabilityBorder = Color(0xFFE7E7E7)
-private val CapabilityInk = Color(0xFF1D1D1F)
-private val CapabilityMuted = Color(0xFF7A7A7E)
-private val CapabilityOn = Color(0xFFF4F4F4)
+private val CapabilityPaper: Color @Composable get() = MaterialTheme.colorScheme.background
+private val CapabilityCard: Color @Composable get() = MaterialTheme.colorScheme.surface
+private val CapabilityBorder: Color @Composable get() = MaterialTheme.colorScheme.outlineVariant
+private val CapabilityInk: Color @Composable get() = MaterialTheme.colorScheme.onSurface
+private val CapabilityMuted: Color @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
+private val CapabilityOn: Color @Composable get() = MaterialTheme.colorScheme.surfaceVariant
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -451,14 +451,14 @@ private fun CapabilityRow(
         color = CapabilityCard,
         border = BorderStroke(1.dp, CapabilityBorder),
     ) {
-        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(shape = RoundedCornerShape(12.dp), color = CapabilityOn) {
-                Icon(icon, null, tint = CapabilityInk, modifier = Modifier.padding(9.dp).size(22.dp))
+        Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(shape = RoundedCornerShape(11.dp), color = CapabilityOn) {
+                Icon(icon, null, tint = CapabilityInk, modifier = Modifier.padding(7.dp).size(20.dp))
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(title, color = CapabilityInk, fontWeight = FontWeight.Bold)
-                if (subtitle.isNotBlank()) Text(subtitle, color = CapabilityMuted, fontSize = 12.sp, lineHeight = 16.sp)
+                Text(title, color = CapabilityInk, fontWeight = FontWeight.Medium)
+                if (subtitle.isNotBlank()) Text(subtitle, color = CapabilityMuted, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
             Text(if (enabled) "已开启" else "去开启", color = if (enabled) CapabilityInk else CapabilityMuted, fontSize = 12.sp)
             Spacer(Modifier.width(4.dp))
