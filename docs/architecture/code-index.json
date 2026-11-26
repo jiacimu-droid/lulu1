@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-26T10:09:43.316388+00:00",
-  "commit": "2e43555c0b447eccaa87e0bfd5283b7aef0c9988",
+  "generatedAt": "2026-11-26T13:28:54.968347+00:00",
+  "commit": "b221a3fac27168983a557b08b303adcbca42479e",
   "branch": "main",
-  "sourceFingerprint": "3604b6b885feedfb9dca209a639426b4549dcf316238f9ef96f4c502a794d697",
+  "sourceFingerprint": "93a0ffe6d534b2b827b3b662d390b19d5faba7a5e5da1a7a7b737fdcd99b13b7",
   "summary": {
     "files": 1568,
-    "lines": 339052,
+    "lines": 339077,
     "symbols": 4927
   },
   "symbolIndex": {
@@ -10661,7 +10661,7 @@
     "onDeliveredCharacterMessage": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTurnAutomation.kt",
-        "line": 176
+        "line": 179
       }
     ],
     "asJson": [
@@ -34206,7 +34206,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
       "lines": 212,
-      "sha256": "70bd6f957d411cc3277c96c036e0d681c8ab03b58f38b53765054259ac1b25d0",
+      "sha256": "a3d5825f21280769e0eda54bee6e81701e51bbb32eaaea5f0fd68b72ecb5c7c9",
       "symbols": [
         {
           "name": "hasAuthoredMomentaryIdea",
@@ -36430,8 +36430,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTurnAutomation.kt",
-      "lines": 481,
-      "sha256": "af9b3def16608a2c6a31aad4623459d8c08bc6b3d8376093436e675c738eb85e",
+      "lines": 495,
+      "sha256": "82cd9c61b7596798eb53853ba4a4a07982eac9e2bf19b3f5a179d8413e8f44cb",
       "symbols": [
         {
           "name": "CommitmentTurnAutomation",
@@ -36443,7 +36443,7 @@
         },
         {
           "name": "onDeliveredCharacterMessage",
-          "line": 176
+          "line": 179
         }
       ]
     },
@@ -53129,8 +53129,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/ChatAutomationRoutingTest.kt",
-      "lines": 45,
-      "sha256": "915b4012f93cb82def89a117bb40c1bc8e1c8c1f96f4bb2bc6943d157ae3c5ac",
+      "lines": 56,
+      "sha256": "8e165872a37b09e0f4398ffd2af475462ceafd4dbd3ece24a8bdffaf45e69df3",
       "symbols": [
         {
           "name": "ChatAutomationRoutingTest",
