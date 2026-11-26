@@ -70,6 +70,10 @@ internal fun MeetingOverflowMenu(
     onOpenWritingPicker: () -> Unit,
     onOpenVoiceSettings: (() -> Unit)? = null,
     onOpenRelationshipNetwork: (() -> Unit)? = null,
+    onOpenWallet: (() -> Unit)? = null,
+    onOpenBag: (() -> Unit)? = null,
+    onOpenHomeStorage: (() -> Unit)? = null,
+    onDecorateHome: (() -> Unit)? = null,
 ) {
     DropdownMenu(
         expanded = expanded,
@@ -104,6 +108,11 @@ internal fun MeetingOverflowMenu(
                 )
             }
         }
+        if (onOpenWallet != null) MeetingMenuRow(Icons.Outlined.AccountBalanceWallet, "钱包", onClick = { onDismiss(); onOpenWallet() })
+        if (onOpenBag != null) MeetingMenuRow(Icons.Outlined.Backpack, "背包", onClick = { onDismiss(); onOpenBag() })
+        if (onOpenHomeStorage != null) MeetingMenuRow(Icons.Outlined.Inventory2, "家中收纳", onClick = { onDismiss(); onOpenHomeStorage() })
+        if (onDecorateHome != null) MeetingMenuRow(Icons.Outlined.Edit, "自由布置", onClick = { onDismiss(); onDecorateHome() })
+        if (onOpenWallet != null || onOpenBag != null) MeetingMenuDivider()
         MeetingMenuRow(
             icon = if (voiceEnabled) Icons.Outlined.VolumeUp else Icons.Outlined.VolumeOff,
             title = "角色台词语音",
