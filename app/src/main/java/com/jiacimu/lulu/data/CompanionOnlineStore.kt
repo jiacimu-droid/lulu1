@@ -1047,7 +1047,12 @@ object CompanionOnlineStore {
 internal object CompanionSleepHandoff {
     data class Result(val ok: Boolean, val reason: String = "")
 
-    fun uncovered(context: Context, characterId: String, now: Instant): List<CommitmentTask> {
+    fun uncovered(context: Context, characterId: String, now: Instant): List<CommitmentTask> =
+        reviewCandidates(context, characterId, now).filter { it.dueAt != null }
+
+    /** Undated duties do not force an alarm, but an explicitly chosen review
+     * must reach the same real scheduler rather than be silently discarded. */
+    private fun reviewCandidates(context: Context, characterId: String, now: Instant): List<CommitmentTask> {
         val linkedPlans = RoleDayScheduleStore.plans(context, characterId).asSequence()
             .filter { it.status == "planned" && it.dueAt.isAfter(now) }
             .map { it.commitmentTaskId }.filter(String::isNotBlank).toSet()
@@ -1057,7 +1062,6 @@ internal object CompanionSleepHandoff {
             // It does not by itself authorize a forced alarm every sleep.
             // The role can still schedule a real review or activity when it
             // chooses an actual future step; dated promises remain protected.
-            if (task.dueAt == null) return@filter false
             // An already-running executor owns its current action. Do not race
             // it by registering an independent copy before its real receipt.
             if (task.status == CommitmentTaskStatus.Running) return@filter false
@@ -1124,11 +1128,12 @@ internal object CompanionSleepHandoff {
                now: Instant = Instant.now()): Result {
         CommitmentTaskStore.initialize(context)
         com.jiacimu.lulu.system.LuluAlarmSystem.initialize(context)
-        val outstanding = uncovered(context, characterId, now)
+        val candidates = reviewCandidates(context, characterId, now)
         val allChecks = runCatching { readChecks(checks, now) }.getOrElse {
             return Result(false, it.message.orEmpty())
         }
         val selected = allChecks.filter { it.taskId.isNotBlank() }.associateBy(NextCheck::taskId)
+        val outstanding = candidates.filter { it.dueAt != null || it.id in selected }
         val knownTasks = CommitmentTaskStore.snapshot(characterId).mapTo(mutableSetOf(), CommitmentTask::id)
         if (outstanding.any { it.id !in selected } || !knownTasks.containsAll(selected.keys)) {
             return Result(false, "还有未交接的责任，或引用的任务不属于本人")
@@ -1227,6 +1232,10 @@ internal object CompanionSleepHandoff {
                 return Result(false, "保存时原责任已改变，休眠交接未完成")
             }
             committed += task to alarm
+        }
+        committed.forEach { (original, savedAlarm) ->
+            original.linkedAlarmId?.takeIf { it != savedAlarm.id }
+                ?.let(com.jiacimu.lulu.system.LuluAlarmSystem::cancel)
         }
         return Result(true, "未完成责任已有实际持久复查闹钟")
     }

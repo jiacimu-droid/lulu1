@@ -276,13 +276,22 @@ internal object CommitmentClockFacts {
 internal object PersistentResponsibilityAttention {
     fun select(tasks: List<CommitmentTask>, now: Instant, limit: Int = 12): List<CommitmentTask> {
         if (limit <= 0) return emptyList()
-        val active = tasks.filter { it.isCurrentResponsibility(now) }
+        val active = tasks.filter { it.isCurrentResponsibility(now) }.sortedWith(
+            compareBy<CommitmentTask> { task ->
+                when {
+                    task.startNow || task.recentDailyOutcomeContext(now)?.status?.let { it != "Completed" } == true -> 0
+                    task.status == CommitmentTaskStatus.WaitingForFeedback || task.status == CommitmentTaskStatus.Blocked ||
+                        task.dueAt?.let { !it.isAfter(now) } == true -> 1
+                    task.dueAt == null -> 2
+                    else -> 3
+                }
+            }.thenBy { it.dueAt ?: Instant.MAX })
         if (active.size <= limit) return active
         // Tomorrow's scheduled slot must not starve a still-relevant receipt
         // from last night behind many unrelated future alarms.
         val recent = active.filter { it.recentDailyOutcomeContext(now) != null }
             .take(minOf(2, limit))
-        val immediate = active.filter { it.startNow }.take(minOf(3, limit - recent.size))
+        val immediate = active.filter { it.startNow && it.id !in recent.map(CommitmentTask::id) }.take(minOf(3, limit - recent.size))
         val priority = recent + immediate
         val recentIds = priority.map(CommitmentTask::id).toSet()
         val candidates = active.filterNot { it.id in recentIds }
@@ -355,7 +364,7 @@ internal object ActiveCommitmentAttention {
                         "  该轮结果尚未核实；新的每日执行时刻不替代旧轮次的结果，也不能把未确认当作完成。")
                 }
             }
-            appendLine("【目标剩余机会与等待代价】原定行动、实际送达与结果复查时刻是不同事实。先比较现在做与以后再做的真实机会；若等待，选预计能得到新证据的时刻，不机械按五分钟或半小时循环。")
+            appendLine("【目标剩余机会与等待代价】原定行动、实际送达与结果复查时刻是不同事实。结合本轮真实设备/对话状态，先比较原目标的时效、等待代价、现在可以做的事与其他生活计划；若实际效果仍需推进，不因没有回复或担心显得黏人自行退缩。选择具体行动或预计能获得新证据的近期复查，不机械循环。")
             appendLine("没有新回复、手机熄屏、音乐或弹窗都不是结果证据；无证据仍不能推断对方已经睡着或仍然醒着。原有监督责任不会因此取消。尊重真实拒绝与授权；可自主行动、观察、换方法、暂停，或用 schedule_commitment_review 沿原 taskId 复查。已有闹钟不代表履约，也不能把闹钟当成停止判断的理由；不重复建闹钟，执行与目标效果分别核验。")
         }.trim()
     }

@@ -295,6 +295,22 @@ class OnlineChatExperienceTest {
             assertFalse(com.jiacimu.lulu.system.LuluAlarmSystem.list()
                 .any { it.commitmentTaskId == ongoing.id })
 
+            // An explicitly chosen undated review must not be silently lost.
+            val reviewAt = now.plusSeconds(180)
+            val checks = org.json.JSONArray().put(org.json.JSONObject()
+                .put("taskId", ongoing.id).put("at", reviewAt.toString())
+                .put("reason", "此刻结果仍未知，稍后重新核实"))
+            assertNull(CompanionSleepHandoff.proposalIssue(context, role, checks, now))
+            assertTrue(CompanionSleepHandoff.ensure(context, role, checks, now).ok)
+            val saved = CommitmentTaskStore.active(role).single { it.id == ongoing.id }
+            assertNull(saved.dueAt)
+            assertEquals(reviewAt, saved.nextCheckAt)
+            assertEquals("verification", saved.followUpKind)
+            assertTrue(CompanionSleepHandoff.ensure(context, role, checks, now).ok)
+            assertEquals(1, com.jiacimu.lulu.system.LuluAlarmSystem.list()
+                .count { it.commitmentTaskId == ongoing.id })
+            saved.linkedAlarmId?.let(com.jiacimu.lulu.system.LuluAlarmSystem::cancel)
+
             // A concrete clock promise is different: without its real alarm
             // or linked plan the original sleep handoff remains mandatory.
             CommitmentTaskStore.save(timed)

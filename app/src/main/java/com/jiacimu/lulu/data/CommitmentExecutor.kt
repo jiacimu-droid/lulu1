@@ -44,7 +44,7 @@ internal object CommitmentExecutor {
                 "设备状态读取失败：${error.javaClass.simpleName}，不能推断完成"
             }
             val summary = "约定的结果核查；目标：${claimedTask.goal}；完成标准：${claimedTask.completionCondition}。" +
-                "初始行动已发生，但目的是否实现仍未确认。以下是近期实际设备线索，并不自动构成达标证据：\n" +
+                "原目标的实际效果仍未确认；是否已尝试过行动须查原回执。以下是近期实际设备线索，并不自动构成达标证据：\n" +
                 observation
             val reviewEventId = "commitment:verification:${claimedTask.id}:${claimedTask.executionToken}"
             SharedExperienceTimeline.record(
@@ -63,7 +63,7 @@ internal object CommitmentExecutor {
                     old.executionToken != claimedTask.executionToken) old else old.copy(
                     status = CommitmentTaskStatus.WaitingForFeedback,
                     linkedAlarmId = null, nextCheckAt = null, followUpKind = "",
-                    lastActionResult = "到期行动已尝试，已进行一次客观状态复查；结果仍须按完成标准找可靠证据确认",
+                    lastActionResult = "已进行一次客观状态复查；原行动以实际回执为准，结果仍须按完成标准找可靠证据确认",
                 )
             }
             // This call owns the ongoing goal. Deliver its real review through
