@@ -37,6 +37,7 @@ internal object DigitalWorldVisitorAwareness {
         val actor = MigratedDomainStores.characters.get(characterId).displayName
         val fact = when (action) {
             "HOLD_HANDS" -> "${UserProfileContext.displayLabel()}在${location}牵住了${actor}的手，双方开始牵手移动。"
+            "ACCEPT_HAND_OFFER" -> "${UserProfileContext.displayLabel()}接受了${actor}主动提出的牵手邀请，双方开始牵手移动。"
             "RELEASE_HANDS" -> "${UserProfileContext.displayLabel()}在${location}松开了${actor}的手，接触结束。"
             "FOLLOW" -> "${UserProfileContext.displayLabel()}在${location}邀请${actor}同行，双方开始一起走动。"
             "STOP_FOLLOW" -> "${UserProfileContext.displayLabel()}在${location}结束了与${actor}的跟随。"
@@ -58,8 +59,9 @@ internal object DigitalWorldVisitorAwareness {
         residentIds.distinct().filter(String::isNotBlank).forEach { residentId ->
             val action = if (entering) "你与${UserProfileContext.displayLabel()}现在同在数字世界地点“$location”，你能实际看到对方。"
                 else "${UserProfileContext.displayLabel()}从你所在的数字世界地点“$location”离开了，你能够注意到这次离场。"
+            val evidenceId = "world-visit-${UUID.randomUUID()}-$residentId"
             SharedExperienceTimeline.record(
-                eventId = "world-visit-${UUID.randomUUID()}-$residentId",
+                eventId = evidenceId,
                 characterId = residentId,
                 channel = "数字世界·$location",
                 speaker = "场景事实",
@@ -69,7 +71,15 @@ internal object DigitalWorldVisitorAwareness {
                 evidenceKind = EventEvidenceKind.Observation,
                 triggerExtraction = true,
             )
-            queueReaction(context, residentId)
+            // A remote arrival notice and actually meeting in the scene are distinct.
+            // A targeted, evidence-bound assessment must not be lost behind an
+            // already-running online reflection or depend on a prior online lease.
+            if (entering && DigitalLifeProfileStore.isEnabled(residentId) &&
+                ProactivePerceptionPolicyStore.get(residentId).enabled) {
+                ProactivePerceptionScheduler.scheduleWorldArrival(context, residentId, evidenceId)
+            } else {
+                queueReaction(context, residentId)
+            }
             CompanionPresenceStore.update(
                 characterId = residentId,
                 statusText = if (entering) "注意到${UserProfileContext.displayLabel()}来到·$location" else "注意到${UserProfileContext.displayLabel()}离开·$location",
