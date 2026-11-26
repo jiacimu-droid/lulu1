@@ -46,6 +46,8 @@ class SkyfallLedgerTest {
 
     @Test fun earlyFlightPacingPreservesDistanceMappingAnd95MeterImpact() {
         assertEquals(100, SkyfallRules.distanceAt(SkyfallRules.flightMultiplierAt(0.0, true)))
+        assertEquals(100L, SkyfallRules.payout(100L, 1.0, 1.02))
+        assertEquals(0L, SkyfallRules.payout(100L, 1.0, SkyfallRules.drawCrash(0.0)))
         assertEquals(120, SkyfallRules.distanceAt(SkyfallRules.flightMultiplierAt(5.0, true)))
         assertEquals(160, SkyfallRules.distanceAt(SkyfallRules.flightMultiplierAt(6.0, true)))
         assertTrue(SkyfallRules.drawCrash(0.0) < SkyfallRules.flightMultiplierAt(0.0, true))
