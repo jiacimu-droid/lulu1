@@ -20,7 +20,8 @@ import kotlin.math.min
 internal object SkyfallRules {
     // Engineering guardrail only: not a visible cliff, ground, or advertised maximum.
     const val MAX_MULTIPLIER = 1_000_000.0
-    const val MIN_JUMP = 1.01
+    // Opening at the actual 100m departure is a break-even exit, never a free profit.
+    const val MIN_JUMP = 1.0
     const val LAUNCH_COUNTDOWN_MS = 1500L
     const val SERIES_ROUNDS = 10
     const val MAX_STAKE = 1_000_000L
