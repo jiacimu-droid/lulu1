@@ -38,7 +38,7 @@ internal object CommitmentDecisionRuntime {
             return@withLock emptyList()
 
         val before = CommitmentTaskStore.snapshot(characterId)
-        val active = before.filter { it.status.isActive() }
+        val active = before.filter { it.isCurrentResponsibility(Instant.now()) }
         val sourceIds = evidenceIds.map { it.substringBefore(":group:") }.toSet()
         val proposed = drafts.filter { draft ->
             // One user turn may contain SEVERAL independent accepted promises.
