@@ -48,13 +48,13 @@ internal fun DrawScope.drawDigitalDiscoveredWorld(place: DigitalWorldDiscoveredP
                 Offset(135f, y), Offset(1_465f, y), 2f)
         }
     } else if (indoor) {
-        drawRect(Brush.verticalGradient(listOf(Color(0xFF273D37), Color(0xFF0B1714))),
+        drawRect(Brush.verticalGradient(listOf(Color(0xFFCCE4D1), Color(0xFFE7F1DE))),
             size = Size(DIGITAL_WORLD_WIDTH, DIGITAL_WORLD_HEIGHT))
         drawRoundRect(Color.Black.copy(alpha = .27f), Offset(38f, 58f),
             Size(1_524f, 957f), CornerRadius(36f))
         drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFE8E7E1), Color(0xFFD3D7D1))),
             Offset(56f, 77f), Size(1_488f, 926f), CornerRadius(30f))
-        drawRoundRect(Color(0xFF80978D), Offset(56f, 210f), Size(1_488f, 785f))
+        drawRoundRect(Color(0xFFD3E5D1), Offset(56f, 210f), Size(1_488f, 785f))
         drawLine(Color(0xFF506860), Offset(56f, 210f), Offset(1_544f, 210f), 10f)
         for (row in 0..6) {
             val y = 302f + row * 104f
@@ -66,12 +66,13 @@ internal fun DrawScope.drawDigitalDiscoveredWorld(place: DigitalWorldDiscoveredP
                     Offset(x, y), Offset(x, (y + 99f).coerceAtMost(996f)), 2f)
             }
         }
+        drawDigitalCutawayEdges(56f,77f,1544f,210f,995f,Color(0xFFFFF0DC),Color(0xFFDAC4A5),Color(0xFFAD967A))
         drawRoundRect(Color(0xFF455950), Offset(965f, 94f), Size(410f, 100f), CornerRadius(12f))
         drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFC8DFD9), Color(0xFF78A29A))),
             Offset(978f, 107f), Size(384f, 74f), CornerRadius(8f))
         drawRect(Color(0xFF455950), Offset(1_163f, 107f), Size(7f, 74f))
     } else {
-        drawRect(Brush.verticalGradient(listOf(Color(0xFF85A9A4), Color(0xFFB2C7B1), Color(0xFF40594B))),
+        drawRect(Brush.verticalGradient(listOf(Color(0xFF85A9A4), Color(0xFFB2C7B1), Color(0xFFB5D5A8))),
             size = Size(DIGITAL_WORLD_WIDTH, DIGITAL_WORLD_HEIGHT))
         val grove = Path().apply {
             moveTo(75f, 305f)
@@ -80,7 +81,7 @@ internal fun DrawScope.drawDigitalDiscoveredWorld(place: DigitalWorldDiscoveredP
             lineTo(78f, 991f)
             close()
         }
-        drawPath(grove, Brush.verticalGradient(listOf(Color(0xFF98B5A0), Color(0xFF547A5D))))
+        drawPath(grove, Brush.verticalGradient(listOf(Color(0xFF98B5A0), Color(0xFFADD09C))))
         val path = Path().apply {
             moveTo(745f, 1_005f)
             cubicTo(630f, 796f, 930f, 646f, 802f, 490f)

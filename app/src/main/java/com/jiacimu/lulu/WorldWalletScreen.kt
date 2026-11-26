@@ -4,6 +4,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
@@ -456,20 +457,23 @@ internal fun WorldBodyEditorDialog(walletId:String,onDismiss:()->Unit) {
     val ledger=remember(context){SkyfallLedger(context)}
     val initial=remember(walletId){ledger.appearance(walletId)}
     val seed=walletId.hashCode() and Int.MAX_VALUE
-    var hair by remember(walletId){mutableStateOf(initial.hairStyle.takeIf{it in 0..3} ?: (seed/3)%4)}
+    var hair by remember(walletId){mutableStateOf(initial.hairStyle.takeIf{it in 0..7} ?: (seed/3)%4)}
     var color by remember(walletId){mutableStateOf(initial.hairColor.takeIf{it in 0..4} ?: seed%5)}
     var skin by remember(walletId){mutableStateOf(initial.skinTone.takeIf{it in 0..3} ?: (seed/7)%4)}
+    var face by remember(walletId){mutableStateOf(initial.faceStyle.takeIf{it in 0..4} ?: 0)}
     AlertDialog(onDismissRequest=onDismiss,title={Text("我的数字身体")},text={
-        Column(verticalArrangement=Arrangement.spacedBy(7.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(7.dp)) {
             Box(Modifier.fillMaxWidth(),contentAlignment=androidx.compose.ui.Alignment.Center){
-                com.jiacimu.lulu.games.GameCharacterPawn(null,"我",false,1f,appearance=initial.copy(hairStyle=hair,hairColor=color,skinTone=skin),identity=walletId,coat=Color(0xFFBD8F9F))
+                com.jiacimu.lulu.games.GameCharacterPawn(null,"我",false,1f,appearance=initial.copy(hairStyle=hair,hairColor=color,skinTone=skin,faceStyle=face),identity=walletId,coat=Color(0xFFBD8F9F))
             }
+            Text("脸型")
+            Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)){listOf("温柔","甜美圆脸","清冷窄脸","元气","少年感").forEachIndexed{i,label->FilterChip(face==i,{face=i},{Text(label)})}}
             Text("发型")
-            Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)){listOf("短发","齐刘海","长发","侧马尾").forEachIndexed{i,label->FilterChip(hair==i,{hair=i},{Text(label)})}}
+            Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)){listOf("短发","齐刘海","长发","侧马尾","偏分短发","双马尾","丸子头","中分长发").forEachIndexed{i,label->FilterChip(hair==i,{hair=i},{Text(label)})}}
             Text("发色")
             Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)){listOf("深棕","栗棕","浅棕","蓝黑","金棕").forEachIndexed{i,label->FilterChip(color==i,{color=i},{Text(label)})}}
             Text("肤色")
             Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){(0..3).forEach{i->FilterChip(skin==i,{skin=i},{Text("${i+1}")})}}
         }
-    },confirmButton={TextButton(onClick={ledger.customizeBody(walletId,hair,color,skin);onDismiss()}){Text("保存")}},dismissButton={TextButton(onClick=onDismiss){Text("取消")}})
+    },confirmButton={TextButton(onClick={ledger.customizeBody(walletId,hair,color,skin,face);onDismiss()}){Text("保存")}},dismissButton={TextButton(onClick=onDismiss){Text("取消")}})
 }

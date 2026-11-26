@@ -322,17 +322,17 @@ internal fun DrawScope.drawDigitalHomeWorld(props: List<DigitalRoomProp>, lightP
     // Original pixel-tile room backdrop. Architectural details are not owned
     // furniture; all interactive furniture still uses the authoritative props.
     fun p(c:Color,x:Float,y:Float,w:Float,h:Float){drawRect(c,Offset(x,y),Size(w,h))}
-    val moss=Color(0xFF93ADA0);val wall=Color(0xFFECE1D1);val trim=Color(0xFFA88B72)
+    val moss=Color(0xFFC6DFC0);val wall=Color(0xFFFFF2DD);val trim=Color(0xFFBC9678)
     p(moss,0f,0f,DIGITAL_WORLD_WIDTH,DIGITAL_WORLD_HEIGHT)
     repeat(20){i->p(Color(0xFFA2B7A7),((i*173)%1500).toFloat(),((i*89)%1000).toFloat(),12f,4f)}
-    p(Color(0xFF647D72),32f,48f,1536f,968f)
-    p(Color(0xFFB59D84),48f,64f,1504f,940f)
+    p(Color(0xFF93B59A),32f,48f,1536f,968f)
+    p(Color(0xFFD0B294),48f,64f,1504f,940f)
     p(wall,56f,72f,1488f,148f)
     p(Color(0xFFF6EDDE),56f,72f,1488f,12f)
     p(Color(0xFFD5C1AC),56f,196f,1488f,24f)
     p(trim,56f,216f,1488f,16f)
-    p(Color(0xFF9B765B),56f,232f,1488f,768f)
-    val boards=listOf(Color(0xFFD6B28A),Color(0xFFDEBC94),Color(0xFFD3AD85),Color(0xFFDAB58E),Color(0xFFCFAB86))
+    p(Color(0xFFD9B68F),56f,232f,1488f,768f)
+    val boards=listOf(Color(0xFFF1D2AC),Color(0xFFF6DDB9),Color(0xFFEFCBA3),Color(0xFFF4D6AF),Color(0xFFEED0AA))
     for(row in 0..9){
         val y=236f+row*76f
         if(y>=996f)continue
@@ -349,6 +349,8 @@ internal fun DrawScope.drawDigitalHomeWorld(props: List<DigitalRoomProp>, lightP
             }
         }
     }
+    // Cutaway wall returns are confined to the existing perimeter, not the walkable floor.
+    drawDigitalCutawayEdges(56f,72f,1544f,232f,1000f,Color(0xFFF9E8D3),Color(0xFFD5B89A),Color(0xFFAA8165))
     // Window with pixel sill, distant blocky rooftops, curtains and discrete sunlight.
     p(Color(0xFF6D594D),1040f,80f,392f,124f)
     p(Color(0xFFB4D2CE),1052f,92f,368f,100f)
@@ -379,7 +381,7 @@ internal fun DrawScope.drawDigitalSharedWorld(sceneCode: String, lightPhase: Flo
             Brush.verticalGradient(listOf(Color(0xFF769BAB), Color(0xFFC2D7D5), Color(0xFFF0EDE4)))
         } else {
             Brush.radialGradient(
-                listOf(Color(0xFF6B807A), Color(0xFF172723), Color(0xFF07110F)),
+                listOf(Color(0xFFFFF8E9), Color(0xFFDCEEE6), Color(0xFFB7D6D2)),
                 center = Offset(800f, 520f), radius = 1_050f,
             )
         },
@@ -408,7 +410,7 @@ internal fun DrawScope.drawDigitalSharedWorld(sceneCode: String, lightPhase: Flo
         }
     } else {
         repeat(5) { ring ->
-            drawCircle(Color(0xFFB8F3E3).copy(alpha = .08f + lightPhase * .03f), 110f + ring * 86f, Offset(800f, 535f), style = Stroke(4f))
+            drawCircle(Color(0xFF70B6A8).copy(alpha = .20f + lightPhase * .03f), 110f + ring * 86f, Offset(800f, 535f), style = Stroke(4f))
         }
         drawCircle(Brush.radialGradient(listOf(Color(0xFFF4FFFC), Color(0xFF9BE0CF).copy(alpha = .40f), Color.Transparent)), 176f, Offset(800f, 535f))
     }
@@ -720,3 +722,22 @@ private fun Color.light(amount: Float = .18f) = copy(
     green = (green + (1f - green) * amount).coerceAtMost(1f),
     blue = (blue + (1f - blue) * amount).coerceAtMost(1f),
 )
+
+/** Orthographic cutaway: cap, visible side returns, baseboard and a short contact shadow. */
+internal fun DrawScope.drawDigitalCutawayEdges(left:Float, top:Float, right:Float, seam:Float, bottom:Float, wall:Color, cap:Color, base:Color) {
+    fun rect(c:Color,x:Float,y:Float,w:Float,h:Float) { drawRect(c,Offset(x,y),Size(w,h)) }
+    fun quad(c:Color,x1:Float,y1:Float,x2:Float,y2:Float,x3:Float,y3:Float,x4:Float,y4:Float) {
+        drawPath(Path().apply { moveTo(x1,y1);lineTo(x2,y2);lineTo(x3,y3);lineTo(x4,y4);close() },c)
+    }
+    rect(cap,left,top-10f,right-left,10f)
+    rect(wall,left+12f,top+12f,right-left-24f,seam-top-34f)
+    // Vertical panel joints stop at the skirting rather than running into the floor.
+    for (x in 300..1300 step 250) rect(cap.copy(alpha=.46f),x.toFloat(),top+16f,3f,seam-top-40f)
+    rect(base,left,seam-16f,right-left,16f)
+    rect(cap,left,seam-16f,right-left,4f)
+    rect(base.copy(alpha=.15f),left,seam,right-left,8f)
+    quad(wall,left-12f,top,left,top+12f,left,bottom,left-12f,bottom-12f)
+    quad(cap,right,top+12f,right+12f,top,right+12f,bottom-12f,right,bottom)
+    rect(base,left-12f,seam,12f,bottom-seam-12f)
+    rect(base,right,seam,12f,bottom-seam-12f)
+}

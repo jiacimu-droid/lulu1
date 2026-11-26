@@ -823,7 +823,7 @@ internal fun DigitalWorldGameScene(
     val latestTapNpcMotions by rememberUpdatedState(npcMotions)
     val latestTapNativeMotions by rememberUpdatedState(nativeMotions)
     Box(
-        modifier.fillMaxSize().clipToBounds().background(Color(0xFF091311)).onSizeChanged { viewportSize = it },
+        modifier.fillMaxSize().clipToBounds().background(Color(0xFFE0EEDC)).onSizeChanged { viewportSize = it },
     ) {
         val moveInputModifier = if (controlsEnabled && !decorating && selectedTarget == null) {
             Modifier.pointerInput(sceneKey, viewportSize, interactiveProps) {
@@ -926,8 +926,7 @@ internal fun DigitalWorldGameScene(
                 val y = ((seed / 43L % 1_000L) / 1_000f * size.height)
                 drawCircle(Color(0xFFFFF8DE).copy(alpha = .05f + (index % 4) * .018f), (1f + index % 2).dp.toPx(), Offset(x, y))
             }
-            drawRect(Brush.radialGradient(listOf(Color.Transparent, Color(0x8A081110)), center = Offset(size.width * .50f, size.height * .45f), radius = size.maxDimension * .76f))
-            drawRect(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .13f), Color.Transparent, Color.Black.copy(alpha = .20f))))
+            // Keep illumination local to the scenery; no full-screen black vignette.
         }
 
         // Draw the actual continuing contact between the two moving pawns.

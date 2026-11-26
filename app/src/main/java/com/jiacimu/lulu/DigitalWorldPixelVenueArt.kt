@@ -50,7 +50,7 @@ internal fun DrawScope.drawPixelVenue(code:String,phase:Float) {
     }
     val arcade=code==DigitalWorldPublicPlaces.GAME_HALL
     val outside=code==DigitalWorldPublicPlaces.COURTYARD
-    p(if(outside)0xFFADC39A else if(arcade)0xFF424B60 else 0xFFE5D3BA,0,0,1600,1000)
+    p(if(outside)0xFFC5DFAC else if(arcade)0xFFB5C6DF else 0xFFF2DFC4,0,0,1600,1000)
     if(outside){
         for(y in 0..15)for(x in 0..25)if((x*13+y*7)%9==0)p(0xFF9EB78A,x*64,y*64,24,12)
         for(y in 0..12){val x=560+(y%4)*20;p(0xFFE0C9A8,x-120,160+y*64,260,64)}
@@ -63,11 +63,12 @@ internal fun DrawScope.drawPixelVenue(code:String,phase:Float) {
         repeat(5){i->plant(1190+(i%3)*80,300+(i/3)*88)}
     }else{
         for(y in 256..960 step 48)for(x in 48..1536 step 96) {
-            p(if(arcade) {if((x/96+y/48)%2==0)0xFF505B70 else 0xFF586477} else {if((x/96+y/48)%2==0)0xFFE9CFAE else 0xFFE2C5A2},x,y,94,46)
+            p(if(arcade) {if((x/96+y/48)%2==0)0xFFD1DCEF else 0xFFC4D3E9} else {if((x/96+y/48)%2==0)0xFFF6DFBE else 0xFFF0D6B3},x,y,94,46)
         }
         p(if(arcade)0xFF32394B else 0xFFD6B89E,48,56,1504,196)
         p(if(arcade)0xFF8798AC else 0xFFFAE8D1,48,56,1504,8)
         p(if(arcade)0xFF2E374A else 0xFFB18A70,48,240,1504,16)
+        drawDigitalCutawayEdges(48f,56f,1552f,256f,992f,Color(if(arcade)0xFFE4EAF8 else 0xFFFFEED9),Color(if(arcade)0xFFA7BAD9 else 0xFFE0BFA0),Color(if(arcade)0xFF8198BC else 0xFFB59073))
         window(116,88);window(450,88)
         if(arcade) {
             fun machine(x:Int,y:Int,i:Int){
@@ -95,5 +96,5 @@ internal fun DrawScope.drawPixelVenue(code:String,phase:Float) {
         p(0xFFBD9B81,728,948,144,44);p(0xFFE7D2B7,736,952,128,12)
     }
     // A tiny warm/cool time-of-day tint, not a gradient replacing the pixel art.
-    drawRect(Color(0xFF554666).copy(alpha=(1f-phase.coerceIn(0f,1f))*.055f),Offset.Zero,Size(1600f,1000f))
+    drawRect(Color(0xFF554666).copy(alpha=(1f-phase.coerceIn(0f,1f))*.018f),Offset.Zero,Size(1600f,1000f))
 }
