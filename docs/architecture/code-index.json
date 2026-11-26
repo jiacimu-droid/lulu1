@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-26T13:35:08.731238+00:00",
-  "commit": "bc66c0a4418d88ac44e282540006b61693600e99",
+  "generatedAt": "2026-11-26T13:35:39.811999+00:00",
+  "commit": "ae76275c66960f9184336d779bfe174496290f67",
   "branch": "main",
-  "sourceFingerprint": "65205d40f7308a257cc4dc2b05de8721295e3309930b3311f769b6afc29dd73c",
+  "sourceFingerprint": "535bc2277e329d5006c6f1294b7921c1479e4b57b1d3a80197f6f349d8c81a0e",
   "summary": {
     "files": 1568,
-    "lines": 339159,
+    "lines": 339165,
     "symbols": 4930
   },
   "symbolIndex": {
@@ -209,7 +209,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallGameScreen.kt",
-        "line": 136
+        "line": 135
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt",
@@ -45471,12 +45471,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallGameScreen.kt",
-      "lines": 914,
-      "sha256": "1dc272b31f5ca959a698bb65b5a1a6a8f756a7202f31abb0c8292b979cde8297",
+      "lines": 920,
+      "sha256": "5e0a4b6117bd92b371f06f86a117bc4c2fc4ae5f5543d5f306565edfdc44872c",
       "symbols": [
         {
           "name": "refresh",
-          "line": 136
+          "line": 135
         }
       ]
     },
