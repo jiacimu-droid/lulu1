@@ -85,6 +85,21 @@ object LuluLocationProvider {
         catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { null }
 
+    /** Fresh device coordinates for explicitly selected Web geocoding; never recurse into AMap. */
+    internal suspend fun freshDeviceFix(context: Context): Location? = coroutineScope {
+        if (!preciseAllowed(context) || !systemEnabled(context)) return@coroutineScope null
+        val app = context.applicationContext
+        val google = async { bounded { fused(app) } }
+        val gps = async { bounded { nativeGps(app) } }
+        val primary = google.await()
+        val native = if (primary != null && valid(primary, 15_000L) && primary.accuracy <= 25f) {
+            gps.cancel()
+            null
+        } else gps.await()
+        if (!preciseAllowed(app) || !systemEnabled(app)) return@coroutineScope null
+        choose(listOfNotNull(primary, native), 30_000L)
+    }
+
     suspend fun freshLocation(context: Context): Location? = coroutineScope {
         if (!preciseAllowed(context) || !systemEnabled(context)) { recent = null; return@coroutineScope null }
         val app = context.applicationContext
