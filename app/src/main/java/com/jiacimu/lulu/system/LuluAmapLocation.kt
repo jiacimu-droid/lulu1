@@ -133,6 +133,44 @@ internal object LuluAmapLocation {
         return location.takeIf { LuluLocationProvider.valid(it, 30_000L) }
     }
 
+    private fun sample(fix: Location, raw: AMapLocation): Sample {
+        val area = listOf(raw.country, raw.province, raw.city, raw.district)
+            .filterNotNull().map(String::trim).filter(String::isNotBlank).distinct().joinToString("，")
+        val street = listOf(raw.street, raw.streetNum).filterNotNull()
+            .map(String::trim).filter(String::isNotBlank).distinct().joinToString("")
+        val address = raw.address.orEmpty().trim().take(300)
+        return Sample(fix, area, street, address)
+    }
+
+    // One explicit reverse-geocoding request per fresh fix, on the same consented
+    // SDK client. Its result describes the original fix; never replace its coordinates
+    // or measurement time with a geocoder response.
+    private suspend fun enrich(client: AMapLocationClient, raw: AMapLocation,
+                               base: Sample, allowed: () -> Boolean): Sample {
+        val result = withTimeoutOrNull(8_000L) {
+            suspendCancellableCoroutine<Sample?> { c ->
+                abort = { if (c.isActive) c.resume(null) }
+                try {
+                    client.setReGeoLocationCallback { reply ->
+                        if (c.isActive) {
+                            if (!allowed() || reply == null || reply.errorCode != 0) c.resume(null)
+                            else {
+                                val enriched = sample(base.location, reply)
+                                c.resume(enriched.takeIf {
+                                    it.address.isNotBlank() || it.street.isNotBlank() || it.area.isNotBlank()
+                                })
+                            }
+                        }
+                    }
+                    if (allowed()) client.getReGeoLocation(raw) else if (c.isActive) c.resume(null)
+                } catch (_: Exception) {
+                    if (c.isActive) c.resume(null)
+                }
+            }
+        }
+        return result ?: base
+    }
+
     suspend fun fresh(context: Context): Location? = mutex.withLock {
         val app = context.applicationContext
         if (!enabled(app)) return@withLock null
@@ -146,8 +184,8 @@ internal object LuluAmapLocation {
             if (!enabled(app) || requestedKey != key(app)) return@withContext null
             diagnostic.value = "高德高精度定位中…"
             try {
-                val answer = withTimeoutOrNull(16_000L) {
-                    suspendCancellableCoroutine<Sample?> { continuation ->
+                val located = withTimeoutOrNull(16_000L) {
+                    suspendCancellableCoroutine<Pair<Sample, AMapLocation>?> { continuation ->
                         try {
                             AMapLocationClient.updatePrivacyShow(app, true, true)
                             AMapLocationClient.updatePrivacyAgree(app, true)
@@ -161,7 +199,8 @@ internal object LuluAmapLocation {
                                 setOnceLocationLatest(true)
                                 setLocationCacheEnable(false)
                                 setMockEnable(false)
-                                setNeedAddress(true)
+                                // SDK 6.4.9+: request the address explicitly after the fix.
+                                setNeedAddress(false)
                                 setOffset(false)
                                 setHttpTimeOut(12_000L)
                             }
@@ -179,12 +218,7 @@ internal object LuluAmapLocation {
                                         else "高德返回缓存、坐标系不符或不可靠位置（类型 ${raw.locationType}），未用于出入判断"
                                     continuation.resume(null)
                                 } else if (raw != null) {
-                                    val area = listOf(raw.country, raw.province, raw.city, raw.district)
-                                        .filterNotNull().map(String::trim).filter(String::isNotBlank).distinct().joinToString("，")
-                                    val street = listOf(raw.street, raw.streetNum).filterNotNull()
-                                        .map(String::trim).filter(String::isNotBlank).distinct().joinToString("")
-                                    val address = raw.address.orEmpty().trim().take(300)
-                                    continuation.resume(Sample(fix, area, street, address))
+                                    continuation.resume(sample(fix, raw) to raw)
                                 } else continuation.resume(null)
                             }
                             client.startLocation()
@@ -195,15 +229,24 @@ internal object LuluAmapLocation {
                     }
                 }
                 if (!enabled(app) || requestedKey != key(app)) return@withContext null
-                if (answer == null) {
+                if (located == null) {
                     last = null
                     if (diagnostic.value == "高德高精度定位中…") diagnostic.value = "高德定位超时，未使用旧位置"
                     return@withContext null
                 }
-                if (!LuluLocationProvider.preciseAllowed(app) || !LuluLocationProvider.systemEnabled(app)) return@withContext null
+                val permitted = { enabled(app) && requestedKey == key(app) &&
+                    LuluLocationProvider.preciseAllowed(app) && LuluLocationProvider.systemEnabled(app) }
+                if (!permitted()) return@withContext null
+                val base = located.first
+                val client = activeClient
+                val answer = if (client != null && base.address.isBlank() && base.street.isBlank()) {
+                    diagnostic.value = "高德坐标已获取 · 正在解析地址…"
+                    enrich(client, located.second, base, permitted)
+                } else base
+                if (!permitted()) return@withContext null
                 last = answer
                 diagnostic.value = "高德定位成功 · " +
-                    (if (answer.address.isNotBlank() || answer.street.isNotBlank()) "已获取地址" else if (answer.area.isNotBlank()) "仅行政区" else "未返回地址") +
+                    (if (answer.address.isNotBlank() || answer.street.isNotBlank()) "已获取地址" else if (answer.area.isNotBlank()) "仅行政区" else "逆地理编码未返回地址（或超时）") +
                     " · ${answer.location.accuracy.toInt()}米 · " +
                     java.time.Instant.ofEpochMilli(answer.location.time).atZone(java.time.ZoneId.systemDefault())
                         .format(java.time.format.DateTimeFormatter.ofPattern("MM-dd HH:mm:ss"))
