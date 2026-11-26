@@ -6,6 +6,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -426,10 +427,13 @@ internal fun QqStickerShelf(
         val unlabelled = stickers.filter { it.pack == selectedPack && it.visualDescription.isBlank() }
         val configured = VisionModelService.configuration(context).ready
         AlertDialog(
+            shape = RoundedCornerShape(24.dp),
+            containerColor = QqHeader,
+            tonalElevation = 0.dp,
             onDismissRequest = { if (!visionBusy) showVisionDialog = false },
-            title = { Text("为「$selectedPack」批量识图") },
+            title = { Text("为「$selectedPack」批量识图", fontSize = 20.sp, fontWeight = FontWeight.SemiBold) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("这组还有 ${unlabelled.size} 张缺少画面描述；按每批 4 张计算，预计发起 ${(unlabelled.size + 3) / 4} 次识图请求。",
                         fontSize = 13.sp)
                     Text("调用的是「识图设置」中独立配置的模型，不会调用聊天模型；已经有描述的不重复识别。API 费用依你的中转站及模型定价计算，无法在这里保证具体金额。",
@@ -439,7 +443,7 @@ internal fun QqStickerShelf(
                 }
             },
             confirmButton = {
-                TextButton(
+                Button(
                     enabled = configured && !visionBusy && unlabelled.isNotEmpty(),
                     onClick = {
                         visionBusy = true
@@ -480,10 +484,13 @@ internal fun QqStickerShelf(
 
     if (showManifestDialog) {
         AlertDialog(
+            shape = RoundedCornerShape(24.dp),
+            containerColor = QqHeader,
+            tonalElevation = 0.dp,
             onDismissRequest = { if (!importingManifest) showManifestDialog = false },
-            title = { Text("整组导入表情包") },
+            title = { Text("整组导入表情包", fontSize = 20.sp, fontWeight = FontWeight.SemiBold) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("每行：HTTPS图片直链 | 名称 | 画面描述 | 使用语气 | 分组。也支持 JSON / CSV 清单；描述已填好的无需识图。",
                         color = QqMuted, fontSize = 12.sp)
                     OutlinedTextField(
@@ -496,7 +503,7 @@ internal fun QqStickerShelf(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { importManifest() }, enabled = !importingManifest && manifestText.isNotBlank()) {
+                Button(onClick = { importManifest() }, enabled = !importingManifest && manifestText.isNotBlank()) {
                     Text(if (importingManifest) "正在导入…" else "整组保存")
                 }
             },
@@ -506,11 +513,16 @@ internal fun QqStickerShelf(
 
     selectedSticker?.let { sticker ->
         AlertDialog(
+            shape = RoundedCornerShape(24.dp),
+            containerColor = QqHeader,
+            tonalElevation = 0.dp,
             onDismissRequest = { selectedSticker = null },
-            title = { Text("管理表情包") },
+            title = { Text("管理表情包", fontSize = 20.sp, fontWeight = FontWeight.SemiBold) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    LuluSelectedPhoto(imageUri = sticker.uri, modifier = Modifier.size(116.dp))
+                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Surface(Modifier.align(Alignment.CenterHorizontally), shape = RoundedCornerShape(18.dp), color = QqIconSurface) {
+                        LuluSelectedPhoto(imageUri = sticker.uri, modifier = Modifier.padding(8.dp).size(116.dp))
+                    }
                     OutlinedTextField(
                         value = editName,
                         onValueChange = { editName = it.take(90) },
@@ -565,10 +577,10 @@ internal fun QqStickerShelf(
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
+                Button(onClick = {
                     StickerLibraryStore.rename(sticker.id, editName, editDescription, editUsage)
                     selectedSticker = null
-                }) { Text("保存名称") }
+                }) { Text("保存") }
             },
             dismissButton = { TextButton(onClick = { selectedSticker = null }) { Text("取消") } },
         )

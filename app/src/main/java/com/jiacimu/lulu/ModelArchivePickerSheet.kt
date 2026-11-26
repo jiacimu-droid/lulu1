@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -67,7 +68,7 @@ internal fun ModelArchivePickerSheet(
     onDismiss: () -> Unit,
     accent: Color = Color(0xFF526D5E),
     background: Color = Color(0xFFF7F7F6),
-    card: Color = Color.White,
+    card: Color = background,
     ink: Color = Color(0xFF1D211F),
     muted: Color = Color(0xFF727975),
     border: Color = Color(0xFFE0E4E1),
@@ -84,7 +85,7 @@ internal fun ModelArchivePickerSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .fillMaxHeight(.78f)
+                .heightIn(max = 560.dp)
                 .padding(horizontal = 18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -102,9 +103,10 @@ internal fun ModelArchivePickerSheet(
                 }
                 Spacer(Modifier.width(11.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(title, color = ink, fontSize = 22.sp, fontWeight = FontWeight.Black)
+                    Text(title, color = ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                     if (subtitle.isNotBlank()) Text(subtitle, color = muted, fontSize = 11.sp, lineHeight = 16.sp)
                 }
+                IconButton(onClick = onDismiss) { Icon(Icons.Outlined.Close, "关闭", tint = muted) }
             }
 
             HorizontalDivider(color = border)
@@ -126,7 +128,7 @@ internal fun ModelArchivePickerSheet(
                 }
             } else {
                 LazyColumn(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f, fill = false),
                     contentPadding = PaddingValues(bottom = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(9.dp),
                 ) {

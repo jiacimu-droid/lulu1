@@ -10,6 +10,8 @@ import android.media.AudioManager
 import android.media.MediaRecorder
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -1143,7 +1145,9 @@ fun QqStyleChatDetailScreen(
     selectedMessage?.let { message ->
         ModalBottomSheet(onDismissRequest = { selectedMessage = null }, containerColor = QqPage) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(qqForwardContextText(message.content), maxLines = 3, color = QqMuted, fontSize = 12.sp)
+                Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), color = QqIconSurface) {
+                    Text(qqForwardContextText(message.content), Modifier.padding(12.dp), maxLines = 3, color = QqInk, fontSize = 13.sp)
+                }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
                     QqMessageAction(Icons.Outlined.Reply, "引用") { beginReply(message) }
                     QqMessageAction(Icons.Outlined.ContentCopy, "复制") {
@@ -1196,6 +1200,8 @@ fun QqStyleChatDetailScreen(
             Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("转发到", color = QqInk, fontWeight = FontWeight.Bold, fontSize = 20.sp)
                 Text(if (values.size == 1) "转发这条消息" else "转发 ${values.size} 条聊天记录", color = QqMuted, fontSize = 12.sp)
+                Column(Modifier.fillMaxWidth().heightIn(max = 400.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 conversations.filter { it.id != conversationId }.forEach { target ->
                     Surface(
                         modifier = Modifier.fillMaxWidth().clickable {
@@ -1209,12 +1215,15 @@ fun QqStyleChatDetailScreen(
                         shape = RoundedCornerShape(15.dp),
                     ) {
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(target.groupChat?.name ?: target.title, color = QqInk, fontWeight = FontWeight.SemiBold)
-                            Spacer(Modifier.weight(1f)); Icon(Icons.Outlined.ChevronRight, null, tint = QqMuted)
+                            QqAvatar(target.title.take(1).ifBlank { "聊" }, 42, null)
+                            Spacer(Modifier.width(12.dp))
+                            Text(target.groupChat?.name ?: target.title, Modifier.weight(1f), color = QqInk, fontWeight = FontWeight.Medium, maxLines = 2)
+                            Icon(Icons.Outlined.ChevronRight, null, tint = QqMuted)
                         }
                     }
                 }
                 if (conversations.none { it.id != conversationId }) Text("还没有其他可以转发到的聊天", color = QqMuted, modifier = Modifier.padding(vertical = 20.dp))
+                }
                 Spacer(Modifier.navigationBarsPadding())
             }
         }
@@ -1252,6 +1261,8 @@ fun QqStyleChatDetailScreen(
                         Spacer(Modifier.width(12.dp)); Text("@全体成员", color = QqInk, fontWeight = FontWeight.SemiBold)
                     }
                 }
+                Column(Modifier.fillMaxWidth().heightIn(max = 400.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 groupChat.members.forEach { member ->
                     val memberCharacter = characters[member.characterId] ?: MigratedDomainStores.characters.get(member.characterId)
                     val displayName = member.groupNickname.ifBlank { memberCharacter.displayName }
@@ -1266,6 +1277,7 @@ fun QqStyleChatDetailScreen(
                             Spacer(Modifier.width(12.dp)); Text("@$displayName", color = QqInk, fontWeight = FontWeight.Medium)
                         }
                     }
+                }
                 }
                 Spacer(Modifier.navigationBarsPadding())
             }
