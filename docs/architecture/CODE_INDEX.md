@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`8beba8b55c57196318e6d84fbbd084e0eb64b6b6`
+- 基准提交：`5cbbc943f333ee35174185d9212daa03c4d686c1`
 - 分支：`main`
 - 已索引文件：1568
-- 已索引代码/文本行：338727
+- 已索引代码/文本行：338770
 - 已发现符号：4925
 
 | 文件 | 行数 | 符号数 |
@@ -885,7 +885,7 @@
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityEventBudget.kt` | 32 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt` | 2618 | 82 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAlarmSystem.kt` | 317 | 9 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt` | 223 | 10 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt` | 266 | 10 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAppLockAttempt.kt` | 39 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt` | 238 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAppLockNotice.kt` | 119 | 4 |

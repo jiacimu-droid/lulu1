@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-26T07:52:40.963566+00:00",
-  "commit": "8beba8b55c57196318e6d84fbbd084e0eb64b6b6",
+  "generatedAt": "2026-11-26T08:14:53.198990+00:00",
+  "commit": "5cbbc943f333ee35174185d9212daa03c4d686c1",
   "branch": "main",
-  "sourceFingerprint": "76c4b9ceee57c290247b896d2c697e6f3dd14735d749a6780d3c3c7b1851e050",
+  "sourceFingerprint": "17a1cc49e4d9ef084c936c149aa07918c1525714c8e2ecdbbfff4ac58acdb5f1",
   "summary": {
     "files": 1568,
-    "lines": 338727,
+    "lines": 338770,
     "symbols": 4925
   },
   "symbolIndex": {
@@ -47373,8 +47373,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
-      "lines": 223,
-      "sha256": "edbdcd096ebb03c8319c11ec95e9a6dccde3a7b35f5abdda296b86878afe0803",
+      "lines": 266,
+      "sha256": "0acb4eef9bff5675b1160733f68db8e13c617c726860593234f35b1dd860c256",
       "symbols": [
         {
           "name": "inspection",
