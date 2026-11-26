@@ -1273,7 +1273,9 @@ object ProactivePerceptionRuntime {
                 // and self-initiated life turns. Reading a link never sends it.
                 appendLine(XhsRoleShare.availableContext(characterId))
                 appendLine("如你自己想把真实读过的小红书发给用户，可以选择 action=tool,tool=share_xiaohongshu,args={\"evidenceId\":\"上方真实阅读ID\",\"comment\":\"可选自己的话\"}；也可明确选 latest=true。执行器会验证阅读证据并发真正的小红书卡片，而非贴网址。是否分享由你自己决定；只有真实消息送达才算发过。")
-                appendLine(DigitalWorldLiveScene.context(characterId))
+                // Full gateway already includes the same live scene in compact and detailed world context.
+                // Preserve the legacy non-digital fallback; do not send a second copy for digital lives.
+                if (!digital) appendLine(DigitalWorldLiveScene.context(characterId))
                 salientInteraction?.let { event ->
                     appendLine("【本轮真实互动的同次理解与抉择】")
                     appendLine("真实证据ID=${event.id}；记录=${event.content.take(260)}")
