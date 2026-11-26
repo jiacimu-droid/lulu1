@@ -164,10 +164,25 @@ internal fun DrawScope.drawWorldPixelPerson(identity: String, coat: Color,
     // Rounded crown: progressively narrower top and nape, no flat vertical rectangle.
     for(i in 0..18){
         val inset=when(i){0->5;1->3;2->2;3->1;14,15->1;16->2;17->3;18->5;else->0}
-        val l=center-crownHalf+inset
-        val rr=center+crownHalf-inset
+        // Haircuts differ in outline as well as fringe. Short swept styles rise
+        // on one side; straight bangs keep a soft, balanced cap.
+        val lift=when(hairStyle){
+            0 -> if(i<=3)1 else 0
+            4 -> if(i<=5)-2 else if(i<=8)-1 else 0
+            7 -> if(i<=2)1 else 0
+            else -> 0
+        }
+        val l=center-crownHalf+inset+lift
+        val rr=center+crownHalf-inset+lift
         line(ink,l,rr,-58+i)
         if(i in 1..17)line(hair,l+1,rr-1,-58+i)
+    }
+    // Deliberately distinct outer crowns: a few airy locks, a sleek side sweep,
+    // and a soft split part instead of one helmet for every haircut.
+    when(hairStyle){
+        0 -> {line(ink,center-5,center-3,-59);line(hair,center-5,center-4,-58);line(ink,center+2,center+4,-58)}
+        4 -> {line(ink,center-7,center-1,-59);line(hair,center-6,center-1,-58);line(hairLight,center-5,center-2,-57)}
+        7 -> {line(hairShadow,center,center,-57,4)}
     }
     // Bun sits behind the crown, then its rounded foreground rim is drawn here.
     if(hairStyle==6){
@@ -252,7 +267,7 @@ internal fun DrawScope.drawWorldPixelPerson(identity: String, coat: Color,
         val eyeH=when(faceStyle){1->4;2,4->1;else->3}
         val eyeW=if(faceStyle==1||faceStyle==4)3 else 2
         val eyeY=-46
-        val eyes=if(side) listOf(-2 to eyeW,6 to (eyeW-1).coerceAtLeast(1))
+        val eyes=if(side) listOf(-2 to eyeW,6 to (eyeW-1).coerceAtLeast(2))
             else listOf(-5 to eyeW,3 to eyeW)
         eyes.forEachIndexed{i,(x,w)->
             val eh=if(side&&i==1)(eyeH-1).coerceAtLeast(1) else eyeH
@@ -271,6 +286,12 @@ internal fun DrawScope.drawWorldPixelPerson(identity: String, coat: Color,
             if(faceStyle==1||faceStyle==3)line(Color(0xFFAD706D),0,0,-39)
         }
     }
+    // Visible ties sit at the outer hair roots, above the face layer. A far-side
+    // tie must never be painted across the cheek.
+    if(hairStyle==5){
+        if(side)tie(-12,-49,4) else {tie(-11,-49,4);tie(11,-49,4)}
+    }
+    if(hairStyle==3 && !back && (!side || view==WorldFacing.LEFT))tie(if(side)-12 else 11,-48,4)
     part("hat")?.let{shape(Color(it.tint),hx-2,-60+hy,hw+4,6);p(shade(Color(it.tint),.77f),hx-3,-55+hy,hw+6,2)}
     part("hair")?.let{val k=Color(it.tint);shape(k,4,-55+hy,6,5);p(shade(k,1.2f),3,-53+hy,3,2)}
     if(!back)part("glasses")?.let{val k=Color(it.tint);if(side){p(k,-4,-48+hy,6,1);p(k,5,-48+hy,4,1);p(k,-4,-44+hy,6,1);p(k,5,-44+hy,4,1);p(k,-4,-47+hy,1,3);p(k,8,-47+hy,1,3);p(k,2,-47+hy,3,1)}else{p(k,-7,-48+hy,6,1);p(k,2,-48+hy,6,1);p(k,-7,-44+hy,6,1);p(k,2,-44+hy,6,1);p(k,-7,-47+hy,1,3);p(k,7,-47+hy,1,3);p(k,-1,-47+hy,3,1)}}

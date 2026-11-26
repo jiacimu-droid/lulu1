@@ -18271,7 +18271,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt",
-        "line": 138
+        "line": 50
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluScreenRequestPopup.kt",
@@ -19132,6 +19132,36 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt",
         "line": 37
+      }
+    ],
+    "lock": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt",
+        "line": 53
+      }
+    ],
+    "tie": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt",
+        "line": 70
+      }
+    ],
+    "hairLengths": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt",
+        "line": 75
+      }
+    ],
+    "bang": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt",
+        "line": 214
+      }
+    ],
+    "glow": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt",
+        "line": 215
       }
     ],
     "mergeHealthMcp": [
@@ -46228,8 +46258,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt",
-      "lines": 230,
-      "sha256": "aadab7930c35768bdb63189034ec68387699c6d08768e91370633136cf3c71ba",
+      "lines": 283,
+      "sha256": "e2b5fc4af0851d4bd3a86a435d3a87a07c09efde128b3a96fde7b1ce8adf351b",
       "symbols": [
         {
           "name": "shade",
@@ -46257,7 +46287,27 @@
         },
         {
           "name": "line",
-          "line": 138
+          "line": 50
+        },
+        {
+          "name": "lock",
+          "line": 53
+        },
+        {
+          "name": "tie",
+          "line": 70
+        },
+        {
+          "name": "hairLengths",
+          "line": 75
+        },
+        {
+          "name": "bang",
+          "line": 214
+        },
+        {
+          "name": "glow",
+          "line": 215
         }
       ]
     },
