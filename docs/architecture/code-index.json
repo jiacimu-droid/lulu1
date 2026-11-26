@@ -33093,8 +33093,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt",
-      "lines": 837,
-      "sha256": "c1d32a633b773666af7fd3a7ee19531ad57888588b479f612dfa1739b48a28c1",
+      "lines": 868,
+      "sha256": "56416e7f90d2e48bdaa1d30941b0a47a1cd183d62521d2abdb88f876e3409d34",
       "symbols": [
         {
           "name": "p",
