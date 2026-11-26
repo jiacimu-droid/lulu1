@@ -5,6 +5,8 @@ import android.icu.text.Transliterator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -17,6 +19,7 @@ import kotlin.coroutines.coroutineContext
  * Files are only considered installed after a complete, size-checked atomic promotion.
  */
 internal object LocalWhisperModels {
+    private val downloadLock = Mutex()
     enum class Model(val id: String, val title: String, val sizeLabel: String, val minimumBytes: Long) {
         TINY("tiny", "Whisper Tiny · 更快", "约 75 MB", 70_000_000),
         BASE("base", "Whisper Base · 更准", "约 142 MB", 135_000_000);
@@ -62,7 +65,8 @@ internal object LocalWhisperModels {
 
     suspend fun download(
         context: Context, model: Model, progress: suspend (Long, Long) -> Unit,
-    ): File = withContext(Dispatchers.IO) {
+    ): File = withContext(Dispatchers.IO) { downloadLock.withLock {
+        installedFile(context, model)?.let { return@withLock it }
         val dest = target(context, model)
         check(directory(context).isDirectory || directory(context).mkdirs()) { "无法建立本地模型目录" }
         val tmp = File(directory(context), "ggml-${model.id}.bin.part")
@@ -109,7 +113,7 @@ internal object LocalWhisperModels {
             connection.disconnect()
             if (tmp.exists()) tmp.delete()
         }
-    }
+    } }
 }
 
 /** Present locally recognized Chinese in simplified script; no semantic rewriting. */
