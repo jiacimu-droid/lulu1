@@ -13,7 +13,7 @@ class DigitalWorldArrivalAudienceTest {
             "shared:reading_lounge", setOf("friend"), null, setOf("onsite")))
     }
     @Test fun privateOrPreviewLocationsDoNotBroadcast() {
-        assertTrue(DigitalWorldArrivalAudience.recipients("preview:3d-room",
+        assertTrue(DigitalWorldArrivalAudience.recipients("preview:rainy-konbini",
             setOf("friend"), null, emptySet()).isEmpty())
     }
 }
