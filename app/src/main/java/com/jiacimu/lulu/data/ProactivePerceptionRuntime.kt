@@ -1247,18 +1247,11 @@ object ProactivePerceptionRuntime {
                     .takeIf(String::isNotBlank)?.let(::appendLine)
                 if (openCommitments.isNotEmpty()) {
                     appendLine("【当前已承担的目标与统一验收入口】")
+                    // The Full gateway renders ALL authoritative task fields, including
+                    // repeat and clock progress. Keep the focus identity and extra
+                    // verification evidence here, not a second truncated task record.
                     focusedCommitments.forEach { task ->
-                        appendLine("id=${task.id}; goal=${task.goal.take(140)}; condition=${task.completionCondition.take(130)}; mode=${task.verificationMode}; status=${task.status}; repeat=${task.repeat}; due=${task.dueAt}; nextCheck=${task.nextCheckAt}; last=${task.readableLastResult().take(240)}")
-                        // ActiveCommitmentAttention already covers overdue and
-                        // unverified responsibilities. For not-yet-due promises,
-                        // show the objective remaining interval too, so the
-                        // character can choose whether to act BEFORE the target
-                        // rather than first noticing after midnight.
-                        if (task.status == CommitmentTaskStatus.Scheduled &&
-                            task.dueAt?.isAfter(now) == true)
-                            CommitmentClockFacts.render(task, now, zoneId)
-                                .takeIf(String::isNotBlank)
-                                ?.let { appendLine("即将到来的原定时刻：$it") }
+                        appendLine("本轮重点核对 taskId=${task.id}（完整目标、条件、时刻、状态和回执见统一未完成责任栏）")
                     }
                     appendLine("【按各自任务证据模式核对，不能见到一个事件ID就假定能结案】")
                     appendLine("这些只是来源/类型初筛候选，不保证语义上满足目标。只有自己判断真实结果满足完成条件后，才能使用 tool=verify_commitment,args={taskId:原任务ID,completionEvidenceIds:[实际存在且相关的事件ID],verificationReason:证据如何真正支持目标}。若无合适证据不要空试验收，先调查、继续行动、等待或复查。")
@@ -1455,7 +1448,7 @@ object ProactivePerceptionRuntime {
                 } else "") +
                 (if (onlineExpiryAtMillis > 0L) onlineRenewalDecisionInstruction() + "\n" else "") +
                 if (onlineUnread.text.isNotBlank())
-                    "【本轮新消息的回应和工具动作】你刚收到真实新消息。由你自己决定说什么、发几条和做什么。私聊文字用 action=message 的 text/bubbles，单发图片表情用 action=sticker，文字和图片一起发可在 message 里附上真实 stickerId。想接着发另一条话或做其他事可用独立 steps，同一句已送达的话不用重复写成动作。选择 action=tool 时也可在顶层 text 附上本次想说的话。先后确有不同条件的行动要有各自真实回执。需要先发送再拨打电话可按已有 start_call 契约，想回复后立即休眠可选择 onlineDecision.choice=sleep（本轮动作结束即真正下线，不等五分钟到期），或在 steps 最后选择 go_offline，二者择一。每步独立按真实权限和回执执行；截图待授权不等于看过画面。答应立即查找就须在同轮选择实际动作：网页或图片用 web_search/image_search，原App内找内容用 background_phone。结果未返回前不可编造。没有真实发言或明确 silent，未读消息不得记为已经回应；不能因为工具成功就冒充回复送达。JSON 先填写实际行动与对外台词，私人分析留在独立字段。"
+                    "【本轮新消息的回应和工具动作】按统一动作协议自主回应和行动；同一句已送达的话不重复写成动作。没有真实发言或明确 silent，不得将未读消息记为已回应；工具成功也不等于回复送达。JSON 先填实际行动与对外台词，私人分析留在独立字段。"
                 else "【此时没有新消息】这不是延迟私聊回复；继续按本人当前兴趣与已列出的真实能力选择 action/steps、实际登记未来安排，或决定 silent。行动是否完成以独立回执为准。",
             source = "后台主动感知",
             // Usage diagnostics must identify the wake class without logging raw user text.

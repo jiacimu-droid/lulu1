@@ -298,7 +298,7 @@ private fun renderActiveCommitmentTasks(characterId: String): String {
         // Late conditions and failed outcomes must survive the same protected
         // task context in full and compact model requests.
         tasks.forEach { task ->
-            append("- taskId=${task.id}；revision=${task.revision}；status=${task.status.name}；目标=${task.goal}；动作=${task.deliveryAction}；系统闹钟=${if (task.linkedAlarmId == null) "无当前记录" else "有记录"}")
+            append("- taskId=${task.id}；revision=${task.revision}；status=${task.status.name}；目标=${task.goal}；动作=${task.deliveryAction}；repeat=${task.repeat}；系统闹钟=${if (task.linkedAlarmId == null) "无当前记录" else "有记录"}")
             task.dueAt?.let { append("；dueAt=$it") }
             task.timezone?.takeIf(String::isNotBlank)?.let { append("；timezone=$it") }
             task.nextCheckAt?.let { append("；nextCheckAt=$it") }

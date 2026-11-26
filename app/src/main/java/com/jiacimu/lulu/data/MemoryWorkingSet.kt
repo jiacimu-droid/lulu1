@@ -7,9 +7,9 @@ import com.jiacimu.lulu.core.LexiconSection
 internal object MemoryWorkingSet {
     const val RECENT = "近期原始时间线（新原话优先；旧理解不得覆盖本轮纠正）："
     const val EVIDENCE = "召回的原始依据（按证据类型理解）："
-    const val SUMMARY = "往事与当前理解（摘要仅供联想，以原始依据为准）：" 
+    const val SUMMARY = "往事与当前理解（摘要仅供联想，以原始依据为准；历史主观/情绪指过去的个人表达，不代表此刻状态或已执行结果）：" 
     const val OWNER = "关于主人的记忆认识（按话题召回，旧印象不覆盖新原话）："
-    const val LEXICON = "生活记录（日记和收藏只证明写作或收藏；旧版挂心笔记不进入当前心理决策）："
+    const val LEXICON = "生活记录（日记和收藏只证明写作或收藏；旧版挂心笔记非当前挂心、用户现状或行动指令；生活近况不代表每日习惯，新旧事实与时间明确才比较，不臆测结果）："
 
     fun assemble(context: UnifiedMemoryContext, lexicon: List<LexiconEntry>,
                  auxiliary: List<Pair<String, String>>, budget: PromptContextBudget,
@@ -82,7 +82,7 @@ internal object MemoryWorkingSet {
                 val excerpt = context.matchedExcerpts[memory.id] ?: memory.content
                 add(MemoryPromptCandidate("memory:${memory.id}", SUMMARY,
                     "- [${memoryLocalTime(memory.occurredAt ?: memory.createdAt)}] [${memory.perspective.label}；${CharacterAssociativeRecall.memoryLane(memory).label}] memoryId=${memory.id} $excerpt" +
-                        if (memory.perspective == com.jiacimu.lulu.core.MemoryPerspective.Subjective || memory.kind == com.jiacimu.lulu.core.MemoryKind.Emotion) "（过去当时的个人表达／情绪，不代表此刻状态或已执行结果）" else "",
+                        if (memory.perspective == com.jiacimu.lulu.core.MemoryPerspective.Subjective || memory.kind == com.jiacimu.lulu.core.MemoryKind.Emotion) "（历史主观/情绪）" else "",
                     650, payload = excerpt, sources = memory.sourceIds().toSet(),
                     derivedSummary = memory.kind != com.jiacimu.lulu.core.MemoryKind.Emotion &&
                         !memory.slot.startsWith("周期归纳:")))
@@ -117,7 +117,7 @@ internal object MemoryWorkingSet {
                 .forEachIndexed { index, entry ->
                 if (entry.section == LexiconSection.Concern) {
                     add(MemoryPromptCandidate("lexicon:${entry.id}", LEXICON,
-                        "- [旧版关心笔记/仅供历史参考，非当前挂心、非用户现状、非行动指令] ${entry.title}：${entry.content}",
+                        "- [旧版关心笔记/历史参考] ${entry.title}：${entry.content}",
                         360 - index.coerceAtMost(80), payload = entry.content,
                         sources = entry.sourceEventIds.toSet(), derivedSummary = true))
                     return@forEachIndexed
@@ -136,7 +136,7 @@ internal object MemoryWorkingSet {
                 } else entry.content
                 add(MemoryPromptCandidate("lexicon:${entry.id}", LEXICON,
                     if (entry.section == LexiconSection.Life)
-                        "- [真实生活近况/收录于${entry.updatedAt}，不代表每日习惯] ${entry.title} [${entry.status}] entryId=${entry.id}：${entry.content}；只有新旧时间及事实明确时才自然比较变化，不臆测结果"
+                        "- [真实生活近况/收录于${entry.updatedAt}] ${entry.title} [${entry.status}] entryId=${entry.id}：${entry.content}"
                     else "- ${entry.section}/${entry.title} [${entry.status}] entryId=${entry.id}：${readableContent}",
                     740 - index.coerceAtMost(80),
                     payload = readableContent, sources = entry.sourceEventIds.toSet(), derivedSummary = !subjective))
