@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-26T06:55:03.733654+00:00",
-  "commit": "06a092809e4525a0ae7c94eb1e3a80782a4939d3",
+  "generatedAt": "2026-11-26T06:59:33.099292+00:00",
+  "commit": "f66e303c7022b39582368f168aa815d1232d2a1a",
   "branch": "main",
-  "sourceFingerprint": "3c0a6f8ca1f5e3939837b7df62e7499dd316a97207394bad9e67b13d4cc68680",
+  "sourceFingerprint": "4b93aeca915325d9079866d66ece7ee027dd8b004a0fc737d49cf762d9949a43",
   "summary": {
     "files": 1568,
-    "lines": 338596,
-    "symbols": 4918
+    "lines": 338533,
+    "symbols": 4919
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -1717,13 +1717,13 @@
     "furniturePoseFor": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 246
+        "line": 248
       }
     ],
     "loadPosition": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1741
+        "line": 1755
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ApocalypseExplorationScene.kt",
@@ -1733,85 +1733,85 @@
     "loadQuest": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1750
+        "line": 1764
       }
     ],
     "loadDiscoveries": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1752
+        "line": 1766
       }
     ],
     "loadAcquaintedResidents": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1754
+        "line": 1768
       }
     ],
     "saveAcquaintedResidents": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1756
+        "line": 1770
       }
     ],
     "loadVenueActivities": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1758
+        "line": 1772
       }
     ],
     "saveVenueActivity": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1761
+        "line": 1775
       }
     ],
     "loadNativePosition": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1764
+        "line": 1778
       }
     ],
     "saveNativePositions": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1772
+        "line": 1786
       }
     ],
     "saveDiscoveries": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1782
+        "line": 1796
       }
     ],
     "loadHandHoldingId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1785
+        "line": 1799
       }
     ],
     "loadFollowerIds": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1787
+        "line": 1801
       }
     ],
     "loadSuspendedFollowers": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1790
+        "line": 1804
       }
     ],
     "saveCompanionship": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1793
+        "line": 1807
       }
     ],
     "save": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1801
+        "line": 1815
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluAdvancedSettingsScreens.kt",
@@ -1932,6 +1932,12 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldMapLobby.kt",
         "line": 160
+      }
+    ],
+    "requestSceneTool": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldMapLobby.kt",
+        "line": 168
       }
     ],
     "DigitalWorldMeetingApp": [
@@ -28550,8 +28556,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-      "lines": 1806,
-      "sha256": "7a6e528d5ebe104ff98147cebaa2842226869468a13d31e7a287ddcf1ebb432c",
+      "lines": 1820,
+      "sha256": "252d02e31f9642bdde90abc2c953a76d807f4b70a7c4e9aeb22b9d8e087e8e4a",
       "symbols": [
         {
           "name": "Resident",
@@ -28575,67 +28581,67 @@
         },
         {
           "name": "furniturePoseFor",
-          "line": 246
+          "line": 248
         },
         {
           "name": "loadPosition",
-          "line": 1741
+          "line": 1755
         },
         {
           "name": "loadQuest",
-          "line": 1750
-        },
-        {
-          "name": "loadDiscoveries",
-          "line": 1752
-        },
-        {
-          "name": "loadAcquaintedResidents",
-          "line": 1754
-        },
-        {
-          "name": "saveAcquaintedResidents",
-          "line": 1756
-        },
-        {
-          "name": "loadVenueActivities",
-          "line": 1758
-        },
-        {
-          "name": "saveVenueActivity",
-          "line": 1761
-        },
-        {
-          "name": "loadNativePosition",
           "line": 1764
         },
         {
-          "name": "saveNativePositions",
+          "name": "loadDiscoveries",
+          "line": 1766
+        },
+        {
+          "name": "loadAcquaintedResidents",
+          "line": 1768
+        },
+        {
+          "name": "saveAcquaintedResidents",
+          "line": 1770
+        },
+        {
+          "name": "loadVenueActivities",
           "line": 1772
         },
         {
+          "name": "saveVenueActivity",
+          "line": 1775
+        },
+        {
+          "name": "loadNativePosition",
+          "line": 1778
+        },
+        {
+          "name": "saveNativePositions",
+          "line": 1786
+        },
+        {
           "name": "saveDiscoveries",
-          "line": 1782
+          "line": 1796
         },
         {
           "name": "loadHandHoldingId",
-          "line": 1785
+          "line": 1799
         },
         {
           "name": "loadFollowerIds",
-          "line": 1787
+          "line": 1801
         },
         {
           "name": "loadSuspendedFollowers",
-          "line": 1790
+          "line": 1804
         },
         {
           "name": "saveCompanionship",
-          "line": 1793
+          "line": 1807
         },
         {
           "name": "save",
-          "line": 1801
+          "line": 1815
         }
       ]
     },
@@ -28647,8 +28653,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldMapLobby.kt",
-      "lines": 720,
-      "sha256": "6002783941090516e6aa979328cc9b2a20c57f1307ef8f2ac68a01449b70cd1b",
+      "lines": 599,
+      "sha256": "d26700486a80416dc6b985306a468ce83c10d46d24459068cb47a93790e13f1a",
       "symbols": [
         {
           "name": "sceneLabel",
@@ -28665,6 +28671,10 @@
         {
           "name": "toggleVoice",
           "line": 160
+        },
+        {
+          "name": "requestSceneTool",
+          "line": 168
         }
       ]
     },
@@ -28810,8 +28820,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldScenePage.kt",
-      "lines": 203,
-      "sha256": "8244cafa6c920dbf545968ea212ee151c77963b0e75ad25813d304cc75b7c5e6",
+      "lines": 207,
+      "sha256": "afc24f6178840e0652e6c65049cc7bc113c0c2f8c0134126fa5630d56f3158ac",
       "symbols": []
     },
     {
@@ -30749,8 +30759,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/MeetingTopBarControls.kt",
-      "lines": 219,
-      "sha256": "7ff87259f365bda3d8604e9840b1b92d3fe1f0a660ad1b32c14056a4bd947f20",
+      "lines": 228,
+      "sha256": "ff52db509f02c7a45315f39b6e725ba58641fd099a5d6a277c83df5b8bc6f66c",
       "symbols": []
     },
     {
@@ -45865,8 +45875,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt",
-      "lines": 156,
-      "sha256": "0f8126d1dc516a4a2a8a49d30de5c5beb1640fada75926a1b20ac3fceec3128c",
+      "lines": 187,
+      "sha256": "fb4d11ffe6632e05171cea20d0c41fb477dd8ca25f0dd0e284bebcbfc2ac548e",
       "symbols": [
         {
           "name": "shade",
