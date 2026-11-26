@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-26T05:54:25.053040+00:00",
-  "commit": "22abab919bd39ef12e248d0a0d890015b86cea52",
+  "generatedAt": "2026-11-26T05:56:32.626877+00:00",
+  "commit": "416d38f3ad67e4caefa81b703ef864f60c3babb6",
   "branch": "main",
-  "sourceFingerprint": "4d7a365efd5c9563b17fe2cb491f4efd6d571fd898e3cfc6d2f0d771cfe35227",
+  "sourceFingerprint": "d5e44a05b5d9c0ff9cba9908f37015d0637480693a3557062596960b437edafd",
   "summary": {
     "files": 1568,
-    "lines": 338187,
+    "lines": 338218,
     "symbols": 4915
   },
   "symbolIndex": {
@@ -14591,13 +14591,13 @@
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3291
+        "line": 3299
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4054
+        "line": 4062
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -28217,8 +28217,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ChatErrorNotice.kt",
-      "lines": 51,
-      "sha256": "ec51c84bdb4acb7d18a57871df4b6f1dac2dec44db38a81e3108e65d52249c61",
+      "lines": 64,
+      "sha256": "f64c9f655be8af01042d3ddbd786d680568d4809110adfb8016d85c2d44ceeb2",
       "symbols": []
     },
     {
@@ -31361,8 +31361,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/QqChatComposer.kt",
-      "lines": 484,
-      "sha256": "76ef58fc925659ec75bcf0d93b72e521281c41c233cd4f9f227a1523daa4206a",
+      "lines": 486,
+      "sha256": "1b0a88661e0f3b5616ad91f3b882c3dbf10353ad3b2a767f9050c0da526d4096",
       "symbols": [
         {
           "name": "payload",
@@ -40359,8 +40359,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 4121,
-      "sha256": "33614cc07f5bc3d85329b53b7fb182912109b4fc859d115abcdb66216d300b76",
+      "lines": 4129,
+      "sha256": "34e72c6db452617c2b27e47507eecf262af7c7ea3ce713f03f3368d3e5c0b168",
       "symbols": [
         {
           "name": "ProactivePerceptionRuntime",
@@ -40392,11 +40392,11 @@
         },
         {
           "name": "awaitsReadReply",
-          "line": 3291
+          "line": 3299
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 4054
+          "line": 4062
         }
       ]
     },
@@ -50036,8 +50036,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ChatErrorNoticeTest.kt",
-      "lines": 61,
-      "sha256": "ea0ee08333039303f849d3854b3070802b158c1fbede9773b937f860ea3451cb",
+      "lines": 69,
+      "sha256": "2d97869847efcf9a8dd96c76fbc4215d09e2cfe3048c4c951c59253bd9568dff",
       "symbols": [
         {
           "name": "ChatErrorNoticeTest",

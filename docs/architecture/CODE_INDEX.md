@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`22abab919bd39ef12e248d0a0d890015b86cea52`
+- 基准提交：`416d38f3ad67e4caefa81b703ef864f60c3babb6`
 - 分支：`main`
 - 已索引文件：1568
-- 已索引代码/文本行：338187
+- 已索引代码/文本行：338218
 - 已发现符号：4915
 
 | 文件 | 行数 | 符号数 |
@@ -108,7 +108,7 @@
 | `app/src/main/java/com/jiacimu/lulu/CharacterWirelessDebuggingSettings.kt` | 142 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/CharacterWorldBookScreenV2.kt` | 718 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/ChatAutoVoicePlayback.kt` | 464 | 9 |
-| `app/src/main/java/com/jiacimu/lulu/ChatErrorNotice.kt` | 51 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/ChatErrorNotice.kt` | 64 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ChatHubScreens.kt` | 240 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/ChatPresencePresentation.kt` | 41 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ChatReceiptRuns.kt` | 49 | 0 |
@@ -277,7 +277,7 @@
 | `app/src/main/java/com/jiacimu/lulu/ProviderCallInput.kt` | 564 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/QqChatAnimatedGif.kt` | 43 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/QqChatBubble.kt` | 87 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/QqChatComposer.kt` | 484 | 2 |
+| `app/src/main/java/com/jiacimu/lulu/QqChatComposer.kt` | 486 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/QqChatImageCodec.kt` | 77 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/QqChatImageModelInput.kt` | 95 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/QqChatImageRow.kt` | 170 | 0 |
@@ -620,7 +620,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/ProactiveMessageGate.kt` | 125 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionPolicyStore.kt` | 174 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRecoveryPolicy.kt` | 39 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt` | 4121 | 9 |
+| `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt` | 4129 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt` | 1320 | 31 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactiveSendAttribution.kt` | 166 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/PromptContextPolicy.kt` | 158 | 4 |
@@ -996,7 +996,7 @@
 | `app/src/test/java/com/jiacimu/lulu/CallSpokenHangupPolicyTest.kt` | 36 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/CallTimeFactsTest.kt` | 71 | 5 |
 | `app/src/test/java/com/jiacimu/lulu/CallTimedHangupTimingTest.kt` | 40 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/ChatErrorNoticeTest.kt` | 61 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/ChatErrorNoticeTest.kt` | 69 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ChatPresencePresentationTest.kt` | 58 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ChatReceiptRunsTest.kt` | 35 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ChatReplyTurnActionsTest.kt` | 45 | 1 |
