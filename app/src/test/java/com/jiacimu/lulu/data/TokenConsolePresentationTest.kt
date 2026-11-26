@@ -111,4 +111,17 @@ class TokenConsolePresentationTest {
         assertEquals(parts.toSet(), groups.flatMap { it.items }.toSet())
     }
 
+    @Test fun knownCapabilityAndSocialSourcesAreNotHiddenInOther() {
+        val parts = listOf(
+            TokenBreakdownItem("本轮背景依据 / 【本人可选择的能力目录｜私聊、在线窗口和后台独自感知共用】", 1000, 555),
+            TokenBreakdownItem("本轮背景依据 / 【何时想做即可选择的真实工具及参数线索｜需按现场ID和配置核实】", 1000, 555),
+            TokenBreakdownItem("本人可见的社交与数字世界现场 / 【当前实际同场】", 900, 500),
+            TokenBreakdownItem("当前数字人物与QQ好友权威登记", 600, 333),
+            TokenBreakdownItem("本轮背景依据 / 【这次结束前仍在挂心的事情｜已有原始证据、不是新任务】", 300, 166),
+        )
+        val groups = TokenConsolePresentation.groups(parts)
+        assertEquals(listOf("行动与工具协议", "世界书与世界状态", "核心记忆与长期目标"), groups.map { it.title })
+        assertEquals(parts.toSet(), groups.flatMap { it.items }.toSet())
+    }
+
 }

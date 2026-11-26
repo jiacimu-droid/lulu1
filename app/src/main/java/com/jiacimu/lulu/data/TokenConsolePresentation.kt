@@ -54,7 +54,8 @@ internal object TokenConsolePresentation {
         starts(label, "基础身份与通用规则", "角色身份", "角色人设",
             "当前人物关系", "用户资料", "角色视频能力和通话实况", "系统段落间隔") ->
             "身份、人设与表达"
-        starts(label, "全局世界书", "角色世界书", "数字世界权威状态") ->
+        starts(label, "全局世界书", "角色世界书", "数字世界权威状态",
+            "本人可见的社交与数字世界现场", "当前数字人物与QQ好友权威登记", "当前真实游戏能力") ->
             "世界书与世界状态"
         starts(label, "核心记忆", "未完成责任", "当前状态",
             "成长与持续动机", "跨场景连续性锚点") -> "核心记忆与长期目标"
@@ -64,6 +65,11 @@ internal object TokenConsolePresentation {
             "召回的原始依据", "召回原始证据", "召回记忆摘要") ->
             "近期证据与回忆"
         starts(label, "本轮背景依据") -> when {
+            has(label, "【本人可选择的能力目录", "【何时想做即可选择的真实工具",
+                "【选择与行动】", "【现实接单能力】") -> "行动与工具协议"
+            has(label, "【已承担责任持续记挂】", "【这次结束前仍在挂心的事情",
+                "【目标复盘】") -> "核心记忆与长期目标"
+            has(label, "【在线状态】") -> "现实设备与感知"
             // Source headings are allowlisted by PromptInputAudit. Do not inspect or
             // classify arbitrary prose/user-authored headings by semantics.
             has(label, "【紧接上一轮的双方实际言语", "【最近聊天与生活事件】",
@@ -115,6 +121,8 @@ internal object TokenConsolePresentation {
                 "【在线窗口到期") -> "自主心理与生活规则"
             else -> "其他背景材料"
         }
+        starts(label, "本轮自主决策程序触发", "权威现实时钟") -> "现实设备与感知"
+        starts(label, "本轮表达证据", "本轮头像观察说明", "本轮本人头像观察说明") -> "身份、人设与表达"
         starts(label, "Relay精简后系统上下文") -> "旧版未拆分材料"
         else -> "其他背景材料"
     }

@@ -136,6 +136,12 @@ internal object PromptInputAudit {
         "【这个角色自己的表达倾向，不是必须照着说的台词】",
         "【只属于本人的假设对话示范｜给表达层看节奏，不是过去真实发生的聊天】",
         "【可选多方向参考工具】",
+        "【本人可选择的能力目录｜私聊、在线窗口和后台独自感知共用】",
+        "【何时想做即可选择的真实工具及参数线索｜需按现场ID和配置核实】",
+        "【选择与行动】", "【现实接单能力】",
+        "【已承担责任持续记挂】",
+        "【这次结束前仍在挂心的事情｜已有原始证据、不是新任务】",
+        "【在线状态】", "【目标复盘】",
     )
 
     private fun splitHeadings(label: String, content: String): List<Pair<String, String>> {
@@ -177,6 +183,7 @@ internal object PromptInputAudit {
         if (label in setOf(
                 "本轮背景依据", "成长与持续动机", "数字世界权威状态",
                 "跨场景连续性锚点", "已读材料与可修订的理解",
+                "本人可见的社交与数字世界现场",
             )
         ) return splitHeadings(label, content)
         return listOf(label to content)
