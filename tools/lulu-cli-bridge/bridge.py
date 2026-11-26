@@ -29,6 +29,8 @@ ROOT = Path.home() / ".lulu" / "cli-bridge"
 MAX_BODY = 24 * 1024 * 1024
 MAX_IMAGE = 8 * 1024 * 1024
 TIMEOUT = 150
+MAX_SESSIONS_PER_PROCESS = 8
+MAX_IDLE_SECONDS = 300
 AGENT = """---
 name: lulu-response
 description: Respond to the supplied conversation without using tools.
@@ -111,6 +113,11 @@ class ACP:
         self.chunks = []
         self.usage = None
         self.model = None
+        self.caps = None
+        self.session_count = 0
+        self.last_used = time.monotonic()
+        self.on_chunk = None
+        self.timing = {}
         def reader():
             try:
                 for line in self.process.stdout:
@@ -165,7 +172,12 @@ class ACP:
                 if kind == "agent_message_chunk":
                     content = upd.get("content",{})
                     if content.get("type")=="text" and isinstance(content.get("text"),str):
-                        self.chunks.append(content["text"])
+                        value = content["text"]
+                        if value:
+                            self.chunks.append(value)
+                            self.timing.setdefault("first_text_ms", round((time.monotonic() - self.prompt_started) * 1000))
+                            if self.on_chunk is not None:
+                                self.on_chunk(value)
                 continue
             if packet.get("id") == request_id:
                 if "error" in packet:
@@ -176,11 +188,26 @@ class ACP:
         if result.get("protocolVersion") != 1:
             raise Failure(502,"Unsupported ACP version")
         return result.get("agentCapabilities",{}).get("promptCapabilities",{})
-    def run(self, blocks, cwd):
-        caps=self.initialize()
+    def run(self, blocks, cwd, on_chunk=None):
+        # Reuse only the initialized transport; every request gets a new
+        # isolated ACP session and its own complete app-provided context.
+        self.deadline = time.monotonic() + TIMEOUT
+        self.session = None
+        self.chunks = []
+        self.model = None
+        self.on_chunk = on_chunk
+        self.timing = {"reused_process": self.caps is not None}
+        started = time.monotonic()
+        if self.caps is None:
+            self.caps = self.initialize()
+        self.timing["initialize_ms"] = round((time.monotonic() - started) * 1000)
+        caps = self.caps
         if any(b["type"]=="image" for b in blocks) and caps.get("image") is not True:
             raise Failure(400,"Installed ACP agent did not advertise image support")
+        session_started = time.monotonic()
         session=self.call("session/new",{"cwd":str(cwd),"mcpServers":[]})
+        self.timing["session_new_ms"] = round((time.monotonic() - session_started) * 1000)
+        self.session_count += 1
         self.session=session.get("sessionId")
         if not isinstance(self.session,str) or not self.session:
             raise Failure(502,"No ACP session ID")
@@ -189,7 +216,9 @@ class ACP:
         for option in session.get("configOptions") or []:
             if option.get("category")=="model":
                 self.model=option.get("currentValue") or self.model
+        self.prompt_started = time.monotonic()
         result=self.call("session/prompt",{"sessionId":self.session,"prompt":blocks})
+        self.timing["prompt_ms"] = round((time.monotonic() - self.prompt_started) * 1000)
         reason=result.get("stopReason")
         if reason not in ("end_turn","max_tokens"):
             raise Failure(502,"ACP stopped without a completed reply")
@@ -200,22 +229,54 @@ class ACP:
         # Do not invent token counts or claim a cost of zero.
         return answer, "length" if reason=="max_tokens" else "stop", self.model
 
-def invoke(cli, cwd, blocks):
-    a=ACP(cli,cwd)
-    try: return a.run(blocks,cwd)
-    finally: a.close()
 
 class Server(ThreadingHTTPServer):
     daemon_threads=True
     def __init__(self, cli, cwd, token, port):
         self.cli,self.cwd,self.token=cli,cwd,token
         self.busy=threading.Lock()
+        self.agent=None
         super().__init__(("127.0.0.1",port),Handler)
+    def discard_agent(self):
+        agent,self.agent=self.agent,None
+        if agent is not None:
+            agent.close()
+    def invoke(self, blocks, on_chunk=None):
+        # Called only with busy held. Never retry a prompt after a failure.
+        a=self.agent
+        if a is not None and (a.process.poll() is not None or
+                a.session_count >= MAX_SESSIONS_PER_PROCESS or
+                time.monotonic()-a.last_used > MAX_IDLE_SECONDS):
+            self.discard_agent()
+        started=time.monotonic()
+        if self.agent is None:
+            self.agent=ACP(self.cli,self.cwd)
+        a=self.agent
+        startup_ms=round((time.monotonic()-started)*1000)
+        try:
+            result=a.run(blocks,self.cwd,on_chunk)
+            a.last_used=time.monotonic()
+            print("ACP timing "+json.dumps(dict(a.timing,startup_ms=startup_ms),ensure_ascii=False),flush=True)
+            return result
+        except BaseException:
+            self.discard_agent()
+            raise
+        finally:
+            a.on_chunk=None
+            a.chunks=[]
+            a.session=None
+    def server_close(self):
+        super().server_close()
+        # Do not let an idle child survive server shutdown.
+        if self.busy.acquire(blocking=False):
+            try: self.discard_agent()
+            finally: self.busy.release()
 
 class Handler(BaseHTTPRequestHandler):
     def setup(self):
         super().setup()
         self.connection.settimeout(20)
+        self.sse_started=False
     def log_message(self,*args): pass
     def send_json(self,status,obj):
         raw=json.dumps(obj,ensure_ascii=False).encode()
@@ -228,8 +289,15 @@ class Handler(BaseHTTPRequestHandler):
     def authorize(self):
         if not hmac.compare_digest(self.headers.get("Authorization","").encode(),("Bearer "+self.server.token).encode()):
             raise Failure(401,"Invalid local bridge key")
+    def send_event(self,obj):
+        self.wfile.write(("data: "+json.dumps(obj,ensure_ascii=False)+"\n\n").encode())
+        self.wfile.flush()
     def fail(self,e):
-        self.send_json(e.status,{"error":{"message":str(e)}})
+        if self.sse_started:
+            # Never emit a successful terminal marker after a failed prompt.
+            self.send_event({"type":"error","error":{"message":str(e)}})
+        else:
+            self.send_json(e.status,{"error":{"message":str(e)}})
     def do_GET(self):
         try:
             self.authorize()
@@ -252,26 +320,37 @@ class Handler(BaseHTTPRequestHandler):
             if not self.server.busy.acquire(blocking=False):
                 raise Failure(429,"Local ACP busy")
             started=time.monotonic()
-            try: answer,reason,actual_model=invoke(self.server.cli,self.server.cwd,blocks)
-            finally: self.server.busy.release()
-            print("ACP finished in %.2fs; images=%d; model=%s" % (time.monotonic()-started,sum(b["type"]=="image" for b in blocks),actual_model or "not reported"),flush=True)
             common={"id":"chatcmpl-"+uuid.uuid4().hex,"created":int(time.time()),"model":MODEL}
-            if body.get("stream"):
-                # Buffered SSE compatibility; not true first-token streaming.
-                self.send_response(200)
-                self.send_header("Content-Type","text/event-stream")
-                self.send_header("Cache-Control","no-store")
-                self.end_headers()
-                for delta,finish in [({"role":"assistant","content":answer},None),({},reason)]:
-                    item=dict(common,object="chat.completion.chunk",choices=[{"index":0,"delta":delta,"finish_reason":finish}])
-                    self.wfile.write(("data: "+json.dumps(item,ensure_ascii=False)+"\n\n").encode())
-                self.wfile.write(b"data: [DONE]\n\n")
-            else:
-                self.send_json(200,dict(common,object="chat.completion",choices=[{"index":0,"message":{"role":"assistant","content":answer},"finish_reason":reason}]))
-        except Failure as e: self.fail(e)
+            def chunk(delta,finish=None):
+                self.send_event(dict(common,object="chat.completion.chunk",choices=[{"index":0,"delta":delta,"finish_reason":finish}]))
+            def forward(value):
+                if not self.sse_started:
+                    self.send_response(200)
+                    self.send_header("Content-Type","text/event-stream; charset=utf-8")
+                    self.send_header("Cache-Control","no-store")
+                    self.send_header("X-Accel-Buffering","no")
+                    self.end_headers()
+                    self.sse_started=True
+                    chunk({"role":"assistant"})
+                chunk({"content":value})
+            try:
+                answer,reason,actual_model=self.server.invoke(blocks,forward if body.get("stream") else None)
+                print("ACP finished in %.2fs; images=%d; model=%s" % (time.monotonic()-started,sum(b["type"]=="image" for b in blocks),actual_model or "not reported"),flush=True)
+                if body.get("stream"):
+                    chunk({},reason)
+                    try:
+                        self.wfile.write(b"data: [DONE]\n\n")
+                        self.wfile.flush()
+                    except (BrokenPipeError,ConnectionResetError):
+                        pass  # Clients may close on finish_reason.
+                else:
+                    self.send_json(200,dict(common,object="chat.completion",choices=[{"index":0,"message":{"role":"assistant","content":answer},"finish_reason":reason}]))
+            finally:
+                self.server.busy.release()
         except (BrokenPipeError,ConnectionResetError,TimeoutError): pass
-        except (OSError,ValueError,TypeError,AttributeError):
-            self.fail(Failure(502,"Local ACP transport error"))
+        except (Failure,OSError,ValueError,TypeError,AttributeError) as e:
+            try: self.fail(e if isinstance(e,Failure) else Failure(502,"Local ACP transport error"))
+            except (BrokenPipeError,ConnectionResetError,TimeoutError): pass
 
 def self_test():
     png="iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jD2sAAAAASUVORK5CYII="
@@ -282,7 +361,32 @@ def self_test():
         try: blocks_for({"messages":[{"role":"user","content":[{"type":"image_url","image_url":{"url":bad}}]}]})
         except Failure: pass
         else: raise AssertionError("invalid image accepted")
-    print("Local content-format self-test OK; no real model call")
+    # Exercise fresh session isolation, initialization reuse, and streamed
+    # chunks without contacting a provider.
+    a=ACP.__new__(ACP)
+    a.caps=None
+    a.session_count=0
+    calls=[]
+    def fake_call(method,params):
+        calls.append(method)
+        if method=="session/new": return {"sessionId":"test-"+str(len(calls))}
+        if method=="session/prompt":
+            assert params["sessionId"]==a.session
+            a.chunks.append("hello")
+            if a.on_chunk: a.on_chunk("hello")
+            return {"stopReason":"end_turn"}
+        raise AssertionError(method)
+    a.initialize=lambda: calls.append("initialize") or {"image":True}
+    a.call=fake_call
+    visible=[]
+    assert a.run(p,ROOT,visible.append)[0]=="hello"
+    first_session=a.session
+    assert a.run(p,ROOT,visible.append)[0]=="hello"
+    assert a.session!=first_session and a.session_count==2
+    assert visible==["hello","hello"]
+    assert calls==["initialize","session/new","session/prompt","session/new","session/prompt"]
+    assert a.timing["reused_process"] is True
+    print("Local content-format and ACP session self-test OK; no real model call")
 
 def main():
     parser=argparse.ArgumentParser()
