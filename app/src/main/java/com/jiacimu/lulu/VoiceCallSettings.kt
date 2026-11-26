@@ -21,6 +21,7 @@ import kotlinx.coroutines.Dispatchers
 @Composable
 internal fun VoiceCallSettings(provider: String) {
     val context = LocalContext.current
+    val wakeRunning by VoiceWakeService.running.collectAsState()
     val downloadScope = rememberCoroutineScope()
     var selectedLocalModel by remember { mutableStateOf(LocalWhisperModels.selected(context)) }
     var downloadInProgress by remember { mutableStateOf<LocalWhisperModels.Model?>(null) }
@@ -175,13 +176,13 @@ internal fun VoiceCallSettings(provider: String) {
                     }
                     if (installed) {
                         TextButton(onClick = {
-                            if (downloadInProgress == null) {
+                            if (downloadInProgress == null && !wakeRunning) {
                                 if (LocalWhisperModels.remove(context, model)) {
                                     modelFilesRevision++
                                     downloadNotice = "${model.title} 已删除"
                                 } else downloadNotice = "删除失败，请检查手机存储"
                             }
-                        }, enabled = downloadInProgress == null) { Text("删除") }
+                        }, enabled = downloadInProgress == null && !wakeRunning) { Text("删除") }
                     } else {
                         TextButton(
                             enabled = downloadInProgress == null,
