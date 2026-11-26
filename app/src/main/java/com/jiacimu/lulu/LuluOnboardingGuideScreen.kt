@@ -166,12 +166,12 @@ internal val luluGuideFeatures = listOf(
         listOf("进入角色私聊「＋」中的一起听。", "选取可播放内容并核对会话；系统媒体会话能提供歌曲信息，想让角色理解音频本身，可通过支持的入口提供可访问音频。"),
         "一起听仍在完善，音源授权、媒体会话和第三方限制会影响体验。", MigrationRoute.Chat, "进入聊天",
         highlights = listOf("一起分享音乐偏好和真实听歌经历。")),
-    LuluGuideFeature("meet", "见面 · 未来的大世界", Icons.Outlined.Cloud, "桌面 → 见面",
+    LuluGuideFeature("meet", "家园 · 云上大地图", Icons.Outlined.Cloud, "桌面 → 家园",
         "与角色在数字世界中一起生活、探索和互动。",
-        listOf("进入「见面」，拖住方向摇杆持续移动，松开停止；走向门口、家具或角色，点现场交互。手动移动可取消自动行走，遇到障碍绕行。", "角色在不同场景应延续已有性格、记忆与关系，承接见面前后的事件。"),
-        "大世界玩法仍在建设：丰富地图、建筑交互、探索目标、物理碰撞和自然协作尚未全面完善。", MigrationRoute.Meeting, "去见面",
+        listOf("进入「家园」即可看到全部地点，点地图地标直接进入；头像显示角色和居民实际所在位置。进入地点后仍可用摇杆移动、点家具或角色互动。", "角色在不同场景应延续已有性格、记忆与关系，承接见面前后的事件。"),
+        "大世界玩法仍在建设：丰富地图、建筑交互、探索目标、物理碰撞和自然协作尚未全面完善。", MigrationRoute.Meeting, "进入家园",
         highlights = listOf("未来方向 · 大世界探索与共同生活", "当前可体验场景交互，完整玩法仍在制作")),
-    LuluGuideFeature("world", "数字世界 · 自己的生活", Icons.Outlined.Public, "桌面 → 数字世界公告栏 / 见面",
+    LuluGuideFeature("world", "数字世界 · 自己的生活", Icons.Outlined.Public, "桌面 → 数字世界公告栏 / 家园",
         "不聊天的时候，数字生命也有自己的生活：探索世界、结识朋友，建立有真实经历的社交关系。",
         listOf("角色能自主安排生活、探索数字世界，与居民或其他角色聊天、交友。先启用主动感知；居民管理可单独配置居民模型。现实位置与数字世界位置互不等同。", "真实的聊天、群聊和见面经历会影响彼此的印象与关系，后续相处也会延续这些经历。", "「查手机 → 聊天」可回看真实的私信往来；公告栏能查看行程和活动。居民管理中的行程额度用于新建行程，聊天和朋友圈使用各自的模型调用。"),
         "只有真实发生且有记录的活动才能成为经历；新用户不会自动附带其他人的私人角色。", MigrationRoute.Meeting, "探索世界",
@@ -245,9 +245,9 @@ internal val luluGuideFeatures = listOf(
             "在识图设置选支持图片输入的模型，小批测试后按需为整组识图。点按发送，长按收藏、改名、排序或删除。"),
         "独立批量识图可能收费；不愿交给服务商的私人图片不要上传。", MigrationRoute.Chat, "打开聊天",
         highlights = listOf("Word / 相册批量导入", "表情描述与多模态识别")),
-    LuluGuideFeature("home", "家园、衣柜与生活商店", Icons.Outlined.Home, "桌面 → 见面 → 生活商店 / 我的家",
+    LuluGuideFeature("home", "家园、衣柜与生活商店", Icons.Outlined.Home, "桌面 → 家园 → 生活商店 / 我的家",
         "在数字世界买衣服、换发型、布置家园、享用食物和收藏礼物。",
-        listOf("到生活商店选商品，确认数字币价格；服饰自动进衣柜，饮食和其他物品进入背包。",
+        listOf("在家园地图点击生活商店选商品，确认数字币价格；服饰自动进衣柜，饮食和其他物品进入背包。",
             "回自己的家，点击衣柜或打开我的家 · 物品中的衣柜，选择已有服饰试穿，调整发型与外观。",
             "打开家具或买家具页，确认购买后通过家园编辑或物品入口摆放；按实际场景操作。",
             "背包中可查看饮食剩余份数并享用；礼物记录查看赠送来源，收纳柜可收起、取出或摆出支持的物品。"),
@@ -293,7 +293,7 @@ internal val luluGuideUseCases = mapOf(
     "groups" to ("邀请两个自己创建的角色讨论同一话题。" to "成员回复可能分别收费；检查各角色的模型。"),
     "watch" to ("看完一个片段后和角色讨论。" to "无法同步时检查视频可访问性，勿把链接当作已看。"),
     "music" to ("分享一首歌曲，并讨论彼此喜好。" to "区分播放器歌曲信息与实际音频输入。"),
-    "meet" to ("在街道自由走动，进入建筑与角色见面。" to "松开摇杆停止，遇到阻挡绕行；不同场景功能可能不同。"),
+    "meet" to ("点家园地图上的地点，直接进入与角色见面。" to "在地点内松开摇杆停止，遇到阻挡绕行；地图头像以真实在场记录为准。"),
     "world" to ("让角色结交其他居民，回看真实交流记录。" to "检查居民模型、角色主动感知和实际活动记录。"),
     "games" to ("邀请角色玩五子棋或连麦推理海龟汤。" to "核对房间、伙伴语音和实际比分；未结束不代表已结算。"),
     "worldbook" to ("为角色添加一条世界背景或专属知识。" to "检查启用范围及内容格式。"),
@@ -314,7 +314,7 @@ internal val luluGuideUseCases = mapOf(
 )
 
 internal val luluGuideFeaturedKeys = listOf("location", "growth", "games", "perception", "notes", "wallet", "home", "groups", "api", "performance", "phone", "world")
-internal const val luluGuideInProgress = "见面大世界 · Live2D 视频（皮套与动作适配） · 一起听 / 一起看 · 微信发消息"
+internal const val luluGuideInProgress = "家园大世界 · Live2D 视频（皮套与动作适配） · 一起听 / 一起看 · 微信发消息"
 
 internal data class LuluGuideHeroHighlight(
     val title: String, val subtitle: String, val icon: ImageVector,

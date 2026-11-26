@@ -88,16 +88,12 @@ internal fun DigitalWorldMapLobby(
     onOpenModelPicker: () -> Unit = {},
     onOpenWritingPicker: () -> Unit = {},
     onOpenVoiceSettings: () -> Unit = {},
-    launchInStreet: Boolean = false,
-    onEnterStreetScene: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val world by DigitalWorldStore.state.collectAsState()
     val voiceEnabled by MeetingVoicePlayback.enabled.collectAsState()
     val bgmEnabled = GameAmbientSoundscape(GameSoundscape.Meeting)
     var openSceneCode by remember { mutableStateOf<String?>(null) }
-    var walkingStreet by remember(launchInStreet) { mutableStateOf(launchInStreet) }
-    var streetEntryCode by remember { mutableStateOf<String?>(null) }
     var showCatalog by remember { mutableStateOf(false) }
     var showShop by remember { mutableStateOf(false) }
     var showOwnerWallet by remember { mutableStateOf(false) }
@@ -134,6 +130,7 @@ internal fun DigitalWorldMapLobby(
 
     fun sceneLabel(code: String): String {
         if (code == "preview:rainy-konbini") return "雨夜便利店 · 3D"
+        if (code == DigitalWorldStore.OWNER_HOME_CODE) return "我的家"
         if (code == DigitalWorldStore.ARRIVAL) return "世界入口"
         if (code == DigitalWorldStore.CLOUD_MEADOW) return "云眠原"
         DigitalWorldPublicPlaces.label(code)?.let { return it }
@@ -191,7 +188,7 @@ internal fun DigitalWorldMapLobby(
     // The collectible is a clean fullscreen model: Android back returns to the map.
     val immersiveDiorama = activeSceneCode == "preview:rainy-konbini"
     BackHandler(enabled = immersiveDiorama) { openSceneCode = null }
-    BackHandler(enabled = walkingStreet && activeSceneCode == null) { walkingStreet = false }
+    BackHandler(enabled = activeSceneCode != null && !immersiveDiorama) { openSceneCode = null }
     Column(modifier.fillMaxSize()
         .then(if (immersiveDiorama) Modifier else Modifier.statusBarsPadding())
         .background(LuluColors.Paper).clipToBounds()) {
@@ -199,7 +196,7 @@ internal fun DigitalWorldMapLobby(
             modifier = Modifier.zIndex(20f).fillMaxWidth(),
             title = {
                 Text(
-                    activeSceneLabel ?: "数字世界",
+                    activeSceneLabel ?: "家园",
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
                     maxLines = 1,
@@ -257,43 +254,31 @@ internal fun DigitalWorldMapLobby(
             colors = TopAppBarDefaults.topAppBarColors(containerColor = LuluColors.Paper),
         )
 
-        if (!immersiveDiorama) Row(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
-            WorldBalanceButton(onClick={showOwnerWallet=true})
-            TextButton(onClick={if(activeHomeId==DigitalWorldStore.OWNER_HOME_ID)showOwnerItems=true else showOwnerBag=true}){Text(if(activeHomeId==DigitalWorldStore.OWNER_HOME_ID)"我的物品" else "背包")}
+        if (!immersiveDiorama) Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            WorldBalanceButton(onClick = { showOwnerWallet = true }, compact = true)
+            Spacer(Modifier.weight(1f))
+            Surface(onClick = { if (activeHomeId == DigitalWorldStore.OWNER_HOME_ID) showOwnerItems = true else showOwnerBag = true },
+                shape = RoundedCornerShape(22.dp), color = Color(0xFFF4F6F1),
+                border = BorderStroke(1.dp, Color(0xFFE0E7DC))) {
+                Row(Modifier.heightIn(min = 44.dp).padding(horizontal = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Icon(Icons.Outlined.Backpack, null, Modifier.size(18.dp), tint = Color(0xFF355747))
+                    Text(if (activeHomeId == DigitalWorldStore.OWNER_HOME_ID) "物品" else "背包",
+                        fontSize = 12.sp, color = Color(0xFF355747), fontWeight = FontWeight.Medium)
+                }
+            }
         }
         if (activeSceneCode == null) {
-            if (walkingStreet) {
-                val addresses = buildList {
-                    add(DigitalStreetAddress(DigitalWorldStore.CLOUD_MEADOW, "云眠原"))
-                    add(DigitalStreetAddress(DigitalWorldStore.OWNER_HOME_CODE, "我的家"))
-                    DigitalWorldPublicPlaces.all.forEach { add(DigitalStreetAddress(it.code, it.label)) }
-                    DigitalWorldExpansionStore.places().forEach { add(DigitalStreetAddress(it.code, it.label)) }
-                    mapCompanionCharacters(characters, profiles).forEach { character ->
-                        add(DigitalStreetAddress(DigitalWorldStore.homeLocation(character.characterId),
-                            world.homes[character.characterId]?.name ?: "${character.displayName}的家"))
-                    }
-                    DigitalWorldExpansionStore.residents().forEach { resident ->
-                        add(DigitalStreetAddress(resident.homeLocationCode, "${resident.name}的家"))
-                    }
-                }.distinctBy(DigitalStreetAddress::code)
-                DigitalWorldWalkableStreet(
-                    addresses = addresses,
-                    onEnterScene = { code ->
-                        walkingStreet = false
-                        onEnterStreetScene()
-                        openScene(code)
-                    },
-                    onReturnToAtlas = { walkingStreet = false },
-                    spawnAtLocationCode = streetEntryCode,
-                    modifier = Modifier.fillMaxWidth().weight(1f),
-                )
-            } else DigitalWorldMapPage(
+            DigitalWorldMapPage(
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 characters = characters,
                 profiles = profiles,
                 world = world,
                 onOpenScene = ::openScene,
-                onWalkStreet = { walkingStreet = true },
             )
         } else if (activeSceneCode == "preview:rainy-konbini") {
             // Original 3D collectible: no UI overlay, no network and no changes to world state.
@@ -310,11 +295,7 @@ internal fun DigitalWorldMapLobby(
                     world = world,
                     onCharacterClick = { talkTo(it, activeSceneLabel ?: "数字世界") },
                     controlsBottomPadding = 92.dp,
-                    onExitToStreet = {
-                        streetEntryCode = activeSceneCode
-                        openSceneCode = null
-                        walkingStreet = true
-                    },
+                    onExitToStreet = { openSceneCode = null },
                 )
                 DigitalWorldRouteDock(
                     activeSceneCode = activeSceneCode,
@@ -322,7 +303,7 @@ internal fun DigitalWorldMapLobby(
                     profiles = profiles,
                     world = world,
                     sceneLabel = ::sceneLabel,
-                    onOpenMap = { openSceneCode = null; walkingStreet = true },
+                    onOpenMap = { openSceneCode = null },
                     onOpenScene = ::openScene,
                     modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 10.dp, vertical = 8.dp),
                 )
@@ -454,121 +435,19 @@ private fun DigitalWorldMapPage(
     profiles: Map<String, DigitalLifeProfile>,
     world: DigitalWorldState,
     onOpenScene: (String) -> Unit,
-    onWalkStreet: () -> Unit,
 ) {
     val digitalCharacters = mapCompanionCharacters(characters, profiles)
     val expansionRevision by DigitalWorldExpansionStore.revisions.collectAsState()
-    val localResidents = remember(expansionRevision) { DigitalWorldExpansionStore.residents() }
-    val places = DigitalWorldPublicPlaces.all
-    val outdoor = places.filter { it.code == DigitalWorldPublicPlaces.COURTYARD }
-    val facilities = places.filter { it.code in setOf(DigitalWorldPublicPlaces.CAFE, DigitalWorldPublicPlaces.GAME_HALL, DigitalWorldPublicPlaces.SHOP) }
-    val discovered = DigitalWorldPublicPlaces.explorationPlaces()
-    LazyColumn(
-        modifier = modifier,
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item {
-            FilledTonalButton(onClick = onWalkStreet, modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = Color(0xFF254C3E), contentColor = Color.White,
-                )) {
-                Icon(Icons.Outlined.DirectionsWalk, null, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("进入可步行的小镇 · 从家门口逛到咖啡厅")
-            }
-        }
-        item {
-            DigitalWorldAtlas(
-                characters = digitalCharacters,
-                nativeResidents = localResidents,
-                onOpenScene = onOpenScene,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        item { MapPlaceCard(Modifier.fillMaxWidth(), "我的家", "专属住宅 · 礼物与家具", Icons.Outlined.Home,
-            emptyList(), { onOpenScene(DigitalWorldStore.OWNER_HOME_CODE) }, DigitalWorldStore.OWNER_HOME_CODE) }
-        item { WorldMapSectionHeading("云境与户外", "真正可以抵达的开放空间", Icons.Outlined.Landscape) }
-        item {
-            MapPlaceCard(Modifier.fillMaxWidth(), "云眠原", "云海 · 漫步", Icons.Outlined.Cloud,
-                residentsAt(world, DigitalWorldStore.CLOUD_MEADOW, digitalCharacters), { onOpenScene(DigitalWorldStore.CLOUD_MEADOW) },
-                DigitalWorldStore.CLOUD_MEADOW)
-        }
-        outdoor.forEach { place ->
-            item(key = place.code) {
-                MapPlaceCard(Modifier.fillMaxWidth(), place.label, place.subtitle,
-                    routeIcon(place.code), residentsAt(world, place.code, digitalCharacters),
-                    { onOpenScene(place.code) }, place.code,
-                    DigitalWorldExpansionStore.residentsAt(place.code).size)
-            }
-        }
-        if (facilities.isNotEmpty()) {
-            item { WorldMapSectionHeading("公共设施", "相遇、游玩与休息", Icons.Outlined.Storefront) }
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    facilities.forEach { place ->
-                        MapPlaceCard(Modifier.weight(1f), place.label, place.subtitle, routeIcon(place.code),
-                            residentsAt(world, place.code, digitalCharacters), { onOpenScene(place.code) }, place.code,
-                            DigitalWorldExpansionStore.residentsAt(place.code).size)
-                    }
-                }
-            }
-        }
-        if (discovered.isNotEmpty()) {
-            item { WorldMapSectionHeading("探索发现", "有记录、有地址，可反复进入", Icons.Outlined.Explore) }
-            discovered.chunked(2).forEach { rowPlaces ->
-                item(key = "discovered-row:" + rowPlaces.joinToString("|") { it.code }) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        rowPlaces.forEach { place ->
-                            MapPlaceCard(Modifier.weight(1f), place.label, place.subtitle,
-                                routeIcon(place.code), residentsAt(world, place.code, digitalCharacters),
-                                { onOpenScene(place.code) }, place.code,
-                                DigitalWorldExpansionStore.residentsAt(place.code).size)
-                        }
-                        if (rowPlaces.size == 1) Spacer(Modifier.weight(1f))
-                    }
-                }
-            }
-
-        }
-        if (digitalCharacters.isNotEmpty()) {
-            item { WorldMapSectionHeading("角色家园", "他们各自生活的私人空间", Icons.Outlined.Home) }
-            digitalCharacters.chunked(2).forEach { rowCharacters ->
-                item(key = rowCharacters.joinToString("|") { it.characterId }) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        rowCharacters.forEach { character ->
-                            val code = DigitalWorldStore.homeLocation(character.characterId)
-                            MapHomeCard(Modifier.weight(1f), character,
-                                world.items.count { it.ownerCharacterId == character.characterId },
-                                residentsAt(world, code, digitalCharacters), { onOpenScene(code) })
-                        }
-                        if (rowCharacters.size == 1) Spacer(Modifier.weight(1f))
-                    }
-                }
-            }
-        }
-        if (localResidents.isNotEmpty()) {
-            item { WorldMapSectionHeading("原住民街区", "每位 NPC 都有固定的家", Icons.Outlined.HolidayVillage) }
-            localResidents.chunked(2).forEach { rowResidents ->
-                item(key = rowResidents.joinToString("|") { it.id }) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        rowResidents.forEach { resident ->
-                            MapNativeHomeCard(Modifier.weight(1f), resident,
-                                onClick = { onOpenScene(resident.homeLocationCode) })
-                        }
-                        if (rowResidents.size == 1) Spacer(Modifier.weight(1f))
-                    }
-                }
-            }
-        }
-        item { WorldMapSectionHeading("实验区域", "独立预览，不占用正式世界", Icons.Outlined.ViewInAr) }
-        item {
-            MapPlaceCard(Modifier.fillMaxWidth(), "雨夜便利店 · 3D", "微缩街角 · 旋转 / 双指缩放 / 双击重演", Icons.Outlined.ViewInAr,
-                emptyList(), { onOpenScene("preview:rainy-konbini") }, "preview:rainy-konbini")
-        }
-        item { Spacer(Modifier.navigationBarsPadding().height(12.dp)) }
-    }
+    val residents = remember(expansionRevision) { DigitalWorldExpansionStore.residents() }
+    val places = remember(expansionRevision) { DigitalWorldPublicPlaces.all }
+    DigitalWorldAtlas(
+        characters = digitalCharacters,
+        nativeResidents = residents,
+        publicPlaces = places.map { it.code to it.label },
+        world = world,
+        onOpenScene = onOpenScene,
+        modifier = modifier.padding(horizontal = 12.dp).navigationBarsPadding().padding(bottom = 8.dp),
+    )
 }
 
 @Composable
