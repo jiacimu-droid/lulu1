@@ -300,7 +300,9 @@ internal fun QqChatComposer(
                     ) {
                         showTools = false
                         if (receiving) onStop() else onWakeOrReply(QqComposerPayload(""))
-                        add { cell ->
+                    }
+                }
+                add { cell ->
                     QqComposerTool("电话", Icons.Outlined.Call, cell) {
                         showTools = false
                         onCall()
