@@ -16,6 +16,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -123,6 +126,8 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
     var error by remember { mutableStateOf("") }
     var finished by remember { mutableStateOf<SkyfallHistory?>(null) }
     var wealthVisible by remember { mutableStateOf(false) }
+    var flightChatVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(saved.round?.id) { flightChatVisible = false; wealthVisible = false }
     var animationNow by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val audio = remember { SkyfallSoundEngine() }
     DisposableEffect(audio) { onDispose { audio.release() } }
@@ -230,23 +235,108 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
     }
 
     Column(Modifier.fillMaxSize().imePadding().background(Color(0xFF081826))) {
+    if (playing != null) {
+        // Flight has its own measured stage: neither standings nor conversation
+        // can cover a parachute, and opening the chute does not resize the stage.
+        val flightTime = ((animationNow - playing.openedAt).coerceAtLeast(0L) / 1000.0)
+        val flightX = SkyfallRules.multiplierAt(flightTime).coerceAtMost(playing.crash)
+        val flightSeats = playing.bets.map { seat ->
+            val exit = if (seat.id == "user") playing.userJump else seat.target?.takeIf {
+                it <= flightX && it < playing.crash
+            }
+            SkyfallVisualSeat(seat.id, seat.name, exit,
+                if (seat.id == "user" && playing.userJumpAt > 0L)
+                    (playing.userJumpAt - playing.openedAt).coerceAtLeast(0L) / 1000f else null)
+        }
+        Column(Modifier.weight(1f).fillMaxWidth().padding(top = 52.dp)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(when {
+                        awaiting && playing.userJump == null -> "急速下坠"
+                        opened -> "已开伞 · 降落中"
+                        else -> "自由落体"
+                    }, color = Color(0xFFE2F5F6), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("第 ${(series?.rounds ?: 0) + 1} / 10 轮  ·  ↓ ${SkyfallRules.distanceAt(flightX)} m",
+                        color = Color.White.copy(alpha = .8f), fontSize = 11.sp)
+                }
+                Text(xText(playing.userJump ?: flightX), color = Color.White,
+                    fontSize = 30.sp, fontWeight = FontWeight.Black)
+            }
+            Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
+                SkyfallScene(multiplier = flightX, time = flightTime.toFloat(),
+                    seats = flightSeats, failedLanding = failedLanding,
+                    landingProgress = landingProgress,
+                    modifier = Modifier.fillMaxSize().padding(start = 43.dp).clipToBounds())
+                SkyfallDepthRail(distanceMeters = SkyfallRules.distanceAt(flightX),
+                    landingProgress = if (isLanding) landingProgress else null,
+                    modifier = Modifier.align(Alignment.CenterStart)
+                        .width(43.dp).fillMaxHeight(.88f))
+            }
+            // Reserve the same small control strip in every flight phase. No
+            // disabled giant button or repeated explanation after deployment.
+            Box(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 16.dp, vertical = 4.dp),
+                contentAlignment = Alignment.Center) {
+                if (!awaiting && playing.userJump == null) {
+                    Button(onClick = {
+                        runCatching { book.requestEnd(playing.id, altitudeX) }
+                            .onSuccess { refresh() }.onFailure { error = it.message ?: "开伞失败" }
+                    }, enabled = altitudeX >= SkyfallRules.MIN_JUMP,
+                        modifier = Modifier.fillMaxWidth().fillMaxHeight(),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFE6AC),
+                            contentColor = night)) {
+                        Text("立即开伞  " + xText(flightX), fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold)
+                    }
+                } else {
+                    Text(if (playing.userJump == null) "急速下坠 · 等待着陆"
+                        else "伞已展开 · 落地后揭晓",
+                        color = Color(0xFFD7FCEF), fontSize = 13.sp)
+                }
+            }
+            if (error.isNotBlank()) Text(error, color = Color(0xFFFFD0C4), fontSize = 11.sp,
+                modifier = Modifier.padding(horizontal = 16.dp), maxLines = 1)
+        }
+        if (live.participantIds.isNotEmpty()) {
+            val caption = live.lastCompanionLine.ifBlank { live.mic.partial.ifBlank { live.lastOwnerLine } }
+            Column(Modifier.fillMaxWidth().background(Color(0xFF102738))
+                .padding(horizontal = 12.dp, vertical = 2.dp)) {
+                Text(caption.ifBlank { "连麦中 · 可随时展开聊天" },
+                    color = Color(0xFFD7E8EB), fontSize = 11.sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { flightChatVisible = true }, modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(0.dp)) {
+                        Text("聊天", color = Color.White, fontSize = 12.sp)
+                    }
+                    TextButton(onClick = { live.setMicrophoneEnabled(!live.mic.active) },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
+                        Text(if (live.mic.active) "麦克风 开" else "麦克风 关",
+                            color = Color.White, fontSize = 12.sp)
+                    }
+                    TextButton(onClick = { live.changeCompanionAudioEnabled(!live.companionAudioEnabled) },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
+                        Text(if (live.companionAudioEnabled) "角色语音 开" else "角色语音 关",
+                            color = Color.White, fontSize = 12.sp)
+                    }
+                }
+            }
+            if (flightChatVisible) {
+                AlertDialog(onDismissRequest = { flightChatVisible = false },
+                    title = { Text("连麦聊天") },
+                    text = { GameTalkBar(live) },
+                    confirmButton = { TextButton(onClick = { flightChatVisible = false }) { Text("回到跳伞") } })
+            }
+        }
+    } else {
     BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().background(Color(0xFF081826))) {
-        val visualSeats = if (playing != null) playing.bets.map { seat ->
-            SkyfallVisualSeat(seat.id, seat.name,
-                exit = if (seat.id == "user") playing.userJump else seat.target)
-        } else finished?.results?.map { seat ->
-            SkyfallVisualSeat(seat.id, seat.name, exit = seat.jump)
+        val visualSeats = finished?.results?.map { seat ->
+            SkyfallVisualSeat(seat.id, seat.name, exit = seat.jump?.takeIf { seat.payout > 0L })
         }.orEmpty()
-        SkyfallScene(
-            multiplier = when {
-                playing != null -> altitudeX
-                finished != null -> finished!!.crash
-                else -> 1.0
-            },
+        SkyfallScene(multiplier = finished?.crash ?: 1.0,
             time = seconds, seats = visualSeats, failedLanding = failedLanding,
-            landingProgress = landingProgress,
-            modifier = Modifier.fillMaxSize(),
-        )
+            landingProgress = landingProgress, modifier = Modifier.fillMaxSize())
         Box(Modifier.fillMaxWidth().fillMaxHeight(.34f).align(Alignment.TopCenter)
             .background(Brush.verticalGradient(listOf(Color(0xBE071525), Color.Transparent))))
         Box(Modifier.fillMaxWidth().fillMaxHeight(.58f).align(Alignment.BottomCenter)
@@ -262,10 +352,7 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
             .padding(start = 23.dp, end = 23.dp, top = 64.dp)) {
             Text(when {
                 crashed -> "IMPACT  /  撞击地面"
-                isLanding && failedLanding -> "FREEFALL  /  危急下坠"
-                opened && playing != null -> "DESCENDING  /  降落中"
                 opened -> "PARACHUTE  /  已开伞"
-                playing != null -> "FREEFALL  /  极速下坠"
                 else -> "SKYFALL  /  准备起跳"
             }, color = if (crashed) Color(0xFFFFBEAA) else Color(0xFFE2F5F6),
                 fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.7.sp)
@@ -277,8 +364,6 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
             }
             Spacer(Modifier.height(4.dp))
             Text(xText(when {
-                playing?.userJump != null -> playing.userJump
-                playing != null -> altitudeX
                 finished != null -> mine?.jump ?: finished!!.crash
                 else -> 1.0
             }), color = Color.White, fontSize = 53.sp,
@@ -286,14 +371,10 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Text("↓  " + scoreText(SkyfallRules.distanceAt(
-                    if (playing != null) altitudeX else finished?.crash ?: 1.0
+                    finished?.crash ?: 1.0
                 ).toLong()) + " m", color = Color.White, fontSize = 16.sp,
                     fontWeight = FontWeight.Bold)
-                if (playing != null && playing.userJump == null && !awaiting) {
-                    val stake = playing.bets.firstOrNull { it.id == "user" }?.stake ?: 0L
-                    Text("可拿回 " + scoreText((stake * altitudeX).toLong()),
-                        color = Color(0xFFFFE7B2), fontSize = 13.sp)
-                }
+
             }
         }
 
@@ -301,10 +382,7 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
             Text("坠  毁", color = Color(0xFFFFD0B9), fontSize = 36.sp,
                 fontWeight = FontWeight.Black, letterSpacing = 5.sp,
                 modifier = Modifier.align(Alignment.Center).padding(top = 100.dp))
-        } else if (isLanding) {
-            Text(if (failedLanding) "正在急速接近地面…" else "伞已展开 · 正在缓缓降落…",
-                color = Color(0xFFD7FCEF), fontSize = 13.sp,
-                modifier = Modifier.align(Alignment.Center).padding(top = 92.dp))
+
         }
 
         Column(Modifier.fillMaxWidth().align(Alignment.BottomCenter)
@@ -342,44 +420,6 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
             }
             if (error.isNotBlank()) Text(error, color = Color(0xFFFFD0C4), fontSize = 12.sp)
             when {
-                playing != null -> {
-                    if (playing.bets.size > 1) {
-                        Text(playing.bets.filter { it.id != "user" }.joinToString("  ·  ") {
-                            it.name + if ((it.target ?: Double.MAX_VALUE) <= altitudeX)
-                                " 已拉伞绳" else " 下坠中"
-                        }, color = Color.White.copy(alpha = .8f), fontSize = 12.sp)
-                    }
-                    Button(
-                        onClick = {
-                            runCatching { book.requestEnd(playing.id, altitudeX) }
-                                .onSuccess { refresh() }.onFailure {
-                                    error = it.message ?: "开伞失败"
-                                }
-                        },
-                        enabled = !awaiting && playing.userJump == null &&
-                            altitudeX >= SkyfallRules.MIN_JUMP,
-                        modifier = Modifier.fillMaxWidth().height(65.dp),
-                        shape = RoundedCornerShape(18.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFFFFE6AC), contentColor = night,
-                            disabledContainerColor = Color(0x99516A78),
-                            disabledContentColor = Color.White,
-                        ),
-                    ) {
-                        Text(when {
-                            awaiting && playing.userJump == null -> "急速下坠 · 结局待揭晓…"
-                            awaiting -> "伞正在下降 · 暂不揭晓…"
-                            playing.userJump != null -> "平稳下降中 · 请等待着陆"
-                            altitudeX < SkyfallRules.MIN_JUMP -> "自由落体加速中…"
-                            else -> "立即开伞   " + xText(altitudeX)
-                        }, fontSize = 18.sp, fontWeight = FontWeight.Black)
-                    }
-                    Text(if (playing.userJump == null)
-                        "不按开伞就会继续下坠，直到撞上未知危险点。"
-                        else "伞已经打开。安稳落地后才知道这一跳赢了多少。",
-                        color = Color.White.copy(alpha = .8f), fontSize = 12.sp,
-                        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                }
                 finished != null -> {
                     Text(if (mine?.payout == 0L)
                         "坠毁  −" + scoreText(mine.stake) + " 数字币"
@@ -581,6 +621,7 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
     }
     GameTalkBar(live)
     }
+    }
 }
 
 /** Left edge rolling depth ruler. The marker advances while the ticks scroll;
@@ -634,7 +675,8 @@ private fun SkyfallDepthRail(
 }
 
 /** One visual seat for each actual wager. A participant's deployment is never another's. */
-private data class SkyfallVisualSeat(val id: String, val name: String, val exit: Double?)
+private data class SkyfallVisualSeat(val id: String, val name: String, val exit: Double?,
+    val deployedAtSeconds: Float? = null)
 
 /** Cinematic aircraft departure, separate freefall lanes and compact parachutes.
  * Scene works for one through four actual jumpers; no fixed ground is rendered
@@ -760,20 +802,26 @@ private fun SkyfallScene(
         }
 
         val total = seats.size.coerceAtLeast(1)
-        val scale = minOf(w / (total * 108f), h / 810f).coerceIn(.46f, 1.16f)
+        val scale = minOf(w / (total * 108f), h / 430f).coerceIn(.30f, 1.65f)
+        val labelPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.WHITE
+            textSize = (13.sp.toPx()).coerceAtMost(w / total / 5f)
+            textAlign = android.graphics.Paint.Align.CENTER
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setShadowLayer(3f, 0f, 1f, android.graphics.Color.BLACK)
+        }
         val palettes = listOf(Color(0xFFFFDF9D), Color(0xFFABD8D5),
             Color(0xFFFFB9A8), Color(0xFFC7BCE9))
         seats.forEachIndexed { index, seat ->
             val exit = seat.exit
-            val openAt = exit?.let { (kotlin.math.ln(it) / .12).toFloat() }
+            val openAt = seat.deployedAtSeconds ?: exit?.let { (kotlin.math.ln(it) / .12).toFloat() }
             val opening = if (openAt == null || time < openAt) 0f
-                else ((time - openAt) / .9f).coerceIn(0f, 1f)
+                else (.12f + (time - openAt) / .65f).coerceIn(.12f, 1f)
             val jump = if (time >= 1.75f) 1f else
-                ((time - .42f - index * .13f) / 1.03f).coerceIn(0f, 1f)
-            if (jump <= 0f) return@forEachIndexed
-            val cx = w * (.12f + .76f * ((index + .5f) / total))
+                ((time + .10f - index * .035f) / .85f).coerceIn(.08f, 1f)
+            val cx = w * ((index + .5f) / total)
             val drift = kotlin.math.sin(time * 2.2f + index) * 5f * scale
-            val initialY = h * (.28f + .25f * jump) +
+            val initialY = h * (.38f + .13f * jump) +
                 (if (index % 2 == 0) -18f else 20f) * scale + drift
             val isOwner = seat.id == "user"
             val isDescendingToGround = isOwner && landingProgress > 0f
@@ -857,6 +905,9 @@ private fun SkyfallScene(
             drawOval(Color(0xFF1A3C51), topLeft = Offset(cx - 6.5f * scale,
                 helmetY - 5f * scale),
                 size = androidx.compose.ui.geometry.Size(13f * scale, 5f * scale))
+            val label = if (isOwner) "你" else seat.name.take(7)
+            drawContext.canvas.nativeCanvas.drawText(label, cx,
+                (cy + 46f * scale).coerceAtMost(h - 5f), labelPaint)
         }
     }
 }
