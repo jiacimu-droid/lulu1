@@ -190,16 +190,10 @@ internal fun ImmersiveMemoryMatchScreen(store: LuluGameStore) {
                 modifier = Modifier.weight(1f),
             )
             if (participants.isNotEmpty()) {
-                Surface(color = Color(0xEFFFFFF9), shape = RoundedCornerShape(12.dp)) {
-                    Column(Modifier.padding(7.dp)) {
-                        GameTalkBar(live)
-                        if (deciding) Text("${character?.displayName ?: "对手"}正在回忆刚才翻到的牌…",
-                            color = Color(0xFF6C5989), fontSize = 11.sp)
-                        if (roleError.isNotBlank()) {
-                            Text(roleError, color = Color(0xFFB24F53), fontSize = 11.sp)
-                            Button(onClick = { choiceRetry++ }) { Text("重新选牌") }
-                        }
-                    }
+                GameTalkBar(live)
+                if (roleError.isNotBlank()) {
+                    Text(roleError, color = Color(0xFFB24F53), fontSize = 11.sp)
+                    Button(onClick = { choiceRetry++ }) { Text("重新选牌") }
                 }
             }
             Surface(
