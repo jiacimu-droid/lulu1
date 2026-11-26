@@ -330,9 +330,9 @@ object DigitalWorldStore {
                 })
             // A catalog is a real opportunity, not a claim that the person wants or has seen an item.
             if (location != DigitalWorldPublicPlaces.SHOP) {
-                val goods = DigitalWorldEconomy.products.filter { (bag[it.name] ?: 0) + (stored[it.name] ?: 0) == 0 }
-                appendLine("本人可通过手机了解的商店商品（尚未持有的候选）：" +
-                    goods.joinToString("、") { "${it.name}${it.price}币" })
+                // Ownership filters self-shopping preferences, not gifts to somebody else.
+                appendLine("本人可通过手机了解的商店商品（自己购买或送礼均可，已持有不影响再次购买）：" +
+                    DigitalWorldEconomy.products.joinToString("、") { "${it.name}${it.price}币" })
             }
             val ownHome = itemsAtHome(characterId)
             appendLine("自己家的真实家具：" + ownHome.joinToString("、") { it.name }.ifBlank { "暂未添置家具" })

@@ -10,6 +10,20 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [28])
 class ProactiveQuietDecisionTest {
+    @Test fun sharedAppraisalConnectsPresentFactsToExistingCoreMemoryBeforeAction() {
+        for (protocol in listOf(CharacterDecisionProtocol.runtimePrinciples,
+            CharacterDecisionProtocol.causalPrinciples)) {
+            assertTrue(protocol.contains("关联理解与内驱"))
+            assertTrue(protocol.contains("常驻的核心记忆"))
+            assertTrue(protocol.contains("可主动创造的快乐"))
+            assertTrue(protocol.contains("不要求每轮联系、送礼或消费"))
+        }
+        val sleep = onlineRenewalDecisionInstruction()
+        assertTrue(sleep.contains("不能因为没有旧挂心就跳过心理评估"))
+        assertTrue(sleep.contains("拒接/结束的来电不是仍在响铃"))
+        assertTrue(sleep.contains("不借别的工具绕开拒绝"))
+    }
+
     @Test fun commonAbilityDirectoryShowsActualRegisteredChoicesWithoutInventingTools() {
         val context = org.robolectric.RuntimeEnvironment.getApplication()
         val role = "capabilities-owner-2026"
