@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -42,15 +43,19 @@ internal fun WorldVirtualJoystick(
             .size(112.dp)
             .pointerInput(Unit) {
                 awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
+                    // Claim touches starting on the stick before ancestor scroll/tap handlers.
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                     val pointerId = down.id
                     down.consume()
                     try {
                         // A held off-center touch must walk immediately, even without a drag.
                         currentOnValueChanged.value(worldJoystickVector(down.position.x, down.position.y, size.width.toFloat(), size.height.toFloat()))
                         while (true) {
-                            val change = awaitPointerEvent().changes.firstOrNull { it.id == pointerId } ?: break
-                            if (!change.pressed || change.isConsumed) break
+                            val change = awaitPointerEvent(PointerEventPass.Initial).changes
+                                .firstOrNull { it.id == pointerId } ?: break
+                            // Keep the original finger until release/cancellation, even outside
+                            // the pad. Consumption by another handler is not a finger-up.
+                            if (!change.pressed) break
                             change.consume()
                             currentOnValueChanged.value(worldJoystickVector(change.position.x, change.position.y, size.width.toFloat(), size.height.toFloat()))
                         }
