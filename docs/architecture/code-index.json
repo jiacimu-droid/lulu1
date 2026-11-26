@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-26T09:21:44.917413+00:00",
-  "commit": "9882c8aef5973862e018c21cf38a72f1fc2ff374",
+  "generatedAt": "2026-11-26T09:23:27.262681+00:00",
+  "commit": "76908a9270102eefe64b35737712858f7115ab7c",
   "branch": "main",
-  "sourceFingerprint": "323bce1e2acd3064958d5b2e4ae1e1aebf693fcc60c1ac3b2e0b073eead2d878",
+  "sourceFingerprint": "f8257af06b4c71c039cc80141e6706a44929a1ecc5c2393a729810fad19379c2",
   "summary": {
     "files": 1568,
     "lines": 339018,
@@ -40281,7 +40281,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactiveDecisionPrompt.kt",
       "lines": 160,
-      "sha256": "764807d5ddca9e7b1bda718976e031a9c93093eefa54b957e9ae2d1d0bc1c8b8",
+      "sha256": "ca38a9ad5a3498a5f4dfa2a1e0bc057b432d40df6feb0da5eaddfdea519de7b5",
       "symbols": []
     },
     {
