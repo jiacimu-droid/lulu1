@@ -141,6 +141,14 @@ class SkyfallLedgerTest {
         val restored=SkyfallLedger(app).appearance("user")
         assertEquals(3,restored.hairStyle);assertEquals(2,restored.hairColor);assertEquals(1,restored.skinTone)
         assertEquals(-1,book.appearance("role:other").hairStyle)
+        assertEquals(-1,restored.faceStyle)
+        book.customizeBody("user",7,2,1,4)
+        assertEquals(4,SkyfallLedger(app).appearance("user").faceStyle)
+        assertEquals(7,SkyfallLedger(app).appearance("user").hairStyle)
+        book.customizeBody("user",5,1,0)
+        assertEquals(4,book.appearance("user").faceStyle)
+        assertEquals(-1,book.appearance("role:other").faceStyle)
+        assertThrows(IllegalArgumentException::class.java){book.customizeBody("user",0,0,0,5)}
         assertThrows(IllegalArgumentException::class.java){book.customizeBody("user",9,0,0)}
     }
 

@@ -1190,7 +1190,7 @@ internal object CompanionActionRuntime {
                 if(worldAction=="customize_world_body") {
                     require(DigitalLifeProfileStore.isEnabled(characterId)) { "没有数字身体" }
                     val ledger=com.jiacimu.lulu.games.SkyfallLedger(context)
-                    ledger.customizeBody("role:$characterId",args.optInt("hairStyle",-1),args.optInt("hairColor",-1),args.optInt("skinTone",-1))
+                    ledger.customizeBody("role:$characterId",args.optInt("hairStyle",-1),args.optInt("hairColor",-1),args.optInt("skinTone",-1),if(args.has("faceStyle")) args.optInt("faceStyle",-1) else null)
                     return@runCatching CompanionActionResult(true,"已保存本人数字身体外观",evidenceId="body:$characterId:${now.toEpochMilli()}")
                 }
                 if (worldAction == "wear_world_item") {
