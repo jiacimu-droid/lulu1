@@ -742,10 +742,16 @@ internal fun WorldBodyEditorDialog(walletId:String,onDismiss:()->Unit) {
     var color by remember(walletId){mutableStateOf(initial.hairColor.takeIf{it in 0..4} ?: seed%5)}
     var skin by remember(walletId){mutableStateOf(initial.skinTone.takeIf{it in 0..3} ?: (seed/7)%4)}
     var face by remember(walletId){mutableStateOf(initial.faceStyle.takeIf{it in 0..4} ?: 0)}
+    var previewDirection by remember(walletId) { mutableStateOf(com.jiacimu.lulu.games.WorldFacing.FRONT) }
     LuluAlertDialog(onDismissRequest=onDismiss,title={Text("我的数字身体")},text={
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(7.dp)) {
             Box(Modifier.fillMaxWidth(),contentAlignment=androidx.compose.ui.Alignment.Center){
-                com.jiacimu.lulu.games.GameCharacterPawn(null,"我",false,1f,appearance=initial.copy(hairStyle=hair,hairColor=color,skinTone=skin,faceStyle=face),identity=walletId,coat=Color(0xFFBD8F9F))
+                com.jiacimu.lulu.games.GameCharacterPawn(null,"我",false,1f,modifier=Modifier.size(104.dp,154.dp),appearance=initial.copy(hairStyle=hair,hairColor=color,skinTone=skin,faceStyle=face),identity=walletId,coat=Color(0xFFBD8F9F),direction=previewDirection)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.Center) {
+                listOf("正面" to com.jiacimu.lulu.games.WorldFacing.FRONT, "侧面" to com.jiacimu.lulu.games.WorldFacing.RIGHT, "背面" to com.jiacimu.lulu.games.WorldFacing.BACK).forEach { (label, direction) ->
+                    FilterChip(selected=previewDirection==direction, onClick={previewDirection=direction}, label={Text(label)}, modifier=Modifier.padding(horizontal=3.dp))
+                }
             }
             Text("脸型")
             Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)){listOf("温柔","甜美圆脸","清冷窄脸","元气","少年感").forEachIndexed{i,label->FilterChip(face==i,{face=i},{Text(label)})}}
