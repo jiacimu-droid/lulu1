@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`ca4a83d8f599345da8021198c75715ebcfa81364`
+- 基准提交：`094d30495eaa1b6543e66f2f438f7aabd5a4a666`
 - 分支：`main`
 - 已索引文件：1568
-- 已索引代码/文本行：339116
-- 已发现符号：4930
+- 已索引代码/文本行：339150
+- 已发现符号：4931
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -1474,7 +1474,7 @@
 | `app/src/test/java/com/jiacimu/lulu/games/RelicStaleRunActionTest.kt` | 35 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/RelicTensionPresentationTest.kt` | 55 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/RelicVaultPersistenceTest.kt` | 44 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt` | 533 | 2 |
+| `app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt` | 567 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/games/TurtleSoupRoomTest.kt` | 628 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/YachtMatchContinuityTest.kt` | 222 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/health/HealthRolePerceptionTest.kt` | 56 | 1 |
