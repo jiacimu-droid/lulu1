@@ -751,6 +751,14 @@ private fun AmapLocationSettingsCard() {
     var testing by remember { mutableStateOf(false) }
     var expanded by remember { mutableStateOf(!enabled) }
     var notice by remember { mutableStateOf("") }
+    var inspectionExpanded by remember { mutableStateOf(false) }
+    var inspectionClock by remember { mutableIntStateOf(0) }
+    val roles by MigratedDomainStores.characters.settings.collectAsState()
+    val reads by com.jiacimu.lulu.data.UserDevicePerception.locationReadChecks.collectAsState()
+    LaunchedEffect(inspectionExpanded) {
+        while (inspectionExpanded) { kotlinx.coroutines.delay(5_000); inspectionClock++ }
+    }
+    val sample = remember(status, revision, inspectionClock, testing) { LuluAmapLocation.inspection(context) }
     Surface(shape = RoundedCornerShape(16.dp), color = CapabilityCard, border = BorderStroke(1.dp, CapabilityBorder)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable { expanded = !expanded }, verticalAlignment = Alignment.CenterVertically) {
@@ -787,12 +795,59 @@ private fun AmapLocationSettingsCard() {
                 scope.launch {
                     try {
                         val fix = LuluLocationProvider.freshLocation(context)
-                        notice = fix?.let(LuluLocationProvider::label) ?: "高德定位失败"
+                        notice = if (fix != null) "本次定位已完成" else "本次定位失败"
+                        inspectionExpanded = true
+                        inspectionClock++
                     } finally { testing = false }
                 }
             }) { Text(if (testing) "测试定位中…" else "测试高德定位") }
             }
             Text(status, color = CapabilityMuted, fontSize = 12.sp)
+            if (enabled) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable { inspectionExpanded = !inspectionExpanded },
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text("定位检验", Modifier.weight(1f), fontWeight = FontWeight.Medium, color = CapabilityInk)
+                    Text(if (sample?.fresh == true) "查看结果" else "待检验", fontSize = 12.sp, color = CapabilityMuted)
+                    Icon(if (inspectionExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, tint = CapabilityMuted)
+                }
+                if (inspectionExpanded) {
+                    OutlinedButton(enabled = !testing, modifier = Modifier.fillMaxWidth(), onClick = {
+                        testing = true
+                        scope.launch {
+                            try {
+                                val fix = LuluLocationProvider.freshLocation(context)
+                                notice = if (fix != null) "本次定位已完成" else "本次定位失败"
+                                inspectionClock++
+                            } finally { testing = false }
+                        }
+                    }) { Text(if (testing) "正在检验…" else "重新定位") }
+                    val global = com.jiacimu.lulu.data.RoleDeviceGrants.locationGlobal(context)
+                    val current = LuluAmapLocation.inspection(context)
+                    if (current == null) Text("没有可查看的有效定位结果", fontSize = 12.sp, color = CapabilityMuted)
+                    else SelectionContainer {
+                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(if (current.fresh) "本次地址" else "上次地址（已过期）", fontSize = 12.sp, color = CapabilityMuted)
+                            Text(current.address.ifBlank { listOf(current.area, current.street).filter(String::isNotBlank).joinToString("，") }
+                                .ifBlank { "高德未返回地址，仅有坐标" }, color = CapabilityInk, fontWeight = FontWeight.Medium)
+                            Text("经纬度（WGS84）：%.6f, %.6f".format(java.util.Locale.US, current.location.latitude, current.location.longitude), fontSize = 12.sp)
+                            Text("精度约 ${current.location.accuracy.toInt()} 米 · " +
+                                Instant.ofEpochMilli(current.location.time).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("MM-dd HH:mm:ss")), fontSize = 12.sp, color = CapabilityMuted)
+                            Text("角色可读地址：" + if (!current.fresh) "定位已过期" else LuluAmapLocation.readableAddress(current.location).ifBlank { "无高德地址" }, fontSize = 12.sp, color = CapabilityMuted)
+                        }
+                    }
+                    HorizontalDivider(color = CapabilityBorder)
+                    Text("角色感知检验", fontWeight = FontWeight.SemiBold, color = CapabilityInk)
+                    Text("全局位置感知：${if (global) "已开启" else "已关闭"}", fontSize = 12.sp, color = CapabilityMuted)
+                    roles.values.filterNot { it.characterId.startsWith("resident:") }.forEach { role ->
+                        val allowed = com.jiacimu.lulu.data.UserDevicePerception.locationObservationAllowed(context, role.characterId)
+                        val read = reads[role.characterId]
+                        Text(role.displayName + " · " + if (!allowed) "未授权" else if (read == null) "已授权，尚无本次运行的感知记录"
+                            else "${read.outcome} · " + read.assembledAt.atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm:ss")) +
+                                (read.sampleAt?.let { "（定位 " + Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm:ss")) + "）" } ?: ""),
+                            fontSize = 12.sp, color = CapabilityMuted)
+                    }
+                }
+            }
             if (notice.isNotBlank()) Text(notice, color = CapabilityMuted, fontSize = 12.sp)
         }
     }
