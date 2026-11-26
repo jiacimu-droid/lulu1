@@ -178,7 +178,6 @@ private fun ApiConfigurationEditor(onBack: () -> Unit) {
                         Column(Modifier.weight(1f)) {
                             val title = if (googleEditor) "Google" else if (editingId == null) "新配置" else "编辑配置"
                             Text(title, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = SettingsInk)
-                            if (!googleEditor) Text("配置名称、地址和密钥会作为一组保存", color = SettingsMuted, fontSize = 12.sp)
                         }
                         if (!googleEditor) TextButton(onClick = ::openGoogleEditor) { Text("Google") }
                         TextButton(onClick = ::clearEditor) {
@@ -347,7 +346,6 @@ private fun ApiConfigurationEditor(onBack: () -> Unit) {
                 item {
                     SettingsCardBox {
                         Text("还没有模型存档", fontWeight = FontWeight.Bold)
-                        Text("在上方获取模型并加入存档后，会显示在这里。", color = SettingsMuted)
                     }
                 }
             } else {
@@ -384,7 +382,6 @@ private fun GoogleKeyFields(
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text("开启多 Key 自动轮询", fontWeight = FontWeight.Medium, color = SettingsInk)
-            Text(if (rotation) "发起请求时轮换" else "只用第一条已填写的 Key", color = SettingsMuted, fontSize = 12.sp)
         }
         Switch(checked = rotation, onCheckedChange = onRotationChange)
     }
