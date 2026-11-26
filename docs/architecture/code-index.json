@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-26T15:20:53.324120+00:00",
-  "commit": "cc71c11387c89fec8d9d69be26899211564a5e62",
+  "generatedAt": "2026-11-26T15:21:42.204682+00:00",
+  "commit": "5256f2ae0ac794ca818afa6755fd7bf7fd8b5f4f",
   "branch": "main",
-  "sourceFingerprint": "04d1cee4e1acdb226dee0de227bca616d9afe06ee411827b14fdf825971d69ab",
+  "sourceFingerprint": "d80b7b3069c0e2a366422f3c6eb7d76ebba31bcb61eab27969d45810c60223ef",
   "summary": {
     "files": 1568,
     "lines": 339378,
@@ -34472,7 +34472,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterEverydaySocialContext.kt",
       "lines": 487,
-      "sha256": "eddca8bc2fd48ae21191a5930b8b28560af957b876a8ec84595ddaec2248a973",
+      "sha256": "a110e6fa46a41419800197c1cd18f29a3deef80fd0751d44fb947867bab2b09a",
       "symbols": [
         {
           "name": "currentSocialAuthority",
@@ -41435,7 +41435,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
       "lines": 1113,
-      "sha256": "aa84fb7fab1c8357db9cbc0d43c9a05691021b6b7f00d30be4a0efc7a8966411",
+      "sha256": "efffa8ddda792eebb5abfa0ac82c8fa32728e2757a2c23b09f86ad7c1573b475",
       "symbols": [
         {
           "name": "SharedTimelineEvent",
