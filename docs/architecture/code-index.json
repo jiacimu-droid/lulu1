@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-26T18:57:56.070081+00:00",
-  "commit": "2c2128672c6aa50b068f98d79563f3c13dfcfe70",
+  "generatedAt": "2026-11-26T20:24:13.578029+00:00",
+  "commit": "a495e6012b42bd7614cdd7bd6185ad04e88f3657",
   "branch": "main",
-  "sourceFingerprint": "a34681097039e5f471334b89664f39aa50b31fe5a5a614439e108a0d5ddfd526",
+  "sourceFingerprint": "2f1285bbedf8d441009419f9c69b628fcfb5500c441937e05f157045e1fa1a79",
   "summary": {
     "files": 1568,
-    "lines": 339594,
+    "lines": 339628,
     "symbols": 4938
   },
   "symbolIndex": {
@@ -2489,7 +2489,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTask.kt",
-        "line": 308
+        "line": 317
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CoreMemoryDelivery.kt",
@@ -10879,13 +10879,13 @@
     "proposalIssue": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 1109
+        "line": 1113
       }
     ],
     "ensure": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 1123
+        "line": 1127
       }
     ],
     "repeatsConfirmedAction": [
@@ -25465,7 +25465,7 @@
     "verifiedReplyCanBeFollowedByRealCallInTheSameOrderedDecision": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
-        "line": 526
+        "line": 542
       }
     ],
     "OnlineContinuationPolicyTest": [
@@ -34268,7 +34268,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
       "lines": 216,
-      "sha256": "1a401251ed7078665f01aa996d0eefb1de4eab24b01299f9bdf1cd75bf0f25b6",
+      "sha256": "a5f2ccddb4f9305aaeb3f52932ad3721ff7cfbc8c327ec0e792f13c7cf853153",
       "symbols": [
         {
           "name": "hasAuthoredMomentaryIdea",
@@ -34743,7 +34743,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInitiativeRuntime.kt",
       "lines": 201,
-      "sha256": "2e08c3bacd77ba4debe3d2f5c31720db07751a418ffd73deb6e752ac5a8a3799",
+      "sha256": "136d571c9d6e49c49e33afa644137c355720e370f33914f7b630442cfa80ba97",
       "symbols": [
         {
           "name": "detect",
@@ -35238,7 +35238,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveReview.kt",
       "lines": 210,
-      "sha256": "3c13cad1c527441173f70fa80af1b1b4ea6327d49c9f9f1d041022190aefd26f",
+      "sha256": "bbe09fd5b2bf4f64bf0f57d2b58ea282a245d0ddefd73a38eafc697fe834a25b",
       "symbols": [
         {
           "name": "attentionEligible",
@@ -36274,7 +36274,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentDecisionProtocol.kt",
       "lines": 93,
-      "sha256": "e218c00e67a7e39ffbaacb08ebedc5ce8beab241a19517f9b4da39641e231b0d",
+      "sha256": "a76032309a6ff8b30b663f5a6d55bc498e87069d546bb9e130a5c042a23baa18",
       "symbols": [
         {
           "name": "context",
@@ -36300,7 +36300,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentExecutor.kt",
       "lines": 557,
-      "sha256": "9d5e4c931e75f10288e0f6489ca099855521e2fc912b2ea51720483953599fad",
+      "sha256": "206a85e817f0a791e255e2c7331e3d198872f2436aa06bd26c1a3d41c46bfcba",
       "symbols": [
         {
           "name": "wakeSpeechContext",
@@ -36351,8 +36351,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTask.kt",
-      "lines": 369,
-      "sha256": "a14da635f2ece5b1b8e480d8447e8e82567f2cb012cdcc36461a524d42aadbf2",
+      "lines": 378,
+      "sha256": "e4b14e327d45258f25b09b9057214c3723621d182f17ba0b41e2b3bc8d524328",
       "symbols": [
         {
           "name": "DailyCommitmentAttempt",
@@ -36384,7 +36384,7 @@
         },
         {
           "name": "render",
-          "line": 308
+          "line": 317
         }
       ]
     },
@@ -36520,7 +36520,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
       "lines": 2183,
-      "sha256": "adc8a84dee4723a37393a2d551f0faab0b6b079534231fc3b6f87dec76958b8b",
+      "sha256": "d1975894b516579eedb5583ac950597f8c39222e6578a635064d8060f1dd9b79",
       "symbols": [
         {
           "name": "asJson",
@@ -36601,8 +36601,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-      "lines": 1234,
-      "sha256": "4c33e5e0249a4041b91793a51f28fcc3aa401fc98130797773a2ba834cc0a3e8",
+      "lines": 1243,
+      "sha256": "06c5cd09fff6893bfe3bb21d399b43535829390bc4fa3b70c92708c075189bc3",
       "symbols": [
         {
           "name": "CompanionOnlineReason",
@@ -36690,11 +36690,11 @@
         },
         {
           "name": "proposalIssue",
-          "line": 1109
+          "line": 1113
         },
         {
           "name": "ensure",
-          "line": 1123
+          "line": 1127
         }
       ]
     },
@@ -40351,7 +40351,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactiveDecisionPrompt.kt",
       "lines": 160,
-      "sha256": "73af5ead0226aa439d153200fe2ceaa894d84a8457ac4a50e25d6b134e0fcebd",
+      "sha256": "3f7f6f0b86f005de328ad1ad46d71a2e754e927b0d11d51f73f5f1a3de353d79",
       "symbols": []
     },
     {
@@ -54578,8 +54578,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
-      "lines": 1365,
-      "sha256": "defd8ce99c5e4c62d75ff035de27776f2897f29f0ba5ede660fed7fb1471ac48",
+      "lines": 1381,
+      "sha256": "890445e1d266572f145e2316e23132ee09d2f6ebb42fca1c08a6cab2225786c7",
       "symbols": [
         {
           "name": "OnlineChatExperienceTest",
@@ -54591,7 +54591,7 @@
         },
         {
           "name": "verifiedReplyCanBeFollowedByRealCallInTheSameOrderedDecision",
-          "line": 526
+          "line": 542
         }
       ]
     },
