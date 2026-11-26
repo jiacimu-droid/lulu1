@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-26T07:48:44.499148+00:00",
-  "commit": "bd574eac8bf9aa9b4c37b6115e438bef2cd3768e",
+  "generatedAt": "2026-11-26T07:51:44.923594+00:00",
+  "commit": "0de3214aac68efa46361399810b24556baff82fe",
   "branch": "main",
-  "sourceFingerprint": "fa2595350e9851a33dd2b019430a5bf73b4e0a1f21b67621dc7f4b36db2813e8",
+  "sourceFingerprint": "b97afa438e3128bb1e6cadec4c959c675ea3e35a2db65fe34020c465a58aba6c",
   "summary": {
     "files": 1568,
-    "lines": 338653,
-    "symbols": 4920
+    "lines": 338706,
+    "symbols": 4925
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -18185,7 +18185,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt",
-        "line": 138
+        "line": 50
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluScreenRequestPopup.kt",
@@ -19038,6 +19038,36 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt",
         "line": 37
+      }
+    ],
+    "lock": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt",
+        "line": 53
+      }
+    ],
+    "tie": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt",
+        "line": 70
+      }
+    ],
+    "hairLengths": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt",
+        "line": 75
+      }
+    ],
+    "bang": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt",
+        "line": 214
+      }
+    ],
+    "glow": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt",
+        "line": 215
       }
     ],
     "mergeHealthMcp": [
@@ -45879,8 +45909,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt",
-      "lines": 230,
-      "sha256": "aadab7930c35768bdb63189034ec68387699c6d08768e91370633136cf3c71ba",
+      "lines": 283,
+      "sha256": "e2b5fc4af0851d4bd3a86a435d3a87a07c09efde128b3a96fde7b1ce8adf351b",
       "symbols": [
         {
           "name": "shade",
@@ -45908,7 +45938,27 @@
         },
         {
           "name": "line",
-          "line": 138
+          "line": 50
+        },
+        {
+          "name": "lock",
+          "line": 53
+        },
+        {
+          "name": "tie",
+          "line": 70
+        },
+        {
+          "name": "hairLengths",
+          "line": 75
+        },
+        {
+          "name": "bang",
+          "line": 214
+        },
+        {
+          "name": "glow",
+          "line": 215
         }
       ]
     },
