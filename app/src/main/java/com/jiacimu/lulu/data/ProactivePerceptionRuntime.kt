@@ -396,7 +396,7 @@ object ProactivePerceptionRuntime {
             if (targetCharacterId != null && requiredInteractionEvidenceId?.startsWith("owner-zone-") == true) {
                 val event = SharedExperienceTimeline.eventsByIds(targetCharacterId, listOf(requiredInteractionEvidenceId)).firstOrNull()
                 if (event == null || !HomeLocationAwareness.latestEventAllowed(context, targetCharacterId, event.id) ||
-                    HomeLocationAwareness.sentinelDefersWake(context, event.id) ||
+                    HomeLocationAwareness.sentinelDefersWake(context, targetCharacterId, event.id) ||
                     PerceptionStimulusLedger.hasSeen(context, targetCharacterId, event.id, event.revision) ||
                     OnlineChatBatchStore.shouldDeferBackgroundWake(context, targetCharacterId) ||
                     CompanionPresenceStore.isInCall(targetCharacterId)) return@withLock 0
