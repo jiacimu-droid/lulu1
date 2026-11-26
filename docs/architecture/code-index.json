@@ -1657,7 +1657,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt",
-        "line": 53
+        "line": 66
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicSignatureJewels.kt",
@@ -1909,25 +1909,25 @@
     "sceneLabel": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldMapLobby.kt",
-        "line": 134
+        "line": 130
       }
     ],
     "openScene": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldMapLobby.kt",
-        "line": 148
+        "line": 145
       }
     ],
     "talkTo": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldMapLobby.kt",
-        "line": 154
+        "line": 151
       }
     ],
     "toggleVoice": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldMapLobby.kt",
-        "line": 164
+        "line": 161
       }
     ],
     "DigitalWorldMeetingApp": [
@@ -1939,25 +1939,25 @@
     "launchExchange": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldMeetingApp.kt",
-        "line": 161
+        "line": 160
       }
     ],
     "launchLivingMoment": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldMeetingApp.kt",
-        "line": 178
+        "line": 177
       }
     ],
     "openDirectMeeting": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldMeetingApp.kt",
-        "line": 192
+        "line": 191
       }
     ],
     "rewindAndRegenerate": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldMeetingApp.kt",
-        "line": 213
+        "line": 212
       }
     ],
     "ledgerText": [
@@ -22642,6 +22642,12 @@
         "line": 5
       }
     ],
+    "DigitalWorldAtlasTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/DigitalWorldAtlasTest.kt",
+        "line": 6
+      }
+    ],
     "ElevenLabsAudioContractsTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ElevenLabsAudioContractsTest.kt",
@@ -28697,8 +28703,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldAtlas.kt",
-      "lines": 138,
-      "sha256": "085debbec1398e1bdff7babf2a4fdd4f8c355939d8c5764f09693782892ecfa8",
+      "lines": 236,
+      "sha256": "b6cf401c49562fec1a719c4478777f8528dd788a8470b841053ea00a169d7e83",
       "symbols": []
     },
     {
@@ -28883,31 +28889,31 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldMapLobby.kt",
-      "lines": 849,
-      "sha256": "3e43c30e23080de848c6d35fa03b151c0ac2a10e1084a09942577d4114d0a678",
+      "lines": 728,
+      "sha256": "dc26ef74cfb0615898ce615e6ba34931fba22557e082a09ced508eccb45c8a19",
       "symbols": [
         {
           "name": "sceneLabel",
-          "line": 134
+          "line": 130
         },
         {
           "name": "openScene",
-          "line": 148
+          "line": 145
         },
         {
           "name": "talkTo",
-          "line": 154
+          "line": 151
         },
         {
           "name": "toggleVoice",
-          "line": 164
+          "line": 161
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldMeetingApp.kt",
-      "lines": 650,
-      "sha256": "52c3cc9dc5eac86d1b6e7907817c3aed382c81e5293cc21437f56b2d001364e3",
+      "lines": 646,
+      "sha256": "8ffd615069314a0a8dc74c6ad8f95b5e81cb0626d997ac2e869a2989c4d08c57",
       "symbols": [
         {
           "name": "DigitalWorldMeetingApp",
@@ -28915,19 +28921,19 @@
         },
         {
           "name": "launchExchange",
-          "line": 161
+          "line": 160
         },
         {
           "name": "launchLivingMoment",
-          "line": 178
+          "line": 177
         },
         {
           "name": "openDirectMeeting",
-          "line": 192
+          "line": 191
         },
         {
           "name": "rewindAndRegenerate",
-          "line": 213
+          "line": 212
         }
       ]
     },
@@ -30541,7 +30547,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluOnboardingGuideScreen.kt",
       "lines": 740,
-      "sha256": "439f7b08ee3f17f8e74f28a0bc7b837a453330dcdf7bd35899be2d74f7407466",
+      "sha256": "87b0b197a38530f5787f19bd9180e44c736febeb2610e87e32cb0b664904f7d5",
       "symbols": []
     },
     {
@@ -31094,7 +31100,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/MigrationDesktopScreenV2.kt",
       "lines": 678,
-      "sha256": "bf6a582ac1cde420fef9bfec601013d7b021008add749e2d0f15af8fdd281702",
+      "sha256": "026eab8c197f2493c5f614eeeda9e304a4c66f4d5950a84381162aed1bd62a29",
       "symbols": [
         {
           "name": "currentGrid",
@@ -33019,12 +33025,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt",
-      "lines": 480,
-      "sha256": "e8050f96bb3badaae393f18bd7b1e28050a4b37e1769bb6eb3e58a536c2a163a",
+      "lines": 493,
+      "sha256": "ba7c9d9849bc65082cb52d8483784be20b494fe9716a5a36a32ee12f1e42edda",
       "symbols": [
         {
           "name": "p",
-          "line": 53
+          "line": 66
         }
       ]
     },
@@ -50496,6 +50502,17 @@
         {
           "name": "DigitalStreetJourneyTest",
           "line": 5
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/DigitalWorldAtlasTest.kt",
+      "lines": 23,
+      "sha256": "bccd8d5a6269157e0d10b941c9812965a38a37b2d54d25dfb1846dabfa8aae22",
+      "symbols": [
+        {
+          "name": "DigitalWorldAtlasTest",
+          "line": 6
         }
       ]
     },

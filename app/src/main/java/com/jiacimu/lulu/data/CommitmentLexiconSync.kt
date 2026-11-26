@@ -33,6 +33,7 @@ object CommitmentLexiconSync {
         scope.launch {
             while (true) {
                 delay(30_000L)
+                CommitmentTaskStore.reconcileExpiredResponsibilities()
                 reconcileDeletedLexiconEntries()
                 refreshActiveEntries()
             }

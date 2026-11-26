@@ -97,7 +97,17 @@ internal fun CommitmentTask.hasPendingOutcomeReview(now: Instant): Boolean =
  */
 internal fun CommitmentTask.needsUnverifiedCommitmentRecoveryCandidate(now: Instant): Boolean =
     status in setOf(CommitmentTaskStatus.WaitingForFeedback, CommitmentTaskStatus.Blocked) &&
-        dueAt?.isBefore(now) == true
+        dueAt?.isBefore(now) == true && !isStaleTimedOccurrence(now)
+
+/** A dated occurrence has a bounded recovery window, independent of repeated review times.
+ * Undated ongoing duties stay open; midnight alone is not expiration.
+ * An in-flight action retains its token until it returns or restart recovery resolves it. */
+internal fun CommitmentTask.isStaleTimedOccurrence(now: Instant): Boolean =
+    status.isActive() && status != CommitmentTaskStatus.Running &&
+        dueAt?.let { !now.isBefore(it.plus(Duration.ofHours(24))) } == true
+
+internal fun CommitmentTask.isCurrentResponsibility(now: Instant): Boolean =
+    status.isActive() && !isStaleTimedOccurrence(now)
 
 /** Legacy daily-specific predicate, retained for existing occurrence checks. */
 internal fun CommitmentTask.needsUnverifiedDailyRecovery(now: Instant): Boolean =
@@ -119,7 +129,7 @@ internal fun CommitmentTask.recentDailyOutcomeContext(now: Instant): DailyCommit
     if (elapsed.isNegative || elapsed > Duration.ofHours(16)) return null
     // An outcome-verified completion is closed. A delivery-only success
     // proves the reminder happened, not a separately promised life outcome.
-    return last.takeIf { it.status !in setOf("Cancelled", "Completed") ||
+    return last.takeIf { it.status !in setOf("Cancelled", "Completed", "Expired") ||
         (it.status == "Completed" && verificationMode == "delivery") }
 }
 
@@ -266,7 +276,7 @@ internal object CommitmentClockFacts {
 internal object PersistentResponsibilityAttention {
     fun select(tasks: List<CommitmentTask>, now: Instant, limit: Int = 12): List<CommitmentTask> {
         if (limit <= 0) return emptyList()
-        val active = tasks.filter { it.status.isActive() }
+        val active = tasks.filter { it.isCurrentResponsibility(now) }
         if (active.size <= limit) return active
         // Tomorrow's scheduled slot must not starve a still-relevant receipt
         // from last night behind many unrelated future alarms.
@@ -329,11 +339,11 @@ internal object ActiveCommitmentAttention {
                     // The caller already delivered the complete goal, condition,
                     // status and last result for this exact task ID. Do not repeat.
                     "taskId=${task.id}; phase=$phase; " +
-                        "nextDaily=${task.dailyNextDueAt ?: "未登记"}; priorUnverified=${task.dailyAttempts.count { it.status != "Completed" }}; " +
+                        "nextDaily=${task.dailyNextDueAt ?: "未登记"}; priorUnverified=${if (previous != null && previous.status != "Completed") 1 else 0}; " +
                         CommitmentClockFacts.render(task, now)
                 } else {
                     "taskId=${task.id}; goal=${task.goal.take(140)}; phase=$phase; " +
-                        "nextReview=${next ?: "未安排"}; nextDaily=${task.dailyNextDueAt ?: "未登记"}; priorUnverified=${task.dailyAttempts.count { it.status != "Completed" }}; last=${task.readableLastResult().take(150)};" +
+                        "nextReview=${next ?: "未安排"}; nextDaily=${task.dailyNextDueAt ?: "未登记"}; priorUnverified=${if (previous != null && previous.status != "Completed") 1 else 0}; last=${task.readableLastResult().take(150)};" +
                         " ${CommitmentClockFacts.render(task, now)}"
                 }
                 appendLine(line)
@@ -343,11 +353,6 @@ internal object ActiveCommitmentAttention {
                         "  该轮只核实了指定动作的投递；它不是用户已入睡等其他目标的证据。是否另有尚未完成的持续责任，须依原约定与最新事实由本人判断。"
                     else
                         "  该轮结果尚未核实；新的每日执行时刻不替代旧轮次的结果，也不能把未确认当作完成。")
-                }
-                task.dailyAttempts.takeLast(3).forEach { old ->
-                    appendLine("  旧轮次=${old.dueAt}; 状态=${old.status}; 已尝试=${old.attemptCount}; " +
-                        "未确认的结果=${old.result.take(160)}; 原复查=${old.reviewAt ?: "无"}; " +
-                        "实际复查=${old.reviewReceivedAt ?: "未有"}")
                 }
             }
             appendLine("【目标剩余机会与等待代价】原定行动、实际送达与结果复查时刻是不同事实。先比较现在做与以后再做的真实机会；若等待，选预计能得到新证据的时刻，不机械按五分钟或半小时循环。")

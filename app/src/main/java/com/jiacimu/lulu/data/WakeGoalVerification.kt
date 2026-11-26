@@ -10,8 +10,9 @@ import java.time.Instant
 internal object WakeGoalVerification {
     /** Only confirm an already due or attempted wake-up; do not cancel future alarms. */
     internal fun eligibleToComplete(task: CommitmentTask, now: Instant): Boolean =
-        task.isWakeResponsibility() && task.status.isActive() &&
-            (task.attemptCount > 0 || (task.dueAt != null && !task.dueAt.isAfter(now)))
+        task.isWakeResponsibility() && task.isCurrentResponsibility(now) &&
+            (task.dueAt == null || !task.dueAt.isAfter(now)) &&
+            (task.attemptCount > 0 || task.dueAt != null)
 
     /** Invoked after the role's normal semantic decision confirms this NEW user turn. */
     fun confirmFromModel(characterId: String, now: Instant = Instant.now()): Boolean {
@@ -22,9 +23,10 @@ internal object WakeGoalVerification {
             task.linkedAlarmId?.let(LuluAlarmSystem::cancel)
             CommitmentTaskStore.update(task.id) { previous ->
                 previous.copy(status = CommitmentTaskStatus.Completed,
-                    nextCheckAt = null, linkedAlarmId = null,
+                    nextCheckAt = null, linkedAlarmId = null, followUpKind = "",
                     lastActionResult = "用户明确回复已经醒来，叫醒目标确认完成；后续提醒已取消")
             }
+            CommitmentTaskStore.advanceCompletedDaily(task.id, now)
         }
         return outstanding.isNotEmpty()
     }
