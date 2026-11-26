@@ -156,6 +156,8 @@ internal fun DigitalWorldGameScene(
     sceneDestinations: Map<String, String> = emptyMap(),
     onReachedSceneItem: ((characterId: String, itemId: String) -> Unit)? = null,
     onExitToStreet: (() -> Unit)? = null,
+    externalSceneTools: Boolean = false,
+    sceneToolRequest: Pair<Int, String>? = null,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -285,6 +287,19 @@ internal fun DigitalWorldGameScene(
         roleOffer = null
     }
     var menuTargetKey by remember(sceneKey) { mutableStateOf<String?>(null) }
+    LaunchedEffect(sceneKey, sceneToolRequest, controlsEnabled) {
+        val action = sceneToolRequest?.second ?: return@LaunchedEffect
+        if (!controlsEnabled || !externalSceneTools) return@LaunchedEffect
+        if (action == "decorate" && homeCharacterId != DigitalWorldStore.OWNER_HOME_ID) return@LaunchedEffect
+        tapTarget = null
+        pendingFurniture = null
+        joystick = WorldVector.Zero
+        menuTargetKey = null
+        when (action) {
+            "bag" -> showBag = true
+            "decorate" -> { playerRest = null; decorating = true }
+        }
+    }
     var queuedActions by remember(sceneKey) { mutableStateOf<List<DigitalQueuedAction>>(emptyList()) }
     var activeActionLabel by remember(sceneKey) { mutableStateOf("") }
     // Physical player interactions are NOT prompts that force an immersive
@@ -1025,9 +1040,8 @@ internal fun DigitalWorldGameScene(
         }
 
         if (homeCharacterId == DigitalWorldStore.OWNER_HOME_ID && controlsEnabled) {
-            Surface(Modifier.align(Alignment.TopEnd).padding(12.dp).zIndex(5000f), shape = RoundedCornerShape(14.dp), color = Color(0xFFF6E9D9)) {
+            if (!externalSceneTools) Surface(Modifier.align(Alignment.TopEnd).padding(12.dp).zIndex(5000f), shape = RoundedCornerShape(14.dp), color = Color(0xFFF6E9D9)) {
                 Row(horizontalArrangement=Arrangement.spacedBy(2.dp)) {
-                    TextButton(onClick = { homeItemsMode=3; tapTarget=null; pendingFurniture=null; joystick=WorldVector.Zero; menuTargetKey=null; playerRest=null }) { Text("换衣",color=Color(0xFF634C40)) }
                     TextButton(onClick = { decorating = true; tapTarget = null; pendingFurniture = null; joystick = WorldVector.Zero; menuTargetKey = null; playerRest = null }) { Text("自由布置", color = Color(0xFF634C40)) }
                 }
             }
@@ -1046,7 +1060,7 @@ internal fun DigitalWorldGameScene(
             }
         }
         if (showExplorationHud) {
-            DigitalWorldAmbientHud(
+            if (!externalSceneTools) DigitalWorldAmbientHud(
                 place = placeLabel,
                 people = residents.size + nativeMotions.size,
                 objects = interactiveProps.size + venueAnchors.size + discoverySpots.size,
@@ -1168,7 +1182,7 @@ internal fun DigitalWorldGameScene(
         }
 
         if (controlsEnabled && !decorating) {
-            Surface(Modifier.align(Alignment.BottomCenter).padding(bottom = controlsBottomPadding + 8.dp).zIndex(5000f), shape = RoundedCornerShape(14.dp), color = Color(0xFFF6E9D9)) {
+            if (!externalSceneTools) Surface(Modifier.align(Alignment.BottomCenter).padding(bottom = controlsBottomPadding + 8.dp).zIndex(5000f), shape = RoundedCornerShape(14.dp), color = Color(0xFFF6E9D9)) {
                 TextButton(onClick = { showBag = true; tapTarget=null; pendingFurniture=null; joystick=WorldVector.Zero; menuTargetKey=null }) { Text("随身物品", color = Color(0xFF634C40)) }
             }
             WorldVirtualJoystick(

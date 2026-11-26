@@ -46,13 +46,12 @@ internal fun DrawScope.drawWorldPixelPerson(identity: String, coat: Color,
     val shoe=tint("shoes",Color(0xFF594B50))
     val holding=appearance.held.isNotBlank()&&!back
     // Separate long-hair silhouette behind shoulders and fabric.
-    if(hairStyle in listOf(2,3,5,6,7)){
+    if(hairStyle in listOf(2,3,5,7)){
         shape(hair,if(side)-7 else -10,-54+shift,if(side)14 else 20,27)
         p(shade(hair,.78f),-8,-35+shift,2,7)
         when(hairStyle){
             3->{shape(hair,7,-44+shift,7,20);p(Color(0xFFC8988D),8,-42+shift,5,2)}
             5->{shape(hair,-13,-51+shift,7,21);shape(hair,7,-51+shift,7,21);p(Color(0xFFF3BEBD),-12,-48+shift,5,2);p(Color(0xFFF3BEBD),8,-48+shift,5,2)}
-            6->{shape(hair,-7,-63+shift,14,11);p(shade(hair,1.24f),-4,-61+shift,7,2)}
             7->{shape(hair,-13,-48+shift,6,23);shape(hair,7,-48+shift,6,23);p(shade(hair,1.18f),-11,-44+shift,2,12);p(shade(hair,1.18f),9,-44+shift,2,12)}
         }
     }
@@ -105,31 +104,63 @@ internal fun DrawScope.drawWorldPixelPerson(identity: String, coat: Color,
     val fw=when(faceStyle){1->17;2->13;3->15;4->17;else->15}
     val hw=if(side)15 else maxOf(19,fw+4)
     val hx=-hw/2
-    shape(hair,hx,-57+hy,hw,18)
-    p(shade(hair,1.19f),hx+3,-55+hy,hw-7,2);p(shade(hair,1.09f),hx+1,-52+hy,2,5)
+    val hairLight=shade(hair,1.23f)
+    val hairShadow=shade(hair,.78f)
+    // Crown and silhouette use staggered locks, not a rectangular helmet.
+    stepped(ink,hx-1,-58+hy,hw+2,19)
+    stepped(hair,hx,-57+hy,hw,17)
+    p(hairLight,hx+3,-56+hy,hw-8,1)
+    p(hairLight,hx+2,-55+hy,3,1)
+    p(hairShadow,hx+hw-3,-53+hy,2,10)
+    if(hairStyle==6){
+        val bx=if(side)-9 else -6
+        stepped(ink,bx,-65+hy,12,10)
+        stepped(hair,bx+1,-64+hy,10,8)
+        p(hairLight,bx+3,-63+hy,5,1)
+        p(hairShadow,bx+2,-58+hy,8,1)
+        p(hair,-7,-48+hy,2,7)
+    }
     if(back){
         p(shade(hair,.83f),hx+hw-4,-51+hy,2,10);p(shade(hair,1.1f),hx+4,-49+hy,2,8)
         if(hairStyle==3)p(Color(0xFFE1C6A7),5,-43+hy,4,2)
     }else if(side){
-        stepped(skin,-4,-50+hy,13,if(faceStyle==2)13 else 12);p(skin,8,-45+hy,2,3)
+        // Profile: forehead, small nose bridge, lips and a tapered jaw.
+        p(skin,-3,-51+hy,10,2)
+        p(skin,-4,-49+hy,12,4)
+        p(skin,-4,-45+hy,13,2)
+        p(skin,-3,-43+hy,12,2)
+        p(skin,-2,-41+hy,9,2)
+        p(skin,0,-39+hy,5,1)
+        p(skin,8,-46+hy,2,2)
+        p(shade(skin,.86f),8,-44+hy,2,1)
+        p(shade(skin,.88f),6,-41+hy,2,1)
+        p(shade(skin,.89f),0,-39+hy,5,1)
         when(hairStyle){
-            0,4->{p(hair,-7,-52+hy,9,3);p(hair,-7,-48+hy,4,5)}
-            6,7->{p(hair,-7,-52+hy,7,3);p(hair,-7,-49+hy,3,8)}
-            else->{p(hair,-7,-52+hy,11,4);p(hair,-7,-48+hy,4,7)}
+            0->{p(hair,-7,-53+hy,11,2);p(hair,-7,-51+hy,8,2);p(hair,-7,-49+hy,4,5)}
+            4->{p(hair,-7,-54+hy,12,2);p(hair,-7,-52+hy,9,2);p(hair,-7,-50+hy,5,3)}
+            6,7->{p(hair,-7,-53+hy,9,2);p(hair,-7,-51+hy,6,2);p(hair,-7,-49+hy,3,8)}
+            else->{p(hair,-7,-53+hy,12,2);p(hair,-7,-51+hy,10,2);p(hair,-7,-49+hy,5,5)}
         }
-        val eyeH=when(faceStyle){1->4;2,4->1;else->3}
-        p(ink,5,-47+hy,2,eyeH);if(eyeH>1)p(Color.White,5,-47+hy,1,1)
-        p(Color(0xFFD38E87),5,-42+hy,3,1);p(shade(skin,.83f),2,-39+hy,5,1)
+        p(hairLight,-5,-54+hy,4,1)
+        p(hairShadow,-6,-49+hy,1,6)
+        p(shade(skin,.88f),-2,-46+hy,2,3)
+        p(skin,-2,-46+hy,1,2)
+        val eyeH=when(faceStyle){1->3;2,4->1;else->2}
+        p(ink,4,-49+hy,3,1)
+        p(ink,5,-47+hy,2,eyeH)
+        if(eyeH>1)p(Color(0xFFFFF7ED),5,-47+hy,1,1)
+        p(Color(0xFFE6A39C).copy(alpha=.65f),3,-43+hy,3,1)
+        p(Color(0xFFAD706D),7,-42+hy,2,1)
     }else{
         stepped(skin,-fw/2,-51+hy,fw,13)
         if(faceStyle==2){p(hair,-fw/2,-41+hy,2,2);p(hair,fw/2-1,-41+hy,2,2)}
         p(skin,-fw/2-2,-46+hy,2,4);p(skin,fw/2+1,-46+hy,2,4)
         p(hair,hx+2,-54+hy,hw-4,3)
         when(hairStyle){
-            0->{p(hair,-7,-50+hy,5,2);p(hair,4,-51+hy,3,3)}
+            0->{p(hair,-7,-51+hy,5,2);p(hair,-5,-50+hy,4,2);p(hair,3,-51+hy,4,3);p(hairLight,-5,-53+hy,5,1)}
             4->{p(hair,-8,-52+hy,7,5);p(hair,1,-52+hy,7,3);p(shade(hair,1.18f),-5,-53+hy,8,1)}
-            6,7->{p(hair,-8,-51+hy,6,2);p(hair,3,-51+hy,5,2);p(hair,-9,-49+hy,2,5);p(hair,8,-49+hy,2,5)}
-            else->{p(hair,-7,-50+hy,14,2);p(hair,-8,-49+hy,2,5);p(hair,7,-49+hy,2,5)}
+            6,7->{p(hair,-8,-52+hy,6,2);p(hair,-7,-50+hy,3,2);p(hair,2,-52+hy,6,2);p(hair,4,-50+hy,3,2);p(hair,-9,-49+hy,2,6);p(hair,7,-49+hy,2,5);p(hairLight,-6,-54+hy,4,1);p(hairLight,3,-53+hy,3,1)}
+            else->{p(hair,-7,-51+hy,14,2);p(hair,-6,-49+hy,4,1);p(hair,0,-49+hy,5,1);p(hair,-8,-49+hy,2,5);p(hair,7,-49+hy,2,5);p(hairLight,-5,-53+hy,5,1)}
         }
         val eyeW=if(faceStyle==1||faceStyle==4)3 else 2
         val eyeH=when(faceStyle){1->4;2,4->1;else->3}

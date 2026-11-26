@@ -164,6 +164,8 @@ internal fun DigitalWorldMapLobby(
 
     val activeSceneCode = openSceneCode
     val activeSceneLabel = activeSceneCode?.let(::sceneLabel)
+    var sceneToolRequest by remember(activeSceneCode) { mutableStateOf<Pair<Int, String>?>(null) }
+    fun requestSceneTool(action: String) { sceneToolRequest = ((sceneToolRequest?.first ?: 0) + 1) to action }
     val sceneResidents = activeSceneCode?.let { scene ->
         worldArrivalWitnessIds(characters, profiles, world, scene,
             DigitalWorldExpansionStore.residentsAt(scene))
@@ -210,9 +212,7 @@ internal fun DigitalWorldMapLobby(
                 }
             },
             actions = {
-                if (activeHomeId == DigitalWorldStore.OWNER_HOME_ID) {
-                    TextButton(onClick = { showOwnerItems = true }) { Text("物品") }
-                } else if (activeSceneCode == DigitalWorldPublicPlaces.SHOP) {
+                if (activeSceneCode == DigitalWorldPublicPlaces.SHOP) {
                     TextButton(onClick = { showShop = true }) { Text("商店") }
                 }
                 MeetingVoiceToggleButton(
@@ -238,6 +238,10 @@ internal fun DigitalWorldMapLobby(
                         onOpenModelPicker = onOpenModelPicker,
                         onOpenWritingPicker = onOpenWritingPicker,
                         onOpenRelationshipNetwork = { showRelationships = true },
+                        onOpenWallet = { showOwnerWallet = true },
+                        onOpenBag = { if (activeSceneCode == null) showOwnerBag = true else requestSceneTool("bag") },
+                        onOpenHomeStorage = if (activeHomeId == DigitalWorldStore.OWNER_HOME_ID) ({ showOwnerItems = true }) else null,
+                        onDecorateHome = if (activeHomeId == DigitalWorldStore.OWNER_HOME_ID) ({ requestSceneTool("decorate") }) else null,
                     )
                 }
             },
@@ -245,24 +249,6 @@ internal fun DigitalWorldMapLobby(
             colors = TopAppBarDefaults.topAppBarColors(containerColor = LuluColors.Paper),
         )
 
-        if (!immersiveDiorama) Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Spacer(Modifier.weight(1f))
-            WorldBalanceButton(onClick = { showOwnerWallet = true }, compact = true)
-            Surface(onClick = { if (activeHomeId == DigitalWorldStore.OWNER_HOME_ID) showOwnerItems = true else showOwnerBag = true },
-                shape = RoundedCornerShape(22.dp), color = Color(0xFFF4F6F1),
-                border = BorderStroke(1.dp, Color(0xFFE0E7DC))) {
-                Row(Modifier.heightIn(min = 44.dp).padding(horizontal = 13.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Icon(Icons.Outlined.Backpack, null, Modifier.size(18.dp), tint = Color(0xFF355747))
-                    Text(if (activeHomeId == DigitalWorldStore.OWNER_HOME_ID) "物品" else "背包",
-                        fontSize = 12.sp, color = Color(0xFF355747), fontWeight = FontWeight.Medium)
-                }
-            }
-        }
         if (activeSceneCode == null) {
             DigitalWorldMapPage(
                 modifier = Modifier.fillMaxWidth().weight(1f),
@@ -276,7 +262,7 @@ internal fun DigitalWorldMapLobby(
             RainyConvenienceDiorama(Modifier.fillMaxWidth().weight(1f))
         } else {
             Box(
-                modifier = Modifier.fillMaxWidth().weight(1f).clipToBounds().background(Color(0xFF091311)),
+                modifier = Modifier.fillMaxWidth().weight(1f).navigationBarsPadding().clipToBounds().background(Color(0xFF091311)),
             ) {
                 DigitalWorldSceneCanvas(
                     modifier = Modifier.fillMaxSize(),
@@ -285,19 +271,12 @@ internal fun DigitalWorldMapLobby(
                     characters = characters,
                     world = world,
                     onCharacterClick = { talkTo(it, activeSceneLabel ?: "数字世界") },
-                    controlsBottomPadding = 92.dp,
+                    controlsBottomPadding = 18.dp,
+                    externalSceneTools = true,
+                    sceneToolRequest = sceneToolRequest,
                     onExitToStreet = { openSceneCode = null },
                 )
-                DigitalWorldRouteDock(
-                    activeSceneCode = activeSceneCode,
-                    characters = characters,
-                    profiles = profiles,
-                    world = world,
-                    sceneLabel = ::sceneLabel,
-                    onOpenMap = { openSceneCode = null },
-                    onOpenScene = ::openScene,
-                    modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 10.dp, vertical = 8.dp),
-                )
+
             }
         }
 
@@ -316,106 +295,6 @@ internal fun DigitalWorldMapLobby(
     if (showOwnerItems) WorldOwnerHomeItemsDialog(onDismiss = { showOwnerItems = false })
     if (showShop) WorldEconomyShopDialog(onDismiss = { showShop = false })
     if (showRelationships) DigitalWorldSocialGraphDialog(onDismiss = { showRelationships = false })
-}
-
-@Composable
-private fun DigitalWorldRouteDock(
-    activeSceneCode: String,
-    characters: List<CharacterSettings>,
-    profiles: Map<String, DigitalLifeProfile>,
-    world: DigitalWorldState,
-    sceneLabel: (String) -> String,
-    onOpenMap: () -> Unit,
-    onOpenScene: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val expansionRevision by DigitalWorldExpansionStore.revisions.collectAsState()
-    val stops = remember(characters, profiles, world.homes, activeSceneCode, expansionRevision) {
-        buildList {
-            add(DigitalWorldStore.CLOUD_MEADOW)
-            add(DigitalWorldStore.OWNER_HOME_CODE)
-            addAll(DigitalWorldPublicPlaces.all.map { it.code })
-            addAll(DigitalWorldExpansionStore.places().map { it.code })
-            mapCompanionCharacters(characters, profiles)
-                .forEach { character -> add(DigitalWorldStore.homeLocation(character.characterId)) }
-            // Residents own addresses too; keep them navigable from inside a scene.
-            DigitalWorldExpansionStore.residents().forEach { add(it.homeLocationCode) }
-        }.distinct()
-    }
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = Color(0xE70B1512),
-        shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = .15f)),
-        shadowElevation = 12.dp,
-    ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 9.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(7.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            DigitalWorldRouteButton(
-                label = "总览",
-                icon = Icons.Outlined.Map,
-                selected = false,
-                onClick = onOpenMap,
-            )
-            stops.forEach { code ->
-                DigitalWorldRouteButton(
-                    label = sceneLabel(code),
-                    icon = routeIcon(code),
-                    selected = code == activeSceneCode,
-                    onClick = { if (code != activeSceneCode) onOpenScene(code) },
-                )
-            }
-        }
-    }
-}
-
-private fun routeIcon(code: String): androidx.compose.ui.graphics.vector.ImageVector = when (code) {
-    DigitalWorldStore.ARRIVAL -> Icons.Outlined.AutoAwesome
-    DigitalWorldStore.CLOUD_MEADOW -> Icons.Outlined.Cloud
-    DigitalWorldPublicPlaces.GAME_HALL -> Icons.Outlined.SportsEsports
-    DigitalWorldPublicPlaces.CAFE -> Icons.Outlined.LocalCafe
-    DigitalWorldPublicPlaces.SHOP -> Icons.Outlined.Storefront
-    DigitalWorldPublicPlaces.COURTYARD -> Icons.Outlined.Park
-    else -> Icons.Outlined.Home
-}
-
-@Composable
-private fun DigitalWorldRouteButton(
-    label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    Surface(
-        onClick = onClick,
-        color = if (selected) Color(0xFFBEE6D7).copy(alpha = .18f) else Color.White.copy(alpha = .06f),
-        shape = RoundedCornerShape(13.dp),
-        border = BorderStroke(
-            1.dp,
-            if (selected) Color(0xFFBEE6D7).copy(alpha = .44f) else Color.White.copy(alpha = .10f),
-        ),
-    ) {
-        Row(
-            Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Icon(icon, null, tint = if (selected) Color(0xFFCFFFF0) else Color(0xFFB7C8C0), modifier = Modifier.size(15.dp))
-            Text(
-                label,
-                color = if (selected) Color.White else Color(0xFFD0DDD7),
-                fontSize = 9.5.sp,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                maxLines = 1,
-            )
-        }
-    }
 }
 
 @Composable
