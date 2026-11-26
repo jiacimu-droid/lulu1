@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`851c4e1cabf13d5638a0bfa91c296fe62222137d`
+- 基准提交：`c56fda0c97d3def556db892ae77a0d5c2cc23e45`
 - 分支：`main`
 - 已索引文件：1568
-- 已索引代码/文本行：338540
+- 已索引代码/文本行：338610
 - 已发现符号：4919
 
 | 文件 | 行数 | 符号数 |
@@ -360,7 +360,7 @@
 | `app/src/main/java/com/jiacimu/lulu/WorldItemArt.kt` | 152 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/WorldLifeEpisodeReader.kt` | 274 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/WorldSceneDepthArt.kt` | 43 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt` | 767 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt` | 837 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/XhsAppBrowserSession.kt` | 195 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/XhsShareToRoleDialog.kt` | 115 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ai/ActorSceneWirePolicy.kt` | 48 | 4 |

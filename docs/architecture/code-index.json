@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-26T07:00:35.907417+00:00",
-  "commit": "851c4e1cabf13d5638a0bfa91c296fe62222137d",
+  "generatedAt": "2026-11-26T07:25:19.202108+00:00",
+  "commit": "c56fda0c97d3def556db892ae77a0d5c2cc23e45",
   "branch": "main",
-  "sourceFingerprint": "0bd05886e12baba514ff6a6a6e7367d7f594564264848854a97b7144dfbfcffe",
+  "sourceFingerprint": "4249e78dac542e3bb1dcd0784eb2374b0ff13f10d5e6ce303ce5655ae2eb6771",
   "summary": {
     "files": 1568,
-    "lines": 338540,
+    "lines": 338610,
     "symbols": 4919
   },
   "symbolIndex": {
@@ -1661,7 +1661,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt",
-        "line": 87
+        "line": 94
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicSignatureJewels.kt",
@@ -32793,12 +32793,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt",
-      "lines": 767,
-      "sha256": "b7386a442c0d2e9f02642a0e7676077adb9e8532b047a0db7c9e94d318d4ba96",
+      "lines": 837,
+      "sha256": "8f39f70e69289568c5c689038dd1946c9adb3331d72370d38a6981c188bab3b9",
       "symbols": [
         {
           "name": "p",
-          "line": 87
+          "line": 94
         }
       ]
     },
