@@ -23,7 +23,7 @@ internal class CallAudioInput(private val scope: CoroutineScope) {
         onSpeech: () -> Unit, onFrame: (ByteArray) -> Unit = {},
         onSpeechFrame: (ByteArray) -> Unit = {}, onSegment: (ByteArray, Boolean) -> Unit,
         onError: (String) -> Unit, threshold: Float = 195f, endSilenceMs: Int = 2_500,
-        continuousFrames: Boolean = false) {
+        continuousFrames: Boolean = false, wakePhraseMode: Boolean = false) {
         stop()
         val epoch = generation
         job = scope.launch(Dispatchers.IO) {
@@ -167,9 +167,11 @@ internal class CallAudioInput(private val scope: CoroutineScope) {
                     steadyFrames = if (nearlyConstant) steadyFrames + 1 else 0
                     rollingRms = rollingRms * 0.72 + rms * 0.28
                     val endedByStableNoise = PhoneMicSegmentPolicy.stationaryNoiseEnded(steadyFrames, utteranceFrames)
-                    val finishedBySilence = PhoneMicSegmentPolicy.finishedBySilence(
+                    val finishedBySilence = (if (wakePhraseMode)
+                        silentFrames >= (endSilenceMs.coerceIn(500, 1500) + 99) / 100
+                    else PhoneMicSegmentPolicy.finishedBySilence(
                         silentFrames, utteranceFrames, endSilenceMs
-                    ) || endedByStableNoise
+                    )) || endedByStableNoise
                     val chunkFull = PhoneMicSegmentPolicy.uploadChunkFull(buffer.size())
                     if (finishedBySilence || chunkFull) {
                         val segment = buffer.toByteArray()
