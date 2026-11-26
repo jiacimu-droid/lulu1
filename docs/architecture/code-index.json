@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-26T13:40:04.432551+00:00",
-  "commit": "094d30495eaa1b6543e66f2f438f7aabd5a4a666",
+  "generatedAt": "2026-11-26T13:40:38.211984+00:00",
+  "commit": "e679070c0da571eb93f955f5160422ca61ff2b7c",
   "branch": "main",
-  "sourceFingerprint": "ce4bbe7bca8aa9495c5108b895117234f1a73022bc56c9e4fb9bae28fab9a922",
+  "sourceFingerprint": "422c6a8dd4ffa419baf193a16fdc72d144fa0b4374f4165c483fb0ff04bc9bb0",
   "summary": {
     "files": 1568,
-    "lines": 339150,
+    "lines": 339161,
     "symbols": 4931
   },
   "symbolIndex": {
@@ -3373,7 +3373,7 @@
     "Live2DPreviewPlaygroundActivity": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DPreviewPlaygroundActivity.kt",
-        "line": 59
+        "line": 62
       }
     ],
     "playMotion": [
@@ -29705,12 +29705,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/Live2DPreviewPlaygroundActivity.kt",
-      "lines": 222,
-      "sha256": "bdcdad39a210279a45c89afb2ebbf7056a74fcc6c2a1e5ab4869790778442f76",
+      "lines": 233,
+      "sha256": "bf45f6a904650c72c061df795f7271d516167025e0ff5e8a669e7a8f82ee2000",
       "symbols": [
         {
           "name": "Live2DPreviewPlaygroundActivity",
-          "line": 59
+          "line": 62
         }
       ]
     },

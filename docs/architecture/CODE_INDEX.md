@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`094d30495eaa1b6543e66f2f438f7aabd5a4a666`
+- 基准提交：`e679070c0da571eb93f955f5160422ca61ff2b7c`
 - 分支：`main`
 - 已索引文件：1568
-- 已索引代码/文本行：339150
+- 已索引代码/文本行：339161
 - 已发现符号：4931
 
 | 文件 | 行数 | 符号数 |
@@ -188,7 +188,7 @@
 | `app/src/main/java/com/jiacimu/lulu/Live2DMotionCatalog.kt` | 305 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/Live2DMotionMetadata.kt` | 22 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/Live2DOfficialCoreInstaller.kt` | 123 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/Live2DPreviewPlaygroundActivity.kt` | 222 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/Live2DPreviewPlaygroundActivity.kt` | 233 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/Live2DPreviewPlaygroundDialog.kt` | 636 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/Live2DSampleModel.kt` | 75 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/Live2DSelfCameraPreview.kt` | 32 | 0 |
