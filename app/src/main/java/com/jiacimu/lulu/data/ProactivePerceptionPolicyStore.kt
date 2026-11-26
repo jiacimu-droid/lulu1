@@ -149,7 +149,7 @@ object ProactivePerceptionPolicyStore {
                 val item = root.optJSONObject(characterId) ?: return@forEach
                 val enabled = item.optBoolean("enabled", true)
                 val adaptive = item.optBoolean("adaptiveFrequency", true)
-                val quiet = item.optBoolean("quietHoursEnabled", true)
+                val quiet = item.optBoolean("quietHoursEnabled", false)
                 put(
                     characterId,
                     ProactivePerceptionPolicy(
