@@ -84,7 +84,7 @@ private suspend fun skyfallRoleDecision(
         "{\"action\":\"play\",\"stake\":500,\"exit\":2.5,\"say\":\"这把试试。\"}" +
         "或{\"action\":\"skip\",\"say\":\"我先观战。\"}。" +
         "这些数字只是格式例子，不能机械照抄。play的stake必须是100至" +
-        minOf(SkyfallRules.MAX_STAKE, wallet) + "的整数；exit是1.01至" + SkyfallRules.MAX_MULTIPLIER.toLong() + "的数字（仅技术计算限制，玩家看不到终点）。不要预言隐藏线或假装已经玩完。say是做出决定后真正想说的话，可为空，不必公布私下开伞目标。"
+        minOf(SkyfallRules.MAX_STAKE, wallet) + "的整数；exit是1.00至" + SkyfallRules.MAX_MULTIPLIER.toLong() + "的数字（仅技术计算限制，玩家看不到终点）。不要预言隐藏线或假装已经玩完。say是做出决定后真正想说的话，可为空，不必公布私下开伞目标。"
     return LuluAiServices.gateway.generate(
         characterId = id, facts = facts, instruction = instruction,
         source = "游戏·极限跳伞本人策略", title = "跳伞下注与开伞目标",
@@ -594,7 +594,7 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
                     ) { Text(if (thinking) "同伴正在决定下注…" else
                         "第 " + (series.rounds + 1) + " 轮 · 投入 " + scoreText(bet),
                         fontSize = 17.sp, fontWeight = FontWeight.Black) }
-                    Text("纯虚拟数字币  ·  最低开伞倍率 1.01×",
+                    Text("纯虚拟数字币  ·  起跳即可开伞 · 1.00× 保本",
                         color = Color.White.copy(alpha = .75f), fontSize = 11.sp,
                         modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
                     }
@@ -915,8 +915,14 @@ private fun SkyfallScene(
                 helmetY - 5f * scale),
                 size = androidx.compose.ui.geometry.Size(13f * scale, 5f * scale))
             val label = if (isOwner) "你" else seat.name.take(7)
-            drawContext.canvas.nativeCanvas.drawText(label, cx,
-                (cy + 46f * scale).coerceAtMost(h - 5f), labelPaint)
+            val labelY = (cy + 46f * scale).coerceAtMost(h - labelPaint.textSize - 5f)
+            drawContext.canvas.nativeCanvas.drawText(label, cx, labelY, labelPaint)
+            if (actualOpening > 0f && exit != null) {
+                labelPaint.textSize *= .82f
+                drawContext.canvas.nativeCanvas.drawText("开伞 · ${SkyfallRules.distanceAt(exit)}m",
+                    cx, labelY + labelPaint.textSize + 3f, labelPaint)
+                labelPaint.textSize /= .82f
+            }
         }
     }
 }
