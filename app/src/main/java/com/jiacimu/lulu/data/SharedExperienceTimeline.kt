@@ -255,7 +255,7 @@ object SharedExperienceTimeline {
             (source == "digital-world" && evidenceKind == EventEvidenceKind.Observation && eventId.startsWith("world-observe-")))
         val nativeOutcome = CharacterPerceptionContext.outcomeEvidenceId(source, clean).orEmpty()
         // A tool envelope for an already registered native experience is not a second life event.
-        val representedByNative = nativeOutcome.isNotBlank() &&
+        val representedByNative = (nativeOutcome.startsWith("world-fact-") || nativeOutcome.startsWith("world-observe-")) &&
             CharacterLifeFollowThroughStore.hasOpenOpportunity(characterId, nativeOutcome)
         val offerLife = !representedByNative && (nativeEverydayLife || triggerExtraction && verifiedLifeEvent) &&
             evidenceKind !in setOf(EventEvidenceKind.CharacterStatement, EventEvidenceKind.UserStatement, EventEvidenceKind.Inference)
