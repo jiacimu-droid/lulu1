@@ -61,7 +61,7 @@ internal fun RegisterGameChromeAudio(controls: GameChromeAudio) {
     val slot = LocalGameChromeAudio.current
     DisposableEffect(slot, controls) {
         slot?.value = controls
-        onDispose { if (slot?.value === controls) slot.value = null }
+        onDispose { slot?.let { if (it.value === controls) it.value = null } }
     }
 }
 

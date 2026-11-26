@@ -44036,7 +44036,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/GameLiveSession.kt",
       "lines": 289,
-      "sha256": "4e49fbce8f9c97bdd416890f66c3e7a3c5509edaa3c7e196dcc29bc1352af3a0",
+      "sha256": "c8575002900233e217a4bba4be65b1421a9a08c80564cffac8caa274d05cda23",
       "symbols": [
         {
           "name": "setMicrophoneEnabled",
