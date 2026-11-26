@@ -424,7 +424,7 @@ internal object CharacterEverydaySocialContext {
             if (ownerConversation.isNotEmpty()) {
                 appendLine("【最近与主人的真实相处片段｜仅供自己回味，私人内容不是公开素材】")
                 ownerConversation.forEach { event ->
-                    appendLine("- evidenceId=${event.id}；${event.occurredAt}；${event.speaker}：${event.evidenceContent.replace(Regex("\\\\s+"), " ").take(150)}")
+                    appendLine("- evidenceId=${event.id}；${event.occurredAt}；${event.speaker}：${event.evidenceContent.replace(Regex("\\s+"), " ").take(150)}")
                 }
                 appendLine("可以从真实相处中产生自己的感受、幽默或想分享的心情；不要公开主人私密原话、秘密或未经同意的个人信息。")
             }
