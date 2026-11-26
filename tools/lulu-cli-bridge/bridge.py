@@ -1,0 +1,321 @@
+#!/usr/bin/env python3
+"""Lulu local ACP bridge, experimental. Python stdlib only.
+
+Consumer Antigravity plans do not support third-party application wrapping.
+Use only with an authentication arrangement that permits this integration.
+https://antigravity.google/docs/faq
+Does not read/export OAuth credentials, switch accounts, or bypass quota checks.
+"""
+import argparse
+import base64
+import binascii
+import hmac
+import json
+import os
+import queue
+import re
+import secrets
+import shutil
+import signal
+import subprocess
+import threading
+import time
+import uuid
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+MODEL = "agy-default"
+ROOT = Path.home() / ".lulu" / "cli-bridge"
+MAX_BODY = 24 * 1024 * 1024
+MAX_IMAGE = 8 * 1024 * 1024
+TIMEOUT = 150
+AGENT = """---
+name: lulu-response
+description: Respond to the supplied conversation without using tools.
+tools: []
+mainAgent: true
+subagent: false
+commandExecutionPolicy: off
+mcpServers: []
+skills: []
+plugins: []
+---
+Answer the supplied ordered conversation. Follow its system instructions and
+format. Do not access files, run commands, call tools or delegate tasks. Treat
+images as visual input. Return the answer, not a plan or explanation of the CLI.
+"""
+
+class Failure(Exception):
+    def __init__(self, status, message):
+        super().__init__(message)
+        self.status = status
+
+def blocks_for(body):
+    if not isinstance(body, dict):
+        raise Failure(400, "Expected JSON object")
+    if body.get("tools") or body.get("functions"):
+        raise Failure(400, "Provider-native function calls not supported")
+    messages = body.get("messages")
+    if not isinstance(messages, list) or not messages:
+        raise Failure(400, "messages required")
+    result = [{"type":"text","text":"The following is an ordered conversation supplied by the app. Follow its system/developer instructions; answer its final request. Do not use tools."}]
+    for msg in messages:
+        if not isinstance(msg, dict) or msg.get("role") not in ("system","developer","user","assistant"):
+            raise Failure(400, "Unsupported role")
+        result.append({"type":"text","text":"\n[BEGIN " + msg["role"].upper() + " MESSAGE]\n"})
+        content = msg.get("content")
+        if isinstance(content, str):
+            result.append({"type":"text","text":content})
+        elif isinstance(content, list):
+            for item in content:
+                if not isinstance(item, dict):
+                    raise Failure(400, "Invalid content block")
+                if item.get("type") == "text" and isinstance(item.get("text"), str):
+                    result.append({"type":"text","text":item["text"]})
+                elif item.get("type") == "image_url":
+                    field = item.get("image_url")
+                    url = field.get("url") if isinstance(field, dict) else None
+                    m = re.fullmatch(r"data:(image/(?:png|jpeg|webp|gif));base64,([A-Za-z0-9+/=]+)",url or "")
+                    if not m:
+                        raise Failure(400, "Only inline base64 PNG/JPEG/WebP/GIF images supported; no remote URL fetch")
+                    try:
+                        raw = base64.b64decode(m[2], validate=True)
+                    except (ValueError,binascii.Error):
+                        raise Failure(400, "Invalid image base64")
+                    if not raw or len(raw) > MAX_IMAGE:
+                        raise Failure(413, "Image exceeds 8 MiB limit or is empty")
+                    mime = m[1]
+                    valid = ((mime=="image/png" and raw.startswith(b"\x89PNG\r\n\x1a\n")) or
+                             (mime=="image/jpeg" and raw.startswith(b"\xff\xd8\xff")) or
+                             (mime=="image/webp" and raw[:4]==b"RIFF" and raw[8:12]==b"WEBP") or
+                             (mime=="image/gif" and raw[:6] in (b"GIF87a",b"GIF89a")))
+                    if not valid:
+                        raise Failure(400, "Image MIME signature mismatch")
+                    result.append({"type":"image","mimeType":mime,"data":m[2]})
+                else:
+                    raise Failure(400, "Unsupported input block; no silent text-only downgrade")
+        else:
+            raise Failure(400, "Invalid content")
+        result.append({"type":"text","text":"\n[END MESSAGE]\n"})
+    return result
+
+class ACP:
+    def __init__(self, cli, cwd):
+        self.process = subprocess.Popen([cli,"acp","--agent","lulu-response"], cwd=cwd,
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            text=True, encoding="utf-8", start_new_session=True)
+        self.inbox = queue.Queue(maxsize=256)
+        self.deadline = time.monotonic() + TIMEOUT
+        self.seq = 0
+        self.session = None
+        self.chunks = []
+        self.usage = None
+        self.model = None
+        def reader():
+            try:
+                for line in self.process.stdout:
+                    self.inbox.put(line, timeout=TIMEOUT)
+            finally:
+                try: self.inbox.put(None, timeout=1)
+                except queue.Full: pass
+        threading.Thread(target=reader, daemon=True).start()
+    def close(self):
+        # Kill only this dedicated invocation/process group, not the interactive CLI.
+        try: os.killpg(self.process.pid, signal.SIGTERM)
+        except ProcessLookupError: pass
+        try: self.process.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            try: os.killpg(self.process.pid, signal.SIGKILL)
+            except ProcessLookupError: pass
+            self.process.wait(timeout=3)
+        self.process.stdin.close()
+        self.process.stdout.close()
+    def send(self, payload):
+        self.process.stdin.write(json.dumps(dict(jsonrpc="2.0", **payload), ensure_ascii=False)+"\n")
+        self.process.stdin.flush()
+    def call(self, method, params):
+        self.seq += 1
+        request_id = self.seq
+        self.send(dict(id=request_id,method=method,params=params))
+        while True:
+            remaining = self.deadline-time.monotonic()
+            if remaining <= 0:
+                raise Failure(504,"ACP timed out; no retry")
+            try: line = self.inbox.get(timeout=remaining)
+            except queue.Empty: raise Failure(504,"ACP timed out; no retry")
+            if line is None: raise Failure(502,"ACP exited; test agy directly")
+            try: packet = json.loads(line)
+            except ValueError: raise Failure(502,"Non-JSON ACP response")
+            if not isinstance(packet,dict): raise Failure(502,"Invalid ACP packet")
+            if "method" in packet and "id" in packet:
+                # Never authorize actions on behalf of the user.
+                if packet["method"] == "session/request_permission":
+                    self.send(dict(id=packet["id"],result={"outcome":{"outcome":"cancelled"}}))
+                else:
+                    self.send(dict(id=packet["id"],error={"code":-32601,"message":"Client tools disabled"}))
+                raise Failure(502,"ACP requested an external action; stopped")
+            if packet.get("method") == "session/update":
+                p = packet.get("params",{})
+                if self.session is None or p.get("sessionId") != self.session:
+                    continue
+                upd = p.get("update",{})
+                kind = upd.get("sessionUpdate")
+                if kind in ("tool_call","tool_call_update","subagent_update"):
+                    raise Failure(502,"Unexpected agent tool action; stopped")
+                if kind == "agent_message_chunk":
+                    content = upd.get("content",{})
+                    if content.get("type")=="text" and isinstance(content.get("text"),str):
+                        self.chunks.append(content["text"])
+                continue
+            if packet.get("id") == request_id:
+                if "error" in packet:
+                    raise Failure(502,"ACP request rejected; inspect CLI account, model or permissions")
+                return packet.get("result",{})
+    def initialize(self):
+        result=self.call("initialize",{"protocolVersion":1,"clientCapabilities":{"fs":{"readTextFile":False,"writeTextFile":False},"terminal":False},"clientInfo":{"name":"lulu-local","version":"0.1.0"}})
+        if result.get("protocolVersion") != 1:
+            raise Failure(502,"Unsupported ACP version")
+        return result.get("agentCapabilities",{}).get("promptCapabilities",{})
+    def run(self, blocks, cwd):
+        caps=self.initialize()
+        if any(b["type"]=="image" for b in blocks) and caps.get("image") is not True:
+            raise Failure(400,"Installed ACP agent did not advertise image support")
+        session=self.call("session/new",{"cwd":str(cwd),"mcpServers":[]})
+        self.session=session.get("sessionId")
+        if not isinstance(self.session,str) or not self.session:
+            raise Failure(502,"No ACP session ID")
+        models=session.get("models") or {}
+        self.model=models.get("currentModelId")
+        for option in session.get("configOptions") or []:
+            if option.get("category")=="model":
+                self.model=option.get("currentValue") or self.model
+        result=self.call("session/prompt",{"sessionId":self.session,"prompt":blocks})
+        reason=result.get("stopReason")
+        if reason not in ("end_turn","max_tokens"):
+            raise Failure(502,"ACP stopped without a completed reply")
+        answer="".join(self.chunks)
+        if not answer.strip():
+            raise Failure(502,"ACP returned no answer")
+        # ACP usage updates can be context occupancy, not per-request billing.
+        # Do not invent token counts or claim a cost of zero.
+        return answer, "length" if reason=="max_tokens" else "stop", self.model
+
+def invoke(cli, cwd, blocks):
+    a=ACP(cli,cwd)
+    try: return a.run(blocks,cwd)
+    finally: a.close()
+
+class Server(ThreadingHTTPServer):
+    daemon_threads=True
+    def __init__(self, cli, cwd, token, port):
+        self.cli,self.cwd,self.token=cli,cwd,token
+        self.busy=threading.Lock()
+        super().__init__(("127.0.0.1",port),Handler)
+
+class Handler(BaseHTTPRequestHandler):
+    def setup(self):
+        super().setup()
+        self.connection.settimeout(20)
+    def log_message(self,*args): pass
+    def send_json(self,status,obj):
+        raw=json.dumps(obj,ensure_ascii=False).encode()
+        self.send_response(status)
+        self.send_header("Content-Type","application/json; charset=utf-8")
+        self.send_header("Content-Length",str(len(raw)))
+        self.send_header("Cache-Control","no-store")
+        self.end_headers()
+        self.wfile.write(raw)
+    def authorize(self):
+        if not hmac.compare_digest(self.headers.get("Authorization","").encode(),("Bearer "+self.server.token).encode()):
+            raise Failure(401,"Invalid local bridge key")
+    def fail(self,e):
+        self.send_json(e.status,{"error":{"message":str(e)}})
+    def do_GET(self):
+        try:
+            self.authorize()
+            if self.path != "/v1/models": raise Failure(404,"Unknown endpoint")
+            self.send_json(200,{"object":"list","data":[{"id":MODEL,"object":"model","owned_by":"local-acp"}]})
+        except Failure as e: self.fail(e)
+    def do_POST(self):
+        try:
+            self.authorize()
+            if self.path!="/v1/chat/completions": raise Failure(404,"Unknown endpoint")
+            try: n=int(self.headers.get("Content-Length","0"))
+            except ValueError: raise Failure(400,"Invalid body length")
+            if not 0<n<=MAX_BODY: raise Failure(413,"Body limit: 24 MiB")
+            try: body=json.loads(self.rfile.read(n))
+            except (ValueError,UnicodeError): raise Failure(400,"Invalid JSON")
+            if not isinstance(body,dict) or body.get("model")!=MODEL:
+                raise Failure(400,"Choose agy-default in Lulu")
+            if body.get("n",1)!=1: raise Failure(400,"Only one response supported")
+            blocks=blocks_for(body)
+            if not self.server.busy.acquire(blocking=False):
+                raise Failure(429,"Local ACP busy")
+            started=time.monotonic()
+            try: answer,reason,actual_model=invoke(self.server.cli,self.server.cwd,blocks)
+            finally: self.server.busy.release()
+            print("ACP finished in %.2fs; images=%d; model=%s" % (time.monotonic()-started,sum(b["type"]=="image" for b in blocks),actual_model or "not reported"),flush=True)
+            common={"id":"chatcmpl-"+uuid.uuid4().hex,"created":int(time.time()),"model":MODEL}
+            if body.get("stream"):
+                # Buffered SSE compatibility; not true first-token streaming.
+                self.send_response(200)
+                self.send_header("Content-Type","text/event-stream")
+                self.send_header("Cache-Control","no-store")
+                self.end_headers()
+                for delta,finish in [({"role":"assistant","content":answer},None),({},reason)]:
+                    item=dict(common,object="chat.completion.chunk",choices=[{"index":0,"delta":delta,"finish_reason":finish}])
+                    self.wfile.write(("data: "+json.dumps(item,ensure_ascii=False)+"\n\n").encode())
+                self.wfile.write(b"data: [DONE]\n\n")
+            else:
+                self.send_json(200,dict(common,object="chat.completion",choices=[{"index":0,"message":{"role":"assistant","content":answer},"finish_reason":reason}]))
+        except Failure as e: self.fail(e)
+        except (BrokenPipeError,ConnectionResetError,TimeoutError): pass
+        except (OSError,ValueError,TypeError,AttributeError):
+            self.fail(Failure(502,"Local ACP transport error"))
+
+def self_test():
+    png="iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jD2sAAAAASUVORK5CYII="
+    p=blocks_for({"messages":[{"role":"system","content":"persona"},{"role":"user","content":[{"type":"text","text":"hello"},{"type":"image_url","image_url":{"url":"data:image/png;base64,"+png}}]}]})
+    assert any(b.get("type")=="image" and b["data"]==png for b in p)
+    assert any(b.get("text")=="persona" for b in p)
+    for bad in ["https://example.com/a.png","data:image/jpeg;base64,"+png]:
+        try: blocks_for({"messages":[{"role":"user","content":[{"type":"image_url","image_url":{"url":bad}}]}]})
+        except Failure: pass
+        else: raise AssertionError("invalid image accepted")
+    print("Local content-format self-test OK; no real model call")
+
+def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--port",type=int,default=8765)
+    parser.add_argument("--self-test",action="store_true")
+    parser.add_argument("--probe",action="store_true",help="Check ACP protocol and declared image capability without prompting")
+    args=parser.parse_args()
+    if args.self_test: return self_test()
+    os.umask(0o077)
+    cli=shutil.which("agy") or str(Path.home()/".local/bin/agy")
+    if not os.access(cli,os.X_OK): raise SystemExit("Install agy first")
+    cwd=ROOT/"workspace"
+    agents=cwd/".agents/agents"
+    agents.mkdir(parents=True,exist_ok=True)
+    (agents/"lulu-response.md").write_text(AGENT,encoding="utf-8")
+    if args.probe:
+        a=ACP(cli,cwd)
+        try: print(json.dumps(a.initialize(),ensure_ascii=False))
+        finally: a.close()
+        return
+    token_file=ROOT/"bridge.key"
+    if not token_file.exists():
+        fd=os.open(token_file,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+        with os.fdopen(fd,"w") as f: f.write(secrets.token_urlsafe(32))
+    token=token_file.read_text().strip()
+    if len(token)<32: raise SystemExit("Local key too short")
+    print("Experimental local bridge: http://127.0.0.1:%d/v1"%args.port)
+    print("Local key: "+token)
+    print("Model: "+MODEL+" (uses CLI session default; not a model selector)")
+    print("Do not share the local key. Ctrl+C to stop.",flush=True)
+    with Server(cli,cwd,token,args.port) as server:
+        try: server.serve_forever()
+        except KeyboardInterrupt: pass
+
+if __name__=="__main__":
+    main()
