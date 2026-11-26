@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-26T09:23:27.262681+00:00",
-  "commit": "76908a9270102eefe64b35737712858f7115ab7c",
+  "generatedAt": "2026-11-26T09:24:11.772619+00:00",
+  "commit": "128cf35be2cd453c065ed9581584c42ab3fd88ba",
   "branch": "main",
-  "sourceFingerprint": "f8257af06b4c71c039cc80141e6706a44929a1ecc5c2393a729810fad19379c2",
+  "sourceFingerprint": "1989c0da708bb9b7d4cfabdb953f2563e56956bfa029c294dd97532623da70ba",
   "summary": {
     "files": 1568,
     "lines": 339018,
@@ -639,7 +639,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterUnfinishedActionContext.kt",
-        "line": 145
+        "line": 146
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentDecisionProtocol.kt",
@@ -10161,7 +10161,7 @@
     "renderWithBody": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterUnfinishedActionContext.kt",
-        "line": 148
+        "line": 149
       }
     ],
     "CharacterVoicePreferenceStore": [
@@ -33624,8 +33624,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousAffordanceContext.kt",
-      "lines": 183,
-      "sha256": "fe9091b2f40a25bac20553d5ffc835aa6f4c413054a8364a4e47fc372176ca01",
+      "lines": 182,
+      "sha256": "6132fb51789194e8fc2b5e5205a749571980a2df5769bb89eecd3366049d1b61",
       "symbols": [
         {
           "name": "recentSoloGames",
@@ -34206,7 +34206,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
       "lines": 212,
-      "sha256": "e959bca4a7b506610eca56632fda77f5aaab1da787662afcbb057e2706600915",
+      "sha256": "70bd6f957d411cc3277c96c036e0d681c8ab03b58f38b53765054259ac1b25d0",
       "symbols": [
         {
           "name": "hasAuthoredMomentaryIdea",
@@ -35819,8 +35819,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterUnfinishedActionContext.kt",
-      "lines": 162,
-      "sha256": "d3c4e37d1369eac06431ef4bc2857fb1db98823cefcac1a9edd8b53462c3c456",
+      "lines": 163,
+      "sha256": "03029c9c4b356a39209e98c590dd313f7a126710b9da01f68109722be5cf5f07",
       "symbols": [
         {
           "name": "Cue",
@@ -35844,11 +35844,11 @@
         },
         {
           "name": "context",
-          "line": 145
+          "line": 146
         },
         {
           "name": "renderWithBody",
-          "line": 148
+          "line": 149
         }
       ]
     },
@@ -40281,7 +40281,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactiveDecisionPrompt.kt",
       "lines": 160,
-      "sha256": "ca38a9ad5a3498a5f4dfa2a1e0bc057b432d40df6feb0da5eaddfdea519de7b5",
+      "sha256": "3501d4a21b0c4724a170afde3a3bc1859f2380e939abc90a259f843419978f64",
       "symbols": []
     },
     {
