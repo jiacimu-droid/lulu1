@@ -48,9 +48,22 @@ images as visual input. Return the answer, not a plan or explanation of the CLI.
 """
 
 class Failure(Exception):
-    def __init__(self, status, message):
+    def __init__(self, status, message, code="bridge_error"):
         super().__init__(message)
         self.status = status
+        self.code = code
+
+def classify_acp_error(value):
+    # Inspect only for known failure markers. Never forward arbitrary upstream
+    # data (it may contain the conversation, paths or account credentials).
+    detail = json.dumps(value, ensure_ascii=False).lower() if not isinstance(value, str) else value.lower()
+    if re.search(r"insufficient[_ -]quota|quota[_ -](?:exceeded|exhausted|depleted)|quota.{0,50}(?:used up|exhausted|exceeded|depleted)|额度.{0,8}(?:耗尽|用完|不足)|配额.{0,8}(?:耗尽|用完|不足)", detail):
+        return Failure(429, "CLI model quota exhausted; wait for quota reset", "insufficient_quota")
+    if re.search(r"rate[_ -]limit|too many requests", detail):
+        return Failure(429, "CLI rate limit exceeded", "rate_limit_exceeded")
+    if re.search(r"resource[_ -]exhausted", detail):
+        return Failure(429, "CLI upstream resource exhausted; quota or capacity limited", "resource_exhausted")
+    return None
 
 def blocks_for(body):
     if not isinstance(body, dict):
@@ -181,7 +194,7 @@ class ACP:
                 continue
             if packet.get("id") == request_id:
                 if "error" in packet:
-                    raise Failure(502,"ACP request rejected; inspect CLI account, model or permissions")
+                    raise classify_acp_error(packet["error"]) or Failure(502,"ACP request rejected; inspect CLI account, model or permissions")
                 return packet.get("result",{})
     def initialize(self):
         result=self.call("initialize",{"protocolVersion":1,"clientCapabilities":{"fs":{"readTextFile":False,"writeTextFile":False},"terminal":False},"clientInfo":{"name":"lulu-local","version":"0.1.0"}})
@@ -221,7 +234,7 @@ class ACP:
         self.timing["prompt_ms"] = round((time.monotonic() - self.prompt_started) * 1000)
         reason=result.get("stopReason")
         if reason not in ("end_turn","max_tokens"):
-            raise Failure(502,"ACP stopped without a completed reply")
+            raise classify_acp_error(result) or Failure(502,"ACP stopped without a completed reply")
         answer="".join(self.chunks)
         if not answer.strip():
             raise Failure(502,"ACP returned no answer")
@@ -295,9 +308,9 @@ class Handler(BaseHTTPRequestHandler):
     def fail(self,e):
         if self.sse_started:
             # Never emit a successful terminal marker after a failed prompt.
-            self.send_event({"type":"error","error":{"message":str(e)}})
+            self.send_event({"type":"error","error":{"message":str(e),"code":e.code}})
         else:
-            self.send_json(e.status,{"error":{"message":str(e)}})
+            self.send_json(e.status,{"error":{"message":str(e),"code":e.code}})
     def do_GET(self):
         try:
             self.authorize()
@@ -318,7 +331,7 @@ class Handler(BaseHTTPRequestHandler):
             if body.get("n",1)!=1: raise Failure(400,"Only one response supported")
             blocks=blocks_for(body)
             if not self.server.busy.acquire(blocking=False):
-                raise Failure(429,"Local ACP busy")
+                raise Failure(429,"Local ACP busy","local_acp_busy")
             started=time.monotonic()
             common={"id":"chatcmpl-"+uuid.uuid4().hex,"created":int(time.time()),"model":MODEL}
             def chunk(delta,finish=None):
@@ -353,6 +366,11 @@ class Handler(BaseHTTPRequestHandler):
             except (BrokenPipeError,ConnectionResetError,TimeoutError): pass
 
 def self_test():
+    assert classify_acp_error({"message":"Quota exceeded","data":"secret"}).code == "insufficient_quota"
+    assert classify_acp_error({"message":"rate limit exceeded"}).code == "rate_limit_exceeded"
+    assert classify_acp_error({"status":"RESOURCE_EXHAUSTED"}).code == "resource_exhausted"
+    assert classify_acp_error({"message":"Unknown rejection"}) is None
+    assert "secret" not in str(classify_acp_error({"message":"Quota exhausted","data":"secret"}))
     png="iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jD2sAAAAASUVORK5CYII="
     p=blocks_for({"messages":[{"role":"system","content":"persona"},{"role":"user","content":[{"type":"text","text":"hello"},{"type":"image_url","image_url":{"url":"data:image/png;base64,"+png}}]}]})
     assert any(b.get("type")=="image" and b["data"]==png for b in p)

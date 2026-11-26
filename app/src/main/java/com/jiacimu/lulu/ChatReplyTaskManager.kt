@@ -30,7 +30,12 @@ object ChatReplyTaskManager {
         val startedAt: Instant? = null,
     )
 
-    class TaskContext internal constructor(private val conversationId: String) {
+    class TaskContext internal constructor(
+        private val conversationId: String,
+        private val persistError: (String) -> Unit = { message ->
+            LuluRepositories.performance.recordChatReplyError(message)
+        },
+    ) {
         fun setTypingCharacter(characterId: String?) {
             ChatReplyTaskManager.updateState(conversationId) { current ->
                 current.copy(typingCharacterId = characterId)
@@ -38,7 +43,13 @@ object ChatReplyTaskManager {
         }
 
         fun reportError(message: String) {
-            val clean = message.trim().ifBlank { "回复失败" }
+            val clean = sanitizeChatError(message.trim().ifBlank { "回复失败" })
+            // The same report drives the red notice and the persistent error log,
+            // even for parsing/delivery failures after a successful HTTP call.
+            // A storage failure must not hide the original notice.
+            runCatching { persistError(clean) }.onFailure {
+                runCatching { android.util.Log.e("ChatReplyTaskManager", "Could not persist reply error", it) }
+            }
             ChatReplyTaskManager.updateState(conversationId) { current -> current.copy(lastError = clean, errorId = errors.incrementAndGet()) }
         }
     }
