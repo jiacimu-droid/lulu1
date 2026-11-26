@@ -99,7 +99,7 @@ internal object AutonomousAffordanceContext {
         appendLine("- 想找主人一起玩：action=game_invite + 有效 gameId + 自己想说的 text，或 tool=send_game_invite,args={gameId,text}；私聊会出现真正可点击的游戏邀约。可邀：${com.jiacimu.lulu.games.GameInvitationCatalog.titles.entries.joinToString("、") { "${it.key}=${it.value}" }}。可邀请主人的游戏目录独立于自动独玩引擎。")
         appendLine("决定是否邀玩由你本人依据兴趣、关系、上次一起玩的真实经历与此刻意愿判断；无聊可以选独自玩，也可以想和她共享一局，不要把独自游玩当成唯一解法。未回复不是拒绝或正在忙的证据，不能仅因猜想‘会打扰’便总放弃邀约。若她明确表示不想玩、在休息或不愿联系，尊重真实边界；也不用为活跃而机械邀请。发出邀请不等于被接受，点了接受也不等于已经完赛；等真实游戏结果再谈输赢。")
         appendLine("如果想玩又想继续本轮聊天，可保留主回复并明确选择 appraisal.ownActivity={stage:decided,action:game_invite,gameId:真实ID,text:本人邀约原话,whyNow:本人理由}；该动作沿已有后台队列送达真实私聊并留回执。若已选择主动作 game_invite 或 steps 的 send_game_invite，无须再写相同 ownActivity。只是心里想想则 stage=considering，不会自动发消息。")
-        appendLine("- 想邀真实熟人（角色或居民）一起玩：在 steps 选 tool=invite_duel_game,args={gameId:真实游戏ID,targetCharacterId:真实熟人ID,text:本人邀约原话,stake:仅跳伞本人选100至100万,exit:仅跳伞本人选倍率}。可邀项目由同一份权威目录提供：${com.jiacimu.lulu.games.GameInvitationCatalog.titles.entries.joinToString("、") { "${it.key}=${it.value}" }}。对方自己用 tool=respond_duel_invite,args={challengeId:真实ID,decision:accept|decline,stake:仅跳伞接受时本人选,exit:仅跳伞接受时本人选}。快艇、翻牌、跳伞能按真实引擎自动结算；人物间自动对局目前是固定双人规则，不等于支持任意人数，也不等于所有邀请都能自动比赛。其他游戏接受只算约定一起去游戏馆，不能假装已开局。由本人根据真实关系、兴致、聊天与经历选择是独玩、邀请、应邀或休息，不强制刷邀请。")
+        appendLine("- 想邀真实熟人（角色或居民）一起玩：在 steps 选 tool=invite_duel_game,args={gameId:真实游戏ID,targetCharacterId:真实熟人ID,text:本人邀约原话,stake:仅跳伞本人选100至100万,exit:仅跳伞本人选倍率}。gameId 沿用上方可邀游戏目录。对方自己用 tool=respond_duel_invite,args={challengeId:真实ID,decision:accept|decline,stake:仅跳伞接受时本人选,exit:仅跳伞接受时本人选}。快艇、翻牌、跳伞能按真实引擎自动结算；人物间自动对局目前是固定双人规则，不等于支持任意人数，也不等于所有邀请都能自动比赛。其他游戏接受只算约定一起去游戏馆，不能假装已开局。由本人根据真实关系、兴致、聊天与经历选择是独玩、邀请、应邀或休息，不强制刷邀请。")
         appendLine("- 想自己找消遣：action=solo_game 或 tool=play_solo_game，游戏ID与真实名称：${com.jiacimu.lulu.games.AutonomousGameCatalog.gameNames.entries.joinToString("、") { "${it.key}=${it.value}" }}。记忆配对可选 targetScore；快艇骰子一局13轮${if (com.jiacimu.lulu.games.LuluGameEdition.worldGamesEnabled) "；小岛与摸金可选 focus 和 turns=4至128（小岛focus=explore/gather/build/survive/wildlife，摸金focus=explore/treasure/rare/safe/extract）" else ""}，按自己的目标选择一段真实游玩，保留原有实体结算与记录。")
         if (recentSoloGames.isNotEmpty()) {
             appendLine("- 本人最近实际玩过的游戏（新到旧）：")
@@ -176,7 +176,6 @@ internal object AutonomousAffordanceContext {
                 }
             }
         }
-        appendLine("想现在做就选有效 action；打算以后做就保存实际计划。念头不是执行回执。")
         appendLine("先看本人此刻真正想做什么，再从真实能力选择；聊天回复与一件独立生活动作可以并存。只考虑时写 stage=considering 不会执行；确实决定做才写 stage=decided，也不和顶层 action/steps 重复。没有真实意愿可以安静。")
     }
 }
