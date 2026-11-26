@@ -18,12 +18,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 internal fun VoiceWakeSettings() {
     val context = LocalContext.current
     val running by VoiceWakeService.running.collectAsState()
     val status by VoiceWakeService.status.collectAsState()
+    val level by VoiceWakeService.level.collectAsState()
+    val check by VoiceWakeService.check.collectAsState()
+    val revisions by VoiceWakeConfig.changes.collectAsState()
+    val targets = remember(revisions, running) { VoiceWakeConfig.targets(context) }
+    val scope = rememberCoroutineScope()
+    var wakeModel by remember { mutableStateOf(LocalWhisperModels.selectedForWake(context)) }
+    var downloading by remember { mutableStateOf(false) }
+    var progress by remember { mutableFloatStateOf(0f) }
     var notice by remember { mutableStateOf("") }
     var consent by remember { mutableStateOf(false) }
     fun start() {
@@ -39,24 +51,71 @@ internal fun VoiceWakeSettings() {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("语音唤醒", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            Switch(checked = running, onCheckedChange = { next ->
+            Switch(checked = running, enabled = !downloading, onCheckedChange = { next ->
                 notice = ""
                 if (!next) context.stopService(Intent(context, VoiceWakeService::class.java))
                 else consent = true
             })
         }
         Text(status, style = MaterialTheme.typography.bodySmall)
+        Text("监听模型", style = MaterialTheme.typography.labelLarge)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LocalWhisperModels.Model.entries.forEach { model ->
+                FilterChip(selected = wakeModel == model, enabled = !running && !downloading,
+                    onClick = {
+                        LocalWhisperModels.selectForWake(context, model)
+                        wakeModel = model
+                        notice = ""
+                    }, label = { Text(if (model == LocalWhisperModels.Model.TINY) "Tiny · 快" else "Base · 准") })
+            }
+        }
+        val installed = LocalWhisperModels.installedFile(context, wakeModel) != null
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("${wakeModel.sizeLabel} · ${if (installed) "已下载" else "未下载"}",
+                Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+            if (!installed) TextButton(enabled = !downloading && !running, onClick = {
+                val model = wakeModel
+                downloading = true
+                progress = 0f
+                notice = ""
+                scope.launch {
+                    try {
+                        LocalWhisperModels.download(context, model) { done, total ->
+                            withContext(Dispatchers.Main) {
+                                progress = if (total > 0L) (done.toFloat() / total).coerceIn(0f, 1f) else 0f
+                            }
+                        }
+                        notice = "模型已下载"
+                    } catch (cancel: CancellationException) { throw cancel }
+                    catch (error: Exception) { notice = "下载失败：${error.message.orEmpty()}" }
+                    finally { downloading = false }
+                }
+            }) { Text(if (downloading) "下载中" else "下载模型") }
+        }
+        if (downloading) {
+            if (progress > 0f) LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+            else LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+        }
+        if (targets.isEmpty()) Text("尚未授权角色", style = MaterialTheme.typography.bodySmall)
+        else targets.forEach { target ->
+            Text("${target.name} · ${target.phrase}", style = MaterialTheme.typography.bodySmall)
+        }
+        if (running) {
+            Text("麦克风", style = MaterialTheme.typography.labelMedium)
+            LinearProgressIndicator(progress = { level }, modifier = Modifier.fillMaxWidth())
+            Text(check, style = MaterialTheme.typography.bodySmall)
+        }
         if (notice.isNotBlank()) Text(notice, style = MaterialTheme.typography.bodySmall)
         TextButton(onClick = {
             runCatching { context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}"))) }
-        }) { Text("悬浮窗授权") }
+        }) { Text(if (Settings.canDrawOverlays(context)) "悬浮窗已授权" else "悬浮窗授权") }
     }
     if (consent) AlertDialog(onDismissRequest = { consent = false },
         title = { Text("开启本地语音监听？") },
         text = { Text("待机时在本机处理麦克风声音，不上传非唤醒语音。仅在现场人员知情同意时开启，可随时停止。") },
         confirmButton = { TextButton(onClick = {
             consent = false
-            val model = LocalWhisperModels.selected(context)
+            val model = LocalWhisperModels.selectedForWake(context)
             if (LocalWhisperModels.installedFile(context, model) == null) notice = "未安装本地 Whisper 模型"
             else {
                 val required = buildList {
