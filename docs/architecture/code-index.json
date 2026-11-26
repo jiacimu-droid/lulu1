@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-26T15:21:42.204682+00:00",
-  "commit": "5256f2ae0ac794ca818afa6755fd7bf7fd8b5f4f",
+  "generatedAt": "2026-11-26T17:05:36.564436+00:00",
+  "commit": "188e646a1c09f1055a2f3f85000f53f9326e8837",
   "branch": "main",
-  "sourceFingerprint": "d80b7b3069c0e2a366422f3c6eb7d76ebba31bcb61eab27969d45810c60223ef",
+  "sourceFingerprint": "411852f397a9b265a465341b78c94dbf41d77227403cbd1502c3127bb85edc59",
   "summary": {
     "files": 1568,
-    "lines": 339378,
+    "lines": 339402,
     "symbols": 4935
   },
   "symbolIndex": {
@@ -583,7 +583,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 364
+        "line": 370
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterActivityExpectation.kt",
@@ -8069,25 +8069,25 @@
     "scheduledActionName": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 205
+        "line": 211
       }
     ],
     "allows": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 216
+        "line": 222
       }
     ],
     "screenVisionContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 259
+        "line": 265
       }
     ],
     "phoneOperationContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 315
+        "line": 321
       }
     ],
     "reflectionGuidance": [
@@ -8521,31 +8521,31 @@
     "expressionContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
-        "line": 125
+        "line": 129
       }
     ],
     "usesSeparateExpression": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
-        "line": 186
+        "line": 190
       }
     ],
     "chatAction": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
-        "line": 188
+        "line": 192
       }
     ],
     "groupIsExplicitlySilent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
-        "line": 203
+        "line": 207
       }
     ],
     "speechIntent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
-        "line": 208
+        "line": 212
       }
     ],
     "conciseAppraisal": [
@@ -33875,8 +33875,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-      "lines": 382,
-      "sha256": "7100c031e7c894c7475140d093ca5e90ce029ab9bfd0fe5e60ca6da0ce6c0a13",
+      "lines": 388,
+      "sha256": "56edc69a6af3d69cd9970ab4fb2e980a69de217d7521acef253a72aca5545c42",
       "symbols": [
         {
           "name": "Capability",
@@ -33900,23 +33900,23 @@
         },
         {
           "name": "scheduledActionName",
-          "line": 205
+          "line": 211
         },
         {
           "name": "allows",
-          "line": 216
+          "line": 222
         },
         {
           "name": "screenVisionContext",
-          "line": 259
+          "line": 265
         },
         {
           "name": "phoneOperationContext",
-          "line": 315
+          "line": 321
         },
         {
           "name": "context",
-          "line": 364
+          "line": 370
         }
       ]
     },
@@ -34249,8 +34249,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
-      "lines": 212,
-      "sha256": "a3d5825f21280769e0eda54bee6e81701e51bbb32eaaea5f0fd68b72ecb5c7c9",
+      "lines": 216,
+      "sha256": "1a401251ed7078665f01aa996d0eefb1de4eab24b01299f9bdf1cd75bf0f25b6",
       "symbols": [
         {
           "name": "hasAuthoredMomentaryIdea",
@@ -34258,23 +34258,23 @@
         },
         {
           "name": "expressionContext",
-          "line": 125
+          "line": 129
         },
         {
           "name": "usesSeparateExpression",
-          "line": 186
+          "line": 190
         },
         {
           "name": "chatAction",
-          "line": 188
+          "line": 192
         },
         {
           "name": "groupIsExplicitlySilent",
-          "line": 203
+          "line": 207
         },
         {
           "name": "speechIntent",
-          "line": 208
+          "line": 212
         }
       ]
     },
@@ -37608,7 +37608,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
       "lines": 1465,
-      "sha256": "eecca70707d3e699e02c3db808473dc14b2c496eaf0cbe82f77270af7ab910e7",
+      "sha256": "0f340aa8fded359da3740ec65c43bee4dd2c641dc8627088658216bfa1e0b0e3",
       "symbols": [
         {
           "name": "MeetingReality",
@@ -40329,7 +40329,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactiveDecisionPrompt.kt",
       "lines": 160,
-      "sha256": "3501d4a21b0c4724a170afde3a3bc1859f2380e939abc90a259f843419978f64",
+      "sha256": "73af5ead0226aa439d153200fe2ceaa894d84a8457ac4a50e25d6b134e0fcebd",
       "symbols": []
     },
     {
@@ -54876,8 +54876,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/ProactiveQuietDecisionTest.kt",
-      "lines": 555,
-      "sha256": "3346b79839540547b3059c99f4ad211229093224f45d476ff440cd0428f5d89f",
+      "lines": 569,
+      "sha256": "877ea10801caff7d0f5f953a5b09c5792855c75cbd3e149ac962de3eb45618c1",
       "symbols": [
         {
           "name": "ProactiveQuietDecisionTest",
