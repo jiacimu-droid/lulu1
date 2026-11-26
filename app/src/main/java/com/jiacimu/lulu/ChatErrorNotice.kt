@@ -1,8 +1,10 @@
 package com.jiacimu.lulu
 
+internal fun sanitizeChatError(raw: String): String = raw.replace(Regex("(?i)Bearer\\s+[^\\s\"']+"), "Bearer [隐藏]")
+        .replace(Regex("sk-[A-Za-z0-9_-]{8,}"), "[密钥隐藏]").take(1000)
+
 internal fun chatErrorNotice(raw: String): String {
-    val message = raw.replace(Regex("(?i)Bearer\\s+[^\\s\"']+"), "Bearer [隐藏]")
-        .replace(Regex("sk-[A-Za-z0-9_-]{8,}"), "[密钥隐藏]").take(220)
+    val message = sanitizeChatError(raw)
     // These are failures AFTER a model response, not network/API outages.
     // Never hide their stage behind a generic "reply failed" notice.
     if (message.startsWith("已生成决定，但发送阶段未完成") ||
@@ -29,6 +31,9 @@ internal fun chatErrorNotice(raw: String): String {
         return "接口响应中断或超时，结果未能确认；可能已计费，本次未自动重试"
     }
     val hint = when {
+        Regex("(?i)insufficient_quota|quota[_ -](?:exceeded|exhausted)|quota.*(?:used up|depleted)|额度已耗尽|配额耗尽").containsMatchIn(message) -> "模型额度已用完"
+        Regex("(?i)Local ACP busy|local_acp_busy").containsMatchIn(message) -> "本地 CLI 正在处理其他请求"
+        Regex("(?i)resource_exhausted|resource exhausted").containsMatchIn(message) -> "上游资源或配额受限"
         Regex("(?i)insufficient|balance|quota exceeded|余额|额度不足|402").containsMatchIn(message) -> "账户余额或额度不足"
         Regex("(?i)no available|no channel|无可用|没有可用|渠道不可用").containsMatchIn(message) -> "没有可用模型渠道"
         Regex("401|403|(?i)unauthorized|invalid.*key").containsMatchIn(message) -> "账号密钥或访问权限不可用"
@@ -37,7 +42,9 @@ internal fun chatErrorNotice(raw: String): String {
         else -> "回复失败"
     }
     return when (hint) {
-        "回复失败" -> "回复暂时失败，点「回复」重试"
+        "回复失败" -> "回复暂时失败，详情见报错日志"
+        "模型额度已用完" -> "模型额度已用完，请等待额度恢复或手动更换模型"
+        "本地 CLI 正在处理其他请求" -> "本地 CLI 正在处理其他请求，稍后再试"
         else -> "$hint，请检查连接后重试"
     }
 }

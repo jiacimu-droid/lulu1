@@ -202,7 +202,21 @@ class LocalPerformanceRepository(context: Context) : PerformanceRepository {
         recordError(source = "系统", title = "", message = message)
     }
 
+    fun recordChatReplyError(message: String) {
+        appendError(source = "聊天回复", title = "聊天红框 · ${com.jiacimu.lulu.chatErrorNotice(message)}", message = message)
+    }
+
     suspend fun recordError(
+        source: String,
+        title: String,
+        message: String,
+        requestUrl: String? = null,
+        durationMillis: Long? = null,
+    ) {
+        appendError(source, title, message, requestUrl, durationMillis)
+    }
+
+    private fun appendError(
         source: String,
         title: String,
         message: String,

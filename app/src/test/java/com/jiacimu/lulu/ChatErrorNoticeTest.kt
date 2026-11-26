@@ -34,6 +34,23 @@ class ChatErrorNoticeTest {
         assertFalse(message.contains("点「回复」重试"))
     }
 
+    @Test fun redNoticeAndLogReceiveSameSanitizedFailure() {
+        val logged = mutableListOf<String>()
+        val task = ChatReplyTaskManager.TaskContext("persist-error-test", { message -> logged.add(message); Unit })
+        task.reportError("模型输出格式不完整 Bearer secret_token_here")
+        val visible = ChatReplyTaskManager.state("persist-error-test").lastError
+        assertEquals(visible, logged.single())
+        assertFalse(logged.single().contains("secret_token_here"))
+        assertTrue(chatErrorNotice(logged.single()).contains("格式未通过解析"))
+    }
+
+    @Test fun quotaIsDistinctFromBusyAndRateLimit() {
+        assertTrue(chatErrorNotice("HTTP 429 insufficient_quota").contains("额度已用完"))
+        assertTrue(chatErrorNotice("Local ACP busy").contains("CLI 正在处理"))
+        assertTrue(chatErrorNotice("HTTP 429 rate limit").contains("频率受限"))
+        assertTrue(chatErrorNotice("RESOURCE_EXHAUSTED").contains("资源或配额受限"))
+    }
+
     @Test fun secretTokensStayRedacted() {
         val hint = chatErrorNotice(
             "已生成决定，但发送阶段未完成：Bearer secret_token_here")
