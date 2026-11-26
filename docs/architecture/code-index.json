@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-26T05:15:20.128838+00:00",
-  "commit": "ea948b2d3788165f2eaa2d882c465b553af4715a",
+  "generatedAt": "2026-11-26T05:27:48.311562+00:00",
+  "commit": "aeecb12f06b2ca27d3478fbccd6416cc22e0c6f5",
   "branch": "main",
-  "sourceFingerprint": "50c25f9daa2a62306c968c24cf8c8faa2cf3519ce0950b17ff1c33520c0b167e",
+  "sourceFingerprint": "fee47a5c087a5d41890941d1db67f183f240c7abb15b31d0c4c8da97a7f292b3",
   "summary": {
     "files": 1567,
-    "lines": 337747,
+    "lines": 337721,
     "symbols": 4911
   },
   "symbolIndex": {
@@ -10717,7 +10717,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt",
-        "line": 228
+        "line": 243
       }
     ],
     "CompanionOnlineReason": [
@@ -14573,13 +14573,13 @@
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3292
+        "line": 3291
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4055
+        "line": 4054
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -30032,8 +30032,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluCapabilitiesScreen.kt",
-      "lines": 870,
-      "sha256": "51cc934bcd6c5d189bc1df3fc809c2d83508ff9eec6a2b30c7280ba2ad1d3470",
+      "lines": 816,
+      "sha256": "09c17ec198af06398cfddce40ca4aeaa0acbc4b28d12721f1c1de6399514dc02",
       "symbols": [
         {
           "name": "LuluCapabilitiesScreen",
@@ -33660,8 +33660,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/BackgroundCompanionService.kt",
-      "lines": 234,
-      "sha256": "de56192e9eeb9512ebab3df35e7490051ca6537adfd59d3be7491fce31106c50",
+      "lines": 235,
+      "sha256": "5e5742a671517eb3a9526aa3e3188cbccb4eecaa1e1c5f8330de5847f6dd7160",
       "symbols": [
         {
           "name": "BackgroundCompanionStatus",
@@ -40323,8 +40323,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 4122,
-      "sha256": "e6472f5ce38bd07bef7b8028d2fa9ada72399194c666a7238caef067afa97ef3",
+      "lines": 4121,
+      "sha256": "82e08eb93757bc66a15aeceb168acc2cda7db7d7254241064188519aefcda334",
       "symbols": [
         {
           "name": "ProactivePerceptionRuntime",
@@ -40356,11 +40356,11 @@
         },
         {
           "name": "awaitsReadReply",
-          "line": 3292
+          "line": 3291
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 4055
+          "line": 4054
         }
       ]
     },
@@ -41670,12 +41670,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt",
-      "lines": 354,
-      "sha256": "7cff18c915790ef82ea3bdadd8fa381980c9389e5cdbf31cd40038c53096898e",
+      "lines": 382,
+      "sha256": "63647b6476f14f4119002d4be166b535a03127bd224c3cf4953d1aba9f6c2add",
       "symbols": [
         {
           "name": "age",
-          "line": 228
+          "line": 243
         }
       ]
     },
