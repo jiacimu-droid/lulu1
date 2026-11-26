@@ -209,9 +209,10 @@ internal fun SoupComposer(
     error: String,
     keyboardRequest: Int,
 ) {
-    var typing by remember(room.id, keyboardRequest) { mutableStateOf(keyboardRequest > 0) }
+    val typing = live.composerVisible
+    LaunchedEffect(room.id, keyboardRequest) { if (keyboardRequest > 0) live.composerVisible = true }
     var showInputModes by remember(room.id) { mutableStateOf(false) }
-    val voicePanel = (live.mic.active || live.companionAudioEnabled) && !typing
+    val voicePanel = !typing
     val inputFocus = remember { FocusRequester() }
     val onGameTextFocus = LocalGameTextInputFocused.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -250,7 +251,7 @@ internal fun SoupComposer(
                         }
                     }
                 }
-                if (live.mic.partial.isNotBlank()) {
+                if (typing && live.mic.partial.isNotBlank()) {
                     val partial = live.mic.partial
                     Text("你 · $partial", Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
                         color = SoupTableColors.text, fontSize = 14.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
@@ -276,65 +277,8 @@ internal fun SoupComposer(
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    val micActive = live.mic.active
-                    val speakerOn = live.companionAudioEnabled
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Surface(
-                            onClick = {
-                                if (!micActive) typing = false
-                                live.setMicrophoneEnabled(!micActive)
-                            },
-                            shape = CircleShape,
-                            color = if (micActive) SoupTableColors.gold else SoupTableColors.background,
-                            modifier = Modifier.size(44.dp),
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(if (micActive) Icons.Outlined.Mic else Icons.Outlined.MicOff,
-                                    if (micActive) "关闭我的麦克风" else "开启我的麦克风",
-                                    tint = if (micActive) Color.White else SoupTableColors.gold)
-                            }
-                        }
-                        Text("我说话", color = SoupTableColors.muted, fontSize = 10.sp)
-                    }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Surface(
-                            onClick = { live.changeCompanionAudioEnabled(!speakerOn) },
-                            shape = CircleShape,
-                            color = if (speakerOn) SoupTableColors.green else SoupTableColors.background,
-                            modifier = Modifier.size(44.dp),
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(if (speakerOn) Icons.Outlined.VolumeUp else Icons.Outlined.VolumeOff,
-                                    if (speakerOn) "关闭角色语音，只显示文字" else "开启角色语音播放",
-                                    tint = if (speakerOn) Color.White else SoupTableColors.green)
-                            }
-                        }
-                        Text(if (speakerOn) "角色语音" else "角色文字",
-                            color = SoupTableColors.muted, fontSize = 10.sp)
-                    }
                     if (voicePanel) {
-                        Column(Modifier.weight(1f)) {
-                            Text(when {
-                                live.companionSpeaking -> "正在说话"
-                                micActive -> "我正在说话"
-                                speakerOn -> "角色语音已开启"
-                                else -> "麦克风已静音"
-                            }, color = SoupTableColors.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                            val detail = when {
-                                live.companionSpeaking -> if (micActive) "语音播放结束后恢复收音" else "麦克风已静音"
-                                room.pendingSpeech.isNotEmpty() && !busy -> live.mic.status
-                                busy -> "正在处理这轮对话…"
-                                live.mic.status.isNotBlank() && live.mic.status != "连麦中 · 直接说话" &&
-                                    live.mic.status != "麦克风已关闭" -> live.mic.status
-                                micActive -> if (room.guessers.isEmpty()) "直接说出你的问题" else "和队友聊，或直接问主持人"
-                                else -> "点一下麦克风继续说"
-                            }
-                            Text(detail, color = SoupTableColors.muted, fontSize = 12.sp, maxLines = 2,
-                                overflow = TextOverflow.Ellipsis)
-                        }
-                        IconButton(onClick = { typing = true }) {
-                            Icon(Icons.Outlined.Keyboard, "打开文字输入", tint = SoupTableColors.text)
-                        }
+                        GameTalkBar(live, modifier = Modifier.weight(1f), showComposer = false)
                     } else {
                         OutlinedTextField(
                             value = input, onValueChange = onInput,
@@ -357,7 +301,7 @@ internal fun SoupComposer(
                     }
                 }
                 if (!voicePanel && busy) {
-                    Text("正在处理这轮对话…", Modifier.padding(start = 56.dp, top = 3.dp),
+                    Text("正在处理这轮对话…", Modifier.padding(top = 3.dp),
                         color = SoupTableColors.muted, fontSize = 11.sp)
                 }
             }
