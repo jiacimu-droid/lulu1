@@ -7,7 +7,9 @@ import com.jiacimu.lulu.core.LexiconStatus
 
 object LexiconMemoryContext {
     fun select(characterId: String, query: String): List<LexiconEntry> {
-        val taskEntries = CommitmentTaskStore.active(characterId).mapNotNullTo(mutableSetOf()) { it.lexiconEntryId }
+        val taskEntries = CommitmentTaskStore.snapshot(characterId).flatMap {
+            listOfNotNull(it.lexiconEntryId, "scheduled-task-${it.id}")
+        }.toSet()
         val entries = LuluRepositories.lexicon.snapshot(characterId)
             .filter { lexiconHasLiveSources(it) }
             .filterNot { it.id in taskEntries }
