@@ -818,8 +818,8 @@ internal fun WorldBodyEditorDialog(walletId:String,onDismiss:()->Unit) {
             Box(Modifier.fillMaxWidth(),contentAlignment=androidx.compose.ui.Alignment.Center){
                 com.jiacimu.lulu.games.GameCharacterPawn(null,"我",false,1f,modifier=Modifier.size(104.dp,154.dp),appearance=initial.copy(hairStyle=hair,hairColor=color,skinTone=skin,faceStyle=face),identity=walletId,coat=Color(0xFFBD8F9F),direction=previewDirection)
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.Center) {
-                listOf("正面" to com.jiacimu.lulu.games.WorldFacing.FRONT, "侧面" to com.jiacimu.lulu.games.WorldFacing.RIGHT, "背面" to com.jiacimu.lulu.games.WorldFacing.BACK).forEach { (label, direction) ->
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement=Arrangement.spacedBy(3.dp)) {
+                listOf("正面" to com.jiacimu.lulu.games.WorldFacing.FRONT, "左斜侧" to com.jiacimu.lulu.games.WorldFacing.LEFT, "右斜侧" to com.jiacimu.lulu.games.WorldFacing.RIGHT, "背面" to com.jiacimu.lulu.games.WorldFacing.BACK).forEach { (label, direction) ->
                     FilterChip(selected=previewDirection==direction, onClick={previewDirection=direction}, label={Text(label)}, modifier=Modifier.padding(horizontal=3.dp))
                 }
             }
