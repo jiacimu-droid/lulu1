@@ -172,7 +172,7 @@ internal object HomeLocationAwareness {
                 (com.jiacimu.lulu.system.LuluAmapLocation.enabled(context) && fix.provider != com.jiacimu.lulu.system.LuluAmapLocation.PROVIDER)) {
                 roles.forEach { role -> rolePrefs(context, role).edit().putString("observed", Zone.Unknown.name)
                     .remove("candidate").remove("candidateAt").apply() }
-                status(context, "等待可靠定位（精度需100米以内）；不推断离家或返回")
+                status(context, "等待可靠定位 · 误差需≤100米")
                 return@synchronized
             }
             for (role in roles) {
