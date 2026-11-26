@@ -30,6 +30,23 @@ internal object LocalWhisperModels {
         context.getSharedPreferences("lulu_advanced_settings", 0).getString("local_whisper_model", null)
     )
 
+    // Separate persisted choice; reuse the existing downloaded files, not another copy.
+    @Synchronized fun selectedForWake(context: Context): Model {
+        val prefs = context.getSharedPreferences("lulu_voice_wake", Context.MODE_PRIVATE)
+        val saved = prefs.getString("wake_whisper_model", null)
+        if (saved != null) return Model.from(saved)
+        val previous = selected(context)
+        val initial = if (installedFile(context, previous) != null) previous
+            else Model.entries.firstOrNull { installedFile(context, it) != null } ?: Model.TINY
+        prefs.edit().putString("wake_whisper_model", initial.id).apply()
+        return initial
+    }
+
+    fun selectForWake(context: Context, model: Model) {
+        context.getSharedPreferences("lulu_voice_wake", Context.MODE_PRIVATE)
+            .edit().putString("wake_whisper_model", model.id).apply()
+    }
+
     private fun directory(context: Context) = File(context.filesDir, "whisper_models")
 
     private fun target(context: Context, model: Model) =
