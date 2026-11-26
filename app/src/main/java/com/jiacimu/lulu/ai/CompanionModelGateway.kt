@@ -917,6 +917,10 @@ class CompanionModelGateway(
                 if (budget.worldDetails) DigitalWorldStore.contextFor(characterId) + "\n" +
                     DigitalWorldLifeEventStore.contextFor(characterId)
                 else com.jiacimu.lulu.data.PromptContextPolicy.compactWorld(characterId)
+            } else if ((leanExpression && contextMode == CompanionContextMode.Full ||
+                effectiveMode == CompanionContextMode.CharacterAndScenario) &&
+                DigitalLifeProfileStore.isEnabled(characterId)) {
+                DigitalWorldStore.personalEconomyContext(characterId)
             } else ""
             // The same observed conversation continuity is delivered to chat,
             // calls, meetings and autonomous Full-mode decisions. Channel
