@@ -185,6 +185,18 @@ class ProactiveQuietDecisionTest {
         }
     }
 
+    @Test fun currentUnverifiedDutyPrecedesFutureActivitiesEvenInSmallWorkingSet() {
+        val now = java.time.Instant.parse("2026-11-26T20:20:00Z")
+        val later = CommitmentTask(id = "later", characterId = "role",
+            goal = "未来的计划", status = CommitmentTaskStatus.Scheduled,
+            dueAt = now.plusSeconds(21600))
+        val unresolved = CommitmentTask(id = "unresolved", characterId = "role",
+            goal = "需要确认实际效果的责任", status = CommitmentTaskStatus.WaitingForFeedback,
+            dueAt = null)
+        assertEquals(listOf("unresolved", "later"),
+            PersistentResponsibilityAttention.select(listOf(later, unresolved), now).map { it.id })
+    }
+
     @Test fun undatedResponsibilitiesStayInFiveMinuteAttentionBehindManyScheduledTasks() {
         val now = java.time.Instant.parse("2026-11-13T00:00:00Z")
         val future = (1..18).map { index ->

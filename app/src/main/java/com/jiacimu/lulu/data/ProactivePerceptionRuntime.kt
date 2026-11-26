@@ -1159,6 +1159,35 @@ object ProactivePerceptionRuntime {
                 appendLine("\n【用户现实设备与用户状态感知层】")
                 appendLine("重要归属：下面的电量、前台应用、通知、位置、健康/手环和学习信息都属于用户本人或用户正在使用的现实设备，不属于角色自己的手机或身体。")
                 appendLine("触发来源：$trigger")
+                // Read current user facts and existing duties together before optional life plans.
+                appendLine(deviceContext)
+                val openCommitments = CommitmentTaskStore.active(characterId)
+                // Keep independent undated responsibilities in the SAME paid
+                // perception/expiry decision, even behind many earlier alarms.
+                val focusedCommitments = PersistentResponsibilityAttention.select(openCommitments, now)
+                if (openCommitments.size > focusedCommitments.size)
+                    appendLine("【已承担责任持续记挂】共有${openCommitments.size}项进行中的责任，本轮阅读其中${focusedCommitments.size}项；未展示的责任仍持久保存，下一次自然感知轮换查看，不表示已经放弃或完成。")
+                // The authoritative id/goal/condition/status/last receipt list is
+                // supplied just below. Preserve attention-specific phases and
+                // previous attempts without billing the same goal/receipt twice.
+                ActiveCommitmentAttention.render(focusedCommitments, now, summaryAlreadyListed = true)
+                    .takeIf(String::isNotBlank)?.let(::appendLine)
+                if (openCommitments.isNotEmpty()) {
+                    appendLine("【当前已承担的目标与统一验收入口】")
+                    // The Full gateway renders ALL authoritative task fields, including
+                    // repeat and clock progress. Keep the focus identity and extra
+                    // verification evidence here, not a second truncated task record.
+                    focusedCommitments.forEach { task ->
+                        appendLine("本轮重点核对 taskId=${task.id}（完整目标、条件、时刻、状态和回执见统一未完成责任栏）")
+                    }
+                    appendLine("【按各自任务证据模式核对，不能见到一个事件ID就假定能结案】")
+                    appendLine("这些只是来源/类型初筛候选，不保证语义上满足目标。只有自己判断真实结果满足完成条件后，才能使用 tool=verify_commitment,args={taskId:原任务ID,completionEvidenceIds:[实际存在且相关的事件ID],verificationReason:证据如何真正支持目标}。若无合适证据不要空试验收，先调查、继续行动、等待或复查。")
+                    val recentCommitmentEvidence = SharedExperienceTimeline.recentEvents(characterId, 160)
+                    focusedCommitments.forEach { task ->
+                        appendLine(CommitmentOutcomeVerification.candidateContext(task, recentCommitmentEvidence))
+                    }
+                    appendLine("若最新事实显示目标仍有现实需要，比较等待代价与当前可行行动；不能仅因无回复、猜测对方在忙或其他个人计划而搁置。可选择此刻行动、观察或有实际依据的复查。选择 tool=schedule_commitment_review,args={taskId:原任务ID,at:本人选定的未来带时区ISO时间,reason:还缺什么证据、为什么此刻等待而非行动、这段等待会不会挤压原目标} 时，依据真实行动/结果时效与届时可获得的新事实来选时间，别默认半小时或仅为了显得在关心而安排一次无变化的检查。复查只唤醒同一角色重新判断，不会自动重拨电话或替代真正达标。")
+                }
                 lifeAttention.takeIf(String::isNotBlank)?.let(::appendLine)
                 appendLine("【你自己的数字手机 · 不是用户的Android设备】")
                 appendLine(CharacterPhoneInbox.modelContext(characterId, phoneUnread))
@@ -1217,7 +1246,6 @@ object ProactivePerceptionRuntime {
                     appendLine("不能为此复盘新造已经和好、用户正在伤心之类的事实。不勉强永久在线。")
                 }
                 if (awakeReflection) appendLine("【在线状态】本人仍在本轮在线感知中。")
-                appendLine(deviceContext)
                 appendLine(CapabilityRegistry.screenVisionContext(appContext, characterId))
                 appendLine(CapabilityRegistry.phoneOperationContext(appContext, characterId))
                 // Same actual registered action directory for an incoming private
@@ -1233,33 +1261,6 @@ object ProactivePerceptionRuntime {
                     .takeIf(String::isNotBlank)?.let(::appendLine)
                 appendLine(com.jiacimu.lulu.SelfTodoRoleRead.followThroughGuidance)
                 appendLine(com.jiacimu.lulu.ai.JevDirections.context())
-                val openCommitments = CommitmentTaskStore.active(characterId)
-                // Keep independent undated responsibilities in the SAME paid
-                // perception/expiry decision, even behind many earlier alarms.
-                val focusedCommitments = PersistentResponsibilityAttention.select(openCommitments, now)
-                if (openCommitments.size > focusedCommitments.size)
-                    appendLine("【已承担责任持续记挂】共有${openCommitments.size}项进行中的责任，本轮阅读其中${focusedCommitments.size}项；未展示的责任仍持久保存，下一次自然感知轮换查看，不表示已经放弃或完成。")
-                // The authoritative id/goal/condition/status/last receipt list is
-                // supplied just below. Preserve attention-specific phases and
-                // previous attempts without billing the same goal/receipt twice.
-                ActiveCommitmentAttention.render(focusedCommitments, now, summaryAlreadyListed = true)
-                    .takeIf(String::isNotBlank)?.let(::appendLine)
-                if (openCommitments.isNotEmpty()) {
-                    appendLine("【当前已承担的目标与统一验收入口】")
-                    // The Full gateway renders ALL authoritative task fields, including
-                    // repeat and clock progress. Keep the focus identity and extra
-                    // verification evidence here, not a second truncated task record.
-                    focusedCommitments.forEach { task ->
-                        appendLine("本轮重点核对 taskId=${task.id}（完整目标、条件、时刻、状态和回执见统一未完成责任栏）")
-                    }
-                    appendLine("【按各自任务证据模式核对，不能见到一个事件ID就假定能结案】")
-                    appendLine("这些只是来源/类型初筛候选，不保证语义上满足目标。只有自己判断真实结果满足完成条件后，才能使用 tool=verify_commitment,args={taskId:原任务ID,completionEvidenceIds:[实际存在且相关的事件ID],verificationReason:证据如何真正支持目标}。若无合适证据不要空试验收，先调查、继续行动、等待或复查。")
-                    val recentCommitmentEvidence = SharedExperienceTimeline.recentEvents(characterId, 160)
-                    focusedCommitments.forEach { task ->
-                        appendLine(CommitmentOutcomeVerification.candidateContext(task, recentCommitmentEvidence))
-                    }
-                    appendLine("若尚无完成证据，可自主选此刻行动、观察、暂缓或稍后复查。选择 tool=schedule_commitment_review,args={taskId:原任务ID,at:本人选定的未来带时区ISO时间,reason:还缺什么证据、为什么此刻等待而非行动、这段等待会不会挤压原目标} 时，依据真实行动/结果时效与届时可获得的新事实来选时间，别默认半小时或仅为了显得在关心而安排一次无变化的检查。复查只唤醒同一角色重新判断，不会自动重拨电话或替代真正达标。")
-                }
                 com.jiacimu.lulu.system.LuluStudyWatch.proactiveOpportunity(appContext, characterId, now.toEpochMilli())
                     .takeIf(String::isNotBlank)?.let(::appendLine)
                 com.jiacimu.lulu.system.LuluStudyWatch.context(appContext, characterId, now)
