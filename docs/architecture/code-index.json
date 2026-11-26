@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-26T08:14:53.198990+00:00",
-  "commit": "5cbbc943f333ee35174185d9212daa03c4d686c1",
+  "generatedAt": "2026-11-26T08:38:15.710759+00:00",
+  "commit": "4ce2539f5977f67a88e566057fb956a07e2ba390",
   "branch": "main",
-  "sourceFingerprint": "17a1cc49e4d9ef084c936c149aa07918c1525714c8e2ecdbbfff4ac58acdb5f1",
+  "sourceFingerprint": "52d33465731ac4c1ca9854e4c68290167c3f9b44853846ad4b73c480dfa32d13",
   "summary": {
     "files": 1568,
-    "lines": 338770,
+    "lines": 338801,
     "symbols": 4925
   },
   "symbolIndex": {
@@ -32827,8 +32827,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt",
-      "lines": 837,
-      "sha256": "c1d32a633b773666af7fd3a7ee19531ad57888588b479f612dfa1739b48a28c1",
+      "lines": 868,
+      "sha256": "56416e7f90d2e48bdaa1d30941b0a47a1cd183d62521d2abdb88f876e3409d34",
       "symbols": [
         {
           "name": "p",
