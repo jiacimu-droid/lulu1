@@ -760,7 +760,7 @@
 | `app/src/main/java/com/jiacimu/lulu/games/GameCoopPacing.kt` | 107 | 10 |
 | `app/src/main/java/com/jiacimu/lulu/games/GameInvitationContinuity.kt` | 98 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/games/GameLiveBoardDecisions.kt` | 109 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/games/GameLiveSession.kt` | 328 | 7 |
+| `app/src/main/java/com/jiacimu/lulu/games/GameLiveSession.kt` | 289 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/games/GameLobbyScenery.kt` | 288 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/GameLocalRankings.kt` | 129 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/games/GameMemoryDecision.kt` | 60 | 0 |
@@ -836,7 +836,7 @@
 | `app/src/main/java/com/jiacimu/lulu/games/SoupHostGuide.kt` | 32 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt` | 527 | 16 |
 | `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt` | 808 | 16 |
-| `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupTable.kt` | 557 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupTable.kt` | 501 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/WorldFollowPath.kt` | 56 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt` | 304 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/games/YachtMatchSnapshot.kt` | 95 | 3 |

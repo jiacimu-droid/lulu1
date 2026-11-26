@@ -2549,7 +2549,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GameLiveSession.kt",
-        "line": 130
+        "line": 174
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/IslandCompanionVoice.kt",
@@ -3231,7 +3231,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt",
-        "line": 476
+        "line": 513
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/games/YachtMatchContinuityTest.kt",
@@ -17297,37 +17297,37 @@
     "setMicrophoneEnabled": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GameLiveSession.kt",
-        "line": 81
+        "line": 122
       }
     ],
     "changeCompanionAudioEnabled": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GameLiveSession.kt",
-        "line": 91
+        "line": 132
       }
     ],
     "receiveOwner": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GameLiveSession.kt",
-        "line": 100
+        "line": 141
       }
     ],
     "companionSaid": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GameLiveSession.kt",
-        "line": 111
+        "line": 153
       }
     ],
     "fixedHostSaid": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GameLiveSession.kt",
-        "line": 123
+        "line": 166
       }
     ],
     "connectAudio": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GameLiveSession.kt",
-        "line": 137
+        "line": 181
       }
     ],
     "typeFor": [
@@ -44035,36 +44035,36 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/GameLiveSession.kt",
-      "lines": 328,
-      "sha256": "aa398f6f2bff8d24c60a9b2fb007791becab8022cad106c4b82f39cb6d5ddbaf",
+      "lines": 289,
+      "sha256": "4e49fbce8f9c97bdd416890f66c3e7a3c5509edaa3c7e196dcc29bc1352af3a0",
       "symbols": [
         {
           "name": "setMicrophoneEnabled",
-          "line": 81
+          "line": 122
         },
         {
           "name": "changeCompanionAudioEnabled",
-          "line": 91
+          "line": 132
         },
         {
           "name": "receiveOwner",
-          "line": 100
+          "line": 141
         },
         {
           "name": "companionSaid",
-          "line": 111
+          "line": 153
         },
         {
           "name": "fixedHostSaid",
-          "line": 123
+          "line": 166
         },
         {
           "name": "close",
-          "line": 130
+          "line": 174
         },
         {
           "name": "connectAudio",
-          "line": 137
+          "line": 181
         }
       ]
     },
@@ -45820,8 +45820,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallGameScreen.kt",
-      "lines": 920,
-      "sha256": "5e0a4b6117bd92b371f06f86a117bc4c2fc4ae5f5543d5f306565edfdc44872c",
+      "lines": 923,
+      "sha256": "24da2d1aa6f106dbc497adbed699c5ad2154928ae2116e427c2f58f7cad11691",
       "symbols": [
         {
           "name": "refresh",
@@ -46285,8 +46285,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupTable.kt",
-      "lines": 557,
-      "sha256": "b320ae774a551b19c40fc40eddc2cff3c521accaaa3f52a135a44670268c4561",
+      "lines": 501,
+      "sha256": "108b0c809ddde6deffd716034df913cb8303f10ef5d600ce7963799760d07963",
       "symbols": []
     },
     {
@@ -57016,8 +57016,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt",
-      "lines": 494,
-      "sha256": "1a8bfc11e8a27b44d25f501a5a172db781c921e93d7e29bd6150a60bd5e74f25",
+      "lines": 531,
+      "sha256": "dc51d5a5b52902ed5bcaa9de1d8ef5715c494157ea3520831c6e5d1bd0e74ce7",
       "symbols": [
         {
           "name": "SkyfallLedgerTest",
@@ -57025,7 +57025,7 @@
         },
         {
           "name": "record",
-          "line": 476
+          "line": 513
         }
       ]
     },
