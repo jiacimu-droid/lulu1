@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-26T05:34:39.215512+00:00",
-  "commit": "942484540509dedbff9b920bfce23106a5e937d6",
+  "generatedAt": "2026-11-26T05:35:40.943483+00:00",
+  "commit": "9ba60ee1dcc81e3f48b1bbd000e0972067d1d0ab",
   "branch": "main",
-  "sourceFingerprint": "914e3903755841c7700f40e9eae4947074756bbd407f0c563a213e4808e84aef",
+  "sourceFingerprint": "511b8a183fa661ddc880deb42d2e4744d18304fe329d8dcdd6ce82abdf30d0b1",
   "summary": {
     "files": 1567,
-    "lines": 337939,
+    "lines": 337966,
     "symbols": 4913
   },
   "symbolIndex": {
@@ -663,7 +663,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldLiveScene.kt",
-        "line": 43
+        "line": 46
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
@@ -2079,7 +2079,7 @@
     "observe": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldVisitorAwareness.kt",
-        "line": 55
+        "line": 56
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DeviceSituationHistory.kt",
@@ -2105,7 +2105,7 @@
     "locationArrival": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldVisitorAwareness.kt",
-        "line": 91
+        "line": 101
       }
     ],
     "payload": [
@@ -11597,7 +11597,7 @@
     "witnessed": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldLiveScene.kt",
-        "line": 38
+        "line": 41
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/GroupSocialOpportunity.kt",
@@ -28813,8 +28813,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldVisitorAwareness.kt",
-      "lines": 137,
-      "sha256": "5214d5d19330818aa1b1f90f2cf7a4185165782b3ea2cbc17e157952f80c6632",
+      "lines": 147,
+      "sha256": "d1ffeb5d2928c6e526d59c1cbb8dedb6e02a9b53417fb883b1e965aaa176b358",
       "symbols": [
         {
           "name": "observeAction",
@@ -28826,11 +28826,11 @@
         },
         {
           "name": "observe",
-          "line": 55
+          "line": 56
         },
         {
           "name": "locationArrival",
-          "line": 91
+          "line": 101
         }
       ]
     },
@@ -37353,16 +37353,16 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldLiveScene.kt",
-      "lines": 157,
-      "sha256": "d6bbce6a49c14d96d31360863cad173bbc7250543f18fa6069d85e91b63c45de",
+      "lines": 174,
+      "sha256": "abdb3387e564add56f11738e6281fa792133521e3cce475b047136e3d5b03dbf",
       "symbols": [
         {
           "name": "witnessed",
-          "line": 38
+          "line": 41
         },
         {
           "name": "context",
-          "line": 43
+          "line": 46
         }
       ]
     },
