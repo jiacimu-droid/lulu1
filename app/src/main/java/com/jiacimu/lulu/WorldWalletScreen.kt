@@ -157,7 +157,7 @@ internal fun WorldWalletScreen(walletId: String, ownerName: String) {
     var clock by remember { mutableLongStateOf(0L) }
     LaunchedEffect(walletId) { while (true) { kotlinx.coroutines.delay(60_000); clock++ } }
     val view = remember(walletId, ownerName, revision, clock) { ledger.walletView(walletId, ownerName) }
-    var period by remember(walletId) { mutableIntStateOf(0) }
+    var period by remember(walletId) { mutableIntStateOf(3) }
     var category by remember(walletId) { mutableIntStateOf(0) }
     var selected by remember(walletId) { mutableStateOf<SkyfallLedger.WorldTransaction?>(null) }
     val zone = ZoneId.systemDefault()
@@ -206,7 +206,8 @@ internal fun WorldWalletScreen(walletId: String, ownerName: String) {
             Spacer(Modifier.height(8.dp))
             WalletSegments(listOf("全部收支", "转账", "礼物"), category) { category = it }
         }
-        if (visible.isEmpty()) item {
+        val old = view.rows.filter { it.at <= 0 && (category == 0 || category == 1 && it.kind == "transfer" || category == 2 && it.kind == "gift") }
+        if (visible.isEmpty() && old.isEmpty()) item {
             Box(Modifier.fillMaxWidth().padding(vertical = 28.dp), contentAlignment = Alignment.Center) {
                 Text("本时段暂无记录", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -215,9 +216,8 @@ internal fun WorldWalletScreen(walletId: String, ownerName: String) {
             item { Text(day.toString(), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             items(entries, key = { it.id }) { row -> WalletTransactionRow(row, walletId) { selected = row } }
         }
-        val old = view.rows.filter { it.at <= 0 && (category == 0 || category == 1 && it.kind == "transfer" || category == 2 && it.kind == "gift") }
         if (old.isNotEmpty()) {
-            item { Text("旧记录 · 未知日期", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            item { Text("历史结转与旧记录 · 日期未知，不计入本期收支", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             items(old, key = { it.id }) { WalletTransactionRow(it, walletId) { selected = it } }
         }
     }
@@ -260,7 +260,7 @@ private fun WalletTransactionRow(row: SkyfallLedger.WorldTransaction, walletId: 
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(row.label, fontWeight = FontWeight.Medium, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 val other = if (row.from == walletId) row.to else row.from
-                val detail = listOf(walletName(other), row.note, if (row.at > 0) Instant.ofEpochMilli(row.at).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm")) else "").filter { it.isNotBlank() }.joinToString(" · ")
+                val detail = listOf(if (row.kind == "historical_balance") "" else walletName(other), row.note, if (row.at > 0) Instant.ofEpochMilli(row.at).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm")) else "").filter { it.isNotBlank() }.joinToString(" · ")
                 if (detail.isNotBlank()) Text(detail, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -489,7 +489,8 @@ internal fun WorldMoneyCard(row: SkyfallLedger.WorldTransaction, modifier: Modif
 private fun WorldTransactionDetail(row: SkyfallLedger.WorldTransaction, onDismiss: () -> Unit) {
     val transfer = row.kind == "transfer"
     val gift = row.kind == "gift"
-    val title = if (transfer) "转账详情" else if (gift) "礼物详情" else "交易详情"
+    val historical = row.kind == "historical_balance"
+    val title = if (historical) "历史余额差额" else if (transfer) "转账详情" else if (gift) "礼物详情" else "交易详情"
     val colors = MaterialTheme.colorScheme
     WorldChatDialog(title, onDismiss, fixedFooter = {
         WorldPrimaryButton(onClick = onDismiss, label = "完成")
@@ -501,10 +502,10 @@ private fun WorldTransactionDetail(row: SkyfallLedger.WorldTransaction, onDismis
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                         WorldReceiptMark(!gift, Modifier.size(30.dp), inverse = true)
-                        Text(if (transfer) "数字币转账" else if (gift) "家园礼物" else "数字币交易",
+                        Text(if (historical) "旧账本核对" else if (transfer) "数字币转账" else if (gift) "家园礼物" else "数字币交易",
                             modifier = Modifier.weight(1f), fontSize = 12.sp,
                             color = WalletOnAccent.copy(alpha = .9f))
-                        Text(if (transfer) "已到账" else if (gift) "已送达" else "已记录",
+                        Text(if (historical) "来源未知" else if (transfer) "已到账" else if (gift) "已送达" else "已记录",
                             fontSize = 12.sp, fontWeight = FontWeight.Medium)
                     }
                     val total = if (gift) row.label else "%,d".format(if (transfer) -row.amount else row.delta)
@@ -516,7 +517,8 @@ private fun WorldTransactionDetail(row: SkyfallLedger.WorldTransaction, onDismis
         }
         val date = if (row.at > 0) Instant.ofEpochMilli(row.at).atZone(ZoneId.systemDefault())
             .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")) else "未知"
-        val fields = listOf("付款方" to walletName(row.from), "收款方" to walletName(row.to),
+        val fields = if (historical) listOf("所属钱包" to walletName(row.from), "原始日期" to "未知")
+        else listOf("付款方" to walletName(row.from), "收款方" to walletName(row.to),
             "交易时间" to date).filter { it.second.isNotBlank() }
         Column(Modifier.fillMaxWidth().padding(horizontal = 2.dp)) {
             fields.forEachIndexed { index, (label, value) ->
