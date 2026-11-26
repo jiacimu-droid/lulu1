@@ -37,6 +37,15 @@ internal object DigitalWorldActivityStateStore {
         }
     }
 
+    @Synchronized
+    internal fun activeWorkContext(characterId: String): String {
+        val activity = runCatching { JSONObject(prefs?.getString("activity:$characterId", "{}").orEmpty()) }.getOrNull()
+            ?: return ""
+        val job = DigitalWorldEconomy.job(activity.optString("activityId")) ?: return ""
+        if (activity.optString("status") != "active" || DigitalWorldStore.locationOf(characterId) != job.place) return ""
+        return "正在${job.name}，计划结束=${activity.optString("plannedEndAt")}；预计工资${job.pay}数字币尚未到账。提前离开会中断工作；可以继续聊天。"
+    }
+
     internal fun cafeServiceContext(now: Instant): String =
         availableBarista(now)?.let { "店员${it.name}当前清醒在岗，可以点单" }
             ?: "当前无可接待的店员，仅自助台温水和饼干可领取"

@@ -241,4 +241,28 @@ class DigitalWorldActivityTransitionTest {
         assertEquals("completed", saved.getString("status"))
         assertEquals(now.plusSeconds(1_800).toString(), saved.getString("endedAt"))
     }
+    @Test fun economicPerceptionTracksOwnLiveBalanceAndLocalPrices() {
+        val ledger = com.jiacimu.lulu.games.SkyfallLedger(context)
+        val wallet = "role:$role"
+        val initial = ledger.wallet(wallet, "活动交接测试")
+        val first = DigitalWorldStore.personalEconomyContext(role, now)
+        assertTrue(first.contains("本人数字币余额=$initial 数字币"))
+        assertFalse(first.contains("眼前咖啡角菜单"))
+        assertFalse(first.contains("眼前生活商店价签"))
+        assertTrue(ledger.credit(wallet, "活动交接测试", 137, "perception-test-$role"))
+        val after = ledger.wallet(wallet, "活动交接测试")
+        assertTrue(PromptContextPolicy.compactWorld(role).contains("本人数字币余额=$after 数字币"))
+        assertTrue(DigitalWorldStore.performAction(role, "visit_public_place",
+            JSONObject().put("locationCode", DigitalWorldPublicPlaces.CAFE), now.plusSeconds(10)).success)
+        val cafe = DigitalWorldStore.personalEconomyContext(role, now.plusSeconds(10))
+        assertTrue(cafe.contains("眼前咖啡角菜单"))
+        assertTrue(cafe.contains("热咖啡24币"))
+        assertFalse(cafe.contains("眼前生活商店价签"))
+        assertTrue(DigitalWorldStore.performAction(role, "visit_public_place",
+            JSONObject().put("locationCode", DigitalWorldPublicPlaces.SHOP), now.plusSeconds(20)).success)
+        val shop = DigitalWorldStore.personalEconomyContext(role, now.plusSeconds(20))
+        assertTrue(shop.contains("眼前生活商店价签"))
+        assertTrue(shop.contains("栗色短外套260币"))
+        assertFalse(shop.contains("眼前咖啡角菜单"))
+    }
 }
