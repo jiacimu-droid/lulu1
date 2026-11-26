@@ -23,7 +23,7 @@ internal fun GameCharacterPawn(
     val motion = rememberInfiniteTransition(label = "pixel-person")
     val walk = motion.animateFloat(-1f, 1f, infiniteRepeatable(tween(if (moving) 220 else 1000), RepeatMode.Reverse), label = "step").value
     Canvas(modifier.size(width = if (pose == ResidentPose.LIE) 95.dp else 62.dp, height = 92.dp)) {
-        val unit = minOf(size.width / 40f, size.height / 66f)
+        val unit = minOf(size.width / 40f, size.height / 76f)
         val foot = Offset(size.width * .5f, size.height * if (pose == ResidentPose.SIT) .78f else if (pose == ResidentPose.LIE) .66f else .91f)
         drawOval(Color(0xFF42352D).copy(alpha = .18f), Offset(foot.x - unit * 11f, foot.y - unit * 2f), androidx.compose.ui.geometry.Size(unit * 22f, unit * 4f))
         withTransform({
