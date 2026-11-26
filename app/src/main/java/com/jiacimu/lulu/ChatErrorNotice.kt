@@ -3,6 +3,12 @@ package com.jiacimu.lulu
 internal fun sanitizeChatError(raw: String): String = raw.replace(Regex("(?i)Bearer\\s+[^\\s\"']+"), "Bearer [隐藏]")
         .replace(Regex("sk-[A-Za-z0-9_-]{8,}"), "[密钥隐藏]").take(1000)
 
+/** Diagnostic metadata only; never include the raw model text or private thoughts. */
+internal fun structuredReplyFailureMetadata(finishReason: String?, outputChars: Int, outputTokens: Int): String {
+    val reason = finishReason?.trim()?.takeIf { it.matches(Regex("[A-Za-z0-9_.-]{1,64}")) }
+    return "finish_reason=${reason ?: "未提供"}；正文字符=${outputChars.coerceAtLeast(0)}；输出Token=${outputTokens.takeIf { it > 0 } ?: "未提供"}"
+}
+
 internal fun chatErrorNotice(raw: String): String {
     val message = sanitizeChatError(raw)
     // These are failures AFTER a model response, not network/API outages.
@@ -13,7 +19,14 @@ internal fun chatErrorNotice(raw: String): String {
     }
     if (Regex("模型输出格式不完整|模型回复格式不完整|模型未返回有效工具|新消息的模型决定无效")
             .containsMatchIn(message)) {
-        return "模型已返回，但回复格式未通过解析；原消息未丢失，可点「回复」重试"
+        if (Regex("(?i)finish_reason=(?:length|max_tokens|max_output_tokens)(?:[；;\\s]|$)").containsMatchIn(message)) {
+            return "模型输出达到长度上限，回复格式未通过解析；详情见报错日志"
+        }
+        val reason = listOf("消息缺少正文", "工具名未注册", "JSON不完整", "action字段无法识别",
+            "模型没有返回内容", "个人日程缺少或填错实际参数", "建设家具缺少实际参数",
+            "后台手机缺少有效 args.action").firstOrNull { message.contains(it) }
+        return if (reason != null) "模型回复未通过解析：$reason；详情见报错日志"
+        else "模型已返回，但回复格式未通过解析；原消息未丢失，可点「回复」重试"
     }
     if (Regex("未知能力|tool.*(?:缺失|为空)|无效(?:的)?工具|未提供有效的操作类型|action=tool")
             .containsMatchIn(message)) {
