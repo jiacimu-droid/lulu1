@@ -13,6 +13,31 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [33])
 class CharacterLifeFollowThroughStoreTest {
+    @Test fun routineNativeWorldEvidenceEntersExistingLifeQueueWithoutExtraction() {
+        SharedExperienceTimeline.initialize(context)
+        val role = "ordinary-world-sharing-regression"
+        val walk = "world-fact-ordinary-walk-regression"
+        val view = "world-observe-ordinary-view-regression"
+        SharedExperienceTimeline.record(walk, role, "数字世界", "角色", "实际走到了庭院", now,
+            triggerExtraction = false)
+        SharedExperienceTimeline.record(view, role, "数字世界", "角色", "亲眼看到了庭院的光影", now.plusSeconds(1),
+            triggerExtraction = false, source = "digital-world", evidenceKind = EventEvidenceKind.Observation)
+        assertTrue(CharacterLifeFollowThroughStore.hasOpenOpportunity(role, walk))
+        assertTrue(CharacterLifeFollowThroughStore.hasOpenOpportunity(role, view))
+        assertEquals(2, CharacterLifeFollowThroughStore.auditSnapshot(role).size)
+        SharedExperienceTimeline.deleteEvent(view)
+        assertFalse(CharacterLifeFollowThroughStore.hasOpenOpportunity(role, view))
+    }
+
+    @Test fun oneBusyDomainCannotOccupyEveryOrdinaryRecallSlot() {
+        fun item(id: String, channel: String) = JSONObject().put("id", id).put("channel", channel)
+        val games = (1..8).map { item("game-$it", "独自游戏") }
+        val selected = CharacterLifeFollowThroughStore.diverseOpportunities(games + listOf(
+            item("walk", "数字世界"), item("meeting", "数字世界见面·庭院"), item("book", "独自阅读")
+        ), 4).map { it.optString("id") }
+        assertEquals(listOf("game-1", "walk", "meeting", "book"), selected)
+    }
+
     private val context: Context = RuntimeEnvironment.getApplication()
     private val now = Instant.parse("2026-10-11T12:00:00Z")
 

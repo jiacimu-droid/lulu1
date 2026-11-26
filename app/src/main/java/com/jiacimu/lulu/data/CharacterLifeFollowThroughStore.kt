@@ -59,7 +59,8 @@ internal object CharacterLifeFollowThroughStore {
      * unified timeline. Repeat receipts cannot generate another "new life".
      */
     fun register(characterId: String, evidenceId: String, channel: String,
-                 summary: String, at: Instant = Instant.now(), sourceEvidenceId: String = ""): Boolean = synchronized(lock) {
+                 summary: String, at: Instant = Instant.now(), sourceEvidenceId: String = "",
+                 requestReview: Boolean = true): Boolean = synchronized(lock) {
         if (prefs == null || characterId.isBlank() || evidenceId.isBlank() || summary.isBlank()) {
             return@synchronized false
         }
@@ -74,7 +75,7 @@ internal object CharacterLifeFollowThroughStore {
         save(characterId, all)
         // Wake the already existing shared decision pipeline once for an
         // important verified experience; never auto-post or auto-read here.
-        applicationContext?.let { ctx ->
+        if (requestReview) applicationContext?.let { ctx ->
             runCatching { ProactivePerceptionScheduler.scheduleLifeFollowThrough(ctx, characterId) }
         }
         true
@@ -239,11 +240,32 @@ internal object CharacterLifeFollowThroughStore {
         records(characterId).any { it.optString("id") == evidenceId }
     }
 
+    /** Keep an explicit wish first, then cover distinct real-life domains before
+     * repeating a domain. This only allocates recall slots; never selects a post. */
+    internal fun diverseOpportunities(items: List<JSONObject>, limit: Int): List<JSONObject> {
+        val unique = items.distinctBy { it.optString("id") }
+        val held = unique.filter { it.optString("shareStatus") == "held" }
+        val remaining = unique.filterNot { it.optString("shareStatus") == "held" }
+        fun domain(item: JSONObject): String {
+            val channel = item.optString("channel")
+            return when {
+                channel.startsWith("数字世界见面") || channel.startsWith("数字人物私信") -> "social"
+                channel.startsWith("数字世界") -> "world"
+                channel.contains("游戏") -> "game"
+                channel.contains("阅读") || channel.contains("学习") -> "reading"
+                channel.contains("私聊") || channel.contains("电话") || channel.contains("群聊") -> "conversation"
+                else -> channel
+            }
+        }
+        return (held + remaining.distinctBy(::domain) + remaining)
+            .distinctBy { it.optString("id") }.take(limit)
+    }
+
     fun briefContext(characterId: String, now: Instant = Instant.now()): String = synchronized(lock) {
         val held = sharingCandidates(characterId, now)
         val latest = recent(characterId, now).asReversed()
             .filter { it.optString("shareStatus") in setOf("open", "held") }
-        val pending = (held + latest).distinctBy { it.optString("id") }.take(2)
+        val pending = diverseOpportunities(held + latest, 2)
         if (pending.isEmpty()) return@synchronized ""
         buildString {
             appendLine("【自己真实经历过、还未分享的生活｜有兴趣才自然带入当前话题】")
@@ -261,8 +283,7 @@ internal object CharacterLifeFollowThroughStore {
         val all = recent(characterId, now)
         val held = sharingCandidates(characterId, now)
         val significant = all.asReversed().filter { it.optBoolean("significant") }.take(2)
-        val opportunities = (held + significant + all.asReversed())
-            .distinctBy { it.optString("id") }.take(5)
+        val opportunities = diverseOpportunities(held + significant + all.asReversed(), 5)
         if (opportunities.isEmpty()) return@synchronized ""
         buildString {
             appendLine("【真实经历留下的分享欲与好奇心｜你自己的选择，不是用户下达的任务】")

@@ -247,12 +247,22 @@ object SharedExperienceTimeline {
             source.startsWith("reading:") ||
             (channel.startsWith("独自") && source !in setOf("legacy", "message")) ||
             (channel.startsWith("数字世界") && source !in setOf("legacy", "message"))
-        if (previous == null && triggerExtraction && verifiedLifeEvent &&
-            evidenceKind !in setOf(EventEvidenceKind.CharacterStatement,
-                EventEvidenceKind.UserStatement, EventEvidenceKind.Inference)) {
+        // Ordinary native actions/explicit observations are real life even when
+        // their adapter deliberately disables extra paid extraction. They join
+        // the same opportunity queue passively, for the next existing decision.
+        val nativeEverydayLife = channel == "数字世界" && (
+            (source == "legacy" && evidenceKind == EventEvidenceKind.Legacy && eventId.startsWith("world-fact-")) ||
+            (source == "digital-world" && evidenceKind == EventEvidenceKind.Observation && eventId.startsWith("world-observe-")))
+        val nativeOutcome = CharacterPerceptionContext.outcomeEvidenceId(source, clean).orEmpty()
+        // A tool envelope for an already registered native experience is not a second life event.
+        val representedByNative = nativeOutcome.isNotBlank() &&
+            CharacterLifeFollowThroughStore.hasOpenOpportunity(characterId, nativeOutcome)
+        val offerLife = !representedByNative && (nativeEverydayLife || triggerExtraction && verifiedLifeEvent) &&
+            evidenceKind !in setOf(EventEvidenceKind.CharacterStatement, EventEvidenceKind.UserStatement, EventEvidenceKind.Inference)
+        if (previous == null && offerLife) {
             CharacterLifeFollowThroughStore.register(
                 characterId, eventId, channel, CharacterPerceptionContext.personalOutcome(source, clean) ?: clean, occurredAt,
-                sourceEvidenceId = CharacterPerceptionContext.outcomeEvidenceId(source, clean).orEmpty(),
+                sourceEvidenceId = nativeOutcome, requestReview = triggerExtraction && !nativeEverydayLife,
             )
         }
         if (previous != null) {
@@ -268,12 +278,10 @@ object SharedExperienceTimeline {
             CharacterInnerLifeStore.invalidateEvidence(eventId, preserveHistoricalChoices = true)
             CommitmentTaskStore.invalidateCompletionEvidence(eventId)
             // Recreate an opportunity only from the freshly edited factual event.
-            if (triggerExtraction && verifiedLifeEvent &&
-                evidenceKind !in setOf(EventEvidenceKind.CharacterStatement,
-                    EventEvidenceKind.UserStatement, EventEvidenceKind.Inference)) {
+            if (offerLife) {
                 CharacterLifeFollowThroughStore.register(
                     characterId, eventId, channel, CharacterPerceptionContext.personalOutcome(source, clean) ?: clean, occurredAt,
-                    sourceEvidenceId = CharacterPerceptionContext.outcomeEvidenceId(source, clean).orEmpty(),
+                    sourceEvidenceId = nativeOutcome, requestReview = triggerExtraction && !nativeEverydayLife,
                 )
             }
             LuluRepositories.lexicon.invalidateSource(eventId)
@@ -599,6 +607,13 @@ object SharedExperienceTimeline {
     fun recentEvents(characterId: String, limit: Int): List<SharedTimelineEvent> =
         if (limit <= 0) emptyList() else query(characterId, limit).sortedBy(SharedTimelineEvent::occurredAt)
 
+    /** Bounded, source-filtered everyday recall; game/search bursts cannot evict an entire domain. */
+    internal fun recentEverydayEvents(characterId: String, now: Instant, sources: Set<String>,
+        channelLike: String? = null, limit: Int = 24): List<SharedTimelineEvent> =
+        if (limit <= 0 || sources.isEmpty()) emptyList() else query(characterId, limit,
+            until = now, after = now.minusSeconds(7 * 86_400L), sources = sources, channelLike = channelLike)
+            .sortedBy(SharedTimelineEvent::occurredAt)
+
     /** Read dialogue anchors from the authoritative timeline before applying the
      * limit. Background observations and tool receipts must not evict the last
      * actual exchange from a character's continuity snapshot. */
@@ -881,7 +896,8 @@ object SharedExperienceTimeline {
         sourceLike: String? = null, after: Instant? = null,
         until: Instant? = null, statementOnly: Boolean = false,
         sources: Set<String> = emptySet(), before: SharedTimelineEvent? = null,
-        contentContains: String? = null, contentContainsAlso: String? = null): List<SharedTimelineEvent> {
+        contentContains: String? = null, contentContainsAlso: String? = null,
+        channelLike: String? = null): List<SharedTimelineEvent> {
         val database = helper?.readableDatabase ?: return emptyList()
         // Session conversations must preserve the observed INSERT sequence
         // for events sharing one millisecond. IDs are opaque and are NOT a
@@ -898,6 +914,7 @@ object SharedExperienceTimeline {
             if (birth != null) add("occurred_at >= ?")
             if (sessionId != null) add("session_id = ?")
             if (sourceLike != null) add("source LIKE ?")
+            if (channelLike != null) add("channel LIKE ?")
             if (sources.isNotEmpty()) add("source IN (${sources.joinToString(",") { "?" }})")
             if (after != null) add("occurred_at >= ?")
             if (until != null) add("occurred_at <= ?")
@@ -911,6 +928,7 @@ object SharedExperienceTimeline {
             if (birth != null) add(birth.toEpochMilli().toString())
             if (sessionId != null) add(sessionId)
             if (sourceLike != null) add(sourceLike)
+            if (channelLike != null) add(channelLike)
             addAll(sources)
             if (after != null) add(after.toEpochMilli().toString())
             if (until != null) add(until.toEpochMilli().toString())
