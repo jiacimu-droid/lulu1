@@ -47722,8 +47722,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
-      "lines": 223,
-      "sha256": "edbdcd096ebb03c8319c11ec95e9a6dccde3a7b35f5abdda296b86878afe0803",
+      "lines": 266,
+      "sha256": "0acb4eef9bff5675b1160733f68db8e13c617c726860593234f35b1dd860c256",
       "symbols": [
         {
           "name": "inspection",
