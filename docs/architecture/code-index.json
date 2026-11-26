@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-26T06:21:12.637919+00:00",
-  "commit": "6bada8377dae78f859fa2fcf53d74099f0d33641",
+  "generatedAt": "2026-11-26T06:21:55.095596+00:00",
+  "commit": "58f8201ee1484dc43858b77dfcbf77a67ab74190",
   "branch": "main",
-  "sourceFingerprint": "e24661012b064810d01157511bd4e17d15c60cd6c5ff9eb1dc7051d7a5d61eb7",
+  "sourceFingerprint": "689c1e6c783eab692742945f682f1b629748235808e43d9c81d916174b2b0f28",
   "summary": {
     "files": 1568,
-    "lines": 338406,
+    "lines": 338459,
     "symbols": 4915
   },
   "symbolIndex": {
@@ -49,7 +49,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/VoiceWakeSettings.kt",
-        "line": 27
+        "line": 29
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ExpeditionRules.kt",
@@ -791,7 +791,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCapabilitiesScreen.kt",
-        "line": 116
+        "line": 118
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/QqShoppingProductLinkOpener.kt",
@@ -3283,7 +3283,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCapabilitiesScreen.kt",
-        "line": 528
+        "line": 530
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluWidgetDailyRole.kt",
@@ -3935,13 +3935,13 @@
     "LuluCapabilitiesScreen": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCapabilitiesScreen.kt",
-        "line": 75
+        "line": 77
       }
     ],
     "refreshLocation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCapabilitiesScreen.kt",
-        "line": 155
+        "line": 157
       }
     ],
     "wishTitle": [
@@ -5425,7 +5425,7 @@
     "importManifest": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/QqStickerShelf.kt",
-        "line": 173
+        "line": 175
       }
     ],
     "QqStyleChatDetailScreen": [
@@ -28533,7 +28533,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
       "lines": 1806,
-      "sha256": "dd716b9c66c84df751ce0135dbf201901e6423ed0c189c66c4cf8b9e3cf8f677",
+      "sha256": "7a6e528d5ebe104ff98147cebaa2842226869468a13d31e7a287ddcf1ebb432c",
       "symbols": [
         {
           "name": "Resident",
@@ -28798,8 +28798,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldSocialGraph.kt",
-      "lines": 324,
-      "sha256": "707d3ebbf30938270d9a4a65efc8ae8bb86c79500681e5218db722dba2b0e0a7",
+      "lines": 326,
+      "sha256": "4e417d1750bcda04035d1f7faa93d4392f9150d0aa3c2dff3fea2b607fdbf105",
       "symbols": []
     },
     {
@@ -30064,24 +30064,24 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluCapabilitiesScreen.kt",
-      "lines": 816,
-      "sha256": "09c17ec198af06398cfddce40ca4aeaa0acbc4b28d12721f1c1de6399514dc02",
+      "lines": 818,
+      "sha256": "a6634d08805aa4adcbd3496f86dd237e215b25098ef01e6b3bd947e87aa59d69",
       "symbols": [
         {
           "name": "LuluCapabilitiesScreen",
-          "line": 75
+          "line": 77
         },
         {
           "name": "open",
-          "line": 116
+          "line": 118
         },
         {
           "name": "refreshLocation",
-          "line": 155
+          "line": 157
         },
         {
           "name": "read",
-          "line": 528
+          "line": 530
         }
       ]
     },
@@ -31394,7 +31394,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/QqChatImageRow.kt",
       "lines": 170,
-      "sha256": "f89db2a5fdd1430c9a46102fef3cff2541a3e0047004fc88231d1a25219d23eb",
+      "sha256": "4b94ec7ae9dfa365c4b7f1057070c13b362b622c957057aeb90963bf98b92798",
       "symbols": []
     },
     {
@@ -31542,12 +31542,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/QqStickerShelf.kt",
-      "lines": 589,
-      "sha256": "082f24d0d7453ab7137f3b03625496296e493ad1964fb9dc2591aa1b5fed209f",
+      "lines": 591,
+      "sha256": "35325277e82a9d3c20c817655b4c7ed6a804da0cdfe7d8b097212d3122c416ce",
       "symbols": [
         {
           "name": "importManifest",
-          "line": 173
+          "line": 175
         }
       ]
     },
@@ -31611,7 +31611,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/QqXhsSharedNoteCard.kt",
       "lines": 206,
-      "sha256": "c141bb0e3d7d2b7ad77bec620705955f32710d699021a975cdaeae2b0ea79fb6",
+      "sha256": "4a96d37341c55c9d92a53b0fe07253a7774e35d9686072cfb1d99ee404612876",
       "symbols": []
     },
     {
@@ -31664,8 +31664,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/RolePhoneAlbum.kt",
-      "lines": 257,
-      "sha256": "df3ec392351a45331528e51b77b75747a58c9bdd6f7fc9e7de092f5425d194c1",
+      "lines": 259,
+      "sha256": "e214c8d32445870545015c515620c724f8e2778e69c9233db4f170f00f4c2f64",
       "symbols": []
     },
     {
@@ -31682,8 +31682,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/RolePhoneLiveScreen.kt",
-      "lines": 573,
-      "sha256": "4c5e99888240d511029f41654da85f4c525c91fe4786e96953e678b3c56d086a",
+      "lines": 575,
+      "sha256": "323c12fdc33ea24bede3a2cc701727f60078a5151549ece52ba7a3f0bf145e96",
       "symbols": []
     },
     {
@@ -32593,12 +32593,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/VoiceWakeSettings.kt",
-      "lines": 91,
-      "sha256": "f28d0cab82942072d3e9e6e3407bc42cddec59458aafdfbf82ae5a12719ca1c5",
+      "lines": 93,
+      "sha256": "5a645b31780a838ace665187bd31d90fa84c3cd52f1ec755a2642e3de242ab4b",
       "symbols": [
         {
           "name": "start",
-          "line": 27
+          "line": 29
         }
       ]
     },
@@ -32682,14 +32682,14 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/WorldCafeOrderDialog.kt",
-      "lines": 58,
-      "sha256": "c95d6603fc9f6c45e41ca9c07a77f4f8f79ad858ce8b8d6d9268c7a08dab4bcf",
+      "lines": 60,
+      "sha256": "2f6e05dcc4579334b2c6589b035d146ab0dd94987befd43658a50f1d521e1d2d",
       "symbols": []
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/WorldEconomyShopDialog.kt",
-      "lines": 112,
-      "sha256": "0ce01ae56dbad6a3aa3d3d2a0c97febfd3f18310ee1b6e0c03ef823c664b86bb",
+      "lines": 114,
+      "sha256": "181e641f3b39d08f7adc62d5107a43c2a60d25106daf141703bc65173bcf0f4f",
       "symbols": []
     },
     {
@@ -32812,7 +32812,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/XhsShareToRoleDialog.kt",
       "lines": 115,
-      "sha256": "e5a52452b3fdfca08ed8b1ad1b0cc92188e1916128b83555c683aa9a92785435",
+      "sha256": "8b70110875a0f12ae101bd4be22ab376572f57f09af9dc67cb4fe18291fb4c4e",
       "symbols": []
     },
     {
@@ -42290,8 +42290,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/design/LuluAlertDialog.kt",
-      "lines": 50,
-      "sha256": "abf8e4f6c83c7a940d657618e2b586949b7823b5dacc551c94d07c96e27c0eab",
+      "lines": 87,
+      "sha256": "4bc816655a3dfc2b07b68238fb9dfa9449e18cdaebe519f4146d97f12e5bc8ec",
       "symbols": []
     },
     {
