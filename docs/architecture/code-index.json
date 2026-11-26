@@ -1683,43 +1683,43 @@
     "Resident": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 108
+        "line": 109
       }
     ],
     "Prop": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 110
+        "line": 111
       }
     ],
     "NativeResident": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 111
+        "line": 112
       }
     ],
     "Discovery": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 112
+        "line": 113
       }
     ],
     "Venue": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 113
+        "line": 114
       }
     ],
     "furniturePoseFor": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 245
+        "line": 246
       }
     ],
     "loadPosition": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1707
+        "line": 1741
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ApocalypseExplorationScene.kt",
@@ -1729,85 +1729,85 @@
     "loadQuest": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1716
+        "line": 1750
       }
     ],
     "loadDiscoveries": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1718
+        "line": 1752
       }
     ],
     "loadAcquaintedResidents": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1720
+        "line": 1754
       }
     ],
     "saveAcquaintedResidents": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1722
+        "line": 1756
       }
     ],
     "loadVenueActivities": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1724
+        "line": 1758
       }
     ],
     "saveVenueActivity": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1727
+        "line": 1761
       }
     ],
     "loadNativePosition": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1730
+        "line": 1764
       }
     ],
     "saveNativePositions": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1738
+        "line": 1772
       }
     ],
     "saveDiscoveries": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1748
+        "line": 1782
       }
     ],
     "loadHandHoldingId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1751
+        "line": 1785
       }
     ],
     "loadFollowerIds": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1753
+        "line": 1787
       }
     ],
     "loadSuspendedFollowers": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1756
+        "line": 1790
       }
     ],
     "saveCompanionship": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1759
+        "line": 1793
       }
     ],
     "save": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-        "line": 1767
+        "line": 1801
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluAdvancedSettingsScreens.kt",
@@ -28786,92 +28786,92 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt",
-      "lines": 1772,
-      "sha256": "feb4e256113a99aa3ab2a8b95337cac664adb5053ea3f2126ec261f93f374e5b",
+      "lines": 1806,
+      "sha256": "f2715fc731d0e524ad4824b886fa54b96d32229326a80e39d745db9eeefd1a37",
       "symbols": [
         {
           "name": "Resident",
-          "line": 108
+          "line": 109
         },
         {
           "name": "Prop",
-          "line": 110
-        },
-        {
-          "name": "NativeResident",
           "line": 111
         },
         {
-          "name": "Discovery",
+          "name": "NativeResident",
           "line": 112
         },
         {
-          "name": "Venue",
+          "name": "Discovery",
           "line": 113
         },
         {
+          "name": "Venue",
+          "line": 114
+        },
+        {
           "name": "furniturePoseFor",
-          "line": 245
+          "line": 246
         },
         {
           "name": "loadPosition",
-          "line": 1707
+          "line": 1741
         },
         {
           "name": "loadQuest",
-          "line": 1716
+          "line": 1750
         },
         {
           "name": "loadDiscoveries",
-          "line": 1718
+          "line": 1752
         },
         {
           "name": "loadAcquaintedResidents",
-          "line": 1720
+          "line": 1754
         },
         {
           "name": "saveAcquaintedResidents",
-          "line": 1722
-        },
-        {
-          "name": "loadVenueActivities",
-          "line": 1724
-        },
-        {
-          "name": "saveVenueActivity",
-          "line": 1727
-        },
-        {
-          "name": "loadNativePosition",
-          "line": 1730
-        },
-        {
-          "name": "saveNativePositions",
-          "line": 1738
-        },
-        {
-          "name": "saveDiscoveries",
-          "line": 1748
-        },
-        {
-          "name": "loadHandHoldingId",
-          "line": 1751
-        },
-        {
-          "name": "loadFollowerIds",
-          "line": 1753
-        },
-        {
-          "name": "loadSuspendedFollowers",
           "line": 1756
         },
         {
+          "name": "loadVenueActivities",
+          "line": 1758
+        },
+        {
+          "name": "saveVenueActivity",
+          "line": 1761
+        },
+        {
+          "name": "loadNativePosition",
+          "line": 1764
+        },
+        {
+          "name": "saveNativePositions",
+          "line": 1772
+        },
+        {
+          "name": "saveDiscoveries",
+          "line": 1782
+        },
+        {
+          "name": "loadHandHoldingId",
+          "line": 1785
+        },
+        {
+          "name": "loadFollowerIds",
+          "line": 1787
+        },
+        {
+          "name": "loadSuspendedFollowers",
+          "line": 1790
+        },
+        {
           "name": "saveCompanionship",
-          "line": 1759
+          "line": 1793
         },
         {
           "name": "save",
-          "line": 1767
+          "line": 1801
         }
       ]
     },
@@ -33778,7 +33778,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousActionWireProtocol.kt",
       "lines": 509,
-      "sha256": "6f2353c71791f389267468da60514543398489410db99cb99a460e7490ee3ce4",
+      "sha256": "7a7a2e92a3f403f12519370b48956abe31950c51e0567c71ef388adcce356ba5",
       "symbols": [
         {
           "name": "normalizePrivateStickerReply",
@@ -36626,7 +36626,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
       "lines": 2183,
-      "sha256": "10c4ada6e7019910c5275102f2cb3eabeb8e16da86a34bd61d077b05bc0ac2cf",
+      "sha256": "adc8a84dee4723a37393a2d551f0faab0b6b079534231fc3b6f87dec76958b8b",
       "symbols": [
         {
           "name": "asJson",
@@ -53883,8 +53883,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/DigitalWorldLiveSceneTest.kt",
-      "lines": 47,
-      "sha256": "86c0012a3aa04ce8b9747247fcf66977cf782911f23612928a2a22612e7d3ce7",
+      "lines": 56,
+      "sha256": "d9a121476aa3c2e3626c0a6414470bc356c83f97f4bcc40697b2b06f2f841800",
       "symbols": [
         {
           "name": "DigitalWorldLiveSceneTest",
