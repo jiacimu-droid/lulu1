@@ -148,11 +148,12 @@ internal object MemoryWorkingSet {
         // coreSection remains a caller input for compatibility; do not duplicate
         // the same facts inside the candidates or count them a second time.
         val result = MemoryWorkingSetPolicy.select(candidates, budget.workingSetCharacters, 0,
-            mapOf(EVIDENCE to budget.evidenceCharacters,
+            mapOf(EVIDENCE to (if (budget.precise) budget.evidenceCharacters else minOf(4_500, budget.evidenceCharacters)),
                 SUMMARY to budget.memoryCharacters, LEXICON to budget.lexiconCharacters),
             // Targets reserve variety first; spare room then accommodates the
             // most relevant remaining original evidence or lived memories.
-            borrowUnusedSectionBudget = true)
+            borrowUnusedSectionBudget = true,
+            nonBorrowableSections = if (budget.precise) emptySet() else setOf(EVIDENCE))
         // This separate protected transcript is on top of the bounded memory
         // family. Do not mark any excerpt as delivered unless the final HTTP
         // system sections actually contained the complete turn.

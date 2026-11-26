@@ -147,7 +147,8 @@ internal object CharacterAssociativeRecall {
 
     fun render(characterId: String, now: Instant = Instant.now(),
         includePersonaLenses: Boolean = true,
-        includeOwnerKnowledge: Boolean = true): String {
+        includeOwnerKnowledge: Boolean = true,
+        sharedLiveState: Boolean = false): String {
         if (characterId.isBlank()) return ""
         val character = MigratedDomainStores.characters.get(characterId)
         // IdentityStore.get() prepends the multi-paragraph digital-world
@@ -177,7 +178,8 @@ internal object CharacterAssociativeRecall {
                 DigitalLifeProfileStore.allowsTimestamp(characterId, it.occurredAt ?: it.createdAt)
         }
         val cadenceSeconds = ProactivePerceptionPolicyStore.get(characterId).onlinePulseSeconds.toLong()
-        val memories = selectMemories(characterId, validMemories, query, now, cadenceSeconds = cadenceSeconds)
+        val memories = selectMemories(characterId, validMemories, query, now,
+            limit = if (sharedLiveState) 5 else 7, cadenceSeconds = cadenceSeconds)
         val learned = CharacterDevelopmentStore.active(characterId)
         // Full decision gateways already retrieve owner knowledge inside their
         // historical budget. Avoid a second background-scene copy of it.
@@ -277,7 +279,11 @@ internal object CharacterAssociativeRecall {
                 appendLine("曾留下的私人念头（并非必须完成，可放下或重新理解）：")
                 unfinishedThoughts.forEach { appendLine("- " + it.optString("thought").take(130)) }
             }
-            if (motives.isNotEmpty()) {
+            if (motives.isNotEmpty() && sharedLiveState) {
+                appendLine("联想关联的持续愿望（完整目标与状态见内在生活栏）：" +
+                    motives.joinToString("、") { "motiveId=" + it.optString("id") })
+            }
+            if (motives.isNotEmpty() && !sharedLiveState) {
                 appendLine("尚未放下的本人愿望（沿用原 motiveId 修订；等待、暂停、放下也正常）：")
                 motives.forEach {
                     appendLine("- motiveId=" + it.optString("id") + "；想做=" +

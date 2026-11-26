@@ -45,7 +45,8 @@ internal object CharacterDeliberationContext {
         return out.takeIf { it.length() > 0 }
     }
 
-    fun summary(transitions: JSONArray?, now: Instant = Instant.now()): String {
+    fun summary(transitions: JSONArray?, now: Instant = Instant.now(),
+                maxEntries: Int = 4, skipNewest: Int = 0): String {
         if (transitions == null) return ""
         val recent = (0 until transitions.length()).mapNotNull(transitions::optJSONObject)
             .filter {
@@ -57,7 +58,7 @@ internal object CharacterDeliberationContext {
             // an older one; each event remains an atomic working-set candidate.
             .filter(::hasPrivateContent)
             .sortedByDescending { Instant.parse(it.getString("at")) }
-            .take(4)
+            .drop(skipNewest.coerceAtLeast(0)).take(maxEntries.coerceAtLeast(0))
         if (recent.isEmpty()) return ""
         return buildString {
             appendLine("【主观历史的使用边界】")
