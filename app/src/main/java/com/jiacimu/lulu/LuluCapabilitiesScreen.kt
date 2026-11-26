@@ -224,7 +224,7 @@ fun LuluCapabilitiesScreen(onBack: () -> Unit) {
                 }
             }
             item { AmapLocationSettingsCard() }
-            item { HomeLocationAwarenessCard(refreshKey) }
+            item { BackgroundLocationPermissionCard(refreshKey) }
             item {
                 CapabilityRow(
                     Icons.Outlined.Apps,
@@ -711,83 +711,29 @@ private fun LuluScreenAwarenessSettings() {
 
 
 @Composable
-private fun HomeLocationAwarenessCard(refreshKey: Int) {
+private fun BackgroundLocationPermissionCard(refreshKey: Int) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val revision by HomeLocationAwareness.revisions.collectAsState()
-    val settings = remember(refreshKey, revision) { HomeLocationAwareness.settings(context) }
     var permissionRevision by remember { mutableIntStateOf(0) }
     val background = remember(refreshKey, permissionRevision) { LuluLocationProvider.backgroundAllowed(context) }
-    var busy by remember { mutableStateOf(false) }
-    var notice by remember { mutableStateOf("") }
-    var choosingModel by remember { mutableStateOf(false) }
-    val models by com.jiacimu.lulu.ai.LuluAiServices.connectionStore.library.collectAsState()
-    val modelId = remember(revision) { HomeLocationAwareness.sentinelArchive(context) }
-    val modelName = models.archives.firstOrNull { it.id == modelId }?.model ?: "跟随角色"
+    val legacy = remember(refreshKey, revision) { HomeLocationAwareness.settings(context).enabled }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { permissionRevision++ }
     Surface(shape = RoundedCornerShape(18.dp), color = CapabilityCard, border = BorderStroke(1.dp, CapabilityBorder)) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)) {
-            Row(Modifier.heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("离家 / 回家感知", Modifier.weight(1f), fontWeight = FontWeight.SemiBold, color = CapabilityInk)
-                Switch(checked = settings.enabled, onCheckedChange = { next ->
-                    notice = if (HomeLocationAwareness.setEnabled(context, next)) "" else "请先设置家 / 宿舍和后台定位权限"
-                    if (next && notice.isBlank()) {
-                        com.jiacimu.lulu.data.BackgroundCompanionControl.refresh(context)
-                        scope.launch { withContext(Dispatchers.IO) { HomeLocationAwareness.sampleWhenDue(context) } }
-                    }
-                })
-            }
-            HorizontalDivider(color = CapabilityBorder)
-            Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("家 / 宿舍", color = CapabilityInk)
-                    Text(settings.home?.let { "已设置 · ±${it.accuracy.toInt()}米" } ?: "未设置", color = CapabilityMuted, fontSize = 12.sp)
-                }
-                TextButton(enabled = !busy, onClick = {
-                    busy = true
-                    scope.launch {
-                        try {
-                            val fix = LuluLocationProvider.freshLocation(context)
-                            notice = when {
-                                fix == null -> "定位失败，请检查定位权限"
-                                HomeLocationAwareness.setHome(context, fix) -> "已保存"
-                                else -> "定位误差 ${fix.accuracy.toInt()}米或数据过期，请重试"
-                            }
-                        } finally { busy = false }
-                    }
-                }) { Text(if (busy) "定位中" else if (settings.home == null) "设置当前位置" else "重新设置") }
-            }
-            if (settings.home != null) TextButton(onClick = { HomeLocationAwareness.clearHome(context); notice = "" }) { Text("删除地点") }
-            HorizontalDivider(color = CapabilityBorder)
+        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)) {
             Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable {
-                if (!LuluLocationProvider.preciseAllowed(context)) notice = "请先授权精确位置"
-                else if (Build.VERSION.SDK_INT == 29) launcher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+                if (!LuluLocationProvider.preciseAllowed(context)) {
+                    runCatching { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))) }
+                } else if (Build.VERSION.SDK_INT == 29) launcher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
                 else runCatching { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))) }
             }, verticalAlignment = Alignment.CenterVertically) {
                 Text("后台定位", Modifier.weight(1f), color = CapabilityInk)
                 Text(if (background) "已授权" else "去授权", color = CapabilityMuted, fontSize = 12.sp)
                 Icon(Icons.Outlined.ChevronRight, null, tint = CapabilityMuted)
             }
-            HorizontalDivider(color = CapabilityBorder)
-            Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable { choosingModel = true }, verticalAlignment = Alignment.CenterVertically) {
-                Text("出入判断模型", Modifier.weight(1f), color = CapabilityInk)
-                Text(modelName, Modifier.widthIn(max = 132.dp), color = CapabilityMuted, fontSize = 12.sp, maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                Icon(Icons.Outlined.ChevronRight, null, tint = CapabilityMuted)
-            }
-            if (settings.enabled) Text(settings.status.substringBefore("；"), color = CapabilityMuted, fontSize = 12.sp)
-            if (notice.isNotBlank()) Text(notice, fontSize = 12.sp, color = CapabilityMuted)
+            // Preserve previously saved reference data and allow old users to stop the optional monitor.
+            if (legacy) TextButton(onClick = { HomeLocationAwareness.setEnabled(context, false) }) { Text("关闭旧版出入感知") }
         }
     }
-    if (choosingModel) ModelArchivePickerSheet(
-        title = "出入判断模型", selectedArchiveId = modelId,
-        onSelect = { id ->
-            if (models.archives.any { it.id == id && !it.model.startsWith("jev-") }) {
-                HomeLocationAwareness.selectSentinel(context, id); choosingModel = false
-            }
-        }, onDismiss = { choosingModel = false },
-        onFollowDefault = { HomeLocationAwareness.selectSentinel(context, null); choosingModel = false },
-        followDefaultLabel = "跟随角色")
 }
 
 @Composable
@@ -831,7 +777,7 @@ private fun AmapLocationSettingsCard() {
                     HomeLocationAwareness.setEnabled(context, false)
                     LuluAmapLocation.disable(context)
                     draft = ""
-                    notice = "已关闭高德与出入感知"
+                    notice = "已关闭高德定位"
                 }) { Text("关闭并删除 Key") }
             }
             OutlinedButton(enabled = enabled && !testing, modifier = Modifier.fillMaxWidth(), onClick = {
@@ -861,7 +807,7 @@ private fun AmapLocationSettingsCard() {
             runCatching {
                 LuluAmapLocation.configure(context, draft)
                 HomeLocationAwareness.setEnabled(context, false)
-            }.onSuccess { draft = ""; notice = "已启用高德 · 请重新设置家 / 宿舍" }
+            }.onSuccess { draft = ""; notice = "已启用高德" }
                 .onFailure { notice = "Key 保存失败，请检查格式" }
             consent = false
         }) { Text("同意并启用") } },

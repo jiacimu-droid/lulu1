@@ -579,7 +579,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 365
+        "line": 364
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterActivityExpectation.kt",
@@ -4851,7 +4851,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/PromptInputAudit.kt",
-        "line": 184
+        "line": 191
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterCausalTrace.kt",
@@ -8053,25 +8053,25 @@
     "scheduledActionName": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 206
+        "line": 205
       }
     ],
     "allows": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 217
+        "line": 216
       }
     ],
     "screenVisionContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 260
+        "line": 259
       }
     ],
     "phoneOperationContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 316
+        "line": 315
       }
     ],
     "reflectionGuidance": [
@@ -14593,13 +14593,13 @@
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3299
+        "line": 3292
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4062
+        "line": 4055
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -15817,19 +15817,19 @@
     "groups": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/TokenConsolePresentation.kt",
-        "line": 121
+        "line": 129
       }
     ],
     "allocateReportedInput": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/TokenConsolePresentation.kt",
-        "line": 137
+        "line": 145
       }
     ],
     "calibratedEstimate": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/TokenConsolePresentation.kt",
-        "line": 157
+        "line": 165
       }
     ],
     "shouldReportPerformanceError": [
@@ -33365,8 +33365,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/PromptInputAudit.kt",
-      "lines": 241,
-      "sha256": "04b447118058fe9a2a4ef53be6fb0ab3a4aaead79f485098b377a0a58e0a866f",
+      "lines": 248,
+      "sha256": "cc12c591eb3477566245e4b45ccc651f9423ac7bd7a50953e4e3c3191a36354f",
       "symbols": [
         {
           "name": "Snapshot",
@@ -33374,7 +33374,7 @@
         },
         {
           "name": "inspect",
-          "line": 184
+          "line": 191
         }
       ]
     },
@@ -33987,8 +33987,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-      "lines": 383,
-      "sha256": "c2e5330af9e166f21d1552f8d7ada7494f3c0016e6f0104a861919f0dc2f19c1",
+      "lines": 382,
+      "sha256": "7100c031e7c894c7475140d093ca5e90ce029ab9bfd0fe5e60ca6da0ce6c0a13",
       "symbols": [
         {
           "name": "Capability",
@@ -34012,23 +34012,23 @@
         },
         {
           "name": "scheduledActionName",
-          "line": 206
+          "line": 205
         },
         {
           "name": "allows",
-          "line": 217
+          "line": 216
         },
         {
           "name": "screenVisionContext",
-          "line": 260
+          "line": 259
         },
         {
           "name": "phoneOperationContext",
-          "line": 316
+          "line": 315
         },
         {
           "name": "context",
-          "line": 365
+          "line": 364
         }
       ]
     },
@@ -34149,7 +34149,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterAssociativeRecall.kt",
       "lines": 312,
-      "sha256": "1705290fdde565c79ac3154232a157f3130f587b821aa4fa5104249cc672cce9",
+      "sha256": "0c6fd31ce326f0dd301db1867f4c1455976bf0b3ab945b161deb3db5a1ba7032",
       "symbols": [
         {
           "name": "memoryLane",
@@ -39803,7 +39803,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryWorkingSet.kt",
       "lines": 172,
-      "sha256": "d741e66f993ae80e016e9ca9d00c369beaecba55334a2093fa9100bb648d54a6",
+      "sha256": "7eeea820be78cdf1fdfa2db4f9abd39da2246f1b9e135b7aa44e2103e1a2b7f5",
       "symbols": [
         {
           "name": "assemble",
@@ -40429,7 +40429,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactiveDecisionPrompt.kt",
       "lines": 160,
-      "sha256": "fa864898cb0ef7537f01804766757cc4a1c930f03007b0249ac882dacab23577",
+      "sha256": "764807d5ddca9e7b1bda718976e031a9c93093eefa54b957e9ae2d1d0bc1c8b8",
       "symbols": []
     },
     {
@@ -40589,8 +40589,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 4129,
-      "sha256": "fd54f88d4d3adfba692a6bdff72dc544a620ad751ec0a92528cc05b1529c7605",
+      "lines": 4122,
+      "sha256": "e6472f5ce38bd07bef7b8028d2fa9ada72399194c666a7238caef067afa97ef3",
       "symbols": [
         {
           "name": "ProactivePerceptionRuntime",
@@ -40622,11 +40622,11 @@
         },
         {
           "name": "awaitsReadReply",
-          "line": 3299
+          "line": 3292
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 4062
+          "line": 4055
         }
       ]
     },
@@ -41759,20 +41759,20 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/TokenConsolePresentation.kt",
-      "lines": 177,
-      "sha256": "946f7deb8f3cb55047afb48e300a6af76748aa0e57aed5cc26572cbabf83af8b",
+      "lines": 185,
+      "sha256": "096df56a062f1887e308b8ecc7cc6134433d0d0555539c56e7684c2e8f167f96",
       "symbols": [
         {
           "name": "groups",
-          "line": 121
+          "line": 129
         },
         {
           "name": "allocateReportedInput",
-          "line": 137
+          "line": 145
         },
         {
           "name": "calibratedEstimate",
-          "line": 157
+          "line": 165
         }
       ]
     },
@@ -41837,7 +41837,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/UnifiedMemoryOrchestrator.kt",
       "lines": 400,
-      "sha256": "ec0c3592c55f6dad66304c39b4ca4546dd7023d467959af0ba6f5cb0fcf71667",
+      "sha256": "ca4acf4e189cf86cd15824da55fce9590febaeec7ad0f5bb829e30e18aca8b96",
       "symbols": [
         {
           "name": "UnifiedMemoryRequest",
@@ -55740,8 +55740,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/TokenConsolePresentationTest.kt",
-      "lines": 115,
-      "sha256": "7ad29364925a5a75e14d62b187a4bb474874bf1fb0b3ca823baeebac1910da58",
+      "lines": 128,
+      "sha256": "0287635f1f921adcfc5a22192c60e2a5be307ea83da8d75071c5ecc36c4ed0f8",
       "symbols": [
         {
           "name": "TokenConsolePresentationTest",
