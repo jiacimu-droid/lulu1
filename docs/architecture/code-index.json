@@ -1657,7 +1657,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt",
-        "line": 87
+        "line": 94
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicSignatureJewels.kt",
@@ -33059,12 +33059,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt",
-      "lines": 767,
-      "sha256": "b7386a442c0d2e9f02642a0e7676077adb9e8532b047a0db7c9e94d318d4ba96",
+      "lines": 837,
+      "sha256": "8f39f70e69289568c5c689038dd1946c9adb3331d72370d38a6981c188bab3b9",
       "symbols": [
         {
           "name": "p",
-          "line": 87
+          "line": 94
         }
       ]
     },
