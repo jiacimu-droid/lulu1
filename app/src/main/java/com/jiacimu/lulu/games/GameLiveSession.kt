@@ -11,6 +11,10 @@ import androidx.compose.material.icons.outlined.VolumeOff
 import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MicOff
+import androidx.compose.material.icons.outlined.Keyboard
+import androidx.compose.material3.AlertDialog
+import androidx.compose.runtime.MutableState
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -45,6 +49,40 @@ import com.jiacimu.lulu.data.MigratedDomainStores
 /** Tracks a focused game text editor so fullscreen can yield to Android's resize-for-IME behavior. */
 internal val LocalGameTextInputFocused = compositionLocalOf<(Boolean) -> Unit> { {} }
 
+internal class GameChromeAudio(
+    val micOn: () -> Boolean, val speakerOn: () -> Boolean,
+    val toggleMic: () -> Unit, val toggleSpeaker: () -> Unit,
+    val openText: () -> Unit,
+)
+internal val LocalGameChromeAudio = compositionLocalOf<MutableState<GameChromeAudio?>?> { null }
+
+@Composable
+internal fun RegisterGameChromeAudio(controls: GameChromeAudio) {
+    val slot = LocalGameChromeAudio.current
+    DisposableEffect(slot, controls) {
+        slot?.value = controls
+        onDispose { if (slot?.value === controls) slot.value = null }
+    }
+}
+
+@Composable
+internal fun GameChromeAudioButtons(controls: GameChromeAudio?, tint: Color) {
+    if (controls == null) return
+    val mic = controls.micOn()
+    val voice = controls.speakerOn()
+    IconButton(onClick = controls.toggleMic, modifier = Modifier.size(36.dp)) {
+        Icon(if (mic) Icons.Outlined.Mic else Icons.Outlined.MicOff,
+            if (mic) "关闭麦克风" else "开启麦克风", tint = tint, modifier = Modifier.size(20.dp))
+    }
+    IconButton(onClick = controls.toggleSpeaker, modifier = Modifier.size(36.dp)) {
+        Icon(if (voice) Icons.Outlined.VolumeUp else Icons.Outlined.VolumeOff,
+            if (voice) "关闭角色语音" else "开启角色语音", tint = tint, modifier = Modifier.size(20.dp))
+    }
+    IconButton(onClick = controls.openText, modifier = Modifier.size(36.dp)) {
+        Icon(Icons.Outlined.Keyboard, "文字聊天", tint = tint, modifier = Modifier.size(20.dp))
+    }
+}
+
 /**
  * One scene-scoped talk transport shared by the small games. The phone's real
  * microphone/STT and character voice settings are reused; text mode makes no
@@ -66,6 +104,9 @@ internal class GameLiveSession(
     // speech. It does not turn on the other side's microphone or TTS.
     val voiceMode: Boolean get() = mic.active || companionAudioEnabled
     var draft by mutableStateOf("")
+    var composerVisible by mutableStateOf(false)
+    var ownerSpokeLast by mutableStateOf(false)
+        private set
     var lastOwnerLine by mutableStateOf("")
         private set
     var lastCompanionLine by mutableStateOf("")
@@ -104,6 +145,7 @@ internal class GameLiveSession(
         // IslandGameOpenMic already validates the actual capture generation.
         if (closed || text.isEmpty()) return
         lastOwnerLine = text
+        ownerSpokeLast = true
         onOwnerMessage(text, fromSpeech)
     }
 
@@ -112,6 +154,7 @@ internal class GameLiveSession(
         val line = raw.trim()
         if (closed || actorId !in participantIds || line.isBlank()) return
         lastCompanionLine = line
+        ownerSpokeLast = false
         lastSpeakerId = actorId
         GameTeamConversationTimeline.recordCompanion(
             context, gameId, runId, participantIds, actorId, line, utteranceId,
@@ -125,6 +168,7 @@ internal class GameLiveSession(
         if (line.isBlank()) return
         lastSpeakerId = null
         lastCompanionLine = "主持：$line"
+        ownerSpokeLast = false
         if (companionAudioEnabled) voice.enqueue("lulu", line)
     }
 
@@ -171,6 +215,13 @@ internal fun rememberGameLiveSession(
             session.close()
         }
     }
+    val controls = remember(session) { GameChromeAudio(
+        { session.mic.active }, { session.companionAudioEnabled },
+        { session.setMicrophoneEnabled(!session.mic.active) },
+        { session.changeCompanionAudioEnabled(!session.companionAudioEnabled) },
+        { session.composerVisible = !session.composerVisible },
+    ) }
+    if (participantIds.isNotEmpty() || allowSoloHost) RegisterGameChromeAudio(controls)
     return session
 }
 
@@ -179,149 +230,59 @@ internal fun GameTalkBar(
     session: GameLiveSession,
     modifier: Modifier = Modifier,
     showComposer: Boolean = true,
+    darkScene: Boolean = false,
 ) {
     if (session.participantIds.isEmpty() && !session.allowSoloHost) return
     val roster by MigratedDomainStores.characters.settings.collectAsState()
-    val mint = Color(0xFF477B6D)
-    val talkInk = GameDesign.ink
-    val talkMuted = GameDesign.muted
-    val conversationTitle = session.participantIds.mapNotNull { roster[it]?.displayName }.joinToString("、")
-        .ifBlank { if (session.allowSoloHost) "主持人" else "同桌" }
-    var textExpanded by remember(session) { mutableStateOf(false) }
-    val onTextFocusChanged = LocalGameTextInputFocused.current
-    val focusManager = LocalFocusManager.current
-    val keyboard = LocalSoftwareKeyboardController.current
-    val microphoneOn = session.mic.active
-    val speakerOn = session.companionAudioEnabled
-    // Live captions are a scrollable reading surface, not two truncated lines.
-    // Mute must not erase the last recognized words or spoken role reply.
-    val ownerCaption = session.mic.partial.ifBlank { session.lastOwnerLine }
-    val companionCaption = session.lastCompanionLine.takeIf(String::isNotBlank)?.let { line ->
-        if (session.lastSpeakerId == null) line
-        else "${roster[session.lastSpeakerId.orEmpty()]?.displayName ?: "角色"}：$line"
+    val companion = session.lastCompanionLine.takeIf(String::isNotBlank)?.let { line ->
+        session.lastSpeakerId?.let { "${roster[it]?.displayName ?: "角色"}：$line" } ?: line
     }.orEmpty()
-    val captionScroll = rememberScrollState()
-    LaunchedEffect(ownerCaption, companionCaption) {
-        // Follow freshly arriving speech only while the reader is at the end.
-        // A user scrolling upward is never yanked back by the next partial.
-        val followLatest = !captionScroll.isScrollInProgress &&
-            captionScroll.value >= captionScroll.maxValue - 24
-        withFrameNanos { }
-        if (followLatest) captionScroll.scrollTo(captionScroll.maxValue)
+    val owner = session.mic.partial.ifBlank { session.lastOwnerLine }
+    val caption = when {
+        session.mic.partial.isNotBlank() -> "你：$owner"
+        session.ownerSpokeLast && owner.isNotBlank() -> "你：$owner"
+        companion.isNotBlank() -> companion
+        owner.isNotBlank() -> "你：$owner"
+        else -> ""
     }
-    val status = when {
-        session.voiceMode && session.conversationStatus.isNotBlank() -> session.conversationStatus
-        speakerOn && !microphoneOn -> "我的麦克风已关 · 角色用语音"
-        microphoneOn && !speakerOn -> session.mic.status.ifBlank { "我可以说话 · 角色只显示文字" }
-        microphoneOn -> session.mic.status.ifBlank { "双向语音已开启" }
-        else -> "我的麦克风和角色声音可独立开关"
+    // Only speech, no permanent heading, card, status copy or controls.
+    if (caption.isNotBlank()) Text(caption, modifier.fillMaxWidth()
+        .padding(horizontal = 12.dp, vertical = 4.dp),
+        color = if (darkScene) Color(0xFFE5F1F5) else GameDesign.ink, fontSize = 12.sp, lineHeight = 17.sp,
+        maxLines = 2, overflow = TextOverflow.Ellipsis,
+        style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(
+            color = if (darkScene) Color.Black else Color.Transparent, offset = androidx.compose.ui.geometry.Offset(0f, 1f), blurRadius = 3f)))
+    if (session.mic.recoverablePartial) TextButton(onClick = session.mic::sendRecoveredPartial) {
+        Text("发送已识别文字", fontSize = 12.sp)
     }
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = Color(0xFFFFFCF7),
-        shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
-        border = BorderStroke(1.dp, Color(0xFFDDD8CD)),
-    ) {
-        Column(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        when {
-                            microphoneOn && speakerOn -> "$conversationTitle · 双向语音"
-                            microphoneOn -> "$conversationTitle · 我在说话"
-                            speakerOn -> "$conversationTitle · 角色语音"
-                            else -> "和${conversationTitle}说话"
-                        },
-                        color = talkInk, fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
-                    )
-                    Text(status, color = talkMuted, fontSize = 11.sp, maxLines = 2)
+    if (showComposer && session.composerVisible) {
+        val focusChanged = LocalGameTextInputFocused.current
+        val keyboard = LocalSoftwareKeyboardController.current
+        AlertDialog(
+            onDismissRequest = { session.composerVisible = false; focusChanged(false) },
+            title = { Text("文字聊天") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (caption.isNotBlank()) Text(caption, fontSize = 13.sp)
+                    OutlinedTextField(value = session.draft, onValueChange = { session.draft = it },
+                        modifier = Modifier.fillMaxWidth().onFocusChanged { focusChanged(it.isFocused) },
+                        placeholder = { Text("说点什么…") }, maxLines = 3)
+                    if (session.playbackError.isNotBlank()) Text(session.playbackError, fontSize = 12.sp)
                 }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    IconButton(onClick = { session.setMicrophoneEnabled(!microphoneOn) }) {
-                        Icon(
-                            if (microphoneOn) Icons.Outlined.Mic else Icons.Outlined.MicOff,
-                            contentDescription = if (microphoneOn) "关闭我的麦克风" else "开启我的麦克风",
-                            tint = if (microphoneOn) mint else talkMuted,
-                        )
+            },
+            confirmButton = {
+                TextButton(enabled = session.draft.isNotBlank(), onClick = {
+                    val message = session.draft.trim()
+                    if (message.isNotEmpty()) {
+                        session.receiveOwner(message, fromSpeech = false)
+                        session.draft = ""
+                        keyboard?.hide()
+                        session.composerVisible = false
+                        focusChanged(false)
                     }
-                    Text("我说话", fontSize = 10.sp, color = talkMuted)
-                }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    IconButton(onClick = { session.changeCompanionAudioEnabled(!speakerOn) }) {
-                        Icon(
-                            if (speakerOn) Icons.Outlined.VolumeUp else Icons.Outlined.VolumeOff,
-                            contentDescription = if (speakerOn) "让角色改用文字" else "播放角色语音",
-                            tint = if (speakerOn) mint else talkMuted,
-                        )
-                    }
-                    Text(if (speakerOn) "角色语音" else "角色文字",
-                        fontSize = 10.sp, color = talkMuted)
-                }
-                // With the microphone off the editor is always visible, so a
-                // '收起' button would do nothing. Only offer the toggle in voice mode.
-                if (showComposer && microphoneOn) {
-                    TextButton(onClick = { textExpanded = !textExpanded }) {
-                        Text(if (textExpanded) "收起" else "打字", color = mint, fontSize = 12.sp)
-                    }
-                }
-            }
-            // Entire last owner/companion utterances remain readable by swiping.
-            // Keep the transcript bounded so it never pushes controls offscreen.
-            if (ownerCaption.isNotBlank() || companionCaption.isNotBlank()) {
-                Column(
-                    Modifier.fillMaxWidth()
-                        .heightIn(max = 112.dp)
-                        .background(Color(0xFFF0F5EF), RoundedCornerShape(12.dp))
-                        .verticalScroll(captionScroll)
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    if (ownerCaption.isNotBlank()) {
-                        Text("你：$ownerCaption", color = talkInk,
-                            fontSize = 13.sp, lineHeight = 19.sp)
-                    }
-                    if (companionCaption.isNotBlank()) {
-                        Text(companionCaption, color = Color(0xFF356458),
-                            fontSize = 13.sp, lineHeight = 19.sp)
-                    }
-                }
-            }
-            if (session.voiceMode && session.mic.recoverablePartial) {
-                TextButton(onClick = session.mic::sendRecoveredPartial) {
-                    Text("发送已识别的文字", color = mint, fontSize = 12.sp)
-                }
-            }
-            if (showComposer && (!microphoneOn || textExpanded)) {
-                Row(verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    OutlinedTextField(
-                        value = session.draft,
-                        onValueChange = { session.draft = it },
-                        modifier = Modifier.weight(1f)
-                            .onFocusChanged { onTextFocusChanged(it.isFocused) },
-                        placeholder = { Text("说点什么…", fontSize = 12.sp) },
-                        maxLines = 2,
-                        singleLine = false,
-                    )
-                    Button(
-                        enabled = session.draft.isNotBlank(),
-                        onClick = {
-                            val message = session.draft.trim()
-                            if (message.isNotEmpty()) {
-                                session.receiveOwner(message, fromSpeech = false)
-                                session.draft = ""
-                                // Finishing a message should return the player to the game,
-                                // not leave the keyboard covering the board.
-                                keyboard?.hide()
-                                focusManager.clearFocus()
-                            }
-                        },
-                    ) { Text("发送") }
-                }
-            }
-        }
+                }) { Text("发送") }
+            },
+            dismissButton = { TextButton(onClick = { session.composerVisible = false; focusChanged(false) }) { Text("返回游戏") } },
+        )
     }
 }
