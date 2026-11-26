@@ -90,7 +90,7 @@ internal fun MeetingOverflowMenu(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                "见面设置",
+                if (onOpenWallet != null) "家园工具" else "见面设置",
                 color = Color(0xFF777570),
                 fontSize = 10.5.sp,
                 fontWeight = FontWeight.Medium,
@@ -101,7 +101,7 @@ internal fun MeetingOverflowMenu(
                 color = Color(0xFFF2F1EE),
             ) {
                 Text(
-                    "见面",
+                    if (onOpenWallet != null) "家园" else "见面",
                     color = Color(0xFF777570),
                     fontSize = 8.5.sp,
                     modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),

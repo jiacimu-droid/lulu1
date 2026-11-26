@@ -292,7 +292,7 @@ internal fun DigitalWorldMapLobby(
 
     if (showOwnerWallet) WorldOwnerWalletDialog(onDismiss = { showOwnerWallet = false })
     if (showOwnerBag) WorldSceneBagDialog(onDismiss={showOwnerBag=false})
-    if (showOwnerItems) WorldOwnerHomeItemsDialog(onDismiss = { showOwnerItems = false })
+    if (showOwnerItems) WorldOwnerHomeItemsDialog(onDismiss = { showOwnerItems = false }, initialMode = 5)
     if (showShop) WorldEconomyShopDialog(onDismiss = { showShop = false })
     if (showRelationships) DigitalWorldSocialGraphDialog(onDismiss = { showRelationships = false })
 }
