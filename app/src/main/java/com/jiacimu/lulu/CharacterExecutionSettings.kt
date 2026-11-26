@@ -30,6 +30,8 @@ internal fun CharacterExecutionSettings(characterId: String) {
             ),
             "原生设备能力（独立授权）" to listOf(
                 "device_read" to "读取设备状态",
+                "location" to "位置感知",
+                "strict_mode" to "强制模式",
                 "alarm" to "设置闹钟",
                 "media" to "控制手机音乐与媒体音量",
             ),
@@ -49,14 +51,18 @@ internal fun CharacterExecutionSettings(characterId: String) {
                 modifier = Modifier.padding(top = 5.dp, bottom = 2.dp))
             permissions.forEach { (key, title) ->
                 var allowed by remember(characterId, key) {
-                    mutableStateOf(prefs.getBoolean("$characterId:$key", false))
+                    mutableStateOf(if (key in setOf("location", "strict_mode")) com.jiacimu.lulu.data.RoleDeviceGrants.allowed(context, characterId, key)
+                        else prefs.getBoolean("$characterId:$key", false))
                 }
                 Row(Modifier.fillMaxWidth().heightIn(min = 52.dp),
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Text(title, modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.bodyMedium)
                     Switch(checked = allowed, onCheckedChange = { next ->
-                        if (prefs.edit().putBoolean("$characterId:$key", next).commit()) {
+                        val saved = if (key in setOf("location", "strict_mode"))
+                            com.jiacimu.lulu.data.RoleDeviceGrants.set(context, characterId, key, next)
+                            else prefs.edit().putBoolean("$characterId:$key", next).commit()
+                        if (saved) {
                             allowed = next
                             if (key == "gig_work") gigRefresh++
                         }

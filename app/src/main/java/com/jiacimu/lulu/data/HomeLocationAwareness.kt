@@ -28,30 +28,33 @@ internal object HomeLocationAwareness {
     data class State(val stable: Zone = Zone.Unknown, val candidate: Zone = Zone.Unknown,
         val candidateAt: Long = 0L, val lastFixAt: Long = 0L, val observed: Zone = Zone.Unknown)
     data class Evaluation(val state: State, val transition: Zone? = null)
-    data class Settings(val enabled: Boolean, val role: String, val home: Home?, val status: String)
+    data class Settings(val enabled: Boolean, val home: Home?, val status: String)
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun rolePrefs(context: Context, role: String) = context.applicationContext.getSharedPreferences(PREFS + "_role_" + UUID.nameUUIDFromBytes(role.toByteArray(Charsets.UTF_8)), Context.MODE_PRIVATE)
     fun settings(context: Context): Settings {
         val p = prefs(context)
         val home = if (!p.contains("lat") || !p.contains("lon")) null else Home(
             Double.fromBits(p.getLong("lat", 0)), Double.fromBits(p.getLong("lon", 0)),
             Double.fromBits(p.getLong("accuracy", 0)))
-        return Settings(p.getBoolean("enabled", false), p.getString("role", "").orEmpty(),
-            home, p.getString("status", "尚未开启").orEmpty())
+        return Settings(p.getBoolean("enabled", false), home, p.getString("status", "尚未开启").orEmpty())
     }
     private fun clearState(editor: android.content.SharedPreferences.Editor) =
         editor.remove("stable").remove("candidate").remove("candidateAt").remove("lastFixAt")
             .remove("latestEvent").remove("latestAt").remove("observed")
             .remove("sentinelEvent").remove("sentinelDecision").remove("sentinelNote").remove("wakeEnqueued")
-    @Synchronized fun setRole(context: Context, role: String) {
-        if (settings(context).role == role) return
-        check(clearState(prefs(context).edit()).putString("role", role).putBoolean("enabled", false)
-            .putString("status", "已选择角色，需重新开启").commit())
+    @Synchronized fun clearRoleState(context: Context, role: String) {
+        check(clearState(rolePrefs(context, role).edit()).commit())
         updates.value += 1
+    }
+    private fun clearAllRoleStates(context: Context) {
+        MigratedDomainStores.characters.settings.value.keys.forEach { clearRoleState(context, it) }
     }
     @Synchronized fun setEnabled(context: Context, enabled: Boolean): Boolean {
         val s = settings(context)
-        if (enabled && (s.home == null || !roleAllowed(context, s.role) ||
-                    !LuluLocationProvider.backgroundAllowed(context))) return false
+        RoleDeviceGrants.migrate(context)
+        if (enabled && (s.home == null || !LuluLocationProvider.backgroundAllowed(context))) return false
+        if (s.enabled == enabled) return true
+        clearAllRoleStates(context)
         check(clearState(prefs(context).edit()).putBoolean("enabled", enabled)
             .putString("status", if (enabled) "已开启，等待可靠定位建立基线" else "已暂停").commit())
         updates.value += 1
@@ -59,14 +62,16 @@ internal object HomeLocationAwareness {
     }
     @Synchronized fun setHome(context: Context, location: Location): Boolean {
         if (!LuluLocationProvider.preciseAllowed(context) ||
-            !LuluLocationProvider.valid(location, 30_000L) || location.accuracy > 50f) return false
+            !LuluLocationProvider.valid(location, 30_000L) || location.accuracy > 150f) return false
+        clearAllRoleStates(context)
         check(clearState(prefs(context).edit()).putLong("lat", location.latitude.toBits())
             .putLong("lon", location.longitude.toBits()).putLong("accuracy", location.accuracy.toDouble().toBits())
-            .putBoolean("enabled", false).putString("status", "参考位置已保存（仅本机），请开启感知").commit())
+            .putString("status", "参考位置已保存 · 约${location.accuracy.toInt()}米").commit())
         updates.value += 1
         return true
     }
     @Synchronized fun clearHome(context: Context) {
+        clearAllRoleStates(context)
         check(clearState(prefs(context).edit()).remove("lat").remove("lon").remove("accuracy")
             .putBoolean("enabled", false).putString("status", "参考位置已删除").commit())
         updates.value += 1
@@ -75,19 +80,21 @@ internal object HomeLocationAwareness {
         role.isNotBlank() && !role.startsWith("resident:") &&
             role in MigratedDomainStores.characters.settings.value &&
             ProactivePerceptionPolicyStore.get(role).enabled &&
+            RoleDeviceGrants.allowed(context, role, RoleDeviceGrants.LOCATION) &&
             CapabilityRegistry.find("get_location")?.let {
                 CapabilityRegistry.allows(context, role, it, userRequested = false)
             } == true
-    fun shouldMonitor(context: Context): Boolean = canObserve(context, settings(context).role)
+    private fun eligibleRoles(context: Context) = MigratedDomainStores.characters.settings.value.keys.filter { canObserve(context, it) }
+    fun shouldMonitor(context: Context): Boolean = eligibleRoles(context).isNotEmpty()
 
     fun canObserve(context: Context, role: String): Boolean {
         val s = settings(context)
-        return s.enabled && s.role == role && s.home != null && roleAllowed(context, role) &&
+        return s.enabled && s.home != null && roleAllowed(context, role) &&
             LuluLocationProvider.backgroundAllowed(context)
     }
     fun context(context: Context, role: String, now: Instant): String {
         if (!canObserve(context, role)) return ""
-        val p = prefs(context)
+        val p = rolePrefs(context, role)
         val age = now.toEpochMilli() - p.getLong("lastFixAt", 0L)
         val status = p.getString("stable", Zone.Unknown.name)
         val candidate = p.getString("candidate", Zone.Unknown.name)
@@ -113,7 +120,7 @@ internal object HomeLocationAwareness {
             !fix.latitude.isFinite() || fix.latitude !in -90.0..90.0 ||
             !fix.longitude.isFinite() || fix.longitude !in -180.0..180.0 ||
             !fix.accuracy.isFinite() || fix.accuracy !in 1.0..100.0 ||
-            !home.accuracy.isFinite() || home.accuracy !in 1.0..50.0) return Evaluation(prior)
+            !home.accuracy.isFinite() || home.accuracy !in 1.0..150.0) return Evaluation(prior)
         val meters = distance(home, fix)
         val error = home.accuracy + fix.accuracy
         val observed = when {
@@ -144,13 +151,14 @@ internal object HomeLocationAwareness {
     suspend fun sampleWhenDue(context: Context) = lock.withLock {
         val s = settings(context)
         if (!s.enabled) return@withLock
-        if (!canObserve(context, s.role)) {
-            status(context, "暂停采集：需始终允许精确定位、角色设备读取及主动感知授权")
+        val roles = eligibleRoles(context)
+        if (roles.isEmpty()) {
+            status(context, "等待角色授权 / 后台定位权限")
             return@withLock
         }
         // Repair a process death between committing the transition and handing
         // it to WorkManager. Only the same stable evidence identity is retried.
-        recoverWake(context, s.role)
+        roles.forEach { recoverWake(context, it) }
         val now = System.currentTimeMillis()
         if (now - lastAttempt in 0L until 120_000L) return@withLock
         lastAttempt = now
@@ -159,20 +167,22 @@ internal object HomeLocationAwareness {
         catch (_: Exception) { null }
         synchronized(this@HomeLocationAwareness) {
             val current = settings(context)
-            if (!canObserve(context, s.role) || current.home != s.home) return@synchronized
+            if (!current.enabled || current.home != s.home) return@synchronized
             if (fix == null || !LuluLocationProvider.valid(fix, 120_000L) || fix.accuracy > 100f ||
                 (com.jiacimu.lulu.system.LuluAmapLocation.enabled(context) && fix.provider != com.jiacimu.lulu.system.LuluAmapLocation.PROVIDER)) {
-                prefs(context).edit().putString("observed", Zone.Unknown.name)
-                    .remove("candidate").remove("candidateAt").apply()
+                roles.forEach { role -> rolePrefs(context, role).edit().putString("observed", Zone.Unknown.name)
+                    .remove("candidate").remove("candidateAt").apply() }
                 status(context, "等待可靠定位（精度需100米以内）；不推断离家或返回")
                 return@synchronized
             }
-            val p = prefs(context)
+            for (role in roles) {
+            if (!canObserve(context, role)) continue
+            val p = rolePrefs(context, role)
             val saved = readState(p)
             val prior = if (saved.lastFixAt > fix.time + 120_000L || fix.time - saved.lastFixAt > 86_400_000L) State() else saved
             val result = evaluate(s.home ?: return@synchronized, prior,
                 Fix(fix.time, fix.latitude, fix.longitude, fix.accuracy.toDouble()), System.currentTimeMillis())
-            if (result.state == prior) return@synchronized
+            if (result.state == prior) continue
             val next = result.state
             val editor = p.edit().putString("stable", next.stable.name)
                 .putString("candidate", next.candidate.name).putLong("candidateAt", next.candidateAt)
@@ -180,12 +190,12 @@ internal object HomeLocationAwareness {
             var eventId: String? = null
             result.transition?.let { zone ->
                 val at = Instant.ofEpochMilli(fix.time)
-                val id = "owner-zone-" + UUID.nameUUIDFromBytes(("${s.role}:${fix.time}:$zone").toByteArray(Charsets.UTF_8))
+                val id = "owner-zone-" + UUID.nameUUIDFromBytes(("${role}:${fix.time}:$zone").toByteArray(Charsets.UTF_8))
                 val action = if (zone == Zone.Outside) "从范围内到范围外（可能离开参考地点）" else "从范围外到范围内（可能返回参考地点）"
-                SharedExperienceTimeline.record(id, s.role, "现实设备定位", "系统观察",
+                SharedExperienceTimeline.record(id, role, "现实设备定位", "系统观察",
                     "用户自愿开启的定位感知：两次有效设备定位确认$action；参考半径500米，最后定位精度约${fix.accuracy.roundToInt()}米；该时间是确认变化的时间，不是确切出入时间。未取得本人行程、目的地、交通方式或是否事先提及的直接证据。结合真实聊天与已有约定自主判断，不要求在移动中立即回复。",
                     occurredAt = at, source = SOURCE, evidenceKind = EventEvidenceKind.Observation)
-                if (SharedExperienceTimeline.eventsByIds(s.role, listOf(id)).none { it.id == id }) return@synchronized
+                if (SharedExperienceTimeline.eventsByIds(role, listOf(id)).none { it.id == id }) return@synchronized
                 editor.putString("latestEvent", id).putLong("latestAt", fix.time)
                     .remove("sentinelEvent").remove("sentinelDecision").remove("sentinelNote").remove("wakeEnqueued")
                 eventId = id
@@ -199,16 +209,18 @@ internal object HomeLocationAwareness {
             }
             check(editor.putString("status", "$label · ${DeviceSituationHistory.clock(fix.time)} · 精度约${fix.accuracy.roundToInt()}米").commit())
             updates.value += 1
-            eventId?.let { enqueueWake(context, s.role, it) }
+            status(context, "$label · ${DeviceSituationHistory.clock(fix.time)} · ${fix.accuracy.roundToInt()}米")
+            eventId?.let { enqueueWake(context, role, it) }
+            }
         }
     }
     private fun enqueueWake(context: Context, role: String, eventId: String) {
         if (ProactivePerceptionScheduler.scheduleOwnerLocation(context, role, eventId))
-            prefs(context).edit().putString("wakeEnqueued", eventId).commit()
+            rolePrefs(context, role).edit().putString("wakeEnqueued", eventId).commit()
     }
 
     private fun recoverWake(context: Context, role: String) {
-        val p = prefs(context)
+        val p = rolePrefs(context, role)
         val id = p.getString("latestEvent", "").orEmpty()
         if (id.isBlank() || id == p.getString("wakeEnqueued", "") ||
             !latestEventAllowed(context, role, id)) return
@@ -219,7 +231,7 @@ internal object HomeLocationAwareness {
     }
 
     fun latestPending(context: Context, role: String): SharedTimelineEvent? {
-        val id = prefs(context).getString("latestEvent", "").orEmpty()
+        val id = rolePrefs(context, role).getString("latestEvent", "").orEmpty()
         if (id.isBlank() || !latestEventAllowed(context, role, id)) return null
         return SharedExperienceTimeline.eventsByIds(role, listOf(id)).firstOrNull {
             it.source == SOURCE && !PerceptionStimulusLedger.hasSeen(context, role, it.id, it.revision)
@@ -240,7 +252,7 @@ internal object HomeLocationAwareness {
      * death; an interrupted/failed sentinel cannot veto the character. */
     @Synchronized fun claimSentinel(context: Context, role: String, eventId: String): Boolean {
         if (!latestEventAllowed(context, role, eventId)) return false
-        val p = prefs(context)
+        val p = rolePrefs(context, role)
         if (p.getString("sentinelEvent", null) == eventId) return false
         check(p.edit().putString("sentinelEvent", eventId).putString("sentinelDecision", "attempted")
             .putString("sentinelNote", "正在判断是否已有明确行程说明").commit())
@@ -250,21 +262,21 @@ internal object HomeLocationAwareness {
 
     @Synchronized fun finishSentinel(context: Context, role: String, id: String, wake: Boolean, note: String) {
         if (!latestEventAllowed(context, role, id)) return
-        val p = prefs(context)
+        val p = rolePrefs(context, role)
         if (p.getString("sentinelEvent", null) != id) return
         check(p.edit().putString("sentinelDecision", if (wake) "wake" else "normal")
             .putString("sentinelNote", note).commit())
         updates.value += 1
     }
 
-    fun sentinelDefersWake(context: Context, id: String): Boolean {
-        val p = prefs(context)
+    fun sentinelDefersWake(context: Context, role: String, id: String): Boolean {
+        val p = rolePrefs(context, role)
         return p.getString("sentinelEvent", null) == id && p.getString("sentinelDecision", null) == "normal"
     }
 
     fun latestEventAllowed(context: Context, role: String, id: String): Boolean {
         if (!canObserve(context, role)) return false
-        val p = prefs(context)
+        val p = rolePrefs(context, role)
         return id == p.getString("latestEvent", "") &&
             System.currentTimeMillis() - p.getLong("latestAt", 0) in 0L..7_200_000L
     }

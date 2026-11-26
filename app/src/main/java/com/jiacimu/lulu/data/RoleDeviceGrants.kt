@@ -1,0 +1,42 @@
+package com.jiacimu.lulu.data
+import android.content.Context
+import com.jiacimu.lulu.system.LuluScreenAwareness
+import com.jiacimu.lulu.system.LuluStrictMode
+
+internal object RoleDeviceGrants {
+    const val LOCATION = "location"
+    const val STRICT = "strict_mode"
+    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences("lulu_execution_policy", Context.MODE_PRIVATE)
+    @Synchronized fun migrate(context: Context) {
+        val p = prefs(context)
+        if (p.getBoolean("device_grants_v2_migrated", false)) return
+        val home = context.getSharedPreferences("lulu_home_location_awareness_v1", Context.MODE_PRIVATE)
+        val guard = context.getSharedPreferences("lulu_usage_lock_v1", Context.MODE_PRIVATE)
+        val editor = p.edit()
+        val locationRole = home.getString("role", "").orEmpty()
+        val strictRole = guard.getString("supervisor_character_id", "").orEmpty()
+        if (home.getBoolean("enabled", false) && locationRole.isNotBlank() && !locationRole.startsWith("resident:") &&
+            !p.contains("$locationRole:$LOCATION")) editor.putBoolean("$locationRole:$LOCATION", true)
+        if (guard.getBoolean("enabled", false) && strictRole.isNotBlank() && !strictRole.startsWith("resident:")) {
+            if (!p.contains("$strictRole:$STRICT")) editor.putBoolean("$strictRole:$STRICT", true)
+            LuluScreenAwareness.preferences(context).edit().putBoolean(LuluStrictMode.GRANT, true).commit()
+        }
+        check(editor.putBoolean("device_grants_v2_migrated", true).commit())
+    }
+    fun allowed(context: Context, role: String, capability: String): Boolean {
+        if (role.isBlank() || role.startsWith("resident:")) return false
+        migrate(context)
+        return prefs(context).getBoolean("$role:$capability", false)
+    }
+    fun set(context: Context, role: String, capability: String, allowed: Boolean): Boolean {
+        if (role.isBlank() || role.startsWith("resident:")) return false
+        migrate(context)
+        val active = if (capability == STRICT && !allowed) LuluStrictMode.active(context)?.takeIf { it.optString("characterId") == role } else null
+        val saved = prefs(context).edit().putBoolean("$role:$capability", allowed).commit()
+        if (saved && !allowed) {
+            if (capability == LOCATION) HomeLocationAwareness.clearRoleState(context, role)
+            if (active != null) LuluStrictMode.stop(context, active.optString("id"), "角色授权已撤销")
+        }
+        return saved
+    }
+}

@@ -22,13 +22,13 @@ internal object HomeLocationSentinel {
 
     suspend fun shouldWake(context: Context, role: String, event: SharedTimelineEvent): Boolean {
         if (!HomeLocationAwareness.latestEventAllowed(context, role, event.id)) return false
-        if (HomeLocationAwareness.sentinelDefersWake(context, event.id)) return false
+        if (HomeLocationAwareness.sentinelDefersWake(context, role, event.id)) return false
         val archive = HomeLocationAwareness.sentinelArchive(context) ?: return true
         val connection = try { LuluAiServices.connectionStore.resolveConnection(archive) }
             catch (_: Exception) { return true }
         if (connection.model.startsWith("jev-")) return true
         if (!HomeLocationAwareness.claimSentinel(context, role, event.id))
-            return !HomeLocationAwareness.sentinelDefersWake(context, event.id)
+            return !HomeLocationAwareness.sentinelDefersWake(context, role, event.id)
 
         val now = Instant.now()
         val messages = com.jiacimu.lulu.LuluRepositories.memory.filterRawRecall(

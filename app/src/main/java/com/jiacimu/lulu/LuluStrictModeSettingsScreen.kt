@@ -82,19 +82,17 @@ fun LuluStrictModeSettingsScreen(
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            LuluUsageLockSettingsSection(onOpenCapabilities = onOpenCapabilities)
-            Text("角色目标监督", style = MaterialTheme.typography.titleLarge)
-            HorizontalDivider()
+            Text("全局授权", style = MaterialTheme.typography.titleMedium)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("授权角色启动强制模式", fontWeight = FontWeight.Medium)
+                    Text("强制模式", fontWeight = FontWeight.Medium)
                 }
                 Switch(
                     checked = grant,
                     enabled = consent,
                     onCheckedChange = { enabled ->
                         if (!enabled) LuluStrictMode.ownerStop(context, "主人在设置中关闭")
-                        else prefs.edit().putBoolean(LuluStrictMode.GRANT, true).commit()
+                        else com.jiacimu.lulu.system.LuluUsageLock.setEnabled(context, true)
                         revision++
                     },
                 )
@@ -115,16 +113,17 @@ fun LuluStrictModeSettingsScreen(
                 )
             }
             if (!consent || !track) {
-                Text("还需要屏幕视觉授权、应用使用感知与无障碍服务。权限不齐时无法开启监督。",
+                Text("权限未齐全",
                     color = MaterialTheme.colorScheme.error)
             }
             OutlinedButton(onClick = onOpenCapabilities) { Text("检查屏幕感知与权限") }
             HorizontalDivider()
-            Text("当前会话", style = MaterialTheme.typography.titleMedium)
+            LuluUsageLockSettingsSection(onOpenCapabilities = onOpenCapabilities)
+            Text("当前监督", style = MaterialTheme.typography.titleMedium)
             Text("监督角色：$roleName")
             Text("状态：$mode")
             Text("目标：" + (active?.optString("goal")?.ifBlank { "旧版会话，未提供目标" } ?: "目前没有正在进行的监督"))
-            Text("安全租约到期：$endsAt（并不代表监督目标完成）")
+            Text("结束时间：$endsAt")
             if (active != null) Text("角色感知：" + LuluStrictMode.reviewStatus(context))
             if (active != null) {
                 Text("限制应用：" + when (active.optString("mode")) {

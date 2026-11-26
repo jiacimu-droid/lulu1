@@ -65,7 +65,7 @@ object LuluUsageLock {
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-    fun enabled(context: Context) = prefs(context).getBoolean(ENABLED, false)
+    fun enabled(context: Context) = LuluStrictMode.ownerGranted(context)
     fun supervisor(context: Context) = prefs(context).getString(SUPERVISOR, "").orEmpty()
     fun pauseUntil(context: Context) = prefs(context).getLong(PAUSE_UNTIL, 0L)
     fun observedPackage(context: Context) = prefs(context).getString(OBSERVED, "").orEmpty()
@@ -92,8 +92,7 @@ object LuluUsageLock {
     /** This grant is separate from the old blanket strict-mode grant.
      * Only the chosen role may act under this opt-in authorization. */
     fun roleAuthorized(context: Context, characterId: String): Boolean =
-        enabled(context) && characterId.isNotBlank() &&
-            characterId == supervisor(context) &&
+        LuluStrictMode.roleGranted(context, characterId) &&
             System.currentTimeMillis() >= pauseUntil(context) &&
             LuluScreenAwareness.consented(context) &&
             LuluScreenAwareness.appTracking(context) &&
@@ -105,30 +104,16 @@ object LuluUsageLock {
             .remove(STAGE).commit()
     }
 
-    /** Selecting a *person* is not selecting target apps. The role retains agency. */
     @Synchronized
-    fun configureSupervisor(context: Context, characterId: String) {
-        if (characterId == supervisor(context)) return
-        setEnabled(context, false)
-        prefs(context).edit().putString(SUPERVISOR, characterId).commit()
-    }
-
-    @Synchronized
-    fun setEnabled(context: Context, value: Boolean, characterId: String = supervisor(context)): Boolean {
-        if (value) {
-            if (characterId.isBlank() || characterId.startsWith("resident:") ||
-                characterId !in MigratedDomainStores.characters.settings.value.keys ||
-                prerequisite(context) != null) return false
-        }
-        val ownedSession = if (!value) LuluStrictMode.active(context)
-            ?.takeIf { it.optString("origin") == "usage_guard" } else null
-        if (!prefs(context).edit().putBoolean(ENABLED, value)
-                .putString(SUPERVISOR, characterId).remove(PAUSE_UNTIL).commit()) return false
+    fun setEnabled(context: Context, value: Boolean): Boolean {
+        com.jiacimu.lulu.data.RoleDeviceGrants.migrate(context)
+        val ownedSession = if (!value) LuluStrictMode.active(context) else null
+        if (!LuluScreenAwareness.preferences(context).edit().putBoolean(LuluStrictMode.GRANT, value).commit()) return false
+        prefs(context).edit().putBoolean(ENABLED, false).remove(SUPERVISOR).remove(PAUSE_UNTIL).commit()
         clearObservation(context)
-        if (value) showNotice(context, "角色已获准查看使用情况并自主判断")
+        if (value) showNotice(context, "应用监管已授权")
         else {
-            if (ownedSession != null)
-                LuluStrictMode.stop(context, ownedSession.optString("id"), "主人关闭角色应用监管")
+            if (ownedSession != null) LuluStrictMode.stop(context, ownedSession.optString("id"), "主人关闭应用监管")
             context.getSystemService(NotificationManager::class.java)?.cancel(NOTICE_ID)
         }
         return true
@@ -214,17 +199,19 @@ object LuluUsageLock {
         val lastAsked = p.getLong("last_review_" + foreground + "_" + stage, 0L)
         if (LuluUsageReviewPolicy.shouldRequest(
                 stage, previous, now - lastAsked < REVIEW_COOLDOWN)) {
-            val role = supervisor(context)
-            if (role.isNotBlank() && p.edit().putInt(STAGE, stage)
+            val roles = MigratedDomainStores.characters.settings.value.keys.filter { roleAuthorized(context, it) }
+            if (roles.isNotEmpty() && p.edit().putInt(STAGE, stage)
                     .putLong("last_review_" + foreground + "_" + stage, now).commit()) {
                 val id = p.getString(SESSION_ID, "").orEmpty()
+                for (role in roles) {
                 val request = OneTimeWorkRequestBuilder<LuluUsageReviewWorker>()
                     .setInputData(Data.Builder().putString("sessionId", id)
                         .putString("characterId", role).putString("packageName", foreground)
                         .putInt("stage", stage).build()).build()
                 WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
-                    "lulu-usage-review-" + id + "-" + stage,
+                    "lulu-usage-review-" + id + "-" + stage + "-" + role,
                     ExistingWorkPolicy.KEEP, request)
+                }
             }
         } else {
             p.edit().putInt(STAGE, stage).apply()
@@ -235,7 +222,7 @@ object LuluUsageLock {
     fun reviewStillCurrent(context: Context, role: String, pkg: String, sessionId: String,
                            stage: Int): Boolean {
         val p = prefs(context)
-        return enabled(context) && role == supervisor(context) &&
+        return roleAuthorized(context, role) &&
             sessionId.isNotBlank() && p.getString(SESSION_ID, "") == sessionId &&
             p.getString(OBSERVED, "") == pkg && p.getInt(STAGE, 0) >= stage &&
             System.currentTimeMillis() >= pauseUntil(context) &&
@@ -243,7 +230,7 @@ object LuluUsageLock {
     }
 
     fun modelContext(context: Context, characterId: String): String {
-        if (characterId != supervisor(context) || !enabled(context)) return ""
+        if (!roleAuthorized(context, characterId)) return ""
         val pkg = observedPackage(context)
         val name = runCatching {
             context.packageManager.getApplicationLabel(

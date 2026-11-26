@@ -112,13 +112,16 @@ internal object LuluStrictMode {
         LuluScreenAwareness.consented(context) &&
             LuluScreenAwareness.preferences(context).getBoolean(GRANT, false)
 
+    fun roleGranted(context: Context, role: String): Boolean =
+        com.jiacimu.lulu.data.RoleDeviceGrants.allowed(context, role, com.jiacimu.lulu.data.RoleDeviceGrants.STRICT) && ownerGranted(context)
+
     @Synchronized
     fun active(context: Context, now: Long = System.currentTimeMillis()): JSONObject? {
         val value = stored(context)
         return value.takeIf { it.optString("id").isNotBlank() &&
             it.optLong("startedAt") <= now && it.optLong("endsAt") > now &&
-            (ownerGranted(context) || (value.optString("origin") == "usage_guard" &&
-                LuluUsageLock.roleAuthorized(context, value.optString("characterId")))) &&
+            roleGranted(context, value.optString("characterId")) &&
+            (value.optString("origin") != "usage_guard" || LuluUsageLock.roleAuthorized(context, value.optString("characterId"))) &&
                 LuluScreenAwareness.appTracking(context) }
     }
 
@@ -197,7 +200,7 @@ internal object LuluStrictMode {
         }
         if (action !in setOf("start", "adjust"))
             return response(false, "invalid", "action 必须是 start/adjust/stop/status")
-        if (!(ownerGranted(context) || LuluUsageLock.roleAuthorized(context, role)) || !LuluScreenAwareness.appTracking(context))
+        if (!roleGranted(context, role) || !LuluScreenAwareness.appTracking(context))
             return response(false, "denied", "主人未单独授权强制模式或关闭了应用使用感知")
         if (!LuluAccessibilityService.state.value.connected)
             return response(false, "unavailable", "无障碍服务未连接")
@@ -597,7 +600,7 @@ internal object LuluStrictMode {
     /** Explicit owner stop revokes future automatic role restarts. */
     fun ownerStop(context: Context, reason: String = "主人结束强制监督") {
         LuluScreenAwareness.preferences(context).edit().putBoolean(GRANT, false).commit()
-        if (stored(context).optString("origin") == "usage_guard") LuluUsageLock.setEnabled(context, false)
+        LuluUsageLock.setEnabled(context, false)
         stop(context, reason = reason)
     }
 
@@ -629,7 +632,7 @@ internal object LuluStrictMode {
 
     fun modelContext(context: Context, role: String): String {
         if (role.startsWith("resident:")) return ""
-        return "【角色自主目标监督】主人授权=" + (ownerGranted(context) || LuluUsageLock.roleAuthorized(context, role)) +
+        return "【角色自主目标监督】主人授权=" + roleGranted(context, role) +
             "；直接切回授权=" + LuluScreenAwareness.directReturnAllowed(context) +
             "；本角色状态=" + status(context, role, includeRecent = false) + "。" +
             (active(context)?.takeIf { it.optString("characterId") == role }

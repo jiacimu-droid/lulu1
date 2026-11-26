@@ -231,6 +231,9 @@ object CapabilityRegistry {
         }
         if (capability.name == com.jiacimu.lulu.ai.JevDirections.TOOL)
             return com.jiacimu.lulu.ai.JevDirections.configured()
+        if (capability.name == "get_location") return RoleDeviceGrants.allowed(context, characterId, RoleDeviceGrants.LOCATION) &&
+            com.jiacimu.lulu.system.LuluLocationProvider.preciseAllowed(context)
+        if (capability.name == "strict_supervision") return com.jiacimu.lulu.system.LuluStrictMode.roleGranted(context, characterId)
         if (capability.domain == "app" || capability.domain == "world") return true // Existing executor owns contact/world policy.
         // Screen observation always captures real image pixels. The legacy
         // read_screen spelling must never bypass screenshot consent by
