@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Chair
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
@@ -38,7 +37,6 @@ internal fun DigitalWorldScenePage(
     world: DigitalWorldState,
     onBackToMap: () -> Unit,
     onCharacterClick: (String) -> Unit,
-    onOpenCatalog: () -> Unit,
 ) {
     val context = LocalContext.current
     val visibleResidents = remember(sceneCode, characters, world.characterLocations) {
@@ -88,13 +86,7 @@ internal fun DigitalWorldScenePage(
             },
             actions = {
                 WorldBalanceButton(onClick={showWallet=true})
-                if (homeCharacterId != null) {
-                    MeetingToolButton(
-                        icon = Icons.Outlined.Chair,
-                        contentDescription = "家具城",
-                        onClick = onOpenCatalog,
-                    )
-                }
+
             },
             windowInsets = WindowInsets(0, 0, 0, 0),
             colors = TopAppBarDefaults.topAppBarColors(
