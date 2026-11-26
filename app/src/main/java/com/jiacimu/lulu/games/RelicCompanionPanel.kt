@@ -78,6 +78,13 @@ internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = fals
     val (openMic, toggleOpenMic) = rememberIslandGameOpenMic { spoken ->
         send(spoken, fromSpeech = true)
     }
+    val chromeAudio = remember(openMic, speaker) { GameChromeAudio(
+        { openMic.active }, { voice },
+        { if (openMic.active) openMic.mute() else toggleOpenMic() },
+        { voice = !voice; prefs.edit().putBoolean("voice", voice).apply(); speaker.setEnabled(voice) },
+        { expanded = !expanded },
+    ) }
+    RegisterGameChromeAudio(chromeAudio)
     DisposableEffect(speaker, openMic) {
         speaker.setSpeakingListener { speaking ->
             speakerSpeaking = speaking
@@ -251,35 +258,8 @@ internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = fals
             else maxWidth * .86f
         val subtitleStyle = TextStyle(shadow = Shadow(
             color = Color(0xFF000000), offset = Offset(0f, 2f), blurRadius = 5f))
-        // Mic and chat are in the top safe strip; partner volume belongs in Settings.
-        Row(Modifier.align(Alignment.TopCenter)
-                .padding(top = if (landscape) 52.dp else 58.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Surface(onClick = toggleOpenMic, modifier = Modifier.size(48.dp),
-                color = if (openMic.active) Color(0xFFFFD7BA) else Color(0xCC1A303C),
-                shape = CircleShape,
-                border = BorderStroke(1.dp,
-                    if (openMic.active) Color(0xFFFFD894) else Color(0x887DADAD))) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Outlined.Mic,
-                        if (openMic.active) "关闭游戏连麦" else "开启游戏连麦",
-                        tint = if (openMic.active) Color(0xFF15202B) else Color.White,
-                        modifier = Modifier.size(23.dp))
-                }
-            }
-            Surface(onClick = { expanded = true }, modifier = Modifier.size(44.dp),
-                color = Color(0xC0162935), shape = CircleShape) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text("⋯", color = Color(0xFFFFD894),
-                        fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-        // Subtitle floats near the top of the scene under the game chrome
-        // and mic. Bottom fingers, movement and combat remain completely clear.
         Column(Modifier.align(Alignment.TopCenter)
-                .padding(top = if (landscape) 105.dp else 116.dp)
+                .padding(top = 52.dp)
                 .widthIn(max = captionWidth)
                 .padding(horizontal = 6.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -298,10 +278,7 @@ internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = fals
                 color = Color(0xFFFFCBAF), style = subtitleStyle,
                 fontSize = 11.sp, textAlign = TextAlign.Center,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
-            else if (busy && line.isBlank())
-                Text("伙伴正在观察战况…", color = Color(0xFFCADAD8),
-                    style = subtitleStyle, fontSize = 11.sp,
-                    textAlign = TextAlign.Center, maxLines = 1)
+
         }
     }
     // Full conversation controls appear only on demand, outside the tiny
