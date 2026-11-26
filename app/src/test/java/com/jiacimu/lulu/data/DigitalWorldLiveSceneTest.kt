@@ -25,12 +25,21 @@ class DigitalWorldLiveSceneTest {
         assertNull(DigitalWorldLiveScene.witnessed(role))
         assertEquals("", DigitalWorldLiveScene.context(role))
         assertTrue(runCatching { DigitalWorldLiveScene.request(role, "approach_user", Instant.now()) }.isFailure)
+        assertTrue(runCatching { DigitalWorldLiveScene.request(role, "walk_to_spot", Instant.now(), "cafe-window") }.isFailure)
         DigitalWorldLiveScene.end(token)
         // A queued coroutine belonging to the previous scene cannot publish into the new one.
         val next = DigitalWorldLiveScene.begin(context, "shared:courtyard", "庭院")
         DigitalWorldLiveScene.update(token, 10f, 20f, setOf(role), "旧房间的用户")
         assertNull(DigitalWorldLiveScene.witnessed(role))
         DigitalWorldLiveScene.end(next)
+    }
+
+    @Test fun selectedSpotSurvivesSecondaryActionNormalization() {
+        val step = org.json.JSONObject().put("action", "walk_to_spot").put("itemId", "cafe-window")
+        val normalized = AutonomousActionWireProtocol.normalizeStep(step)
+        assertEquals("digital_world_action", normalized.optString("tool"))
+        assertEquals("walk_to_spot", normalized.getJSONObject("args").optString("worldAction"))
+        assertEquals("cafe-window", normalized.getJSONObject("args").optString("itemId"))
     }
 
     @Test fun actualWorldBehaviorFeedsSocialAppraisalButModelClaimsDoNot() {
