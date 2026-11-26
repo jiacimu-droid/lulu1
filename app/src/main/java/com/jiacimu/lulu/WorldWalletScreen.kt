@@ -217,7 +217,8 @@ internal fun WorldTransferDialog(characterId: String, name: String, conversation
             Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .45f)) {
                 Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    WorldCoinArt(Modifier.size(34.dp))
+                    val avatarUri = remember(characterId) { runCatching { MigratedDomainStores.characters.get(characterId).avatarUri }.getOrNull() }
+                    QqAvatar(name.take(1).ifBlank { "角" }, 48, avatarUri)
                     Column(Modifier.weight(1f)) {
                         Text("收款人", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(name, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
