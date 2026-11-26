@@ -1215,7 +1215,8 @@ fun QqStyleChatDetailScreen(
                         shape = RoundedCornerShape(15.dp),
                     ) {
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            QqAvatar(target.title.take(1).ifBlank { "聊" }, 42, null)
+                            val targetAvatar = if (target.groupChat == null) characters[target.characterId]?.avatarUri else null
+                            QqAvatar(target.title.take(1).ifBlank { "聊" }, 44, targetAvatar)
                             Spacer(Modifier.width(12.dp))
                             Text(target.groupChat?.name ?: target.title, Modifier.weight(1f), color = QqInk, fontWeight = FontWeight.Medium, maxLines = 2)
                             Icon(Icons.Outlined.ChevronRight, null, tint = QqMuted)
