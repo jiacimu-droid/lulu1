@@ -49,6 +49,7 @@ data class PomodoroCompanionPreferences(
 )
 
 class PomodoroCompanionStore private constructor(context: Context) {
+    private val appContext = context.applicationContext
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val mutable = MutableStateFlow(load())
     val state: StateFlow<PomodoroCompanionPreferences> = mutable.asStateFlow()
@@ -123,11 +124,23 @@ class PomodoroCompanionStore private constructor(context: Context) {
         }
     }
 
-    fun markCompletionHandled() = update {
-        it.copy(completionHandled = true, countUpRunning = false, countUpAnchorEpochMillis = 0L,
-            countdownRunning = false, countdownEndAtEpochMillis = 0L,
-            microRestNextAtEpochMillis = 0L, microRestEndsAtEpochMillis = 0L,
-            microRestPausedMillis = 0L, microRestRemainingSeconds = 0)
+    @Synchronized
+    fun markCompletionHandled(elapsedSeconds: Int = 0) {
+        val current = mutable.value
+        if (current.completionHandled) return
+        val policy = com.jiacimu.lulu.data.DigitalWorldEconomy
+        val blocks = elapsedSeconds.coerceAtLeast(0) / policy.FOCUS_REWARD_SECONDS
+        if (blocks > 0 && current.activeSessionId.isNotBlank()) {
+            com.jiacimu.lulu.games.SkyfallLedger(appContext).credit("user", "你",
+                blocks * policy.FOCUS_REWARD, "owner-focus-${current.activeSessionId}", "自序专注奖励")
+        }
+        update {
+            it.copy(completionHandled = true, countUpRunning = false, countUpAnchorEpochMillis = 0L,
+                countdownRunning = false, countdownEndAtEpochMillis = 0L,
+                countdownRemainingSeconds = if (it.timerMode == PomodoroTimerMode.Countdown && elapsedSeconds >= it.selectedMinutes * 60) 0 else it.countdownRemainingSeconds,
+                microRestNextAtEpochMillis = 0L, microRestEndsAtEpochMillis = 0L,
+                microRestPausedMillis = 0L, microRestRemainingSeconds = 0)
+        }
     }
 
     fun syncCountdownClock(nowMillis: Long = System.currentTimeMillis()): Boolean {
@@ -137,7 +150,7 @@ class PomodoroCompanionStore private constructor(context: Context) {
         val seconds = ((current.countdownEndAtEpochMillis - nowMillis).coerceAtLeast(0L) + 999L)
             .div(1000L).toInt()
         if (seconds <= 0) {
-            markCompletionHandled()
+            markCompletionHandled(current.selectedMinutes * 60)
             return true
         }
         mutable.value = current.copy(countdownRemainingSeconds = seconds)
@@ -223,7 +236,7 @@ class PomodoroCompanionStore private constructor(context: Context) {
                 microRestRemainingSeconds = if (it.microRestEnabled && pauseMs < 0L)
                     ((-pauseMs + 999L) / 1000L).toInt() else 0) }
         } else {
-            markCompletionHandled()
+            markCompletionHandled(current.selectedMinutes * 60)
         }
     }
 
@@ -542,7 +555,7 @@ object PomodoroCompanionSessions {
             } else timer.countdownRemainingSeconds
             (timer.selectedMinutes * 60 - remain).coerceAtLeast(0)
         }
-        store.markCompletionHandled()
+        store.markCompletionHandled(elapsed)
         val minutes = ceil(elapsed / 60.0).toInt()
         return minutes to if (minutes > 0) "本轮专注 $minutes 分钟" else "本轮计时已结束"
     }

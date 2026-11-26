@@ -215,7 +215,45 @@ internal class SkyfallLedger(context: Context, private val clock: () -> java.tim
                 grant("ownerAllowanceWeek",week,policy.OWNER_WEEKLY,"每周生活津贴")
             }
         }
+        if (id == "user") {
+            val shift = account.optJSONObject("ownerQuickWork")
+            if (shift != null && now.toEpochMilli() >= shift.optLong("endAt")) {
+                val job = policy.job(shift.optString("jobId"))
+                val key = "owner-quick-work-${shift.optString("day")}"
+                if (job != null && !receipts(db).has(key)) {
+                    account.put("coins", Math.addExact(account.getLong("coins"), job.pay))
+                    addReceipt(db, key, id, job.pay, "${job.name}（加速兼职）工资", shift.optLong("endAt"))
+                }
+                account.remove("ownerQuickWork")
+            }
+        }
         return account
+    }
+
+    internal data class OwnerQuickWork(val jobId: String, val endAt: Long, val paidToday: Boolean)
+
+    fun ownerQuickWork(): OwnerQuickWork = synchronized(lock) {
+        wallet("user", "你")
+        val db = read()
+        val shift = wallets(db).getJSONObject("user").optJSONObject("ownerQuickWork")
+        val day = clock().atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+        OwnerQuickWork(shift?.optString("jobId").orEmpty(), shift?.optLong("endAt") ?: 0L,
+            receipts(db).has("owner-quick-work-$day"))
+    }
+
+    fun startOwnerQuickWork(jobId: String) = synchronized(lock) {
+        val policy = com.jiacimu.lulu.data.DigitalWorldEconomy
+        val job = requireNotNull(policy.job(jobId)) { "未知兼职" }
+        wallet("user", "你")
+        val db = read()
+        val account = wallets(db).getJSONObject("user")
+        val now = clock()
+        val day = now.atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+        require(!account.has("ownerQuickWork")) { "已有兼职进行中" }
+        require(!receipts(db).has("owner-quick-work-$day")) { "今天的兼职工资已领取" }
+        account.put("ownerQuickWork", JSONObject().put("jobId", job.id).put("day", day.toString())
+            .put("endAt", now.toEpochMilli() + policy.OWNER_QUICK_WORK_MS))
+        save(db)
     }
 
     // Retain the old storage file and lock: all world spending and jump settlement

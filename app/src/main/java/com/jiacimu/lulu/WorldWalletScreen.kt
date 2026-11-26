@@ -155,8 +155,10 @@ internal fun WorldWalletScreen(walletId: String, ownerName: String) {
     val ledger = remember(context) { SkyfallLedger(context) }
     val revision by SkyfallLedger.revisions.collectAsState()
     var clock by remember { mutableLongStateOf(0L) }
-    LaunchedEffect(walletId) { while (true) { kotlinx.coroutines.delay(60_000); clock++ } }
+    LaunchedEffect(walletId) { while (true) { kotlinx.coroutines.delay(if (walletId == "user") 1_000 else 60_000); clock++ } }
     val view = remember(walletId, ownerName, revision, clock) { ledger.walletView(walletId, ownerName) }
+    val quickWork = remember(walletId, revision, clock) { if (walletId == "user") ledger.ownerQuickWork() else null }
+    var workError by remember { mutableStateOf("") }
     var period by remember(walletId) { mutableIntStateOf(3) }
     var category by remember(walletId) { mutableIntStateOf(0) }
     var selected by remember(walletId) { mutableStateOf<SkyfallLedger.WorldTransaction?>(null) }
@@ -180,8 +182,36 @@ internal fun WorldWalletScreen(walletId: String, ownerName: String) {
                     }
                     Text("%,d".format(view.balance), fontSize = 38.sp, fontWeight = FontWeight.SemiBold)
                     Text("数字币  ·  数字世界专用", fontSize = 11.sp, color = WalletOnAccent.copy(alpha = .8f))
-                    if (walletId == "user") Text("每日津贴 200 · 每周津贴 1,200", fontSize = 11.sp, color = WalletOnAccent.copy(alpha = .8f))
+                    if (walletId == "user") Text("每日津贴 ${DigitalWorldEconomy.OWNER_DAILY} · 每周津贴 ${DigitalWorldEconomy.OWNER_WEEKLY}", fontSize = 11.sp, color = WalletOnAccent.copy(alpha = .8f))
                 }
+                }
+            }
+        }
+        if (quickWork != null) item {
+            Surface(shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                color = MaterialTheme.colorScheme.surface) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("赚钱", fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                    Text("自序专注每满30分钟 +${DigitalWorldEconomy.FOCUS_REWARD} 数字币", fontSize = 12.sp)
+                    when {
+                        quickWork.jobId.isNotBlank() -> {
+                            val seconds = ((quickWork.endAt - System.currentTimeMillis()).coerceAtLeast(0L) + 999) / 1000
+                            Text("${DigitalWorldEconomy.job(quickWork.jobId)?.name.orEmpty()} · ${seconds}秒后结算")
+                            LinearProgressIndicator(progress = { (1f - seconds.toFloat() / 15f).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
+                        }
+                        quickWork.paidToday -> Text("今日兼职工资已到账", fontSize = 13.sp)
+                        else -> {
+                            Text("加速兼职 · 每日任选一份 · 15秒", fontSize = 12.sp)
+                            DigitalWorldEconomy.jobs.forEach { job ->
+                                OutlinedButton(onClick = {
+                                    workError = runCatching { ledger.startOwnerQuickWork(job.id) }.exceptionOrNull()?.message.orEmpty()
+                                }, modifier = Modifier.fillMaxWidth()) {
+                                    Text("${job.name}  +${job.pay}")
+                                }
+                            }
+                        }
+                    }
+                    if (workError.isNotBlank()) Text(workError, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
                 }
             }
         }
@@ -264,7 +294,7 @@ private fun WalletTransactionRow(row: SkyfallLedger.WorldTransaction, walletId: 
                 if (detail.isNotBlank()) Text(detail, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(if (row.delta > 0) "+%,d".format(row.delta) else if (row.delta == 0L) (if (row.kind == "supply") "免费" else "礼物") else "%,d".format(row.delta),
+                Text(if (row.delta > 0) "+%,d".format(row.delta) else if (row.delta == 0L) (when (row.kind) { "supply" -> "免费"; "gift" -> "礼物"; else -> "0" }) else "%,d".format(row.delta),
                     fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                 if (row.kind == "transfer" || gift) Text(if (gift) "已送达" else "已到账", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

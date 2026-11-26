@@ -3,11 +3,14 @@ package com.jiacimu.lulu.data
 /** All prices are program-owned; model prose cannot choose a price or mint money. */
 internal object DigitalWorldEconomy {
     const val CURRENCY = "数字币"
-    const val OWNER_START = 8888L
-    const val ROLE_START = 2800L
-    const val RESIDENT_START = 1200L
-    const val OWNER_DAILY = 200L
-    const val OWNER_WEEKLY = 1200L
+    const val OWNER_START = 2000L
+    const val ROLE_START = 400L
+    const val RESIDENT_START = 300L
+    const val OWNER_DAILY = 300L
+    const val OWNER_WEEKLY = 1500L
+    const val OWNER_QUICK_WORK_MS = 15_000L
+    const val FOCUS_REWARD = 200L
+    const val FOCUS_REWARD_SECONDS = 30 * 60
     const val LEGACY_START = 1500L
     const val CAFE_PRICE = 24L
     const val DUEL_REWARD=150L
