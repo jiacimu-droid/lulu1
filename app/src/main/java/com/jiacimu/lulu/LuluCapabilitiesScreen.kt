@@ -1,5 +1,7 @@
 package com.jiacimu.lulu
 
+import com.jiacimu.lulu.design.LuluAlertDialog as AlertDialog
+
 import com.jiacimu.lulu.design.LuluCssScaffold
 import com.jiacimu.lulu.design.LuluCssTopAppBar
 import android.Manifest

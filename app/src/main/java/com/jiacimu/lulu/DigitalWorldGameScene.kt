@@ -1084,7 +1084,7 @@ internal fun DigitalWorldGameScene(
                 "offer_hug" -> "$name 走近你，问可不可以抱一下。"
                 else -> "$name 走过来，想约你一起逛逛。"
             }
-            androidx.compose.material3.AlertDialog(
+            com.jiacimu.lulu.design.LuluAlertDialog(
                 onDismissRequest = {
                     com.jiacimu.lulu.data.DigitalWorldLiveScene.replyToOffer(
                         proposal.characterId, proposal.id, false)
