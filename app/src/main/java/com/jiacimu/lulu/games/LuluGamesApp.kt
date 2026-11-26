@@ -270,6 +270,7 @@ fun LuluGamesApp(
     // Android ignores adjustResize on FLAG_FULLSCREEN windows. Temporarily
     // release fullscreen while a game text editor owns focus, then restore it.
     val gameTextFocused = remember(route) { mutableStateOf(false) }
+    val audioChrome = remember(route) { mutableStateOf<GameChromeAudio?>(null) }
     val immersiveWorld = route == GameRoute.Skyfall ||
         worldGameOwnsSystemNavigation(route.savedGameId()) ||
         (fullscreenReplayId != null && replayLandscapeGameId == "relic_escape")
@@ -328,6 +329,7 @@ fun LuluGamesApp(
                     }
                 },
                 actions = {
+                    GameChromeAudioButtons(audioChrome.value, if (darkChrome) Color.White else GameDesign.ink)
                     if (route == GameRoute.Gomoku) {
                         TextButton(onClick = { endGameConfirmation = true }) {
                             Text("结束本局", color = GameDesign.ink)
@@ -373,9 +375,8 @@ fun LuluGamesApp(
         Box(Modifier.fillMaxSize().padding(padding)) {
             if (darkChrome) ArcadeAtmosphere(Modifier.matchParentSize())
             Box(Modifier.fillMaxSize().padding(top = if (immersivePlay && route !in setOf(GameRoute.BlockIsland, GameRoute.RelicEscape, GameRoute.Skyfall)) 54.dp else 0.dp)) {
-            CompositionLocalProvider(LocalGameTextInputFocused provides { focused ->
-                gameTextFocused.value = focused
-            }) {
+            CompositionLocalProvider(LocalGameChromeAudio provides audioChrome,
+                LocalGameTextInputFocused provides { focused -> gameTextFocused.value = focused }) {
             when (val current = route) {
                 GameRoute.Home -> GameHome(onOpen = { target ->
                     // A notification/chat jump is never a concession: resume the exact same
@@ -451,6 +452,7 @@ fun LuluGamesApp(
                             Icon(Icons.Outlined.EmojiEvents, "本游戏排行榜", tint = Color.White)
                         }
                     }
+                    GameChromeAudioButtons(audioChrome.value, Color.White)
                     GameAmbientAudioButton(enabled = bgmEnabled, tint = Color.White)
                     ModelArchiveIconButton(
                         usage = ModelUsage.Game, title = "游戏模型",
@@ -496,6 +498,7 @@ fun LuluGamesApp(
                             Icon(Icons.Outlined.EmojiEvents, "本游戏排行榜", tint = chromeInk)
                         }
                     }
+                    GameChromeAudioButtons(audioChrome.value, chromeInk)
                     GameAmbientAudioButton(enabled = bgmEnabled, tint = chromeInk)
                     ModelArchiveIconButton(
                         usage = ModelUsage.Game, title = "游戏模型",
