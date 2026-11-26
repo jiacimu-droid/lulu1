@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`4ce2539f5977f67a88e566057fb956a07e2ba390`
+- 基准提交：`25ed8382f91b707ed924dfd2cbeae5a719b36da5`
 - 分支：`main`
 - 已索引文件：1568
-- 已索引代码/文本行：338801
-- 已发现符号：4925
+- 已索引代码/文本行：338921
+- 已发现符号：4926
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -71,7 +71,7 @@
 | `app/src/main/java/com/jiacimu/lulu/AutomaticVoiceForeground.kt` | 62 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/AvatarController.kt` | 37 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/BundledCuteStickerCatalog.kt` | 49 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/CallAudioInput.kt` | 230 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/CallAudioInput.kt` | 232 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/CallAudioPlaybackClock.kt` | 42 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/CallAudioRecoveryPolicy.kt` | 14 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/CallAudioRoute.kt` | 156 | 7 |
@@ -198,7 +198,7 @@
 | `app/src/main/java/com/jiacimu/lulu/Live2DTouchGesture.kt` | 74 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/Live2DTouchZones.kt` | 37 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/Live2DVisualActionBus.kt` | 552 | 23 |
-| `app/src/main/java/com/jiacimu/lulu/LocalWhisperModels.kt` | 127 | 7 |
+| `app/src/main/java/com/jiacimu/lulu/LocalWhisperModels.kt` | 148 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/LuluAdvancedSettingsScreens.kt` | 979 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/LuluAlipayDonationQr.kt` | 96 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluAppearanceScreen.kt` | 521 | 1 |
@@ -342,7 +342,7 @@
 | `app/src/main/java/com/jiacimu/lulu/SystemSpeechTurnPolicy.kt` | 98 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/UserMessageFavoritesScreen.kt` | 157 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/VoiceAcousticAnalyzer.kt` | 175 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/VoiceCallSettings.kt` | 303 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/VoiceCallSettings.kt` | 304 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/VoiceDeliveryLedger.kt` | 29 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/VoicePerformance.kt` | 183 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/VoiceSynthesisPolicy.kt` | 53 | 5 |
@@ -350,8 +350,8 @@
 | `app/src/main/java/com/jiacimu/lulu/VoiceWakeConfig.kt` | 64 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/VoiceWakeHandoff.kt` | 52 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/VoiceWakePolicy.kt` | 18 | 4 |
-| `app/src/main/java/com/jiacimu/lulu/VoiceWakeService.kt` | 260 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/VoiceWakeSettings.kt` | 93 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/VoiceWakeService.kt` | 297 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/VoiceWakeSettings.kt` | 152 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/WatchPlaybackEvidence.kt` | 87 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/WatchTogetherRoom.kt` | 872 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/WorldCafeOrderDialog.kt` | 60 | 0 |
