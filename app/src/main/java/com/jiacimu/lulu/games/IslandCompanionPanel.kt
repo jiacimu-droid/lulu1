@@ -92,6 +92,13 @@ internal fun IslandCompanionPanel(
     val (openMic, toggleOpenMic) = rememberIslandGameOpenMic { heard ->
         submitPlayerMessage(heard, fromSpeech = true)
     }
+    val chromeAudio = remember(openMic, speaker) { GameChromeAudio(
+        { openMic.active }, { voice },
+        { if (openMic.active) openMic.mute() else toggleOpenMic() },
+        { voice = !voice; prefs.edit().putBoolean("voice", voice).apply(); speaker.setEnabled(voice) },
+        { expanded = !expanded },
+    ) }
+    RegisterGameChromeAudio(chromeAudio)
     DisposableEffect(speaker, openMic) {
         speaker.setSpeakingListener { openMic.setCompanionSpeaking(it) }
         onDispose { speaker.setSpeakingListener(null); openMic.stop() }
@@ -286,56 +293,13 @@ internal fun IslandCompanionPanel(
         }
     }
 
-    Surface(
-        shape = RoundedCornerShape(19.dp),
-        color = Color(0xFF19313B),
-        border = BorderStroke(1.dp, Color(0xFF85BEB3).copy(alpha = .35f)),
-    ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=5.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(if (thinking) "伙伴思考中…" else if (autonomous) "伙伴频道" else "伙伴已暂停",
-                    color=Color.White,fontWeight=FontWeight.Bold,fontSize=12.sp,modifier=Modifier.weight(1f))
-                IconButton(onClick={ voice=!voice; prefs.edit().putBoolean("voice",voice).apply()
-                    speaker.setEnabled(voice) },modifier=Modifier.size(34.dp)) {
-                    Icon(if(voice)Icons.Outlined.VolumeUp else Icons.Outlined.VolumeOff,
-                        if(voice)"关闭伙伴语音" else "开启伙伴语音",tint=Color.White,modifier=Modifier.size(18.dp))
-                }
-                Surface(onClick=toggleOpenMic,
-                    color=if(openMic.active) Color(0xFFFFD7BA) else Color(0xFFA9E5BD),
-                    shape=RoundedCornerShape(10.dp)) {
-                    Row(Modifier.padding(horizontal=8.dp,vertical=7.dp),
-                        verticalAlignment=Alignment.CenterVertically,
-                        horizontalArrangement=Arrangement.spacedBy(4.dp)) {
-                        Icon(Icons.Outlined.Mic,
-                            if(openMic.active) "关闭游戏连麦" else "开启游戏连麦",
-                            tint=Color(0xFF17342F), modifier=Modifier.size(18.dp))
-                        Text(if(openMic.active) "关麦" else "开麦",
-                            fontSize=11.sp,fontWeight=FontWeight.Bold,
-                            color=Color(0xFF17342F))
-                    }
-                }
-                Surface(onClick={expanded=!expanded},
-                    color=Color(0xFF274A4B), shape=RoundedCornerShape(9.dp)) {
-                    Text(if(expanded) "收" else "⋯",
-                        modifier=Modifier.padding(horizontal=8.dp, vertical=7.dp),
-                        color=Color(0xFFBDE4D5), fontSize=11.sp,
-                        fontWeight=FontWeight.Bold)
-                }
-            }
-            Text(if(openMic.active) {
-                    if(openMic.partial.isNotBlank()) "你： " + openMic.partial
-                    else openMic.status.ifBlank { "连麦中 · 直接说话" }
-                } else if(openMic.status.isNotBlank()) openMic.status
-                else "点「开麦」，一边玩一边说",
-                fontSize=10.sp, color=Color(0xFFADCFBF), maxLines=2)
-            if (thinking) LinearProgressIndicator(
-                modifier = Modifier.fillMaxWidth().height(2.dp),
-                color = Color(0xFFA3E5C5))
-            if (error.isNotBlank()) Text(error + " · 游戏仍可继续",
-                color = Color(0xFFFFC3BA), fontSize = 10.sp, maxLines = 2)
-        }
-    }
+    val caption = if (openMic.partial.isNotBlank()) "你：" + openMic.partial
+        else dialogue.lastOrNull().orEmpty()
+    if (caption.isNotBlank()) Text(caption, color = Color.White, fontSize = 12.sp,
+        maxLines = 2, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+        style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(
+            color = Color.Black, offset = androidx.compose.ui.geometry.Offset(0f, 1f), blurRadius = 3f)))
+    if (error.isNotBlank()) Text(error, color = Color(0xFFFFC3BA), fontSize = 10.sp, maxLines = 2)
     // The voice pill is intentionally tiny in landscape. Text chat and party
     // management open in a proper dialog instead of being clipped to 140dp.
     if (expanded) AlertDialog(
