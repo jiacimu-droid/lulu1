@@ -328,6 +328,15 @@ object DigitalWorldStore {
                 DigitalWorldEconomy.jobs.joinToString("；") {
                     "${DigitalWorldPublicPlaces.label(it.place) ?: it.place}(${it.place})：${it.name}(activityId=${it.id})，${it.minutes}分钟/${it.pay}数字币"
                 })
+            // A catalog is a real opportunity, not a claim that the person wants or has seen an item.
+            if (location != DigitalWorldPublicPlaces.SHOP) {
+                val goods = DigitalWorldEconomy.products.filter { (bag[it.name] ?: 0) + (stored[it.name] ?: 0) == 0 }
+                appendLine("本人可通过手机了解的商店商品（尚未持有的候选）：" +
+                    goods.joinToString("、") { "${it.name}${it.price}币" })
+            }
+            val ownHome = itemsAtHome(characterId)
+            appendLine("自己家的真实家具：" + ownHome.joinToString("、") { it.name }.ifBlank { "暂未添置家具" })
+            appendLine("可考虑这些实际条件与你的审美、兴趣、关系、舒适感或近期经历是否有关；如果想到具体想做的事，可以主动形成自己的想法和下一步，不必等待用户先提出。没有兴趣就略过，不制造必需消费或假需求。")
             when (location) {
                 DigitalWorldPublicPlaces.SHOP -> appendLine("眼前生活商店价签：" +
                     DigitalWorldEconomy.products.joinToString("、") { "${it.name}${it.price}币" })

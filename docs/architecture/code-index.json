@@ -3377,7 +3377,7 @@
     "Live2DPreviewPlaygroundActivity": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DPreviewPlaygroundActivity.kt",
-        "line": 59
+        "line": 62
       }
     ],
     "playMotion": [
@@ -29971,12 +29971,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/Live2DPreviewPlaygroundActivity.kt",
-      "lines": 222,
-      "sha256": "bdcdad39a210279a45c89afb2ebbf7056a74fcc6c2a1e5ab4869790778442f76",
+      "lines": 233,
+      "sha256": "bf45f6a904650c72c061df795f7271d516167025e0ff5e8a669e7a8f82ee2000",
       "symbols": [
         {
           "name": "Live2DPreviewPlaygroundActivity",
-          "line": 59
+          "line": 62
         }
       ]
     },
