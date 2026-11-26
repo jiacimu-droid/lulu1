@@ -95,7 +95,7 @@ internal object AutonomousActionWireProtocol {
     // These are existing digital-world executor verbs, not independent ToolRouter
     // tools. A model may use the public direct-action spelling in a nested step.
     private val worldVerbs = setOf(
-        "approach_user", "wait_at_entrance", "offer_hand", "offer_hug",
+        "approach_user", "wait_at_entrance", "walk_to_spot", "offer_hand", "offer_hug",
         "offer_follow", "go_home", "visit_cloud_meadow", "visit_public_place",
         "build_home_item", "move_home_item", "remove_home_item",
         "use_home_item", "use_location", "handle_incident", "observe_scene",

@@ -92,6 +92,7 @@ private data class DigitalNpcMotion(
     val followPath: List<WorldVector> = emptyList(),
     val pose: ResidentPose = ResidentPose.STAND,
     val direction: WorldFacing = WorldFacing.FRONT,
+    val liveGoalId: String? = null,
 )
 
 private data class DigitalNativeMotion(
@@ -353,6 +354,8 @@ internal fun DigitalWorldGameScene(
 
     val latestObservedBehavior by rememberUpdatedState(onObservedBehavior)
     val latestResidents by rememberUpdatedState(residents)
+    val latestLiveSpots by rememberUpdatedState(venueAnchors.associate { it.id to it.label } + props.associate { it.item.id to it.item.name })
+    val latestLiveFollowers by rememberUpdatedState(activeFollowerIds.toSet())
     var liveToken by remember(sceneKey) { mutableStateOf("") }
     DisposableEffect(sceneKey, controlsEnabled) {
         val token = if (controlsEnabled) com.jiacimu.lulu.data.DigitalWorldLiveScene.begin(context, sceneCode, placeLabel) else ""
@@ -383,7 +386,8 @@ internal fun DigitalWorldGameScene(
             }
             val moving = playerPosition.distanceTo(lastPosition) > 35f
             com.jiacimu.lulu.data.DigitalWorldLiveScene.update(liveToken, playerPosition.x, playerPosition.y,
-                latestResidents.map { it.characterId }.toSet(), "$detail，${if (moving) "正在走动" else "暂时停留"}")
+                latestResidents.map { it.characterId }.toSet(), "$detail，${if (moving) "正在走动" else "暂时停留"}",
+                latestLiveSpots, latestLiveFollowers)
             val now = System.currentTimeMillis()
             if ((detail != lastDetail || (lastMoving && !moving)) && now - lastObservationAt >= 6_000L) {
                 latestObservedBehavior?.invoke("$detail，${if (moving) "正在走动" else "停下来暂时停留"}")
@@ -596,14 +600,39 @@ internal fun DigitalWorldGameScene(
                                     .firstOrNull { it.first == id }?.second }
                             }.orEmpty())
                     }
-                    var followPath = if (following || sceneGoal != null || itemPoint != null) motion.followPath else emptyList()
+                    var followPath = if (motion.liveGoalId == sceneGoal?.id &&
+                        (following || sceneGoal != null || itemPoint != null)) motion.followPath else emptyList()
                     var target = motion.target
-                    var nextDecision = motion.nextDecisionAt
+                    var nextDecision = if (motion.liveGoalId == sceneGoal?.id) motion.nextDecisionAt else 0L
                     val pendingItemId: String? = null
                     val pendingVenueId: String? = null
                     val pendingActivityId: String? = null
                     var activityLabel = motion.activityLabel
-                    if (itemPoint != null && !following) {
+                    if (sceneGoal?.action == "walk_to_spot" && !following) {
+                        val spotProp = props.firstOrNull { it.item.id == sceneGoal.targetId }
+                        val spotAnchor = venueAnchors.firstOrNull { it.id == sceneGoal.targetId }
+                        val spot = spotProp?.let { digitalItemApproachPoint(it, obstacles) }
+                            ?: spotAnchor?.let { digitalSafeStart(it.position, obstacles) }
+                        if (spot != null) {
+                            if (now >= nextDecision) {
+                                followPath = com.jiacimu.lulu.games.worldFollowPath(motion.position, spot,
+                                    DIGITAL_WORLD_BOUNDS, obstacles, 28f)
+                                nextDecision = now + 750L
+                            }
+                            while (followPath.isNotEmpty() && motion.position.distanceTo(followPath.first()) < 14f)
+                                followPath = followPath.drop(1)
+                            target = followPath.firstOrNull() ?: motion.position
+                            activityLabel = "走向${spotProp?.item?.name ?: spotAnchor?.label.orEmpty()}"
+                            if (motion.position.distanceTo(spot) < 30f) {
+                                com.jiacimu.lulu.data.DigitalWorldLiveScene.arrived(characterId, sceneGoal.id)
+                                target = motion.position
+                                followPath = emptyList()
+                            }
+                        } else {
+                            target = motion.position
+                            followPath = emptyList()
+                        }
+                    } else if (itemPoint != null && !following) {
                         if (now >= nextDecision || followPath.isEmpty()) {
                             followPath = com.jiacimu.lulu.games.worldFollowPath(
                                 motion.position, itemPoint, DIGITAL_WORLD_BOUNDS, obstacles, 28f)
@@ -659,7 +688,11 @@ internal fun DigitalWorldGameScene(
                         val activity = com.jiacimu.lulu.data.DigitalWorldActivityStateStore.ongoingActivity(motion.character.characterId)
                         val item = props.firstOrNull { it.item.id == activity?.first }
                         val venue = venueAnchors.firstOrNull { activity?.second in it.activityIds }
-                        target = item?.bounds?.center ?: venue?.position ?: motion.position
+                        val activityPoint = item?.let { digitalItemApproachPoint(it, obstacles) }
+                            ?: venue?.let { digitalSafeStart(it.position, obstacles) }
+                        followPath = activityPoint?.let { com.jiacimu.lulu.games.worldFollowPath(
+                            motion.position, it, DIGITAL_WORLD_BOUNDS, obstacles, 28f) }.orEmpty()
+                        target = followPath.firstOrNull { motion.position.distanceTo(it) >= 16f } ?: motion.position
                         activityLabel = activity?.second?.let { id ->
                             (item?.let { DigitalWorldActivityCatalog.optionsFor(it.item) }
                                 ?: DigitalWorldActivityCatalog.locationOptions(sceneCode))
@@ -673,7 +706,7 @@ internal fun DigitalWorldGameScene(
                         moveInWorld(
                             motion.position,
                             directionToTarget,
-                            speed = if (following) { if (motion.position.distanceTo(playerPosition) > 230f) 330f else 260f } else 78f,
+                            speed = if (following) { if (motion.position.distanceTo(playerPosition) > 230f) 330f else 260f } else if (sceneGoal != null || itemPoint != null) 180f else 110f,
                             deltaSeconds = delta,
                             radius = 28f,
                             bounds = DIGITAL_WORLD_BOUNDS,
@@ -701,6 +734,7 @@ internal fun DigitalWorldGameScene(
                         pendingActivityId = pendingActivityId,
                         activityLabel = activityLabel,
                         followPath = followPath,
+                        liveGoalId = sceneGoal?.id,
                         pose = ResidentPose.STAND,
                     )
                 }
