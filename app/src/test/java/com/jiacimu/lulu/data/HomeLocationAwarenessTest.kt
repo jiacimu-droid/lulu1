@@ -36,6 +36,13 @@ class HomeLocationAwarenessTest {
         assertEquals(Zone.Unknown, result.state.observed)
         assertNull(result.transition)
     }
+    @Test fun indoor68MeterReferenceCanEstablishBaselineWithoutWeakeningBoundary() {
+        val reference = Home(30.0, 104.0, 68.0)
+        val first = evaluate(reference, State(), fix(100_000, 0.0, 68.0), 100_000).state
+        val baseline = evaluate(reference, first, fix(220_000, 0.0, 68.0), 220_000)
+        assertEquals(Zone.Inside, baseline.state.stable)
+        assertEquals(Zone.Unknown, evaluate(reference, baseline.state, fix(340_000, 550.0, 68.0), 340_000).state.observed)
+    }
     @Test fun longGapRestartsConfirmation() {
         val state = State(stable = Zone.Outside)
         val first = evaluate(home, state, fix(100_000, 0.0), 100_000).state
