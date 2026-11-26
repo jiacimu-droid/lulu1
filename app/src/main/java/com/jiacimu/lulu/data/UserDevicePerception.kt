@@ -26,6 +26,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -34,6 +35,14 @@ import kotlinx.coroutines.withContext
 internal object UserDevicePerception {
     private val positionLock = Mutex()
     private var lastPositionAttempt = 0L
+    internal data class LocationReadCheck(val assembledAt: Instant, val sampleAt: Long?, val outcome: String)
+    // Debug evidence of actual context assembly, not proof of model delivery.
+    // No coordinates, address strings or location history are retained here.
+    private val locationChecks = kotlinx.coroutines.flow.MutableStateFlow<Map<String, LocationReadCheck>>(emptyMap())
+    val locationReadChecks = locationChecks.asStateFlow()
+    @Synchronized private fun recordLocationCheck(role: String, check: LocationReadCheck) {
+        locationChecks.value = locationChecks.value + (role to check)
+    }
     internal fun shouldWarmLocation(context: Context): Boolean =
         LuluLocationProvider.backgroundAllowed(context) && LuluLocationProvider.systemEnabled(context) &&
             MigratedDomainStores.characters.settings.value.keys.any { role ->
@@ -71,7 +80,21 @@ internal object UserDevicePerception {
         }.getOrDefault("暂时无法读取系统使用记录") else "未授权应用感知")
         val location = if (locationAllowed) readLocation(context, refreshLocation) { locationObservationAllowed(context, characterId) } else null
         val observedNow = maxOf(now, Instant.now())
-        appendLine("用户设备位置：${if (locationObservationAllowed(context, characterId)) locationContext(context, location, observedNow) else "未授权"}")
+        val locationAllowedNow = locationObservationAllowed(context, characterId)
+        val locationText = if (locationAllowedNow) locationContext(context, location, observedNow) else "未授权"
+        val validLocation = location?.takeIf { locationAllowedNow && LuluLocationProvider.valid(it, 120_000L) && it.time <= observedNow.toEpochMilli() }
+        val outcome = when {
+            !locationAllowedNow -> "未授权"
+            validLocation == null -> "无有效定位"
+            validLocation.provider == LuluAmapLocation.PROVIDER -> when (LuluAmapLocation.addressGranularity(validLocation)) {
+                "sdk_approximate_address" -> "已组装高德地址与精度"
+                "administrative_area" -> "已组装行政区与精度"
+                else -> "已组装位置状态；高德未提供详细地址"
+            }
+            else -> "已组装系统定位信息"
+        }
+        recordLocationCheck(characterId, LocationReadCheck(observedNow, validLocation?.time, outcome))
+        appendLine("用户设备位置：$locationText")
         HomeLocationAwareness.context(context, characterId, observedNow).takeIf(String::isNotBlank)?.let(::appendLine)
         situationContext(context, characterId, observedNow, isScreenInteractive, appObservation, location)
             .takeIf(String::isNotBlank)?.let(::appendLine)
@@ -262,7 +285,7 @@ internal object UserDevicePerception {
             CapabilityRegistry.allows(context, characterId, it, userRequested = false)
         } == true
 
-    private fun locationObservationAllowed(context: Context, characterId: String): Boolean =
+    internal fun locationObservationAllowed(context: Context, characterId: String): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
             PackageManager.PERMISSION_GRANTED && CapabilityRegistry.find("get_location")?.let {
             CapabilityRegistry.allows(context, characterId, it, userRequested = false)
@@ -345,7 +368,7 @@ internal object UserDevicePerception {
         // Cached coordinates are an observation, not a reason to wait for a
         // network geocoder before every conversational model call.
         val locale = Locale.getDefault()
-        val amapArea = if (location.provider == LuluAmapLocation.PROVIDER) LuluAmapLocation.area(location) else ""
+        val amapArea = if (location.provider == LuluAmapLocation.PROVIDER) LuluAmapLocation.readableAddress(location) else ""
         val readable = amapArea.ifBlank { LocationAddressCache.shared.peekOrRefresh(
             LocationAddressCache.Key(location.latitude, location.longitude, locale.toLanguageTag()),
         ) {
@@ -358,7 +381,7 @@ internal object UserDevicePerception {
                         .map(String::trim).filter(String::isNotBlank).distinct().joinToString("，")
                 }.orEmpty()
         } }
-        return "${readable.ifBlank { "仅获得坐标，未获得可靠行政区地址" }}；来源=${location.provider}；精度约${location.accuracy.toInt()}米；数据约${ageMinutes}分钟前（实际定位时间=${Instant.ofEpochMilli(location.time)}）"
+        return "${readable.ifBlank { "仅获得坐标，未获得可靠地址" }}；来源=${location.provider}；精度约${location.accuracy.toInt()}米；数据约${ageMinutes}分钟前（实际定位时间=${Instant.ofEpochMilli(location.time)}）；这是手机的估计位置，不代表确认用户本人所在建筑或房间"
     }
 
     private fun notificationContext(now: Instant): String {

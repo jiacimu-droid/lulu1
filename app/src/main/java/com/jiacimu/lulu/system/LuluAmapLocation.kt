@@ -29,7 +29,17 @@ internal object LuluAmapLocation {
     val revisions = updates.asStateFlow()
     private val diagnostic = MutableStateFlow("尚未配置高德定位")
     val status = diagnostic.asStateFlow()
-    private data class Sample(val location: Location, val area: String)
+    private data class Sample(val location: Location, val area: String, val street: String, val address: String)
+    internal data class Inspection(val location: Location, val area: String, val street: String, val address: String, val fresh: Boolean)
+    // In-memory only; owner can inspect the last SDK result even after its freshness expires.
+    // Never expose it when device permission or provider consent has been revoked.
+    fun inspection(context: Context): Inspection? {
+        if (!enabled(context) || !LuluLocationProvider.preciseAllowed(context) ||
+            !LuluLocationProvider.systemEnabled(context)) return null
+        val sample = last ?: return null
+        return Inspection(Location(sample.location), sample.area, sample.street, sample.address,
+            LuluLocationProvider.valid(sample.location, 120_000L))
+    }
     @Volatile private var last: Sample? = null
     private var activeClient: AMapLocationClient? = null
     private var abort: (() -> Unit)? = null
@@ -80,10 +90,28 @@ internal object LuluAmapLocation {
         return last?.location?.takeIf { LuluLocationProvider.valid(it, 120_000L) }?.let { Location(it) }
     }
 
-    fun area(location: Location): String = last?.takeIf {
+    private fun matchingSample(location: Location): Sample? = last?.takeIf {
         location.provider == PROVIDER && it.location.time == location.time &&
             it.location.latitude == location.latitude && it.location.longitude == location.longitude
-    }?.area.orEmpty()
+    }
+
+    fun area(location: Location): String = matchingSample(location)?.area.orEmpty()
+
+    /** Use the SDK's actual address, not a fabricated POI or exact building claim.
+     * A low-accuracy fix may only describe a broad administrative area. */
+    internal fun roleAddress(area: String, street: String, address: String, accuracy: Float): String =
+        if (accuracy.isFinite() && accuracy > 0f && accuracy <= 100f)
+            address.ifBlank { listOf(area, street).filter(String::isNotBlank).distinct().joinToString("，") }
+        else area
+
+    fun readableAddress(location: Location): String = matchingSample(location)?.let {
+        roleAddress(it.area, it.street, it.address, location.accuracy)
+    }.orEmpty()
+
+    fun addressGranularity(location: Location): String = matchingSample(location)?.let {
+        if (location.accuracy in 0.01f..100f && (it.address.isNotBlank() || it.street.isNotBlank()))
+            "sdk_approximate_address" else if (it.area.isNotBlank()) "administrative_area" else "unavailable"
+    } ?: "unavailable"
 
     /** Accept only real GPS / Wi-Fi / cell / system network fixes, never SDK
      * previous/cache/coarse permission results as independent observations. */
@@ -153,7 +181,10 @@ internal object LuluAmapLocation {
                                 } else if (raw != null) {
                                     val area = listOf(raw.country, raw.province, raw.city, raw.district)
                                         .filterNotNull().map(String::trim).filter(String::isNotBlank).distinct().joinToString("，")
-                                    continuation.resume(Sample(fix, area))
+                                    val street = listOf(raw.street, raw.streetNum).filterNotNull()
+                                        .map(String::trim).filter(String::isNotBlank).distinct().joinToString("")
+                                    val address = raw.address.orEmpty().trim().take(300)
+                                    continuation.resume(Sample(fix, area, street, address))
                                 } else continuation.resume(null)
                             }
                             client.startLocation()
@@ -171,7 +202,9 @@ internal object LuluAmapLocation {
                 }
                 if (!LuluLocationProvider.preciseAllowed(app) || !LuluLocationProvider.systemEnabled(app)) return@withContext null
                 last = answer
-                diagnostic.value = "高德定位成功 · ${answer.location.accuracy.toInt()}米 · " +
+                diagnostic.value = "高德定位成功 · " +
+                    (if (answer.address.isNotBlank() || answer.street.isNotBlank()) "已获取地址" else if (answer.area.isNotBlank()) "仅行政区" else "未返回地址") +
+                    " · ${answer.location.accuracy.toInt()}米 · " +
                     java.time.Instant.ofEpochMilli(answer.location.time).atZone(java.time.ZoneId.systemDefault())
                         .format(java.time.format.DateTimeFormatter.ofPattern("MM-dd HH:mm:ss"))
                 Location(answer.location)

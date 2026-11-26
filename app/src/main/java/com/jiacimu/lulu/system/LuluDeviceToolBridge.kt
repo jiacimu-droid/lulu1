@@ -2142,7 +2142,7 @@ object LuluDeviceToolBridge {
                 .getFromLocation(best.latitude, best.longitude, 1)
                 ?.firstOrNull()
         }.getOrNull()
-        val readableAddress = LuluAmapLocation.area(best).ifBlank { address?.let { value ->
+        val readableAddress = LuluAmapLocation.readableAddress(best).ifBlank { address?.let { value ->
             listOfNotNull(
                 value.subLocality,
                 value.locality,
@@ -2163,8 +2163,8 @@ object LuluDeviceToolBridge {
                 "low" -> append("定位精度较低，只能判断城区范围")
                 else -> append("位置数据已经过旧，不应当作当前位置")
             }
-            if (readableAddress.isBlank()) append("；系统未返回可靠行政区地址")
-            else append("；地址仅保留行政区层级，已忽略容易误报的具体建筑名称")
+            if (readableAddress.isBlank()) append("；系统未返回可靠地址")
+            else append("；地址是定位服务估计的附近地址，不代表确认用户所在建筑或房间")
         }
 
         return JSONObject()
@@ -2179,7 +2179,8 @@ object LuluDeviceToolBridge {
             .put("ageSeconds", ageMillis / 1000L)
             .put("stale", stale)
             .put("confidence", confidence)
-            .put("addressGranularity", "administrative_area")
+            .put("addressGranularity", if (best.provider == LuluAmapLocation.PROVIDER)
+                LuluAmapLocation.addressGranularity(best) else if (readableAddress.isBlank()) "unavailable" else "administrative_area")
             .put("note", reliabilityNote)
             .toString()
     }
