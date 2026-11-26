@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`ae76275c66960f9184336d779bfe174496290f67`
+- 基准提交：`a92735f1750b091279a262c939d7a449aad63a5e`
 - 分支：`main`
 - 已索引文件：1568
-- 已索引代码/文本行：339165
+- 已索引代码/文本行：339113
 - 已发现符号：4930
 
 | 文件 | 行数 | 符号数 |
@@ -756,7 +756,7 @@
 | `app/src/main/java/com/jiacimu/lulu/games/GameCoopPacing.kt` | 107 | 10 |
 | `app/src/main/java/com/jiacimu/lulu/games/GameInvitationContinuity.kt` | 98 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/games/GameLiveBoardDecisions.kt` | 109 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/games/GameLiveSession.kt` | 328 | 7 |
+| `app/src/main/java/com/jiacimu/lulu/games/GameLiveSession.kt` | 289 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/games/GameLobbyScenery.kt` | 288 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/GameLocalRankings.kt` | 129 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/games/GameMemoryDecision.kt` | 60 | 0 |
@@ -795,7 +795,7 @@
 | `app/src/main/java/com/jiacimu/lulu/games/LegacyGameModelConnection.kt` | 52 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/games/LuluConversationParentCompatibility.kt` | 8 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt` | 955 | 32 |
-| `app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt` | 1123 | 13 |
+| `app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt` | 1126 | 13 |
 | `app/src/main/java/com/jiacimu/lulu/games/LuluGamesAppV2.kt` | 935 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/games/RelicActorPlay.kt` | 382 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/games/RelicArsenal.kt` | 94 | 10 |
@@ -826,7 +826,7 @@
 | `app/src/main/java/com/jiacimu/lulu/games/RelicTreasureArt.kt` | 214 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/games/RelicTreasureGallery.kt` | 174 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/games/RelicVaultPage.kt` | 225 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/games/SkyfallGameScreen.kt` | 920 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/games/SkyfallGameScreen.kt` | 923 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt` | 993 | 59 |
 | `app/src/main/java/com/jiacimu/lulu/games/SkyfallSoundEngine.kt` | 184 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/games/SoupCuratedCases.kt` | 92 | 0 |
@@ -835,7 +835,7 @@
 | `app/src/main/java/com/jiacimu/lulu/games/SoupHostGuide.kt` | 32 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt` | 527 | 16 |
 | `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt` | 808 | 16 |
-| `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupTable.kt` | 557 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupTable.kt` | 501 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/WorldFollowPath.kt` | 56 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt` | 304 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/games/YachtMatchSnapshot.kt` | 95 | 3 |
@@ -1474,7 +1474,7 @@
 | `app/src/test/java/com/jiacimu/lulu/games/RelicStaleRunActionTest.kt` | 35 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/RelicTensionPresentationTest.kt` | 55 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/RelicVaultPersistenceTest.kt` | 44 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt` | 494 | 2 |
+| `app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt` | 531 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/games/TurtleSoupRoomTest.kt` | 628 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/YachtMatchContinuityTest.kt` | 222 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/health/HealthRolePerceptionTest.kt` | 56 | 1 |
