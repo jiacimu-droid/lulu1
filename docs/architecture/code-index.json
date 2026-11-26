@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-26T04:29:09.148004+00:00",
-  "commit": "a28ccc8699a889b2a3d9a85eb7e0a52213351f48",
+  "generatedAt": "2026-11-26T04:31:06.144994+00:00",
+  "commit": "6c0064e9d1c4c5f7798264eb1bdc2a5e201d6866",
   "branch": "main",
-  "sourceFingerprint": "67254d0d7fe221271843521f0e8be4d2b2b2ac8305476dc37488337e60ba9abf",
+  "sourceFingerprint": "08f5c3b7ff5add0e1a0181caf25ed1014ff6a0729e1e1c1e7f0262a351b34fe0",
   "summary": {
-    "files": 1568,
-    "lines": 338005,
-    "symbols": 4911
+    "files": 1569,
+    "lines": 338099,
+    "symbols": 4918
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -49,7 +49,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/VoiceWakeSettings.kt",
-        "line": 34
+        "line": 27
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ExpeditionRules.kt",
@@ -3287,7 +3287,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCapabilitiesScreen.kt",
-        "line": 518
+        "line": 528
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluWidgetDailyRole.kt",
@@ -6616,6 +6616,48 @@
         "line": 58
       }
     ],
+    "Target": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/VoiceWakeConfig.kt",
+        "line": 10
+      }
+    ],
+    "allowed": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/VoiceWakeConfig.kt",
+        "line": 28
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDeviceGrants.kt",
+        "line": 31
+      },
+      {
+        "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellTouchInput.kt",
+        "line": 20
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/SleepCallContinuationPolicyTest.kt",
+        "line": 55
+      }
+    ],
+    "phrase": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/VoiceWakeConfig.kt",
+        "line": 32
+      }
+    ],
+    "targets": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/VoiceWakeConfig.kt",
+        "line": 46
+      }
+    ],
+    "match": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/VoiceWakeConfig.kt",
+        "line": 57
+      }
+    ],
     "offer": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/VoiceWakeHandoff.kt",
@@ -9047,7 +9089,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDeviceGrants.kt",
-        "line": 31
+        "line": 36
       }
     ],
     "detect": [
@@ -15542,18 +15584,16 @@
         "line": 1031
       }
     ],
-    "allowed": [
+    "locationGlobal": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDeviceGrants.kt",
         "line": 26
-      },
+      }
+    ],
+    "setLocationGlobal": [
       {
-        "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellTouchInput.kt",
-        "line": 20
-      },
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/SleepCallContinuationPolicyTest.kt",
-        "line": 55
+        "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDeviceGrants.kt",
+        "line": 27
       }
     ],
     "RoleReadablePerformanceBridge": [
@@ -28031,8 +28071,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CharacterExecutionSettings.kt",
-      "lines": 287,
-      "sha256": "65639afb44b04d8b86e2b98a4c2fbfc8c9a914708b3ad82cad1f8dc4ac8bf46b",
+      "lines": 288,
+      "sha256": "f3a1979a8b31833d9497db800a0c76968366aa491ddbe2fa18f5d8865e8e4b01",
       "symbols": []
     },
     {
@@ -30041,8 +30081,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluCapabilitiesScreen.kt",
-      "lines": 860,
-      "sha256": "7440a91820e17bb524be0adbd2f2c661e7dc3166b242bc95f07972260ba31703",
+      "lines": 870,
+      "sha256": "5fe70c744af1efb2f59d65b6abd83ce5026a45dfec1becf4f16a3d144f84366b",
       "symbols": [
         {
           "name": "LuluCapabilitiesScreen",
@@ -30058,7 +30098,7 @@
         },
         {
           "name": "read",
-          "line": 518
+          "line": 528
         }
       ]
     },
@@ -30263,8 +30303,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluOnboardingGuideScreen.kt",
-      "lines": 632,
-      "sha256": "3aa425534c44a65443af71c3c65f54e73dbe6f4f58051c82f3815ede11353dae",
+      "lines": 636,
+      "sha256": "2565bfe89ddbe31ce3e851a958dc1c5874941fc0ae82a2cd9b96aba23a4f9649",
       "symbols": []
     },
     {
@@ -32512,9 +32552,36 @@
       ]
     },
     {
+      "path": "app/src/main/java/com/jiacimu/lulu/VoiceWakeConfig.kt",
+      "lines": 64,
+      "sha256": "69475e834de32ac092541f02dfb1ec8e5f4e75dbce6404cf96541a5262f2ef8a",
+      "symbols": [
+        {
+          "name": "Target",
+          "line": 10
+        },
+        {
+          "name": "allowed",
+          "line": 28
+        },
+        {
+          "name": "phrase",
+          "line": 32
+        },
+        {
+          "name": "targets",
+          "line": 46
+        },
+        {
+          "name": "match",
+          "line": 57
+        }
+      ]
+    },
+    {
       "path": "app/src/main/java/com/jiacimu/lulu/VoiceWakeHandoff.kt",
-      "lines": 51,
-      "sha256": "1c739de13a13bda9e75ccd2da90589e1cf8bc92dedb4f343276907cb14569f7d",
+      "lines": 52,
+      "sha256": "c560f2b3e5aee68428295f29b6942fde89cda019b910aab8761edd9b92b1202d",
       "symbols": [
         {
           "name": "offer",
@@ -32559,8 +32626,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/VoiceWakeService.kt",
-      "lines": 257,
-      "sha256": "9f4c536914dfde75910a9c11a0ab5740ed6d7455543246f8f41fb36f4894090f",
+      "lines": 260,
+      "sha256": "01f892acc97608dcd342eb61368a5db612dc6c6717c966f524f31d956c98a8d2",
       "symbols": [
         {
           "name": "VoiceWakeService",
@@ -32570,12 +32637,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/VoiceWakeSettings.kt",
-      "lines": 95,
-      "sha256": "db091c3c1a420d152576a11fa2a6792853d4874ce8002707b03e94ca2d0daa1e",
+      "lines": 91,
+      "sha256": "f28d0cab82942072d3e9e6e3407bc42cddec59458aafdfbf82ae5a12719ca1c5",
       "symbols": [
         {
           "name": "start",
-          "line": 34
+          "line": 27
         }
       ]
     },
@@ -33731,7 +33798,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
       "lines": 383,
-      "sha256": "dc88aec03da256839bc8fc8ec4bd64b766b833235bb688a8d281b9b3760ff428",
+      "sha256": "c2e5330af9e166f21d1552f8d7ada7494f3c0016e6f0104a861919f0dc2f19c1",
       "symbols": [
         {
           "name": "Capability",
@@ -37848,7 +37915,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/HomeLocationAwareness.kt",
       "lines": 284,
-      "sha256": "67c29b4212fc393e8d5ff06295540fc56f54f3ad439d2d68f57b837a98e9ad20",
+      "sha256": "0539f0ba425e4878c39fbc6ab89a7ccc502c76aba1e2ec8cb91fa5a6083d3eef",
       "symbols": [
         {
           "name": "Zone",
@@ -41228,16 +41295,24 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDeviceGrants.kt",
-      "lines": 43,
-      "sha256": "76bdf40bcaa55900eeb17800653e654c8e24aea214034d90dd35646099844eed",
+      "lines": 48,
+      "sha256": "0e769fe8b31f76d75fa713072e8bbaf1f2f2a6e73ccf409081fe2d2aeea6c7d5",
       "symbols": [
         {
-          "name": "allowed",
+          "name": "locationGlobal",
           "line": 26
         },
         {
-          "name": "set",
+          "name": "setLocationGlobal",
+          "line": 27
+        },
+        {
+          "name": "allowed",
           "line": 31
+        },
+        {
+          "name": "set",
+          "line": 36
         }
       ]
     },
@@ -53695,8 +53770,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/HomeLocationAwarenessTest.kt",
-      "lines": 47,
-      "sha256": "858ca06cb84e544ab7791a4bb260badf311b2dd54c35951b3cf0f31674588036",
+      "lines": 54,
+      "sha256": "b0fafea79e28e8406f4817eb525ac7784028ea8f1077b8172338759af66016d1",
       "symbols": [
         {
           "name": "HomeLocationAwarenessTest",
@@ -57062,8 +57137,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/system/LuluStrictModeTest.kt",
-      "lines": 203,
-      "sha256": "28f5997a00508d46a185d6f09c4612c9f2626ac5117ac4eba5cdc67c08ede4d9",
+      "lines": 206,
+      "sha256": "3011db2a0babfcf5e1c37203eb06c4e884a70161c5d5ff6efcbed03e21284d9d",
       "symbols": [
         {
           "name": "LuluStrictModeTest",
