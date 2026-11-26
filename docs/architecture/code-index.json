@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-26T04:31:06.144994+00:00",
-  "commit": "6c0064e9d1c4c5f7798264eb1bdc2a5e201d6866",
+  "generatedAt": "2026-11-26T04:32:22.403162+00:00",
+  "commit": "d7e34200e258b4a7297e7a4514a8fe3795e2cca7",
   "branch": "main",
-  "sourceFingerprint": "08f5c3b7ff5add0e1a0181caf25ed1014ff6a0729e1e1c1e7f0262a351b34fe0",
+  "sourceFingerprint": "864c831516c99ac5145d10d9f8c2f6a48b6c0b0a91c221d61ffbffff76a55095",
   "summary": {
-    "files": 1569,
-    "lines": 338099,
-    "symbols": 4918
+    "files": 1570,
+    "lines": 338137,
+    "symbols": 4919
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -26004,6 +26004,12 @@
         "line": 533
       }
     ],
+    "RoleDeviceGrantsTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/RoleDeviceGrantsTest.kt",
+        "line": 14
+      }
+    ],
     "ScheduledReminderDeliveryTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ScheduledReminderDeliveryTest.kt",
@@ -30303,8 +30309,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluOnboardingGuideScreen.kt",
-      "lines": 636,
-      "sha256": "2565bfe89ddbe31ce3e851a958dc1c5874941fc0ae82a2cd9b96aba23a4f9649",
+      "lines": 640,
+      "sha256": "c4cb734068fa26706edf7c8bd9e11af568c24a88c6ab4683c59695e631972cce",
       "symbols": []
     },
     {
@@ -32627,7 +32633,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/VoiceWakeService.kt",
       "lines": 260,
-      "sha256": "01f892acc97608dcd342eb61368a5db612dc6c6717c966f524f31d956c98a8d2",
+      "sha256": "d7a4a091a328682cea0c829479c68ec94c02bdfc21f762f97deed2545a096b68",
       "symbols": [
         {
           "name": "VoiceWakeService",
@@ -48444,7 +48450,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt",
       "lines": 318,
-      "sha256": "093ab89d817191cd3bc34aec03a25e66ee932cb46220b1048710c9099ad548ca",
+      "sha256": "4d30fdba095f76116bb10eb2feb129640f97dc80eff175de66be4c1efe68069f",
       "symbols": [
         {
           "name": "stage",
@@ -50573,8 +50579,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/LuluOnboardingGuideContentTest.kt",
-      "lines": 157,
-      "sha256": "d37bfb49007990a3ae26f6553358491605ce84860ad901fa94a323dbba46c440",
+      "lines": 160,
+      "sha256": "43200379d169b99d54de87326329b12cad7930a2a44ca86c4b4295f4dffa140e",
       "symbols": [
         {
           "name": "LuluOnboardingGuideContentTest",
@@ -55269,6 +55275,17 @@
         {
           "name": "savedPlan",
           "line": 533
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/RoleDeviceGrantsTest.kt",
+      "lines": 31,
+      "sha256": "f02abeb1657531d99f548cf2d9ebda069268d91bc4125faa525fcd17f3e02e9f",
+      "symbols": [
+        {
+          "name": "RoleDeviceGrantsTest",
+          "line": 14
         }
       ]
     },
