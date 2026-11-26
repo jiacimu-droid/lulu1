@@ -17,7 +17,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.outlined.ChevronRight
@@ -122,7 +121,7 @@ private fun WorldReceiptPaper(modifier: Modifier = Modifier, strong: Boolean = f
     val c = MaterialTheme.colorScheme
     val base = if (strong) c.primary else c.surface
     val ink = if (strong) c.onPrimary else c.onSurface
-    val shade = lerp(base, ink, if (strong) .13f else .045f)
+    val shade = lerp(base, ink, if (strong) .13f else .065f)
     Box(modifier.background(Brush.linearGradient(listOf(base, shade, base)))) {
         Canvas(Modifier.matchParentSize()) {
             // A quiet engraved motif on the right, never a competing illustration.
@@ -347,38 +346,38 @@ internal fun WorldTransferDialog(characterId: String, name: String, conversation
         Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    val avatarUri = remember(characterId) { runCatching { MigratedDomainStores.characters.get(characterId).avatarUri }.getOrNull() }
-                    QqAvatar(name.take(1).ifBlank { "角" }, 48, avatarUri)
-                    Column(Modifier.weight(1f)) {
-                        Text("收款人", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(name, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    }
+                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                val avatarUri = remember(characterId) { runCatching { MigratedDomainStores.characters.get(characterId).avatarUri }.getOrNull() }
+                QqAvatar(name.take(1).ifBlank { "角" }, 48, avatarUri)
+                Column(Modifier.weight(1f)) {
+                    Text("收款人", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(name, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
+            }
             val c = MaterialTheme.colorScheme
             Surface(shape = RoundedCornerShape(22.dp), color = c.surface, border = BorderStroke(1.dp, c.outlineVariant)) {
                 WorldReceiptPaper(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("转账金额", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = c.onSurfaceVariant)
-            TextField(
-                value = amount,
-                onValueChange = { amount = it.filter { ch -> ch in '0'..'9' }.take(12); error = "" },
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("0", fontSize = 32.sp) },
-                textStyle = androidx.compose.ui.text.TextStyle(fontSize = if (amount.length > 8) 25.sp else 36.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-.8).sp, fontFeatureSettings = "tnum"),
-                suffix = { Text("数字币", fontSize = 12.sp) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                enabled = committed == null,
-                isError = insufficient,
-                shape = RoundedCornerShape(16.dp),
-                colors = TextFieldDefaults.colors(
-                    focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
-                    errorIndicatorColor = Color.Transparent, disabledIndicatorColor = Color.Transparent,
-                    focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
-                    disabledContainerColor = Color.Transparent, errorContainerColor = Color.Transparent,
-                ),
-            )
+                        TextField(
+                            value = amount,
+                            onValueChange = { amount = it.filter { ch -> ch in '0'..'9' }.take(12); error = "" },
+                            modifier = Modifier.fillMaxWidth(),
+                            placeholder = { Text("0", fontSize = 32.sp) },
+                            textStyle = androidx.compose.ui.text.TextStyle(fontSize = if (amount.length > 8) 25.sp else 36.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-.8).sp, fontFeatureSettings = "tnum"),
+                            suffix = { Text("数字币", fontSize = 12.sp) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            enabled = committed == null,
+                            isError = insufficient,
+                            shape = RoundedCornerShape(16.dp),
+                            colors = TextFieldDefaults.colors(
+                                focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+                                errorIndicatorColor = Color.Transparent, disabledIndicatorColor = Color.Transparent,
+                                focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
+                                disabledContainerColor = Color.Transparent, errorContainerColor = Color.Transparent,
+                            ),
+                        )
                         HorizontalDivider(color = c.outlineVariant)
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                             WorldCoinArt(Modifier.size(16.dp))
@@ -429,13 +428,17 @@ internal fun WorldMoneyCard(row: SkyfallLedger.WorldTransaction, modifier: Modif
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     WorldReceiptMark(transfer, Modifier.size(42.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        if (transfer) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("%,d".format(-row.amount), modifier = Modifier.weight(1f, fill = false),
-                                fontSize = 21.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-.5).sp,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("数字币", fontSize = 10.sp, color = colors.onSurfaceVariant, maxLines = 1)
+                        if (transfer) {
+                            val total = "%,d".format(-row.amount)
+                            if (total.length <= 8) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(total, modifier = Modifier.weight(1f, fill = false),
+                                    fontSize = if (total.length > 5) 18.sp else 21.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-.5).sp,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("数字币", fontSize = 10.sp, color = colors.onSurfaceVariant, maxLines = 1)
+                            } else Text(total, fontSize = if (total.length > 12) 13.sp else 16.sp,
+                                fontWeight = FontWeight.SemiBold, letterSpacing = (-.4).sp, maxLines = 2)
                         } else Text(row.label, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(if (row.note.isNotBlank()) row.note else if (transfer) "转账成功" else "礼物已送达",
+                        Text(if (row.note.isNotBlank()) row.note else if (transfer) "已自动入账" else "礼物已送达",
                             fontSize = 11.sp, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Icon(Icons.Outlined.ChevronRight, "查看详情", tint = colors.onSurfaceVariant, modifier = Modifier.size(16.dp))
