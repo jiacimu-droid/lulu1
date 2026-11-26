@@ -84,7 +84,7 @@ private suspend fun skyfallRoleDecision(
         "{\"action\":\"play\",\"stake\":500,\"exit\":2.5,\"say\":\"这把试试。\"}" +
         "或{\"action\":\"skip\",\"say\":\"我先观战。\"}。" +
         "这些数字只是格式例子，不能机械照抄。play的stake必须是100至" +
-        minOf(SkyfallRules.MAX_STAKE, wallet) + "的整数；exit是1.05至" + SkyfallRules.MAX_MULTIPLIER.toLong() + "的数字（仅技术计算限制，玩家看不到终点）。不要预言隐藏线或假装已经玩完。say是做出决定后真正想说的话，可为空，不必公布私下开伞目标。"
+        minOf(SkyfallRules.MAX_STAKE, wallet) + "的整数；exit是1.01至" + SkyfallRules.MAX_MULTIPLIER.toLong() + "的数字（仅技术计算限制，玩家看不到终点）。不要预言隐藏线或假装已经玩完。say是做出决定后真正想说的话，可为空，不必公布私下开伞目标。"
     return LuluAiServices.gateway.generate(
         characterId = id, facts = facts, instruction = instruction,
         source = "游戏·极限跳伞本人策略", title = "跳伞下注与开伞目标",
@@ -126,8 +126,7 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
     var error by remember { mutableStateOf("") }
     var finished by remember { mutableStateOf<SkyfallHistory?>(null) }
     var wealthVisible by remember { mutableStateOf(false) }
-    var flightChatVisible by remember { mutableStateOf(false) }
-    LaunchedEffect(saved.round?.id) { flightChatVisible = false; wealthVisible = false }
+    LaunchedEffect(saved.round?.id) { wealthVisible = false }
     var animationNow by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val audio = remember { SkyfallSoundEngine() }
     DisposableEffect(audio) { onDispose { audio.release() } }
@@ -147,6 +146,8 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
     } ?: actor.coins
     val spendable = minOf(actor.coins, matchBudget)
     val awaiting = playing?.endingSince?.let { it > 0L } == true
+    val prepared = playing != null && playing.openedAt == 0L
+    val countingDown = playing != null && playing.openedAt > animationNow
     val mine = finished?.results?.firstOrNull { it.id == "user" }
     val failedLanding = (playing != null && awaiting && playing.userJump == null) ||
         (finished != null && mine?.payout == 0L)
@@ -165,10 +166,11 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
             appendLine("当前状态：" + when {
                 finished != null -> "已实际结算"
                 awaiting || isLanding -> "结果尚未揭晓"
+                prepared || countingDown -> "下注已完成，准备起跳"
                 playing != null -> "正在自由落体"
                 else -> "准备下一跳"
             })
-            if (playing != null && !awaiting && !isLanding) appendLine("当前公开距离：" + SkyfallRules.distanceAt(altitudeX).toLong() + "米")
+            if (playing != null && !prepared && !countingDown && !awaiting && !isLanding) appendLine("当前公开距离：" + SkyfallRules.distanceAt(altitudeX).toLong() + "米")
             appendLine("公开投入：" + (playing?.bets?.joinToString("、") { it.name + " " + it.stake } ?: "主人准备投入 $bet"))
             appendLine("本场比分：" + (series?.standings?.joinToString("、") { it.name + " " + it.net } ?: "尚未开始"))
             finished?.let { result ->
@@ -179,12 +181,17 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
         }
     }
     SideEffect {
-        audio.update(soundEnabled, playing != null, opened, crashed, altitudeX,
+        audio.update(soundEnabled, playing != null && !prepared && !countingDown, opened, crashed, altitudeX,
             waiting = isLanding && landingProgress < 1f)
     }
 
-    LaunchedEffect(playing?.id, playing?.endingSince, playing?.userJump, playing?.userJumpAt) {
+    LaunchedEffect(playing?.id, playing?.openedAt, playing?.endingSince, playing?.userJump, playing?.userJumpAt) {
         val round = playing ?: return@LaunchedEffect
+        if (round.openedAt <= 0L) return@LaunchedEffect
+        while (System.currentTimeMillis() < round.openedAt) {
+            animationNow = System.currentTimeMillis()
+            delay(25)
+        }
         if (round.endingSince > 0L) {
             // Ledger is authoritative; visual suspense cannot settle early and cannot
             // be bypassed by rotating the screen or reopening the Android process.
@@ -215,7 +222,7 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
         } else {
             while (true) {
                 val elapsed = (System.currentTimeMillis() - round.openedAt).coerceAtLeast(0) / 1000.0
-                val x = SkyfallRules.multiplierAt(elapsed)
+                val x = SkyfallRules.flightMultiplierAt(elapsed, round.paced)
                 altitudeX = x.coerceAtMost(round.crash)
                 seconds = elapsed.toFloat()
                 animationNow = System.currentTimeMillis()
@@ -238,21 +245,24 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
     if (playing != null) {
         // Flight has its own measured stage: neither standings nor conversation
         // can cover a parachute, and opening the chute does not resize the stage.
-        val flightTime = ((animationNow - playing.openedAt).coerceAtLeast(0L) / 1000.0)
-        val flightX = SkyfallRules.multiplierAt(flightTime).coerceAtMost(playing.crash)
+        val flightTime = if (prepared || countingDown) 0.0 else ((animationNow - playing.openedAt).coerceAtLeast(0L) / 1000.0)
+        val flightX = if (prepared || countingDown) 1.0 else SkyfallRules.flightMultiplierAt(flightTime, playing.paced).coerceAtMost(playing.crash)
         val flightSeats = playing.bets.map { seat ->
             val exit = if (seat.id == "user") playing.userJump else seat.target?.takeIf {
                 it <= flightX && it < playing.crash
             }
             SkyfallVisualSeat(seat.id, seat.name, exit,
                 if (seat.id == "user" && playing.userJumpAt > 0L)
-                    (playing.userJumpAt - playing.openedAt).coerceAtLeast(0L) / 1000f else null)
+                    (playing.userJumpAt - playing.openedAt).coerceAtLeast(0L) / 1000f
+                else exit?.let { SkyfallRules.flightSecondsAt(it, playing.paced).toFloat() })
         }
         Column(Modifier.weight(1f).fillMaxWidth().padding(top = 52.dp)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(when {
+                        prepared -> "双方已下注 · 等待起跳"
+                        countingDown -> "准备起跳"
                         awaiting && playing.userJump == null -> "急速下坠"
                         opened -> "已开伞 · 降落中"
                         else -> "自由落体"
@@ -265,23 +275,35 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
             }
             Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
                 SkyfallScene(multiplier = flightX, time = flightTime.toFloat(),
-                    seats = flightSeats, failedLanding = failedLanding,
+                    seats = if (prepared || countingDown) emptyList() else flightSeats, failedLanding = failedLanding,
                     landingProgress = landingProgress,
                     modifier = Modifier.fillMaxSize().padding(start = 43.dp).clipToBounds())
                 SkyfallDepthRail(distanceMeters = SkyfallRules.distanceAt(flightX),
                     landingProgress = if (isLanding) landingProgress else null,
                     modifier = Modifier.align(Alignment.CenterStart)
                         .width(43.dp).fillMaxHeight(.88f))
+                if (countingDown) Text(((playing.openedAt - animationNow + 999L) / 1000L).coerceAtLeast(1L).toString(),
+                    modifier = Modifier.align(Alignment.Center), color = Color.White, fontSize = 64.sp, fontWeight = FontWeight.Black)
             }
             // Reserve the same small control strip in every flight phase. No
             // disabled giant button or repeated explanation after deployment.
             Box(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 16.dp, vertical = 4.dp),
                 contentAlignment = Alignment.Center) {
-                if (!awaiting && playing.userJump == null) {
+                if (prepared) {
+                    Button(onClick = { runCatching { book.launch(playing.id) }.onSuccess {
+                        animationNow = System.currentTimeMillis(); refresh()
+                    }.onFailure { error = it.message ?: "起跳失败" } }, enabled = !thinking,
+                        modifier = Modifier.fillMaxWidth().fillMaxHeight(), shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFE6AC), contentColor = night)) {
+                        Text(if (thinking) "同伴正在准备…" else "起跳", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    }
+                } else if (countingDown) {
+                    Text("准备 · 请看开伞键", color = Color.White, fontSize = 13.sp)
+                } else if (!awaiting && playing.userJump == null) {
                     Button(onClick = {
-                        runCatching { book.requestEnd(playing.id, altitudeX) }
+                        runCatching { book.requestEnd(playing.id, flightX) }
                             .onSuccess { refresh() }.onFailure { error = it.message ?: "开伞失败" }
-                    }, enabled = altitudeX >= SkyfallRules.MIN_JUMP,
+                    }, enabled = flightX >= SkyfallRules.MIN_JUMP,
                         modifier = Modifier.fillMaxWidth().fillMaxHeight(),
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFE6AC),
@@ -298,37 +320,7 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
             if (error.isNotBlank()) Text(error, color = Color(0xFFFFD0C4), fontSize = 11.sp,
                 modifier = Modifier.padding(horizontal = 16.dp), maxLines = 1)
         }
-        if (live.participantIds.isNotEmpty()) {
-            val caption = live.lastCompanionLine.ifBlank { live.mic.partial.ifBlank { live.lastOwnerLine } }
-            Column(Modifier.fillMaxWidth().background(Color(0xFF102738))
-                .padding(horizontal = 12.dp, vertical = 2.dp)) {
-                Text(caption.ifBlank { "连麦中 · 可随时展开聊天" },
-                    color = Color(0xFFD7E8EB), fontSize = 11.sp,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { flightChatVisible = true }, modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(0.dp)) {
-                        Text("聊天", color = Color.White, fontSize = 12.sp)
-                    }
-                    TextButton(onClick = { live.setMicrophoneEnabled(!live.mic.active) },
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
-                        Text(if (live.mic.active) "麦克风 开" else "麦克风 关",
-                            color = Color.White, fontSize = 12.sp)
-                    }
-                    TextButton(onClick = { live.changeCompanionAudioEnabled(!live.companionAudioEnabled) },
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
-                        Text(if (live.companionAudioEnabled) "角色语音 开" else "角色语音 关",
-                            color = Color.White, fontSize = 12.sp)
-                    }
-                }
-            }
-            if (flightChatVisible) {
-                AlertDialog(onDismissRequest = { flightChatVisible = false },
-                    title = { Text("连麦聊天") },
-                    text = { GameTalkBar(live) },
-                    confirmButton = { TextButton(onClick = { flightChatVisible = false }) { Text("回到跳伞") } })
-            }
-        }
+        GameTalkBar(live)
     } else {
     BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().background(Color(0xFF081826))) {
         val visualSeats = finished?.results?.map { seat ->
@@ -389,8 +381,33 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
             .heightIn(max = maxHeight * .76f).verticalScroll(rememberScrollState())
             .padding(horizontal = 21.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            if (finished != null) {
+                Text("第 ${series?.rounds ?: 1} 跳 · 本轮结算", color = Color.White,
+                    fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                finished!!.results.forEach { seat ->
+                    val net = seat.payout - seat.stake
+                    Row(Modifier.fillMaxWidth().background(Color(0xB51A3848), RoundedCornerShape(10.dp))
+                        .padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(seat.name + " · " + when { net > 0 -> "盈利"; net < 0 -> "亏损"; else -> "持平" },
+                                color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text("投入 " + scoreText(seat.stake) + " · 拿回 " + scoreText(seat.payout) +
+                                if (seat.payout > 0L) " · " + xText(seat.jump ?: 1.0) else " · 坠毁",
+                                color = Color.White.copy(alpha = .8f), fontSize = 11.sp)
+                        }
+                        Text((if (net > 0L) "+" else "") + scoreText(net),
+                            color = if (net >= 0) Color(0xFFBCFFE2) else Color(0xFFFFBEAA),
+                            fontSize = 21.sp, fontWeight = FontWeight.Black)
+                    }
+                }
+                series?.seats?.filter { seat -> finished!!.results.none { it.id == seat.id } }?.forEach { seat ->
+                    Text(seat.name + " · 本轮观战", color = Color.White.copy(alpha = .76f), fontSize = 12.sp)
+                }
+                Text("本轮危险点 " + SkyfallRules.distanceAt(finished!!.crash) + " m",
+                    color = Color.White.copy(alpha = .8f), fontSize = 12.sp)
+            }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(if (series != null && series.seats.size > 1) "本场竞技榜" else "极限跳伞",
+                Text(if (series != null && series.seats.size > 1) "十轮赛累计收益" else "极限跳伞",
                     modifier = Modifier.weight(1f),
                     color = Color.White.copy(alpha = .76f), fontSize = 11.sp)
                 TextButton(onClick = { wealthVisible = true },
@@ -421,19 +438,6 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
             if (error.isNotBlank()) Text(error, color = Color(0xFFFFD0C4), fontSize = 12.sp)
             when {
                 finished != null -> {
-                    Text(if (mine?.payout == 0L)
-                        "坠毁  −" + scoreText(mine.stake) + " 数字币"
-                        else "安全开伞  +" + scoreText((mine?.payout ?: 0L) - (mine?.stake ?: 0L)),
-                        color = if (mine?.payout == 0L) Color(0xFFFFCDB6)
-                            else Color(0xFFBCFFE2), fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    Text("危险点 " + xText(finished!!.crash) + "  ·  " +
-                        scoreText(SkyfallRules.distanceAt(finished!!.crash).toLong()) + " m",
-                        color = Color.White.copy(alpha = .82f), fontSize = 13.sp)
-                    finished!!.results.filter { it.id != "user" }.forEach { seat ->
-                        Text(seat.name + " · " + if (seat.payout == 0L) "坠毁"
-                            else "拿回 " + scoreText(seat.payout),
-                            color = Color.White.copy(alpha = .76f), fontSize = 12.sp)
-                    }
                     Button(
                         onClick = { finished = null; error = "" },
                         modifier = Modifier.fillMaxWidth().height(58.dp),
@@ -562,9 +566,10 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
                                         decision.bet?.let { participants += it }
                                         decisions += id to decision
                                     }
-                                    val round = book.begin(participants)
+                                    val round = book.begin(participants, prepare = true)
                                     altitudeX = 1.0
                                     seconds = 0f
+                                    animationNow = System.currentTimeMillis()
                                     refresh()
                                     // Announce only the accepted choice, never an uncommitted bet or future result.
                                     for ((id, choice) in decisions) {
@@ -578,14 +583,15 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
                                         live.companionSaid(id, choice.speech, "round-${round.id}-$id")
                                     }
                                 } catch (ex: Exception) {
-                                    error = ex.message ?: "本局未开始，数字币未扣除"
+                                    refresh()
+                                    error = ex.message ?: "下注处理异常，请核对本轮状态"
                                 } finally { thinking = false }
                             }
                         },
                     ) { Text(if (thinking) "同伴正在决定下注…" else
                         "第 " + (series.rounds + 1) + " 轮 · 投入 " + scoreText(bet),
                         fontSize = 17.sp, fontWeight = FontWeight.Black) }
-                    Text("纯虚拟数字币  ·  最低开伞倍率 1.05×",
+                    Text("纯虚拟数字币  ·  最低开伞倍率 1.01×",
                         color = Color.White.copy(alpha = .75f), fontSize = 11.sp,
                         modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
                     }
@@ -692,7 +698,7 @@ private fun SkyfallScene(
         val h = size.height
         if (w <= 0f || h <= 0f) return@Canvas
         val u = minOf(w / 400f, h / 840f)
-        val windSpeed = 1f + kotlin.math.ln(multiplier.coerceAtLeast(1.0)).toFloat() * .50f
+        val windSpeed = 1.8f + kotlin.math.ln(multiplier.coerceAtLeast(1.0)).toFloat() * .9f
         drawRect(Brush.verticalGradient(listOf(
             Color(0xFF061725), Color(0xFF20475E), Color(0xFF427F9C),
             Color(0xFF96C7D2), Color(0xFFD4EBE7),
@@ -704,10 +710,10 @@ private fun SkyfallScene(
 
         // Three moving cloud depths; no repeating ground or static stripe backdrop.
         for (layer in 0..2) {
-            val drift = time * (52f + layer * 82f) * windSpeed * u
+            val drift = -time * (72f + layer * 112f) * windSpeed * u
             for (i in 0..5) {
-                val cy = ((i * h / 2.5f + drift + layer * 112f * u) %
-                    (h + 260f * u)) - 130f * u
+                val period = h + 260f * u
+                val cy = (((i * h / 2.5f + drift + layer * 112f * u) % period + period) % period) - 130f * u
                 val cx = w * (.06f + ((i * 43 + layer * 24) % 88) / 100f)
                 val radius = (95f + layer * 35f + i % 3 * 22f) * u
                 val tint = when (layer) {
@@ -728,10 +734,10 @@ private fun SkyfallScene(
         if (landingProgress == 0f && seats.any { it.exit == null || multiplier < it.exit }) {
             for (i in 0..35) {
                 val x = w * (((i * 61 + 9) % 101) / 101f)
-                val y = (i * 93f + time * (280f + i % 5 * 95f) * windSpeed * u) %
-                    (h + 160f * u)
-                val len = (13f + i % 5 * 8f) * windSpeed.coerceAtMost(3f) * u
-                drawLine(Color.White.copy(alpha = .09f + i % 3 * .06f),
+                val period = h + 160f * u
+                val y = ((i * 93f - time * (400f + i % 5 * 120f) * windSpeed * u) % period + period) % period
+                val len = (22f + i % 5 * 12f) * windSpeed.coerceAtMost(3f) * u
+                drawLine(Color.White.copy(alpha = .16f + i % 3 * .08f),
                     Offset(x, y - len), Offset(x + (x - w / 2f) * .08f, y + len),
                     strokeWidth = (1f + i % 2) * u, cap = StrokeCap.Round)
             }
