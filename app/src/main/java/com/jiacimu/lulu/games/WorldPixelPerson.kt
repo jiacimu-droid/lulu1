@@ -46,7 +46,15 @@ internal fun DrawScope.drawWorldPixelPerson(identity: String, coat: Color,
     val shoe=tint("shoes",Color(0xFF594B50))
     val holding=appearance.held.isNotBlank()&&!back
     // Separate long-hair silhouette behind shoulders and fabric.
-    if(hairStyle in listOf(2,3,5,7)){
+    if(side && hairStyle in listOf(2,3,5,7)){
+        // Far-side hair is occluded by the skull. Nothing hangs in front of the nose.
+        when(hairStyle){
+            2 -> {shape(hair,-13,-52+shift,11,25);p(hair,-11,-30+shift,7,4);p(shade(hair,1.16f),-11,-45+shift,2,13)}
+            3 -> {shape(hair,-15,-46+shift,9,8);shape(hair,-16,-40+shift,10,17);p(Color(0xFFC8988D),-14,-43+shift,5,2);p(shade(hair,1.16f),-14,-37+shift,2,10)}
+            5 -> {shape(shade(hair,.85f),-15,-46+shift,7,19);p(shade(hair,.76f),-14,-30+shift,4,3)}
+            7 -> {shape(hair,-13,-51+shift,11,26);p(shade(hair,1.18f),-11,-44+shift,2,14)}
+        }
+    }else if(hairStyle in listOf(2,3,5,7)){
         shape(hair,if(side)-7 else -10,-54+shift,if(side)14 else 20,27)
         p(shade(hair,.78f),-8,-35+shift,2,7)
         when(hairStyle){
@@ -102,11 +110,12 @@ internal fun DrawScope.drawWorldPixelPerson(identity: String, coat: Color,
     // Head is only about 17 of the 56 body cells. All faces have a neck and shoulders.
     val hy=shift
     val fw=when(faceStyle){1->17;2->13;3->15;4->17;else->15}
-    val hw=if(side)15 else maxOf(19,fw+4)
-    val hx=-hw/2
+    val hw=if(side)22 else maxOf(19,fw+4)
+    val hx=if(side)-12 else -hw/2
     val hairLight=shade(hair,1.23f)
     val hairShadow=shade(hair,.78f)
-    // Crown and silhouette use staggered locks, not a rectangular helmet.
+    // Front and rear retain the existing art. Profile has its own cranial silhouette.
+    if(!side){
     stepped(ink,hx-1,-58+hy,hw+2,19)
     stepped(hair,hx,-57+hy,hw,17)
     p(hairLight,hx+3,-56+hy,hw-8,1)
@@ -120,37 +129,71 @@ internal fun DrawScope.drawWorldPixelPerson(identity: String, coat: Color,
         p(hairShadow,bx+2,-58+hy,8,1)
         p(hair,-7,-48+hy,2,7)
     }
+    }
     if(back){
         p(shade(hair,.83f),hx+hw-4,-51+hy,2,10);p(shade(hair,1.1f),hx+4,-49+hy,2,8)
         if(hairStyle==3)p(Color(0xFFE1C6A7),5,-43+hy,4,2)
     }else if(side){
-        // Profile: forehead, small nose bridge, lips and a tapered jaw.
-        p(skin,-3,-51+hy,10,2)
-        p(skin,-4,-49+hy,12,4)
-        p(skin,-4,-45+hy,13,2)
-        p(skin,-3,-43+hy,12,2)
-        p(skin,-2,-41+hy,9,2)
-        p(skin,0,-39+hy,5,1)
-        p(skin,8,-46+hy,2,2)
-        p(shade(skin,.86f),8,-44+hy,2,1)
-        p(shade(skin,.88f),6,-41+hy,2,1)
-        p(shade(skin,.89f),0,-39+hy,5,1)
-        when(hairStyle){
-            0->{p(hair,-7,-53+hy,11,2);p(hair,-7,-51+hy,8,2);p(hair,-7,-49+hy,4,5)}
-            4->{p(hair,-7,-54+hy,12,2);p(hair,-7,-52+hy,9,2);p(hair,-7,-50+hy,5,3)}
-            6,7->{p(hair,-7,-53+hy,9,2);p(hair,-7,-51+hy,6,2);p(hair,-7,-49+hy,3,8)}
-            else->{p(hair,-7,-53+hy,12,2);p(hair,-7,-51+hy,10,2);p(hair,-7,-49+hy,5,5)}
+        // Right-facing master; scene transforms mirror it for the left.
+        fun line(c:Color,left:Int,right:Int,y:Int,h:Int=1)=p(c,left,y+hy,right-left+1,h)
+        // Rounded bun attached to the rear crown, rather than a square perched on top.
+        if(hairStyle==6){
+            line(ink,-11,-6,-65);line(ink,-13,-4,-64,2);line(ink,-14,-3,-62,3)
+            line(ink,-13,-4,-59,2);line(ink,-11,-5,-57)
+            line(hair,-11,-6,-64);line(hair,-12,-5,-63,2);line(hair,-13,-4,-61,2)
+            line(hair,-12,-5,-59);line(hairShadow,-11,-6,-58)
+            line(hairLight,-11,-7,-63);line(hairLight,-12,-10,-62)
         }
-        p(hairLight,-5,-54+hy,4,1)
-        p(hairShadow,-6,-49+hy,1,6)
-        p(shade(skin,.88f),-2,-46+hy,2,3)
-        p(skin,-2,-46+hy,1,2)
+        // Rounded occiput, maximum volume high on the skull and a tapered nape.
+        line(ink,-7,2,-58);line(ink,-9,5,-57);line(ink,-11,7,-56)
+        line(ink,-12,8,-55,2);line(ink,-13,9,-53,4)
+        line(ink,-13,8,-49,2);line(ink,-12,7,-47,2)
+        line(ink,-11,6,-45,2);line(ink,-10,5,-43)
+        line(ink,-8,4,-42);line(ink,-6,3,-41);line(ink,-3,3,-40)
+        line(hair,-7,2,-57);line(hair,-9,5,-56);line(hair,-11,7,-55,2)
+        line(hair,-12,8,-53,4);line(hair,-12,7,-49,2)
+        line(hair,-11,6,-47,2);line(hair,-10,5,-45,2)
+        line(hair,-9,4,-43);line(hair,-7,3,-42);line(hair,-5,2,-41)
+        line(hairLight,-7,0,-56);line(hairLight,-9,-5,-55);line(hairLight,-10,-8,-54,2)
+        line(hairShadow,-11,-10,-49,3);line(hairShadow,-9,-7,-45,2)
+        // Brow, nose bridge, tip, philtrum, lip and jaw: a skin-toned profile edge.
+        val contour=shade(skin,.83f)
+        val narrow=if(faceStyle==2)1 else 0
+        line(skin,0,9,-51);line(skin,-2,9,-50,2)
+        line(skin,-3,8,-48);line(skin,-4,9,-47)
+        line(skin,-4,11,-46);line(contour,11,11,-46)
+        line(skin,-4,9,-45);line(skin,-3,8,-44)
+        line(skin,-3,9-narrow,-43);line(contour,9-narrow,9-narrow,-43)
+        line(skin,-2,8-narrow,-42);line(skin,-1,7-narrow,-41)
+        line(contour,0,5-narrow,-40)
+        when(hairStyle){
+            0->{line(hair,-8,6,-52);line(hair,-7,4,-51);line(hair,-6,1,-50);line(hair,-5,-3,-49,2)}
+            1->{line(hair,-9,8,-52);line(hair,-7,7,-51);line(hair,-6,3,-50);line(hair,-6,-3,-49,2)}
+            2->{line(hair,-9,7,-52);line(hair,-7,4,-51);line(hair,-7,-3,-50,3)}
+            3->{line(hair,-9,6,-52);line(hair,-7,2,-51);line(hair,-6,-3,-50,2)}
+            4->{line(hair,-8,8,-53,2);line(hair,-6,7,-51);line(hair,-4,5,-50);line(hair,-4,-2,-49)}
+            5->{line(hair,-8,7,-52);line(hair,-6,5,-51);line(hair,-5,1,-50);line(hair,-5,-3,-49,2)}
+            6->{line(hair,-8,4,-52);line(hair,-6,2,-51);line(hair,-5,-2,-50,3)}
+            7->{line(hair,-8,5,-52);line(hair,-6,3,-51);line(hair,-5,-2,-50,3)}
+        }
+        // Near pigtail attaches behind the ear. Far tail only peeks behind it.
+        if(hairStyle==5){
+            line(ink,-10,-5,-49,2);line(ink,-12,-5,-47,3)
+            line(ink,-13,-6,-44,8);line(ink,-13,-7,-36,3);line(ink,-12,-8,-33)
+            line(hair,-10,-6,-48,2);line(hair,-11,-6,-46,2)
+            line(hair,-12,-7,-44,8);line(hair,-12,-8,-36,3)
+            line(hairLight,-11,-10,-43,9);line(hairShadow,-8,-7,-42,5)
+            line(Color(0xFFE8AAA9),-11,-6,-47,2)
+            line(Color(0xFFFFD4CD),-10,-8,-47)
+        }
+        // Ear is below the temple and behind the eye, not on the nose.
+        line(contour,-4,-1,-47,4);line(skin,-3,-1,-46,2);line(skin,-3,-2,-44)
         val eyeH=when(faceStyle){1->3;2,4->1;else->2}
-        p(ink,4,-49+hy,3,1)
-        p(ink,5,-47+hy,2,eyeH)
-        if(eyeH>1)p(Color(0xFFFFF7ED),5,-47+hy,1,1)
-        p(Color(0xFFE6A39C).copy(alpha=.65f),3,-43+hy,3,1)
-        p(Color(0xFFAD706D),7,-42+hy,2,1)
+        line(ink,4,7,-49)
+        line(ink,5,6,-47,eyeH)
+        if(eyeH>1)line(Color(0xFFFFF7ED),5,5,-47)
+        if(faceStyle!=2&&faceStyle!=4)line(Color(0xFFE6A39C).copy(alpha=.65f),3,5,-43)
+        line(Color(0xFFAD706D),7-narrow,8-narrow,-43)
     }else{
         stepped(skin,-fw/2,-51+hy,fw,13)
         if(faceStyle==2){p(hair,-fw/2,-41+hy,2,2);p(hair,fw/2-1,-41+hy,2,2)}
@@ -177,7 +220,7 @@ internal fun DrawScope.drawWorldPixelPerson(identity: String, coat: Color,
     }
     part("hat")?.let{shape(Color(it.tint),hx-2,-60+hy,hw+4,6);p(shade(Color(it.tint),.77f),hx-3,-55+hy,hw+6,2)}
     part("hair")?.let{val k=Color(it.tint);shape(k,4,-55+hy,6,5);p(shade(k,1.2f),3,-53+hy,3,2)}
-    if(!back)part("glasses")?.let{val k=Color(it.tint);if(side){p(k,3,-48+hy,6,1);p(k,8,-48+hy,1,4);p(k,3,-44+hy,6,1)}else{p(k,-7,-48+hy,6,1);p(k,2,-48+hy,6,1);p(k,-7,-44+hy,6,1);p(k,2,-44+hy,6,1);p(k,-7,-47+hy,1,3);p(k,7,-47+hy,1,3);p(k,-1,-47+hy,3,1)}}
+    if(!back)part("glasses")?.let{val k=Color(it.tint);if(side){p(k,3,-48+hy,7,1);p(k,9,-48+hy,1,4);p(k,3,-44+hy,7,1);p(k,-1,-47+hy,4,1)}else{p(k,-7,-48+hy,6,1);p(k,2,-48+hy,6,1);p(k,-7,-44+hy,6,1);p(k,2,-44+hy,6,1);p(k,-7,-47+hy,1,3);p(k,7,-47+hy,1,3);p(k,-1,-47+hy,3,1)}}
     part("neck")?.let{val k=Color(it.tint);shape(k,-8,-40+shift,16,5);shape(k,3,-36+shift,5,13)}
     part("bag")?.let{val k=Color(it.tint);if(back){shape(k,-8,-36+shift,16,17);p(shade(k,.8f),-5,-25+shift,10,4)}else{p(shade(k,.75f),-7,-37+shift,2,14);shape(k,-15,-29+shift,10,12);p(shade(k,1.12f),-13,-25+shift,6,2)}}
     if(holding)DigitalWorldEconomy.byName(appearance.held)?.let{ product ->

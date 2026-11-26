@@ -18270,6 +18270,10 @@
         "line": 76
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt",
+        "line": 138
+      },
+      {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluScreenRequestPopup.kt",
         "line": 113
       }
@@ -46224,8 +46228,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt",
-      "lines": 187,
-      "sha256": "fb4d11ffe6632e05171cea20d0c41fb477dd8ca25f0dd0e284bebcbfc2ac548e",
+      "lines": 230,
+      "sha256": "aadab7930c35768bdb63189034ec68387699c6d08768e91370633136cf3c71ba",
       "symbols": [
         {
           "name": "shade",
@@ -46250,6 +46254,10 @@
         {
           "name": "shape",
           "line": 37
+        },
+        {
+          "name": "line",
+          "line": 138
         }
       ]
     },
