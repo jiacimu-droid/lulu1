@@ -18,6 +18,7 @@ internal fun GameCharacterPawn(
     modifier: Modifier = Modifier, coat: Color = Color(0xFF4A625A), player: Boolean = false,
     pose: ResidentPose = ResidentPose.STAND, appearance: SkyfallLedger.WorldAppearance = SkyfallLedger.WorldAppearance(),
     identity: String = fallback + (avatarUri ?: ""),
+    direction: WorldFacing = WorldFacing.FRONT,
 ) {
     val motion = rememberInfiniteTransition(label = "pixel-person")
     val walk = motion.animateFloat(-1f, 1f, infiniteRepeatable(tween(if (moving) 220 else 1000), RepeatMode.Reverse), label = "step").value
@@ -27,11 +28,11 @@ internal fun GameCharacterPawn(
         drawOval(Color(0xFF42352D).copy(alpha = .18f), Offset(foot.x - unit * 11f, foot.y - unit * 2f), androidx.compose.ui.geometry.Size(unit * 22f, unit * 4f))
         withTransform({
             translate(foot.x, foot.y)
-            scale(if (facingX < -.08f) -unit else unit, unit, pivot = Offset.Zero)
+            scale(if (direction == WorldFacing.LEFT || (direction == WorldFacing.FRONT && facingX < -.08f)) -unit else unit, unit, pivot = Offset.Zero)
             if (pose == ResidentPose.LIE) rotate(-90f, pivot = Offset(0f, -27f))
         }) {
             val sip = appearance.held.isNotBlank() && walk > .05f
-            drawWorldPixelPerson(identity, coat, appearance, if (moving && pose == ResidentPose.STAND) walk else 0f, pose, player, sip)
+            drawWorldPixelPerson(identity, coat, appearance, if (moving && pose == ResidentPose.STAND) walk else 0f, pose, player, sip, direction)
         }
     }
 }
