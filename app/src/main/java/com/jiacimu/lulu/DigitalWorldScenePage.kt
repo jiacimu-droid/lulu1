@@ -179,6 +179,8 @@ internal fun DigitalWorldSceneCanvas(
     sceneDestinations: Map<String, String> = emptyMap(),
     onReachedSceneItem: ((characterId: String, itemId: String) -> Unit)? = null,
     onExitToStreet: (() -> Unit)? = null,
+    externalSceneTools: Boolean = false,
+    sceneToolRequest: Pair<Int, String>? = null,
 ) {
     DigitalWorldGameScene(
         modifier = modifier,
@@ -198,5 +200,7 @@ internal fun DigitalWorldSceneCanvas(
         sceneDestinations = sceneDestinations,
         onReachedSceneItem = onReachedSceneItem,
         onExitToStreet = onExitToStreet,
+        externalSceneTools = externalSceneTools,
+        sceneToolRequest = sceneToolRequest,
     )
 }
