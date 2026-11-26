@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`d7e34200e258b4a7297e7a4514a8fe3795e2cca7`
+- 基准提交：`d85b393747117484f93d58638581648856a9a9fd`
 - 分支：`main`
 - 已索引文件：1570
-- 已索引代码/文本行：338137
+- 已索引代码/文本行：338134
 - 已发现符号：4919
 
 | 文件 | 行数 | 符号数 |
@@ -221,7 +221,7 @@
 | `app/src/main/java/com/jiacimu/lulu/LuluProfileAvatar.kt` | 402 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/LuluResidentManagementScreen.kt` | 228 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/LuluSettingsHomeScreen.kt` | 323 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/LuluSettingsScreen.kt` | 517 | 6 |
+| `app/src/main/java/com/jiacimu/lulu/LuluSettingsScreen.kt` | 514 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/LuluSpeechEngine.kt` | 595 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/LuluStrictModeSettingsScreen.kt` | 144 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluStyledDropdownCompat.kt` | 98 | 0 |
