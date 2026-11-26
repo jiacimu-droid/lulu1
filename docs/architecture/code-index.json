@@ -3231,7 +3231,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt",
-        "line": 515
+        "line": 549
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/games/YachtMatchContinuityTest.kt",
@@ -26874,6 +26874,12 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt",
         "line": 15
+      }
+    ],
+    "Case": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt",
+        "line": 50
       }
     ],
     "TurtleSoupRoomTest": [
@@ -57016,16 +57022,20 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt",
-      "lines": 533,
-      "sha256": "1522b6b8c436a3db87a2e021719b06c2ea5190b3253462c051cfbb2ef8b32034",
+      "lines": 567,
+      "sha256": "862b28e1cb5d724dafe42b79342df72676b9d034471be935a87fe2fc3964473e",
       "symbols": [
         {
           "name": "SkyfallLedgerTest",
           "line": 15
         },
         {
+          "name": "Case",
+          "line": 50
+        },
+        {
           "name": "record",
-          "line": 515
+          "line": 549
         }
       ]
     },
