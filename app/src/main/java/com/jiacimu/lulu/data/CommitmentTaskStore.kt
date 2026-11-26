@@ -29,7 +29,47 @@ object CommitmentTaskStore {
         .filter { characterId.isNullOrBlank() || it.characterId == characterId }
         .sortedWith(compareBy<CommitmentTask> { it.dueAt ?: Instant.MAX }.thenByDescending { it.updatedAt })
 
-    fun active(characterId: String): List<CommitmentTask> = snapshot(characterId).filter { it.status.isActive() }
+    fun active(characterId: String): List<CommitmentTask> {
+        val now = Instant.now()
+        return snapshot(characterId).filter { it.isCurrentResponsibility(now) }
+    }
+
+    /** Close stale occurrences without claiming success or deleting receipts.
+     * Use the original due time, not a repeatedly postponed verification time. */
+    @Synchronized
+    internal fun reconcileExpiredResponsibilities(now: Instant = Instant.now()) {
+        mutableTasks.value.toList().forEach { task ->
+            if (task.isStaleTimedOccurrence(now)) {
+                task.linkedAlarmId?.let(LuluAlarmSystem::cancel)
+                val closed = update(task.id) { old ->
+                    if (!old.isStaleTimedOccurrence(now)) old else old.copy(
+                        status = CommitmentTaskStatus.Expired,
+                        linkedAlarmId = null, nextCheckAt = null, followUpKind = "",
+                        executionToken = null, startNow = false, immediateRetryAt = null,
+                        lastActionResult = old.readableLastResult() +
+                            "；原定轮次超过24小时，未核实结果已归档，不视为完成",
+                    )
+                }
+                if (closed?.status == CommitmentTaskStatus.Expired) {
+                    revokePendingLinkedPlans(task.id, "原定轮次已过期，不再执行旧计划")
+                    if (closed.repeat == "daily")
+                        appContext?.let { ensureNextDailyOccurrence(it, task.id, now) }
+                }
+            }
+            if (task.dailyAttempts.any { it.reviewAlarmId != null &&
+                    !now.isBefore(it.dueAt.plusSeconds(24 * 60 * 60L)) }) {
+                update(task.id) { old -> old.copy(dailyAttempts = old.dailyAttempts.map { attempt ->
+                    if (attempt.reviewAlarmId != null &&
+                        !now.isBefore(attempt.dueAt.plusSeconds(24 * 60 * 60L)))
+                        attempt.copy(reviewAlarmId = null) else attempt
+                }) }
+            }
+        }
+    }
+
+    internal fun advanceCompletedDaily(taskId: String, now: Instant = Instant.now()) {
+        appContext?.let { ensureNextDailyOccurrence(it, taskId, now) }
+    }
 
     @Synchronized
     fun save(task: CommitmentTask): CommitmentTask {
@@ -91,6 +131,7 @@ object CommitmentTaskStore {
      */
     @Synchronized
     fun reconcileAfterRestart(now: Instant = Instant.now()) {
+        reconcileExpiredResponsibilities(now)
         var changed = false
         // These are real missed deliveries, not inferred from goal wording.
         // Preserve their original due times while the daily task advances.
@@ -148,6 +189,7 @@ object CommitmentTaskStore {
                 }
                 task.status == CommitmentTaskStatus.Expired &&
                     task.repeat != "daily" && task.dueAt?.isBefore(now) == true &&
+                    task.dueAt.isAfter(now.minusSeconds(24 * 60 * 60L)) &&
                     (task.lastActionResult.startsWith("系统回调迟于约定超过两分钟") ||
                         task.lastActionResult.startsWith("恢复时已超出定时执行窗口") ||
                         task.lastActionResult.startsWith("约定时间已经过去，不能把补救当作准时履约")) -> {
@@ -208,6 +250,7 @@ object CommitmentTaskStore {
             }
         }
         if (changed) persist(next)
+        reconcileExpiredResponsibilities(now)
         // Older extractors could register the same wake-up twice when one goal
         // contained a parenthetical date. Keep the authoritative attempt and
         // all stored receipts, but retire the extra armed callback.
@@ -244,7 +287,7 @@ object CommitmentTaskStore {
                 }.forEach { role ->
                     ProactivePerceptionScheduler.scheduleUnfinishedCommitmentRecovery(it, role)
                 }
-            missedByRole.forEach { (characterId, missedAt) ->
+            missedByRole.filterValues { it.isAfter(now.minusSeconds(24 * 60 * 60L)) }.forEach { (characterId, missedAt) ->
                 runCatching {
                     ProactivePerceptionScheduler.scheduleMissedCommitmentReview(
                         it, characterId, missedAt)
@@ -321,6 +364,7 @@ object CommitmentTaskStore {
         deliverySource: String = "系统闹钟",
     ): CommitmentTask? {
         if (alarmId.isBlank()) return null
+        reconcileExpiredResponsibilities(receivedAt)
         val current = mutableTasks.value.firstOrNull {
             (it.linkedAlarmId == alarmId && it.status.isActive()) ||
                 (it.repeat == "daily" && it.dailyNextAlarmId == alarmId &&
@@ -433,7 +477,8 @@ object CommitmentTaskStore {
             if (old.reviewAlarmId == alarmId) old.copy(reviewAlarmId = null,
                 reviewReceivedAt = receivedAt) else old
         }) }
-        return if (past.reviewAt == scheduledAt &&
+        return if (receivedAt.isBefore(past.dueAt.plusSeconds(24 * 60 * 60L)) &&
+            past.reviewAt == scheduledAt &&
             CommitmentAlarmTiming.due(scheduledAt, receivedAt)) task to past else null
     }
 
@@ -497,7 +542,7 @@ object CommitmentTaskStore {
         if (existing != null && task.dailyNextDueAt?.let { !CommitmentAlarmTiming.expired(it, now) } == true &&
             LuluAlarmSystem.list().any { it.id == existing && it.characterId == task.characterId &&
                 it.commitmentTaskId == task.id }) {
-            if (task.status == CommitmentTaskStatus.Completed) {
+            if (task.status in setOf(CommitmentTaskStatus.Completed, CommitmentTaskStatus.Expired)) {
                 update(taskId) { old -> old.copy(
                     status = CommitmentTaskStatus.Scheduled, dueAt = old.dailyNextDueAt,
                     nextCheckAt = old.dailyNextDueAt, linkedAlarmId = old.dailyNextAlarmId,
@@ -508,7 +553,7 @@ object CommitmentTaskStore {
                     completionEvidenceIds = emptyList(), lastVerificationReason = "",
                     wakeAttemptHistory = emptyList(),
                     lastActionResult = old.lastActionResult.take(240) +
-                        "；已履行的一轮留历史，下次每日行动依原时刻继续")
+                        "；上一轮留历史，下次每日行动依原时刻继续")
                 }
             }
             return
