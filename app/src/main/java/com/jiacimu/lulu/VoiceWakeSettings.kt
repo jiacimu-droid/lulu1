@@ -1,5 +1,7 @@
 package com.jiacimu.lulu
 
+import com.jiacimu.lulu.design.LuluAlertDialog as AlertDialog
+
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
