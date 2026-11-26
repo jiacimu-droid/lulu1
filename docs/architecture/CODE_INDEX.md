@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`13ff2f9bd39f0f1b3bab0924036adf04f555d8ad`
+- 基准提交：`ca4a83d8f599345da8021198c75715ebcfa81364`
 - 分支：`main`
 - 已索引文件：1568
-- 已索引代码/文本行：339113
+- 已索引代码/文本行：339116
 - 已发现符号：4930
 
 | 文件 | 行数 | 符号数 |
@@ -769,7 +769,7 @@
 | `app/src/main/java/com/jiacimu/lulu/games/GameWorldControls.kt` | 138 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/GameWorldEngine.kt` | 131 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/games/GameYachtDecision.kt` | 144 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/games/ImmersiveMemoryMatchScreen.kt` | 433 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/games/ImmersiveMemoryMatchScreen.kt` | 427 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/IslandActorPlay.kt` | 382 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/games/IslandBuildingControls.kt` | 81 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/games/IslandChallengeBoard.kt` | 75 | 1 |
@@ -826,8 +826,8 @@
 | `app/src/main/java/com/jiacimu/lulu/games/RelicTreasureArt.kt` | 214 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/games/RelicTreasureGallery.kt` | 174 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/games/RelicVaultPage.kt` | 225 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/games/SkyfallGameScreen.kt` | 923 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt` | 993 | 59 |
+| `app/src/main/java/com/jiacimu/lulu/games/SkyfallGameScreen.kt` | 929 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt` | 994 | 59 |
 | `app/src/main/java/com/jiacimu/lulu/games/SkyfallSoundEngine.kt` | 184 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/games/SoupCuratedCases.kt` | 92 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/SoupExpansionCases.kt` | 119 | 0 |
@@ -1474,7 +1474,7 @@
 | `app/src/test/java/com/jiacimu/lulu/games/RelicStaleRunActionTest.kt` | 35 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/RelicTensionPresentationTest.kt` | 55 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/RelicVaultPersistenceTest.kt` | 44 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt` | 531 | 2 |
+| `app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt` | 533 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/games/TurtleSoupRoomTest.kt` | 628 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/YachtMatchContinuityTest.kt` | 222 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/health/HealthRolePerceptionTest.kt` | 56 | 1 |
