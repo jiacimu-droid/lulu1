@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`7b613988c47ac5d7921022bd62bb81dc90498119`
+- 基准提交：`942484540509dedbff9b920bfce23106a5e937d6`
 - 分支：`main`
 - 已索引文件：1567
-- 已索引代码/文本行：337877
-- 已发现符号：4911
+- 已索引代码/文本行：337939
+- 已发现符号：4913
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -130,10 +130,10 @@
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldArcadeScreen.kt` | 102 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldAtlas.kt` | 138 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldCozyFurnitureArt.kt` | 186 | 9 |
-| `app/src/main/java/com/jiacimu/lulu/DigitalWorldDiscoveredArt.kt` | 106 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/DigitalWorldDiscoveredArt.kt` | 107 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldExplorationSpots.kt` | 105 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/DigitalWorldGameArt.kt` | 723 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt` | 1773 | 21 |
+| `app/src/main/java/com/jiacimu/lulu/DigitalWorldGameArt.kt` | 744 | 4 |
+| `app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt` | 1772 | 21 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldMapArt.kt` | 208 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldMapLobby.kt` | 849 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldMeetingApp.kt` | 650 | 5 |
@@ -143,7 +143,7 @@
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldMeetingUiV2.kt` | 509 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldNativeHomeFixtures.kt` | 26 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldNativeResidentsArt.kt` | 27 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/DigitalWorldPixelVenueArt.kt` | 100 | 10 |
+| `app/src/main/java/com/jiacimu/lulu/DigitalWorldPixelVenueArt.kt` | 101 | 10 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldPublicPlaceArt.kt` | 362 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldResidentProfiles.kt` | 192 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldScenePage.kt` | 211 | 0 |
@@ -360,7 +360,7 @@
 | `app/src/main/java/com/jiacimu/lulu/WorldItemArt.kt` | 152 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/WorldLifeEpisodeReader.kt` | 274 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/WorldSceneDepthArt.kt` | 43 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt` | 476 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt` | 480 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/XhsAppBrowserSession.kt` | 195 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/XhsShareToRoleDialog.kt` | 115 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ai/ActorSceneWirePolicy.kt` | 48 | 4 |
@@ -827,7 +827,7 @@
 | `app/src/main/java/com/jiacimu/lulu/games/RelicTreasureGallery.kt` | 174 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/games/RelicVaultPage.kt` | 225 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/SkyfallGameScreen.kt` | 863 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt` | 956 | 56 |
+| `app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt` | 958 | 56 |
 | `app/src/main/java/com/jiacimu/lulu/games/SkyfallSoundEngine.kt` | 184 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/games/SoupCuratedCases.kt` | 92 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/SoupExpansionCases.kt` | 119 | 0 |
@@ -837,7 +837,7 @@
 | `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt` | 808 | 16 |
 | `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupTable.kt` | 557 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/WorldFollowPath.kt` | 56 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt` | 130 | 6 |
+| `app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt` | 156 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/games/YachtMatchSnapshot.kt` | 95 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/health/GadgetbridgeHealthScreen.kt` | 660 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/health/GadgetbridgeHealthStore.kt` | 958 | 12 |
@@ -1473,7 +1473,7 @@
 | `app/src/test/java/com/jiacimu/lulu/games/RelicStaleRunActionTest.kt` | 35 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/RelicTensionPresentationTest.kt` | 55 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/RelicVaultPersistenceTest.kt` | 44 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt` | 458 | 2 |
+| `app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt` | 466 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/games/TurtleSoupRoomTest.kt` | 628 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/YachtMatchContinuityTest.kt` | 222 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/health/HealthRolePerceptionTest.kt` | 56 | 1 |
