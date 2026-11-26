@@ -39,7 +39,9 @@ object CommitmentTaskStore {
     @Synchronized
     internal fun reconcileExpiredResponsibilities(now: Instant = Instant.now()) {
         mutableTasks.value.toList().forEach { task ->
-            if (task.isStaleTimedOccurrence(now)) {
+            if (task.isStaleTimedOccurrence(now) &&
+                !(task.repeat == "daily" && task.dailyNextAlarmId != null &&
+                    task.dailyNextDueAt?.let { CommitmentAlarmTiming.due(it, now) } == true)) {
                 task.linkedAlarmId?.let(LuluAlarmSystem::cancel)
                 val closed = update(task.id) { old ->
                     if (!old.isStaleTimedOccurrence(now)) old else old.copy(
@@ -364,13 +366,16 @@ object CommitmentTaskStore {
         deliverySource: String = "系统闹钟",
     ): CommitmentTask? {
         if (alarmId.isBlank()) return null
-        reconcileExpiredResponsibilities(receivedAt)
         val current = mutableTasks.value.firstOrNull {
             (it.linkedAlarmId == alarmId && it.status.isActive()) ||
                 (it.repeat == "daily" && it.dailyNextAlarmId == alarmId &&
                     it.status != CommitmentTaskStatus.Cancelled)
         } ?: return null
         val isNewDaily = current.dailyNextAlarmId == alarmId
+        if (!isNewDaily && current.isStaleTimedOccurrence(receivedAt)) {
+            reconcileExpiredResponsibilities(receivedAt)
+            return null
+        }
         // The alarm receiver can launch the process before Activity recovery.
         // Never let a legacy misrouted alarm trigger an unwanted new call.
         if (current.isMisroutedLiveHangup()) {
@@ -552,8 +557,7 @@ object CommitmentTaskStore {
                     executionToken = null, attemptCount = 0, followUpKind = "",
                     completionEvidenceIds = emptyList(), lastVerificationReason = "",
                     wakeAttemptHistory = emptyList(),
-                    lastActionResult = old.lastActionResult.take(240) +
-                        "；上一轮留历史，下次每日行动依原时刻继续")
+                    lastActionResult = "下一次每日行动已登记；上一轮真实回执已归档")
                 }
             }
             return
@@ -597,8 +601,7 @@ object CommitmentTaskStore {
                         executionToken = null, attemptCount = 0, followUpKind = "",
                         completionEvidenceIds = emptyList(), lastVerificationReason = "",
                         wakeAttemptHistory = emptyList(),
-                        lastActionResult = current.lastActionResult.take(240) +
-                            "；下一次每日执行已登记，上次真实回执保持在历史")
+                        lastActionResult = "下一次每日行动已登记；上一轮真实回执已归档")
                 else current.copy(dailyNextDueAt = next, dailyNextAlarmId = alarm.id)
             }
         }.onFailure { error ->
