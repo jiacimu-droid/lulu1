@@ -213,7 +213,7 @@ internal fun DigitalWorldMapLobby(
             actions = {
                 if (activeHomeId == DigitalWorldStore.OWNER_HOME_ID) {
                     TextButton(onClick = { showOwnerItems = true }) { Text("物品") }
-                } else {
+                } else if (activeSceneCode != null) {
                     TextButton(onClick = { showShop = true }) { Text("商店") }
                 }
 
@@ -259,8 +259,8 @@ internal fun DigitalWorldMapLobby(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            WorldBalanceButton(onClick = { showOwnerWallet = true }, compact = true)
             Spacer(Modifier.weight(1f))
+            WorldBalanceButton(onClick = { showOwnerWallet = true }, compact = true)
             Surface(onClick = { if (activeHomeId == DigitalWorldStore.OWNER_HOME_ID) showOwnerItems = true else showOwnerBag = true },
                 shape = RoundedCornerShape(22.dp), color = Color(0xFFF4F6F1),
                 border = BorderStroke(1.dp, Color(0xFFE0E7DC))) {
@@ -443,6 +443,8 @@ private fun DigitalWorldMapPage(
     DigitalWorldAtlas(
         characters = digitalCharacters,
         nativeResidents = residents,
+        residentAvatars = residents.associate { resident -> resident.id to
+            characters.firstOrNull { it.characterId == ResidentCharacterBridge.characterId(resident.id) }?.avatarUri },
         publicPlaces = places.map { it.code to it.label },
         world = world,
         onOpenScene = onOpenScene,

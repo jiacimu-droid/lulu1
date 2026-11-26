@@ -1161,7 +1161,7 @@ internal fun DigitalWorldGameScene(
                 color = Color(0xF0204537),
                 border = BorderStroke(1.dp, Color(0xFFB7EAD4).copy(alpha = .60f)),
             ) {
-                Text("走出房间 · 到小镇街道", color = Color(0xFFE8FFF1),
+                Text("走出房间 · 返回家园地图", color = Color(0xFFE8FFF1),
                     fontSize = 11.sp,
                     modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp))
             }

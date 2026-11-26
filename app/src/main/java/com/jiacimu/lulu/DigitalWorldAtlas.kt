@@ -24,6 +24,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -56,6 +58,8 @@ internal fun DigitalWorldAtlas(
     world: DigitalWorldState,
     onOpenScene: (String) -> Unit,
     modifier: Modifier = Modifier,
+    residentAvatars: Map<String, String?> = emptyMap(),
+    allowedCodes: Set<String>? = null,
 ) {
     val destinations = atlasDestinations(
         publicPlaces,
@@ -64,13 +68,13 @@ internal fun DigitalWorldAtlas(
         nativeResidents.map { it.homeLocationCode to "${it.name}的家" },
         characters.any { world.characterLocations[it.characterId] == DigitalWorldStore.ARRIVAL } ||
             nativeResidents.any { it.currentLocationCode == DigitalWorldStore.ARRIVAL },
-    )
+    ).filter { allowedCodes == null || it.code in allowedCodes }
     // Position comes from committed scene state, never home ownership or a guessed location.
     val people = destinations.associate { stop ->
         stop.code to (worldCompanionsAt(characters, world, stop.code)
             .map { AtlasPerson(it.characterId, it.displayName, it.avatarUri) } +
             nativeResidents.filter { it.currentLocationCode == stop.code }
-                .map { AtlasPerson("resident:${it.id}", it.name, null, it) }).distinctBy { it.id }
+                .map { AtlasPerson("resident:${it.id}", it.name, residentAvatars[it.id], it) }).distinctBy { it.id }
     }
     val rows = destinations.chunked(2)
     val rowHeights = rows.map { row ->
@@ -152,19 +156,13 @@ private fun AtlasLandmark(stop: AtlasDestination, people: List<AtlasPerson>, mod
         Box(Modifier.fillMaxWidth().height(91.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.width(118.dp).height(85.dp)) { atlasBuilding(stop.code) }
         }
-        Surface(shape = RoundedCornerShape(16.dp), color = Color(0xFFFDFCF2),
-            border = BorderStroke(1.dp, Color(0xFFD6E4C4)), shadowElevation = 1.dp) {
-            Text(stop.label, Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                fontSize = 12.sp, color = Color(0xFF294B37), fontWeight = FontWeight.SemiBold)
-        }
-        Spacer(Modifier.height(6.dp))
         people.chunked(3).forEach { group ->
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 group.forEach { person ->
                     Surface(shape = CircleShape, color = Color.White,
                         border = BorderStroke(2.dp, Color(0xFFFEFFF9)), shadowElevation = 2.dp,
-                        modifier = Modifier.size(34.dp)) {
-                        if (person.resident != null) {
+                        modifier = Modifier.size(34.dp).semantics { contentDescription = "${person.name}在${stop.label}" }) {
+                        if (person.resident != null && person.avatar.isNullOrBlank()) {
                             Box(Modifier.fillMaxSize().clip(CircleShape).background(Color(0xFFE0EED6)), contentAlignment = Alignment.Center) {
                                 NativeResidentMiniature(person.resident, Modifier.size(24.dp, 33.dp))
                             }
@@ -176,6 +174,11 @@ private fun AtlasLandmark(stop: AtlasDestination, people: List<AtlasPerson>, mod
                 }
             }
             Spacer(Modifier.height(3.dp))
+        }
+        Surface(shape = RoundedCornerShape(16.dp), color = Color(0xFFFDFCF2),
+            border = BorderStroke(1.dp, Color(0xFFD6E4C4)), shadowElevation = 1.dp) {
+            Text(stop.label, Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                fontSize = 12.sp, color = Color(0xFF294B37), fontWeight = FontWeight.SemiBold)
         }
     }
 }

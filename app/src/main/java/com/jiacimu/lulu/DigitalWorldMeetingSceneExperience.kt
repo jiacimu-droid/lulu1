@@ -175,31 +175,21 @@ internal fun DigitalWorldMeetingSceneExperience(
 
     val sceneCode = DigitalWorldStore.meetingLocationCode(session.location)
     val homeId = sceneCode.takeIf { it.startsWith("home:") }?.removePrefix("home:")
-    var walkingStreet by rememberSaveable(session.id) {
-        mutableStateOf(session.location == "世界入口")
+    var showAtlas by rememberSaveable(session.id) {
+        mutableStateOf(session.location == "世界入口" && !viewOnly)
     }
-    var streetEntryCode by rememberSaveable(session.id) { mutableStateOf<String?>(null) }
     LaunchedEffect(session.location) {
-        if (walkingStreet && session.location != "世界入口") walkingStreet = false
+        if (session.location != "世界入口") showAtlas = false
     }
-    // The outdoor world remains part of the SAME meeting. No duplicate chat,
-    // no new person-model request and no loss of shared relationship history.
+    // Choosing an atlas address uses the same meeting and physical relocation transaction.
     val availableDestinations = if (isDigitalWorld)
         DigitalWorldStore.meetingLocationOptions(session) else emptyList()
-    val streetAddresses = if (isDigitalWorld) buildList {
-        add(DigitalStreetAddress(DigitalWorldStore.CLOUD_MEADOW, "云眠原"))
-        DigitalWorldPublicPlaces.all.forEach { add(DigitalStreetAddress(it.code, it.label)) }
-        DigitalWorldExpansionStore.places().forEach { add(DigitalStreetAddress(it.code, it.label)) }
-        characters.filter { isWorldCompanionRole(it.characterId) }.forEach { role ->
-            val code = DigitalWorldStore.homeLocation(role.characterId)
-            add(DigitalStreetAddress(code,
-                world.homes[role.characterId]?.name ?: "${role.displayName}的家"))
-        }
-        DigitalWorldExpansionStore.residents().forEach { resident ->
-            add(DigitalStreetAddress(resident.homeLocationCode, "${resident.name}的家"))
-        }
-    }.filter { it.label in availableDestinations }.distinctBy(DigitalStreetAddress::code)
-    else emptyList()
+    val allowedCodes = availableDestinations.mapTo(hashSetOf()) { DigitalWorldStore.meetingLocationCode(it) }
+        .apply { remove(DigitalWorldStore.ARRIVAL) }
+    val profiles by DigitalLifeProfileStore.profiles.collectAsState()
+    val expansionRevision by DigitalWorldExpansionStore.revisions.collectAsState()
+    val residents = remember(expansionRevision) { DigitalWorldExpansionStore.residents() }
+    val places = remember(expansionRevision) { DigitalWorldPublicPlaces.all }
 
     fun relocatePhysically(destination: String): Boolean {
         if (!isDigitalWorld || viewOnly || generating ||
@@ -226,30 +216,21 @@ internal fun DigitalWorldMeetingSceneExperience(
             .statusBarsPadding()
             .imePadding(),
     ) {
-        if (isDigitalWorld && walkingStreet) {
-            DigitalWorldWalkableStreet(
-                addresses = streetAddresses,
-                onEnterScene = { code ->
-                    streetAddresses.firstOrNull { it.code == code }?.let { destination ->
-                        if (relocatePhysically(destination.label)) walkingStreet = false
+        if (isDigitalWorld && showAtlas && !viewOnly) {
+            DigitalWorldAtlas(
+                characters = mapCompanionCharacters(characters, profiles),
+                nativeResidents = residents,
+                publicPlaces = places.map { it.code to it.label },
+                world = world,
+                allowedCodes = allowedCodes,
+                residentAvatars = residents.associate { resident -> resident.id to
+                    characters.firstOrNull { it.characterId == ResidentCharacterBridge.characterId(resident.id) }?.avatarUri },
+                onOpenScene = { code ->
+                    availableDestinations.firstOrNull { DigitalWorldStore.meetingLocationCode(it) == code }?.let {
+                        if (relocatePhysically(it)) showAtlas = false
                     }
                 },
-                onReturnToAtlas = onBackToMap,
-                modifier = Modifier.fillMaxSize().padding(top = 56.dp),
-                companions = characters.filter { it.characterId in session.participantIds },
-                hudTopPadding = if (storyVisible) 224.dp else 14.dp,
-                canEnterScene = !generating && !viewOnly,
-                spawnAtLocationCode = streetEntryCode,
-                streetDestinations = participantsInScene
-                    .filter { it.participantId in session.participantIds &&
-                        it.destinationStreetCode.isNotBlank() }
-                    .associate { it.participantId to it.destinationStreetCode },
-                handHoldingCharacterId = roleInitiatedHandHolding,
-                onReachedStreetDoor = { characterId, code ->
-                    arrivalScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-                        MeetingLivingWorldRuntime.reachedStreetDoor(session, characterId, code)
-                    }
-                },
+                modifier = Modifier.fillMaxSize().padding(top = 60.dp, start = 12.dp, end = 12.dp, bottom = 10.dp).navigationBarsPadding(),
             )
         } else if (isDigitalWorld) {
             DigitalWorldSceneCanvas(
@@ -283,13 +264,7 @@ internal fun DigitalWorldMeetingSceneExperience(
                         MeetingLivingWorldRuntime.reachedSceneItem(session, characterId, itemId)
                     }
                 },
-                onExitToStreet = {
-                    val leaving = sceneCode
-                    if (relocatePhysically("世界入口")) {
-                        streetEntryCode = leaving
-                        walkingStreet = true
-                    }
-                },
+                onExitToStreet = { if (!viewOnly) showAtlas = true },
             )
         } else {
             RealisticMeetingStage(
@@ -299,7 +274,7 @@ internal fun DigitalWorldMeetingSceneExperience(
         }
 
         MeetingImmersiveTopBar(
-            location = if (walkingStreet) "云上小镇" else session.location,
+            location = if (showAtlas && !viewOnly) "家园地图" else session.location,
             viewOnly = viewOnly,
             generating = generating,
             voiceEnabled = voiceEnabled,
@@ -307,7 +282,7 @@ internal fun DigitalWorldMeetingSceneExperience(
             menuExpanded = showMenu,
             digitalWorld = isDigitalWorld,
             exploring = exploring,
-            onBack = onBackToMap,
+            onBack = { if (showAtlas && session.location != "世界入口") showAtlas = false else onBackToMap() },
             onEnd = onEnd,
             onDelete = onDelete,
             onToggleVoice = { MeetingVoicePlayback.setEnabled(context, !voiceEnabled) },
@@ -320,7 +295,7 @@ internal fun DigitalWorldMeetingSceneExperience(
             modifier = Modifier.align(Alignment.TopCenter),
         )
 
-        if (storyVisible) {
+        if (!showAtlas && storyVisible) {
             MeetingNarrativeOverlay(
                 page = currentPage,
                 pageIndex = pageIndex,
@@ -350,7 +325,7 @@ internal fun DigitalWorldMeetingSceneExperience(
                     Modifier.align(Alignment.TopCenter).padding(top = 58.dp)
                 } else Modifier.align(Alignment.BottomCenter).navigationBarsPadding(),
             )
-        } else {
+        } else if (!showAtlas) {
             if (!ambientNotice.isNullOrBlank()) {
                 Surface(
                     onClick = { sceneModeName = MeetingSceneMode.Story.name },
