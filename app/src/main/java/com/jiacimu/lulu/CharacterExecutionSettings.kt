@@ -193,6 +193,7 @@ internal fun CharacterExecutionSettings(characterId: String) {
                 }
             })
         }
+        CharacterVoiceWakeSettings(characterId)
         CharacterMusicSensingSettings(characterId)
         var packages by remember(characterId) { mutableStateOf(prefs.getString("$characterId:notification_packages", "").orEmpty()) }
         // Non-critical notification filters: avoid synchronous disk writes on each IME keystroke.

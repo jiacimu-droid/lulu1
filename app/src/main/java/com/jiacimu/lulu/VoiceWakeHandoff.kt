@@ -38,7 +38,8 @@ internal object VoiceWakeHandoff {
         val conversation = MigratedDomainStores.chat.conversations.value.firstOrNull {
             it.id == request.conversationId && it.groupChat == null && it.characterId.isNotBlank()
         } ?: return
-        if (!MigratedDomainStores.characters.settings.value.containsKey(conversation.characterId)) return
+        if (!MigratedDomainStores.characters.settings.value.containsKey(conversation.characterId) ||
+            !VoiceWakeConfig.allowed(context, conversation.characterId) || !VoiceWakeService.running.value) return
         if (VoiceWakePolicy.isCallBusy(LuluVoiceCallSession.state.value.phase)) return
         val role = MigratedDomainStores.characters.get(conversation.characterId)
         LuluVoiceCallSession.prepare(context, conversation.id, role.characterId, role.displayName,

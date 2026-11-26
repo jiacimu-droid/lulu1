@@ -52,7 +52,7 @@ internal object HomeLocationAwareness {
     @Synchronized fun setEnabled(context: Context, enabled: Boolean): Boolean {
         val s = settings(context)
         RoleDeviceGrants.migrate(context)
-        if (enabled && (s.home == null || !LuluLocationProvider.backgroundAllowed(context))) return false
+        if (enabled && (s.home == null || !RoleDeviceGrants.locationGlobal(context) || !LuluLocationProvider.backgroundAllowed(context))) return false
         if (s.enabled == enabled) return true
         clearAllRoleStates(context)
         check(clearState(prefs(context).edit()).putBoolean("enabled", enabled)
@@ -195,7 +195,7 @@ internal object HomeLocationAwareness {
                 SharedExperienceTimeline.record(id, role, "现实设备定位", "系统观察",
                     "用户自愿开启的定位感知：两次有效设备定位确认$action；参考半径500米，最后定位精度约${fix.accuracy.roundToInt()}米；该时间是确认变化的时间，不是确切出入时间。未取得本人行程、目的地、交通方式或是否事先提及的直接证据。结合真实聊天与已有约定自主判断，不要求在移动中立即回复。",
                     occurredAt = at, source = SOURCE, evidenceKind = EventEvidenceKind.Observation)
-                if (SharedExperienceTimeline.eventsByIds(role, listOf(id)).none { it.id == id }) return@synchronized
+                if (SharedExperienceTimeline.eventsByIds(role, listOf(id)).none { it.id == id }) return@let
                 editor.putString("latestEvent", id).putLong("latestAt", fix.time)
                     .remove("sentinelEvent").remove("sentinelDecision").remove("sentinelNote").remove("wakeEnqueued")
                 eventId = id

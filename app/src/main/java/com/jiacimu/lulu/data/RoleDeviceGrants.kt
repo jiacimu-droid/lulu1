@@ -23,6 +23,11 @@ internal object RoleDeviceGrants {
         }
         check(editor.putBoolean("device_grants_v2_migrated", true).commit())
     }
+    fun locationGlobal(context: Context): Boolean = prefs(context).getBoolean("global_location", true)
+    fun setLocationGlobal(context: Context, enabled: Boolean) {
+        check(prefs(context).edit().putBoolean("global_location", enabled).commit())
+        if (!enabled) HomeLocationAwareness.setEnabled(context, false)
+    }
     fun allowed(context: Context, role: String, capability: String): Boolean {
         if (role.isBlank() || role.startsWith("resident:")) return false
         migrate(context)

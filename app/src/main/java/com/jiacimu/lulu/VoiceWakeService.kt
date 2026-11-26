@@ -54,6 +54,7 @@ class VoiceWakeService : Service() {
     private var overlay: Button? = null
     private var tone: ToneGenerator? = null
     private var callWatch: Job? = null
+    private var grantWatch: Job? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -64,16 +65,10 @@ class VoiceWakeService : Service() {
             return START_NOT_STICKY
         }
         if (mutableRunning.value) return START_NOT_STICKY
-        val selected = intent.getStringExtra("conversation").orEmpty()
-        val word = intent.getStringExtra("phrase").orEmpty().trim()
-        val conversation = MigratedDomainStores.chat.conversations.value.firstOrNull {
-            it.id == selected && it.groupChat == null &&
-                MigratedDomainStores.characters.settings.value.containsKey(it.characterId)
-        }
+        val candidates = VoiceWakeConfig.targets(this)
         val model = LocalWhisperModels.selected(this)
         val error = when {
-            conversation == null -> "请选择现有私聊角色"
-            VoiceWakePolicy.normalize(word).length !in 2..16 -> "唤醒词须为2至16个字母或文字"
+            candidates.isEmpty() -> "未授权角色语音唤醒"
             ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED -> "没有麦克风权限"
             LocalWhisperModels.installedFile(this, model) == null -> "先下载所选本地 Whisper 模型"
             VoiceWakePolicy.isCallBusy(LuluVoiceCallSession.state.value.phase) -> "先结束当前通话"
@@ -84,9 +79,7 @@ class VoiceWakeService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        target = selected
-        phrase = word
-        roleName = MigratedDomainStores.characters.get(requireNotNull(conversation).characterId).displayName
+        roleName = "角色语音唤醒"
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "角色语音唤醒", NotificationManager.IMPORTANCE_HIGH))
         // Require a visible stop control, not a hidden recording service.
@@ -103,6 +96,12 @@ class VoiceWakeService : Service() {
             return START_NOT_STICKY
         }
         mutableRunning.value = true
+        grantWatch = scope.launch {
+            VoiceWakeConfig.changes.collect {
+                if (VoiceWakeConfig.targets(this@VoiceWakeService).isEmpty()) { stopSelf() }
+                else if (waiting && VoiceWakeConfig.targets(this@VoiceWakeService).none { it.conversationId == target }) VoiceWakeHandoff.clear(this@VoiceWakeService)
+            }
+        }
         VoiceWakeHandoff.onCleared = { removeOverlay(); waiting = false }
         arm()
         callWatch = scope.launch {
@@ -137,14 +136,18 @@ class VoiceWakeService : Service() {
         updateNotice()
         input.start(
             accept = { armed && !waiting && !VoiceWakePolicy.isCallBusy(LuluVoiceCallSession.state.value.phase) },
-            onReady = { mutableStatus.value = "正在本地监听唤醒词：$phrase"; updateNotice() },
+            onReady = { mutableStatus.value = "正在本地监听"; updateNotice() },
             onLevel = {}, onSpeech = {},
             onSegment = { pcm, complete ->
                 if (armed && complete && pcm.size >= 16_000 && inference?.isActive != true) {
                     inference = scope.launch {
                         try {
                             val spoken = LocalWhisperTranscriber.transcribe(this@VoiceWakeService, model, pcm)
-                            if (armed && !waiting && VoiceWakePolicy.matches(phrase, spoken)) wake(spoken)
+                            if (armed && !waiting) VoiceWakeConfig.match(VoiceWakeConfig.targets(this@VoiceWakeService), spoken)?.let { matched ->
+                                target = matched.conversationId
+                                roleName = matched.name
+                                wake(spoken)
+                            }
                         } catch (cancel: CancellationException) {
                             throw cancel
                         } catch (e: Exception) {
@@ -160,7 +163,7 @@ class VoiceWakeService : Service() {
     }
 
     private fun wake(spoken: String) {
-        if (!armed || waiting) return
+        if (!armed || waiting || VoiceWakeConfig.targets(this).none { it.conversationId == target }) return
         armed = false
         waiting = true
         input.stop()

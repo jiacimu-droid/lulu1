@@ -213,6 +213,16 @@ fun LuluCapabilitiesScreen(onBack: () -> Unit) {
                     runtimeLauncher.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
                 }
             }
+            item {
+                val context = LocalContext.current
+                var allowed by remember(refreshKey) { mutableStateOf(com.jiacimu.lulu.data.RoleDeviceGrants.locationGlobal(context)) }
+                Surface(shape = RoundedCornerShape(18.dp), color = CapabilityCard, border = BorderStroke(1.dp, CapabilityBorder)) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp).heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("位置感知", Modifier.weight(1f), color = CapabilityInk)
+                        Switch(allowed, { next -> com.jiacimu.lulu.data.RoleDeviceGrants.setLocationGlobal(context, next); allowed = next })
+                    }
+                }
+            }
             item { AmapLocationSettingsCard() }
             item { HomeLocationAwarenessCard(refreshKey) }
             item {
