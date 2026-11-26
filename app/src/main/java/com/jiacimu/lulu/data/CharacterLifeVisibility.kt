@@ -215,7 +215,7 @@ internal object CharacterLifeVisibility {
         role: String, tasks: List<CommitmentTask>, now: Instant,
     ): List<CharacterLifeVisible> = tasks.filter { task ->
         task.characterId == role &&
-            (task.status.isActive() || (task.repeat == "daily" && task.dailyNextAlarmId != null)) &&
+            (task.isCurrentResponsibility(now) || (task.repeat == "daily" && task.dailyNextDueAt?.isAfter(now) == true && task.dailyNextAlarmId != null)) &&
             (task.dueAt == null || task.repeat == "daily") &&
             !task.createdAt.isAfter(now) && task.goal.isNotBlank()
     }.distinctBy(CommitmentTask::id).map { task ->
