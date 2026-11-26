@@ -2,7 +2,8 @@ package com.jiacimu.lulu.games
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -12,6 +13,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -21,6 +23,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import kotlin.math.hypot
 
 @Composable
@@ -30,29 +33,31 @@ internal fun WorldVirtualJoystick(
     modifier: Modifier = Modifier,
     tint: Color = Color(0xFFE6FFF5),
 ) {
-    fun vectorFor(position: Offset, width: Float, height: Float): WorldVector {
-        val center = Offset(width / 2f, height / 2f)
-        val dx = position.x - center.x
-        val dy = position.y - center.y
-        val radius = minOf(width, height) * .31f
-        val magnitude = hypot(dx, dy).coerceAtLeast(.001f)
-        val strength = (magnitude / radius).coerceIn(0f, 1f)
-        return WorldVector(dx / magnitude * strength, dy / magnitude * strength)
-    }
+    // The pointer coroutine outlives recompositions; always dispatch to the current scene.
+    val currentOnValueChanged = rememberUpdatedState(onValueChanged)
 
     Canvas(
         modifier
+            .zIndex(5000f)
             .size(112.dp)
             .pointerInput(Unit) {
-                detectDragGestures(
-                    onDragStart = { position ->
-                        onValueChanged(vectorFor(position, size.width.toFloat(), size.height.toFloat()))
-                    },
-                    onDragEnd = { onValueChanged(WorldVector.Zero) },
-                    onDragCancel = { onValueChanged(WorldVector.Zero) },
-                ) { change, _ ->
-                    change.consume()
-                    onValueChanged(vectorFor(change.position, size.width.toFloat(), size.height.toFloat()))
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val pointerId = down.id
+                    down.consume()
+                    try {
+                        // A held off-center touch must walk immediately, even without a drag.
+                        currentOnValueChanged.value(worldJoystickVector(down.position.x, down.position.y, size.width.toFloat(), size.height.toFloat()))
+                        while (true) {
+                            val change = awaitPointerEvent().changes.firstOrNull { it.id == pointerId } ?: break
+                            if (!change.pressed || change.isConsumed) break
+                            change.consume()
+                            currentOnValueChanged.value(worldJoystickVector(change.position.x, change.position.y, size.width.toFloat(), size.height.toFloat()))
+                        }
+                    } finally {
+                        // Release, cancellation and removal all stop the continuous movement loop.
+                        currentOnValueChanged.value(WorldVector.Zero)
+                    }
                 }
             },
     ) {
@@ -85,6 +90,18 @@ internal fun WorldVirtualJoystick(
         )
         drawCircle(Color.White.copy(alpha = .44f), outer * .36f, knob, style = androidx.compose.ui.graphics.drawscope.Stroke(.7.dp.toPx()))
     }
+}
+
+/** Radial analog input, independent of density and clamped outside the stick. */
+internal fun worldJoystickVector(x: Float, y: Float, width: Float, height: Float): WorldVector {
+    if (width <= 0f || height <= 0f) return WorldVector.Zero
+    val dx = x - width / 2f
+    val dy = y - height / 2f
+    val radius = minOf(width, height) * .31f
+    val magnitude = hypot(dx, dy)
+    if (magnitude <= radius * .08f) return WorldVector.Zero
+    val strength = (magnitude / radius).coerceIn(0f, 1f)
+    return WorldVector(dx / magnitude * strength, dy / magnitude * strength)
 }
 
 @Composable
