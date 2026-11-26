@@ -44,6 +44,40 @@ class SkyfallLedgerTest {
         assertTrue(result.results.single().payout >= 100L)
     }
 
+    @Test fun openingIsAllowedFrom100MetersAndOnlyTheHiddenDistanceDeterminesSafety() {
+        val prefs = app.getSharedPreferences("skyfall_wallets_v1", Context.MODE_PRIVATE)
+        val at = 1_800_000_000_000L
+        data class Case(val danger: Int, val pull: Int, val safe: Boolean)
+        listOf(
+            Case(95, 100, false),
+            Case(100, 100, false),
+            Case(105, 100, true),
+            Case(105, 103, true),
+            Case(105, 105, false),
+            Case(105, 106, false),
+            Case(120, 115, true),
+            Case(120, 120, false),
+        ).forEach { case ->
+            prefs.edit().clear().commit()
+            val ledger = SkyfallLedger(app)
+            ledger.wallet("user", "你")
+            val round = ledger.begin(listOf(SkyfallBet("user", "你", 100L)), now = at, prepare = true)
+            val db = JSONObject(prefs.getString("ledger", "{}")!!)
+            val dangerX = kotlin.math.exp((case.danger - 100.0) * .12 / 40.0)
+            db.getJSONObject("round").put("crash", dangerX)
+            assertTrue(prefs.edit().putString("ledger", db.toString()).commit())
+            val start = ledger.launch(round.id, now = at).openedAt
+            val elapsedMs = (case.pull - 100) * 250L
+            val pullX = SkyfallRules.flightMultiplierAt(elapsedMs / 1000.0, true)
+            assertEquals(case.pull, SkyfallRules.distanceAt(pullX))
+            val ended = ledger.requestEnd(round.id, pullX, now = start + elapsedMs)
+            assertEquals("danger=${case.danger}, pull=${case.pull}", case.safe, ended.userJump != null)
+            assertTrue(ended.endingSince > 0L)
+            val result = ledger.settle(round.id, now = SkyfallRevealClock.earliestResultAt(ended))
+            assertEquals(case.safe, result.results.single().payout >= 100L)
+        }
+    }
+
     @Test fun earlyFlightPacingPreservesDistanceMappingAnd95MeterImpact() {
         assertEquals(100, SkyfallRules.distanceAt(SkyfallRules.flightMultiplierAt(0.0, true)))
         assertEquals(100L, SkyfallRules.payout(100L, 1.0, 1.02))
