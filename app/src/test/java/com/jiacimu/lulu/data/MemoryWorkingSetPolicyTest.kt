@@ -239,4 +239,14 @@ class MemoryWorkingSetPolicyTest {
         assertTrue(result.omitted.containsKey("huge"))
         assertTrue(result.omitted.containsKey("copy"))
     }
+    @Test fun ordinaryEvidenceCannotBorrowButOtherMemoryCan() {
+        val evidence = MemoryPromptCandidate("raw", "证据", "原始历史".repeat(40), 900)
+        val summary = MemoryPromptCandidate("memory", "回忆", "相关记忆".repeat(30), 800)
+        val result = MemoryWorkingSetPolicy.select(listOf(evidence, summary), 1000,
+            sectionLimits = mapOf("证据" to 80, "回忆" to 80),
+            borrowUnusedSectionBudget = true, nonBorrowableSections = setOf("证据"))
+        assertFalse(result.selected.contains("raw"))
+        assertTrue(result.selected.contains("memory"))
+    }
+
 }

@@ -164,7 +164,8 @@ object CharacterRuntime {
                 appendLine(if (compact) CharacterLifeStore.compactContext(characterId) else
                     CharacterLifeStore.context(characterId, includeProfile = false))
                 appendLine(if (compact) CharacterInnerLifeStore.compactContext(characterId, query = query) else
-                    CharacterInnerLifeStore.context(characterId, query = query))
+                    CharacterInnerLifeStore.context(characterId, query = query,
+                        includeHistoricalDetail = includeHistoricalGrowth))
             }
             interactionKey?.takeIf(String::isNotBlank)?.takeUnless { freshAnswer }?.let { key ->
                 CharacterInnerLifeStore.interactionContext(characterId, key)

@@ -49,7 +49,8 @@ internal object MemoryWorkingSetPolicy {
 
     fun select(candidates: List<MemoryPromptCandidate>, budget: Int, protectedCharacters: Int = 0,
                sectionLimits: Map<String, Int> = emptyMap(),
-               borrowUnusedSectionBudget: Boolean = false): MemoryWorkingSelection {
+               borrowUnusedSectionBudget: Boolean = false,
+               nonBorrowableSections: Set<String> = emptySet()): MemoryWorkingSelection {
         val sections = linkedMapOf<String, MutableList<String>>()
         val omitted = linkedMapOf<String, String>()
         val selected = mutableListOf<String>()
@@ -102,7 +103,7 @@ internal object MemoryWorkingSetPolicy {
             // An explicit ZERO is a disabled source channel, never a borrow target.
             // Full owner-configured recent turns live outside this bounded family.
             ranked.filter { omitted[it.id] == "类别上下文字数预算" &&
-                (sectionLimits[it.section] ?: Int.MAX_VALUE) > 0 }
+                (sectionLimits[it.section] ?: Int.MAX_VALUE) > 0 && it.section !in nonBorrowableSections }
                 .forEach { trySelect(it, borrowing = true) }
         }
         return MemoryWorkingSelection(sections.mapValues { (title, lines) -> title + "\n" + lines.joinToString("\n") },

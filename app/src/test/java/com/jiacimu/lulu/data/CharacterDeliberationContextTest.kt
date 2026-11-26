@@ -153,4 +153,19 @@ class CharacterDeliberationContextTest {
             null, "")
         assertFalse(unchanged.appraisalChanged)
     }
+    @Test fun latestAndHistoricalAppraisalsAreDisjoint() {
+        val time = java.time.Instant.parse("2026-11-26T12:00:00Z")
+        val entries = org.json.JSONArray()
+        for (i in 1..4) entries.put(org.json.JSONObject()
+            .put("at", time.minusSeconds((5-i).toLong()).toString())
+            .put("evidenceId", "event-$i")
+            .put("innerThought", "独立心理记录$i"))
+        val live = CharacterDeliberationContext.summary(entries, time, maxEntries = 1)
+        val old = CharacterDeliberationContext.summary(entries, time, maxEntries = 3, skipNewest = 1)
+        assertTrue(live.contains("独立心理记录4"))
+        assertFalse(live.contains("独立心理记录3"))
+        assertTrue(old.contains("独立心理记录1"))
+        assertFalse(old.contains("独立心理记录4"))
+    }
+
 }

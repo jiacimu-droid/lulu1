@@ -316,16 +316,17 @@ internal object CharacterOpenConcernRuntime {
     }
 
     fun contextForRole(role: String, previous: JSONArray?, now: Instant = Instant.now(),
-                       compact: Boolean = true): String {
+                       compact: Boolean = true, singleLiveProjection: Boolean = false): String {
         val receiptIds = active(previous, now).mapNotNull {
             it.optJSONObject("lastOutcome")?.optString("id")?.takeIf(String::isNotBlank)
         }.distinct()
         val available = CharacterPerceptionContext.liveEvidenceIds(role, receiptIds)
-        return context(previous, now, compact, available)
+        return context(previous, now, compact, available, singleLiveProjection)
     }
 
     fun context(previous: JSONArray?, now: Instant = Instant.now(),
-                compact: Boolean = true, availableReceiptIds: Set<String> = emptySet()): String {
+                compact: Boolean = true, availableReceiptIds: Set<String> = emptySet(),
+                singleLiveProjection: Boolean = false): String {
         val active = active(previous, now)
         val dormant = retained(previous).filterNot { item ->
             active.any { it.optString("id") == item.optString("id") }
@@ -335,7 +336,7 @@ internal object CharacterOpenConcernRuntime {
             // Full index allows revisiting an old concern without falsely
             // displaying paused/legacy historical notes as current worries.
             appendLine("【心事索引｜含暂停备查项；不代表每条都还在挂心】")
-            retained(previous).forEach { entry ->
+            (if (singleLiveProjection) dormant else retained(previous)).forEach { entry ->
                 val live = active.any { it.optString("id") == entry.optString("id") }
                 appendLine("- threadId=${entry.optString("id")}；" +
                     "${if (live) "仍在挂心" else "暂停关注/旧记录待复议"}；在意=${entry.optString("focus").take(115)}；" +
@@ -347,7 +348,7 @@ internal object CharacterOpenConcernRuntime {
                 appendLine("【仍在持续关注的心事｜私人判断，不是用户事实，也不是外部待办】")
                 active.sortedWith(compareByDescending<JSONObject> { it.optInt("priority", 2) }
                     .thenByDescending { it.optString("updatedAt") })
-                    .take(4).forEach { entry ->
+                    .let { if (singleLiveProjection) it else it.take(4) }.forEach { entry ->
                     val at = runCatching { Instant.parse(entry.optString("updatedAt")) }.getOrNull()
                     val elapsed = at?.let { Duration.between(it, now).toMinutes().coerceAtLeast(0) }
                     appendLine("- threadId=${entry.optString("id")}；${entry.optString("motiveId").takeIf(String::isNotBlank)?.let { "关联意愿=$it；" }.orEmpty()}重要度=${entry.optInt("priority", 2)}；在意=${entry.optString("focus")}" +
@@ -357,7 +358,7 @@ internal object CharacterOpenConcernRuntime {
                         "；距上次转变约${elapsed ?: "未知"}分钟")
                     lastAttemptContext(entry, availableReceiptIds)
                         .takeIf(String::isNotBlank)?.let { appendLine("  $it") }
-                    if (!compact) {
+                    if (!compact && !singleLiveProjection) {
                         val journey = entry.optJSONArray("journey") ?: JSONArray()
                         for (i in maxOf(0, journey.length() - 3) until journey.length()) {
                             val step = journey.optJSONObject(i) ?: continue

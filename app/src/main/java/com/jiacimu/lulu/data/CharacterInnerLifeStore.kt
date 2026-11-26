@@ -2072,7 +2072,8 @@ object CharacterInnerLifeStore {
         }
     }
 
-    fun context(characterId: String, now: Instant = Instant.now(), query: String = ""): String {
+    fun context(characterId: String, now: Instant = Instant.now(), query: String = "",
+                includeHistoricalDetail: Boolean = true): String {
         val root = snapshot(characterId)
         val motives = root.optJSONArray("motives") ?: JSONArray()
         val emotion = root.optJSONObject("emotion")
@@ -2229,13 +2230,16 @@ object CharacterInnerLifeStore {
                     appendLine("· ${voice.optJSONObject(i)?.optString("text")}")
                 }
             }
-            CharacterOpenConcernRuntime.contextForRole(characterId, root.optJSONArray("openConcerns"), now, compact = false)
+            CharacterOpenConcernRuntime.contextForRole(characterId, root.optJSONArray("openConcerns"), now,
+                compact = false, singleLiveProjection = !includeHistoricalDetail)
                 .takeIf(String::isNotBlank)?.let(::appendLine)
-            CharacterOpenConcernRuntime.closureContext(root.optJSONArray("closedConcerns"), now)
-                .takeIf(String::isNotBlank)?.let(::appendLine)
+            // Closed concerns retain their latest resolution; old journeys are historical.
+            CharacterOpenConcernRuntime.closureContext(root.optJSONArray("closedConcerns"), now,
+                compact = !includeHistoricalDetail).takeIf(String::isNotBlank)?.let(::appendLine)
             // Full decision contexts must inherit the same authored interpretations
             // and competing ideas as compact chat, without a second mental store.
-            CharacterDeliberationContext.summary(root.optJSONArray("causalTransitions"), now)
+            CharacterDeliberationContext.summary(root.optJSONArray("causalTransitions"), now,
+                maxEntries = if (includeHistoricalDetail) 4 else 1)
                 .takeIf(String::isNotBlank)?.let(::appendLine)
             // Self-organize batch 2 (revised), prompt only: same rule as compact.
             if (active.isNotEmpty() || (root.optJSONArray("openConcerns")?.length() ?: 0) > 0 || recentThoughts.isNotEmpty()) {

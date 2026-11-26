@@ -988,6 +988,10 @@ class CompanionModelGateway(
                 add("已读材料与可修订的理解" to learningSection)
                 if (fullContext && request.unavailableEventIds.isEmpty())
                     add("近期生活经历" to com.jiacimu.lulu.data.WorldLifeEpisodeStore.recentContext(characterId))
+                if (fullContext && request.unavailableEventIds.isEmpty()) add("历史心理取舍" to
+                    com.jiacimu.lulu.data.CharacterDeliberationContext.summary(
+                        com.jiacimu.lulu.data.CharacterInnerLifeStore.snapshot(characterId).optJSONArray("causalTransitions"),
+                        maxEntries = 3, skipNewest = 1))
                 if (fullContext) add("近期工具尝试" to
                     com.jiacimu.lulu.data.CharacterExperienceLearning.recentContext(characterId,
                         request.unavailableEventIds))
