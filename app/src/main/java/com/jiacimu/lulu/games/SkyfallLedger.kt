@@ -273,7 +273,8 @@ internal class SkyfallLedger(context: Context, private val clock: () -> java.tim
         }
         val difference = java.math.BigInteger.valueOf(balance).subtract(recorded)
         if (difference.signum() == 0) return null
-        val delta = runCatching { difference.longValueExact() }.getOrNull() ?: return null
+        if (difference.bitLength() > 63) return null
+        val delta = difference.toLong()
         return WorldTransaction("historical-balance-gap:$id", id, "", "历史余额差额", delta, 0L,
             "现有余额与可核对流水的差额；旧流水缺失或账本不完整，来源和日期未知，不是新增收入或支出。",
             "historical_balance", delta)
