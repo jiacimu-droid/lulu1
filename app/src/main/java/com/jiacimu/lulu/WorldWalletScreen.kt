@@ -1,6 +1,12 @@
 package com.jiacimu.lulu
 
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.clickable
@@ -151,24 +157,102 @@ private fun WalletTransactionRow(row: SkyfallLedger.WorldTransaction, walletId: 
     }
 }
 
+/** A focused, theme-aware transaction panel shared by chat economy actions. */
+@Composable
+private fun WorldChatDialog(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(
+            modifier = Modifier.padding(horizontal = 20.dp).widthIn(max = 440.dp).fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 0.dp,
+        ) {
+            Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(title, Modifier.weight(1f), fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
+                    IconButton(onClick = onDismiss) { Icon(Icons.Outlined.Close, "关闭") }
+                }
+                content()
+            }
+        }
+    }
+}
+
+@Composable
+private fun WorldChatBalance(balance: Long) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        WorldCoinArt(Modifier.size(18.dp))
+        Text("可用余额", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.weight(1f))
+        Text("%,d".format(balance) + " 数字币", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+    }
+}
+
+@Composable
+private fun WorldChatError(error: String) {
+    if (error.isNotBlank()) Surface(
+        shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+    ) { Text(error, Modifier.fillMaxWidth().padding(12.dp), fontSize = 12.sp) }
+}
+
 @Composable
 internal fun WorldTransferDialog(characterId: String, name: String, conversationId: String, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val ledger = remember(context) { SkyfallLedger(context) }
-    val balance = remember { ledger.wallet("user", "你") }
+    val revision by SkyfallLedger.revisions.collectAsState()
+    val balance = remember(revision) { ledger.wallet("user", "你") }
     var amount by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
     val request = remember { UUID.randomUUID().toString() }
     var committed by remember { mutableStateOf<String?>(null) }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text("转账给$name") },
-        text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("可用余额：$balance 数字币")
-            OutlinedTextField(amount, { amount = it.filter(Char::isDigit).take(12) }, label = { Text("金额") }, singleLine = true, enabled = committed == null)
-            OutlinedTextField(note, { note = it.take(100) }, label = { Text("备注（选填）") }, enabled = committed == null)
-            if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
-        } },
-        confirmButton = { TextButton(enabled = (amount.toLongOrNull() ?: 0L) > 0L, onClick = {
+    val value = amount.toLongOrNull() ?: 0L
+    val insufficient = committed == null && value > balance
+    WorldChatDialog("转账", onDismiss) {
+        Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .45f)) {
+                Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    WorldCoinArt(Modifier.size(34.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("收款人", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(name, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+            Text("转账金额", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TextField(
+                value = amount,
+                onValueChange = { amount = it.filter { ch -> ch in '0'..'9' }.take(12); error = "" },
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text("0", fontSize = 32.sp) },
+                textStyle = androidx.compose.ui.text.TextStyle(fontSize = 32.sp, fontWeight = FontWeight.Medium),
+                suffix = { Text("数字币", fontSize = 12.sp) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                enabled = committed == null,
+                isError = insufficient,
+                shape = RoundedCornerShape(16.dp),
+                colors = TextFieldDefaults.colors(
+                    focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+                    errorIndicatorColor = Color.Transparent, disabledIndicatorColor = Color.Transparent,
+                ),
+            )
+            WorldChatBalance(balance)
+            if (insufficient) WorldChatError("余额不足")
+            OutlinedTextField(note, { note = it.take(100); error = "" },
+                modifier = Modifier.fillMaxWidth(), placeholder = { Text("添加备注（选填）") },
+                shape = RoundedCornerShape(14.dp), maxLines = 3, enabled = committed == null)
+            WorldChatError(error)
+        }
+        Button(modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+            shape = RoundedCornerShape(15.dp),
+            enabled = value > 0L && (!insufficient || committed != null),
+            onClick = {
             runCatching {
                 val value = requireNotNull(amount.toLongOrNull())
                 val key = committed ?: ledger.transfer("user", "你", "role:$characterId", name, value, note, request).also { committed = it }
@@ -176,8 +260,10 @@ internal fun WorldTransferDialog(characterId: String, name: String, conversation
                 if (chat.messages(conversationId).value.none { it.content.contains(WorldEconomyChatReceipt.marker(key)) })
                     chat.sendUserMessage(conversationId, "已到账转账 $value 数字币 ${WorldEconomyChatReceipt.marker(key)}")
             }.onSuccess { onDismiss() }.onFailure { error = if (committed != null) "已到账，聊天凭证未发送；可重试发送凭证，不会重复扣款。" else it.message.orEmpty() }
-        }) { Text(if (committed == null) "确认转账" else "补发凭证") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("关闭") } })
+            }) { Text(if (committed == null) "确认转账" else "补发凭证") }
+        Text("仅限数字世界内使用", modifier = Modifier.align(Alignment.CenterHorizontally),
+            fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -192,9 +278,25 @@ internal fun WorldMoneyCard(row: SkyfallLedger.WorldTransaction, modifier: Modif
             if (row.note.isNotBlank()) Text(row.note, color = Color(0xFF735B37))
         }
     }
-    if (details) AlertDialog(onDismissRequest = { details = false }, title = { Text(if (row.kind == "transfer") "转账详情" else "礼物详情") },
-        text = { Text("${walletName(row.from)} → ${walletName(row.to)}\n${if (row.kind == "transfer") "${-row.amount} 数字币" else row.label}\n${row.note}\n交易已完成") },
-        confirmButton = { TextButton(onClick = { details = false }) { Text("关闭") } })
+    if (details) WorldChatDialog(if (row.kind == "transfer") "转账详情" else "礼物详情", { details = false }) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            WorldCoinArt(Modifier.size(42.dp))
+            Text(if (row.kind == "transfer") "%,d".format(-row.amount) else row.label,
+                fontSize = 32.sp, fontWeight = FontWeight.Medium)
+            Text(if (row.kind == "transfer") "数字币 · 已到账" else "已送达", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        listOf("付款方" to walletName(row.from), "收款方" to walletName(row.to), "备注" to row.note)
+            .filter { it.second.isNotBlank() }.forEach { (label, value) ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                    Text(value, Modifier.weight(1f), fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                }
+            }
+        Button(onClick = { details = false }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            shape = RoundedCornerShape(14.dp)) { Text("完成") }
+    }
 }
 
 
@@ -430,38 +532,74 @@ internal fun WorldGiftDialog(characterId:String,name:String,conversationId:Strin
     val style=DigitalFurnitureCatalog.styles.firstOrNull{it.id==selected && furniture}
     val label=product?.name ?: style?.displayName.orEmpty()
     val price=product?.price ?: style?.let{DigitalWorldEconomy.furniturePrice(it.kind)} ?: 0L
-    AlertDialog(onDismissRequest=onDismiss,title={Text("送给$name · $balance 数字币")},text={
-        Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
-            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                FilterChip(!furniture,{if(committed==null){furniture=false;selected=null}},{Text("生活礼物")})
-                FilterChip(furniture,{if(committed==null){furniture=true;selected=null}},{Text("家园家具")})
+    WorldChatDialog("送礼", onDismiss) {
+        Column(Modifier.fillMaxWidth().weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("送给 $name", fontSize = 17.sp, fontWeight = FontWeight.Medium)
+            WorldChatBalance(balance)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("生活礼物", "家园家具").forEachIndexed { index, title ->
+                    val active = furniture == (index == 1)
+                    Surface(
+                        onClick = { furniture = index == 1; selected = null; error = "" },
+                        enabled = committed == null, modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .5f),
+                        contentColor = if (active) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                    ) { Box(Modifier.heightIn(min = 44.dp), contentAlignment = Alignment.Center) { Text(title, fontSize = 13.sp) } }
+                }
             }
-            if(error.isNotBlank()) Text(error,color=MaterialTheme.colorScheme.error)
-            LazyColumn(Modifier.heightIn(max=330.dp),verticalArrangement=Arrangement.spacedBy(5.dp)){
-                if(!furniture) items(DigitalWorldEconomy.products,key={it.id}){p->
-                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                        WorldItemArt(p,edge=48.dp);Text(p.name,Modifier.weight(1f))
-                        TextButton(enabled=committed==null&&balance>=p.price,onClick={selected=p.id}){Text(if(selected==p.id)"已选" else "${p.price} 数字币")}
-                    }
-                } else items(DigitalFurnitureCatalog.styles,key={it.id}){s->
-                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                        FurnitureSticker(com.jiacimu.lulu.data.DigitalWorldItem("preview",characterId,s.id,s.displayName,s.displayName,"",Instant.EPOCH,Instant.EPOCH),s,preview=true)
-                        Text(s.displayName,Modifier.weight(1f));val cost=DigitalWorldEconomy.furniturePrice(s.kind)
-                        TextButton(enabled=committed==null&&balance>=cost,onClick={selected=s.id}){Text(if(selected==s.id)"已选" else "$cost 数字币")}
+            WorldChatError(error)
+            LazyColumn(Modifier.fillMaxWidth().heightIn(max = 310.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (!furniture) items(DigitalWorldEconomy.products, key = { it.id }) { p ->
+                    WorldGiftOption(p.name, p.price, selected == p.id, balance >= p.price, committed == null,
+                        onClick = { selected = p.id; error = "" }) { WorldItemArt(p, edge = 52.dp) }
+                } else items(DigitalFurnitureCatalog.styles, key = { it.id }) { s ->
+                    val cost = DigitalWorldEconomy.furniturePrice(s.kind)
+                    WorldGiftOption(s.displayName, cost, selected == s.id, balance >= cost, committed == null,
+                        onClick = { selected = s.id; error = "" }) {
+                        FurnitureSticker(com.jiacimu.lulu.data.DigitalWorldItem("preview", characterId, s.id, s.displayName, s.displayName, "", Instant.EPOCH, Instant.EPOCH), s, preview = true)
                     }
                 }
             }
-            if(label.isNotBlank()) Text("「$label」 · $price 数字币")
         }
-    },confirmButton={
-        TextButton(enabled=label.isNotBlank()&&(committed!=null||balance>=price),onClick={
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(if (label.isBlank()) "请选择礼物" else label, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                if (label.isNotBlank()) Text("%,d".format(price) + " 数字币", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Button(enabled = label.isNotBlank() && (committed != null || balance >= price),
+                modifier = Modifier.heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp), onClick = {
             runCatching{
                 val key=committed ?: (if(style!=null) DigitalWorldStore.giftFurnitureToCharacter(characterId,style.id,request) else ledger.buy("user","你","role:$characterId",label,price,request)).also{committed=it}
                 val chat=MigratedDomainStores.chat
                 if(chat.messages(conversationId).value.none{it.content.contains(WorldEconomyChatReceipt.marker(key))})chat.sendUserMessage(conversationId,"送给你的礼物：$label ${WorldEconomyChatReceipt.marker(key)}")
             }.onSuccess{onDismiss()}.onFailure{error=if(committed!=null)"礼物已到账，可重试补发凭证，不重复扣款" else it.message.orEmpty()}
-        }){Text(if(committed==null)"确认送礼" else "补发凭证")}
-    },dismissButton={TextButton(onClick=onDismiss){Text("取消")}})
+                }) { Text(if (committed == null) "确认送礼" else "补发凭证") }
+        }
+    }
+}
+
+@Composable
+private fun WorldGiftOption(label: String, price: Long, selected: Boolean, affordable: Boolean, enabled: Boolean,
+    onClick: () -> Unit, art: @Composable () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(onClick = onClick, enabled = enabled && affordable,
+        modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp),
+        color = if (selected) colors.primaryContainer else colors.surface,
+        contentColor = if (selected) colors.onPrimaryContainer else colors.onSurface,
+        border = BorderStroke(1.dp, if (selected) colors.primary else colors.outlineVariant)) {
+        Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.size(60.dp), contentAlignment = Alignment.Center) { art() }
+            Column(Modifier.weight(1f)) {
+                Text(label, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                Text("%,d".format(price) + " 数字币", fontSize = 12.sp, color = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant)
+                if (!affordable && enabled) Text("余额不足", fontSize = 11.sp, color = colors.error)
+            }
+            RadioButton(selected = selected, onClick = null, enabled = enabled && affordable)
+        }
+    }
 }
 
 @Composable
