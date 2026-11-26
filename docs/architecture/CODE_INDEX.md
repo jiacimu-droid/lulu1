@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`8f57517978aae1651903f41a796e75765b6a2930`
+- 基准提交：`e19169befc3d5d7ac4a2f63b061099781382fb78`
 - 分支：`main`
 - 已索引文件：1568
-- 已索引代码/文本行：339271
+- 已索引代码/文本行：339296
 - 已发现符号：4933
 
 | 文件 | 行数 | 符号数 |
@@ -1480,7 +1480,7 @@
 | `app/src/test/java/com/jiacimu/lulu/health/HealthRolePerceptionTest.kt` | 56 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/study/MiniTheaterLibraryTest.kt` | 94 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/study/PersonalMiniTheaterTest.kt` | 585 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/study/PrivatePomodoroTimerTest.kt` | 296 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/study/PrivatePomodoroTimerTest.kt` | 321 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/study/ReadingGrowthTheaterTest.kt` | 189 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/study/ReadingReactionPolicyTest.kt` | 64 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/study/ReadingStarterLibraryTest.kt` | 19 | 1 |
