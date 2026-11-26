@@ -248,8 +248,12 @@ internal object CharacterEverydaySocialContext {
         // The same actor-owned witness timeline holds the small moments that a
         // search result can't supply: changing light, a real world action, or
         // something witnessed during a meeting. Never look at other brains.
-        val livedMoments = SharedExperienceTimeline.recentEvents(characterId, 160)
-            .asSequence().filter { event ->
+        val livedMoments = (
+            SharedExperienceTimeline.recentEverydayEvents(characterId, now, setOf("meeting"), "数字世界见面%", 32) +
+            SharedExperienceTimeline.recentEverydayEvents(characterId, now, setOf("digital-environment"), limit = 12) +
+            SharedExperienceTimeline.recentEverydayEvents(characterId, now, setOf("digital-world"), limit = 24) +
+            SharedExperienceTimeline.recentEverydayEvents(characterId, now, setOf("legacy"), "数字世界", 24)
+        ).distinctBy { it.id }.asSequence().filter { event ->
                 !event.occurredAt.isAfter(now) && (
                     (event.evidenceKind == EventEvidenceKind.Observation &&
                         event.source in setOf("digital-world", "digital-environment")) ||
@@ -276,6 +280,13 @@ internal object CharacterEverydaySocialContext {
                 livedMoments.filter { it.source != "meeting" &&
                     it.source != "digital-environment" }.take(2)
         ).distinctBy { it.id }.sortedByDescending { it.occurredAt }
+        // Private dialogue remains private context. It may inspire a personal
+        // feeling, not permission to reproduce the other person's private words.
+        val ownerConversation = (
+            SharedExperienceTimeline.recentEverydayEvents(characterId, now, setOf("message"), "私聊", 4) +
+            SharedExperienceTimeline.recentEverydayEvents(characterId, now, setOf("message"), "%电话%", 4)
+        ).filter { it.evidenceKind in setOf(EventEvidenceKind.UserStatement, EventEvidenceKind.CharacterStatement) }
+            .sortedByDescending { it.occurredAt }.take(3).asReversed()
         // The unread cursor is not the end of a conversation. A post already
         // seen yesterday can receive a reply today; give the same character a
         // small, live, ACL-filtered view of those threads in their next normal
@@ -410,6 +421,13 @@ internal object CharacterEverydaySocialContext {
                 appendLine("【此刻真实的数字世界环境｜不是主人现实天气】")
                 appendLine(DigitalWorldEnvironment.snapshot(now).context())
             }
+            if (ownerConversation.isNotEmpty()) {
+                appendLine("【最近与主人的真实相处片段｜仅供自己回味，私人内容不是公开素材】")
+                ownerConversation.forEach { event ->
+                    appendLine("- evidenceId=${event.id}；${event.occurredAt}；${event.speaker}：${event.evidenceContent.replace(Regex("\\\\s+"), " ").take(150)}")
+                }
+                appendLine("可以从真实相处中产生自己的感受、幽默或想分享的心情；不要公开主人私密原话、秘密或未经同意的个人信息。")
+            }
             if (recentWorldMoments.isNotEmpty()) {
                 appendLine("【自己确实经历过的生活片段｜原始观察，不是发圈素材任务】")
                 recentWorldMoments.forEach { event ->
@@ -460,7 +478,7 @@ internal object CharacterEverydaySocialContext {
                 }
                 appendLine("如果本人想接某句评论，可选择 comment_moment 的 postId/text/replyToCommentId；回复只指向该帖子真实存在的 commentId，不填就是评论原帖。可以在同一次决定里做其他即时动作，也可以不回应；这些不是要占用未来行程的任务。")
             }
-            appendLine("若确实想分享自己亲历的小事、刚读到的材料或一个想法，可用 publish_moment，args={text:本人此刻想发布的内容}；不必给主人汇报，也不用等别人先发。只想私下留着也可以；不要把计划、未执行工具或别人的经历写成自己的亲历。")
+            appendLine("朋友圈是给朋友看的个人表达，不是执行器的成绩单。普通相处、朋友间的趣事、散步中实际见到的景色、自己的审美和此刻心情都可以自然成为表达的缘由；不需要刚完成游戏、搜索或任何工具，也不需要先发生大事。本人此刻有想公开的内容即可选 publish_moment，args={text:本人此刻想发布的内容}；不必给主人汇报，也不用等别人先发。可只发一句心情，不规定题材比例或发帖次数。没有想说的话就不发；不要公开他人隐私，不要把未执行计划或别人的经历写成自己的亲历。")
             append("一次真实来往可以让本人产生再见、继续话题、避开或暂时不联系的念头；" +
                 "只有本人想把这件事留到以后，才用 plan_personal_activity 保存时间、对象与真实可执行的活动。现在时间=$now。")
         }.trim()

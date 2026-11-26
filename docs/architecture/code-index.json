@@ -57043,7 +57043,7 @@
     {
       "path": "app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt",
       "lines": 584,
-      "sha256": "ff05f73059e1d277933e64be23d1a7417edd4455ca798c9045a1ff22ad884e06",
+      "sha256": "78de5ead4157788776ec2658f5ad5212226158fec6a3fd08742b0ed0b583e54e",
       "symbols": [
         {
           "name": "SkyfallLedgerTest",
@@ -57124,8 +57124,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/study/PrivatePomodoroTimerTest.kt",
-      "lines": 296,
-      "sha256": "170c6ca03333b774f2458f681f7305e22243d292b5697885b751424dea9803eb",
+      "lines": 321,
+      "sha256": "d308229e92313f4de1860f68cfe9d04bc9ffd9cbaaed3d49326e0c2b21ceb684",
       "symbols": [
         {
           "name": "PrivatePomodoroTimerTest",
