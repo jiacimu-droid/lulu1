@@ -320,7 +320,7 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
             if (error.isNotBlank()) Text(error, color = Color(0xFFFFD0C4), fontSize = 11.sp,
                 modifier = Modifier.padding(horizontal = 16.dp), maxLines = 1)
         }
-        GameTalkBar(live)
+        GameTalkBar(live, darkScene = true)
     } else {
     BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().background(Color(0xFF081826))) {
         val visualSeats = finished?.results?.map { seat ->
@@ -625,7 +625,7 @@ internal fun SkyfallGameScreen(store: LuluGameStore, soundEnabled: Boolean = tru
             )
         }
     }
-    GameTalkBar(live)
+    GameTalkBar(live, darkScene = true)
     }
     }
 }
