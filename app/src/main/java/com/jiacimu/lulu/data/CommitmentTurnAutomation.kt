@@ -52,7 +52,7 @@ object CommitmentTurnAutomation {
                     if (conversation.id in jobs) return@forEach
                     jobs[conversation.id] = scope.launch {
                         // Compatibility recovery only. Normal turns are handled by the
-                        // character planner itself, including its explicit empty decision.
+                        // character planner; uncovered delivered duties may need semantic repair.
                         // Debounce *before* calling the model, then use collect,
                         // not collectLatest: a reply's next bubble must not
                         // cancel the prior promise extraction mid-request.
@@ -110,12 +110,15 @@ object CommitmentTurnAutomation {
                 task.deliveryAction in setOf("start_call", "alarm_only") &&
                 !task.linkedAlarmId.isNullOrBlank()
         }
-        // A completed primary decision is final for normal chatting,
-        // including []: NO repeated generic extraction. The sole exception
-        // here is an explicitly accepted wake-up request with no corresponding
-        // real schedule/receipt. It is a proven semantic-vs-execution gap and
-        // may ask the model to fix the missing typed commitment once.
-        if (alreadyHandled && (!acceptedWake || coveredWake != null))
+        // An empty primary delta is not evidence that a delivered promise was
+        // registered. Check the existing source IDs before allowing one focused
+        // semantic repair. Routing hints never create a task or decide meaning.
+        val normalizedSources = evidenceIds.map { it.substringBefore(":group:") }.toSet()
+        val sourceCovered = CommitmentTaskStore.snapshot(characterId).any { task ->
+            task.sourceEventIds.any { it.substringBefore(":group:") in normalizedSources }
+        }
+        if (!needsDeliveredCommitmentRecovery(alreadyHandled, acceptedWake,
+                coveredWake != null, sourceCovered, userText, roleText))
             return@withLock coveredWake
         val possibleCorrection = active.any { it.dueAt != null } &&
             listOf("点", "时", "日期", "时间", "不对", "更正", "改", "明天", "今天", "之后", "提醒")
@@ -424,7 +427,7 @@ internal fun acceptedWakeAfterSleepDurationQuestion(
     return offeredTime && suppliedDuration && acceptedAction && !declined
 }
 
-/** Legacy routing hint; no longer gates model interpretation or creates tasks. */
+/** Routing hint only; never interprets meaning or creates tasks. */
 internal fun looksLikeTaskTurn(userText: String, characterText: String): Boolean {
     val text = "$userText\n$characterText"
     // Generic chat phrases like "我会" or "等会儿" are not enough
@@ -434,6 +437,17 @@ internal fun looksLikeTaskTurn(userText: String, characterText: String): Boolean
     return commitmentTurnSignals.any { signal ->
         signal !in broad && text.contains(signal, ignoreCase = true)
     }
+}
+
+/** A handled empty turn may still contain an accepted, undated duty.
+ * This is only a bounded routing hint for the original semantic reconciler.
+ * Normal casual chat and already registered source turns stay on one call. */
+internal fun needsDeliveredCommitmentRecovery(
+    primaryHandled: Boolean, acceptedWake: Boolean, wakeCovered: Boolean,
+    sourceCovered: Boolean, userText: String, roleText: String,
+): Boolean {
+    if (!primaryHandled || (acceptedWake && !wakeCovered)) return true
+    return !sourceCovered && roleText.isNotBlank() && looksLikeTaskTurn(userText, "")
 }
 
 private fun looksLikeImmediateTaskUpdate(text: String): Boolean = immediateTaskUpdateSignals.any { signal ->
