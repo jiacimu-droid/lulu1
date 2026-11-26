@@ -83,6 +83,34 @@ class SkyfallLedgerTest {
         assertEquals(7709L,ledger.wallet("user","你"))
         assertEquals(7709L,ledger.wallet("user","你"))
     }
+    @Test fun legacyBalanceGapIsVisibleButNeverMintedOrDatedAsIncome() {
+        val prefs = app.getSharedPreferences("skyfall_wallets_v1", Context.MODE_PRIVATE)
+        val id = "role:legacy"
+        val old = JSONObject().put("wallets", JSONObject().put(id,
+            JSONObject().put("coins", 9137L).put("name", "甲")))
+        assertTrue(prefs.edit().clear().putString("ledger", old.toString()).commit())
+        val ledger = SkyfallLedger(app)
+        val first = ledger.walletView(id, "甲")
+        assertEquals(9137L, first.balance)
+        val gap = first.rows.single()
+        assertEquals("historical_balance", gap.kind)
+        assertEquals(9137L, gap.delta)
+        assertEquals(0L, gap.at)
+        assertTrue(ledger.transactionSummary(id).first().contains("来源与日期未知"))
+        assertFalse(ledger.hasReceipt(id, gap.id))
+        assertTrue(ledger.credit(id, "甲", 120, "work-gap-test", "庭院工资"))
+        val second = SkyfallLedger(app).walletView(id, "甲")
+        assertEquals(9257L, second.balance)
+        assertEquals(9137L, second.rows.single { it.kind == "historical_balance" }.delta)
+        assertEquals(120L, second.rows.filter { it.at > 0L }.sumOf { it.delta })
+        ledger.transfer(id, "甲", "role:recipient", "乙", 100, "", "gap-transfer")
+        val third = ledger.walletView(id, "甲")
+        assertEquals(9157L, third.balance)
+        assertEquals(9137L, third.rows.single { it.kind == "historical_balance" }.delta)
+        assertFalse(ledger.walletView("role:recipient", "乙").rows.any { it.kind == "historical_balance" })
+        assertEquals(2900L, ledger.wallet("role:recipient", "乙"))
+    }
+
     @Test fun worldWalletHasOneStarterAndIdempotentIncomeAndPaidGifts() {
         app.getSharedPreferences("skyfall_wallets_v1", Context.MODE_PRIVATE).edit().clear().commit()
         val ledger = SkyfallLedger(app)
