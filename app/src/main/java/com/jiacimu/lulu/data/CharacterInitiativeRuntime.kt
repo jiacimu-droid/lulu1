@@ -146,13 +146,13 @@ internal object CharacterInitiativeRuntime {
         // Counts and old unanswered messages are not inferred refusals.
         return buildString {
             appendLine("【自主行动机会｜角色本人拥有选择权】")
-            if (hasCommitment) appendLine("- 有未完成承诺：以实际到期状态和真实回执判断下一步。")
+            if (hasCommitment) appendLine("- 有未完成承诺：先结合当前时间、最新用户状态、实际回执和等待代价，比较责任与其他个人活动；时效正在流失的结果目标先选行动或有效复查。")
             if (hasConcern) appendLine("- 有挂心的事：可联系、观察、另找办法、安排稍后、暂缓或放下，由本人决定。")
             if (recentActions.isNotEmpty()) appendLine(
                 "- 最近动作：${recentActions.takeLast(5).joinToString("、")}（只是事实记录，不是联系配额或禁止重复的规则）。"
             )
             appendLine("可以自行决定说话、联系朋友、发朋友圈、读书、搜索、探索、使用已授权设备能力，或单纯独处；一次选择能执行多个独立步骤。")
-            appendLine("消息由系统按用户设置展示通知或横幅，不等于强迫她即时作答；没回复、正在忙、旧心声曾犹豫都不自动成为『发了会打扰』的证据。可主动联系，也可按真实约定等待合适时刻；本人结合关系与反馈决定，明确拒绝、勿扰设置和权限边界仍有效。")
+            appendLine("消息由系统按用户设置展示通知或横幅，对方自己决定何时回应。想关心、分享或确认情况可以直接主动联系，不因未回复、忙碌猜测或旧心声的犹豫自行退缩；依据真实反馈选择下一步，尊重明确拒绝及实际权限设置。")
             appendLine("没有想做的事情可以自然沉默，但已真正决定落实的愿望应提交具体 action/steps 或未来计划，不能只在心声里宣告。")
         }.trim()
     }

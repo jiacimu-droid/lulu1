@@ -194,7 +194,7 @@ class CharacterMotiveReviewWorker(context: Context, params: WorkerParameters) : 
         // The ordinary per-person owner claims the exact plan after checking
         // call/unread ownership. A busy conversation defers, never consumes it.
         ProactivePerceptionRuntime.runDueCycle(applicationContext,
-            if (pending.sleepRecovery) "休眠交接补查：之前的目标仍未确认且没有独立复查安排；请依据真实效果决定继续、另择时间、降频或暂停，不是必须联系"
+            if (pending.sleepRecovery) "休眠交接补查：之前的目标仍未确认且没有独立复查安排；请依据真实效果、当前时效和等待代价决定可行行动或复查；没有回复不能代替结果"
             else if (pending.attention) "目标高频感知：检查本人目标的时限、实际反馈和上次行动效果，自主选择下一步、续期、降频或暂停；不重复旧动作"
             else "持续动机到期复查：检查本人已保存的下一步、真实结果和新证据，自行选择继续、等待或放下",
             // An authored future review is the role's own chosen wake. Cadence
