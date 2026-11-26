@@ -14645,13 +14645,13 @@
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3301
+        "line": 3302
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4064
+        "line": 4065
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -40724,7 +40724,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionPolicyStore.kt",
       "lines": 174,
-      "sha256": "8927cdbcb273adfd88547b71c1774b9cc915e099b9ff46c30d8471fc3af193f4",
+      "sha256": "b178b4b9576ed77fe4e0b710ecc5b236915243fbd5957defe0d1eebce133e521",
       "symbols": [
         {
           "name": "PerceptionIntervalUnit",
@@ -40777,8 +40777,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 4131,
-      "sha256": "e45c4f694b64d26f1b3d4bf0da17134587d76802467c9886ad53c7181239fed8",
+      "lines": 4132,
+      "sha256": "00620bba00f09f510ddf6667196e2ee7c7a522499675f636d02733952e2f5c8f",
       "symbols": [
         {
           "name": "ProactivePerceptionRuntime",
@@ -40810,11 +40810,11 @@
         },
         {
           "name": "awaitsReadReply",
-          "line": 3301
+          "line": 3302
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 4064
+          "line": 4065
         }
       ]
     },
@@ -55255,8 +55255,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/ProactiveQuietDecisionTest.kt",
-      "lines": 569,
-      "sha256": "877ea10801caff7d0f5f953a5b09c5792855c75cbd3e149ac962de3eb45618c1",
+      "lines": 581,
+      "sha256": "2f42967b575b711d43ceeb9c9de124ce8ee02ecf2b455c408f99965161db22c5",
       "symbols": [
         {
           "name": "ProactiveQuietDecisionTest",
