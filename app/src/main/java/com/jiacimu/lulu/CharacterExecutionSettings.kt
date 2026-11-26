@@ -28,17 +28,17 @@ internal fun CharacterExecutionSettings(characterId: String) {
             "后台虚拟屏幕" to listOf(
                 "screen" to "允许自主操作虚拟屏幕",
             ),
-            "原生设备能力（独立授权）" to listOf(
+            "设备能力" to listOf(
                 "device_read" to "读取设备状态",
                 "location" to "位置感知",
                 "strict_mode" to "强制模式",
                 "alarm" to "设置闹钟",
                 "media" to "控制手机音乐与媒体音量",
             ),
-            "自主接单（独立授权）" to listOf(
-                "gig_work" to "允许角色自主寻找、评估并记录接单机会",
+            "自主接单" to listOf(
+                "gig_work" to "自主接单",
             ),
-            "其他能力（独立授权）" to listOf(
+            "其他能力" to listOf(
                 "health_read" to "读取健康数据",
                 "cloud" to "提交云端任务",
             ),
@@ -75,7 +75,7 @@ internal fun CharacterExecutionSettings(characterId: String) {
             prefs.getBoolean(characterId + ":gig_work", false)
         }
         if (gigEnabled) {
-            Text("接单项目簿 · 只用现有模型与已授权搜索/虚拟屏；不额外调用付费模型。所有外部报价、对客户承诺、真实交付与付款需你在平台自行确认。", style = MaterialTheme.typography.bodySmall)
+            Text("接单项目簿", style = MaterialTheme.typography.titleSmall)
             val projects = remember(characterId, gigRefresh) {
                 com.jiacimu.lulu.data.GigWorkLedger.listProjects(context, characterId)
             }

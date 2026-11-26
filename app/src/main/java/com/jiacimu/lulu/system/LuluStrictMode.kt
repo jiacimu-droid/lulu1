@@ -108,9 +108,10 @@ internal object LuluStrictMode {
     private fun stored(context: Context): JSONObject =
         runCatching { JSONObject(prefs(context).getString(ACTIVE, "{}")) }.getOrDefault(JSONObject())
 
-    fun ownerGranted(context: Context): Boolean =
-        LuluScreenAwareness.consented(context) &&
-            LuluScreenAwareness.preferences(context).getBoolean(GRANT, false)
+    fun ownerGranted(context: Context): Boolean {
+        com.jiacimu.lulu.data.RoleDeviceGrants.migrate(context)
+        return LuluScreenAwareness.consented(context) && LuluScreenAwareness.preferences(context).getBoolean(GRANT, false)
+    }
 
     fun roleGranted(context: Context, role: String): Boolean =
         com.jiacimu.lulu.data.RoleDeviceGrants.allowed(context, role, com.jiacimu.lulu.data.RoleDeviceGrants.STRICT) && ownerGranted(context)
@@ -599,7 +600,7 @@ internal object LuluStrictMode {
 
     /** Explicit owner stop revokes future automatic role restarts. */
     fun ownerStop(context: Context, reason: String = "主人结束强制监督") {
-        LuluScreenAwareness.preferences(context).edit().putBoolean(GRANT, false).commit()
+        com.jiacimu.lulu.data.RoleDeviceGrants.migrate(context)
         LuluUsageLock.setEnabled(context, false)
         stop(context, reason = reason)
     }

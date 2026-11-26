@@ -186,17 +186,22 @@ fun LuluCapabilitiesScreen(onBack: () -> Unit) {
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding).imePadding(),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            item { CapabilitySummaryCard(snapshot, backgroundModelLabel) }
             item {
-                CapabilityInfoCard(
-                    title = "后台任务与权限 · 全局",
-                    body = "全局聊天模型：$backgroundModelLabel\n跨角色最近一次感知：$latestPerceptionLabel\n跨角色最近一次图片准备：$latestImageTransport\n$wakeQueueStatus\n这里是全局任务状态，并不能证明某个角色成功。该角色的感知与识图结果请点其头像查看「此刻」。",
+                var showDiagnostics by remember { mutableStateOf(false) }
+                Row(Modifier.fillMaxWidth().clickable { showDiagnostics = !showDiagnostics }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("设备状态", Modifier.weight(1f), fontWeight = FontWeight.SemiBold, color = CapabilityInk)
+                    Text("${snapshot.batteryPercent}%", color = CapabilityMuted, fontSize = 12.sp)
+                    Icon(if (showDiagnostics) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, tint = CapabilityMuted)
+                }
+                if (showDiagnostics) CapabilityInfoCard(
+                    title = "运行诊断",
+                    body = "全局聊天模型：$backgroundModelLabel\n跨角色最近一次感知：$latestPerceptionLabel\n跨角色最近一次图片准备：$latestImageTransport\n$wakeQueueStatus",
                 )
             }
 
-            item { CapabilitySectionTitle("授权信息") }
+            item { CapabilitySectionTitle("位置与设备") }
             item {
                 CapabilityRow(
                     Icons.Outlined.LocationOn,
@@ -264,7 +269,7 @@ fun LuluCapabilitiesScreen(onBack: () -> Unit) {
                     when {
                         gadgetbridgeState.importing -> "正在解析 ${gadgetbridgeState.sourceName.ifBlank { "Gadgetbridge.db" }}…"
                         gadgetbridgeState.connected -> "已授权：${gadgetbridgeState.sourceName.ifBlank { "Gadgetbridge.db" }}；每小时自动刷新"
-                        else -> "选择 /Download/手环/Gadgetbridge.db，只读取该文件"
+                        else -> "未连接"
                     },
                     gadgetbridgeState.connected,
                 ) {
@@ -282,12 +287,12 @@ fun LuluCapabilitiesScreen(onBack: () -> Unit) {
             item { AndroidEnvironmentSettings(refreshKey) {
                 runtimeLauncher.launch(arrayOf(Manifest.permission.READ_CALENDAR))
             } }
-            item { CapabilitySectionTitle("授权工具") }
+            item { CapabilitySectionTitle("系统与控制") }
             item {
                 CapabilityRow(
                     Icons.Outlined.Alarm,
                     "系统闹钟",
-                    "角色可以创建、查看和取消由露露设置的真实系统闹钟",
+                    "",
                     true,
                 ) { open(Intent(AlarmClock.ACTION_SHOW_ALARMS)) }
             }
@@ -329,11 +334,11 @@ fun LuluCapabilitiesScreen(onBack: () -> Unit) {
                 val headsUp = snapshot.notifications &&
                     importance >= android.app.NotificationManager.IMPORTANCE_HIGH
                 val hint = when {
-                    !snapshot.notifications -> "通知权限未开启 · 点击允许角色消息提醒"
+                    !snapshot.notifications -> "未授权"
                     importance < android.app.NotificationManager.IMPORTANCE_HIGH ->
-                        "当前仅通知栏提醒 · 点击打开系统设置，开启横幅"
-                    settings?.sound == null -> "横幅等级已开启 · 提示音未开启，点此调整"
-                    else -> "已设高优先级 · 若未弹出，请检查系统浮动通知开关"
+                        "仅通知栏"
+                    settings?.sound == null -> "横幅已开启 · 静音"
+                    else -> "已开启横幅"
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     CapabilityRow(Icons.Outlined.ChatBubbleOutline, "角色消息横幅", hint, headsUp) {
@@ -344,8 +349,8 @@ fun LuluCapabilitiesScreen(onBack: () -> Unit) {
                     OutlinedButton(onClick = {
                         val posted = com.jiacimu.lulu.data.CharacterMessageNotifications.sendHeadsUpTest(context)
                         messageBannerTestReport = if (posted)
-                            "测试通知已交给 Android。如果只出现在通知栏，请点上方进入系统设置，开启浮动通知；这不等于关闭提示音。"
-                        else "系统未接受测试提醒。请先打开通知权限，并检查角色消息渠道是否允许高优先级提醒。"
+                            "测试通知已提交"
+                        else "测试失败 · 检查通知权限"
                         refreshKey++
                     }) { Text("测试顶部消息横幅") }
                     if (messageBannerTestReport.isNotBlank()) {
@@ -359,7 +364,7 @@ fun LuluCapabilitiesScreen(onBack: () -> Unit) {
                     Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("后台陪伴常驻", color = CapabilityInk, fontWeight = FontWeight.Bold)
-                            Text(if (companionEnabled) companionStatus.note else "已关闭，保留系统后台任务",
+                            Text(if (companionEnabled) companionStatus.note else "已关闭",
                                 color = CapabilityMuted, fontSize = 12.sp)
                         }
                         Switch(checked = companionEnabled, onCheckedChange = {
@@ -399,7 +404,7 @@ private fun CapabilityInfoCard(title: String, body: String) {
         border = BorderStroke(1.dp, CapabilityBorder),
     ) {
         Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(title, color = CapabilityInk, fontWeight = FontWeight.Bold)
+            Text(title, color = CapabilityInk, fontWeight = FontWeight.Medium)
             Text(body, color = CapabilityMuted, fontSize = 12.sp, lineHeight = 17.sp)
         }
     }
@@ -467,7 +472,6 @@ private fun AndroidEnvironmentSettings(refreshKey: Int, requestCalendar: () -> U
         border = BorderStroke(1.dp, CapabilityBorder)) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("现实环境感知", color = CapabilityInk, fontWeight = FontWeight.Bold)
-            Text("仅供已开启本角色设备读取授权的非居民角色；在原有感知轮次读取，不后台持续录制。", color = CapabilityMuted, fontSize = 12.sp)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("姿态、运动、光线、距离", Modifier.weight(1f), color = CapabilityInk)
                 Switch(sensors, { sensors = it; source.setEnabled(context, source.SENSORS, it); preview = "" })
@@ -480,8 +484,7 @@ private fun AndroidEnvironmentSettings(refreshKey: Int, requestCalendar: () -> U
                 Text("系统日历近期日程", Modifier.weight(1f), color = CapabilityInk)
                 Switch(calendar, { calendar = it; source.setEnabled(context, source.CALENDAR, it); preview = ""; if (it && !granted) requestCalendar() })
             }
-            Text(if (granted) "日历系统权限已授予；私密日程仅显示时间，不读取备注及参与者。"
-                else "尚无系统日历权限；关闭任一开关立即停止新读取。", color = CapabilityMuted, fontSize = 12.sp)
+            Text(if (granted) "日历已授权" else "日历未授权", color = CapabilityMuted, fontSize = 12.sp)
             if (calendar && !granted) OutlinedButton(onClick = requestCalendar) { Text("授予日历读取权限") }
             OutlinedButton(enabled = !busy, onClick = {
                 busy = true
@@ -643,12 +646,12 @@ private fun LuluScreenAwarenessSettings() {
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("允许角色临时开启强制模式", color = CapabilityInk)
+                    Text("强制模式", color = CapabilityInk)
                 }
                 Switch(checked = consent && strictGrant, onCheckedChange = {
                     if (!it) LuluStrictMode.ownerStop(context, reason = "主人关闭强制模式授权")
                     strictGrant = it
-                    prefs.edit().putBoolean(LuluStrictMode.GRANT, it).commit()
+                    if (it) com.jiacimu.lulu.system.LuluUsageLock.setEnabled(context, true)
                 }, enabled = consent)
             }
             if (LuluStrictMode.active(context) != null) {
@@ -662,7 +665,6 @@ private fun LuluScreenAwarenessSettings() {
                 excluded = it
                 prefs.edit().putString(LuluScreenAwareness.EXCLUDED, it).commit()
             }, label = { Text("禁止查看的 App 包名") },
-                supportingText = { Text("这里默认是空的：只有你亲自填写的包名才禁止主屏截图。Android 自带的受保护画面可能拒绝截图；密码、验证码和付款操作仍有独立安全校验。") },
                 modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 4)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(if (consent) "屏幕视觉已授权" else "尚未授权屏幕视觉",
@@ -680,8 +682,9 @@ private fun LuluScreenAwarenessSettings() {
                     } else showConsent = true
                 }) { Text(if (consent) "立即撤销" else "阅读并授权") }
             }
-            Text("诊断：" + diagnostic, fontSize = 11.sp, color = CapabilityMuted)
-            TextButton(onClick = { diagnostic = LuluScreenAwareness.diagnostics(context) }) { Text("刷新诊断") }
+            var showDiagnostic by remember { mutableStateOf(false) }
+            TextButton(onClick = { showDiagnostic = !showDiagnostic; if (showDiagnostic) diagnostic = LuluScreenAwareness.diagnostics(context) }) { Text(if (showDiagnostic) "收起诊断" else "运行诊断") }
+            if (showDiagnostic) Text(diagnostic, fontSize = 11.sp, color = CapabilityMuted)
         }
     }
     if (showConsent) {
@@ -702,100 +705,80 @@ private fun HomeLocationAwarenessCard(refreshKey: Int) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val revision by HomeLocationAwareness.revisions.collectAsState()
-    val roles by MigratedDomainStores.characters.settings.collectAsState()
     val settings = remember(refreshKey, revision) { HomeLocationAwareness.settings(context) }
     var permissionRevision by remember { mutableIntStateOf(0) }
-    val background = remember(refreshKey, revision, permissionRevision) { LuluLocationProvider.backgroundAllowed(context) }
+    val background = remember(refreshKey, permissionRevision) { LuluLocationProvider.backgroundAllowed(context) }
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf("") }
-    var confirmHome by remember { mutableStateOf(false) }
-    var choosingSentinel by remember { mutableStateOf(false) }
+    var choosingModel by remember { mutableStateOf(false) }
     val models by com.jiacimu.lulu.ai.LuluAiServices.connectionStore.library.collectAsState()
-    val sentinelId = remember(revision) { HomeLocationAwareness.sentinelArchive(context) }
-    val sentinelLabel = models.archives.firstOrNull { it.id == sentinelId }?.let(com.jiacimu.lulu.ai.LuluAiServices.connectionStore::archiveLabel)
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        permissionRevision++
-        notice = if (it) "已授权后台定位" else "尚未允许后台定位，可在系统应用权限中设置"
-    }
-    Surface(shape = RoundedCornerShape(16.dp), color = CapabilityCard,
-        border = BorderStroke(1.dp, CapabilityBorder)) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("离家 / 回家感知", fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = CapabilityInk)
-            Text("本地500米范围 · 两次可靠定位确认 · 只向所选角色提供出入事件，参考坐标仅保存在本机。",
-                fontSize = 12.sp, color = CapabilityMuted)
-            Text("接收角色", fontSize = 13.sp, color = CapabilityInk)
-            roles.filterKeys { !it.startsWith("resident:") }.forEach { (id, role) ->
-                Row(Modifier.fillMaxWidth().clickable { HomeLocationAwareness.setRole(context, id) },
-                    verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(selected = settings.role == id, onClick = { HomeLocationAwareness.setRole(context, id) })
-                    Text(role.displayName.ifBlank { "未命名角色" }, color = CapabilityInk)
-                }
-            }
-            Text(settings.home?.let { "已保存参考地点（误差约 ${it.accuracy.toInt()} 米）" } ?: "尚未设置参考地点",
-                color = CapabilityMuted, fontSize = 12.sp)
-            OutlinedButton(enabled = !busy, onClick = { confirmHome = true }, modifier = Modifier.fillMaxWidth()) {
-                Text(if (busy) "获取高精度定位…" else "将当前位置设为家 / 宿舍")
-            }
-            if (settings.home != null) TextButton(onClick = { HomeLocationAwareness.clearHome(context) }) { Text("删除参考位置并暂停") }
-            if (!background) OutlinedButton(onClick = {
-                if (!LuluLocationProvider.preciseAllowed(context)) {
-                    notice = "请先在上方授权精确位置"
-                } else if (Build.VERSION.SDK_INT == 29) launcher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
-                else runCatching { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))) }
-            }, modifier = Modifier.fillMaxWidth()) { Text("系统定位权限 · 始终允许") }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("开启出入感知", Modifier.weight(1f), color = CapabilityInk)
-                Switch(checked = settings.enabled, onCheckedChange = { enabled ->
-                    val saved = HomeLocationAwareness.setEnabled(context, enabled)
-                    notice = if (saved) "" else "请先设参考地点、始终允许精确定位，并为所选角色开启设备读取与主动感知。"
-                    if (saved && enabled) {
+    val modelId = remember(revision) { HomeLocationAwareness.sentinelArchive(context) }
+    val modelName = models.archives.firstOrNull { it.id == modelId }?.model ?: "跟随角色"
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { permissionRevision++ }
+    Surface(shape = RoundedCornerShape(18.dp), color = CapabilityCard, border = BorderStroke(1.dp, CapabilityBorder)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)) {
+            Row(Modifier.heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("离家 / 回家感知", Modifier.weight(1f), fontWeight = FontWeight.SemiBold, color = CapabilityInk)
+                Switch(checked = settings.enabled, onCheckedChange = { next ->
+                    notice = if (HomeLocationAwareness.setEnabled(context, next)) "" else "请先设置家 / 宿舍和后台定位权限"
+                    if (next && notice.isBlank()) {
                         com.jiacimu.lulu.data.BackgroundCompanionControl.refresh(context)
                         scope.launch { withContext(Dispatchers.IO) { HomeLocationAwareness.sampleWhenDue(context) } }
                     }
                 })
             }
-            Text("最近状态：${settings.status}", fontSize = 12.sp, color = CapabilityMuted)
             HorizontalDivider(color = CapabilityBorder)
-            Text("省钱哨兵（可选）", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-            Text(sentinelLabel ?: if (sentinelId == null) "未选：确认出入后直接交角色" else "所选模型已不可用：交角色",
-                fontSize = 12.sp, color = CapabilityMuted)
-            Text("所选模型只读取少量近期私聊/电话原话和出入事件，确认已说明行程时省去额外唤醒；可能产生API费用，不读取参考坐标。",
-                fontSize = 12.sp, color = CapabilityMuted)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { choosingSentinel = true }) { Text("选择哨兵模型") }
-                if (sentinelId != null) TextButton(onClick = { HomeLocationAwareness.selectSentinel(context, null) }) { Text("不用哨兵") }
+            Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("家 / 宿舍", color = CapabilityInk)
+                    Text(settings.home?.let { "已设置 · ±${it.accuracy.toInt()}米" } ?: "未设置", color = CapabilityMuted, fontSize = 12.sp)
+                }
+                TextButton(enabled = !busy, onClick = {
+                    busy = true
+                    scope.launch {
+                        try {
+                            val fix = LuluLocationProvider.freshLocation(context)
+                            notice = when {
+                                fix == null -> "定位失败，请检查定位权限"
+                                HomeLocationAwareness.setHome(context, fix) -> "已保存"
+                                else -> "定位误差 ${fix.accuracy.toInt()}米或数据过期，请重试"
+                            }
+                        } finally { busy = false }
+                    }
+                }) { Text(if (busy) "定位中" else if (settings.home == null) "设置当前位置" else "重新设置") }
             }
-            Text(HomeLocationAwareness.sentinelNote(context), fontSize = 12.sp, color = CapabilityMuted)
-            if (notice.isNotBlank()) Text(notice, color = CapabilityMuted, fontSize = 12.sp)
+            if (settings.home != null) TextButton(onClick = { HomeLocationAwareness.clearHome(context); notice = "" }) { Text("删除地点") }
+            HorizontalDivider(color = CapabilityBorder)
+            Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable {
+                if (!LuluLocationProvider.preciseAllowed(context)) notice = "请先授权精确位置"
+                else if (Build.VERSION.SDK_INT == 29) launcher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+                else runCatching { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))) }
+            }, verticalAlignment = Alignment.CenterVertically) {
+                Text("后台定位", Modifier.weight(1f), color = CapabilityInk)
+                Text(if (background) "已授权" else "去授权", color = CapabilityMuted, fontSize = 12.sp)
+                Icon(Icons.Outlined.ChevronRight, null, tint = CapabilityMuted)
+            }
+            HorizontalDivider(color = CapabilityBorder)
+            Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable { choosingModel = true }, verticalAlignment = Alignment.CenterVertically) {
+                Text("出入判断模型", Modifier.weight(1f), color = CapabilityInk)
+                Text(modelName, Modifier.widthIn(max = 132.dp), color = CapabilityMuted, fontSize = 12.sp, maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Icon(Icons.Outlined.ChevronRight, null, tint = CapabilityMuted)
+            }
+            if (settings.enabled) Text(settings.status.substringBefore("；"), color = CapabilityMuted, fontSize = 12.sp)
+            if (notice.isNotBlank()) Text(notice, fontSize = 12.sp, color = CapabilityMuted)
         }
     }
-    if (choosingSentinel) ModelArchivePickerSheet(
-        title = "出入感知 · 哨兵模型", subtitle = "选择便宜的文字模型；它只作事件筛选，不扮演角色。",
-        selectedArchiveId = sentinelId,
+    if (choosingModel) ModelArchivePickerSheet(
+        title = "出入判断模型", selectedArchiveId = modelId,
         onSelect = { id ->
             if (models.archives.any { it.id == id && !it.model.startsWith("jev-") }) {
-                HomeLocationAwareness.selectSentinel(context, id)
-                choosingSentinel = false
-            } else notice = "请选择能生成文字的模型"
-        },
-        onDismiss = { choosingSentinel = false })
-    if (confirmHome) AlertDialog(onDismissRequest = { confirmHome = false },
-        title = { Text("保存当前地点？") },
-        text = { Text("请在家或宿舍内操作，坐标仅用于本机判断500米出入范围，不发送参考坐标给模型。") },
-        confirmButton = { TextButton(onClick = {
-            confirmHome = false
-            busy = true
-            scope.launch {
-                try {
-                    val fix = LuluLocationProvider.freshLocation(context)
-                    notice = if (fix != null && HomeLocationAwareness.setHome(context, fix))
-                        "参考位置已保存，请开启出入感知" else "当前定位不够新或误差超过50米，请在信号较好的地方重试。"
-                } finally { busy = false }
+                HomeLocationAwareness.selectSentinel(context, id); choosingModel = false
             }
-        }) { Text("确定") } },
-        dismissButton = { TextButton(onClick = { confirmHome = false }) { Text("取消") } })
+        }, onDismiss = { choosingModel = false },
+        onFollowDefault = { HomeLocationAwareness.selectSentinel(context, null); choosingModel = false },
+        followDefaultLabel = "跟随角色")
 }
-
 
 @Composable
 private fun AmapLocationSettingsCard() {
@@ -808,23 +791,27 @@ private fun AmapLocationSettingsCard() {
     var draft by remember { mutableStateOf("") }
     var consent by remember { mutableStateOf(false) }
     var testing by remember { mutableStateOf(false) }
+    var expanded by remember { mutableStateOf(!enabled) }
     var notice by remember { mutableStateOf("") }
     Surface(shape = RoundedCornerShape(16.dp), color = CapabilityCard, border = BorderStroke(1.dp, CapabilityBorder)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("高德地图定位", fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = CapabilityInk)
-            Text(if (enabled) "当前使用高德 Android 定位 SDK；高德失败不会悄悄切回系统定位。" else
-                "尚未开启，当前使用系统定位。填入 Android SDK Key 并同意后，高德接管定位、出入感知及角色位置读取。",
-                color = CapabilityMuted, fontSize = 12.sp)
-            Text("申请 Key 时填写以下实际安装包信息（长按复制）", fontSize = 12.sp, color = CapabilityMuted)
+            Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable { expanded = !expanded }, verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("高德地图定位", fontWeight = FontWeight.SemiBold, color = CapabilityInk)
+                    Text(if (enabled) "已启用" else "未配置", color = CapabilityMuted, fontSize = 12.sp)
+                }
+                Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, tint = CapabilityMuted)
+            }
+            if (expanded) {
             SelectionContainer {
                 Column {
-                    Text("Package：${context.packageName}", fontSize = 12.sp)
+                    Text("包名：${context.packageName}", fontSize = 12.sp)
                     Text("SHA-1：${sha1.ifBlank { "读取失败" }}", fontSize = 12.sp)
                 }
             }
             TextButton(onClick = { runCatching {
                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://console.amap.com/dev/key/app")))
-            } }) { Text("打开高德开放平台申请 Key") }
+            } }) { Text("申请 Key") }
             OutlinedTextField(value = draft, onValueChange = { draft = it }, singleLine = true,
                 visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(),
                 label = { Text(if (enabled) "更换 Android SDK Key" else "Android SDK Key") })
@@ -834,7 +821,7 @@ private fun AmapLocationSettingsCard() {
                     HomeLocationAwareness.setEnabled(context, false)
                     LuluAmapLocation.disable(context)
                     draft = ""
-                    notice = "已关闭高德，出入感知已暂停；重新开启前请核对参考地点。"
+                    notice = "已关闭高德与出入感知"
                 }) { Text("关闭并删除 Key") }
             }
             OutlinedButton(enabled = enabled && !testing, modifier = Modifier.fillMaxWidth(), onClick = {
@@ -842,11 +829,12 @@ private fun AmapLocationSettingsCard() {
                 scope.launch {
                     try {
                         val fix = LuluLocationProvider.freshLocation(context)
-                        notice = fix?.let(LuluLocationProvider::label) ?: "未取得可靠高德位置；请查看诊断、精确定位权限及Key签名绑定。"
+                        notice = fix?.let(LuluLocationProvider::label) ?: "高德定位失败"
                     } finally { testing = false }
                 }
             }) { Text(if (testing) "测试定位中…" else "测试高德定位") }
-            Text("诊断：$status", color = CapabilityMuted, fontSize = 12.sp)
+            }
+            Text(status, color = CapabilityMuted, fontSize = 12.sp)
             if (notice.isNotBlank()) Text(notice, color = CapabilityMuted, fontSize = 12.sp)
         }
     }
@@ -863,7 +851,7 @@ private fun AmapLocationSettingsCard() {
             runCatching {
                 LuluAmapLocation.configure(context, draft)
                 HomeLocationAwareness.setEnabled(context, false)
-            }.onSuccess { draft = ""; notice = "高德已启用；出入感知已暂停，请先测试高德，再重新设置参考地点并开启。" }
+            }.onSuccess { draft = ""; notice = "已启用高德 · 请重新设置家 / 宿舍" }
                 .onFailure { notice = "Key 保存失败，请检查格式" }
             consent = false
         }) { Text("同意并启用") } },
