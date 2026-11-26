@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-26T07:51:44.923594+00:00",
-  "commit": "0de3214aac68efa46361399810b24556baff82fe",
+  "generatedAt": "2026-11-26T07:52:40.963566+00:00",
+  "commit": "8beba8b55c57196318e6d84fbbd084e0eb64b6b6",
   "branch": "main",
-  "sourceFingerprint": "b97afa438e3128bb1e6cadec4c959c675ea3e35a2db65fe34020c465a58aba6c",
+  "sourceFingerprint": "76c4b9ceee57c290247b896d2c697e6f3dd14735d749a6780d3c3c7b1851e050",
   "summary": {
     "files": 1568,
-    "lines": 338706,
+    "lines": 338727,
     "symbols": 4925
   },
   "symbolIndex": {
@@ -19061,13 +19061,13 @@
     "bang": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt",
-        "line": 214
+        "line": 229
       }
     ],
     "glow": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt",
-        "line": 215
+        "line": 230
       }
     ],
     "mergeHealthMcp": [
@@ -32828,7 +32828,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt",
       "lines": 837,
-      "sha256": "8f39f70e69289568c5c689038dd1946c9adb3331d72370d38a6981c188bab3b9",
+      "sha256": "c1d32a633b773666af7fd3a7ee19531ad57888588b479f612dfa1739b48a28c1",
       "symbols": [
         {
           "name": "p",
@@ -45909,8 +45909,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt",
-      "lines": 283,
-      "sha256": "e2b5fc4af0851d4bd3a86a435d3a87a07c09efde128b3a96fde7b1ce8adf351b",
+      "lines": 304,
+      "sha256": "ad4e9818c8b4a8e873b920362997d01832dea47b7fd87e3091eeb3a0d501fec7",
       "symbols": [
         {
           "name": "shade",
@@ -45954,11 +45954,11 @@
         },
         {
           "name": "bang",
-          "line": 214
+          "line": 229
         },
         {
           "name": "glow",
-          "line": 215
+          "line": 230
         }
       ]
     },
