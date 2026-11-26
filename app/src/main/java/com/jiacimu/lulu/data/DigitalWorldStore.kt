@@ -323,6 +323,7 @@ object DigitalWorldStore {
             appendLine("当前穿戴：${wearing.joinToString("、").ifBlank { "基础衣装" }}。")
             appendLine(if (paidToday) "今日普通兼职工资已领，今天不能重复领取。"
                 else "今日普通兼职尚未领薪；在岗期间不能同时开始另一班，完成并实际结算才到账。")
+            DigitalWorldActivityStateStore.activeWorkContext(characterId).takeIf(String::isNotBlank)?.let(::appendLine)
             appendLine("公共兼职信息（可从本人手机查看，不代表已经到场）：" +
                 DigitalWorldEconomy.jobs.joinToString("；") {
                     "${DigitalWorldPublicPlaces.label(it.place) ?: it.place}(${it.place})：${it.name}(activityId=${it.id})，${it.minutes}分钟/${it.pay}数字币"
@@ -344,7 +345,7 @@ object DigitalWorldStore {
                 "${it.name}（itemId=${it.id}，${it.position}）"
             } + if (visible.size > 16) "；还有${visible.size - 16}件，可通过完整场景取得清单。" else "。")
             appendLine("这是本人可查看的实际资源，不表示刚刚专门打开了手机或亲自逛过别处。别人的私有余额与库存不可见。")
-            appendLine("若本轮有自己真正想买、想送、想改善生活的具体愿望，结合已知价格、余额和个人开销判断是否值得储蓄、工作或延后；不足时可把具体愿望、所缺金额和后续安排保留到原有持续动机/挂心/日程，按实际工资到账更新。想兼职时可先前往对应真实地点，再选择 use_location 与准确 activityId。也可以不消费、不赚钱，不必每轮产生经济目标；不把游戏下注当成稳定收入。")
+            appendLine("若本轮有自己真正想买、想送、想改善生活的具体愿望，结合已知价格、余额和个人开销判断是否值得储蓄、工作或延后；不足时可把具体愿望、所缺金额和后续安排保留到原有持续动机/挂心/日程，按实际工资到账更新。想现在兼职可先选 digital_world_action(worldAction=visit_public_place,locationCode=真实地点)，到达后选 digital_world_action(worldAction=use_location,activityId=真实兼职ID)；需要以后再去时，用 plan_personal_activity 保存本人选定的 dueAt、activityAction=digital_world_action 和真实 activityArgs，已有 motiveId 沿用。工作中不必为了刷新生活状态而离开，工资以结算回执为准。也可以不消费、不赚钱，不必每轮产生经济目标；不把游戏下注当成稳定收入。")
         }.trim()
     }
 
