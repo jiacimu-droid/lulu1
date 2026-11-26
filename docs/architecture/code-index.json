@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-26T09:24:11.772619+00:00",
-  "commit": "128cf35be2cd453c065ed9581584c42ab3fd88ba",
+  "generatedAt": "2026-11-26T09:24:46.448468+00:00",
+  "commit": "1d4b683d2807110cef4490c4ed8a22c49c5a0c47",
   "branch": "main",
-  "sourceFingerprint": "1989c0da708bb9b7d4cfabdb953f2563e56956bfa029c294dd97532623da70ba",
+  "sourceFingerprint": "34d927827b717ec53132215dec993f68d96ede35354eb52016dc005eb952a3eb",
   "summary": {
     "files": 1568,
     "lines": 339018,
@@ -35770,7 +35770,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterThoughtActionHandoff.kt",
       "lines": 303,
-      "sha256": "c6e266e29658f70221f40444d866d7312d8f4c5707f7f6e1008462987845ac2d",
+      "sha256": "871ef3656adfbb74e1c8e710697839a41cd71e127858cc9e1445813885b742a1",
       "symbols": [
         {
           "name": "hasIndependentRegisteredStep",
