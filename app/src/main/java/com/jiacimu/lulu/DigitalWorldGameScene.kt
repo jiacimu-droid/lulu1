@@ -1141,10 +1141,15 @@ internal fun DigitalWorldGameScene(
             WorldVirtualJoystick(
                 value = joystick,
                 onValueChanged = { next ->
-                    if (selectedTarget == null) {
-                        if (joystick.length <= .05f && next.length > .05f) GameSoundEffects.play(GameSoundEffect.Move)
-                        joystick = next
+                    // Manual movement wins over a previously opened interaction or tap route.
+                    // Always accept zero, even while a menu is opening or the gesture is cancelled.
+                    if (next.length > .08f) {
+                        if (joystick.length <= .08f) GameSoundEffects.play(GameSoundEffect.Move)
+                        menuTargetKey = null
+                        tapTarget = null
+                        pendingFurniture = null
                     }
+                    joystick = next
                 },
                 modifier = Modifier.align(Alignment.BottomStart).padding(start = 14.dp, bottom = controlsBottomPadding),
                 tint = Color(0xFFC3FFE9),
