@@ -25,7 +25,8 @@ internal object PresenceGoalPresentation {
                     val lines: List<String> = emptyList())
     data class Responsibility(val id: String, val title: String, val status: String, val lines: List<String>)
     data class View(val current: List<Goal>, val history: List<Goal>,
-                    val responsibilities: List<Responsibility> = emptyList()) {
+                    val responsibilities: List<Responsibility> = emptyList(),
+                    val responsibilityHistory: List<Responsibility> = emptyList()) {
         val activeCount get() = current.count { it.active }
         val pausedCount get() = current.count { it.paused }
     }
@@ -91,12 +92,13 @@ internal object PresenceGoalPresentation {
                     m.optString("nextStep").takeIf(String::isNotBlank)?.let { "下一步：$it" },
                     clock(m.optString("nextReviewAt"))?.let { "下一次复查：$it" }))
         }
-        val duties = tasks.filter { it.status.isActive() }.sortedWith(
+        val duties = tasks.filter { it.isCurrentResponsibility(now) }.sortedWith(
             compareByDescending<CommitmentTask> { it.status == CommitmentTaskStatus.WaitingForFeedback ||
                 it.status == CommitmentTaskStatus.Blocked || it.recentDailyOutcomeContext(now) != null }
                 .thenBy { it.dueAt ?: Instant.MAX }).map { task ->
             val previous = task.recentDailyOutcomeContext(now)
             val status = when {
+                task.dueAt?.isAfter(now) == true -> "等待原定时刻"
                 previous != null && previous.status != "Completed" -> "上一轮效果待核实"
                 previous != null && task.verificationMode == "delivery" -> "上一轮动作已送达 · 非效果证明"
                 task.status == CommitmentTaskStatus.WaitingForFeedback -> "已尝试 · 效果待核实"
@@ -119,8 +121,21 @@ internal object PresenceGoalPresentation {
                 add(if (next != null) "结果复查：${clock(next.toString())}" else "结果复查：暂无独立安排")
             })
         }
+        val dutyHistory = tasks.filterNot { it.isCurrentResponsibility(now) }.map { task ->
+            Responsibility(task.id, task.goal, when (task.status) {
+                CommitmentTaskStatus.Completed -> "已确认完成"
+                CommitmentTaskStatus.Cancelled -> "已取消"
+                else -> "已过期 · 未确认完成"
+            }, listOfNotNull(clock(task.dueAt?.toString().orEmpty()), task.readableLastResult().takeIf(String::isNotBlank)))
+        } + tasks.flatMap { task -> task.dailyAttempts.map { attempt ->
+            Responsibility(task.id + ":" + attempt.dueAt, task.goal, when (attempt.status) {
+                "Completed" -> "已确认完成"
+                "Cancelled" -> "已取消"
+                else -> "历史轮次 · 未确认完成"
+            }, listOfNotNull(clock(attempt.dueAt.toString()), attempt.result.takeIf(String::isNotBlank)))
+        } }
         return View((rows.filter { it.active } + rows.filter { it.paused } + listOfNotNull(old)),
-            rows.filter { !it.active && !it.paused }, duties)
+            rows.filter { !it.active && !it.paused }, duties, dutyHistory.sortedByDescending { it.lines.firstOrNull().orEmpty() })
     }
 }
 
@@ -140,6 +155,7 @@ internal fun PresenceGoalsPanel(characterId: String, now: Instant) {
     var all by remember(characterId) { mutableStateOf(false) }
     var allDuties by remember(characterId) { mutableStateOf(false) }
     var history by remember(characterId) { mutableStateOf(false) }
+    var dutyHistory by remember(characterId) { mutableStateOf(false) }
     var expanded by remember(characterId) { mutableStateOf("") }
     var deletion by remember(characterId) { mutableStateOf<PresenceGoalPresentation.Goal?>(null) }
     deletion?.let { goal ->
@@ -169,8 +185,7 @@ internal fun PresenceGoalsPanel(characterId: String, now: Instant) {
             if (snapshot.activeCount == 0) {
                 Text(if (snapshot.pausedCount == 0) "尚未建立自主目标" else "目前没有进行中的自主目标",
                     fontSize = 14.sp, color = Color(0xFF777277))
-                Text("心声、想法与挂心不等于已建立目标。这里仅显示角色实际保存的目标。",
-                    fontSize = 11.sp, lineHeight = 17.sp, color = Color(0xFF898489))
+                
             }
             val shown = if (all) snapshot.current else snapshot.current.take(3)
             shown.forEach { goal ->
@@ -195,7 +210,7 @@ internal fun PresenceGoalsPanel(characterId: String, now: Instant) {
                 Text(if (all) "收起" else "查看全部 ${snapshot.current.size} 个目标")
             }
             HorizontalDivider(color = Color(0xFFEAE6E5))
-            Text("已承担的责任（${snapshot.responsibilities.size}）", fontSize = 14.sp,
+            Text("当前责任（${snapshot.responsibilities.size}）", fontSize = 14.sp,
                 fontWeight = FontWeight.Medium, color = Color(0xFF28282A))
             if (snapshot.responsibilities.isEmpty()) Text("暂无未完成责任", fontSize = 12.sp, color = Color(0xFF898489))
             val duties = if (allDuties) snapshot.responsibilities else snapshot.responsibilities.take(3)
@@ -206,7 +221,7 @@ internal fun PresenceGoalsPanel(characterId: String, now: Instant) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(duty.status, fontSize = 11.sp, color = Color(0xFF777277))
                         Text(duty.title, fontSize = 15.sp, lineHeight = 22.sp, color = Color(0xFF242326))
-                        duty.lines.filter { it.startsWith("结果复查：") || expanded == key }.forEach {
+                        duty.lines.filter { it.startsWith("原定行动：") || (it.startsWith("结果复查：") && duty.status != "等待原定时刻") || expanded == key }.forEach {
                             Text(it, fontSize = 12.sp, lineHeight = 19.sp, color = Color(0xFF514E52))
                         }
                         if (expanded != key) Text("点击查看原定时间、完成条件与回执", fontSize = 10.sp, color = Color(0xFF969197))
@@ -215,6 +230,17 @@ internal fun PresenceGoalsPanel(characterId: String, now: Instant) {
             }
             if (snapshot.responsibilities.size > 3) TextButton(onClick = { allDuties = !allDuties }) {
                 Text(if (allDuties) "收起责任" else "查看全部责任")
+            }
+            TextButton(onClick = { dutyHistory = !dutyHistory }) {
+                Text(if (dutyHistory) "收起责任历史" else "责任历史（${snapshot.responsibilityHistory.size}）", fontSize = 12.sp)
+            }
+            if (dutyHistory) {
+                snapshot.responsibilityHistory.take(20).forEach { duty ->
+                    Text((if (duty.status == "已确认完成") "✓ " else "") + duty.status + " · " + duty.title,
+                        fontSize = 13.sp, color = Color(0xFF514E52))
+                    duty.lines.forEach { Text(it, fontSize = 11.sp, color = Color(0xFF898489)) }
+                }
+                if (snapshot.responsibilityHistory.size > 20) Text("仅显示最近20个轮次", fontSize = 11.sp, color = Color(0xFF898489))
             }
             TextButton(onClick = { history = !history }) {
                 Text(if (history) "收起目标历史" else "目标历史（${snapshot.history.size}）", fontSize = 12.sp)
