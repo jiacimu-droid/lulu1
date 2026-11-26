@@ -20,7 +20,8 @@ import kotlin.math.min
 internal object SkyfallRules {
     // Engineering guardrail only: not a visible cliff, ground, or advertised maximum.
     const val MAX_MULTIPLIER = 1_000_000.0
-    const val MIN_JUMP = 1.05
+    const val MIN_JUMP = 1.01
+    const val LAUNCH_COUNTDOWN_MS = 1500L
     const val SERIES_ROUNDS = 10
     const val MAX_STAKE = 1_000_000L
     const val DAILY_GIFT = 10_000L
@@ -54,6 +55,21 @@ internal object SkyfallRules {
     fun multiplierAt(seconds: Double): Double =
         exp(seconds.coerceAtLeast(0.0) * 0.12).coerceAtMost(MAX_MULTIPLIER)
 
+    // Give the player a usable reaction window in the first 20 metres,
+    // then resume the original 40 m/s curve. Odds and distance/payout mapping stay unchanged.
+    fun flightMultiplierAt(seconds: Double, paced: Boolean): Double {
+        val elapsed = seconds.coerceAtLeast(0.0)
+        val equivalent = if (!paced) elapsed else if (elapsed <= 5.0) elapsed / 10.0
+            else .5 + elapsed - 5.0
+        return multiplierAt(equivalent)
+    }
+
+    fun flightSecondsAt(multiplier: Double, paced: Boolean): Double {
+        val equivalent = ln(multiplier.coerceAtLeast(1.0)) / .12
+        return if (!paced) equivalent else if (equivalent <= .5) equivalent * 10.0
+            else equivalent + 4.5
+    }
+
     /** Descended distance starts at 100 m; the 95 m draw crashes before any legal exit.
      * No visible terrain/landing height exists: the secretly sampled crash point ends the run.
      * Continuous progression is derived from the SAME time-to-multiplier curve.
@@ -86,6 +102,7 @@ internal data class SkyfallRound(
     val bets: List<SkyfallBet>, val userJump: Double? = null,
     val endingSince: Long = 0L, val ended: Boolean = false,
     val userJumpAt: Long = 0L,
+    val paced: Boolean = false,
 )
 internal data class SkyfallOutcome(val id: String, val name: String, val stake: Long, val payout: Long, val jump: Double?)
 /** The outcome stays invisible until the pictured skydiver actually reaches terrain.
@@ -657,7 +674,7 @@ internal class SkyfallLedger(context: Context, private val clock: () -> java.tim
         series
     }
 
-    fun begin(bets: List<SkyfallBet>, now: Long = System.currentTimeMillis()): SkyfallRound = synchronized(lock) {
+    fun begin(bets: List<SkyfallBet>, now: Long = System.currentTimeMillis(), prepare: Boolean = false): SkyfallRound = synchronized(lock) {
         require(bets.isNotEmpty() && bets.first().id == "user" && bets.map { it.id }.distinct().size == bets.size)
         val db = read()
         require(db.optJSONObject("round") == null) { "上一局尚未结算" }
@@ -686,7 +703,8 @@ internal class SkyfallLedger(context: Context, private val clock: () -> java.tim
             account.put("coins", account.getLong("coins") - bet.stake)
             account.put("name", bet.name)
         }
-        val round = SkyfallRound(UUID.randomUUID().toString(), now, SkyfallRules.drawCrash(), bets)
+        val round = SkyfallRound(UUID.randomUUID().toString(), if (prepare) 0L else now,
+            SkyfallRules.drawCrash(), bets, paced = prepare)
         db.put("round", writeRound(round))
         bets.forEach { addReceipt(db, "stake-${round.id}-${it.id}", it.id, -it.stake, "极限跳伞投入", now) }
         save(db)
@@ -727,15 +745,27 @@ internal class SkyfallLedger(context: Context, private val clock: () -> java.tim
         SkyfallInterrupted(current, series)
     }
 
+    /** All bets are already reserved. Only an explicit player start arms the clock. */
+    fun launch(id: String, now: Long = System.currentTimeMillis()): SkyfallRound = synchronized(lock) {
+        val db = read()
+        val round = db.optJSONObject("round")?.let(::parseRound) ?: error("没有待起跳的回合")
+        require(round.id == id)
+        if (round.openedAt > 0L) return@synchronized round
+        val next = round.copy(openedAt = now + SkyfallRules.LAUNCH_COUNTDOWN_MS)
+        db.put("round", writeRound(next))
+        save(db)
+        next
+    }
+
     /** Cash-out clicks are facts, saved BEFORE the delayed reveal, not re-evaluated after it. */
     fun requestEnd(id: String, userJump: Double?, now: Long = System.currentTimeMillis()): SkyfallRound = synchronized(lock) {
         val db = read()
         val existing = db.optJSONObject("round")?.let(::parseRound) ?: error("这一局已经结算")
         require(existing.id == id)
-        if (existing.endingSince > 0L) return@synchronized existing
+        if (existing.endingSince > 0L || existing.openedAt <= 0L || now < existing.openedAt) return@synchronized existing
         // A player's click locks only that player's exit. Co-players must still reach
         // their precommitted altitude in REAL elapsed game time before payout.
-        val currentX = SkyfallRules.multiplierAt((now - existing.openedAt).coerceAtLeast(0L) / 1000.0)
+        val currentX = SkyfallRules.flightMultiplierAt((now - existing.openedAt).coerceAtLeast(0L) / 1000.0, existing.paced)
         val crashReached = currentX >= existing.crash
         val chosen = userJump?.takeIf {
             existing.userJump == null && !crashReached &&
@@ -890,12 +920,13 @@ internal class SkyfallLedger(context: Context, private val clock: () -> java.tim
                 }
             },
             o.optDouble("userJump", 0.0).takeIf { it >= SkyfallRules.MIN_JUMP },
-            o.optLong("endingSince"), userJumpAt = o.optLong("userJumpAt", 0L))
+            o.optLong("endingSince"), userJumpAt = o.optLong("userJumpAt", 0L),
+            paced = o.optBoolean("paced", false))
     }
 
     private fun writeRound(r: SkyfallRound) = JSONObject().put("id", r.id)
         .put("at", r.openedAt).put("crash", r.crash).put("userJump", r.userJump)
-        .put("endingSince", r.endingSince).put("userJumpAt", r.userJumpAt)
+        .put("endingSince", r.endingSince).put("userJumpAt", r.userJumpAt).put("paced", r.paced)
         .put("bets", JSONArray().apply {
             r.bets.forEach { put(JSONObject().put("id", it.id).put("name", it.name)
                 .put("stake", it.stake).put("target", it.target)) }
