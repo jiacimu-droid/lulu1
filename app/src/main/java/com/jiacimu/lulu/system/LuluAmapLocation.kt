@@ -17,6 +17,10 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.security.MessageDigest
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.Locale
+import org.json.JSONObject
 import kotlin.coroutines.resume
 
 /** A real AMap Android SDK source. No initialization before explicit consent.
@@ -48,11 +52,18 @@ internal object LuluAmapLocation {
     fun enabled(context: Context): Boolean = prefs(context).getBoolean("consent", false) && key(context).isNotBlank()
     private fun key(context: Context): String = prefs(context).getString("key", "").orEmpty()
     fun hasKey(context: Context) = key(context).isNotBlank()
+    fun webMode(context: Context): Boolean = prefs(context).getString("mode", "sdk") == "web"
 
     /** Called from the visible, explicitly accepted settings dialog. */
-    fun configure(context: Context, key: String) {
-        require(key.trim().matches(Regex("[A-Za-z0-9]{16,128}"))) { "请输入高德 Android SDK Key" }
-        check(prefs(context).edit().putString("key", key.trim()).putBoolean("consent", true).commit())
+    fun configure(context: Context, key: String, web: Boolean = false) {
+        require(key.trim().matches(Regex("[A-Za-z0-9]{16,128}"))) { "请输入高德 Key" }
+        val previousSdk = enabled(context) && !webMode(context)
+        check(prefs(context).edit().putString("key", key.trim())
+            .putString("mode", if (web) "web" else "sdk").putBoolean("consent", true).commit())
+        if (previousSdk && web) {
+            activeClient?.let { runCatching { it.stopLocation() } }
+            runCatching { AMapLocationClient.updatePrivacyAgree(context.applicationContext, false) }
+        }
         abort?.invoke()
         last = null
         diagnostic.value = "高德已配置，等待测试实际定位"
@@ -60,8 +71,8 @@ internal object LuluAmapLocation {
     }
 
     fun disable(context: Context) {
-        val wasEnabled = enabled(context)
-        check(prefs(context).edit().remove("key").putBoolean("consent", false).commit())
+        val wasEnabled = enabled(context) && !webMode(context)
+        check(prefs(context).edit().remove("key").remove("mode").putBoolean("consent", false).commit())
         abort?.invoke()
         last = null
         if (wasEnabled) {
@@ -171,6 +182,94 @@ internal object LuluAmapLocation {
         return result ?: base
     }
 
+    private class WebFailure(val reason: String) : Exception()
+
+    internal data class WebAddress(val area: String, val street: String, val address: String)
+
+    private fun JSONObject.field(name: String): String =
+        (opt(name) as? String)?.trim().orEmpty()
+
+    internal fun parseWebAddress(root: JSONObject): WebAddress {
+        val geo = root.optJSONObject("regeocode") ?: return WebAddress("", "", "")
+        val parts = geo.optJSONObject("addressComponent") ?: JSONObject()
+        val area = listOf("country", "province", "city", "district").map { parts.field(it) }
+            .filter(String::isNotBlank).distinct().joinToString("，")
+        val road = parts.optJSONObject("streetNumber") ?: JSONObject()
+        val street = (road.field("street") + road.field("number")).take(150)
+        return WebAddress(area.take(200), street, geo.field("formatted_address").take(300))
+    }
+
+    // Fixed HTTPS endpoint; never log the URL, user coordinates, or the key.
+    private fun webRequest(path: String, query: String, key: String): JSONObject {
+        val conn = URL("https://restapi.amap.com/v3/$path?$query&output=JSON&key=$key")
+            .openConnection() as HttpURLConnection
+        try {
+            conn.instanceFollowRedirects = false
+            conn.connectTimeout = 5_000
+            conn.readTimeout = 6_000
+            val code = conn.responseCode
+            if (code !in 200..299) throw WebFailure("HTTP $code")
+            val root = conn.inputStream.bufferedReader(Charsets.UTF_8).use { JSONObject(it.readText()) }
+            if (root.field("status") != "1") {
+                val infoCode = root.field("infocode").takeIf { it.matches(Regex("[0-9]{1,10}")) }
+                throw WebFailure("高德服务错误码 " + (infoCode ?: "未知"))
+            }
+            return root
+        } finally { conn.disconnect() }
+    }
+
+    private suspend fun freshWeb(app: Context, requestedKey: String, permitted: () -> Boolean): Location? {
+        diagnostic.value = "设备定位中（高德 Web 地址模式）…"
+        val device = LuluLocationProvider.freshDeviceFix(app)
+        if (!permitted()) return null
+        if (device == null) {
+            last = null
+            diagnostic.value = "未获得新鲜设备坐标，未请求高德地址"
+            return null
+        }
+        val fix = Location(device).apply { provider = PROVIDER }
+        val base = Sample(fix, "", "", "")
+        var failure = ""
+        diagnostic.value = "设备坐标已获取 · 高德 Web 正在解析地址…"
+        val answer = try {
+            withContext(Dispatchers.IO) {
+                if (!permitted()) return@withContext base
+                val gps = String.format(Locale.US, "%.6f,%.6f", fix.longitude, fix.latitude)
+                // Web geocoding expects GCJ-02; preserve the original WGS84 fix for perception.
+                val converted = webRequest("assistant/coordinate/convert", "locations=$gps&coordsys=gps", requestedKey)
+                    .field("locations")
+                val coords = converted.split(",").map { it.toDoubleOrNull() }
+                val lng = coords.getOrNull(0)
+                val lat = coords.getOrNull(1)
+                if (coords.size != 2 || lng == null || lat == null || lng !in -180.0..180.0 || lat !in -90.0..90.0)
+                    throw WebFailure("坐标转换未返回有效结果")
+                if (!permitted()) return@withContext base
+                val gcj = String.format(Locale.US, "%.6f,%.6f", lng, lat)
+                val result = parseWebAddress(webRequest("geocode/regeo", "location=$gcj&extensions=base", requestedKey))
+                Sample(fix, result.area, result.street, result.address)
+            }
+        } catch (cancelled: CancellationException) { throw cancelled }
+        catch (e: WebFailure) { failure = e.reason; base }
+        catch (_: java.net.SocketTimeoutException) { failure = "网络请求超时"; base }
+        catch (_: java.io.IOException) { failure = "网络连接失败"; base }
+        catch (_: Exception) { failure = "地址响应解析失败"; base }
+        if (!permitted()) return null
+        if (!LuluLocationProvider.valid(fix, 120_000L)) {
+            last = null
+            diagnostic.value = "本次设备坐标已过期，请重新定位"
+            return null
+        }
+        last = answer
+        diagnostic.value = "设备定位成功 · 高德 Web · " +
+            (if (answer.address.isNotBlank() || answer.street.isNotBlank()) "已获取地址"
+            else if (answer.area.isNotBlank()) "仅行政区"
+            else failure.ifBlank { "高德未返回地址" }) +
+            " · ${fix.accuracy.toInt()}米 · " +
+            java.time.Instant.ofEpochMilli(fix.time).atZone(java.time.ZoneId.systemDefault())
+                .format(java.time.format.DateTimeFormatter.ofPattern("MM-dd HH:mm:ss"))
+        return Location(fix)
+    }
+
     suspend fun fresh(context: Context): Location? = mutex.withLock {
         val app = context.applicationContext
         if (!enabled(app)) return@withLock null
@@ -180,8 +279,13 @@ internal object LuluAmapLocation {
             return@withLock null
         }
         val requestedKey = key(app)
+        val revision = revisions.value
+        if (webMode(app)) return@withLock freshWeb(app, requestedKey) {
+            enabled(app) && webMode(app) && requestedKey == key(app) && revision == revisions.value &&
+                LuluLocationProvider.preciseAllowed(app) && LuluLocationProvider.systemEnabled(app)
+        }
         withContext(Dispatchers.Main.immediate) {
-            if (!enabled(app) || requestedKey != key(app)) return@withContext null
+            if (!enabled(app) || webMode(app) || requestedKey != key(app) || revision != revisions.value) return@withContext null
             diagnostic.value = "高德高精度定位中…"
             try {
                 val located = withTimeoutOrNull(16_000L) {
@@ -199,15 +303,15 @@ internal object LuluAmapLocation {
                                 setOnceLocationLatest(true)
                                 setLocationCacheEnable(false)
                                 setMockEnable(false)
-                                // SDK 6.4.9+: request the address explicitly after the fix.
-                                setNeedAddress(false)
+                                // Prefer the SDK's combined coordinate/address result; explicitly enrich GPS-only fixes.
+                                setNeedAddress(true)
                                 setOffset(false)
                                 setHttpTimeOut(12_000L)
                             }
                             client.setLocationOption(options)
                             client.setLocationListener { raw ->
                                 if (!continuation.isActive) return@setLocationListener
-                                if (!enabled(app) || requestedKey != key(app)) {
+                                if (!enabled(app) || webMode(app) || requestedKey != key(app) || revision != revisions.value) {
                                     continuation.resume(null)
                                     return@setLocationListener
                                 }
@@ -228,13 +332,13 @@ internal object LuluAmapLocation {
                         }
                     }
                 }
-                if (!enabled(app) || requestedKey != key(app)) return@withContext null
+                if (!enabled(app) || webMode(app) || requestedKey != key(app) || revision != revisions.value) return@withContext null
                 if (located == null) {
                     last = null
                     if (diagnostic.value == "高德高精度定位中…") diagnostic.value = "高德定位超时，未使用旧位置"
                     return@withContext null
                 }
-                val permitted = { enabled(app) && requestedKey == key(app) &&
+                val permitted = { enabled(app) && !webMode(app) && requestedKey == key(app) && revision == revisions.value &&
                     LuluLocationProvider.preciseAllowed(app) && LuluLocationProvider.systemEnabled(app) }
                 if (!permitted()) return@withContext null
                 val base = located.first
