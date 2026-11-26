@@ -30354,7 +30354,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluCapabilitiesScreen.kt",
       "lines": 870,
-      "sha256": "5fe70c744af1efb2f59d65b6abd83ce5026a45dfec1becf4f16a3d144f84366b",
+      "sha256": "51cc934bcd6c5d189bc1df3fc809c2d83508ff9eec6a2b30c7280ba2ad1d3470",
       "symbols": [
         {
           "name": "LuluCapabilitiesScreen",
@@ -30576,7 +30576,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluOnboardingGuideScreen.kt",
       "lines": 640,
-      "sha256": "c4cb734068fa26706edf7c8bd9e11af568c24a88c6ab4683c59695e631972cce",
+      "sha256": "854281aed30868e337882248dccae508ea3d6d60d02c740fe44fd691b8a669b1",
       "symbols": []
     },
     {
@@ -30594,7 +30594,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluSettingsHomeScreen.kt",
       "lines": 323,
-      "sha256": "66fed77412d207d32954e7796b0ffa1ebdcf6994ae2890e815b7c975e4fab40f",
+      "sha256": "7ae6cf94e11209da71d0076f261f7cb1578ea06f12f9489592b77343d9d39173",
       "symbols": [
         {
           "name": "LuluSettingsHomeScreen",
@@ -30604,8 +30604,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluSettingsScreen.kt",
-      "lines": 517,
-      "sha256": "fc3ee028159c6692a316eed4f8a0867ce793dd352bae210c306923f46b69a5db",
+      "lines": 514,
+      "sha256": "927e066bd5048b3ad4611f467ba374eb853a2bf97f54e0278c81079cb6d00907",
       "symbols": [
         {
           "name": "LuluSettingsScreen",

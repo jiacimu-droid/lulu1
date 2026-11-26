@@ -55,6 +55,30 @@ class WorldExplorationContractsTest {
     }
 
 
+    @Test fun worldJoystickSupportsEveryDirectionAndStopsAtCenter() {
+        fun stick(x: Float, y: Float) = worldJoystickVector(x, y, 100f, 100f)
+        assertEquals(WorldVector.Zero, stick(50f, 50f))
+        assertEquals(WorldVector.Zero, stick(51f, 50f))
+        assertEquals(WorldVector.Zero, worldJoystickVector(1f, 1f, 0f, 100f))
+        assertEquals(WorldVector(1f, 0f), stick(100f, 50f))
+        assertEquals(WorldVector(-1f, 0f), stick(-20f, 50f))
+        assertEquals(WorldVector(0f, -1f), stick(50f, 0f))
+        assertEquals(WorldVector(0f, 1f), stick(50f, 100f))
+        val diagonal = stick(95f, 5f)
+        assertEquals(1f, diagonal.length, .0001f)
+        assertTrue(diagonal.x > 0f && diagonal.y < 0f)
+        assertEquals(.5f, stick(65.5f, 50f).length, .0001f)
+
+        val bounds = WorldRectangle(0f, 0f, 600f, 600f)
+        val start = WorldVector(300f, 300f)
+        var position = start
+        repeat(20) {
+            position = moveInWorld(position, diagonal, 255f, .016f, 31f, bounds, emptyList()).position
+        }
+        assertTrue(position.x > start.x && position.y < start.y)
+        assertEquals(position, moveInWorld(position, stick(50f, 50f), 255f, .016f, 31f, bounds, emptyList()).position)
+    }
+
     @Test fun followingRoutesAroundFurnitureAndCannotPassThroughASealedWall() {
         val bounds = WorldRectangle(0f, 0f, 600f, 400f)
         val sofa = WorldObstacle("sofa", WorldRectangle(240f, 100f, 360f, 300f))
