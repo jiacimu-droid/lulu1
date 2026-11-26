@@ -380,7 +380,7 @@ class SkyfallLedgerTest {
         app.getSharedPreferences("skyfall_wallets_v1", Context.MODE_PRIVATE).edit().clear().commit()
         val ledger = SkyfallLedger(app)
         val start = 1_800_000_000_000L
-        ledger.credit("user", "你", 1112L, "test-seed-" + "user")
+        ledger.credit("user", "你", 8000L, "test-seed-" + "user")
         val round = ledger.begin(listOf(SkyfallBet("user", "你", 1_000L)), now = start)
         assertEquals(9_000L, SkyfallLedger(app).snapshot().wallets.first().coins)
         ledger.requestEnd(round.id, userJump = 1.05, now = start + 800L)
@@ -401,7 +401,7 @@ class SkyfallLedgerTest {
             .edit().clear().commit()
         val ledger = SkyfallLedger(app)
         val start = 1_800_010_000_000L
-        ledger.credit("user", "你", 1112L, "test-seed-" + "user")
+        ledger.credit("user", "你", 8000L, "test-seed-" + "user")
         val round = ledger.begin(listOf(SkyfallBet("user", "你", 500L)), now = start)
         // Advance past the hidden collision, without any user cash-out tap.
         val impactTime = start +
@@ -423,8 +423,8 @@ class SkyfallLedgerTest {
         app.getSharedPreferences("skyfall_wallets_v1", Context.MODE_PRIVATE).edit().clear().commit()
         val at = Instant.parse("2026-11-22T06:00:00Z")
         val ledger = SkyfallLedger(app)
-        ledger.credit("role:one", "甲", 7200L, "test-seed-" + "role:one")
-        ledger.credit("role:two", "乙", 7200L, "test-seed-" + "role:two")
+        ledger.credit("role:one", "甲", 9600L, "test-seed-" + "role:one")
+        ledger.credit("role:two", "乙", 9600L, "test-seed-" + "role:two")
         val bets = listOf(
             SkyfallBet("role:one", "甲", 500L, 1.3),
             SkyfallBet("role:two", "乙", 750L, 7.5),
@@ -443,8 +443,8 @@ class SkyfallLedgerTest {
         app.getSharedPreferences("skyfall_wallets_v1", Context.MODE_PRIVATE).edit().clear().commit()
         val book = SkyfallLedger(app)
         val start = 1_900_000_000_000L
-        book.credit("user", "你", 1112L, "test-seed-" + "user")
-        book.credit("role:one", "小满", 7200L, "test-seed-" + "role:one")
+        book.credit("user", "你", 8000L, "test-seed-" + "user")
+        book.credit("role:one", "小满", 9600L, "test-seed-" + "role:one")
         val created = book.beginSeries(listOf("user" to "你", "role:one" to "小满"), start)
         assertEquals(0, created.rounds)
         assertEquals(2, SkyfallLedger(app).snapshot().series?.seats?.size)
@@ -485,7 +485,7 @@ class SkyfallLedgerTest {
             .edit().clear().commit()
         val book = SkyfallLedger(app)
         val start = Instant.parse("2026-11-22T11:00:00Z")
-        book.buy("user", "你", "user", "fixture", 8888L)
+        book.buy("user", "你", "user", "fixture", 2000L)
         assertThrows(IllegalArgumentException::class.java) {
             book.beginSeries(listOf("user" to "你"), start.toEpochMilli())
         }
@@ -541,7 +541,7 @@ class SkyfallLedgerTest {
             .edit().clear().commit()
         val book = SkyfallLedger(app)
         val at = 1_800_000_000_000L
-        book.credit("user", "你", 1112L, "test-seed-" + "user")
+        book.credit("user", "你", 8000L, "test-seed-" + "user")
         val round = book.begin(listOf(SkyfallBet("user", "你", 300L)), at)
         // Seed only this isolated fixture's hidden collision threshold, so the
         // persistence test cannot randomly fail before the user has time to pull.

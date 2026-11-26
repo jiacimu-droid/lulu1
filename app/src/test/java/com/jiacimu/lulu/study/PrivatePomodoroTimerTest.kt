@@ -12,6 +12,31 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [28])
 class PrivatePomodoroTimerTest {
+    @Test fun thirtyMinuteFocusPaysOnceAndPausesDoNotEarn() {
+        val context = RuntimeEnvironment.getApplication() as Context
+        context.getSharedPreferences("lulu_study_focus", Context.MODE_PRIVATE).edit().clear().commit()
+        context.getSharedPreferences("skyfall_wallets_v1", Context.MODE_PRIVATE).edit().clear().commit()
+        val wallet = com.jiacimu.lulu.games.SkyfallLedger(context)
+        val initial = wallet.wallet("user", "你")
+        val timer = PomodoroCompanionStore.create(context)
+        timer.setDuration(30)
+        timer.beginSession("学习", PomodoroTimerMode.Countdown, startedAtEpochMillis = 100_000L)
+        timer.toggleCountdown(700_000L)
+        assertFalse(timer.syncCountdownClock(1_900_000L))
+        assertEquals(initial, wallet.wallet("user", "你"))
+        timer.toggleCountdown(1_900_000L)
+        assertFalse(timer.syncCountdownClock(3_099_999L))
+        assertTrue(timer.syncCountdownClock(3_100_000L))
+        assertEquals(initial + 200L, wallet.wallet("user", "你"))
+        assertFalse(PomodoroCompanionStore.create(context).syncCountdownClock(3_100_001L))
+        assertEquals(initial + 200L, wallet.wallet("user", "你"))
+        timer.clearSession()
+        timer.beginSession("学习", PomodoroTimerMode.CountUp, startedAtEpochMillis = 4_000_000L)
+        val elapsed = timer.stopCountUp(7_600_000L)
+        timer.markCompletionHandled(elapsed)
+        assertEquals(initial + 600L, wallet.wallet("user", "你"))
+    }
+
     @Test fun countdownCompletionIsEmittedOnceEvenWithoutMicroRest() {
         val context = RuntimeEnvironment.getApplication() as Context
         context.getSharedPreferences("lulu_study_focus", Context.MODE_PRIVATE).edit().clear().commit()
