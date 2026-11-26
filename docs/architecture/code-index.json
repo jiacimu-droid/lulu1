@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-26T05:58:20.607294+00:00",
-  "commit": "c93245c0dd90aad9adc9c589d51f0247c6101f7a",
+  "generatedAt": "2026-11-26T06:13:24.660078+00:00",
+  "commit": "435cc33fa344f9c29d4dcbe28a913282ed5e240b",
   "branch": "main",
-  "sourceFingerprint": "7adb1b053276d54a7d3768632f16901c68ee098649aa700c29415985e39d301c",
+  "sourceFingerprint": "f36d73f433865f96bcc768cd2e493832100e621ac79c557a289e9e01cf0437eb",
   "summary": {
     "files": 1568,
-    "lines": 338384,
+    "lines": 338280,
     "symbols": 4915
   },
   "symbolIndex": {
@@ -1913,25 +1913,25 @@
     "sceneLabel": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldMapLobby.kt",
-        "line": 130
+        "line": 129
       }
     ],
     "openScene": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldMapLobby.kt",
-        "line": 145
+        "line": 144
       }
     ],
     "talkTo": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldMapLobby.kt",
-        "line": 151
+        "line": 150
       }
     ],
     "toggleVoice": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldMapLobby.kt",
-        "line": 161
+        "line": 160
       }
     ],
     "DigitalWorldMeetingApp": [
@@ -28379,8 +28379,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/DigitalFurnitureDialogs.kt",
-      "lines": 195,
-      "sha256": "31bf34a5b4a36dc4ec8d301ee2b9b95bd72dbdc24a090356faaf92af3788f0db",
+      "lines": 78,
+      "sha256": "757702edea49a3190574176f48cee22393f0e6cb20d044523d2a8b26e99b7d0c",
       "symbols": []
     },
     {
@@ -28629,24 +28629,24 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldMapLobby.kt",
-      "lines": 730,
-      "sha256": "6e553207a1ff12cae46a895f9158a46956b0195459498562c42b10b2d364c0bd",
+      "lines": 720,
+      "sha256": "6002783941090516e6aa979328cc9b2a20c57f1307ef8f2ac68a01449b70cd1b",
       "symbols": [
         {
           "name": "sceneLabel",
-          "line": 130
+          "line": 129
         },
         {
           "name": "openScene",
-          "line": 145
+          "line": 144
         },
         {
           "name": "talkTo",
-          "line": 151
+          "line": 150
         },
         {
           "name": "toggleVoice",
-          "line": 161
+          "line": 160
         }
       ]
     },
@@ -28792,8 +28792,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldScenePage.kt",
-      "lines": 211,
-      "sha256": "06a5ff7f1f44e0c9fcc9489946b6672738cdba1d19612e13a7f57d432f3fa4b3",
+      "lines": 203,
+      "sha256": "8244cafa6c920dbf545968ea212ee151c77963b0e75ad25813d304cc75b7c5e6",
       "symbols": []
     },
     {
@@ -32688,8 +32688,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/WorldEconomyShopDialog.kt",
-      "lines": 66,
-      "sha256": "5a5bf0a2ed638c5b7990159b31ac8f3b11bdabeb4a67980a6c92dabe630f78cc",
+      "lines": 112,
+      "sha256": "0ce01ae56dbad6a3aa3d3d2a0c97febfd3f18310ee1b6e0c03ef823c664b86bb",
       "symbols": []
     },
     {
@@ -32765,8 +32765,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt",
-      "lines": 632,
-      "sha256": "717d8934eceb9459fbe9b33fe6b4e363a6a16a310ae4b72c6d27b33d78de6b28",
+      "lines": 617,
+      "sha256": "780c5a381c2950ca1074857452a08ea981782044fe92ac560d5c70dee0d491be",
       "symbols": [
         {
           "name": "p",

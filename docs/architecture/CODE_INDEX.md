@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`c93245c0dd90aad9adc9c589d51f0247c6101f7a`
+- 基准提交：`435cc33fa344f9c29d4dcbe28a913282ed5e240b`
 - 分支：`main`
 - 已索引文件：1568
-- 已索引代码/文本行：338384
+- 已索引代码/文本行：338280
 - 已发现符号：4915
 
 | 文件 | 行数 | 符号数 |
@@ -123,7 +123,7 @@
 | `app/src/main/java/com/jiacimu/lulu/ComposeSaveableCompat.kt` | 13 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/DesktopGridLayout.kt` | 192 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/DesktopWorldBulletinCard.kt` | 212 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/DigitalFurnitureDialogs.kt` | 195 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/DigitalFurnitureDialogs.kt` | 78 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalFurnitureStickerUi.kt` | 887 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalResidentFurniturePose.kt` | 35 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalStreetJourney.kt` | 37 | 6 |
@@ -135,7 +135,7 @@
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldGameArt.kt` | 744 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldGameScene.kt` | 1806 | 21 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldMapArt.kt` | 208 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/DigitalWorldMapLobby.kt` | 730 | 4 |
+| `app/src/main/java/com/jiacimu/lulu/DigitalWorldMapLobby.kt` | 720 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldMeetingApp.kt` | 646 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldMeetingGenerationV2.kt` | 492 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldMeetingRuntimeV2.kt` | 429 | 0 |
@@ -146,7 +146,7 @@
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldPixelVenueArt.kt` | 101 | 10 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldPublicPlaceArt.kt` | 362 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldResidentProfiles.kt` | 192 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/DigitalWorldScenePage.kt` | 211 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/DigitalWorldScenePage.kt` | 203 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldSocialGraph.kt` | 324 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldUprightFurnitureArt.kt` | 89 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/DigitalWorldVenueAnchors.kt` | 121 | 2 |
@@ -355,12 +355,12 @@
 | `app/src/main/java/com/jiacimu/lulu/WatchPlaybackEvidence.kt` | 87 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/WatchTogetherRoom.kt` | 872 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/WorldCafeOrderDialog.kt` | 58 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/WorldEconomyShopDialog.kt` | 66 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/WorldEconomyShopDialog.kt` | 112 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/WorldHomeEditor.kt` | 96 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/WorldItemArt.kt` | 152 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/WorldLifeEpisodeReader.kt` | 274 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/WorldSceneDepthArt.kt` | 43 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt` | 632 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt` | 617 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/XhsAppBrowserSession.kt` | 195 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/XhsShareToRoleDialog.kt` | 115 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ai/ActorSceneWirePolicy.kt` | 48 | 4 |
