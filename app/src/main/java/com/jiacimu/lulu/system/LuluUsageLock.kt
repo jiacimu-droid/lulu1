@@ -157,7 +157,7 @@ object LuluUsageLock {
 
     private fun observe(context: Context, expected: String?) {
         // No source or notification permission means no silent restrictions.
-        if (prerequisite(context) != null) { clearObservation(context); return }
+        if (prerequisite(context) != null || MigratedDomainStores.characters.settings.value.keys.none { roleAuthorized(context, it) }) { clearObservation(context); return }
         val kg = context.getSystemService(KeyguardManager::class.java)
         val power = context.getSystemService(PowerManager::class.java)
         if (kg?.isKeyguardLocked != false || power?.isInteractive != true) {

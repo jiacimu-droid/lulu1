@@ -60,6 +60,9 @@ class LuluOnboardingGuideContentTest {
         assertTrue(luluGuideFeatures.size >= 22)
         assertTrue(luluGuideFeatures.all { it.highlights.isNotEmpty() })
         val byKey = luluGuideFeatures.associateBy { it.key }
+        assertTrue(listOf("location", "strict", "wake", "wallet").all(byKey::containsKey))
+        assertTrue(byKey.getValue("location").instructions.any { it.contains("角色个人页") && it.contains("位置感知") })
+        assertTrue(byKey.getValue("strict").instructions.any { it.contains("全局") && it.contains("角色个人页") })
         assertTrue(byKey.getValue("call").instructions.any { it.contains("30 分钟") })
         assertTrue(byKey.getValue("call").highlights.any { it.contains("铃声") })
         assertFalse(byKey.containsKey("live2d"))
