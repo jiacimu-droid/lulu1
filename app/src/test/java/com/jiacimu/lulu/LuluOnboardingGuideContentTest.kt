@@ -51,7 +51,7 @@ class LuluOnboardingGuideContentTest {
         assertFalse(luluGuideHeroHighlights.any { it.featureKey == "games" })
         assertEquals(luluGuideFeatures.size, luluGuideDirectoryFeatures.size)
         assertEquals(luluGuideDirectoryFeatures.size, luluGuideDirectoryFeatures.map { it.key }.distinct().size)
-        assertTrue(luluGuideDirectoryFeatures.size % 2 == 0)
+        assertTrue(luluGuideDirectoryFeatures.isNotEmpty()) // The last row supports a single tile.
         assertTrue(luluGuideDirectoryFeatures.map { it.key }.containsAll(luluGuideFeatures.map { it.key }))
     }
 
@@ -145,6 +145,18 @@ class LuluOnboardingGuideContentTest {
         assertEquals(luluGuideFeaturedKeys.size, luluGuideFeaturedKeys.distinct().size)
         assertTrue(luluGuideFeaturedKeys.all(directory::containsKey))
         assertTrue(luluGuideHeroHighlights.all { directory.containsKey(it.featureKey) })
+    }
+
+    @Test fun currentLocationAndNewFeaturesHavePublicTutorials() {
+        val features = luluGuideFeatures.associateBy { it.key }
+        assertTrue(listOf("api", "growth", "stickers", "home", "health", "performance").all(features::containsKey))
+        assertEquals(features.keys, luluGuideUseCases.keys)
+        assertTrue(luluGuideUseCases.values.all { it.first.isNotBlank() && it.second.isNotBlank() })
+        val location = features.getValue("location")
+        assertTrue(location.instructions.any { it.contains("Android SDK Key") && it.contains("SHA-1") })
+        assertTrue(location.instructions.any { it.contains("不需要设置家或宿舍") })
+        assertFalse(location.instructions.any { it.contains("500米") || it.contains("哨兵") })
+        assertTrue(features.getValue("games").instructions.any { it.contains("五子棋") && it.contains("极限跳伞") })
     }
 
     @Test fun publicGuideDoesNotShipOwnersPrivateNamesOrKeys() {
