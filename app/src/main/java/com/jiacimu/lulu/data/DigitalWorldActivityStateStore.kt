@@ -37,6 +37,10 @@ internal object DigitalWorldActivityStateStore {
         }
     }
 
+    internal fun cafeServiceContext(now: Instant): String =
+        availableBarista(now)?.let { "店员${it.name}当前清醒在岗，可以点单" }
+            ?: "当前无可接待的店员，仅自助台温水和饼干可领取"
+
     /**
      * Foreground owner actions have the same authoritative ledger and barista
      * requirement as role actions. No synthetic character or body is created.

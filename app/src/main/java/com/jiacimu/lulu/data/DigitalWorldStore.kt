@@ -292,6 +292,62 @@ object DigitalWorldStore {
      * No invented currency, ingredients or gifting API. Counts are advisory;
      * the executor rechecks under its lock when an action is actually chosen.
      */
+    /**
+     * Current first-person resources, not historical recall. Every decision gets this
+     * same projection even when the scene/history budget is compact.
+     * Own wallet is readable via the person's digital phone; other wallets are not.
+     */
+    internal fun personalEconomyContext(characterId: String, now: Instant = Instant.now()): String {
+        if (!DigitalLifeProfileStore.isEnabled(characterId) || !::economy.isInitialized) return ""
+        // Settle an already elapsed, valid shift before reading the balance.
+        DigitalWorldActivityStateStore.settleDueActivity(characterId, now)
+        val wallet = "role:$characterId"
+        val name = MigratedDomainStores.characters.get(characterId).displayName
+        val balance = economy.wallet(wallet, name)
+        val location = locationOf(characterId)
+        val day = now.atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+        val paidToday = economy.hasReceipt(wallet, "work-shift-$wallet-$day") ||
+            economy.hasReceipt(wallet, "community-$wallet-$day")
+        val bag = economy.bagItems(wallet)
+        val stored = economy.storedItems(wallet)
+        val wearing = economy.appearance(wallet, now.toEpochMilli()).clothes.values
+        fun possessions(items: Map<String, Int>) = items.entries.joinToString("、") {
+            "${it.key}×${it.value}"
+        }.ifBlank { "空" }
+        return buildString {
+            appendLine("【本人当前经济与可感知资源｜实时账本，不是记忆或虚构设定】")
+            appendLine("自己的数字手机钱包：本人数字币余额=$balance 数字币（当前可用；不需要猜测）。")
+            val recent = economy.transactionSummary(wallet).take(3)
+            if (recent.isNotEmpty()) appendLine("近期本人收支：" + recent.joinToString("；"))
+            appendLine("随身背包与衣柜：${possessions(bag)}；自己家中收纳：${possessions(stored)}。")
+            appendLine("当前穿戴：${wearing.joinToString("、").ifBlank { "基础衣装" }}。")
+            appendLine(if (paidToday) "今日普通兼职工资已领，今天不能重复领取。"
+                else "今日普通兼职尚未领薪；在岗期间不能同时开始另一班，完成并实际结算才到账。")
+            appendLine("公共兼职信息（可从本人手机查看，不代表已经到场）：" +
+                DigitalWorldEconomy.jobs.joinToString("；") {
+                    "${DigitalWorldPublicPlaces.label(it.place) ?: it.place}(${it.place})：${it.name}(activityId=${it.id})，${it.minutes}分钟/${it.pay}数字币"
+                })
+            when (location) {
+                DigitalWorldPublicPlaces.SHOP -> appendLine("眼前生活商店价签：" +
+                    DigitalWorldEconomy.products.joinToString("、") { "${it.name}${it.price}币" })
+                DigitalWorldPublicPlaces.CAFE -> {
+                    appendLine("眼前咖啡角菜单：" + DigitalWorldEconomy.cafeGoods.joinToString("、") { "${it.name}${it.price}币" } +
+                        "；" + DigitalWorldActivityStateStore.cafeServiceContext(now))
+                }
+                DigitalWorldPublicPlaces.COURTYARD, DigitalWorldPublicPlaces.GAME_HALL ->
+                    appendLine("当前地点的工作：" + DigitalWorldEconomy.workOptions(location).joinToString("；") { "${it.first}=${it.second}" })
+            }
+            if (location == homeLocation(characterId)) appendLine("本人在家，家具需按真实目录付费；" +
+                DigitalFurnitureKind.entries.joinToString("、") { "${DigitalFurnitureCatalog.kindLabel(it)}${DigitalWorldEconomy.furniturePrice(it)}币" })
+            val visible = itemsAtLocation(characterId)
+            if (visible.isNotEmpty()) appendLine("此刻可见家具：" + visible.take(16).joinToString("；") {
+                "${it.name}（itemId=${it.id}，${it.position}）"
+            } + if (visible.size > 16) "；还有${visible.size - 16}件，可通过完整场景取得清单。" else "。")
+            appendLine("这是本人可查看的实际资源，不表示刚刚专门打开了手机或亲自逛过别处。别人的私有余额与库存不可见。")
+            appendLine("若本轮有自己真正想买、想送、想改善生活的具体愿望，结合已知价格、余额和个人开销判断是否值得储蓄、工作或延后；不足时可把具体愿望、所缺金额和后续安排保留到原有持续动机/挂心/日程，按实际工资到账更新。想兼职时可先前往对应真实地点，再选择 use_location 与准确 activityId。也可以不消费、不赚钱，不必每轮产生经济目标；不把游戏下注当成稳定收入。")
+        }.trim()
+    }
+
     internal fun resourceContext(characterId: String): String {
         if (!DigitalLifeProfileStore.isEnabled(characterId)) return ""
         val owned = itemsAtHome(characterId)
@@ -359,15 +415,11 @@ object DigitalWorldStore {
             .toList()
         return buildString {
             appendLine("【数字世界权威状态｜只能据此描述，禁止凭空增加家具、房间或地点】")
-            appendLine("本人数字币余额：${economy.wallet("role:$characterId", MigratedDomainStores.characters.get(characterId).displayName)}；家具按目录价格购买，不能凭空生成。")
-            economy.transactionSummary("role:$characterId").take(4).takeIf { it.isNotEmpty() }?.let { appendLine("近期本人收支：${it.joinToString("；")}") }
+            appendLine(personalEconomyContext(characterId))
             val ownedWallet="role:$characterId"
             economy.giftOrigins(ownedWallet).take(8).takeIf{it.isNotEmpty()}?.let { gifts -> appendLine("本人真实收到的礼物历史："+gifts.joinToString("；"){ "${it.sku}（来自${it.from}，凭证${it.receiptId}）" }) }
             economy.placedGifts(ownedWallet).takeIf{it.isNotEmpty()}?.let { gifts -> appendLine("本人摆出的纪念品："+gifts.joinToString("；"){ "${it.sku}，itemId=${it.id}，位置=${it.position}" }) }
-            appendLine("本人随身物品与衣柜：${economy.bagItems(ownedWallet).entries.joinToString("、"){"${it.key}×${it.value}"}.ifBlank{"暂无商品"}}。")
-            appendLine("本人家中收纳柜：${economy.storedItems(ownedWallet).entries.joinToString("、"){"${it.key}×${it.value}"}.ifBlank{"空"}}。收纳不会丢失所有权；取出后才可享用。回自己家可用 store_world_inventory / retrieve_world_inventory，sku、count、transactionId。")
-            appendLine("收入：每日可自主选择一次兼职，${DigitalWorldEconomy.jobs.joinToString("；"){ "${it.name}=${it.id}，${it.minutes}分钟/${it.pay}数字币" }}。开始工作不等于已领工资，留在实际地点直至结算；提前离开未完成不发工资。在岗居民另按真实到岗时段180；真实竞技胜者150。可以为了本人喜欢的食物、服饰、家居、送礼和娱乐而储蓄或工作，也可选择不工作。")
-            appendLine("本人当前穿戴：${economy.appearance("role:$characterId").clothes.values.joinToString("、").ifBlank { "基础衣装" }}。已拥有的服饰可用 digital_world_action(worldAction=wear_world_item,sku=物品确切名称,mode=equip或remove)，只能使用真实拥有的物品。食物可用 consume_world_item,sku=真实名称,finish=true或false（一次一口）；纪念品在自己家可用 place_world_item,sku=真实名称。")
+            appendLine("回自己家可用 store_world_inventory / retrieve_world_inventory；已拥有的服饰可用 wear_world_item，食物可用 consume_world_item，纪念品可在自己家 place_world_item。所有动作以实际库存和回执为准。")
             appendLine("主人有独立家园（$OWNER_HOME_CODE），赠送家具使用 gift_home_furniture、styleId、transactionId；家具目录：${DigitalFurnitureCatalog.styles.joinToString("、") { "${it.id}=${it.displayName}" }}。")
             appendLine("家具价格：${DigitalFurnitureKind.entries.joinToString("、") { "${DigitalFurnitureCatalog.kindLabel(it)}=${DigitalWorldEconomy.furniturePrice(it)}" }} 数字币。")
             appendLine("当前位置：${locationLabel(locationOf(characterId))}")

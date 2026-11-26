@@ -49,7 +49,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/VoiceWakeSettings.kt",
-        "line": 29
+        "line": 41
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ExpeditionRules.kt",
@@ -89,7 +89,7 @@
     "stop": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CallAudioInput.kt",
-        "line": 210
+        "line": 212
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CallAudioRoute.kt",
@@ -1337,7 +1337,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LocalWhisperModels.kt",
-        "line": 40
+        "line": 60
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StickerLibraryStore.kt",
@@ -3719,13 +3719,13 @@
     "Model": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LocalWhisperModels.kt",
-        "line": 20
+        "line": 23
       }
     ],
     "from": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LocalWhisperModels.kt",
-        "line": 25
+        "line": 28
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveReview.kt",
@@ -3747,7 +3747,7 @@
     "selected": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LocalWhisperModels.kt",
-        "line": 28
+        "line": 31
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExpressionPreferences.kt",
@@ -3758,22 +3758,28 @@
         "line": 41
       }
     ],
+    "selectForWake": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/LocalWhisperModels.kt",
+        "line": 47
+      }
+    ],
     "installedFile": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LocalWhisperModels.kt",
-        "line": 37
+        "line": 57
       }
     ],
     "simplifiedChinese": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LocalWhisperModels.kt",
-        "line": 103
+        "line": 124
       }
     ],
     "runtimeError": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LocalWhisperModels.kt",
-        "line": 115
+        "line": 136
       }
     ],
     "LuluVoiceSettingsScreen": [
@@ -27953,8 +27959,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CallAudioInput.kt",
-      "lines": 230,
-      "sha256": "1e3d43c080dcb345a049a73cc5e03187f957a0a9d056ad10d5f98ad45742aa40",
+      "lines": 232,
+      "sha256": "a3b8ca5a44253967b51e04c4a9d9b513ad0c842419e5c01cada8d34400e9547d",
       "symbols": [
         {
           "name": "start",
@@ -27966,7 +27972,7 @@
         },
         {
           "name": "stop",
-          "line": 210
+          "line": 212
         }
       ]
     },
@@ -30189,36 +30195,40 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LocalWhisperModels.kt",
-      "lines": 127,
-      "sha256": "caba2d91ffd76c9c3779f3de35cb3b43bc7c703a02b620f7a6687266dfaf19e2",
+      "lines": 148,
+      "sha256": "0cb330dd2f07edfb6996fc69dd50ecb32fddccc1616dfe3a4f3d32bdeebdeebf",
       "symbols": [
         {
           "name": "Model",
-          "line": 20
+          "line": 23
         },
         {
           "name": "from",
-          "line": 25
-        },
-        {
-          "name": "selected",
           "line": 28
         },
         {
+          "name": "selected",
+          "line": 31
+        },
+        {
+          "name": "selectForWake",
+          "line": 47
+        },
+        {
           "name": "installedFile",
-          "line": 37
+          "line": 57
         },
         {
           "name": "remove",
-          "line": 40
+          "line": 60
         },
         {
           "name": "simplifiedChinese",
-          "line": 103
+          "line": 124
         },
         {
           "name": "runtimeError",
-          "line": 115
+          "line": 136
         }
       ]
     },
@@ -30615,7 +30625,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluOnboardingGuideScreen.kt",
       "lines": 740,
-      "sha256": "353c32137e779196a50fde160179c4a23a5002db989f9adb01a78b2511787347",
+      "sha256": "566a7fbe6fecf344de7b7d2e84b195bc6b263809aff1572838b78149e354358f",
       "symbols": []
     },
     {
@@ -32723,8 +32733,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/VoiceCallSettings.kt",
-      "lines": 303,
-      "sha256": "f4f178a7be99df7d589b9264d0be79bc944d0b7371b1db13a72f6713b2bb6506",
+      "lines": 304,
+      "sha256": "3fea81031eaaa90785158996340054d5a3c22608dba97349209c6147d42ba1a3",
       "symbols": []
     },
     {
@@ -32910,8 +32920,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/VoiceWakeService.kt",
-      "lines": 260,
-      "sha256": "d7a4a091a328682cea0c829479c68ec94c02bdfc21f762f97deed2545a096b68",
+      "lines": 297,
+      "sha256": "f09e99044e234fd4c3dc21f57c707d2389514dc32de3fd92464a5f3b826c4a30",
       "symbols": [
         {
           "name": "VoiceWakeService",
@@ -32921,12 +32931,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/VoiceWakeSettings.kt",
-      "lines": 93,
-      "sha256": "5a645b31780a838ace665187bd31d90fa84c3cd52f1ec755a2642e3de242ab4b",
+      "lines": 152,
+      "sha256": "325ab86633e39a65133525dccec60b6df35f0018168bd0e830c204ef37dc4b8a",
       "symbols": [
         {
           "name": "start",
-          "line": 29
+          "line": 41
         }
       ]
     },
