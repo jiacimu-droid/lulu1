@@ -14,6 +14,10 @@ internal object CharacterAccountabilityContext {
     fun prompt(characterId: String, now: Instant = Instant.now(), includeActiveDetails: Boolean = true): String {
         val tasks = CommitmentTaskStore.snapshot(characterId)
             .filter { it.status != CommitmentTaskStatus.Cancelled }
+            .filter { it.isCurrentResponsibility(now) ||
+                (!it.status.isActive() && it.dueAt?.let { due ->
+                    !due.isBefore(now.minusSeconds(24 * 60 * 60L))
+                } != false && !it.updatedAt.isBefore(now.minusSeconds(24 * 60 * 60L))) }
             .filter { includeActiveDetails || !it.status.isActive() }
             // Old one-off reminders must not push the current duty out of
             // the model's visible responsibility context.
