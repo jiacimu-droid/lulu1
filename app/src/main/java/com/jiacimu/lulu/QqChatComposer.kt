@@ -293,9 +293,27 @@ internal fun QqChatComposer(
             // Keep their original callbacks and private/group visibility.
             val actions = buildList<@Composable (Modifier) -> Unit> {
                 add { cell ->
-                    QqComposerTool("图片", Icons.Outlined.AddPhotoAlternate, cell) {
+                    QqComposerTool(
+                        if (receiving) "停止回复" else "催回复",
+                        if (receiving) Icons.Outlined.StopCircle else Icons.Outlined.MarkChatRead,
+                        cell,
+                    ) {
                         showTools = false
-                        imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        if (receiving) onStop() else onWakeOrReply(QqComposerPayload(""))
+                    }
+                }
+                add { cell ->
+                    QqComposerTool("电话", Icons.Outlined.Call, cell) {
+                        showTools = false
+                        onCall()
+                    }
+                }
+                if (!groupMode) {
+                    if (onVideoCall != null) add { cell ->
+                        QqComposerTool("视频", Icons.Outlined.Videocam, cell) {
+                            showTools = false
+                            onVideoCall()
+                        }
                     }
                 }
                 add { cell ->
@@ -332,18 +350,18 @@ internal fun QqChatComposer(
                             Text("模型", fontSize = 11.sp, color = QqMuted, maxLines = 1)
                         }
                 }
+                add { cell ->
+                    QqComposerTool("图片", Icons.Outlined.AddPhotoAlternate, cell) {
+                        showTools = false
+                        imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    }
+                }
                 if (groupMode) {
                     add { cell ->
                         QqComposerTool("@成员", Icons.Outlined.AlternateEmail, cell) {
                             showTools = false
                             onMention()
                         }
-                    }
-                }
-                add { cell ->
-                    QqComposerTool("电话", Icons.Outlined.Call, cell) {
-                        showTools = false
-                        onCall()
                     }
                 }
                 if (!groupMode) {
@@ -359,12 +377,6 @@ internal fun QqChatComposer(
                             onGift()
                         }
                     }
-                    if (onVideoCall != null) add { cell ->
-                        QqComposerTool("视频", Icons.Outlined.Videocam, cell) {
-                            showTools = false
-                            onVideoCall()
-                        }
-                    }
                     if (onWatchTogether != null) add { cell ->
                         QqComposerTool("一起看", Icons.Outlined.Theaters, cell) {
                             showTools = false
@@ -376,16 +388,6 @@ internal fun QqChatComposer(
                             showTools = false
                             onListenTogether()
                         }
-                    }
-                }
-                add { cell ->
-                    QqComposerTool(
-                        if (receiving) "停止回复" else "催回复",
-                        if (receiving) Icons.Outlined.StopCircle else Icons.Outlined.MarkChatRead,
-                        cell,
-                    ) {
-                        showTools = false
-                        if (receiving) onStop() else onWakeOrReply(QqComposerPayload(""))
                     }
                 }
             }

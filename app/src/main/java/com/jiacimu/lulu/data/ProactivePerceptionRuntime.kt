@@ -1601,7 +1601,10 @@ object ProactivePerceptionRuntime {
             initialDecision == null -> "action字段无法识别"
             else -> ""
         }
+        val firstReplyMetadata = com.jiacimu.lulu.structuredReplyFailureMetadata(
+            result.finishReason, result.text.length, result.outputTokens)
         var correctionFailure = ""
+        var correctionMetadata = "未发起"
         val recoveredDecision = if (needsCorrection &&
             (onlineUnread.text.isNotBlank() || missingBuildFields.isNotEmpty() ||
                 missingPlanFields.isNotEmpty() || missingPhoneVerb)) {
@@ -1643,7 +1646,11 @@ object ProactivePerceptionRuntime {
                 connectionOverride = connection,
             ).onFailure { failure ->
                 correctionFailure = "补正请求失败：${failure::class.java.simpleName}"
-            }.getOrNull()?.text?.let { rawCorrection ->
+                correctionMetadata = "未获得有效响应"
+            }.getOrNull()?.let { correctionReply ->
+                correctionMetadata = com.jiacimu.lulu.structuredReplyFailureMetadata(
+                    correctionReply.finishReason, correctionReply.text.length, correctionReply.outputTokens)
+                val rawCorrection = correctionReply.text
                 val candidate = parseDecision(rawCorrection, actionOnly = false)
                 if (missingBuildFields.isNotEmpty()) {
                     // A repair may fill missing fields, but may not silently
@@ -1770,13 +1777,14 @@ object ProactivePerceptionRuntime {
                 // recovery retry the same unread evidence, without charging
                 // the user for a fabricated second life-reflection call.
                 throw IllegalStateException(
-                    "新消息的模型决定无效（$firstFailure；${correctionFailure.ifBlank { "补正仍无效" }}），未读批次保留"
+                    "新消息的模型决定无效（${firstFailure.ifBlank { "格式无效" }}；${correctionFailure.ifBlank { "补正仍无效" }}），" +
+                        "未读批次保留；配置模型=${connection?.model ?: "未提供"}；首轮[$firstReplyMetadata]；补正[$correctionMetadata]"
                 )
             }
             // No valid action means no autonomous choice was made. In the
             // absence of user messages this still requires a bounded recovery
             // rather than becoming another successful "silent" history entry.
-            throw IllegalStateException("后台主动感知未返回有效决定（${firstFailure.ifBlank { "格式无效" }}），等待限次恢复")
+            throw IllegalStateException("后台主动感知未返回有效决定（${firstFailure.ifBlank { "格式无效" }}），等待限次恢复；首轮[$firstReplyMetadata]；补正[$correctionMetadata]")
         }
         // A schema error in the online field does NOT transfer its decision
         // to the executor. Reask the same role once; keep the already chosen

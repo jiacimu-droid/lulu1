@@ -51,6 +51,14 @@ class ChatErrorNoticeTest {
         assertTrue(chatErrorNotice("RESOURCE_EXHAUSTED").contains("资源或配额受限"))
     }
 
+    @Test fun invalidDecisionDistinguishesTruncationFromSchemaFailure() {
+        val metadata = structuredReplyFailureMetadata("length", 420, 0)
+        assertTrue(metadata.contains("输出Token=未提供"))
+        assertTrue(chatErrorNotice("新消息的模型决定无效（JSON不完整）；$metadata").contains("长度上限"))
+        assertTrue(chatErrorNotice("新消息的模型决定无效（action字段无法识别）；finish_reason=stop").contains("action字段无法识别"))
+        assertFalse(structuredReplyFailureMetadata("private text not a protocol marker", 0, 0).contains("private text"))
+    }
+
     @Test fun secretTokensStayRedacted() {
         val hint = chatErrorNotice(
             "已生成决定，但发送阶段未完成：Bearer secret_token_here")
