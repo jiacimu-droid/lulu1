@@ -243,30 +243,16 @@ internal class SkyfallLedger(context: Context, private val clock: () -> java.tim
     }
 
     fun transactionSummary(id: String): List<String> = synchronized(lock) {
-        val rs = receipts(read())
-        rs.keys().asSequence().mapNotNull { key ->
-            val row = rs.optJSONObject(key) ?: return@mapNotNull null
-            if(row.optString("kind")=="storage")return@mapNotNull null
-            val owned = row.optString("owner") == id
-            val received = row.optString("recipient") == id && !owned
-            if (!owned && !received) return@mapNotNull null
-            val label = row.optString("label").ifBlank {
-                when {
-                    received -> "收到礼物 · " + row.optString("sku")
-                    row.has("sku") -> "购买 · " + row.optString("sku")
-                    key.startsWith("duty-") -> "工作工资"
-                    key.startsWith("community-") -> "庭院工作"
-                    key.startsWith("world-win-") -> "竞技奖励"
-                    key.startsWith("world-solo-") -> "单人挑战"
-                    key.startsWith("furniture-") -> "购置家具"
-                    key.startsWith("legacy-") -> "旧资产迁移"
-                    else -> "账户变动"
-                }
-            }
-            val amount = row.optLong("amount")
-            val delta = if (received && row.optString("kind") == "transfer") "  +" + (-amount) else if (received) "" else "  " + (if (amount > 0) "+" else "") + amount
-            row.optLong("at") to (label + delta)
-        }.sortedByDescending { it.first }.take(12).map { it.second }.toList()
+        val db = read()
+        val rows = transactionRows(db, id)
+        val balance = wallets(db).optJSONObject(id)?.optLong("coins")
+        val gap = balance?.let { historicalBalanceGap(id, it, rows) }
+        // Unknown historical provenance is not today's earnings or a verified jump reward.
+        val historyNote = gap?.let { listOf(it.label + "：" + it.delta + " 数字币，来源与日期未知") }.orEmpty()
+        (historyNote + rows.map { row ->
+            val amount = if (row.delta > 0) "  +${row.delta}" else if (row.delta < 0) "  ${row.delta}" else ""
+            row.label + amount
+        }).take(12)
     }
 
     data class WorldTransaction(val id: String, val from: String, val to: String, val label: String,
@@ -275,9 +261,27 @@ internal class SkyfallLedger(context: Context, private val clock: () -> java.tim
 
     fun walletView(id: String, name: String): WorldWalletView = synchronized(lock) {
         val balance = wallet(id, name)
-        val db = read()
+        val rows = transactionRows(read(), id)
+        val gap = historicalBalanceGap(id, balance, rows)
+        WorldWalletView(balance, if (gap == null) rows else rows + gap)
+    }
+
+    /** A read-only reconciliation, never a minted credit or fabricated past receipt. */
+    private fun historicalBalanceGap(id: String, balance: Long, rows: List<WorldTransaction>): WorldTransaction? {
+        val recorded = rows.fold(java.math.BigInteger.ZERO) { total, row ->
+            total.add(java.math.BigInteger.valueOf(row.delta))
+        }
+        val difference = java.math.BigInteger.valueOf(balance).subtract(recorded)
+        if (difference.signum() == 0) return null
+        val delta = runCatching { difference.longValueExact() }.getOrNull() ?: return null
+        return WorldTransaction("historical-balance-gap:$id", id, "", "历史余额差额", delta, 0L,
+            "现有余额与可核对流水的差额；旧流水缺失或账本不完整，来源和日期未知，不是新增收入或支出。",
+            "historical_balance", delta)
+    }
+
+    private fun transactionRows(db: JSONObject, id: String): List<WorldTransaction> {
         val rs = receipts(db)
-        val rows = rs.keys().asSequence().mapNotNull { key ->
+        return rs.keys().asSequence().mapNotNull { key ->
             val row = rs.optJSONObject(key) ?: return@mapNotNull null
             if(row.optString("kind")=="storage")return@mapNotNull null
             val from = row.optString("owner")
@@ -305,7 +309,6 @@ internal class SkyfallLedger(context: Context, private val clock: () -> java.tim
             }
             WorldTransaction(key, from, to, label, delta, row.optLong("at"), row.optString("note"), kind, amount)
         }.sortedByDescending { it.at }.toList()
-        WorldWalletView(balance, rows)
     }
 
     fun transfer(from: String, fromName: String, to: String, toName: String, amount: Long,
