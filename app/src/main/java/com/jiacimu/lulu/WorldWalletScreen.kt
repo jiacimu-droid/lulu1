@@ -4,6 +4,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
@@ -461,7 +462,7 @@ internal fun WorldBodyEditorDialog(walletId:String,onDismiss:()->Unit) {
     var skin by remember(walletId){mutableStateOf(initial.skinTone.takeIf{it in 0..3} ?: (seed/7)%4)}
     var face by remember(walletId){mutableStateOf(initial.faceStyle.takeIf{it in 0..4} ?: 0)}
     AlertDialog(onDismissRequest=onDismiss,title={Text("我的数字身体")},text={
-        Column(verticalArrangement=Arrangement.spacedBy(7.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(7.dp)) {
             Box(Modifier.fillMaxWidth(),contentAlignment=androidx.compose.ui.Alignment.Center){
                 com.jiacimu.lulu.games.GameCharacterPawn(null,"我",false,1f,appearance=initial.copy(hairStyle=hair,hairColor=color,skinTone=skin,faceStyle=face),identity=walletId,coat=Color(0xFFBD8F9F))
             }

@@ -112,7 +112,11 @@ internal fun DrawScope.drawWorldPixelPerson(identity: String, coat: Color,
         if(hairStyle==3)p(Color(0xFFE1C6A7),5,-43+hy,4,2)
     }else if(side){
         stepped(skin,-4,-50+hy,13,if(faceStyle==2)13 else 12);p(skin,8,-45+hy,2,3)
-        p(hair,-7,-52+hy,9,4);p(hair,-7,-48+hy,4,7)
+        when(hairStyle){
+            0,4->{p(hair,-7,-52+hy,9,3);p(hair,-7,-48+hy,4,5)}
+            6,7->{p(hair,-7,-52+hy,7,3);p(hair,-7,-49+hy,3,8)}
+            else->{p(hair,-7,-52+hy,11,4);p(hair,-7,-48+hy,4,7)}
+        }
         val eyeH=when(faceStyle){1->4;2,4->1;else->3}
         p(ink,5,-47+hy,2,eyeH);if(eyeH>1)p(Color.White,5,-47+hy,1,1)
         p(Color(0xFFD38E87),5,-42+hy,3,1);p(shade(skin,.83f),2,-39+hy,5,1)
