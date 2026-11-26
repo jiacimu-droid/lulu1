@@ -47,7 +47,6 @@ class VoiceWakeService : Service() {
     private val input = CallAudioInput(scope)
     private var inference: Job? = null
     private var target = ""
-    private var phrase = ""
     private var roleName = ""
     @Volatile private var armed = false
     @Volatile private var waiting = false
@@ -124,6 +123,7 @@ class VoiceWakeService : Service() {
 
     private fun arm() {
         if (armed || waiting || !mutableRunning.value) return
+        if (VoiceWakeConfig.targets(this).isEmpty()) { stopSelf(); return }
         val model = LocalWhisperModels.selected(this)
         if (LocalWhisperModels.installedFile(this, model) == null ||
             ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
