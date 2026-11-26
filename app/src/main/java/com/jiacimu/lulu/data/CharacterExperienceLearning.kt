@@ -38,6 +38,27 @@ internal object CharacterExperienceLearning {
         val requestEvidenceId: String = "", val operation: String = "",
         val backingEvidenceId: String = "", val causeRevision: Long = 0)
 
+    // One registered tool can represent several independently learned abilities.
+    internal fun methodKey(tool: String, operation: String): String =
+        "$tool|${operation.trim()}"
+
+    internal fun operationLabel(args: JSONObject?, characterId: String): String {
+        if (args == null) return ""
+        val parts = listOf("op", "action", "command", "worldAction", "area", "gameId", "kind")
+            .mapNotNull { key ->
+                args.optString(key).takeIf { it.isNotBlank() }?.let { "$key=${it.take(40)}" }
+            }.toMutableList()
+        if (args.optString("worldAction") == "buy_world_item") {
+            val target = args.optString("targetCharacterId").trim()
+            parts += "recipient=" + when (target) {
+                "", characterId -> "self"
+                "user" -> "user"
+                else -> "known_role"
+            }
+        }
+        return parts.joinToString("，")
+    }
+
     /** A deferred result is linked to the original request; merely queueing a job does not count. */
     fun receipt(event: SharedTimelineEvent): Receipt? {
         if (event.source == "screen-consent" && event.taskId.isNotBlank() &&
@@ -97,11 +118,7 @@ internal object CharacterExperienceLearning {
                 !ToolExecutionStatus.completed(result)) return null
         } else if (status !in setOf("failed", "denied", "requested_unverified", "unverified", "cancelled")) return null
         val args = runCatching { JSONObject(root.optString("fingerprint").substringAfter(':')) }.getOrNull()
-        val operation = args?.let { choice ->
-            listOf("op", "action", "command", "worldAction", "area", "gameId", "kind").mapNotNull { key ->
-                choice.optString(key).takeIf { it.isNotBlank() }?.let { "$key=${it.take(40)}" }
-            }.joinToString("，")
-        }.orEmpty()
+        val operation = operationLabel(args, event.characterId)
         val backing = if (!success) "" else result.optString("evidenceId").takeUnless { it == event.id }.orEmpty()
         val scopedBacking = if (tool in groupDeliveryTools && backing.isNotBlank() && !backing.endsWith(":group:${event.characterId}"))
             "$backing:group:${event.characterId}" else backing
@@ -281,10 +298,10 @@ internal object CharacterExperienceLearning {
     fun recentContext(characterId: String, excluded: Set<String> = emptySet()): String {
         val events = SharedExperienceTimeline.recentToolResults(characterId, Instant.now(), 64)
         val newest = eligible(characterId, events, excluded)
-        val attempts = (newest.distinctBy { receipt(it)?.tool } + newest)
+        val attempts = (newest.distinctBy { receipt(it)?.let { r -> methodKey(r.tool, r.operation) } } + newest)
             .distinctBy { it.id }.take(4).asReversed()
         val recent = if (attempts.isEmpty()) "" else
-            "【最近工具尝试】回执可供当前行动参考。\n" + renderAttempts(attempts)
+            "【最近工具尝试】这些是自己用过的具体能力；按想达到的效果想起适用办法，失败可换办法，历史成功不代表当前授权。\n" + renderAttempts(attempts)
         val routes = eligible(characterId,
             SharedExperienceTimeline.recentNavigationResults(characterId, Instant.now()), excluded)
         return listOf(recent, navigationContext(routes)).filter(String::isNotBlank).joinToString("\n")
