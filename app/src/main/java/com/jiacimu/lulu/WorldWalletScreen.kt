@@ -310,6 +310,10 @@ internal fun WorldOwnerWalletDialog(onDismiss: () -> Unit) {
 
 @Composable
 internal fun WorldOwnerHomeItemsDialog(onDismiss: () -> Unit, initialMode:Int=0, onAction:(String)->Unit = {}) {
+    if (initialMode == 2) {
+        WorldEconomyShopDialog(onDismiss = onDismiss, initialTab = 4)
+        return
+    }
     val context = LocalContext.current
     val ledger = remember(context) { SkyfallLedger(context) }
     val rev by SkyfallLedger.revisions.collectAsState()
@@ -331,13 +335,11 @@ internal fun WorldOwnerHomeItemsDialog(onDismiss: () -> Unit, initialMode:Int=0,
     var message by remember { mutableStateOf("") }
     var editId by remember { mutableStateOf<String?>(null) }
     var position by remember { mutableStateOf("") }
-    var buying by remember { mutableStateOf<String?>(null) }
-    val balance = remember(rev) { ledger.wallet("user", "你") }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(if(mode == 3) "我的衣柜" else "我的家 · 物品") },
+     AlertDialog(onDismissRequest = onDismiss, title = { Text(if(mode == 3) "我的衣柜" else "我的家 · 物品") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("背包", "家具", "买家具", "衣柜","礼物记录","收纳柜").forEachIndexed { index, title ->
+                    listOf(0 to "背包", 1 to "家具", 3 to "衣柜", 4 to "礼物记录", 5 to "收纳柜").forEach { (index, title) ->
                         FilterChip(selected = mode == index, onClick = { mode = index }, label = { Text(title) })
                     }
                 }
@@ -442,16 +444,7 @@ internal fun WorldOwnerHomeItemsDialog(onDismiss: () -> Unit, initialMode:Int=0,
                                 }
                             }
                         }
-                        else -> {
-                            item { Text("可用余额 $balance 数字币") }
-                            items(DigitalFurnitureCatalog.styles, key = { it.id }) { style ->
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    FurnitureSticker(com.jiacimu.lulu.data.DigitalWorldItem("preview",DigitalWorldStore.OWNER_HOME_ID,style.id,style.displayName,style.displayName,"",Instant.EPOCH,Instant.EPOCH),style,preview=true)
-                                    Column(Modifier.weight(1f)) { Text(style.displayName); Text("${DigitalWorldEconomy.furniturePrice(style.kind)} 数字币", fontSize = 11.sp) }
-                                    TextButton(enabled = balance >= DigitalWorldEconomy.furniturePrice(style.kind), onClick = { buying = style.id }) { Text("购买") }
-                                }
-                            }
-                        }
+                        else -> Unit
                     }
                 }
             }
@@ -464,15 +457,7 @@ internal fun WorldOwnerHomeItemsDialog(onDismiss: () -> Unit, initialMode:Int=0,
                 runCatching { DigitalWorldStore.arrangeOwnerFurniture(id, position) }.onSuccess { message = "已保存摆放位置"; editId = null }.onFailure { message = it.message.orEmpty() }
             }) { Text("保存") } }, dismissButton = { TextButton(onClick = { editId = null }) { Text("取消") } })
     }
-    buying?.let { id ->
-        val style = DigitalFurnitureCatalog.styles.first { it.id == id }
-        val request = remember(id) { UUID.randomUUID().toString() }
-        AlertDialog(onDismissRequest = { buying = null }, title = { Text("购买${style.displayName}") },
-            text = { Text("支付 ${DigitalWorldEconomy.furniturePrice(style.kind)} 数字币并送到我的家？") },
-            confirmButton = { TextButton(onClick = {
-                runCatching { DigitalWorldStore.buyOwnerFurniture(id, request) }.onSuccess { message = "家具已送到家"; buying = null }.onFailure { message = it.message.orEmpty() }
-            }) { Text("确认购买") } }, dismissButton = { TextButton(onClick = { buying = null }) { Text("取消") } })
-    }
+
 }
 
 

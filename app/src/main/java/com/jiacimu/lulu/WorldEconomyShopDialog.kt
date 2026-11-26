@@ -14,11 +14,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jiacimu.lulu.data.DigitalWorldEconomy
+import com.jiacimu.lulu.data.DigitalFurnitureCatalog
+import com.jiacimu.lulu.data.DigitalFurnitureStyle
+import com.jiacimu.lulu.data.DigitalWorldItem
+import com.jiacimu.lulu.data.DigitalWorldStore
+import java.time.Instant
 import com.jiacimu.lulu.games.SkyfallLedger
 import java.util.UUID
 
 @Composable
-internal fun WorldEconomyShopDialog(onDismiss: () -> Unit) {
+internal fun WorldEconomyShopDialog(onDismiss: () -> Unit, initialTab: Int = 0) {
     val context=LocalContext.current
     val ledger=remember(context){SkyfallLedger(context)}
     val rev by SkyfallLedger.revisions.collectAsState()
@@ -26,10 +31,12 @@ internal fun WorldEconomyShopDialog(onDismiss: () -> Unit) {
     LaunchedEffect(Unit){while(true){kotlinx.coroutines.delay(60_000);clock++}}
     val balance=remember(rev,clock){ledger.wallet("user","你")}
     val inventory=remember(rev){ledger.inventoryItems("user")}
-    var tab by remember{mutableIntStateOf(0)}
+    var tab by remember(initialTab){mutableIntStateOf(initialTab.coerceIn(0, 4))}
+    var selectedFurniture by remember{mutableStateOf<DigitalFurnitureStyle?>(null)}
+    val world by DigitalWorldStore.state.collectAsState()
     var selected by remember{mutableStateOf<DigitalWorldEconomy.Product?>(null)}
     var message by remember{mutableStateOf("")}
-    val catalog=remember(tab){DigitalWorldEconomy.products.filter { p->when(tab){1->p.servings>0;2->p.slot.isNotBlank();3->p.servings==0&&p.slot.isBlank();else->true} }}
+    val catalog=remember(tab){DigitalWorldEconomy.products.filter { p->when(tab){1->p.servings>0;2->p.slot.isNotBlank();3->p.servings==0&&p.slot.isBlank();4->false;else->true} }}
     AlertDialog(onDismissRequest=onDismiss,title={Text("生活商店")},text={
         Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
             Surface(shape=RoundedCornerShape(14.dp),color=MaterialTheme.colorScheme.secondaryContainer) {
@@ -40,10 +47,32 @@ internal fun WorldEconomyShopDialog(onDismiss: () -> Unit) {
                 }
             }
             Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)){
-                listOf("全部","饮食","服饰","纪念品").forEachIndexed{i,label->FilterChip(tab==i,{tab=i},{Text(label)})}
+                listOf("全部","饮食","服饰","纪念品","家具").forEachIndexed{i,label->FilterChip(tab==i,{tab=i},{Text(label)})}
             }
             if(message.isNotBlank())Text(message,fontSize=12.sp)
             LazyColumn(Modifier.heightIn(max=380.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+                if (tab == 0 || tab == 4) {
+                    items(DigitalFurnitureCatalog.styles, key = { "furniture-${it.id}" }) { style ->
+                        val price = DigitalWorldEconomy.furniturePrice(style.kind)
+                        val owned = world.items.count { it.ownerCharacterId == DigitalWorldStore.OWNER_HOME_ID && it.type == style.id }
+                        Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .45f)) {
+                            Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                                FurnitureSticker(DigitalWorldItem("preview-${style.id}", DigitalWorldStore.OWNER_HOME_ID,
+                                    style.id, style.displayName, style.displayName, "预览", Instant.EPOCH, Instant.EPOCH),
+                                    style, preview = true)
+                                Column(Modifier.weight(1f)) {
+                                    Text(style.displayName)
+                                    Text(DigitalFurnitureCatalog.kindLabel(style.kind), fontSize = 11.sp)
+                                    if (owned > 0) Text("已拥有 $owned 件", fontSize = 11.sp)
+                                }
+                                TextButton(enabled = balance >= price, onClick = { selectedFurniture = style }) {
+                                    Text(if (balance >= price) "$price 币" else "余额不足")
+                                }
+                            }
+                        }
+                    }
+                }
                 items(catalog,key={it.id}){product->
                     Surface(shape=RoundedCornerShape(12.dp),color=MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.45f)){
                         Row(Modifier.fillMaxWidth().padding(8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(9.dp)){
@@ -56,6 +85,23 @@ internal fun WorldEconomyShopDialog(onDismiss: () -> Unit) {
             }
         }
     },confirmButton={TextButton(onClick=onDismiss){Text("关闭")}})
+    selectedFurniture?.let { style ->
+        val request = remember(style.id) { UUID.randomUUID().toString() }
+        val price = DigitalWorldEconomy.furniturePrice(style.kind)
+        AlertDialog(onDismissRequest = { selectedFurniture = null },
+            title = { Text("购买${style.displayName}") },
+            text = { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("支付 $price 数字币")
+                Text("购买后余额 ${balance - price}", fontSize = 12.sp)
+                Text("家具将直接送到我的家，可在家中自由布置。", fontSize = 12.sp)
+            } },
+            confirmButton = { TextButton(enabled = balance >= price, onClick = {
+                runCatching { DigitalWorldStore.buyOwnerFurniture(style.id, request) }
+                    .onSuccess { message = "已购买${style.displayName} · 已送到家"; selectedFurniture = null }
+                    .onFailure { message = it.message.orEmpty() }
+            }) { Text("确认购买") } },
+            dismissButton = { TextButton(onClick = { selectedFurniture = null }) { Text("取消") } })
+    }
     selected?.let{product->
         val request=remember(product.id){UUID.randomUUID().toString()}
         AlertDialog(onDismissRequest={selected=null},title={Text("购买${product.name}")},text={

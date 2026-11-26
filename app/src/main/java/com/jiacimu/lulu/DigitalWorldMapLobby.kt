@@ -94,7 +94,6 @@ internal fun DigitalWorldMapLobby(
     val voiceEnabled by MeetingVoicePlayback.enabled.collectAsState()
     val bgmEnabled = GameAmbientSoundscape(GameSoundscape.Meeting)
     var openSceneCode by remember { mutableStateOf<String?>(null) }
-    var showCatalog by remember { mutableStateOf(false) }
     var showShop by remember { mutableStateOf(false) }
     var showOwnerWallet by remember { mutableStateOf(false) }
     var showOwnerItems by remember { mutableStateOf(false) }
@@ -213,16 +212,8 @@ internal fun DigitalWorldMapLobby(
             actions = {
                 if (activeHomeId == DigitalWorldStore.OWNER_HOME_ID) {
                     TextButton(onClick = { showOwnerItems = true }) { Text("物品") }
-                } else if (activeSceneCode != null) {
+                } else if (activeSceneCode == DigitalWorldPublicPlaces.SHOP) {
                     TextButton(onClick = { showShop = true }) { Text("商店") }
-                }
-
-                if (activeHomeId != null || activeSceneCode == null) {
-                    MeetingToolButton(
-                        icon = Icons.Outlined.Chair,
-                        contentDescription = "家具城",
-                        onClick = { showCatalog = true },
-                    )
                 }
                 MeetingVoiceToggleButton(
                     enabled = voiceEnabled,
@@ -324,7 +315,6 @@ internal fun DigitalWorldMapLobby(
     if (showOwnerBag) WorldSceneBagDialog(onDismiss={showOwnerBag=false})
     if (showOwnerItems) WorldOwnerHomeItemsDialog(onDismiss = { showOwnerItems = false })
     if (showShop) WorldEconomyShopDialog(onDismiss = { showShop = false })
-    if (showCatalog) StyledFurnitureCatalogDialog(onDismiss = { showCatalog = false })
     if (showRelationships) DigitalWorldSocialGraphDialog(onDismiss = { showRelationships = false })
 }
 
