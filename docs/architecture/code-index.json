@@ -935,7 +935,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluLocationProvider.kt",
-        "line": 116
+        "line": 131
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt",
@@ -2365,7 +2365,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
-        "line": 48
+        "line": 52
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt",
@@ -10447,7 +10447,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
-        "line": 53
+        "line": 58
       }
     ],
     "tasks": [
@@ -20419,31 +20419,37 @@
     "inspection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
-        "line": 36
+        "line": 40
       }
     ],
     "hasKey": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
-        "line": 50
+        "line": 54
+      }
+    ],
+    "webMode": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
+        "line": 55
       }
     ],
     "disable": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
-        "line": 61
+        "line": 72
       }
     ],
     "signingSha1": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
-        "line": 76
+        "line": 87
       }
     ],
     "cached": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
-        "line": 86
+        "line": 97
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/UserMessageFavoritesTest.kt",
@@ -20453,19 +20459,19 @@
     "area": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
-        "line": 97
+        "line": 108
       }
     ],
     "readableAddress": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
-        "line": 106
+        "line": 117
       }
     ],
     "addressGranularity": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
-        "line": 110
+        "line": 121
       }
     ],
     "Action": [
@@ -20797,7 +20803,7 @@
     "bestSystemLocation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluLocationProvider.kt",
-        "line": 106
+        "line": 121
       }
     ],
     "observation": [
@@ -27039,7 +27045,7 @@
     "LuluAmapLocationPolicyTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/system/LuluAmapLocationPolicyTest.kt",
-        "line": 5
+        "line": 8
       }
     ],
     "LuluAppLockAttemptTest": [
@@ -30464,8 +30470,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluCapabilitiesScreen.kt",
-      "lines": 873,
-      "sha256": "a8e6f6d12e0b30b37cd5c8ba3a06805d4c356c420f4927b1ccc4fbcb2ba1f7bd",
+      "lines": 882,
+      "sha256": "c919502ef834af15da79f432012e561f6f3cd3d8e9a03fb078517ebfa9c53cb4",
       "symbols": [
         {
           "name": "LuluCapabilitiesScreen",
@@ -30608,7 +30614,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluFirstRunAgreement.kt",
       "lines": 187,
-      "sha256": "eb617e995da3e903c6437309678b60eb9780e6af37d0cf40cd4952cbcee251ae",
+      "sha256": "9678c26e4c297568cc34773b69be21a38986f30317d441a91f28cf72997985a2",
       "symbols": [
         {
           "name": "accepted",
@@ -30687,7 +30693,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluOnboardingGuideScreen.kt",
       "lines": 740,
-      "sha256": "566a7fbe6fecf344de7b7d2e84b195bc6b263809aff1572838b78149e354358f",
+      "sha256": "6f5d41d1b00a8c2180e4456e72ad074ba662e4afb3e6a6188355d5ff46554bf0",
       "symbols": []
     },
     {
@@ -47826,48 +47832,52 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
-      "lines": 266,
-      "sha256": "0acb4eef9bff5675b1160733f68db8e13c617c726860593234f35b1dd860c256",
+      "lines": 370,
+      "sha256": "0fa8a9dbae3c14085a3f018532777225f371bb29426f8bee0bf120e339343c89",
       "symbols": [
         {
           "name": "inspection",
-          "line": 36
+          "line": 40
         },
         {
           "name": "enabled",
-          "line": 48
+          "line": 52
         },
         {
           "name": "hasKey",
-          "line": 50
+          "line": 54
+        },
+        {
+          "name": "webMode",
+          "line": 55
         },
         {
           "name": "configure",
-          "line": 53
+          "line": 58
         },
         {
           "name": "disable",
-          "line": 61
+          "line": 72
         },
         {
           "name": "signingSha1",
-          "line": 76
+          "line": 87
         },
         {
           "name": "cached",
-          "line": 86
-        },
-        {
-          "name": "area",
           "line": 97
         },
         {
+          "name": "area",
+          "line": 108
+        },
+        {
           "name": "readableAddress",
-          "line": 106
+          "line": 117
         },
         {
           "name": "addressGranularity",
-          "line": 110
+          "line": 121
         }
       ]
     },
@@ -48220,8 +48230,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluLocationProvider.kt",
-      "lines": 122,
-      "sha256": "1ec0955b8de987d6d1a98162b08d8408232a9d4a63b5701c996aa32013bcbdd2",
+      "lines": 137,
+      "sha256": "d58e47558a8970da4d89321e49d4ab41bf8152deedb347b47548cfad07fa8266",
       "symbols": [
         {
           "name": "LuluLocationProvider",
@@ -48249,11 +48259,11 @@
         },
         {
           "name": "bestSystemLocation",
-          "line": 106
+          "line": 121
         },
         {
           "name": "label",
-          "line": 116
+          "line": 131
         }
       ]
     },
@@ -57324,12 +57334,12 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/system/LuluAmapLocationPolicyTest.kt",
-      "lines": 21,
-      "sha256": "a6eae18ec5de37f300cd71233e22775f37ee9a6629e14cf7dd38ec67265faf8c",
+      "lines": 42,
+      "sha256": "6c44f53e2e14f6ecd74500f38568217fa10075846f2ef03a106bd122a69cdd3b",
       "symbols": [
         {
           "name": "LuluAmapLocationPolicyTest",
-          "line": 5
+          "line": 8
         }
       ]
     },
