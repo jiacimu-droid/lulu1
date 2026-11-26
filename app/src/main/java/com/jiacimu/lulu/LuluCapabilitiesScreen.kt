@@ -747,6 +747,7 @@ private fun AmapLocationSettingsCard() {
     val enabled = remember(revision) { LuluAmapLocation.enabled(context) }
     val sha1 = remember(context) { LuluAmapLocation.signingSha1(context) }
     var draft by remember { mutableStateOf("") }
+    var webMode by remember(revision) { mutableStateOf(!enabled || LuluAmapLocation.webMode(context)) }
     var consent by remember { mutableStateOf(false) }
     var testing by remember { mutableStateOf(false) }
     var expanded by remember { mutableStateOf(!enabled) }
@@ -764,12 +765,20 @@ private fun AmapLocationSettingsCard() {
             Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable { expanded = !expanded }, verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("高德地图定位", fontWeight = FontWeight.SemiBold, color = CapabilityInk)
-                    Text(if (enabled) "已启用" else "未配置", color = CapabilityMuted, fontSize = 12.sp)
+                    Text(if (enabled) (if (LuluAmapLocation.webMode(context)) "已启用 · Web 服务" else "已启用 · Android SDK") else "未配置", color = CapabilityMuted, fontSize = 12.sp)
                 }
                 Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, tint = CapabilityMuted)
             }
             if (expanded) {
-            SelectionContainer {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(modifier = Modifier.weight(1f), enabled = !testing, onClick = { webMode = true }) {
+                    Text(if (webMode) "✓ Web 服务" else "Web 服务")
+                }
+                OutlinedButton(modifier = Modifier.weight(1f), enabled = !testing, onClick = { webMode = false }) {
+                    Text(if (!webMode) "✓ Android SDK" else "Android SDK")
+                }
+            }
+            if (!webMode) SelectionContainer {
                 Column {
                     Text("包名：${context.packageName}", fontSize = 12.sp)
                     Text("SHA-1：${sha1.ifBlank { "读取失败" }}", fontSize = 12.sp)
@@ -780,7 +789,7 @@ private fun AmapLocationSettingsCard() {
             } }) { Text("申请 Key") }
             OutlinedTextField(value = draft, onValueChange = { draft = it }, singleLine = true,
                 visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(),
-                label = { Text(if (enabled) "更换 Android SDK Key" else "Android SDK Key") })
+                label = { Text(if (webMode) "Web 服务 Key" else "Android SDK Key") })
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Button(enabled = draft.isNotBlank() && !testing, onClick = { consent = true }) { Text("保存并启用") }
                 if (enabled) TextButton(onClick = {
@@ -795,7 +804,7 @@ private fun AmapLocationSettingsCard() {
                 scope.launch {
                     try {
                         val fix = LuluLocationProvider.freshLocation(context)
-                        notice = if (fix != null) "本次定位已完成" else "本次定位失败"
+                        notice = if (fix == null) "本次定位失败" else if (LuluAmapLocation.readableAddress(fix).isBlank()) "已获取坐标，地址未解析" else "已获取角色可读地址"
                         inspectionExpanded = true
                         inspectionClock++
                     } finally { testing = false }
@@ -816,7 +825,7 @@ private fun AmapLocationSettingsCard() {
                         scope.launch {
                             try {
                                 val fix = LuluLocationProvider.freshLocation(context)
-                                notice = if (fix != null) "本次定位已完成" else "本次定位失败"
+                                notice = if (fix == null) "本次定位失败" else if (LuluAmapLocation.readableAddress(fix).isBlank()) "已获取坐标，地址未解析" else "已获取角色可读地址"
                                 inspectionClock++
                             } finally { testing = false }
                         }
@@ -852,17 +861,17 @@ private fun AmapLocationSettingsCard() {
         }
     }
     if (consent) AlertDialog(onDismissRequest = { consent = false },
-        title = { Text("授权高德定位 SDK") },
+        title = { Text(if (webMode) "授权高德 Web 地址服务" else "授权高德定位 SDK") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("高德开放平台定位 SDK（北京高德图强科技有限公司）用于定位与地址识别；可能处理精确/粗略位置、GNSS、Wi-Fi、基站、IP、传感器、设备及应用信息和设备标识。数据可能由高德服务处理，并非仅本地。可在此关闭并删除 Key 或撤回系统定位权限。")
+                Text(if (webMode) "使用手机定位获取坐标，并通过 HTTPS 将坐标和 Web 服务 Key 发送给高德开放平台进行坐标转换及地址解析。不启动高德定位 SDK。可随时关闭并删除 Key 或撤回系统定位权限。" else "高德开放平台定位 SDK（北京高德图强科技有限公司）用于定位与地址识别；可能处理精确/粗略位置、GNSS、Wi-Fi、基站、IP、传感器、设备及应用信息和设备标识。数据可能由高德服务处理，并非仅本地。可在此关闭并删除 Key 或撤回系统定位权限。")
                 TextButton(onClick = { runCatching {
                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://lbs.amap.com/pages/privacy/")))
                 } }) { Text("阅读高德开放平台隐私权政策") }
             }
         }, confirmButton = { TextButton(onClick = {
             runCatching {
-                LuluAmapLocation.configure(context, draft)
+                LuluAmapLocation.configure(context, draft, webMode)
                 HomeLocationAwareness.setEnabled(context, false)
             }.onSuccess { draft = ""; notice = "已启用高德" }
                 .onFailure { notice = "Key 保存失败，请检查格式" }
