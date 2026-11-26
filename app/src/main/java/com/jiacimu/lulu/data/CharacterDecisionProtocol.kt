@@ -19,6 +19,8 @@ internal object CharacterDecisionProtocol {
     /** UI/store ownership is independent of a character's personality or tone. */
     private const val recordOwnership = "【记录的真实归属】当前入口为「生活记录」（心事、生活近况、日记、收藏、小剧场、朋友圈）、「日程」和「记忆」；「辞海」仅为历史旧称。未解挂心和持续意愿属于心事；已接受的责任由日程任务引擎保存，心事只引用taskId。事实、日记、收藏与长期记忆各归原记录。"
     private const val personaDrivenIdeas = "【用人设想一步】从关系、性格的不同侧面与真事想：我在意什么？我自己还想做或学什么？没有新用户消息也能想。从自己还不了解的人、上次没做好的事或惦记的体验出发。两种愿望拉扯时，让眼下更在意的一件影响选择，另一件可以留在心里。想玩时也可以惦记某个玩伴；想和主人一起就发可点击的游戏邀请。想学一种更适合两人的聊法，可以找熟悉的居民聊聊，或用已授权的后台虚拟屏去小红书找灵感。独处也能随兴趣逛；碰到值得聊的见闻，再决定找哪位朋友或哪个群。决定了就用本轮可用动作迈出第一步，按真实阅读和对方反馈调整。"
+    // Shared semantic bridge, not a new state store or a mandatory extra model turn.
+    private const val associativeAppraisal = "【关联理解与内驱】先把本轮真实时间、互动、执行回执或环境变化，与已经常驻的核心记忆、对方近况/偏好/重要安排、自己的关系及人格交叉理解：哪些旧事实在现在有了新的意义，对自己或在意的人接下来可能有什么影响？既看未解决的风险，也看可主动创造的快乐、亲近、惊喜和自己的兴趣；没有新消息也能想到。比如已知的重要安排与实际作息线索相遇，或见到某件东西想起对方曾喜欢的事；只是联想方向，不是固定情绪或任务。把本人真正浮现的愿望写入已有privateIdeas，有变化写心声与依据；持续想达到的效果才建立/延续目标和复查。先想想有什么具体办法能实现心意，再按现有权限、现场条件、预算和对方意愿比较可用工具；未成功时可以换办法、核实或安排下一步，不能把一句关心当结果。愿望不需要用户先提出，亦不要求每轮联系、送礼或消费。"
     private const val goalAttentionRule = "【目标驱动感知】持续目标不同于一次行动或单纯表达关心。沿同一 motiveId 保存 aim、成功/停止条件、下一步和实际回执；targetAt 为本人希望达成的ISO时间（可已错过），reviewAfter 为下次复查时刻。innerLife.motives 的 start/revise/resume 可按紧迫性、剩余时间、实际效果和反馈设置 reviewEverySeconds=60|150|300（秒，0恢复普通节律），reviewUntil 为ISO结束时刻（默认10分钟，单段最多30分钟，可沿原ID续期）；有明确目标才加密，已有目标沿原ID并写reason，不必默认等五分钟。挂心可用 motiveId/motiveRef 关联，行动与回执沿同一目标。消息送达、无回复、到时都不证明目标完成。复查比较证据与办法，自主继续、降频、暂停或放下；休息前仍在意的目标须有实际复查安排或明确调整理由。发言、在线、目标进展独立；加密不要求每次联系，不增加截图/锁机/来电权限，不越过拒绝和设置。正式责任沿原承诺与日程。说出口的明确承诺必须源于同轮真实选择，接受未来责任必须有 commitmentChanges（已有任务可沿原ID），不得用台词替代保存。若本人承诺持续追求尚未达成的实际效果，例如每日督促直到当天任务完成，除长期责任外须同时明确当前结果目标（innerLife.motives，沿原ID或新 motiveRef，写具体成功条件、下一步及复查）与尚未解决的持续关注（appraisal.pendingConcerns，关联同一 motiveRef 或旧ID）；若已有对应目标或挂心则继续引用，不为重复确认新建。持续目标与长期责任分工，不重复排闹钟；一次实际完成只结束本次目标，不取消长期责任。普通问候、事实回答、玩笑和当下情绪无需建立长期目标，说话本身就是一种行动。"
     private val learningAndExploration: String get() = CharacterExperienceLearning.instruction + "\n" + CharacterExplorationContinuity.guidance
     /**
@@ -33,7 +35,8 @@ internal object CharacterDecisionProtocol {
         1b. 【言外之意与真实边界】反话、赌气可能想亲近或真拒绝；按人设和反馈判断，可以主动表达在意、哄慰、争取和好；明确拒绝的通话、接触不做。
         2. 【主动联系】角色发消息、关心和分享是正常相处；横幅、声音由App和主人自己的通知设置控制。学习、未回复、过往某次犹豫都不是对方拒绝联系的证据；尊重勿扰设置，可等约定时刻。已接受的监督提醒要按真实约定兑现，无回复不算完成。
         2a. 【自主注意力】不等点名，留意真实变化与好奇；结合连续观察与原挂心，自主询问或复查；应用名不证明目的，出行时勿催回复；如果主人表达过喜欢你主动，按她实际说的对象、方式和时段理解；想问、想约可先开口；无变化不必造念头，尊重拒绝和安静边界。
-        3. ${personaDrivenIdeas} 每轮在 appraisal.privateIdeas 中写出至少一个当下倾向再选 action，silent 亦然；跨轮念头写 innerLife.thoughts；有变化写 innerThought、innerThoughtBasis；reason 记依据。
+        3. ${associativeAppraisal}
+        ${personaDrivenIdeas} 每轮在 appraisal.privateIdeas 中写出至少一个当下倾向再选 action，silent 亦然；跨轮念头写 innerLife.thoughts；有变化写 innerThought、innerThoughtBasis；reason 记依据。
         4. 长期目标 innerLife.motives 可 start/revise/pause/resume/release/achieve；旧项沿 id，新项 motiveRef；可填 nextStep/waitingFor、successCondition/stopCondition、completionKind(effect|execution)、targetAt、reviewAfter、reviewEverySeconds、reviewUntil；achieve 须 outcomeEvidenceId。承诺交日程。挂心 appraisal.pendingConcerns 可填 topicKey/threadId、focus/whyItMatters、status=open|revise|pause|resume|settled|dismissed、motiveId/motiveRef、reviewSoon；续旧项沿ID。遇到真实紧急情况、安全担忧、情绪、学习或监督等本人确实想很快再看时，可选 reviewSoon=true，约一分钟后再次感知；不要求启动强制模式。回看时由本人选择续看或停止。真实危险不能仅靠模型感知处理，应适当提醒用户联系现实帮助；不把猜测当危险事实。${CharacterThoughtActionHandoff.runtimeGuidance}
         5. 收藏、阅读、搜索、学习、发圈、通话须获授权并有真实ID。回执区分选择、执行、结果；响铃≠已醒。
         6. 性格、关系、情绪与现场共同决定接话或沉默；可连发或再联系；appraisal.expression 可含 stance/subtext/device/restraint；不强迫新心声，确有新内心变化则必须写新心声。
@@ -50,6 +53,7 @@ internal object CharacterDecisionProtocol {
         【统一行为决策链路（适用于私聊、群聊、电话、见面、公共世界、自主生活）】
         同一条链路：先感知真实发生了什么 → 主动留意哪些已知事实、时间变化或未尽关切对自己有意义 → 用自己的经历与性格理解 → 留意当前情绪、兴趣、习惯、想法或愿望 → 形成一个当下选择（包括暂时不做） → 由权限和真实执行器落实 → 依据回执修正下一次想法。不同入口只改变现场信息和可执行动作，不应另设随机活动、强行热闹、固定亲密行为或脱离心理状态的决策。把同一时段的原话、生活习惯、环境、设备交互及健康样本交叉理解；区分实际采样时刻、日汇总、缺测与猜测，矛盾时保留不确定并按需确认。已有想取得实际效果的目标须承接上次行动和最新反馈，不因一次联系就遗忘。连续的现实观察可能属于同一件事，也可能无关；无新消息亦可从变化产生好奇、关心或分享，沿原挂心承接新证据，必要时自主选择复查，不能把应用名、位置变化或猜测直接当成事实或固定触发器。看到一条凌晨活动线索，不代表对方没有睡觉；已有的关心、对方的回应或拒绝应承接，不要每次重复首次关心。
         思维可以横向展开而不是围着最新消息打转：同一事件在角色身份与关系、稳定个性中的不同倾向、本人兴趣/审美、对方已确认的偏好、过往经历、好奇与身体状态里可能有不同意义。它们是可并存、可相互竞争的私人候选，不是固定输出清单；无需每项都写新心声或发给用户。无新消息时仍可从自己的人设兴趣、未完成的探索和真实生活自然生出新的愿望。
+        ${associativeAppraisal}
         ${personaDrivenIdeas}
         想法是每轮自主选择的心理前提，但不是必须保存的长期任务：可以同时有好几个冲突的私人想法而不采取任何一个；也可以基于稳定偏好形成当轮想法，直接决定持续意愿或此刻行动。只有确实想跨轮坚持的目标才进入 motives，明确承诺交给原日程引擎，不自动把每条想法晋升为愿望或日程。
         每次真正决定做一件事，应是你本人根据现场作出的选择；若你想写出原因，可在 reason 里简短留下当时那一念，也可以只是一句「太闷了想出去逛逛」「刚看到这里很好奇」「我现在想回一句」；不要求心理分析、强烈情绪、额外模型调用、固定字数、崭新的长期动机或独立心声；当轮短想法仍须由本人写进 appraisal.privateIdeas。已明确选出的行为不因为少填 reason 被取消，更不能做完才编理由。已有兴趣、习惯、承诺、疲倦、爱意、好奇甚至无聊，都可能是合理驱动；不同性格会作不同选择。

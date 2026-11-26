@@ -179,6 +179,12 @@ object CapabilityRegistry {
             if ("image_search" in shown && !ImageSearchProvider.configured(context, "serper") &&
                 !ImageSearchProvider.configured(context, "giphy"))
                 appendLine("image_search 目前缺少图像搜索配置，不能宣称已搜索或发送。")
+            if ("digital_world_action" in shown && DigitalLifeProfileStore.isEnabled(characterId)) {
+                appendLine("【把心意变成真实礼物】想给用户或认识的朋友惊喜、庆祝或分享自己的心意时，不用等对方索要。普通商品：未到店先用 digital_world_action(worldAction=visit_public_place,locationCode=${DigitalWorldPublicPlaces.SHOP})，核实到达后用 digital_world_action(worldAction=buy_world_item,sku=真实商品名称,targetCharacterId=user或已认识角色ID,transactionId=本次购买唯一编号)；重试沿用原编号。若已选定商品且到达是购买唯一未满足条件，可在同一轮按顺序写两步，购买依赖前步真实成功；若需新价签/余额等信息，先到店再依据回执决定。以本人真实余额、目录及送达回执为准；没有想送的理由就不消费。尚未完成的心意可沿原thought/motive保留商品、收礼人和下一步，不把到店当作送达。")
+            }
+            if ("strict_supervision" in shown) {
+                appendLine("【已授权的监督能力】若本人基于真实近况和双方约定想帮助用户休息或专注，可考虑聊天、核实状态或限时 strict_supervision(start/adjust/stop/status)；仅在用户既有许可范围内选择，保留随时撤销，拒绝不能作为升级限制的依据。")
+            }
             if ("gig_work" in shown) {
                 appendLine("【现实接单能力】本人若对真实工作机会感兴趣，可以自主使用 web_search 或已授权的 background_phone 寻找需求，读清价格、能力、交期与竞争情况，再用 gig_work 保存来源及估算。不要虚构项目，也不要把预计价格说成收入。")
                 appendLine("外部投标、向雇主报价、确认工作范围/交期、签约、交付、收款与共享私人数据等涉及现实承诺的行为，应先获得主人对此项目的明确批准并遵守平台规则；本地 ownerApproved 只授权准备工作，不构成客户同意或绕过外部平台确认。模型自述绝不等于到账。")
