@@ -41,11 +41,16 @@ class VoiceWakeService : Service() {
         internal val status = mutableStatus.asStateFlow()
         private val mutableRunning = MutableStateFlow(false)
         internal val running = mutableRunning.asStateFlow()
+        private val mutableLevel = MutableStateFlow(0f)
+        internal val level = mutableLevel.asStateFlow()
+        private val mutableCheck = MutableStateFlow("尚未收到语音")
+        internal val check = mutableCheck.asStateFlow()
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val input = CallAudioInput(scope)
     private var inference: Job? = null
+    private var pendingPcm: ByteArray? = null
     private var target = ""
     private var roleName = ""
     @Volatile private var armed = false
@@ -65,7 +70,7 @@ class VoiceWakeService : Service() {
         }
         if (mutableRunning.value) return START_NOT_STICKY
         val candidates = VoiceWakeConfig.targets(this)
-        val model = LocalWhisperModels.selected(this)
+        val model = LocalWhisperModels.selectedForWake(this)
         val error = when {
             candidates.isEmpty() -> "未授权角色语音唤醒"
             ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED -> "没有麦克风权限"
@@ -95,6 +100,8 @@ class VoiceWakeService : Service() {
             return START_NOT_STICKY
         }
         mutableRunning.value = true
+        mutableCheck.value = "尚未收到语音"
+        mutableLevel.value = 0f
         grantWatch = scope.launch {
             VoiceWakeConfig.changes.collect {
                 if (VoiceWakeConfig.targets(this@VoiceWakeService).isEmpty()) { stopSelf() }
@@ -109,6 +116,8 @@ class VoiceWakeService : Service() {
                     armed = false
                     input.stop()
                     inference?.cancel()
+                    pendingPcm = null
+                    mutableLevel.value = 0f
                     mutableStatus.value = "语音交流中，唤醒监听暂停"
                     updateNotice()
                 } else if (!waiting && !armed && phase in setOf(CallPhase.Ended, CallPhase.Idle)) {
@@ -124,7 +133,7 @@ class VoiceWakeService : Service() {
     private fun arm() {
         if (armed || waiting || !mutableRunning.value) return
         if (VoiceWakeConfig.targets(this).isEmpty()) { stopSelf(); return }
-        val model = LocalWhisperModels.selected(this)
+        val model = LocalWhisperModels.selectedForWake(this)
         if (LocalWhisperModels.installedFile(this, model) == null ||
             ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             mutableStatus.value = "模型或麦克风权限不可用，监听已停止"
@@ -137,28 +146,46 @@ class VoiceWakeService : Service() {
         input.start(
             accept = { armed && !waiting && !VoiceWakePolicy.isCallBusy(LuluVoiceCallSession.state.value.phase) },
             onReady = { mutableStatus.value = "正在本地监听"; updateNotice() },
-            onLevel = {}, onSpeech = {},
+            onLevel = { mutableLevel.value = it },
+            onSpeech = { if (inference?.isActive != true) mutableCheck.value = "收到声音，等待停顿" },
             onSegment = { pcm, complete ->
-                if (armed && complete && pcm.size >= 16_000 && inference?.isActive != true) {
-                    inference = scope.launch {
-                        try {
-                            val spoken = LocalWhisperTranscriber.transcribe(this@VoiceWakeService, model, pcm)
-                            if (armed && !waiting) VoiceWakeConfig.match(VoiceWakeConfig.targets(this@VoiceWakeService), spoken)?.let { matched ->
-                                target = matched.conversationId
-                                roleName = matched.name
-                                wake(spoken)
+                if (armed && complete && pcm.size >= 16_000) {
+                    // Keep at most the latest pending phrase, entirely in memory.
+                    // Repeated calls during inference no longer disappear silently.
+                    pendingPcm = pcm
+                    if (inference?.isActive != true) inference = scope.launch {
+                        while (armed && !waiting) {
+                            val next = pendingPcm ?: break
+                            pendingPcm = null
+                            mutableCheck.value = "正在识别唤醒词"
+                            try {
+                                val spoken = LocalWhisperTranscriber.transcribe(this@VoiceWakeService, model, next)
+                                if (!armed || waiting) break
+                                val matched = VoiceWakeConfig.match(VoiceWakeConfig.targets(this@VoiceWakeService), spoken)
+                                if (matched != null) {
+                                    mutableCheck.value = "已匹配：${matched.name}"
+                                    target = matched.conversationId
+                                    roleName = matched.name
+                                    wake(spoken)
+                                } else {
+                                    mutableCheck.value = if (spoken.isBlank()) "收到声音，但未识别出文字"
+                                        else "已识别语音，但未匹配唤醒词"
+                                }
+                            } catch (cancel: CancellationException) {
+                                throw cancel
+                            } catch (e: Exception) {
+                                mutableStatus.value = "本地识别失败：${e.message.orEmpty()}"
+                                stopSelf()
+                                break
                             }
-                        } catch (cancel: CancellationException) {
-                            throw cancel
-                        } catch (e: Exception) {
-                            mutableStatus.value = "本地识别失败：${e.message.orEmpty()}"
-                            stopSelf()
                         }
                     }
                 }
             },
             onError = { mutableStatus.value = "麦克风监听失败：$it"; stopSelf() },
-            endSilenceMs = 850,
+            threshold = 120f,
+            endSilenceMs = 750,
+            wakePhraseMode = true,
         )
     }
 
@@ -166,6 +193,8 @@ class VoiceWakeService : Service() {
         if (!armed || waiting || VoiceWakeConfig.targets(this).none { it.conversationId == target }) return
         armed = false
         waiting = true
+        pendingPcm = null
+        mutableLevel.value = 0f
         input.stop()
         mutableStatus.value = "已识别唤醒词，正在打开$roleName"
         updateNotice()
@@ -174,7 +203,13 @@ class VoiceWakeService : Service() {
             tone = ToneGenerator(AudioManager.STREAM_MUSIC, 35).also { it.startTone(ToneGenerator.TONE_PROP_ACK, 140) }
         }
         VoiceWakeHandoff.offer(this, target, spoken)
-        if (!VoiceWakeHandoff.hasPending()) return
+        if (!VoiceWakeHandoff.hasPending()) {
+            scope.launch {
+                delay(1200)
+                if (!waiting && !armed && !VoiceWakePolicy.isCallBusy(LuluVoiceCallSession.state.value.phase)) arm()
+            }
+            return
+        }
         val nm = getSystemService(NotificationManager::class.java)
         nm.notify(WAKE_NOTIFICATION, notification("已唤醒$roleName", "点击进入角色语音交流", ongoing = false))
         // Never launch across a locked screen. A visible owner-authorized overlay is the
@@ -245,6 +280,8 @@ class VoiceWakeService : Service() {
         waiting = false
         input.stop()
         inference?.cancel()
+        pendingPcm = null
+        mutableLevel.value = 0f
         scope.cancel()
         removeOverlay()
         tone?.release()
