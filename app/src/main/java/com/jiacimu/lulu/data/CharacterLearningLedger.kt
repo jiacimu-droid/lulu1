@@ -701,17 +701,28 @@ internal object CharacterLearningLedger {
             .take(if (compact) 2 else 4).map { it.first }
         // Keep one compact reminder of a personally appraised method even after the
         // triggering chat has left the recent window. No automatic tool selection.
-        val selectedTools = selected.map { it.value.optString("tool") }.toSet()
+        fun methodKey(item: JSONObject) = CharacterExperienceLearning.methodKey(item.optString("tool"), item.optString("operation"))
+        val selectedTools = selected.map { methodKey(it.value) }.toSet()
         val reminders = sorted.asSequence().map { it.first }.filter { indexed ->
             val item = indexed.value
             item.optString("methodImpression").isNotBlank() &&
                 CapabilityRegistry.canChoose(item.optString("tool")) &&
-                item.optString("tool") !in selectedTools &&
+                methodKey(item) !in selectedTools &&
                 (item.optJSONArray("challenges")?.length() ?: 0) == 0
-        }.distinctBy { it.value.optString("tool") }.take(if (compact) 2 else 3).toList()
+        }.distinctBy { methodKey(it.value) }.toList()
+        // Keep the same reminder budget; prioritize a matching method, while
+        // rotating unrelated older capabilities rather than always showing the newest.
+        val reminderLimit = if (compact) 2 else 3
+        val relatedReminders = reminders.filter { score(it.value) > 0 }.take(1)
+        val otherReminders = reminders.filterNot { it in relatedReminders }.sortedBy { it.index }
+        val rotatedReminders = relatedReminders + CharacterAttentionWorkingSet.select(
+            otherReminders, reminderLimit - relatedReminders.size, Instant.now(),
+            ProactivePerceptionPolicyStore.get(characterId).onlinePulseSeconds.toLong(),
+            identity = { it.value.optString("sourceEvidenceId") }, theme = { methodKey(it.value) },
+        )
         return buildString {
-            if (reminders.isNotEmpty()) appendLine("【本人曾试过的不同办法｜按当前目标选择，不是命令】")
-            reminders.forEach { reminder ->
+            if (rotatedReminders.isNotEmpty()) appendLine("【本人曾试过的不同办法｜按当前目标选择，不是命令】")
+            rotatedReminders.forEach { reminder ->
                 val item = reminder.value
                 appendLine("经验ID=${item.optString("sourceEvidenceId")}；" +
                     "${item.optString("tool")} ${item.optString("operation").take(80)}：${item.optString("methodImpression").take(140)}；" +

@@ -285,6 +285,21 @@ class CharacterExperienceLearningTest {
         assertFalse(CharacterLearningLedger.context(role, "醒后音乐").contains(note.getString("methodImpression")))
     }
 
+    @Test fun sameWorldToolHasDistinctLearnableOperationsAndGiftRecipients() {
+        fun args(action: String, target: String = "") = JSONObject()
+            .put("worldAction", action).put("targetCharacterId", target)
+        val visit = CharacterExperienceLearning.operationLabel(args("visit_public_place"), role)
+        val self = CharacterExperienceLearning.operationLabel(args("buy_world_item", role), role)
+        val gift = CharacterExperienceLearning.operationLabel(args("buy_world_item", "user"), role)
+        val friend = CharacterExperienceLearning.operationLabel(args("buy_world_item", "private-friend-id"), role)
+        assertEquals(4, listOf(visit, self, gift, friend).map {
+            CharacterExperienceLearning.methodKey("digital_world_action", it)
+        }.distinct().size)
+        assertTrue(gift.contains("recipient=user"))
+        assertFalse(friend.contains("private-friend-id"))
+        assertEquals(self, CharacterExperienceLearning.operationLabel(args("buy_world_item"), role))
+    }
+
     @Test fun everydayToolExperienceNeedsNoArticleAndSurvivesRestart() {
         tool("music", status = "verified")
         assertTrue(CharacterLearningLedger.recordExperience(role, experience()))
