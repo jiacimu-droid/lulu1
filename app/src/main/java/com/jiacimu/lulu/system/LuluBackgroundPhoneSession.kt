@@ -987,6 +987,27 @@ internal object LuluBackgroundPhoneSession {
                 .withFocusAttempt()
         }
 
+        // Try the public IME route before the existing UID-bound paste.
+        val connection = withContext(Dispatchers.Main) {
+            LuluAccessibilityService.tryVirtualInputConnection(id, packageName, pasteWindow, text, authorized)
+        }
+        if (connection.optBoolean("inputAttempted")) {
+            if (connection.optBoolean("inputDispatched")) {
+                repeat(3) {
+                    if (!authorized() || windowIdentity() != pasteWindow) return connection.withFocusAttempt()
+                    val matched = withContext(Dispatchers.Main) {
+                        LuluAccessibilityService.focusedVirtualDraftMatches(id, packageName, text)
+                    }
+                    if (matched) return connection.withFocusAttempt()
+                        .put("inputTextReadbackVerified", true).put("inputVerification", "match")
+                    kotlinx.coroutines.delay(140)
+                }
+            }
+            return connection.withFocusAttempt()
+        }
+        if (!authorized() || windowIdentity() != pasteWindow || humanOnlyPage(id, packageName) != null)
+            return stopped("visual_input_window_unverified", "输入连接检查后窗口或授权已变化，未粘贴")
+                .withFocusAttempt().put("inputConnectionBlocker", connection.optString("errorCode"))
         // The shell binds the shortcut to THIS display and target UID. Focus
         // evidence authorizes a single attempt, never proves it inserted text.
         val pasted = command(JSONObject().put("action", "paste_text")
@@ -1007,6 +1028,7 @@ internal object LuluBackgroundPhoneSession {
             .put("inputAttempted", pasted.optBoolean("inputAttempted") || pasted.optBoolean("inputDispatched"))
             .put("inputDispatched", pasted.optBoolean("inputDispatched"))
             .put("inputDispatchErrorCode", pasted.optString("inputDispatchErrorCode"))
+            .put("inputConnectionBlocker", connection.optString("errorCode"))
             .put("clipboardRestored", pasted.opt("clipboardRestored"))
             .put("inputTextReadbackVerified", exactDraft)
             .put("inputVerification", if (exactDraft) "match" else "unverified")
@@ -1207,7 +1229,7 @@ internal object LuluBackgroundPhoneSession {
             "inputFocusDiagnostics", "inputFocusTapCompleted", "inputFocusTapMethod",
             "inputFocusTapError", "inputFocusTapDownStatus", "inputFocusTapUpStatus",
             "inputFocusRecoveryAttempted", "inputObservedComposerY", "inputAttempted", "inputDispatched",
-            "inputDispatchErrorCode", "inputMethod", "clipboardRestored", "composerLocationCheck",
+            "inputDispatchErrorCode", "inputMethod", "inputConnectionBlocker", "clipboardRestored", "composerLocationCheck",
             "preInputTreeRecovery", "postTapTreeRecovery",
         )) {
             if (!applied.isNull(key)) put(key, applied.get(key))
@@ -2694,7 +2716,7 @@ internal object LuluBackgroundPhoneSession {
                 applied?.optBoolean("accepted") == true) {
                 when {
                     applied.optBoolean("inputTextReadbackVerified") -> true
-                    applied.optString("inputMethod") == "visual_target_uid_unicode" &&
+                    applied.optString("inputMethod") in setOf("visual_target_uid_unicode", "accessibility_input_connection") &&
                         hasFrame && frameFresh && args.has("inputX") && args.has("inputY") -> {
                         val inputX = args.getInt("inputX")
                         val inputY = args.getInt("inputY")
