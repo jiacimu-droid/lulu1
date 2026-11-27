@@ -689,7 +689,11 @@ private fun RolePhoneMyPage(
     val life = remember(roleId, lifeStates) { CharacterLifeStore.state(roleId) }
     val socialName = life.optJSONObject("socialNames")
         ?.optString("selfNickname").orEmpty().ifBlank { roleName }
-    val profile = life.optJSONObject("profile")
+    val personaRevision by com.jiacimu.lulu.data.CharacterDevelopmentStore.revisions.collectAsState()
+    val personaEvidenceRevision by com.jiacimu.lulu.data.SharedExperienceTimeline.revisions.collectAsState()
+    val profile = remember(roleId, lifeStates, personaRevision, personaEvidenceRevision) {
+        com.jiacimu.lulu.data.CharacterDevelopmentStore.effectiveProfile(roleId)
+    }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 18.dp),

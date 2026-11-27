@@ -56,7 +56,7 @@ internal object PersonalMiniTheater {
         val native = ResidentCharacterBridge.nativeResident(characterId)
         val material = if (worldMode == "alternate") {
             // Prefer structured temperament; autobiography often mixes original-world facts.
-            val profile = CharacterLifeStore.state(characterId).optJSONObject("profile")
+            val profile = com.jiacimu.lulu.data.CharacterDevelopmentStore.effectiveProfile(characterId)
             val temperamentEntries = CharacterProfileSchema.fields.filter {
                 it.key in setOf("values", "motives", "enneagram", "traits", "attachment",
                     "cognitiveStyle", "perception", "conflict", "care", "respect", "social",

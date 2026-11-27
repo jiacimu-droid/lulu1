@@ -63,7 +63,7 @@ internal fun requestsImmediateMemory(text: String): Boolean = listOf(
  */
 internal fun memorySelectionPerspective(characterId: String): String {
     val persona = MigratedDomainStores.characters.get(characterId).persona
-    val profile = CharacterLifeStore.state(characterId).optJSONObject("profile")
+    val profile = com.jiacimu.lulu.data.CharacterDevelopmentStore.effectiveProfile(characterId)
     val fields = listOf(
         "values" to "珍视的事", "motives" to "长期关切",
         "perception" to "注意方式", "care" to "亲近方式",
