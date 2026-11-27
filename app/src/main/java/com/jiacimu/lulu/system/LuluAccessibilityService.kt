@@ -1528,6 +1528,8 @@ class LuluAccessibilityService : AccessibilityService() {
             val service = instance ?: return result.put("reason", "accessibility_disconnected")
             if (!LuluVirtualChatSendPolicy.supports(packageName) || displayId <= 0)
                 return result.put("reason", "invalid_chat_display")
+            val display = service.getSystemService(DisplayManager::class.java)?.getDisplay(displayId)
+            if (display != null) result.put("displayFlags", display.flags)
             val flags = service.serviceInfo?.flags ?: 0
             val expected = AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS or
                 AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS or
