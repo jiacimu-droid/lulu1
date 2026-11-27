@@ -7,12 +7,13 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
-import android.graphics.Color
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.widget.RemoteViews
+import com.jiacimu.lulu.data.MigratedDomainStores
+import com.jiacimu.lulu.data.LuluChatMessage
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -99,8 +100,33 @@ internal object SystemWidgetProjection {
 
     fun focusSeconds(running: Boolean, countUp: Boolean, remaining: Int, anchor: Long, now: Long): Long {
         if (!running || anchor <= 0L) return remaining.coerceAtLeast(0).toLong()
-        return if (countUp) ((now - anchor).coerceAtLeast(0L) / 1000L)
+        return if (countUp) remaining.coerceAtLeast(0).toLong() + ((now - anchor).coerceAtLeast(0L) / 1000L)
         else ((anchor - now).coerceAtLeast(0L) + 999L) / 1000L
+    }
+
+    // The normal running app already holds typed conversations and messages.
+    // Project directly from these rather than reparsing the owner's entire
+    // serialized history for each update. Cold widget-only startup uses chats(raw).
+    fun liveChats(): Map<String, SystemWidgetChat>? {
+        val chat = MigratedDomainStores.chat
+        val conversations = chat.conversations.value
+        if (conversations.isEmpty()) return null
+        return conversations.asSequence().filter { it.groupChat == null && it.characterId.isNotBlank() }
+            .sortedByDescending { it.updatedAt }.distinctBy { it.characterId }
+            .associate { conversation ->
+                val latest = chat.messages(conversation.id).value.asSequence().filter { message ->
+                    message.conversationId == conversation.id && message.sender == LuluChatMessage.Sender.Character &&
+                        message.status == LuluChatMessage.Status.Sent && !message.onBehalfByOwner &&
+                        (message.authorCharacterId == null || message.authorCharacterId == conversation.characterId) &&
+                        message.content.isNotBlank()
+                }.maxByOrNull { it.createdAt }?.let {
+                    val content = it.content.trim()
+                    val text = if (content.startsWith("data:") || content.startsWith("{") ||
+                        content.startsWith("[") || content.length > 4000) "一条消息 · 点击查看" else content.cardText()
+                    SystemWidgetText(text, it.createdAt)
+                }
+                conversation.characterId to SystemWidgetChat(conversation.id, latest)
+            }
     }
 }
 
@@ -221,7 +247,8 @@ internal object LuluSystemWidgetRuntime {
         val needsRole = settings.values.any { it != null && it.kind != SystemWidgetKind.FOCUS && it.characterId in roles }
         if (needsRole && chatDirty) {
             chatDirty = false
-            chatProjection = SystemWidgetProjection.chats(prefs(context, CHAT).getString("state_v1", null))
+            chatProjection = SystemWidgetProjection.liveChats()
+                ?: SystemWidgetProjection.chats(prefs(context, CHAT).getString("state_v1", null))
         }
         val presence by lazy { prefs(context, PRESENCE).getString("states_v1", null) }
         val moments by lazy { prefs(context, MOMENTS).getString("posts_v1", null) }
@@ -258,7 +285,13 @@ internal object LuluSystemWidgetRuntime {
                     val seconds = SystemWidgetProjection.focusSeconds(running, countUp, remaining, anchor, System.currentTimeMillis())
                     if (running && (countUp || seconds > 0)) ticking = true
                     val task = p.getString("active_task", "").orEmpty().ifBlank { p.getString("task", "专注学习").orEmpty() }
-                    footer = "截至 " + format(Instant.now()).substringAfter(" ") + " · 点击计时"
+                    val phase = when {
+                        p.getString("active_session_id", "").isNullOrBlank() -> "未开始"
+                        p.getBoolean("completion_handled", false) || (!countUp && seconds == 0L) -> "已结束"
+                        running -> "计时中"
+                        else -> "已暂停"
+                    }
+                    footer = phase + " · " + format(Instant.now()).substringAfter(" ")
                     String.format(java.util.Locale.ROOT, "%02d:%02d", seconds / 60, seconds % 60) + "\n" + task.take(30)
                 }
                 role == null -> "原角色已不存在，请重新绑定"
