@@ -55803,7 +55803,7 @@
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/RoleDeviceGrantsTest.kt",
       "lines": 31,
-      "sha256": "f02abeb1657531d99f548cf2d9ebda069268d91bc4125faa525fcd17f3e02e9f",
+      "sha256": "55c79ebcc5f00e93beee03b17503737b6c27a8c64214ddb65221e9f9f032b4e9",
       "symbols": [
         {
           "name": "RoleDeviceGrantsTest",
