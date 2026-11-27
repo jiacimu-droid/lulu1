@@ -216,6 +216,7 @@ internal fun RolePhoneLiveScreen(roleId: String, roleName: String, onBack: () ->
         autoRefresh = false
         try {
             if (!chooseRecipient && picture?.frame?.packageName != "com.tencent.mm") {
+                status = "正在打开后台微信…"
                 val launch = org.json.JSONObject(com.jiacimu.lulu.data.ToolRouter.execute(
                     context, roleId, "background_phone",
                     org.json.JSONObject().put("action", "launch").put("packageName", "com.tencent.mm"),
@@ -224,6 +225,7 @@ internal fun RolePhoneLiveScreen(roleId: String, roleName: String, onBack: () ->
                     launch.optString("verification").ifBlank { launch.optString("error", "微信未打开") }
                 }
             }
+            status = if (chooseRecipient) "正在核对文件传输助手和测试文字…" else "正在打开微信分享页…"
             val preview = withContext(Dispatchers.IO) {
                 LuluBackgroundPhoneSession.ownerWeChatSharePreview(context, roleId, chooseRecipient)
             }
@@ -397,10 +399,10 @@ internal fun RolePhoneLiveScreen(roleId: String, roleName: String, onBack: () ->
                             Icon(Icons.Outlined.PhoneAndroid, null,
                                 modifier = Modifier.size(42.dp),
                                 tint = Color.White.copy(alpha = 0.65f))
-                            Text(if (busy) "正在打开画面" else "暂时没有可看的屏幕",
+                            Text(if (busy || testing) "正在打开画面" else "暂时没有可看的屏幕",
                                 color = Color.White, fontSize = 16.sp,
                                 fontWeight = FontWeight.Medium)
-                            if (!busy) TextButton(onClick = { scope.launch { refresh() } }) {
+                            if (!busy && !testing) TextButton(onClick = { scope.launch { refresh() } }) {
                                 Text("重新查看", color = Color.White)
                             }
                         }
@@ -414,7 +416,7 @@ internal fun RolePhoneLiveScreen(roleId: String, roleName: String, onBack: () ->
             ) {
                 IconButton(
                     onClick = { scope.launch { refresh() } },
-                    enabled = !busy && !saving,
+                    enabled = !busy && !saving && !testing,
                     modifier = Modifier.size(48.dp),
                 ) {
                     Icon(Icons.Outlined.Refresh, contentDescription = "刷新当前屏幕")
@@ -424,11 +426,11 @@ internal fun RolePhoneLiveScreen(roleId: String, roleName: String, onBack: () ->
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f), maxLines = 1)
                     Switch(checked = autoRefresh,
-                        enabled = !busy && picture != null,
+                        enabled = !busy && !testing && picture != null,
                         onCheckedChange = { autoRefresh = it })
                 }
                 Button(
-                    enabled = picture != null && !busy && !saving,
+                    enabled = picture != null && !busy && !saving && !testing,
                     onClick = { scope.launch { saveCurrent() } },
                     shape = RoundedCornerShape(15.dp),
                     contentPadding = PaddingValues(horizontal = 13.dp, vertical = 12.dp),
@@ -542,6 +544,7 @@ internal fun RolePhoneLiveScreen(roleId: String, roleName: String, onBack: () ->
                         testing = true
                         scope.launch {
                             try {
+                                status = "正在开启独立屏…"
                                 val id = "owner-virtual-test-" + java.util.UUID.randomUUID()
                                 val started = org.json.JSONObject(
                                     com.jiacimu.lulu.data.ToolRouter.execute(
@@ -554,6 +557,7 @@ internal fun RolePhoneLiveScreen(roleId: String, roleName: String, onBack: () ->
                                             started.optString("verification", started.optString("status"))
                                         }.take(110)
                                 } else {
+                                    status = "正在打开后台${app}…"
                                     val launched = org.json.JSONObject(
                                         com.jiacimu.lulu.data.ToolRouter.execute(
                                             context, roleId, "background_phone",

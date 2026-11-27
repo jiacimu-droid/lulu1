@@ -536,8 +536,10 @@ internal object LuluBackgroundPhoneSession {
         lastHelperDiagnostic = ""
     }
 
-    private suspend fun ensureStarted(context: Context): Int {
-        if (connected()) return displayId
+    // Opening the ADB connection and opening its exec stream are two separate
+    // socket operations. Owner self-tests can enter here from Compose's Main.
+    private suspend fun ensureStarted(context: Context): Int = withContext(Dispatchers.IO) {
+        if (connected()) return@withContext displayId
         forgetTransport()
         check(Build.VERSION.SDK_INT >= 34) { "独立焦点虚拟屏需要 Android 14 及以上" }
         val source = context.applicationInfo.sourceDir
@@ -545,6 +547,7 @@ internal object LuluBackgroundPhoneSession {
             "不能安全定位本机 APK 的 classpath"
         }
         val conn = LuluWirelessDebugging.openShell(context)
+        adb = conn
         try {
             // Exactly the same app_process mechanism used by Mika, but a
             // smaller helper with no Mika chat loop/HTTP server/role identity.
@@ -552,7 +555,6 @@ internal object LuluBackgroundPhoneSession {
                 " app_process /system/bin --nice-name=lulu:display " +
                 "com.wangzan101.mika.cap.phone.shell.LuluShellDisplayMain"
             val pipe = conn.exec(launchCommand)
-            adb = conn
             stream = pipe
             replies.clear()
             lastHelperDiagnostic = ""
@@ -580,10 +582,9 @@ internal object LuluBackgroundPhoneSession {
             val id = started.optInt("displayId", -1)
             check(id > 0) { "系统返回主屏/无效屏幕ID，拒绝操作" }
             displayId = id
-            return id
+            id
         } catch (failure: Throwable) {
             forgetTransport()
-            conn.close()
             throw failure
         }
     }
