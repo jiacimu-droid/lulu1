@@ -175,6 +175,134 @@ internal object LuluBackgroundPhoneSession {
 
     fun connected(): Boolean = stream != null && displayId > 0 && adb?.isClosed == false
 
+    @Volatile private var ownerSharePreviewRole = ""
+    @Volatile private var shareRecipientAttempted = false
+
+    fun ownerHasWeChatSharePreview(characterId: String): Boolean =
+        characterId.isNotBlank() && ownerSharePreviewRole == characterId
+
+    fun ownerCanChooseWeChatShareRecipient(characterId: String): Boolean =
+        ownerHasWeChatSharePreview(characterId) && !shareRecipientAttempted
+
+    data class OwnerWeChatSharePreview(
+        val frame: OwnerPreviewFrame,
+        val pickerVisible: Boolean,
+        val testRecipientVisible: Boolean,
+        val confirmationVisible: Boolean,
+    )
+
+    suspend fun ownerWeChatSharePreview(
+        context: Context, characterId: String, chooseTestRecipient: Boolean = false,
+    ): OwnerWeChatSharePreview {
+        mutex.lock()
+        try {
+            val pkg = LuluVirtualChatSendPolicy.WECHAT
+            val id = displayId
+            fun requireOwnedWeChat() {
+                LuluBackgroundPhonePreviewGate.requireAccess(
+                    requestedCharacterId = characterId, ownerCharacterId = ownerCharacterId,
+                    displayId = id, packageName = activeApp, connected = connected() && displayId == id,
+                    ownerPaused = ownerHasPaused(context),
+                    screenConsent = LuluRolePhoneAuthorization.isGranted(context, characterId),
+                    deviceLocked = context.getSystemService(KeyguardManager::class.java)?.isDeviceLocked == true,
+                    excluded = LuluScreenAwareness.isExcluded(context, pkg),
+                )
+                check(activeApp == pkg) { "请先在后台屏打开微信" }
+            }
+            suspend fun currentWindow() = withContext(Dispatchers.Main) {
+                LuluAccessibilityService.virtualChatWindowIdentity(id, pkg)
+            }
+            suspend fun capture(afterAction: Boolean): OwnerPreviewFrame {
+                requireOwnedWeChat()
+                val window = currentWindow()
+                check(window.isNotBlank()) { "没有核实到独立屏上的微信窗口" }
+                val shot = command(JSONObject().put("action", "observe"))
+                val pixels = shot.optString("imageDataUrl")
+                check(shot.optInt("displayId") == id && shot.optString("targetPackage") == pkg &&
+                    LuluVirtualFrameSafety.canSendToRole(shot.optBoolean("frameValidated"),
+                        shot.optLong("frameTimestampNanos"), pixels, shot.optBoolean("frameBlack")) &&
+                    (!afterAction || shot.optBoolean("frameFreshAfterAction"))) {
+                    "微信分享操作后未取得独立屏的新画面"
+                }
+                requireOwnedWeChat()
+                check(window == currentWindow()) { "截图期间微信窗口已变化" }
+                return OwnerPreviewFrame(id, pkg, pixels, shot.optLong("frameTimestampNanos"),
+                    shot.optBoolean("newerThanPreviousCapture"))
+            }
+
+            requireOwnedWeChat()
+            check(currentWindow().isNotBlank() && humanOnlyPage(id, pkg) == null) {
+                "独立屏微信窗口不可操作"
+            }
+            if (chooseTestRecipient) {
+                check(ownerCanChooseWeChatShareRecipient(characterId)) { "请先打开新的微信分享预览" }
+                val window = currentWindow()
+                val selection = capture(afterAction = false)
+                val point = LuluVirtualChatTitleOcr.inspectSharePreview(selection.imageDataUrl)?.recipient
+                    ?: error("当前分享页没有唯一的文件传输助手")
+                val current = capture(afterAction = false)
+                val unchanged = withContext(Dispatchers.Default) {
+                    LuluVisualTargetFrame.unchanged(selection.imageDataUrl, current.imageDataUrl,
+                        point.first, point.second)
+                }
+                requireOwnedWeChat()
+                check(unchanged && window == currentWindow()) { "微信联系人页面已变化" }
+                shareRecipientAttempted = true
+                val tapped = pressVisualTarget(id, pkg, point.first, point.second, holdMs = null,
+                    authorized = {
+                        ownerHasWeChatSharePreview(characterId) && !ownerHasPaused(context) &&
+                            LuluRolePhoneAuthorization.isGranted(context, characterId) &&
+                            !LuluScreenAwareness.isExcluded(context, pkg) &&
+                            context.getSystemService(KeyguardManager::class.java)?.isDeviceLocked != true
+                    }, preferTargetedTouch = true)
+                check(tapped.optBoolean("accepted")) { "微信未确认文件传输助手的点按" }
+            } else {
+                check(ownerSharePreviewRole.isBlank()) { "请先结束当前微信分享预览" }
+                check(withContext(Dispatchers.Main) { LuluAccessibilityService.observe() }.packageName != pkg) {
+                    "主屏正在使用微信，请先回到露露"
+                }
+                val send = android.content.Intent(android.content.Intent.ACTION_SEND)
+                    .setPackage(pkg).setType("text/plain")
+                val receiver = context.packageManager.resolveActivity(
+                    send, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo
+                    ?.takeIf { it.packageName == pkg && it.exported }
+                    ?: error("这版微信未提供可确认的纯文本分享入口")
+                requireOwnedWeChat()
+                check(currentWindow().isNotBlank()) { "打开分享前微信窗口已切换" }
+                ownerSharePreviewRole = characterId
+                lastObservedUi = null
+                val opened = command(JSONObject().put("action", "preview_wechat_share")
+                    .put("shareComponent", android.content.ComponentName(pkg, receiver.name).flattenToString()))
+                check(opened.optBoolean("accepted")) {
+                    "独立屏微信分享未获确认（${opened.optString("errorCode")}）"
+                }
+            }
+            // A WeChat activity start is not proof of the recipient picker.
+            // Require a post-action frame before claiming anything about it.
+            val frame = capture(afterAction = true)
+            val previewWindow = currentWindow()
+            val preview = LuluVirtualChatTitleOcr.inspectSharePreview(frame.imageDataUrl)
+            requireOwnedWeChat()
+            check(previewWindow.isNotBlank() && previewWindow == currentWindow()) { "微信分享页面已变化" }
+            return OwnerWeChatSharePreview(frame, preview?.pickerVisible == true,
+                preview?.recipient != null, preview?.confirmationVisible == true)
+        } finally { mutex.unlock() }
+    }
+
+    suspend fun closeOwnerWeChatSharePreview(characterId: String) {
+        mutex.lock()
+        try {
+            if (!ownerHasWeChatSharePreview(characterId)) return
+            if (connected()) {
+                val stopped = command(JSONObject().put("action", "stop"))
+                check(stopped.optBoolean("success")) { "后台屏停止未获确认" }
+            }
+        } finally {
+            if (ownerHasWeChatSharePreview(characterId)) forgetTransport()
+            mutex.unlock()
+        }
+    }
+
     /**
      * Owner-only read-only look into the ALREADY running virtual display.
      * No helper startup, model request, user main-screen screenshot, image
@@ -397,6 +525,8 @@ internal object LuluBackgroundPhoneSession {
         activeApp = ""
         openedMomentsComposer = false
         ownerCharacterId = ""
+        ownerSharePreviewRole = ""
+        shareRecipientAttempted = false
         lastObservedUi = null
         runCatching { stream?.close() }
         runCatching { adb?.close() }
@@ -1224,6 +1354,11 @@ internal object LuluBackgroundPhoneSession {
                         .put("verification", "后台屏幕已收到关闭请求").toString()
                 } finally { forgetTransport() }
             }
+            if (ownerSharePreviewRole.isNotBlank()) return JSONObject()
+                .put("success", false).put("accepted", false).put("status", "waiting_user")
+                .put("errorCode", "owner_wechat_share_preview")
+                .put("taskCompleted", false).put("sessionPreserved", true)
+                .put("verification", "主人正在预览微信分享，结束预览后可继续后台任务").toString()
             if (action == "send_chat_message" &&
                 !LuluVirtualChatSendPolicy.isEnabled(context, characterId)) {
                 return JSONObject().put("success", false).put("accepted", false)

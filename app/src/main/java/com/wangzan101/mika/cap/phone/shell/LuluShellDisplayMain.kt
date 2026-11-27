@@ -31,6 +31,7 @@ import java.util.concurrent.TimeUnit
  */
 object LuluShellDisplayMain {
     private const val MARK = "LULU_DISPLAY:"
+    internal const val WECHAT_SHARE_TEST_TEXT = "露露分享测试"
     private const val TRUSTED = 1 shl 10
     private const val OWN_GROUP = 1 shl 11
     private const val ALWAYS_UNLOCKED = 1 shl 12
@@ -312,6 +313,28 @@ object LuluShellDisplayMain {
                     else "虚拟屏启动应用被系统拒绝：${launchResult.failure}")
         }
         check(targetPackage.isNotEmpty()) { "no target app on virtual screen" }
+        if (action == "preview_wechat_share") {
+            val pkg = "com.tencent.mm"
+            fun receipt(code: String) = JSONObject().put("accepted", code.isEmpty())
+                .put("displayId", id).put("targetPackage", pkg).put("errorCode", code)
+            val component = ComponentName.unflattenFromString(cmd.optString("shareComponent"))
+                ?.takeIf { it.packageName == pkg }
+                ?: return receipt("wechat_share_receiver_unverified")
+            val user = LuluShellInputTarget.userOfTopApp(id, pkg)
+                ?.takeIf { targetPackage == pkg }
+                ?: return receipt("wechat_share_window_unverified")
+            val barrier = discardPreActionFrames()
+            // Fixed, non-private test content. Keep the original WeChat
+            // account and use the existing shell-owned display launch path.
+            val launch = run(listOf("am", "start", "--display", id.toString(),
+                "--user", user.toString(), "-n", component.flattenToString(),
+                "-a", android.content.Intent.ACTION_SEND, "-t", "text/plain",
+                "--es", android.content.Intent.EXTRA_TEXT, WECHAT_SHARE_TEST_TEXT))
+            if (!launch.accepted) return receipt("wechat_share_launch_unverified")
+            pendingActionFrameBarrierNanos = barrier
+            pendingActionNeedsFrame = true
+            return receipt("")
+        }
         if (action == "back") {
             val requested = cmd.getString("packageName")
             check(requested == targetPackage) { "back target package changed" }

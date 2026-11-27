@@ -77,6 +77,12 @@ private suspend fun loadInspectedPicture(
     val frame = withContext(Dispatchers.IO) {
         LuluBackgroundPhoneSession.ownerPreview(context, roleId)
     }
+    return decodeInspectedPicture(frame)
+}
+
+private suspend fun decodeInspectedPicture(
+    frame: LuluBackgroundPhoneSession.OwnerPreviewFrame,
+): InspectedLivePicture {
     val image = withContext(Dispatchers.Default) {
         val encoded = frame.imageDataUrl.removePrefix("data:image/jpeg;base64,")
         val bytes = Base64.getDecoder().decode(encoded)
@@ -200,7 +206,45 @@ internal fun RolePhoneLiveScreen(roleId: String, roleName: String, onBack: () ->
     var testing by remember(roleId) { mutableStateOf(false) }
     var testDialog by remember(roleId) { mutableStateOf(false) }
     var testName by remember(roleId) { mutableStateOf("") }
+    var shareOpen by remember(roleId) {
+        mutableStateOf(LuluBackgroundPhoneSession.ownerHasWeChatSharePreview(roleId))
+    }
 
+    suspend fun previewWeChatShare(chooseRecipient: Boolean) {
+        if (busy || saving || testing) return
+        testing = true
+        autoRefresh = false
+        try {
+            if (!chooseRecipient && picture?.frame?.packageName != "com.tencent.mm") {
+                val launch = org.json.JSONObject(com.jiacimu.lulu.data.ToolRouter.execute(
+                    context, roleId, "background_phone",
+                    org.json.JSONObject().put("action", "launch").put("packageName", "com.tencent.mm"),
+                    userRequested = true))
+                check(launch.optBoolean("success")) {
+                    launch.optString("verification").ifBlank { launch.optString("error", "微信未打开") }
+                }
+            }
+            val preview = withContext(Dispatchers.IO) {
+                LuluBackgroundPhoneSession.ownerWeChatSharePreview(context, roleId, chooseRecipient)
+            }
+            picture = decodeInspectedPicture(preview.frame)
+            status = when {
+                preview.confirmationVisible -> "已看到文件传输助手和完整测试文字"
+                chooseRecipient -> "已点文件传输助手，尚未核实完整测试文字"
+                preview.testRecipientVisible -> "已打开微信分享，可以选择文件传输助手"
+                preview.pickerVisible -> "已打开分享联系人页，当前画面没有文件传输助手"
+                else -> "微信已打开，尚未核实联系人选择页"
+            }
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (error: Exception) {
+            picture = null
+            status = error.message.orEmpty().ifBlank { "无法预览微信分享" }.take(150)
+        } finally {
+            shareOpen = LuluBackgroundPhoneSession.ownerHasWeChatSharePreview(roleId)
+            testing = false
+        }
+    }
 
     suspend fun refresh() {
         if (busy || saving) return
@@ -396,8 +440,41 @@ internal fun RolePhoneLiveScreen(roleId: String, roleName: String, onBack: () ->
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (shareOpen) {
+                    TextButton(enabled = !busy && !saving && !testing &&
+                        LuluBackgroundPhoneSession.ownerCanChooseWeChatShareRecipient(roleId),
+                        onClick = { scope.launch { previewWeChatShare(chooseRecipient = true) } },
+                        modifier = Modifier.weight(1f)) { Text("选文件传输助手") }
+                    TextButton(enabled = !busy && !testing,
+                        onClick = {
+                            scope.launch {
+                                testing = true
+                                try {
+                                    withContext(Dispatchers.IO) {
+                                        LuluBackgroundPhoneSession.closeOwnerWeChatSharePreview(roleId)
+                                    }
+                                    picture = null
+                                    status = "已结束微信分享预览"
+                                } catch (cancel: CancellationException) {
+                                    throw cancel
+                                } catch (error: Exception) {
+                                    picture = null
+                                    status = error.message.orEmpty().ifBlank { "后台屏停止未获确认" }
+                                } finally {
+                                    shareOpen = LuluBackgroundPhoneSession.ownerHasWeChatSharePreview(roleId)
+                                    testing = false
+                                }
+                            }
+                        }) { Text("结束预览") }
+                } else TextButton(
+                    enabled = !paused && !busy && !saving && !testing && roleId.isNotBlank() &&
+                        !roleId.startsWith("resident:"),
+                    onClick = { scope.launch { previewWeChatShare(chooseRecipient = false) } },
+                ) { Text("测试微信文字分享") }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
-                    enabled = !busy && !testing && roleId.isNotBlank() &&
+                    enabled = !shareOpen && !busy && !testing && roleId.isNotBlank() &&
                         !roleId.startsWith("resident:"),
                     onClick = { testDialog = true },
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
@@ -428,6 +505,7 @@ internal fun RolePhoneLiveScreen(roleId: String, roleName: String, onBack: () ->
                                     }
                                     picture = null
                                     autoRefresh = false
+                                    shareOpen = false
                                     status = "后台操作已暂停"
                                 } catch (cancel: CancellationException) {
                                     throw cancel
