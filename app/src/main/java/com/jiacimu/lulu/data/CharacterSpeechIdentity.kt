@@ -16,8 +16,7 @@ internal object CharacterSpeechIdentity {
         query: String = "",
         includeDialogueExamples: Boolean = true,
     ): String {
-        val initial = CharacterLifeStore.state(characterId).optJSONObject("profile")
-            ?.optString("speechHabits").orEmpty().trim()
+        val initial = CharacterDevelopmentStore.effectiveProfile(characterId).optString("speechHabits").trim()
         val illustrativeDialogues = if (includeDialogueExamples) CharacterLifeStore.state(characterId)
             .optJSONObject("profile")?.optString("dialogueExamples").orEmpty().trim() else ""
         val acquired = if (includeObserved) CharacterDevelopmentRecall.select(

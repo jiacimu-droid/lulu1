@@ -383,7 +383,7 @@ object CharacterDevelopmentRuntime {
                 CharacterDevelopmentStore.evolutionAllowed(characterId, it)
         }.keys
         val growthFacts = buildString {
-            appendLine("【不可改写的人格原始设定摘录；完整版本由原 Store 保留并核验】")
+            appendLine("【原始人设基线摘录；身份与核心简介不由本轮修订；以下现行字段优先于对应旧值】")
             appendLine(GrowthReflectionInput.personaBrief(persona))
             appendLine("【当前可修订长期成长目录，仅用于避免重复】")
             appendLine(GrowthReflectionInput.currentSlots(characterId))

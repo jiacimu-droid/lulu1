@@ -55,7 +55,7 @@ internal fun CharacterLifeSettings(
             autofillResult = "请先配置记忆提取模型；未调用聊天模型"
             return
         }
-        val profile = CharacterLifeStore.state(characterId).optJSONObject("profile")
+        val profile = com.jiacimu.lulu.data.CharacterDevelopmentStore.effectiveProfile(characterId)
         val missingFields = listOf("speechHabits", "interests")
             .filter { profile?.optString(it).isNullOrBlank() }
         val key = "manualReview:$characterId:${seedPersona.hashCode()}:${seedIdentity.hashCode()}"
@@ -103,7 +103,7 @@ internal fun CharacterLifeSettings(
             missingFields.forEach { field ->
                 val proposed = response?.optString(field).orEmpty().trim().take(200)
                 if (proposed.isNotBlank() &&
-                    CharacterLifeStore.state(characterId).optJSONObject("profile")?.optString(field).isNullOrBlank()) {
+                    com.jiacimu.lulu.data.CharacterDevelopmentStore.effectiveProfile(characterId).optString(field).isBlank()) {
                     CharacterLifeStore.setProfile(characterId, field, proposed)
                     saved++
                 }
@@ -172,8 +172,7 @@ internal fun CharacterLifeSettings(
                                 dialogueGenerating = true
                                 dialogueGenerationError = ""
                                 try {
-                                    val profile = CharacterLifeStore.state(characterId)
-                                        .optJSONObject("profile")
+                                    val profile = com.jiacimu.lulu.data.CharacterDevelopmentStore.effectiveProfile(characterId)
                                     val currentPersona = com.jiacimu.lulu.data.MigratedDomainStores
                                         .characters.get(characterId).persona
                                     val material = buildString {
@@ -262,7 +261,7 @@ internal fun CharacterLifeSettings(
                         minLines = 4, maxLines = 8, modifier = Modifier.fillMaxWidth().keepFocusedFieldVisible())
                 }
             },
-            confirmButton = { TextButton({ CharacterLifeStore.setProfile(characterId, key, draft); com.jiacimu.lulu.data.CharacterDevelopmentStore.retireFieldForOwnerEdit(characterId, key); editing = null }) { Text("保存") } },
+            confirmButton = { TextButton({ CharacterLifeStore.setProfile(characterId, key, draft); editing = null }) { Text("保存") } },
             dismissButton = { TextButton({ editing = null }) { Text("取消") } })
     }
 

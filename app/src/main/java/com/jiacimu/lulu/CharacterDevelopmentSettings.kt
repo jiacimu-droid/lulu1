@@ -24,11 +24,22 @@ internal fun CharacterDevelopmentSettings(characterId: String) {
     val history = remember(characterId, revision) { CharacterDevelopmentStore.history(characterId)
         .filter { it.personaField.isNotBlank() || it.selfRevisionReason.isNotBlank() }.sortedByDescending { it.createdAt } }
     var expanded by remember(characterId) { mutableStateOf(false) }
+    var scopeOpen by remember(characterId) { mutableStateOf(false) }
     var count by remember(characterId) { mutableIntStateOf(20) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("允许角色自主修改人设", modifier = Modifier.weight(1f), fontWeight = FontWeight.Medium)
             Switch(checked = allowed, onCheckedChange = { CharacterDevelopmentStore.setPersonaEditingAllowed(characterId, it) })
+        }
+        if (allowed) {
+            TextButton(onClick = { scopeOpen = !scopeOpen }) { Text(if (scopeOpen) "收起修改范围" else "修改范围") }
+            if (scopeOpen) CharacterDevelopmentStore.revisableFields.values.distinct().forEach { kind ->
+                val enabled = remember(characterId, revision, kind) { CharacterDevelopmentStore.evolutionAllowed(characterId, kind) }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(kind.label, modifier = Modifier.weight(1f))
+                    Switch(checked = enabled, onCheckedChange = { CharacterDevelopmentStore.setEvolutionAllowed(characterId, kind, it) })
+                }
+            }
         }
         HorizontalDivider(color = LuluColors.Border)
         TextButton(onClick = { expanded = !expanded }) {
