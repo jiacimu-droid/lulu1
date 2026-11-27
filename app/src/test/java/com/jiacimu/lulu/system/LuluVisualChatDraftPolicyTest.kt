@@ -139,6 +139,45 @@ class LuluVisualChatDraftPolicyTest {
             "文件传输助手", "草稿核对", 625, 1356, imeTopY = 1250, composerY = 968))
     }
 
+    @Test fun freshImageDistinguishesTheLiftedTextHintFromTheVoiceBarAndAmbiguousRows() {
+        val footer = line("可按住 转文字", 220, 1208, 400, 1240)
+        val lifted = line("可按住 转文字", 220, 814, 400, 846)
+        val voice = line("按住说话", 220, 814, 400, 846)
+        fun hint(lines: List<LuluVirtualChatTitleOcr.Line>, after: Boolean, allowUnmoved: Boolean = false) =
+            LuluVisualChatDraftPolicy.textComposerHintY(
+                lines, 720, 1280, 450, 960, after, allowUnmovedAfterTap = allowUnmoved)
+        assertEquals(956, hint(listOf(footer), after = false))
+        assertEquals(648, hint(listOf(lifted), after = true))
+        assertNull(hint(listOf(lifted), after = false))
+        assertNull(hint(listOf(footer), after = true))
+        assertEquals(956, hint(listOf(footer), after = true, allowUnmoved = true))
+        assertNull(hint(listOf(voice), after = true, allowUnmoved = true))
+        assertNull(hint(listOf(lifted, footer), after = true, allowUnmoved = true))
+        assertEquals(LuluVisualChatDraftPolicy.ComposerPoint(430, 956),
+            LuluVisualChatDraftPolicy.bottomTextComposer(listOf(lifted, footer), 720, 1280))
+        assertNull(LuluVisualChatDraftPolicy.bottomTextComposer(listOf(
+            footer, line("可按住 转文字", 190, 1140, 370, 1172)), 720, 1280))
+        assertNull(LuluVisualChatDraftPolicy.bottomTextComposer(listOf(
+            line("按住说话", 220, 1208, 400, 1240)), 720, 1280))
+    }
+
+    @Test fun verifiedLiftedComposerAnchorsSendAboveAnUnreportedKeyboard() {
+        val header = line("文件传输助手", 260, 54, 430, 88)
+        val draft = line("测试草稿", 110, 814, 284, 846)
+        val appSend = line("发送", 615, 814, 678, 846)
+        val keyboardSend = line("发送", 615, 1208, 678, 1240)
+        val lines = listOf(header, draft, appSend, keyboardSend)
+        assertNull(LuluVisualChatDraftPolicy.verifiedDraft(
+            lines, "文件传输助手", "测试草稿", 720, 1280, imeTopY = null, composerY = 960))
+        val proof = LuluVisualChatDraftPolicy.verifiedDraft(
+            lines, "文件传输助手", "测试草稿", 720, 1280, imeTopY = null,
+            composerY = 960, observedComposerY = 648)
+        assertEquals(648, proof?.sendY)
+        assertNull(LuluVisualChatDraftPolicy.verifiedDraft(
+            listOf(header, draft, keyboardSend), "文件传输助手", "测试草稿", 720, 1280,
+            imeTopY = null, composerY = 960, observedComposerY = 648))
+    }
+
     @Test fun shellUnicodeTransportRefusesOwnerScreenWrongAppOrEmptyText() {
         assertFalse(com.wangzan101.mika.cap.phone.shell.LuluShellTextInput.mayPaste(
             0, "com.tencent.mm", "你好", "com.tencent.mm"))

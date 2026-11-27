@@ -42,12 +42,14 @@ internal object LuluVirtualTextInputPolicy {
         safeFocus: Boolean, hasKnownEditor: Boolean, matchesEditor: Boolean,
         supportsSetText: Boolean, sameWindow: Boolean, targetWindowFocused: Boolean,
         localImeVisible: Boolean, targetedPointTapped: Boolean = false,
+        visualComposerVerified: Boolean = false,
     ): VisualInputRoute = when {
         !safeFocus || (hasKnownEditor && !matchesEditor) -> VisualInputRoute.WAIT
         matchesEditor && supportsSetText -> VisualInputRoute.SET_TEXT
-        // Mika typeAt: the one explicit native tap already reached the
-        // same target. A UID-bound selection is the first key dispatch.
-        sameWindow && targetedPointTapped && !hasKnownEditor ->
+        // An explicit native tap or a fresh visual composer check can
+        // establish the target without a visible accessibility editor.
+        // A UID-bound selection is still the first key dispatch.
+        sameWindow && (targetedPointTapped || visualComposerVerified) && !hasKnownEditor ->
             VisualInputRoute.TARGETED_PASTE
         (sameWindow || matchesEditor) && (targetWindowFocused || localImeVisible) ->
             VisualInputRoute.TARGETED_PASTE
