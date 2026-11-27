@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-27T13:36:16.011381+00:00",
-  "commit": "799b74208cb6521fdd6617cf05665fc34e1c848b",
+  "generatedAt": "2026-11-27T13:37:05.528048+00:00",
+  "commit": "d275d27bf1fdb82b2762d2e78073cd075e5c359d",
   "branch": "main",
-  "sourceFingerprint": "0495e05aa2010285bbbc01b3d2552ae7c8a331dcc859b9d01d931fca68760d00",
+  "sourceFingerprint": "23c3d244e3bcc98e09f9a6b4ea44f969c44892df8ff273643a11825425df557b",
   "summary": {
     "files": 1569,
-    "lines": 340172,
-    "symbols": 4956
+    "lines": 340223,
+    "symbols": 4958
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -623,7 +623,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
-        "line": 645
+        "line": 650
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveDeliberation.kt",
@@ -9233,7 +9233,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
-        "line": 605
+        "line": 610
       }
     ],
     "cue": [
@@ -9408,16 +9408,22 @@
         "line": 126
       }
     ],
+    "setProfile": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
+        "line": 185
+      }
+    ],
     "afterglowContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
-        "line": 290
+        "line": 295
       }
     ],
     "profileContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
-        "line": 576
+        "line": 581
       }
     ],
     "current": [
@@ -23391,7 +23397,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterRecordArchitectureTest.kt",
-        "line": 564
+        "line": 601
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentDailyContinuityTest.kt",
@@ -24384,6 +24390,24 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterRecordArchitectureTest.kt",
         "line": 22
+      }
+    ],
+    "propose": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterRecordArchitectureTest.kt",
+        "line": 120
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/TimelineLedgerTest.kt",
+        "line": 219
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/TimelineStatementOwnershipTest.kt",
+        "line": 252
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/study/ReadingGrowthTheaterTest.kt",
+        "line": 116
       }
     ],
     "CharacterRelationalInitiativeTest": [
@@ -26288,20 +26312,6 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/TimelineLedgerTest.kt",
         "line": 30
-      }
-    ],
-    "propose": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/TimelineLedgerTest.kt",
-        "line": 219
-      },
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/TimelineStatementOwnershipTest.kt",
-        "line": 252
-      },
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/study/ReadingGrowthTheaterTest.kt",
-        "line": 116
       }
     ],
     "TimelinePrefixDeletionTest": [
@@ -28289,8 +28299,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CharacterDevelopmentSettings.kt",
-      "lines": 60,
-      "sha256": "b16e77cf4a4a95f14507a39389f97ffedcf89f76da7e2e08a8f183bc4f92ebd5",
+      "lines": 71,
+      "sha256": "fc6926b44106ea3bfd79eda66de6e48b8cbd1df22cd7fba4138438558a3516d3",
       "symbols": []
     },
     {
@@ -28313,8 +28323,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CharacterLifeSettings.kt",
-      "lines": 333,
-      "sha256": "650e3568f2e91a5542905748209114db8a6b24c93af2ba3c615cf1fc14dd853a",
+      "lines": 332,
+      "sha256": "029799d1f29a4422bbf7ce1f8dc3f8119135e7c68e3ca3222caed8f8c04e1575",
       "symbols": [
         {
           "name": "requestProfileAutofill",
@@ -30529,7 +30539,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluOnboardingGuideScreen.kt",
       "lines": 740,
-      "sha256": "6f5d41d1b00a8c2180e4456e72ad074ba662e4afb3e6a6188355d5ff46554bf0",
+      "sha256": "8bf2d6c46ab81e8897166c9366f356574ce187a2a47994ab356357fe9c67fa98",
       "symbols": []
     },
     {
@@ -34431,7 +34441,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
       "lines": 487,
-      "sha256": "371f015ad55435706c24bdd55278560c97d6c3eef7b3b208d50d2168e050adce",
+      "sha256": "d88b5bfc0cc6bf24bf9b34957c699c5e16477e849499439741109845fe52822f",
       "symbols": [
         {
           "name": "snapshot",
@@ -34494,7 +34504,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentStore.kt",
       "lines": 462,
-      "sha256": "b81570013955206869f49136694b96ca5db3694a3241e15912bad3a9d9223e1e",
+      "sha256": "1202a26cfa26bd8e773ca9ec057be3945e3a871aacc233084dca8884bc9f4d3d",
       "symbols": [
         {
           "name": "DevelopmentKind",
@@ -35139,8 +35149,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
-      "lines": 697,
-      "sha256": "6c146d1364038c7f11d6bbc2e7a097d994233912cad21b3ce7d36a52a480b274",
+      "lines": 702,
+      "sha256": "63b8462d8140742932c4376702121940dde4f58fb41f473a46b1eacc67201266",
       "symbols": [
         {
           "name": "CharacterLifeStore",
@@ -35167,20 +35177,24 @@
           "line": 126
         },
         {
+          "name": "setProfile",
+          "line": 185
+        },
+        {
           "name": "afterglowContext",
-          "line": 290
+          "line": 295
         },
         {
           "name": "profileContext",
-          "line": 576
+          "line": 581
         },
         {
           "name": "compactContext",
-          "line": 605
+          "line": 610
         },
         {
           "name": "context",
-          "line": 645
+          "line": 650
         }
       ]
     },
@@ -35881,8 +35895,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSpeechIdentity.kt",
-      "lines": 55,
-      "sha256": "b786a189a95f2dcbc9f8f92dc954aed4f2c528e7d9f5e396f8b0815d14ee3d1a",
+      "lines": 54,
+      "sha256": "06dbd7552213c7b407e6094378c4f161684979fc4cf8db51164287b3bb628957",
       "symbols": [
         {
           "name": "promptSection",
@@ -53142,16 +53156,20 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterRecordArchitectureTest.kt",
-      "lines": 646,
-      "sha256": "1635c5aa01160b341eb9362acf0d2f82e72936c5d5ecaec9b590ee79749966b1",
+      "lines": 683,
+      "sha256": "a344e2bee3c7b1a9196d8d40393c0ed3b302b5d6234ebeec98383e8e15bccd10",
       "symbols": [
         {
           "name": "CharacterRecordArchitectureTest",
           "line": 22
         },
         {
+          "name": "propose",
+          "line": 120
+        },
+        {
           "name": "item",
-          "line": 564
+          "line": 601
         }
       ]
     },
