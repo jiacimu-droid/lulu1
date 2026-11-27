@@ -1827,7 +1827,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
-        "line": 168
+        "line": 194
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfPrefaceScreen.kt",
@@ -2735,7 +2735,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetConfigActivity.kt",
-        "line": 35
+        "line": 44
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionPresenceMood.kt",
@@ -4399,41 +4399,41 @@
     "LuluSystemWidgetConfigActivity": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetConfigActivity.kt",
-        "line": 19
+        "line": 20
       }
     ],
     "picker": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetConfigActivity.kt",
-        "line": 44
+        "line": 53
       }
     ],
     "roles": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
-        "line": 47
+        "line": 48
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
-        "line": 159
+        "line": 185
       }
     ],
     "presence": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
-        "line": 52
+        "line": 53
       }
     ],
     "chats": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
-        "line": 64
+        "line": 65
       }
     ],
     "moment": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
-        "line": 90
+        "line": 91
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/PrivateLifeChatReceipt.kt",
@@ -4443,25 +4443,31 @@
     "focusSeconds": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
-        "line": 99
+        "line": 100
+      }
+    ],
+    "liveChats": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
+        "line": 110
       }
     ],
     "owns": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
-        "line": 156
+        "line": 182
       }
     ],
     "config": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
-        "line": 162
+        "line": 188
       }
     ],
     "forget": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
-        "line": 173
+        "line": 199
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluWirelessDebugging.kt",
@@ -4479,13 +4485,13 @@
     "updateAsync": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
-        "line": 179
+        "line": 205
       }
     ],
     "LuluSystemWidgetProvider": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
-        "line": 291
+        "line": 324
       }
     ],
     "LuluUsageLockSettingsSection": [
@@ -31010,75 +31016,79 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetConfigActivity.kt",
-      "lines": 96,
-      "sha256": "eff045a1a25c8d0212cb321cf87acdcb1556c44462f2ae3679b29f4cc1322a09",
+      "lines": 105,
+      "sha256": "b2df28bca48a80662b6922923823ab44adb4ac09744f9da10ffbbbceb3a15a29",
       "symbols": [
         {
           "name": "LuluSystemWidgetConfigActivity",
-          "line": 19
+          "line": 20
         },
         {
           "name": "text",
-          "line": 35
+          "line": 44
         },
         {
           "name": "picker",
-          "line": 44
+          "line": 53
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
-      "lines": 305,
-      "sha256": "71f5d8789ded71505ea5094e1ba5004f5a5568515d9c4f170795064b88e61cda",
+      "lines": 338,
+      "sha256": "3a2d185d3abcb34cccc5e0b9d2e53189967d957a9c5d7ff1d8a8dd0ccf14e4ef",
       "symbols": [
         {
           "name": "roles",
-          "line": 47
+          "line": 48
         },
         {
           "name": "presence",
-          "line": 52
+          "line": 53
         },
         {
           "name": "chats",
-          "line": 64
+          "line": 65
         },
         {
           "name": "moment",
-          "line": 90
+          "line": 91
         },
         {
           "name": "focusSeconds",
-          "line": 99
+          "line": 100
+        },
+        {
+          "name": "liveChats",
+          "line": 110
         },
         {
           "name": "owns",
-          "line": 156
+          "line": 182
         },
         {
           "name": "roles",
-          "line": 159
+          "line": 185
         },
         {
           "name": "config",
-          "line": 162
+          "line": 188
         },
         {
           "name": "save",
-          "line": 168
+          "line": 194
         },
         {
           "name": "forget",
-          "line": 173
+          "line": 199
         },
         {
           "name": "updateAsync",
-          "line": 179
+          "line": 205
         },
         {
           "name": "LuluSystemWidgetProvider",
-          "line": 291
+          "line": 324
         }
       ]
     },
@@ -51504,8 +51514,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/LuluSystemWidgetProjectionTest.kt",
-      "lines": 34,
-      "sha256": "fb87beace3728d73ade4f0e3521602ba77eff1114120ebd9817386bb310369a8",
+      "lines": 35,
+      "sha256": "db870a9345033c005a4bdfd4045f5cbdd98516a5d1f1733881cdbfed4b617644",
       "symbols": [
         {
           "name": "LuluSystemWidgetProjectionTest",

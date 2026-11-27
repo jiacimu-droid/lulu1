@@ -43,6 +43,8 @@ private fun inputFailureSummary(result: JSONObject): String? {
     val focus = result.optString("inputFocusBlocker")
     val composer = result.optString("inputComposerCheck")
     val dispatchError = result.optString("inputDispatchErrorCode").ifBlank { code }
+    val treeRecovery = result.optJSONObject("postTapTreeRecovery")
+        ?: result.optJSONObject("preInputTreeRecovery")
     return when {
         result.optBoolean("messageSendAttempted") ->
             "已尝试发送，尚未确认新消息。先查看会话结果。"
@@ -67,7 +69,9 @@ private fun inputFailureSummary(result: JSONObject): String? {
         code == "visual_input_focus_tap_unverified" ->
             "点按没有获得完成回执。请查按下和抬起的结果。"
         code == "virtual_wechat_input_route_unavailable" ->
-            "微信控件树为空，独立屏焦点隔离限制系统键盘。正文未派发，请查点按后画面与独立屏输入通道。"
+            if (treeRecovery?.optString("status") == "still_empty")
+                "刷新后微信仍返回空控件树，独立屏也未观测到键盘。正文未派发。"
+            else "微信控件树为空，独立屏焦点隔离限制系统键盘。正文未派发。"
         code == "visual_input_focus_unverified" -> when {
             focus == "focused_editor_mismatch" ->
                 "已读到焦点，但它和选中的编辑框对不上。请查输入框位置或键盘顶起后的变化。"
@@ -118,6 +122,14 @@ private fun inputReceiptDetails(result: JSONObject): String = buildList<String> 
         field(diagnostic, "windowCount", "观测到的窗口数")
         field(diagnostic, "chatEditorCount", "可写聊天框数")
         field(diagnostic, "imeWindowCount", "观测到的键盘窗口数")
+    }
+    val treeChecks = mapOf("preInputTreeRecovery" to "输入前重新读取控件树",
+        "postTapTreeRecovery" to "点按后重新读取控件树")
+    for ((key, label) in treeChecks) {
+        val recovery = result.optJSONObject(key) ?: continue
+        field(recovery, "status", label)
+        field(recovery, "rootChildCountBefore", "刷新前根节点子控件数")
+        field(recovery, "rootChildCountAfter", "刷新后根节点子控件数")
     }
     when {
         result.optBoolean("inputDispatched") -> add("文字派发 · 设备已报告派发")

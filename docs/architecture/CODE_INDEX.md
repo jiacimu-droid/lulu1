@@ -224,8 +224,8 @@
 | `app/src/main/java/com/jiacimu/lulu/LuluSpeechEngine.kt` | 595 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/LuluStrictModeSettingsScreen.kt` | 144 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluStyledDropdownCompat.kt` | 98 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetConfigActivity.kt` | 96 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt` | 305 | 12 |
+| `app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetConfigActivity.kt` | 105 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt` | 338 | 13 |
 | `app/src/main/java/com/jiacimu/lulu/LuluUpdateNotesDialog.kt` | 38 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/LuluUsageLockSettingsSection.kt` | 15 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluVisionSettingsScreen.kt` | 121 | 1 |
@@ -1051,7 +1051,7 @@
 | `app/src/test/java/com/jiacimu/lulu/LuluDesktopWidgetTest.kt` | 148 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/LuluFirstRunAgreementTest.kt` | 30 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/LuluOnboardingGuideContentTest.kt` | 172 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/LuluSystemWidgetProjectionTest.kt` | 34 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/LuluSystemWidgetProjectionTest.kt` | 35 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/LuluVoiceCallReplyActivityTest.kt` | 29 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/LuluWidgetLiveIntegrationTest.kt` | 201 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/MeetingPhysicalStateReducerTest.kt` | 85 | 1 |

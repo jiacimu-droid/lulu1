@@ -692,6 +692,7 @@ internal object LuluBackgroundPhoneSession {
         var composerCheck: String? = null
         var editorWriteBlocker: String? = null
         var focusDiagnostics: JSONObject? = null
+        var postTapTreeRecovery: JSONObject? = null
         fun JSONObject.withFocusAttempt() = put("inputFocusTapCompleted", tapCompleted)
             .put("inputFocusTapMethod", tapMethod)
             .put("inputPointXPermille", x).put("inputPointYPermille", y)
@@ -701,6 +702,7 @@ internal object LuluBackgroundPhoneSession {
             .put("inputComposerCheck", composerCheck)
             .put("inputEditorWriteBlocker", editorWriteBlocker)
             .put("inputFocusDiagnostics", focusDiagnostics)
+            .put("postTapTreeRecovery", postTapTreeRecovery)
             .put("inputFocusTapError", tap.optString("errorCode"))
             .put("inputFocusTapDownStatus", tap.optString("inputDownStatus"))
             .put("inputFocusTapUpStatus", tap.optString("inputUpStatus"))
@@ -768,6 +770,15 @@ internal object LuluBackgroundPhoneSession {
         // hardware fallback. Once text was attempted, only read back.
         for (attempt in 0 until 8) {
             if (!authorized() || windowIdentity() != previousWindow) break
+            if (attempt == 2 && packageName == LuluVirtualChatSendPolicy.WECHAT) {
+                postTapTreeRecovery = withContext(Dispatchers.Main) {
+                    if (authorized() && LuluAccessibilityService.virtualChatWindowIdentity(
+                            id, packageName) == previousWindow)
+                        LuluAccessibilityService.recoverEmptyWeChatRoot(id, packageName)
+                    else null
+                }
+                if (!authorized() || windowIdentity() != previousWindow) break
+            }
             val focus = resolveFocus()
             if (attempt == 2 && focus.route == LuluVirtualTextInputPolicy.VisualInputRoute.WAIT &&
                 selectedEditor != null && windowIdentity() == previousWindow &&
@@ -790,10 +801,17 @@ internal object LuluBackgroundPhoneSession {
             }
             if (attempt < 7) kotlinx.coroutines.delay(150)
         }
-        if (pasteWindow.isBlank() && weChatComposerAtPoint != null) {
-            // Explicitly selected composer still lives under the same point.
-            // WeChat may allow node-bound SET_TEXT without reporting focus.
-            writeSelectedEditor(weChatComposerAtPoint, requireFocus = false)?.let { return it }
+        if (pasteWindow.isBlank()) {
+            // If the fresh tree exposed an editor only after the tap, match
+            // it to the original point before trying a node-bound draft.
+            val composerAtPoint = weChatComposerAtPoint ?: if (
+                postTapTreeRecovery?.optString("status") == "children_restored" &&
+                imeBefore == null && authorized() && windowIdentity() == previousWindow
+            ) withContext(Dispatchers.Main) {
+                LuluAccessibilityService.visualEditorAtPoint(id, packageName, x, y)
+            } else null
+            if (composerAtPoint != null)
+                writeSelectedEditor(composerAtPoint, requireFocus = false)?.let { return it }
         }
         if (packageName == LuluVirtualChatSendPolicy.WECHAT && authorized() &&
             (pasteWindow.isBlank() || withContext(Dispatchers.Main) {
@@ -1059,6 +1077,7 @@ internal object LuluBackgroundPhoneSession {
             "inputFocusTapError", "inputFocusTapDownStatus", "inputFocusTapUpStatus",
             "inputFocusRecoveryAttempted", "inputObservedComposerY", "inputAttempted", "inputDispatched",
             "inputDispatchErrorCode", "inputMethod", "clipboardRestored", "composerLocationCheck",
+            "preInputTreeRecovery", "postTapTreeRecovery",
         )) {
             if (!applied.isNull(key)) put(key, applied.get(key))
         }
@@ -1676,6 +1695,11 @@ internal object LuluBackgroundPhoneSession {
                 } catch (_: Exception) { null }
                 shellMerchantCopyPrepared = marker?.optBoolean("accepted") == true
             }
+            val preInputTreeRecovery = if (activeApp == LuluVirtualChatSendPolicy.WECHAT &&
+                (action == "type" || action == "send_chat_message")) withContext(Dispatchers.Main) {
+                if (stillAuthorized()) LuluAccessibilityService.recoverEmptyWeChatRoot(id, activeApp)
+                else null
+            } else null
             receipts.failureStage = "command_" + action
             val applied = when (action) {
                 "adopt_app" -> checkNotNull(adoptedApp)
@@ -1991,7 +2015,10 @@ internal object LuluBackgroundPhoneSession {
                     }
                 else -> command(request)
             }
-            if (action == "type" || action == "send_chat_message") receipts.textReceipt = applied
+            if (action == "type" || action == "send_chat_message") {
+                if (preInputTreeRecovery != null) applied?.put("preInputTreeRecovery", preInputTreeRecovery)
+                receipts.textReceipt = applied
+            }
             if (wantsLink) {
                 // This is a terminal receipt for the copy/share step, not
                 // proof that the goods were added to cart or purchased.
