@@ -54,8 +54,7 @@ object CharacterRuntime {
         // person. No Jiang-Du-specific relationship prompt branch here.
         val persona = listOf(
             character.persona,
-            CharacterLifeStore.profileContext(characterId),
-            if (includeOriginalWorld) CharacterDevelopmentStore.personaEvolutionContext(characterId, unavailableEventIds) else "",
+            CharacterLifeStore.profileContext(characterId, unavailableEventIds),
         ).filter(String::isNotBlank).joinToString("\n\n")
         if (!includeOriginalWorld) {
             return CharacterDefinitionSnapshot(

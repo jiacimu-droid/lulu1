@@ -574,8 +574,8 @@ object CharacterLifeStore {
         }
     }
 
-    fun profileContext(characterId: String): String {
-        val profile = state(characterId).optJSONObject("profile") ?: return ""
+    fun profileContext(characterId: String, unavailable: Set<String> = emptySet()): String {
+        val profile = CharacterDevelopmentStore.effectiveProfile(characterId, unavailable)
         // Jiang Du v16: stable motivations first, then judgments, relationships,
         // and optional interests/expression. Keep other roles' authored order intact.
         val orderedGroups = CharacterProfileSchema.groupedFields().let { groups ->
@@ -595,7 +595,7 @@ object CharacterLifeStore {
             }
         }
         return if (sections.isEmpty()) "" else buildString {
-            appendLine("【稳定人格设定｜用户明确填写的长期先验，不是当前状态或逐轮台词】")
+            appendLine("【现行人格档案｜用户设定与授权修订的当前字段，不是逐轮台词】")
             append(sections.joinToString("\n"))
         }
     }

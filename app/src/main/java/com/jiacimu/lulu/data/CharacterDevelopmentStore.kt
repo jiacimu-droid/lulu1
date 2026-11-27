@@ -34,9 +34,12 @@ data class DevelopmentRecord(
     val personaSnapshot: String = "",
     val maturity: DevelopmentMaturity = DevelopmentMaturity.Emerging,
     val selfRevisionReason: String = "",
+    val personaField: String = "",
+    val fieldBase: String = "",
+    val previousFieldValue: String = "",
 )
 
-/** Additive persistence: no mutation of persona, identity, or existing memories. */
+/** Version ledger for learned experience and the current authorized personality fields. */
 object CharacterDevelopmentStore {
     private var prefs: android.content.SharedPreferences? = null
     private var records = emptyList<DevelopmentRecord>()
@@ -59,7 +62,8 @@ object CharacterDevelopmentStore {
                     runCatching { DevelopmentMaturity.valueOf(item.optString("maturity")) }.getOrElse {
                         if (item.optDouble("confidence", 0.0) >= 0.75) DevelopmentMaturity.Established
                         else DevelopmentMaturity.Emerging
-                    }, item.optString("selfRevisionReason"))
+                    }, item.optString("selfRevisionReason"), item.optString("personaField"),
+                    item.optString("fieldBase"), item.optString("previousFieldValue"))
             }.getOrNull()
         }
     }
@@ -90,11 +94,10 @@ object CharacterDevelopmentStore {
     }
 
     fun active(characterId: String): List<DevelopmentRecord> {
-        val authorized = authorizedPersonaSnapshots(characterId)
+        val profile = CharacterLifeStore.state(characterId).optJSONObject("profile")
         return history(characterId).filter { record ->
-            record.active && (record.kind in setOf(DevelopmentKind.UserPreference, DevelopmentKind.UserHabit,
-                DevelopmentKind.UserFact, DevelopmentKind.UserImpression) ||
-                record.personaSnapshot in authorized) &&
+            record.active && (record.personaField.isBlank() ||
+                (record.personaField in revisableFields && profile?.optString(record.personaField).orEmpty() == record.fieldBase)) &&
                 (record.evidence + record.counterEvidence).all { (id, revision) ->
                     SharedExperienceTimeline.eventsByIds(characterId, listOf(id)).firstOrNull()?.revision == revision
                 }
@@ -115,6 +118,83 @@ object CharacterDevelopmentStore {
         if (kind !in evolutionKinds) return
         check(prefs?.edit()?.putBoolean("evolution:$characterId:${kind.name}", allowed)?.commit() == true)
         changes.value += 1
+    }
+
+    // Authorization is per role, opt-in, and freezes future writes only.
+    fun personaEditingAllowed(characterId: String): Boolean =
+        prefs?.getBoolean("persona-edit:$characterId", false) == true
+
+    @Synchronized
+    fun setPersonaEditingAllowed(characterId: String, allowed: Boolean) {
+        check(prefs?.edit()?.putBoolean("persona-edit:$characterId", allowed)?.commit() == true)
+        changes.value += 1
+    }
+
+    internal val revisableFields = linkedMapOf(
+        "interests" to DevelopmentKind.Interest, "speechHabits" to DevelopmentKind.ExpressionHabit,
+        "expression" to DevelopmentKind.Preference, "perception" to DevelopmentKind.Judgment,
+        "conflict" to DevelopmentKind.SituationalPattern, "care" to DevelopmentKind.RelationshipRoutine,
+        "respect" to DevelopmentKind.RelationshipRoutine, "social" to DevelopmentKind.RelationshipRoutine,
+        "attachment" to DevelopmentKind.RelationshipRoutine, "traits" to DevelopmentKind.Judgment,
+        "motives" to DevelopmentKind.Judgment, "cognitiveStyle" to DevelopmentKind.Judgment,
+    )
+
+    internal fun currentFieldRevisions(characterId: String, unavailable: Set<String> = emptySet()): Map<String, DevelopmentRecord> =
+        active(characterId).filter { row -> row.personaField in revisableFields &&
+            (row.evidence.keys + row.counterEvidence.keys).none { it in unavailable } }
+            .groupBy { it.personaField }.mapValues { (_, rows) -> rows.maxByOrNull { it.version }!! }
+
+    internal fun effectiveProfile(characterId: String, unavailable: Set<String> = emptySet()): JSONObject {
+        val raw = CharacterLifeStore.state(characterId).optJSONObject("profile") ?: JSONObject()
+        return raw.also { result ->
+            currentFieldRevisions(characterId, unavailable).forEach { (field, row) -> result.put(field, row.content) }
+        }
+    }
+
+    /** User edits win even when restoring the exact original baseline. No other fields or memories are retired. */
+    @Synchronized
+    internal fun retireFieldForOwnerEdit(characterId: String, field: String) {
+        if (records.any { it.characterId == characterId && it.personaField == field && it.active }) {
+            save(records.map { if (it.characterId == characterId && it.personaField == field)
+                it.copy(active = false) else it })
+        }
+    }
+
+    /** One atomic field version in the existing ledger. No append-only prompt overlay.
+     * The original editable baseline is preserved for withdrawal and source invalidation.
+     */
+    @Synchronized
+    internal fun revisePersonaField(characterId: String, field: String, replacement: String,
+        reason: String, evidenceIds: List<String>, counterIds: List<String>, expectedBefore: String,
+        expectedPersona: String, expectedRevisions: Map<String, Long>): Boolean {
+        val kind = revisableFields[field] ?: return false
+        if (!personaEditingAllowed(characterId) || !evolutionAllowed(characterId, kind) ||
+            replacement.isBlank() || replacement.length > 1500 || reason.isBlank() || reason.length > 500 ||
+            evidenceIds.isEmpty() || CharacterRuntime.personaConstraintSnapshot(characterId) != expectedPersona) return false
+        val ids = (evidenceIds + counterIds).distinct()
+        val events = SharedExperienceTimeline.eventsByIds(characterId, ids)
+        if (events.size != ids.size || events.any { expectedRevisions[it.id] != it.revision }) return false
+        val evidence = events.filter { it.id in evidenceIds }
+        val independent = independentDevelopmentExposures(evidence)
+        // One meaningful witnessed event can justify a deliberate practical correction.
+        // Deeper personality changes require broader evidence, never an identity rewrite.
+        val minimum = if (field in setOf("traits", "motives", "attachment", "cognitiveStyle", "interests")) 3 else 1
+        if (independent.size < minimum) return false
+        if (evidenceIds.any { it in counterIds }) return false
+        val before = effectiveProfile(characterId).optString(field)
+        if (before != expectedBefore || replacement.trim() == before.trim()) return false
+        val raw = CharacterLifeStore.state(characterId).optJSONObject("profile")?.optString(field).orEmpty()
+        val slot = "persona-field:$field"
+        val prior = history(characterId).filter { it.personaField == field }
+        val next = DevelopmentRecord(UUID.randomUUID().toString(), characterId, slot, kind,
+            replacement.trim(), 0.8, evidence.associate { it.id to it.revision },
+            events.filter { it.id in counterIds }.associate { it.id to it.revision },
+            (prior.maxOfOrNull { it.version } ?: 0) + 1, Instant.now(),
+            personaSnapshot = expectedPersona, maturity = DevelopmentMaturity.Established,
+            selfRevisionReason = reason.trim(), personaField = field, fieldBase = raw, previousFieldValue = before)
+        save(records.map { if (it.characterId == characterId && it.personaField == field)
+            it.copy(active = false) else it } + next)
+        return true
     }
 
     fun personaRevisions(characterId: String): List<DevelopmentRecord> =
@@ -299,7 +379,8 @@ object CharacterDevelopmentStore {
                 it.kind !in setOf(DevelopmentKind.UserFact, DevelopmentKind.UserPreference,
                     DevelopmentKind.UserHabit)
         } ?: return false
-        if (record.selfRevisionReason.isNotBlank() && !evolutionAllowed(characterId, record.kind)) return false
+        if (record.selfRevisionReason.isNotBlank() && (!evolutionAllowed(characterId, record.kind) ||
+                (record.personaField.isNotBlank() && !personaEditingAllowed(characterId)))) return false
         save(records.map { if (it.id == record.id && it.characterId == characterId)
             it.copy(active = false) else it })
         return true
@@ -321,7 +402,7 @@ object CharacterDevelopmentStore {
         if (CharacterRuntime.personaConstraintSnapshot(characterId) != personaSnapshot) return false
         val current = records.lastOrNull {
             it.characterId == characterId && it.slot == slot && it.active &&
-                it.personaSnapshot == personaSnapshot
+                it.personaField.isBlank()
         } ?: return false
         if (current.selfRevisionReason.isNotBlank() && !evolutionAllowed(characterId, current.kind)) return false
         val counters = SharedExperienceTimeline.eventsByIds(characterId, counterIds.distinct())
@@ -357,7 +438,7 @@ object CharacterDevelopmentStore {
         save(records.filterNot { it.characterId == characterId })
         val editor = prefs?.edit()
         evolutionKinds.forEach { editor?.remove("evolution:$characterId:${it.name}") }
-        editor?.commit()
+        editor?.remove("persona-edit:$characterId")?.commit()
     }
 
     private fun save(next: List<DevelopmentRecord>) {
@@ -368,7 +449,8 @@ object CharacterDevelopmentStore {
                 .put("evidence", JSONObject(r.evidence)).put("counterEvidence", JSONObject(r.counterEvidence))
                 .put("version", r.version).put("createdAt", r.createdAt.toString()).put("active", r.active)
                 .put("personaSnapshot", r.personaSnapshot).put("maturity", r.maturity.name)
-                .put("selfRevisionReason", r.selfRevisionReason)) }
+                .put("selfRevisionReason", r.selfRevisionReason).put("personaField", r.personaField)
+                .put("fieldBase", r.fieldBase).put("previousFieldValue", r.previousFieldValue)) }
         }
         check(prefs!!.edit().putString("records", array.toString()).commit()) { "成长记录保存失败" }
         records = next

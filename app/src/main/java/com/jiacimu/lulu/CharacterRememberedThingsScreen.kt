@@ -110,6 +110,12 @@ fun MemoryFeatureScreen(onBack: () -> Unit, personalCharacterId: String? = null,
                 DevelopmentKind.UserFact, DevelopmentKind.UserImpression, DevelopmentKind.VerifiedMethod) }
             .sortedByDescending { it.createdAt }
     }.orEmpty() else emptyList()
+    val experientialGrowth = if (area == 4) memoryRead(characterId, ownerRevision, timelineRevision, search) {
+        CharacterDevelopmentStore.active(characterId)
+            .filter { it.personaField.isBlank() && !it.kind.isOwnerKnowledge && it.kind != DevelopmentKind.VerifiedMethod }
+            .filter { search.isBlank() || (it.kind.label + it.slot + it.content).contains(search.trim(), true) }
+            .sortedByDescending { it.createdAt }
+    }.orEmpty() else emptyList()
     val ownerMatches = remember(ownerFacts, search) { ownerFacts.filter {
         search.isBlank() || (it.kind.label + it.slot + it.content).contains(search.trim(), ignoreCase = true)
     } }
@@ -347,13 +353,30 @@ fun MemoryFeatureScreen(onBack: () -> Unit, personalCharacterId: String? = null,
                             }
                         }
                     }
-                    if (rows.isEmpty()) item {
+                    if (rows.isEmpty() && (area != 4 || experientialGrowth.isEmpty())) item {
                         Text(when {
                             area == 1 -> "还没有核心记忆，点右上角 + 创建或把已有记忆设为核心"
                             area == 4 && search.isBlank() -> "还没有保存的成长心得"
                             area == 4 -> "还没有匹配的成长心得"
                             else -> "还没有匹配的记忆"
                         }, color = LuluColors.Muted)
+                    }
+                    if (area == 4) items(experientialGrowth.take(count), key = { "experience:${it.id}" }) { record ->
+                        var expanded by remember(record.id) { mutableStateOf(false) }
+                        OutlinedCard(Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(record.kind.label, fontWeight = FontWeight.Medium, fontSize = 14.sp)
+                                Text(record.content, fontSize = 14.sp)
+                                Text(recordTime(record.createdAt), color = LuluColors.Muted, fontSize = 11.sp)
+                                TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "收起依据" else "查看依据") }
+                                if (expanded) {
+                                    CharacterEvidenceDetails(characterId, record.evidence.keys + record.counterEvidence.keys, showInfluences = false)
+                                    TextButton(onClick = { scope.launch(Dispatchers.IO) { CharacterDevelopmentStore.retire(characterId, record.id) } }) {
+                                        Text("撤回这项认识", color = MaterialTheme.colorScheme.error)
+                                    }
+                                }
+                            }
+                        }
                     }
                     items(rows.take(count), key = { it.id }) { row ->
                         RememberedItemCard(row, characterId, onEdit = {
@@ -394,7 +417,7 @@ fun MemoryFeatureScreen(onBack: () -> Unit, personalCharacterId: String? = null,
                     1 -> coreRemembered.size
                     2 -> timeline.size
                     3 -> ownerMatches.size
-                    4 -> growthRecords.size
+                    4 -> maxOf(growthRecords.size, experientialGrowth.size)
                     else -> visibleRemembered.size
                 }
                 if (total > count || (area == 2 && timelineHasMore)) item { TextButton(onClick = { count += 40 }, modifier = Modifier.fillMaxWidth()) {
