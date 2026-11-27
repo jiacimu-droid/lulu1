@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-26T20:25:12.927723+00:00",
-  "commit": "f593bef4f03a4e02f31f0367e25c8b96fba007f1",
+  "generatedAt": "2026-11-27T02:46:14.187144+00:00",
+  "commit": "90f11529cc3ca8e6187658c484b5a1cabec3f837",
   "branch": "main",
-  "sourceFingerprint": "77b25defa4a2aeb30c1f95747a81204f8363902d0888b173fb445a6550722989",
+  "sourceFingerprint": "1bf7c4d3314b8c8890cded205716ae60b1e1c149d4246856555c23554956b25d",
   "summary": {
     "files": 1568,
     "lines": 339641,
@@ -55454,7 +55454,7 @@
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/RoleDeviceGrantsTest.kt",
       "lines": 31,
-      "sha256": "f02abeb1657531d99f548cf2d9ebda069268d91bc4125faa525fcd17f3e02e9f",
+      "sha256": "55c79ebcc5f00e93beee03b17503737b6c27a8c64214ddb65221e9f9f032b4e9",
       "symbols": [
         {
           "name": "RoleDeviceGrantsTest",
