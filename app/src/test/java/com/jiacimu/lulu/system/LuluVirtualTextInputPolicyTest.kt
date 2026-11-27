@@ -12,6 +12,21 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [34])
 class LuluVirtualTextInputPolicyTest {
+    @Test fun emptyWechatTreeOnAnImeSuppressedDisplayEndsOnlyThatUnusableRoute() {
+        val isolatedFocus = 1 shl 11
+        val noTopFocus = 1 shl 12
+        val flags = isolatedFocus or noTopFocus
+        fun unavailable(id: Int = 8, displayFlags: Int = flags, reason: String = "app_root_empty",
+            imeCount: Int = 0,
+        ) = LuluVirtualTextInputPolicy.missingWeChatInputRoute(id, displayFlags, reason, imeCount)
+        assertTrue(unavailable())
+        assertFalse(unavailable(id = 0))
+        assertFalse(unavailable(displayFlags = isolatedFocus))
+        assertFalse(unavailable(displayFlags = noTopFocus))
+        assertFalse(unavailable(reason = "chat_composer_exposed"))
+        assertFalse(unavailable(imeCount = 1))
+        assertFalse(unavailable(imeCount = -1))
+    }
     @Test fun shellUnicodeTransportTargetsAnyOwnedThirdPartyApp() {
         listOf(
             "com.tencent.mm",

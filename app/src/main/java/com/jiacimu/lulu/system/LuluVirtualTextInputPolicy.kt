@@ -11,6 +11,18 @@ internal object LuluVirtualTextInputPolicy {
     // independent of chat / search / purchase submission constraints.
     const val MAX_TEXT_CHARS = 1800
 
+    const val WECHAT_INPUT_ROUTE_UNAVAILABLE = "virtual_wechat_input_route_unavailable"
+
+    // android.view.Display flags, as returned by Display.getFlags().
+    private const val OWN_FOCUS = 1 shl 11
+    private const val STEAL_TOP_FOCUS_DISABLED = 1 shl 12
+
+    fun missingWeChatInputRoute(displayId: Int, displayFlags: Int, diagnostic: String,
+        imeWindowCount: Int,
+    ): Boolean = displayId > 0 && displayFlags and OWN_FOCUS != 0 &&
+        displayFlags and STEAL_TOP_FOCUS_DISABLED != 0 &&
+        diagnostic == "app_root_empty" && imeWindowCount == 0
+
     fun inputPointSafe(x: Int, y: Int, imeTopPermille: Int?): Boolean =
         x in 15..985 && y in 35..990 &&
             (imeTopPermille == null || y < imeTopPermille - 8)

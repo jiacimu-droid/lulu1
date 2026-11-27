@@ -369,7 +369,8 @@ internal object LuluBackgroundPhoneContinuation {
             history.appendLine("设备明确要求主人接管；本轮未继续自动操作")
             return Outcome(history.toString().takeLast(5_000), image, false, 0)
         }
-        if (lastScreenReceipt?.optString("errorCode") == "new_user_input") {
+        if (lastScreenReceipt?.optString("errorCode") in setOf(
+                "new_user_input", LuluVirtualTextInputPolicy.WECHAT_INPUT_ROUTE_UNAVAILABLE)) {
             return Outcome(history.toString().takeLast(5_000), image, false, 0)
         }
         var searchTextVerified = lastScreenReceipt?.optBoolean("inputTextReadbackVerified") == true
@@ -857,7 +858,9 @@ internal object LuluBackgroundPhoneContinuation {
             screenAttemptId = nextId
             if (result?.optBoolean("momentPublishAttempted") == true ||
                 result?.optBoolean("commentPublishAttempted") == true) momentResultReadOnly = true
-            if (result?.optString("errorCode") in setOf("new_user_input", "independent_display_unavailable"))
+            if (result?.optString("errorCode") in setOf(
+                    "new_user_input", "independent_display_unavailable",
+                    LuluVirtualTextInputPolicy.WECHAT_INPUT_ROUTE_UNAVAILABLE))
                 return Outcome(history.toString().takeLast(5_000), image, false, count)
             if (action == "send_chat_message") {
                 // Never repeat a clicked/ambiguous external side effect. A

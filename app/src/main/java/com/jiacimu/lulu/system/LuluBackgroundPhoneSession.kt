@@ -786,12 +786,26 @@ internal object LuluBackgroundPhoneSession {
                     pasteWindow = previousWindow
             }
         }
-        if (pasteWindow.isBlank() || !authorized() || windowIdentity() != pasteWindow)
+        if (pasteWindow.isBlank() || !authorized() || windowIdentity() != pasteWindow) {
+            if (packageName == LuluVirtualChatSendPolicy.WECHAT && authorized() &&
+                windowIdentity() == previousWindow) {
+                val diagnostics = withContext(Dispatchers.Main) {
+                    LuluAccessibilityService.virtualChatInputDiagnostics(id, packageName)
+                }
+                if (LuluVirtualTextInputPolicy.missingWeChatInputRoute(id,
+                        diagnostics.optInt("displayFlags"), diagnostics.optString("reason"),
+                        diagnostics.optInt("imeWindowCount", -1))) {
+                    return stopped(LuluVirtualTextInputPolicy.WECHAT_INPUT_ROUTE_UNAVAILABLE,
+                        "微信未暴露可写控件，当前独立屏的焦点隔离会阻止系统键盘显示，已停止本轮输入重试")
+                        .withFocusAttempt()
+                }
+            }
             return stopped("visual_input_focus_unverified",
-            if (observedComposerY != null)
-                "触摸完成，画面核实了文字栏，但当前可写目标与它不匹配，文字未派发"
-            else "触摸完成，控件与新画面都未能核实当前文字输入栏，文字未派发")
-            .withFocusAttempt()
+                if (observedComposerY != null)
+                    "触摸完成，画面核实了文字栏，但当前可写目标与它不匹配，文字未派发"
+                else "触摸完成，控件与新画面都未能核实当前文字输入栏，文字未派发")
+                .withFocusAttempt()
+        }
 
         // The shell binds the shortcut to THIS display and target UID. Focus
         // evidence authorizes a single attempt, never proves it inserted text.
