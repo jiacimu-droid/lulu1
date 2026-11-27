@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-27T16:22:13.163923+00:00",
-  "commit": "00e22db10e94e106b5ed0cd06afea347b0c6fc97",
+  "generatedAt": "2026-11-27T17:25:46.176100+00:00",
+  "commit": "0c4d32a7b393a8fe7e38575606dad177f7271add",
   "branch": "main",
-  "sourceFingerprint": "55e41ff2d5f92011bf2a96d79e0a1c082566322ac330e4d457e6a23fad39467f",
+  "sourceFingerprint": "4417597277cb3f106953ea89bb0bccc4c828958b0685a3df1bc10aab4bafa2ad",
   "summary": {
     "files": 1577,
-    "lines": 341382,
+    "lines": 341387,
     "symbols": 4985
   },
   "symbolIndex": {
@@ -19289,7 +19289,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 826
+        "line": 827
       }
     ],
     "disconnect": [
@@ -20199,7 +20199,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 1047
+        "line": 1048
       }
     ],
     "safeVirtualTapTarget": [
@@ -20751,23 +20751,23 @@
     "stopped": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 771
+        "line": 772
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 1161
+        "line": 1162
       }
     ],
     "stillAuthorized": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 1653
+        "line": 1654
       }
     ],
     "ownedFrame": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 1735
+        "line": 1736
       }
     ],
     "LuluDeviceToolBridge": [
@@ -32164,8 +32164,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/RolePhoneLiveScreen.kt",
-      "lines": 653,
-      "sha256": "777e5cdcd2c5e6f2f8b1e72b0e2722aff01b59db64b199fd63cb05348a56337e",
+      "lines": 657,
+      "sha256": "e4d0c3e81f4d7c52997226890fb85b11247daf721f64cfe4c2fb4b5a501d955b",
       "symbols": []
     },
     {
@@ -48115,8 +48115,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-      "lines": 2893,
-      "sha256": "78bee1caa32cf4afa920a99d4ac5af4fefdd4dffe777ab13f1e74768ec293530",
+      "lines": 2894,
+      "sha256": "8096d13d79ca14b445ffd49c12f9dff5a30b725dc8df82d997e9f995535cd6ee",
       "symbols": [
         {
           "name": "resumeByOwner",
@@ -48156,27 +48156,27 @@
         },
         {
           "name": "stopped",
-          "line": 771
+          "line": 772
         },
         {
           "name": "JSONObject",
-          "line": 826
+          "line": 827
         },
         {
           "name": "denied",
-          "line": 1047
+          "line": 1048
         },
         {
           "name": "stopped",
-          "line": 1161
+          "line": 1162
         },
         {
           "name": "stillAuthorized",
-          "line": 1653
+          "line": 1654
         },
         {
           "name": "ownedFrame",
-          "line": 1735
+          "line": 1736
         }
       ]
     },
