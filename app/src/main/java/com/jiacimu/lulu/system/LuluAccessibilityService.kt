@@ -54,7 +54,8 @@ class LuluAccessibilityService : AccessibilityService() {
         serviceInfo?.let { info ->
             val expected = AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS or
                 AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS or
-                AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
+                AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS or
+                (if (Build.VERSION.SDK_INT >= 33) AccessibilityServiceInfo.FLAG_INPUT_METHOD_EDITOR else 0)
             if (info.flags and expected != expected) {
                 info.flags = info.flags or expected
                 serviceInfo = info
@@ -2317,6 +2318,71 @@ class LuluAccessibilityService : AccessibilityService() {
                 !field.isShowingHintText && field.text?.toString() == expected &&
                 virtualWindowStatus(displayId, packageName).optString("kind") == "target" &&
                 topVirtualAppWindow(service, displayId, packageName)?.id == field.windowId
+        }
+
+        /** Public Android 13 IME path. The connection is global, not display
+         * addressable: never use it without proof of the owned active window. */
+        @android.annotation.TargetApi(33)
+        suspend fun tryVirtualInputConnection(
+            displayId: Int, packageName: String, expectedWindow: String, text: String,
+            authorized: () -> Boolean,
+        ): JSONObject {
+            fun result(code: String, attempted: Boolean = false, dispatched: Boolean = false) =
+                JSONObject().put("accepted", dispatched).put("inputAttempted", attempted)
+                    .put("inputDispatched", dispatched).put("inputTextReadbackVerified", false)
+                    .put("inputVerification", "unverified").put("taskCompleted", false)
+                    .put("inputMethod", "accessibility_input_connection")
+                    .put("actionMethod", "accessibility_input_connection_commit_text")
+                    .put("errorCode", code).put("verification", if (attempted)
+                        "已尝试一次安卓输入连接；必须核对新画面，不自动重复输入"
+                        else "安卓输入连接不可用（$code），未写入正文")
+            val service = instance ?: return result("accessibility_disconnected")
+            if (Build.VERSION.SDK_INT < 33 || displayId <= 0 || expectedWindow.isBlank() ||
+                text.isBlank() || text.length > LuluVirtualTextInputPolicy.MAX_TEXT_CHARS)
+                return result("input_connection_unsupported")
+            fun targetStillOwned(): Boolean {
+                if (!authorized() || instance !== service ||
+                    virtualChatWindowIdentity(displayId, packageName) != expectedWindow ||
+                    virtualWindowStatus(displayId, packageName).optString("kind") != "target") return false
+                val target = topVirtualAppWindow(service, displayId, packageName) ?: return false
+                val active = service.rootInActiveWindow ?: return false
+                if (!target.isFocused || active.windowId != target.id ||
+                    active.packageName?.toString() != packageName) return false
+                val all = service.windowsOnAllDisplays
+                if (all.get(Display.DEFAULT_DISPLAY).isNullOrEmpty()) return false
+                for (i in 0 until all.size()) {
+                    if (all.keyAt(i) == displayId) continue
+                    if (all.valueAt(i).any { w ->
+                            w.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION &&
+                                (w.root == null || w.root?.packageName?.toString() == packageName)
+                        }) return false
+                }
+                return true
+            }
+            if (!targetStillOwned()) return result("input_connection_display_unverified")
+            val method = service.inputMethod ?: return result("input_connection_service_unavailable")
+            val editor = method.currentInputEditorInfo ?: return result("input_connection_no_editor")
+            if (editor.packageName != packageName ||
+                !LuluVirtualTextInputPolicy.safeConnectionTextType(editor.inputType) ||
+                LuluPhoneInteractionPolicy.hardBlocked(editor.hintText?.toString().orEmpty(),
+                    editor.fieldName.orEmpty())) return result("input_connection_editor_unsafe")
+            val connection = method.currentInputConnection ?: return result("input_connection_unavailable")
+            // Read-only IPC off main; insert only into a verified empty draft.
+            val before = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching { connection.getSurroundingText(1, 1, 0) }.getOrNull()
+            } ?: return result("input_connection_readback_unavailable")
+            if (before.text.isNotEmpty() || before.offset != 0 ||
+                before.selectionStart != 0 || before.selectionEnd != 0)
+                return result("input_connection_draft_not_empty")
+            if (!targetStillOwned() || method.currentInputEditorInfo !== editor)
+                return result("input_connection_target_changed")
+            // commitText returns void. After invocation, never replay via paste.
+            return try {
+                connection.commitText(text, 1, null)
+                result("", attempted = true, dispatched = true)
+            } catch (_: Exception) {
+                result("input_connection_dispatch_unconfirmed", attempted = true)
+            }
         }
 
         fun hasFocusedVirtualEditor(displayId: Int, packageName: String): Boolean {

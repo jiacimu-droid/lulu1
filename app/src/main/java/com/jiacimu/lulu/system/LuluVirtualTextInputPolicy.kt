@@ -23,6 +23,10 @@ internal object LuluVirtualTextInputPolicy {
         displayFlags and STEAL_TOP_FOCUS_DISABLED != 0 &&
         diagnostic == "app_root_empty" && imeWindowCount == 0
 
+    /** Reject passwords, PINs and unknown editor types. */
+    fun safeConnectionTextType(inputType: Int): Boolean =
+        (inputType and 0x0f) == 1 && (inputType and 0xff0) in setOf(0x00, 0x40, 0x50, 0xb0)
+
     fun inputPointSafe(x: Int, y: Int, imeTopPermille: Int?): Boolean =
         x in 15..985 && y in 35..990 &&
             (imeTopPermille == null || y < imeTopPermille - 8)
