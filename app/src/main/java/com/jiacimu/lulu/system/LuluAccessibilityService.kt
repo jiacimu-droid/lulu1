@@ -516,6 +516,34 @@ class LuluAccessibilityService : AccessibilityService() {
                 .maxByOrNull { it.layer }
                 ?.takeIf { it.root?.packageName?.toString() == packageName }
 
+        /** Requery a zero-child root on the owned window. The default
+         * WindowInfo.root lookup may keep returning a cached node from an
+         * earlier layout. Clearing only that subtree allows a fresh query
+         * without changing focus or discarding the owner's window cache. */
+        fun recoverEmptyWeChatRoot(displayId: Int, packageName: String): JSONObject? {
+            val service = instance ?: return null
+            if (Build.VERSION.SDK_INT < 33 || displayId <= 0 ||
+                packageName != LuluVirtualChatSendPolicy.WECHAT ||
+                virtualWindowStatus(displayId, packageName).optString("kind") != "target") return null
+            val window = topVirtualAppWindow(service, displayId, packageName) ?: return null
+            val before = window.root ?: return null
+            if (before.windowId != window.id || before.packageName?.toString() != packageName ||
+                before.childCount != 0) return null
+
+            val result = JSONObject().put("rootChildCountBefore", 0).put("windowId", window.id)
+            val invalidated = service.clearCachedSubtree(before)
+            result.put("cacheInvalidated", invalidated)
+            val root = window.getRoot(0)
+                ?: return result.put("status", "root_unavailable")
+            if (root.windowId != window.id || root.packageName?.toString() != packageName ||
+                virtualWindowStatus(displayId, packageName).optString("kind") != "target" ||
+                topVirtualAppWindow(service, displayId, packageName)?.id != window.id)
+                return result.put("status", "window_changed")
+            val children = root.childCount
+            return result.put("rootChildCountAfter", children)
+                .put("status", if (children > 0) "children_restored" else "still_empty")
+        }
+
         private fun virtualChatEditor(
             node: AccessibilityNodeInfo, packageName: String, height: Int,
         ): Boolean = safeEditable(node) && LuluVirtualChatSendPolicy.chatEditorCandidate(
