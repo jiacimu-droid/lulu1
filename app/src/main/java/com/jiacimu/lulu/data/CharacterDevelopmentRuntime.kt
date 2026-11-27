@@ -176,12 +176,14 @@ private val focusedGrowthReflectionInstruction = """
     "content":"可以被后来经历修订的具体认识","evidenceIds":["真实ID"],"counterIds":[]}
     工具经验可用 kind=ToolExperience，带真实 situationEvidenceId、actionEvidenceId、
     understanding、applicableWhen、avoidWhen、uncertainty，后来明确用户评价才可附 feedbackEvidenceId。
-    初始身份和用户明确设定不可改写；你可以自主修订自己的成长人格，独立判断而非一味讨好用户。
-    当至少三次独立真实经历使你主动决定改变稳定人格时，在普通 upsert 项额外填写
-    "selfRevisionReason":"我为什么选择这样改变"，content 写为可直接作为你现行人格使用的完整新倾向。
-    仅限本轮列出的开放领域；不修改身份、核心价值、用户事实、权限或关系身份。
+    普通认识属于记忆，不是人格。只有当你自己决定持久改变且用户已授权，才输出独立的人格字段修订：
+    {"disposition":"revise_persona","field":"本轮开放字段键","content":"完整替换该字段的现行文字",
+    "selfRevisionReason":"我自主选择改变的具体原因","evidenceIds":["真实ID"],"counterIds":[]}
+    保留字段中仍成立的内容，不堆叠旧版本；一次有意义的真实经历可支持审慎的相处/判断修正。
+    核心驱动、特质、依恋、认知结构及稳定兴趣至少三次独立经历；不得修改身份、核心价值、权限、用户事实或关系身份。
+    不因争执、迎合或短暂情绪盲目改写；有自己的判断，也可以不修改。
     同一主题沿用原 slot 和 kind，修订替换旧版本，不重复追加；没有新变化不要输出。
-    已有自主修订若不再适用可用 retire 与真实反例，尊重已关闭的领域。
+    人格字段不再适用时可基于真实反例提交新的完整字段修订；普通认识才使用 retire。
     用户自然聊天、电话、见面中表达的感受、赞同、异议、边界或建议就是直接反馈，不需要专门评分。
     理解原话与前后经历，也结合自己当时的自我修正和实际结果；不要求认同，允许形成不同判断。
     即时可调整的行为无需等待长期复盘；若已形成持续改变，请主动把新认识写入成长人格。
@@ -375,13 +377,19 @@ object CharacterDevelopmentRuntime {
             return
         }
         val growthEvidence = GrowthReflectionInput.select(events)
+        val currentProfile = CharacterDevelopmentStore.effectiveProfile(characterId)
+        val editableFields = CharacterDevelopmentStore.revisableFields.filterValues {
+            CharacterDevelopmentStore.personaEditingAllowed(characterId) &&
+                CharacterDevelopmentStore.evolutionAllowed(characterId, it)
+        }.keys
         val growthFacts = buildString {
             appendLine("【不可改写的人格原始设定摘录；完整版本由原 Store 保留并核验】")
             appendLine(GrowthReflectionInput.personaBrief(persona))
             appendLine("【当前可修订长期成长目录，仅用于避免重复】")
             appendLine(GrowthReflectionInput.currentSlots(characterId))
-            appendLine("【允许自主修订的人格领域】" + CharacterDevelopmentStore.evolutionKinds
-                .filter { CharacterDevelopmentStore.evolutionAllowed(characterId, it) }.joinToString { it.name })
+            appendLine("【现行人格档案｜可自主修订字段及完整当前值】")
+            if (editableFields.isEmpty()) appendLine("未授权，不得自主修改人格")
+            editableFields.forEach { field -> appendLine("$field = ${currentProfile.optString(field)}") }
             appendLine("【本人已有的相关方法与来源】")
             appendLine(CharacterLearningLedger.context(characterId,
                 growthEvidence.takeLast(5).joinToString(" ") { it.content.take(70) },
@@ -438,8 +446,17 @@ object CharacterDevelopmentRuntime {
                         CharacterLearningLedger.recordExperience(characterId, item)) accepted++
                     continue
                 }
-                val slot = item.getString("slot")
                 val disposition = item.optString("disposition", "upsert").lowercase()
+                if (disposition == "revise_persona") {
+                    val field = item.optString("field")
+                    if (field in editableFields && CharacterDevelopmentStore.revisePersonaField(
+                            characterId, field, item.optString("content"), item.optString("selfRevisionReason"),
+                            ids("evidenceIds"), ids("counterIds"), currentProfile.optString(field),
+                            persona, growthEvidence.associate { it.id to it.revision })) accepted++
+                    continue
+                }
+                val slot = item.optString("slot")
+                if (slot.isBlank() || slot.startsWith("persona-field:")) continue
                 val changed = if (disposition == "retire") {
                     CharacterDevelopmentStore.retireSlotWithCounterEvidence(
                         characterId, slot, ids("counterIds"), persona, growthEvidence.associate { it.id to it.revision },
@@ -448,7 +465,7 @@ object CharacterDevelopmentRuntime {
                     CharacterDevelopmentStore.applyProposal(characterId, slot,
                         DevelopmentKind.valueOf(item.getString("kind")), item.getString("content"),
                         ids("evidenceIds"), ids("counterIds"), persona, growthEvidence.associate { it.id to it.revision },
-                        selfRevisionReason = item.optString("selfRevisionReason"))
+                        selfRevisionReason = "")
                 }
                 if (changed) accepted++
             }

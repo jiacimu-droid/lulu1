@@ -28,7 +28,12 @@ internal fun CharacterLifeSettings(
     seedIdentity: String = "",
 ) {
     val states by CharacterLifeStore.states.collectAsState()
+    val growthRevision by com.jiacimu.lulu.data.CharacterDevelopmentStore.revisions.collectAsState()
+    val timelineRevision by com.jiacimu.lulu.data.SharedExperienceTimeline.revisions.collectAsState()
     val root = remember(states, characterId) { CharacterLifeStore.state(characterId) }
+    val effective = remember(states, growthRevision, timelineRevision, characterId) {
+        com.jiacimu.lulu.data.CharacterDevelopmentStore.effectiveProfile(characterId)
+    }
     var editing by remember(characterId) { mutableStateOf<String?>(null) }
     var draft by remember(characterId) { mutableStateOf("") }
     val scope = rememberCoroutineScope()
@@ -115,10 +120,10 @@ internal fun CharacterLifeSettings(
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text("稳定倾向", style = MaterialTheme.typography.titleLarge,
+        Text("人格档案", style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.SemiBold)
         if (seedPersona.isNotBlank() && listOf("speechHabits", "interests").any {
-                root.optJSONObject("profile")?.optString(it).isNullOrBlank()
+                effective.optString(it).isBlank()
             }) {
             OutlinedButton(onClick = { requestProfileAutofill() }, enabled = !autofillPending) {
                 Text("按需整理语言习惯与兴趣（记忆模型）")
@@ -142,7 +147,7 @@ internal fun CharacterLifeSettings(
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (expanded) fields.forEach { field ->
-                val value = root.optJSONObject("profile")?.optString(field.key).orEmpty()
+                val value = effective.optString(field.key)
                 Column(Modifier.fillMaxWidth().clickable { editing = field.key; draft = value }
                     .padding(vertical = 7.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
@@ -257,7 +262,7 @@ internal fun CharacterLifeSettings(
                         minLines = 4, maxLines = 8, modifier = Modifier.fillMaxWidth().keepFocusedFieldVisible())
                 }
             },
-            confirmButton = { TextButton({ CharacterLifeStore.setProfile(characterId, key, draft); editing = null }) { Text("保存") } },
+            confirmButton = { TextButton({ CharacterLifeStore.setProfile(characterId, key, draft); com.jiacimu.lulu.data.CharacterDevelopmentStore.retireFieldForOwnerEdit(characterId, key); editing = null }) { Text("保存") } },
             dismissButton = { TextButton({ editing = null }) { Text("取消") } })
     }
 

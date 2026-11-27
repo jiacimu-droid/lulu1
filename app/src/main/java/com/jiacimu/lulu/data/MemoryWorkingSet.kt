@@ -107,7 +107,7 @@ internal object MemoryWorkingSet {
                     690, payload = record.content, sources = record.evidence.keys,
                     derivedSummary = true))
             }
-            growth.filter { owner.isNotBlank() && it.characterId == owner && !it.kind.isOwnerKnowledge }
+            growth.filter { owner.isNotBlank() && it.characterId == owner && !it.kind.isOwnerKnowledge && it.personaField.isBlank() }
                 .forEachIndexed { index, record ->
                     add(MemoryPromptCandidate("growth:${record.id}", "由往事形成的个人理解",
                         "- [${record.createdAt}；${record.kind.label}；${record.maturity}] ${record.content}",

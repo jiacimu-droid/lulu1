@@ -66,7 +66,7 @@ internal object CharacterDevelopmentRecall {
     }
 
     private fun currentRecords(records: List<DevelopmentRecord>, now: Instant): List<DevelopmentRecord> =
-        records.filter { it.active && !it.createdAt.isAfter(now) }
+        records.filter { it.active && it.personaField.isBlank() && !it.createdAt.isAfter(now) }
             .sortedWith(compareByDescending<DevelopmentRecord> { it.version }.thenByDescending { it.createdAt })
             .distinctBy { it.kind to it.slot }
             .distinctBy { it.content.lowercase().filter(Char::isLetterOrDigit) }

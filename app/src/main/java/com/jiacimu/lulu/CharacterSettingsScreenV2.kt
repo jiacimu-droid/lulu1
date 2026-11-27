@@ -214,9 +214,6 @@ fun CharacterSettingsScreenV2(
             }
 
             if (section == 1) item {
-                CharacterV2Card { CharacterDevelopmentSettings(characterId) }
-            }
-            if (section == 1) item {
                 CharacterV2Card {
                     Text("人格与表达", fontWeight = FontWeight.Bold, fontSize = 19.sp)
                     OutlinedTextField(
@@ -480,8 +477,9 @@ fun CharacterSettingsScreenV2(
             if (managementPage == 2) item("manage-authorization") {
                 CharacterV2Card { CharacterExecutionSettings(characterId) }
             }
-            if (managementPage == 3) item("manage-growth") {
-                CharacterV2Card { CharacterLearningSettings(characterId) }
+            if (managementPage == 3) {
+                item("manage-persona") { CharacterV2Card { CharacterDevelopmentSettings(characterId) } }
+                item("manage-growth") { CharacterV2Card { CharacterLearningSettings(characterId) } }
             }
             if (managementPage == 5) item("manage-clear") {
                 CharacterV2Card {

@@ -21,7 +21,7 @@ internal object MemoryAuxiliaryIndex {
         val learning = CharacterLearningLedger.embeddingEntries(role)
         val growth = CharacterDevelopmentStore.active(role).mapNotNull { item ->
             val evidence = item.evidence + item.counterEvidence
-            if (evidence.isEmpty() || item.createdAt > now) return@mapNotNull null
+            if (item.personaField.isNotBlank() || evidence.isEmpty() || item.createdAt > now) return@mapNotNull null
             MemoryEntry(developmentId(role, item.id), role,
                 "${item.kind.label}；${item.slot}；${item.content}",
                 MemoryKind.Fact, "timeline-events:" + evidence.keys.joinToString("|"),
