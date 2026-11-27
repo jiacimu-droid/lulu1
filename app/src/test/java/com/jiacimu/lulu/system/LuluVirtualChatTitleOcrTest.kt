@@ -72,4 +72,29 @@ class LuluVirtualChatTitleOcrTest {
             listOf(line("文件传输助手", 180, 85, 430, 128)),
             "另一个联系人", 720, 1280))
     }
+
+    @Test fun sharePreviewSelectsOnlyUniqueFileTransferAssistantInPicker() {
+        val header = line("选择聊天", 225, 45, 480, 85)
+        val listLabel = line("最近聊天", 25, 131, 160, 171)
+        val assistant = line("文件传输助手", 125, 250, 375, 281)
+        val picker = listOf(header, listLabel, assistant)
+        assertTrue(LuluVirtualChatTitleOcr.classifySharePreview(picker, 720, 1280).recipient != null)
+        assertTrue(LuluVirtualChatTitleOcr.classifySharePreview(picker.drop(1), 720, 1280).recipient == null)
+        val duplicate = picker + line("文件传输助手", 120, 350, 371, 382)
+        assertTrue(LuluVirtualChatTitleOcr.classifySharePreview(duplicate, 720, 1280).recipient == null)
+    }
+
+    @Test fun shareConfirmationRequiresTheFullTestTextAndShowsNoContactToSelect() {
+        val dialog = listOf(
+            line("文件传输助手", 120, 410, 382, 455),
+            line("露露分享测试", 120, 510, 382, 545),
+            line("取消", 126, 675, 209, 714),
+            line("发送", 462, 675, 535, 715),
+        )
+        val confirmation = LuluVirtualChatTitleOcr.classifySharePreview(dialog, 720, 1280)
+        assertTrue(confirmation.confirmationVisible)
+        assertTrue(confirmation.recipient == null)
+        assertFalse(LuluVirtualChatTitleOcr.classifySharePreview(dialog.dropLast(1), 720, 1280)
+            .confirmationVisible)
+    }
 }

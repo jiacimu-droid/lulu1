@@ -114,6 +114,44 @@ internal object LuluVirtualChatTitleOcr {
         android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
     }
 
+    data class SharePreview(val pickerVisible: Boolean, val recipient: Pair<Int, Int>?,
+        val confirmationVisible: Boolean)
+
+    suspend fun inspectSharePreview(frame: String): SharePreview? = withTimeoutOrNull(5_000L) {
+        screenshotGate.withLock {
+            val image = decodeVerifiedFrame(frame) ?: return@withLock null
+            val width = image.width
+            val height = image.height
+            val lines = readLinesOrNull(image) ?: return@withLock null
+            classifySharePreview(lines, width, height)
+        }
+    }
+
+    internal fun classifySharePreview(lines: List<Line>, width: Int, height: Int): SharePreview {
+        val title = lines.any { it.bounds.centerY in 0..(height * 16 / 100) &&
+            it.text.trim() in setOf("选择聊天", "选择联系人", "选择朋友", "发送给朋友") }
+        val recipients = lines.filter {
+            it.text.trim() == "文件传输助手" &&
+                it.bounds.centerY in (height * 16 / 100)..(height * 87 / 100) &&
+                it.bounds.centerX in (width / 10)..(width * 85 / 100)
+        }
+        val testBody = lines.singleOrNull {
+            it.text.trim() == com.wangzan101.mika.cap.phone.shell.LuluShellDisplayMain.WECHAT_SHARE_TEST_TEXT
+        }
+        val confirmed = testBody != null &&
+            recipients.any { it.bounds.centerY < testBody.bounds.centerY &&
+                testBody.bounds.centerY - it.bounds.centerY < height / 4 } &&
+            lines.any { it.text.trim() == "发送" && it.bounds.centerY > testBody.bounds.centerY } &&
+            lines.any { it.text.trim() == "取消" && it.bounds.centerY > testBody.bounds.centerY }
+        val hasConversationList = lines.any {
+            it.text.trim() in setOf("最近聊天", "最近联系人", "多选", "创建新的聊天", "搜索")
+        }
+        val point = recipients.singleOrNull()?.bounds?.takeIf {
+            title && hasConversationList && testBody == null
+        }?.let { it.centerX * 1000 / width to it.centerY * 1000 / height }
+        return SharePreview(title, point, confirmed)
+    }
+
     suspend fun findTextComposer(
         frame: String, recipient: String,
     ): LuluVisualChatDraftPolicy.ComposerPoint? = withTimeoutOrNull(5_000L) {
