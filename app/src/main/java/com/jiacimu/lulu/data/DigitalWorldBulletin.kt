@@ -41,55 +41,14 @@ internal object DigitalWorldBulletin {
                 category = "地点",
             )
         }
-        // Friend requests are private to the two people, but the completed
-        // relationship is a real owner-visible world event, not a fiction in
-        // the literary theater. Only persisted acceptance produces a receipt.
-        if (friendships.isNotEmpty()) {
-            val names = MigratedDomainStores.characters.settings.value
-            friendships.asSequence()
-                .filter { it.status == "accepted" && it.resolvedAt != null }
-                .forEach { request ->
-                    val from = names[request.fromId]?.displayName?.takeIf(String::isNotBlank)
-                        ?: "已移除的角色"
-                    val to = names[request.toId]?.displayName?.takeIf(String::isNotBlank)
-                        ?: "已移除的角色"
-                    notices += DigitalWorldNotice(
-                        id = "friend-accepted:${request.id}",
-                        title = "好友已添加 · ${from}与${to}",
-                        detail = "$to 同意了 $from 的好友申请，两人当时正式成为好友。朋友圈可见权限以当前好友关系为准。",
-                        occurredAt = checkNotNull(request.resolvedAt),
-                        category = "社交",
-                    )
-                }
-        }
-        // Only committed character-owned runs are public game-hall facts.
-        // Player-only and shared matches are already represented by their
-        // own result/history; never invent a solo trip for either.
-        val roleNames = MigratedDomainStores.characters.settings.value
-        gameRecords.asSequence().filter { it.characterSolo && it.characterId.isNotBlank() }
-            .forEach { record ->
-                val who = roleNames[record.characterId]?.displayName
-                    ?: residents.firstOrNull { "resident:${it.id}" == record.characterId }?.name
-                    ?: "数字人物"
-                notices += DigitalWorldNotice(
-                    id = "solo-game:${record.id}",
-                    title = "游戏馆动态 · ${who}",
-                    detail = "${who}独自玩了《${record.title}》。${record.summary}".take(230),
-                    occurredAt = record.createdAt,
-                    category = "游戏",
-                )
-            }
+        // Personal friendships and solo games have their own private histories.
+        // They are not civic announcements, even when the records are committed.
         world.events.asSequence()
             .filter { event ->
-                event.kind in setOf(
-                    "home_created", "build_home_item", "home_item_built",
-                    "item_built", "item_created", "item_removed",
-                    "remove_home_item", "visit_received", "visit_character_home",
-                    "handle_incident", "go_home", "native_resident_location", "visit_cloud_meadow",
-                    "visit_public_place", "visit_character_home", "visit_resident_home",
-                    "location_discovered", "new_location",
-                ) || event.kind.startsWith("resident_") ||
-                    event.kind.startsWith("world_expansion")
+                event.kind in setOf("location_discovered", "new_location") ||
+                    event.kind.startsWith("world_expansion") ||
+                    (event.characterId.startsWith("resident:") &&
+                        event.kind == "native_resident_location")
             }
             .forEach { event ->
                 notices += DigitalWorldNotice(

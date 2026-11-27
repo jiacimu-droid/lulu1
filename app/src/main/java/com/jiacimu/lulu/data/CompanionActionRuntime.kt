@@ -997,7 +997,6 @@ internal object CompanionActionRuntime {
                 require(text.isNotBlank()) { "朋友圈正文不能为空" }
                 val post = MomentsStore.publishCharacter(characterId, text, requestPeerReview = requestPeerReview)
                     ?: error("朋友圈发布失败")
-                MigratedDomainStores.chat.appendPrivateActivityNotice(characterId, "刚刚发了一条朋友圈。")
                 CompanionActionResult(true, "已发布朋友圈", evidenceId = "moment-${post.id}-$characterId")
             }
             "write_journal" -> {

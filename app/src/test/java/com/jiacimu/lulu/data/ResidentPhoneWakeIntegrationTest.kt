@@ -328,9 +328,7 @@ class ResidentPhoneWakeIntegrationTest {
         val worldReceipts = DigitalWorldBulletin.collect(
             DigitalWorldState(), emptyList(), emptyList(),
             CharacterFriendRequests.acceptedForWorld())
-        val acceptance = worldReceipts.single { it.id == "friend-accepted:${requested.id}" }
-        assertEquals(accepted.resolvedAt, acceptance.occurredAt)
-        assertTrue(acceptance.title.contains("好友已添加"))
+        assertFalse(worldReceipts.any { it.id == "friend-accepted:${requested.id}" })
         val updatedContext = CharacterEverydaySocialContext.render(from)
         assertTrue(updatedContext.contains("最近确认的好友关系"))
         assertTrue(updatedContext.contains("targetCharacterId=$to"))
