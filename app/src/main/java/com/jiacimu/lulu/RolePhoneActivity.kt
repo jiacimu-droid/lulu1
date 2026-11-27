@@ -38,6 +38,55 @@ internal data class InspectedPhoneAction(
     val diagnostic: String = "",
 )
 
+private fun inputFailureSummary(result: JSONObject): String? {
+    val code = result.optString("errorCode")
+    val focus = result.optString("inputFocusBlocker")
+    val composer = result.optString("inputComposerCheck")
+    val dispatchError = result.optString("inputDispatchErrorCode").ifBlank { code }
+    return when {
+        result.optBoolean("messageSendAttempted") ->
+            "已尝试发送，尚未确认新消息。先查看会话结果。"
+        result.optBoolean("messageInputReadbackVerified") ->
+            "已核实草稿全文，停在发送前。请查收件人和发送键的核验结果。"
+        result.optBoolean("inputTextReadbackVerified") ->
+            "已核实草稿全文。后续画面或窗口核验未完成。"
+        result.optBoolean("inputDispatched") ->
+            "文字已派发，尚未读回全文。请查看目标草稿是否变化。"
+        dispatchError == "visual_input_permission_denied" ->
+            "Android 拒绝模拟按键。请检查输入注入权限。"
+        dispatchError == "visual_input_target_focus_rejected" ->
+            "系统未接受发往目标窗口的选中文字按键。请查独立屏的窗口焦点。"
+        code in setOf("virtual_input_set_text_rejected", "chat_input_rejected") ->
+            "已找到编辑框，但该控件拒绝写字。请查控件的写入回执。"
+        dispatchError.startsWith("visual_input_clipboard_") ->
+            "停在剪贴板操作。请查剪贴板读取、写入或恢复的回执。"
+        code == "visual_target_changed" ->
+            "点击前画面已变化。请用当前后台画面重新定位输入框。"
+        code == "chat_recipient_unverified" ->
+            "当前会话标题未核实。请先确认后台微信打开的是目标会话。"
+        code == "visual_input_focus_tap_unverified" ->
+            "点按没有获得完成回执。请查按下和抬起的结果。"
+        code == "virtual_wechat_input_route_unavailable" ->
+            "微信控件树为空，独立屏焦点隔离限制系统键盘。正文未派发，请查点按后画面与独立屏输入通道。"
+        code == "visual_input_focus_unverified" -> when {
+            focus == "focused_editor_mismatch" ->
+                "已读到焦点，但它和选中的编辑框对不上。请查输入框位置或键盘顶起后的变化。"
+            focus == "known_editor_not_focused" ->
+                "点击前识别到了编辑框，点击后未观测到它获焦。请查点按位置和焦点结果。"
+            composer == "no_verified_post_tap_frame" ->
+                "点击已完成，缺少可核验的点击后画面。请查后台截图链路。"
+            composer in setOf("before_tap_ocr_failed", "after_tap_ocr_failed", "composer_check_timed_out") ->
+                "点击后的文字栏检查未完成。请查本地图像识别回执。"
+            composer == "after_tap_composer_unverified" ->
+                "已取得点击后画面，但未核实选中位置的文字栏。请查语音、表情和文字栏状态。"
+            else -> "停在编辑框或可用输入方式的核验，正文未派发。请展开回执查看卡点。"
+        }
+        code in setOf("chat_text_mode_unverified", "chat_voice_mode_requires_text_switch") ->
+            "未能核实微信已切到文字模式。请查切换后的画面和编辑框。"
+        else -> null
+    }
+}
+
 private fun inputReceiptDetails(result: JSONObject): String = buildList<String> {
     fun field(data: JSONObject, key: String, label: String) {
         if (!data.isNull(key)) data.optString(key).takeIf { it.isNotBlank() }?.let {
@@ -49,21 +98,32 @@ private fun inputReceiptDetails(result: JSONObject): String = buildList<String> 
     field(result, "inputFocusTapMethod", "点击方式")
     field(result, "inputFocusTapDownStatus", "按下回执")
     field(result, "inputFocusTapUpStatus", "抬起回执")
+    field(result, "inputFocusTapError", "触摸错误")
+    field(result, "diagnosticStage", "执行阶段")
     if (result.has("inputPointXPermille") && result.has("inputPointYPermille"))
         add("点击位置（千分比） · ${result.optInt("inputPointXPermille")}, ${result.optInt("inputPointYPermille")}")
     if (result.has("inputPointHadEditor")) add(if (result.optBoolean("inputPointHadEditor"))
         "点击前，该位置有可识别的编辑框" else "点击前，该位置未识别到编辑框")
-    field(result, "inputFocusRoute", "点击后选定的输入方式")
+    field(result, "inputFocusRoute", "点击后判定的输入方式")
+    field(result, "inputFocusBlocker", "焦点检查结果")
+    field(result, "composerLocationCheck", "点击前找框结果")
+    field(result, "inputComposerCheck", "点击后画面检查")
+    field(result, "inputEditorWriteBlocker", "写字前检查")
+    field(result, "inputDispatchErrorCode", "按键派发错误")
+    field(result, "inputMethod", "文字输入方式")
+    field(result, "clipboardRestored", "剪贴板已恢复")
     (result.optJSONObject("inputFocusDiagnostics") ?: result.optJSONObject("chatInputDiagnostics"))?.let { diagnostic ->
         field(diagnostic, "reason", "控件检查")
+        field(diagnostic, "serviceFlagsReady", "无障碍服务已启用窗口与控件读取")
+        field(diagnostic, "windowCount", "观测到的窗口数")
         field(diagnostic, "chatEditorCount", "可写聊天框数")
         field(diagnostic, "imeWindowCount", "观测到的键盘窗口数")
     }
-    if (result.optString("errorCode") in setOf("visual_input_focus_unverified",
-            "virtual_wechat_input_route_unavailable")) {
-        add("露露在写字前停止，微信是否会接受文字仍未知")
-    } else {
-        field(result, "inputStage", "文字输入阶段")
+    when {
+        result.optBoolean("inputDispatched") -> add("文字派发 · 设备已报告派发")
+        result.optBoolean("inputAttempted") -> add("文字派发 · 已尝试，派发未确认")
+        result.has("inputAttempted") -> add("文字派发 · 未尝试写入正文")
+        else -> field(result, "inputStage", "文字输入阶段")
     }
     if (result.optBoolean("messageInputReadbackVerified") ||
         result.optBoolean("inputTextReadbackVerified")) add("已从输入框读回完整草稿")
@@ -225,11 +285,14 @@ internal fun inspectedPhoneActions(events: List<SharedTimelineEvent>, limit: Int
             val authored = attempt.optString("reason").replace("\n", " ").take(84)
             val displayLabel = if (tool == "strict_supervision" && args.optString("mode") == "home")
                 "应用锁 · " + if (action == "adjust") "调整请求" else "启动请求" else label
-            InspectedPhoneAction(displayLabel, authored, outcome, event.occurredAt,
+            val failedInput = result?.takeIf {
+                tool == "background_phone" && action in setOf("type", "send_chat_message") &&
+                    status in setOf("failed", "denied", "unverified", "send_clicked_delivery_unverified")
+            }
+            InspectedPhoneAction(displayLabel, authored,
+                failedInput?.let(::inputFailureSummary) ?: outcome, event.occurredAt,
                 status !in setOf("succeeded", "completed", "observed", "captured", "client_message_visible"),
-                diagnostic = if (tool == "background_phone" && action in setOf("type", "send_chat_message")
-                    && result != null && status in setOf("failed", "denied", "unverified", "send_clicked_delivery_unverified"))
-                    inputReceiptDetails(result) else "")
+                diagnostic = failedInput?.let(::inputReceiptDetails).orEmpty())
         }.take(limit.coerceAtLeast(0)).toList()
 }
 

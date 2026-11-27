@@ -636,10 +636,11 @@ internal object LuluBackgroundPhoneSession {
     private suspend fun typeVisualVirtualField(
         id: Int, packageName: String, text: String,
         x: Int, y: Int, authorized: () -> Boolean, requiredWindow: String? = null,
-        verifyComposer: suspend () -> Int? = { null },
+        verifyComposer: suspend () -> LuluVirtualChatTitleOcr.ComposerCheck,
     ): JSONObject {
         fun stopped(code: String, detail: String): JSONObject = JSONObject()
             .put("accepted", false).put("inputTextReadbackVerified", false)
+            .put("inputAttempted", false).put("inputDispatched", false)
             .put("inputVerification", "unverified")
             .put("errorCode", code).put("taskCompleted", false)
             .put("verification", detail)
@@ -687,12 +688,18 @@ internal object LuluBackgroundPhoneSession {
         var focusRecoveryAttempted = false
         var observedComposerY: Int? = null
         var lastFocusRoute: String? = null
+        var lastFocusBlocker: String? = null
+        var composerCheck: String? = null
+        var editorWriteBlocker: String? = null
         var focusDiagnostics: JSONObject? = null
         fun JSONObject.withFocusAttempt() = put("inputFocusTapCompleted", tapCompleted)
             .put("inputFocusTapMethod", tapMethod)
             .put("inputPointXPermille", x).put("inputPointYPermille", y)
             .put("inputPointHadEditor", selectedEditor != null)
             .put("inputFocusRoute", lastFocusRoute)
+            .put("inputFocusBlocker", lastFocusBlocker)
+            .put("inputComposerCheck", composerCheck)
+            .put("inputEditorWriteBlocker", editorWriteBlocker)
             .put("inputFocusDiagnostics", focusDiagnostics)
             .put("inputFocusTapError", tap.optString("errorCode"))
             .put("inputFocusTapDownStatus", tap.optString("inputDownStatus"))
@@ -703,23 +710,35 @@ internal object LuluBackgroundPhoneSession {
             LuluAccessibilityService.visualInputFocus(
                 id, packageName, x, y, selectedEditor, previousWindow, previousEditor, imeBefore,
                 targetedPointTapped = targetedPointTapped, observedComposerY = observedComposerY)
-                .also { lastFocusRoute = it.route.name }
+                .also {
+                    lastFocusRoute = it.route.name
+                    lastFocusBlocker = it.blocker
+                }
         }
         suspend fun writeSelectedEditor(
             field: AccessibilityNodeInfo,
             requireFocus: Boolean,
         ): JSONObject? {
-            if (!authorized() || humanOnlyPage(id, packageName) != null ||
-                !command(JSONObject().put("action", "prepare_type")).optBoolean("accepted")) return null
+            editorWriteBlocker = when {
+                !authorized() -> "authorization_changed"
+                humanOnlyPage(id, packageName) != null -> "protected_window"
+                !command(JSONObject().put("action", "prepare_type")).optBoolean("accepted") ->
+                    "pre_write_frame_barrier_rejected"
+                else -> null
+            }
+            if (editorWriteBlocker != null) return null
             val typed = withContext(Dispatchers.Main) {
+                editorWriteBlocker = "editor_changed_before_write"
                 if (windowIdentity() != previousWindow) return@withContext null
                 val current = if (requireFocus) resolveFocus().takeIf {
                     it.route == LuluVirtualTextInputPolicy.VisualInputRoute.SET_TEXT
                 }?.editor else LuluAccessibilityService.visualEditorAtPoint(id, packageName, x, y)
                 if (current != field) return@withContext null
+                editorWriteBlocker = "editor_write_guard_rejected"
                 LuluAccessibilityService.typeVerifiedVirtualEditor(
                     id, packageName, field, text, authorized, requireFocus)
             } ?: return null
+            editorWriteBlocker = null
             typed.withFocusAttempt()
             if (typed.optBoolean("accepted") && !typed.optBoolean("inputTextReadbackVerified")) {
                 repeat(2) {
@@ -782,7 +801,9 @@ internal object LuluBackgroundPhoneSession {
             }) && windowIdentity() == previousWindow && humanOnlyPage(id, packageName) == null) {
             // The completed gesture can update a real WeChat editor while
             // Android still exports neither its focus node nor its IME.
-            observedComposerY = verifyComposer()
+            val check = verifyComposer()
+            observedComposerY = check.row
+            composerCheck = check.reason
             pasteWindow = ""
             if (authorized() && windowIdentity() == previousWindow &&
                 humanOnlyPage(id, packageName) == null) {
@@ -793,9 +814,11 @@ internal object LuluBackgroundPhoneSession {
                     pasteWindow = previousWindow
             }
         }
-        if (pasteWindow.isBlank() || !authorized() || windowIdentity() != pasteWindow) {
-            if (packageName == LuluVirtualChatSendPolicy.WECHAT && authorized() &&
-                windowIdentity() == previousWindow) {
+        val stillInWindow = authorized() && windowIdentity() == previousWindow
+        if (!stillInWindow) return stopped("visual_input_window_unverified",
+            "点击后，独立屏窗口或授权已变化，文字未派发").withFocusAttempt()
+        if (pasteWindow.isBlank()) {
+            if (packageName == LuluVirtualChatSendPolicy.WECHAT) {
                 val diagnostics = withContext(Dispatchers.Main) {
                     LuluAccessibilityService.virtualChatInputDiagnostics(id, packageName)
                 }
@@ -832,7 +855,10 @@ internal object LuluBackgroundPhoneSession {
         }
         return JSONObject().put("accepted", pasted.optBoolean("accepted"))
             .withFocusAttempt()
+            .put("inputAttempted", pasted.optBoolean("inputAttempted") || pasted.optBoolean("inputDispatched"))
             .put("inputDispatched", pasted.optBoolean("inputDispatched"))
+            .put("inputDispatchErrorCode", pasted.optString("inputDispatchErrorCode"))
+            .put("clipboardRestored", pasted.opt("clipboardRestored"))
             .put("inputTextReadbackVerified", exactDraft)
             .put("inputVerification", if (exactDraft) "match" else "unverified")
             .put("inputMethod", "visual_target_uid_unicode")
@@ -867,7 +893,7 @@ internal object LuluBackgroundPhoneSession {
         id: Int, packageName: String, recipient: String, message: String,
         composerX: Int, composerY: Int, authorized: () -> Boolean,
         frameSource: suspend () -> android.graphics.Bitmap?,
-        verifyComposer: suspend () -> Int?,
+        verifyComposer: suspend () -> LuluVirtualChatTitleOcr.ComposerCheck,
     ): JSONObject {
         var titleVerified = false
         fun denied(code: String, explanation: String): JSONObject = JSONObject()
@@ -897,16 +923,15 @@ internal object LuluBackgroundPhoneSession {
         // interruption. Otherwise use the same input transport as every app.
         val existingDraft = LuluVirtualChatTitleOcr.inspectVisualDraft(
             id, packageName, recipient, message, composerY, frameSource)
-        val proof = if (existingDraft != null) existingDraft else {
-            val typed = typeVisualVirtualField(
+        val typed = if (existingDraft == null) typeVisualVirtualField(
                 id, packageName, message, composerX, composerY, authorized,
-                requiredWindow = before, verifyComposer = verifyComposer)
+                requiredWindow = before, verifyComposer = verifyComposer) else null
+        val proof = existingDraft ?: run {
+            checkNotNull(typed)
             if (!typed.optBoolean("accepted")) return denied(
                 typed.optString("errorCode").ifBlank { "visual_chat_draft_input_unverified" },
                 typed.optString("verification"),
-            ).put("inputDispatched", typed.optBoolean("inputDispatched"))
-                .put("inputAttempted", typed.optBoolean("inputAttempted"))
-                .attachInputFocusReceipt(typed)
+            ).attachTextInputReceipt(typed)
             val visualDraft = LuluVirtualChatTitleOcr.inspectVisualDraft(
                 id, packageName, recipient, message, composerY, frameSource,
                 observedComposerY = typed.optInt("inputObservedComposerY", -1).takeIf { it > 0 })
@@ -924,11 +949,11 @@ internal object LuluBackgroundPhoneSession {
                                 LuluAccessibilityService.virtualChatWindowIdentity(id, packageName) == before
                         },
                     )
-                }.put("inputDispatched", typed.optBoolean("inputDispatched"))
+                }.attachTextInputReceipt(typed)
             }
             visualDraft ?: return denied("visual_chat_draft_or_send_unverified",
                     "已处理后台微信草稿；当前画面未同时核实收件人、全文和应用自己的发送键，未点发送")
-                    .put("inputDispatched", typed.optBoolean("inputDispatched"))
+                    .attachTextInputReceipt(typed)
                     .put("messageInputReadbackVerified", typed.optBoolean("inputTextReadbackVerified"))
         }
         if (!authorized() || windowGate(id, packageName).optString("kind") != "target" ||
@@ -937,6 +962,7 @@ internal object LuluBackgroundPhoneSession {
             } != before) return denied("visual_chat_changed_before_send",
             "发送前后台窗口或授权变化，已保留未发送草稿")
             .put("messageInputReadbackVerified", true).put("chatRecipientVerified", true)
+            .attachTextInputReceipt(typed)
         // ONE irreversible action; OCR provided the center of a unique button.
         val click = pressVisualTarget(id, packageName, proof.sendX, proof.sendY, holdMs = null,
             authorized = authorized, preferTargetedTouch = true)
@@ -947,6 +973,7 @@ internal object LuluBackgroundPhoneSession {
             .put("messageSendClicked", clicked)
             .put("messageSendMethod", "fresh_visual_ocr_owned_display_send")
             .put("messageReusedExistingDraft", existingDraft != null)
+            .attachTextInputReceipt(typed)
             .put("messageInputReadbackVerified", true)
             .put("chatRecipientVerified", true)
             .put("visualOutgoingBefore", proof.previousOutgoing)
@@ -1023,19 +1050,19 @@ internal object LuluBackgroundPhoneSession {
         return SearchDispatch(receipt, beforeSubmit)
     }
 
-    private fun JSONObject.attachInputFocusReceipt(applied: JSONObject?): JSONObject {
-        if (applied?.has("inputFocusTapCompleted") != true) return this
-        for (key in listOf("inputPointXPermille", "inputPointYPermille", "inputPointHadEditor",
-                "inputFocusRoute", "inputFocusDiagnostics")) {
+    private fun JSONObject.attachTextInputReceipt(applied: JSONObject?): JSONObject {
+        if (applied == null) return this
+        for (key in listOf(
+            "inputPointXPermille", "inputPointYPermille", "inputPointHadEditor",
+            "inputFocusRoute", "inputFocusBlocker", "inputComposerCheck", "inputEditorWriteBlocker",
+            "inputFocusDiagnostics", "inputFocusTapCompleted", "inputFocusTapMethod",
+            "inputFocusTapError", "inputFocusTapDownStatus", "inputFocusTapUpStatus",
+            "inputFocusRecoveryAttempted", "inputObservedComposerY", "inputAttempted", "inputDispatched",
+            "inputDispatchErrorCode", "inputMethod", "clipboardRestored", "composerLocationCheck",
+        )) {
             if (!applied.isNull(key)) put(key, applied.get(key))
         }
-        return put("inputFocusTapCompleted", applied.optBoolean("inputFocusTapCompleted"))
-            .put("inputFocusTapMethod", applied.optString("inputFocusTapMethod"))
-            .put("inputFocusTapError", applied.optString("inputFocusTapError"))
-            .put("inputFocusTapDownStatus", applied.optString("inputFocusTapDownStatus"))
-            .put("inputFocusTapUpStatus", applied.optString("inputFocusTapUpStatus"))
-            .put("inputFocusRecoveryAttempted", applied.optBoolean("inputFocusRecoveryAttempted"))
-            .put("inputObservedComposerY", applied.optInt("inputObservedComposerY", -1))
+        return this
     }
 
     private fun JSONObject.attachSearchReceipt(applied: JSONObject?): JSONObject {
@@ -1606,11 +1633,13 @@ internal object LuluBackgroundPhoneSession {
                 }
                 beforeTouchPixels = freshPixels
             }
-            suspend fun verifyVisualComposer(x: Int, y: Int, recipient: String? = null): Int? =
-                LuluVirtualChatTitleOcr.textComposerAfterTapY(beforeTouchPixels, x, y, recipient) {
+            suspend fun verifyVisualComposer(x: Int, y: Int, recipient: String? = null) =
+                LuluVirtualChatTitleOcr.checkTextComposerAfterTap(beforeTouchPixels, x, y, recipient) {
                     captureOwnedOcrFrame(afterTap = true)
                 }
+            var composerLocationCheck: String? = null
             suspend fun locateVisualComposer(recipient: String): LuluVisualChatDraftPolicy.ComposerPoint? {
+                composerLocationCheck = "no_owned_composer_snapshot"
                 val window = lastObservedUi?.takeIf { it.visualFrameObserved }?.windowIdentity
                     ?.takeIf { it.isNotBlank() } ?: return null
                 suspend fun sameWindow() = stillAuthorized() && withContext(Dispatchers.Main) {
@@ -1621,7 +1650,9 @@ internal object LuluBackgroundPhoneSession {
                 if (!ownedFrame(frame) || frame.optBoolean("actionFrameUnverified") || !sameWindow())
                     return null
                 val image = frame.optString("imageDataUrl")
+                composerLocationCheck = "composer_or_recipient_not_recognized"
                 val point = LuluVirtualChatTitleOcr.findTextComposer(image, recipient) ?: return null
+                composerLocationCheck = "composer_position_changed_before_tap"
                 val current = command(JSONObject().put("action", "observe"))
                 if (!ownedFrame(current) || current.optBoolean("actionFrameUnverified") || !sameWindow())
                     return null
@@ -1630,6 +1661,7 @@ internal object LuluBackgroundPhoneSession {
                         LuluVisualTargetFrame.unchanged(image, currentImage, point.x, point.y)
                     }) return null
                 beforeTouchPixels = currentImage
+                composerLocationCheck = "composer_point_verified"
                 return point
             }
             // Arm the one-shot merchant clipboard boundary only AFTER the
@@ -1877,7 +1909,7 @@ internal object LuluBackgroundPhoneSession {
                     else if (!alreadyText && activeApp == LuluVirtualChatSendPolicy.WECHAT)
                         locateVisualComposer(recipient)
                     else null
-                    if (composer != null) {
+                    val sendReceipt = if (composer != null) {
                         visualWeChatSend(
                             id, activeApp, recipient, message, composer.x, composer.y,
                             ::stillAuthorized, ::captureChatTitleFrame,
@@ -1950,6 +1982,7 @@ internal object LuluBackgroundPhoneSession {
                         }
                     }
                     }
+                    sendReceipt.put("composerLocationCheck", composerLocationCheck)
                 }
                 "search" -> search(context, id, activeApp, characterId, unreadAtStart, args.getString("text"))
                     .let { dispatch ->
@@ -1958,6 +1991,7 @@ internal object LuluBackgroundPhoneSession {
                     }
                 else -> command(request)
             }
+            if (action == "type" || action == "send_chat_message") receipts.textReceipt = applied
             if (wantsLink) {
                 // This is a terminal receipt for the copy/share step, not
                 // proof that the goods were added to cart or purchased.
@@ -2064,6 +2098,13 @@ internal object LuluBackgroundPhoneSession {
                 .put("diagnosticStage", receipts.failureStage)
                 .put("error", detail.take(220))
                 .put("accepted", receipts.searchReceipt?.optBoolean("searchSubmitted") == true)
+                .attachTextInputReceipt(receipts.textReceipt)
+                .apply {
+                    for (key in listOf("inputTextReadbackVerified", "messageInputReadbackVerified",
+                        "messageSendAttempted", "messageSendClicked")) {
+                        receipts.textReceipt?.opt(key)?.let { put(key, it) }
+                    }
+                }
                 .attachSearchReceipt(receipts.searchReceipt).attachMomentReceipt(receipts.momentReceipt).attachCommentReceipt(receipts.commentReceipt).attachNavigationReceipt(receipts.navigationReceipt).toString()
         } finally { mutex.unlock() }
     }
@@ -2071,6 +2112,7 @@ internal object LuluBackgroundPhoneSession {
     // ART rejected the monolithic executeOwned coroutine's merged DEX registers.
     // Keep the post-action verification in a separate coroutine state machine.
     private class OwnedActionReceipts {
+        var textReceipt: JSONObject? = null
         var searchReceipt: JSONObject? = null
         var momentReceipt: JSONObject? = null
         var commentReceipt: JSONObject? = null
@@ -2200,7 +2242,7 @@ internal object LuluBackgroundPhoneSession {
                         else "${appName}消息尚未确认发送；详情见errorCode")
                     .put("observedChatHeaderTexts", applied?.optJSONArray("observedChatHeaderTexts")
                         ?: org.json.JSONArray())
-                    .attachInputFocusReceipt(applied)
+                    .attachTextInputReceipt(applied)
                 // Keep the continuation on the live chat after a pre-send
                 // failure; a new token is bound to the observed current page.
                 if (!attempted && !dispatched && stillAuthorized() &&
@@ -2332,7 +2374,7 @@ internal object LuluBackgroundPhoneSession {
                 val top = windowGate(id, activeApp)
                 if (top.optString("kind") != "target") {
                     lastObservedUi = null
-                    return JSONObject(pausedWindowReceipt(id, top)).attachSearchReceipt(applied).attachMomentReceipt(receipts.momentReceipt).attachCommentReceipt(receipts.commentReceipt).attachNavigationReceipt(receipts.navigationReceipt).toString()
+                    return JSONObject(pausedWindowReceipt(id, top)).attachTextInputReceipt(applied).attachSearchReceipt(applied).attachMomentReceipt(receipts.momentReceipt).attachCommentReceipt(receipts.commentReceipt).attachNavigationReceipt(receipts.navigationReceipt).toString()
                 }
                 // Mika can still verify a UI tree when ImageReader has no new
                 // frame. Preserve accessibility facts without fabricating pixels.
@@ -2344,13 +2386,13 @@ internal object LuluBackgroundPhoneSession {
                 if (observed.connected && observed.packageName != activeApp) {
                     lastObservedUi = null
                     return JSONObject(humanOnlyReceipt(id, observed.packageName, "window_changed"))
-                        .attachSearchReceipt(applied).attachMomentReceipt(receipts.momentReceipt).attachCommentReceipt(receipts.commentReceipt).attachNavigationReceipt(receipts.navigationReceipt).toString()
+                        .attachTextInputReceipt(applied).attachSearchReceipt(applied).attachMomentReceipt(receipts.momentReceipt).attachCommentReceipt(receipts.commentReceipt).attachNavigationReceipt(receipts.navigationReceipt).toString()
                 }
                 if (owned) {
                     val human = humanOnlyPage(id, activeApp)
                     if (human != null) {
                         lastObservedUi = null
-                        return JSONObject(humanOnlyReceipt(id, activeApp, human)).attachSearchReceipt(applied).attachMomentReceipt(receipts.momentReceipt).attachCommentReceipt(receipts.commentReceipt).attachNavigationReceipt(receipts.navigationReceipt).toString()
+                        return JSONObject(humanOnlyReceipt(id, activeApp, human)).attachTextInputReceipt(applied).attachSearchReceipt(applied).attachMomentReceipt(receipts.momentReceipt).attachCommentReceipt(receipts.commentReceipt).attachNavigationReceipt(receipts.navigationReceipt).toString()
                     }
                 }
                 val search = if (owned) withContext(Dispatchers.Main) {
@@ -2374,12 +2416,13 @@ internal object LuluBackgroundPhoneSession {
                     "match" else applied?.optString("inputVerification").orEmpty())
                 .put("inputStage", if (action == "type")
                     LuluVirtualTextInputPolicy.stage(
-                        applied?.optBoolean("accepted") == true, typed)
+                        applied?.optBoolean("accepted") == true ||
+                            applied?.optBoolean("inputDispatched") == true, typed)
                     else "")
                 .put("inputMethod", applied?.optString("inputMethod").orEmpty())
                 .put("inputDispatched", applied?.optBoolean("inputDispatched") == true)
                 .put("inputAttempted", applied?.optBoolean("inputAttempted") == true)
-                .attachInputFocusReceipt(applied)
+                .attachTextInputReceipt(applied)
                     .put("frameValidated", false).put("taskCompleted", false)
                     .put("frameBlack", frame.optBoolean("frameBlack", false))
                     .put("screenCaptureStatus", if (frame.optBoolean("frameBlack", false))
@@ -2584,10 +2627,11 @@ internal object LuluBackgroundPhoneSession {
                     "match" else applied?.optString("inputVerification").orEmpty())
                 .put("inputDispatched", applied?.optBoolean("inputDispatched") == true)
                 .put("inputAttempted", applied?.optBoolean("inputAttempted") == true)
-                .attachInputFocusReceipt(applied)
+                .attachTextInputReceipt(applied)
                 .put("inputStage", if (action == "type")
                     LuluVirtualTextInputPolicy.stage(
-                        applied?.optBoolean("accepted") == true, textReadbackVerified)
+                        applied?.optBoolean("accepted") == true ||
+                            applied?.optBoolean("inputDispatched") == true, textReadbackVerified)
                     else "")
                 .put("targetWindowVerified", true)
                 .put("searchEditorStatus", searchStatus)

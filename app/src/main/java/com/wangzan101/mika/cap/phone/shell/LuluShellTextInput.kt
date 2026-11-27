@@ -166,9 +166,10 @@ internal object LuluShellTextInput {
         context: Context, displayId: Int, packageName: String,
         launchedPackage: String, text: String,
     ): JSONObject {
+        var pasteAttempted = false
         fun result(code: String, pressed: Boolean, restored: Boolean) = JSONObject()
             .put("accepted", pressed && restored && code.isBlank())
-            .put("inputDispatched", pressed)
+            .put("inputDispatched", pressed).put("inputAttempted", pasteAttempted)
             .put("clipboardRestored", restored)
             .put("errorCode", code)
             .put("actionMethod", "mika_shell_target_uid_unicode_paste")
@@ -201,6 +202,7 @@ internal object LuluShellTextInput {
                     else if (selected.second) "visual_input_selection_ambiguous"
                     else "visual_input_target_focus_rejected"
                 } else {
+                    pasteAttempted = true
                     val pasted = combo(displayId, uid, KeyEvent.KEYCODE_V)
                     pressed = pasted.second
                     if (!pasted.first) code = if (pasted.second)
@@ -218,6 +220,7 @@ internal object LuluShellTextInput {
         }
         return result(if (!restored) "visual_input_clipboard_restore_failed" else code,
             pressed, restored).apply {
+                if (code.isNotBlank()) put("inputDispatchErrorCode", code)
                 if (code == "visual_input_permission_denied") {
                     put("systemInputPermissionDenied", true)
                     put("verification", inputPermissionHelp())
