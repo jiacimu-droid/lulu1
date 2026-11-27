@@ -49,6 +49,9 @@ internal object LuluVirtualChatTitleOcr {
     }
 
     private suspend fun readLines(image: Bitmap): List<Line> =
+        readLinesOrNull(image).orEmpty()
+
+    private suspend fun readLinesOrNull(image: Bitmap): List<Line>? =
         suspendCancellableCoroutine { continuation ->
             val recognizer = TextRecognition.getClient(
                 ChineseTextRecognizerOptions.Builder().build())
@@ -67,7 +70,7 @@ internal object LuluVirtualChatTitleOcr {
                         if (continuation.isActive) continuation.resume(lines)
                     }
                     .addOnFailureListener {
-                        if (continuation.isActive) continuation.resume(emptyList())
+                        if (continuation.isActive) continuation.resume(null)
                     }
                     .addOnCompleteListener {
                         recognizer.close()
@@ -76,7 +79,7 @@ internal object LuluVirtualChatTitleOcr {
             } catch (_: Exception) {
                 recognizer.close()
                 image.recycle()
-                if (continuation.isActive) continuation.resume(emptyList())
+                if (continuation.isActive) continuation.resume(null)
             }
         }
 
@@ -127,35 +130,45 @@ internal object LuluVirtualChatTitleOcr {
 
     /** Both images come from the session's already checked display. The
      * second image must be a real post-tap frame, supplied by the caller. */
-    suspend fun textComposerAfterTapY(
+    suspend fun checkTextComposerAfterTap(
         beforeFrame: String, x: Int, y: Int, recipient: String?,
         postTapFrame: suspend () -> Bitmap?,
-    ): Int? = withTimeoutOrNull(8_000L) {
+    ): ComposerCheck = withTimeoutOrNull(8_000L) {
         screenshotGate.withLock {
-            if (y !in 815..990 || !LuluVisualChatDraftPolicy.composerPointSafe(x, y)) return@withLock null
-            suspend fun hint(image: Bitmap, afterTap: Boolean): Int? {
+            if (y !in 815..990 || !LuluVisualChatDraftPolicy.composerPointSafe(x, y))
+                return@withLock ComposerCheck("point_outside_composer_region")
+            suspend fun hint(image: Bitmap, afterTap: Boolean): ComposerCheck {
                 val width = image.width
                 val height = image.height
-                val lines = readLines(image)
+                val frame = if (afterTap) "after_tap" else "before_tap"
+                val lines = readLinesOrNull(image) ?: return ComposerCheck("${frame}_ocr_failed")
                 if (recipient != null && !hasExactToolbarTitle(
-                        lines, recipient, width, height, centeredToolbar = true)) return null
-                return LuluVisualChatDraftPolicy.textComposerHintY(
+                        lines, recipient, width, height, centeredToolbar = true))
+                    return ComposerCheck("${frame}_recipient_unverified")
+                val row = LuluVisualChatDraftPolicy.textComposerHintY(
                     lines, width, height, x, y, afterTap, allowUnmovedAfterTap = recipient != null)
+                return if (row != null) ComposerCheck("composer_verified", row)
+                    else ComposerCheck("${frame}_composer_unverified")
             }
-            val after = postTapFrame() ?: return@withLock null
+            val after = postTapFrame() ?: return@withLock ComposerCheck("no_verified_post_tap_frame")
             val afterWidth = after.width
             val afterHeight = after.height
-            val row = hint(after, afterTap = true) ?: return@withLock null
-            val before = decodeVerifiedFrame(beforeFrame) ?: return@withLock null
+            val afterCheck = hint(after, afterTap = true)
+            if (afterCheck.row == null) return@withLock afterCheck
+            val before = decodeVerifiedFrame(beforeFrame)
+                ?: return@withLock ComposerCheck("no_verified_pre_tap_frame")
             val beforeRatio = before.width.toLong() * afterHeight
             val afterRatio = afterWidth.toLong() * before.height
             if (kotlin.math.abs(beforeRatio - afterRatio) > beforeRatio / 50) {
                 before.recycle()
-                return@withLock null
+                return@withLock ComposerCheck("frame_aspect_ratio_changed")
             }
-            row.takeIf { hint(before, afterTap = false) != null }
+            val beforeCheck = hint(before, afterTap = false)
+            if (beforeCheck.row == null) beforeCheck else afterCheck
         }
-    }
+    } ?: ComposerCheck("composer_check_timed_out")
+
+    data class ComposerCheck(val reason: String, val row: Int? = null)
 
     /**
      * Strict visual route when a WeChat virtual window renders pixels but no

@@ -1778,8 +1778,12 @@ class LuluAccessibilityService : AccessibilityService() {
             stillAuthorized: () -> Boolean,
         ): JSONObject {
             var recipientVerified = false
+            var inputAttempted = false
+            var inputDispatched = false
             fun denied(reason: String): JSONObject = JSONObject()
                 .put("accepted", false).put("messageSendClicked", false)
+                .put("inputAttempted", inputAttempted).put("inputDispatched", inputDispatched)
+                .put("inputMethod", "chat_accessibility_set_text")
                 .put("chatRecipientVerified", recipientVerified)
                 .put("errorCode", reason).put("taskCompleted", false)
             if (!LuluVirtualChatSendPolicy.supports(packageName) ||
@@ -1826,8 +1830,9 @@ class LuluAccessibilityService : AccessibilityService() {
                 val input = Bundle().apply {
                     putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, message)
                 }
-                if (!editor.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, input))
-                    return denied("chat_input_rejected")
+                inputAttempted = true
+                inputDispatched = editor.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, input)
+                if (!inputDispatched) return denied("chat_input_rejected")
             }
             // A failed readback leaves only an unsent draft; never click Send.
             val editorId = editor.viewIdResourceName
@@ -1906,6 +1911,8 @@ class LuluAccessibilityService : AccessibilityService() {
                 control.bounds.centerY * 1000 / (dimensions.second - 1).coerceAtLeast(1),
             ).optBoolean("accepted")
             return JSONObject().put("accepted", clicked)
+                .put("inputAttempted", inputAttempted).put("inputDispatched", inputDispatched)
+                .put("inputMethod", "chat_accessibility_set_text")
                 .put("messageInputReadbackVerified", true)
                 .put("chatRecipientVerified", true)
                 .put("messageSendAttempted", true)
@@ -2127,6 +2134,7 @@ class LuluAccessibilityService : AccessibilityService() {
         internal data class VisualInputFocus(
             val route: LuluVirtualTextInputPolicy.VisualInputRoute,
             val editor: AccessibilityNodeInfo? = null,
+            val blocker: String? = null,
         )
 
         /** Resolve focus on the top window of the owned display. Retaining the
@@ -2137,19 +2145,23 @@ class LuluAccessibilityService : AccessibilityService() {
             previousEditor: AccessibilityNodeInfo?, imeBefore: Int?, targetedPointTapped: Boolean,
             observedComposerY: Int? = null,
         ): VisualInputFocus {
-            val retry = VisualInputFocus(LuluVirtualTextInputPolicy.VisualInputRoute.WAIT)
-            val service = instance ?: return retry
+            fun wait(reason: String) =
+                VisualInputFocus(LuluVirtualTextInputPolicy.VisualInputRoute.WAIT, blocker = reason)
+            val service = instance ?: return wait("accessibility_disconnected")
             val identity = virtualChatWindowIdentity(displayId, packageName)
-            if (identity.isBlank()) return retry
-            val window = topVirtualAppWindow(service, displayId, packageName) ?: return retry
-            val root = window.root ?: return retry
-            val (width, height) = virtualDimensions(service, displayId) ?: return retry
+            if (identity.isBlank()) return wait("target_window_unverified")
+            val window = topVirtualAppWindow(service, displayId, packageName)
+                ?: return wait("target_window_unverified")
+            val root = window.root ?: return wait("app_root_missing")
+            val (width, height) = virtualDimensions(service, displayId)
+                ?: return wait("display_dimensions_missing")
             val reportedFocus = virtualInputFocusNode(root, packageName, height)
             val safeRootWithoutEditor = reportedFocus != null && reportedFocus == root &&
                 observedComposerY != null && !reportedFocus.isEditable && !protectedEditor(reportedFocus) &&
                 reportedFocus.actionList.none { it.id == AccessibilityNodeInfo.ACTION_SET_TEXT }
             val focus = reportedFocus?.takeIf { it.refresh() }
-            if (reportedFocus != null && focus == null && !safeRootWithoutEditor) return retry
+            if (reportedFocus != null && focus == null && !safeRootWithoutEditor)
+                return wait("focus_node_stale")
             val offersSetText = focus?.actionList?.any { it.id == AccessibilityNodeInfo.ACTION_SET_TEXT } == true
             val editable = focus?.isEditable == true || offersSetText
             val safeFocus = focus == null || (focus.packageName?.toString() == packageName &&
@@ -2183,9 +2195,10 @@ class LuluAccessibilityService : AccessibilityService() {
                             x, y, width, height, composerBounds(field))
                 }
             }
+            val hasKnownEditor = editable || selectedEditor != null
             val route = LuluVirtualTextInputPolicy.visualInputRoute(
                 safeFocus = safeFocus,
-                hasKnownEditor = editable || selectedEditor != null,
+                hasKnownEditor = hasKnownEditor,
                 matchesEditor = matchedEditor != null,
                 supportsSetText = offersSetText,
                 sameWindow = sameWindow,
@@ -2195,7 +2208,15 @@ class LuluAccessibilityService : AccessibilityService() {
                 visualComposerVerified = packageName == LuluVirtualChatSendPolicy.WECHAT &&
                     observedComposerY != null,
             )
-            return VisualInputFocus(route, matchedEditor)
+            if (route != LuluVirtualTextInputPolicy.VisualInputRoute.WAIT)
+                return VisualInputFocus(route, matchedEditor)
+            return wait(when {
+                !sameWindow -> "target_window_changed"
+                !safeFocus -> "focus_node_unsafe"
+                focusedEditor != null && matchedEditor == null -> "focused_editor_mismatch"
+                hasKnownEditor && focusedEditor == null -> "known_editor_not_focused"
+                else -> "no_verified_editor_or_keyboard_route"
+            })
         }
 
         /** ACTION_SET_TEXT targets a node directly, even if the view does not
@@ -2252,6 +2273,7 @@ class LuluAccessibilityService : AccessibilityService() {
                     .put("verification", "当前点选的输入框拒绝ACTION_SET_TEXT；没有切换到可能重复的Unicode粘贴")
             val exact = selectedVirtualDraftMatches(displayId, packageName, field, text, requireFocus)
             return receipt(true, exact, if (exact) "" else "virtual_input_readback_unverified")
+                .put("inputAttempted", true)
                 .put("verification", if (exact)
                     "当前后台屏点选的真实输入框已写入文字并精确读回；仅是草稿，尚未提交"
                     else "已向同一输入框派发文字，但没有精确读回；不能重复粘贴")
@@ -2327,13 +2349,14 @@ class LuluAccessibilityService : AccessibilityService() {
                 putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
             }
             if (!field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments))
-                return result(false, false, "virtual_input_set_text_rejected")
+                return result(false, false, "virtual_input_set_text_rejected").put("inputAttempted", true)
             // The platform dispatch acknowledgement is weaker than reading
             // the exact text back from the same currently focused field.
             val exact = field.refresh() && field.isFocused &&
                 field.text?.toString() == text &&
                 virtualWindowStatus(displayId, packageName).optString("kind") == "target"
             return result(true, exact, if (exact) "" else "virtual_input_readback_unverified")
+                .put("inputAttempted", true).put("inputDispatched", true)
         }
 
         /** Readback is from that verified search field, not an unrelated
