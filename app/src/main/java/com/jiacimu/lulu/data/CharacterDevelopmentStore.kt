@@ -187,7 +187,7 @@ object CharacterDevelopmentStore {
         val slot = "persona-field:$field"
         val prior = history(characterId).filter { it.personaField == field }
         val next = DevelopmentRecord(UUID.randomUUID().toString(), characterId, slot, kind,
-            replacement.trim(), 0.8, evidence.associate { it.id to it.revision },
+            replacement.trim(), (0.35 + independent.size * 0.1).coerceAtMost(0.9), evidence.associate { it.id to it.revision },
             events.filter { it.id in counterIds }.associate { it.id to it.revision },
             (prior.maxOfOrNull { it.version } ?: 0) + 1, Instant.now(),
             personaSnapshot = expectedPersona, maturity = DevelopmentMaturity.Established,
@@ -212,7 +212,7 @@ object CharacterDevelopmentStore {
     fun applyProposal(characterId: String, slot: String, kind: DevelopmentKind, content: String,
         evidenceIds: List<String>, counterIds: List<String>, personaSnapshot: String,
         expectedRevisions: Map<String, Long>? = null, selfRevisionReason: String = ""): Boolean {
-        if (prefs == null || slot.isBlank() || slot.length > 80 || content.isBlank() || content.length > 500) return false
+        if (prefs == null || slot.isBlank() || slot.startsWith("persona-field:") || slot.length > 80 || content.isBlank() || content.length > 500) return false
         if (CharacterRuntime.personaConstraintSnapshot(characterId) != personaSnapshot) return false
         val events = SharedExperienceTimeline.eventsByIds(characterId, evidenceIds)
         val counters = SharedExperienceTimeline.eventsByIds(characterId, counterIds)
@@ -349,7 +349,7 @@ object CharacterDevelopmentStore {
         if (revisionReason.isNotBlank() && (!evolutionAllowed(characterId, kind) ||
                 (effectivePrior == null && personaRevisions(characterId).size >= 12))) return false
         if (prior.any { it.kind.isOwnerKnowledge } && revisionReason.isNotBlank()) return false
-        if (prior.any { it.personaSnapshot == personaSnapshot && it.content == content && it.evidence == events.associate { event -> event.id to event.revision } }) return false
+        if (prior.any { it.active && it.content == content && it.evidence == events.associate { event -> event.id to event.revision } }) return false
         val next = DevelopmentRecord(UUID.randomUUID().toString(), characterId, slot, kind, content.trim(),
             (0.35 + factual.size * 0.1 - counters.size * 0.05).coerceIn(0.35, 0.9), events.associate { it.id to it.revision },
             counters.associate { it.id to it.revision }, (prior.maxOfOrNull { it.version } ?: 0) + 1,

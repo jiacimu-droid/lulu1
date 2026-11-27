@@ -183,13 +183,18 @@ object CharacterLifeStore {
         return true
     }
 
-    @Synchronized fun setProfile(characterId: String, key: String, value: String) {
+    fun setProfile(characterId: String, key: String, value: String) {
         require(CharacterProfileSchema.fields.any { it.key == key })
-        val root = state(characterId)
-        val profile = root.optJSONObject("profile") ?: JSONObject()
-        profile.put(key, value)
-        root.put("profile", profile)
-        save(characterId, root)
+        synchronized(this) {
+            val root = state(characterId)
+            val profile = root.optJSONObject("profile") ?: JSONObject()
+            profile.put(key, value)
+            root.put("profile", profile)
+            save(characterId, root)
+        }
+        // Do not hold the life-store monitor while acquiring the growth ledger.
+        // All owner writes (including import/autofill) supersede just this field.
+        CharacterDevelopmentStore.retireFieldForOwnerEdit(characterId, key)
     }
 
     @Synchronized fun setExpressionPreference(characterId: String, key: String, value: String) {
