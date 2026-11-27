@@ -686,8 +686,14 @@ internal object LuluBackgroundPhoneSession {
         var pasteWindow = ""
         var focusRecoveryAttempted = false
         var observedComposerY: Int? = null
+        var lastFocusRoute: String? = null
+        var focusDiagnostics: JSONObject? = null
         fun JSONObject.withFocusAttempt() = put("inputFocusTapCompleted", tapCompleted)
             .put("inputFocusTapMethod", tapMethod)
+            .put("inputPointXPermille", x).put("inputPointYPermille", y)
+            .put("inputPointHadEditor", selectedEditor != null)
+            .put("inputFocusRoute", lastFocusRoute)
+            .put("inputFocusDiagnostics", focusDiagnostics)
             .put("inputFocusTapError", tap.optString("errorCode"))
             .put("inputFocusTapDownStatus", tap.optString("inputDownStatus"))
             .put("inputFocusTapUpStatus", tap.optString("inputUpStatus"))
@@ -697,6 +703,7 @@ internal object LuluBackgroundPhoneSession {
             LuluAccessibilityService.visualInputFocus(
                 id, packageName, x, y, selectedEditor, previousWindow, previousEditor, imeBefore,
                 targetedPointTapped = targetedPointTapped, observedComposerY = observedComposerY)
+                .also { lastFocusRoute = it.route.name }
         }
         suspend fun writeSelectedEditor(
             field: AccessibilityNodeInfo,
@@ -792,6 +799,7 @@ internal object LuluBackgroundPhoneSession {
                 val diagnostics = withContext(Dispatchers.Main) {
                     LuluAccessibilityService.virtualChatInputDiagnostics(id, packageName)
                 }
+                focusDiagnostics = diagnostics
                 if (LuluVirtualTextInputPolicy.missingWeChatInputRoute(id,
                         diagnostics.optInt("displayFlags"), diagnostics.optString("reason"),
                         diagnostics.optInt("imeWindowCount", -1))) {
@@ -1017,6 +1025,10 @@ internal object LuluBackgroundPhoneSession {
 
     private fun JSONObject.attachInputFocusReceipt(applied: JSONObject?): JSONObject {
         if (applied?.has("inputFocusTapCompleted") != true) return this
+        for (key in listOf("inputPointXPermille", "inputPointYPermille", "inputPointHadEditor",
+                "inputFocusRoute", "inputFocusDiagnostics")) {
+            if (!applied.isNull(key)) put(key, applied.get(key))
+        }
         return put("inputFocusTapCompleted", applied.optBoolean("inputFocusTapCompleted"))
             .put("inputFocusTapMethod", applied.optString("inputFocusTapMethod"))
             .put("inputFocusTapError", applied.optString("inputFocusTapError"))
