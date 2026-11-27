@@ -190,7 +190,7 @@ internal object LuluVirtualChatSendPolicy {
     fun isConversationTranscript(
         scrollable: Boolean, visible: Boolean, bounds: ComposerBounds, height: Int,
     ): Boolean = scrollable && visible && height > 0 &&
-        bounds.height > 0 && bounds.top >= height / 10 &&
+        bounds.height >= height / 4 && bounds.top >= height / 10 &&
         bounds.bottom > height / 2
 
     /** Press-to-talk replaces the editor. The transcription hint belongs to
@@ -237,6 +237,25 @@ internal object LuluVirtualChatSendPolicy {
         val keyboardY = (height.toLong() * imeTop / 1000L).toInt()
         return tapX in bounds.left until bounds.right && bounds.top >= height / 3 &&
             bounds.bottom in (keyboardY - height / 16)..(keyboardY + 2)
+    }
+
+    /** A known composer can be recreated when WeChat's keyboard changes the
+     * layout. A matching unique resource ID still needs matching geometry.
+     * Search and other editors cannot inherit the original tap. */
+    fun matchesRecreatedComposer(
+        originalId: String?, candidatesWithId: Int, x: Int, y: Int,
+        width: Int, height: Int, bounds: ComposerBounds,
+    ): Boolean {
+        if (originalId.isNullOrBlank() || candidatesWithId != 1 ||
+            width <= 1 || height <= 1 || x !in 120..780 || y !in 815..990)
+            return false
+        val tapX = ((width - 1L) * x / 1000).toInt()
+        val tapY = ((height - 1L) * y / 1000).toInt()
+        return bounds.left >= 0 && bounds.right <= width &&
+            bounds.width >= width / 4 && bounds.height in 1..height / 5 &&
+            tapX in bounds.left until bounds.right &&
+            bounds.top >= height / 2 && bounds.top <= tapY &&
+            bounds.bottom <= height
     }
 
     data class ComposerControl(

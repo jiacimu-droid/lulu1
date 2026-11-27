@@ -474,7 +474,7 @@ class LuluAccessibilityService : AccessibilityService() {
                 childCount = { it.childCount },
                 childAt = { node, index -> node.getChild(index) },
                 isProtected = { node ->
-                    node.isPassword || (packageName == LuluVirtualChatSendPolicy.WECHAT &&
+                    node.isPassword || (packageName == LuluVirtualChatSendPolicy.WECHAT && !safeEditable(node) &&
                         LuluVirtualChatSendPolicy.isConversationTranscript(
                             node.isScrollable, node.isVisibleToUser,
                             composerBounds(node), height))
@@ -768,17 +768,22 @@ class LuluAccessibilityService : AccessibilityService() {
                 field.windowId != window.id || field.packageName?.toString() != packageName)
                 return denied("virtual_input_target_unverified")
             if (!field.isFocused) {
-                if (!requestVisualEditorFocus(displayId, packageName, field, identity, authorized))
-                    return denied("virtual_input_focused_editor_missing")
-                // Focus/IME layout changes are asynchronous; retain exact node identity.
-                for (attempt in 0 until 5) {
-                    if (!authorized() || virtualChatWindowIdentity(displayId, packageName) != identity)
-                        return denied("virtual_input_target_unverified")
-                    if (field.refresh() && field.isFocused) break
-                    kotlinx.coroutines.delay(100)
+                if (requestVisualEditorFocus(displayId, packageName, field, identity, authorized)) {
+                    // Focus and the IME layout update asynchronously.
+                    for (attempt in 0 until 5) {
+                        if (!authorized() || virtualChatWindowIdentity(displayId, packageName) != identity)
+                            return denied("virtual_input_target_unverified")
+                        if (!field.refresh() || field.isFocused) break
+                        kotlinx.coroutines.delay(100)
+                    }
                 }
             }
-            return typeFocusedVisualEditor(displayId, packageName, field, text, authorized)
+            val exactWechatComposer = packageName == LuluVirtualChatSendPolicy.WECHAT &&
+                virtualDimensions(service, displayId)?.second?.let { virtualChatEditor(field, packageName, it) } == true
+            if (virtualChatWindowIdentity(displayId, packageName) != identity || identity.isBlank())
+                return denied("virtual_input_target_unverified")
+            return typeVerifiedVirtualEditor(
+                displayId, packageName, field, text, authorized, requireFocus = !exactWechatComposer)
                 ?.put("inputMethod", "exact_editor_ref_accessibility")
                 ?: denied("virtual_input_focused_editor_missing")
         }
@@ -1553,7 +1558,7 @@ class LuluAccessibilityService : AccessibilityService() {
                 childCount = { it.childCount },
                 childAt = { node, index -> node.getChild(index) },
                 isProtected = { node ->
-                    node.isPassword || (packageName == LuluVirtualChatSendPolicy.WECHAT &&
+                    node.isPassword || (packageName == LuluVirtualChatSendPolicy.WECHAT && !safeEditable(node) &&
                         LuluVirtualChatSendPolicy.isConversationTranscript(
                             node.isScrollable, node.isVisibleToUser,
                             composerBounds(node), height))
@@ -2143,47 +2148,78 @@ class LuluAccessibilityService : AccessibilityService() {
             val safeFocus = focus == null || (focus.packageName?.toString() == packageName &&
                 focus.windowId == window.id && !protectedEditor(focus) && focus.isEnabled && focus.isVisibleToUser)
             val imeTop = virtualInputImeTopPermille(displayId, packageName)
-            val matches = editable && focus != null && focus.isFocused &&
-                (if (selectedEditor != null) identity == previousWindow && focus == selectedEditor
-                else editorContainsPoint(focus, width, height, x, y))
-            val liftedComposerMatches = !matches && editable && focus != null && focus.isFocused &&
-                identity == previousWindow && packageName == LuluVirtualChatSendPolicy.WECHAT &&
-                focus != previousEditor && imeBefore == null && imeTop != null &&
-                (selectedEditor == null || virtualChatEditor(selectedEditor, packageName, height)) &&
-                virtualChatEditor(focus, packageName, height) &&
-                LuluVirtualChatSendPolicy.composerLiftedAboveKeyboard(
-                    x, y, width, height, imeTop, composerBounds(focus))
+            val sameWindow = identity == previousWindow
+            val focusedEditor = focus?.takeIf { sameWindow && editable && it.isFocused }
+            val matchedEditor = focusedEditor?.takeIf { field ->
+                if (selectedEditor == null) {
+                    editorContainsPoint(field, width, height, x, y) ||
+                        (packageName == LuluVirtualChatSendPolicy.WECHAT && field != previousEditor &&
+                            imeBefore == null && imeTop != null && virtualChatEditor(field, packageName, height) &&
+                            LuluVirtualChatSendPolicy.composerLiftedAboveKeyboard(
+                                x, y, width, height, imeTop, composerBounds(field)))
+                } else if (field == selectedEditor) true
+                else {
+                    val editorId = field.viewIdResourceName
+                    packageName == LuluVirtualChatSendPolicy.WECHAT &&
+                        !editorId.isNullOrBlank() && editorId == selectedEditor.viewIdResourceName &&
+                        field.className?.toString() == selectedEditor.className?.toString() &&
+                        virtualChatEditor(selectedEditor, packageName, height) &&
+                        virtualChatEditor(field, packageName, height) &&
+                        LuluVirtualChatSendPolicy.matchesRecreatedComposer(
+                            editorId, chatComposerEditors(root, packageName, height)
+                                .filter { it.viewIdResourceName == editorId }
+                                .distinctBy(::composerBounds).size,
+                            x, y, width, height, composerBounds(field))
+                }
+            }
             val route = LuluVirtualTextInputPolicy.visualInputRoute(
                 safeFocus = safeFocus,
                 hasKnownEditor = editable || selectedEditor != null,
-                matchesEditor = matches || liftedComposerMatches,
+                matchesEditor = matchedEditor != null,
                 supportsSetText = offersSetText,
-                sameWindow = identity == previousWindow,
+                sameWindow = sameWindow,
                 targetWindowFocused = window.isFocused || focus?.isFocused == true,
                 localImeVisible = virtualInputKeyboardVisible(displayId, packageName),
                 targetedPointTapped = targetedPointTapped,
             )
-            return VisualInputFocus(route, focus?.takeIf { matches || liftedComposerMatches })
+            return VisualInputFocus(route, matchedEditor)
         }
 
-        /** This editor was matched to the tapped point before or after focus.
-         * A rejected SET_TEXT is still an attempt and must not trigger a paste. */
-        fun typeFocusedVisualEditor(
+        /** ACTION_SET_TEXT targets a node directly, even if the view does not
+         * expose input focus. Only an explicit, live WeChat composer may use
+         * that route. An attempted write must never trigger a second paste. */
+        fun typeVerifiedVirtualEditor(
             displayId: Int, packageName: String, field: AccessibilityNodeInfo, text: String,
-            authorized: () -> Boolean,
+            authorized: () -> Boolean, requireFocus: Boolean = true,
         ): JSONObject? {
             val service = instance ?: return null
             if (Build.VERSION.SDK_INT < 30 || displayId <= 0 || packageName.isBlank() ||
-                text.isBlank() || text.length > LuluVirtualTextInputPolicy.MAX_TEXT_CHARS ||
+                text.isBlank() || text.length > LuluVirtualTextInputPolicy.MAX_TEXT_CHARS) return null
+            val window = topVirtualAppWindow(service, displayId, packageName) ?: return null
+            if (window.id != field.windowId || !field.refresh() ||
+                field.packageName?.toString() != packageName || !safeEditable(field) || protectedEditor(field) ||
                 virtualWindowStatus(displayId, packageName).optString("kind") != "target" ||
-                topVirtualAppWindow(service, displayId, packageName)?.id != field.windowId ||
-                !field.refresh() || !field.isFocused || !safeEditable(field) || protectedEditor(field) || !authorized())
+                !authorized()) return null
+            val focused = field.isFocused
+            if (!focused && (requireFocus || packageName != LuluVirtualChatSendPolicy.WECHAT)) return null
+            if (!focused) {
+                val root = window.root ?: return null
+                val height = virtualDimensions(service, displayId)?.second ?: return null
+                val otherFocus = virtualInputFocusNode(root, packageName, height)?.takeUnless { it == field }
+                if (!virtualChatEditor(field, packageName, height) ||
+                    field.actionList.none { it.id == AccessibilityNodeInfo.ACTION_SET_TEXT } ||
+                    (otherFocus != null && (safeEditable(otherFocus) || protectedEditor(otherFocus))))
+                    return null
+            }
+            if (virtualWindowStatus(displayId, packageName).optString("kind") != "target" ||
+                topVirtualAppWindow(service, displayId, packageName)?.id != window.id || !authorized())
                 return null
             fun receipt(accepted: Boolean, verified: Boolean, code: String) =
                 JSONObject().put("accepted", accepted)
                     .put("inputTextReadbackVerified", verified)
                     .put("inputVerification", if (verified) "match" else "unverified")
-                    .put("inputMethod", "visual_point_focused_accessibility")
+                    .put("inputMethod", if (focused) "visual_point_focused_accessibility"
+                        else "wechat_exact_composer_accessibility")
                     .put("actionMethod", "accessibility_exact_point_set_text")
                     .put("inputDispatched", accepted)
                     .put("errorCode", code)
@@ -2201,13 +2237,23 @@ class LuluAccessibilityService : AccessibilityService() {
                 return receipt(false, false, "virtual_input_set_text_rejected")
                     .put("inputAttempted", true)
                     .put("verification", "当前点选的输入框拒绝ACTION_SET_TEXT；没有切换到可能重复的Unicode粘贴")
-            val exact = field.refresh() && field.isFocused && safeEditable(field) &&
-                !field.isShowingHintText && field.text?.toString() == text &&
-                virtualWindowStatus(displayId, packageName).optString("kind") == "target"
+            val exact = selectedVirtualDraftMatches(displayId, packageName, field, text, requireFocus)
             return receipt(true, exact, if (exact) "" else "virtual_input_readback_unverified")
                 .put("verification", if (exact)
                     "当前后台屏点选的真实输入框已写入文字并精确读回；仅是草稿，尚未提交"
                     else "已向同一输入框派发文字，但没有精确读回；不能重复粘贴")
+        }
+
+        fun selectedVirtualDraftMatches(
+            displayId: Int, packageName: String, field: AccessibilityNodeInfo,
+            expected: String, requireFocus: Boolean,
+        ): Boolean {
+            val service = instance ?: return false
+            return field.refresh() && (!requireFocus || field.isFocused) && safeEditable(field) &&
+                !protectedEditor(field) && field.packageName?.toString() == packageName &&
+                !field.isShowingHintText && field.text?.toString() == expected &&
+                virtualWindowStatus(displayId, packageName).optString("kind") == "target" &&
+                topVirtualAppWindow(service, displayId, packageName)?.id == field.windowId
         }
 
         fun hasFocusedVirtualEditor(displayId: Int, packageName: String): Boolean {
@@ -2321,6 +2367,35 @@ class LuluAccessibilityService : AccessibilityService() {
         ): JSONObject = dispatchVirtualGesture(displayId, packageName,
             startX, startY, endX, endY, durationMs.coerceIn(180, 1600),
             "accessibility_gesture_virtual_display", stillAuthorized)
+
+        /** The global accessibility Back action has no caller-specified
+         * display. Only try an edge gesture if Android reports a gesture
+         * region on this exact, independently owned display. */
+        suspend fun backByVirtualEdgeGesture(
+            displayId: Int, packageName: String, stillAuthorized: () -> Boolean,
+        ): JSONObject? {
+            val service = instance ?: return null
+            if (Build.VERSION.SDK_INT < 30 || displayId <= 0 || !stillAuthorized() ||
+                virtualWindowStatus(displayId, packageName).optString("kind") != "target") return null
+            val display = service.getSystemService(DisplayManager::class.java)
+                ?.getDisplay(displayId) ?: return null
+            val (width, height) = virtualDimensions(service, displayId) ?: return null
+            val metrics = runCatching {
+                service.createDisplayContext(display)
+                    .createWindowContext(android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
+                    .getSystemService(android.view.WindowManager::class.java)?.currentWindowMetrics
+            }.getOrNull() ?: return null
+            if (metrics.bounds != Rect(0, 0, width, height)) return null
+            val insets = metrics.windowInsets.getInsets(android.view.WindowInsets.Type.systemGestures())
+            val fromLeft = when {
+                insets.left > 0 -> true
+                insets.right > 0 -> false
+                else -> return null
+            }
+            return dispatchVirtualGesture(displayId, packageName,
+                if (fromLeft) 0 else 1000, 350, if (fromLeft) 240 else 760, 350, 250,
+                "accessibility_edge_back_virtual_display", stillAuthorized)
+        }
 
         suspend fun tapVirtualDisplay(
             displayId: Int, packageName: String, x: Int, y: Int,

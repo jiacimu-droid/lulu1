@@ -61,8 +61,8 @@ internal object LuluShellTextInput {
     private fun inputPermissionHelp(): String {
         val maker = Build.MANUFACTURER.orEmpty().lowercase(java.util.Locale.ROOT)
         return if (maker in setOf("xiaomi", "redmi", "poco"))
-            "Android拒绝模拟输入；请在开发者选项检查USB调试（安全设置/允许模拟输入），这与无线调试配对是两项设置"
-        else "Android拒绝模拟输入；请检查设备的调试及模拟输入权限"
+            "Android拒绝了本次独立屏模拟输入（INJECT_EVENTS）。这条回执无法读取USB调试（安全设置）开关的状态；开关已开启时仍可能收到系统拒绝"
+        else "Android拒绝了本次独立屏模拟输入（INJECT_EVENTS）"
     }
 
     @SuppressLint("PrivateApi")

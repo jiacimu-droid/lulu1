@@ -99,6 +99,8 @@ class LuluVirtualChatSendPolicyTest {
         assertFalse(LuluVirtualChatSendPolicy.isConversationTranscript(
             scrollable = false, visible = true, bounds = composer, height = 1280))
         assertFalse(LuluVirtualChatSendPolicy.isConversationTranscript(
+            scrollable = true, visible = true, bounds = composer, height = 1280))
+        assertFalse(LuluVirtualChatSendPolicy.isConversationTranscript(
             scrollable = true, visible = false, bounds = history, height = 1280))
         assertTrue(LuluVirtualChatSendPolicy.bottomComposerScanPriority(composer, 1280) >
             LuluVirtualChatSendPolicy.bottomComposerScanPriority(history, 1280))
@@ -194,6 +196,21 @@ class LuluVirtualChatSendPolicyTest {
             editor.copy(top = 695, bottom = 747)))
         assertFalse(policy.composerLiftedAboveKeyboard(449, 945, width, height, 593,
             editor.copy(left = 470, right = 689)))
+    }
+
+    @Test fun recreatedComposerCanMoveWithoutAnAccessibleKeyboardWindow() {
+        val policy = LuluVirtualChatSendPolicy
+        val editor = LuluVirtualChatSendPolicy.ComposerBounds(87, 847, 550, 907)
+        fun matches(id: String? = "com.tencent.mm:id/chatting_content_et", count: Int = 1,
+            x: Int = 449, y: Int = 945, bounds: LuluVirtualChatSendPolicy.ComposerBounds = editor,
+        ) = policy.matchesRecreatedComposer(id, count, x, y, 707, 1536, bounds)
+        assertTrue(matches())
+        assertFalse(matches(id = null))
+        assertFalse(matches(count = 2))
+        assertFalse(matches(y = 600))
+        assertFalse(matches(x = 779, bounds = editor.copy(right = 490)))
+        assertFalse(matches(bounds = editor.copy(top = 300, bottom = 350)))
+        assertFalse(matches(bounds = editor.copy(top = 1495, bottom = 1530)))
     }
 
     @Test fun chatHeaderUsesExactVisibleTitleAndToleratesAccessibilityDescription() {
