@@ -69,7 +69,8 @@ fun LuluMigrationRootAppV2(
     val context = LocalContext.current
     val deepLinkRoute = remember(initialRouteName) {
         runCatching { MigrationRoute.valueOf(initialRouteName.orEmpty()) }.getOrNull()
-            ?.takeIf { it == MigrationRoute.Lexicon || it == MigrationRoute.Reading || it == MigrationRoute.Meeting }
+            ?.takeIf { it == MigrationRoute.Lexicon || it == MigrationRoute.Reading || it == MigrationRoute.Meeting ||
+                it == MigrationRoute.Chat || it == MigrationRoute.SelfPreface }
     }
     val initialStack = remember(initialConversationId, deepLinkRoute) {
         when {
@@ -232,6 +233,7 @@ fun LuluMigrationRootAppV2(
             selectedCharacterId = initialTargetCharacterId?.takeIf(String::isNotBlank).orEmpty()
             routeStack = listOf(MigrationRoute.Home.name, deepLinkRoute.name)
         }
+        if (deepLinkRoute == MigrationRoute.SelfPreface) openPomodoroRequest += 1
         lexiconInitialDiaryTitle = initialDiaryTitle
         lexiconInitialSection = initialLexiconSection
         lexiconInitialFavoriteId = initialFavoriteEntryId

@@ -88,6 +88,29 @@
             android:label="Live2D"
             android:theme="@style/Theme.Lulu" />
 
+        <!-- System launcher widget, separate from the in-app desktop. -->
+        <receiver
+            android:name=".LuluSystemWidgetProvider"
+            android:exported="false"
+            android:label="露露机 · 角色陪伴"
+            android:icon="@drawable/lulu_exact_icon">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/lulu_system_widget_info" />
+        </receiver>
+
+        <activity
+            android:name=".LuluSystemWidgetConfigActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar"
+            android:label="露露机桌面组件">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
         <receiver
             android:name=".system.LuluBackgroundPhoneStopReceiver"
             android:enabled="true"

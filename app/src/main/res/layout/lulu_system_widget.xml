@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/system_widget_root"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/lulu_system_widget_light"
+    android:orientation="vertical" android:padding="12dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="40dp"
+        android:gravity="center_vertical" android:orientation="horizontal">
+        <ImageView android:id="@+id/system_widget_avatar"
+            android:layout_width="34dp" android:layout_height="34dp"
+            android:scaleType="centerCrop" android:src="@drawable/lulu_exact_icon"
+            android:contentDescription="角色头像" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:layout_marginStart="8dp" android:orientation="vertical">
+            <TextView android:id="@+id/system_widget_name"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="露露机" android:textColor="#1D1D1F" android:textSize="15sp"
+                android:textStyle="bold" android:maxLines="1" android:ellipsize="end" />
+            <TextView android:id="@+id/system_widget_kind"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="角色陪伴" android:textColor="#67676D" android:textSize="11sp"
+                android:maxLines="1" android:ellipsize="end" />
+        </LinearLayout>
+        <TextView android:id="@+id/system_widget_edit"
+            android:layout_width="40dp" android:layout_height="40dp"
+            android:gravity="center" android:text="⚙" android:textSize="20sp"
+            android:textColor="#67676D" android:contentDescription="设置桌面小组件" />
+    </LinearLayout>
+    <TextView android:id="@+id/system_widget_body"
+        android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:layout_marginTop="4dp"
+        android:gravity="center_vertical" android:text="选择你想陪伴的角色"
+        android:textSize="14sp" android:textColor="#1D1D1F"
+        android:maxLines="4" android:ellipsize="end" />
+    <TextView android:id="@+id/system_widget_footer"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="点击打开露露机" android:textSize="10sp" android:textColor="#67676D"
+        android:maxLines="1" android:ellipsize="end" />
+</LinearLayout>

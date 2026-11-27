@@ -14,6 +14,8 @@ class LuluCrashApplication : Application() {
         super.onCreate()
         StartupFailureRecovery.install(this)
         AutomaticVoiceForeground.install(this)
+        // Read-only widget projection; never starts role/model runtime.
+        runCatching { LuluSystemWidgetRuntime.install(this) }
         StartupFailureRecovery.stage("Android Application 启动完成；等待桌面 Activity")
     }
 
