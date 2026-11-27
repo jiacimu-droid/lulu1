@@ -35,7 +35,41 @@ internal data class InspectedPhoneAction(
     val outcome: String,
     val occurredAt: Instant,
     val isUnverified: Boolean,
+    val diagnostic: String = "",
 )
+
+private fun inputReceiptDetails(result: JSONObject): String = buildList<String> {
+    fun field(data: JSONObject, key: String, label: String) {
+        if (!data.isNull(key)) data.optString(key).takeIf { it.isNotBlank() }?.let {
+            add("$label · $it")
+        }
+    }
+    field(result, "errorCode", "停止原因")
+    field(result, "displayId", "屏幕编号")
+    field(result, "inputFocusTapMethod", "点击方式")
+    field(result, "inputFocusTapDownStatus", "按下回执")
+    field(result, "inputFocusTapUpStatus", "抬起回执")
+    if (result.has("inputPointXPermille") && result.has("inputPointYPermille"))
+        add("点击位置（千分比） · ${result.optInt("inputPointXPermille")}, ${result.optInt("inputPointYPermille")}")
+    if (result.has("inputPointHadEditor")) add(if (result.optBoolean("inputPointHadEditor"))
+        "点击前，该位置有可识别的编辑框" else "点击前，该位置未识别到编辑框")
+    field(result, "inputFocusRoute", "点击后选定的输入方式")
+    (result.optJSONObject("inputFocusDiagnostics") ?: result.optJSONObject("chatInputDiagnostics"))?.let { diagnostic ->
+        field(diagnostic, "reason", "控件检查")
+        field(diagnostic, "chatEditorCount", "可写聊天框数")
+        field(diagnostic, "imeWindowCount", "观测到的键盘窗口数")
+    }
+    if (result.optString("errorCode") in setOf("visual_input_focus_unverified",
+            "virtual_wechat_input_route_unavailable")) {
+        add("露露在写字前停止，微信是否会接受文字仍未知")
+    } else {
+        field(result, "inputStage", "文字输入阶段")
+    }
+    if (result.optBoolean("messageInputReadbackVerified") ||
+        result.optBoolean("inputTextReadbackVerified")) add("已从输入框读回完整草稿")
+    if (result.has("messageSendAttempted")) add(
+        if (result.optBoolean("messageSendAttempted")) "已尝试点发送" else "未尝试点发送")
+}.joinToString("\n")
 
 private fun inspectedSupervisionEvent(event: SharedTimelineEvent): InspectedPhoneAction? {
     val body = event.content
@@ -192,7 +226,10 @@ internal fun inspectedPhoneActions(events: List<SharedTimelineEvent>, limit: Int
             val displayLabel = if (tool == "strict_supervision" && args.optString("mode") == "home")
                 "应用锁 · " + if (action == "adjust") "调整请求" else "启动请求" else label
             InspectedPhoneAction(displayLabel, authored, outcome, event.occurredAt,
-                status !in setOf("succeeded", "completed", "observed", "captured", "client_message_visible"))
+                status !in setOf("succeeded", "completed", "observed", "captured", "client_message_visible"),
+                diagnostic = if (tool == "background_phone" && action in setOf("type", "send_chat_message")
+                    && result != null && status in setOf("failed", "denied", "unverified", "send_clicked_delivery_unverified"))
+                    inputReceiptDetails(result) else "")
         }.take(limit.coerceAtLeast(0)).toList()
 }
 
@@ -250,6 +287,13 @@ internal fun RolePhoneActivitySection(roleId: String) {
                                 color = if (item.isUnverified) Color(0xFF946341)
                                     else Color(0xFF58615D),
                                 maxLines = 3, overflow = TextOverflow.Ellipsis)
+                            if (item.diagnostic.isNotBlank()) {
+                                var showDetails by remember(item) { mutableStateOf(false) }
+                                TextButton(onClick = { showDetails = !showDetails }) {
+                                    Text(if (showDetails) "收起回执" else "查看设备回执")
+                                }
+                                if (showDetails) Text(item.diagnostic, fontSize = 12.sp)
+                            }
                         }
                         Text(ActivityTime.format(item.occurredAt.atZone(ZoneId.systemDefault())),
                             fontSize = 12.sp, color = Color(0xFF73767C))
