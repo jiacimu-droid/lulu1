@@ -3,7 +3,9 @@ package com.jiacimu.lulu.system
 import android.app.KeyguardManager
 import android.content.Context
 import android.os.Build
+import android.view.accessibility.AccessibilityNodeInfo
 import com.jiacimu.lulu.data.CompanionOnlineStore
+import com.wangzan101.mika.cap.phone.shell.LuluShellTouchInput
 import com.wangzan101.mika.core.adb.AdbConnection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -675,24 +677,68 @@ internal object LuluBackgroundPhoneSession {
         val tap = pressVisualTarget(id, packageName, x, y, holdMs = null,
             authorized = authorized, preferTargetedTouch = preferTargetedTouch)
         val tapMethod = tap.optString("actionMethod")
-        if (!tap.optBoolean("accepted")) return stopped("visual_input_focus_tap_unverified",
-            tap.optString("verification").ifBlank { "设备未确认完成对输入框的触摸" })
-            .put("inputFocusTapCompleted", false)
-            .put("inputFocusTapMethod", tapMethod)
-            .put("inputFocusTapError", tap.optString("errorCode"))
-
-        val boundWindow = if (preferTargetedTouch) previousWindow else requiredWindow
+        val tapCompleted = tap.optBoolean("accepted")
+        val weChatComposerAtPoint = selectedEditor?.takeIf {
+            packageName == LuluVirtualChatSendPolicy.WECHAT && imeBefore == null
+        }
+        val targetedPointTapped = tapMethod == LuluShellTouchInput.METHOD
         var pasteWindow = ""
         var focusRecoveryAttempted = false
+        fun JSONObject.withFocusAttempt() = put("inputFocusTapCompleted", tapCompleted)
+            .put("inputFocusTapMethod", tapMethod)
+            .put("inputFocusTapError", tap.optString("errorCode"))
+            .put("inputFocusTapDownStatus", tap.optString("inputDownStatus"))
+            .put("inputFocusTapUpStatus", tap.optString("inputUpStatus"))
+            .put("inputFocusRecoveryAttempted", focusRecoveryAttempted)
         suspend fun resolveFocus() = withContext(Dispatchers.Main) {
             LuluAccessibilityService.visualInputFocus(
                 id, packageName, x, y, selectedEditor, previousWindow, previousEditor, imeBefore,
-                targetedPointTapped = preferTargetedTouch)
+                targetedPointTapped = targetedPointTapped)
+        }
+        suspend fun writeSelectedEditor(
+            field: AccessibilityNodeInfo,
+            requireFocus: Boolean,
+        ): JSONObject? {
+            if (!authorized() || humanOnlyPage(id, packageName) != null ||
+                !command(JSONObject().put("action", "prepare_type")).optBoolean("accepted")) return null
+            val typed = withContext(Dispatchers.Main) {
+                if (windowIdentity() != previousWindow) return@withContext null
+                val current = if (requireFocus) resolveFocus().takeIf {
+                    it.route == LuluVirtualTextInputPolicy.VisualInputRoute.SET_TEXT
+                }?.editor else LuluAccessibilityService.visualEditorAtPoint(id, packageName, x, y)
+                if (current != field) return@withContext null
+                LuluAccessibilityService.typeVerifiedVirtualEditor(
+                    id, packageName, field, text, authorized, requireFocus)
+            } ?: return null
+            typed.withFocusAttempt()
+            if (typed.optBoolean("accepted") && !typed.optBoolean("inputTextReadbackVerified")) {
+                repeat(2) {
+                    kotlinx.coroutines.delay(120)
+                    if (!authorized() || windowIdentity() != previousWindow) return typed
+                    val matched = withContext(Dispatchers.Main) {
+                        LuluAccessibilityService.selectedVirtualDraftMatches(
+                            id, packageName, field, text, requireFocus)
+                    }
+                    if (matched) return typed.put("inputTextReadbackVerified", true)
+                        .put("inputVerification", "match").put("errorCode", "")
+                        .put("verification", "当前后台输入框已精确读回文字；草稿尚未提交")
+                }
+            }
+            return typed
+        }
+        if (!tapCompleted) {
+            if (weChatComposerAtPoint != null && (shellDownDefinitelyRejected(tap) ||
+                    tap.optString("errorCode") == "virtual_gesture_dispatch_rejected")) {
+                writeSelectedEditor(weChatComposerAtPoint, requireFocus = false)?.let { return it }
+            }
+            return stopped("visual_input_focus_tap_unverified",
+                tap.optString("verification").ifBlank { "设备未确认完成对输入框的触摸" })
+                .withFocusAttempt()
         }
         // Give the accessibility editor time to appear or move before using the
         // hardware fallback. Once text was attempted, only read back.
         for (attempt in 0 until 8) {
-            if (!authorized() || (boundWindow != null && windowIdentity() != boundWindow)) break
+            if (!authorized() || windowIdentity() != previousWindow) break
             val focus = resolveFocus()
             if (attempt == 2 && focus.route == LuluVirtualTextInputPolicy.VisualInputRoute.WAIT &&
                 selectedEditor != null && windowIdentity() == previousWindow &&
@@ -702,52 +748,27 @@ internal object LuluBackgroundPhoneSession {
                         id, packageName, selectedEditor, previousWindow, authorized)
                 }
             }
-            if (focus.route == LuluVirtualTextInputPolicy.VisualInputRoute.SET_TEXT) {
-                if (humanOnlyPage(id, packageName) != null) break
-                val typed = withContext(Dispatchers.Main) {
-                    val current = resolveFocus()
-                    if (current.editor != focus.editor ||
-                        current.route != LuluVirtualTextInputPolicy.VisualInputRoute.SET_TEXT ||
-                        (boundWindow != null && windowIdentity() != boundWindow)) null
-                    else LuluAccessibilityService.typeFocusedVisualEditor(
-                        id, packageName, checkNotNull(current.editor), text, authorized)
-                }
-                if (typed != null) {
-                    typed.put("inputFocusTapCompleted", true)
-                        .put("inputFocusTapMethod", tapMethod)
-                        .put("inputFocusRecoveryAttempted", focusRecoveryAttempted)
-                    if (typed.optBoolean("accepted") && !typed.optBoolean("inputTextReadbackVerified")) {
-                        repeat(2) {
-                            kotlinx.coroutines.delay(120)
-                            if (!authorized() || resolveFocus().editor != focus.editor) return typed
-                            val matched = withContext(Dispatchers.Main) {
-                                LuluAccessibilityService.focusedVirtualDraftMatches(id, packageName, text)
-                            }
-                            if (matched) return typed.put("inputTextReadbackVerified", true)
-                                .put("inputVerification", "match").put("errorCode", "")
-                                .put("verification", "当前后台输入框已精确读回文字；草稿尚未提交")
-                        }
-                    }
-                    return typed
-                }
-            }
+            if (focus.route == LuluVirtualTextInputPolicy.VisualInputRoute.SET_TEXT && focus.editor != null)
+                writeSelectedEditor(focus.editor, requireFocus = true)?.let { return it }
             if (attempt >= 2 && focus.route == LuluVirtualTextInputPolicy.VisualInputRoute.TARGETED_PASTE) {
-                val focusedWindow = windowIdentity()
-                if (focusedWindow.isBlank() || humanOnlyPage(id, packageName) != null) break
-                if (authorized() && (boundWindow == null || focusedWindow == boundWindow) &&
+                if (humanOnlyPage(id, packageName) != null) break
+                if (authorized() &&
                     resolveFocus().route == LuluVirtualTextInputPolicy.VisualInputRoute.TARGETED_PASTE &&
-                    windowIdentity() == focusedWindow) {
-                    pasteWindow = focusedWindow
+                    windowIdentity() == previousWindow) {
+                    pasteWindow = previousWindow
                     break
                 }
             }
             if (attempt < 7) kotlinx.coroutines.delay(150)
         }
+        if (pasteWindow.isBlank() && weChatComposerAtPoint != null) {
+            // Explicitly selected composer still lives under the same point.
+            // WeChat may allow node-bound SET_TEXT without reporting focus.
+            writeSelectedEditor(weChatComposerAtPoint, requireFocus = false)?.let { return it }
+        }
         if (pasteWindow.isBlank() || !authorized()) return stopped("visual_input_focus_unverified",
             "设备已回报触摸完成，但未确认目标文字框取得焦点，文字未派发。请从新画面核对输入栏和光标。")
-            .put("inputFocusTapCompleted", true)
-            .put("inputFocusTapMethod", tapMethod)
-            .put("inputFocusRecoveryAttempted", focusRecoveryAttempted)
+            .withFocusAttempt()
 
         // The shell binds the shortcut to THIS display and target UID. Focus
         // evidence authorizes a single attempt, never proves it inserted text.
@@ -765,9 +786,7 @@ internal object LuluBackgroundPhoneSession {
             }
         }
         return JSONObject().put("accepted", pasted.optBoolean("accepted"))
-            .put("inputFocusTapCompleted", true)
-            .put("inputFocusTapMethod", tapMethod)
-            .put("inputFocusRecoveryAttempted", focusRecoveryAttempted)
+            .withFocusAttempt()
             .put("inputDispatched", pasted.optBoolean("inputDispatched"))
             .put("inputTextReadbackVerified", exactDraft)
             .put("inputVerification", if (exactDraft) "match" else "unverified")
@@ -961,6 +980,8 @@ internal object LuluBackgroundPhoneSession {
         return put("inputFocusTapCompleted", applied.optBoolean("inputFocusTapCompleted"))
             .put("inputFocusTapMethod", applied.optString("inputFocusTapMethod"))
             .put("inputFocusTapError", applied.optString("inputFocusTapError"))
+            .put("inputFocusTapDownStatus", applied.optString("inputFocusTapDownStatus"))
+            .put("inputFocusTapUpStatus", applied.optString("inputFocusTapUpStatus"))
             .put("inputFocusRecoveryAttempted", applied.optBoolean("inputFocusRecoveryAttempted"))
     }
 
@@ -1578,8 +1599,8 @@ internal object LuluBackgroundPhoneSession {
                 }
                 "back" -> {
                     // Use a verified in-app arrow, or one display- and UID-bound
-                    // Android BACK when no such arrow is exposed. A rejected
-                    // toolbar dispatch can be ambiguous, so never send both.
+                    // Android BACK when no such arrow is exposed. Only a
+                    // definite pre-dispatch rejection permits the edge route.
                     val prepared = command(JSONObject().put("action", "prepare_type"))
                     check(prepared.optBoolean("accepted")) {
                         "无法建立虚拟屏返回前的图像时间戳屏障"
@@ -1595,7 +1616,22 @@ internal object LuluBackgroundPhoneSession {
                             .put("success", false).put("accepted", false).put("status", "denied")
                             .put("mode", "independent_virtual_display").put("displayId", id)
                             .put("errorCode", "virtual_back_authorization_changed").toString()
-                        command(JSONObject().put("action", "back").put("packageName", activeApp))
+                        val shell = command(JSONObject().put("action", "back").put("packageName", activeApp))
+                        if (!shellDownDefinitelyRejected(shell) ||
+                            !stillAuthorized() || humanOnlyPage(id, activeApp) != null ||
+                            !command(JSONObject().put("action", "prepare_type")).optBoolean("accepted")) shell
+                        else {
+                            val edge = withContext(Dispatchers.Main) {
+                                LuluAccessibilityService.backByVirtualEdgeGesture(
+                                    id, activeApp, ::stillAuthorized)
+                            }
+                            edge?.apply {
+                                put("firstBackErrorCode", shell.optString("errorCode"))
+                                put("systemInputPermissionDenied", shell.optBoolean("systemInputPermissionDenied"))
+                                put("verification", shell.optString("verification") +
+                                    "；独立屏边缘返回手势：" + optString("verification"))
+                            } ?: shell
+                        }
                     }
                 }
                 "submit" -> {
@@ -2227,6 +2263,8 @@ internal object LuluBackgroundPhoneSession {
                         "all_black_unreadable" else "no_fresh_frame")
                     .put("uiSettled", uiSettled)
                     .put("backOutcome", backOutcome)
+                    .put("firstBackErrorCode", applied?.optString("firstBackErrorCode").orEmpty())
+                    .put("systemInputPermissionDenied", applied?.optBoolean("systemInputPermissionDenied") == true)
                     .put("actionMethod", applied?.optString("actionMethod").orEmpty())
                     .put("dispatchAttempted", applied?.optBoolean("dispatchAttempted") == true)
                     .put("outwardEffectUnverified", applied?.optBoolean("outwardEffectUnverified") == true)
@@ -2430,6 +2468,8 @@ internal object LuluBackgroundPhoneSession {
                 .put("searchEditorStatus", searchStatus)
                 .put("uiSettled", uiSettled)
                 .put("backOutcome", backOutcome)
+                .put("firstBackErrorCode", applied?.optString("firstBackErrorCode").orEmpty())
+                .put("systemInputPermissionDenied", applied?.optBoolean("systemInputPermissionDenied") == true)
                 .put("actionMethod", applied?.optString("actionMethod").orEmpty())
                 .put("dispatchAttempted", applied?.optBoolean("dispatchAttempted") == true)
                 .put("outwardEffectUnverified", applied?.optBoolean("outwardEffectUnverified") == true)

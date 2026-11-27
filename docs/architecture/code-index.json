@@ -3737,7 +3737,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1692
+        "line": 1680
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
@@ -5333,7 +5333,7 @@
     "openReceiptLink": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/QqChatMessageComponents.kt",
-        "line": 941
+        "line": 949
       }
     ],
     "import": [
@@ -10713,53 +10713,53 @@
     "world": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1582
+        "line": 1570
       }
     ],
     "requestsPrivateReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1640
+        "line": 1628
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1641
+        "line": 1629
       }
     ],
     "recordedReceiptId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1654
+        "line": 1642
       }
     ],
     "completedEvidence": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1661
+        "line": 1649
       }
     ],
     "firstUnacknowledged": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1675
+        "line": 1663
       }
     ],
     "awaitsPrimaryConversation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1685
+        "line": 1673
       }
     ],
     "requiresCompletion": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1756
+        "line": 1744
       }
     ],
     "availableContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 2134
+        "line": 2122
       }
     ],
     "age": [
@@ -14476,10 +14476,22 @@
         "line": 10
       }
     ],
-    "moment": [
+    "soloGame": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/PrivateLifeChatReceipt.kt",
         "line": 13
+      }
+    ],
+    "confirmedFriend": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/PrivateLifeChatReceipt.kt",
+        "line": 17
+      }
+    ],
+    "moment": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/PrivateLifeChatReceipt.kt",
+        "line": 24
       }
     ],
     "ProactiveIncomingCall": [
@@ -31823,12 +31835,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/QqChatMessageComponents.kt",
-      "lines": 1067,
-      "sha256": "2492bcd65aa99eeb0e2bff674fb890d3da2227060cc6a1ac012f55ca8efacb9e",
+      "lines": 1075,
+      "sha256": "581321e65674076412705ab39917694ffe9d5d8a1c7cdd4443261aaea91222ef",
       "symbols": [
         {
           "name": "openReceiptLink",
-          "line": 941
+          "line": 949
         }
       ]
     },
@@ -34945,8 +34957,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterFriendRequests.kt",
-      "lines": 158,
-      "sha256": "d451b627f85842223abf1f682ece547e148c5c788ebf056bdad307af62b97d8c",
+      "lines": 159,
+      "sha256": "6983b4164fd40c996b728d5f3c9b354b261b4dea44a862e246f62eae9f0d28b6",
       "symbols": []
     },
     {
@@ -36797,8 +36809,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-      "lines": 2182,
-      "sha256": "94b93286b283cbadef9589831b3881cf42155590ae0289223d8e59fea1825a61",
+      "lines": 2170,
+      "sha256": "7b833f4110f2364bc219b41b422cfaf07de2f9b0f936b2d618fe86df9f76ce05",
       "symbols": [
         {
           "name": "asJson",
@@ -36818,43 +36830,43 @@
         },
         {
           "name": "world",
-          "line": 1582
+          "line": 1570
         },
         {
           "name": "requestsPrivateReply",
-          "line": 1640
+          "line": 1628
         },
         {
           "name": "requestsPrivateReply",
-          "line": 1641
+          "line": 1629
         },
         {
           "name": "recordedReceiptId",
-          "line": 1654
+          "line": 1642
         },
         {
           "name": "completedEvidence",
-          "line": 1661
+          "line": 1649
         },
         {
           "name": "firstUnacknowledged",
-          "line": 1675
+          "line": 1663
         },
         {
           "name": "awaitsPrimaryConversation",
-          "line": 1685
+          "line": 1673
         },
         {
           "name": "from",
-          "line": 1692
+          "line": 1680
         },
         {
           "name": "requiresCompletion",
-          "line": 1756
+          "line": 1744
         },
         {
           "name": "availableContext",
-          "line": 2134
+          "line": 2122
         }
       ]
     },
@@ -40628,16 +40640,24 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/PrivateLifeChatReceipt.kt",
-      "lines": 38,
-      "sha256": "11db57f02cda2e2be83588602f5c3c2cef77b61b235cb3e688801e9c13878783",
+      "lines": 50,
+      "sha256": "b8ce11bfc09ea982088202865a2ea8699c777d080dbbb5c22c06d40e762ba07b",
       "symbols": [
         {
           "name": "purchase",
           "line": 10
         },
         {
-          "name": "moment",
+          "name": "soloGame",
           "line": 13
+        },
+        {
+          "name": "confirmedFriend",
+          "line": 17
+        },
+        {
+          "name": "moment",
+          "line": 24
         }
       ]
     },
