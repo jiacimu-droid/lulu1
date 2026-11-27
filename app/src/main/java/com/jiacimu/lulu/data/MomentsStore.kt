@@ -176,6 +176,7 @@ object MomentsStore {
         )
         // mutate() commits the post and its unread activity in the same durable transaction.
         savePost(post)
+        appContext?.let { PrivateLifeChatReceipt.moment(it, post) }
         val name = MigratedDomainStores.characters.get(characterId).displayName
         recordForAllCharacters(post, name)
         offerResidentFeedActivity(post, characterId, requestReview = requestPeerReview)

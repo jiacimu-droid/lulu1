@@ -26,7 +26,7 @@ class DigitalWorldBulletinTest {
         assertTrue(notices[1].detail.contains("书籍收藏"))
     }
 
-    @Test fun onlyAcceptedFriendRequestProducesDatedWorldReceipt() {
+    @Test fun privateFriendRequestsAreNotPublicWorldNews() {
         val acceptedAt = Instant.parse("2026-11-02T06:00:00Z")
         val accepted = CharacterFriendRequest(
             id = "confirmed-a", fromId = "a", toId = "b", greeting = "",
@@ -40,12 +40,7 @@ class DigitalWorldBulletinTest {
         val receipts = DigitalWorldBulletin.collect(
             DigitalWorldState(), emptyList(), emptyList(), listOf(pending, accepted),
         )
-        assertEquals(1, receipts.size)
-        assertEquals("friend-accepted:confirmed-a", receipts.single().id)
-        assertEquals(acceptedAt, receipts.single().occurredAt)
-        assertEquals("社交", receipts.single().category)
-        assertTrue(receipts.single().detail.contains("同意"))
-        assertFalse(receipts.any { it.id.contains("pending-b") })
+        assertTrue(receipts.isEmpty())
     }
 
     @Test fun ambientAndOrdinaryMovementDoNotFloodTheAnnouncementBoard() {
@@ -54,6 +49,8 @@ class DigitalWorldBulletinTest {
             DigitalWorldEvent("walk", "r", "walk", "普通走动", at),
             DigitalWorldEvent("furniture", "r", "build_home_item", "新建了一把椅子", at),
             DigitalWorldEvent("home", "r", "home_created", "建造了一处真正的家", at.minusSeconds(60)),
+            DigitalWorldEvent("trip", "r", "visit_public_place", "个人行程", at),
+            DigitalWorldEvent("place", "r", "new_location", "公共地点开放", at),
         ))
         // This test verifies ONLY the explicitly supplied persisted world
         // events. The default friendships argument reads a mutable global
@@ -61,11 +58,10 @@ class DigitalWorldBulletinTest {
         // not inflate this isolated notice count.
         val notices = DigitalWorldBulletin.collect(
             world, emptyList(), emptyList(), friendships = emptyList())
-        assertEquals(2, notices.size)
-        assertFalse(notices.any { it.detail.contains("普通走动") })
-        assertTrue(notices.any { it.detail.contains("椅子") })
+        assertEquals(listOf("event:place"), notices.map { it.id })
+        assertTrue(notices.single().detail.contains("公共地点"))
     }
-    @Test fun actualSoloGameMakesOneBulletinReceiptWithoutFabricatingPlayerParticipationOrExtraction() {
+    @Test fun personalGamesStayOutOfPublicBulletin() {
         val at = Instant.parse("2026-11-15T09:00:00Z")
         val physical = LuluGameRecord(
             id = "solo-relic-physical", type = LuluGameType.RelicEscape,
@@ -84,14 +80,7 @@ class DigitalWorldBulletinTest {
             friendships = emptyList(),
             gameRecords = listOf(physical, playedWithOwner, ownerOnly),
         )
-        assertEquals(1, bulletins.size)
-        val only = bulletins.single()
-        assertEquals("solo-game:${physical.id}", only.id)
-        assertEquals("游戏", only.category)
-        assertEquals(at, only.occurredAt)
-        assertTrue(only.detail.contains("尚未撤离归仓"))
-        assertFalse(only.detail.contains("成功带回"))
-        assertFalse(only.detail.contains("一起玩"))
+        assertTrue(bulletins.isEmpty())
     }
 
 }

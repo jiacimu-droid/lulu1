@@ -168,7 +168,8 @@ internal data class SkyfallInterrupted(val round: SkyfallRound?, val series: Sky
  * Never represented as a shared, cross-installation/global ranking.
  */
 internal class SkyfallLedger(context: Context, private val clock: () -> java.time.Instant = { java.time.Instant.now() }) {
-    private val prefs = context.applicationContext.getSharedPreferences("skyfall_wallets_v1", Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+    private val prefs = appContext.getSharedPreferences("skyfall_wallets_v1", Context.MODE_PRIVATE)
     private val lock = companionLock
 
     private fun read() = JSONObject(prefs.getString("ledger", "{}") ?: "{}")
@@ -586,7 +587,7 @@ internal class SkyfallLedger(context: Context, private val clock: () -> java.tim
         key
     }
 
-    fun buy(id: String, name: String, recipient: String, sku: String, price: Long, requestId: String? = null) = synchronized(lock) {
+    fun buy(id: String, name: String, recipient: String, sku: String, price: Long, requestId: String? = null): String = synchronized(lock) {
         require(price > 0 && sku.isNotBlank() && recipient.isNotBlank())
         val db = read()
         val key = if(requestId == null) "purchase-" + UUID.randomUUID() else {
@@ -608,6 +609,12 @@ internal class SkyfallLedger(context: Context, private val clock: () -> java.tim
             .put("owner", id).put("recipient", recipient).put("sku", sku).put("amount", -price).put("at", System.currentTimeMillis()))
         save(db)
         key
+    }.also { receiptId ->
+        // The purchase is already committed. Chat projection runs outside the ledger lock.
+        // Owner-directed gifts have their own delivery card, not a redundant shopping notice.
+        if (id.startsWith("role:") && recipient != "user") {
+            com.jiacimu.lulu.data.PrivateLifeChatReceipt.purchase(appContext, id.removePrefix("role:"), receiptId)
+        }
     }
 
     fun consume(id: String, sku: String) = synchronized(lock) {
