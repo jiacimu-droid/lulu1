@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-27T13:37:53.887491+00:00",
-  "commit": "e2c8ff5593579f1e25b20691447117c0fecf66c4",
+  "generatedAt": "2026-11-27T14:43:20.584967+00:00",
+  "commit": "c04a44e55f0e88ba439d753b02b5d3a3c9b1d8bc",
   "branch": "main",
-  "sourceFingerprint": "4e5ba085a515f2a636c54697f5311e4b4907660ca4ccc9287e94546e84b1bcea",
+  "sourceFingerprint": "e4031740db12ebd4fbb11562b675e68196bf0c0f3838c844062f88ebd89f869a",
   "summary": {
     "files": 1569,
-    "lines": 340231,
-    "symbols": 4958
+    "lines": 340287,
+    "symbols": 4959
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -5298,6 +5298,10 @@
         "line": 495
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/RolePhoneActivity.kt",
+        "line": 42
+      },
+      {
         "path": "app/src/main/java/com/jiacimu/lulu/StickerPackArchive.kt",
         "line": 156
       },
@@ -5547,7 +5551,7 @@
     "row": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/RolePhoneActivity.kt",
-        "line": 44
+        "line": 78
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentDailyContinuityTest.kt",
@@ -19181,7 +19185,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 689
+        "line": 691
       }
     ],
     "disconnect": [
@@ -20085,7 +20089,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 865
+        "line": 873
       }
     ],
     "safeVirtualTapTarget": [
@@ -20611,19 +20615,19 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 978
+        "line": 986
       }
     ],
     "stillAuthorized": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 1460
+        "line": 1472
       }
     ],
     "ownedFrame": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 1542
+        "line": 1554
       }
     ],
     "LuluDeviceToolBridge": [
@@ -31905,12 +31909,16 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/RolePhoneActivity.kt",
-      "lines": 275,
-      "sha256": "06f42e77ad1a99ac79a6dbf6d794dfd3356526b29b929832911471705408548c",
+      "lines": 319,
+      "sha256": "463ab7722f1d46c783b54299b281fa157db1fb784244791fe9536fa23a092757",
       "symbols": [
         {
+          "name": "field",
+          "line": 42
+        },
+        {
           "name": "row",
-          "line": 44
+          "line": 78
         }
       ]
     },
@@ -47877,8 +47885,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-      "lines": 2675,
-      "sha256": "cb222417508616cce3451d0e77ef162eda322d9052aeaf88a8136e7520943c56",
+      "lines": 2687,
+      "sha256": "04d2af9e92d12151e279f114f2f1d082f587ff939641dbf385b3f24dc375a9a1",
       "symbols": [
         {
           "name": "resumeByOwner",
@@ -47906,23 +47914,23 @@
         },
         {
           "name": "JSONObject",
-          "line": 689
+          "line": 691
         },
         {
           "name": "denied",
-          "line": 865
+          "line": 873
         },
         {
           "name": "stopped",
-          "line": 978
+          "line": 986
         },
         {
           "name": "stillAuthorized",
-          "line": 1460
+          "line": 1472
         },
         {
           "name": "ownedFrame",
-          "line": 1542
+          "line": 1554
         }
       ]
     },

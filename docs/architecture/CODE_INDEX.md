@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`e2c8ff5593579f1e25b20691447117c0fecf66c4`
+- 基准提交：`c04a44e55f0e88ba439d753b02b5d3a3c9b1d8bc`
 - 分支：`main`
 - 已索引文件：1569
-- 已索引代码/文本行：340231
-- 已发现符号：4958
+- 已索引代码/文本行：340287
+- 已发现符号：4959
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -300,7 +300,7 @@
 | `app/src/main/java/com/jiacimu/lulu/QqXhsSharedNoteCard.kt` | 206 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/RainyConvenienceDiorama.kt` | 782 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/ResidentDecisionRecoveryControl.kt` | 196 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/RolePhoneActivity.kt` | 275 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/RolePhoneActivity.kt` | 319 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/RolePhoneAlbum.kt` | 259 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/RolePhoneBrowserHistory.kt` | 151 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/RolePhoneDesktop.kt` | 138 | 0 |
@@ -895,7 +895,7 @@
 | `app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneContinuation.kt` | 998 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneNotice.kt` | 108 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhonePreviewGate.kt` | 39 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt` | 2675 | 11 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt` | 2687 | 11 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluDeviceToolBridge.kt` | 2383 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluForegroundPhoneSession.kt` | 433 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluInstalledAppResolver.kt` | 64 | 5 |
