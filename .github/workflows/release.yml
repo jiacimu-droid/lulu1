@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       full_tests:
-        description: 'Run complete JVM/Robolectric regression tests'
+        description: 'Run complete JVM/Robolectric regression tests and Android Lint Vital'
         type: boolean
         default: false
 
@@ -206,7 +206,7 @@ jobs:
           mkdir -p ci-logs
           # Test the watchdog separately; it only diagnoses silent Gradle runs
           # and must never change the tests or prematurely kill the worker.
-          echo "Full regression: $FULL_TESTS" >> "$GITHUB_STEP_SUMMARY"
+          echo "Full regression and Lint Vital: $FULL_TESTS" >> "$GITHUB_STEP_SUMMARY"
           if [ "$FULL_TESTS" = true ]; then
             bash scripts/test_ci_gradle_stall_watch.sh
             node scripts/test_xhs_reader.js
@@ -220,9 +220,16 @@ jobs:
           # Preserve full unit suite and its original build timeout. If Robolectric
           # stops emitting progress, collect an actionable JVM thread snapshot.
           tasks=(:app:verifyArtSafeVariants)
-          if [ "$FULL_TESTS" = true ]; then tasks+=(:app:testPhoneUnitTest); fi
+          excludes=()
+          if [ "$FULL_TESTS" = true ]; then
+            tasks+=(:app:testPhoneUnitTest :app:lintVitalPhone)
+          else
+            # Keep Android's fatal lint analysis in nightly and manual full runs.
+            # Regular phone APKs still compile, sign and pass the final DEX check.
+            excludes+=(--exclude-task :app:lintVitalPhone)
+          fi
           tasks+=(:app:assemblePhone)
-          gradle --no-daemon --max-workers=1 -Dkotlin.compiler.execution.strategy=in-process --stacktrace "${tasks[@]}" 2>&1 | tee ci-logs/gradle-build.log
+          gradle --no-daemon --max-workers=1 -Dkotlin.compiler.execution.strategy=in-process --stacktrace "${excludes[@]}" "${tasks[@]}" 2>&1 | tee ci-logs/gradle-build.log
 
       - name: Collect APK
         run: |
@@ -262,7 +269,7 @@ jobs:
           tag="lulu-v${RELEASE_NUMBER}"
           title="Lulu v${public_version}"
           notes="${title}（内部构建编号 #${RELEASE_NUMBER}），仅提供 ARM64 手机包（功能完整），构建自 ${GITHUB_SHA}。此版未启用 R8 优化、使用原签名支持保留数据覆盖安装；实际运行仍需真机验证。"
-          if [ "$FULL_TESTS" = true ]; then notes="${notes} 完整 JVM 回归已通过。"; else notes="${notes} 轻量构建，未运行完整 JVM 回归。"; fi
+          if [ "$FULL_TESTS" = true ]; then notes="${notes} 完整 JVM 回归和 Android Lint Vital 已通过。"; else notes="${notes} 日常构建，完整 JVM 回归和 Android Lint Vital 由完整构建执行。"; fi
 
           # GitHub Releases can return a temporary HTTP 5xx after a valid APK
           # has already been built. Retry only publication, never the Gradle
