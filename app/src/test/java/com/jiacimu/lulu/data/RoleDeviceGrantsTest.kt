@@ -1,6 +1,6 @@
 package com.jiacimu.lulu.data
 import android.content.Context
-import androidx.test.core.app.ApplicationProvider
+import org.robolectric.RuntimeEnvironment
 import org.junit.Test
 import org.junit.Assert.*
 import org.junit.runner.RunWith
@@ -13,7 +13,7 @@ import com.jiacimu.lulu.system.LuluStrictMode
 @Config(manifest = Config.NONE, sdk = [28])
 class RoleDeviceGrantsTest {
     @Test fun globalSwitchNeverGrantsAnUnselectedRole() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
+        val context = RuntimeEnvironment.getApplication()
         context.getSharedPreferences("lulu_execution_policy", Context.MODE_PRIVATE).edit().clear().commit()
         context.getSharedPreferences("lulu_usage_lock_v1", Context.MODE_PRIVATE).edit().clear().commit()
         context.getSharedPreferences("lulu_home_location_awareness_v1", Context.MODE_PRIVATE).edit().clear().commit()
