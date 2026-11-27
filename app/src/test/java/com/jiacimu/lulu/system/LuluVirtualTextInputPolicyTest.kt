@@ -107,6 +107,21 @@ class LuluVirtualTextInputPolicyTest {
             sameWindow = true, targetWindowFocused = true, localImeVisible = false))
     }
 
+    @Test fun visualComposerProofAllowsOnePasteOnlyInsideTheSameSafeWindow() {
+        fun route(proof: Boolean = true, sameWindow: Boolean = true,
+            knownEditor: Boolean = false, safeFocus: Boolean = true,
+        ) = LuluVirtualTextInputPolicy.visualInputRoute(
+            safeFocus, knownEditor, matchesEditor = false, supportsSetText = false,
+            sameWindow, targetWindowFocused = false, localImeVisible = false,
+            visualComposerVerified = proof)
+        val wait = LuluVirtualTextInputPolicy.VisualInputRoute.WAIT
+        assertEquals(LuluVirtualTextInputPolicy.VisualInputRoute.TARGETED_PASTE, route())
+        assertEquals(wait, route(proof = false))
+        assertEquals(wait, route(sameWindow = false))
+        assertEquals(wait, route(knownEditor = true))
+        assertEquals(wait, route(safeFocus = false))
+    }
+
     @Test fun inputPointMustStayOnOwnedAppAboveIme() {
         assertTrue(LuluVirtualTextInputPolicy.inputPointSafe(450, 70, null))
         assertTrue(LuluVirtualTextInputPolicy.inputPointSafe(450, 760, 900))

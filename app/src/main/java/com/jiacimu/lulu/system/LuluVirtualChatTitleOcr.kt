@@ -106,6 +106,57 @@ internal object LuluVirtualChatTitleOcr {
             recipient, width, height, centeredToolbar = true)
     }
 
+    private suspend fun decodeVerifiedFrame(frame: String): Bitmap? = withContext(Dispatchers.IO) {
+        val bytes = java.util.Base64.getDecoder().decode(frame.removePrefix("data:image/jpeg;base64,"))
+        android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+    }
+
+    suspend fun findTextComposer(
+        frame: String, recipient: String,
+    ): LuluVisualChatDraftPolicy.ComposerPoint? = withTimeoutOrNull(5_000L) {
+        screenshotGate.withLock {
+            val image = decodeVerifiedFrame(frame) ?: return@withLock null
+            val width = image.width
+            val height = image.height
+            val lines = readLines(image)
+            if (!hasExactToolbarTitle(lines, recipient, width, height, centeredToolbar = true))
+                return@withLock null
+            LuluVisualChatDraftPolicy.bottomTextComposer(lines, width, height)
+        }
+    }
+
+    /** Both images come from the session's already checked display. The
+     * second image must be a real post-tap frame, supplied by the caller. */
+    suspend fun textComposerAfterTapY(
+        beforeFrame: String, x: Int, y: Int, recipient: String?,
+        postTapFrame: suspend () -> Bitmap?,
+    ): Int? = withTimeoutOrNull(8_000L) {
+        screenshotGate.withLock {
+            if (y !in 815..990 || !LuluVisualChatDraftPolicy.composerPointSafe(x, y)) return@withLock null
+            suspend fun hint(image: Bitmap, afterTap: Boolean): Int? {
+                val width = image.width
+                val height = image.height
+                val lines = readLines(image)
+                if (recipient != null && !hasExactToolbarTitle(
+                        lines, recipient, width, height, centeredToolbar = true)) return null
+                return LuluVisualChatDraftPolicy.textComposerHintY(
+                    lines, width, height, x, y, afterTap, allowUnmovedAfterTap = recipient != null)
+            }
+            val after = postTapFrame() ?: return@withLock null
+            val afterWidth = after.width
+            val afterHeight = after.height
+            val row = hint(after, afterTap = true) ?: return@withLock null
+            val before = decodeVerifiedFrame(beforeFrame) ?: return@withLock null
+            val beforeRatio = before.width.toLong() * afterHeight
+            val afterRatio = afterWidth.toLong() * before.height
+            if (kotlin.math.abs(beforeRatio - afterRatio) > beforeRatio / 50) {
+                before.recycle()
+                return@withLock null
+            }
+            row.takeIf { hint(before, afterTap = false) != null }
+        }
+    }
+
     /**
      * Strict visual route when a WeChat virtual window renders pixels but no
      * accessibility editor. A full screenshot is mandatory: never synthesize
@@ -115,6 +166,7 @@ internal object LuluVirtualChatTitleOcr {
         displayId: Int, packageName: String, recipient: String, message: String,
         composerY: Int,
         frameSource: suspend () -> Bitmap?,
+        observedComposerY: Int? = null,
     ): LuluVisualChatDraftPolicy.Proof? = withTimeoutOrNull(8_000L) {
         screenshotGate.withLock {
             if (packageName != LuluVirtualChatSendPolicy.WECHAT) return@withLock null
@@ -123,7 +175,7 @@ internal object LuluVirtualChatTitleOcr {
             }
             if (before.isBlank()) return@withLock null
             // When present, the IME bounds exclude keyboard action labels.
-            // Otherwise proof must use the unchanged visual composer row.
+            // Otherwise proof must use the established visual composer row.
             val imeTop = withContext(Dispatchers.Main) {
                 LuluAccessibilityService.virtualChatImeTopPermille(displayId, packageName)
             }
@@ -143,7 +195,7 @@ internal object LuluVirtualChatTitleOcr {
             val boundary = if (imeTop != null && imeAfter != null)
                 height * minOf(imeTop, imeAfter) / 1000 else null
             LuluVisualChatDraftPolicy.verifiedDraft(
-                lines, recipient, message, width, height, boundary, composerY)
+                lines, recipient, message, width, height, boundary, composerY, observedComposerY)
         }
     }
 

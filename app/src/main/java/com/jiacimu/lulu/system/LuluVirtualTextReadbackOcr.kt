@@ -71,6 +71,7 @@ internal object LuluVirtualTextReadbackOcr {
     suspend fun verify(
         image: Bitmap, expected: String, inputX: Int, inputY: Int,
         weChatComposer: Boolean = false, imeTop: Int? = null,
+        observedComposerY: Int? = null,
     ): Boolean = withTimeoutOrNull(7_000L) {
         suspendCancellableCoroutine { continuation ->
             val recognizer = TextRecognition.getClient(
@@ -92,7 +93,7 @@ internal object LuluVirtualTextReadbackOcr {
                                 }
                                 LuluVisualChatDraftPolicy.verifiedComposer(chatLines, expected,
                                     image.width, image.height, imeTop?.let { image.height * it / 1000 },
-                                    composerY = inputY) != null
+                                    composerY = inputY, observedComposerY = observedComposerY) != null
                             } else exactNearField(lines, expected, image.width, image.height, inputX, inputY)
                             continuation.resume(verified)
                         }

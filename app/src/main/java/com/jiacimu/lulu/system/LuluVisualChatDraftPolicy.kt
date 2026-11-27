@@ -9,6 +9,7 @@ package com.jiacimu.lulu.system
  */
 internal object LuluVisualChatDraftPolicy {
     data class Proof(val sendX: Int, val sendY: Int, val previousOutgoing: Int)
+    data class ComposerPoint(val x: Int, val y: Int)
 
     private fun normalize(value: String): String =
         value.filterNot { it == '\u200b' || it == '\ufeff' }
@@ -18,6 +19,48 @@ internal object LuluVisualChatDraftPolicy {
      * right-aligned Send / payment / toolbar button. */
     fun composerPointSafe(x: Int, y: Int): Boolean =
         x in 120..780 && y >= 480 && LuluVirtualTextInputPolicy.inputPointSafe(x, y, null)
+
+    private fun isTextHint(
+        line: LuluVirtualChatTitleOcr.Line, width: Int, height: Int,
+    ): Boolean {
+        val b = line.bounds
+        return LuluVirtualChatSendPolicy.isTextComposerHint(line.text) &&
+            b.left >= width / 10 && b.right <= width * 85 / 100 &&
+            b.width in 1..width / 2 && b.height in 1..height / 17
+    }
+
+    fun bottomTextComposer(
+        lines: List<LuluVirtualChatTitleOcr.Line>, width: Int, height: Int,
+    ): ComposerPoint? {
+        if (width <= 0 || height <= 0) return null
+        return lines.mapNotNull { line ->
+            if (!isTextHint(line, width, height)) return@mapNotNull null
+            val b = line.bounds
+            val x = (b.centerX * 1000L / width).toInt()
+            val y = (b.centerY * 1000L / height).toInt()
+            ComposerPoint(x, y).takeIf { y >= 815 && composerPointSafe(x, y) }
+        }.singleOrNull()
+    }
+
+    /** Locate the actual WeChat text hint relative to the chosen footer
+     * point. The move after the tap is evidence about the composer even on
+     * ROMs that omit its editor and IME from the accessibility tree. */
+    fun textComposerHintY(
+        lines: List<LuluVirtualChatTitleOcr.Line>, width: Int, height: Int,
+        x: Int, y: Int, afterTap: Boolean, allowUnmovedAfterTap: Boolean = false,
+    ): Int? {
+        if (width <= 0 || height <= 0 || y !in 815..990 || !composerPointSafe(x, y)) return null
+        val tapX = width * x / 1000
+        return lines.mapNotNull { line ->
+            val b = line.bounds
+            if (!isTextHint(line, width, height) ||
+                kotlin.math.abs(b.centerX - tapX) > width / 3) return@mapNotNull null
+            val row = (b.centerY * 1000L / height).toInt()
+            val nearOriginal = kotlin.math.abs(row - y) <= 32
+            row.takeIf { (!afterTap && nearOriginal) ||
+                (afterTap && (it in 480..(y - 55) || (allowUnmovedAfterTap && nearOriginal))) }
+        }.singleOrNull()
+    }
 
     /** The text-mode Send label must be visible at the composer row.
      * Strict bounds prevent picking a quoted '发送' inside a message. */
@@ -65,12 +108,14 @@ internal object LuluVisualChatDraftPolicy {
     fun verifiedDraft(
         lines: List<LuluVirtualChatTitleOcr.Line>, recipient: String, message: String,
         width: Int, height: Int, imeTopY: Int? = height, composerY: Int? = null,
+        observedComposerY: Int? = null,
     ): Proof? {
         if (!LuluVirtualChatSendPolicy.validRecipient(recipient) ||
             !LuluVirtualChatSendPolicy.validMessage(message) ||
             !LuluVirtualChatTitleOcr.hasExactToolbarTitle(
                 lines, recipient, width, height, centeredToolbar = true)) return null
-        val send = verifiedComposer(lines, message, width, height, imeTopY, composerY) ?: return null
+        val send = verifiedComposer(
+            lines, message, width, height, imeTopY, composerY, observedComposerY) ?: return null
         val b = send.bounds
         val sendY = (b.centerY * 1000L / height).toInt().coerceIn(0, 1000)
         return Proof(
@@ -80,14 +125,15 @@ internal object LuluVisualChatDraftPolicy {
         )
     }
 
-    /** With no known keyboard boundary, the visible draft and Send must be
-     * on the same footer row as the screenshot point. A moved editor or a
-     * keyboard action alone cannot authorize the irreversible click. */
+    /** Without the Android IME boundary, anchor draft and Send to the
+     * text composer row established before writing the draft. */
     fun verifiedComposer(
         lines: List<LuluVirtualChatTitleOcr.Line>, message: String, width: Int, height: Int,
         imeTopY: Int?, composerY: Int?,
+        observedComposerY: Int? = null,
     ): LuluVirtualChatTitleOcr.Line? {
-        val footerY = if (imeTopY == null) composerY?.takeIf { it in 815..990 } ?: return null else null
+        val footerY = if (imeTopY == null) observedComposerY?.takeIf { it in 480..990 }
+            ?: composerY?.takeIf { it in 815..990 } ?: return null else null
         val send = sendLabel(lines, width, height, imeTopY ?: height, footerY) ?: return null
         val b = send.bounds
         // Text from the actual input area is to the LEFT of the send button
