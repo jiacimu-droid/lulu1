@@ -158,7 +158,7 @@ internal object GrowthReflectionInput {
      * resend the character's whole inner life, responsibilities and world. */
     fun currentSlots(characterId: String): String =
         CharacterDevelopmentStore.active(characterId).let { rows ->
-            (rows.filter { it.selfRevisionReason.isNotBlank() } + rows.filter { it.selfRevisionReason.isBlank() }.takeLast(16))
+            rows.filter { it.personaField.isBlank() }.takeLast(16)
         }
             .joinToString("\n") { record ->
                 "${record.kind}/${record.slot}: ${record.content.take(if (record.selfRevisionReason.isNotBlank()) 500 else 130)}" +

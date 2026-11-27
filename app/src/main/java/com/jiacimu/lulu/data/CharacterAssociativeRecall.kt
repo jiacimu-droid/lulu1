@@ -157,7 +157,7 @@ internal object CharacterAssociativeRecall {
         // already supplies that ontology, so use the authored identity here.
         val lenses = if (includePersonaLenses) perspectiveSeeds(
             CharacterIdentityStore.identities.value[characterId].orEmpty(),
-            character.persona, CharacterLifeStore.state(characterId).optJSONObject("profile"),
+            character.persona, com.jiacimu.lulu.data.CharacterDevelopmentStore.effectiveProfile(characterId),
         ) else emptyList()
         val inner = CharacterInnerLifeStore.snapshot(characterId)
         val motives = CharacterMotiveState.active(inner.optJSONArray("motives"))

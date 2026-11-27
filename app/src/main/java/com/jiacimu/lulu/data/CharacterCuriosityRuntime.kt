@@ -797,10 +797,10 @@ internal object CharacterCuriosityRuntime {
         characterId: String, displayName: String, recentActions: List<String>,
         now: Instant = Instant.now(),
     ): String {
-        val profile = CharacterLifeStore.state(characterId).optJSONObject("profile")
+        val profile = com.jiacimu.lulu.data.CharacterDevelopmentStore.effectiveProfile(characterId)
         val learned = CharacterAttentionWorkingSet.select(
             CharacterDevelopmentStore.active(characterId)
-                .filter { it.kind == DevelopmentKind.Interest || it.kind == DevelopmentKind.Preference }
+                .filter { it.personaField.isBlank() && (it.kind == DevelopmentKind.Interest || it.kind == DevelopmentKind.Preference) }
                 .sortedBy { it.createdAt }, 4, now,
             ProactivePerceptionPolicyStore.get(characterId).onlinePulseSeconds.toLong(),
             identity = { it.id }, theme = { it.slot },

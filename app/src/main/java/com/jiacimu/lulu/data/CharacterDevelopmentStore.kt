@@ -140,9 +140,13 @@ object CharacterDevelopmentStore {
     )
 
     internal fun currentFieldRevisions(characterId: String, unavailable: Set<String> = emptySet()): Map<String, DevelopmentRecord> =
-        active(characterId).filter { row -> row.personaField in revisableFields &&
-            (row.evidence.keys + row.counterEvidence.keys).none { it in unavailable } }
-            .groupBy { it.personaField }.mapValues { (_, rows) -> rows.maxByOrNull { it.version }!! }
+        history(characterId).filter { row ->
+            row.active && row.personaField in revisableFields &&
+                CharacterLifeStore.state(characterId).optJSONObject("profile")?.optString(row.personaField).orEmpty() == row.fieldBase &&
+                (row.evidence + row.counterEvidence).all { (id, revision) ->
+                    id !in unavailable && SharedExperienceTimeline.eventsByIds(characterId, listOf(id)).firstOrNull()?.revision == revision
+                }
+        }.groupBy { it.personaField }.mapValues { (_, rows) -> rows.maxByOrNull { it.version }!! }
 
     internal fun effectiveProfile(characterId: String, unavailable: Set<String> = emptySet()): JSONObject {
         val raw = CharacterLifeStore.state(characterId).optJSONObject("profile") ?: JSONObject()
