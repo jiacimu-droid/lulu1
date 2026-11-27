@@ -152,6 +152,7 @@ internal object CharacterFriendRequests {
         notice(resolved, if (accept) "accepted" else "declined",
             if (accept) "$nameB 已同意 $nameA 的好友申请。你们已成为好友，现在可以开始聊天了。"
             else "$nameB 拒绝了 $nameA 的好友申请。", at)
+        if (accept) applicationContext?.let { PrivateLifeChatReceipt.confirmedFriend(it, resolved) }
         return resolved
     }
 }

@@ -476,6 +476,14 @@ private data class SystemActivityNotice(
 )
 
 private fun parseSystemActivityNotice(content: String): SystemActivityNotice {
+    // Legacy solo game receipts embedded the full battle report. Compact the
+    // presentation only; retain their original persisted history.
+    val legacyGame = content.trim().removePrefix("[共同活动]").trimStart()
+        .removePrefix("[游戏记录]").trimStart()
+    if (legacyGame.startsWith("[独自游戏]") ||
+        legacyGame.startsWith("[游戏事件|solo-game-")) {
+        return SystemActivityNotice("独自玩了游戏")
+    }
     val rawVisible = stripRecallReceiptDirective(content)
         .removePrefix("[共同活动]")
         .replace(Regex("\\[世界事件\\|[A-Za-z0-9-]+\\]"), "")

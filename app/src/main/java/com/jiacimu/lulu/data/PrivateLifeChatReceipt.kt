@@ -11,6 +11,17 @@ internal object PrivateLifeChatReceipt {
         project(context, characterId, "life-purchase:$receiptId", "购买了商品")
     }
 
+    fun soloGame(context: Context, characterId: String, recordId: String) {
+        project(context, characterId, "life-game:$recordId", "独自玩了游戏")
+    }
+
+    fun confirmedFriend(context: Context, record: CharacterFriendRequest) {
+        if (record.status != "accepted" || record.resolvedAt == null) return
+        listOf(record.fromId, record.toId).distinct().forEach { characterId ->
+            project(context, characterId, "life-friend:${record.id}:$characterId", "添加了一位新好友")
+        }
+    }
+
     fun moment(context: Context, post: MomentPost) {
         val characterId = post.authorCharacterId ?: return
         if (!MomentFriendAccess.canView(post, MomentFriendAccess.OWNER)) return
@@ -21,7 +32,8 @@ internal object PrivateLifeChatReceipt {
         // A failed secondary projection must not turn an already committed
         // purchase or publication into a failed business action.
         runCatching {
-            MigratedDomainStores.initialize(context)
+            MigratedDomainStores.chat.initialize(context)
+            MigratedDomainStores.characters.initialize(context)
             val character = MigratedDomainStores.characters.settings.value[characterId] ?: return
             val chat = MigratedDomainStores.chat
             val existing = chat.conversations.value.asSequence()

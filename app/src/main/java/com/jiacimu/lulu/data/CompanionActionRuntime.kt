@@ -1083,22 +1083,10 @@ internal object CompanionActionRuntime {
                         focus = args.optString("focus", "explore"),
                         sessionTurns = if (args.has("turns")) args.getInt("turns") else null)
                 } ?: error("游戏馆未能保存这段真实游戏")
-                // Every committed solo session gets a durable, idempotent owner-visible
-                // SYSTEM receipt. The role's freedom to share its thoughts is separate.
-                val receiptFailure = runCatching {
-                    MigratedDomainStores.chat.appendPrivateActivityNotice(
-                        characterId, "[独自游戏] ${played.summary}",
-                        incidentId = "solo-game-${played.recordId}",
-                    )
-                }.exceptionOrNull()
-                // A failed secondary chat write cannot undo a committed physical
-                // expedition or encourage the scheduler to repeat the whole run.
-                if (receiptFailure != null)
-                    android.util.Log.w("SoloGameReceipt",
-                        "Game record committed, chat receipt not yet durable", receiptFailure)
-                CompanionActionResult(true,
-                    played.summary + if (receiptFailure != null)
-                        "；本局游戏战绩已保存，但系统消息写入失败" else "",
+                // Only the fact of playing belongs in chat; all scores and
+                // actual game details remain in the game record and timeline.
+                PrivateLifeChatReceipt.soloGame(context, characterId, played.recordId)
+                CompanionActionResult(true, played.summary,
                     evidenceId = "game-solo-${played.recordId}")
             }
             "start_call" -> {
