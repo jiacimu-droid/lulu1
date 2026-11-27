@@ -6,7 +6,8 @@ import android.content.Intent
 import android.os.Bundle
 import android.graphics.Color
 import android.graphics.Typeface
-import android.view.View
+import android.os.Build
+import android.view.WindowInsets
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.LinearLayout
@@ -32,6 +33,14 @@ class LuluSystemWidgetConfigActivity : Activity() {
         }
         val scroll = ScrollView(this).apply { isFillViewport = true; addView(body) }
         setContentView(scroll)
+        if (Build.VERSION.SDK_INT >= 30) {
+            scroll.setOnApplyWindowInsetsListener { view, insets ->
+                val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+                view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+                insets
+            }
+            scroll.requestApplyInsets()
+        }
         fun text(value: String, size: Float, muted: Boolean = false) {
             body.addView(TextView(this).apply {
                 this.text = value

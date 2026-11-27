@@ -28,6 +28,7 @@ class LuluSystemWidgetProjectionTest {
         assertEquals(0L, SystemWidgetProjection.focusSeconds(true, false, 20, 1000L, 2000L))
         assertEquals(2L, SystemWidgetProjection.focusSeconds(true, false, 20, 2100L, 1000L))
         assertEquals(3L, SystemWidgetProjection.focusSeconds(true, true, 0, 1000L, 4500L))
+        assertEquals(23L, SystemWidgetProjection.focusSeconds(true, true, 20, 1000L, 4500L))
         assertEquals(20L, SystemWidgetProjection.focusSeconds(false, false, 20, 1000L, 5000L))
     }
 }

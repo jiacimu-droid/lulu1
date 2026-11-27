@@ -1826,6 +1826,10 @@
         "line": 344
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
+        "line": 168
+      },
+      {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfPrefaceScreen.kt",
         "line": 297
       },
@@ -2728,6 +2732,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ListenTogetherSystemOverlay.kt",
         "line": 66
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetConfigActivity.kt",
+        "line": 35
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionPresenceMood.kt",
@@ -4267,49 +4275,49 @@
     "characterIdForConversation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 153
+        "line": 154
       }
     ],
     "selectConversationCharacter": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 159
+        "line": 160
       }
     ],
     "pushRoute": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 163
+        "line": 164
       }
     ],
     "openConversation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 167
+        "line": 168
       }
     ],
     "popRoute": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 174
+        "line": 175
       }
     ],
     "closeChatDetail": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 178
+        "line": 179
       }
     ],
     "replaceTop": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 186
+        "line": 187
       }
     ],
     "openActivePomodoro": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 190
+        "line": 191
       }
     ],
     "LuluSettingsHomeScreen": [
@@ -4386,6 +4394,98 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluStrictModeSettingsScreen.kt",
         "line": 30
+      }
+    ],
+    "LuluSystemWidgetConfigActivity": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetConfigActivity.kt",
+        "line": 19
+      }
+    ],
+    "picker": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetConfigActivity.kt",
+        "line": 44
+      }
+    ],
+    "roles": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
+        "line": 47
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
+        "line": 159
+      }
+    ],
+    "presence": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
+        "line": 52
+      }
+    ],
+    "chats": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
+        "line": 64
+      }
+    ],
+    "moment": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
+        "line": 90
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/PrivateLifeChatReceipt.kt",
+        "line": 24
+      }
+    ],
+    "focusSeconds": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
+        "line": 99
+      }
+    ],
+    "owns": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
+        "line": 156
+      }
+    ],
+    "config": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
+        "line": 162
+      }
+    ],
+    "forget": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
+        "line": 173
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluWirelessDebugging.kt",
+        "line": 127
+      },
+      {
+        "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/adb/AndroidAdb.kt",
+        "line": 49
+      },
+      {
+        "path": "app/src/main/java/com/wangzan101/mika/core/adb/AdbIdentity.kt",
+        "line": 140
+      }
+    ],
+    "updateAsync": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
+        "line": 179
+      }
+    ],
+    "LuluSystemWidgetProvider": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
+        "line": 291
       }
     ],
     "LuluUsageLockSettingsSection": [
@@ -14514,12 +14614,6 @@
         "line": 17
       }
     ],
-    "moment": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/PrivateLifeChatReceipt.kt",
-        "line": 24
-      }
-    ],
     "ProactiveIncomingCall": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactiveIncomingCallStore.kt",
@@ -22156,20 +22250,6 @@
         "line": 34
       }
     ],
-    "forget": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluWirelessDebugging.kt",
-        "line": 127
-      },
-      {
-        "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/adb/AndroidAdb.kt",
-        "line": 49
-      },
-      {
-        "path": "app/src/main/java/com/wangzan101/mika/core/adb/AdbIdentity.kt",
-        "line": 140
-      }
-    ],
     "shouldStream": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/PhoneModelTransportPolicy.kt",
@@ -23112,6 +23192,12 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/LuluOnboardingGuideContentTest.kt",
         "line": 7
+      }
+    ],
+    "LuluSystemWidgetProjectionTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/LuluSystemWidgetProjectionTest.kt",
+        "line": 11
       }
     ],
     "LuluVoiceCallReplyActivityTest": [
@@ -27770,8 +27856,8 @@
     },
     {
       "path": "app/src/main/AndroidManifest.xml",
-      "lines": 224,
-      "sha256": "df85501a2caa0d8333830145425f749a1980d00cebca1ce6c0f2dd9bcf4431db",
+      "lines": 247,
+      "sha256": "0c01b26e4fa056ca2136f157c6bbe6ff96999bca864f5fd880b911e0d13055a6",
       "symbols": []
     },
     {
@@ -30687,8 +30773,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluCrashApplication.kt",
-      "lines": 36,
-      "sha256": "5c6fd7dc2bdb47fa2f73d61390c71ebffeef03143754a5f09f1f5c257df5ad5e",
+      "lines": 38,
+      "sha256": "feb90a10773240409845bbafd187cf0758175acc7929b49db02f1c9c40cc322d",
       "symbols": [
         {
           "name": "LuluCrashApplication",
@@ -30773,8 +30859,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-      "lines": 679,
-      "sha256": "b7bf35116cee2b7d0fa4344da16854930a624253743270dcbe8775f31528dee0",
+      "lines": 681,
+      "sha256": "92363d0befb92095668691a41255d7ba771adc1591832185b9574c935f3a4b9f",
       "symbols": [
         {
           "name": "LuluMigrationRootAppV2",
@@ -30782,42 +30868,42 @@
         },
         {
           "name": "characterIdForConversation",
-          "line": 153
+          "line": 154
         },
         {
           "name": "selectConversationCharacter",
-          "line": 159
+          "line": 160
         },
         {
           "name": "pushRoute",
-          "line": 163
+          "line": 164
         },
         {
           "name": "openConversation",
-          "line": 167
+          "line": 168
         },
         {
           "name": "popRoute",
-          "line": 174
+          "line": 175
         },
         {
           "name": "closeChatDetail",
-          "line": 178
+          "line": 179
         },
         {
           "name": "replaceTop",
-          "line": 186
+          "line": 187
         },
         {
           "name": "openActivePomodoro",
-          "line": 190
+          "line": 191
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluOnboardingGuideScreen.kt",
       "lines": 740,
-      "sha256": "8bf2d6c46ab81e8897166c9366f356574ce187a2a47994ab356357fe9c67fa98",
+      "sha256": "e22be059a4b50b5cb032551d176a5ab21f08de44a36b275470e4fea5d03d99cd",
       "symbols": []
     },
     {
@@ -30921,6 +31007,80 @@
       "lines": 98,
       "sha256": "cf24bfe3f7aee8832381e09ec7d120923348ad4524c2055e982544f692d6fb8f",
       "symbols": []
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetConfigActivity.kt",
+      "lines": 96,
+      "sha256": "eff045a1a25c8d0212cb321cf87acdcb1556c44462f2ae3679b29f4cc1322a09",
+      "symbols": [
+        {
+          "name": "LuluSystemWidgetConfigActivity",
+          "line": 19
+        },
+        {
+          "name": "text",
+          "line": 35
+        },
+        {
+          "name": "picker",
+          "line": 44
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
+      "lines": 305,
+      "sha256": "71f5d8789ded71505ea5094e1ba5004f5a5568515d9c4f170795064b88e61cda",
+      "symbols": [
+        {
+          "name": "roles",
+          "line": 47
+        },
+        {
+          "name": "presence",
+          "line": 52
+        },
+        {
+          "name": "chats",
+          "line": 64
+        },
+        {
+          "name": "moment",
+          "line": 90
+        },
+        {
+          "name": "focusSeconds",
+          "line": 99
+        },
+        {
+          "name": "owns",
+          "line": 156
+        },
+        {
+          "name": "roles",
+          "line": 159
+        },
+        {
+          "name": "config",
+          "line": 162
+        },
+        {
+          "name": "save",
+          "line": 168
+        },
+        {
+          "name": "forget",
+          "line": 173
+        },
+        {
+          "name": "updateAsync",
+          "line": 179
+        },
+        {
+          "name": "LuluSystemWidgetProvider",
+          "line": 291
+        }
+      ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluUpdateNotesDialog.kt",
@@ -50531,6 +50691,30 @@
       "symbols": []
     },
     {
+      "path": "app/src/main/res/drawable/lulu_system_widget_dark.xml",
+      "lines": 7,
+      "sha256": "32b7ea6eb1dc90bacc5f94acf5d16af81628dca622dd26bfbaaf35fed366e130",
+      "symbols": []
+    },
+    {
+      "path": "app/src/main/res/drawable/lulu_system_widget_lavender.xml",
+      "lines": 7,
+      "sha256": "c87d7f64ff0db6e762e7c1b6236096f850c7d8ff04d10e5cd6b28f29a61dd7d6",
+      "symbols": []
+    },
+    {
+      "path": "app/src/main/res/drawable/lulu_system_widget_light.xml",
+      "lines": 7,
+      "sha256": "5f68c199960ea33f9e33183ae5b488dff2bb4f81d211913cd5d3b2a57443f601",
+      "symbols": []
+    },
+    {
+      "path": "app/src/main/res/layout/lulu_system_widget.xml",
+      "lines": 40,
+      "sha256": "c700e4cf7642da9a42fc19834be3878e5e434441ea662eba3d5cee21aca7bbcf",
+      "symbols": []
+    },
+    {
       "path": "app/src/main/res/mipmap-anydpi/ic_lulu_app.xml",
       "lines": 11,
       "sha256": "209acd94de542bad72d5bb0b86881e515fa8342229539f12b02cfecf5fd8247f",
@@ -50570,6 +50754,12 @@
       "path": "app/src/main/res/xml/lulu_mcp_network_security_config.xml",
       "lines": 10,
       "sha256": "9f7679ff0aac4d713086ca440f55a532ce8a43e01a261767ff0a6698370f0b0d",
+      "symbols": []
+    },
+    {
+      "path": "app/src/main/res/xml/lulu_system_widget_info.xml",
+      "lines": 17,
+      "sha256": "4582d6ed238ce2c77b680295c32f29ea4c207f17f14e56a15e3407d76b9ea7df",
       "symbols": []
     },
     {
@@ -51309,6 +51499,17 @@
         {
           "name": "LuluOnboardingGuideContentTest",
           "line": 7
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/LuluSystemWidgetProjectionTest.kt",
+      "lines": 34,
+      "sha256": "fb87beace3728d73ade4f0e3521602ba77eff1114120ebd9817386bb310369a8",
+      "symbols": [
+        {
+          "name": "LuluSystemWidgetProjectionTest",
+          "line": 11
         }
       ]
     },
