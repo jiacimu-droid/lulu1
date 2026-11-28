@@ -14,7 +14,7 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.nio.ByteBuffer
 import me.zhanghai.android.libarchive.Archive
-import me.zhanghai.android.libarchive.ArchiveEntry
+import me.zhanghai.android.libarchive.ArchiveEntry as RarArchiveEntry
 import java.security.MessageDigest
 import java.util.UUID
 import java.util.zip.ZipInputStream
@@ -422,16 +422,16 @@ internal object Live2DAssets {
             while (true) {
                 val entry = Archive.readNextHeader(archive)
                 if (entry == 0L) break
-                require(!ArchiveEntry.isEncrypted(entry)) { "暂不支持加密 RAR，请先解密" }
-                val type = ArchiveEntry.filetype(entry)
-                require((type == ArchiveEntry.AE_IFREG || type == ArchiveEntry.AE_IFDIR) &&
-                    ArchiveEntry.hardlink(entry) == null && ArchiveEntry.symlink(entry) == null) {
+                require(!RarArchiveEntry.isEncrypted(entry)) { "暂不支持加密 RAR，请先解密" }
+                val type = RarArchiveEntry.filetype(entry)
+                require((type == RarArchiveEntry.AE_IFREG || type == RarArchiveEntry.AE_IFDIR) &&
+                    RarArchiveEntry.hardlink(entry) == null && RarArchiveEntry.symlink(entry) == null) {
                     "RAR 存在不支持的链接或特殊文件"
                 }
-                val name = ArchiveEntry.pathnameUtf8(entry)
-                    ?: ArchiveEntry.pathname(entry)?.toString(Charsets.UTF_8)
+                val name = RarArchiveEntry.pathnameUtf8(entry)
+                    ?: RarArchiveEntry.pathname(entry)?.toString(Charsets.UTF_8)
                     ?: error("无法识别 RAR 文件名")
-                extraction.entry(name, type == ArchiveEntry.AE_IFDIR) { bytes ->
+                extraction.entry(name, type == RarArchiveEntry.AE_IFDIR) { bytes ->
                     val buffer = ByteBuffer.wrap(bytes)
                     Archive.readData(archive, buffer)
                     buffer.position()
