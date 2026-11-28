@@ -1,12 +1,5 @@
 import { installPhysicsFrameControl } from './physics-frame-control.mjs'
-import {
-  kissCameraFrame, kissFaceFrame, kissNuzzleFrame, kissHandoffFrame,
-  kissCameraHorizontalPosition, kissMouthLocalOffsetX,
-  screenFaceLocalOffsetX,
-  kissCameraVerticalPosition, kissFaceLocalOffsetY,
-  WOLF_KISS_MOTION_INDEX, screenProximityFrame, isScreenProximityMotion,
-  screenProximityDuration, screenProximityPeak,
-} from './kiss-camera.mjs'
+import { createSkinInteraction } from './skin-interaction.mjs'
 // Render-only adapter. Character cognition, call control and audio remain in Android.
 import * as PIXI from 'pixi.js'
 import { isScenePixel, hasAvatarPixels } from './scene-pixels.mjs'
@@ -20,10 +13,9 @@ import { FACE_BINDINGS, BODY_BINDINGS, createVisualLayerRuntime } from './visual
 import { createPerformanceRuntime } from './speech-performance.mjs'
 import { createMotionTransition } from './motion-transition.mjs'
 import { createSpeechMouthRuntime, normalizeSpeechMouthProfile } from './speech-mouth.mjs'
-import { isWolfRig, enhanceWolfTouch, createWolfImpactPresentation } from './wolf-rig-profile.mjs'
 import { createSpeechExpressionGate, isMouthExclusiveExpression, isEyeExclusiveExpression } from './speech-expression-gate.mjs'
 import { resolveTouchRegion, sanitizeTouchCalibration, calibratedRegion, TOUCH_REGIONS, touchZoneArea } from './touch-hit.mjs'
-import { touchReflexFor, touchExpressionFor, touchExpressionCategory, touchCompanionOverlayFor, touchMotionFor } from './touch-reflex.mjs'
+import { touchReflexFor, touchExpressionFor, touchExpressionCategory, touchCompanionOverlayFor } from './touch-reflex.mjs'
 import { createTouchResponseRuntime, isImpact, committedTouchPose } from './touch-response.mjs'
 import { createTouchExpressionLayer } from './touch-expression-layer.mjs'
 
@@ -45,6 +37,24 @@ let sceneBackdrop = null
 let model
 let wolfRigActive = false
 let skinSpeechProfile = null
+let skinMotionGroup = ''
+let WOLF_KISS_MOTION_INDEX = -1
+let skinLipWidthGain = 0
+let skinInteraction = createSkinInteraction(null)
+const screenProximityFrame = (...args) => skinInteraction.screenProximityFrame(...args)
+const screenProximityDuration = (...args) => skinInteraction.screenProximityDuration(...args)
+const screenProximityPeak = (...args) => skinInteraction.screenProximityPeak(...args)
+const isScreenProximityMotion = (...args) => skinInteraction.isScreenProximityMotion(...args)
+const kissHandoffFrame = (...args) => skinInteraction.kissHandoffFrame(...args)
+const kissFaceFrame = (...args) => skinInteraction.kissFaceFrame(...args)
+const kissNuzzleFrame = (...args) => skinInteraction.kissNuzzleFrame(...args)
+const kissMouthLocalOffsetX = (...args) => skinInteraction.kissMouthLocalOffsetX(...args)
+const screenFaceLocalOffsetX = (...args) => skinInteraction.screenFaceLocalOffsetX(...args)
+const kissFaceLocalOffsetY = (...args) => skinInteraction.kissFaceLocalOffsetY(...args)
+const kissCameraHorizontalPosition = (...args) => skinInteraction.kissCameraHorizontalPosition(...args)
+const kissCameraVerticalPosition = (...args) => skinInteraction.kissCameraVerticalPosition(...args)
+const enhanceWolfTouch = (...args) => skinInteraction.enhanceTouch(...args)
+const touchMotionFor = (...args) => skinInteraction.touchMotionFor(...args)
 let nativeViewport = { width: 0, height: 0 }
 let inflightModelUrl = null
 let loadSequence = 0
@@ -257,7 +267,10 @@ const tactileExpressionLayer = createTouchExpressionLayer({
 const visualLayers = createVisualLayerRuntime({
   has: hasParameter, read: getParameter, write: setParameter,
 })
-const wolfImpactPresentation = createWolfImpactPresentation()
+const wolfImpactPresentation = {
+  reset: (...args) => skinInteraction.impactPresentation.reset(...args),
+  update: (...args) => skinInteraction.impactPresentation.update(...args),
+}
 const speechMouth = createSpeechMouthRuntime({
   has: hasParameter, write: setParameter,
 })
@@ -559,7 +572,7 @@ function advanceSpeechMotionIfFinished() {
   // briefly, then yield to the existing spring/idle without a one-frame cut.
   const channels = current.motionParameterIds?.length
     ? current.motionParameterIds
-    : current.group === 'LuluWolf'
+    : current.group === skinMotionGroup
       ? ['ParamAngleX', 'ParamAngleY', 'ParamAngleZ',
         'ParamBodyAngleX', 'ParamBodyAngleY', 'ParamBodyAngleZ'] : []
   motionTransition.release(channels)
@@ -704,7 +717,7 @@ function applyFinalParameters(core, deltaMs) {
   speechMouth.update(core, {
     deltaMs, speaking: playing, pcmAvailable, level: mouth,
     elapsedMs: Math.max(0, timeNow - speakingBeganAt), seed: fallbackSpeechSeed,
-    blocked: mouthExpressionGate.state().active, wolf: wolfRigActive,
+    blocked: mouthExpressionGate.state().active,
     skinProfile: skinSpeechProfile,
     jawOverride: tactilePose?.face?.jawOpen ?? stagedFace?.jawOpen,
     poutOverride: tactilePose?.face?.pout ?? stagedFace?.pout,
@@ -712,8 +725,9 @@ function applyFinalParameters(core, deltaMs) {
   // The wolf's modeled lip narrowing is independent from ParamMouthForm:
   // a smile-shaped mouth with closed eyes still looks like a zoomed photo.
   // During audible speech TTS retains authority over lip articulation.
-  if (kissFrame && !audibleMouth && hasParameter(core, 'ParamMouthPuckerWiden'))
-    setParameter(core, 'ParamMouthPuckerWiden', -.38 * kissFrame.pucker)
+  if (kissFrame && !audibleMouth && skinSpeechProfile?.parameters.width &&
+      hasParameter(core, skinSpeechProfile.parameters.width))
+    setParameter(core, skinSpeechProfile.parameters.width, skinLipWidthGain * kissFrame.pucker)
   motionTransition.capture(core, core.getModel?.()?.parameters?.ids || [])
 }
 function installFinalParameterControl(loadedModel) {
@@ -860,9 +874,13 @@ async function load(modelURL) {
     const settingsResponse = await fetch(modelURL, { cache: 'no-store' })
     if (!settingsResponse.ok) throw new Error('模型配置文件无法加载 (HTTP ' + settingsResponse.status + ')')
     const modelSettings = await settingsResponse.json()
-    const wolfMotions = modelSettings.FileReferences?.Motions?.LuluWolf
-    tactileMotionIndices = new Set(Array.isArray(wolfMotions)
-      ? wolfMotions.map((entry, index) => entry?.File ? index : -1).filter(index => index >= 0)
+    const importedRig = modelSettings.luluResolvedRigProfiles?.rig
+    const importedInteraction = modelSettings.luluResolvedRigProfiles?.interaction
+    const importedGroup = importedInteraction?.motionGroup
+    const importedMotions = typeof importedGroup === 'string' && importedGroup === importedRig?.motionGroup
+      ? modelSettings.FileReferences?.Motions?.[importedGroup] : null
+    const importedIndices = new Set(Array.isArray(importedMotions)
+      ? importedMotions.map((entry, index) => entry?.File ? index : -1).filter(index => index >= 0)
       : [])
     // Describe what a .exp3 actually changes; do not assume a Chinese or
     // English filename is enough to infer if it blocks mouth movement.
@@ -925,6 +943,11 @@ async function load(modelURL) {
     speechMouth.reset()
     wolfRigActive = false
     skinSpeechProfile = null
+    skinMotionGroup = ''
+    WOLF_KISS_MOTION_INDEX = -1
+    skinLipWidthGain = 0
+    skinInteraction = createSkinInteraction(null)
+    tactileMotionIndices = new Set()
     touchReflex = null
     tactileContact = null
     // Stale clips from the previous model must never play against the new rig.
@@ -954,20 +977,27 @@ async function load(modelURL) {
       return
     }
     model = loaded
-    wolfRigActive = isWolfRig(model.internalModel?.coreModel, hasParameter)
-    const importedRig = modelSettings.luluResolvedRigProfiles?.rig
+    // A matching parameter signature alone never activates another skin's calibration.
     if (importedRig && Array.isArray(importedRig.requiredParameters) &&
         importedRig.requiredParameters.every(id => typeof id === 'string' &&
           hasParameter(model.internalModel?.coreModel, id))) {
       visualLayers.setRigProfile(importedRig)
+      if (importedInteraction && importedIndices.size) {
+        skinInteraction = createSkinInteraction(importedInteraction, importedIndices)
+        skinMotionGroup = skinInteraction.group
+        WOLF_KISS_MOTION_INDEX = skinInteraction.kissIndex
+        skinLipWidthGain = skinInteraction.lipWidthGain
+        tactileMotionIndices = importedIndices
+        wolfRigActive = true
+      }
       const mouthProfile = normalizeSpeechMouthProfile(importedRig.speechMouth)
       if (mouthProfile && hasParameter(model.internalModel?.coreModel, mouthProfile.parameters.open)) {
         skinSpeechProfile = mouthProfile
       }
     }
     notify('diagnostic', wolfRigActive
-      ? '小狼专属动作参数已启用'
-      : '模型未匹配小狼专属骨架，使用通用驱动')
+      ? '皮套自带交互调校已启用'
+      : '使用通用驱动')
     describeTextureLimits(model)
     if (!installFinalParameterControl(model)) throw new Error('缺少 Cubism 最终参数控制阶段')
     app.stage.addChild(model)
@@ -2040,7 +2070,7 @@ function motion(group, index, immediatePreview = false, source = 'character', op
   // it after this score's final real TTS segment, not while words are audible.
   // Standalone previews and genuinely silent actions still start immediately.
   if (wolfRigActive && source === 'character' && !scoreIsPreview &&
-      scoreVisualSequence > 0 && playing && group === 'LuluWolf' &&
+      scoreVisualSequence > 0 && playing && group === skinMotionGroup &&
       index === WOLF_KISS_MOTION_INDEX) {
     pendingPostSpeechKiss = { group, index, options, sequence: scoreVisualSequence }
     return
@@ -2136,7 +2166,7 @@ function motion(group, index, immediatePreview = false, source = 'character', op
       notify('diagnostic', 'Motion3 未启动：' + group + '#' + index + '（Cubism 播放器拒绝）')
     } else {
       chosen.started = true
-      if (wolfRigActive && group === 'LuluWolf' &&
+      if (wolfRigActive && group === skinMotionGroup &&
           isScreenProximityMotion(index)) {
         const base = cameraBasePose
         const mouthCalibration = touchCalibration.mouth
