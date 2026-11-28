@@ -494,8 +494,7 @@ internal fun SoupSetup(
                     (caseLogic.isBlank() || category.getOrNull(1) == caseLogic) &&
                     (caseDifficulty.isBlank() || it.difficulty == caseDifficulty) &&
                     (caseSearch.isBlank() || caseSearch in it.title || caseSearch in it.category || caseSearch in it.difficulty)
-            }.sortedWith(compareBy<SoupCase> { it !in SoupLibrary.randomCases }
-                .thenBy { SoupGeneration.difficulties.indexOf(it.difficulty) })
+            }.sortedBy { SoupGeneration.difficulties.indexOf(it.difficulty) }
             Text("共 " + cases.size + " 碗", color = SoupTableColors.muted, fontSize = 11.sp)
             if (cases.isEmpty()) Text("没有找到这类题目", color = SoupTableColors.muted)
             cases.forEach { candidate ->

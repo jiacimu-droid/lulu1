@@ -196,7 +196,7 @@ internal object SoupGeneration {
             require(spec.logic == "随机" || logic == spec.logic)
             require(spec.difficulty == "随机" || difficulty == spec.difficulty)
             require(title.length in 4..24 && flavor.length in 2..12)
-            require(title !in previouslyPlayed && title !in SoupLibrary.cases.map { it.title })
+            require(title !in previouslyPlayed && title !in SoupLibrary.archiveCases.map { it.title })
             require(surface.length in 55..220 && truth.length in 180..1000)
             require(hints.size == 4 && hints.all { it.length in 8..110 } && hints.distinct().size == 4)
             require(boundaries.length in 20..450)

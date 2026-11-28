@@ -21,6 +21,17 @@ class TurtleSoupRoomTest {
         assertNotNull(SoupLibrary.find("caption_sos"))
         assertFalse(SoupLibrary.randomCases.any { it.id == "caption_sos" })
         assertFalse(SoupLibrary.randomCases.any { it.id == "luminous_departure" })
+        assertEquals(SoupLibrary.cases, SoupLibrary.randomCases)
+        val retired = SoupLibrary.archiveCases.filterNot { it in SoupLibrary.cases }
+        assertEquals(33, retired.size)
+        assertTrue(retired.any { it.id == "unseen_pursuer" })
+        assertTrue(retired.any { it.id == "closed_shop" })
+        assertTrue(SoupLibrary.cases.none { it.difficulty == "简单" && it !in SoupStoryCases.cases })
+        retired.forEach { puzzle ->
+            assertFalse(puzzle.id, SoupLibrary.cases.any { it.id == puzzle.id })
+            assertEquals(puzzle, SoupLibrary.find(puzzle.id))
+            assertEquals(puzzle.truth, SoupRoom.fromJson(SoupRoom(caseId = puzzle.id).toJson())!!.puzzle.truth)
+        }
         assertTrue(SoupLibrary.randomCases.size >= 10)
         assertTrue(SoupLibrary.randomCases.all { it in SoupLibrary.cases })
         assertNotNull(SoupRoom(caseId = "caption_sos").puzzle)
@@ -312,7 +323,7 @@ class TurtleSoupRoomTest {
     @Test fun originalCasesHaveLockedDistinctExplanationsAndHints() {
         assertTrue(SoupLibrary.cases.size >= 8)
         assertEquals(SoupLibrary.cases.size, SoupLibrary.cases.map { it.id }.distinct().size)
-        SoupLibrary.cases.forEach { puzzle ->
+        SoupLibrary.archiveCases.forEach { puzzle ->
             assertTrue(puzzle.surface.length >= 25)
             assertTrue(puzzle.truth.length >= 50)
             assertTrue(puzzle.hints.size >= 3)
@@ -389,8 +400,9 @@ class TurtleSoupRoomTest {
     }
 
     @Test fun expandedOriginalCasesAreStableUniqueAndWellFormed() {
-        assertEquals(40 + SoupStoryCases.cases.size, SoupLibrary.cases.size)
-        val ids = SoupLibrary.cases.map { it.id }
+        assertEquals(40 + SoupStoryCases.cases.size, SoupLibrary.archiveCases.size)
+        assertEquals(7 + SoupStoryCases.cases.size, SoupLibrary.cases.size)
+        val ids = SoupLibrary.archiveCases.map { it.id }
         assertEquals(ids.size, ids.distinct().size)
         assertTrue(SoupLibrary.cases.count { it.category.contains("惊悚") || it.category.contains("恐怖") } >= 3)
         assertTrue(SoupLibrary.cases.all { it.category.substringBefore(" · ") in SoupGeneration.tones.drop(1) && it.category.split(" · ").getOrNull(1) in SoupGeneration.logics.drop(1) && it.difficulty in SoupGeneration.difficulties.drop(1) })
@@ -405,7 +417,7 @@ class TurtleSoupRoomTest {
             assertTrue(puzzle.boundaries.isNotBlank())
             assertTrue(puzzle in SoupLibrary.randomCases)
         }
-        SoupLibrary.cases.forEach { puzzle ->
+        SoupLibrary.archiveCases.forEach { puzzle ->
             assertTrue("短汤面: " + puzzle.id, puzzle.surface.length >= 25)
             assertTrue("解释过短: " + puzzle.id, puzzle.truth.length >= 50)
             assertTrue("缺渐进提示: " + puzzle.id, puzzle.hints.size >= 3)
@@ -508,7 +520,7 @@ class TurtleSoupRoomTest {
     }
 
     @Test fun everyOriginalPuzzleKeepsSealedTruthOutOfGuesserContext() {
-        SoupLibrary.cases.forEach { puzzle ->
+        SoupLibrary.archiveCases.forEach { puzzle ->
             val room = SoupRoom(caseId = puzzle.id, host = SoupHost.AI,
                 companions = listOf("guesser"),
                 lines = listOf(
