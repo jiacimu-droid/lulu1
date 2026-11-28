@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-27T17:32:54.252242+00:00",
-  "commit": "d4d3b3b85b31326a59c4dc33db7db4cd099b9419",
+  "generatedAt": "2026-11-28T02:21:41.937323+00:00",
+  "commit": "f9ca004f1ec3e16ea3c0cdcb4f799c671bd4e236",
   "branch": "main",
-  "sourceFingerprint": "ce7150b4fd45b4538ce0ffb71efcb8a99b7c99ad269a17e8750c0a92364d7c6a",
+  "sourceFingerprint": "719c0918468155e72a124c1f3ae9899ef923a82d158cb91fc988dcee7506ea18",
   "summary": {
     "files": 1577,
     "lines": 341494,
@@ -30703,7 +30703,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluOnboardingGuideScreen.kt",
       "lines": 740,
-      "sha256": "e22be059a4b50b5cb032551d176a5ab21f08de44a36b275470e4fea5d03d99cd",
+      "sha256": "fc24863fd542fd20412aa7f0230b634b16925e718bb4542db47ff9e1e8de4a39",
       "symbols": []
     },
     {
@@ -32148,7 +32148,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/RolePhoneActivity.kt",
       "lines": 394,
-      "sha256": "ce64a23cd7dc0e1c5234445460457630ec8b78342b3af237d1a6747e05b64382",
+      "sha256": "b9cf70c0b2b519df352e3b5ed22de4666ffd5f17c8f98090d35e92d342334791",
       "symbols": [
         {
           "name": "field",
