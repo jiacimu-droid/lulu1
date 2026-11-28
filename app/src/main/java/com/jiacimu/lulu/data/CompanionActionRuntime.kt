@@ -24,6 +24,28 @@ internal fun gameInvitationOutgoingContents(gameId: String, title: String, text:
         .map(String::trim).filter(String::isNotBlank) +
         "[游戏邀约|$gameId|$title]"
 
+/** The exact current private input owns one invitation for each game. A real
+ * already-sent reply owns the wording; a card-only or standalone turn may
+ * still carry the role's own optional invitation words. No keyword matching. */
+internal data class GameInviteReplyDelivery(val hasSpeech: Boolean, val existingCardId: String? = null)
+
+internal fun gameInviteReplyDelivery(
+    messages: List<LuluChatMessage>, sourceIds: Set<String>, characterId: String, gameId: String,
+): GameInviteReplyDelivery {
+    val anchor = messages.indexOfLast {
+        it.sender == LuluChatMessage.Sender.User && it.status == LuluChatMessage.Status.Sent
+    }
+    if (anchor < 0 || messages[anchor].id !in sourceIds) return GameInviteReplyDelivery(false)
+    val delivered = messages.drop(anchor + 1).filter {
+        it.sender == LuluChatMessage.Sender.Character && it.status == LuluChatMessage.Status.Sent &&
+            it.authorCharacterId == characterId && !it.onBehalfByOwner
+    }
+    val card = delivered.firstOrNull { it.content.startsWith("[游戏邀约|$gameId|") }
+    // Structured cards/receipts/stickers are not a spoken reply.
+    val speech = delivered.any { it.content.isNotBlank() && (it.voiceNote || !it.content.startsWith("[")) }
+    return GameInviteReplyDelivery(speech, card?.id)
+}
+
 internal data class CompanionActionResult(
     val success: Boolean,
     val summary: String,
@@ -94,7 +116,7 @@ internal object CompanionActionRuntime {
     internal val gameInvitationCapabilityGuide: String
         get() = "- send_game_invite，args={\"gameId\":\"游戏ID\",\"text\":\"可选的本人邀请语\"}：" +
             "角色可以主动在私聊发送可点击的游戏邀请卡片，不用主人先打开游戏或另装游戏App。" +
-            "若想附言，先发本人自然聊天气泡，之后单独发邀请卡片；没有话想说就只发卡片，不把长文塞进卡片。" +
+            "同轮已有私聊回复时，所有想说的话放在主回复，工具text留空，只发卡片，不再换一种说法重复邀请。单独邀约时可在text填写本人自然附言；没有话就只发卡片。" +
             "可邀游戏（名称=gameId）：${gameTitles.entries.joinToString("、") { "${it.value}=${it.key}" }}。" +
             "发送、主人接受、游戏开局各有独立真实回执，不能凭口头说法当成已经邀请或已经开局。"
 
@@ -957,7 +979,19 @@ internal object CompanionActionRuntime {
                     com.jiacimu.lulu.captureReplySourceWatermark(conversation.id, characterId, targetUserIds)
                 else null
                 require(targetUserIds.isEmpty() || watermark != null) { "游戏邀约所依据的用户消息已变化" }
-                val outgoing = gameInvitationOutgoingContents(gameId, title, text)
+                val prior = gameInviteReplyDelivery(
+                    MigratedDomainStores.chat.messages(conversation.id).value,
+                    targetUserIds, characterId, gameId)
+                prior.existingCardId?.let { existing ->
+                    require(watermark == null || com.jiacimu.lulu.isReplySourceWatermarkCurrent(watermark)) {
+                        "游戏邀约所依据的用户消息已变化"
+                    }
+                    // Reuse the real prior card as evidence, never claim a second delivery.
+                    return@runCatching CompanionActionResult(true, "本轮《$title》邀请已真实送达，未重复发送",
+                        conversation.id, existing)
+                }
+                val outgoing = gameInvitationOutgoingContents(gameId, title,
+                    if (prior.hasSpeech) "" else text)
                 val batchId = UUID.randomUUID().toString()
                 val deliveredIds = mutableListOf<String>()
                 for ((index, content) in outgoing.withIndex()) {
@@ -2029,7 +2063,7 @@ internal object OrderedCharacterActions {
                     if (id.isNotBlank() && args.optString(link).isBlank()) args.put(link, id)
                 }
             }
-            if (name in setOf("send_private_message", "send_group_message") &&
+            if (name in setOf("send_private_message", "send_group_message", "send_game_invite") &&
                 userEvidenceIds.isNotEmpty()) {
                 args.put("_replyEvidenceIds", org.json.JSONArray(userEvidenceIds.toList()))
             }
