@@ -441,6 +441,12 @@ class RoleDayScheduleStoreTest {
         val scheduled = plan.copy(activityAction = "capture_screen", activityArgs = "{}")
         assertTrue(RoleDayScheduleStore.canComplete(scheduled, "role-a",
             "capture_screen", "real-screenshot-receipt", after))
+        assertTrue(RoleDayScheduleStore.canComplete(scheduled, "role-a",
+            "read_screen", "legacy-tool-receipt", after))
+        assertTrue(RoleDayScheduleStore.canComplete(scheduled.copy(activityAction = "read_screen"),
+            "role-a", "capture_screen", "real-screenshot-receipt", after))
+        assertFalse(RoleDayScheduleStore.canComplete(scheduled.copy(status = "cancelled"),
+            "role-a", "read_screen", "legacy-tool-receipt", after))
         assertFalse(RoleDayScheduleStore.canComplete(scheduled, "role-a",
             "summon_lulu", "different-action", after))
         assertFalse(RoleDayScheduleStore.canComplete(scheduled, "role-b",
@@ -456,6 +462,7 @@ class RoleDayScheduleStoreTest {
         assertEquals("digital_world_action", CapabilityRegistry.scheduledActionName("digital_world"))
         assertEquals("publish_moment", CapabilityRegistry.scheduledActionName("moment"))
         assertEquals("send_private_message", CapabilityRegistry.scheduledActionName("send_private_message"))
+        assertEquals("capture_screen", CapabilityRegistry.scheduledActionName("read_screen"))
         assertTrue(RoleDayScheduleStore.canSchedule("reading"))
         assertTrue(RoleDayScheduleStore.canSchedule("solo_game"))
         assertTrue(RoleDayScheduleStore.canSchedule("digital_world"))

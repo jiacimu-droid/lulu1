@@ -181,7 +181,8 @@ object RoleDayScheduleStore {
     internal fun duplicateOwnPlan(existing: RoleDayPlan, proposed: RoleDayPlan): Boolean {
         if (existing.characterId != proposed.characterId ||
             existing.status !in setOf("planned", "due") ||
-            existing.activityAction != proposed.activityAction ||
+            CapabilityRegistry.scheduledActionName(existing.activityAction) !=
+                CapabilityRegistry.scheduledActionName(proposed.activityAction) ||
             existing.repeat != proposed.repeat ||
             existing.activityArgs != proposed.activityArgs ||
             existing.motiveId != proposed.motiveId ||
@@ -222,7 +223,7 @@ object RoleDayScheduleStore {
     fun planningOpportunityContext(context: Context, characterId: String, now: Instant = Instant.now()): String {
         val tasks = undatedCommitmentsToPlan(context, characterId)
         val pendingPlans = plans(context, characterId).filter {
-            it.status in setOf("planned", "due")
+            !it.isConcernCheck() && it.status in setOf("planned", "due")
         }
         val linkedPlans = pendingPlans.filter { it.commitmentTaskId.isNotBlank() }
             .groupBy(RoleDayPlan::commitmentTaskId)
@@ -276,7 +277,7 @@ object RoleDayScheduleStore {
             .sortedByDescending { it.resolvedAt }.take(3)
         val recentIds = recent.map(RoleDayPlan::id).toSet()
         val future = records.filter {
-            it.id !in recentIds && it.status in setOf("planned", "due") &&
+            !it.isConcernCheck() && it.id !in recentIds && it.status in setOf("planned", "due") &&
                 it.dueAt.isAfter(now.minus(Duration.ofDays(1)))
         }.take(8 - recent.size)
         return (recent + future).joinToString("\n") { plan ->
@@ -743,25 +744,38 @@ object RoleDayScheduleStore {
     /** Pure eligibility gate: a plan cannot be 'completed' by prose, another role,
      * the wrong action, or a tool result before its scheduled time. */
     internal fun canComplete(plan: RoleDayPlan, characterId: String, action: String,
-        evidenceId: String, now: Instant, args: JSONObject? = null): Boolean =
-        plan.characterId == characterId && evidenceId.isNotBlank() &&
-            (action in verifiableActions ||
-                (plan.activityAction == action && canSchedule(action))) &&
-            (plan.activityAction.isBlank() || plan.activityAction == action) &&
+        evidenceId: String, now: Instant, args: JSONObject? = null): Boolean {
+        val plannedAction = CapabilityRegistry.scheduledActionName(plan.activityAction)
+        val actionName = CapabilityRegistry.scheduledActionName(action)
+        return !plan.isConcernCheck() && plan.characterId == characterId && evidenceId.isNotBlank() &&
+            (actionName in verifiableActions ||
+                (plannedAction == actionName && canSchedule(actionName))) &&
+            (plannedAction.isBlank() || plannedAction == actionName) &&
             plan.status in setOf("due", "planned") && !plan.dueAt.isAfter(now) &&
-            matchesChosenWorldActivity(plan, action, args) &&
-            (plan.targetCharacterId.isBlank() || when (action) {
+            matchesChosenWorldActivity(plan, actionName, args) &&
+            (plan.targetCharacterId.isBlank() || when (actionName) {
                 "send_character_message", "digital_world_action" ->
                     args?.optString("targetCharacterId") == plan.targetCharacterId
                 else -> false
             }) &&
-            (plan.targetResidentId.isBlank() || (action == "digital_world_action" &&
+            (plan.targetResidentId.isBlank() || (actionName == "digital_world_action" &&
                 args?.optString("worldAction") == "interact_resident" &&
                 args?.optString("itemId") == plan.targetResidentId)) &&
-            (plan.locationCode.isBlank() || action != "digital_world_action" ||
+            (plan.locationCode.isBlank() || actionName != "digital_world_action" ||
                 args?.optString("worldAction") != "visit_public_place" ||
                 (args?.optString("locationCode").orEmpty()
                     .ifBlank { args?.optString("location").orEmpty() } == plan.locationCode))
+    }
+
+    /** A due concern check wakes a decision. A plain observation may use that
+     * wake as context, but it cannot settle or inherit an executable plan. */
+    internal fun screenObservationPlanId(context: Context, characterId: String, planId: String,
+        args: JSONObject, now: Instant = Instant.now()): String {
+        if (planId.isBlank() || args.optBoolean("sendToChat") || args.optBoolean("saveToAlbum")) return planId
+        val wake = plans(context, characterId).firstOrNull { it.id == planId } ?: return planId
+        return if (wake.isConcernCheck() && wake.status in setOf("planned", "due") &&
+            !wake.dueAt.isAfter(now) && wake.concernStillOpen(now)) "" else planId
+    }
 
     /** Compare only explicit structured activity identities, never infer a goal from its title.
      * A scheduled discussion/continuation cannot be completed by greeting the same person. */
@@ -975,10 +989,13 @@ object RoleDayScheduleStore {
         plans(context, characterId).filter { it.concernStillOpen(now) &&
             (it.status == "due" || it.status == "planned" && !it.dueAt.isAfter(now)) }
             .joinToString("\n") {
+                if (it.isConcernCheck()) {
+                    val focus = it.title.substringAfter(" · ")
+                    return@joinToString "到点回看挂心 threadId=${it.concernId}；在意的是：$focus。" +
+                        "根据当前事实决定是否继续关注；想先看一眼主屏可按授权调用 capture_screen(args={})。" +
+                        "若选择的动作是为了跟进这份挂心，用 concernId 引用上面的 threadId。"
+                }
                 "待处理的本人日程 planId=${it.id}；原定活动：${it.title}；本人缘由：${it.intent}；时间：${it.dueAt}；" +
-                    (if (it.recoveryConcernCheck) "这是执行器保底复查机会，不是本人已选定的行动。依据实际效果重新决定。"
-                    else if (it.isConcernCheck()) "这是本人安排的回看。结合实际反馈决定主动联系、采取行动、稍后再看或留出空间；这次回看只确认自己重新感知过。"
-                    else "") +
                     "关联意愿：${it.motiveId.ifBlank { "独立日程" }}；关联挂心：${it.concernId.ifBlank { "无" }}；" +
                     "关联约定：${it.commitmentTaskId.ifBlank { "无" }}；" +
                     "相关人物：${it.targetCharacterId.ifBlank { it.targetResidentId.ifBlank { "无" } }}；" +
@@ -998,7 +1015,8 @@ object RoleDayScheduleStore {
                             "文字内容等非身份参数可由本人调整。出发、到场等准备动作不附本项 planId。" else "") +
                     (if (it.locationCode.isNotBlank() && it.activityAction == "digital_world_action")
                         "与居民当面交流须先在约定地点；回执按真实会面地点核验，不能以参数声称到场。若决定换地点，取消原项并另行安排。" else "") +
-                    "想做就执行真实工具并把 planId 放入同一次最终动作 args；只有成功回执才算完成。" +
+                    "仅执行原日程的最终动作时，在动作 args 填入该 planId；只有成功回执才算完成。" +
+                    "为判断下一步临时查证时使用独立工具参数，例如获准后单独调用 capture_screen(args={}) 获取当前主屏。" +
                     "主动消息是正常沟通；横幅和提示音由用户的通知设置控制。学习、忙碌、未回复本身不表示拒绝联系，也不自动取消已接受的监督提醒；依据原计划、明确调整或拒绝、实际权限和新事实决定执行、改期或取消，不机械打卡。" +
                     "改期调用 reschedule_personal_activity，放弃调用 cancel_personal_activity；" +
                     "仅想一想、聊天、失败、没有证据都不能冒充完成。"
@@ -1106,11 +1124,11 @@ class RoleScheduleWakeWorker(context: Context, params: WorkerParameters) :
         // successful handoff: that second worker can be skipped or delayed while
         // the appointment appears "due" with no model request at all.
         val trigger = if (plan.recoveryConcernCheck)
-            "休眠交接补查：回看挂心 threadId=${plan.concernId}，依据真实反馈决定是否继续关注；不是必须发送消息。"
+            "回看休眠前仍在挂心的事 threadId=${plan.concernId}；根据新的反馈决定下一步。"
         else if (plan.quickConcernCheck)
             "本人主动关心到点：回看挂心 threadId=${plan.concernId}，结合对方原话、真实关系和上一轮反馈，再决定是否主动联系、观察或稍后回来。"
         else if (plan.isConcernCheck())
-            "本人日程到点：回看挂心 threadId=${plan.concernId}；看新的原话、状态与行动回执，自己选择是否继续"
+            "到了回看挂心的时候 threadId=${plan.concernId}；看新的原话、状态与行动回执，自己选择是否继续"
         else "本人日程到点：${plan.title.take(80)}；请自行决定真实执行、改期或放弃"
         return try {
             // A user chat/call already owns this role's next decision. Check
@@ -1196,7 +1214,7 @@ internal fun duplicatesScheduledReminder(plan: RoleDayPlan, task: CommitmentTask
     // commitment wakes the SAME character decision, which can then choose
     // allowed observation and dialogue in that turn. A distinct life activity,
     // recipient or place must keep its own independent schedule.
-    if (plan.activityAction !in setOf(
+    if (CapabilityRegistry.scheduledActionName(plan.activityAction) !in setOf(
             "", "send_private_message", "summon_lulu", "start_call", "capture_screen",
         ) || plan.motiveId.isNotBlank() ||
         plan.targetCharacterId.isNotBlank() || plan.targetResidentId.isNotBlank() ||
