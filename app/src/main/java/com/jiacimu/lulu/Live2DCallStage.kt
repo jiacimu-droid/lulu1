@@ -33,6 +33,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -121,6 +122,7 @@ internal fun Live2DCallStage(characterId: String, modelUrl: String, speaking: Bo
             WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_ARRAY_BUFFER)
     }
     val rendererReady = remember(context, characterId, modelUrl) { mutableStateOf(false) }
+    val restoreRequest = remember(context, characterId, modelUrl) { mutableIntStateOf(0) }
     val stage = remember(context, characterId, modelUrl) {
         createLive2DWebView(
             context, characterId, modelUrl, framingMode, nativeMirrorEnabled,
@@ -130,17 +132,18 @@ internal fun Live2DCallStage(characterId: String, modelUrl: String, speaking: Bo
                 }
             },
         ) { phase, detail ->
-            if (phase == "ready") rendererReady.value = true
-            else if (phase == "fatal") rendererReady.value = false
-            statusReceiver.value(phase, detail)
+            if (phase == "restore-call-playback") {
+                if (currentCallId.value.isNotBlank()) restoreRequest.intValue++
+            } else {
+                if (phase == "ready") rendererReady.value = true
+                else if (phase == "fatal") rendererReady.value = false
+                statusReceiver.value(phase, detail)
+            }
         }
     }
-    // On a new WebView, restore its authored score BEFORE replaying the
-    // current audio start. Otherwise the playback event may run against an
-    // empty score, leaving only coarse lip-sync after video re-entry.
-    val appliedCueRevision = remember(stage) {
-        androidx.compose.runtime.mutableIntStateOf(0)
-    }
+    var appliedCueRevision by remember(stage, callId) { mutableIntStateOf(0) }
+    var handledRestoreRequest by remember(stage, callId) { mutableIntStateOf(0) }
+    var syncedCallPlayback by remember(stage, callId) { mutableStateOf(false) }
     val stageAlive = remember(stage) { java.util.concurrent.atomic.AtomicBoolean(true) }
     LaunchedEffect(stage) { webViewReceiver.value?.invoke(stage) }
     // Keep one stable AndroidView parent. VirtualDisplay presentation temporarily
@@ -426,24 +429,7 @@ internal fun Live2DCallStage(characterId: String, modelUrl: String, speaking: Bo
             null,
         )
     }
-    LaunchedEffect(stage, callId, playbackEvent.revision, rendererReady.value,
-        previewRevision, appliedCueRevision.intValue) {
-        // A rebuilt renderer must apply this call's chosen score before
-        // replaying the still-audible TTS fragment. It is NOT another call.
-        // Both JavaScript evaluations queue on this same WebView main thread.
-        if (rendererReady.value &&
-            (previewRevision <= 0 || appliedCueRevision.intValue == previewRevision) &&
-            callId.isNotBlank() && playbackEvent.callId == callId &&
-            playbackEvent.characterId == characterId) {
-            val phase = playbackEvent.phase.name.lowercase(java.util.Locale.ROOT)
-            stage.evaluateJavascript(
-                "window.LuluLive2D && window.LuluLive2D.onPlaybackEvent(" +
-                    JSONObject.quote(phase) + ", " + playbackEvent.segmentIndex +
-                    ", " + playbackEvent.visualSequence + ", " + JSONObject.quote(playbackEvent.segmentId) + ")", null,
-            )
-        }
-    }
-    LaunchedEffect(stage, playbackPosition, rendererReady.value) {
+    LaunchedEffect(stage, callId, playbackPosition, rendererReady.value) {
         if (rendererReady.value && playbackPosition.callId == callId &&
             playbackPosition.characterId == characterId && playbackPosition.elapsedMs > 0) {
             stage.evaluateJavascript("window.LuluLive2D && window.LuluLive2D.audioPosition(" +
@@ -451,11 +437,21 @@ internal fun Live2DCallStage(characterId: String, modelUrl: String, speaking: Bo
                 JSONObject.quote(playbackPosition.segmentId) + ",${playbackPosition.elapsedMs})", null)
         }
     }
-    // A visual cue can arrive while the Cubism model is still loading.
-    // Replay it once the actual renderer becomes ready instead of losing the
-    // requested expression (e.g. the wolf's star eyes) in a JS no-op.
-    LaunchedEffect(stage, previewRevision, rendererReady.value) {
-        if (rendererReady.value && previewRevision > 0) {
+    LaunchedEffect(stage, callId, playbackEvent.revision, previewRevision, rendererReady.value,
+        restoreRequest.intValue) {
+        if (!rendererReady.value) return@LaunchedEffect
+        val event = Live2DSpeechTimeline.events.value.takeIf {
+            callId.isNotBlank() && it.callId == callId && it.characterId == characterId
+        }
+        val elapsedMs = Live2DSpeechTimeline.position.value.takeIf {
+            event != null && event.phase == Live2DSpeechTimeline.Phase.Playing &&
+                it.callId == callId && it.characterId == characterId && it.utteranceId == event.utteranceId
+        }?.elapsedMs ?: 0L
+        val restoring = callId.isNotBlank() && (handledRestoreRequest != restoreRequest.intValue ||
+            (!syncedCallPlayback && event != null))
+        val cueChanged = appliedCueRevision != previewRevision
+        val cue = if (previewRevision > 0 && (cueChanged || restoring) &&
+            (!restoring || !previewImmediate)) {
             val cue = JSONObject().put("visualSequence", previewRevision)
             fun angles(yaw: Float?, pitch: Float?, roll: Float?) = JSONObject().also { values ->
                 yaw?.let { values.put("yaw", it.toDouble()) }
@@ -518,17 +514,29 @@ internal fun Live2DCallStage(characterId: String, modelUrl: String, speaking: Bo
                 }
                 cue.put("beats", beats)
             }
-            // One decision crosses the bridge atomically. Starting a new cue
-            // also cancels old, unplayed beats, including an expression-only turn.
-            if (cue.length() > 0) {
-                stage.evaluateJavascript(
-                    "window.LuluLive2D && window.LuluLive2D.perform($cue, $previewImmediate)", null,
-                )
-                // Unblock the real audio event only once this exact score has
-                // been dispatched to the re-created JavaScript stage.
-                appliedCueRevision.intValue = previewRevision
+            cue
+        } else null
+        // Register the score and the real audio position in the same JS task.
+        // A hidden or re-created WebView can no longer lose one half of the pair.
+        val phase = event?.phase?.name?.lowercase(java.util.Locale.ROOT) ?: "idle"
+        val playback = JSONObject.quote(phase) + ",${event?.segmentIndex ?: 0}," +
+            "${event?.visualSequence ?: 0}," + JSONObject.quote(event?.segmentId.orEmpty()) +
+            ",$elapsedMs"
+        val script = buildString {
+            append("if (window.LuluLive2D) {")
+            if (restoring) {
+                append("window.LuluLive2D.restoreCallPlayback($cue,$playback);")
+                append("if (window.__luluStageState) window.LuluLive2D.update(window.__luluStageState);")
+            } else {
+                if (cue != null) append("window.LuluLive2D.perform($cue,$previewImmediate);")
+                if (event != null) append("window.LuluLive2D.onPlaybackEvent($playback);")
             }
+            append("}")
         }
+        stage.evaluateJavascript(script, null)
+        appliedCueRevision = previewRevision
+        handledRestoreRequest = restoreRequest.intValue
+        syncedCallPlayback = callId.isNotBlank()
     }
     // Do not saturate WebView's main thread with high-frequency audio
     // amplitude callbacks while it is rendering and encoding video frames.

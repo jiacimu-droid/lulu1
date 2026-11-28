@@ -158,8 +158,8 @@ class Live2DVisualActionBusTest {
             assertEquals(1400, planned.last().atMs)
             assertEquals(0.55f, planned.last().face?.values?.get("eyeOpen"))
             assertFalse(planned.last().face?.values?.containsKey("squint") == true)
-            // A precise gesture can be bound only by the SAME visible role,
-            // call and original decision. Unmatched quotes never play early.
+            // A precise gesture belongs to the same role, call and original
+            // decision. Binding audio still works while the stage is detached.
             assertTrue(Live2DVisualActionBus.publish(context, role, call,
                 JSONObject().put("beats", org.json.JSONArray()
                     .put(JSONObject().put("anchor", "后来呢")
@@ -171,6 +171,8 @@ class Live2DVisualActionBusTest {
                 role, call, sourceSeq - 1, mapOf("后来呢" to 1)))
             assertEquals(0L, Live2DVisualActionBus.bindSpeechAnchors(
                 role, "other-call", sourceSeq, mapOf("后来呢" to 1)))
+            Live2DVisualActionBus.stageDetached(role, call)
+            assertFalse(Live2DVisualActionBus.isStageVisible(role, call))
             val boundSeq = Live2DVisualActionBus.bindSpeechAnchors(
                 role, call, sourceSeq, mapOf("后来呢" to 1))
             assertTrue(boundSeq > sourceSeq)
@@ -178,6 +180,7 @@ class Live2DVisualActionBusTest {
             assertEquals(1, Live2DVisualActionBus.cues.value[role]!!.beats[0].segmentIndex)
             assertEquals(0L, Live2DVisualActionBus.bindSpeechAnchors(
                 role, call, sourceSeq, mapOf("后来呢" to 1)))
+            Live2DVisualActionBus.stageReady(role, call)
             // Ordinary conversation can choose a compact performance in the
             // SAME reply. Generated channels still pass the exact rig gate.
             Live2DVisualActionBus.stageParameters(role, call,

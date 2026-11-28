@@ -115,7 +115,7 @@ let mouth = 0
 let pcmAvailable = false
 let listening = false
 let thinking = false
-let paused = false
+let paused = document.hidden
 // Simulated body rhythm is separate from emotional expression choreography.
 let physicalState = { energy: 78, sleepPressure: 22 }
 function setBodyState(next) {
@@ -1064,7 +1064,7 @@ function activatePendingSpeechMoment() {
   if (parts?.body) body(parts.body)
   if (parts?.face) face(parts.face)
 }
-function onPlaybackEvent(phase, segmentIndex = 0, eventVisualSequence = 0, segmentId = '') {
+function onPlaybackEvent(phase, segmentIndex = 0, eventVisualSequence = 0, segmentId = '', elapsedMs = 0, restoring = false) {
   if (phase === 'playing') {
     // A hidden stage discarded its visual score. Background TTS callbacks
     // may still arrive, but must not arm mouth/motion until a new visible cue.
@@ -1111,9 +1111,16 @@ function onPlaybackEvent(phase, segmentIndex = 0, eventVisualSequence = 0, segme
           const selected = scoredBeats.filter(beat =>
             (beat.segmentIndex ?? 0) === audioSegmentIndex &&
               (!beat.segmentId || beat.segmentId === audioSegmentId))
-          performanceRuntime.schedule(selected)
+          // On re-entry, catch up to the audible fragment without starting
+          // a burst of beats that would have run while the stage was hidden.
+          const due = restoring ? selected.filter(beat => beat.atMs <= elapsedMs &&
+            (!beat.durationMs || elapsedMs - beat.atMs < beat.durationMs)).at(-1) : null
+          const remaining = restoring
+            ? selected.filter(beat => beat.atMs === due?.atMs || beat.atMs > elapsedMs)
+            : selected
+          performanceRuntime.schedule(remaining)
           performanceRuntime.startSpeech()
-          if (segmentId) performanceRuntime.audioPosition(0)
+          if (segmentId || restoring || elapsedMs > 0) performanceRuntime.audioPosition(elapsedMs)
         }
       }
     }
@@ -1243,6 +1250,35 @@ function onPlaybackEvent(phase, segmentIndex = 0, eventVisualSequence = 0, segme
     motion(postSpeechKiss.group, postSpeechKiss.index, true, 'character',
       postSpeechKiss.options)
   }
+}
+// Only Android's current playback snapshot can re-arm a hidden call.
+function restoreCallPlayback(cue, phase, segmentIndex, sequence, segmentId, elapsedMs) {
+  if (paused || !model) return
+  playing = false
+  audioVisualSequence = 0
+  audioSegmentIndex = 0
+  audioSegmentId = ''
+  scoreVisualSequence = 0
+  scoredBeats = []
+  pendingSpeechParts = null
+  pendingExpressionName = null
+  pendingPostSpeechKiss = null
+  performanceRuntime.stopSpeech()
+  clearSpeechMoment({ cancelKiss: true })
+  finalizedAudio = sequence > 0 && (phase === 'finished' || phase === 'interrupted')
+    ? { sequence, segmentIndex, interrupted: phase === 'interrupted' } : null
+  if (cue && cue.visualSequence >= sequence &&
+      !(phase === 'interrupted' && cue.visualSequence === sequence)) {
+    // The opening gesture belongs to the beginning of the turn. Retain only
+    // its segmented score after that point or in the gap between spoken parts.
+    const pastOpening = cue.visualSequence === sequence &&
+      (phase === 'finished' || segmentIndex > 0)
+    perform(pastOpening ? { visualSequence: cue.visualSequence, beats: cue.beats } : cue)
+  }
+  // Even a reply without a score must keep its mouth gated by actual audio.
+  if (phase === 'playing')
+    onPlaybackEvent(phase, segmentIndex, sequence, segmentId, elapsedMs, true)
+  preciseSpeechOwnership = true
 }
 function audioPosition(sequence, segmentIndex, segmentId, elapsedMs) {
   if (sequence !== audioVisualSequence || segmentIndex !== audioSegmentIndex ||
@@ -1848,8 +1884,6 @@ function setPaused(value) {
     tactileContact = null
     clearTouchCompanion()
   }
-  // If a versioned fragment is still audible, its PCM mouth may continue
-  // after visibility returns; the discarded choreography never restarts.
   if (app) { if (paused) app.ticker.stop(); else app.ticker.start() }
 }
 // The same exp3 may be selected again in the next spoken segment while
@@ -2186,7 +2220,11 @@ function motion(group, index, immediatePreview = false, source = 'character', op
     }
   }).catch(reportMotionFailure)
 }
-document.addEventListener('visibilitychange', () => setPaused(document.hidden))
+document.addEventListener('visibilitychange', () => {
+  const wasPaused = paused
+  setPaused(document.hidden)
+  if (wasPaused && !paused) notify('restore-call-playback')
+})
 function face(target, immediatePreview = false) {
   if (!model || !target || typeof target !== 'object') return
   if (!playing && !immediatePreview) {
@@ -2244,7 +2282,7 @@ function head(target, immediatePreview = false) {
   // imported model's authored idle/motion instead of oscillating forever.
   headRequestEndAt = Date.now() + 2800
 }
-window.LuluLive2D = { load, update, onPlaybackEvent, audioPosition, setPaused, perform, expression, motion, head, face, body, choreography, touch, setViewport, setPresentationMode, captureNativeFrame, setFramingMode, setNativeStreaming, setBodyState, setTouchCalibration, setCalibrationMode, calibrateTouch, clearTouchCalibration, setCalibrationSelection, resizeCalibrationZone }
+window.LuluLive2D = { load, update, onPlaybackEvent, restoreCallPlayback, audioPosition, setPaused, perform, expression, motion, head, face, body, choreography, touch, setViewport, setPresentationMode, captureNativeFrame, setFramingMode, setNativeStreaming, setBodyState, setTouchCalibration, setCalibrationMode, calibrateTouch, clearTouchCalibration, setCalibrationSelection, resizeCalibrationZone }
 if (window.__luluNativeViewport) {
   setViewport(window.__luluNativeViewport.width, window.__luluNativeViewport.height)
 }

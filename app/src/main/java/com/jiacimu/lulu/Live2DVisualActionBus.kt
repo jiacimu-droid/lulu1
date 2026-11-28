@@ -528,8 +528,8 @@ internal object Live2DVisualActionBus {
     fun bindSpeechAnchors(characterId: String, callId: String, expectedSequence: Long,
         segmentForAnchor: Map<String, Int>): Long {
         val cue = mutableCues.value[characterId] ?: return 0L
-        if (visibleStages[characterId] != callId || cue.callId != callId ||
-            cue.sequence != expectedSequence) return 0L
+        // A detached renderer can rejoin this same call while the bound speech plays.
+        if (cue.callId != callId || cue.sequence != expectedSequence) return 0L
         if (cue.beats.none { it.anchor != null }) return expectedSequence
         val aligned = cue.beats.mapNotNull { beat ->
             val index = beat.anchor?.let(segmentForAnchor::get)
