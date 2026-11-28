@@ -1045,7 +1045,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1926
+        "line": 1937
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
@@ -7337,19 +7337,19 @@
     "publishVisibleProgress": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1638
+        "line": 1649
       }
     ],
     "consumeEvent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1650
+        "line": 1661
       }
     ],
     "LuluAiServices": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1916
+        "line": 1927
       }
     ],
     "addStreamingUsageWhenSupported": [
@@ -31810,8 +31810,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreenOptimized.kt",
-      "lines": 590,
-      "sha256": "dda021d422b284763687b7f93852c62dbb01755c0fedf7240738de118a08ea6d",
+      "lines": 591,
+      "sha256": "9987c5fc1edf9e517e1780aeb6571e9d1239b88939629e0c0715a885f653dee2",
       "symbols": [
         {
           "name": "OptimizedPerformanceFeatureScreen",
@@ -33611,8 +33611,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-      "lines": 1934,
-      "sha256": "ddee1f96cb4bd01e9774dd2bfd77ca22e6fcfef82fff745c18aaa6c51c1cdc53",
+      "lines": 1945,
+      "sha256": "82a64f80f78988106a9c1dea37a351ef98e10f6e070f3783eb4b91bab24be721",
       "symbols": [
         {
           "name": "ApiConfiguration",
@@ -33728,19 +33728,19 @@
         },
         {
           "name": "publishVisibleProgress",
-          "line": 1638
+          "line": 1649
         },
         {
           "name": "consumeEvent",
-          "line": 1650
+          "line": 1661
         },
         {
           "name": "LuluAiServices",
-          "line": 1916
+          "line": 1927
         },
         {
           "name": "initialize",
-          "line": 1926
+          "line": 1937
         }
       ]
     },
