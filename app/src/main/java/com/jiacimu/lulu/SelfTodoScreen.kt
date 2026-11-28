@@ -44,6 +44,8 @@ internal data class LegacySelfTodo(
     val updatedAt: Long,
 )
 
+internal const val DAILY_TIMETABLE_TITLE = "每日时间表"
+
 internal enum class TodoRepeat { ONCE, DAILY, WEEKLY }
 internal data class TodoCompletion(val date: LocalDate, val completedAt: Long)
 internal data class TodoTask(
@@ -443,7 +445,7 @@ internal fun SelfTodoScreen(
                     Text(
                         when {
                             showingHistory -> "已完成"
-                            showingRoutine -> "每日作息"
+                            showingRoutine -> DAILY_TIMETABLE_TITLE
                             else -> "所行"
                         },
                         fontWeight = FontWeight.Bold, fontSize = 20.sp,
@@ -467,7 +469,7 @@ internal fun SelfTodoScreen(
         },
         floatingActionButton = {
             if (!showingHistory && tasks != null) TodoAddButton(
-                label = if (showingRoutine) "添加作息" else "写一件事",
+                label = if (showingRoutine) "添加安排" else "写一件事",
                 onClick = { addItem() },
             )
         },
@@ -502,7 +504,7 @@ internal fun SelfTodoScreen(
                         val checked = routineToday.count { row ->
                             row.task.completions.any { it.date == today }
                         }
-                        TodoListHeading("今日作息", "$checked/${routineToday.size} 已完成")
+                        TodoListHeading("今日安排", "$checked/${routineToday.size} 已完成")
                     } else {
                         TodoListHeading("待办清单", "${ordinaryPending.size} 件未完成")
                     }
@@ -545,7 +547,7 @@ internal fun SelfTodoScreen(
                 }
             } else if (tasks != null) {
                 item(key = "history_heading", contentType = { "heading" }) {
-                    TodoListHeading(if (showingRoutine) "作息完成记录" else "待办完成记录", "${completed.size} 件")
+                    TodoListHeading(if (showingRoutine) "日程完成记录" else "待办完成记录", "${completed.size} 件")
                 }
                 if (completed.isEmpty()) {
                     item(key = "history_empty", contentType = { "empty" }) { TodoEmptyState(history = true) }

@@ -176,7 +176,7 @@ internal fun TodoScheduleLink(onClick: () -> Unit) {
         ) {
             Icon(Icons.Outlined.EventRepeat, null, Modifier.size(22.dp), tint = TodoInk.violet)
             Column(Modifier.weight(1f)) {
-                Text("每日作息", color = TodoInk.title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text(DAILY_TIMETABLE_TITLE, color = TodoInk.title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 Text("每天固定时段的安排", color = TodoInk.violet, fontSize = 12.sp)
             }
             Icon(Icons.Outlined.ArrowForward, null, Modifier.size(17.dp), tint = TodoInk.violet)
@@ -261,7 +261,7 @@ internal fun TodoTaskCard(
                     )
                 }
                 IconButton(onClick = onEdit, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Outlined.ArrowForward, if (task.isDailyRoutine) "编辑作息" else "编辑待办",
+                    Icon(Icons.Outlined.ArrowForward, if (task.isDailyRoutine) "编辑安排" else "编辑待办",
                         modifier = Modifier.size(16.dp), tint = TodoInk.secondary)
                 }
             }
@@ -322,7 +322,7 @@ internal fun TodoEmptyState(history: Boolean, routine: Boolean = false, onAdd: (
         Text(
             when {
                 history -> "还没有完成记录"
-                routine -> "还没有设置每日作息"
+                routine -> "还没有固定时间的安排"
                 else -> "暂无待办"
             },
             fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = TodoInk.title)
@@ -334,7 +334,7 @@ internal fun TodoEmptyState(history: Boolean, routine: Boolean = false, onAdd: (
                 shape = RoundedCornerShape(15.dp)) {
                 Icon(Icons.Outlined.Add, null, Modifier.size(17.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(if (routine) "添加作息" else "记下一件事")
+                Text(if (routine) "添加安排" else "记下一件事")
             }
         }
     }

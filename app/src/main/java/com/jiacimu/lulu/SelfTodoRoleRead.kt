@@ -136,7 +136,7 @@ internal object SelfTodoRoleRead {
     private fun StringBuilder.appendTodayItems(entries: List<TodoOccurrence>) {
         val (routine, todos) = entries.partition { it.task.isDailyRoutine }
         if (routine.isNotEmpty()) {
-            appendLine("今天的作息：")
+            appendLine("今天的固定时间安排：")
             routine.forEach { (task) -> appendLine("- ${task.title}（${task.timeLabel()}）") }
         }
         if (todos.isNotEmpty()) {

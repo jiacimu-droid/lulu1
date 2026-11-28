@@ -276,9 +276,9 @@ fun SelfPrefaceScreen(
     }
     BackHandler(enabled = overview) { onBack() }
 
-    if (!overview && (area == "所行" || area == "每日作息")) {
+    if (!overview && (area == "所行" || area == DAILY_TIMETABLE_TITLE)) {
         SelfTodoScreen(
-            startInRoutine = area == "每日作息",
+            startInRoutine = area == DAILY_TIMETABLE_TITLE,
             onBack = { overview = true },
             onOpenCountdown = {
                 // Reuse the existing self-owned timer. An ongoing session keeps
@@ -441,7 +441,7 @@ fun SelfPrefaceScreen(
                     SelfPrefaceCategory("所行", "待办 · 目标 · 行动", Icons.Outlined.CheckCircleOutline,
                         Modifier.weight(1f)) { area = "所行"; overview = false }
                 }
-                TodoScheduleLink(onClick = { area = "每日作息"; overview = false })
+                TodoScheduleLink(onClick = { area = DAILY_TIMETABLE_TITLE; overview = false })
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     onClick = { pomodoroOpen = true },
