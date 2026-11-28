@@ -79,6 +79,41 @@ class CharacterUnfinishedActionContextTest {
         MemoryTestEnvironment.release()
     }
 
+    @Test fun dueConcernWakeAllowsIndependentObservationWithoutSettlingAnAppointment() {
+        val plannedAt = now.minusSeconds(120)
+        val wake = RoleDayScheduleStore.arrange(context, role, "回看挂心", "我想再了解这件事", now,
+            now = plannedAt, concernId = concernId, selfInitiated = true)
+        val appointment = RoleDayScheduleStore.arrange(context, role, "定时查看屏幕", "想在约定时间观察一次",
+            now.plusSeconds(300), now = plannedAt, activityAction = "capture_screen")
+        val screenArgs = JSONObject().put("planId", wake.id)
+        fun screenPlanId(at: Instant = now, args: JSONObject = screenArgs) =
+            RoleDayScheduleStore.screenObservationPlanId(context, role, wake.id, args, at)
+
+        try {
+            val dueContext = RoleDayScheduleStore.dueContext(context, role, now)
+            assertTrue(dueContext, dueContext.contains("threadId=$concernId"))
+            assertFalse(dueContext, dueContext.contains(wake.id))
+            val futureContext = RoleDayScheduleStore.plannedContext(context, role, now)
+            assertFalse(futureContext, futureContext.contains(wake.id))
+            assertTrue(futureContext, futureContext.contains(appointment.id))
+            assertEquals("", screenPlanId())
+            assertEquals(wake.id, screenPlanId(at = now.minusSeconds(1)))
+            assertEquals(wake.id, screenPlanId(args = JSONObject().put("sendToChat", true)))
+            assertEquals(wake.id, screenPlanId(args = JSONObject().put("saveToAlbum", true)))
+            assertEquals(wake.id, RoleDayScheduleStore.screenObservationPlanId(
+                context, "another-role", wake.id, screenArgs, now))
+            assertEquals(appointment.id, RoleDayScheduleStore.screenObservationPlanId(
+                context, role, appointment.id, JSONObject(), now))
+            assertFalse(RoleDayScheduleStore.canBegin(context, role, appointment.id,
+                "capture_screen", JSONObject(), now))
+            assertFalse(RoleDayScheduleStore.canComplete(wake, role, "send_private_message", "message-id", now))
+            assertTrue(RoleDayScheduleStore.cancel(context, role, wake.id, "结束这次回看"))
+            assertEquals(wake.id, screenPlanId())
+        } finally {
+            RoleDayScheduleStore.clearCharacter(context, role)
+        }
+    }
+
     @Test fun oldConcernsFailedResearchCuriosityGoalsAndHeldSharesAllReachTheFirstDecision() {
         val research = CharacterLearningAgenda.start(role, JSONObject().put("topic", "表达方法")
             .put("question", "怎样让表达更有自己的特点").put("sourceEvidenceId", origin), now.minusSeconds(7200))

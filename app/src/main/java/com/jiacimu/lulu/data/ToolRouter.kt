@@ -235,12 +235,19 @@ object ToolRouter {
             )?.let { return@withLock rejected(it, "waiting_user") }
             // A future plan does not grant extra permissions; reject the wrong role, time
             // or tool before producing side effects, including Android phone tools.
-            val scheduledPlanId = args.optString("planId")
+            val requestedPlanId = args.optString("planId")
+            val screenObservation = name == "capture_screen" || name == "read_screen"
+            val scheduledPlanId = if (screenObservation && expectedPlanDueAt == null)
+                RoleDayScheduleStore.screenObservationPlanId(context, characterId, requestedPlanId, args)
+            else requestedPlanId
             if (scheduledPlanId.isNotBlank() &&
                 name !in setOf("reschedule_personal_activity", "cancel_personal_activity") &&
                 !RoleDayScheduleStore.canBegin(context, characterId, scheduledPlanId, name, args,
                     expectedDueAt = expectedPlanDueAt))
-                return@withLock rejected("这项日程已取消、未到期或所选工具与原计划不符")
+                return@withLock rejected(if (screenObservation)
+                    "本次看屏关联的日程不能执行，本次未截图。若只是想确认现在的情况，可在现有授权下单独看一帧（capture_screen，args={}）。" +
+                        "若是履行旧约定，请先按原日程核对。"
+                else "这项日程已取消、未到期或所选工具与原计划不符")
             val goalReceiptId = "tool-$characterId-$requestId"
             CharacterLifeStore.markExecuting(characterId, intentionId, goalReceiptId, name)
             val verifiedCause = CharacterActionEvidence.resolve(characterId, causeEvidenceId)

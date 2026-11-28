@@ -217,6 +217,7 @@ object CapabilityRegistry {
         "world_invite" -> "send_world_invite"
         "game_invite" -> "send_game_invite"
         "call" -> "start_call"
+        "read_screen" -> "capture_screen"
         else -> name
     }
 
