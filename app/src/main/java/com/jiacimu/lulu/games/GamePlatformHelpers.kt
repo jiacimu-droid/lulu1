@@ -28,6 +28,7 @@ internal data class GameRoleResponse(
     val loading: Boolean = false,
     val text: String = "",
     val error: String = "",
+    val speechText: String = "",
 )
 
 internal fun requestGameRoleResponse(
@@ -64,7 +65,7 @@ internal fun requestGameRoleResponse(
             characterId = role,
             facts = facts,
             instruction = if (capturesMoment) instruction +
-                "\n用JSON对象返回，text是你真正愿意说的话，选择安静时留空。" else instruction,
+                "\n用JSON对象返回，text是你真正愿意说的话，选择安静时留空。" + (if (liveRoomId != null) "\n另填speechText，保留text原话并加入开放式音频标签。\n" + com.jiacimu.lulu.VoicePerformance.direction else "") else instruction,
             capturePrivateMoment = capturesMoment,
             source = "游戏",
             title = title,
@@ -86,7 +87,7 @@ internal fun requestGameRoleResponse(
                     role, reply, "游戏连麦", liveRoomId, turnId, facts, outward = speech,
                 )
             }
-            onState(GameRoleResponse(text = speech))
+            onState(GameRoleResponse(text = speech, speechText = if (liveRoomId != null) structured?.optString("speechText").orEmpty() else ""))
         }.onFailure { error ->
             onState(GameRoleResponse(error = error.message ?: "角色回应生成失败，请重试。"))
         }
