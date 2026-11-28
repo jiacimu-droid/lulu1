@@ -23,7 +23,7 @@ internal data class SoupGenerationSpec(
 internal object SoupGeneration {
     val tones = listOf("随机", "清汤", "红汤", "黑汤")
     val logics = listOf("随机", "本格", "变格")
-    val difficulties = listOf("随机", "中等", "较难", "进阶")
+    val difficulties = listOf("随机", "简单", "中等", "较难", "进阶")
 
     fun instruction(): String = """
         你是善于设计优秀海龟汤的原创推理故事作者，而不是聊天助手或猜题玩家。
@@ -62,6 +62,11 @@ internal object SoupGeneration {
         本格：规则与物理在现实可成立、证据公平；
         变格：允许超自然、时间异常和规则怪谈，但超现实规则必须有限、明确、
         前后一致，玩家有机会问出来。伪灵异的投影/录音/机关仍是本格，不算变格。
+        【独立难度审稿】
+        简单：一个关键误解即可解开；中等：两个至三个相互依赖的关键事实；较难：至少三条关键因果且存在可证伪的竞争假设；
+        进阶：至少四条必要因果节点、三处独立可追问的汤面证据，第二层身份、动机或时间反转必须改变第一层解释。
+        禁止把单一设备、投影、特殊规则、身份替换或单个冷知识标为进阶。难度由推理结构而不是篇幅或恐怖程度决定。
+        选黑汤时应有真实恐怖、恶意、背叛或沉重伦理冲突，不要把故事稀释为无害恶作剧、误会或设备演示；清汤提供另一种选择。
         【严格质量标准】
         1. 汤面55～160字：用具象画面、人物行为、看似不可能的结果引出至少两个
            值得追查的矛盾，并埋下至少一个低调的可追查小细节（不是无意义形容词）。
@@ -71,7 +76,7 @@ internal object SoupGeneration {
         2. 汤底180～600字：完整故事，有人物动机、时间/身份/场景因果、关键误导、
            至少一次重要认知翻转和让人回想汤面时才感到寒意或恍然大悟的落点。
            可以有多层反转，但不能为了惊吓凭空增设一个与谜面无关的凶手或鬼。
-        3. 至少三条可由玩家提问发现的不同事实节点，人物行为与结果之间有严密因果。
+        3. 至少三条可由玩家提问发现的不同事实节点（简单题可为两条），人物行为与结果之间有严密因果。
            本格不借助违背常识的技术或巧合；变格先锁规则，再从规则推出结局。
         4. 设计四级渐进提示：第一条只点调查方向，第二条指出应比较什么，
            第三条提示关键关系，第四条才接近决定性机制；均不得直接公开全汤底。
@@ -91,7 +96,7 @@ internal object SoupGeneration {
         8. 输出一份只用于内部验收的因果审稿：人物动机、行动可行性、信息传播路径、
            事件结果，每项都引用或总结汤底已明确写出的事实，不允许在审稿里偷偷
            补出新设定。再摘录两组“汤面原文片段→汤底原文片段→具体因果解释”：
-           片段必须逐字出现在相应正文里，揭示前后含义转变，不可空泛复述结局。
+           片段必须逐字出现在相应正文里，揭示前后含义转变，不可空泛复述结局。进阶必须提供至少三组独立线索证据。
            审稿信息不会展示给玩家，也不应成为猜题者可见上下文。
         【输出】严格输出一个JSON对象，不要Markdown或解释：
         {"title":"4-20字有张力的原创题名","tone":"清汤|红汤|黑汤",
@@ -195,7 +200,8 @@ internal object SoupGeneration {
             require(surface.length in 55..220 && truth.length in 180..1000)
             require(hints.size == 4 && hints.all { it.length in 8..110 } && hints.distinct().size == 4)
             require(boundaries.length in 20..450)
-            require(milestones.size in 3..5 && milestones.all { it.length in 8..140 })
+            require(milestones.size in (if (difficulty == "进阶") 4 else if (difficulty == "简单") 2 else 3)..5 && milestones.all { it.length in 8..140 } && milestones.distinct().size == milestones.size)
+            if (difficulty == "进阶") require(cluePairs.size >= 3 && cluePairs.map { it.first }.distinct().size >= 3 && cluePairs.map { it.second }.distinct().size >= 3)
             require(surface != truth && !surface.contains(truth.take(35)))
             SoupCase(
                 id = CUSTOM_CASE_ID, title = title,

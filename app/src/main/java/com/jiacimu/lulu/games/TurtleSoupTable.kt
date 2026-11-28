@@ -373,7 +373,7 @@ internal fun SoupSetup(
         if (showGeneration) {
             Text("创作一碗新汤 · 先锁定完整真相，再开始推理",
                 color = SoupTableColors.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-            Text("汤型 · 清汤／红汤／黑汤", color = SoupTableColors.muted, fontSize = 12.sp)
+            Text("汤型 · 无死亡／死亡悲剧／死亡与黑暗真相", color = SoupTableColors.muted, fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 SoupGeneration.tones.forEach { option ->
                     FilterChip(selected = generationTone == option,
