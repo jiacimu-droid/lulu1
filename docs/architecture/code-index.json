@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-28T06:03:15.457458+00:00",
-  "commit": "cdb24e81db435bf68a4fe4d64c8a080610f01069",
+  "generatedAt": "2026-11-28T06:08:30.904102+00:00",
+  "commit": "5eff2629d73d598aa6cd9e4711aca19127e5ce47",
   "branch": "main",
-  "sourceFingerprint": "72e2fe50a7b57e30201c441b7f0907cf591d4d879f81238e2329854f642a983b",
+  "sourceFingerprint": "2bcb00a8934d965c8c5b7da22c521ed92c90ae9e631bd6e773be31c68cde76fa",
   "summary": {
     "files": 1530,
     "lines": 334019,
@@ -29505,7 +29505,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
       "lines": 656,
-      "sha256": "10c8c8ccac2c966a2897818701a6db0926a545f9d1fbc2727aad7ff8aa5a8d37",
+      "sha256": "4ac11247a4acc2bf782d297497441ced965914348e59b611afbe2b8ddfce3283",
       "symbols": [
         {
           "name": "notifyCoreChanged",
