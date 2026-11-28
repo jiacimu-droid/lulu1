@@ -5479,7 +5479,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SoupGeneration.kt",
-        "line": 141
+        "line": 146
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/health/GadgetbridgeHealthStore.kt",
@@ -6435,7 +6435,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SoupGeneration.kt",
-        "line": 135
+        "line": 140
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/MiniTheaterLibrary.kt",
@@ -19253,7 +19253,7 @@
     "items": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SoupGeneration.kt",
-        "line": 142
+        "line": 147
       }
     ],
     "question": [
@@ -46399,19 +46399,19 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/SoupCuratedCases.kt",
       "lines": 108,
-      "sha256": "6e881535f70563cd55213965057bf329e14c794929b009bc938c688849221e95",
+      "sha256": "440757526d7ded3a178601099f30f7b73c717bcdea553fe8e22bbe4d85a599ec",
       "symbols": []
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/SoupExpansionCases.kt",
       "lines": 119,
-      "sha256": "be2f72cecba347700e4cab86cdde031e621acf710d2fe20f6ac573f7796e3b45",
+      "sha256": "378a7899c733f303e564744881b0960caf2b1c629cdefc62fef58f71fe69158d",
       "symbols": []
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/SoupGeneration.kt",
-      "lines": 208,
-      "sha256": "f39a17f4707757ce51b4578f727b1c8fcf372937482d72297fd183ea111b0e65",
+      "lines": 214,
+      "sha256": "32353290b424c37c2fdbefb797a38f1093c24421ed6d024745cc51b12c2d0423",
       "symbols": [
         {
           "name": "instruction",
@@ -46419,19 +46419,19 @@
         },
         {
           "name": "facts",
-          "line": 115
+          "line": 120
         },
         {
           "name": "parse",
-          "line": 135
+          "line": 140
         },
         {
           "name": "field",
-          "line": 141
+          "line": 146
         },
         {
           "name": "items",
-          "line": 142
+          "line": 147
         }
       ]
     },
@@ -46451,9 +46451,15 @@
       ]
     },
     {
+      "path": "app/src/main/java/com/jiacimu/lulu/games/SoupStoryCases.kt",
+      "lines": 168,
+      "sha256": "bf89a94fb65984ac58caad853b51cb572fb46fcec12a092137b1923b6da8bbab",
+      "symbols": []
+    },
+    {
       "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
       "lines": 527,
-      "sha256": "b8062c843dec0bd28eb0efed69ee9ee3eab10cacb6166a6f4ecff4e9e44aeee2",
+      "sha256": "f540c7de1b5080cf362134e6a395b11b889621b0c315a11fe57b796ef00acd96",
       "symbols": [
         {
           "name": "find",
@@ -46595,7 +46601,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupTable.kt",
       "lines": 502,
-      "sha256": "3f4ba73b8f7ff8febf2ffb2764b3cadadfb88a7ee617a4d6f406c560b2849aeb",
+      "sha256": "418e591d6a30711a9a37c6b434255de583bde159e2d517de51915bb8e64e7883",
       "symbols": []
     },
     {
@@ -57531,8 +57537,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/games/TurtleSoupRoomTest.kt",
-      "lines": 646,
-      "sha256": "bd4cd9a06067ce056b3719d46544cfb68e09780d6da37be211d3b65488add85b",
+      "lines": 658,
+      "sha256": "f631ecbd0ec76b51186b03ecd97f9a26a85ebf91c9daf0f7c89575836f767d59",
       "symbols": [
         {
           "name": "TurtleSoupRoomTest",
