@@ -51,9 +51,9 @@ private fun inputFailureSummary(result: JSONObject): String? {
         result.optBoolean("messageInputReadbackVerified") ->
             "已核实草稿全文，停在发送前。请查收件人和发送键的核验结果。"
         result.optBoolean("inputTextReadbackVerified") ->
-            "已核实草稿全文。后续画面或窗口核验未完成。"
-        result.optBoolean("inputDispatched") ->
-            "文字已派发，尚未读回全文。请查看目标草稿是否变化。"
+            "已核实完整草稿，但新画面不可用或窗口核验未完成；未发送或提交。"
+        result.optBoolean("inputDispatched") || result.optString("inputStage") == "input_dispatched_unverified" ->
+            "文字已派发，但未从目标输入框读回全文；未发送或提交。请查看目标草稿是否变化。"
         dispatchError == "visual_input_permission_denied" ->
             "Android 拒绝模拟按键。请检查输入注入权限。"
         dispatchError == "visual_input_target_focus_rejected" ->
