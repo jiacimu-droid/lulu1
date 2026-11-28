@@ -55,6 +55,38 @@ export function createVisualLayerRuntime({ has, read, write }) {
   let headHandoff = 0
   let bodyHandoff = 0
   let touchDominance = 0
+  let rig = null
+  const validId = id => typeof id === 'string' && id.length > 0 && id.length <= 128
+  const idList = value => Array.isArray(value)
+    ? [...new Set(value.filter(validId))].slice(0, 64) : []
+  const axes = (value, fallback) => value && typeof value === 'object'
+    ? Object.fromEntries(['yaw', 'pitch', 'roll']
+      .filter(axis => validId(value[axis])).map(axis => [axis, value[axis]]))
+    : fallback
+  function setRigProfile(value) {
+    if (!value) { rig = null; reset(); return }
+    const head = axes(value.head, Object.fromEntries(MAIN_HEAD.map(([id, axis]) => [axis, id])))
+    const body = axes(value.body, BODY_BINDINGS)
+    const face = value.face && typeof value.face === 'object'
+      ? Object.fromEntries(Object.keys(FACE_BINDINGS).map(key => [key, idList(value.face[key])])
+        .filter(([, ids]) => ids.length)) : FACE_BINDINGS
+    const brow = value.speechBrow
+    const bounded = (v, lo, hi, fallback) => Number.isFinite(v) && v >= lo && v <= hi ? v : fallback
+    rig = {
+      head: Object.entries(head).map(([axis, id]) => [id, axis]), body, face,
+      secondaryHead: idList(value.secondaryHead),
+      secondaryBody: idList(value.secondaryBody),
+      protectedOutputs: new Set(idList(value.protectedPhysicsOutputs)),
+      speechBrow: brow && typeof brow === 'object' ? {
+        threshold: bounded(brow.threshold, 0, 1, .55),
+        gain: bounded(brow.gain, 0, 2, .36),
+        max: bounded(brow.max, 0, 1, .16),
+        frequency: bounded(brow.frequency, 0, 20, 2.1),
+        rightRatio: bounded(brow.rightRatio, 0, 1, .35),
+      } : null,
+    }
+    reset()
+  }
 
   function reset() {
     headSpring.reset()
@@ -71,6 +103,11 @@ export function createVisualLayerRuntime({ has, read, write }) {
 
   function update(core, { deltaMs, head, body, face, touchReflex = null, physical = null, listening = false, thinking = false, speaking, authoredMotion = false, touchMotionActive = false, expressionActive = false, eyeShapeLocked = false, voiceLevel = null, seconds, wolf = false, deferPhysicsOutputs = false }) {
     if (!core) return
+    const mainHead = rig?.head ?? MAIN_HEAD
+    const bodyBindings = rig?.body ?? BODY_BINDINGS
+    const faceBindings = rig?.face ?? FACE_BINDINGS
+    const brow = rig ? rig.speechBrow : wolf
+      ? { threshold: .55, gain: .36, max: .16, frequency: 2.1, rightRatio: .35 } : null
     // Breathing alone looks frozen in many rigs. A few sub-degree slow
     // movements keep the body alive without ever pulling eyes off camera.
     // Touch and the character's own explicit pose take precedence.
@@ -112,9 +149,9 @@ export function createVisualLayerRuntime({ has, read, write }) {
     // Its real timeline is preserved; only small force/direction offsets are
     // composed onto that curve, rather than replacing it with a static pose.
     const jointTouch = scriptedTouch ? null : touchReflex
-    const authoredHead = authoredMotion ? Object.fromEntries(MAIN_HEAD.map(([id, axis]) =>
+    const authoredHead = authoredMotion ? Object.fromEntries(mainHead.map(([id, axis]) =>
       [axis, read(core, id) ?? 0])) : null
-    const authoredBody = authoredMotion ? Object.fromEntries(Object.entries(BODY_BINDINGS).map(([axis, id]) =>
+    const authoredBody = authoredMotion ? Object.fromEntries(Object.entries(bodyBindings).map(([axis, id]) =>
       [axis, read(core, id) ?? 0])) : null
     const headPose = headSpring.step(head || authoredHead || idleHead, deltaMs,
       !head && !authoredMotion)
@@ -152,7 +189,7 @@ export function createVisualLayerRuntime({ has, read, write }) {
     // Lower than a full second motion: enough for touch strength to be felt
     // while the matched Motion3 handles its own lead/lag and recovery.
     const detailGain = touchReflex?.impactMotion ? .19 : .13
-    for (const [id, axis] of MAIN_HEAD) {
+    for (const [id, axis] of mainHead) {
       if (!has(core, id)) continue
       if (scriptedTouch) {
         if (touchReflex) write(core, id, (authoredHead?.[axis] ?? 0) +
@@ -163,7 +200,7 @@ export function createVisualLayerRuntime({ has, read, write }) {
       const desired = headPose[axis] * (1 - touchDominance) + (reflexPose[axis] || 0)
       write(core, id, (authoredHead?.[axis] ?? 0) * (1 - headMix) + desired * headMix)
     }
-    for (const [axis, id] of Object.entries(BODY_BINDINGS)) {
+    for (const [axis, id] of Object.entries(bodyBindings)) {
       if (!has(core, id)) continue
       if (scriptedTouch) {
         if (touchReflex) write(core, id, (authoredBody?.[axis] ?? 0) +
@@ -189,7 +226,7 @@ export function createVisualLayerRuntime({ has, read, write }) {
     if (!bodyActive && secondaryBodyMix < .008) secondaryBodyMix = 0
     if (!deferPhysicsOutputs) finishPhysics(core)
 
-    for (const [key, ids] of Object.entries(FACE_BINDINGS)) {
+    for (const [key, ids] of Object.entries(faceBindings)) {
       // The exp3 was applied earlier in the Cubism frame. Even a pending
       // release of a local blink/gaze cue must not flatten its special eyes.
       if (eyeShapeLocked && AUTHORED_EYE_CHANNELS.has(key)) {
@@ -202,14 +239,14 @@ export function createVisualLayerRuntime({ has, read, write }) {
       // Only measured PCM emphasis gets a restrained one-brow lift.
       // Never infer "happy" from sound, override chosen expressions, or
       // impose one personality's mannerisms on every imported model.
-      const emphasis = wolf && speaking && Number.isFinite(voiceLevel) &&
+      const emphasis = brow && speaking && Number.isFinite(voiceLevel) &&
         !touchReflex && !authoredMotion && !expressionActive &&
         face?.browY == null && face?.browLeftY == null &&
-        face?.browRightY == null && voiceLevel > .55
-        ? Math.min(.16, (voiceLevel - .55) * .36) *
-          Math.max(0, Math.sin(seconds * 2.1)) : 0
+        face?.browRightY == null && voiceLevel > brow.threshold
+        ? Math.min(brow.max, (voiceLevel - brow.threshold) * brow.gain) *
+          Math.max(0, Math.sin(seconds * brow.frequency)) : 0
       const speechBrow = key === 'browLeftY' ? emphasis :
-        key === 'browRightY' ? emphasis * .35 : null
+        key === 'browRightY' ? emphasis * (brow?.rightRatio ?? 0) : null
       const pairedBrow = key === 'browLeftY' || key === 'browRightY'
       const bilateralBrow = pairedBrow
         ? touchReflex?.face?.browY ?? face?.browY : null
@@ -268,7 +305,7 @@ export function createVisualLayerRuntime({ has, read, write }) {
     // These optional physics channels exist in the supplied wolf CDI3.
     // An absent channel is skipped; appearance toggles are never touched.
     for (const [id, value] of Object.entries(touchReflex?.parameters || {})) {
-      if (has(core, id) && Number.isFinite(value)) write(core, id, value)
+      if (!rig?.protectedOutputs.has(id) && has(core, id) && Number.isFinite(value)) write(core, id, value)
     }
     // Unlike head yaw oscillations, the dedicated breathing rig produces
     // subtle life without destroying eye contact. Keep it on its own channel.
@@ -287,14 +324,14 @@ export function createVisualLayerRuntime({ has, read, write }) {
     // Secondary axes are authored physics outputs, not a per-frame additive
     // accumulator. Gate them on during touch; never add our own previous
     // result back each frame or the angles would grow without bound.
-    for (const id of SECONDARY_HEAD) {
-      if (has(core, id)) write(core, id, (read(core, id) ?? 0) * secondaryHeadMix)
+    for (const id of rig?.secondaryHead ?? SECONDARY_HEAD) {
+      if (!rig?.protectedOutputs.has(id) && has(core, id)) write(core, id, (read(core, id) ?? 0) * secondaryHeadMix)
     }
-    for (const id of SECONDARY_BODY) {
-      if (has(core, id)) write(core, id, (read(core, id) ?? 0) * secondaryBodyMix)
+    for (const id of rig?.secondaryBody ?? SECONDARY_BODY) {
+      if (!rig?.protectedOutputs.has(id) && has(core, id)) write(core, id, (read(core, id) ?? 0) * secondaryBodyMix)
     }
 
   }
 
-  return { update, finishPhysics, reset }
+  return { update, finishPhysics, reset, setRigProfile }
 }
