@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-28T02:56:48.548321+00:00",
-  "commit": "45bd0bf64cc4a0746f1cf79cd306d24062414713",
+  "generatedAt": "2026-11-28T02:59:34.774211+00:00",
+  "commit": "8a507c0c54c769672fe5e5a3dd0644344d1fff9c",
   "branch": "main",
-  "sourceFingerprint": "d3e077d7497a742b785845d4007564cd5d5d262ca11370ef808b5fc55864e449",
+  "sourceFingerprint": "e7ccee697fef0580df8738e9753e8ba05429e267ccef3172905e17536a309231",
   "summary": {
     "files": 1577,
-    "lines": 341593,
+    "lines": 341702,
     "symbols": 4988
   },
   "symbolIndex": {
@@ -30702,8 +30702,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluOnboardingGuideScreen.kt",
-      "lines": 766,
-      "sha256": "e4d87c626f474a8060067ec3bb3e89491bea2e0685c5038e200db8f0331f1d67",
+      "lines": 855,
+      "sha256": "9dbbd29bedba5b8c03412752fe2a4897402f594c589f1a17ef6f5a8a6b5a8767",
       "symbols": []
     },
     {
@@ -51254,8 +51254,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/LuluOnboardingGuideContentTest.kt",
-      "lines": 184,
-      "sha256": "0844e03138ef544686ec5a3ed342a313a8e158426e2c5238e328e5100e833916",
+      "lines": 204,
+      "sha256": "2e3463c928bf633819eb5c9b8278e29b4a0a4558fe1859285a86dfabb2c7c40a",
       "symbols": [
         {
           "name": "LuluOnboardingGuideContentTest",
