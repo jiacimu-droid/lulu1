@@ -5,7 +5,13 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
+@org.robolectric.annotation.Config(manifest = org.robolectric.annotation.Config.NONE, sdk = [28])
 class Live2DMotionCatalogTest {
+    private val available = (0..49).map { "LuluWolf" to it }
+    private val catalog = Live2DCatalogTestFixture.catalog(available)
+    private val entries = catalog.entries.filterKeys { it.first == "LuluWolf" }.mapKeys { it.key.second }
+
     private val realExpressions = setOf("兽耳", "吐舌", "星星眼", "流泪", "爱心眼", "耳机", "脸红", "脸黑", "麦")
     private val realTouches = setOf(
         "beast-ear:stroke", "hair:stroke", "cheek:stroke", "cheek:slap",
@@ -13,29 +19,29 @@ class Live2DMotionCatalogTest {
     )
 
     @Test fun catalogCoversWholeWolfPackExactlyOnce() {
-        assertEquals((0..49).toSet(), Live2DMotionCatalog.entries.keys)
-        assertEquals(50, Live2DMotionCatalog.entries.values.distinctBy { it.name }.size)
+        assertEquals((0..49).toSet(), entries.keys)
+        assertEquals(50, entries.values.distinctBy { it.name }.size)
     }
 
     @Test fun kissIsAnExplicitCharacterSelectableWolfMotion() {
-        val kiss = Live2DMotionCatalog.entries[48]
+        val kiss = entries[48]
         assertEquals("贴屏亲亲", kiss?.name)
         assertTrue(kiss?.fits?.contains("镜头") == true)
         assertTrue((kiss?.face?.get("pout") ?: 0f) > 0.8f)
     }
 
     @Test fun approachIsNeutralAndSeparateFromKiss() {
-        val approach = Live2DMotionCatalog.entries[49]
+        val approach = entries[49]
         assertEquals("靠近屏幕", approach?.name)
         assertTrue(approach?.fits?.contains("动作本身没有预设情绪") == true)
         assertEquals(null, approach?.expression)
         assertTrue(approach?.face?.isEmpty() == true)
-        assertTrue(Live2DMotionCatalog.entries[48]?.name != approach?.name)
-        assertTrue(Live2DMotionCatalog.describe("LuluWolf", 49)?.contains("打量") == true)
+        assertTrue(entries[48]?.name != approach?.name)
+        assertTrue(catalog.describe("LuluWolf", 49)?.contains("打量") == true)
     }
 
     @Test fun everyEntryHasUsableNameFitsAndRealReferences() {
-        for ((_, entry) in Live2DMotionCatalog.entries) {
+        for ((_, entry) in entries) {
             assertTrue(entry.name.isNotBlank())
             assertTrue(entry.fits.isNotBlank())
             // Same emotion, different clips: the fits text must say what the
@@ -49,23 +55,23 @@ class Live2DMotionCatalogTest {
     @Test fun describeNamesWolfMotionsAndPassesOthersThrough() {
         assertEquals(
             "LuluWolf#19=咯咯笑轻颤（被逗笑、忍不住噗嗤笑时；动作是下巴轻轻点动几下，躯干慢半拍跟着细颤，越笑越轻，头不机械地左右摇；神态：笑眯眯、忍笑时眼角轻弯）",
-            Live2DMotionCatalog.describe("LuluWolf", 19),
+            catalog.describe("LuluWolf", 19),
         )
         assertEquals(
             "LuluWolf#20=难过垂头（难过、低落、叹气时；动作是头慢慢垂下去停住，半天才抬回来，幅度深；配流泪；神态：眉眼低垂、嘴角下压）",
-            Live2DMotionCatalog.describe("LuluWolf", 20),
+            catalog.describe("LuluWolf", 20),
         )
-        assertNull(Live2DMotionCatalog.describe("LuluWolf", 99))
-        assertNull(Live2DMotionCatalog.describe("Lulu", 0))
+        assertNull(catalog.describe("LuluWolf", 99))
+        assertNull(catalog.describe("Lulu", 0))
     }
 
     @Test fun everydayEmotionalRepertoireStillKeepsAllOriginalMotionIdsAvailable() {
         val available = (0..49).map { "LuluWolf" to it }
-        val sections = Live2DMotionCatalog.selectionSections(available)
+        val sections = catalog.selectionSections(available)
         val primary = sections.filterNot { it.supplementary }
         assertEquals(6, primary.size)
         assertEquals(25, primary.sumOf { it.motions.size })
-        assertEquals(25, Live2DMotionCatalog.everydayIds.size)
+        assertEquals(25, catalog.everydayIds.size)
         assertEquals(50, sections.flatMap { it.motions }.distinct().size)
         assertEquals(available.toSet(), sections.flatMap { it.motions }.toSet())
         assertTrue(sections.last().supplementary)
@@ -80,7 +86,7 @@ class Live2DMotionCatalogTest {
     }
 
     @Test fun motionGuideDescribesEmotionAndStatesBeforeOptionalVariants() {
-        val guide = Live2DMotionCatalog.selectionGuide((0..49).map { "LuluWolf" to it })
+        val guide = catalog.selectionGuide((0..49).map { "LuluWolf" to it })
         assertTrue(guide.contains("情绪·开心与亲近："))
         assertTrue(guide.contains("交互·距离与注视："))
         assertTrue(guide.contains("LuluWolf#49=靠近屏幕"))
@@ -97,12 +103,12 @@ class Live2DMotionCatalogTest {
     @Test fun motionGroupingPreservesThirdPartyAndPartialModelManifest() {
         val available = listOf("Other" to 7, "LuluWolf" to 34,
             "LuluWolf" to 48, "LuluWolf" to 10)
-        val sections = Live2DMotionCatalog.selectionSections(available)
+        val sections = catalog.selectionSections(available)
         assertEquals(available.toSet(), sections.flatMap { it.motions }.toSet())
         assertTrue(sections.last().supplementary)
         assertTrue(("Other" to 7) in sections.last().motions)
         assertTrue(("LuluWolf" to 10) in sections.last().motions)
-        val unrelated = Live2DMotionCatalog.selectionGuide(listOf("Custom" to 2))
+        val unrelated = Live2DMotionCatalog.ModelCatalog().selectionGuide(listOf("Custom" to 2))
         assertTrue(unrelated.contains("Custom#2"))
         assertTrue(!unrelated.contains("LuluWolf"))
     }
@@ -110,7 +116,7 @@ class Live2DMotionCatalogTest {
     @Test fun facePresetsOnlyUseRealChannelsInRangeAndMatchTheirNotes() {
         val positive = setOf("eyeOpen", "eyeSmile", "squint", "cheekPuff", "pout")
         val channels = Live2DVisualActionBus.faceChannels.keys
-        for ((_, entry) in Live2DMotionCatalog.entries) {
+        for ((_, entry) in entries) {
             assertEquals(entry.face.isNotEmpty(), entry.faceNote != null)
             for ((key, value) in entry.face) {
                 assertTrue(key in channels)

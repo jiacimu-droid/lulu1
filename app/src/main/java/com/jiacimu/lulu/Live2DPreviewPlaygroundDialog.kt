@@ -237,7 +237,7 @@ internal fun Live2DPreviewPlaygroundContent(characterId: String, onClose: () -> 
 
     fun playMotion(group: String, index: Int, keepPanelOpen: Boolean = false) {
         previewMotion = group to index
-        val entry = if (group == "LuluWolf") Live2DMotionCatalog.entries[index] else null
+        val entry = controls.catalog.entries[group to index]
         previewExpression = entry?.expression?.let {
             Live2DVisualActionBus.resolveExpression(it, controls.expressions)
         }
@@ -449,9 +449,10 @@ internal fun Live2DPreviewPlaygroundContent(characterId: String, onClose: () -> 
                         fontSize = 12.sp)
                 }
                 if (!touchCalibrationMode) {
-                    if (("LuluWolf" to 48) in controls.motions) {
+                    val kiss = controls.catalog.kiss
+                    if (kiss != null && kiss in controls.motions) {
                         // Only the standalone playground exposes a manual kiss audition.
-                        TextButton(onClick = { playMotion("LuluWolf", 48) }) {
+                        TextButton(onClick = { playMotion(kiss.first, kiss.second) }) {
                             Text("试亲亲", color = Color(0xFFFFD5E8), fontSize = 12.sp)
                         }
                     } else {
@@ -589,7 +590,7 @@ internal fun Live2DPreviewPlaygroundContent(characterId: String, onClose: () -> 
                             // The actual 49 clips remain auditionable. Organize the
                             // first screen by feeling / speaking / body state; preserve
                             // rare directional variants under a separate expansion.
-                            Live2DMotionCatalog.selectionSections(controls.motions)
+                            controls.catalog.selectionSections(controls.motions)
                                 .forEach { section ->
                                     item {
                                         Text(section.title + " · " + section.motions.size,
@@ -601,9 +602,7 @@ internal fun Live2DPreviewPlaygroundContent(characterId: String, onClose: () -> 
                                     items(rows.size) { row ->
                                         Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                             for ((group, index) in rows[row]) {
-                                                val label = if (group == "LuluWolf") {
-                                                    Live2DMotionCatalog.entries[index]?.name ?: "$group#$index"
-                                                } else "$group#$index"
+                                                val label = controls.catalog.entries[group to index]?.name ?: "$group#$index"
                                                 Button(onClick = {
                                                     if (!comparisonMode) {
                                                         playMotion(group, index)

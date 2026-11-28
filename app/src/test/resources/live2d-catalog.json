@@ -1,0 +1,666 @@
+{
+  "schemaVersion": 1,
+  "motionGroup": "LuluWolf",
+  "motionCatalog": [
+    {
+      "index": 0,
+      "name": "点头",
+      "fits": "赞同、肯定、嗯时；动作是头上下点一次，幅度不大，很快回正",
+      "file": "m0.motion3.json"
+    },
+    {
+      "index": 1,
+      "name": "左歪头",
+      "fits": "疑惑、卖萌、歪头看你时；动作是头向左歪过去，停一会儿再回正",
+      "file": "m1.motion3.json",
+      "touch": "beast-ear:stroke"
+    },
+    {
+      "index": 2,
+      "name": "右歪头",
+      "fits": "疑惑、卖萌、歪头看你时；动作是头向右歪过去，停一会儿再回正",
+      "file": "m2.motion3.json",
+      "touch": "beast-ear:stroke"
+    },
+    {
+      "index": 3,
+      "name": "前倾",
+      "fits": "好奇、凑近听、认真听时；动作是头和上身一起向前下方探，像凑近来听",
+      "file": "m3.motion3.json",
+      "faceNote": "好奇抬眉、眼睛睁大",
+      "face": {
+        "gazeY": 0.06,
+        "eyeOpen": 1,
+        "browY": 0.28,
+        "browAngle": 0.08,
+        "smile": 0.05
+      }
+    },
+    {
+      "index": 4,
+      "name": "后仰",
+      "fits": "大笑、后仰、放松时；动作是头和上身向后仰开，像笑得往后倒",
+      "file": "m4.motion3.json",
+      "faceNote": "笑眯眯、眯起眼",
+      "face": {
+        "smile": 0.72,
+        "eyeSmile": 0.68,
+        "eyeOpen": 0.68,
+        "browY": 0.12,
+        "squint": 0.16
+      }
+    },
+    {
+      "index": 5,
+      "name": "左转头",
+      "fits": "转头看、回避时；动作是头和上身一起向左转过去，停住再回来",
+      "file": "m5.motion3.json"
+    },
+    {
+      "index": 6,
+      "name": "右转头",
+      "fits": "转头看、回避时；动作是头和上身一起向右转过去，停住再回来",
+      "file": "m6.motion3.json"
+    },
+    {
+      "index": 7,
+      "name": "连连点头",
+      "fits": "连连赞同、嗯嗯时；动作是头连着点两三下，一下比一下轻",
+      "file": "m7.motion3.json"
+    },
+    {
+      "index": 8,
+      "name": "摇头",
+      "fits": "否定、不要、不同意时；动作是头左右摇两三下，越摇越慢",
+      "file": "m8.motion3.json"
+    },
+    {
+      "index": 9,
+      "name": "受惊后缩",
+      "fits": "受惊、吓一跳、后缩时；动作是头和上身猛地向后一缩，停一下才缓回来（受惊后还回头看你用33）",
+      "file": "m9.motion3.json",
+      "faceNote": "眼睛睁大、眉毛抬起",
+      "face": {
+        "eyeOpen": 1,
+        "browY": 0.55,
+        "browAngle": 0.1
+      },
+      "touch": "cheek:slap"
+    },
+    {
+      "index": 10,
+      "name": "左探头",
+      "fits": "探头看、好奇张望时；动作是头向左侧探出去张望，停住再缩回",
+      "file": "m10.motion3.json"
+    },
+    {
+      "index": 11,
+      "name": "右探头",
+      "fits": "探头看、好奇张望时；动作是头向右侧探出去张望，停住再缩回",
+      "file": "m11.motion3.json"
+    },
+    {
+      "index": 12,
+      "name": "害羞低头",
+      "fits": "害羞、低头时；动作是头深深低下去，停一会儿才慢慢抬回",
+      "file": "m12.motion3.json",
+      "expression": "脸红",
+      "faceNote": "含笑低眼、视线偏开",
+      "face": {
+        "smile": 0.22,
+        "eyeSmile": 0.12,
+        "eyeOpen": 0.8,
+        "gazeX": 0.32,
+        "gazeY": -0.2,
+        "browY": 0.12
+      }
+    },
+    {
+      "index": 13,
+      "name": "抬下巴",
+      "fits": "得意、骄傲、哼时；动作是只把下巴高高抬起停住，身子基本不动（挺胸得意用21）",
+      "file": "m13.motion3.json",
+      "faceNote": "嘴角微扬、神态自得",
+      "face": {
+        "smile": 0.35,
+        "eyeSmile": 0.1,
+        "eyeOpen": 0.9,
+        "browY": 0.05
+      }
+    },
+    {
+      "index": 14,
+      "name": "左摇晃",
+      "fits": "摇晃、心情好、晃悠时；动作是身子带着头向左晃过去，慢慢荡回来",
+      "file": "m14.motion3.json"
+    },
+    {
+      "index": 15,
+      "name": "右摇晃",
+      "fits": "摇晃、心情好、晃悠时；动作是身子带着头向右晃过去，慢慢荡回来",
+      "file": "m15.motion3.json"
+    },
+    {
+      "index": 16,
+      "name": "好奇点动",
+      "fits": "好奇、点动、真的吗时；动作是头向前下方点动两下，还偏着头像在确认",
+      "file": "m16.motion3.json",
+      "faceNote": "好奇抬眉、眼睛睁大",
+      "face": {
+        "gazeY": 0.06,
+        "eyeOpen": 1,
+        "browY": 0.28,
+        "browAngle": 0.08,
+        "smile": 0.05
+      }
+    },
+    {
+      "index": 17,
+      "name": "开心昂头雀跃",
+      "fits": "开心、庆祝、想要欢呼时；动作是头昂起又轻快点下，躯干跟着大幅起伏几下；不是真正离地跳跃",
+      "file": "m17.motion3.json",
+      "expression": "星星眼",
+      "faceNote": "大笑容、笑眼",
+      "face": {
+        "smile": 0.8,
+        "eyeSmile": 0.55,
+        "eyeOpen": 0.86,
+        "browY": 0.22
+      }
+    },
+    {
+      "index": 18,
+      "name": "舒展换姿势",
+      "fits": "久站后舒展、放松调整站姿时；动作是上身轻轻前后舒展、稍微换重心后安稳回正，不来回摇摆",
+      "file": "m18.motion3.json"
+    },
+    {
+      "index": 19,
+      "name": "咯咯笑轻颤",
+      "fits": "被逗笑、忍不住噗嗤笑时；动作是下巴轻轻点动几下，躯干慢半拍跟着细颤，越笑越轻，头不机械地左右摇",
+      "file": "m19.motion3.json",
+      "faceNote": "笑眯眯、忍笑时眼角轻弯",
+      "face": {
+        "smile": 0.72,
+        "eyeSmile": 0.68,
+        "eyeOpen": 0.68,
+        "browY": 0.12,
+        "squint": 0.16
+      }
+    },
+    {
+      "index": 20,
+      "name": "难过垂头",
+      "fits": "难过、低落、叹气时；动作是头慢慢垂下去停住，半天才抬回来，幅度深",
+      "file": "m20.motion3.json",
+      "expression": "流泪",
+      "faceNote": "眉眼低垂、嘴角下压",
+      "face": {
+        "smile": -0.3,
+        "eyeOpen": 0.82,
+        "browY": 0.2,
+        "browForm": -0.25,
+        "browAngle": -0.35,
+        "gazeY": -0.2
+      }
+    },
+    {
+      "index": 21,
+      "name": "得意挺胸",
+      "fits": "得意、骄傲时；动作是胸口挺起来、头只微微扬起停住摆一会儿（只抬下巴用13）",
+      "file": "m21.motion3.json",
+      "faceNote": "嘴角微扬、神态自得",
+      "face": {
+        "smile": 0.35,
+        "eyeSmile": 0.1,
+        "eyeOpen": 0.9,
+        "browY": 0.05
+      }
+    },
+    {
+      "index": 22,
+      "name": "害羞转开头",
+      "fits": "害羞转头、不看你时；动作是头转开到一侧停住，半天才转回来",
+      "file": "m22.motion3.json",
+      "expression": "脸红",
+      "faceNote": "含笑低眼、视线偏开",
+      "face": {
+        "smile": 0.22,
+        "eyeSmile": 0.12,
+        "eyeOpen": 0.8,
+        "gazeX": 0.32,
+        "gazeY": -0.2,
+        "browY": 0.12
+      }
+    },
+    {
+      "index": 23,
+      "name": "惊讶一震",
+      "fits": "惊讶、诶、真的假的时；动作是整个人猛地一震，头一下抬起来又落下，很快",
+      "file": "m23.motion3.json",
+      "expression": "星星眼",
+      "faceNote": "眼睛睁大、眉毛抬起",
+      "face": {
+        "eyeOpen": 1,
+        "browY": 0.55,
+        "browAngle": 0.1
+      }
+    },
+    {
+      "index": 24,
+      "name": "困意摇晃",
+      "fits": "困了、迷迷糊糊时；动作是头慢慢左右晃，越晃越低，像要睡着",
+      "file": "m24.motion3.json",
+      "faceNote": "半闭眼、没精神",
+      "face": {
+        "eyeOpen": 0.55,
+        "gazeY": -0.2,
+        "smile": 0.05,
+        "browY": 0
+      }
+    },
+    {
+      "index": 25,
+      "name": "兴奋小抖动",
+      "fits": "兴奋、期待时；动作是头小幅度快速点动好几下，急切的样子",
+      "file": "m25.motion3.json",
+      "expression": "星星眼",
+      "faceNote": "大笑容、笑眼",
+      "face": {
+        "smile": 0.8,
+        "eyeSmile": 0.55,
+        "eyeOpen": 0.86,
+        "browY": 0.22
+      }
+    },
+    {
+      "index": 26,
+      "name": "思考抬眼",
+      "fits": "思考、琢磨、让我想想时；动作是头微微转向一侧、眼睛往上抬，停住想事情",
+      "file": "m26.motion3.json",
+      "faceNote": "视线飘开、若有所思",
+      "face": {
+        "gazeX": 0.28,
+        "gazeY": -0.12,
+        "eyeOpen": 0.82,
+        "browAngle": -0.12
+      },
+      "touch": "forehead:stroke"
+    },
+    {
+      "index": 27,
+      "name": "害羞歪头低头",
+      "fits": "娇羞、不好意思笑时；动作是头歪向一侧又低下去，停住一会儿",
+      "file": "m27.motion3.json",
+      "expression": "脸红",
+      "faceNote": "含笑低眼、视线偏开",
+      "face": {
+        "smile": 0.22,
+        "eyeSmile": 0.12,
+        "eyeOpen": 0.8,
+        "gazeX": 0.32,
+        "gazeY": -0.2,
+        "browY": 0.12
+      }
+    },
+    {
+      "index": 28,
+      "name": "温柔靠近",
+      "fits": "温柔、安慰、靠近你时；动作是上身缓缓向前微倾，头轻轻侧过来，停住看着你后温和回正",
+      "file": "m28.motion3.json",
+      "expression": "星星眼",
+      "faceNote": "温柔笑眼、注视对方",
+      "face": {
+        "smile": 0.46,
+        "eyeSmile": 0.35,
+        "eyeOpen": 0.82,
+        "browY": 0.16,
+        "gazeX": 0
+      }
+    },
+    {
+      "index": 29,
+      "name": "调皮闪躲",
+      "fits": "调皮、躲开、抓不到我时；动作是头快速向一侧闪一下又回来，连闪两下",
+      "file": "m29.motion3.json",
+      "faceNote": "俏皮笑容、视线灵动",
+      "face": {
+        "smile": 0.68,
+        "eyeSmile": 0.28,
+        "eyeOpen": 0.92,
+        "browY": 0.26,
+        "gazeX": 0.3
+      }
+    },
+    {
+      "index": 30,
+      "name": "侧倾倾听后点头",
+      "fits": "专心听完、理解后回应时；动作是头侧倾着听，最后轻轻点一下头（只侧耳听、不点头用34）",
+      "file": "m30.motion3.json",
+      "faceNote": "抬眉注视、侧倾后轻点头",
+      "face": {
+        "gazeY": 0.06,
+        "eyeOpen": 1,
+        "browY": 0.28,
+        "browAngle": 0.08,
+        "smile": 0.05
+      }
+    },
+    {
+      "index": 31,
+      "name": "犹豫转开再回望",
+      "fits": "迟疑、斟酌措辞、欲言又止时；动作是头转开到一侧，停了停又慢慢转回来看你",
+      "file": "m31.motion3.json",
+      "faceNote": "视线略偏、眉毛轻抬",
+      "face": {
+        "eyeOpen": 0.86,
+        "browY": 0.16,
+        "gazeX": 0.25
+      }
+    },
+    {
+      "index": 32,
+      "name": "松口气缓缓放松",
+      "fits": "释然、紧张消退、终于放心时；动作是头先微微扬起，又缓缓垂下放松，整个人松下来",
+      "file": "m32.motion3.json",
+      "faceNote": "眼睛稍放松、嘴角轻扬",
+      "face": {
+        "eyeOpen": 0.76,
+        "smile": 0.22,
+        "browY": 0.08
+      }
+    },
+    {
+      "index": 33,
+      "name": "后缩侧偏再回望",
+      "fits": "受惊后重新看向对方时；动作是头先后缩侧偏开，又慢慢转回来重新看你（只后缩、不回头用09）",
+      "file": "m33.motion3.json",
+      "faceNote": "抬眉、睁眼回望",
+      "face": {
+        "eyeOpen": 1,
+        "browY": 0.55,
+        "browAngle": 0.1
+      }
+    },
+    {
+      "index": 34,
+      "name": "认真侧耳倾听",
+      "fits": "侧耳细听、温柔地关注对方时；动作是头微微侧过去像在侧耳听，动得很轻、很专注（听完点头回应用30）",
+      "file": "m34.motion3.json",
+      "faceNote": "目光专注、轻抬眉",
+      "face": {
+        "gazeY": 0.06,
+        "eyeOpen": 1,
+        "browY": 0.28,
+        "browAngle": 0.08,
+        "smile": 0.05
+      }
+    },
+    {
+      "index": 35,
+      "name": "雀跃轻点头",
+      "fits": "轻快开心、会意一笑时；动作是头两次短促地抬起再点下，躯干慢半拍轻轻起伏；比17号更轻快，没有直接驱动耳朵的动作",
+      "file": "m35.motion3.json",
+      "faceNote": "眼睛发亮、笑意明显",
+      "face": {
+        "smile": 0.8,
+        "eyeSmile": 0.55,
+        "eyeOpen": 0.86,
+        "browY": 0.22
+      }
+    },
+    {
+      "index": 36,
+      "name": "害羞偷看回眸",
+      "fits": "不好意思却忍不住回头看时；动作是头先转开，又忍不住慢慢转回来偷看你",
+      "file": "m36.motion3.json",
+      "expression": "脸红",
+      "faceNote": "视线先移开再偷偷回望",
+      "face": {
+        "smile": 0.22,
+        "eyeSmile": 0.12,
+        "eyeOpen": 0.8,
+        "gazeX": 0.32,
+        "gazeY": -0.2,
+        "browY": 0.12
+      }
+    },
+    {
+      "index": 37,
+      "name": "委屈垂眼再抬头",
+      "fits": "委屈、难过后慢慢重新看向对方时；动作是头委屈地垂下去，停一会儿又慢慢抬起来看你",
+      "file": "m37.motion3.json",
+      "faceNote": "先垂眸，再缓缓恢复目光",
+      "face": {
+        "smile": -0.3,
+        "eyeOpen": 0.82,
+        "browY": 0.2,
+        "browForm": -0.25,
+        "browAngle": -0.35,
+        "gazeY": -0.2
+      }
+    },
+    {
+      "index": 38,
+      "name": "好奇回头二连看",
+      "fits": "突然注意到有趣的事情、诶等一下时；动作是头先转向一侧，又快速转回另一侧确认，像看了两眼",
+      "file": "m38.motion3.json",
+      "faceNote": "目光来回确认、眉毛轻扬",
+      "face": {
+        "gazeY": 0.06,
+        "eyeOpen": 1,
+        "browY": 0.28,
+        "browAngle": 0.08,
+        "smile": 0.05
+      }
+    },
+    {
+      "index": 39,
+      "name": "困倦轻轻侧靠",
+      "fits": "睡意朦胧、靠一会儿、安静休息时；动作是头和身子慢慢向一侧靠下去，越靠越沉，像困得依偎下来",
+      "file": "m39.motion3.json",
+      "faceNote": "眼皮半垂、渐渐放松",
+      "face": {
+        "eyeOpen": 0.52,
+        "gazeY": -0.2,
+        "smile": 0.04
+      }
+    },
+    {
+      "index": 40,
+      "name": "不悦嘟嘴",
+      "fits": "闹别扭、不服气、嘟嘴赌气时；动作是头微微扭向一侧、下巴收着，幅度小，还偷偷看你（真生气干脆扭头用43）",
+      "file": "m40.motion3.json",
+      "faceNote": "嘟着嘴、眉头微压、斜着眼看你",
+      "face": {
+        "smile": -0.3,
+        "eyeOpen": 0.78,
+        "browY": -0.25,
+        "browAngle": -0.35,
+        "pout": 0.55
+      }
+    },
+    {
+      "index": 41,
+      "name": "担忧前倾",
+      "fits": "担心对方、着急确认情况时；动作是上身迅速前探、低头并短暂侧目确认，紧张停住后才退回（不同于28号慢慢靠近）",
+      "file": "m41.motion3.json",
+      "faceNote": "眉头抬起收紧、担心地看着你",
+      "face": {
+        "smile": -0.2,
+        "eyeOpen": 0.95,
+        "browY": 0.42,
+        "browAngle": 0.26,
+        "gazeY": -0.12
+      }
+    },
+    {
+      "index": 42,
+      "name": "撒娇轻晃",
+      "fits": "撒娇、想要你陪、黏着你时；动作是头和身子一起轻轻左右晃，像在蹭你撒娇",
+      "file": "m42.motion3.json",
+      "expression": "脸红",
+      "faceNote": "甜甜地笑、轻轻晃着撒娇",
+      "face": {
+        "smile": 0.55,
+        "eyeSmile": 0.4,
+        "eyeOpen": 0.85,
+        "browY": 0.18,
+        "gazeY": -0.1
+      }
+    },
+    {
+      "index": 43,
+      "name": "生气扭头",
+      "fits": "真生气、哼一声不理你时；动作是头和上身干脆地扭向一侧停住，幅度大、不看你（只是嘟嘴赌气用40）",
+      "file": "m43.motion3.json",
+      "faceNote": "眉头压低、哼地扭头不看你",
+      "face": {
+        "smile": -0.35,
+        "eyeOpen": 0.8,
+        "browY": -0.3,
+        "browAngle": -0.4,
+        "pout": 0.3
+      }
+    },
+    {
+      "index": 44,
+      "name": "发呆放空",
+      "fits": "发呆、走神、放空时；动作是头慢慢飘向一侧上方，停住不动，像在想别的",
+      "file": "m44.motion3.json",
+      "faceNote": "眼神放空、微微出神",
+      "face": {
+        "eyeOpen": 0.7,
+        "gazeX": 0.3,
+        "gazeY": 0.15,
+        "browY": 0
+      }
+    },
+    {
+      "index": 45,
+      "name": "紧张局促",
+      "fits": "紧张、心虚、不自在时；动作是小幅度地左右动来动去，眼神飘忽停不住",
+      "file": "m45.motion3.json",
+      "faceNote": "眼神飘忽、眉头微紧",
+      "face": {
+        "eyeOpen": 0.95,
+        "browY": 0.3,
+        "browAngle": 0.2,
+        "smile": -0.05,
+        "gazeY": -0.15
+      }
+    },
+    {
+      "index": 46,
+      "name": "无奈叹气",
+      "fits": "无奈、拿你没办法、叹气时；动作是头垂下去，一边慢慢摇头一边叹气，再抬起来（和08的区别：08是抬头干脆拒绝，这个是垂头叹气）",
+      "file": "m46.motion3.json",
+      "faceNote": "垂着头、慢慢摇头叹气",
+      "face": {
+        "smile": -0.15,
+        "eyeOpen": 0.7,
+        "browY": 0.1,
+        "browAngle": -0.1,
+        "gazeY": -0.25
+      }
+    },
+    {
+      "index": 47,
+      "name": "疑惑双歪头",
+      "fits": "没听懂、疑惑、满脸问号时；动作是头先歪向一边，没想通又歪向另一边（比01、02的单次歪头更懵）",
+      "file": "m47.motion3.json",
+      "faceNote": "先歪一边再歪另一边、满脸问号",
+      "face": {
+        "gazeY": 0.06,
+        "eyeOpen": 1,
+        "browY": 0.28,
+        "browAngle": 0.08,
+        "smile": 0.05
+      }
+    },
+    {
+      "index": 48,
+      "name": "贴屏亲亲",
+      "fits": "亲昵地想亲一下对方时；动作是先注视对方，微歪头、上身缓缓前倾，真正贴近镜头轻轻嘟嘴闭眼亲一下，稍作停顿，再慢慢退回原位；无须手部动作",
+      "file": "m48.motion3.json",
+      "expression": "脸红",
+      "faceNote": "轻闭眼、嘟嘴、脸红，镜头贴近后自然退开",
+      "face": {
+        "pout": 0.9,
+        "eyeOpen": 0.12,
+        "eyeSmile": 0.25,
+        "smile": 0.18,
+        "browY": 0.06
+      }
+    },
+    {
+      "index": 49,
+      "name": "靠近屏幕",
+      "fits": "想靠近镜头打量、观察、逗弄、质问或安静注视对方时；动作是头和身体实际向屏幕靠近，脸留在画面中央，停留一会儿后自然退开；动作本身没有预设情绪，可自己搭配笑、冷脸、皱眉、眼神或已导入的真实表情，不是亲吻",
+      "file": "m49.motion3.json"
+    }
+  ],
+  "motionSections": [
+    {
+      "title": "情绪·开心与亲近",
+      "indices": [
+        17,
+        19,
+        28,
+        42,
+        48
+      ]
+    },
+    {
+      "title": "交互·距离与注视",
+      "indices": [
+        49
+      ]
+    },
+    {
+      "title": "情绪·害羞、失落与担忧",
+      "indices": [
+        12,
+        20,
+        36,
+        41,
+        45,
+        46
+      ]
+    },
+    {
+      "title": "情绪·受惊与抗拒",
+      "indices": [
+        9,
+        23,
+        40,
+        43
+      ]
+    },
+    {
+      "title": "交流·倾听与回应",
+      "indices": [
+        0,
+        8,
+        26,
+        29,
+        34,
+        38
+      ]
+    },
+    {
+      "title": "状态·休息与放松",
+      "indices": [
+        32,
+        39,
+        44
+      ]
+    }
+  ],
+  "livenessFloorIndices": [
+    0,
+    3,
+    30,
+    34
+  ]
+}
