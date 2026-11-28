@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
 import { resolveTouchRegion, sanitizeTouchCalibration, calibratedRegion,
-  TOUCH_REGIONS, TOUCH_ZONE_DEFAULTS, touchZoneArea } from '../src/touch-hit.mjs'
+  TOUCH_REGIONS, TOUCH_ZONE_DEFAULTS, touchZoneArea, resetCalibrationRegion } from '../src/touch-hit.mjs'
 import { touchReflexFor, touchRestScale, touchExpressionFor, touchExpressionWeight,
   touchExpressionCategory, touchCompanionOverlayFor, touchMotionFor } from '../src/touch-reflex.mjs'
 import { createTouchResponseRuntime, touchFamily, isImpact, committedTouchPose } from '../src/touch-response.mjs'
@@ -55,6 +55,11 @@ const calibrated = sanitizeTouchCalibration({
   background: { u: .5, v: .5, rx: .1, ry: .1 },
 })
 assert.deepEqual(Object.keys(calibrated), ['ear-left'])
+const twoZones = { 'ear-left': calibrated['ear-left'], mouth: { u: .5, v: .3, rx: .02, ry: .02 } }
+const afterReset = resetCalibrationRegion(twoZones, 'ear-left')
+assert.deepEqual(Object.keys(afterReset), ['mouth'])
+assert.deepEqual(afterReset.mouth, twoZones.mouth)
+assert.ok(twoZones['ear-left'], 'reset does not mutate source calibration')
 assert.equal(hit(160, -47.5, [], 2, calibrated), 'ear-left')
 assert.equal(TOUCH_REGIONS.length, 21)
 assert.deepEqual(Object.keys(TOUCH_ZONE_DEFAULTS).sort(), [...TOUCH_REGIONS].sort())

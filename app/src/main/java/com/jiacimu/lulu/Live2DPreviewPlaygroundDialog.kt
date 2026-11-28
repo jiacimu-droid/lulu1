@@ -461,9 +461,10 @@ internal fun Live2DPreviewPlaygroundContent(characterId: String, onClose: () -> 
                 }
             }
             if (touchCalibrationMode) {
-                Text("在人物对应部位轻点，标记该区域中心；调节范围后自动保存",
+                Text("选部位 → 轻点人物对应位置 → 下一部位。自动保存",
                     color = Color(0xFFDDE8F2), fontSize = 11.sp)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { touchRegion = Live2DTouchZones.adjacentRegion(touchRegion, -1) }) { Text("上一个", color = Color.White, fontSize = 12.sp) }
                     Box {
                         TextButton(onClick = { touchRegionMenuOpen = true }) {
                             Text((Live2DTouchZones.label(touchRegion) ?: "脸颊") + " ▾",
@@ -481,15 +482,20 @@ internal fun Live2DPreviewPlaygroundContent(characterId: String, onClose: () -> 
                             }
                         }
                     }
+                    TextButton(onClick = { touchRegion = Live2DTouchZones.adjacentRegion(touchRegion, 1) }) { Text("下一个", color = Color.White, fontSize = 12.sp) }
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { touchRadius = Live2DTouchZones.adjustRadius(touchRadius, -1); touchSizeRevision++ }) { Text("−", color = Color.White) }
                     Slider(value = touchRadius, onValueChange = {
                         touchRadius = it
                         touchSizeRevision++
                     }, valueRange = Live2DTouchZones.minimumRadius.. .30f,
                         modifier = Modifier.weight(1f))
+                    TextButton(onClick = { touchRadius = Live2DTouchZones.adjustRadius(touchRadius, 1); touchSizeRevision++ }) { Text("+", color = Color.White) }
                     TextButton(onClick = {
                         touchCalibrationReset++
                         touchRadius = Live2DTouchZones.defaultRadius(touchRegion)
-                    }) { Text("重置", color = Color.White, fontSize = 12.sp) }
+                    }) { Text("重置此处", color = Color.White, fontSize = 12.sp) }
                 }
             }
             if (panelExpanded && !touchCalibrationMode) {

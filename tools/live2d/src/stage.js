@@ -14,7 +14,7 @@ import { createPerformanceRuntime } from './speech-performance.mjs'
 import { createMotionTransition } from './motion-transition.mjs'
 import { createSpeechMouthRuntime, normalizeSpeechMouthProfile } from './speech-mouth.mjs'
 import { createSpeechExpressionGate, isMouthExclusiveExpression, isEyeExclusiveExpression } from './speech-expression-gate.mjs'
-import { resolveTouchRegion, sanitizeTouchCalibration, calibratedRegion, TOUCH_REGIONS, touchZoneArea } from './touch-hit.mjs'
+import { resolveTouchRegion, sanitizeTouchCalibration, calibratedRegion, TOUCH_REGIONS, touchZoneArea, resetCalibrationRegion } from './touch-hit.mjs'
 import { touchReflexFor, touchExpressionFor, touchExpressionCategory, touchCompanionOverlayFor } from './touch-reflex.mjs'
 import { createTouchResponseRuntime, isImpact, committedTouchPose } from './touch-response.mjs'
 import { createTouchExpressionLayer } from './touch-expression-layer.mjs'
@@ -115,7 +115,7 @@ let mouth = 0
 let pcmAvailable = false
 let listening = false
 let thinking = false
-let paused = false
+let paused = document.hidden
 // Simulated body rhythm is separate from emotional expression choreography.
 let physicalState = { energy: 78, sleepPressure: 22 }
 function setBodyState(next) {
@@ -154,22 +154,20 @@ function drawCalibrationGuide() {
   calibrationGuide.clear()
   if (!calibrationVisible) return
   const b = model.getBounds()
-  for (const [index, zone] of TOUCH_REGIONS.entries()) {
-    const saved = touchCalibration[zone]
-    const area = saved || touchZoneArea(zone, b)
-    if (!area) continue
-    const { u, v } = area
-    const rx = area.rx * b.width
-    const ry = area.ry * b.height
-    const selected = calibrationSelection === zone
-    calibrationGuide.lineStyle(selected ? 1.5 : 1,
-      selected ? 0xFFE4EF : saved ? 0xC5F7FF : 0xC0D0DC,
-      selected ? .95 : saved ? .6 : .3)
-    calibrationGuide.beginFill(selected ? 0xFF86BA :
-      saved ? 0x70D3F1 : 0xA9BCCA, selected ? .06 : 0)
-    calibrationGuide.drawEllipse(b.x + u * b.width, b.y + v * b.height, rx, ry)
-    calibrationGuide.endFill()
-  }
+  const zone = calibrationSelection
+  const saved = touchCalibration[zone]
+  const area = saved || touchZoneArea(zone, b)
+  if (!area) return
+  const x = b.x + area.u * b.width
+  const y = b.y + area.v * b.height
+  calibrationGuide.lineStyle(1.5, 0xFFFFFF, .92)
+  calibrationGuide.beginFill(0xFF86BA, .035)
+  calibrationGuide.drawEllipse(x, y, area.rx * b.width, area.ry * b.height)
+  calibrationGuide.endFill()
+  calibrationGuide.lineStyle(1, 0xFFFFFF, .95)
+  calibrationGuide.beginFill(saved ? 0x70D3F1 : 0xFF86BA, .95)
+  calibrationGuide.drawEllipse(x, y, 3, 3)
+  calibrationGuide.endFill()
 }
 function setCalibrationMode(enabled) {
   calibrationVisible = !!enabled
@@ -207,9 +205,10 @@ function resizeCalibrationZone(zone, radius) {
   drawCalibrationGuide()
   return { zone, calibration: touchCalibration }
 }
-function clearTouchCalibration() {
-  touchCalibration = Object.create(null)
+function clearTouchCalibration(zone = null) {
+  touchCalibration = zone == null ? Object.create(null) : resetCalibrationRegion(touchCalibration, zone)
   drawCalibrationGuide()
+  return { zone, calibration: touchCalibration }
 }
 
 let touchExpressionNames = []
@@ -1064,7 +1063,7 @@ function activatePendingSpeechMoment() {
   if (parts?.body) body(parts.body)
   if (parts?.face) face(parts.face)
 }
-function onPlaybackEvent(phase, segmentIndex = 0, eventVisualSequence = 0, segmentId = '') {
+function onPlaybackEvent(phase, segmentIndex = 0, eventVisualSequence = 0, segmentId = '', elapsedMs = 0, restoring = false) {
   if (phase === 'playing') {
     // A hidden stage discarded its visual score. Background TTS callbacks
     // may still arrive, but must not arm mouth/motion until a new visible cue.
@@ -1111,9 +1110,16 @@ function onPlaybackEvent(phase, segmentIndex = 0, eventVisualSequence = 0, segme
           const selected = scoredBeats.filter(beat =>
             (beat.segmentIndex ?? 0) === audioSegmentIndex &&
               (!beat.segmentId || beat.segmentId === audioSegmentId))
-          performanceRuntime.schedule(selected)
+          // On re-entry, catch up to the audible fragment without starting
+          // a burst of beats that would have run while the stage was hidden.
+          const due = restoring ? selected.filter(beat => beat.atMs <= elapsedMs &&
+            (!beat.durationMs || elapsedMs - beat.atMs < beat.durationMs)).at(-1) : null
+          const remaining = restoring
+            ? selected.filter(beat => beat.atMs === due?.atMs || beat.atMs > elapsedMs)
+            : selected
+          performanceRuntime.schedule(remaining)
           performanceRuntime.startSpeech()
-          if (segmentId) performanceRuntime.audioPosition(0)
+          if (segmentId || restoring || elapsedMs > 0) performanceRuntime.audioPosition(elapsedMs)
         }
       }
     }
@@ -1243,6 +1249,35 @@ function onPlaybackEvent(phase, segmentIndex = 0, eventVisualSequence = 0, segme
     motion(postSpeechKiss.group, postSpeechKiss.index, true, 'character',
       postSpeechKiss.options)
   }
+}
+// Only Android's current playback snapshot can re-arm a hidden call.
+function restoreCallPlayback(cue, phase, segmentIndex, sequence, segmentId, elapsedMs) {
+  if (paused || !model) return
+  playing = false
+  audioVisualSequence = 0
+  audioSegmentIndex = 0
+  audioSegmentId = ''
+  scoreVisualSequence = 0
+  scoredBeats = []
+  pendingSpeechParts = null
+  pendingExpressionName = null
+  pendingPostSpeechKiss = null
+  performanceRuntime.stopSpeech()
+  clearSpeechMoment({ cancelKiss: true })
+  finalizedAudio = sequence > 0 && (phase === 'finished' || phase === 'interrupted')
+    ? { sequence, segmentIndex, interrupted: phase === 'interrupted' } : null
+  if (cue && cue.visualSequence >= sequence &&
+      !(phase === 'interrupted' && cue.visualSequence === sequence)) {
+    // The opening gesture belongs to the beginning of the turn. Retain only
+    // its segmented score after that point or in the gap between spoken parts.
+    const pastOpening = cue.visualSequence === sequence &&
+      (phase === 'finished' || segmentIndex > 0)
+    perform(pastOpening ? { visualSequence: cue.visualSequence, beats: cue.beats } : cue)
+  }
+  // Even a reply without a score must keep its mouth gated by actual audio.
+  if (phase === 'playing')
+    onPlaybackEvent(phase, segmentIndex, sequence, segmentId, elapsedMs, true)
+  preciseSpeechOwnership = true
 }
 function audioPosition(sequence, segmentIndex, segmentId, elapsedMs) {
   if (sequence !== audioVisualSequence || segmentIndex !== audioSegmentIndex ||
@@ -1848,8 +1883,6 @@ function setPaused(value) {
     tactileContact = null
     clearTouchCompanion()
   }
-  // If a versioned fragment is still audible, its PCM mouth may continue
-  // after visibility returns; the discarded choreography never restarts.
   if (app) { if (paused) app.ticker.stop(); else app.ticker.start() }
 }
 // The same exp3 may be selected again in the next spoken segment while
@@ -2186,7 +2219,11 @@ function motion(group, index, immediatePreview = false, source = 'character', op
     }
   }).catch(reportMotionFailure)
 }
-document.addEventListener('visibilitychange', () => setPaused(document.hidden))
+document.addEventListener('visibilitychange', () => {
+  const wasPaused = paused
+  setPaused(document.hidden)
+  if (wasPaused && !paused) notify('restore-call-playback')
+})
 function face(target, immediatePreview = false) {
   if (!model || !target || typeof target !== 'object') return
   if (!playing && !immediatePreview) {
@@ -2244,7 +2281,7 @@ function head(target, immediatePreview = false) {
   // imported model's authored idle/motion instead of oscillating forever.
   headRequestEndAt = Date.now() + 2800
 }
-window.LuluLive2D = { load, update, onPlaybackEvent, audioPosition, setPaused, perform, expression, motion, head, face, body, choreography, touch, setViewport, setPresentationMode, captureNativeFrame, setFramingMode, setNativeStreaming, setBodyState, setTouchCalibration, setCalibrationMode, calibrateTouch, clearTouchCalibration, setCalibrationSelection, resizeCalibrationZone }
+window.LuluLive2D = { load, update, onPlaybackEvent, restoreCallPlayback, audioPosition, setPaused, perform, expression, motion, head, face, body, choreography, touch, setViewport, setPresentationMode, captureNativeFrame, setFramingMode, setNativeStreaming, setBodyState, setTouchCalibration, setCalibrationMode, calibrateTouch, clearTouchCalibration, setCalibrationSelection, resizeCalibrationZone }
 if (window.__luluNativeViewport) {
   setViewport(window.__luluNativeViewport.width, window.__luluNativeViewport.height)
 }

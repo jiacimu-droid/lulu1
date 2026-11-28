@@ -624,6 +624,60 @@ assert.equal(motions.length, beforeHiddenQueue + 1,
   'new visible turn starts on its own TTS event')
 bridge.onPlaybackEvent('interrupted', 0, 3303, 'fresh')
 
+// Returning while TTS is still preparing re-arms the queued plan and waits
+// for the first real audio sample, even if it was delivered while hidden.
+const queuedOnResume = { visualSequence: 3330, beats: [
+  { segmentIndex: 0, segmentId: 'waiting', atMs: 0, motion: { group: 'Gesture', index: 0 } },
+] }
+bridge.perform(queuedOnResume)
+bridge.setPaused(true)
+bridge.setPaused(false)
+const beforeResume = motions.length
+bridge.restoreCallPlayback(queuedOnResume, 'interrupted', 0, 3303, 'fresh', 0)
+bridge.performanceRuntime.tick(bridge.applyPerformanceBeat)
+assert.equal(motions.length, beforeResume)
+bridge.onPlaybackEvent('playing', 0, 3330, 'waiting')
+bridge.performanceRuntime.tick(bridge.applyPerformanceBeat)
+await Promise.resolve()
+assert.deepEqual(motions.slice(beforeResume), [['Gesture', 0]])
+
+// A different part started offscreen. Restore that part at its actual
+// playback position, skipping the prior part and expired timed beats.
+const resumedDialogue = { visualSequence: 3331, beats: [
+  { segmentIndex: 0, segmentId: 'earlier', atMs: 0, motion: { group: 'Gesture', index: 1 } },
+  { segmentIndex: 1, segmentId: 'audible', atMs: 0, durationMs: 100,
+    motion: { group: 'Gesture', index: 2 } },
+  { segmentIndex: 1, segmentId: 'audible', atMs: 200, motion: { group: 'Gesture', index: 3 } },
+  { segmentIndex: 1, segmentId: 'audible', atMs: 800, motion: { group: 'Gesture', index: 4 } },
+  { segmentIndex: 2, segmentId: 'next', atMs: 0, motion: { group: 'Gesture', index: 5 } },
+] }
+bridge.setPaused(true)
+bridge.onPlaybackEvent('finished', 0, 3330, 'waiting')
+bridge.perform(resumedDialogue)
+bridge.onPlaybackEvent('playing', 1, 3331, 'audible')
+bridge.setPaused(false)
+bridge.restoreCallPlayback(resumedDialogue, 'playing', 1, 3331, 'audible', 450)
+bridge.performanceRuntime.tick(bridge.applyPerformanceBeat)
+await Promise.resolve()
+assert.deepEqual(motions.slice(beforeResume), [['Gesture', 0], ['Gesture', 3]])
+bridge.audioPosition(3331, 1, 'audible', 800)
+bridge.performanceRuntime.tick(bridge.applyPerformanceBeat)
+await Promise.resolve()
+assert.deepEqual(motions.at(-1), ['Gesture', 4])
+bridge.setPaused(true)
+bridge.setPaused(false)
+bridge.restoreCallPlayback(resumedDialogue, 'finished', 1, 3331, 'audible', 0)
+assert.equal(bridge.playing, false)
+bridge.onPlaybackEvent('playing', 1, 3331, 'audible')
+bridge.performanceRuntime.tick(bridge.applyPerformanceBeat)
+assert.deepEqual(motions.at(-1), ['Gesture', 4], 'completed speech must not replay on entry')
+bridge.onPlaybackEvent('playing', 2, 3331, 'next')
+bridge.performanceRuntime.tick(bridge.applyPerformanceBeat)
+await Promise.resolve()
+assert.deepEqual(motions.at(-1), ['Gesture', 5], 'the next spoken part keeps its motion')
+bridge.onPlaybackEvent('interrupted', 2, 3331, 'next')
+
+
 // Versioned audio events own speaking even when Compose sends coarse status
 // ahead of onStarted, behind onFinished, or during the next spoken fragment.
 bridge.perform({ visualSequence: 3400, beats: [

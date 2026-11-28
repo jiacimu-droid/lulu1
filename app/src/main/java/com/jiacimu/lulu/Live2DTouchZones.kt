@@ -17,7 +17,13 @@ internal object Live2DTouchZones {
     )
     fun label(region: String): String? = labels[region]
 
+    val calibratableRegions = labels.keys.filterNot { it == "head" || it == "arm" }
+    fun adjacentRegion(region: String, delta: Int): String =
+        calibratableRegions[(calibratableRegions.indexOf(region).coerceAtLeast(0) + delta)
+            .coerceIn(0, calibratableRegions.lastIndex)]
     const val minimumRadius = .003f
+    fun adjustRadius(radius: Float, direction: Int): Float =
+        (radius + direction * .003f).coerceIn(minimumRadius, .30f)
     fun defaultRadius(region: String): Float = when (region) {
         "nose" -> .014f
         "throat" -> .018f
