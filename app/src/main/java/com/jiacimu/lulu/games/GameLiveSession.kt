@@ -150,7 +150,7 @@ internal class GameLiveSession(
     }
 
     /** Call only for speech the character really produced, not for an intended move. */
-    fun companionSaid(actorId: String, raw: String, utteranceId: String) {
+    fun companionSaid(actorId: String, raw: String, utteranceId: String, speechText: String = "") {
         val line = raw.trim()
         if (closed || actorId !in participantIds || line.isBlank()) return
         lastCompanionLine = line
@@ -159,7 +159,11 @@ internal class GameLiveSession(
         GameTeamConversationTimeline.recordCompanion(
             context, gameId, runId, participantIds, actorId, line, utteranceId,
         )
-        if (companionAudioEnabled) voice.enqueue(actorId, line)
+        if (companionAudioEnabled) {
+            val audio = com.jiacimu.lulu.VoicePerformance.meetingSegment(
+                com.jiacimu.lulu.data.MeetingSegmentType.DIALOGUE, line, speechText).speechText
+            voice.enqueue(actorId, audio)
+        }
     }
 
     /** A sealed puzzle's fixed AI host is not a companion participant. */

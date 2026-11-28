@@ -29,6 +29,26 @@ class VoicePerformanceTest {
         assertEquals(words, ChatAutoVoicePlayback.voiceNoteAudioText(context, words, annotated))
     }
 
+    @Test fun openEndedCombinedPerformanceSurvivesChatPhoneAndMeeting() {
+        val context = RuntimeEnvironment.getApplication() as Context
+        val prefs = context.getSharedPreferences("lulu_advanced_settings", 0)
+        val words = "别笑我。我是真的想你。"
+        val audio = "[trying not to laugh, breathy]别笑我。[voice trembling, trying to stay composed]我是真的想你。"
+        prefs.edit().putString("tts_provider", "elevenlabs")
+            .putString("eleven_tts_model", "eleven_v4_turbo").commit()
+        assertEquals(audio, ChatAutoVoicePlayback.voiceNoteAudioText(context, words, audio))
+        assertEquals(audio, VoicePerformance.forPlayback(context, audio))
+        assertEquals(audio, VoicePerformance.meetingSegment(MeetingSegmentType.DIALOGUE, words, audio).speechText)
+        assertEquals(words, VoicePerformance.plain(audio))
+        assertTrue(VoicePerformance.phoneInstruction(context).contains("不是白名单"))
+        assertTrue(VoicePerformance.direction.contains("不设固定数量"))
+        assertFalse(VoicePerformance.phoneInstruction(context).contains("通常开头一个"))
+        prefs.edit().putString("eleven_tts_model", "eleven_flash_v2_5").commit()
+        assertEquals(words, VoicePerformance.forPlayback(context, audio))
+        assertEquals(words, ChatAutoVoicePlayback.voiceNoteAudioText(context, words, audio))
+        prefs.edit().putString("tts_provider", "system").commit()
+    }
+
     @Test fun tagsReachExpressiveModelsButNeverLegacyVoicesOrSubtitles() {
         val context = RuntimeEnvironment.getApplication() as Context
         val prefs = context.getSharedPreferences("lulu_advanced_settings", 0)

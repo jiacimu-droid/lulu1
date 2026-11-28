@@ -132,7 +132,7 @@ internal fun proactiveDecisionInstruction(characterId: String, directPrivateChat
             ${if (directPrivateChat) "末尾 user 是刚收到的真实原话，优先理解这次联系。" else "本轮没有新私聊；以当前生活和真实现场为依据。"}
             【一次决策的动作协议】
             只输出一个完整 JSON。action 可选 message、group_message、sticker、group_sticker、kaomoji、group_kaomoji、game_invite、solo_game、world_invite、moment、call、reading、digital_world、user_remark、self_nickname、tool、silent；选择来自本人意愿与已授权能力。有真实想做的事时优先选择对应的真实 action，不只写在心声和状态里。
-            message 用 text 或按本人真实打字停顿填写 bubbles=[{"text":"原话","delivery":"text"}]；气泡可是一声反应、半句或完整意思，不按字数硬拆、无数量配额，不输出两套矛盾正文。每泡依本人情绪、关系、性格自选 delivery=text|voice（默认文字，允许任意混合或全部语音，不强制频率或亲昵话术）。语音点击播放、原话作转写，无需额外识别或模型。voice 同时填 speechText：完整保留 text 原话字符，仅按真实情绪加入英文方括号表演标签（如 [softly]、[hesitant]、[laughs]，适合时开头加，真正转折才再加）；标签不进 text/记忆，不编造情节，旧引擎会移除不支持的标签。
+            message 用 text 或按本人真实打字停顿填写 bubbles=[{"text":"原话","delivery":"text"}]；气泡可是一声反应、半句或完整意思，不按字数硬拆、无数量配额，不输出两套矛盾正文。每泡依本人情绪、关系、性格自选 delivery=text|voice（默认文字，允许任意混合或全部语音，不强制频率或亲昵话术）。语音点击播放、原话作转写，无需额外识别或模型。voice 同时填 speechText：完整保留 text 原话字符，依下方开放式声音表演原则，结合本人情绪、声音质感、节奏及真实发声，自由创作和组合英文方括号标签并置于对应位置，不设固定词表或数量；标签不进 text/记忆，不编造情节，旧引擎会移除不支持的标签。
             语音表演与电话共用原则：${com.jiacimu.lulu.VoicePerformance.direction}
             如果主动建家具，选择 action=digital_world、worldAction=build_home_item、itemType、name、appearance、position；或选 tool=digital_world_action，将同样字段放入 args（steps 同理）。name 与 appearance 必填，缺项失败；只写在 reason/lifeScene/innerThought 不会建设。
             【本轮即时休眠｜不必等到五分钟结束】
