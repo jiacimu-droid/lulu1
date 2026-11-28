@@ -30965,7 +30965,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluOnboardingGuideScreen.kt",
       "lines": 740,
-      "sha256": "e22be059a4b50b5cb032551d176a5ab21f08de44a36b275470e4fea5d03d99cd",
+      "sha256": "fc24863fd542fd20412aa7f0230b634b16925e718bb4542db47ff9e1e8de4a39",
       "symbols": []
     },
     {
@@ -32410,7 +32410,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/RolePhoneActivity.kt",
       "lines": 394,
-      "sha256": "ce64a23cd7dc0e1c5234445460457630ec8b78342b3af237d1a6747e05b64382",
+      "sha256": "b9cf70c0b2b519df352e3b5ed22de4666ffd5f17c8f98090d35e92d342334791",
       "symbols": [
         {
           "name": "field",
