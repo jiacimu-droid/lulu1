@@ -18,6 +18,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -118,7 +119,7 @@ internal val luluGuideFeatures = listOf(
     LuluGuideFeature("perception", "感知 · 生活不止聊天框", Icons.Outlined.Visibility,
         "角色设置 → 后台感知 / 设置 → 权限与能力",
         "角色可按自己的节奏醒来，观察获准的信息，决定休息、行动或联系你。",
-        listOf("按授权可获得当前时间、屏幕亮灭、电量、最近前台 App、位置、通知或媒体状态；未授权的内容不会假装已看到。", "在角色个人页陪伴 → 主动感知开启允许主动感知，设置间隔或自适应频率，确保后台陪伴运行；在线思考间隔只控制没有新消息时的自主思考。角色继续使用所选聊天模型。", "结合自己的心事、日程和数字世界经历，角色可选择搜索、行动、发消息或继续休眠。"),
+        listOf("按授权可获得当前时间、屏幕亮灭、电量、最近前台 App、位置、通知或媒体状态；未授权的内容不会假装已看到。", "在角色个人页陪伴 → 主动感知开启允许主动感知，设置休眠期兜底间隔或自适应频率，确保后台陪伴运行；清醒窗口到期由角色决定继续或休眠。角色继续使用所选聊天模型。", "结合自己的心事、日程和数字世界经历，角色可选择搜索、行动、发消息或继续休眠。"),
         "屏幕亮着不等于你在玩；没有回复也不等于你睡着。观察有时间戳，旧记录不能冒充当前状态。",
         MigrationRoute.Settings, "设置感知",
         highlights = listOf("感知真实设备 × 记住自己的目标", "角色自己选择行动与休眠")),
@@ -134,7 +135,10 @@ internal val luluGuideFeatures = listOf(
     LuluGuideFeature("location", "现实位置感知 · 知道你在哪里", Icons.Outlined.LocationOn, "设置 → 权限与能力；角色个人页 → 管理 → 操作授权",
         "让获准角色知道手机所在的现实地点，结合当地天气、出行计划或聊天自然关心你，不必每次报位置。",
         listOf("打开系统定位，在权限与能力的精确位置项授权精确定位。需要退出应用或锁屏后仍能感知时，进入后台定位，在系统权限中选择始终允许（若系统提供）。",
-            "可选高德：展开高德地图定位，选择与实际 Key 一致的类型。已有 Web 服务 Key 可直接选 Web 服务；使用 Android SDK Key 时才需要在高德开放平台绑定显示的包名和实际 APK 签名 SHA-1。",
+            "申请高德 Key：点击下方高德开放平台控制台，注册或登录开发者账号，按平台要求完成认证。进入应用管理 → 我的应用 → 创建应用（名称可自定）→ 添加 Key。",
+            "推荐先尝试 Web 服务：添加 Key 时，服务平台选「Web 服务」，不是 Web端(JS API) 或 Android平台SDK。复制生成的 Key；已有对应 Key 可直接使用。无需填写包名或 SHA-1。",
+            "Android SDK 备选：服务平台选「Android平台SDK」。在露露机的设置 → 权限与能力 → 高德地图定位切换 Android SDK，查看实际包名及 APK 签名 SHA-1，再填写到高德控制台对应字段。换了签名的安装包需重新核对。不要混用两种 Key。",
+            "高德账号认证、额度、费用及使用条件以控制台为准；不要把 Key 发给角色或公开。",
             "填入对应 Key，点保存并启用并确认隐私授权，再点重新定位。Web 模式以新鲜设备坐标调用高德坐标转换及逆地理编码；SDK 模式直接请求地址。核对地址、经纬度、采集时间、精度和角色可读地址；坐标成功但地址失败时查看高德错误码。未配置高德时使用系统定位。",
             "开启全局位置感知，再在想授权的角色个人页开启位置感知。后台自动更新还需要该角色允许主动感知及后台陪伴正常运行。不需要设置家或宿舍，也不用另选判断模型。",
             "回私聊问：你知道我现在在哪里吗？也可以让角色结合所在地天气提醒你带伞。测试成功但角色不知道时，展开角色感知检验，核对全局、个人授权和最近组装的感知状态；发送新消息后再次检查。感知组装记录不是模型成功接收的证明；测试失败时检查 Key 类型、包名、签名、网络与系统定位。"),
@@ -281,6 +285,60 @@ internal val luluGuideFeatures = listOf(
         highlights = listOf("全新安装保持角色与聊天空白，不会自动导入他人的私人存档。")),
 )
 
+/** User-facing rules, separate from configuration instructions. */
+internal val luluGuideMechanisms = mapOf(
+    "call" to listOf("30 分钟规则：普通电话不受这个固定时限限制。哄睡模式从最近一次确认的用户发言计时，没有发言则从开启时计时；新发言重新计时。连续约30分钟无新发言后，等待当前语音播放完再挂断。",
+        "哄睡可选放松身体或睡前故事，随时切换；角色沿已播放内容继续，不需要你一直回答。持续生成与语音合成可能收费。",
+        "接通电话期间持续在线，不受普通5分钟窗口强制下线影响。叫醒日程独立执行，不用整晚保持通话；未接听不算确认醒来。"),
+    "perception" to listOf("休眠期的兜底感知基准默认2小时，可按角色调整；自适应频率和本人已安排的活动会影响下次唤醒，并非固定每2小时必调用模型。",
+        "真正醒来开启5分钟清醒窗口；窗口内的新消息及相关真实事件可触发感知，窗口到期由角色自行决定再续一个5分钟窗口或休眠。不是每5分钟必发消息，也不是固定2分半轮询。",
+        "例如10:00醒来，10:05复议是否继续；选择继续就获得下一段5分钟。执行真实工具、生成回复时不能仅因到期便冒充休眠；电话接通时持续在线。",
+        "感知、心声与对外行动是不同事情。Android 后台限制可能延迟唤醒；在此刻查看实际感知记录和下次安排。"),
+    "location" to listOf("系统定位提供坐标；高德将新鲜坐标转换为可读地址。没有地址或数据过期时不能声称知道具体地点。现实位置和数字世界位置完全独立。",
+        "Web 服务模式使用设备定位、坐标转换与逆地理编码，不需要绑定 APK 签名；Android SDK 模式使用高德定位 SDK，Key 必须匹配当前安装包的包名与 SHA-1。",
+        "测试成功只说明设备侧取得数据；角色还需要全局与个人授权，并在下一轮实际感知时读取。"),
+    "memory" to listOf("核心记忆长期提供，近期原话保留语境，普通记忆按相关性召回；不是每次把全部历史都塞给模型。",
+        "默认每15轮提取，最近5轮暂缓总结；连续一批用户消息算一轮，同批角色气泡算一轮。摘要与原始聊天分别保存。",
+        "日周归纳、去重及成长经验统一检索仍在完善；查看积压、失败和最近成功时间，不把排队当完成。"),
+    "mind" to listOf("心声、想法、对外回复及真实行动是不同记录；角色可能有念头却不说出口。顶部头像查看最近状态，消息旁头像查看对应回复的心声。"),
+    "phone" to listOf("独立虚拟屏不占主屏，纯无障碍模式操作可见主屏。角色根据新鲜画面自主选择操作，打开、输入、点击发送和真正送达分别核对；失败不盲目补发。视觉和工具调用可能增加费用。"),
+    "voice" to listOf("聊天模型负责理解与决定，STT负责听懂你的发言，TTS负责播放角色声音，三者可独立配置。分段停顿、模型延迟和语音合成都会影响通话速度。"),
+    "supervision" to listOf("监督不是提醒一次就完成；承诺、任务状态、下次复查与实际证据分别记录。息屏或未回复不证明睡着，亮屏也不证明分心。跨午夜未完成的责任不自动变为成功。"),
+    "search" to listOf("角色自主选择是否搜索；搜到链接、读到正文与形成理解是不同阶段。搜索API与虚拟屏浏览不同，调用可能分别收费。"),
+    "permission" to listOf("系统权限、App全局授权、角色个人授权分层管理；授权允许使用但不代表必然执行。撤销权限后对应能力应停止。"),
+    "wake" to listOf("本地唤醒模型与电话识别模型独立，非唤醒语音不作为在线通话上传；匹配词后才尝试进入角色语音窗口。通话时暂停监听，锁屏受系统限制，目前待完成。"),
+    "strict" to listOf("全局和个人授权都需要开启；角色自行决定是否监管、范围和时长。单次授权最多120分钟，可临时放行或撤销，系统保护及紧急功能保留。"),
+    "continuity" to listOf("不同场景使用同一角色的身份、人设、记忆与关系；增加的是现场资料而不是另一套人格。不同角色的私聊不会自动共享。"),
+    "groups" to listOf("先规划群聊参与者，再由相关角色分别用自己的模型、记忆回应，不是全员必回复。群聊可能产生多个模型请求和费用。"),
+    "live2d" to listOf("皮套提供视觉身体，语言和意图仍来自同一角色；动作、口型、表情与声音是不同执行环节，兼容性和同步仍待完成。"),
+    "watch" to listOf("标题、链接和播放状态不等于角色真正看过画面；只有实际可访问的共享内容才可用于讨论，第三方平台同步尚待完成。"),
+    "music" to listOf("系统媒体会话能提供曲名、歌手及播放状态，但不等于角色听到了歌曲声波；本地音频理解与第三方播放控制分别验证，歌词、账号曲库等仍待完善。"),
+    "meet" to listOf("地图头像取自实际在场记录，移动、碰撞和交互由世界规则执行；角色不会仅凭台词获得物品。完整探索和自然协作仍待完善。"),
+    "world" to listOf("角色自主生活由兴趣、关系和计划驱动；真正执行才构成经历。居民独立安排日程，默认不额外开启主角式的两小时付费感知循环。"),
+    "games" to listOf("骰面、暗牌和计分由游戏规则处理，角色根据可见局势自己选动作；语音和文字共享局势，退出不等于结算，虚拟币不可兑现。"),
+    "worldbook" to listOf("世界书是背景设定和知识，不是亲历记忆；按启用范围与优先级生效，不保证每条每轮都注入。"),
+    "moments" to listOf("发帖、点赞、评论来自角色自己的决定及真实送达；私人消息不会自动公开，没见过的事情不应冒充亲历。"),
+    "notes" to listOf("待办、专注计时、角色监督和实际完成是不同状态。计时器结束不代表学习任务完成；系统后台可能影响提醒。"),
+    "stories" to listOf("作品阅读有独立进度；番外属于虚构平行剧情，不自动改写角色主线记忆。"),
+    "life" to listOf("生活记录、原始证据、记忆摘要、挂心责任各有作用；长期事实可回顾，未完成责任还需要跟进及完成证据。"),
+    "appearance" to listOf("CSS改变已开放的界面样式，不改变人格、模型、权限和数据；Android支持的是CSS子集，并非完整浏览器。"),
+    "widgets" to listOf("露露机内部组件和Android系统桌面组件是不同入口，尺寸和刷新受各自规则限制。公开桌面展示消息或心声前需考虑隐私。"),
+    "wallet" to listOf("数字币由统一虚拟账本记录，购买、转账、库存与凭证分别核对；重复补发凭证不能重复扣款，虚拟币不能兑换现实货币。"),
+    "api" to listOf("API地址、Key和模型ID必须匹配；聊天、记忆、Embedding、识图、语音可分别配置并收费。多Key轮询不保证额外额度，CLI/ACP仍属实验接入。"),
+    "growth" to listOf("真实经历可形成成长记忆；只有开启自主修改人设且符合允许范围时，才可修订生效的人格字段。核心身份、价值和系统权限受保护，可查看历史及撤回。"),
+    "stickers" to listOf("已有文字描述可供角色选择；多模态聊天或独立识图进一步理解画面。批量识图可能单独收费。"),
+    "home" to listOf("购买、持有、穿戴、摆放与赠送是不同状态，实际账本与库存才是执行依据。"),
+    "health" to listOf("手环历史采样、手机App观察和实时身体状态是不同来源；数据过期或缺失不编造实时健康结论，不作为医疗诊断。"),
+    "performance" to listOf("输入组装、召回、连接上传、等待响应及读取正文分别计时；栏目Token估算不等同于服务商实测，未上报缓存不等于零。查看日志本身不另发模型请求。"),
+    "backup" to listOf("备份计划、导出成功和恢复成功分别核实；换机前保留当前数据，恢复后重新检查授权与模型。完整跨文件一致性仍待验证；APK不包含你的个人备份。"),
+)
+
+internal val luluGuideAmapLinks = listOf(
+    "打开高德开放平台控制台" to "https://console.amap.com/dev/key/app",
+    "Web 服务 Key 官方教程" to "https://lbs.amap.com/api/webservice/create-project-and-key",
+    "Android 定位 SDK Key 官方教程" to "https://developer.amap.com/api/android-location-sdk/guide/create-project/get-key/",
+)
+
 internal val luluGuideUseCases = mapOf(
     "call" to ("约定明早七点来电，或睡前打开哄睡模式。" to "先试听音色，再检查麦克风、通知、锁屏来电和后台权限。"),
     "memory" to ("问角色还记不记得你们上周的约定，检查记忆来源。" to "若记忆未更新，先查抽取模型、轮次和提取失败记录。"),
@@ -355,6 +413,8 @@ internal fun LuluOnboardingGuideScreen(
     val selected = luluGuideFeatures.firstOrNull { it.key == selectedKey }
     BackHandler(enabled = selected != null) { selectedKey = null }
     val clipboard = LocalClipboardManager.current
+    val uriHandler = LocalUriHandler.current
+    var guideLinkError by remember(selectedKey) { mutableStateOf(false) }
     val ink = MaterialTheme.colorScheme.onBackground
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     LuluCssScaffold(
@@ -493,7 +553,7 @@ internal fun LuluOnboardingGuideScreen(
                     Text("功能一览", color = ink, fontSize = 19.sp,
                         fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(4.dp))
-                    Text("选择功能卡片，查看用途、具体配置、使用示例与注意事项。", color = muted, fontSize = 12.sp)
+                    Text("选择功能卡片，查看运行机制、具体配置、使用示例与注意事项。", color = muted, fontSize = 12.sp)
                 }
                 items(luluGuideDirectoryFeatures.chunked(2)) { pair ->
                     Row(
@@ -553,6 +613,17 @@ internal fun LuluOnboardingGuideScreen(
                         }
                     }
                 }
+                items(luluGuideMechanisms[selected.key].orEmpty().take(1)) { _ ->
+                    Column {
+                        Text("运行机制 · 它是怎么工作的", color = ink, fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.height(10.dp))
+                        luluGuideMechanisms[selected.key].orEmpty().forEachIndexed { index, mechanism ->
+                            Text(mechanism, color = ink, fontSize = 13.sp, lineHeight = 22.sp,
+                                modifier = Modifier.padding(bottom = if (index == luluGuideMechanisms[selected.key].orEmpty().lastIndex) 0.dp else 10.dp))
+                        }
+                    }
+                }
                 item {
                     GuidePanel {
                         Text("从这里开始", color = ink, fontSize = 15.sp,
@@ -581,6 +652,24 @@ internal fun LuluOnboardingGuideScreen(
                                 fontWeight = FontWeight.Medium)
                             Text(tip.replace(Regex("^Step [0-9]+："), ""), color = ink, modifier = Modifier.weight(1f),
                                 fontSize = 13.sp, lineHeight = 21.sp)
+                        }
+                    }
+                }
+                if (selected.key == "location") {
+                    item {
+                        GuidePanel {
+                            Text("高德 Key 申请入口", color = ink, fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold)
+                            luluGuideAmapLinks.forEach { (label, url) ->
+                                TextButton(onClick = {
+                                    guideLinkError = runCatching { uriHandler.openUri(url) }.isFailure
+                                }) {
+                                    Text(label, modifier = Modifier.weight(1f))
+                                    Icon(Icons.Outlined.OpenInNew, null, Modifier.size(16.dp))
+                                }
+                            }
+                            if (guideLinkError) Text("无法打开浏览器，请在浏览器访问高德开放平台。",
+                                color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
                         }
                     }
                 }
