@@ -228,7 +228,10 @@ class Live2DArchiveTest {
             val health = Live2DAssets.libraryModelHealth(context, settings)
             assertEquals(2, health.expressions)
             assertEquals(2, health.motions)
-            assertTrue(health.wolfPackEligible)
+            // A matching CDI3 signature is no longer authority to install private calibration.
+            assertFalse(health.hasRigProfile)
+            Live2DCatalogTestFixture.attach(settings)
+            assertTrue(Live2DAssets.libraryModelHealth(context, settings).hasRigProfile)
             assertFalse(health.touchCalibrated)
             // Legacy file: URL is not the actual call-stage calibration key.
             zones.edit().putString(settings.toURI().toURL().toString(), "{\"cheek-left\":{}}").commit()
@@ -241,7 +244,7 @@ class Live2DArchiveTest {
             val missing = Live2DAssets.libraryModelHealth(context,
                 File(Live2DAssets.base(context), "models/nope/x.model3.json"))
             assertEquals(0, missing.expressions)
-            assertFalse(missing.wolfPackEligible)
+            assertFalse(missing.hasRigProfile)
         } finally {
             zones.edit().remove(zoneKey)
                 .remove(settings.toURI().toURL().toString()).commit()

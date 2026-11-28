@@ -192,7 +192,7 @@ fun LuluVoiceCallScreen(
                                             buildList {
                                                 add("表情 ${health.expressions} 个")
                                                 add("动作 ${health.motions} 个")
-                                                if (health.wolfPackEligible) add("含小狼专属动作包")
+                                                if (health.hasRigProfile) add("含皮套调校配置")
                                                 if (health.touchCalibrated) add("触摸已校准")
                                             }.joinToString(" · "),
                                             fontSize = 11.sp, color = CallMuted)

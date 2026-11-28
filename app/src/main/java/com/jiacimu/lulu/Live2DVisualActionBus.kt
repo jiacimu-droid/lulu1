@@ -190,7 +190,7 @@ internal object Live2DVisualActionBus {
         if (controls.expressions.isEmpty() && controls.motions.isEmpty()) return ""
         if (controls.motions.isEmpty()) return "当前视频模型没有 Motion3；正常输出 text，可选 live2d.expression，真实表情：${controls.expressions.joinToString("、")}。不得虚构身体动作。"
         val expressions = controls.expressions.take(20).joinToString("、").ifBlank { "无" }
-        val motions = Live2DMotionCatalog.selectionGuide(controls.motions).ifBlank { "无" }
+        val motions = controls.catalog.selectionGuide(controls.motions).ifBlank { "无" }
         return """
             【当前 Live2D 视频通话：同一次回复里由你亲自选择动作】
             这是已导入模型真实的动作资源目录，即使画面仍在加载，你也可以先自主选择每句话的 Motion3；程序按实际音频与视频加载状态执行。选择不等于播放成功。
@@ -199,21 +199,21 @@ internal object Live2DVisualActionBus {
             先感受当下真实的情绪、身体状态、关系和说话意图，再选择身体表达，而不是先挑一个左右摇头的动作来套台词。
             下面是按用途整理的真实 Motion3。日常优先考虑情绪、倾听回应和身体状态里辨识度高的动作；“补充”组仍可由你自主选用，但左右镜像、幅度变体和小幅晃动不是为了凑不同动作而反复切换。
             两个姿态看起来相近时，选最贴合当前感受的一个；同一感受可以自然延续，不必每句话换一种头部动作。脸部情绪与动作一起考虑，不能用单纯左右转头代替伤心、害羞、紧张或惊喜。
-            「靠近屏幕」LuluWolf#49 只是身体主动拉近与镜头的距离，不预设温柔、亲昵、微笑、脸红或闭眼；可以好奇、逗趣、严肃、冷淡甚至生气地靠近。角色本人决定当下的神态，程序不凭动作编号替角色猜心情。「贴屏亲亲」LuluWolf#48 才是闭眼嘟嘴的独立亲吻，且须避免在开口说话时接吻。
+            动作语义以当前皮套目录为准；靠近镜头不等于亲吻，不得把无关动作自动赋予情绪。若皮套提供闭唇动作，须与实际发声互斥。
             真实动作目录（group#index=动作描述，保留原编号）：
             $motions
             真实表情资源：$expressions
             结合你的性格、当下心情与每句话的语气，自主从真实目录选择最合适的 Motion3，不按关键词机械匹配。视频发言的输出契约：每个实际说话片段都必须对应你选择的真实动作，不能只给回复开头配动作；执行前会检查漏项。日常短句可选轻微动作，神态和力度仍由你自己决定。
             本次可见视频的 reply 使用 speech 数组作为唯一台词来源，取代普通电话的 text；不要重复输出 text 或 bubbles。
             {"action":"reply","speech":[
-               {"id":"s1","text":"你回来了！","motion":{"group":"LuluWolf","index":17},"transition":"blend"},
-               {"id":"s2","text":"不过我可没一直等你。","motion":{"group":"LuluWolf","index":29},"transition":"blend"}
+               {"id":"s1","text":"你回来了！","motion":{"group":"示例组","index":0},"transition":"blend"},
+               {"id":"s2","text":"不过我可没一直等你。","motion":{"group":"示例组","index":1},"transition":"blend"}
              ]}
             上面仅说明格式；必须自行从真实目录选动作，示例不是固定搭配。
             speech 每个片段的 id 唯一、text 非空，motion.group/index 必须与目录完全一致（索引从0开始），整轮最多16段。每段直接绑定字幕、语音与动作，不使用原文锚点或估算的 atMs；同一句话重复出现也用不同 id。
             按自然说话意图分段，避免为了动而拆成单字。声音标签直接保留在相应 text 中；整轮保持连贯情绪，不逐句随机变声。
             同一段 text 可能跨好几个逗号，首个短 Motion3 播完并不等于这段已经说完。角色可在一段 speech 内自主选后续动作 followUps（1至5个），不必把自然语音切碎：
-            {"id":"s1","text":"我想了想，其实也不是不行，不过先说好，我有个小条件。","motion":{"group":"LuluWolf","index":26},"followUps":[{"motion":{"group":"LuluWolf","index":0}},{"motion":{"group":"LuluWolf","index":29}}]}
+            {"id":"s1","text":"我想了想，其实也不是不行，不过先说好，我有个小条件。","motion":{"group":"示例组","index":0},"followUps":[{"motion":{"group":"示例组","index":1}},{"motion":{"group":"示例组","index":1}}]}
             followUps 中每个 motion 都须来自本次真实目录；可选 transition=blend|continue。前一个真实 Motion3 演完、这段 TTS 还在发声时，再执行下一个；实际语音结束就取消未播动作。要符合当下本人想表达的神态，既不按逗号机械计数，也不强制全程不停挥手，不另调用模型。
             新动作 transition=blend，从当前真实姿态衔接；若下一段仍继续同一个动作，填相同 motion 并用 transition=continue，播放器不从头重播尚在进行的动作。
             原生 Motion3 负责身体和头部主动作，不要再叠加 head/body 数值或 performance.movement 与它争抢关节；表情则是独立层，允许角色在同一句的 motion 之外自己选择模型真实拥有的 expression，或可选 face（眼神、眼皮、眉毛、嘴角等），例如 {"face":{"smile":-0.4,"browY":-0.3,"eyeOpen":0.9}}。可不指定，不能把「靠近」自动当成「温柔」。face 只作用于导入模型实际提供并确认的参数，其余不会伪造。
@@ -228,7 +228,7 @@ internal object Live2DVisualActionBus {
             ?.takeIf { it.isNotEmpty() }
             ?.joinToString(separator = "；", prefix = "\n【最近真实身体执行回执】", postfix =
                 "。仅表示 Cubism 播放器的启动结果，不证明主人看见全部动作。") { receipt ->
-                val title = Live2DMotionCatalog.describe(receipt.motion.first, receipt.motion.second)
+                val title = controls.catalog.describe(receipt.motion.first, receipt.motion.second)
                     ?: "${receipt.motion.first}#${receipt.motion.second}"
                 val outcome = if (receipt.started) "已启动" else "被播放器拒绝/失败"
                 "${title}（${receipt.motion.first}#${receipt.motion.second}）：${outcome}"
@@ -356,8 +356,7 @@ internal object Live2DVisualActionBus {
         // A chosen catalog motion carries its combined performance: the
         // catalog's suggested expression and face apply only when the role
         // did not specify them. Explicit values always win.
-        val catalogEntry = motion?.takeIf { it.first == "LuluWolf" }
-            ?.let { Live2DMotionCatalog.entries[it.second] }
+        val catalogEntry = motion?.let { controls.catalog.entries[it] }
         var filledExpression = selected
         var filledFace = face
         if (catalogEntry != null) {
@@ -427,8 +426,7 @@ internal object Live2DVisualActionBus {
                 // come with an authored expression/face pairing. A timed clip
                 // must behave like its top-level equivalent, unless the model
                 // explicitly chose a different valid face.
-                val catalogBeat = beatMotion?.takeIf { it.first == "LuluWolf" }
-                    ?.let { Live2DMotionCatalog.entries[it.second] }
+                val catalogBeat = beatMotion?.let { controls.catalog.entries[it] }
                 if (catalogBeat != null) {
                     if (name == null && catalogBeat.expression != null) {
                         name = resolveExpression(catalogBeat.expression, controls.expressions)
@@ -486,8 +484,6 @@ internal object Live2DVisualActionBus {
 
     private val livenessFloorCounter = java.util.concurrent.atomic.AtomicLong(0)
 
-    /** Small authored everyday clips (nod, listening) eligible for the floor. */
-    private val livenessFloorMotions = listOf(0, 3, 30, 34)
 
     /**
      * Liveness floor for a spoken reply that carried no visual choice at
@@ -502,15 +498,12 @@ internal object Live2DVisualActionBus {
     fun publishLivenessFloor(context: Context, characterId: String, callId: String): Boolean {
         if (callId.isBlank() || visibleStages[characterId] != callId) return false
         val controls = Live2DAssets.controls(context, characterId)
-        val candidates = livenessFloorMotions.filter { index ->
-            ("LuluWolf" to index) in controls.motions &&
-                Live2DMotionCatalog.describe("LuluWolf", index) != null
-        }
+        val candidates = controls.catalog.floor.filter { it in controls.motions }
         if (candidates.isEmpty()) return false
-        val index = candidates[Math.floorMod(
+        val selected = candidates[Math.floorMod(
             livenessFloorCounter.getAndIncrement(), candidates.size.toLong()).toInt()]
         return publish(context, characterId, callId, JSONObject()
-            .put("motion", JSONObject().put("group", "LuluWolf").put("index", index)))
+            .put("motion", JSONObject().put("group", selected.first).put("index", selected.second)))
     }
 
     /**

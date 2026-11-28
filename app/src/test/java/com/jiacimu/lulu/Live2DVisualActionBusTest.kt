@@ -238,6 +238,7 @@ class Live2DVisualActionBusTest {
                 """"Expressions":[{"Name":"smile","File":"smile.exp3.json"},{"Name":"流泪","File":"tears.exp3.json"}],""" +
                 """"Motions":{"LuluWolf":[$motions]}}}"""
         )
+        Live2DCatalogTestFixture.attach(settings)
         val prefs = context.getSharedPreferences("lulu_live2d_models_v1", 0)
         prefs.edit().putString("model:$role", relative).commit()
         try {
@@ -251,9 +252,9 @@ class Live2DVisualActionBusTest {
                 JSONObject().put("motion", JSONObject().put("group", "LuluWolf").put("index", 20))))
             val filled = Live2DVisualActionBus.cues.value[role]
             assertEquals("LuluWolf" to 20, filled?.motion)
-            assertEquals("星星眼", Live2DMotionCatalog.entries[17]?.expression)
-            assertEquals("星星眼", Live2DMotionCatalog.entries[25]?.expression)
-            assertEquals("星星眼", Live2DMotionCatalog.entries[28]?.expression)
+            assertEquals("星星眼", Live2DCatalogTestFixture.catalog((0..49).map { "LuluWolf" to it }).entries["LuluWolf" to 17]?.expression)
+            assertEquals("星星眼", Live2DCatalogTestFixture.catalog((0..49).map { "LuluWolf" to it }).entries["LuluWolf" to 25]?.expression)
+            assertEquals("星星眼", Live2DCatalogTestFixture.catalog((0..49).map { "LuluWolf" to it }).entries["LuluWolf" to 28]?.expression)
             assertEquals("流泪", filled?.expression)
             assertEquals(-0.3f, filled?.face?.values?.get("smile"))
             assertEquals(0.82f, filled?.face?.values?.get("eyeOpen"))
@@ -329,6 +330,7 @@ class Live2DVisualActionBusTest {
             """{"FileReferences":{"Moc":"avatar.moc3","Textures":["skin.png"],""" +
                 """"Motions":{"LuluWolf":[$motions]}}}"""
         )
+        Live2DCatalogTestFixture.attach(settings)
         val prefs = context.getSharedPreferences("lulu_live2d_models_v1", 0)
         prefs.edit().putString("model:$role", relative).commit()
         try {

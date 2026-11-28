@@ -17,6 +17,7 @@ import java.util.zip.ZipInputStream
 internal data class Live2DModelControls(
     val expressions: List<String> = emptyList(),
     val motions: List<Pair<String, Int>> = emptyList(),
+    val catalog: Live2DMotionCatalog.ModelCatalog = Live2DMotionCatalog.ModelCatalog(),
 )
 
 /** Only owns the renderer assets; character identity, memories and calls remain in their stores. */
@@ -98,54 +99,6 @@ internal object Live2DAssets {
         return runCatching { genuinePortrait(modelFile) }.getOrNull()
     }
 
-    /**
-     * Install our own parameter-only Motion3 clips beside an already imported
-     * wolf rig. No re-import and no modification of the creator's model3.json,
-     * moc3 or textures. Clips are original Lulu keyframes, not model assets.
-     *
-     * Check the actual display-info parameter list before enabling the pack:
-     * unrelated Live2D models must not inherit this particular choreography.
-     */
-    /** Display-info parameters that mark the little-wolf rig (see ensureWolfMotionPack). */
-    private val WOLF_PACK_SIGNATURE = setOf("ParamCheekPuff", "ParamJawOpen", "ParamAngleZ2",
-        "body_gensui_z", "ParamMouthPuckerWiden", "ParamBrowLForm")
-
-    private fun ensureWolfMotionPack(context: Context, settings: File) {
-        val directory = settings.parentFile ?: return
-        val refs = JSONObject(settings.readText()).getJSONObject("FileReferences")
-        // A self-contained imported skin owns its registered motion group. Never
-        // append the APK fallback pack to that group or replace its authored files.
-        if ((refs.optJSONObject("Motions")?.optJSONArray("LuluWolf")?.length() ?: 0) > 0) return
-        val displayInfo = refs.optString("DisplayInfo")
-        if (!displayInfo.endsWith(".cdi3.json")) return
-        val info = File(directory, displayInfo).canonicalFile
-        if (!info.isFile || !inside(base(context), info)) return
-        val parameters = JSONObject(info.readText()).optJSONArray("Parameters") ?: return
-        val ids = (0 until parameters.length()).mapNotNull {
-            parameters.optJSONObject(it)?.optString("Id")
-        }.toSet()
-        if (!ids.containsAll(WOLF_PACK_SIGNATURE)) return
-        val assetDir = "live2d/wolf-motions"
-        val names = context.assets.list(assetDir).orEmpty()
-            .filter { it.matches(Regex("[0-9]{2}_[a-z_]+\\.motion3\\.json")) }.sorted()
-        if (names.isEmpty()) return
-        val targetDir = File(directory, "__lulu_wolf_motions")
-        if (!inside(base(context), targetDir)) return
-        check(targetDir.isDirectory || targetDir.mkdirs()) { "无法创建小狼动作资源目录" }
-        for (name in names) {
-            val data = context.assets.open("$assetDir/$name").use { it.readBytes() }
-            require(data.size in 100..64_000) { "小狼动作资源长度异常" }
-            val destination = File(targetDir, name)
-            if (!destination.isFile || !destination.readBytes().contentEquals(data)) {
-                val tmp = File(targetDir, "$name.tmp")
-                tmp.writeBytes(data)
-                // Updating across APK releases must never expose half a JSON file.
-                if (destination.exists()) check(destination.delete())
-                check(tmp.renameTo(destination)) { "无法更新小狼动作资源" }
-            }
-        }
-    }
-
     /** An in-memory manifest for the renderer; the imported model3.json stays unmodified. */
     fun rendererManifest(context: Context, characterId: String): String? {
         val relative = prefs(context).getString("model:$characterId", null).orEmpty()
@@ -153,7 +106,6 @@ internal object Live2DAssets {
         val settings = File(base(context), relative)
         if (!inside(base(context), settings) || !settings.isFile) return null
         return runCatching {
-            ensureWolfMotionPack(context, settings)
             Live2DMobileTextureAdapter.prepare(
                 settings, Live2DModelManifestAdapter.normalizedSettings(settings)
             ).toString()
@@ -171,9 +123,8 @@ internal object Live2DAssets {
         val settings = File(base(context), relative)
         if (relative.isBlank() || !inside(base(context), settings) || !settings.isFile) return Live2DModelControls()
         return runCatching {
-            ensureWolfMotionPack(context, settings)
-            val refs = Live2DModelManifestAdapter.normalizedSettings(settings)
-                .getJSONObject("FileReferences")
+            val manifest = Live2DModelManifestAdapter.normalizedSettings(settings)
+            val refs = manifest.getJSONObject("FileReferences")
             val expressions = refs.optJSONArray("Expressions")?.let { array ->
                 (0 until array.length()).mapNotNull { array.optJSONObject(it)?.optString("Name")?.takeIf(String::isNotBlank) }
             }.orEmpty()
@@ -186,7 +137,7 @@ internal object Live2DAssets {
                     repeat(items.length()) { index -> motions.add(name to index) }
                 }
             }
-            Live2DModelControls(expressions, motions)
+            Live2DModelControls(expressions, motions, Live2DMotionCatalog.fromManifest(manifest, motions))
         }.getOrDefault(Live2DModelControls())
     }
 
@@ -210,19 +161,12 @@ internal object Live2DAssets {
     data class LibraryModelHealth(
         val expressions: Int,
         val motions: Int,
-        val wolfPackEligible: Boolean,
+        val hasRigProfile: Boolean,
         val touchCalibrated: Boolean,
         val portrait: File?,
     )
 
-    /**
-     * Read-only health facts for one model settings file: how many
-     * expressions and motions it really has, whether the wolf motion pack
-     * applies to its rig, whether touch calibration exists for it, and its
-     * genuine portrait when the model provides one. Never installs the
-     * pack or writes anything; eligibility mirrors ensureWolfMotionPack's
-     * signature check so the label stays truthful before first use.
-     */
+    /** Read-only imported model counts, optional rig profile and calibration. */
     fun libraryModelHealth(context: Context, settings: File): LibraryModelHealth {
         val empty = LibraryModelHealth(0, 0, false, false, null)
         if (!inside(base(context), settings) || !settings.isFile) return empty
@@ -235,20 +179,7 @@ internal object Live2DAssets {
                 val names = groups.keys()
                 while (names.hasNext()) motions += groups.getJSONArray(names.next()).length()
             }
-            val wolf = runCatching {
-                val rawRefs = JSONObject(settings.readText()).getJSONObject("FileReferences")
-                val displayInfo = rawRefs.optString("DisplayInfo")
-                val info = settings.parentFile?.let { File(it, displayInfo) }?.canonicalFile
-                if (!displayInfo.endsWith(".cdi3.json") || info == null ||
-                    !info.isFile || !inside(base(context), info)) false
-                else {
-                    val parameters = JSONObject(info.readText()).optJSONArray("Parameters")
-                    val ids = (0 until (parameters?.length() ?: 0)).mapNotNull {
-                        parameters?.optJSONObject(it)?.optString("Id")
-                    }.toSet()
-                    ids.containsAll(WOLF_PACK_SIGNATURE)
-                }
-            }.getOrDefault(false)
+            val hasProfile = manifest.optJSONObject("luluResolvedRigProfiles")?.optJSONObject("rig") != null
             // Live2DCallStage stores calibration by the HTTPS WebView URL,
             // not by a local file: URL. Empty/invalid JSON is not calibration.
             val calibrated = modelUrlForSettings(context, settings)?.let { url ->
@@ -256,7 +187,7 @@ internal object Live2DAssets {
                     .getString(url, null)
                 runCatching { JSONObject(raw ?: "{}").length() > 0 }.getOrDefault(false)
             } ?: false
-            LibraryModelHealth(expressions, motions, wolf, calibrated,
+            LibraryModelHealth(expressions, motions, hasProfile, calibrated,
                 genuinePortrait(settings))
         }.getOrDefault(empty)
     }
