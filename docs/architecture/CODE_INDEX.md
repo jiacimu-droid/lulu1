@@ -1,14 +1,14 @@
 # Lulu1 代码索引
 
-- 基准提交：`ba050e404593db485daccb27bbae4b3a267038f2`
+- 基准提交：`cdb24e81db435bf68a4fe4d64c8a080610f01069`
 - 分支：`main`
-- 已索引文件：1529
-- 已索引代码/文本行：333916
-- 已发现符号：5005
+- 已索引文件：1530
+- 已索引代码/文本行：334019
+- 已发现符号：5008
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
-| `app/build.gradle.kts` | 241 | 0 |
+| `app/build.gradle.kts` | 243 | 0 |
 | `app/src/main/AndroidManifest.xml` | 247 | 0 |
 | `app/src/main/assets/live2d/bootstrap.js` | 33 | 0 |
 | `app/src/main/assets/live2d/stage.html` | 17 | 0 |
@@ -123,7 +123,7 @@
 | `app/src/main/java/com/jiacimu/lulu/ListenTogetherPlayerScreen.kt` | 413 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/ListenTogetherRoom.kt` | 416 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/ListenTogetherSystemOverlay.kt` | 278 | 6 |
-| `app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt` | 572 | 22 |
+| `app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt` | 656 | 24 |
 | `app/src/main/java/com/jiacimu/lulu/Live2DCallStage.kt` | 977 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/Live2DCallVisionState.kt` | 80 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/Live2DConversationPerformance.kt` | 197 | 6 |
@@ -976,6 +976,7 @@
 | `app/src/test/java/com/jiacimu/lulu/GroupChatTurnPlannerTest.kt` | 308 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ListenTogetherPlaylistTest.kt` | 92 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ListenTogetherRoomTest.kt` | 85 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/Live2DArchiveFormatTest.kt` | 17 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/Live2DArchiveTest.kt` | 255 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/Live2DAssetsTest.kt` | 74 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/Live2DCallVisionStateTest.kt` | 62 | 1 |
