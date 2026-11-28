@@ -620,6 +620,9 @@ internal object LuluBackgroundPhoneSession {
             val id = started.optInt("displayId", -1)
             check(id > 0) { "系统返回主屏/无效屏幕ID，拒绝操作" }
             check(started.optBoolean("wechatImeDisplay") == allowWechatIme) { "后台屏输入模式不匹配" }
+            check(!allowWechatIme || started.optBoolean("localImePolicyVerified")) {
+                "微信临时屏未确认本屏输入法策略"
+            }
             displayId = id
             wechatImeDisplay = allowWechatIme
             id

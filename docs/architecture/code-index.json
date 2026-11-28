@@ -2795,55 +2795,55 @@
     "notifyCoreChanged": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 36
+        "line": 37
       }
     ],
     "base": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 37
+        "line": 38
       }
     ],
     "coreFile": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 38
+        "line": 39
       }
     ],
     "hasCore": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 39
+        "line": 40
       }
     ],
     "modelUrl": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 51
+        "line": 52
       }
     ],
     "modelLabel": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 57
+        "line": 58
       }
     ],
     "previewFile": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 91
+        "line": 92
       }
     ],
     "rendererManifest": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 150
+        "line": 103
       }
     ],
     "controls": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 169
+        "line": 121
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/XhsReadingEngine.kt",
@@ -2857,79 +2857,79 @@
     "motionMetadata": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 194
+        "line": 145
       }
     ],
     "LibraryModelHealth": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 210
+        "line": 161
       }
     ],
     "libraryModelHealth": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 226
+        "line": 170
       }
     ],
     "removeModel": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 263
+        "line": 194
       }
     ],
     "ArchiveEntry": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 431
+        "line": 362
       }
     ],
     "listArchives": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 481
+        "line": 412
       }
     ],
     "listAvailableModels": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 501
+        "line": 432
       }
     ],
     "useExistingModel": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 512
+        "line": 443
       }
     ],
     "currentModelSettings": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 533
+        "line": 464
       }
     ],
     "listModeledCharacters": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 536
+        "line": 467
       }
     ],
     "switchArchive": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 546
+        "line": 477
       }
     ],
     "deleteArchive": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 563
+        "line": 494
       }
     ],
     "deleteFromLibrary": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 617
+        "line": 548
       }
     ],
     "send": [
@@ -3267,7 +3267,7 @@
     "Entry": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DMotionCatalog.kt",
-        "line": 30
+        "line": 8
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldFirstExplorationMemory.kt",
@@ -3278,10 +3278,22 @@
         "line": 997
       }
     ],
+    "MotionSection": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/Live2DMotionCatalog.kt",
+        "line": 16
+      }
+    ],
+    "ModelCatalog": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/Live2DMotionCatalog.kt",
+        "line": 18
+      }
+    ],
     "describe": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DMotionCatalog.kt",
-        "line": 293
+        "line": 25
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/MusicSignalSketch.kt",
@@ -3298,6 +3310,30 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/UserInteractionPresenceTest.kt",
         "line": 12
+      }
+    ],
+    "selectionSections": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/Live2DMotionCatalog.kt",
+        "line": 37
+      }
+    ],
+    "selectionGuide": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/Live2DMotionCatalog.kt",
+        "line": 50
+      }
+    ],
+    "fromManifest": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/Live2DMotionCatalog.kt",
+        "line": 60
+      }
+    ],
+    "optional": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/Live2DMotionCatalog.kt",
+        "line": 94
       }
     ],
     "read": [
@@ -3707,31 +3743,31 @@
     "headNumber": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DVisualActionBus.kt",
-        "line": 392
+        "line": 391
       }
     ],
     "bodyNumber": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DVisualActionBus.kt",
-        "line": 402
+        "line": 401
       }
     ],
     "publishLivenessFloor": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DVisualActionBus.kt",
-        "line": 502
+        "line": 498
       }
     ],
     "publishUnplannedSpeech": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DVisualActionBus.kt",
-        "line": 523
+        "line": 516
       }
     ],
     "bindSpeechAnchors": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DVisualActionBus.kt",
-        "line": 535
+        "line": 528
       }
     ],
     "Model": [
@@ -17530,6 +17566,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GamePlatformHelpers.kt",
         "line": 145
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/Live2DCatalogTestFixture.kt",
+        "line": 9
       }
     ],
     "memoryInProgress": [
@@ -23114,6 +23154,18 @@
         "line": 6
       }
     ],
+    "rig": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/Live2DCatalogTestFixture.kt",
+        "line": 8
+      }
+    ],
+    "catalog": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/Live2DCatalogTestFixture.kt",
+        "line": 15
+      }
+    ],
     "Live2DConversationPerformanceTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/Live2DConversationPerformanceTest.kt",
@@ -23201,7 +23253,7 @@
     "Live2DMotionCatalogTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/Live2DMotionCatalogTest.kt",
-        "line": 7
+        "line": 10
       }
     ],
     "Live2DOfficialCoreInstallerTest": [
@@ -27961,306 +28013,6 @@
       "symbols": []
     },
     {
-      "path": "app/src/main/assets/live2d/wolf-motions/00_nod.motion3.json",
-      "lines": 142,
-      "sha256": "9ab8180fad286ffc7f4e64ed6321c3b787a5fce1ad798846ab0566b0e27a0bf1",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/01_tilt_left.motion3.json",
-      "lines": 178,
-      "sha256": "78ab89089a99fc172a6ea138bd5b288d724b52e7f2b9d552344b349a9b72ba30",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/02_tilt_right.motion3.json",
-      "lines": 178,
-      "sha256": "8e85d7079ed7d3ac539710ad37e7f1ae179e15183e922c3a1c09aa4c413f79c9",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/03_lean_in.motion3.json",
-      "lines": 142,
-      "sha256": "63b8b427fbbce8ad492b52738b01550d48d88098b6574c487476527b42dedb4a",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/04_lean_back.motion3.json",
-      "lines": 149,
-      "sha256": "85948ffc15bf9fe08f9f894b448a270ef9a6b6ac8f4f5ceec8443a056914f5d1",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/05_turn_left.motion3.json",
-      "lines": 192,
-      "sha256": "9f93af4dffb16e02364b9ab6b4652d1b8c13ed6e131fb8a8331f17526ebac546",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/06_turn_right.motion3.json",
-      "lines": 192,
-      "sha256": "79733e4e5dfd4ba67a9fd4d4e61f5d106fd8568c4b59a98636d4cca6365fb4f0",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/07_double_nod.motion3.json",
-      "lines": 163,
-      "sha256": "490396bc5ff78d22e8582fb7c795977562fe7d286cffcce4e3fddbfafbcf17b5",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/08_head_shake.motion3.json",
-      "lines": 163,
-      "sha256": "8f4ef740d32e4b621647747f35d9cee02b202cc23491a5b4a61b549166e20e0d",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/09_startle_recoil.motion3.json",
-      "lines": 220,
-      "sha256": "76f04374996af1544e587b47fc7fb1283ac2dd41461f51190db2d5724e2ead68",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/10_peek_left.motion3.json",
-      "lines": 199,
-      "sha256": "d46d7a65c238a5dfe994f4b74979cd0e1bb2fbec3b51c9c87b5de28e96d00754",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/11_peek_right.motion3.json",
-      "lines": 199,
-      "sha256": "ed67788b70b8a159c3d20f14e54e2d13970c6359278c34ace6f91793bce09295",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/12_shy_duck.motion3.json",
-      "lines": 199,
-      "sha256": "b8f2d5c021a9bc23a576d3c299178d072507f73377091b445fb7df26579d1ef2",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/13_chin_lift.motion3.json",
-      "lines": 149,
-      "sha256": "494de40947345f31a5dcc45e78e263ae548155afb1787c7c5e94bb4955fdf91f",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/14_sway_left.motion3.json",
-      "lines": 192,
-      "sha256": "38045271e5809185e112c6a2bd82a09e1ff9fcfec68986802c7340d1363d5978",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/15_sway_right.motion3.json",
-      "lines": 192,
-      "sha256": "b782a28cfaac9f8058e1ff4cab7bce6c02fbf44c0b08a37907fe370e224ab984",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/16_curiosity_bob.motion3.json",
-      "lines": 199,
-      "sha256": "2eaf82df2cf35b36ad8ddff27cdc27658788cf358049e07cc37134287e357cb9",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/17_happy_bounce.motion3.json",
-      "lines": 234,
-      "sha256": "206525fb8e5884822b670053cbb4634ae1b591509f633bed1003ca592b8baf2a",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/18_slow_weight_shift.motion3.json",
-      "lines": 164,
-      "sha256": "3656a2284336a91da21c4648252c84aaf3825ecae833ecf68a7f0c4079725ab1",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/19_giggle_wobble.motion3.json",
-      "lines": 269,
-      "sha256": "cd3380926f03df24955a886c5b0e625fb356acaaa222fc809e7a38e086ae72f1",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/20_sad_droop.motion3.json",
-      "lines": 107,
-      "sha256": "d6fe0a6464ec9706920c325255fd8fd5fe596b85259e513028455cbd0ccd9ba2",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/21_proud_chest.motion3.json",
-      "lines": 107,
-      "sha256": "0424163af1f8e34f0efe2873934a8c0ff8e88cde8439a651ae66e54f72102025",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/22_shy_turn_away.motion3.json",
-      "lines": 107,
-      "sha256": "03732715b5352539f1f428f6a4069268902be7cda72c13f773d5264a2abf7277",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/23_surprise_jolt.motion3.json",
-      "lines": 107,
-      "sha256": "5e4c3cb6e94b1dbee56a38239acb680b655bc93bc6922ad316df63fdad874ee6",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/24_sleepy_sway.motion3.json",
-      "lines": 128,
-      "sha256": "416cd0119b3bb73ed9926bd945a522ddebcad676b5d9f3969f272057881bb8f5",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/25_excited_tremble.motion3.json",
-      "lines": 170,
-      "sha256": "184a8bc461e7604eceb0923efe8272ca481702d5760f30c168f50773e3789068",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/26_thoughtful_look_up.motion3.json",
-      "lines": 107,
-      "sha256": "fbba584e01d9fd114c0c13286295d773064482d46312a59dc37eaa14629ddc07",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/27_shy_tilt.motion3.json",
-      "lines": 107,
-      "sha256": "34f13482bc5a5f074e5b7a50b45c2484e5770f8802af7b0ec0ed985ee2ef9c22",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/28_warm_lean.motion3.json",
-      "lines": 185,
-      "sha256": "8bc261d6d92638847363a53256a8b5459355d481b8710095860a146db2442743",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/29_playful_dodge.motion3.json",
-      "lines": 156,
-      "sha256": "4683330d7655cf106fa46f8e5d1828b46a228c4217da77704025964314c68371",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/30_listening_tilt.motion3.json",
-      "lines": 171,
-      "sha256": "07dd3fe50c347753816cfda7d6909fb59a261dd41d2a9d5f05cf540eb53c620a",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/31_hesitant_turn.motion3.json",
-      "lines": 164,
-      "sha256": "f7ed104256c0d9cffd37b7256a4ccb4cee4b17ef702361e11fe4b1cdf74c64ac",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/32_relaxed_exhale.motion3.json",
-      "lines": 164,
-      "sha256": "07cc15fd99687f4c8507bdd350e18ed5538cbb874c5d7b99e210fd0888190702",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/33_recoil_look_back.motion3.json",
-      "lines": 164,
-      "sha256": "62f220e800a0618143bdb4ef0a4a856a0420c1d4a49156b68f9e2d552bc5f115",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/34_attentive_ear_tilt.motion3.json",
-      "lines": 235,
-      "sha256": "15ac9daa4236ad214f768311263ba14ba7b457644d4ab6685d1461537da01dec",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/35_bright_ear_bounce.motion3.json",
-      "lines": 220,
-      "sha256": "67dc2a9c736d1dece1762bac838deea7505dae67042d9553eb76a7301808972c",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/36_shy_glance_return.motion3.json",
-      "lines": 192,
-      "sha256": "8b4661892f095deea6a45eeb03f394bea19c2e2d1ea12062a0e16faaa3e1055a",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/37_gentle_sad_recovery.motion3.json",
-      "lines": 192,
-      "sha256": "711b2e6f70c6428d722e67657e84ef52c7e9e0a35261410245dad2fbdba13f97",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/38_curious_double_take.motion3.json",
-      "lines": 220,
-      "sha256": "2619c117067f0ae2cee934e777d6813d55502fec1408f6a87dc25d97a8b87e6c",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/39_sleepy_nestle.motion3.json",
-      "lines": 192,
-      "sha256": "601dc2aad7ca2b0020fde3349eefcb3bc2ae270d1ed6cb71a78bab8a3579d98f",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/40_pout_sulk.motion3.json",
-      "lines": 149,
-      "sha256": "758e6b2d30b03b968ba232f043a37e7593cb6456a1ee68c680e6adce73756b13",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/41_worried_lean.motion3.json",
-      "lines": 221,
-      "sha256": "391efe9d4d7d6a25c450fd6f737a2e230e7f937a50dec8ec796cedb49f7adcc7",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/42_coquettish_sway.motion3.json",
-      "lines": 120,
-      "sha256": "2fc150dbb419bf90148009431e66650abae19333f4c5e739fffc306846dded44",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/43_annoyed_turn_away.motion3.json",
-      "lines": 135,
-      "sha256": "8201346a5c3ea5786f305ca481a7511ce0ba04b2843808bc7e8fffc73ce5d3ce",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/44_zoning_out.motion3.json",
-      "lines": 135,
-      "sha256": "7ac7e9bcf177e309f66df8927d8598b95e5bbb02782f598d42bc5cea64f58cde",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/45_nervous_fidget.motion3.json",
-      "lines": 127,
-      "sha256": "da05c987ce1a89d2537eabe7af20c7fb963ec9eefbb5f17cfaf1d9da804dccbf",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/46_resigned_sigh.motion3.json",
-      "lines": 142,
-      "sha256": "30593b2376be4a1685fb5323546cde46b0502f735a18109ce634dd39f84011ba",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/47_confused_double_tilt.motion3.json",
-      "lines": 120,
-      "sha256": "7deb67abb88b15d3374fde7c366355061e739cb0ce7166094e8f214dc19f515b",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/48_kiss_close.motion3.json",
-      "lines": 248,
-      "sha256": "471ba99b99dfd44326bc3746a26c5dfd3aa2c6053a03da4c934795a6b10c90c8",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/live2d/wolf-motions/49_look_close.motion3.json",
-      "lines": 200,
-      "sha256": "0ae445371bebcae4a73be0e13985cb5fb33fe79ec99a505048eb36976a04bdfd",
-      "symbols": []
-    },
-    {
       "path": "app/src/main/assets/stickers/cats.json",
       "lines": 1,
       "sha256": "7245d509596b7560c0e996930b10beeeba6aa650d4591674206187a7b0cec8f3",
@@ -29978,96 +29730,96 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-      "lines": 641,
-      "sha256": "d2f5bde762b25b9c2ddf42e41ea1735fc01712ef116bb00af6a8e44a6c3f2ee9",
+      "lines": 572,
+      "sha256": "a9997355ebeb77178df0315c2d38a248e31ccfbc40460ec9fb62964ffed9049c",
       "symbols": [
         {
           "name": "notifyCoreChanged",
-          "line": 36
-        },
-        {
-          "name": "base",
           "line": 37
         },
         {
-          "name": "coreFile",
+          "name": "base",
           "line": 38
         },
         {
-          "name": "hasCore",
+          "name": "coreFile",
           "line": 39
         },
         {
+          "name": "hasCore",
+          "line": 40
+        },
+        {
           "name": "modelUrl",
-          "line": 51
+          "line": 52
         },
         {
           "name": "modelLabel",
-          "line": 57
+          "line": 58
         },
         {
           "name": "previewFile",
-          "line": 91
+          "line": 92
         },
         {
           "name": "rendererManifest",
-          "line": 150
+          "line": 103
         },
         {
           "name": "controls",
-          "line": 169
+          "line": 121
         },
         {
           "name": "motionMetadata",
-          "line": 194
+          "line": 145
         },
         {
           "name": "LibraryModelHealth",
-          "line": 210
+          "line": 161
         },
         {
           "name": "libraryModelHealth",
-          "line": 226
+          "line": 170
         },
         {
           "name": "removeModel",
-          "line": 263
+          "line": 194
         },
         {
           "name": "ArchiveEntry",
-          "line": 431
+          "line": 362
         },
         {
           "name": "listArchives",
-          "line": 481
+          "line": 412
         },
         {
           "name": "listAvailableModels",
-          "line": 501
+          "line": 432
         },
         {
           "name": "useExistingModel",
-          "line": 512
+          "line": 443
         },
         {
           "name": "currentModelSettings",
-          "line": 533
+          "line": 464
         },
         {
           "name": "listModeledCharacters",
-          "line": 536
+          "line": 467
         },
         {
           "name": "switchArchive",
-          "line": 546
+          "line": 477
         },
         {
           "name": "deleteArchive",
-          "line": 563
+          "line": 494
         },
         {
           "name": "deleteFromLibrary",
-          "line": 617
+          "line": 548
         }
       ]
     },
@@ -30198,8 +29950,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/Live2DFullscreenVideoCall.kt",
-      "lines": 1007,
-      "sha256": "ae0fcf067f22716e83dbdd121695e913e6192bcdbc9c4e0066e3256c5a696039",
+      "lines": 996,
+      "sha256": "5627fee255b666d98972db3e77f0d53393d5b85617307db5624b30df1018dedd",
       "symbols": [
         {
           "name": "toggleSelfCamera",
@@ -30277,16 +30029,40 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/Live2DMotionCatalog.kt",
-      "lines": 305,
-      "sha256": "49ac09646f3b05c71eaaa868a3453c635b32097c268fd997b5db04af08527ee0",
+      "lines": 118,
+      "sha256": "b65dfebfe1b2f367641fdaebc49814e05786c96a9c875c5aa2152db9eeab5283",
       "symbols": [
         {
           "name": "Entry",
-          "line": 30
+          "line": 8
+        },
+        {
+          "name": "MotionSection",
+          "line": 16
+        },
+        {
+          "name": "ModelCatalog",
+          "line": 18
         },
         {
           "name": "describe",
-          "line": 293
+          "line": 25
+        },
+        {
+          "name": "selectionSections",
+          "line": 37
+        },
+        {
+          "name": "selectionGuide",
+          "line": 50
+        },
+        {
+          "name": "fromManifest",
+          "line": 60
+        },
+        {
+          "name": "optional",
+          "line": 94
         }
       ]
     },
@@ -30314,7 +30090,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/Live2DPreviewPlaygroundActivity.kt",
       "lines": 233,
-      "sha256": "bf45f6a904650c72c061df795f7271d516167025e0ff5e8a669e7a8f82ee2000",
+      "sha256": "5ea365c88a811b70573aadaa56dfc573788b21604365c134680717060e9989e8",
       "symbols": [
         {
           "name": "Live2DPreviewPlaygroundActivity",
@@ -30324,8 +30100,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/Live2DPreviewPlaygroundDialog.kt",
-      "lines": 636,
-      "sha256": "10ecf277d21edfadc04937a0ca619a7a603c41f7d762b1732f68194872f0c7ef",
+      "lines": 635,
+      "sha256": "e4c4f40ec004f8d38ef4bbd7c7d0ff69a5cf464ee05ad258b39271ea40924520",
       "symbols": [
         {
           "name": "playMotion",
@@ -30466,8 +30242,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/Live2DVisualActionBus.kt",
-      "lines": 552,
-      "sha256": "96052bbb6670774057c96e9be51ef6e7177443deb86ed6a60b90ce00fecb2ebf",
+      "lines": 545,
+      "sha256": "78569a2702a303470627e80ebd8b024cf7682f98340ee7e0201ba6a91d637351",
       "symbols": [
         {
           "name": "Head",
@@ -30543,23 +30319,23 @@
         },
         {
           "name": "headNumber",
-          "line": 392
+          "line": 391
         },
         {
           "name": "bodyNumber",
-          "line": 402
+          "line": 401
         },
         {
           "name": "publishLivenessFloor",
-          "line": 502
+          "line": 498
         },
         {
           "name": "publishUnplannedSpeech",
-          "line": 523
+          "line": 516
         },
         {
           "name": "bindSpeechAnchors",
-          "line": 535
+          "line": 528
         }
       ]
     },
@@ -31209,7 +30985,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt",
       "lines": 814,
-      "sha256": "2b28a364d5adf89807b33f5038aa4ff1cdbc6c064ee5f66f47a3574915f9ac31",
+      "sha256": "b27942bb1bf947b1586fb2d2eb9a1b04f6c52740ba65220ef02a099bffe2ce91",
       "symbols": [
         {
           "name": "LuluVoiceCallScreen",
@@ -51380,8 +51156,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/Live2DArchiveTest.kt",
-      "lines": 252,
-      "sha256": "02698e8abec451c79b694dbd4ab381afc6e0c77463ef43e08a9c7c04afc1d019",
+      "lines": 255,
+      "sha256": "51f8ebaa7419d47d1f438ac513ff0a8ee95a0efeef1a850d88b402719edcbbd0",
       "symbols": [
         {
           "name": "Live2DArchiveTest",
@@ -51408,6 +51184,25 @@
         {
           "name": "Live2DCallVisionStateTest",
           "line": 6
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/Live2DCatalogTestFixture.kt",
+      "lines": 27,
+      "sha256": "2e4ada06604f181b285f9310a3fce936c49318fc6c2afabd0b4f28cc28f01624",
+      "symbols": [
+        {
+          "name": "rig",
+          "line": 8
+        },
+        {
+          "name": "attach",
+          "line": 9
+        },
+        {
+          "name": "catalog",
+          "line": 15
         }
       ]
     },
@@ -51494,12 +51289,12 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/Live2DMotionCatalogTest.kt",
-      "lines": 123,
-      "sha256": "ab6ce764d2834e2d986ad04286196376498318b148576ba2145cbcf55c6ecb95",
+      "lines": 129,
+      "sha256": "ec141ba3bdae267378db17d573740cd8f801c711ce2cb909fea062e3d71acf64",
       "symbols": [
         {
           "name": "Live2DMotionCatalogTest",
-          "line": 7
+          "line": 10
         }
       ]
     },
@@ -51575,8 +51370,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/Live2DVisualActionBusTest.kt",
-      "lines": 355,
-      "sha256": "7cf6980fc07bfeb55be737023a05f6b1546c0a94f943e78246826200cc130067",
+      "lines": 357,
+      "sha256": "42f0b19ca602b53088170b658f722fc63c704ad1a19cac3aa951c448d0bd9912",
       "symbols": [
         {
           "name": "Live2DVisualActionBusTest",
@@ -58591,6 +58386,12 @@
           "line": 6
         }
       ]
+    },
+    {
+      "path": "app/src/test/resources/live2d-catalog.json",
+      "lines": 666,
+      "sha256": "6554cc2fe630604eab5cf509b7ca0a0ac58bfcec66c266cf15e557e015712837",
+      "symbols": []
     },
     {
       "path": "scripts/DigitalWorldEventRulesTest.java",
