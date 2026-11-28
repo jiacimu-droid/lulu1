@@ -100,7 +100,7 @@ internal class IslandCompanionVoice(
         setActive(true)
         val expectedAudioGeneration = audioGeneration
         engine.speak(
-            text = next.second,
+            text = com.jiacimu.lulu.VoicePerformance.forPlayback(appContext, next.second),
             scope = scope,
             voiceIdOverride = CharacterVoicePreferenceStore.playbackVoiceId(next.first),
             source = "game_companion_voice",

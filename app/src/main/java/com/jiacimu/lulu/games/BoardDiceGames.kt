@@ -258,7 +258,7 @@ internal fun YachtDiceScreen(store: LuluGameStore) {
                 answer == null -> live.conversationStatus = "回应超时，可以再说一次"
                 answer.error.isNotBlank() -> live.conversationStatus = "回应失败：${answer.error}"
                 answer.text.isNotBlank() -> {
-                    live.companionSaid(actor, answer.text, "owner-reply-${System.nanoTime()}")
+                    live.companionSaid(actor, answer.text, "owner-reply-${System.nanoTime()}", answer.speechText)
                     live.conversationStatus = ""
                 }
                 else -> live.conversationStatus = "${players.firstOrNull { it.characterId == actor }?.name ?: "角色"}这次没有说话"
