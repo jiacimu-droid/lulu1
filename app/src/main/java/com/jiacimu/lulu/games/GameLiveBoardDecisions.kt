@@ -47,21 +47,21 @@ internal fun GameLiveOwnerConversation(
             val answer = LuluAiServices.gateway.generate(
                 characterId = actor, facts = observation,
                 instruction = "你正在和主人实时连麦玩" + title +
-                    "。结合真实现场自然回应，允许安静；不要替主人操作、不要预言未知结果。只返回JSON对象，text为真正想说的话，可为空。",
+                    "。结合真实现场自然回应，允许安静；不要替主人操作、不要预言未知结果。只返回JSON对象，text为真正想说的话，可为空；speechText保留同一原话并依开放式规则标注声音，不写入text。\n" + com.jiacimu.lulu.VoicePerformance.direction,
                 source = "游戏·连麦", title = title + "·连麦回应",
                 capturePrivateMoment = true, maxTokens = 6144,
                 usage = ModelUsage.Game, contextMode = CompanionContextMode.Full,
             )
             currentCoroutineContext().ensureActive()
             answer.onSuccess { reply ->
-                val text = com.jiacimu.lulu.data.ModelStructuredOutput.objectOrNull(reply.text)
-                    ?.optString("text")?.trim()
+                val structured = com.jiacimu.lulu.data.ModelStructuredOutput.objectOrNull(reply.text)
+                val text = structured?.optString("text")?.trim()
                 if (text == null) {
                     live.conversationStatus = "回应格式无效，可以再说一次"
                 } else {
                     val event = java.util.UUID.randomUUID().toString()
                     CharacterObservedMoment.recordScene(actor, reply, title, roomId, event, observation, outward = text)
-                    if (text.isNotBlank()) live.companionSaid(actor, text, event)
+                    if (text.isNotBlank()) live.companionSaid(actor, text, event, structured?.optString("speechText").orEmpty())
                     live.conversationStatus = ""
                 }
             }.onFailure { failure ->
