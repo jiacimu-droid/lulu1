@@ -156,6 +156,11 @@ internal val luluGuideFeatures = listOf(
         listOf("创建群聊、邀请角色；他们可以回应你，也可以彼此交流。", "群聊先独立调用模型规划当前互动；参与回复的角色再分别调用自己的模型、读取各自记忆。"),
         "群聊规划与成员回复会产生独立 API 调用和费用；角色的私聊不自动公开给群友。", MigrationRoute.Chat, "开始群聊",
         highlights = listOf("群聊独立调用 · 角色之间也会互相接话")),
+    LuluGuideFeature("live2d", "Live2D 视频与皮套", Icons.Outlined.Face, "桌面 → Live2D；角色私聊 → ＋ → 视频",
+        "预览角色皮套与视频互动，目前仍在开发完善。",
+        listOf("在桌面 Live2D 入口预览已支持的模型与动作。", "从角色私聊尝试视频通话；动作、表情、口型和语音同步仍需完善与真机验证。"),
+        "待完成：皮套兼容、动作与口型同步、自然互动和设备性能尚未全面验收。", MigrationRoute.Chat, "进入聊天",
+        highlights = listOf("皮套与动作适配 · 尚未完成")),
     LuluGuideFeature("watch", "一起看视频", Icons.Outlined.Movie, "角色私聊 → ＋ → 一起看",
         "把看视频变成共享的相处场景。",
         listOf("从角色私聊的「＋」进入一起看；先选择可用音视频内容再测试共享。", "选择可访问的视频并检查播放与同步；可以暂停后和角色讨论剧情，仅有标题或链接不代表角色看过画面。"),
@@ -291,6 +296,7 @@ internal val luluGuideUseCases = mapOf(
     "strict" to ("请角色在专注期间限制容易分心的应用。" to "检查无障碍和双层授权，随时可临时放行或结束。"),
     "continuity" to ("电话里约定的事，下次私聊可以接着讨论。" to "若遗忘，检查记忆提取及当前角色模型，而不是重建角色。"),
     "groups" to ("邀请两个自己创建的角色讨论同一话题。" to "成员回复可能分别收费；检查各角色的模型。"),
+    "live2d" to ("预览皮套并尝试视频互动。" to "先核对模型、动作适配与语音设置；实际效果以设备为准。"),
     "watch" to ("看完一个片段后和角色讨论。" to "无法同步时检查视频可访问性，勿把链接当作已看。"),
     "music" to ("分享一首歌曲，并讨论彼此喜好。" to "区分播放器歌曲信息与实际音频输入。"),
     "meet" to ("点家园地图上的地点，直接进入与角色见面。" to "在地点内松开摇杆停止，遇到阻挡绕行；地图头像以真实在场记录为准。"),
@@ -314,7 +320,9 @@ internal val luluGuideUseCases = mapOf(
 )
 
 internal val luluGuideFeaturedKeys = listOf("location", "growth", "games", "perception", "notes", "wallet", "home", "groups", "api", "performance", "phone", "world")
-internal const val luluGuideInProgress = "家园大世界 · Live2D 视频（皮套与动作适配） · 一起听 / 一起看 · 微信发消息"
+// Explicit product maturity, not a blanket label for every feature awaiting device regression.
+internal val luluGuidePendingKeys = setOf("wake", "live2d", "music", "watch", "meet", "phone")
+internal const val luluGuideInProgress = "家园大世界 · Live2D 视频（皮套与动作适配） · 语音唤醒 · 一起听 / 一起看 · 微信发消息"
 
 internal data class LuluGuideHeroHighlight(
     val title: String, val subtitle: String, val icon: ImageVector,
@@ -651,8 +659,26 @@ private fun GuideFeatureTile(
             Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(7.dp),
         ) {
-            Icon(feature.icon, null, Modifier.size(20.dp),
-                tint = MaterialTheme.colorScheme.onSurface)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Icon(feature.icon, null, Modifier.size(20.dp),
+                    tint = MaterialTheme.colorScheme.onSurface)
+                if (feature.key in luluGuidePendingKeys) {
+                    Surface(
+                        shape = RoundedCornerShape(5.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                    ) {
+                        Text("待完成",
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 10.sp, lineHeight = 14.sp,
+                            fontWeight = FontWeight.Medium, maxLines = 1)
+                    }
+                }
+            }
             Text(feature.name, color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Medium, fontSize = 13.sp,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
