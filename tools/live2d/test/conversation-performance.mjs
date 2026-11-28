@@ -5,7 +5,7 @@ import { FACE_BINDINGS, BODY_BINDINGS, createVisualLayerRuntime } from '../src/v
 import { createPerformanceRuntime } from '../src/speech-performance.mjs'
 import { createMotionTransition } from '../src/motion-transition.mjs'
 import { createSpeechExpressionGate } from '../src/speech-expression-gate.mjs'
-import { createSpeechMouthRuntime } from '../src/speech-mouth.mjs'
+import { createSpeechMouthRuntime, normalizeSpeechMouthProfile } from '../src/speech-mouth.mjs'
 import {
   KISS_CAMERA_DURATION_MS, WOLF_KISS_MOTION_INDEX,
   WOLF_APPROACH_MOTION_INDEX, screenProximityDuration, screenProximityPeak,
@@ -44,7 +44,7 @@ const bridge = {
   mouthExpressionGate: createSpeechExpressionGate({ now: () => clock }),
   speechMouth: createSpeechMouthRuntime({
     has: () => false, write: () => false,
-  }), wolfRigActive: false,
+  }), wolfRigActive: false, skinSpeechProfile: null,
   FACE_BINDINGS, BODY_BINDINGS, touchExpressionCategory,
   touchExpressionNames: ['star', 'heart'],
   hasParameter: (_core, id) => parameters.has(id),
@@ -275,6 +275,27 @@ function sampleMouth(fps) {
       samples.set(ms, values.get('ParamMouthOpenY') ?? 0)
   }
   return samples
+}
+// A second skin may use entirely different mouth actuator IDs. The runtime
+// must honor only its declared channels and bounded timings.
+{
+  const values = new Map()
+  const mouth = createSpeechMouthRuntime({
+    has: () => true, write: (_core, id, value) => values.set(id, value),
+  })
+  const profile = normalizeSpeechMouthProfile({
+    attackMs: 48, jawGain: .82, widthGain: 12, releaseMs: -1,
+    parameters: { open: 'CustomMouth', jaw: 'CustomJaw' },
+  })
+  assert.equal(profile.attackMs, 48)
+  assert.equal(profile.releaseMs, undefined)
+  mouth.update({}, { speaking: true, pcmAvailable: true, level: .8,
+    deltaMs: 48, skinProfile: profile })
+  assert.ok(Math.abs(values.get('CustomMouth') - .8 * (1 - Math.exp(-1))) < .0001)
+  assert.ok(values.get('CustomJaw') > 0)
+  assert.equal(values.has('ParamMouthOpenY'), false)
+  assert.equal(values.size, 2)
+  assert.equal(normalizeSpeechMouthProfile({ parameters: { jaw: 'Jaw' } }), null)
 }
 const mouthCurves = [15, 30, 60, 120].map(sampleMouth)
 for (const ms of [200, 400, 600, 1200]) {

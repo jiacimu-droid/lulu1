@@ -91,4 +91,34 @@ class Live2DModelManifestAdapterTest {
             assertTrue(!refs.has("Physics"))
         } finally { dir.deleteRecursively() }
     }
+
+    @Test fun importedProfilesResolveWithoutEditingManifest() {
+        val dir = Files.createTempDirectory("lulu-rig-profile-").toFile()
+        try {
+            val settings = File(dir, "avatar.model3.json")
+            val original = """{"FileReferences":{"Moc":"avatar.moc3","Textures":["texture.png"]},"LuluRigProfile":{"version":1,"rig":"rig-profile.json","interaction":"interaction-profile.json"}}"""
+            settings.writeText(original)
+            File(dir, "rig-profile.json").writeText("""{"schemaVersion":1,"speechMouth":{"attackMs":48}}""")
+            File(dir, "interaction-profile.json").writeText("""{"schemaVersion":1,"touch":{}}""")
+            val profiles = Live2DModelManifestAdapter.normalizedSettings(settings)
+                .getJSONObject("luluResolvedRigProfiles")
+            assertEquals(48, profiles.getJSONObject("rig").getJSONObject("speechMouth").getInt("attackMs"))
+            assertTrue(profiles.getJSONObject("interaction").has("touch"))
+            assertEquals(original, settings.readText())
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test fun importedProfileCannotEscapeModelDirectory() {
+        val root = Files.createTempDirectory("lulu-profile-root-").toFile()
+        try {
+            val dir = File(root, "model").apply { mkdirs() }
+            val settings = File(dir, "avatar.model3.json")
+            File(root, "outside.json").writeText("""{"schemaVersion":1}""")
+            settings.writeText("""{"FileReferences":{"Moc":"avatar.moc3","Textures":["texture.png"]},"LuluRigProfile":{"version":1,"rig":"../outside.json"}}""")
+            assertTrue(runCatching {
+                Live2DModelManifestAdapter.normalizedSettings(settings)
+            }.isFailure)
+        } finally { root.deleteRecursively() }
+    }
+
 }
