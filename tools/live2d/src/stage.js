@@ -14,7 +14,7 @@ import { createPerformanceRuntime } from './speech-performance.mjs'
 import { createMotionTransition } from './motion-transition.mjs'
 import { createSpeechMouthRuntime, normalizeSpeechMouthProfile } from './speech-mouth.mjs'
 import { createSpeechExpressionGate, isMouthExclusiveExpression, isEyeExclusiveExpression } from './speech-expression-gate.mjs'
-import { resolveTouchRegion, sanitizeTouchCalibration, calibratedRegion, TOUCH_REGIONS, touchZoneArea } from './touch-hit.mjs'
+import { resolveTouchRegion, sanitizeTouchCalibration, calibratedRegion, TOUCH_REGIONS, touchZoneArea, resetCalibrationRegion } from './touch-hit.mjs'
 import { touchReflexFor, touchExpressionFor, touchExpressionCategory, touchCompanionOverlayFor } from './touch-reflex.mjs'
 import { createTouchResponseRuntime, isImpact, committedTouchPose } from './touch-response.mjs'
 import { createTouchExpressionLayer } from './touch-expression-layer.mjs'
@@ -154,22 +154,20 @@ function drawCalibrationGuide() {
   calibrationGuide.clear()
   if (!calibrationVisible) return
   const b = model.getBounds()
-  for (const [index, zone] of TOUCH_REGIONS.entries()) {
-    const saved = touchCalibration[zone]
-    const area = saved || touchZoneArea(zone, b)
-    if (!area) continue
-    const { u, v } = area
-    const rx = area.rx * b.width
-    const ry = area.ry * b.height
-    const selected = calibrationSelection === zone
-    calibrationGuide.lineStyle(selected ? 1.5 : 1,
-      selected ? 0xFFE4EF : saved ? 0xC5F7FF : 0xC0D0DC,
-      selected ? .95 : saved ? .6 : .3)
-    calibrationGuide.beginFill(selected ? 0xFF86BA :
-      saved ? 0x70D3F1 : 0xA9BCCA, selected ? .06 : 0)
-    calibrationGuide.drawEllipse(b.x + u * b.width, b.y + v * b.height, rx, ry)
-    calibrationGuide.endFill()
-  }
+  const zone = calibrationSelection
+  const saved = touchCalibration[zone]
+  const area = saved || touchZoneArea(zone, b)
+  if (!area) return
+  const x = b.x + area.u * b.width
+  const y = b.y + area.v * b.height
+  calibrationGuide.lineStyle(1.5, 0xFFFFFF, .92)
+  calibrationGuide.beginFill(0xFF86BA, .035)
+  calibrationGuide.drawEllipse(x, y, area.rx * b.width, area.ry * b.height)
+  calibrationGuide.endFill()
+  calibrationGuide.lineStyle(1, 0xFFFFFF, .95)
+  calibrationGuide.beginFill(saved ? 0x70D3F1 : 0xFF86BA, .95)
+  calibrationGuide.drawEllipse(x, y, 3, 3)
+  calibrationGuide.endFill()
 }
 function setCalibrationMode(enabled) {
   calibrationVisible = !!enabled
@@ -207,9 +205,10 @@ function resizeCalibrationZone(zone, radius) {
   drawCalibrationGuide()
   return { zone, calibration: touchCalibration }
 }
-function clearTouchCalibration() {
-  touchCalibration = Object.create(null)
+function clearTouchCalibration(zone = null) {
+  touchCalibration = zone == null ? Object.create(null) : resetCalibrationRegion(touchCalibration, zone)
   drawCalibrationGuide()
+  return { zone, calibration: touchCalibration }
 }
 
 let touchExpressionNames = []

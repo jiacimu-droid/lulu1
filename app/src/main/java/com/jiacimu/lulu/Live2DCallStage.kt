@@ -273,7 +273,7 @@ internal fun Live2DCallStage(characterId: String, modelUrl: String, speaking: Bo
                     }
                     var released = false
                     try {
-                        send(last.x, last.y, "down")
+                        if (!calibrationMode) send(last.x, last.y, "down")
                         while (true) {
                             val pointer = awaitPointerEvent().changes
                                 .firstOrNull { it.id == down.id } ?: break
@@ -293,7 +293,7 @@ internal fun Live2DCallStage(characterId: String, modelUrl: String, speaking: Bo
                             // accumulated path, not the latest tiny fragment.
                             // Crossing the viewport boundary must immediately
                             // release/reacquire contact, independent of cadence.
-                            if ((interactionMode == "hand" || calibrationMode) &&
+                            if (!calibrationMode && interactionMode == "hand" &&
                                 Live2DTouchGesture.shouldDispatchMove(
                                     unsentTravel, now - lastSent,
                                     viewConfiguration.touchSlop, outside != lastOutside,
@@ -323,7 +323,7 @@ internal fun Live2DCallStage(characterId: String, modelUrl: String, speaking: Bo
                             dx, dy, travel, viewConfiguration.touchSlop,
                             android.os.SystemClock.uptimeMillis() - began, lastStrokeGesture,
                         )
-                        val pos = if (stroke) last else down.position
+                        val pos = if (calibrationMode || stroke) last else down.position
                         val performed = if (calibrationMode) "calibrate"
                             else Live2DTouchGesture.performed(interactionMode, kind)
                         send(pos.x, pos.y, performed, completed = true)
@@ -388,9 +388,14 @@ internal fun Live2DCallStage(characterId: String, modelUrl: String, speaking: Bo
     LaunchedEffect(stage, calibrationResetRevision) {
         if (calibrationResetRevision > handledCalibrationReset.intValue) {
             handledCalibrationReset.intValue = calibrationResetRevision
-            calibrationPrefs.edit().remove(modelUrl).apply()
+            val saved = runCatching {
+                JSONObject(calibrationPrefs.getString(modelUrl, "{}") ?: "{}")
+            }.getOrDefault(JSONObject())
+            saved.remove(calibrationRegion)
+            calibrationPrefs.edit().putString(modelUrl, saved.toString()).apply()
             stage.evaluateJavascript(
-                "window.LuluLive2D && window.LuluLive2D.clearTouchCalibration()",
+                "window.LuluLive2D && window.LuluLive2D.clearTouchCalibration(" +
+                    JSONObject.quote(calibrationRegion) + ")",
                 null,
             )
         }

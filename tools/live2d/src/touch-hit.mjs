@@ -57,6 +57,12 @@ export function sanitizeTouchCalibration(value) {
   return clean
 }
 
+export function resetCalibrationRegion(value, zone) {
+  const clean = sanitizeTouchCalibration(value)
+  if (TOUCH_REGIONS.includes(zone)) delete clean[zone]
+  return clean
+}
+
 export function calibratedRegion(u, v, calibration) {
   let winner = null
   let nearest = Infinity

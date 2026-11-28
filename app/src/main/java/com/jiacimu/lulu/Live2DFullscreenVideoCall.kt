@@ -909,6 +909,7 @@ internal fun Live2DFullscreenVideoCall(
                     }
                 }
                 if (touchCalibrationMode) {
+                    Text("选部位 · 点人物 · 自动保存", color = Color.White, fontSize = 12.sp)
                     Row(
                         Modifier.fillMaxWidth()
                             .padding(top = 5.dp)
@@ -917,6 +918,7 @@ internal fun Live2DFullscreenVideoCall(
                             .padding(horizontal = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        TextButton(onClick = { touchRegion = Live2DTouchZones.adjacentRegion(touchRegion, -1) }) { Text("上一个", color = Color.White, fontSize = 12.sp) }
                         Box {
                             TextButton(onClick = { touchRegionMenuOpen = true }) {
                                 Text(Live2DTouchZones.label(touchRegion) ?: "脸颊",
@@ -938,17 +940,22 @@ internal fun Live2DFullscreenVideoCall(
                                 }
                             }
                         }
+                        TextButton(onClick = { touchRegion = Live2DTouchZones.adjacentRegion(touchRegion, 1) }) { Text("下一个", color = Color.White, fontSize = 12.sp) }
+                    }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = { touchRadius = Live2DTouchZones.adjustRadius(touchRadius, -1); touchSizeRevision++ }) { Text("−", color = Color.White) }
                         Slider(
                             value = touchRadius,
                             onValueChange = { touchRadius = it; touchSizeRevision++ },
                             valueRange = Live2DTouchZones.minimumRadius.. .30f,
                             modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
                         )
+                        TextButton(onClick = { touchRadius = Live2DTouchZones.adjustRadius(touchRadius, 1); touchSizeRevision++ }) { Text("+", color = Color.White) }
                         TextButton(onClick = {
                             touchCalibrationReset++
                             touchRadius = Live2DTouchZones.defaultRadius(touchRegion)
                         }) {
-                            Text("重置", color = Color.White, fontSize = 12.sp)
+                            Text("重置此处", color = Color.White, fontSize = 12.sp)
                         }
                     }
                 }
