@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-28T04:01:41.633415+00:00",
-  "commit": "e188f6ae425989db4502b4080aec8b65af57f770",
+  "generatedAt": "2026-11-28T04:03:43.992019+00:00",
+  "commit": "480300c2a86973959a8793b1d7a78f653f399890",
   "branch": "main",
-  "sourceFingerprint": "8ec37e8b3dcecc931d372eaf75d69f4a971f900eaaaace0fbd38421577930aca",
+  "sourceFingerprint": "9cf162bccd1f1ff61569e18044beb7198d2289986ae595a3d8560c86a94d741a",
   "summary": {
     "files": 1577,
-    "lines": 341865,
-    "symbols": 4992
+    "lines": 341926,
+    "symbols": 4993
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -2881,55 +2881,55 @@
     "ArchiveEntry": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 429
+        "line": 431
       }
     ],
     "listArchives": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 479
+        "line": 481
       }
     ],
     "listAvailableModels": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 499
+        "line": 501
       }
     ],
     "useExistingModel": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 510
+        "line": 512
       }
     ],
     "currentModelSettings": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 531
+        "line": 533
       }
     ],
     "listModeledCharacters": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 534
+        "line": 536
       }
     ],
     "switchArchive": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 544
+        "line": 546
       }
     ],
     "deleteArchive": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 561
+        "line": 563
       }
     ],
     "deleteFromLibrary": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 615
+        "line": 617
       }
     ],
     "send": [
@@ -3252,10 +3252,16 @@
         "line": 121
       }
     ],
+    "readRigProfiles": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/Live2DModelManifestAdapter.kt",
+        "line": 13
+      }
+    ],
     "normalizedSettings": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DModelManifestAdapter.kt",
-        "line": 12
+        "line": 37
       }
     ],
     "Entry": [
@@ -29710,8 +29716,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-      "lines": 639,
-      "sha256": "8a7ad156caa051239b38ae0772b41fe533a27bf1e033e42dd4ca26a3505fe87e",
+      "lines": 641,
+      "sha256": "d2f5bde762b25b9c2ddf42e41ea1735fc01712ef116bb00af6a8e44a6c3f2ee9",
       "symbols": [
         {
           "name": "notifyCoreChanged",
@@ -29767,39 +29773,39 @@
         },
         {
           "name": "ArchiveEntry",
-          "line": 429
+          "line": 431
         },
         {
           "name": "listArchives",
-          "line": 479
+          "line": 481
         },
         {
           "name": "listAvailableModels",
-          "line": 499
+          "line": 501
         },
         {
           "name": "useExistingModel",
-          "line": 510
+          "line": 512
         },
         {
           "name": "currentModelSettings",
-          "line": 531
+          "line": 533
         },
         {
           "name": "listModeledCharacters",
-          "line": 534
+          "line": 536
         },
         {
           "name": "switchArchive",
-          "line": 544
+          "line": 546
         },
         {
           "name": "deleteArchive",
-          "line": 561
+          "line": 563
         },
         {
           "name": "deleteFromLibrary",
-          "line": 615
+          "line": 617
         }
       ]
     },
@@ -29994,12 +30000,16 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/Live2DModelManifestAdapter.kt",
-      "lines": 71,
-      "sha256": "d6adb3832f3cc60776736d17416af98384028b8a63af5c66c654bb4bcc713019",
+      "lines": 100,
+      "sha256": "1de6452988ca41a22e1767be308eec7cdac7def72ce8221198c404d465459dfd",
       "symbols": [
         {
+          "name": "readRigProfiles",
+          "line": 13
+        },
+        {
           "name": "normalizedSettings",
-          "line": 12
+          "line": 37
         }
       ]
     },
@@ -51128,8 +51138,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/Live2DModelManifestAdapterTest.kt",
-      "lines": 95,
-      "sha256": "b3c229757679f7660898f44fdc66e4393957f0419f42f56401fbf2e8573b6155",
+      "lines": 125,
+      "sha256": "5f489f307bce2c6a5d7466d7ab9cd6ea83cc45a6f0b9ef7979811f334ede8f04",
       "symbols": [
         {
           "name": "Live2DModelManifestAdapterTest",
