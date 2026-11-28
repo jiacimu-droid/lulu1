@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-28T09:52:21.646353+00:00",
-  "commit": "06d1e7bfe5b52bfea7df4e6841353d47ff72a64a",
+  "generatedAt": "2026-11-28T09:53:23.650217+00:00",
+  "commit": "6ba11410f46b59013cb0d4f6659c7890f8c1901c",
   "branch": "main",
-  "sourceFingerprint": "84f77fd21260787a1a90e99d85f2535f121e944b5e2396a3f1bb70b091372e88",
+  "sourceFingerprint": "d91bd1c6e1a1519ad3189368d31b278821d818ddceaa26d1dc969d8b401e9114",
   "summary": {
     "files": 1531,
-    "lines": 334422,
+    "lines": 334441,
     "symbols": 5010
   },
   "symbolIndex": {
@@ -46066,7 +46066,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/SoupGeneration.kt",
       "lines": 214,
-      "sha256": "32353290b424c37c2fdbefb797a38f1093c24421ed6d024745cc51b12c2d0423",
+      "sha256": "abeea2f549f2c050399282ee3693f17708796eff879d24208f40316e7c1e9fdc",
       "symbols": [
         {
           "name": "instruction",
@@ -46108,7 +46108,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/SoupStoryCases.kt",
       "lines": 168,
-      "sha256": "bf89a94fb65984ac58caad853b51cb572fb46fcec12a092137b1923b6da8bbab",
+      "sha256": "f2fb4a208191a98f1a9afbd2103de106e18b781572793297439f12119c966985",
       "symbols": []
     },
     {
@@ -46255,8 +46255,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupTable.kt",
-      "lines": 502,
-      "sha256": "418e591d6a30711a9a37c6b434255de583bde159e2d517de51915bb8e64e7883",
+      "lines": 519,
+      "sha256": "bffefcc92138acc34bfacb612147d13388c66584157f6856ec9e8857ec755c79",
       "symbols": []
     },
     {
@@ -57169,8 +57169,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/games/TurtleSoupRoomTest.kt",
-      "lines": 658,
-      "sha256": "f631ecbd0ec76b51186b03ecd97f9a26a85ebf91c9daf0f7c89575836f767d59",
+      "lines": 660,
+      "sha256": "4c13df51eb98d5432ca36f0cdad3e880abc0e2db8b6bfd374512381c80e07a90",
       "symbols": [
         {
           "name": "TurtleSoupRoomTest",
