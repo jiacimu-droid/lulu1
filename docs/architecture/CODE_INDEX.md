@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`3e8c4ae5c5f121ca3b30b3cfae26ff7723a4017d`
+- 基准提交：`189e37a69af9a1827f5a5bbfc85a4d8c31696dff`
 - 分支：`main`
 - 已索引文件：1535
-- 已索引代码/文本行：334932
-- 已发现符号：5022
+- 已索引代码/文本行：335036
+- 已发现符号：5033
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -268,13 +268,13 @@
 | `app/src/main/java/com/jiacimu/lulu/SelfPrefaceHomeHero.kt` | 177 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/SelfPrefaceKeyboard.kt` | 34 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/SelfPrefacePalette.kt` | 28 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/SelfPrefaceScreen.kt` | 706 | 5 |
+| `app/src/main/java/com/jiacimu/lulu/SelfPrefaceScreen.kt` | 704 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/SelfThoughtNotebook.kt` | 450 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/SelfThoughtNotebookArtwork.kt` | 180 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/SelfTodoArtwork.kt` | 339 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/SelfTodoEditor.kt` | 290 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt` | 177 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt` | 653 | 11 |
+| `app/src/main/java/com/jiacimu/lulu/SelfTodoArtwork.kt` | 355 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/SelfTodoEditor.kt` | 336 | 2 |
+| `app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt` | 187 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt` | 624 | 18 |
 | `app/src/main/java/com/jiacimu/lulu/SelfWishFolderUi.kt` | 177 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/SelfWishFolders.kt` | 103 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/SettingsHomeSearch.kt` | 96 | 0 |
@@ -1051,8 +1051,8 @@
 | `app/src/test/java/com/jiacimu/lulu/ScribeRealtimeTranscriptStateTest.kt` | 30 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ScribeRealtimeTransportTest.kt` | 332 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/SelfThoughtNotebookTest.kt` | 41 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/SelfTodoCalendarTest.kt` | 148 | 13 |
-| `app/src/test/java/com/jiacimu/lulu/SelfTodoRoleReadTest.kt` | 456 | 4 |
+| `app/src/test/java/com/jiacimu/lulu/SelfTodoCalendarTest.kt` | 179 | 15 |
+| `app/src/test/java/com/jiacimu/lulu/SelfTodoRoleReadTest.kt` | 488 | 4 |
 | `app/src/test/java/com/jiacimu/lulu/SelfWishFoldersTest.kt` | 67 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/SemanticDialogueWindowRegressionTest.kt` | 80 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/SettingsHomeSearchTest.kt` | 47 | 1 |
