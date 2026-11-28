@@ -8,6 +8,11 @@ import com.jiacimu.lulu.data.CompanionOnlineStore
 import com.wangzan101.mika.cap.phone.shell.LuluShellTouchInput
 import com.wangzan101.mika.core.adb.AdbConnection
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -31,6 +36,9 @@ internal object LuluBackgroundPhoneSession {
     private const val REPLY_MARK = "LULU_DISPLAY:"
     private val mutex = Mutex()
     private val activeWork = MutableStateFlow<Map<String, Int>>(emptyMap())
+    private val imeCleanupScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val imeWorkGeneration = java.util.concurrent.atomic.AtomicLong()
+    @Volatile private var wechatImeDisplay = false
     val runningWork = activeWork.asStateFlow()
 
     // PhoneGo observed HyperOS freezing its foreground agent behind the
@@ -65,6 +73,7 @@ internal object LuluBackgroundPhoneSession {
     }
 
     suspend fun <T> duringWork(context: Context, characterId: String, work: suspend () -> T): T {
+        imeWorkGeneration.incrementAndGet()
         val lease = acquireWorkWakeLease(context, characterId)
         activeWork.update { it + (characterId to (it.getOrDefault(characterId, 0) + 1)) }
         return try {
@@ -75,7 +84,34 @@ internal object LuluBackgroundPhoneSession {
                 val count = it.getOrDefault(characterId, 0)
                 if (count <= 1) it - characterId else it + (characterId to (count - 1))
             }
+            // A standalone initial tool call can be followed by a continuation.
+            // Give it a short handoff window; never retain top focus indefinitely.
+            if (wechatImeDisplay && activeWork.value.isEmpty()) {
+                val generation = imeWorkGeneration.get()
+                imeCleanupScope.launch {
+                    delay(45_000)
+                    mutex.lock()
+                    try {
+                        if (generation == imeWorkGeneration.get() && activeWork.value.isEmpty() &&
+                            wechatImeDisplay && ownerCharacterId == characterId) closeTemporaryImeLocked()
+                    } finally { mutex.unlock() }
+                }
+            }
         }
+    }
+
+    private suspend fun closeTemporaryImeLocked() {
+        if (!wechatImeDisplay) return
+        try { if (connected()) command(JSONObject().put("action", "stop")) }
+        finally { forgetTransport() }
+    }
+
+    suspend fun finishWechatImeWork(characterId: String) = withContext(NonCancellable) {
+        mutex.lock()
+        try {
+            if (wechatImeDisplay && ownerCharacterId == characterId)
+                runCatching { closeTemporaryImeLocked() }
+        } finally { mutex.unlock() }
     }
     @Volatile private var stoppedByOwner = false
     private const val OWNER_PREF = "lulu_background_phone_owner"
@@ -522,6 +558,7 @@ internal object LuluBackgroundPhoneSession {
         appContext?.let { runCatching { LuluBackgroundPhoneNotice.clear(it) } }
         appContext = null
         displayId = -1
+        wechatImeDisplay = false
         activeApp = ""
         openedMomentsComposer = false
         ownerCharacterId = ""
@@ -538,7 +575,7 @@ internal object LuluBackgroundPhoneSession {
 
     // Opening the ADB connection and opening its exec stream are two separate
     // socket operations. Owner self-tests can enter here from Compose's Main.
-    private suspend fun ensureStarted(context: Context): Int = withContext(Dispatchers.IO) {
+    private suspend fun ensureStarted(context: Context, allowWechatIme: Boolean = false): Int = withContext(Dispatchers.IO) {
         if (connected()) return@withContext displayId
         forgetTransport()
         check(Build.VERSION.SDK_INT >= 34) { "独立焦点虚拟屏需要 Android 14 及以上" }
@@ -575,17 +612,71 @@ internal object LuluBackgroundPhoneSession {
                     context.createDisplayContext(primary).resources.configuration.densityDpi
                 }
             val started = command(JSONObject().put("action", "start")
-                .put("ownerDensityDpi", primaryDensity ?: 0))
+                .put("ownerDensityDpi", primaryDensity ?: 0)
+                .put("allowWechatIme", allowWechatIme))
             check(started.optBoolean("success") && started.optBoolean("ownFocus")) {
                 started.optString("error").ifBlank { "后台独立焦点屏创建失败" }
             }
             val id = started.optInt("displayId", -1)
             check(id > 0) { "系统返回主屏/无效屏幕ID，拒绝操作" }
+            check(started.optBoolean("wechatImeDisplay") == allowWechatIme) { "后台屏输入模式不匹配" }
             displayId = id
+            wechatImeDisplay = allowWechatIme
             id
         } catch (failure: Throwable) {
             forgetTransport()
             throw failure
+        }
+    }
+
+    /** One bounded fallback, after a proven pre-input failure. Recreating a
+     * display invalidates its old coordinates and may reopen WeChat at home.
+     * Do not replay the original type/send; the role must observe again. */
+    private suspend fun reopenWechatForIme(context: Context, characterId: String, oldId: Int,
+        failure: JSONObject): JSONObject {
+        val pkg = LuluVirtualChatSendPolicy.WECHAT
+        fun authorized() = !ownerHasPaused(context) && LuluRolePhoneAuthorization.isGranted(context, characterId) &&
+            context.getSystemService(KeyguardManager::class.java)?.isDeviceLocked != true &&
+            !LuluScreenAwareness.isExcluded(context, pkg)
+        fun receipt(code: String, detail: String) = JSONObject().put("success", false).put("accepted", false)
+            .put("status", "unverified").put("mode", "independent_virtual_display")
+            .put("displayId", displayId).put("packageName", pkg).put("taskCompleted", false)
+            .put("inputAttempted", false).put("messageSendAttempted", false)
+            .put("messageSendClicked", false).put("errorCode", code).put("verification", detail)
+        if (!authorized() || displayId != oldId || ownerCharacterId != characterId || activeApp != pkg ||
+            windowGate(oldId, pkg).optString("kind") != "target" || humanOnlyPage(oldId, pkg) != null)
+            return failure
+        val main = withContext(Dispatchers.Main) { LuluAccessibilityService.observe() }
+        val component = context.packageManager.getLaunchIntentForPackage(pkg)?.component
+        if (main.packageName == pkg || component?.packageName != pkg || !authorized()) return failure
+        try {
+            // Existing display has DESTROY_CONTENT_ON_REMOVAL; never migrate
+            // the task onto the physical display or reuse its old snapshot.
+            check(command(JSONObject().put("action", "stop")).optBoolean("success"))
+            forgetTransport()
+            check(authorized())
+            val newId = ensureStarted(context, allowWechatIme = true)
+            ownerCharacterId = characterId
+            appContext = context.applicationContext
+            check(authorized())
+            LuluBackgroundPhoneNotice.show(context)
+            val launched = command(JSONObject().put("action", "launch").put("packageName", pkg)
+                .put("launchComponent", checkNotNull(component).flattenToString()))
+            check(launched.optBoolean("accepted")) { "微信临时输入屏启动未确认" }
+            activeApp = pkg
+            lastObservedUi = null
+            delay(400)
+            return receipt(LuluVirtualTextInputPolicy.WECHAT_IME_DISPLAY_REOPENED,
+                "微信原屏输入法受系统焦点隔离限制；已创建允许本地输入法的临时独立屏并重新打开微信。旧页面坐标已失效，尚未输入或发送；必须重新观察、核实收件人及文字后再操作。")
+                .put("displayId", newId).put("previousDisplayId", oldId).put("sessionPreserved", true)
+                .put("wechatImeDisplay", true).put("retrySafe", false)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            forgetTransport()
+            throw cancelled
+        } catch (error: Exception) {
+            forgetTransport()
+            return receipt("wechat_ime_display_start_failed", "微信临时输入屏未能建立；未输入或发送：" +
+                error.message.orEmpty().take(140))
         }
     }
 
@@ -1431,6 +1522,13 @@ internal object LuluBackgroundPhoneSession {
                         .put("verification", "主人正在主屏使用这个App，未尝试移动到后台屏幕").toString()
             }
             receipts.failureStage = "display_start"
+            if (wechatImeDisplay && action == "launch" && requestedPackage != LuluVirtualChatSendPolicy.WECHAT)
+                closeTemporaryImeLocked()
+            if (wechatImeDisplay && action == "adopt_app" && requestedPackage != LuluVirtualChatSendPolicy.WECHAT)
+                return JSONObject().put("success", false).put("accepted", false)
+                    .put("status", "unverified").put("errorCode", "temporary_wechat_ime_requires_launch")
+                    .put("mode", "independent_virtual_display").put("taskCompleted", false)
+                    .put("verification", "临时输入屏仅限微信；请用launch打开其他应用，恢复不抢焦点模式").toString()
             val id = ensureStarted(context)
             receipts.failureStage = "window_and_action"
             if (ownerCharacterId.isBlank()) ownerCharacterId = characterId
@@ -2176,6 +2274,14 @@ internal object LuluBackgroundPhoneSession {
             if (action == "type" || action == "send_chat_message") {
                 if (preInputTreeRecovery != null) applied?.put("preInputTreeRecovery", preInputTreeRecovery)
                 receipts.textReceipt = applied
+                if (applied != null && LuluVirtualTextInputPolicy.mayReopenWechatForIme(
+                        activeApp, action, wechatImeDisplay, applied.optString("errorCode"),
+                        applied.optBoolean("inputAttempted") || applied.optBoolean("inputDispatched") ||
+                            applied.optBoolean("inputTextReadbackVerified") || applied.optBoolean("messageInputReadbackVerified"),
+                        applied.optBoolean("messageSendAttempted") || applied.optBoolean("messageSendClicked")) &&
+                    stillAuthorized()) {
+                    return reopenWechatForIme(context, characterId, id, applied).toString()
+                }
             }
             if (wantsLink) {
                 // This is a terminal receipt for the copy/share step, not

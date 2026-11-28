@@ -56,6 +56,7 @@ object LuluShellDisplayMain {
     // Without this, the keyboard may appear on the owner's screen instead
     // of the virtual one even though FLAG_OWN_FOCUS was granted.
     private var localImeConfigured = false
+    private var wechatImeDisplay = false
     // Never feed a pre-action ImageReader buffer back to the character as
     // proof that a just-sent gesture changed the background display.
     private var pendingActionFrameBarrierNanos = 0L
@@ -119,8 +120,10 @@ object LuluShellDisplayMain {
         System.out.flush()
     }
 
-    private fun flags(): Int = PUBLIC or OWN_CONTENT or TOUCH or ROTATE or DESTROY or
-        NO_TOUCH_FEEDBACK or TRUSTED or OWN_GROUP or ALWAYS_UNLOCKED or OWN_FOCUS or NO_FOCUS_STEAL
+    internal fun flags(allowWechatIme: Boolean = false): Int =
+        PUBLIC or OWN_CONTENT or TOUCH or ROTATE or DESTROY or NO_TOUCH_FEEDBACK or
+            TRUSTED or OWN_GROUP or ALWAYS_UNLOCKED or OWN_FOCUS or
+            (if (allowWechatIme) 0 else NO_FOCUS_STEAL)
 
     @SuppressLint("PrivateApi")
     private fun setLocalImePolicy(displayId: Int): Boolean = runCatching {
@@ -139,6 +142,8 @@ object LuluShellDisplayMain {
             return JSONObject().put("success", true).put("status", "stopped")
         }
         if (action == "start") {
+            val allowWechatIme = cmd.optBoolean("allowWechatIme")
+            check(virtual == null || wechatImeDisplay == allowWechatIme) { "display focus mode cannot change in place" }
             if (virtual == null) {
                 val main = dm.getDisplay(Display.DEFAULT_DISPLAY)
                 val metrics = DisplayMetrics()
@@ -155,7 +160,7 @@ object LuluShellDisplayMain {
                     geometry.width, geometry.height, PixelFormat.RGBA_8888, 3)
                 val disp = try {
                     dm.createVirtualDisplay("lulu-companion", geometry.width, geometry.height, geometry.densityDpi,
-                        img.surface, flags())
+                        img.surface, flags(allowWechatIme))
                 } catch (e: Exception) {
                     img.close()
                     throw IllegalStateException("系统不支持可信独立焦点虚拟屏，禁止退回主屏", e)
@@ -181,6 +186,18 @@ object LuluShellDisplayMain {
                 // The virtual phone owns its IME; keyboard/focus must never
                 // spill onto the owner's physical display.
                 localImeConfigured = setLocalImePolicy(disp.display.displayId)
+                // AOSP: STEAL_TOP_FOCUS_DISABLED also disables all IMEs on this display.
+                // In the temporary mode require real flags and a local IME policy;
+                // never fall back to a keyboard on display 0.
+                val noTopFocusFlag = runCatching {
+                    Display::class.java.getField("FLAG_STEAL_TOP_FOCUS_DISABLED").getInt(null)
+                }.getOrDefault(1 shl 12)
+                if (allowWechatIme && (!localImeConfigured || disp.display.flags and noTopFocusFlag != 0)) {
+                    disp.release()
+                    img.close()
+                    error("系统没有授予独立微信屏本地输入法焦点")
+                }
+                wechatImeDisplay = allowWechatIme
                 frameGeometry = geometry
                 virtual = disp
                 reader = img
@@ -194,6 +211,7 @@ object LuluShellDisplayMain {
                 .put("ownFocus", true)
                 .put("ownFocusVerifiedByDisplayFlags", true)
                 .put("localImePolicyRequested", localImeConfigured)
+                .put("wechatImeDisplay", wechatImeDisplay)
         }
         val id = virtual?.display?.displayId ?: error("start virtual display first")
         check(id > 0) { "cannot inject into main display" }
@@ -282,6 +300,7 @@ object LuluShellDisplayMain {
         }
         if (action == "launch") {
             val pkg = cmd.optString("packageName")
+            check(!wechatImeDisplay || pkg == "com.tencent.mm") { "temporary IME display is WeChat-only" }
             check(pkg.matches(Regex("[a-zA-Z0-9_]+(\\.[a-zA-Z0-9_]+)+"))) {
                 "invalid package name"
             }
@@ -514,6 +533,7 @@ object LuluShellDisplayMain {
     private fun release() {
         pendingMerchantCopy = null
         localImeConfigured = false
+        wechatImeDisplay = false
         targetPackage = ""
         pendingActionFrameBarrierNanos = 0L
         pendingActionNeedsFrame = false
