@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-28T02:21:41.937323+00:00",
-  "commit": "f9ca004f1ec3e16ea3c0cdcb4f799c671bd4e236",
+  "generatedAt": "2026-11-28T02:23:28.221641+00:00",
+  "commit": "e56a4fedc3753633ee3c064072fc36cdbec16222",
   "branch": "main",
-  "sourceFingerprint": "719c0918468155e72a124c1f3ae9899ef923a82d158cb91fc988dcee7506ea18",
+  "sourceFingerprint": "67de2be60736d5a11ecb94ecdfd2634b42ad0bd3b8d709f7b366835da8ca60e6",
   "summary": {
     "files": 1577,
-    "lines": 341494,
+    "lines": 341506,
     "symbols": 4988
   },
   "symbolIndex": {
@@ -1049,7 +1049,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1926
+        "line": 1937
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
@@ -7325,19 +7325,19 @@
     "publishVisibleProgress": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1638
+        "line": 1649
       }
     ],
     "consumeEvent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1650
+        "line": 1661
       }
     ],
     "LuluAiServices": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1916
+        "line": 1927
       }
     ],
     "addStreamingUsageWhenSupported": [
@@ -31548,8 +31548,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreenOptimized.kt",
-      "lines": 590,
-      "sha256": "dda021d422b284763687b7f93852c62dbb01755c0fedf7240738de118a08ea6d",
+      "lines": 591,
+      "sha256": "9987c5fc1edf9e517e1780aeb6571e9d1239b88939629e0c0715a885f653dee2",
       "symbols": [
         {
           "name": "OptimizedPerformanceFeatureScreen",
@@ -33349,8 +33349,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-      "lines": 1934,
-      "sha256": "ddee1f96cb4bd01e9774dd2bfd77ca22e6fcfef82fff745c18aaa6c51c1cdc53",
+      "lines": 1945,
+      "sha256": "82a64f80f78988106a9c1dea37a351ef98e10f6e070f3783eb4b91bab24be721",
       "symbols": [
         {
           "name": "ApiConfiguration",
@@ -33466,19 +33466,19 @@
         },
         {
           "name": "publishVisibleProgress",
-          "line": 1638
+          "line": 1649
         },
         {
           "name": "consumeEvent",
-          "line": 1650
+          "line": 1661
         },
         {
           "name": "LuluAiServices",
-          "line": 1916
+          "line": 1927
         },
         {
           "name": "initialize",
-          "line": 1926
+          "line": 1937
         }
       ]
     },
