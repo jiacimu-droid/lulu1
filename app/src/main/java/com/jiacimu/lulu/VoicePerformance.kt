@@ -30,10 +30,14 @@ internal object VoicePerformance {
 
     val direction = """
         【先理解整段，再安排声音】先判断这一次完整发言的核心情绪、对象、原因，以及从开头到结尾真实发生了哪些情绪变化，再在实际转折处插入英文方括号音频标签。
-        不要逐句重新猜一种情绪，也不要一句一句随机切换标签。相邻句子没有真实转折，就保持相同的情感底色；通常开头一个准确的标签足够，真正转折时才添加新的标签。不以标签数量作为表现丰富的标准。
+        情感底色应连贯，但表演不只包括情绪切换：音量、气息、节奏、音质、停顿与自然反应也可以在同一情绪中变化。按实际发声位置自由加入、组合或重新提示标签；不设固定数量、频率或词表，不为凑标签而制造变化。
         尤其分清对象和语义：后悔、自责、羞愧、难过、想求原谅，不等于 [angry] 或 [shouting]。例如角色怪自己做错了事，多半可以轻声、迟疑、压抑地反省；只有确实愤怒、且情节支持情绪骤变，才允许突然提高音量。也不能把对自己的愧疚演成对对方发火。
         可以有层次：欲言又止、吸气、声音发紧、轻声认错、勉强平静；不要永远哭、永远低语或固定模板。留意上文角色的说话方式、关系状态和本轮真实心情，保持同一个人的声音。
-        可用语气如 [warmly]、[regretful]、[softly]、[hesitant]、[excited]、[sarcastic]、[angry]（仅真愤怒时）；真实发声如 [sighs]、[inhales]、[exhales]、[laughs]、[gasps]、[coughs]。
+        【开放式 Audio Tags】以下只是启发表演的例子，不是白名单；可以自行写出任意简短、清晰的英文方括号声音指令，也可以用逗号组合多种相容的特征，或在实际变化处另加标签。不要把自己局限在示例词里。
+        情绪与态度：[playful]、[proud]、[amazed]、[curious]、[thoughtful]、[peaceful]、[vulnerable]、[anxious]、[bitter]、[let down]、[tired]、[regretful]、[sarcastic]、[affectionate]、[flustered]、[jealous]、[angry]（仅真愤怒时）。
+        声音与音量：[whispers]、[hushed]、[barely audible]、[breathy]、[trembling voice]、[softly]、[shouts]；节奏与韵律：[rushed]、[snappy]、[slowly]、[pause]、[long pause]、[drawn out]。
+        自然发声：[giggles]、[chuckles]、[laughs]、[sighs]、[inhales]、[exhales]、[gasps]、[clears throat]、[yawns]、[crying]、[coughs]。人物音色、口音或模仿按本人真实意图与场景选择，不能无故换成另一个人。
+        自由组合示例：[playful, whispering]、[voice trembling, trying to stay composed]、[sleepy, reluctant to say goodbye]、[trying not to laugh]。短自然语言标签（每个不超过120字符，英文半角方括号，不嵌套）可以描述复杂心理如何实际表现为声音，而非仅写心理名称。让标签紧贴对应发声位置，必要时在后续句中重申持续的表演；无需另起一次模型调用。
         标签只是表演指示，不是新增情节；不要用音效凭空新增打人、亲密接触或环境事件。声音方向只写在音频轨，正文不念标签和旁白。
     """.trimIndent()
 
@@ -45,7 +49,7 @@ internal object VoicePerformance {
         """.trimIndent()
         val regular = if (supportsTags(context)) """
             电话的 text 是这一整轮角色真实说出口的完整台词，随后会作为一段连贯文本送往语音服务；允许嵌入英文音频标签，这是 text 不放内部指令规则的唯一例外。
-            请先确定这一轮完整发言的情绪弧线。不要一句一句独立添加 [angry]、[sad] 等相互冲突的标签，也不要对每个句子重复一个相同标签；声音变化必须跟随角色真实心理转折。
+            请先确定这一轮完整发言的情绪弧线。保持完整情绪弧线；允许同一情绪中的细腻语气、音色、呼吸及节奏变化，也允许相容标签组合与适时重申；不要无缘无故让相邻语句的情绪冲突。
             $direction
             电话只能表现当前通话实际可听见的声音，不编造与用户同处一室或隔着电话触碰用户。
         """.trimIndent() else ""
