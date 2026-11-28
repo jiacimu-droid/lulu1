@@ -10,6 +10,11 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
+import java.io.InputStream
+import java.io.OutputStream
+import java.nio.ByteBuffer
+import me.zhanghai.android.libarchive.Archive
+import me.zhanghai.android.libarchive.ArchiveEntry
 import java.security.MessageDigest
 import java.util.UUID
 import java.util.zip.ZipInputStream
@@ -233,7 +238,7 @@ internal object Live2DAssets {
     suspend fun importModel(context: Context, characterId: String, uri: Uri): String = withContext(Dispatchers.IO) {
         require(characterId.isNotBlank()) { "请先选择角色" }
         context.contentResolver.openAssetFileDescriptor(uri, "r")?.use {
-            if (it.length >= 0) require(it.length <= 180L * 1024 * 1024) { "ZIP 压缩包过大" }
+            if (it.length >= 0) require(it.length <= 180L * 1024 * 1024) { "模型压缩包过大" }
         }
         val root = base(context)
         val stamp = UUID.randomUUID().toString()
@@ -242,54 +247,40 @@ internal object Live2DAssets {
         val staging = File(root, "stage-$stamp").apply { mkdirs() }
         val destination = File(root, "models/$hash/$stamp")
         try {
-            context.contentResolver.openInputStream(uri)?.use { source ->
-                ZipInputStream(source.buffered()).use { zip ->
-                    val buffer = ByteArray(16 * 1024)
-                    var entries = 0
-                    var expanded = 0L
-                    while (true) {
-                        val entry = zip.nextEntry ?: break
-                        entries++
-                        require(entries <= 3000) { "ZIP 文件数量过多" }
-                        val relative = entry.name.replace('\\', '/')
-                        if (relative.startsWith("__MACOSX/") || relative.substringAfterLast('/') == ".DS_Store" ||
-                            relative.substringAfterLast('/').startsWith("._")) {
-                            zip.closeEntry()
-                            continue
-                        }
-                        require(!relative.startsWith("/") && !relative.contains('\u0000') &&
-                            relative.split('/').none { it == ".." || it == "." }) { "ZIP 存在不安全路径" }
-                        val file = File(staging, relative)
-                        require(inside(staging, file)) { "ZIP 路径越界" }
-                        if (entry.isDirectory) file.mkdirs() else {
-                            // AIRI model archives may include README/license/metadata
-                            // or VTube Studio-specific files. Ignore unknown extensions
-                            // rather than rejecting an otherwise valid Cubism ZIP.
-                            // Every required model reference is checked below, so
-                            // skipping extra entries cannot silently omit a needed file.
-                            if (relative.substringAfterLast('.', "").lowercase() !in
-                                setOf("json", "moc3", "png", "jpg", "jpeg", "webp", "wav", "mp3", "ogg")) {
-                                zip.closeEntry()
-                                continue
-                            }
-                            file.parentFile?.mkdirs()
-                            FileOutputStream(file).use { output ->
-                                var entryBytes = 0L
+            context.contentResolver.openInputStream(uri)?.buffered()?.use { source ->
+                source.mark(8)
+                val header = ByteArray(8)
+                var count = 0
+                while (count < header.size) {
+                    val n = source.read(header, count, header.size - count)
+                    if (n <= 0) break
+                    count += n
+                }
+                source.reset()
+                when (archiveKind(header.copyOf(count))) {
+                    "ZIP" -> extractZip(source, staging)
+                    "RAR" -> {
+                        // Native reader is loaded only when importing RAR. A bounded local
+                        // copy also supports Android providers without seekable descriptors.
+                        val archive = File(root, "rar-$stamp.tmp")
+                        try {
+                            FileOutputStream(archive).use { out ->
+                                val buffer = ByteArray(16 * 1024)
+                                var size = 0L
                                 while (true) {
-                                    val n = zip.read(buffer)
+                                    val n = source.read(buffer)
                                     if (n < 0) break
-                                    entryBytes += n
-                                    expanded += n
-                                    require(entryBytes <= 70L * 1024 * 1024 &&
-                                        expanded <= 320L * 1024 * 1024) { "解压资源超出安全预算" }
-                                    output.write(buffer, 0, n)
+                                    size += n
+                                    require(size <= 180L * 1024 * 1024) { "RAR 压缩包过大" }
+                                    out.write(buffer, 0, n)
                                 }
                             }
-                        }
-                        zip.closeEntry()
+                            extractRar(archive, staging)
+                        } finally { archive.delete() }
                     }
+                    else -> error("无法识别皮套压缩格式，请选择 ZIP 或 RAR 文件")
                 }
-            } ?: error("无法读取模型 ZIP")
+            } ?: error("无法读取模型压缩包")
             // Some creator zips store entry names #U-encoded (e.g. #U5c0f#U72fc
             // for 小狼) while model3.json references the decoded Chinese names.
             // Decode names first so reference validation can find the files.
@@ -297,7 +288,7 @@ internal object Live2DAssets {
             val settingsFiles = staging.walkTopDown()
                 .filter { it.isFile && it.name.endsWith(".model3.json", ignoreCase = true) }.toList()
             require(settingsFiles.size == 1) {
-                "模型 ZIP 应恰好包含一个 .model3.json，实际找到 ${settingsFiles.size} 个"
+                "模型压缩包应恰好包含一个 .model3.json，实际找到 ${settingsFiles.size} 个"
             }
             val settings = settingsFiles.single()
             val manifest = JSONObject(settings.readText())
@@ -356,7 +347,100 @@ internal object Live2DAssets {
         }
     }
 
-    /** Import a model ZIP into the shared library, without binding it to any character. */
+
+    internal fun archiveKind(header: ByteArray): String? {
+        fun starts(vararg bytes: Int) = header.size >= bytes.size &&
+            bytes.indices.all { (header[it].toInt() and 0xff) == bytes[it] }
+        return when {
+            starts(0x50, 0x4b, 0x03, 0x04) || starts(0x50, 0x4b, 0x05, 0x06) -> "ZIP"
+            starts(0x52, 0x61, 0x72, 0x21, 0x1a, 0x07, 0x00) ||
+                starts(0x52, 0x61, 0x72, 0x21, 0x1a, 0x07, 0x01, 0x00) -> "RAR"
+            else -> null
+        }
+    }
+
+    // Both readers share the exact same path, entry and expansion budget.
+    private class ModelExtraction(private val staging: File) {
+        private var entries = 0
+        private var expanded = 0L
+        fun entry(name: String, directory: Boolean, read: (ByteArray) -> Int) {
+            require(++entries <= 3000) { "压缩包文件数量过多" }
+            val relative = name.replace('\\', '/')
+            require(relative.isNotBlank() && !relative.startsWith("/") &&
+                !relative.contains('\u0000') && !relative.contains(':') &&
+                relative.split('/').none { it == ".." || it == "." }) { "压缩包存在不安全路径" }
+            val file = File(staging, relative)
+            require(inside(staging, file)) { "压缩包路径越界" }
+            val leaf = relative.substringAfterLast('/')
+            val ignored = relative.startsWith("__MACOSX/") || leaf == ".DS_Store" || leaf.startsWith("._")
+            if (directory) {
+                if (!ignored) require(file.isDirectory || file.mkdirs()) { "无法创建模型目录" }
+                return
+            }
+            val allowed = !ignored && relative.substringAfterLast('.', "").lowercase() in
+                setOf("json", "moc3", "png", "jpg", "jpeg", "webp", "wav", "mp3", "ogg")
+            val output: OutputStream? = if (allowed) {
+                require(!file.exists()) { "压缩包存在重复文件路径" }
+                file.parentFile?.let { require(it.isDirectory || it.mkdirs()) { "无法创建模型目录" } }
+                FileOutputStream(file)
+            } else null
+            try {
+                val buffer = ByteArray(16 * 1024)
+                var entryBytes = 0L
+                while (true) {
+                    val n = read(buffer)
+                    if (n <= 0) break
+                    entryBytes += n
+                    expanded += n
+                    require(entryBytes <= 70L * 1024 * 1024 &&
+                        expanded <= 320L * 1024 * 1024) { "解压资源超出安全预算" }
+                    output?.write(buffer, 0, n)
+                }
+            } finally { output?.close() }
+        }
+    }
+
+    private fun extractZip(source: InputStream, staging: File) {
+        val extraction = ModelExtraction(staging)
+        ZipInputStream(source).use { zip ->
+            while (true) {
+                val entry = zip.nextEntry ?: break
+                extraction.entry(entry.name, entry.isDirectory) { zip.read(it) }
+                zip.closeEntry()
+            }
+        }
+    }
+
+    private fun extractRar(file: File, staging: File) {
+        val extraction = ModelExtraction(staging)
+        val archive = Archive.readNew()
+        try {
+            Archive.readSupportFilterNone(archive)
+            Archive.readSupportFormatRar(archive)
+            Archive.readSupportFormatRar5(archive)
+            Archive.readOpenFileName(archive, file.absolutePath.toByteArray(Charsets.UTF_8), 16384L)
+            while (true) {
+                val entry = Archive.readNextHeader(archive)
+                if (entry == 0L) break
+                require(!ArchiveEntry.isEncrypted(entry)) { "暂不支持加密 RAR，请先解密" }
+                val type = ArchiveEntry.filetype(entry)
+                require((type == ArchiveEntry.AE_IFREG || type == ArchiveEntry.AE_IFDIR) &&
+                    ArchiveEntry.hardlink(entry) == null && ArchiveEntry.symlink(entry) == null) {
+                    "RAR 存在不支持的链接或特殊文件"
+                }
+                val name = ArchiveEntry.pathnameUtf8(entry)
+                    ?: ArchiveEntry.pathname(entry)?.toString(Charsets.UTF_8)
+                    ?: error("无法识别 RAR 文件名")
+                extraction.entry(name, type == ArchiveEntry.AE_IFDIR) { bytes ->
+                    val buffer = ByteBuffer.wrap(bytes)
+                    Archive.readData(archive, buffer)
+                    buffer.position()
+                }
+            }
+        } finally { Archive.readFree(archive) }
+    }
+
+    /** Import a ZIP or RAR model into the shared library, without binding it to any character. */
     suspend fun importModelToLibrary(context: Context, uri: Uri): String =
         importModel(context, LIBRARY_OWNER_ID, uri)
 

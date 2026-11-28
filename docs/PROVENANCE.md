@@ -1,3 +1,7 @@
+## 2026-11-28：Live2D RAR 导入
+
+- 第三方依赖：[libarchive-android v1.1.6](https://github.com/zhanghai/libarchive-android/tree/v1.1.6)，Apache-2.0 Java/JNI 封装及其上游 libarchive（BSD 等许可证），通过 Maven Central 的预编译 Android AAR 引入。仅在实际导入 RAR 时初始化；ZIP 仍走系统解压器。Lulu 自行实现格式识别、目录与资源预算校验，不上传皮套、不新增模型调用。加密或分卷 RAR 不在本次验收范围。
+
 ## 2026-11-25：PhoneGo 导航图、重放及 Android 操作能力整合
 
 - 上游 [HKUDS/PhoneGo](https://github.com/HKUDS/PhoneGo) `869621c0f0a5c75f96e393b81c41c8346e707b73`，MIT 原始版权与许可随 APK 的 `assets/licenses/PhoneGo_LICENSE.txt` 保留。参考 `phoneagent/core/app_map.py`（选中页签与相对路径）、`phoneagent/core/macro.py`（语义步骤和页面校验）、`phoneagent/build_map.py` 与 `docs/map-building.md`（页面探索和逐步保存），以及 `PhoneAgentAccessibilityService.kt`（节点滚动、SET_TEXT）、`AgentService.kt`（HyperOS 有时限唤醒）。

@@ -4,7 +4,7 @@
 
 - 私聊点通话图标时先选择「语音通话 / Live2D 视频通话」，直接进入对应模式；仍可随时互切、缩小和恢复，不重新拨号。群聊电话和角色主动来电仍走原来的语音入口。
 - 电话 UI 增加「打开 Live2D 视频」/「切为语音」双向切换：语音保留原 UI，视频使用整个手机竖屏，由全屏 Live2D 画面 + 轻量状态/字幕/麦克风/声音路由/挂断控件组成，不再使用 248dp 的小灰框。切换不新建电话会话。
-- Live2DAssets.kt 允许按角色导入模型 ZIP，并单独导入官方 Cubism Core JavaScript；具有路径安全、文件数与解压大小校验及模型资源引用校验。
+- Live2DAssets.kt 允许按角色导入模型 ZIP / RAR，并单独导入官方 Cubism Core JavaScript；具有路径安全、文件数与解压大小校验及模型资源引用校验。
 - Live2DCallStage.kt 在隔离的 WebViewAssetLoader HTTPS appassets 域名里加载本地 PixiJS Live2D WebGL 舞台，不使用网络 CDN 和原生 JavaScriptInterface，不向渲染器注入聊天历史或密钥。
 - tools/live2d 使用 PixiJS 6.5.10 和 pixi-live2d-display 0.4.0，与 AIRI 的主要依赖版本一致；已有 release.yml 在 Android 构建前使用 esbuild 将资源打包到 APK。
 - 云端 ElevenLabs/MiniMax 电话播放的 PCM 振幅回调控制嘴部开合，监听真实播放开始/停止，渲染故障不得阻断通话。
@@ -17,7 +17,7 @@
 ## 准备与使用
 
 1. 打开原电话并导入自己的 Live2D 模型 ZIP；当模型存在且首次准备开启 Live2D 时，应用自动提示阅读并确认 [Live2D 中文专有许可](https://www.live2d.com/eula/live2d-proprietary-software-license-agreement_cn.html)。确认后，应用直接下载 [Live2D 官方托管的轻量 Cubism Core](https://cubism.live2d.com/sdk-web/cubismcore/live2dcubismcore.min.js)，无需下载完整 SDK ZIP，不会把 Core 提交到 GitHub 或公开 APK。以后新角色复用该本地 Core，不再反复确认。没有模型则不会发起 Core 下载；如果官方下载失败，页面提供重试与手动导入。
-2. 准备拥有使用许可的 Cubism3/4 导出模型，保持模型 .model3.json、.moc3、纹理及可选动作/表情的相对路径，一起打包 ZIP。当前要求包里恰有一个 model3 入口；Cubism2 老模型、VRM/GLB 不属于当前渲染器。
+2. 准备拥有使用许可的 Cubism3/4 导出模型，保持模型 .model3.json、.moc3、纹理及可选动作/表情的相对路径，一起打包 ZIP 或 RAR。当前要求包里恰有一个 model3 入口；Cubism2 老模型、VRM/GLB 不属于当前渲染器。
 3. 在线 Core 会在首次导入模型或打开视频时自动准备，无需单独点击下载按钮。失败时可重试，或手动选择 SDK 内的 live2dcubismcore.min.js。随后用原有电话模型和声音测试 Live2D。
 4. 有需要时在视频画面中测试模型支持的原生表情和动作；返回语音画面不影响正在进行的通话。
 

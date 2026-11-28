@@ -162,7 +162,7 @@ internal val luluGuideFeatures = listOf(
         highlights = listOf("群聊独立调用 · 角色之间也会互相接话")),
     LuluGuideFeature("live2d", "Live2D 视频与皮套", Icons.Outlined.Face, "桌面 → Live2D；角色私聊 → ＋ → 视频",
         "预览角色皮套与视频互动，目前仍在开发完善。",
-        listOf("在桌面 Live2D 入口预览已支持的模型与动作。", "从角色私聊尝试视频通话；动作、表情、口型和语音同步仍需完善与真机验证。"),
+        listOf("在桌面 Live2D 入口导入 ZIP 或 RAR 皮套，预览模型与动作。", "从角色私聊尝试视频通话；动作、表情、口型和语音同步仍需完善与真机验证。"),
         "待完成：皮套兼容、动作与口型同步、自然互动和设备性能尚未全面验收。", MigrationRoute.Chat, "进入聊天",
         highlights = listOf("皮套与动作适配 · 尚未完成")),
     LuluGuideFeature("watch", "一起看视频", Icons.Outlined.Movie, "角色私聊 → ＋ → 一起看",
