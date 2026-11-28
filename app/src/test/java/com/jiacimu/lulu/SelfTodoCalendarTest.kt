@@ -144,4 +144,35 @@ class SelfTodoCalendarTest {
         assertTrue(SelfTodoCalendar.pending(done.copy(firstDate = monday.plusDays(5)),
             monday.plusDays(5)).isEmpty())
     }
+
+    @Test
+    fun timetableKeepsTodaysChecksAndSortsTimedDailyTasksOnly() {
+        val sleeping = item("sleep", at = 23 * 60 + 30, repeat = TodoRepeat.DAILY)
+            .copy(endMinutes = 7 * 60)
+        val waking = item("wake", at = 7 * 60 + 30, repeat = TodoRepeat.DAILY)
+        val finished = SelfTodoCalendar.complete(waking, monday, 1_200L)
+        val tasks = listOf(sleeping, finished, item("untimed", repeat = TodoRepeat.DAILY),
+            item("weekly", at = 11 * 60, repeat = TodoRepeat.WEEKLY), item("one-off", at = 10 * 60))
+
+        val today = SelfTodoCalendar.dailyRoutine(tasks, monday)
+        assertEquals(listOf("wake", "sleep"), today.map { it.task.id })
+        assertEquals(monday, today.first().task.completions.single().date)
+        assertEquals("23:30–次日 07:00", sleeping.timeLabel())
+        val tomorrow = monday.plusDays(1)
+        assertEquals(listOf(tomorrow, tomorrow),
+            SelfTodoCalendar.dailyRoutine(tasks, tomorrow).map { it.date })
+        assertEquals(tomorrow, SelfTodoCalendar.pending(finished, tomorrow).single().date)
+    }
+
+    @Test
+    fun restoringTodayWithAnAlreadyReopenedDayDoesNotLeaveAStaleOccurrence() {
+        val before = monday.minusDays(1)
+        val recurring = item("wake", at = 450, repeat = TodoRepeat.DAILY)
+            .copy(reopened = setOf(before), completions = listOf(TodoCompletion(monday, 100L)))
+        val restored = SelfTodoCalendar.undo(recurring, monday, monday)
+        assertEquals(setOf(before), restored.reopened)
+        assertEquals(setOf(before, monday),
+            SelfTodoCalendar.dailyRoutine(listOf(restored), monday).map { it.date }.toSet())
+    }
+
 }

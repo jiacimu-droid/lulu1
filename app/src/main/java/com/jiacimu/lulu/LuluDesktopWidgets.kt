@@ -1233,7 +1233,7 @@ internal fun LuluDesktopPlannerDialog(
 ) {
     LuluWidgetSheet(
         title = "今日计划",
-        subtitle = "今天还有 ${tasks.size} 项待办",
+        subtitle = "今天还有 ${tasks.size} 项未完成",
         graphic = Icons.Outlined.Checklist, onClose = onClose, heightFraction = 0.75f,
         actions = {
             TextButton(onClick = onClose) { Text("关闭") }
@@ -1241,7 +1241,7 @@ internal fun LuluDesktopPlannerDialog(
         },
     ) {
                 if (tasks.isEmpty()) {
-                    Text("今天没有待办啦，可以在自序添加下一项。",
+                    Text("今天没有未完成的安排。",
                         style = MaterialTheme.typography.bodyMedium)
                 }
                 tasks.forEach { occurrence ->
@@ -1256,15 +1256,15 @@ internal fun LuluDesktopPlannerDialog(
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(occurrence.task.title, style = MaterialTheme.typography.bodyMedium)
-                            occurrence.task.minutes?.let { minutes ->
-                                Text("%02d:%02d".format(minutes / 60, minutes % 60),
+                            occurrence.task.timeLabel()?.let { time ->
+                                Text(time,
                                     style = MaterialTheme.typography.labelSmall)
                             }
                         }
                     }
                     HorizontalDivider()
                 }
-                Text("勾选后立即写入「自序·所行」的真实完成记录；非学习或睡眠行为的独立证明。",
+                Text("勾选会同步到自序里的对应安排。",
                     style = MaterialTheme.typography.labelSmall)
     }
 }
