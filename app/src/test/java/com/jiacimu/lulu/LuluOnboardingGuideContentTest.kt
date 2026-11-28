@@ -159,6 +159,26 @@ class LuluOnboardingGuideContentTest {
         assertTrue(luluGuidePendingKeys.intersect(setOf("api", "voice", "worldbook", "performance")).isEmpty())
     }
 
+    @Test fun allFeatureCardsExplainTheirOperatingMechanism() {
+        assertEquals(luluGuideFeatures.map { it.key }.toSet(), luluGuideMechanisms.keys)
+        assertTrue(luluGuideMechanisms.values.all { lines -> lines.isNotEmpty() && lines.all { it.isNotBlank() } })
+        val call = luluGuideMechanisms.getValue("call").joinToString()
+        assertTrue(call.contains("30 分钟") && call.contains("从开启时开始计算30分钟硬上限") && call.contains("新发言不会重新计时"))
+        assertTrue(call.contains("到点自动挂断") && call.contains("主动关闭哄睡可取消该计时"))
+        assertTrue(call.contains("普通电话") && call.contains("叫醒日程独立"))
+        val perception = luluGuideMechanisms.getValue("perception").joinToString()
+        assertTrue(perception.contains("5分钟清醒窗口") && perception.contains("自行决定") && perception.contains("休眠"))
+        assertTrue(perception.contains("不是每5分钟必发消息") && perception.contains("默认2小时"))
+        val memory = luluGuideMechanisms.getValue("memory").joinToString()
+        assertTrue(memory.contains("15轮") && memory.contains("5轮"))
+        val location = luluGuideFeatures.first { it.key == "location" }
+        assertTrue(location.instructions.any { it.contains("创建应用") && it.contains("添加 Key") })
+        assertTrue(location.instructions.any { it.contains("Web 服务") && it.contains("无需填写包名或 SHA-1") })
+        assertTrue(location.instructions.any { it.contains("Android SDK") && it.contains("APK 签名 SHA-1") })
+        assertEquals(3, luluGuideAmapLinks.size)
+        assertTrue(luluGuideAmapLinks.all { it.second.startsWith("https://") })
+    }
+
     @Test fun currentLocationAndNewFeaturesHavePublicTutorials() {
         val features = luluGuideFeatures.associateBy { it.key }
         assertTrue(listOf("api", "growth", "stickers", "home", "health", "performance").all(features::containsKey))
