@@ -881,11 +881,17 @@ class CompanionModelGateway(
             val topWorldBooks = positionedBooks(com.jiacimu.lulu.core.WorldBookPromptPosition.TOP)
             val middleWorldBooks = positionedBooks(com.jiacimu.lulu.core.WorldBookPromptPosition.NORMAL)
             val bottomWorldBooks = positionedBooks(com.jiacimu.lulu.core.WorldBookPromptPosition.BOTTOM)
-            val renderedMemories = com.jiacimu.lulu.data.PromptMemoryRenderer.renderWithTrace(
-                memories, if (leanExpression) 1_600 else budget.memoryCharacters
-            )
-            val memorySection = listOf(unifiedMemory.recallUseGuidance, renderedMemories.text)
-                .filter(String::isNotBlank).joinToString("\n")
+            // Full decisions use MemoryWorkingSet below. Do not render the
+            // legacy fallback memory text unless that path is actually selected.
+            val renderedMemories by lazy(LazyThreadSafetyMode.NONE) {
+                com.jiacimu.lulu.data.PromptMemoryRenderer.renderWithTrace(
+                    memories, if (leanExpression) 1_600 else budget.memoryCharacters
+                )
+            }
+            val memorySection by lazy(LazyThreadSafetyMode.NONE) {
+                listOf(unifiedMemory.recallUseGuidance, renderedMemories.text)
+                    .filter(String::isNotBlank).joinToString("\n")
+            }
             val memoryEvidenceSection = recalledRawTimeline
             val timelineSection = recentSharedTimeline.takeIf(String::isNotBlank)?.let {
                 "最近共同时间线（按证据类型理解，表达内容不自动等于客观经历）：\n$it"
@@ -899,7 +905,8 @@ class CompanionModelGateway(
                     if (state.innerThought.isNotBlank()) appendLine("- 上次没说出口的心声：${state.innerThought}")
                 }.trim()
             }.orEmpty()
-            val lexiconSection = if (lexicon.isEmpty()) "" else buildString {
+            val lexiconSection by lazy(LazyThreadSafetyMode.NONE) {
+                if (lexicon.isEmpty()) "" else buildString {
                 appendLine("生活记录命中项（旧记录保持原文；完成事项不当作当前责任；旧版关心笔记不代表角色仍在挂心）：")
                 var remaining = budget.lexiconCharacters
                 lexicon.forEach { entry ->
@@ -912,7 +919,8 @@ class CompanionModelGateway(
                         remaining -= header.length + shown.length + 1
                     }
                 }
-            }.trim()
+                }.trim()
+            }
             val currentWorld = if (fullContext && DigitalLifeProfileStore.isEnabled(characterId)) {
                 if (budget.worldDetails) DigitalWorldStore.contextFor(characterId) + "\n" +
                     DigitalWorldLifeEventStore.contextFor(characterId)
@@ -1099,24 +1107,8 @@ class CompanionModelGateway(
             val wireHistory = if (fullContext) ActorSceneWirePolicy.history(
                 worldBookMessages, facts, dialogueHistory)
             else worldBookMessages + dialogueHistory
-            // The audit partitions every actual text character, including the task
-            // instruction and prior messages. An image is recorded separately, not
-            // incorrectly estimated as if its base64 bytes were ordinary prose.
-            val fullAudit = PromptInputAudit.inspect(
-                systemOnlySections, systemPrompt, userPrompt, wireHistory, imagesForThisTurn,
-                instruction = instruction,
-                currentIsActualUserMessage = dialogueRequest,
-            )
-            val promptAssemblyMillis = elapsedMillis(promptAssemblyStartedAt)
-            val promptMillis = elapsedMillis(promptStartedAt)
-            networkStages.addAll(listOf(
-                "APK·场景准备" to scenePrepareMillis,
-                "APK·记忆召回" to recallMillis,
-                "APK·人物与世界资料" to actorContextMillis,
-                "APK·拼装与审计" to promptAssemblyMillis,
-            ))
-            val modelStartedAt = System.nanoTime()
-            modelStartedAtNanos = modelStartedAt
+            // Audit only the actual successful wire projection after transport.
+            // Diagnostics do not need to delay the first network request.
             // Build the compact projection from the very same assembled facts
             // and single-character decision. No second semantic planner, no
             // new role identity, no fake reply or action is introduced.
@@ -1165,8 +1157,20 @@ class CompanionModelGateway(
             check(ResidentDailyPolicy.recordModelAttemptIfEnabled(connectionStore.appContext, characterId)) {
                 "居民活动已暂停或无法记录请求；本次没有发送模型请求"
             }
+            // Include payload preflight and admission checks in local preparation,
+            // not in upstream model latency. Preserve existing stage keys for history.
+            val promptAssemblyMillis = elapsedMillis(promptAssemblyStartedAt)
+            val promptMillis = elapsedMillis(promptStartedAt)
+            networkStages.addAll(listOf(
+                "APK·场景准备" to scenePrepareMillis,
+                "APK·记忆召回" to recallMillis,
+                "APK·人物与世界资料" to actorContextMillis,
+                "APK·拼装与审计" to promptAssemblyMillis,
+            ))
             requestHandoffStarted = true
             LuluRepositories.performance.recordModelHandoff(source, connection.model)
+            val modelStartedAt = System.nanoTime()
+            modelStartedAtNanos = modelStartedAt
             val reply = try {
                 openAiCompatible(
                     connection = connection,
@@ -1236,6 +1240,8 @@ class CompanionModelGateway(
                     },
                 )
             }
+            val modelMillis = elapsedMillis(modelStartedAt)
+            val postProcessingStartedAt = System.nanoTime()
             if (sentReduced) {
                 // Size-only diagnostic: never log plaintext memories, photos or keys.
                 CompanionPresenceStore.recordPerceptionAttempt(characterId,
@@ -1308,13 +1314,18 @@ class CompanionModelGateway(
                 com.jiacimu.lulu.data.CoreMemoryInjectionAudit.recordSuccess(
                     characterId, source, effectiveMode.name, deliveredCore.map { it.id })
             }
-            val modelMillis = elapsedMillis(modelStartedAt)
-            val totalMillis = elapsedMillis(totalStartedAt)
-            val actualAudit = if (sentReduced) PromptInputAudit.inspect(
-                reducedSections, reducedSystem, userPrompt, reducedHistory, imagesForThisTurn,
-                instruction = instruction, reduced = true,
+            // Audit exactly once, including after a successful reduced retry.
+            val actualAudit = PromptInputAudit.inspect(
+                if (sentReduced) reducedSections else systemOnlySections,
+                if (sentReduced) reducedSystem else systemPrompt,
+                userPrompt,
+                if (sentReduced) reducedHistory else wireHistory,
+                imagesForThisTurn,
+                instruction = instruction, reduced = sentReduced,
                 currentIsActualUserMessage = dialogueRequest,
-            ) else fullAudit
+            )
+            networkStages.add("APK·回复后处理" to elapsedMillis(postProcessingStartedAt))
+            val totalMillis = elapsedMillis(totalStartedAt)
             LuluRepositories.performance.recordGeneration(
                 source = source,
                 title = attemptedModel?.let { "$title · $it" } ?: title,
