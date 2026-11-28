@@ -1826,6 +1826,10 @@
         "line": 344
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/LuluPersonalPlacesCard.kt",
+        "line": 99
+      },
+      {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
         "line": 194
       },
@@ -2098,6 +2102,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldEnvironment.kt",
         "line": 40
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/PersonalPlacesStore.kt",
+        "line": 61
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt",
@@ -2518,6 +2526,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/OnlineExpiryUnfinishedWork.kt",
         "line": 18
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/PersonalPlace.kt",
+        "line": 57
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/PhoneTaskNarrativeContext.kt",
@@ -3355,7 +3367,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCapabilitiesScreen.kt",
-        "line": 530
+        "line": 531
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluWidgetDailyRole.kt",
@@ -5942,6 +5954,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterPhoneInbox.kt",
         "line": 193
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/PersonalPlace.kt",
+        "line": 51
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluMikaInterfaceUpdate.kt",
@@ -10979,7 +10995,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt",
-        "line": 266
+        "line": 275
       }
     ],
     "CompanionOnlineReason": [
@@ -11722,6 +11738,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldExpansionStore.kt",
         "line": 122
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/PersonalPlacesStore.kt",
+        "line": 20
       }
     ],
     "residents": [
@@ -14128,6 +14148,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
         "line": 33
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/PersonalPlace.kt",
+        "line": 47
       }
     ],
     "LuluGroupRole": [
@@ -14624,6 +14648,30 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/PerceptionWakePlanStore.kt",
         "line": 25
+      }
+    ],
+    "validName": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/PersonalPlace.kt",
+        "line": 23
+      }
+    ],
+    "identify": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/PersonalPlace.kt",
+        "line": 26
+      }
+    ],
+    "validCoordinates": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/PersonalPlace.kt",
+        "line": 43
+      }
+    ],
+    "Observation": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/PersonalPlace.kt",
+        "line": 49
       }
     ],
     "capture": [
@@ -25988,6 +26036,12 @@
         "line": 19
       }
     ],
+    "PersonalPlaceTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/PersonalPlaceTest.kt",
+        "line": 8
+      }
+    ],
     "PhoneInnerVoicePerceptionTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/PhoneInnerVoicePerceptionTest.kt",
@@ -30606,8 +30660,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluCapabilitiesScreen.kt",
-      "lines": 882,
-      "sha256": "c919502ef834af15da79f432012e561f6f3cd3d8e9a03fb078517ebfa9c53cb4",
+      "lines": 883,
+      "sha256": "5d214ea2f1ba39ae2d2b9380a67d0da0ab24ae70f06015a48542ab4c3595b4b6",
       "symbols": [
         {
           "name": "LuluCapabilitiesScreen",
@@ -30623,7 +30677,7 @@
         },
         {
           "name": "read",
-          "line": 530
+          "line": 531
         }
       ]
     },
@@ -30828,9 +30882,20 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluOnboardingGuideScreen.kt",
-      "lines": 855,
-      "sha256": "f25a792dd46f4a1b3101ff2c805de3b7e74ea6dbde32b851b15d9919d4aaea13",
+      "lines": 856,
+      "sha256": "ad97fc556952b31828ef0fec1722067cb4feeec95783d4a0a73cd5743fb43d28",
       "symbols": []
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/LuluPersonalPlacesCard.kt",
+      "lines": 167,
+      "sha256": "c168875da09694a639f16a127631563c3544afd29d706f0a651a4450121930c2",
+      "symbols": [
+        {
+          "name": "save",
+          "line": 99
+        }
+      ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluProfileAvatar.kt",
@@ -40777,6 +40842,56 @@
       ]
     },
     {
+      "path": "app/src/main/java/com/jiacimu/lulu/data/PersonalPlace.kt",
+      "lines": 74,
+      "sha256": "b82e66f36425fac715d63deef1c96cc7a53e7df04bb3228539d05470d46c0b63",
+      "symbols": [
+        {
+          "name": "validName",
+          "line": 23
+        },
+        {
+          "name": "identify",
+          "line": 26
+        },
+        {
+          "name": "validCoordinates",
+          "line": 43
+        },
+        {
+          "name": "Status",
+          "line": 47
+        },
+        {
+          "name": "Observation",
+          "line": 49
+        },
+        {
+          "name": "summary",
+          "line": 51
+        },
+        {
+          "name": "render",
+          "line": 57
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/data/PersonalPlacesStore.kt",
+      "lines": 77,
+      "sha256": "93a6f59957352d6475b1119218226f9bf84cd97f4c00fe7e4d77332695dc3894",
+      "symbols": [
+        {
+          "name": "places",
+          "line": 20
+        },
+        {
+          "name": "observe",
+          "line": 61
+        }
+      ]
+    },
+    {
       "path": "app/src/main/java/com/jiacimu/lulu/data/PhoneTaskNarrativeContext.kt",
       "lines": 41,
       "sha256": "9665021a0afc930ce3ea17c92556e9dc0620b4540b15b53fb033742c685c3aa0",
@@ -42377,12 +42492,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt",
-      "lines": 405,
-      "sha256": "ef15f32ea9711e150948c356be10b33f5aff5ee916b05b824cfe4b31ad874e20",
+      "lines": 415,
+      "sha256": "80311cc5f5e68fa3bdf253b022499982643be52d825b794814f3e656d663278b",
       "symbols": [
         {
           "name": "age",
-          "line": 266
+          "line": 275
         }
       ]
     },
@@ -55448,6 +55563,17 @@
         {
           "name": "PersonalCharacterSettingsTest",
           "line": 19
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/PersonalPlaceTest.kt",
+      "lines": 58,
+      "sha256": "fd50f65f05c82befafec3b917824e749d58284e2f473788c8822c4adf9d9e16b",
+      "symbols": [
+        {
+          "name": "PersonalPlaceTest",
+          "line": 8
         }
       ]
     },
