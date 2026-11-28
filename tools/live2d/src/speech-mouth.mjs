@@ -1,6 +1,5 @@
 // Optional actuation of mouth channels present in the imported Cubism rig.
 // Audio amplitude is not phoneme recognition: preserve selected smile/face.
-import { WOLF_MOUTH } from './wolf-rig-profile.mjs'
 // Imported profile values are bounded before entering a per-frame actuator.
 export function normalizeSpeechMouthProfile(value) {
   if (!value || typeof value !== 'object' || !value.parameters ||
@@ -31,12 +30,12 @@ export function createSpeechMouthRuntime({ has, write }) {
   function reset() { open = jaw = width = funnel = shrug = 0; alive = false }
   function update(core, { deltaMs = 16, speaking = false, pcmAvailable = false,
     level = 0, elapsedMs = 0, seed = 0, blocked = false,
-    jawOverride = null, poutOverride = null, wolf = false, skinProfile = null } = {}) {
+    jawOverride = null, poutOverride = null, skinProfile = null } = {}) {
     // The previous 50ms/frame cap slowed lip attack and release on 15Hz
     // native video mirrors. Exact exponential smoothing already remains
     // stable for long frames; use the full real elapsed render time.
     const dt = Number.isFinite(deltaMs) ? Math.max(0, deltaMs) : 0
-    const profile = skinProfile || (wolf ? WOLF_MOUTH : null)
+    const profile = skinProfile
     const beat = Math.pow(Math.sin(Math.max(0, elapsedMs) * .0105 + seed), 2)
     const fallback = (profile?.fallbackBase ?? .24) +
       (profile?.fallbackBeat ?? .34) * beat

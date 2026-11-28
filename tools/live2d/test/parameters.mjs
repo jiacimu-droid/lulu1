@@ -15,7 +15,8 @@ import { createVisualLayerRuntime } from '../src/visual-layers.mjs'
 import { createPerformanceRuntime } from '../src/speech-performance.mjs'
 import { createPoseSpring } from '../src/pose-spring.mjs'
 import { createMotionTransition } from '../src/motion-transition.mjs'
-import { createSpeechMouthRuntime } from '../src/speech-mouth.mjs'
+import { createSpeechMouthRuntime, normalizeSpeechMouthProfile } from '../src/speech-mouth.mjs'
+import { WOLF_MOUTH } from '../src/wolf-rig-profile.mjs'
 import { resolveTouchRegion } from '../src/touch-hit.mjs'
 import { touchReflexFor, touchExpressionFor } from '../src/touch-reflex.mjs'
 import { createSpeechExpressionGate, isMouthExclusiveExpression, isEyeExclusiveExpression } from '../src/speech-expression-gate.mjs'
@@ -27,7 +28,7 @@ import './physics-frame-control.mjs'
 // This shipped pack is made of genuine Cubism Motion3 files, not mock pose
 // objects. Validate counts, signed keyframes and a neutral final pose before
 // every release (the same assets are installed beside imported wolf rigs).
-const wolfMotionDir = new URL('../../../app/src/main/assets/live2d/wolf-motions/', import.meta.url)
+const wolfMotionDir = new URL('./fixtures/wolf-motions/', import.meta.url)
 const wolfMotionFiles = readdirSync(wolfMotionDir).filter(name =>
   /^[0-9]{2}_[a-z_]+\.motion3\.json$/.test(name)).sort()
 assert.deepEqual(wolfMotionFiles.map(name => name.slice(0, 2)),
@@ -440,7 +441,8 @@ const stage = readFileSync(new URL('../src/stage.js', import.meta.url), 'utf8')
 assert.match(stage, /installPhysicsFrameControl\(internal/)
 assert.doesNotMatch(stage, /\.getParameterIndex\(|\.setParameterValueById\(/)
 assert.match(stage, /speechMouth\.update\(core, \{/)
-assert.match(stage, /wolfRigActive = isWolfRig/)
+assert.match(stage, /skinInteraction = createSkinInteraction\(importedInteraction, importedIndices\)/)
+assert.doesNotMatch(stage, /wolfRigActive = isWolfRig/)
 assert.match(stage, /enhanceWolfTouch\(/)
 assert.match(stage, /speechMouth\.reset\(\)/)
 assert.doesNotMatch(stage, /smoothedMouthOpen/)
@@ -479,7 +481,11 @@ assert.ok(lip.get('ParamMouthOpenY') > .83, 'PCM must open the mouth smoothly')
 assert.ok(lip.get('ParamJawOpen') > .48, 'jaw follows mouth with its own latency')
 assert.ok(lip.get('ParamMouthPuckerWiden') > .07, "wolf secondary mouth rig is used")
 lips.reset()
-for (let i = 0; i < 24; i++) lips.update(core, { ...speechValues, wolf: true })
+const importedMouth = normalizeSpeechMouthProfile({ ...WOLF_MOUTH, parameters: {
+  open:'ParamMouthOpenY',jaw:'ParamJawOpen',width:'ParamMouthPuckerWiden',
+  funnel:'ParamMouthFunnel',shrug:'ParamMouthShrug',
+}})
+for (let i = 0; i < 24; i++) lips.update(core, { ...speechValues, skinProfile: importedMouth })
 assert.ok(lip.get('ParamMouthPuckerWiden') > 7 && lip.get('ParamMouthPuckerWiden') < 15,
   'wolf mouth width must follow CDI3 -30..30 range')
 lips.update(core, { ...speechValues, level: 0 })
