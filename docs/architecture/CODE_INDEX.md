@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`ff148563c74ce02ce4a7c04908f0936deb111072`
+- 基准提交：`e188f6ae425989db4502b4080aec8b65af57f770`
 - 分支：`main`
 - 已索引文件：1577
-- 已索引代码/文本行：341862
+- 已索引代码/文本行：341865
 - 已发现符号：4992
 
 | 文件 | 行数 | 符号数 |
@@ -173,7 +173,7 @@
 | `app/src/main/java/com/jiacimu/lulu/ListenTogetherPlayerScreen.kt` | 413 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/ListenTogetherRoom.kt` | 416 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/ListenTogetherSystemOverlay.kt` | 278 | 6 |
-| `app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt` | 636 | 22 |
+| `app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt` | 639 | 22 |
 | `app/src/main/java/com/jiacimu/lulu/Live2DCallStage.kt` | 977 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/Live2DCallVisionState.kt` | 80 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/Live2DConversationPerformance.kt` | 197 | 6 |

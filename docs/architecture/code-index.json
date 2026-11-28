@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-28T03:21:15.176029+00:00",
-  "commit": "ff148563c74ce02ce4a7c04908f0936deb111072",
+  "generatedAt": "2026-11-28T04:01:41.633415+00:00",
+  "commit": "e188f6ae425989db4502b4080aec8b65af57f770",
   "branch": "main",
-  "sourceFingerprint": "f15f65524b9a79946090dd407f4e2d9316a186cefca37adc5e81ef9d6ddd7275",
+  "sourceFingerprint": "8ec37e8b3dcecc931d372eaf75d69f4a971f900eaaaace0fbd38421577930aca",
   "summary": {
     "files": 1577,
-    "lines": 341862,
+    "lines": 341865,
     "symbols": 4992
   },
   "symbolIndex": {
@@ -2837,13 +2837,13 @@
     "rendererManifest": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 147
+        "line": 150
       }
     ],
     "controls": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 166
+        "line": 169
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/XhsReadingEngine.kt",
@@ -2857,79 +2857,79 @@
     "motionMetadata": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 191
+        "line": 194
       }
     ],
     "LibraryModelHealth": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 207
+        "line": 210
       }
     ],
     "libraryModelHealth": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 223
+        "line": 226
       }
     ],
     "removeModel": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 260
+        "line": 263
       }
     ],
     "ArchiveEntry": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 426
+        "line": 429
       }
     ],
     "listArchives": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 476
+        "line": 479
       }
     ],
     "listAvailableModels": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 496
+        "line": 499
       }
     ],
     "useExistingModel": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 507
+        "line": 510
       }
     ],
     "currentModelSettings": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 528
+        "line": 531
       }
     ],
     "listModeledCharacters": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 531
+        "line": 534
       }
     ],
     "switchArchive": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 541
+        "line": 544
       }
     ],
     "deleteArchive": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 558
+        "line": 561
       }
     ],
     "deleteFromLibrary": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-        "line": 612
+        "line": 615
       }
     ],
     "send": [
@@ -29710,8 +29710,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
-      "lines": 636,
-      "sha256": "7534ca5f2ed6dd48dbbe89db80080442caacd1fa9321d7ba48eb71033f5d227a",
+      "lines": 639,
+      "sha256": "8a7ad156caa051239b38ae0772b41fe533a27bf1e033e42dd4ca26a3505fe87e",
       "symbols": [
         {
           "name": "notifyCoreChanged",
@@ -29743,63 +29743,63 @@
         },
         {
           "name": "rendererManifest",
-          "line": 147
+          "line": 150
         },
         {
           "name": "controls",
-          "line": 166
+          "line": 169
         },
         {
           "name": "motionMetadata",
-          "line": 191
+          "line": 194
         },
         {
           "name": "LibraryModelHealth",
-          "line": 207
+          "line": 210
         },
         {
           "name": "libraryModelHealth",
-          "line": 223
+          "line": 226
         },
         {
           "name": "removeModel",
-          "line": 260
+          "line": 263
         },
         {
           "name": "ArchiveEntry",
-          "line": 426
+          "line": 429
         },
         {
           "name": "listArchives",
-          "line": 476
+          "line": 479
         },
         {
           "name": "listAvailableModels",
-          "line": 496
+          "line": 499
         },
         {
           "name": "useExistingModel",
-          "line": 507
+          "line": 510
         },
         {
           "name": "currentModelSettings",
-          "line": 528
-        },
-        {
-          "name": "listModeledCharacters",
           "line": 531
         },
         {
+          "name": "listModeledCharacters",
+          "line": 534
+        },
+        {
           "name": "switchArchive",
-          "line": 541
+          "line": 544
         },
         {
           "name": "deleteArchive",
-          "line": 558
+          "line": 561
         },
         {
           "name": "deleteFromLibrary",
-          "line": 612
+          "line": 615
         }
       ]
     },
