@@ -9,10 +9,38 @@ import java.io.File
  * Supplies a virtual manifest to the renderer without modifying the user's imported original.
  */
 internal object Live2DModelManifestAdapter {
+    /** Optional, data-only per-skin settings. No executable code or remote URLs. */
+    fun readRigProfiles(settings: File, manifest: JSONObject): JSONObject? {
+        if (!manifest.has("LuluRigProfile")) return null
+        val descriptor = manifest.getJSONObject("LuluRigProfile")
+        require(descriptor.getInt("version") == 1) { "不支持的皮套调校配置版本" }
+        val base = requireNotNull(settings.parentFile).canonicalFile
+        val result = JSONObject()
+        for (key in listOf("rig", "interaction")) {
+            if (!descriptor.has(key)) continue
+            val relative = descriptor.getString(key)
+            require(relative.isNotBlank() && relative.endsWith(".json", true) &&
+                !relative.contains('\\') && !relative.contains(':') &&
+                !relative.startsWith("/") && relative.split('/').none { it == ".." || it == "." }) {
+                "皮套调校配置路径不安全"
+            }
+            val file = File(base, relative).canonicalFile
+            require(file.path.startsWith(base.path + File.separator) &&
+                file.isFile && file.length() in 1..262144) { "皮套调校配置文件缺失或过大" }
+            val profile = JSONObject(file.readText())
+            require(profile.getInt("schemaVersion") == 1) { "不支持的皮套调校配置版本" }
+            result.put(key, profile)
+        }
+        require(result.has("rig")) { "缺少皮套骨架调校配置" }
+        return result
+    }
+
     fun normalizedSettings(settings: File): JSONObject {
         require(settings.isFile && settings.name.endsWith(".model3.json", true))
         val json = JSONObject(settings.readText())
         val refs = json.getJSONObject("FileReferences")
+        // Renderer receives the current skin configuration, not a shared global profile.
+        readRigProfiles(settings, json)?.let { json.put("luluResolvedRigProfiles", it) }
         for (key in listOf("Physics", "Pose", "DisplayInfo", "UserData")) {
             if (refs.isNull(key)) refs.remove(key)
         }
