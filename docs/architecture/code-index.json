@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-28T02:29:13.478219+00:00",
-  "commit": "3d6a0e1d68b6d5dea2e4a36289289c8137d0951d",
+  "generatedAt": "2026-11-28T02:49:03.300000+00:00",
+  "commit": "908a4558f7396fff79fa9663970f219e97b9124a",
   "branch": "main",
-  "sourceFingerprint": "822f719df1b659fb197a5a52634ecc22e863f742dce2328e4c89860e7defa943",
+  "sourceFingerprint": "f4d199dae70390eba016555cf81e32eb521142806cac8770b12bd0360f4d82ab",
   "summary": {
     "files": 1577,
-    "lines": 341532,
+    "lines": 341555,
     "symbols": 4988
   },
   "symbolIndex": {
@@ -3741,7 +3741,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1680
+        "line": 1699
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
@@ -5545,7 +5545,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 1048
+        "line": 1052
       }
     ],
     "importManifest": [
@@ -10841,53 +10841,53 @@
     "world": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1570
+        "line": 1589
       }
     ],
     "requestsPrivateReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1628
+        "line": 1647
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1629
+        "line": 1648
       }
     ],
     "recordedReceiptId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1642
+        "line": 1661
       }
     ],
     "completedEvidence": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1649
+        "line": 1668
       }
     ],
     "firstUnacknowledged": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1663
+        "line": 1682
       }
     ],
     "awaitsPrimaryConversation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1673
+        "line": 1692
       }
     ],
     "requiresCompletion": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1744
+        "line": 1763
       }
     ],
     "availableContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 2122
+        "line": 2141
       }
     ],
     "age": [
@@ -10973,7 +10973,7 @@
     "markSeen": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 731
+        "line": 735
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/UnifiedReplyAndActionPolicy.kt",
@@ -10983,49 +10983,49 @@
     "resetCharacter": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 745
+        "line": 749
       }
     ],
     "schedulePersistedConcernReview": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 775
+        "line": 779
       }
     ],
     "claimOnlineExpiry": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 792
+        "line": 796
       }
     ],
     "finishOnlineExpiryReview": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 828
+        "line": 832
       }
     ],
     "extendByOwnChoice": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 861
+        "line": 865
       }
     ],
     "uncovered": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 1049
+        "line": 1053
       }
     ],
     "proposalIssue": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 1113
+        "line": 1117
       }
     ],
     "ensure": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 1127
+        "line": 1131
       }
     ],
     "repeatsConfirmedAction": [
@@ -36889,8 +36889,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-      "lines": 2170,
-      "sha256": "7b833f4110f2364bc219b41b422cfaf07de2f9b0f936b2d618fe86df9f76ce05",
+      "lines": 2189,
+      "sha256": "cf0532970ac3ef235d99f3b787a914da19830f8763287a0d88256a2e11b5d2a9",
       "symbols": [
         {
           "name": "asJson",
@@ -36910,43 +36910,43 @@
         },
         {
           "name": "world",
-          "line": 1570
+          "line": 1589
         },
         {
           "name": "requestsPrivateReply",
-          "line": 1628
+          "line": 1647
         },
         {
           "name": "requestsPrivateReply",
-          "line": 1629
+          "line": 1648
         },
         {
           "name": "recordedReceiptId",
-          "line": 1642
+          "line": 1661
         },
         {
           "name": "completedEvidence",
-          "line": 1649
+          "line": 1668
         },
         {
           "name": "firstUnacknowledged",
-          "line": 1663
+          "line": 1682
         },
         {
           "name": "awaitsPrimaryConversation",
-          "line": 1673
+          "line": 1692
         },
         {
           "name": "from",
-          "line": 1680
+          "line": 1699
         },
         {
           "name": "requiresCompletion",
-          "line": 1744
+          "line": 1763
         },
         {
           "name": "availableContext",
-          "line": 2122
+          "line": 2141
         }
       ]
     },
@@ -36971,8 +36971,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-      "lines": 1243,
-      "sha256": "06c5cd09fff6893bfe3bb21d399b43535829390bc4fa3b70c92708c075189bc3",
+      "lines": 1247,
+      "sha256": "bab90b811820e98bd85f6d9f1245eec94e95253c825bbd5164f7ddc75f89fc43",
       "symbols": [
         {
           "name": "CompanionOnlineReason",
@@ -37028,43 +37028,43 @@
         },
         {
           "name": "markSeen",
-          "line": 731
+          "line": 735
         },
         {
           "name": "resetCharacter",
-          "line": 745
+          "line": 749
         },
         {
           "name": "schedulePersistedConcernReview",
-          "line": 775
+          "line": 779
         },
         {
           "name": "claimOnlineExpiry",
-          "line": 792
+          "line": 796
         },
         {
           "name": "finishOnlineExpiryReview",
-          "line": 828
+          "line": 832
         },
         {
           "name": "extendByOwnChoice",
-          "line": 861
+          "line": 865
         },
         {
           "name": "Result",
-          "line": 1048
+          "line": 1052
         },
         {
           "name": "uncovered",
-          "line": 1049
+          "line": 1053
         },
         {
           "name": "proposalIssue",
-          "line": 1113
+          "line": 1117
         },
         {
           "name": "ensure",
-          "line": 1127
+          "line": 1131
         }
       ]
     },
