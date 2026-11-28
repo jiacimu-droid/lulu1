@@ -920,7 +920,7 @@ async function load(modelURL) {
     // A new moc3 has different parameter indices and visual state.
     // Neither a prior call's eye/pose interpolation nor its queued speech
     // score is allowed to bleed into the next imported model.
-    visualLayers.reset()
+    visualLayers.setRigProfile(null)
     wolfImpactPresentation.reset(model)
     speechMouth.reset()
     wolfRigActive = false
@@ -959,6 +959,7 @@ async function load(modelURL) {
     if (importedRig && Array.isArray(importedRig.requiredParameters) &&
         importedRig.requiredParameters.every(id => typeof id === 'string' &&
           hasParameter(model.internalModel?.coreModel, id))) {
+      visualLayers.setRigProfile(importedRig)
       const mouthProfile = normalizeSpeechMouthProfile(importedRig.speechMouth)
       if (mouthProfile && hasParameter(model.internalModel?.coreModel, mouthProfile.parameters.open)) {
         skinSpeechProfile = mouthProfile
