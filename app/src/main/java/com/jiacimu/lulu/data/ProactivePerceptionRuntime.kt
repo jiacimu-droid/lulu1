@@ -113,6 +113,12 @@ internal fun onlineHandoffAfterActionRepair(
 ): OnlineActionRepairHandoff =
     if (onlyFixingActionFields || original.choice.isNotBlank()) original else correction
 
+/** Background perception shares the character's interactive execution lane.
+ * Keep a stalled idle socket from monopolizing it for ten minutes; active
+ * streaming is not capped by this idle budget. User replies keep the long budget. */
+internal fun perceptionReadTimeoutMillis(hasUserInput: Boolean): Int =
+    if (hasUserInput) 600_000 else 120_000
+
 /** Per-character autonomous perception used by background life and short online sessions. */
 object ProactivePerceptionRuntime {
     private const val PREFS_NAME = "lulu_proactive_runtime_v2"
@@ -884,7 +890,8 @@ object ProactivePerceptionRuntime {
         deferToNewUserBubble: Boolean = false,
     ): Action? {
         val characterId = conversation.characterId.ifBlank { "lulu" }
-        val userBubbleVersion = OnlineChatBatchStore.userBubbleVersion(characterId)
+        val initialModelBubbleVersion = OnlineChatBatchStore.userBubbleVersion(characterId)
+        val userBubbleVersion = initialModelBubbleVersion
             .takeIf { onlineRevision != null || deferToNewUserBubble }
         val unread = CompanionOnlineStore.unreadChatSnapshot(characterId)
         // ALL genuine role decision/tool work must have an execution lease,
@@ -899,6 +906,7 @@ object ProactivePerceptionRuntime {
                 evaluateCharacterWithActivity(
                     appContext, conversation, trigger, now, requiredInteractionEvidenceId, onlineExpiryAtMillis,
                     onlineRevision, generationActivityId = leaseId, userBubbleVersion = userBubbleVersion,
+                    initialModelBubbleVersion = initialModelBubbleVersion,
                 )
             } catch (error: Throwable) {
                 currentCoroutineContext().ensureActive()
@@ -930,6 +938,7 @@ object ProactivePerceptionRuntime {
         onlineRevision: Long? = null,
         generationActivityId: String? = null,
         userBubbleVersion: Long? = null,
+        initialModelBubbleVersion: Long,
     ): Action? {
         val preparationStartedNanos = System.nanoTime()
         val characterId = conversation.characterId.ifBlank { "lulu" }
@@ -1475,10 +1484,10 @@ object ProactivePerceptionRuntime {
             // This is a ceiling, not a target or an additional paid retry.
             maxTokens = 60_000,
             connectionOverride = connection,
-            // Keep the single HTTP/SSE request open for a 10-minute socket-idle
-            // budget while the model reasons. An upstream EOF still ends it;
-            // an ambiguous billed response must not trigger a blind replay.
-            readTimeoutMillis = 600_000,
+            // Only an actual user-message turn needs the extended idle budget.
+            // A silent background socket must yield the per-character lane.
+            readTimeoutMillis = perceptionReadTimeoutMillis(
+                onlineUnread.messageIds.isNotEmpty() || onlineRevision != null && privateDialogue.isNotEmpty()),
             streamResponse = true,
             conversation = privateDialogue,
             memoryRequest = UnifiedMemoryRequest(
@@ -1495,8 +1504,10 @@ object ProactivePerceptionRuntime {
         )
         val modelStartedNanos = System.nanoTime()
         val modelOutcome = try {
-            if (userBubbleVersion == null) generateDecision()
-            else OnlineChatBatchStore.untilNextUserBubble(characterId, userBubbleVersion) {
+            // Every initial, still-unexecuted perception model can yield to
+            // a new user message, including expiry/goal/interaction wakes.
+            // The stricter post-decision guards remain unchanged for accepted actions.
+            OnlineChatBatchStore.untilNextUserBubble(characterId, initialModelBubbleVersion) {
                 generateDecision()
             } ?: return deferSupersededDecision()
         } finally {
@@ -1507,6 +1518,8 @@ object ProactivePerceptionRuntime {
                 "含提示词准备与网络等待；与Prompt/模型请求指标重叠",
                 traceId = turnTraceId)
         }
+        if (OnlineChatBatchStore.userBubbleVersion(characterId) != initialModelBubbleVersion)
+            return deferSupersededDecision()
         val result = modelOutcome.getOrElse { error ->
             CompanionPresenceStore.recordPerceptionAttempt(
                 characterId,

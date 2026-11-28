@@ -10,6 +10,11 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [28])
 class ProactiveQuietDecisionTest {
+    @Test fun backgroundReadIdleBudgetDoesNotHoldInteractiveLaneForTenMinutes() {
+        org.junit.Assert.assertEquals(120_000, perceptionReadTimeoutMillis(false))
+        org.junit.Assert.assertEquals(600_000, perceptionReadTimeoutMillis(true))
+    }
+
     @Test fun sharedAppraisalConnectsPresentFactsToExistingCoreMemoryBeforeAction() {
         for (protocol in listOf(CharacterDecisionProtocol.runtimePrinciples,
             CharacterDecisionProtocol.causalPrinciples)) {
