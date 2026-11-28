@@ -65,7 +65,8 @@ class LuluOnboardingGuideContentTest {
         assertTrue(byKey.getValue("strict").instructions.any { it.contains("全局") && it.contains("角色个人页") })
         assertTrue(byKey.getValue("call").instructions.any { it.contains("30 分钟") })
         assertTrue(byKey.getValue("call").highlights.any { it.contains("铃声") })
-        assertFalse(byKey.containsKey("live2d"))
+        assertTrue(byKey.containsKey("live2d"))
+        assertTrue(byKey.getValue("live2d").warning.contains("待完成"))
         assertTrue(luluGuideInProgress.contains("Live2D 视频"))
         assertTrue(luluGuideInProgress.contains("动作"))
         assertTrue(byKey.getValue("memory").instructions.any { it.contains("轮") && it.contains("15") })
@@ -119,7 +120,7 @@ class LuluOnboardingGuideContentTest {
         assertTrue(phone.warning.contains("待真机验证"))
     }
 
-    @Test fun publicGuideDoesNotAdvertiseRestrictedGamesOrUnreadyVideo() {
+    @Test fun publicGuideDoesNotAdvertiseRestrictedGamesOrMisrepresentUnreadyVideo() {
         val directory = luluGuideFeatures.associateBy { it.key }
         val allText = buildString {
             luluGuideSteps.forEach { step ->
@@ -137,7 +138,9 @@ class LuluOnboardingGuideContentTest {
         }
         assertFalse(allText.contains("方块小岛"))
         assertFalse(allText.contains("迷雾摸金"))
-        assertFalse(directory.containsKey("live2d"))
+        assertTrue(directory.containsKey("live2d"))
+        assertTrue("live2d" in luluGuidePendingKeys)
+        assertFalse(luluGuideHeroHighlights.any { it.featureKey == "live2d" })
         assertTrue(directory.getValue("games").instructions.any {
             it.contains("海龟汤") && it.contains("快艇骰子")
         })
@@ -145,6 +148,15 @@ class LuluOnboardingGuideContentTest {
         assertEquals(luluGuideFeaturedKeys.size, luluGuideFeaturedKeys.distinct().size)
         assertTrue(luluGuideFeaturedKeys.all(directory::containsKey))
         assertTrue(luluGuideHeroHighlights.all { directory.containsKey(it.featureKey) })
+    }
+
+    @Test fun unfinishedFeaturesAreExplicitlyMarkedInTheDirectory() {
+        assertEquals(setOf("wake", "live2d", "music", "watch", "meet", "phone"), luluGuidePendingKeys)
+        val directory = luluGuideDirectoryFeatures.associateBy { it.key }
+        assertTrue(luluGuidePendingKeys.all(directory::containsKey))
+        assertTrue(luluGuideInProgress.contains("语音唤醒"))
+        assertTrue(luluGuideInProgress.contains("微信发消息"))
+        assertTrue(luluGuidePendingKeys.intersect(setOf("api", "voice", "worldbook", "performance")).isEmpty())
     }
 
     @Test fun currentLocationAndNewFeaturesHavePublicTutorials() {
