@@ -434,7 +434,8 @@ private fun FastDurationTab(onClear: () -> Unit) {
                     "APK·场景准备" to "场景与会话准备",
                     "APK·记忆召回" to "本地记忆召回",
                     "APK·人物与世界资料" to "角色/世界资料读取",
-                    "APK·拼装与审计" to "提示词拼装与审计",
+                    "APK·拼装与审计" to "提示词组装与发送前检查（旧版含审计）",
+                    "APK·回复后处理" to "回复后校验、记忆回执与审计",
                     "本地准备" to "APK 本地准备",
                     "模型请求" to "模型请求总阶段",
                     "连接与建链（DNS/代理/TLS）" to "连接阶段（合计）",
@@ -467,7 +468,7 @@ private fun FastDurationTab(onClear: () -> Unit) {
                     actor != null && actor >= 3_000 ->
                         "本地人物、世界状态资料组装偏慢，检查数据读取与重复拼接。"
                     assembly != null && assembly >= 3_000 ->
-                        "提示词拼装和审计偏慢，排查超长文本或重复处理。"
+                        "本地提示词组装或发送前检查偏慢，排查重复处理与请求体大小。"
                     prep != null && prep >= 5_000 && prep >= (call.totalMillis ?: 0L) / 3 ->
                         "APK 本地准备明显偏慢，可以继续对照上方分段耗时。"
                     dns != null && dns >= 1_000 ->
