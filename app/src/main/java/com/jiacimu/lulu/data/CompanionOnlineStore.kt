@@ -691,7 +691,11 @@ object CompanionOnlineStore {
                         message.status == LuluChatMessage.Status.Sent &&
                             !message.id.startsWith("voice-") &&
                             message.sender != LuluChatMessage.Sender.System &&
-                            message.authorCharacterId != characterId &&
+                            // Legacy private role bubbles may lack authorCharacterId.
+                            // Their conversation already establishes the author; never
+                            // feed the role its own speech as fresh incoming evidence.
+                            (message.sender != LuluChatMessage.Sender.Character ||
+                                (conversation.groupChat != null && message.authorCharacterId != characterId)) &&
                             message.id !in acknowledged &&
                             (message.createdAt.toEpochMilli() > deliveryCursor.throughMillis ||
                                 (message.createdAt.toEpochMilli() == deliveryCursor.throughMillis &&
