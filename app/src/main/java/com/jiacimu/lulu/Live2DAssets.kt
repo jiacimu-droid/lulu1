@@ -171,8 +171,8 @@ internal object Live2DAssets {
         val empty = LibraryModelHealth(0, 0, false, false, null)
         if (!inside(base(context), settings) || !settings.isFile) return empty
         return runCatching {
-            val refs = Live2DModelManifestAdapter.normalizedSettings(settings)
-                .getJSONObject("FileReferences")
+            val manifest = Live2DModelManifestAdapter.normalizedSettings(settings)
+            val refs = manifest.getJSONObject("FileReferences")
             val expressions = refs.optJSONArray("Expressions")?.length() ?: 0
             var motions = 0
             refs.optJSONObject("Motions")?.let { groups ->

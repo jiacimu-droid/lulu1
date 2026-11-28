@@ -60,7 +60,7 @@ assert.equal(installPhysicsFrameControl(new EventEmitter(), {}), false)
 // Strong stationary strikes used to be attenuated by .58 even though the
 // owner explicitly selected heavy force. Compare the actual tilt asset.
 const tilt = JSON.parse(readFileSync(new URL(
-  '../../../app/src/main/assets/live2d/wolf-motions/01_tilt_left.motion3.json', import.meta.url)))
+  './fixtures/wolf-motions/01_tilt_left.motion3.json', import.meta.url)))
 const curve = tilt.Curves.find(c => c.Id === 'ParamAngleZ').Segments
 const tiltPeak = Math.max(Math.abs(curve[1]), ...curve.slice(2).filter((_, i) =>
   i % 7 === 2 || i % 7 === 4 || i % 7 === 6).map(Math.abs))

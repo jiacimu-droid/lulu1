@@ -661,7 +661,7 @@ function applyFinalParameters(core, deltaMs) {
     touchReflex: tactilePose, eyeShapeLocked: eyesLocked && !kissFrame, physical: physicalState,
     touchMotionActive: motionActive && authoredMotion?.source === 'touch',
     listening, thinking, speaking: playing, expressionActive: !!activeExpressionName || !!visibleTouchExpression,
-    voiceLevel: pcmAvailable ? mouth : null, seconds, wolf: wolfRigActive,
+    voiceLevel: pcmAvailable ? mouth : null, seconds,
     deferPhysicsOutputs: true,
   })
   // Keep authored torso deformation and screen-space recoil together.
@@ -978,9 +978,9 @@ async function load(modelURL) {
     }
     model = loaded
     // A matching parameter signature alone never activates another skin's calibration.
-    if (importedRig && Array.isArray(importedRig.requiredParameters) &&
-        importedRig.requiredParameters.every(id => typeof id === 'string' &&
-          hasParameter(model.internalModel?.coreModel, id))) {
+    if (importedRig && (!importedRig.requiredParameters ||
+        Array.isArray(importedRig.requiredParameters) && importedRig.requiredParameters.every(id =>
+          typeof id === 'string' && hasParameter(model.internalModel?.coreModel, id)))) {
       visualLayers.setRigProfile(importedRig)
       if (importedInteraction && importedIndices.size) {
         skinInteraction = createSkinInteraction(importedInteraction, importedIndices)

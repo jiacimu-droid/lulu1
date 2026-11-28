@@ -44,7 +44,7 @@ const bridge = {
   mouthExpressionGate: createSpeechExpressionGate({ now: () => clock }),
   speechMouth: createSpeechMouthRuntime({
     has: () => false, write: () => false,
-  }), wolfRigActive: false, skinSpeechProfile: null,
+  }), wolfRigActive: false, skinSpeechProfile: null, skinMotionGroup: 'LuluWolf', skinLipWidthGain: -.38,
   FACE_BINDINGS, BODY_BINDINGS, touchExpressionCategory,
   touchExpressionNames: ['star', 'heart'],
   hasParameter: (_core, id) => parameters.has(id),
