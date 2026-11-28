@@ -575,7 +575,7 @@ internal object LuluBackgroundPhoneSession {
 
     // Opening the ADB connection and opening its exec stream are two separate
     // socket operations. Owner self-tests can enter here from Compose's Main.
-    private suspend fun ensureStarted(context: Context, allowWechatIme: Boolean = false): Int = withContext(Dispatchers.IO) {
+    private suspend fun ensureStarted(context: Context): Int = withContext(Dispatchers.IO) {
         if (connected()) return@withContext displayId
         forgetTransport()
         check(Build.VERSION.SDK_INT >= 34) { "独立焦点虚拟屏需要 Android 14 及以上" }
@@ -612,19 +612,14 @@ internal object LuluBackgroundPhoneSession {
                     context.createDisplayContext(primary).resources.configuration.densityDpi
                 }
             val started = command(JSONObject().put("action", "start")
-                .put("ownerDensityDpi", primaryDensity ?: 0)
-                .put("allowWechatIme", allowWechatIme))
+                .put("ownerDensityDpi", primaryDensity ?: 0))
             check(started.optBoolean("success") && started.optBoolean("ownFocus")) {
                 started.optString("error").ifBlank { "后台独立焦点屏创建失败" }
             }
             val id = started.optInt("displayId", -1)
             check(id > 0) { "系统返回主屏/无效屏幕ID，拒绝操作" }
-            check(started.optBoolean("wechatImeDisplay") == allowWechatIme) { "后台屏输入模式不匹配" }
-            check(!allowWechatIme || started.optBoolean("localImePolicyVerified")) {
-                "微信临时屏未确认本屏输入法策略"
-            }
+            check(!started.optBoolean("wechatImeDisplay")) { "后台屏输入模式不匹配" }
             displayId = id
-            wechatImeDisplay = allowWechatIme
             id
         } catch (failure: Throwable) {
             forgetTransport()
@@ -653,16 +648,20 @@ internal object LuluBackgroundPhoneSession {
         val component = context.packageManager.getLaunchIntentForPackage(pkg)?.component
         if (main.packageName == pkg || component?.packageName != pkg || !authorized()) return failure
         try {
-            // Existing display has DESTROY_CONTENT_ON_REMOVAL; never migrate
-            // the task onto the physical display or reuse its old snapshot.
-            check(command(JSONObject().put("action", "stop")).optBoolean("success"))
-            forgetTransport()
+            val replacement = command(JSONObject().put("action", "switch_wechat_ime")
+                .put("displayId", oldId))
+            if (!replacement.optBoolean("success"))
+                return receipt(LuluVirtualTextInputPolicy.WECHAT_IME_DISPLAY_FAILED,
+                    "微信输入屏准备失败，当前会话已保留。未输入：" + replacement.optString("error"))
+                    .put("sessionPreserved", true)
+            val newId = replacement.getInt("newDisplayId")
+            check(newId > 0 && newId != oldId && replacement.optBoolean("localImePolicyVerified") &&
+                replacement.optBoolean("wechatImeDisplay")) { "微信输入屏切换回执异常" }
+            displayId = newId
+            wechatImeDisplay = true
+            lastObservedUi = null
+            openedMomentsComposer = false
             check(authorized())
-            val newId = ensureStarted(context, allowWechatIme = true)
-            ownerCharacterId = characterId
-            appContext = context.applicationContext
-            check(authorized())
-            LuluBackgroundPhoneNotice.show(context)
             val launched = command(JSONObject().put("action", "launch").put("packageName", pkg)
                 .put("launchComponent", checkNotNull(component).flattenToString()))
             check(launched.optBoolean("accepted")) { "微信临时输入屏启动未确认" }
@@ -678,7 +677,7 @@ internal object LuluBackgroundPhoneSession {
             throw cancelled
         } catch (error: Exception) {
             forgetTransport()
-            return receipt("wechat_ime_display_start_failed", "微信临时输入屏未能建立；未输入或发送：" +
+            return receipt(LuluVirtualTextInputPolicy.WECHAT_IME_DISPLAY_FAILED, "微信输入屏切换未完成；未输入或发送：" +
                 error.message.orEmpty().take(140))
         }
     }
@@ -855,6 +854,19 @@ internal object LuluBackgroundPhoneSession {
         return targetedTouch()
     }
 
+    private suspend fun blockedWechatIme(id: Int, packageName: String): JSONObject? {
+        if (wechatImeDisplay || packageName != LuluVirtualChatSendPolicy.WECHAT) return null
+        val diagnostics = withContext(Dispatchers.Main) {
+            LuluAccessibilityService.virtualChatInputDiagnostics(id, packageName)
+        }
+        if (!LuluVirtualTextInputPolicy.missingWeChatInputRoute(id, diagnostics.optInt("displayFlags"),
+                diagnostics.optString("reason"), diagnostics.optInt("imeWindowCount", -1))) return null
+        return JSONObject().put("errorCode", LuluVirtualTextInputPolicy.WECHAT_INPUT_ROUTE_UNAVAILABLE)
+            .put("accepted", false).put("inputAttempted", false).put("inputDispatched", false)
+            .put("inputFocusDiagnostics", diagnostics).put("taskCompleted", false)
+            .put("verification", "当前微信屏禁止弹出键盘，控件树也没有输入框，需切换输入屏")
+    }
+
     /** A snapshot-selected point can only write a draft on the owned display.
      * A keyboard window is useful evidence, but custom editors may accept
      * targeted paste without ever showing a soft keyboard (Mika typeAt). */
@@ -899,6 +911,8 @@ internal object LuluBackgroundPhoneSession {
             "当前输入位置与受保护控件重合，拒绝按文字输入处理")
         if (windowIdentity() != previousWindow || !authorized())
             return stopped("visual_input_window_unverified", "聚焦前独立屏窗口或授权已变化，未输入")
+        if (selectedEditor == null && imeBefore == null)
+            blockedWechatIme(id, packageName)?.let { return it }
         val preferTargetedTouch = LuluVirtualChatSendPolicy.preferTargetedVisualTap(
             packageName, hasMatchingNode = selectedEditor != null)
         val tap = pressVisualTarget(id, packageName, x, y, holdMs = null,
@@ -916,8 +930,6 @@ internal object LuluBackgroundPhoneSession {
         var lastFocusBlocker: String? = null
         var composerCheck: String? = null
         var editorWriteBlocker: String? = null
-        var focusDiagnostics: JSONObject? = null
-        var postTapTreeRecovery: JSONObject? = null
         fun JSONObject.withFocusAttempt() = put("inputFocusTapCompleted", tapCompleted)
             .put("inputFocusTapMethod", tapMethod)
             .put("inputPointXPermille", x).put("inputPointYPermille", y)
@@ -926,8 +938,6 @@ internal object LuluBackgroundPhoneSession {
             .put("inputFocusBlocker", lastFocusBlocker)
             .put("inputComposerCheck", composerCheck)
             .put("inputEditorWriteBlocker", editorWriteBlocker)
-            .put("inputFocusDiagnostics", focusDiagnostics)
-            .put("postTapTreeRecovery", postTapTreeRecovery)
             .put("inputFocusTapError", tap.optString("errorCode"))
             .put("inputFocusTapDownStatus", tap.optString("inputDownStatus"))
             .put("inputFocusTapUpStatus", tap.optString("inputUpStatus"))
@@ -995,15 +1005,6 @@ internal object LuluBackgroundPhoneSession {
         // hardware fallback. Once text was attempted, only read back.
         for (attempt in 0 until 8) {
             if (!authorized() || windowIdentity() != previousWindow) break
-            if (attempt == 2 && packageName == LuluVirtualChatSendPolicy.WECHAT) {
-                postTapTreeRecovery = withContext(Dispatchers.Main) {
-                    if (authorized() && LuluAccessibilityService.virtualChatWindowIdentity(
-                            id, packageName) == previousWindow)
-                        LuluAccessibilityService.recoverEmptyWeChatRoot(id, packageName)
-                    else null
-                }
-                if (!authorized() || windowIdentity() != previousWindow) break
-            }
             val focus = resolveFocus()
             if (attempt == 2 && focus.route == LuluVirtualTextInputPolicy.VisualInputRoute.WAIT &&
                 selectedEditor != null && windowIdentity() == previousWindow &&
@@ -1030,7 +1031,7 @@ internal object LuluBackgroundPhoneSession {
             // If the fresh tree exposed an editor only after the tap, match
             // it to the original point before trying a node-bound draft.
             val composerAtPoint = weChatComposerAtPoint ?: if (
-                postTapTreeRecovery?.optString("status") == "children_restored" &&
+                packageName == LuluVirtualChatSendPolicy.WECHAT &&
                 imeBefore == null && authorized() && windowIdentity() == previousWindow
             ) withContext(Dispatchers.Main) {
                 LuluAccessibilityService.visualEditorAtPoint(id, packageName, x, y)
@@ -1061,19 +1062,6 @@ internal object LuluBackgroundPhoneSession {
         if (!stillInWindow) return stopped("visual_input_window_unverified",
             "点击后，独立屏窗口或授权已变化，文字未派发").withFocusAttempt()
         if (pasteWindow.isBlank()) {
-            if (packageName == LuluVirtualChatSendPolicy.WECHAT) {
-                val diagnostics = withContext(Dispatchers.Main) {
-                    LuluAccessibilityService.virtualChatInputDiagnostics(id, packageName)
-                }
-                focusDiagnostics = diagnostics
-                if (LuluVirtualTextInputPolicy.missingWeChatInputRoute(id,
-                        diagnostics.optInt("displayFlags"), diagnostics.optString("reason"),
-                        diagnostics.optInt("imeWindowCount", -1))) {
-                    return stopped(LuluVirtualTextInputPolicy.WECHAT_INPUT_ROUTE_UNAVAILABLE,
-                        "微信未暴露可写控件，当前独立屏的焦点隔离会阻止系统键盘显示，已停止本轮输入重试")
-                        .withFocusAttempt()
-                }
-            }
             return stopped("visual_input_focus_unverified",
                 if (observedComposerY != null)
                     "触摸完成，画面核实了文字栏，但当前可写目标与它不匹配，文字未派发"
@@ -1081,22 +1069,22 @@ internal object LuluBackgroundPhoneSession {
                 .withFocusAttempt()
         }
 
-        // Try the public IME route before the existing UID-bound paste.
+        suspend fun draftMatches(): Boolean {
+            repeat(3) { attempt ->
+                if (!authorized() || windowIdentity() != pasteWindow) return false
+                if (withContext(Dispatchers.Main) {
+                        LuluAccessibilityService.focusedVirtualDraftMatches(id, packageName, text)
+                    }) return true
+                if (attempt < 2) delay(140)
+            }
+            return false
+        }
         val connection = withContext(Dispatchers.Main) {
             LuluAccessibilityService.tryVirtualInputConnection(id, packageName, pasteWindow, text, authorized)
         }
         if (connection.optBoolean("inputAttempted")) {
-            if (connection.optBoolean("inputDispatched")) {
-                repeat(3) {
-                    if (!authorized() || windowIdentity() != pasteWindow) return connection.withFocusAttempt()
-                    val matched = withContext(Dispatchers.Main) {
-                        LuluAccessibilityService.focusedVirtualDraftMatches(id, packageName, text)
-                    }
-                    if (matched) return connection.withFocusAttempt()
-                        .put("inputTextReadbackVerified", true).put("inputVerification", "match")
-                    kotlinx.coroutines.delay(140)
-                }
-            }
+            if (connection.optBoolean("inputDispatched") && draftMatches())
+                connection.put("inputTextReadbackVerified", true).put("inputVerification", "match")
             return connection.withFocusAttempt()
         }
         if (!authorized() || windowIdentity() != pasteWindow || humanOnlyPage(id, packageName) != null)
@@ -1106,17 +1094,7 @@ internal object LuluBackgroundPhoneSession {
         // evidence authorizes a single attempt, never proves it inserted text.
         val pasted = command(JSONObject().put("action", "paste_text")
             .put("packageName", packageName).put("text", text))
-        var exactDraft = false
-        if (pasted.optBoolean("inputDispatched")) {
-            for (attempt in 0 until 3) {
-                if (!authorized() || windowIdentity() != pasteWindow) break
-                exactDraft = withContext(Dispatchers.Main) {
-                    LuluAccessibilityService.focusedVirtualDraftMatches(id, packageName, text)
-                }
-                if (exactDraft) break
-                if (attempt < 2) kotlinx.coroutines.delay(140)
-            }
-        }
+        val exactDraft = pasted.optBoolean("inputDispatched") && draftMatches()
         return JSONObject().put("accepted", pasted.optBoolean("accepted"))
             .withFocusAttempt()
             .put("inputAttempted", pasted.optBoolean("inputAttempted") || pasted.optBoolean("inputDispatched"))
@@ -1324,7 +1302,7 @@ internal object LuluBackgroundPhoneSession {
             "inputFocusTapError", "inputFocusTapDownStatus", "inputFocusTapUpStatus",
             "inputFocusRecoveryAttempted", "inputObservedComposerY", "inputAttempted", "inputDispatched",
             "inputDispatchErrorCode", "inputMethod", "inputConnectionBlocker", "clipboardRestored", "composerLocationCheck",
-            "preInputTreeRecovery", "postTapTreeRecovery",
+            "preInputTreeRecovery",
         )) {
             if (!applied.isNull(key)) put(key, applied.get(key))
         }
@@ -2100,7 +2078,7 @@ internal object LuluBackgroundPhoneSession {
                             ::stillAuthorized, verifyComposer = {
                                 verifyVisualComposer(args.getInt("inputX"), args.getInt("inputY"))
                             })
-                    } else {
+                    } else (if (args.has("editorRef")) null else blockedWechatIme(id, activeApp)) ?: run {
                         check(command(JSONObject().put("action", "prepare_type")).optBoolean("accepted")) {
                             "无法建立后台屏文字输入的画面核验屏障"
                         }

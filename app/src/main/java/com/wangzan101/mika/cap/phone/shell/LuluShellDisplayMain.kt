@@ -108,6 +108,10 @@ object LuluShellDisplayMain {
                 val response = runCatching { execute(manager, request) }.getOrElse {
                     JSONObject().put("success", false)
                         .put("error", (it.message ?: it.javaClass.simpleName).take(180))
+                        .apply {
+                            if (request.optString("action") == "switch_wechat_ime")
+                                put("displayId", virtual?.display?.displayId ?: -1)
+                        }
                 }
                 reply(response)
                 if (request.optString("action") == "stop") break
@@ -148,14 +152,16 @@ object LuluShellDisplayMain {
             release()
             return JSONObject().put("success", true).put("status", "stopped")
         }
-        if (action == "start") {
-            val allowWechatIme = cmd.optBoolean("allowWechatIme")
-            check(virtual == null || wechatImeDisplay == allowWechatIme) { "display focus mode cannot change in place" }
-            if (virtual == null) {
+        if (action == "start" || action == "switch_wechat_ime") {
+            val allowWechatIme = action == "switch_wechat_ime"
+            val previousId = virtual?.display?.displayId
+            if (allowWechatIme) check(previousId != null && previousId > 0 &&
+                cmd.getInt("displayId") == previousId && targetPackage == "com.tencent.mm" && !wechatImeDisplay)
+            if (virtual == null || allowWechatIme) {
                 val main = dm.getDisplay(Display.DEFAULT_DISPLAY)
                 val metrics = DisplayMetrics()
                 val real = Point()
-                val geometry = runCatching {
+                val geometry = if (allowWechatIme) frameGeometry else runCatching {
                     checkNotNull(main) { "main display unavailable" }
                     main.getRealSize(real)
                     main.getRealMetrics(metrics)
@@ -172,6 +178,7 @@ object LuluShellDisplayMain {
                     img.close()
                     throw IllegalStateException("系统不支持可信独立焦点虚拟屏，禁止退回主屏", e)
                 }
+                val verifiedLocalIme: Boolean
                 try {
                     val display = disp.display
                     check(display.displayId > 0) { "virtual display id must not be 0" }
@@ -203,7 +210,7 @@ object LuluShellDisplayMain {
                             "微信临时屏输入法策略未生效（displayFlags=$observedFlags，imePolicy=$actualPolicy）"
                         }
                     }
-                    localImeConfigured = policy.getOrNull() == DISPLAY_IME_POLICY_LOCAL
+                    verifiedLocalIme = policy.getOrNull() == DISPLAY_IME_POLICY_LOCAL
                 } catch (failure: Exception) {
                     try {
                         disp.release()
@@ -212,13 +219,17 @@ object LuluShellDisplayMain {
                     }
                     throw failure
                 }
+                // Keep the current conversation alive until the replacement passes all checks.
+                if (allowWechatIme) release()
+                localImeConfigured = verifiedLocalIme
                 wechatImeDisplay = allowWechatIme
                 frameGeometry = geometry
                 virtual = disp
                 reader = img
             }
             return JSONObject().put("success", true)
-                .put("displayId", virtual!!.display.displayId)
+                .put("displayId", if (allowWechatIme) previousId else virtual!!.display.displayId)
+                .apply { if (allowWechatIme) put("newDisplayId", virtual!!.display.displayId) }
                 .put("width", WIDTH).put("height", HEIGHT)
                 .put("densityDpi", frameGeometry.densityDpi)
                 .put("captureWidth", captureSize(frameGeometry).first)

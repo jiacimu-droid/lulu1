@@ -373,8 +373,8 @@ internal object LuluBackgroundPhoneContinuation {
             history.appendLine("设备明确要求主人接管；本轮未继续自动操作")
             return Outcome(history.toString().takeLast(5_000), image, false, 0)
         }
-        if (lastScreenReceipt?.optString("errorCode") in setOf(
-                "new_user_input", LuluVirtualTextInputPolicy.WECHAT_INPUT_ROUTE_UNAVAILABLE)) {
+        if (lastScreenReceipt?.optString("errorCode") in setOf("new_user_input",
+                LuluVirtualTextInputPolicy.WECHAT_INPUT_ROUTE_UNAVAILABLE, LuluVirtualTextInputPolicy.WECHAT_IME_DISPLAY_FAILED)) {
             return Outcome(history.toString().takeLast(5_000), image, false, 0)
         }
         var searchTextVerified = lastScreenReceipt?.optBoolean("inputTextReadbackVerified") == true
@@ -815,6 +815,8 @@ internal object LuluBackgroundPhoneContinuation {
                 history.appendLine(it)
             }
             uiReferenceSummary(receipt).takeIf(String::isNotBlank)?.let { history.appendLine(it) }
+            if (result?.optString("errorCode") == LuluVirtualTextInputPolicy.WECHAT_IME_DISPLAY_FAILED)
+                return Outcome(history.toString().takeLast(5_000), image, false, count)
             if (needsSnapshotReinspection(action, result)) {
                 history.appendLine("此动作失败或当前快照不可用；先只读恢复画面，不能把未知派发当作未执行。")
                 if (snapshotReinspectionAttempts >= 2) {
