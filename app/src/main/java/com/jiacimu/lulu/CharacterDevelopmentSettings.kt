@@ -11,9 +11,9 @@ import androidx.compose.ui.unit.sp
 import com.jiacimu.lulu.data.*
 import com.jiacimu.lulu.design.LuluColors
 
-/** Management only: editable fields themselves live on the personality page. */
+/** Controls belong to companionship; revision history belongs to management. */
 @Composable
-internal fun CharacterDevelopmentSettings(characterId: String) {
+internal fun CharacterDevelopmentSettings(characterId: String, showControls: Boolean = true, showHistory: Boolean = true) {
     val revision by CharacterDevelopmentStore.revisions.collectAsState()
     val evidenceRevision by SharedExperienceTimeline.revisions.collectAsState()
     val profiles by CharacterLifeStore.states.collectAsState()
@@ -27,6 +27,7 @@ internal fun CharacterDevelopmentSettings(characterId: String) {
     var scopeOpen by remember(characterId) { mutableStateOf(false) }
     var count by remember(characterId) { mutableIntStateOf(20) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (showControls) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("允许角色自主修改人设", modifier = Modifier.weight(1f), fontWeight = FontWeight.Medium)
             Switch(checked = allowed, onCheckedChange = { CharacterDevelopmentStore.setPersonaEditingAllowed(characterId, it) })
@@ -41,7 +42,9 @@ internal fun CharacterDevelopmentSettings(characterId: String) {
                 }
             }
         }
-        HorizontalDivider(color = LuluColors.Border)
+        }
+        if (showControls && showHistory) HorizontalDivider(color = LuluColors.Border)
+        if (showHistory) {
         TextButton(onClick = { expanded = !expanded }) {
             Text(if (expanded) "收起人格修改历史" else "人格修改历史 · ${history.size}")
         }
@@ -65,6 +68,7 @@ internal fun CharacterDevelopmentSettings(characterId: String) {
                 HorizontalDivider(color = LuluColors.Border)
             }
             if (history.size > count) TextButton(onClick = { count += 20 }) { Text("继续加载") }
+        }
         }
     }
 }
