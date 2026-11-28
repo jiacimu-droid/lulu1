@@ -143,8 +143,8 @@ internal fun TodoEditorDialog(
                         verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
                             when {
-                                newRoutine -> "添加作息"
-                                routinePage -> "编辑作息"
+                                newRoutine -> "添加安排"
+                                routinePage -> "编辑安排"
                                 original == null -> "新建待办"
                                 else -> "编辑待办"
                             },
@@ -227,7 +227,7 @@ internal fun TodoEditorDialog(
                             Text("结束时间需与开始时间不同", color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
                         }
                         if (!routinePage) {
-                            Text("每天固定时间的安排会保存到「每日作息」", color = TodoInk.violet, fontSize = 13.sp)
+                            Text("每天固定时间的安排会保存到「$DAILY_TIMETABLE_TITLE」", color = TodoInk.violet, fontSize = 13.sp)
                         }
                     } else {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -272,7 +272,7 @@ internal fun TodoEditorDialog(
                         }
                     } else {
                         IconButton(onClick = { onDelete(original) }) {
-                            Icon(Icons.Outlined.DeleteOutline, if (routinePage) "删除作息" else "删除待办",
+                            Icon(Icons.Outlined.DeleteOutline, if (routinePage) "删除安排" else "删除待办",
                                 tint = TodoInk.overdue)
                         }
                     }
@@ -317,7 +317,7 @@ internal fun TodoDeleteDialog(task: TodoTask, onDismiss: () -> Unit, onConfirm: 
             Icon(Icons.Outlined.DeleteOutline, null,
                 tint = TodoInk.overdue, modifier = Modifier.size(30.dp))
         },
-        title = { Text(if (task.isDailyRoutine) "删除这项作息？" else "删除这件待办？",
+        title = { Text(if (task.isDailyRoutine) "删除这项安排？" else "删除这件待办？",
             color = TodoInk.title, fontWeight = FontWeight.SemiBold) },
         text = { Text("这项安排及其完成记录都会被删除，无法恢复。",
             color = TodoInk.secondary) },

@@ -274,7 +274,7 @@
 | `app/src/main/java/com/jiacimu/lulu/SelfTodoArtwork.kt` | 355 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/SelfTodoEditor.kt` | 336 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt` | 187 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt` | 624 | 18 |
+| `app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt` | 626 | 18 |
 | `app/src/main/java/com/jiacimu/lulu/SelfWishFolderUi.kt` | 177 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/SelfWishFolders.kt` | 103 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/SettingsHomeSearch.kt` | 96 | 0 |
