@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-28T18:06:33.807740+00:00",
-  "commit": "0d82fdee4c120dfe947826f0e21909796cefb337",
+  "generatedAt": "2026-11-28T18:15:17.860837+00:00",
+  "commit": "57426dcd96b823d188352e22be4b8b5a4d1bbf66",
   "branch": "main",
-  "sourceFingerprint": "31bceed4d4538919948f448ed249dde68b9c6795ec37fc4b122475edf78da3bf",
+  "sourceFingerprint": "0abfc5f5494647f6140963bd58087b5386b8c2c7f24c2ef083ef5960491b09e5",
   "summary": {
     "files": 1535,
-    "lines": 335071,
+    "lines": 335073,
     "symbols": 5035
   },
   "symbolIndex": {
@@ -453,7 +453,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
-        "line": 240
+        "line": 242
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterOpenConcernRuntime.kt",
@@ -1847,11 +1847,11 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
-        "line": 236
+        "line": 238
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
-        "line": 374
+        "line": 376
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/WatchTogetherRoom.kt",
@@ -3383,7 +3383,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
-        "line": 168
+        "line": 170
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfWishFolders.kt",
@@ -5237,7 +5237,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
-        "line": 357
+        "line": 359
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ApocalypseSurvivalApp.kt",
@@ -5997,13 +5997,13 @@
     "timeLabel": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
-        "line": 66
+        "line": 68
       }
     ],
     "pending": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
-        "line": 87
+        "line": 89
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveReview.kt",
@@ -6025,13 +6025,13 @@
     "section": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
-        "line": 109
+        "line": 111
       }
     ],
     "order": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
-        "line": 117
+        "line": 119
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousEncounterScript.kt",
@@ -6045,19 +6045,19 @@
     "allPending": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
-        "line": 125
+        "line": 127
       }
     ],
     "dailyRoutine": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
-        "line": 130
+        "line": 132
       }
     ],
     "complete": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
-        "line": 136
+        "line": 138
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryExtractionJobStore.kt",
@@ -6075,37 +6075,37 @@
     "undo": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
-        "line": 143
+        "line": 145
       }
     ],
     "completeFromWidget": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
-        "line": 251
+        "line": 253
       }
     ],
     "loadWithLegacy": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
-        "line": 322
+        "line": 324
       }
     ],
     "addItem": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
-        "line": 385
+        "line": 387
       }
     ],
     "editItem": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
-        "line": 390
+        "line": 392
       }
     ],
     "setChecked": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
-        "line": 395
+        "line": 397
       }
     ],
     "create": [
@@ -32326,7 +32326,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/SelfPrefaceScreen.kt",
       "lines": 704,
-      "sha256": "3510a51deef4d5ef2fea72df82383eac2b5b784ca8a124eeeb604df70d86edd5",
+      "sha256": "af089498e0fb450b491cde79c85b126fbfbed2a5a04350ca1f16e5c82d014078",
       "symbols": [
         {
           "name": "readStrict",
@@ -32383,13 +32383,13 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoArtwork.kt",
       "lines": 355,
-      "sha256": "cb5c094063f57674cea3f2641d8e16fe8190954474f22fdea60a2ff8feb007c6",
+      "sha256": "8defed22d2203a92ea5f8f1c9791f630b8090066889827b27497e01d49f33571",
       "symbols": []
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoEditor.kt",
       "lines": 336,
-      "sha256": "312e7c36d95830a0ec6b094e23975f3983cb258ce5ac0fd0e4676d37b85e8fe1",
+      "sha256": "8e4956de58317a50c27a3f5cb1feb7ed371ead53c686f8bec3f2fe0d910e334b",
       "symbols": [
         {
           "name": "selectTime",
@@ -32404,7 +32404,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt",
       "lines": 187,
-      "sha256": "ed6d4ec1b5c29397db6791ac8a12bf9de9f69eda4d4d6f7188e842ff6481e573",
+      "sha256": "364cff04f587cabc671122ec804c8ffc91309d6286e3968ae96de4e49ae558a1",
       "symbols": [
         {
           "name": "summary",
@@ -32422,80 +32422,80 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
-      "lines": 624,
-      "sha256": "c0b5d52ac8c3426aa9d5dbe367b86becb02e67f57bc43b550360b703f29028f3",
+      "lines": 626,
+      "sha256": "ca2d09355bed48fd621a5e3f1b9d4a244b2db629ece76b50a5209fe33fae8875",
       "symbols": [
         {
           "name": "timeLabel",
-          "line": 66
+          "line": 68
         },
         {
           "name": "pending",
-          "line": 87
+          "line": 89
         },
         {
           "name": "section",
-          "line": 109
+          "line": 111
         },
         {
           "name": "order",
-          "line": 117
+          "line": 119
         },
         {
           "name": "allPending",
-          "line": 125
+          "line": 127
         },
         {
           "name": "dailyRoutine",
-          "line": 130
+          "line": 132
         },
         {
           "name": "complete",
-          "line": 136
+          "line": 138
         },
         {
           "name": "undo",
-          "line": 143
+          "line": 145
         },
         {
           "name": "read",
-          "line": 168
+          "line": 170
         },
         {
           "name": "save",
-          "line": 236
+          "line": 238
         },
         {
           "name": "update",
-          "line": 240
+          "line": 242
         },
         {
           "name": "completeFromWidget",
-          "line": 251
+          "line": 253
         },
         {
           "name": "loadWithLegacy",
-          "line": 322
+          "line": 324
         },
         {
           "name": "goBack",
-          "line": 357
+          "line": 359
         },
         {
           "name": "save",
-          "line": 374
+          "line": 376
         },
         {
           "name": "addItem",
-          "line": 385
+          "line": 387
         },
         {
           "name": "editItem",
-          "line": 390
+          "line": 392
         },
         {
           "name": "setChecked",
-          "line": 395
+          "line": 397
         }
       ]
     },

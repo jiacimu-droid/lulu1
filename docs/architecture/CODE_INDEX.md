@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`0d82fdee4c120dfe947826f0e21909796cefb337`
+- 基准提交：`57426dcd96b823d188352e22be4b8b5a4d1bbf66`
 - 分支：`main`
 - 已索引文件：1535
-- 已索引代码/文本行：335071
+- 已索引代码/文本行：335073
 - 已发现符号：5035
 
 | 文件 | 行数 | 符号数 |
@@ -274,7 +274,7 @@
 | `app/src/main/java/com/jiacimu/lulu/SelfTodoArtwork.kt` | 355 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/SelfTodoEditor.kt` | 336 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt` | 187 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt` | 624 | 18 |
+| `app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt` | 626 | 18 |
 | `app/src/main/java/com/jiacimu/lulu/SelfWishFolderUi.kt` | 177 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/SelfWishFolders.kt` | 103 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/SettingsHomeSearch.kt` | 96 | 0 |
