@@ -3720,6 +3720,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualChatSendPolicy.kt",
         "line": 48
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/ProactiveQuietDecisionTest.kt",
+        "line": 579
       }
     ],
     "publish": [
@@ -3799,7 +3803,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1699
+        "line": 1733
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
@@ -5480,6 +5484,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/health/GadgetbridgeHealthStore.kt",
         "line": 332
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/ProactiveQuietDecisionTest.kt",
+        "line": 580
       }
     ],
     "clearAttachment": [
@@ -8135,7 +8143,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 241
+        "line": 263
       }
     ],
     "Attempt": [
@@ -10897,71 +10905,71 @@
     "asJson": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 37
+        "line": 59
       }
     ],
     "sharedDecisionCapabilities": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 119
+        "line": 141
       }
     ],
     "autonomousDiscoveryContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 134
+        "line": 156
       }
     ],
     "world": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1589
+        "line": 1623
       }
     ],
     "requestsPrivateReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1647
+        "line": 1681
       },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1648
-      }
-    ],
-    "recordedReceiptId": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1661
-      }
-    ],
-    "completedEvidence": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1668
-      }
-    ],
-    "firstUnacknowledged": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
         "line": 1682
       }
     ],
+    "recordedReceiptId": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
+        "line": 1695
+      }
+    ],
+    "completedEvidence": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
+        "line": 1702
+      }
+    ],
+    "firstUnacknowledged": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
+        "line": 1716
+      }
+    ],
     "awaitsPrimaryConversation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1692
+        "line": 1726
       }
     ],
     "requiresCompletion": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1763
+        "line": 1797
       }
     ],
     "availableContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 2141
+        "line": 2175
       }
     ],
     "age": [
@@ -14871,7 +14879,7 @@
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4078
+        "line": 4120
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -23127,7 +23135,7 @@
     "GameInviteMessageParserTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/GameInviteMessageParserTest.kt",
-        "line": 8
+        "line": 10
       }
     ],
     "GroupChatTurnPlannerTest": [
@@ -37001,64 +37009,64 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-      "lines": 2189,
-      "sha256": "cf0532970ac3ef235d99f3b787a914da19830f8763287a0d88256a2e11b5d2a9",
+      "lines": 2223,
+      "sha256": "82f42bf69de634c11a1ab72ef11a20b829c9ac09a2281dc7abbb2c7d88ed6778",
       "symbols": [
         {
           "name": "asJson",
-          "line": 37
+          "line": 59
         },
         {
           "name": "sharedDecisionCapabilities",
-          "line": 119
+          "line": 141
         },
         {
           "name": "autonomousDiscoveryContext",
-          "line": 134
+          "line": 156
         },
         {
           "name": "capabilityContext",
-          "line": 241
+          "line": 263
         },
         {
           "name": "world",
-          "line": 1589
+          "line": 1623
         },
         {
           "name": "requestsPrivateReply",
-          "line": 1647
+          "line": 1681
         },
         {
           "name": "requestsPrivateReply",
-          "line": 1648
-        },
-        {
-          "name": "recordedReceiptId",
-          "line": 1661
-        },
-        {
-          "name": "completedEvidence",
-          "line": 1668
-        },
-        {
-          "name": "firstUnacknowledged",
           "line": 1682
         },
         {
+          "name": "recordedReceiptId",
+          "line": 1695
+        },
+        {
+          "name": "completedEvidence",
+          "line": 1702
+        },
+        {
+          "name": "firstUnacknowledged",
+          "line": 1716
+        },
+        {
           "name": "awaitsPrimaryConversation",
-          "line": 1692
+          "line": 1726
         },
         {
           "name": "from",
-          "line": 1699
+          "line": 1733
         },
         {
           "name": "requiresCompletion",
-          "line": 1763
+          "line": 1797
         },
         {
           "name": "availableContext",
-          "line": 2141
+          "line": 2175
         }
       ]
     },
@@ -41016,8 +41024,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 4145,
-      "sha256": "02051d8cb6fcd512b4c42a66a6137bc1e0d51a28de948e6e3f5c64517c713d3b",
+      "lines": 4187,
+      "sha256": "4eba001a931e6dd446426136156119022e997eba9f09412df3fcc76a1ff7a9fa",
       "symbols": [
         {
           "name": "ProactivePerceptionRuntime",
@@ -41053,7 +41061,7 @@
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 4078
+          "line": 4120
         }
       ]
     },
@@ -51156,12 +51164,12 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/GameInviteMessageParserTest.kt",
-      "lines": 49,
-      "sha256": "a9a58b4cad670009a7d3fa4c4bee24f1a96f9313cd1628e015b13c773f82446b",
+      "lines": 97,
+      "sha256": "e59b3a9c6f295d3f551c6556bf23c6bc1f3059e22bbec73640fc4e72c9111539",
       "symbols": [
         {
           "name": "GameInviteMessageParserTest",
-          "line": 8
+          "line": 10
         }
       ]
     },
@@ -55661,12 +55669,20 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/ProactiveQuietDecisionTest.kt",
-      "lines": 586,
-      "sha256": "7f7a22da3fb61124e242101f2e16ea68ce3df436a19b5a4ada06a4abcf6d686f",
+      "lines": 619,
+      "sha256": "355ed87dc48f0ed3602d2116d9907e50d508f9b8ef89a371df07e6c96edb7380",
       "symbols": [
         {
           "name": "ProactiveQuietDecisionTest",
           "line": 12
+        },
+        {
+          "name": "normalized",
+          "line": 579
+        },
+        {
+          "name": "field",
+          "line": 580
         }
       ]
     },
