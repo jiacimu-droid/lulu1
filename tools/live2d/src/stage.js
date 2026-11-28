@@ -19,7 +19,7 @@ import { CubismParameterAccess } from './cubism-parameters.mjs'
 import { FACE_BINDINGS, BODY_BINDINGS, createVisualLayerRuntime } from './visual-layers.mjs'
 import { createPerformanceRuntime } from './speech-performance.mjs'
 import { createMotionTransition } from './motion-transition.mjs'
-import { createSpeechMouthRuntime } from './speech-mouth.mjs'
+import { createSpeechMouthRuntime, normalizeSpeechMouthProfile } from './speech-mouth.mjs'
 import { isWolfRig, enhanceWolfTouch, createWolfImpactPresentation } from './wolf-rig-profile.mjs'
 import { createSpeechExpressionGate, isMouthExclusiveExpression, isEyeExclusiveExpression } from './speech-expression-gate.mjs'
 import { resolveTouchRegion, sanitizeTouchCalibration, calibratedRegion, TOUCH_REGIONS, touchZoneArea } from './touch-hit.mjs'
@@ -44,6 +44,7 @@ let app
 let sceneBackdrop = null
 let model
 let wolfRigActive = false
+let skinSpeechProfile = null
 let nativeViewport = { width: 0, height: 0 }
 let inflightModelUrl = null
 let loadSequence = 0
@@ -704,6 +705,7 @@ function applyFinalParameters(core, deltaMs) {
     deltaMs, speaking: playing, pcmAvailable, level: mouth,
     elapsedMs: Math.max(0, timeNow - speakingBeganAt), seed: fallbackSpeechSeed,
     blocked: mouthExpressionGate.state().active, wolf: wolfRigActive,
+    skinProfile: skinSpeechProfile,
     jawOverride: tactilePose?.face?.jawOpen ?? stagedFace?.jawOpen,
     poutOverride: tactilePose?.face?.pout ?? stagedFace?.pout,
   })
@@ -922,6 +924,7 @@ async function load(modelURL) {
     wolfImpactPresentation.reset(model)
     speechMouth.reset()
     wolfRigActive = false
+    skinSpeechProfile = null
     touchReflex = null
     tactileContact = null
     // Stale clips from the previous model must never play against the new rig.
@@ -952,6 +955,15 @@ async function load(modelURL) {
     }
     model = loaded
     wolfRigActive = isWolfRig(model.internalModel?.coreModel, hasParameter)
+    const importedRig = modelSettings.luluResolvedRigProfiles?.rig
+    if (importedRig && Array.isArray(importedRig.requiredParameters) &&
+        importedRig.requiredParameters.every(id => typeof id === 'string' &&
+          hasParameter(model.internalModel?.coreModel, id))) {
+      const mouthProfile = normalizeSpeechMouthProfile(importedRig.speechMouth)
+      if (mouthProfile && hasParameter(model.internalModel?.coreModel, mouthProfile.parameters.open)) {
+        skinSpeechProfile = mouthProfile
+      }
+    }
     notify('diagnostic', wolfRigActive
       ? '小狼专属动作参数已启用'
       : '模型未匹配小狼专属骨架，使用通用驱动')

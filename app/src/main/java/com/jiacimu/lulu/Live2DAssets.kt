@@ -369,7 +369,9 @@ internal object Live2DAssets {
                 "模型 ZIP 应恰好包含一个 .model3.json，实际找到 ${settingsFiles.size} 个"
             }
             val settings = settingsFiles.single()
-            val refs = JSONObject(settings.readText()).getJSONObject("FileReferences")
+            val manifest = JSONObject(settings.readText())
+            Live2DModelManifestAdapter.readRigProfiles(settings, manifest)
+            val refs = manifest.getJSONObject("FileReferences")
             validateReference(staging, settings.parentFile!!, refs.getString("Moc"))
             val textures = refs.getJSONArray("Textures")
             require(textures.length() > 0) { "缺少纹理贴图" }
