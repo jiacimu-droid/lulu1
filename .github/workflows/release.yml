@@ -7,10 +7,14 @@ on:
       - '**/*.md'
       - 'docs/**'
       - 'preview/**'
+      # Test-only edits do not need a new installable APK.
+      - 'app/src/test/**'
+      - 'app/src/androidTest/**'
+      - 'tools/live2d/test/**'
   workflow_dispatch:
     inputs:
       full_tests:
-        description: 'Run complete JVM/Robolectric regression tests'
+        description: 'Run complete JVM/Robolectric regression tests and Android Lint Vital'
         type: boolean
         default: false
 
@@ -54,8 +58,10 @@ jobs:
 
       - name: Build bundled Live2D stage
         run: |
-          node tools/live2d/test/parameters.mjs
-          node tools/live2d/test/touch-hit.mjs
+          if [ "$FULL_TESTS" = true ]; then
+            node tools/live2d/test/parameters.mjs
+            node tools/live2d/test/touch-hit.mjs
+          fi
           npm install --prefix tools/live2d --ignore-scripts --no-audit --no-fund --no-package-lock
           npm run build --prefix tools/live2d
           test -s app/src/main/assets/live2d/renderer.js
@@ -71,6 +77,14 @@ jobs:
         run: |
           set -euo pipefail
           sdk_root="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          # Reuse the exact installed toolchain when the runner already has it.
+          if grep -Eq '^Pkg.Revision[[:space:]]*=[[:space:]]*3[.]22[.]1[[:space:]]*$' "${sdk_root}/cmake/3.22.1/source.properties" &&
+             grep -Eq '^Pkg.Revision[[:space:]]*=[[:space:]]*27[.]0[.]12077973[[:space:]]*$' "${sdk_root}/ndk/27.0.12077973/source.properties" &&
+             test -x "${sdk_root}/cmake/3.22.1/bin/cmake" &&
+             test -f "${sdk_root}/ndk/27.0.12077973/build/cmake/android.toolchain.cmake"; then
+            echo "Required CMake and NDK already installed"
+            exit 0
+          fi
           # Downloading the large NDK archive occasionally yields a truncated
           # ZIP ("Error on ZipFile unknown archive") on GitHub runners.
           # Retry only this transient SDK installation, not APK builds or tests.
@@ -210,9 +224,14 @@ jobs:
           stall_watch_pid=$!
           trap 'kill "$stall_watch_pid" 2>/dev/null || true; wait "$stall_watch_pid" 2>/dev/null || true' EXIT
           tasks=(:app:verifyArtSafeVariants)
-          if [ "$FULL_TESTS" = true ]; then tasks+=(:app:testPhoneUnitTest); fi
+          excludes=()
+          if [ "$FULL_TESTS" = true ]; then
+            tasks+=(:app:testPhoneUnitTest :app:lintVitalPhone)
+          else
+            excludes+=(--exclude-task :app:lintVitalPhone)
+          fi
           tasks+=(:app:assemblePhone)
-          gradle --no-daemon --max-workers=1 -Dkotlin.compiler.execution.strategy=in-process --stacktrace "${tasks[@]}" 2>&1 | tee ci-logs/gradle-build.log
+          gradle --build-cache --no-daemon --max-workers=1 -Dkotlin.compiler.execution.strategy=in-process --stacktrace "${excludes[@]}" "${tasks[@]}" 2>&1 | tee ci-logs/gradle-build.log
 
       - name: Collect APK
         run: |
@@ -237,7 +256,9 @@ jobs:
           else
             cp "$phone_apk" apk-artifacts/Lulu-arm64.apk
           fi
-          python scripts/apk_size_report.py "$phone_apk" | tee ci-logs/apk-size.log
+          if [ "$FULL_TESTS" = true ]; then
+            python scripts/apk_size_report.py "$phone_apk" | tee ci-logs/apk-size.log
+          fi
 
       - name: Upload temporary APK
         continue-on-error: true
