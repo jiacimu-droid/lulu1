@@ -6799,7 +6799,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/system/LuluShellDisplayCommandTest.kt",
-        "line": 21
+        "line": 59
       }
     ],
     "phrase": [
@@ -8613,11 +8613,11 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 641
+        "line": 644
       },
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellDisplayMain.kt",
-        "line": 337
+        "line": 353
       },
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellTextInput.kt",
@@ -20351,7 +20351,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 1161
+        "line": 1164
       }
     ],
     "safeVirtualTapTarget": [
@@ -20909,29 +20909,29 @@
     "authorized": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 638
+        "line": 641
       }
     ],
     "stopped": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 863
+        "line": 866
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 1275
+        "line": 1278
       }
     ],
     "stillAuthorized": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 1774
+        "line": 1777
       }
     ],
     "ownedFrame": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 1856
+        "line": 1859
       }
     ],
     "LuluDeviceToolBridge": [
@@ -22411,7 +22411,7 @@
     "LuluShellDisplayMain": [
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellDisplayMain.kt",
-        "line": 32
+        "line": 33
       }
     ],
     "main": [
@@ -27571,7 +27571,25 @@
     "LuluShellDisplayCommandTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/system/LuluShellDisplayCommandTest.kt",
-        "line": 9
+        "line": 10
+      }
+    ],
+    "WindowManagerService": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/system/LuluShellDisplayCommandTest.kt",
+        "line": 11
+      }
+    ],
+    "setDisplayImePolicy": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/system/LuluShellDisplayCommandTest.kt",
+        "line": 12
+      }
+    ],
+    "getDisplayImePolicy": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/system/LuluShellDisplayCommandTest.kt",
+        "line": 13
       }
     ],
     "LuluShoppingAssistConsentTest": [
@@ -48290,8 +48308,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-      "lines": 3022,
-      "sha256": "5a1e7cf7efead7aef00253ee25275cab4e3c9552b673749917224957bbab352d",
+      "lines": 3025,
+      "sha256": "36be1d262f69d569cbfa7a12290efbc81fe8e1563741649196b6da7f189afd7a",
       "symbols": [
         {
           "name": "resumeByOwner",
@@ -48331,35 +48349,35 @@
         },
         {
           "name": "authorized",
-          "line": 638
-        },
-        {
-          "name": "receipt",
           "line": 641
         },
         {
+          "name": "receipt",
+          "line": 644
+        },
+        {
           "name": "stopped",
-          "line": 863
+          "line": 866
         },
         {
           "name": "JSONObject",
-          "line": 918
+          "line": 921
         },
         {
           "name": "denied",
-          "line": 1161
+          "line": 1164
         },
         {
           "name": "stopped",
-          "line": 1275
+          "line": 1278
         },
         {
           "name": "stillAuthorized",
-          "line": 1774
+          "line": 1777
         },
         {
           "name": "ownedFrame",
-          "line": 1856
+          "line": 1859
         }
       ]
     },
@@ -49996,12 +50014,12 @@
     },
     {
       "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellDisplayMain.kt",
-      "lines": 549,
-      "sha256": "62a276d56af46b15833246c1a90440c77dd9009485ee4ad082f2bb389369c6b9",
+      "lines": 565,
+      "sha256": "2c8c5a8abfe0083a6a49e04312aacbde583dcb3e9db8780003251e3017ee3b93",
       "symbols": [
         {
           "name": "LuluShellDisplayMain",
-          "line": 32
+          "line": 33
         },
         {
           "name": "main",
@@ -50009,7 +50027,7 @@
         },
         {
           "name": "receipt",
-          "line": 337
+          "line": 353
         }
       ]
     },
@@ -58010,16 +58028,28 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/system/LuluShellDisplayCommandTest.kt",
-      "lines": 66,
-      "sha256": "e3b955447c1a4b3d2228b3919993fa6801f67b1f7d215663615d7fa27cb810fd",
+      "lines": 104,
+      "sha256": "33ad4134f98bd280cd0be5d3c26f6db70a5b147d37570901f5e5496f0945e64d",
       "symbols": [
         {
           "name": "LuluShellDisplayCommandTest",
-          "line": 9
+          "line": 10
+        },
+        {
+          "name": "WindowManagerService",
+          "line": 11
+        },
+        {
+          "name": "setDisplayImePolicy",
+          "line": 12
+        },
+        {
+          "name": "getDisplayImePolicy",
+          "line": 13
         },
         {
           "name": "allowed",
-          "line": 21
+          "line": 59
         }
       ]
     },

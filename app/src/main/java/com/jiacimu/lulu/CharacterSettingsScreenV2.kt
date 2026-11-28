@@ -178,8 +178,7 @@ fun CharacterSettingsScreenV2(
                 title = {
                     Text(if (section == 3) when (managementPage) {
                         1 -> "后台连接"
-                        2 -> "操作权限"
-                        3 -> "学习与成长"
+                        3 -> "学习与成长记录"
                         4 -> "居民运行"
                         5 -> "记录管理"
                         else -> "管理"
@@ -367,6 +366,11 @@ fun CharacterSettingsScreenV2(
                 }
             }
             }
+            if (section == 2) {
+                item("companion-authorization") { CharacterV2Card { CharacterExecutionSettings(characterId) } }
+                item("companion-persona-permission") { CharacterV2Card { CharacterDevelopmentSettings(characterId, showHistory = false) } }
+                item("companion-learning-limit") { CharacterV2Card { CharacterLearningSettings(characterId, showHistory = false) } }
+            }
             if (section == 3) {
                 if (managementPage == 0) {
                     item("manage-connect") {
@@ -376,11 +380,8 @@ fun CharacterSettingsScreenV2(
                                 "已保存配对" else "未配对",
                         ) { managementPage = 1 }
                     }
-                    item("manage-permission") {
-                        CharacterManageEntry("操作权限") { managementPage = 2 }
-                    }
                     item("manage-learning") {
-                        CharacterManageEntry("学习与成长") { managementPage = 3 }
+                        CharacterManageEntry("学习与成长记录") { managementPage = 3 }
                     }
                     if (nativeResident != null) item("manage-resident") {
                         CharacterManageEntry("居民运行") { managementPage = 4 }
@@ -474,12 +475,9 @@ fun CharacterSettingsScreenV2(
             if (managementPage == 1) item("manage-wireless") {
                 CharacterWirelessDebuggingSettings()
             }
-            if (managementPage == 2) item("manage-authorization") {
-                CharacterV2Card { CharacterExecutionSettings(characterId) }
-            }
             if (managementPage == 3) {
-                item("manage-persona") { CharacterV2Card { CharacterDevelopmentSettings(characterId) } }
-                item("manage-growth") { CharacterV2Card { CharacterLearningSettings(characterId) } }
+                item("manage-persona") { CharacterV2Card { CharacterDevelopmentSettings(characterId, showControls = false) } }
+                item("manage-growth") { CharacterV2Card { CharacterLearningSettings(characterId, showControls = false) } }
             }
             if (managementPage == 5) item("manage-clear") {
                 CharacterV2Card {

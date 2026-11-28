@@ -244,14 +244,18 @@ internal object CharacterCuriosityRuntime {
                     }
             }
         }
+        val personalWhy = fields[2].ifBlank {
+            existing?.takeIf { it.optString("question") == fields[1] }?.optString("why").orEmpty()
+        }
         if (existing?.optString("observedId") == observedId &&
             existing.optLong("observedRevision", observed.revision) == observed.revision &&
             existing.optString("question") == fields[1] && existing.optString("nextStep") == fields[3] &&
+            existing.optString("why") == personalWhy &&
             existing.optString("hypothesis") == proposal?.optString("hypothesis").orEmpty()) return false
         // Topic is a shelf, never an identity. Distinct questions can share it.
         val item = JSONObject().put("threadId", assignedId)
             .put("topic", fields[0]).put("question", fields[1])
-            .put("why", fields[2]).put("nextStep", fields[3])
+            .put("why", personalWhy).put("nextStep", fields[3])
             .put("motiveId", linkedMotiveId(characterId, proposal))
             .put("hypothesis", proposal?.optString("hypothesis").orEmpty())
             .put("parentTopic", parentTopic)
@@ -371,12 +375,16 @@ internal object CharacterCuriosityRuntime {
         // character has now understood, shared, or settled the question.
         // A later model decision grounded in the receipt can call settleInterest.
         val status = "exploring"
+        val personalWhy = fields[2].ifBlank {
+            selectedQuestion?.takeIf { it.optString("question") == fields[1] }?.optString("why").orEmpty()
+                .ifBlank { current.takeIf { it.optString("question") == fields[1] }?.optString("why").orEmpty() }
+        }
         kept.put(JSONObject().put("evidenceId", evidenceId)
             .put("sourceEvidenceId", proposal?.optString("sourceEvidenceId").orEmpty().take(180))
             .put("revision", verified.revision)
             .put("at", now.toString())
             .put("action", action.take(60)).put("receipt", receipt.take(240))
-            .put("question", fields[1]).put("why", fields[2])
+            .put("question", fields[1]).put("why", personalWhy)
             .put("nextStep", fields[3]).put("status", status))
         current.put("threadId", assignedId).put("steps", kept)
             .put("updatedAt", now.toString())
@@ -384,7 +392,7 @@ internal object CharacterCuriosityRuntime {
             current.put("topic", fields[0])
                 .put("motiveId", linkedMotiveId(characterId, proposal)
                     .ifBlank { current.optString("motiveId") })
-                .put("question", fields[1]).put("why", fields[2])
+                .put("question", fields[1]).put("why", personalWhy)
                 .put("nextStep", fields[3]).put("status", status)
                 .put("parentThreadId", selectedQuestion?.optString("parentThreadId").orEmpty()
                     .ifBlank { current.optString("parentThreadId") })
@@ -643,13 +651,17 @@ internal object CharacterCuriosityRuntime {
         save(characterId, root)
     }
 
+    // Reuse the recorded first-person reason, never infer one from the topic.
+    private fun motivationCue(record: JSONObject): String = record.optString("why").trim()
+        .take(120).takeIf { it.isNotBlank() }?.let { "；本人在意的原因=" + it }.orEmpty()
+
     /** The character may choose a concrete next attempt or abandon the topic. */
     fun pendingDecisionCues(characterId: String): List<String> {
         val state = snapshot(characterId)
         val questions = pendingQuestions(characterId, state)
             .takeLast(2).map { q ->
                 "自己仍好奇：" + q.optString("topic").take(60) +
-                    "；真正的问题：" + q.optString("question").take(130) +
+                    "；真正的问题：" + q.optString("question").take(130) + motivationCue(q) +
                     "；threadId=" + identity(q) + "；源事件ID=" + q.optString("observedId") + "；父主题=" + q.optString("parentTopic") +
                     "；此前真实结果=" + previousResult(characterId, state, q).take(120) +
                     "；可以自选是否实践：" + q.optString("nextStep").take(110)
@@ -657,7 +669,7 @@ internal object CharacterCuriosityRuntime {
         val ongoing = activeThreads(characterId, state).takeLast(1)
             .map { t ->
                 "曾尝试的兴趣：" + t.optString("topic").take(60) +
-                    "；仍想知道：" + t.optString("question").take(110) +
+                    "；仍想知道：" + t.optString("question").take(110) + motivationCue(t) +
                     "；可以选择继续/换办法/放下"
             }
         return (questions + ongoing).distinct().take(3)
@@ -770,14 +782,14 @@ internal object CharacterCuriosityRuntime {
                 val verified = lastRealStep(characterId, t) ?: return@forEach
                 val receipt = verified.optString("receipt")
                 appendLine("- 真正尝试过「" + t.optString("topic").take(70) + "」，最近结果=" +
-                    receipt.take(120) + "；还想知道=" + t.optString("question").take(110) +
+                    receipt.take(120) + "；还想知道=" + t.optString("question").take(110) + motivationCue(t) +
                     "；threadId=" + identity(t) + "；源事件ID=" + verified.optString("evidenceId") +
                     "；可选下一步=" + t.optString("nextStep").take(120))
             }
             pending.forEach { q ->
                 appendLine("- 之前看到「" + q.optString("observed").take(110) +
                     "」后对「" + q.optString("topic").take(70) +
-                    "」感到好奇：" + q.optString("question").take(105) +
+                    "」感到好奇：" + q.optString("question").take(105) + motivationCue(q) +
                     "；父主题=" + q.optString("parentTopic") + "；待验证假设=" + q.optString("hypothesis") +
                     "；threadId=" + identity(q) + "；源事件ID=" + q.optString("observedId") + "；可选下一步=" + q.optString("nextStep") +
                     "；此前真实结果=" + previousResult(characterId, root, q).take(120) +
@@ -841,7 +853,7 @@ internal object CharacterCuriosityRuntime {
             if (unanswered.isNotEmpty()) {
                 appendLine("之前由真实观察引发、尚未采取行动的疑问（只是好奇，不等于经历）：")
                 unanswered.forEach { q ->
-                    appendLine("- threadId=" + identity(q) + "；" + q.optString("topic") + "：" + q.optString("question") +
+                    appendLine("- threadId=" + identity(q) + "；" + q.optString("topic") + "：" + q.optString("question") + motivationCue(q) +
                         "；当时确实观察到：" + q.optString("observed").take(120) +
                         "；threadId=" + identity(q) + "；源事件ID=" + q.optString("observedId") + "；父主题=" + q.optString("parentTopic") +
                         "；待验证假设=" + q.optString("hypothesis") + "；可能下一步：" + q.optString("nextStep"))
@@ -854,7 +866,7 @@ internal object CharacterCuriosityRuntime {
                     val hours = runCatching {
                         Duration.between(Instant.parse(last.optString("at")), now).toHours()
                     }.getOrDefault(0L).coerceAtLeast(0L)
-                    appendLine("- threadId=" + identity(t) + "；" + t.optString("topic") + "；问题=" + t.optString("question") +
+                    appendLine("- threadId=" + identity(t) + "；" + t.optString("topic") + "；问题=" + t.optString("question") + motivationCue(t) +
                         "；最近真实行动结果=" + last.optString("receipt").take(150) +
                         "；约" + hours + "小时前；可选下一步=" + t.optString("nextStep"))
                 }

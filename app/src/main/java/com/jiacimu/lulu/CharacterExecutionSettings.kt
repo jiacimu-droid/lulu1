@@ -208,9 +208,9 @@ internal fun CharacterExecutionSettings(characterId: String) {
     }
 }
 
-/** Configuration only: knowledge is in memory, active questions are in 此刻. */
+/** Research limits belong to companionship; exploration records remain separately accessible. */
 @Composable
-internal fun CharacterLearningSettings(characterId: String) {
+internal fun CharacterLearningSettings(characterId: String, showControls: Boolean = true, showHistory: Boolean = true) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("lulu_execution_policy", Context.MODE_PRIVATE) }
     var limit by remember(characterId) { mutableIntStateOf(prefs.getInt("$characterId:learning_daily_limit", 5).coerceIn(0, 30)) }
@@ -234,7 +234,8 @@ internal fun CharacterLearningSettings(characterId: String) {
         CharacterLearningLedger.listInsights(characterId)
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("自主成长", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        if (showControls) {
+        Text("自主研究额度", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         var quotaOpen by remember(characterId) { mutableStateOf(false) }
         TextButton(onClick = { quotaOpen = !quotaOpen }) {
             Text(if (quotaOpen) "收起研究调用额度" else "研究调用额度")
@@ -251,7 +252,9 @@ internal fun CharacterLearningSettings(characterId: String) {
             }
             Text("今日已用 ${budget.used} 次", style = MaterialTheme.typography.bodySmall)
         }
-        HorizontalDivider()
+        }
+        if (showControls && showHistory) HorizontalDivider()
+        if (showHistory) {
         Text("自己想改进的事 · ${goals.size}", style = MaterialTheme.typography.titleSmall)
         goals.take(4).forEach { goal ->
             val stage = when (goal.optString("status")) {
@@ -283,5 +286,6 @@ internal fun CharacterLearningSettings(characterId: String) {
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text("有效理解 · ${insights.size}", style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
