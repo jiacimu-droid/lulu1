@@ -206,6 +206,8 @@ tasks.register("verifyArtSafeVariants") {
 }
 
 dependencies {
+    // Prebuilt Android libarchive; initialized only during RAR skin import.
+    implementation("me.zhanghai.android.libarchive:library:1.1.6")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     // Render the OpenMoji SVG artwork bundled as text assets into local PNGs;
     // no network access or per-icon hand labeling is required at first launch.

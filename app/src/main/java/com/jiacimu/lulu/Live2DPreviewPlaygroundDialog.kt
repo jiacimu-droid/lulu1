@@ -198,7 +198,7 @@ internal fun Live2DPreviewPlaygroundContent(characterId: String, onClose: () -> 
             title = { Text("安装 Live2D 官方 Cubism Core") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("皮套 ZIP 不包含官方渲染核心。首次安装前需要阅读许可；Core 仅下载到本机，不打包进 APK。")
+                    Text("皮套压缩包 不包含官方渲染核心。首次安装前需要阅读许可；Core 仅下载到本机，不打包进 APK。")
                     TextButton(onClick = {
                         runCatching {
                             context.startActivity(Intent(Intent.ACTION_VIEW,
@@ -309,8 +309,8 @@ internal fun Live2DPreviewPlaygroundContent(characterId: String, onClose: () -> 
             ) {
                 Text("尚未导入角色 Live2D 模型", color = Color(0xFF31445A), fontSize = 13.sp)
                 Spacer(Modifier.height(12.dp))
-                Button(onClick = { importLauncher.launch("application/zip") }) {
-                    Text("导入 zip 皮套", fontSize = 12.sp)
+                Button(onClick = { importLauncher.launch("*/*") }) {
+                    Text("导入 ZIP / RAR 皮套", fontSize = 12.sp)
                 }
                 if (archiveMessage.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))
@@ -326,7 +326,7 @@ internal fun Live2DPreviewPlaygroundContent(characterId: String, onClose: () -> 
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text("皮套已导入，缺少 Cubism Core", color = Color(0xFF27384B), fontSize = 15.sp)
-                Text("Core 是官方渲染引擎，不包含在皮套 ZIP 中。", color = Color(0xFF52677C), fontSize = 12.sp)
+                Text("Core 是官方渲染引擎，不包含在皮套压缩包 中。", color = Color(0xFF52677C), fontSize = 12.sp)
                 Button(enabled = !coreBusy, onClick = { confirmOfficialCore = true }) {
                     Text(if (coreBusy) "正在安装…" else "安装官方 Core")
                 }
@@ -534,8 +534,8 @@ internal fun Live2DPreviewPlaygroundContent(characterId: String, onClose: () -> 
                     when (panelSection) {
                         "archives" -> {
                             item {
-                                Button(onClick = { importLauncher.launch("application/zip") }) {
-                                    Text("导入 ZIP 皮套", fontSize = 12.sp)
+                                Button(onClick = { importLauncher.launch("*/*") }) {
+                                    Text("导入 ZIP / RAR 皮套", fontSize = 12.sp)
                                 }
                             }
                             if (archiveMessage.isNotBlank()) item {

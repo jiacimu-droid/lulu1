@@ -121,9 +121,9 @@ private fun Live2DModelLibraryScreen(onClose: () -> Unit) {
         Spacer(Modifier.height(12.dp))
         Button(
             enabled = !importing,
-            onClick = { importLauncher.launch("application/zip") },
+            onClick = { importLauncher.launch("*/*") },
         ) {
-            Text(if (importing) "正在导入…" else "导入新模型（ZIP）")
+            Text(if (importing) "正在导入…" else "导入新模型（ZIP / RAR）")
         }
         if (notice.isNotBlank()) {
             Spacer(Modifier.height(8.dp))
@@ -131,7 +131,7 @@ private fun Live2DModelLibraryScreen(onClose: () -> Unit) {
         }
         Spacer(Modifier.height(12.dp))
         if (models.isEmpty()) {
-            Text("模型库还是空的，先导入一个模型 ZIP。", fontSize = 13.sp)
+            Text("模型库还是空的，先导入一个 ZIP 或 RAR 模型。", fontSize = 13.sp)
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(models) { entry ->
