@@ -26,7 +26,7 @@ internal object Live2DModelManifestAdapter {
             }
             val file = File(base, relative).canonicalFile
             require(file.path.startsWith(base.path + File.separator) &&
-                file.isFile && file.length() in 1..262144) { "皮套调校配置文件缺失或过大" }
+                file.isFile && file.length() in 1L..262144L) { "皮套调校配置文件缺失或过大" }
             val profile = JSONObject(file.readText())
             require(profile.getInt("schemaVersion") == 1) { "不支持的皮套调校配置版本" }
             result.put(key, profile)
@@ -40,6 +40,7 @@ internal object Live2DModelManifestAdapter {
         val json = JSONObject(settings.readText())
         val refs = json.getJSONObject("FileReferences")
         // Renderer receives the current skin configuration, not a shared global profile.
+        json.remove("luluResolvedRigProfiles")
         readRigProfiles(settings, json)?.let { json.put("luluResolvedRigProfiles", it) }
         for (key in listOf("Physics", "Pose", "DisplayInfo", "UserData")) {
             if (refs.isNull(key)) refs.remove(key)
