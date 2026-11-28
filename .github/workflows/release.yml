@@ -246,7 +246,9 @@ jobs:
           gradle --build-cache --no-daemon --max-workers=1 -Dkotlin.compiler.execution.strategy=in-process --stacktrace "${excludes[@]}" "${tasks[@]}" 2>&1 | tee ci-logs/gradle-build.log
 
       - name: Collect APK
+        shell: bash
         run: |
+          set -euo pipefail
           mkdir -p apk-artifacts
           phone_apk="$(find app/build/outputs/apk/phone -name '*.apk' -print -quit)"
           test -n "$phone_apk"
@@ -259,8 +261,8 @@ jobs:
             python scripts/apk_size_report.py "$phone_apk" | tee ci-logs/apk-size.log
           fi
 
-      - name: Upload temporary APK
-        continue-on-error: true
+      - name: Upload downloadable APK
+        id: apk_upload
         uses: actions/upload-artifact@v4
         with:
           name: Lulu-APK-${{ github.sha }}
@@ -269,6 +271,10 @@ jobs:
           retention-days: 7
 
       - name: Publish Lulu release
+        id: publish_release
+        # The validated APK is already uploaded. A Release API outage or
+        # permission denial must not misreport a successful build as broken.
+        continue-on-error: true
         if: github.event_name != 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -304,17 +310,41 @@ jobs:
           }
 
           for attempt in 1 2 3; do
-            if publish_release; then
+            if output=$(publish_release 2>&1); then
+              printf '%s\n' "$output"
               echo "Lulu release published on attempt ${attempt}/3"
               break
             fi
+            printf '%s\n' "$output"
+            if grep -Eq 'HTTP (401|403)(:|[[:space:]])' <<< "$output"; then
+              echo "::warning::GitHub refused Release publication; downloadable APK artifact is retained."
+              exit 1
+            fi
             if [ "$attempt" -eq 3 ]; then
-              echo "::error::GitHub Release publication failed after three attempts"
+              echo "::warning::GitHub Release publication failed after three attempts; APK artifact is retained."
               exit 1
             fi
             echo "::warning::GitHub Release publication attempt ${attempt}/3 failed; retrying"
             sleep "$((attempt * 5))"
           done
+
+      - name: Report APK delivery status
+        if: always() && steps.apk_upload.outcome == 'success'
+        env:
+          APK_URL: ${{ steps.apk_upload.outputs.artifact-url }}
+          PUBLISH_OUTCOME: ${{ steps.publish_release.outcome }}
+        run: |
+          {
+            echo '### APK 构建成功'
+            printf '[下载本次 APK（ZIP）](%s)\n\n' "$APK_URL"
+            if [ "$PUBLISH_OUTCOME" = success ]; then
+              echo 'GitHub Release 正式发布成功。'
+            elif [ "$PUBLISH_OUTCOME" = failure ]; then
+              echo '⚠️ GitHub Release 发布失败；APK 已通过检查并上传，可从上方下载。请检查发布步骤日志。'
+            else
+              echo '本次未要求正式发布。'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
       # A passing main build supersedes build-only tickets from older commits.
       # Do not touch feature/bug issues authored by humans.
@@ -342,7 +372,7 @@ jobs:
                 repo: context.repo.repo,
                 issue_number: issue.number,
                 body: [
-                  '当前 main 的 APK 必要检查、构建及发布已成功完成，',
+                  '当前 main 的 APK 必要检查、构建及可下载产物上传已成功完成，',
                   '该历史提交的失败不再阻断最新版本；因此关闭这条构建告警。',
                   '',
                   '成功运行：' + [
