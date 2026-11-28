@@ -12,6 +12,12 @@ internal object LuluVirtualTextInputPolicy {
     const val MAX_TEXT_CHARS = 1800
 
     const val WECHAT_INPUT_ROUTE_UNAVAILABLE = "virtual_wechat_input_route_unavailable"
+    const val WECHAT_IME_DISPLAY_REOPENED = "wechat_ime_display_reopened"
+
+    fun mayReopenWechatForIme(packageName: String, action: String, alreadyEnabled: Boolean,
+        errorCode: String, inputAttempted: Boolean, sendAttempted: Boolean,
+    ): Boolean = packageName == "com.tencent.mm" && action in setOf("type", "send_chat_message") &&
+        !alreadyEnabled && errorCode == WECHAT_INPUT_ROUTE_UNAVAILABLE && !inputAttempted && !sendAttempted
 
     // android.view.Display flags, as returned by Display.getFlags().
     private const val OWN_FOCUS = 1 shl 11

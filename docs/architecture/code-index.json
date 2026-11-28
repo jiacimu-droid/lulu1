@@ -30964,8 +30964,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluOnboardingGuideScreen.kt",
-      "lines": 766,
-      "sha256": "e4d87c626f474a8060067ec3bb3e89491bea2e0685c5038e200db8f0331f1d67",
+      "lines": 855,
+      "sha256": "9dbbd29bedba5b8c03412752fe2a4897402f594c589f1a17ef6f5a8a6b5a8767",
       "symbols": []
     },
     {
@@ -51599,8 +51599,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/LuluOnboardingGuideContentTest.kt",
-      "lines": 184,
-      "sha256": "0844e03138ef544686ec5a3ed342a313a8e158426e2c5238e328e5100e833916",
+      "lines": 204,
+      "sha256": "2e3463c928bf633819eb5c9b8278e29b4a0a4558fe1859285a86dfabb2c7c40a",
       "symbols": [
         {
           "name": "LuluOnboardingGuideContentTest",

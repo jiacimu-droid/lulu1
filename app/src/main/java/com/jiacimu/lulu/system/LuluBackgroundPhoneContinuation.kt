@@ -50,6 +50,7 @@ internal object LuluBackgroundPhoneContinuation {
                 !receipt.optBoolean("accepted") &&
                 receipt.optString("verification").contains("screenSnapshotId")
         return receipt.optString("errorCode") in setOf(
+            LuluVirtualTextInputPolicy.WECHAT_IME_DISPLAY_REOPENED,
             "chat_snapshot_expired", "chat_recipient_unverified",
             "chat_voice_mode_requires_text_switch", "chat_editor_ambiguous",
             "chat_editor_unverified", "chat_input_rejected",
@@ -121,7 +122,8 @@ internal object LuluBackgroundPhoneContinuation {
             "invalid_action_arguments" ->
                 receipt.optBoolean("sessionPreserved") &&
                     receipt.optString("verification").contains("screenSnapshotId")
-            "virtual_snapshot_expired", "chat_snapshot_expired" -> true
+            "virtual_snapshot_expired", "chat_snapshot_expired",
+            LuluVirtualTextInputPolicy.WECHAT_IME_DISPLAY_REOPENED -> true
             else -> false
         }
     }
@@ -296,8 +298,10 @@ internal object LuluBackgroundPhoneContinuation {
         completionMode: String? = null,
         commitmentTaskId: String? = null,
     ): Outcome = LuluBackgroundPhoneSession.duringWork(context, characterId) {
-        runContinuation(context, characterId, connection, title, requestId, userText, roleReason,
-            initialArgs, initialReceipt, initialImage, userRequested, shouldYield, completionMode, commitmentTaskId)
+        try {
+            runContinuation(context, characterId, connection, title, requestId, userText, roleReason,
+                initialArgs, initialReceipt, initialImage, userRequested, shouldYield, completionMode, commitmentTaskId)
+        } finally { LuluBackgroundPhoneSession.finishWechatImeWork(characterId) }
     }
 
     private suspend fun runContinuation(

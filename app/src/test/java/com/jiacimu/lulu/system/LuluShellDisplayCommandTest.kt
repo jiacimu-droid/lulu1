@@ -7,6 +7,30 @@ import org.junit.Test
 
 /** Android's am can print an error even with exit code 0. */
 class LuluShellDisplayCommandTest {
+    @Test fun onlyExplicitWechatImeModeRemovesNoTopFocusFlag() {
+        val normal = LuluShellDisplayMain.flags()
+        val temporary = LuluShellDisplayMain.flags(true)
+        org.junit.Assert.assertEquals(1 shl 16, normal xor temporary)
+        assertTrue(temporary and (1 shl 14) != 0)
+        assertTrue(normal and (1 shl 16) != 0)
+        assertFalse(temporary and (1 shl 16) != 0)
+    }
+
+    @Test fun wechatImeFallbackRequiresKnownPreInputFailure() {
+        val error = LuluVirtualTextInputPolicy.WECHAT_INPUT_ROUTE_UNAVAILABLE
+        fun allowed(pkg: String = "com.tencent.mm", action: String = "type", enabled: Boolean = false,
+            code: String = error, input: Boolean = false, send: Boolean = false) =
+            LuluVirtualTextInputPolicy.mayReopenWechatForIme(pkg, action, enabled, code, input, send)
+        assertTrue(allowed())
+        assertTrue(allowed(action = "send_chat_message"))
+        assertFalse(allowed(pkg = "com.xunmeng.pinduoduo"))
+        assertFalse(allowed(action = "observe"))
+        assertFalse(allowed(enabled = true))
+        assertFalse(allowed(code = "visual_input_focus_unverified"))
+        assertFalse(allowed(input = true))
+        assertFalse(allowed(send = true))
+    }
+
     @Test fun successfulActivityLaunchIsStillOnlyAnAcceptedCommand() {
         assertTrue(LuluShellDisplayMain.shellCommandSucceeded(0,
             "Starting: Intent { act=android.intent.action.MAIN cmp=com.tencent.mm/.ui.LauncherUI }"))
