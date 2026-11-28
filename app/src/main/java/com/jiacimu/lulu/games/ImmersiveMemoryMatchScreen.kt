@@ -89,7 +89,7 @@ internal fun ImmersiveMemoryMatchScreen(store: LuluGameStore) {
                     "记忆翻牌 · 同桌交流",
                     onState = { response ->
                         if (response.text.isNotBlank()) {
-                            live.companionSaid(actor, response.text, "reply-${System.nanoTime()}")
+                            live.companionSaid(actor, response.text, "reply-${System.nanoTime()}", response.speechText)
                         }
                     },
                     maxTokens = 140, characterIdOverride = actor, liveRoomId = roomId,
