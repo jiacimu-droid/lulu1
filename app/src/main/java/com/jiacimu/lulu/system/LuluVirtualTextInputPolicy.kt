@@ -12,6 +12,7 @@ internal object LuluVirtualTextInputPolicy {
     const val MAX_TEXT_CHARS = 1800
 
     const val WECHAT_INPUT_ROUTE_UNAVAILABLE = "virtual_wechat_input_route_unavailable"
+    const val WECHAT_IME_DISPLAY_FAILED = "wechat_ime_display_start_failed"
     const val WECHAT_IME_DISPLAY_REOPENED = "wechat_ime_display_reopened"
 
     fun mayReopenWechatForIme(packageName: String, action: String, alreadyEnabled: Boolean,
