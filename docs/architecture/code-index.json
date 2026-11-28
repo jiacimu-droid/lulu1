@@ -141,7 +141,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GamePlatformHelpers.kt",
-        "line": 153
+        "line": 154
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/IslandCompanionVoice.kt",
@@ -2553,7 +2553,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GameLiveSession.kt",
-        "line": 174
+        "line": 178
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/IslandCompanionVoice.kt",
@@ -4427,7 +4427,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GamePlatformHelpers.kt",
-        "line": 147
+        "line": 148
       }
     ],
     "speakAndCache": [
@@ -6715,25 +6715,25 @@
     "phoneInstruction": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/VoicePerformance.kt",
-        "line": 39
+        "line": 43
       }
     ],
     "sleepAudio": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/VoicePerformance.kt",
-        "line": 69
+        "line": 73
       }
     ],
     "meetingSegment": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/VoicePerformance.kt",
-        "line": 120
+        "line": 124
       }
     ],
     "slice": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/VoicePerformance.kt",
-        "line": 159
+        "line": 163
       }
     ],
     "automaticAllowed": [
@@ -17561,13 +17561,13 @@
     "fixedHostSaid": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GameLiveSession.kt",
-        "line": 166
+        "line": 170
       }
     ],
     "connectAudio": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GameLiveSession.kt",
-        "line": 181
+        "line": 185
       }
     ],
     "typeFor": [
@@ -17585,7 +17585,7 @@
     "attach": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GamePlatformHelpers.kt",
-        "line": 145
+        "line": 146
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/Live2DCatalogTestFixture.kt",
@@ -33046,8 +33046,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/VoicePerformance.kt",
-      "lines": 183,
-      "sha256": "d208d1f8cd688eec6b20275301b0f57ea8b2d154df7fa301faeec5a95c96d38b",
+      "lines": 187,
+      "sha256": "8f7d2d6fe9358ff6659a28d9869cce1fc26708326859b8434e35a11b52f55703",
       "symbols": [
         {
           "name": "plain",
@@ -33067,19 +33067,19 @@
         },
         {
           "name": "phoneInstruction",
-          "line": 39
+          "line": 43
         },
         {
           "name": "sleepAudio",
-          "line": 69
+          "line": 73
         },
         {
           "name": "meetingSegment",
-          "line": 120
+          "line": 124
         },
         {
           "name": "slice",
-          "line": 159
+          "line": 163
         }
       ]
     },
@@ -40864,7 +40864,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactiveDecisionPrompt.kt",
       "lines": 160,
-      "sha256": "3f7f6f0b86f005de328ad1ad46d71a2e754e927b0d11d51f73f5f1a3de353d79",
+      "sha256": "35f27934e601680e603ea6bfa6bf3106f185f8dfd334c485b1bf16a6dffd4c51",
       "symbols": []
     },
     {
@@ -44033,7 +44033,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/BoardDiceGames.kt",
       "lines": 927,
-      "sha256": "1ea127004432dbf01b40b51b7b0fe568af4e5deea4604981070ed390777d6024",
+      "sha256": "dcf9b06b52cb1caf89bb0b4c6cc09e7bb6d054049a16575dedf2342fd60af5b3",
       "symbols": [
         {
           "name": "persistMatch",
@@ -44331,13 +44331,13 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/GameLiveBoardDecisions.kt",
       "lines": 109,
-      "sha256": "a436b05f35483d8aac3a60e0250c18483e5aa69c7a97bba0b67bfcfac76e7266",
+      "sha256": "ad6e07e7666ec197dc48378e9b4d573a7a94fb2a7c07316214f9dab1c14a509e",
       "symbols": []
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/GameLiveSession.kt",
-      "lines": 289,
-      "sha256": "c8575002900233e217a4bba4be65b1421a9a08c80564cffac8caa274d05cda23",
+      "lines": 293,
+      "sha256": "9f6b9c113958d3ce92af7fb27983a2cf678d5e3b9943dfe699e951833e3b8f0a",
       "symbols": [
         {
           "name": "setMicrophoneEnabled",
@@ -44357,15 +44357,15 @@
         },
         {
           "name": "fixedHostSaid",
-          "line": 166
+          "line": 170
         },
         {
           "name": "close",
-          "line": 174
+          "line": 178
         },
         {
           "name": "connectAudio",
-          "line": 181
+          "line": 185
         }
       ]
     },
@@ -44398,20 +44398,20 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/GamePlatformHelpers.kt",
-      "lines": 181,
-      "sha256": "4e1aff4dd0a6844c06c763f83e0785b4ac4ad87824fd0097b4b6b67fe7293b28",
+      "lines": 182,
+      "sha256": "4d3f886247dc4a19aace9ed0e9167007a0d7ca4cf223ee18dcf32f86a309343a",
       "symbols": [
         {
           "name": "attach",
-          "line": 145
+          "line": 146
         },
         {
           "name": "speak",
-          "line": 147
+          "line": 148
         },
         {
           "name": "stop",
-          "line": 153
+          "line": 154
         }
       ]
     },
@@ -44523,7 +44523,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/ImmersiveMemoryMatchScreen.kt",
       "lines": 427,
-      "sha256": "3bd1b57c6c2b30717b6f8d7dd3d8966d3e8666345389c50e7e32409cd008ca2e",
+      "sha256": "bd49f24ddcf13de35a84ce80802b1cfd3dc9147d1c69e4795521ac9bfe0b2ee7",
       "symbols": []
     },
     {
@@ -44601,7 +44601,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/IslandCompanionVoice.kt",
       "lines": 151,
-      "sha256": "8c9590335f69e89364e6e8c10cf3072c49116c7b0eb344dcd42c9164483daaa3",
+      "sha256": "6ac42b8461d54bbcc13c4c6413a61622dd8b076c223a43a33eda3e1144a27d63",
       "symbols": [
         {
           "name": "setSpeakingListener",
@@ -48424,7 +48424,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluDeviceToolBridge.kt",
       "lines": 2383,
-      "sha256": "5a3384b8a041b59efe27af21d43645637943cac87b9223d9a1b2cfb97ecb379d",
+      "sha256": "02df845b2f2bcccd5699f7be9f5c91818a3b924b4475387f8e699cbe3623ac44",
       "symbols": [
         {
           "name": "LuluDeviceToolBridge",
@@ -52310,8 +52310,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/VoicePerformanceTest.kt",
-      "lines": 181,
-      "sha256": "73140935393f28e1353b4bfc93d0577732b6075f26268e11da0dfde815eb3312",
+      "lines": 201,
+      "sha256": "6798ccabefe16810850c9addb8bf27d3db3eed8c35c4796ac1e3e181ec79301d",
       "symbols": [
         {
           "name": "VoicePerformanceTest",
