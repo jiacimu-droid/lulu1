@@ -602,6 +602,8 @@ class TurtleSoupRoomTest {
         assertNull(SoupGeneration.parse(json, spec, listOf("第五双鞋的主人")))
         assertNull(SoupGeneration.parse(json.replace("鞋的消失代表", " "), spec,
             listOf("第五双鞋的主人")))
+        val falseAdvanced = org.json.JSONObject(json).put("difficulty", "进阶").toString()
+        assertNull("单层或证据不足的故事不能冒充进阶", SoupGeneration.parse(falseAdvanced, SoupGenerationSpec("黑汤", "变格", "进阶"), emptyList()))
         val noToneAudit = org.json.JSONObject(json).apply { remove("tone_audit") }.toString()
         assertNull(SoupGeneration.parse(noToneAudit, spec, emptyList()))
         val noDeath = org.json.JSONObject(json).apply {

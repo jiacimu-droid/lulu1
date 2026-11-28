@@ -2,6 +2,7 @@ package com.jiacimu.lulu.games
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -345,6 +346,9 @@ internal fun SoupSetup(
     error: String,
 ) {
     var caseSearch by remember(room.id) { mutableStateOf("") }
+    var caseTone by remember(room.id) { mutableStateOf("") }
+    var caseLogic by remember(room.id) { mutableStateOf("") }
+    var caseDifficulty by remember(room.id) { mutableStateOf("") }
     var showGeneration by remember(room.id) { mutableStateOf(false) }
     var generationTone by remember(room.id) { mutableStateOf("随机") }
     var generationLogic by remember(room.id) { mutableStateOf("随机") }
@@ -391,7 +395,7 @@ internal fun SoupSetup(
                 }
             }
             Text("难度", color = SoupTableColors.muted, fontSize = 12.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 SoupGeneration.difficulties.forEach { option ->
                     FilterChip(selected = generationDifficulty == option,
                         onClick = { generationDifficulty = option }, enabled = !generationBusy,
@@ -463,23 +467,36 @@ internal fun SoupSetup(
         SoupTextDialog("选一碗汤", onDismiss = { showCases = false }) {
             OutlinedTextField(caseSearch, { caseSearch = it }, Modifier.fillMaxWidth(), singleLine = true,
                 placeholder = { Text("搜题名、类型或难度") }, colors = soupFieldColors())
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("全部", "简单", "中等", "较难", "进阶").forEach { label ->
-                    FilterChip(selected = if (label == "全部") caseSearch.isBlank() else caseSearch == label,
-                        onClick = { caseSearch = if (label == "全部") "" else label },
-                        colors = chipColors, label = { Text(label, fontSize = 11.sp) })
+            Text("汤型", color = SoupTableColors.muted, fontSize = 11.sp)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                listOf("", "清汤", "红汤", "黑汤").forEach { label ->
+                    FilterChip(selected = caseTone == label, onClick = { caseTone = label },
+                        colors = chipColors, label = { Text(label.ifBlank { "全部" }, fontSize = 11.sp) })
                 }
             }
+            Text("世界规则", color = SoupTableColors.muted, fontSize = 11.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                listOf("清汤", "红汤", "黑汤", "本格", "变格").forEach { label ->
-                    FilterChip(selected = caseSearch == label,
-                        onClick = { caseSearch = if (caseSearch == label) "" else label },
-                        colors = chipColors, label = { Text(label, fontSize = 11.sp) })
+                listOf("", "本格", "变格").forEach { label ->
+                    FilterChip(selected = caseLogic == label, onClick = { caseLogic = label },
+                        colors = chipColors, label = { Text(label.ifBlank { "全部" }, fontSize = 11.sp) })
+                }
+            }
+            Text("难度", color = SoupTableColors.muted, fontSize = 11.sp)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                listOf("", "简单", "中等", "较难", "进阶").forEach { label ->
+                    FilterChip(selected = caseDifficulty == label, onClick = { caseDifficulty = label },
+                        colors = chipColors, label = { Text(label.ifBlank { "全部" }, fontSize = 11.sp) })
                 }
             }
             val cases = SoupLibrary.cases.filter {
-                caseSearch.isBlank() || caseSearch in it.title || caseSearch in it.category || caseSearch in it.difficulty
-            }.sortedBy { it.difficulty != "简单" }
+                val category = it.category.split(" · ")
+                (caseTone.isBlank() || category.firstOrNull() == caseTone) &&
+                    (caseLogic.isBlank() || category.getOrNull(1) == caseLogic) &&
+                    (caseDifficulty.isBlank() || it.difficulty == caseDifficulty) &&
+                    (caseSearch.isBlank() || caseSearch in it.title || caseSearch in it.category || caseSearch in it.difficulty)
+            }.sortedWith(compareBy<SoupCase> { it !in SoupLibrary.randomCases }
+                .thenBy { SoupGeneration.difficulties.indexOf(it.difficulty) })
+            Text("共 " + cases.size + " 碗", color = SoupTableColors.muted, fontSize = 11.sp)
             if (cases.isEmpty()) Text("没有找到这类题目", color = SoupTableColors.muted)
             cases.forEach { candidate ->
                 Surface(
