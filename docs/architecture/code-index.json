@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-28T18:04:29.844513+00:00",
-  "commit": "189e37a69af9a1827f5a5bbfc85a4d8c31696dff",
+  "generatedAt": "2026-11-28T18:06:33.807740+00:00",
+  "commit": "0d82fdee4c120dfe947826f0e21909796cefb337",
   "branch": "main",
-  "sourceFingerprint": "5df8c8c41a63171c007edc2ec82616e5ee28b857bf86385a03d91885ad8666ab",
+  "sourceFingerprint": "31bceed4d4538919948f448ed249dde68b9c6795ec37fc4b122475edf78da3bf",
   "summary": {
     "files": 1535,
-    "lines": 335036,
-    "symbols": 5033
+    "lines": 335071,
+    "symbols": 5035
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -2963,7 +2963,7 @@
     "send": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DCallStage.kt",
-        "line": 214
+        "line": 217
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentSocialMailbox.kt",
@@ -2989,13 +2989,13 @@
     "angles": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DCallStage.kt",
-        "line": 460
+        "line": 461
       }
     ],
     "faceValues": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DCallStage.kt",
-        "line": 465
+        "line": 466
       }
     ],
     "Capture": [
@@ -3604,10 +3604,22 @@
         "line": 41
       }
     ],
-    "defaultRadius": [
+    "adjacentRegion": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DTouchZones.kt",
         "line": 21
+      }
+    ],
+    "adjustRadius": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/Live2DTouchZones.kt",
+        "line": 25
+      }
+    ],
+    "defaultRadius": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/Live2DTouchZones.kt",
+        "line": 27
       }
     ],
     "Head": [
@@ -29737,20 +29749,20 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/Live2DCallStage.kt",
-      "lines": 977,
-      "sha256": "656302468e0ab0d8f6cc55c3f61501adb7b10c36d7cfca3887f189bb9bdd6a64",
+      "lines": 990,
+      "sha256": "910c19fa1074153102c75659c237f6c2e78363d0a6e9a0efd25eed57c17e2f92",
       "symbols": [
         {
           "name": "send",
-          "line": 214
+          "line": 217
         },
         {
           "name": "angles",
-          "line": 460
+          "line": 461
         },
         {
           "name": "faceValues",
-          "line": 465
+          "line": 466
         }
       ]
     },
@@ -29862,8 +29874,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/Live2DFullscreenVideoCall.kt",
-      "lines": 996,
-      "sha256": "5627fee255b666d98972db3e77f0d53393d5b85617307db5624b30df1018dedd",
+      "lines": 1003,
+      "sha256": "4d39ff0a9bd4312f1819573cb3f80f5d864e68f7b01620a26970a61215bbe1fc",
       "symbols": [
         {
           "name": "toggleSelfCamera",
@@ -30012,8 +30024,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/Live2DPreviewPlaygroundDialog.kt",
-      "lines": 635,
-      "sha256": "0ea2615363838d81d41783d00c9ac396dd2f82b50c4ad9303731090f0dcb43a9",
+      "lines": 641,
+      "sha256": "d4dbfbc7d6dae09105b79ec17ce90cbe1dabc756dc52d59b6e7c5f3a1c4f63ed",
       "symbols": [
         {
           "name": "playMotion",
@@ -30139,23 +30151,31 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/Live2DTouchZones.kt",
-      "lines": 37,
-      "sha256": "9df997c147eae17ca6daaa007c3365ea9a1a75d2a2006d79214ab53d5c727ab3",
+      "lines": 43,
+      "sha256": "fc55aff897b16d6d6bc00f3baabdb1890118560c53ef0896f90396721a38fd08",
       "symbols": [
         {
           "name": "label",
           "line": 18
         },
         {
-          "name": "defaultRadius",
+          "name": "adjacentRegion",
           "line": 21
+        },
+        {
+          "name": "adjustRadius",
+          "line": 25
+        },
+        {
+          "name": "defaultRadius",
+          "line": 27
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/Live2DVisualActionBus.kt",
       "lines": 545,
-      "sha256": "78569a2702a303470627e80ebd8b024cf7682f98340ee7e0201ba6a91d637351",
+      "sha256": "5fd924a30b6e6ea8f2371661e41a6d05f223359b34c5fb3d62f7b289833bd992",
       "symbols": [
         {
           "name": "Head",
@@ -51314,8 +51334,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/Live2DVisualActionBusTest.kt",
-      "lines": 357,
-      "sha256": "42f0b19ca602b53088170b658f722fc63c704ad1a19cac3aa951c448d0bd9912",
+      "lines": 360,
+      "sha256": "4debd4302fb834866b3447c5425839c720f4e42c269fe7124998dc88103d6cc9",
       "symbols": [
         {
           "name": "Live2DVisualActionBusTest",
