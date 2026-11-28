@@ -29767,7 +29767,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
       "lines": 656,
-      "sha256": "10c8c8ccac2c966a2897818701a6db0926a545f9d1fbc2727aad7ff8aa5a8d37",
+      "sha256": "4ac11247a4acc2bf782d297497441ced965914348e59b611afbe2b8ddfce3283",
       "symbols": [
         {
           "name": "notifyCoreChanged",
