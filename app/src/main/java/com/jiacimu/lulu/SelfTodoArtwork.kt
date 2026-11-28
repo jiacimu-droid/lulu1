@@ -26,6 +26,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -158,104 +162,115 @@ internal fun TodoListHeading(title: String, caption: String) {
     }
 }
 
-/**
- * Dense task row: one compact title line + contextual metadata and optional short note.
- * The full title, long note and recurrence editor are still available on tap.
- */
+@Composable
+internal fun TodoScheduleLink(onClick: () -> Unit) {
+    Surface(
+        onClick = onClick, modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp), color = TodoInk.sageLight,
+        border = BorderStroke(1.dp, TodoInk.line),
+    ) {
+        Row(
+            Modifier.padding(horizontal = 14.dp, vertical = 13.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Outlined.EventRepeat, null, Modifier.size(22.dp), tint = TodoInk.violet)
+            Column(Modifier.weight(1f)) {
+                Text("每日作息", color = TodoInk.title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text("每天固定时段的安排", color = TodoInk.violet, fontSize = 12.sp)
+            }
+            Icon(Icons.Outlined.ArrowForward, null, Modifier.size(17.dp), tint = TodoInk.violet)
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TodoTaskCard(
     occurrence: TodoOccurrence, today: LocalDate, nowMinutes: Int, checked: Boolean,
     onCheck: () -> Unit, onEdit: () -> Unit,
 ) {
     val task = occurrence.task
-    val overdue = SelfTodoCalendar.section(occurrence, today) == TodoSection.OVERDUE
-    val lateToday = SelfTodoCalendar.section(occurrence, today) == TodoSection.TODAY_SPECIAL &&
+    val section = SelfTodoCalendar.section(occurrence, today)
+    val overdue = section == TodoSection.OVERDUE
+    val lateToday = section == TodoSection.TODAY_SPECIAL &&
         task.minutes != null && nowMinutes > task.minutes
-    val tint = when {
-        overdue -> TodoInk.overdue
-        occurrence.date == today.plusDays(1) -> TodoInk.sage
-        else -> TodoInk.violet
-    }
+    val canCheck = !task.isDailyRoutine || !occurrence.date.isAfter(today)
+    val tint = if (overdue || lateToday) TodoInk.overdue else TodoInk.violet
     val dayLabel = when {
         task.repeat == TodoRepeat.ONCE && !task.dateSpecified -> "不设截止日"
+        task.isDailyRoutine && occurrence.date == today -> null
         overdue -> "逾期 · " + occurrence.date.format(todoVisualDate)
         occurrence.date == today -> "今天"
         occurrence.date == today.plusDays(1) -> "明天"
         else -> occurrence.date.format(todoVisualDate)
     }
-    val timeText = task.minutes?.let {
-        String.format(Locale.getDefault(), "%02d:%02d", it / 60, it % 60)
+    val recurrence = when {
+        task.isDailyRoutine -> null
+        task.repeat == TodoRepeat.DAILY -> "每天"
+        task.repeat == TodoRepeat.WEEKLY -> "每周"
+        else -> null
     }
-    val recurrence = when (task.repeat) {
-        TodoRepeat.DAILY -> "每天"
-        TodoRepeat.WEEKLY -> "每周"
-        TodoRepeat.ONCE -> if (task.dateSpecified) "仅一次" else ""
-    }
+    val detail = listOfNotNull(dayLabel, task.timeLabel(), recurrence, "已超时".takeIf { lateToday })
+        .joinToString("  ·  ")
 
     Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = TodoInk.paper,
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, TodoInk.line),
+        modifier = Modifier.fillMaxWidth(), color = TodoInk.paper,
+        shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, TodoInk.line),
     ) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = 12.dp, end = 6.dp,
-                top = 13.dp, bottom = 13.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // 36dp mark inside a comfortable 44dp hit target.
-            Box(Modifier.size(44.dp).clickable(onClick = onCheck),
-                contentAlignment = Alignment.Center) {
-                Surface(
-                    modifier = Modifier.size(28.dp),
-                    color = if (checked) TodoInk.sage else Color.White,
-                    shape = RoundedCornerShape(8.dp),
-                    border = BorderStroke(1.5.dp,
-                        if (checked) TodoInk.sage else tint.copy(alpha = .6f)),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        if (checked) Icon(Icons.Outlined.Check, "完成",
-                            modifier = Modifier.size(20.dp), tint = Color.White)
+        Column(Modifier.padding(start = 5.dp, end = 6.dp, top = 5.dp, bottom = 5.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (canCheck) {
+                    Box(
+                        Modifier.size(48.dp)
+                            .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onCheck() })
+                            .semantics { contentDescription = task.title },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Surface(
+                            modifier = Modifier.size(25.dp),
+                            color = if (checked) TodoInk.sage else TodoInk.paper,
+                            shape = RoundedCornerShape(7.dp),
+                            border = BorderStroke(1.5.dp, if (checked) TodoInk.sage else tint.copy(alpha = .6f)),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                if (checked) Icon(Icons.Outlined.Check, null, Modifier.size(17.dp), tint = Color.White)
+                            }
+                        }
+                    }
+                } else {
+                    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Outlined.EventRepeat, null, Modifier.size(17.dp), tint = TodoInk.violet)
                     }
                 }
-            }
-            Spacer(Modifier.width(9.dp))
-            Column(
-                Modifier.weight(1f).clickable(onClick = onEdit).padding(vertical = 1.dp),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
-            ) {
-                Text(
-                    task.title, color = TodoInk.title, fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold, maxLines = 2,
-                    lineHeight = 19.sp, overflow = TextOverflow.Ellipsis,
-                    textDecoration = if (checked) TextDecoration.LineThrough else null,
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                FlowRow(
+                    Modifier.weight(1f).clickable(onClick = onEdit).padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    Text(dayLabel, fontSize = 10.sp, color = tint,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (timeText != null) Text(timeText, fontSize = 10.sp,
-                        color = TodoInk.secondary)
-                    if (recurrence.isNotEmpty()) Text(
-                        if (task.repeat == TodoRepeat.ONCE) recurrence else "↻ $recurrence",
-                        fontSize = 10.sp, color = TodoInk.secondary)
-                    if (lateToday) Text("已超时", fontSize = 10.sp,
-                        color = TodoInk.overdue)
+                    Text(
+                        task.title, color = TodoInk.title, fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold, maxLines = 2, lineHeight = 20.sp,
+                        overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.CenterVertically),
+                        textDecoration = if (checked) TextDecoration.LineThrough else null,
+                    )
+                    if (detail.isNotEmpty()) Text(
+                        detail, color = tint, fontSize = if (task.isDailyRoutine) 13.sp else 12.sp,
+                        fontWeight = if (task.isDailyRoutine) FontWeight.Medium else FontWeight.Normal,
+                        lineHeight = 17.sp, modifier = Modifier.align(Alignment.CenterVertically),
+                    )
                 }
-                if (task.note.isNotBlank()) Text(
-                    task.note, fontSize = 11.sp, color = TodoInk.secondary,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Surface(onClick = onEdit, modifier = Modifier.size(40.dp),
-                shape = CircleShape, color = Color.Transparent) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Outlined.ArrowForward, "查看待办",
+                IconButton(onClick = onEdit, modifier = Modifier.size(48.dp)) {
+                    Icon(Icons.Outlined.ArrowForward, if (task.isDailyRoutine) "编辑作息" else "编辑待办",
                         modifier = Modifier.size(16.dp), tint = TodoInk.secondary)
                 }
             }
+            if (task.note.isNotBlank()) Text(
+                task.note, color = TodoInk.title.copy(alpha = .88f), fontSize = 15.sp,
+                lineHeight = 21.sp, maxLines = 3, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth().clickable(onClick = onEdit)
+                    .padding(start = 10.dp, end = 9.dp, top = 1.dp, bottom = 8.dp),
+            )
         }
     }
 }
@@ -291,7 +306,7 @@ internal fun TodoHistoryCard(task: TodoTask, completion: TodoCompletion, onResto
 }
 
 @Composable
-internal fun TodoEmptyState(history: Boolean, onAdd: () -> Unit = {}) {
+internal fun TodoEmptyState(history: Boolean, routine: Boolean = false, onAdd: () -> Unit = {}) {
     Column(Modifier.fillMaxWidth().padding(top = 48.dp, bottom = 36.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(144.dp), contentAlignment = Alignment.Center) {
@@ -304,12 +319,13 @@ internal fun TodoEmptyState(history: Boolean, onAdd: () -> Unit = {}) {
                     .padding(start = 16.dp, bottom = 10.dp).size(33.dp))
         }
         Spacer(Modifier.height(19.dp))
-        Text(if (history) "还没有完成记录" else "清单空空，心情轻轻",
+        Text(
+            when {
+                history -> "还没有完成记录"
+                routine -> "还没有设置每日作息"
+                else -> "暂无待办"
+            },
             fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = TodoInk.title)
-        Spacer(Modifier.height(8.dp))
-        Text(if (history) "每一件做成的小事，都会留在这里"
-            else "所有未完成的事，会安静排在这里",
-            fontSize = 12.sp, color = TodoInk.secondary)
         if (!history) {
             Spacer(Modifier.height(20.dp))
             OutlinedButton(onClick = onAdd,
@@ -318,21 +334,21 @@ internal fun TodoEmptyState(history: Boolean, onAdd: () -> Unit = {}) {
                 shape = RoundedCornerShape(15.dp)) {
                 Icon(Icons.Outlined.Add, null, Modifier.size(17.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("记下一件事")
+                Text(if (routine) "添加作息" else "记下一件事")
             }
         }
     }
 }
 
 @Composable
-internal fun TodoAddButton(onClick: () -> Unit) {
+internal fun TodoAddButton(label: String, onClick: () -> Unit) {
     Button(onClick = onClick, shape = RoundedCornerShape(19.dp),
         colors = ButtonDefaults.buttonColors(containerColor = TodoInk.title),
         elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp),
         contentPadding = PaddingValues(horizontal = 22.dp, vertical = 15.dp),
         modifier = Modifier.heightIn(min = 56.dp)) {
-        Icon(Icons.Outlined.Add, "添加待办", Modifier.size(23.dp))
+        Icon(Icons.Outlined.Add, null, Modifier.size(23.dp))
         Spacer(Modifier.width(8.dp))
-        Text("写一件事", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+        Text(label, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
     }
 }

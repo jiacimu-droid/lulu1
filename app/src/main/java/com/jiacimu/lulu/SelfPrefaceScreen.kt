@@ -276,13 +276,9 @@ fun SelfPrefaceScreen(
     }
     BackHandler(enabled = overview) { onBack() }
 
-    // The five sections have independent screens and no shared switcher.
-    // Migrate existing "所行" notes into the dedicated persistent todo store.
-    if (!overview && area == "所行") {
+    if (!overview && (area == "所行" || area == "每日作息")) {
         SelfTodoScreen(
-            legacy = records.filter { it.area == "所行" }.map {
-                LegacySelfTodo(it.id, it.title, it.body, it.done, it.updated)
-            },
+            startInRoutine = area == "每日作息",
             onBack = { overview = true },
             onOpenCountdown = {
                 // Reuse the existing self-owned timer. An ongoing session keeps
@@ -357,17 +353,18 @@ fun SelfPrefaceScreen(
                 if (wish.area != "所愿" || step.isBlank()) false
                 else {
                     val id = SelfCompassRules.todoId(wish)
-                    val existing = SelfTodoStore.read(context)
-                    if (existing.any { it.id == id }) true
-                    else SelfTodoStore.save(context, existing + TodoTask(
-                        id = id,
-                        title = step,
-                        note = "来自「所愿」：" + wish.title.ifBlank { "我的心愿" },
-                        firstDate = LocalDate.now(),
-                        minutes = null,
-                        repeat = TodoRepeat.ONCE,
-                        createdAt = System.currentTimeMillis(),
-                    ))
+                    SelfTodoStore.update(context) { existing ->
+                        if (existing.any { it.id == id }) existing
+                        else existing + TodoTask(
+                            id = id,
+                            title = step,
+                            note = "来自「所愿」：" + wish.title.ifBlank { "我的心愿" },
+                            firstDate = LocalDate.now(),
+                            minutes = null,
+                            repeat = TodoRepeat.ONCE,
+                            createdAt = System.currentTimeMillis(),
+                        )
+                    } != null
                 }
             },
             error = error,
@@ -444,6 +441,7 @@ fun SelfPrefaceScreen(
                     SelfPrefaceCategory("所行", "待办 · 目标 · 行动", Icons.Outlined.CheckCircleOutline,
                         Modifier.weight(1f)) { area = "所行"; overview = false }
                 }
+                TodoScheduleLink(onClick = { area = "每日作息"; overview = false })
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     onClick = { pomodoroOpen = true },

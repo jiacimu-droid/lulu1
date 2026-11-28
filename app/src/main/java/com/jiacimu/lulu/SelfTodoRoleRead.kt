@@ -77,8 +77,11 @@ internal object SelfTodoRoleRead {
                 .put("title", task.title).put("note", task.note.take(240))
                 .put("dueDate", if (task.repeat == TodoRepeat.ONCE && !task.dateSpecified)
                     JSONObject.NULL else occurrence.date.toString())
-                .put("time", task.minutes?.let { "%02d:%02d".format(it / 60, it % 60) }
+                .put("time", task.minutes?.let(::todoClockTime) ?: JSONObject.NULL)
+                .put("kind", if (task.isDailyRoutine) "daily_routine" else "todo")
+                .put("endTime", task.endMinutes.takeIf { task.isDailyRoutine }?.let(::todoClockTime)
                     ?: JSONObject.NULL)
+                .put("endsNextDay", task.endsNextDay)
                 .put("repeat", task.repeat.name.lowercase())
                 .put("dateSpecified", task.dateSpecified)
                 .put("state", when {
@@ -91,6 +94,7 @@ internal object SelfTodoRoleRead {
         val checked = JSONArray()
         checkedToday.forEach { (task, log) ->
             checked.put(JSONObject().put("taskId", task.id).put("title", task.title)
+                .put("kind", if (task.isDailyRoutine) "daily_routine" else "todo")
                 .put("scheduledDate", log.date.toString())
                 .put("checkedAt", Instant.ofEpochMilli(log.completedAt).toString())
                 .put("state", "checked_by_owner"))
@@ -101,12 +105,8 @@ internal object SelfTodoRoleRead {
             append("未来待办${future.size}项，未指定日期${unscheduled}项。")
             append(scheduleProgress.summary())
             if (scope == "today") {
-                if (dueToday.isNotEmpty()) append("\n今天的待办：")
-                dueToday.forEach { item ->
-                    val time = item.task.minutes?.let { "%02d:%02d".format(it / 60, it % 60) }
-                        ?: "未设时刻"
-                    append("\n- ${item.task.title}（${time}）")
-                }
+                appendLine()
+                appendTodayItems(dueToday)
                 if (checkedToday.isNotEmpty()) {
                     append("\n今天勾选完成：")
                     checkedToday.forEach { (task, _) -> append("\n- ${task.title}") }
@@ -133,6 +133,21 @@ internal object SelfTodoRoleRead {
             .put("summary", summary)
     }
 
+    private fun StringBuilder.appendTodayItems(entries: List<TodoOccurrence>) {
+        val (routine, todos) = entries.partition { it.task.isDailyRoutine }
+        if (routine.isNotEmpty()) {
+            appendLine("今天的作息：")
+            routine.forEach { (task) -> appendLine("- ${task.title}（${task.timeLabel()}）") }
+        }
+        if (todos.isNotEmpty()) {
+            appendLine("今天的待办：")
+            todos.forEach { (task) ->
+                val time = task.timeLabel()
+                appendLine(if (time == null) "- ${task.title}" else "- ${task.title}（$time）")
+            }
+        }
+    }
+
     /** Fresh, complete task titles and checkmarks from the SAME owner store.
      * Included in existing role decisions without another paid tool turn.
      * Private notes stay behind the explicit read_self_todo tool. */
@@ -151,14 +166,9 @@ internal object SelfTodoRoleRead {
         return buildString {
             appendLine("【主人自序·所行｜本机当前已保存清单，读取日期${date}】今天未完成${dueToday.size}项，逾期${overdue.size}项，今天勾选${completedToday.size}次，未来待办${futureCount}项。")
             appendLine(todayScheduleProgress(tasks, date).summary())
-            if (dueToday.isNotEmpty()) {
-                appendLine("今天的全部待办：")
-                dueToday.forEach { item ->
-                    appendLine("- ${item.task.title}${item.task.minutes?.let { "（%02d:%02d）".format(it / 60, it % 60) }.orEmpty()}")
-                }
-            }
+            appendTodayItems(dueToday)
             if (completedToday.isNotEmpty()) {
-                appendLine("今天确实在所行中勾选的事项：")
+                appendLine("今天在自序中勾选的事项：")
                 completedToday.forEach { (title, _) -> appendLine("- ${title}") }
             }
             append("这是本次从本机权威待办存储即时读取的今日全部标题与勾选记录；历史逾期与未来待办只给数量，不在每轮自动展开；")

@@ -117,12 +117,44 @@ class SelfTodoRoleReadTest {
         assertFalse(taskPrefs.contains("legacy_imported"))
         assertFalse(taskPrefs.contains("tasks"))
         // Old data is still migrated by the same UI path if user opens 所行.
-        val legacyTasks = SelfTodoStore.loadWithLegacy(app, legacySelfTodoRecords(app)!!)
+        val legacyTasks = SelfTodoStore.loadWithLegacy(app)!!
         assertEquals(1, legacyTasks.count { it.id == "legacy-todo" })
         assertFalse(legacyTasks.single().dateSpecified)
         val later = LocalDate.now().plusDays(5)
         assertEquals(TodoSection.REGULAR, SelfTodoCalendar.section(
             SelfTodoCalendar.pending(legacyTasks.single(), later).single(), later))
+    }
+
+    @Test fun oldTimedDailyEntryCanAddAnOvernightEndWithoutLosingItsWidgetCheckmark() {
+        val today = LocalDate.now()
+        val start = 23 * 60 + 30
+        val end = 7 * 60
+        val preferences = app.getSharedPreferences("lulu_self_todo_v2", android.content.Context.MODE_PRIVATE)
+        val legacyTimedTask = JSONObject().put("id", "sleep")
+            .put("title", "睡觉").put("note", "听歌")
+            .put("firstDate", today.toString()).put("minutes", start).put("repeat", "DAILY")
+        assertTrue(preferences.edit().putString("tasks", JSONArray().put(legacyTimedTask).toString()).commit())
+
+        val original = SelfTodoStore.loadWithLegacy(app)!!.single()
+        assertTrue(original.isDailyRoutine)
+        assertNull(original.endMinutes)
+        assertTrue(SelfTodoStore.completeFromWidget(app, original.id, today))
+        assertNotNull(SelfTodoStore.update(app) { tasks -> tasks.map { it.copy(endMinutes = end) } })
+
+        val saved = SelfTodoStore.read(app).single()
+        assertEquals(original.id, saved.id)
+        assertEquals("听歌", saved.note)
+        assertEquals(end, saved.endMinutes)
+        assertEquals(today, saved.completions.single().date)
+        val tomorrow = today.plusDays(1)
+        val now = tomorrow.atStartOfDay(ZoneId.systemDefault()).toInstant()
+        val result = SelfTodoRoleRead.snapshot(listOf(saved), tomorrow, now)
+        val row = result.getJSONArray("pending").getJSONObject(0)
+        assertEquals("daily_routine", row.getString("kind"))
+        assertEquals("23:30", row.getString("time"))
+        assertEquals("07:00", row.getString("endTime"))
+        assertTrue(row.getBoolean("endsNextDay"))
+        assertTrue(result.getString("summary").contains("23:30–次日 07:00"))
     }
 
     @Test fun toolRouterUsesTheOnlyAuthoritativeReadAndRejectsResidentAccess() = runBlocking {

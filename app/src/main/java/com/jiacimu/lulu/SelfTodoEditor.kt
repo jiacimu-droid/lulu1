@@ -28,17 +28,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import java.time.LocalDate
-import java.util.Locale
-
-@Composable
-private fun TodoFormLabel(number: String, name: String) {
-    Row(verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(number, color = TodoInk.coral, fontSize = 11.sp,
-            fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-        Text(name, color = TodoInk.title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-    }
-}
 
 @Composable
 private fun TodoRepeatButton(text: String, active: Boolean,
@@ -81,18 +70,49 @@ private fun TodoDateTile(
 @Composable
 internal fun TodoEditorDialog(
     original: TodoTask?,
+    routinePage: Boolean,
     onDismiss: () -> Unit,
     onDelete: (TodoTask) -> Unit,
-    onSave: (String, String, LocalDate, Int?, TodoRepeat, Boolean) -> Boolean,
+    onSave: (String, String, LocalDate, Int?, Int?, TodoRepeat, Boolean) -> Boolean,
 ) {
     val context = LocalContext.current
     var title by remember(original?.id) { mutableStateOf(original?.title.orEmpty()) }
     var note by remember(original?.id) { mutableStateOf(original?.note.orEmpty()) }
     var date by remember(original?.id) { mutableStateOf(original?.firstDate ?: LocalDate.now()) }
     var minutes by remember(original?.id) { mutableStateOf(original?.minutes) }
-    var repeat by remember(original?.id) { mutableStateOf(original?.repeat ?: TodoRepeat.ONCE) }
+    var endMinutes by remember(original?.id) { mutableStateOf(original?.endMinutes) }
+    val newRoutine = routinePage && original == null
+    var repeat by remember(original?.id, routinePage) {
+        mutableStateOf(original?.repeat ?: if (newRoutine) TodoRepeat.DAILY else TodoRepeat.ONCE)
+    }
+    var saveFailed by remember(original?.id) { mutableStateOf(false) }
     var dateSpecified by remember(original?.id) {
         mutableStateOf(original?.dateSpecified ?: false)
+    }
+
+    val showRoutineFields = repeat == TodoRepeat.DAILY && (routinePage || minutes != null)
+    val hasSameTimes = showRoutineFields && minutes != null && endMinutes == minutes
+
+    fun selectTime(current: Int, onPicked: (Int) -> Unit) {
+        TimePickerDialog(context, { _, hour, minute -> onPicked(hour * 60 + minute) },
+            current / 60, current % 60, true).show()
+    }
+
+    @Composable
+    fun DateTile(modifier: Modifier) {
+        TodoDateTile(Icons.Outlined.CalendarMonth,
+            when (repeat) {
+                TodoRepeat.ONCE -> "截止日期（可选）"
+                TodoRepeat.DAILY -> "开始日期"
+                TodoRepeat.WEEKLY -> "每周执行日"
+            },
+            if (repeat == TodoRepeat.ONCE && !dateSpecified) "未指定 · 普通待办"
+            else date.format(todoVisualDate), modifier) {
+            DatePickerDialog(context, { _, year, month, day ->
+                date = LocalDate.of(year, month + 1, day)
+                dateSpecified = true
+            }, date.year, date.monthValue - 1, date.dayOfMonth).show()
+        }
     }
 
     val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
@@ -121,10 +141,13 @@ internal fun TodoEditorDialog(
                         ink = TodoInk.violet.copy(alpha = .26f))
                     Column(Modifier.align(Alignment.CenterStart).padding(start = 22.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("A LITTLE THING TO DO", color = TodoInk.violet,
-                            fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
-                            letterSpacing = 1.sp)
-                        Text(if (original == null) "新建待办" else "编辑待办",
+                        Text(
+                            when {
+                                newRoutine -> "添加作息"
+                                routinePage -> "编辑作息"
+                                original == null -> "新建待办"
+                                else -> "编辑待办"
+                            },
                             color = TodoInk.title, fontSize = if (keyboardVisible) 20.sp else 25.sp,
                             fontWeight = FontWeight.Bold)
                     }
@@ -139,9 +162,10 @@ internal fun TodoEditorDialog(
                         .padding(horizontal = 20.dp, vertical = 17.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    TodoFormLabel("01", "要完成什么？")
                     TextField(value = title, onValueChange = { title = it },
-                        placeholder = { Text("例如：背完今天的单词", color = TodoInk.secondary) },
+                        placeholder = {
+                            Text(if (routinePage) "例如：起床、吃早餐" else "要完成什么？", color = TodoInk.secondary)
+                        },
                         singleLine = true, modifier = Modifier.fillMaxWidth()
                             .selfPrefaceKeepFieldVisible(),
                         shape = RoundedCornerShape(15.dp),
@@ -152,7 +176,8 @@ internal fun TodoEditorDialog(
                             focusedTextColor = TodoInk.title, unfocusedTextColor = TodoInk.title,
                         ))
                     TextField(value = note, onValueChange = { note = it },
-                        placeholder = { Text("补充一点备注（选填）", color = TodoInk.secondary) },
+                        placeholder = { Text("备注（选填）", color = TodoInk.secondary) },
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 21.sp),
                         minLines = 2, maxLines = 3, modifier = Modifier.fillMaxWidth()
                             .selfPrefaceKeepFieldVisible(),
                         shape = RoundedCornerShape(15.dp),
@@ -162,45 +187,61 @@ internal fun TodoEditorDialog(
                             unfocusedIndicatorColor = Color.Transparent,
                             focusedTextColor = TodoInk.title, unfocusedTextColor = TodoInk.title,
                         ))
-                    Spacer(Modifier.height(3.dp))
-                    TodoFormLabel("02", "重复频率")
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        TodoRepeatButton("仅一次", repeat == TodoRepeat.ONCE, Modifier.weight(1f)) {
-                            repeat = TodoRepeat.ONCE
-                        }
-                        TodoRepeatButton("每天", repeat == TodoRepeat.DAILY, Modifier.weight(1f)) {
-                            repeat = TodoRepeat.DAILY
-                        }
-                        TodoRepeatButton("每周", repeat == TodoRepeat.WEEKLY, Modifier.weight(1f)) {
-                            repeat = TodoRepeat.WEEKLY
+                    if (!newRoutine) {
+                        Text("重复频率", color = TodoInk.title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            TodoRepeatButton("仅一次", repeat == TodoRepeat.ONCE, Modifier.weight(1f)) {
+                                repeat = TodoRepeat.ONCE
+                            }
+                            TodoRepeatButton("每天", repeat == TodoRepeat.DAILY, Modifier.weight(1f)) {
+                                repeat = TodoRepeat.DAILY
+                            }
+                            TodoRepeatButton("每周", repeat == TodoRepeat.WEEKLY, Modifier.weight(1f)) {
+                                repeat = TodoRepeat.WEEKLY
+                            }
                         }
                     }
-                    Spacer(Modifier.height(3.dp))
-                    TodoFormLabel("03", "安排日期与时间")
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                        TodoDateTile(Icons.Outlined.CalendarMonth,
-                            if (repeat == TodoRepeat.ONCE) "截止日期（可选）"
-                            else if (repeat == TodoRepeat.DAILY) "开始日期" else "每周执行日",
-                            if (repeat == TodoRepeat.ONCE && !dateSpecified) "未指定 · 普通待办"
-                            else date.format(todoVisualDate), Modifier.weight(1.14f)) {
-                            DatePickerDialog(context,
-                                { _, year, month, day ->
-                                    date = LocalDate.of(year, month + 1, day)
-                                    dateSpecified = true
-                                },
-                                date.year, date.monthValue - 1, date.dayOfMonth).show()
+                    if (showRoutineFields) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                            TodoDateTile(Icons.Outlined.Schedule, "开始时间",
+                                minutes?.let(::todoClockTime) ?: "选择时间", Modifier.weight(1f)) {
+                                selectTime(minutes ?: 9 * 60) { minutes = it }
+                            }
+                            TodoDateTile(Icons.Outlined.Schedule, "结束时间（选填）",
+                                endMinutes?.let { end ->
+                                    val nextDay = minutes?.let { end < it } == true
+                                    (if (nextDay) "次日 " else "") + todoClockTime(end)
+                                } ?: "不设结束时间", Modifier.weight(1f)) {
+                                selectTime(endMinutes ?: ((minutes ?: 9 * 60) + 60) % 1440) {
+                                    endMinutes = it
+                                }
+                            }
                         }
-                        TodoDateTile(Icons.Outlined.Schedule, "具体时间",
-                            minutes?.let {
-                                String.format(Locale.getDefault(), "%02d:%02d", it / 60, it % 60)
-                            } ?: "不设时间", Modifier.weight(.86f)) {
-                            val current = minutes ?: 9 * 60
-                            TimePickerDialog(context,
-                                { _, hour, minute ->
-                                    minutes = hour * 60 + minute
+                        DateTile(Modifier.fillMaxWidth())
+                        if (endMinutes != null) {
+                            TextButton(onClick = { endMinutes = null }) {
+                                Text("清除结束时间", fontSize = 12.sp, color = TodoInk.secondary)
+                            }
+                        }
+                        if (hasSameTimes) {
+                            Text("结束时间需与开始时间不同", color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+                        }
+                        if (!routinePage) {
+                            Text("每天固定时间的安排会保存到「每日作息」", color = TodoInk.violet, fontSize = 13.sp)
+                        }
+                    } else {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                            DateTile(Modifier.weight(1.14f))
+                            TodoDateTile(Icons.Outlined.Schedule, "具体时间",
+                                minutes?.let(::todoClockTime) ?: "不设时间", Modifier.weight(.86f)) {
+                                selectTime(minutes ?: 9 * 60) {
+                                    minutes = it
                                     dateSpecified = true
-                                },
-                                current / 60, current % 60, true).show()
+                                }
+                            }
+                        }
+                        if (routinePage) {
+                            Text("修改后会移到「所行」待办清单", color = TodoInk.violet, fontSize = 13.sp)
                         }
                     }
                     if (repeat == TodoRepeat.ONCE) {
@@ -214,12 +255,13 @@ internal fun TodoEditorDialog(
                             }
                         }
                     }
-                    if (minutes != null) {
-                        TextButton(onClick = { minutes = null },
+                    if (!newRoutine && minutes != null && (!routinePage || repeat != TodoRepeat.DAILY)) {
+                        TextButton(onClick = { minutes = null; endMinutes = null },
                             contentPadding = PaddingValues(horizontal = 4.dp)) {
                             Text("清除具体时间", fontSize = 11.sp, color = TodoInk.secondary)
                         }
                     }
+                    if (saveFailed) Text("保存失败，请重试", color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
                 }
                 HorizontalDivider(color = TodoInk.line)
                 Row(Modifier.fillMaxWidth().padding(horizontal = 19.dp, vertical = 12.dp),
@@ -230,17 +272,21 @@ internal fun TodoEditorDialog(
                         }
                     } else {
                         IconButton(onClick = { onDelete(original) }) {
-                            Icon(Icons.Outlined.DeleteOutline, "删除待办", tint = TodoInk.overdue)
+                            Icon(Icons.Outlined.DeleteOutline, if (routinePage) "删除作息" else "删除待办",
+                                tint = TodoInk.overdue)
                         }
                     }
                     Spacer(Modifier.weight(1f))
                     Button(
                         onClick = {
-                            if (onSave(title.trim(), note.trim(), date,
-                                    if (repeat == TodoRepeat.ONCE && !dateSpecified) null else minutes,
-                                    repeat, repeat != TodoRepeat.ONCE || dateSpecified)) onDismiss()
+                            val start = if (repeat == TodoRepeat.ONCE && !dateSpecified) null else minutes
+                            val end = endMinutes.takeIf { repeat == TodoRepeat.DAILY && start != null }
+                            if (onSave(title.trim(), note.trim(), date, start, end,
+                                    repeat, repeat != TodoRepeat.ONCE || dateSpecified)) {
+                                onDismiss()
+                            } else saveFailed = true
                         },
-                        enabled = title.isNotBlank(),
+                        enabled = title.isNotBlank() && (!newRoutine || minutes != null) && !hasSameTimes,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = TodoInk.violet,
                             disabledContainerColor = TodoInk.lavender,
@@ -250,7 +296,7 @@ internal fun TodoEditorDialog(
                         modifier = Modifier.heightIn(min = 48.dp),
                         contentPadding = PaddingValues(horizontal = 22.dp, vertical = 12.dp),
                     ) {
-                        Text(if (original == null) "加入清单" else "保存修改",
+                        Text(if (original == null) "添加" else "保存修改",
                             fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                         Spacer(Modifier.width(8.dp))
                         Icon(Icons.Outlined.ArrowForward, null, Modifier.size(17.dp))
@@ -271,9 +317,9 @@ internal fun TodoDeleteDialog(task: TodoTask, onDismiss: () -> Unit, onConfirm: 
             Icon(Icons.Outlined.DeleteOutline, null,
                 tint = TodoInk.overdue, modifier = Modifier.size(30.dp))
         },
-        title = { Text("删除这件待办？",
+        title = { Text(if (task.isDailyRoutine) "删除这项作息？" else "删除这件待办？",
             color = TodoInk.title, fontWeight = FontWeight.SemiBold) },
-        text = { Text("这项待办及其完成记录都会被删除，无法恢复。",
+        text = { Text("这项安排及其完成记录都会被删除，无法恢复。",
             color = TodoInk.secondary) },
         confirmButton = {
             Button(onClick = onConfirm,

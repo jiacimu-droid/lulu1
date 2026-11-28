@@ -1,26 +1,16 @@
 package com.jiacimu.lulu
 
 import com.jiacimu.lulu.design.LuluCssScaffold
-import android.app.DatePickerDialog
-import android.app.TimePickerDialog
 import android.content.Context
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.CheckCircleOutline
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.*
@@ -30,8 +20,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -41,9 +29,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalTime
+import java.time.LocalDateTime
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 import java.util.UUID
@@ -71,7 +58,23 @@ internal data class TodoTask(
     val reopened: Set<LocalDate> = emptySet(),
     // Old saved scheduled items remain scheduled; legacy undated imports opt out.
     val dateSpecified: Boolean = true,
-)
+    val endMinutes: Int? = null,
+) {
+    val isDailyRoutine: Boolean get() = repeat == TodoRepeat.DAILY && minutes != null
+    val endsNextDay: Boolean get() = repeat == TodoRepeat.DAILY && minutes != null &&
+        endMinutes != null && endMinutes < minutes
+
+    fun timeLabel(): String? {
+        val start = minutes ?: return null
+        val end = endMinutes.takeIf { isDailyRoutine } ?: return todoClockTime(start)
+        val endLabel = if (endsNextDay) "次日 " else ""
+        return todoClockTime(start) + "–" + endLabel + todoClockTime(end)
+    }
+}
+
+internal fun todoClockTime(minutes: Int): String =
+    String.format(Locale.ROOT, "%02d:%02d", minutes / 60, minutes % 60)
+
 internal data class TodoOccurrence(val task: TodoTask, val date: LocalDate)
 internal enum class TodoSection { TODAY_SPECIAL, DAILY, REGULAR, UPCOMING, OVERDUE }
 
@@ -85,7 +88,16 @@ internal object SelfTodoCalendar {
         // A one-off item remains completed even when its date is edited later.
         if (task.repeat == TodoRepeat.ONCE && task.completions.isNotEmpty()) return emptyList()
         val completed = task.completions.map { it.date }.toSet()
-        val due = when (task.repeat) {
+        val due = dueDate(task, today)
+        val extra = if (task.repeat == TodoRepeat.ONCE) emptySet() else task.reopened
+        return (extra + due).asSequence()
+            .filter { it !in completed }
+            .map { TodoOccurrence(task, it) }
+            .toList()
+    }
+
+    private fun dueDate(task: TodoTask, today: LocalDate): LocalDate =
+        when (task.repeat) {
             TodoRepeat.ONCE -> if (task.dateSpecified) task.firstDate else today
             TodoRepeat.DAILY -> if (today.isBefore(task.firstDate)) task.firstDate else today
             TodoRepeat.WEEKLY -> {
@@ -93,14 +105,6 @@ internal object SelfTodoCalendar {
                 else task.firstDate.plusDays((ChronoUnit.DAYS.between(task.firstDate, today) / 7) * 7)
             }
         }
-        val extra = if (task.repeat == TodoRepeat.ONCE) emptySet() else task.reopened
-        return (extra + due).asSequence()
-            .filter { it !in completed }
-            .distinct()
-            .map { TodoOccurrence(task, it) }
-            .toList()
-    }
-
     /** Shared owner/character display priority, without changing durable dates. */
     fun section(occurrence: TodoOccurrence, today: LocalDate): TodoSection = when {
         occurrence.task.repeat == TodoRepeat.ONCE && !occurrence.task.dateSpecified ->
@@ -122,6 +126,14 @@ internal object SelfTodoCalendar {
     fun allPending(tasks: List<TodoTask>, today: LocalDate): List<TodoOccurrence> =
         order(tasks.flatMap { pending(it, today) }, today)
 
+    /** Keep checked blocks on today's timetable while the next day gets its own checkmarks. */
+    fun dailyRoutine(tasks: List<TodoTask>, today: LocalDate): List<TodoOccurrence> =
+        order(tasks.filter { it.isDailyRoutine }.flatMap { task ->
+            val due = dueDate(task, today)
+            val restored = task.reopened.filter { date -> task.completions.none { it.date == date } }
+            (restored.toSet() + due).map { TodoOccurrence(task, it) }
+        }, today)
+
     fun complete(task: TodoTask, date: LocalDate, at: Long): TodoTask =
         if (task.completions.any { it.date == date }) task
         else task.copy(
@@ -134,7 +146,7 @@ internal object SelfTodoCalendar {
         // Restoring yesterday's recurring completion must also show up in the
         // pending list, not vanish behind today's independently completed item.
         val needsExplicitOccurrence = task.repeat != TodoRepeat.ONCE &&
-            date != pending(task.copy(completions = emptyList()), today).first().date
+            date != dueDate(task, today)
         return task.copy(
             completions = remaining,
             reopened = if (needsExplicitOccurrence) task.reopened + date else task.reopened - date,
@@ -187,6 +199,7 @@ internal object SelfTodoStore {
                     runCatching { LocalDate.parse(reopened.getString(i)) }.getOrNull()
                 }.toSet(),
                 dateSpecified = item.optBoolean("dateSpecified", true),
+                endMinutes = item.optInt("endMinutes", -1).takeIf { it in 0..1439 },
             )
         }
     }.getOrNull()
@@ -204,6 +217,7 @@ internal object SelfTodoStore {
                 JSONObject().put("id", item.id).put("title", item.title)
                     .put("note", item.note).put("firstDate", item.firstDate.toString())
                     .put("minutes", item.minutes ?: JSONObject.NULL)
+                    .put("endMinutes", item.endMinutes ?: JSONObject.NULL)
                     .put("repeat", item.repeat.name).put("createdAt", item.createdAt)
                     .put("dateSpecified", item.dateSpecified)
                     .put("completions", logs).put("reopened", reopened),
@@ -212,37 +226,39 @@ internal object SelfTodoStore {
         return array.toString()
     }
 
-    fun save(context: Context, tasks: List<TodoTask>): Boolean = synchronized(mutationLock) {
-        val committed = preferences(context).edit().putString(TASKS, encode(tasks)).commit()
+    private fun persist(context: Context, tasks: List<TodoTask>, markMigrated: Boolean): Boolean {
+        val editor = preferences(context).edit().putString(TASKS, encode(tasks))
+        if (markMigrated) editor.putBoolean(MIGRATED, true)
+        val committed = editor.commit()
         if (committed) revisions.value += 1L
-        committed
+        return committed
     }
 
-    /**
-     * A widget checkbox writes the exact dated occurrence into the SAME source of
-     * truth as 自序 → 所行. Reject stale IDs, already-checked rows and corrupt data.
-     * Legacy notes and the migration marker are committed in one transaction.
-     */
+    fun save(context: Context, tasks: List<TodoTask>): Boolean = synchronized(mutationLock) {
+        persist(context, tasks, markMigrated = false)
+    }
+
+    fun update(
+        context: Context,
+        transform: (List<TodoTask>) -> List<TodoTask>?,
+    ): List<TodoTask>? = synchronized(mutationLock) {
+        val current = readForRole(context) ?: return@synchronized null
+        val updated = transform(current) ?: return@synchronized null
+        if (persist(context, updated, markMigrated = true)) updated else null
+    }
+
+    /** A widget checkbox and both pages share the same dated checkmark. */
     fun completeFromWidget(
         context: Context, taskId: String, date: LocalDate, nowMillis: Long = System.currentTimeMillis(),
-    ): Boolean = synchronized(mutationLock) {
-        if (taskId.isBlank()) return@synchronized false
-        val current = readForRole(context) ?: return@synchronized false
-        val today = java.time.Instant.ofEpochMilli(nowMillis)
-            .atZone(java.time.ZoneId.systemDefault()).toLocalDate()
-        val occurrence = SelfTodoCalendar.allPending(current, today)
-            .firstOrNull { it.task.id == taskId && it.date == date }
-            ?: return@synchronized false
-        if (occurrence.date != today) return@synchronized false
-        val updated = current.map { task ->
-            if (task.id == taskId) SelfTodoCalendar.complete(task, date, nowMillis) else task
-        }
-        val saved = preferences(context).edit()
-            .putString(TASKS, encode(updated))
-            .putBoolean(MIGRATED, true)
-            .commit()
-        if (saved) revisions.value += 1L
-        saved
+    ): Boolean {
+        if (taskId.isBlank()) return false
+        val today = Instant.ofEpochMilli(nowMillis).atZone(ZoneId.systemDefault()).toLocalDate()
+        if (date != today) return false
+        return update(context) { tasks ->
+            val task = tasks.find { it.id == taskId } ?: return@update null
+            if (SelfTodoCalendar.pending(task, today).none { it.date == date }) return@update null
+            tasks.map { if (it.id == taskId) SelfTodoCalendar.complete(it, date, nowMillis) else it }
+        } != null
     }
 
     private fun legacyAdditions(legacy: List<LegacySelfTodo>, stored: List<TodoTask>): List<TodoTask> {
@@ -296,133 +312,120 @@ internal object SelfTodoStore {
 
     /** Read the same not-yet-imported source as the 所行 UI, without writing
      * the user's original pages or marking migration complete. */
-    internal fun readForRole(context: Context): List<TodoTask>? {
-        if (!roleSnapshotIsComplete(context)) return null
-        val stored = readStrict(context) ?: return null
-        if (preferences(context).getBoolean(MIGRATED, false)) return stored
-        val legacy = legacySelfTodoRecords(context) ?: return null
-        return stored + legacyAdditions(legacy, stored)
+    internal fun readForRole(context: Context): List<TodoTask>? = synchronized(mutationLock) {
+        if (!roleSnapshotIsComplete(context)) return@synchronized null
+        val stored = readStrict(context) ?: return@synchronized null
+        if (preferences(context).getBoolean(MIGRATED, false)) return@synchronized stored
+        val legacy = legacySelfTodoRecords(context) ?: return@synchronized null
+        stored + legacyAdditions(legacy, stored)
     }
 
-    fun loadWithLegacy(context: Context, legacy: List<LegacySelfTodo>): List<TodoTask> = synchronized(mutationLock) {
-        val stored = read(context)
-        val prefs = preferences(context)
-        if (prefs.getBoolean(MIGRATED, false)) return@synchronized stored
-        val additions = legacyAdditions(legacy, stored)
-        val merged = stored + additions
-        // Mark the migration only together with its data. Failed commits can retry.
-        val committed = prefs.edit().putString(TASKS, encode(merged))
-            .putBoolean(MIGRATED, true).commit()
-        if (committed) revisions.value += 1L
-        merged
+    fun loadWithLegacy(context: Context): List<TodoTask>? = synchronized(mutationLock) {
+        val tasks = readForRole(context) ?: return@synchronized null
+        if (!preferences(context).getBoolean(MIGRATED, false)) {
+            persist(context, tasks, markMigrated = true)
+        }
+        tasks
     }
-}
-
-private val todoDateFormatter = DateTimeFormatter.ofPattern("M月d日 EEEE", Locale.SIMPLIFIED_CHINESE)
-
-private fun todoDateLabel(date: LocalDate, today: LocalDate, minutes: Int?): String {
-    val day = when {
-        date.isBefore(today) -> "逾期 · " + date.format(todoDateFormatter)
-        date == today -> "今天"
-        date == today.plusDays(1) -> "明天"
-        else -> date.format(todoDateFormatter)
-    }
-    val time = if (minutes == null) "不设时间" else
-        String.format(Locale.getDefault(), "%02d:%02d", minutes / 60, minutes % 60)
-    return day + "  ·  " + time
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SelfTodoScreen(
-    legacy: List<LegacySelfTodo>,
     onBack: () -> Unit,
     onOpenCountdown: () -> Unit,
+    startInRoutine: Boolean = false,
 ) {
     val context = LocalContext.current
-    var tasks by remember { mutableStateOf(SelfTodoStore.loadWithLegacy(context, legacy)) }
+    var tasks by remember { mutableStateOf(SelfTodoStore.loadWithLegacy(context)) }
     val externalRevision by SelfTodoStore.revision.collectAsState()
     LaunchedEffect(externalRevision) {
-        // A dashboard checkbox can be pressed while 自序 is in the back stack.
-        // Refresh before a stale full-list save can undo that real completion.
-        tasks = SelfTodoStore.readForRole(context) ?: tasks
+        tasks = SelfTodoStore.readForRole(context)
     }
-    var today by remember { mutableStateOf(LocalDate.now()) }
-    var nowMinutes by remember { mutableIntStateOf(LocalTime.now().toSecondOfDay() / 60) }
+    var now by remember { mutableStateOf(LocalDateTime.now()) }
+    val today = now.toLocalDate()
+    val nowMinutes = now.toLocalTime().toSecondOfDay() / 60
+    var showingRoutine by rememberSaveable { mutableStateOf(startInRoutine) }
     var showingHistory by rememberSaveable { mutableStateOf(false) }
     var editing by remember { mutableStateOf<TodoTask?>(null) }
     var showEditor by remember { mutableStateOf(false) }
     var toDelete by remember { mutableStateOf<TodoTask?>(null) }
     var error by remember { mutableStateOf("") }
-    // Keep a just-completed row in composition briefly for its exit animation,
-    // while the completion itself has already been committed to storage.
-    var exiting by remember { mutableStateOf<Map<String, TodoOccurrence>>(emptyMap()) }
+    val todoScroll = rememberLazyListState()
+    val routineScroll = rememberLazyListState()
+    val historyScroll = rememberLazyListState()
 
-    BackHandler {
-        if (showingHistory) showingHistory = false else onBack()
-    }
-
-    // The screen can stay open across midnight; process-restored screens also read today's date.
-    LaunchedEffect(Unit) {
-        while (true) {
-            today = LocalDate.now()
-            nowMinutes = LocalTime.now().toSecondOfDay() / 60
-            delay(60_000L)
+    fun goBack() {
+        when {
+            showingHistory -> showingHistory = false
+            showingRoutine != startInRoutine -> showingRoutine = startInRoutine
+            else -> onBack()
         }
     }
 
-    fun save(next: List<TodoTask>): Boolean {
-        if (!SelfTodoStore.save(context, next)) {
+    BackHandler { goBack() }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = LocalDateTime.now()
+            delay(60_000L - System.currentTimeMillis() % 60_000L)
+        }
+    }
+
+    fun save(transform: (List<TodoTask>) -> List<TodoTask>?): Boolean {
+        val updated = SelfTodoStore.update(context, transform)
+        if (updated == null) {
             error = "保存失败，请重试"
             return false
         }
-        tasks = next
+        tasks = updated
         error = ""
         return true
     }
 
-    val pending = remember(tasks, today) { SelfTodoCalendar.allPending(tasks, today) }
-    // Sorted once per task/today/exiting change, not on every recomposition.
-    // Row callbacks are stabilized for the same reason: per-item lambdas
-    // recreated on every composition force every visible row to recompose
-    // whenever the screen recomposes for any reason, which is what makes
-    // scrolling stutter even though each card itself is light. These keep
-    // their identity until the data they actually use changes, so rows can
-    // skip recomposition while scrolling.
-    val visiblePending = remember(pending, exiting, today) {
-        SelfTodoCalendar.order(
-            (pending + exiting.values).distinctBy { it.task.id + "@" + it.date }, today)
+    fun addItem() {
+        editing = null
+        showEditor = true
     }
-    val pendingGroups = remember(visiblePending, today) {
-        TodoSection.values().map { section ->
-            section to visiblePending.filter { SelfTodoCalendar.section(it, today) == section }
-        }.filter { it.second.isNotEmpty() }
+
+    fun editItem(task: TodoTask) {
+        editing = task
+        showEditor = true
     }
-    val onEditRow: (TodoOccurrence) -> Unit = remember {
-        { occurrence -> editing = occurrence.task; showEditor = true }
-    }
-    val onCompleteRow: (TodoOccurrence) -> Boolean = remember(tasks, exiting) {
-        { occurrence ->
-            val success = save(tasks.map { current ->
-                if (current.id == occurrence.task.id) {
-                    SelfTodoCalendar.complete(
-                        current, occurrence.date, System.currentTimeMillis(),
-                    )
-                } else current
-            })
-            if (success) {
-                val key = occurrence.task.id + "@" + occurrence.date
-                exiting = exiting + (key to occurrence)
+
+    fun setChecked(occurrence: TodoOccurrence, checked: Boolean) {
+        save { current ->
+            val task = current.find { it.id == occurrence.task.id } ?: return@save null
+            val date = occurrence.date
+            val nowMillis = System.currentTimeMillis()
+            val localDay = Instant.ofEpochMilli(nowMillis).atZone(ZoneId.systemDefault()).toLocalDate()
+            val updated = if (checked) {
+                if (task.isDailyRoutine && date.isAfter(localDay)) return@save null
+                if (SelfTodoCalendar.pending(task, localDay).none { it.date == date }) return@save null
+                SelfTodoCalendar.complete(task, date, nowMillis)
+            } else {
+                if (task.completions.none { it.date == date }) return@save null
+                SelfTodoCalendar.undo(task, date, localDay)
             }
-            success
+            current.map { if (it.id == task.id) updated else it }
         }
     }
-    val onFadedRow: (TodoOccurrence) -> Unit = remember(exiting) {
-        { occurrence -> exiting = exiting - (occurrence.task.id + "@" + occurrence.date) }
+
+    val entries = tasks.orEmpty()
+    val ordinaryPending = remember(entries, today) {
+        SelfTodoCalendar.allPending(entries.filterNot { it.isDailyRoutine }, today)
     }
-    val completed = remember(tasks) {
-        tasks.flatMap { task -> task.completions.map { task to it } }
+    val routineEntries = remember(entries, today) { SelfTodoCalendar.dailyRoutine(entries, today) }
+    val routineToday = remember(routineEntries, today) { routineEntries.filter { it.date == today } }
+    val visibleEntries = if (showingRoutine) routineEntries else ordinaryPending
+    val groups = remember(visibleEntries, today) {
+        visibleEntries.groupBy { SelfTodoCalendar.section(it, today) }
+    }
+    val completed = remember(entries, showingRoutine, showingHistory) {
+        if (showingHistory) entries.filter { it.isDailyRoutine == showingRoutine }
+            .flatMap { task -> task.completions.map { task to it } }
             .sortedByDescending { it.second.completedAt }
+        else emptyList()
     }
 
     LuluCssScaffold(
@@ -431,19 +434,23 @@ internal fun SelfTodoScreen(
         topBar = {
             Surface(color = TodoInk.background) {
                 Row(
-                    Modifier.fillMaxWidth().statusBarsPadding().height(64.dp).padding(horizontal = 9.dp),
+                    Modifier.fillMaxWidth().statusBarsPadding().heightIn(min = 64.dp).padding(horizontal = 9.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    IconButton(onClick = {
-                        if (showingHistory) showingHistory = false else onBack()
-                    }) {
+                    IconButton(onClick = { goBack() }) {
                         Icon(Icons.Outlined.ArrowBack, "返回", tint = TodoInk.title)
                     }
-                    Text(if (showingHistory) "已完成" else "所行",
+                    Text(
+                        when {
+                            showingHistory -> "已完成"
+                            showingRoutine -> "每日作息"
+                            else -> "所行"
+                        },
                         fontWeight = FontWeight.Bold, fontSize = 20.sp,
-                        color = TodoInk.title, modifier = Modifier.weight(1f))
+                        color = TodoInk.title, modifier = Modifier.weight(1f),
+                    )
                     if (!showingHistory) {
-                        TextButton(
+                        if (!showingRoutine) TextButton(
                             onClick = onOpenCountdown,
                             colors = ButtonDefaults.textButtonColors(contentColor = TodoInk.violet),
                         ) {
@@ -451,7 +458,7 @@ internal fun SelfTodoScreen(
                             Spacer(Modifier.width(5.dp))
                             Text("倒计时", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         }
-                        IconButton(onClick = { exiting = emptyMap(); showingHistory = true }) {
+                        IconButton(onClick = { showingHistory = true }) {
                             Icon(Icons.Outlined.History, "查看已完成历史", tint = TodoInk.violet)
                         }
                     }
@@ -459,52 +466,72 @@ internal fun SelfTodoScreen(
             }
         },
         floatingActionButton = {
-            if (!showingHistory) TodoAddButton {
-                editing = null
-                showEditor = true
-            }
+            if (!showingHistory && tasks != null) TodoAddButton(
+                label = if (showingRoutine) "添加作息" else "写一件事",
+                onClick = { addItem() },
+            )
         },
     ) { padding ->
         LazyColumn(
+            state = when {
+                showingHistory -> historyScroll
+                showingRoutine -> routineScroll
+                else -> todoScroll
+            },
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp,
                 bottom = if (showingHistory) 35.dp else 112.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (error.isNotBlank()) {
+            if (error.isNotBlank() || tasks == null) {
                 item(key = "todo_error", contentType = { "error" }) {
-                    Text(error, color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(8.dp))
+                    Text(
+                        if (tasks == null) "读取自序安排失败，请重新打开此页。" else error,
+                        color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(8.dp),
+                    )
                 }
             }
-            if (!showingHistory) {
-                item(key = "todo_heading", contentType = { "heading" }) {
-                    TodoListHeading("待办清单", pending.size.toString() + " 件未完成")
+            if (tasks != null && !showingHistory) {
+                if (!showingRoutine) {
+                    item(key = "daily_routine_link", contentType = { "link" }) {
+                        TodoScheduleLink(onClick = { showingRoutine = true })
+                    }
                 }
-                if (visiblePending.isEmpty()) {
-                    item(key = "todo_empty", contentType = { "empty" }) {
-                        TodoEmptyState(history = false) {
-                            editing = null
-                            showEditor = true
+                item(key = "todo_heading", contentType = { "heading" }) {
+                    if (showingRoutine) {
+                        val checked = routineToday.count { row ->
+                            row.task.completions.any { it.date == today }
                         }
+                        TodoListHeading("今日作息", "$checked/${routineToday.size} 已完成")
+                    } else {
+                        TodoListHeading("待办清单", "${ordinaryPending.size} 件未完成")
+                    }
+                }
+                if (visibleEntries.isEmpty()) {
+                    item(key = "todo_empty", contentType = { "empty" }) {
+                        TodoEmptyState(history = false, routine = showingRoutine, onAdd = { addItem() })
                     }
                 } else {
-                    pendingGroups.forEach { (section, entries) ->
-                        item(key = "todo_section_" + section.name, contentType = { "heading" }) {
-                            TodoSectionHeading(section, entries.size)
+                    groups.forEach { (section, occurrences) ->
+                        if (!showingRoutine || section != TodoSection.DAILY) {
+                            item(key = "todo_section_" + section.name, contentType = { "heading" }) {
+                                TodoSectionHeading(section, occurrences.size)
+                            }
                         }
-                        items(entries, key = { it.task.id + "@" + it.date },
+                        items(occurrences, key = { it.task.id + "@" + it.date },
                             contentType = { "pending" }) { occurrence ->
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                TodoPendingRow(
-                                    occurrence = occurrence, today = today,
-                                    nowMinutes = nowMinutes, onEdit = onEditRow,
-                                    onComplete = onCompleteRow, onFaded = onFadedRow,
+                            val checked = occurrence.task.completions.any { it.date == occurrence.date }
+                            Column(Modifier.animateItem()) {
+                                TodoTaskCard(
+                                    occurrence = occurrence, today = today, nowMinutes = nowMinutes,
+                                    checked = checked,
+                                    onCheck = { setChecked(occurrence, !checked) },
+                                    onEdit = { editItem(occurrence.task) },
                                 )
                                 if (section == TodoSection.OVERDUE) {
                                     Row(Modifier.fillMaxWidth().padding(start = 56.dp),
                                         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        TextButton(onClick = { onEditRow(occurrence) }) {
+                                        TextButton(onClick = { editItem(occurrence.task) }) {
                                             Text("重新安排", color = TodoInk.violet, fontSize = 12.sp)
                                         }
                                         TextButton(onClick = { toDelete = occurrence.task }) {
@@ -516,52 +543,18 @@ internal fun SelfTodoScreen(
                         }
                     }
                 }
-            } else {
-                item(key = "history_hero", contentType = { "hero" }) {
-                    Surface(
-                        shape = RoundedCornerShape(26.dp),
-                        color = TodoInk.sageLight,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Box(Modifier.fillMaxWidth().height(138.dp)) {
-                            TodoBotanical(
-                                modifier = Modifier.align(Alignment.CenterEnd)
-                                    .size(143.dp, 138.dp),
-                                ink = TodoInk.sage.copy(alpha = .36f),
-                            )
-                            Column(Modifier.align(Alignment.CenterStart)
-                                .padding(horizontal = 23.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("THE LITTLE THINGS I'VE DONE", color = TodoInk.sage,
-                                    fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
-                                    letterSpacing = 1.sp)
-                                Text("完成的足迹", color = TodoInk.title,
-                                    fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                                Text("每件事，都算数。", color = TodoInk.secondary,
-                                    fontSize = 12.sp)
-                            }
-                        }
-                    }
-                }
+            } else if (tasks != null) {
                 item(key = "history_heading", contentType = { "heading" }) {
-                    Spacer(Modifier.height(9.dp))
-                    TodoListHeading("完成记录", completed.size.toString() + " 件")
+                    TodoListHeading(if (showingRoutine) "作息完成记录" else "待办完成记录", "${completed.size} 件")
                 }
                 if (completed.isEmpty()) {
                     item(key = "history_empty", contentType = { "empty" }) { TodoEmptyState(history = true) }
                 } else {
                     items(completed, key = { (task, log) -> task.id + "@" + log.date },
-                        contentType = { "history" }) {
-                        (task, log) ->
+                        contentType = { "history" }) { (task, log) ->
                         TodoHistoryCard(
                             task = task, completion = log,
-                            onRestore = {
-                                save(tasks.map { current ->
-                                    if (current.id == task.id) {
-                                        SelfTodoCalendar.undo(current, log.date, today)
-                                    } else current
-                                })
-                            },
+                            onRestore = { setChecked(TodoOccurrence(task, log.date), false) },
                         )
                     }
                 }
@@ -573,22 +566,29 @@ internal fun SelfTodoScreen(
         val original = editing
         TodoEditorDialog(
             original = original,
+            routinePage = showingRoutine,
             onDismiss = { showEditor = false },
             onDelete = { target ->
                 showEditor = false
                 toDelete = target
             },
-            onSave = { title, note, firstDate, minute, repeat, dateSpecified ->
-                val updated = TodoTask(
-                    id = original?.id ?: UUID.randomUUID().toString(),
-                    title = title, note = note, firstDate = firstDate,
-                    minutes = minute, repeat = repeat,
-                    createdAt = original?.createdAt ?: System.currentTimeMillis(),
-                    completions = original?.completions.orEmpty(),
-                    reopened = original?.reopened.orEmpty(),
-                    dateSpecified = dateSpecified,
-                )
-                save(tasks.filterNot { it.id == updated.id } + updated)
+            onSave = { title, note, firstDate, minute, endMinute, repeat, dateSpecified ->
+                val id = original?.id ?: UUID.randomUUID().toString()
+                val saved = save { current ->
+                    val existing = current.find { it.id == id }
+                    if (original != null && existing == null) return@save null
+                    val updated = TodoTask(
+                        id = id, title = title, note = note, firstDate = firstDate,
+                        minutes = minute, repeat = repeat,
+                        createdAt = existing?.createdAt ?: System.currentTimeMillis(),
+                        completions = existing?.completions.orEmpty(),
+                        reopened = existing?.reopened.orEmpty(),
+                        dateSpecified = dateSpecified, endMinutes = endMinute,
+                    )
+                    if (existing == null) current + updated else current.map { if (it.id == id) updated else it }
+                }
+                if (saved) showingRoutine = repeat == TodoRepeat.DAILY && minute != null
+                saved
             },
         )
     }
@@ -598,7 +598,7 @@ internal fun SelfTodoScreen(
             task = task,
             onDismiss = { toDelete = null },
             onConfirm = {
-                if (save(tasks.filterNot { it.id == task.id })) toDelete = null
+                if (save { items -> items.filterNot { it.id == task.id } }) toDelete = null
             },
         )
     }
@@ -608,7 +608,7 @@ internal fun SelfTodoScreen(
 private fun TodoSectionHeading(section: TodoSection, count: Int) {
     val title = when (section) {
         TodoSection.TODAY_SPECIAL -> "今日特别安排"
-        TodoSection.DAILY -> "每日例行"
+        TodoSection.DAILY -> "每日待办"
         TodoSection.REGULAR -> "普通待办"
         TodoSection.UPCOMING -> "未来安排"
         TodoSection.OVERDUE -> "已过期"
@@ -619,34 +619,5 @@ private fun TodoSectionHeading(section: TodoSection, count: Int) {
             else TodoInk.title, fontWeight = FontWeight.SemiBold,
             fontSize = 16.sp, modifier = Modifier.weight(1f))
         Text("$count 项", fontSize = 12.sp, color = TodoInk.secondary)
-    }
-}
-
-@Composable
-private fun TodoPendingRow(
-    occurrence: TodoOccurrence,
-    today: LocalDate,
-    nowMinutes: Int,
-    onEdit: (TodoOccurrence) -> Unit,
-    onComplete: (TodoOccurrence) -> Boolean,
-    onFaded: (TodoOccurrence) -> Unit,
-) {
-    var hiding by remember(occurrence.task.id, occurrence.date) { mutableStateOf(false) }
-    LaunchedEffect(hiding) {
-        if (hiding) {
-            delay(230L)
-            onFaded(occurrence)
-        }
-    }
-    AnimatedVisibility(
-        visible = !hiding,
-        exit = fadeOut(tween(205)) + shrinkVertically(tween(205)),
-    ) {
-        TodoTaskCard(
-            occurrence = occurrence, today = today, nowMinutes = nowMinutes,
-            checked = hiding,
-            onCheck = { if (!hiding && onComplete(occurrence)) hiding = true },
-            onEdit = { onEdit(occurrence) },
-        )
     }
 }

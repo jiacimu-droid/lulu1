@@ -448,6 +448,10 @@
         "line": 10
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
+        "line": 240
+      },
+      {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterOpenConcernRuntime.kt",
         "line": 41
       },
@@ -1835,15 +1839,15 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfPrefaceScreen.kt",
-        "line": 297
+        "line": 293
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
-        "line": 214
+        "line": 236
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
-        "line": 373
+        "line": 374
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/WatchTogetherRoom.kt",
@@ -3379,7 +3383,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
-        "line": 156
+        "line": 168
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfWishFolders.kt",
@@ -5228,6 +5232,10 @@
         "line": 246
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
+        "line": 357
+      },
+      {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ApocalypseSurvivalApp.kt",
         "line": 198
       },
@@ -5938,6 +5946,18 @@
         "line": 117
       }
     ],
+    "selectTime": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoEditor.kt",
+        "line": 95
+      }
+    ],
+    "DateTile": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoEditor.kt",
+        "line": 102
+      }
+    ],
     "summary": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt",
@@ -5967,13 +5987,19 @@
     "opportunity": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt",
-        "line": 171
+        "line": 181
+      }
+    ],
+    "timeLabel": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
+        "line": 66
       }
     ],
     "pending": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
-        "line": 84
+        "line": 87
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveReview.kt",
@@ -5995,13 +6021,13 @@
     "section": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
-        "line": 105
+        "line": 109
       }
     ],
     "order": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
-        "line": 113
+        "line": 117
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousEncounterScript.kt",
@@ -6015,13 +6041,19 @@
     "allPending": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
-        "line": 121
+        "line": 125
+      }
+    ],
+    "dailyRoutine": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
+        "line": 130
       }
     ],
     "complete": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
-        "line": 124
+        "line": 136
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryExtractionJobStore.kt",
@@ -6039,19 +6071,37 @@
     "undo": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
-        "line": 131
+        "line": 143
       }
     ],
     "completeFromWidget": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
-        "line": 226
+        "line": 251
       }
     ],
     "loadWithLegacy": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
-        "line": 306
+        "line": 322
+      }
+    ],
+    "addItem": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
+        "line": 385
+      }
+    ],
+    "editItem": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
+        "line": 390
+      }
+    ],
+    "setChecked": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
+        "line": 395
       }
     ],
     "create": [
@@ -23780,6 +23830,18 @@
         "line": 142
       }
     ],
+    "timetableKeepsTodaysChecksAndSortsTimedDailyTasksOnly": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/SelfTodoCalendarTest.kt",
+        "line": 149
+      }
+    ],
+    "restoringTodayWithAnAlreadyReopenedDayDoesNotLeaveAStaleOccurrence": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/SelfTodoCalendarTest.kt",
+        "line": 168
+      }
+    ],
     "SelfTodoRoleReadTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/SelfTodoRoleReadTest.kt",
@@ -23793,13 +23855,13 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/SelfTodoRoleReadTest.kt",
-        "line": 248
+        "line": 280
       }
     ],
     "item": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/SelfTodoRoleReadTest.kt",
-        "line": 221
+        "line": 253
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStoreTest.kt",
@@ -30765,7 +30827,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluDesktopWidgets.kt",
       "lines": 1271,
-      "sha256": "966aa50178b93544d50d316631a7b4088699553039cced4a76d37cadec3de6a4",
+      "sha256": "17a728548686ed77b033a656f58806d2899ac3968e20a15bc88137c4fe4b2e21",
       "symbols": [
         {
           "name": "profileSign",
@@ -32505,8 +32567,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/SelfPrefaceScreen.kt",
-      "lines": 706,
-      "sha256": "0806c9481dca854f353e474a3f81f81e0799bcf1f89b2d0c9b51a72df67935a1",
+      "lines": 704,
+      "sha256": "3510a51deef4d5ef2fea72df82383eac2b5b784ca8a124eeeb604df70d86edd5",
       "symbols": [
         {
           "name": "readStrict",
@@ -32526,7 +32588,7 @@
         },
         {
           "name": "save",
-          "line": 297
+          "line": 293
         }
       ]
     },
@@ -32562,20 +32624,29 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoArtwork.kt",
-      "lines": 339,
-      "sha256": "bea2f7a00de44afbabf14d409a411bc5af12121de039c362e17773ba0a283843",
+      "lines": 355,
+      "sha256": "cb5c094063f57674cea3f2641d8e16fe8190954474f22fdea60a2ff8feb007c6",
       "symbols": []
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoEditor.kt",
-      "lines": 290,
-      "sha256": "80415be35b75c60b25f178f0369fc1d63b29694bb92495dcd75d5ed6905b0a79",
-      "symbols": []
+      "lines": 336,
+      "sha256": "312e7c36d95830a0ec6b094e23975f3983cb258ce5ac0fd0e4676d37b85e8fe1",
+      "symbols": [
+        {
+          "name": "selectTime",
+          "line": 95
+        },
+        {
+          "name": "DateTile",
+          "line": 102
+        }
+      ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt",
-      "lines": 177,
-      "sha256": "55cef7226489e91bbe768c481e42f4be9cfabe32b68db832911729cb85c62148",
+      "lines": 187,
+      "sha256": "ed6d4ec1b5c29397db6791ac8a12bf9de9f69eda4d4d6f7188e842ff6481e573",
       "symbols": [
         {
           "name": "summary",
@@ -32587,58 +32658,86 @@
         },
         {
           "name": "opportunity",
-          "line": 171
+          "line": 181
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
-      "lines": 653,
-      "sha256": "6faa9812119de61157034b27022b84b778b5eff3d827437653a2229b8a34b575",
+      "lines": 624,
+      "sha256": "c0b5d52ac8c3426aa9d5dbe367b86becb02e67f57bc43b550360b703f29028f3",
       "symbols": [
         {
+          "name": "timeLabel",
+          "line": 66
+        },
+        {
           "name": "pending",
-          "line": 84
+          "line": 87
         },
         {
           "name": "section",
-          "line": 105
+          "line": 109
         },
         {
           "name": "order",
-          "line": 113
+          "line": 117
         },
         {
           "name": "allPending",
-          "line": 121
+          "line": 125
+        },
+        {
+          "name": "dailyRoutine",
+          "line": 130
         },
         {
           "name": "complete",
-          "line": 124
+          "line": 136
         },
         {
           "name": "undo",
-          "line": 131
+          "line": 143
         },
         {
           "name": "read",
-          "line": 156
+          "line": 168
         },
         {
           "name": "save",
-          "line": 214
+          "line": 236
+        },
+        {
+          "name": "update",
+          "line": 240
         },
         {
           "name": "completeFromWidget",
-          "line": 226
+          "line": 251
         },
         {
           "name": "loadWithLegacy",
-          "line": 306
+          "line": 322
+        },
+        {
+          "name": "goBack",
+          "line": 357
         },
         {
           "name": "save",
-          "line": 373
+          "line": 374
+        },
+        {
+          "name": "addItem",
+          "line": 385
+        },
+        {
+          "name": "editItem",
+          "line": 390
+        },
+        {
+          "name": "setChecked",
+          "line": 395
         }
       ]
     },
@@ -52152,8 +52251,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/SelfTodoCalendarTest.kt",
-      "lines": 148,
-      "sha256": "4079afefa19cd2b92e233fd189cae43c6c617e2356c97043dd6cf2b12cb473d2",
+      "lines": 179,
+      "sha256": "70d08eeb450c2a69964f6bd10423c0db86452b7426278d885c9df06644bad747",
       "symbols": [
         {
           "name": "SelfTodoCalendarTest",
@@ -52206,13 +52305,21 @@
         {
           "name": "completedOneTimeTaskDoesNotReappearAfterDateChanges",
           "line": 142
+        },
+        {
+          "name": "timetableKeepsTodaysChecksAndSortsTimedDailyTasksOnly",
+          "line": 149
+        },
+        {
+          "name": "restoringTodayWithAnAlreadyReopenedDayDoesNotLeaveAStaleOccurrence",
+          "line": 168
         }
       ]
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/SelfTodoRoleReadTest.kt",
-      "lines": 456,
-      "sha256": "b13cad4a8dcf67fdedb747d18ef4c6688833e64a0db648dda87c33e2cb3adc6b",
+      "lines": 488,
+      "sha256": "6ad03726a0b60e043948a15f025280da26d23bf4dad4104746e45ca204ea3d01",
       "symbols": [
         {
           "name": "SelfTodoRoleReadTest",
@@ -52224,11 +52331,11 @@
         },
         {
           "name": "item",
-          "line": 221
+          "line": 253
         },
         {
           "name": "task",
-          "line": 248
+          "line": 280
         }
       ]
     },
