@@ -173,9 +173,7 @@ internal fun TurtleSoupRoomScreen(store: LuluGameStore) {
                     error = "12问挑战已经没有剩余次数，本题保留，可选择还原真相。"
                 } else {
                     val verdictText = if (overLimit == 0) ruling.displayText()
-                        else accepted.mapIndexed { index, answer ->
-                            (index + 1).toString() + ". " + answer.question + "：" + answer.verdict
-                        }.joinToString("\n") + "\n（另有" + overLimit + "个问题超出12问限额，未裁定）"
+                        else SoupHostRuling(accepted).displayText() + "\n（另有" + overLimit + "个问题超出12问限额，未裁定）"
                     commit(room.copy(lines = room.lines + SoupLine(
                         hostName(), SoupKind.ANSWER, verdictText,
                         questionIndex, accepted.size,
@@ -540,9 +538,9 @@ internal fun TurtleSoupRoomScreen(store: LuluGameStore) {
         error = ""
         scope.launch {
             try {
-                val result = LuluAiServices.gateway.generate(
+                suspend fun requestOriginal(retry: Boolean) = LuluAiServices.gateway.generate(
                     characterId = "lulu",
-                    facts = SoupGeneration.facts(spec, previous),
+                    facts = SoupGeneration.facts(spec, previous) + if (retry) "\n上一份题目未通过校验，请重新创作并核实真实死亡、核心因果与黑暗真相的原文证据。" else "",
                     instruction = SoupGeneration.instruction(),
                     source = "游戏 · 原创海龟汤出题",
                     title = "海龟汤 · 原创汤底生成",
@@ -550,6 +548,12 @@ internal fun TurtleSoupRoomScreen(store: LuluGameStore) {
                     usage = ModelUsage.Game,
                     contextMode = CompanionContextMode.Isolated,
                 )
+                var result = requestOriginal(false)
+                if (room == snapshot && result.getOrNull()?.let {
+                        SoupGeneration.parse(it.text, spec, previous) == null
+                    } == true) {
+                    result = requestOriginal(true)
+                }
                 result.onSuccess { response ->
                     val puzzle = SoupGeneration.parse(response.text, spec, previous)
                     if (puzzle == null) {

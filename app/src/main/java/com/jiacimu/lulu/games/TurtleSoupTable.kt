@@ -139,7 +139,8 @@ internal fun SoupTranscriptLine(line: SoupLine, related: SoupLine?) {
         Row(Modifier.fillMaxWidth().padding(start = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Surface(color = if (line.text == "是") Color(0xFFE4F3EA) else SoupTableColors.panel,
-                shape = CircleShape, border = BorderStroke(1.dp, SoupTableColors.border)) {
+                modifier = Modifier.weight(1f, fill = false),
+                shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, SoupTableColors.border)) {
                 Text(line.text, Modifier.padding(horizontal = 11.dp, vertical = 4.dp),
                     color = if (line.text == "是") SoupTableColors.green else SoupTableColors.gold,
                     fontWeight = FontWeight.SemiBold, fontSize = 13.sp)

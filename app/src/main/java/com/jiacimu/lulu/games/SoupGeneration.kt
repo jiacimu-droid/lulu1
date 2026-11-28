@@ -54,9 +54,12 @@ internal object SoupGeneration {
         如果因果经不起追问，不要产出这碗汤；逻辑成立比戏剧效果更优先。
         不要输出创作过程和自评，只输出最终JSON。
         【汤的两条独立分类轴】
-        清汤：无需死亡也能有强反转、黑色幽默、感动或惊险；红汤：死亡、悲剧或命案
-        是核心因果；黑汤：人性阴暗、控制、背叛、禁忌或心理惊悚，令人细思极恐，
-        不以堆砌血腥词语冒充恐怖。本格：规则与物理在现实可成立、证据公平；
+        清汤：没有真实人物死亡，可以有强反转、幽默、感动或惊险；红汤：必须有真实人物死亡，
+        且死亡是核心因果；黑汤：同样必须有真实人物死亡，死亡是核心因果，并且真相本身包含
+        人性阴暗、控制、背叛、禁忌或心理惊悚，令人细思极恐。假死、失踪、生死未明、影视角色死亡、
+        单纯展馆机关或诡异气氛都不能算黑汤或红汤。不得临时添加与核心谜题无关的死亡。审稿时
+        对固定汤底的真实死亡提问必须能明确回答“是”，并摘录原文证据。清汤不得虚报死亡。
+        本格：规则与物理在现实可成立、证据公平；
         变格：允许超自然、时间异常和规则怪谈，但超现实规则必须有限、明确、
         前后一致，玩家有机会问出来。伪灵异的投影/录音/机关仍是本格，不算变格。
         【严格质量标准】
@@ -97,6 +100,9 @@ internal object SoupGeneration {
          "truth":"完整汤底","hints":["提示1","提示2","提示3","提示4"],
          "boundaries":"至少20字的本局事实边界，说明哪些看似合理的外推不能确定",
          "milestones":["主持最终还原必须覆盖的关键事实1","关键事实2","关键因果3"],
+         "tone_audit":{"actual_death":true或false,"death_is_core":true或false,
+          "death_fragment":"真实人物死亡的汤底逐字原文，无死亡则空字符串",
+          "dark_truth":true或false,"dark_fragment":"黑暗真相的汤底逐字原文，无则空字符串"},
          "causal_audit":{"motivation":"人物为何这样做，汤底已有依据",
           "feasibility":"行动如何在现有限制下做到，汤底已有依据",
           "information_path":"每个关键人物怎样得知需要的信息，汤底已有依据",
@@ -147,6 +153,21 @@ internal object SoupGeneration {
             val hints = items("hints")
             val boundaries = field("boundaries")
             val milestones = items("milestones")
+            val toneAudit = json.getJSONObject("tone_audit")
+            val actualDeath = toneAudit.get("actual_death") as Boolean
+            val deathIsCore = toneAudit.get("death_is_core") as Boolean
+            val darkTruth = toneAudit.get("dark_truth") as Boolean
+            val deathFragment = toneAudit.getString("death_fragment").trim()
+            val darkFragment = toneAudit.getString("dark_fragment").trim()
+            require(if (actualDeath) deathFragment.length >= 6 && truth.contains(deathFragment)
+                else deathFragment.isEmpty() && !deathIsCore)
+            require(if (darkTruth) darkFragment.length >= 6 && truth.contains(darkFragment)
+                else darkFragment.isEmpty())
+            when (tone) {
+                "清汤" -> require(!actualDeath)
+                "红汤" -> require(actualDeath && deathIsCore)
+                "黑汤" -> require(actualDeath && deathIsCore && darkTruth)
+            }
             val causalAudit = json.getJSONObject("causal_audit")
             val auditFacts = listOf("motivation", "feasibility", "information_path", "outcome")
                 .map { causalAudit.getString(it).trim() }

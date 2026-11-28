@@ -384,7 +384,7 @@ internal data class SoupHostAnswer(val question: String, val verdict: String)
 internal data class SoupHostRuling(val answers: List<SoupHostAnswer>) {
     fun displayText(): String = if (answers.size == 1) answers.single().verdict else
         answers.mapIndexed { index, answer ->
-            (index + 1).toString() + ". " + answer.question + "：" + answer.verdict
+            "第" + (index + 1) + "题：" + answer.verdict
         }.joinToString("\n")
 }
 
