@@ -227,6 +227,7 @@ fun LuluCapabilitiesScreen(onBack: () -> Unit) {
             }
             item { AmapLocationSettingsCard() }
             item { BackgroundLocationPermissionCard(refreshKey) }
+            item { LuluPersonalPlacesCard() }
             item {
                 CapabilityRow(
                     Icons.Outlined.Apps,
