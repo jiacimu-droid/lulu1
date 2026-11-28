@@ -389,10 +389,22 @@ class TurtleSoupRoomTest {
     }
 
     @Test fun expandedOriginalCasesAreStableUniqueAndWellFormed() {
-        assertEquals(38, SoupLibrary.cases.size)
+        assertEquals(40 + SoupStoryCases.cases.size, SoupLibrary.cases.size)
         val ids = SoupLibrary.cases.map { it.id }
         assertEquals(ids.size, ids.distinct().size)
         assertTrue(SoupLibrary.cases.count { it.category.contains("惊悚") || it.category.contains("恐怖") } >= 3)
+        assertTrue(SoupLibrary.cases.all { it.category.substringBefore(" · ") in SoupGeneration.tones.drop(1) && it.category.split(" · ").getOrNull(1) in SoupGeneration.logics.drop(1) && it.difficulty in SoupGeneration.difficulties.drop(1) })
+        assertEquals("简单", requireNotNull(SoupLibrary.find("unseen_pursuer")).difficulty)
+        assertTrue(SoupStoryCases.cases.size >= 18)
+        SoupGeneration.tones.drop(1).forEach { tone ->
+            assertTrue(SoupStoryCases.cases.count { it.category.startsWith(tone + " · ") } >= 6)
+        }
+        SoupStoryCases.cases.forEach { puzzle ->
+            assertEquals(4, puzzle.hints.size)
+            assertTrue(puzzle.milestones.size >= if (puzzle.difficulty == "进阶") 4 else 3)
+            assertTrue(puzzle.boundaries.isNotBlank())
+            assertTrue(puzzle in SoupLibrary.randomCases)
+        }
         SoupLibrary.cases.forEach { puzzle ->
             assertTrue("短汤面: " + puzzle.id, puzzle.surface.length >= 25)
             assertTrue("解释过短: " + puzzle.id, puzzle.truth.length >= 50)
