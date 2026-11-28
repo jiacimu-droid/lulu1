@@ -241,7 +241,8 @@ class TurtleSoupRoomTest {
             """{"answers":[{"question":"她还活着吗？","verdict":"是"},{"question":"凶手是男人吗？","verdict":"否"}]}"""
         ))
         assertEquals(2, ruling.answers.size)
-        assertEquals("1. 她还活着吗？：是\n2. 凶手是男人吗？：否", ruling.displayText())
+        assertEquals("第1题：是\n第2题：否", ruling.displayText())
+        assertEquals("是", SoupHostRuling(ruling.answers.take(1)).displayText())
         val room = SoupRoom(started = true, questionBudget = 12,
             lines = listOf(SoupLine("你", SoupKind.QUESTION, "她还活着吗？凶手是男人吗？")))
         assertTrue(room.canAcceptRuling(ruling))
@@ -250,7 +251,8 @@ class TurtleSoupRoomTest {
         assertEquals(2, judged.questionCount)
         assertEquals(-1, judged.pendingQuestion)
         assertEquals(1, judged.evidence.size)
-        assertTrue(judged.evidence.single().verdict.contains("凶手是男人吗？：否"))
+        assertEquals("第1题：是\n第2题：否", judged.evidence.single().verdict)
+        assertFalse(judged.evidence.single().verdict.contains("凶手"))
         assertRoomArchiveEquals(judged, SoupRoom.fromJson(judged.toJson()))
         assertFalse(judged.publicContext().contains(judged.puzzle.truth))
         assertNull(parseSoupHostRuling("""{"answers":[{"question":"她还活着吗？","verdict":"可能"}]}"""))
@@ -422,8 +424,9 @@ class TurtleSoupRoomTest {
     }
 
     @Test fun newCuratedCasesHaveProgressiveHintsAndExplicitFairSolutionMilestones() {
-        assertEquals(10, SoupCuratedCases.cases.size)
-        assertEquals(10, SoupCuratedCases.cases.map { it.id }.distinct().size)
+        assertEquals(12, SoupCuratedCases.cases.size)
+        assertEquals(12, SoupCuratedCases.cases.map { it.id }.distinct().size)
+        assertTrue(requireNotNull(SoupLibrary.find("unseen_pursuer")).category.startsWith("清汤"))
         assertTrue(SoupCuratedCases.cases.any { it.category.contains("黑汤") })
         assertTrue(SoupCuratedCases.cases.any { it.category.contains("温情") })
         assertTrue(SoupCuratedCases.cases.any { it.category.contains("规则") })
@@ -539,7 +542,7 @@ class TurtleSoupRoomTest {
             "有一天，鞋忽然被人穿走了，管理员没有寻找失物，反而把整栋楼的出口封了起来。"
         val truth = (
             "公寓与现实之间有一道约定好的隔门，四位居民原本是巡夜人，负责在午夜之前阻止隔门的另一侧夺走一个人的身份。" +
-            "门外第五只鞋属于第一位消失的巡夜人。根据他们亲自验证过的规则，鞋不属于任何活着的住户，却会在被另一侧的人认领时从门口消失。" +
+            "门外第五只鞋属于第一位消失的巡夜人。那位巡夜人被另一侧夺走身份后确实死亡，其他人此前为了保护自己而隐瞒了他的死讯。根据他们亲自验证过的规则，鞋不属于任何活着的住户，却会在被另一侧的人认领时从门口消失。" +
             "管理员一直把鞋留在公众视野中，用来确认门仍隔绝了两个世界。某晚，鞋在无人经过的情况下不见了，意味着隔门规则遭到突破。" +
             "他封住出口，不是因为有人偷鞋，而是出口正好是另一侧用来交换身份的门。四人必须先确认彼此的记忆和姓名，才能决定谁仍然属于这栋楼。"
         )
@@ -554,12 +557,16 @@ class TurtleSoupRoomTest {
                 "这栋楼的出入口有只对这里有效的特殊约定。",
                 "鞋的消失代表某个隔离规则已经失效。",
             )))
-            .put("boundaries", "这里的异世界规则仅限这栋虚构公寓，不能凭鞋消失断言某个人已经死亡。")
+            .put("boundaries", "这里的异世界规则仅限这栋虚构公寓，第一位巡夜人已死亡，不可推断其他人已经死亡。")
             .put("milestones", org.json.JSONArray(listOf(
                 "门外第五双鞋不属于四位常住居民",
                 "鞋的存在是异世界隔门是否安全的判据",
                 "鞋失踪意味着隔离被突破，封闭出口是为阻止身份交换",
             )))
+            .put("tone_audit", org.json.JSONObject()
+                .put("actual_death", true).put("death_is_core", true)
+                .put("death_fragment", "那位巡夜人被另一侧夺走身份后确实死亡")
+                .put("dark_truth", true).put("dark_fragment", "其他人此前为了保护自己而隐瞒了他的死讯"))
             .put("causal_audit", org.json.JSONObject()
                 .put("motivation", "管理员需要用鞋确认隔门安全，以保护楼内四名居民。")
                 .put("feasibility", "管理员有封闭出入口的权限，并且已知出入口与隔门重合。")
@@ -583,6 +590,17 @@ class TurtleSoupRoomTest {
         assertNull(SoupGeneration.parse(json, spec, listOf("第五双鞋的主人")))
         assertNull(SoupGeneration.parse(json.replace("鞋的消失代表", " "), spec,
             listOf("第五双鞋的主人")))
+        val noToneAudit = org.json.JSONObject(json).apply { remove("tone_audit") }.toString()
+        assertNull(SoupGeneration.parse(noToneAudit, spec, emptyList()))
+        val noDeath = org.json.JSONObject(json).apply {
+            getJSONObject("tone_audit").put("actual_death", false)
+                .put("death_is_core", false).put("death_fragment", "")
+        }.toString()
+        assertNull(SoupGeneration.parse(noDeath, spec, emptyList()))
+        val fakeProof = org.json.JSONObject(json).apply {
+            getJSONObject("tone_audit").put("death_fragment", "正文里根本不存在的死者")
+        }.toString()
+        assertNull(SoupGeneration.parse(fakeProof, spec, emptyList()))
         val noAudit = org.json.JSONObject(json).apply { remove("causal_audit") }.toString()
         assertNull("缺少因果审稿不能通过完整性检查", SoupGeneration.parse(noAudit, spec, emptyList()))
         val noClues = org.json.JSONObject(json).apply { remove("clue_proofs") }.toString()
