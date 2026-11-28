@@ -2176,7 +2176,7 @@ object ProactivePerceptionRuntime {
                 // multiple model-authored bubbles. Do not let steps/nextAction
                 // become a second private-message sender for this same input.
                 if (privateDialogue.isNotEmpty() && messageStimulus != null)
-                    chosen.withSinglePrivateInboundReply() else chosen
+                    chosen.withSinglePrivateInboundReply().withUnifiedPrivateGameInvite() else chosen
             }
         LuluRepositories.performance.recordTiming("P08a在线决定", 0,
             "trace=$turnTraceId;batch=${onlineRevision ?: "independent"};" +
@@ -3201,7 +3201,7 @@ object ProactivePerceptionRuntime {
         if (turnTraceId.isNotBlank() && tool in setOf("send_private_message", "send_group_message"))
             args.put("_turnTraceId", turnTraceId)
         if (tool in setOf("send_private_message", "send_group_message",
-                "send_private_sticker", "send_group_sticker") &&
+                "send_private_sticker", "send_group_sticker", "send_game_invite") &&
             responseEvidenceIds.isNotEmpty()) {
             args.put("_replyEvidenceIds", org.json.JSONArray(responseEvidenceIds.toList()))
         }
@@ -3892,6 +3892,48 @@ object ProactivePerceptionRuntime {
             bubbleDeliveryModes = modes,
             bubbleSpeechTracks = tracks,
         )
+    }
+
+    /** A chosen invite in ownActivity during an inbound private turn belongs
+     * to that same turn, rather than an eight-second independent worker.
+     * Keep the original model-selected game and metadata; do not infer it
+     * from speech, and keep mere consideration in the private mind. */
+    private fun Decision.withUnifiedPrivateGameInvite(): Decision {
+        val own = appraisal?.optJSONObject("ownActivity") ?: return this
+        if (own.optString("stage") != "decided" || own.optString("action") != "game_invite")
+            return this
+        val id = own.optString("gameId").trim().lowercase()
+        if (com.jiacimu.lulu.games.GameInvitationCatalog.title(id) == null) return this
+        val primaryGame = when {
+            action == Action.GAME_INVITE -> gameId
+            action == Action.TOOL && tool == "send_game_invite" -> toolArgs.optString("gameId")
+            else -> ""
+        }
+        val steps = org.json.JSONArray(sideActions?.toString() ?: "[]")
+        val hasExplicitInvite = primaryGame == id || (0 until steps.length()).any { index ->
+            val step = steps.optJSONObject(index)?.let(AutonomousActionWireProtocol::normalizeStep)
+            step?.optString("tool") == "send_game_invite" &&
+                step.optJSONObject("args")?.optString("gameId") == id
+        }
+        val hasPrivateReply = action == Action.MESSAGE ||
+            (action == Action.TOOL && tool == "send_private_message")
+        if (!hasExplicitInvite && !hasPrivateReply) return this
+        if (!hasExplicitInvite) {
+            val args = JSONObject().put("gameId", id).put("text", own.optString("text").take(240))
+            own.optJSONObject("expectation")?.let { args.put("expectation", it) }
+            own.optString("planId").takeIf(String::isNotBlank)?.let { args.put("planId", it) }
+            val step = JSONObject().put("tool", "send_game_invite").put("args", args)
+                .put("reason", own.optString("whyNow"))
+            for (field in listOf("motiveId", "motiveRef", "concernId", "experienceId")) {
+                own.optString(field).ifBlank { appraisal?.optString(field).orEmpty() }
+                    .takeIf(String::isNotBlank)?.let { step.put(field, it) }
+            }
+            steps.put(step)
+        }
+        // The explicit action remains auditable; prevent its mirrored private
+        // activity from enqueueing a second independent sender.
+        val updatedAppraisal = JSONObject(appraisal.toString()).apply { remove("ownActivity") }
+        return copy(appraisal = updatedAppraisal, sideActions = steps.takeIf { it.length() > 0 })
     }
 
     private fun Decision.withPresenceFallback(character: CharacterSettings): Decision {
