@@ -951,11 +951,30 @@ internal object CompanionActionRuntime {
                 val conversation = privateConversation(characterId, character.displayName)
                 // Commit actual authored bubbles in order, then the clean actionable card.
                 // Never fabricate an invitation sentence when the role chose none.
-                val deliveredIds = gameInvitationOutgoingContents(gameId, title, text).map { content ->
-                    MigratedDomainStores.chat.appendCharacterMessage(
-                        conversation.id, content, characterId,
-                    ).id
+                val targetUserIds = replyUserMessageIdsForDestination(
+                    conversation.id, characterId, replyEvidenceIds)
+                val watermark = if (targetUserIds.isNotEmpty())
+                    com.jiacimu.lulu.captureReplySourceWatermark(conversation.id, characterId, targetUserIds)
+                else null
+                require(targetUserIds.isEmpty() || watermark != null) { "游戏邀约所依据的用户消息已变化" }
+                val outgoing = gameInvitationOutgoingContents(gameId, title, text)
+                val batchId = UUID.randomUUID().toString()
+                val deliveredIds = mutableListOf<String>()
+                for ((index, content) in outgoing.withIndex()) {
+                    val delivered = MigratedDomainStores.chat.appendCharacterMessageIfSourceCurrent(
+                        conversation.id, content, characterId, null, batchId, false, "",
+                        sourceStillCurrent = { watermark == null || com.jiacimu.lulu.isReplySourceWatermarkCurrent(watermark) },
+                    ) ?: break
+                    deliveredIds += delivered.id
+                    // Only actual authored speech counts, never the bare invitation card.
+                    if (targetUserIds.isNotEmpty() && index == 0 && index < outgoing.lastIndex) {
+                        CompanionOnlineStore.acknowledgeDeliveredReply(
+                            characterId, conversation.id, targetUserIds)
+                    }
                 }
+                if (deliveredIds.size != outgoing.size)
+                    return@runCatching CompanionActionResult(false, "游戏邀约因原消息变化停止；保留已送达气泡",
+                        conversation.id, deliveredIds.lastOrNull().orEmpty(), deliveredMessageIds = deliveredIds)
                 CompanionActionResult(true, "已在私聊中发送《$title》游戏邀请",
                     conversation.id, deliveredIds.last(), deliveredMessageIds = deliveredIds)
             }
