@@ -423,6 +423,14 @@ private fun FastDurationTab(onClear: () -> Unit) {
                 }
                 if (firstBubble != null) FastMetric("整轮到首条气泡",
                     com.jiacimu.lulu.data.ChatTimingTrace.duration(firstBubble.durationMillis))
+                // Only join the exact trace, never infer queue latency from timestamps.
+                if (traceId.isNotBlank()) {
+                    for (stage in listOf("消息合并与编辑等待", "调度启动延迟", "角色执行队列")) {
+                        older.firstOrNull { it.traceId == traceId && it.stage == stage }?.let {
+                            FastMetric(stage, com.jiacimu.lulu.data.ChatTimingTrace.duration(it.durationMillis))
+                        }
+                    }
+                }
                 if (call.bodyBytes > 0L) FastMetric("请求体大小",
                     String.format(java.util.Locale.getDefault(), "%.1f KB", call.bodyBytes / 1024.0))
                 val httpAttempts = call.records.count { it.stage == "上传请求正文" }
