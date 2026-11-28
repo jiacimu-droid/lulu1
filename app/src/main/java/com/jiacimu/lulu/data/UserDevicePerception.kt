@@ -80,9 +80,11 @@ internal object UserDevicePerception {
         }.getOrDefault("暂时无法读取系统使用记录") else "未授权应用感知")
         val location = if (locationAllowed) readLocation(context, refreshLocation) { locationObservationAllowed(context, characterId) } else null
         val observedNow = maxOf(now, Instant.now())
+        val locationText = if (locationAllowed) locationContext(context, location, observedNow) else "未授权"
         val locationAllowedNow = locationObservationAllowed(context, characterId)
-        val locationText = if (locationAllowedNow) locationContext(context, location, observedNow) else "未授权"
         val validLocation = location?.takeIf { locationAllowedNow && LuluLocationProvider.valid(it, 120_000L) && it.time <= observedNow.toEpochMilli() }
+        val places = if (locationAllowedNow) PersonalPlacesStore.places(context) else emptyList()
+        val place = if (places.isEmpty()) null else PersonalPlacesStore.observe(places, validLocation, observedNow.toEpochMilli())
         val outcome = when {
             !locationAllowedNow -> "未授权"
             validLocation == null -> "无有效定位"
@@ -93,8 +95,15 @@ internal object UserDevicePerception {
             }
             else -> "已组装系统定位信息"
         }
-        recordLocationCheck(characterId, LocationReadCheck(observedNow, validLocation?.time, outcome))
-        appendLine("用户设备位置：$locationText")
+        val placeCheck = when (place?.status) {
+            PersonalPlace.Status.Matched -> " · 已识别常用地点"
+            PersonalPlace.Status.Outside -> " · 在常用地点范围外"
+            PersonalPlace.Status.Uncertain -> " · 常用地点待确认"
+            else -> ""
+        }
+        recordLocationCheck(characterId, LocationReadCheck(observedNow, validLocation?.time, outcome + placeCheck))
+        appendLine("用户设备位置：${if (locationAllowedNow) locationText else "未授权"}")
+        place?.let { appendLine(it.render(places)) }
         HomeLocationAwareness.context(context, characterId, observedNow).takeIf(String::isNotBlank)?.let(::appendLine)
         situationContext(context, characterId, observedNow, isScreenInteractive, appObservation, location)
             .takeIf(String::isNotBlank)?.let(::appendLine)
@@ -331,7 +340,8 @@ internal object UserDevicePerception {
         positionLock.withLock {
             if (!allowed() || !LuluLocationProvider.systemEnabled(context)) return@withLock null
             val cached = LuluLocationProvider.bestSystemLocation(context)
-            if (!refresh && cached != null && LuluLocationProvider.ageMillis(cached) < 90_000L) return@withLock cached
+            val reuseFor = if (PersonalPlacesStore.places(context).isEmpty()) 90_000L else 60_000L
+            if (!refresh && cached != null && LuluLocationProvider.ageMillis(cached) < reuseFor) return@withLock cached
             val now = android.os.SystemClock.elapsedRealtime()
             if (!refresh && lastPositionAttempt > 0L && now - lastPositionAttempt in 0L until 30_000L) return@withLock cached
             lastPositionAttempt = now
