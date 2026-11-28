@@ -113,6 +113,9 @@ internal object Live2DAssets {
     private fun ensureWolfMotionPack(context: Context, settings: File) {
         val directory = settings.parentFile ?: return
         val refs = JSONObject(settings.readText()).getJSONObject("FileReferences")
+        // A self-contained imported skin owns its registered motion group. Never
+        // append the APK fallback pack to that group or replace its authored files.
+        if ((refs.optJSONObject("Motions")?.optJSONArray("LuluWolf")?.length() ?: 0) > 0) return
         val displayInfo = refs.optString("DisplayInfo")
         if (!displayInfo.endsWith(".cdi3.json")) return
         val info = File(directory, displayInfo).canonicalFile
