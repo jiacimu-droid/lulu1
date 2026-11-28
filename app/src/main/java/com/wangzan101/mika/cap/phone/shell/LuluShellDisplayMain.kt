@@ -21,6 +21,7 @@ import com.jiacimu.lulu.system.LuluMikaFrameMath
 import com.jiacimu.lulu.system.LuluShoppingLinkShare
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
+import java.lang.reflect.InvocationTargetException
 import java.util.Base64
 import java.util.concurrent.TimeUnit
 
@@ -37,6 +38,7 @@ object LuluShellDisplayMain {
     private const val ALWAYS_UNLOCKED = 1 shl 12
     private const val OWN_FOCUS = 1 shl 14
     private const val NO_FOCUS_STEAL = 1 shl 16
+    private const val DISPLAY_IME_POLICY_LOCAL = 0
     private const val TOUCH = 1 shl 6
     private const val OWN_CONTENT = 1 shl 3
     private const val PUBLIC = 1
@@ -52,9 +54,7 @@ object LuluShellDisplayMain {
         val packageName: String, val previousTimestamp: Long, val startedAt: Long, val merchantOnly: Boolean,
     )
     private var pendingMerchantCopy: PendingMerchantCopy? = null
-    // Mika sets DISPLAY_IME_POLICY_LOCAL when the separate display is born.
-    // Without this, the keyboard may appear on the owner's screen instead
-    // of the virtual one even though FLAG_OWN_FOCUS was granted.
+    // A separate display must read back LOCAL before WeChat can request a keyboard there.
     private var localImeConfigured = false
     private var wechatImeDisplay = false
     // Never feed a pre-action ImageReader buffer back to the character as
@@ -125,15 +125,22 @@ object LuluShellDisplayMain {
             TRUSTED or OWN_GROUP or ALWAYS_UNLOCKED or OWN_FOCUS or
             (if (allowWechatIme) 0 else NO_FOCUS_STEAL)
 
+    // The binder implementation is a private AIDL Proxy. Look up the methods
+    // on the service interface so Java can dispatch them to that implementation.
+    internal fun configureLocalImePolicy(windowManager: Any, serviceInterface: Class<*>, displayId: Int): Int {
+        serviceInterface.getMethod("setDisplayImePolicy", Int::class.java, Int::class.java)
+            .invoke(windowManager, displayId, DISPLAY_IME_POLICY_LOCAL)
+        return serviceInterface.getMethod("getDisplayImePolicy", Int::class.java)
+            .invoke(windowManager, displayId) as Int
+    }
+
     @SuppressLint("PrivateApi")
-    private fun setLocalImePolicy(displayId: Int): Boolean = runCatching {
-        val wm = Class.forName("android.view.WindowManagerGlobal")
-            .getMethod("getWindowManagerService").invoke(null)!!
-        // WindowManager.DISPLAY_IME_POLICY_LOCAL = 0.
-        wm.javaClass.getMethod("setDisplayImePolicy", Int::class.java, Int::class.java)
-            .invoke(wm, displayId, 0)
-        true
-    }.getOrDefault(false)
+    private fun localImePolicy(displayId: Int): Result<Int> = runCatching {
+        val serviceGetter = Class.forName("android.view.WindowManagerGlobal")
+            .getMethod("getWindowManagerService")
+        val windowManager = checkNotNull(serviceGetter.invoke(null)) { "系统窗口服务不可用" }
+        configureLocalImePolicy(windowManager, serviceGetter.returnType, displayId)
+    }
 
     private fun execute(dm: DisplayManager, cmd: JSONObject): JSONObject {
         val action = cmd.optString("action")
@@ -165,37 +172,45 @@ object LuluShellDisplayMain {
                     img.close()
                     throw IllegalStateException("系统不支持可信独立焦点虚拟屏，禁止退回主屏", e)
                 }
-                check(disp.display.displayId > 0) {
-                    disp.release()
-                    img.close()
-                    "virtual display id must not be 0"
-                }
-                // Mika's self-check reads the REAL Display flags. Requesting
-                // OWN_FOCUS in createVirtualDisplay is not proof Android
-                // granted it; some OEMs silently drop that capability.
-                val ownFocusDisplayFlag = runCatching {
-                    Display::class.java.getField("FLAG_OWN_FOCUS").getInt(null)
-                }.getOrDefault(1 shl 11)
-                if (disp.display.flags and ownFocusDisplayFlag == 0) {
-                    val observedFlags = disp.display.flags
-                    disp.release()
-                    img.close()
-                    error("系统未授予后台屏独立焦点（displayFlags=$observedFlags）；拒绝抢占主人主屏")
-                }
-                // Equivalent to Mika ShellService.createVirtualDisplay().
-                // The virtual phone owns its IME; keyboard/focus must never
-                // spill onto the owner's physical display.
-                localImeConfigured = setLocalImePolicy(disp.display.displayId)
-                // AOSP: STEAL_TOP_FOCUS_DISABLED also disables all IMEs on this display.
-                // In the temporary mode require real flags and a local IME policy;
-                // never fall back to a keyboard on display 0.
-                val noTopFocusFlag = runCatching {
-                    Display::class.java.getField("FLAG_STEAL_TOP_FOCUS_DISABLED").getInt(null)
-                }.getOrDefault(1 shl 12)
-                if (allowWechatIme && (!localImeConfigured || disp.display.flags and noTopFocusFlag != 0)) {
-                    disp.release()
-                    img.close()
-                    error("系统没有授予独立微信屏本地输入法焦点")
+                try {
+                    val display = disp.display
+                    check(display.displayId > 0) { "virtual display id must not be 0" }
+                    val observedFlags = display.flags
+                    // Read the granted display flags, not the creation flags.
+                    val ownFocusDisplayFlag = runCatching {
+                        Display::class.java.getField("FLAG_OWN_FOCUS").getInt(null)
+                    }.getOrDefault(1 shl 11)
+                    check(observedFlags and ownFocusDisplayFlag != 0) {
+                        "系统未授予后台屏独立焦点（displayFlags=$observedFlags）"
+                    }
+                    if (allowWechatIme) {
+                        // AOSP disables the keyboard on displays barred from top focus.
+                        val noTopFocusFlag = runCatching {
+                            Display::class.java.getField("FLAG_STEAL_TOP_FOCUS_DISABLED").getInt(null)
+                        }.getOrDefault(1 shl 12)
+                        check(observedFlags and noTopFocusFlag == 0) {
+                            "系统仍禁止微信临时屏取得顶层焦点（displayFlags=$observedFlags）"
+                        }
+                    }
+                    val policy = localImePolicy(display.displayId)
+                    if (allowWechatIme) {
+                        val actualPolicy = policy.getOrElse { failure ->
+                            val cause = (failure as? InvocationTargetException)?.targetException ?: failure
+                            val reason = cause.message.orEmpty().take(75)
+                            error("微信临时屏输入法策略调用失败（displayFlags=$observedFlags，${cause.javaClass.simpleName}：$reason）")
+                        }
+                        check(actualPolicy == DISPLAY_IME_POLICY_LOCAL) {
+                            "微信临时屏输入法策略未生效（displayFlags=$observedFlags，imePolicy=$actualPolicy）"
+                        }
+                    }
+                    localImeConfigured = policy.getOrNull() == DISPLAY_IME_POLICY_LOCAL
+                } catch (failure: Exception) {
+                    try {
+                        disp.release()
+                    } finally {
+                        img.close()
+                    }
+                    throw failure
                 }
                 wechatImeDisplay = allowWechatIme
                 frameGeometry = geometry
@@ -210,7 +225,8 @@ object LuluShellDisplayMain {
                 .put("captureHeight", captureSize(frameGeometry).second)
                 .put("ownFocus", true)
                 .put("ownFocusVerifiedByDisplayFlags", true)
-                .put("localImePolicyRequested", localImeConfigured)
+                .put("localImePolicyVerified", localImeConfigured)
+                .put("displayFlags", virtual!!.display.flags)
                 .put("wechatImeDisplay", wechatImeDisplay)
         }
         val id = virtual?.display?.displayId ?: error("start virtual display first")

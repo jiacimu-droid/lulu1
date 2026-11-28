@@ -1,12 +1,50 @@
 package com.jiacimu.lulu.system
 
 import com.wangzan101.mika.cap.phone.shell.LuluShellDisplayMain
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Android's am can print an error even with exit code 0. */
 class LuluShellDisplayCommandTest {
+    interface WindowManagerService {
+        fun setDisplayImePolicy(displayId: Int, policy: Int)
+        fun getDisplayImePolicy(displayId: Int): Int
+    }
+
+    private class WindowManagerProxy(private val acceptsPolicy: Boolean) : WindowManagerService {
+        var writtenDisplay = -1
+        var readDisplay = -1
+        private var policy = 1
+
+        override fun setDisplayImePolicy(displayId: Int, policy: Int) {
+            writtenDisplay = displayId
+            if (acceptsPolicy) this.policy = policy
+        }
+
+        override fun getDisplayImePolicy(displayId: Int): Int {
+            readDisplay = displayId
+            return policy
+        }
+    }
+
+    @Test fun localImePolicyDispatchesThroughWindowManagerInterfaceAndReadsItBack() {
+        val proxy = WindowManagerProxy(acceptsPolicy = true)
+        assertEquals(0, LuluShellDisplayMain.configureLocalImePolicy(
+            proxy, WindowManagerService::class.java, 43))
+        assertEquals(43, proxy.writtenDisplay)
+        assertEquals(43, proxy.readDisplay)
+    }
+
+    @Test fun localImePolicyReportsSystemReadbackWhenSetHasNoEffect() {
+        val proxy = WindowManagerProxy(acceptsPolicy = false)
+        assertEquals(1, LuluShellDisplayMain.configureLocalImePolicy(
+            proxy, WindowManagerService::class.java, 43))
+        assertEquals(43, proxy.writtenDisplay)
+        assertEquals(43, proxy.readDisplay)
+    }
+
     @Test fun onlyExplicitWechatImeModeRemovesNoTopFocusFlag() {
         val normal = LuluShellDisplayMain.flags()
         val temporary = LuluShellDisplayMain.flags(true)
