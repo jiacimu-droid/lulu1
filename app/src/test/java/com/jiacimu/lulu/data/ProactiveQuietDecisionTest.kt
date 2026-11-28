@@ -567,6 +567,39 @@ class ProactiveQuietDecisionTest {
         assertFalse(after.toString().contains("send_private_message"))
     }
 
+    @Test fun inboundGameActivityUsesOneExecutorWithoutChangingChatBubbles() {
+        val raw = """{
+            "action":"message","bubbles":["好呀","进来挑一碗，我陪你盘"],
+            "appraisal":{"responseAim":"陪她玩","ownActivity":{"stage":"decided","action":"game_invite",
+                "gameId":"turtle_soup","text":"汤端上桌了","whyNow":"想和她一起玩"}}
+        }"""
+        val normalize = ProactivePerceptionRuntime::class.java.declaredMethods.first {
+            it.name == "withUnifiedPrivateGameInvite" && it.parameterCount == 1
+        }.apply { isAccessible = true }
+        fun normalized(raw: String) = normalize.invoke(ProactivePerceptionRuntime, parse(raw)!!)!!
+        fun field(result: Any, name: String): Any? =
+            result.javaClass.getDeclaredField(name).apply { isAccessible = true }.get(result)
+        val chosen = normalized(raw)
+        assertEquals(listOf("好呀", "进来挑一碗，我陪你盘"),
+            com.jiacimu.lulu.semanticReplyBubbles(field(chosen, "text") as String))
+        val appraisal = field(chosen, "appraisal") as org.json.JSONObject
+        assertFalse(appraisal.has("ownActivity"))
+        assertEquals("陪她玩", appraisal.optString("responseAim"))
+        val steps = field(chosen, "sideActions") as org.json.JSONArray
+        assertEquals(1, steps.length())
+        assertEquals("send_game_invite", steps.getJSONObject(0).optString("tool"))
+        assertEquals("turtle_soup", steps.getJSONObject(0).getJSONObject("args").optString("gameId"))
+        assertEquals("想和她一起玩", steps.getJSONObject(0).optString("reason"))
+        val mirrored = normalized(raw.replace(
+            """"appraisal":""",
+            """"steps":[{"tool":"send_game_invite","args":{"gameId":"turtle_soup"}}],"appraisal":"""))
+        assertEquals(1, (field(mirrored, "sideActions") as org.json.JSONArray).length())
+        assertFalse((field(mirrored, "appraisal") as org.json.JSONObject).has("ownActivity"))
+        val considering = normalized(raw.replace("decided", "considering"))
+        assertTrue((field(considering, "appraisal") as org.json.JSONObject).has("ownActivity"))
+        assertNull(field(considering, "sideActions"))
+    }
+
     @Test fun partialAutonomousJsonKeepsCompletedBubblesWithoutInventingAnotherReply() {
         val incomplete = """{"action":"message","bubbles":["刚学完？","过来让我抱抱。"],"innerLife":{"unfinished":"""
         val recovered = AutonomousDecisionRecovery.completedPrivateMessage(incomplete)
