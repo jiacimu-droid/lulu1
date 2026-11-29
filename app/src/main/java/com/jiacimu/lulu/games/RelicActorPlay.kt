@@ -417,7 +417,17 @@ internal object RelicActorPlay {
                 val prior = ToolDecision.actorPrior(role.persona,
                     CharacterProfileSchema.fields.filterNot { it.key in setOf("typing", "dialogueExamples") }
                         .map { it.label to profile.optString(it.key) },
-                    CharacterSocialRelationship.promptSection(id))
+                    CharacterSocialRelationship.promptSection(id),
+                    com.jiacimu.lulu.data.CharacterIdentityStore.get(id))
+                // Reuse evidence-checked core memories and actual recent dialogue;
+                // no vector recall or full-world expansion on the tactical path.
+                val core = com.jiacimu.lulu.data.CoreMemoryDelivery.active(id)
+                prior.put("coreMemories",
+                    com.jiacimu.lulu.data.CoreMemoryDelivery.render(core).take(12000))
+                val presence = com.jiacimu.lulu.data.CompanionPresenceStore.current(id)
+                prior.put("lastRecordedPresence", presence?.let {
+                    "记录时刻=${it.updatedAt}；心情=${it.mood.take(100)}；状态=${it.statusText.take(120)}；当时心声=${it.innerThought.take(380)}"
+                }.orEmpty())
                 val scene = JSONObject(facts(tacticalState, id, heard))
                 // Only the current expedition, actual recent conversation and
                 // compact identity are needed; never run broad memory retrieval.
@@ -428,7 +438,7 @@ internal object RelicActorPlay {
                 }.map { cell -> JSONObject().put("x",cell % s.w).put("y",cell / s.w)
                     .put("tile",s.tiles[cell]) }.toList()))
                 val input = JSONObject().put("actor", prior).put("scene", scene)
-                    .put("rule", "你是当前角色本人；从现有合法选项中选一个当下最想实际采取的战术行动。只凭实际现场、近期对话、个人性格和当前计划判断。有可探索的路线、可搜寻的宝箱或需要支援时，像正在玩的队友那样持续行动；可以主动走动、找路、打怪，不必等待玩家先动。只有确实想等候、留守、观察或保持原计划时才选择观察。避免无意义来回走。不能替玩家操作，也不能预言成功。")
+                    .put("rule", "你是当前角色本人；从现有合法选项中选一个当下最想实际采取的战术行动。结合本人身份、关系、核心记忆、实际现场、近期对话、个人性格和当前计划判断。玩家刚说的话是优先观察，不是无条件命令；如果是协作请求，优先判断是否实际响应及适合的行动，若只是闲聊则无需因此改变路线。有可探索的路线、可搜寻的宝箱或需要支援时，像正在玩的队友那样持续行动；可以主动走动、找路、打怪，不必等待玩家先动。只有确实想等候、留守、观察或保持原计划时才选择观察。避免无意义来回走。不能替玩家操作，也不能预言成功。")
                 val questions = JSONObject()
                 options.forEachIndexed { index, option ->
                     questions.put("action_$index", JSONObject().put("type", "noul")
@@ -484,9 +494,12 @@ internal object RelicActorPlay {
             }
         }
 
-    suspend fun decide(s: RelicRun,id: String,heard: String, dialogueOnly: Boolean = false, tacticalOnly: Boolean = false): Result<IslandActorChoice> =
-        LuluAiServices.gateway.generate(characterId=id,facts=facts(s,id,heard),
-            instruction=if(dialogueOnly) """你正在和玩家一起摸金。战术选择已由本人的轻量游戏决策独立处理；根据最新现场、实际行动回执和玩家原话自然交流。不能编造已做的事，也不必每次说话。只输出 JSON：{"actionId":"none","speech":"想说的话，可为空"}。""" else if(tacticalOnly) """你和玩家合作摸金。根据真实局势和本人性格选择一个合法战术动作。你可以独立探索、开箱、打怪、支援或等待，不需要玩家先动。只输出 JSON：{"actionId":"options中的id","speech":""}。自然聊天由独立交流通道处理。""" else """你和玩家合作摸金。目标是发现宝物、带着实物汇合撤离。只根据已探索区域、队友近况、背包与风险决定分工，记住留给队友的箱子。currentCoopPlan 是自己选的持续计划，改计划即刻生效，行走、救援、交付和撤离要等实际回执。
+    suspend fun decide(s: RelicRun,id: String,heard: String, dialogueOnly: Boolean = false, tacticalOnly: Boolean = false,
+                       actionHandoff: String = ""): Result<IslandActorChoice> =
+        LuluAiServices.gateway.generate(characterId=id,facts=if (actionHandoff.isBlank())
+            facts(s,id,heard) else JSONObject(facts(s,id,heard))
+                .put("actualActionHandoff",actionHandoff).toString(),
+            instruction=if(dialogueOnly) """你正在和玩家一起摸金。战术选择已由本人的轻量游戏决策独立处理；根据最新现场、actualActionHandoff 实际行动回执和玩家原话自然交流。行动与说话并行，现场是生成开始时的观察，不要把还未完成的行程说成已到达。若用户只是聊天，可以不谈战术；也不必每次说话。只输出 JSON：{"actionId":"none","speech":"想说的话，可为空"}。""" else if(tacticalOnly) """你和玩家合作摸金。根据真实局势和本人性格选择一个合法战术动作。你可以独立探索、开箱、打怪、支援或等待，不需要玩家先动。只输出 JSON：{"actionId":"options中的id","speech":""}。自然聊天由独立交流通道处理。""" else """你和玩家合作摸金。目标是发现宝物、带着实物汇合撤离。只根据已探索区域、队友近况、背包与风险决定分工，记住留给队友的箱子。currentCoopPlan 是自己选的持续计划，改计划即刻生效，行走、救援、交付和撤离要等实际回执。
 从 options 的 id 和含义中选择。玩家安静时仍可主动行动；刚听见的话、先前打算或新的发现都可以让你改主意。想说话就用自己的口吻，可以沉默。
 只输出JSON：{"actionId":"options中的id","speech":"愿意说出口的话；沉默则为空字符串"}。实际执行结果由游戏返回。""",
             source="游戏 · 迷雾摸金自主同行",title="摸金伙伴自主决策",usage=ModelUsage.Game,
