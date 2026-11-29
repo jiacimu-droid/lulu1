@@ -17,7 +17,7 @@ internal object LuluVirtualTextInputPolicy {
 
     fun mayReopenWechatForIme(packageName: String, action: String, alreadyEnabled: Boolean,
         errorCode: String, inputAttempted: Boolean, sendAttempted: Boolean,
-    ): Boolean = packageName == "com.tencent.mm" && action in setOf("type", "send_chat_message") &&
+    ): Boolean = packageName == "com.tencent.mm" && action in setOf("type", "search", "send_chat_message") &&
         !alreadyEnabled && errorCode == WECHAT_INPUT_ROUTE_UNAVAILABLE && !inputAttempted && !sendAttempted
 
     // android.view.Display flags, as returned by Display.getFlags().
@@ -33,6 +33,9 @@ internal object LuluVirtualTextInputPolicy {
     /** Reject passwords, PINs and unknown editor types. */
     fun safeConnectionTextType(inputType: Int): Boolean =
         (inputType and 0x0f) == 1 && (inputType and 0xff0) in setOf(0x00, 0x40, 0x50, 0xb0)
+
+    fun connectionContainsExactText(surrounding: CharSequence, offset: Int, expected: String): Boolean =
+        offset == 0 && expected.contentEquals(surrounding)
 
     fun inputPointSafe(x: Int, y: Int, imeTopPermille: Int?): Boolean =
         x in 15..985 && y in 35..990 &&

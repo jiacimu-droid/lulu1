@@ -1082,9 +1082,11 @@ internal object LuluBackgroundPhoneSession {
         val connection = withContext(Dispatchers.Main) {
             LuluAccessibilityService.tryVirtualInputConnection(id, packageName, pasteWindow, text, authorized)
         }
-        if (connection.optBoolean("inputAttempted")) {
-            if (connection.optBoolean("inputDispatched") && draftMatches())
+        if (connection.optBoolean("inputAttempted") || connection.optBoolean("inputTextReadbackVerified")) {
+            if (!connection.optBoolean("inputTextReadbackVerified") &&
+                connection.optBoolean("inputDispatched") && draftMatches())
                 connection.put("inputTextReadbackVerified", true).put("inputVerification", "match")
+                    .put("errorCode", "").put("verification", "已从当前输入框读回完整文字")
             return connection.withFocusAttempt()
         }
         if (!authorized() || windowIdentity() != pasteWindow || humanOnlyPage(id, packageName) != null)
@@ -1235,7 +1237,7 @@ internal object LuluBackgroundPhoneSession {
      * boundary rechecks the actual target; only the final screen is captured. */
     private suspend fun search(
         context: Context, id: Int, packageName: String, characterId: String,
-        unreadAtStart: Set<String>, text: String,
+        unreadAtStart: Set<String>, text: String, authorized: () -> Boolean,
     ): SearchDispatch {
         suspend fun interruption(): JSONObject? {
             if (ownerHasPaused(context) || !LuluRolePhoneAuthorization.isGranted(context, characterId) ||
@@ -1263,8 +1265,46 @@ internal object LuluBackgroundPhoneSession {
             LuluAccessibilityService.hasFocusedVirtualSearchEditor(id, packageName) ||
                 LuluAccessibilityService.focusUniqueVirtualSearchEditor(id, packageName)
         }
-        if (!focused) return SearchDispatch(stopped("focus_unverified",
-            "未找到可核实的唯一搜索框。请根据后台控件打开搜索入口，未输入或提交。"))
+        val wechat = packageName == LuluVirtualChatSendPolicy.WECHAT
+        val wechatNeedsIme = wechat && (!focused || withContext(Dispatchers.Main) {
+            !LuluAccessibilityService.virtualSearchFieldStatus(id, packageName)
+                .optBoolean("searchEditorSupportsSetText")
+        })
+        if (!focused || wechatNeedsIme) {
+            if (!wechat)
+                return SearchDispatch(stopped("focus_unverified",
+                    "未找到可核实的唯一搜索框。请打开搜索入口，未输入或提交。"))
+            blockedWechatIme(id, packageName)?.let {
+                return SearchDispatch(it.put("searchStage", "before_focus"))
+            }
+            val window = withContext(Dispatchers.Main) {
+                LuluAccessibilityService.virtualChatWindowIdentity(id, packageName)
+            }
+            interruption()?.let { return SearchDispatch(it.put("searchStage", "before_input")) }
+            if (window.isBlank() || !command(JSONObject().put("action", "prepare_type")).optBoolean("accepted"))
+                return SearchDispatch(stopped("input_unverified", "搜索输入前的独立屏画面未核实，未输入。"))
+            var beforeSubmit: String? = null
+            val input = withContext(Dispatchers.Main) {
+                LuluAccessibilityService.tryVirtualInputConnection(id, packageName, window, text, authorized,
+                    searchOnly = true, beforeSearchSubmit = {
+                        if (interruption() != null) false else {
+                            beforeSubmit = LuluAccessibilityService.virtualUiSnapshot(id, packageName)
+                                .optString("fingerprint")
+                            true
+                        }
+                    })
+            }
+            val submitted = input.optBoolean("searchSubmitted")
+            val verified = input.optBoolean("inputTextReadbackVerified")
+            val stage = when {
+                submitted -> "submitted"
+                verified -> "submit_rejected"
+                input.optBoolean("inputAttempted") -> "input_unverified"
+                else -> "focus_unverified"
+            }
+            return SearchDispatch(input.put("searchStage", stage)
+                .put("searchInputVerifiedBeforeSubmit", verified), beforeSubmit)
+        }
 
         interruption()?.let { return SearchDispatch(it.put("searchStage", "before_input")) }
         val typed = typeSearchText(id, packageName, text)
@@ -1314,6 +1354,7 @@ internal object LuluBackgroundPhoneSession {
         return put("searchStage", applied.optString("searchStage"))
             .put("searchInputVerifiedBeforeSubmit", applied.optBoolean("searchInputVerifiedBeforeSubmit"))
             .put("searchSubmitted", applied.optBoolean("searchSubmitted"))
+            .attachTextInputReceipt(applied)
             .also { result ->
                 applied.optString("errorCode").takeIf(String::isNotBlank)
                     ?.let { result.put("errorCode", it) }
@@ -1906,11 +1947,16 @@ internal object LuluBackgroundPhoneSession {
                 if (!ownedFrame(frame) || frame.optBoolean("actionFrameUnverified") || !sameWindow())
                     return null
                 val image = frame.optString("imageDataUrl")
+                suspend fun keyboardTop() = withContext(Dispatchers.Main) {
+                    LuluAccessibilityService.virtualChatImeTopPermille(id, activeApp)
+                }
+                val imeTop = keyboardTop()
                 composerLocationCheck = "composer_or_recipient_not_recognized"
-                val point = LuluVirtualChatTitleOcr.findTextComposer(image, recipient) ?: return null
+                val point = LuluVirtualChatTitleOcr.findTextComposer(image, recipient, imeTop) ?: return null
                 composerLocationCheck = "composer_position_changed_before_tap"
                 val current = command(JSONObject().put("action", "observe"))
-                if (!ownedFrame(current) || current.optBoolean("actionFrameUnverified") || !sameWindow())
+                if (!ownedFrame(current) || current.optBoolean("actionFrameUnverified") ||
+                    !sameWindow() || keyboardTop() != imeTop)
                     return null
                 val currentImage = current.optString("imageDataUrl")
                 if (!withContext(Dispatchers.Default) {
@@ -1933,7 +1979,7 @@ internal object LuluBackgroundPhoneSession {
                 shellMerchantCopyPrepared = marker?.optBoolean("accepted") == true
             }
             val preInputTreeRecovery = if (activeApp == LuluVirtualChatSendPolicy.WECHAT &&
-                (action == "type" || action == "send_chat_message")) withContext(Dispatchers.Main) {
+                action in setOf("type", "search", "send_chat_message")) withContext(Dispatchers.Main) {
                 if (stillAuthorized()) LuluAccessibilityService.recoverEmptyWeChatRoot(id, activeApp)
                 else null
             } else null
@@ -2082,7 +2128,7 @@ internal object LuluBackgroundPhoneSession {
                         check(command(JSONObject().put("action", "prepare_type")).optBoolean("accepted")) {
                             "无法建立后台屏文字输入的画面核验屏障"
                         }
-                        withContext(Dispatchers.Main) {
+                        val typed = withContext(Dispatchers.Main) {
                             if (args.has("editorRef")) {
                                 val fingerprint = lastObservedUi?.fingerprint.orEmpty()
                                 lastObservedUi = null
@@ -2092,6 +2138,17 @@ internal object LuluBackgroundPhoneSession {
                                 LuluAccessibilityService.typeFocusedVirtualEditor(id, activeApp, value)
                             else JSONObject().put("accepted", false).put("errorCode", "virtual_input_target_unverified")
                         }
+                        if (activeApp == LuluVirtualChatSendPolicy.WECHAT && !args.has("editorRef") &&
+                            typed.optString("errorCode") in setOf("virtual_input_focused_editor_missing",
+                                "virtual_input_set_text_unavailable")) {
+                            withContext(Dispatchers.Main) {
+                                val window = LuluAccessibilityService.virtualChatWindowIdentity(id, activeApp)
+                                val input = LuluAccessibilityService.tryVirtualInputConnection(
+                                    id, activeApp, window, value, ::stillAuthorized, searchOnly = true)
+                                if (input.optBoolean("accepted") || input.optBoolean("inputAttempted")) input
+                                else typed.put("inputConnectionBlocker", input.optString("errorCode"))
+                            }
+                        } else typed
                     }
                 }
                 LuluVirtualCommentPolicy.ACTION -> {
@@ -2170,12 +2227,14 @@ internal object LuluBackgroundPhoneSession {
                     else if (!alreadyText && activeApp == LuluVirtualChatSendPolicy.WECHAT)
                         locateVisualComposer(recipient)
                     else null
-                    val sendReceipt = if (composer != null) {
+                    suspend fun sendFromVisualComposer(point: LuluVisualChatDraftPolicy.ComposerPoint) =
                         visualWeChatSend(
-                            id, activeApp, recipient, message, composer.x, composer.y,
+                            id, activeApp, recipient, message, point.x, point.y,
                             ::stillAuthorized, ::captureChatTitleFrame,
-                            verifyComposer = { verifyVisualComposer(composer.x, composer.y, recipient) },
+                            verifyComposer = { verifyVisualComposer(point.x, point.y, recipient) },
                         )
+                    val sendReceipt = if (composer != null) {
+                        sendFromVisualComposer(composer)
                     } else {
                     var toggleClicked = false
                     var switchFailure: JSONObject? = null
@@ -2208,10 +2267,19 @@ internal object LuluBackgroundPhoneSession {
                         } else false
                     }
                     if (!editorReady) {
+                        val visualComposer = if (toggleClicked && stillAuthorized())
+                            locateVisualComposer(recipient) else null
                         val failure = switchFailure ?: JSONObject()
-                        if (toggleClicked) failure.put("errorCode", "chat_text_mode_unverified")
-                            .put("verification", "已尝试切换键盘，但还没有出现可写的微信文字框")
-                        failure.put("accepted", false).put("messageSendClicked", false)
+                        val draftResult = when {
+                            visualComposer != null -> sendFromVisualComposer(visualComposer)
+                            failure.optBoolean("chatRecipientVerified") -> blockedWechatIme(id, activeApp) ?: failure
+                            else -> failure
+                        }
+                        if (draftResult === failure && toggleClicked)
+                            failure.put("errorCode", "chat_text_mode_unverified")
+                                .put("verification", "已尝试切换文字模式，仍未核实输入框。请按新画面选文字栏中央，未输入或发送")
+                        if (visualComposer == null) draftResult.put("accepted", false).put("messageSendClicked", false)
+                        draftResult
                             .put("inputModeSwitchClicked", toggleClicked)
                     } else {
                         // Even when the toggle was not accepted, a late
@@ -2245,14 +2313,15 @@ internal object LuluBackgroundPhoneSession {
                     }
                     sendReceipt.put("composerLocationCheck", composerLocationCheck)
                 }
-                "search" -> search(context, id, activeApp, characterId, unreadAtStart, args.getString("text"))
+                "search" -> search(context, id, activeApp, characterId, unreadAtStart, args.getString("text"),
+                    ::stillAuthorized)
                     .let { dispatch ->
                         beforeUiFingerprint = dispatch.beforeSubmitTree.orEmpty()
                         dispatch.receipt
                     }
                 else -> command(request)
             }
-            if (action == "type" || action == "send_chat_message") {
+            if (action in setOf("type", "search", "send_chat_message")) {
                 if (preInputTreeRecovery != null) applied?.put("preInputTreeRecovery", preInputTreeRecovery)
                 receipts.textReceipt = applied
                 if (applied != null && LuluVirtualTextInputPolicy.mayReopenWechatForIme(

@@ -12,6 +12,14 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [34])
 class LuluVirtualTextInputPolicyTest {
+    @Test fun connectionReadbackRequiresTheWholeEditorTextFromOffsetZero() {
+        val policy = LuluVirtualTextInputPolicy
+        assertTrue(policy.connectionContainsExactText(StringBuilder("文件传输助手"), 0, "文件传输助手"))
+        assertFalse(policy.connectionContainsExactText("文", 0, "文件传输助手"))
+        assertFalse(policy.connectionContainsExactText("文件传输助手", 4, "文件传输助手"))
+        assertFalse(policy.connectionContainsExactText("文件传输助手群", 0, "文件传输助手"))
+    }
+
     @Test fun emptyWechatTreeOnAnImeSuppressedDisplayEndsOnlyThatUnusableRoute() {
         val isolatedFocus = 1 shl 11
         val noTopFocus = 1 shl 12
