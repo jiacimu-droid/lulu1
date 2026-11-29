@@ -12,6 +12,22 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [34])
 class LuluVirtualTextInputPolicyTest {
+    @Test fun newlyOpenedLocalKeyboardAllowsOnlyAConnectionProbeForWechatFooter() {
+        fun allowed(pkg: String = "com.tencent.mm", x: Int = 450, y: Int = 968,
+            before: Boolean = false, after: Boolean = true, tapped: Boolean = true,
+            selected: Boolean = false,
+        ) = LuluVirtualTextInputPolicy.mayProbeWechatComposerConnection(
+            pkg, x, y, before, after, tapped, selected)
+        assertTrue(allowed())
+        assertFalse(allowed(before = true))
+        assertFalse(allowed(after = false))
+        assertFalse(allowed(tapped = false))
+        assertFalse(allowed(selected = true))
+        assertFalse(allowed(x = 920))
+        assertFalse(allowed(y = 100))
+        assertFalse(allowed(pkg = "com.example.notes"))
+    }
+
     @Test fun connectionReadbackRequiresTheWholeEditorTextFromOffsetZero() {
         val policy = LuluVirtualTextInputPolicy
         assertTrue(policy.connectionContainsExactText(StringBuilder("文件传输助手"), 0, "文件传输助手"))
