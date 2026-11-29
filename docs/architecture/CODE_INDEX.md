@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`6aaa7801e4d0f0f1afe6f11cdfb26f95e0035e77`
+- 基准提交：`e09132830bb380b0b68cdb6e4c7b03702d1dd7f6`
 - 分支：`main`
 - 已索引文件：1556
-- 已索引代码/文本行：336071
+- 已索引代码/文本行：336119
 - 已发现符号：5054
 
 | 文件 | 行数 | 符号数 |
@@ -269,7 +269,7 @@
 | `app/src/main/java/com/jiacimu/lulu/SelfPrefaceHomeHero.kt` | 177 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/SelfPrefaceKeyboard.kt` | 34 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/SelfPrefacePalette.kt` | 28 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/SelfPrefaceScreen.kt` | 730 | 5 |
+| `app/src/main/java/com/jiacimu/lulu/SelfPrefaceScreen.kt` | 778 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/SelfThoughtNotebook.kt` | 450 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/SelfThoughtNotebookArtwork.kt` | 180 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/SelfTodoArtwork.kt` | 375 | 0 |
