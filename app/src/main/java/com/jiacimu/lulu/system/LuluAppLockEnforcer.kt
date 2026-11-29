@@ -108,7 +108,6 @@ internal class LuluAppLockEnforcer(private val service: LuluAccessibilityService
         }
         if (LuluAccessibilityService.ownerAppVisible(service, event)) {
             resetVisit()
-            notice.dismiss()
             LuluStrictMode.reportEnforcement(id, "露露机自身始终放行")
             return
         }
@@ -142,7 +141,6 @@ internal class LuluAppLockEnforcer(private val service: LuluAccessibilityService
         }
         if (LuluAccessibilityService.ownerAppVisible(service, event)) {
             resetVisit()
-            notice.dismiss()
             return
         }
         val now = SystemClock.elapsedRealtime()

@@ -44,37 +44,60 @@ internal class LuluAppLockNotice(private val service: AccessibilityService) {
         val palette = profile.palette
         val view = LinearLayout(service).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(14), dp(18), dp(14))
-            elevation = dp(8).toFloat()
+            setPadding(dp(24), dp(24), dp(24), dp(24))
+            gravity = Gravity.CENTER_HORIZONTAL
+            elevation = dp(12).toFloat()
             background = GradientDrawable().apply {
-                setColor(palette.card.toInt())
-                cornerRadius = dp(profile.corner).toFloat()
-                setStroke(dp(1), palette.border.toInt())
+                setColor(palette.card.toInt() or 0xFF000000.toInt())
+                cornerRadius = dp(profile.corner.coerceIn(16, 24)).toFloat()
+                setStroke(dp(1), palette.border.toInt() or 0xFF000000.toInt())
             }
-            addView(line("应用已锁定", 16f, palette.ink.toInt(), true))
-            addView(line(detail, 13f, palette.muted.toInt()).apply {
-                setPadding(0, dp(5), 0, 0)
+            addView(line("强制模式 · 专注中", 13f, palette.muted.toInt()).apply {
+                gravity = Gravity.CENTER
+                letterSpacing = 0.04f
             })
-            if (reason.isNotBlank()) addView(line(reason.take(80), 12f, palette.muted.toInt()).apply {
+            addView(line("应用已锁定", 24f, palette.ink.toInt(), true).apply {
+                gravity = Gravity.CENTER
+                setPadding(0, dp(10), 0, dp(6))
+            })
+            addView(line(label, 18f, palette.ink.toInt()).apply {
+                gravity = Gravity.CENTER
                 maxLines = 2
-                setPadding(0, dp(4), 0, 0)
+                ellipsize = android.text.TextUtils.TruncateAt.END
             })
+            addView(line("解锁时间：$until", 16f, palette.ink.toInt()).apply {
+                gravity = Gravity.CENTER
+                setPadding(0, dp(6), 0, 0)
+            })
+            if (reason.isNotBlank()) {
+                addView(View(service).apply {
+                    setBackgroundColor(palette.border.toInt())
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, dp(1)
+                    ).apply { topMargin = dp(16); bottomMargin = dp(12) }
+                })
+                addView(line(reason, 16f, palette.ink.toInt()).apply {
+                    gravity = Gravity.CENTER
+                    maxLines = 4
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    setLineSpacing(dp(3).toFloat(), 1f)
+                })
+            }
         }
-        val width = (service.resources.displayMetrics.widthPixels - dp(32)).coerceIn(dp(180), dp(360))
+        val width = (service.resources.displayMetrics.widthPixels - dp(40)).coerceAtLeast(1).coerceAtMost(dp(380))
         val params = WindowManager.LayoutParams(
             width, WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
             PixelFormat.TRANSLUCENT,
         ).apply {
-            gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-            y = dp(54)
+            gravity = Gravity.CENTER
         }
         runCatching { windowManager.addView(view, params) }.onSuccess {
             card = view
-            handler.postDelayed(remove, 3000L)
+            handler.postDelayed(remove, 6500L)
         }.onFailure {
-            Toast.makeText(service, "应用已锁定 · $detail", Toast.LENGTH_SHORT).show()
+            Toast.makeText(service, "应用已锁定 · $detail", Toast.LENGTH_LONG).show()
         }
     }
 
