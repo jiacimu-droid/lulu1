@@ -31,6 +31,7 @@ import com.jiacimu.lulu.data.PersonalPlace
 import com.jiacimu.lulu.data.PersonalPlacesStore
 import com.jiacimu.lulu.design.LuluAlertDialog
 import com.jiacimu.lulu.system.LuluLocationProvider
+import com.jiacimu.lulu.system.LuluAmapLocation
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -45,6 +46,11 @@ internal fun LuluPersonalPlacesCard() {
     val context = LocalContext.current
     val revision by PersonalPlacesStore.revisions.collectAsState()
     val places = remember(context, revision) { PersonalPlacesStore.places(context) }
+    val scope = rememberCoroutineScope()
+    val amapRevision by LuluAmapLocation.revisions.collectAsState()
+    val canResolve = remember(amapRevision) { LuluAmapLocation.enabled(context) && LuluAmapLocation.webMode(context) }
+    var filling by remember { mutableStateOf(false) }
+    var fillNotice by remember { mutableStateOf("") }
     var editing by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<PersonalPlace?>(null) }
     var current by remember(revision) { mutableStateOf<PersonalPlace.Observation?>(null) }
@@ -67,6 +73,24 @@ internal fun LuluPersonalPlacesCard() {
             }
             Text("到家或寝室时保存一次当前位置。获得位置授权的角色可读取地点名称、保存地址和参考坐标，并结合实时定位推理。",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (canResolve && places.any { it.address.isBlank() }) {
+                TextButton(enabled = !filling, onClick = {
+                    filling = true
+                    fillNotice = ""
+                    scope.launch {
+                        try {
+                            val updated = withContext(Dispatchers.IO) {
+                                places.filter { it.address.isBlank() }.count { place ->
+                                    val address = LuluAmapLocation.resolveSavedAddress(context, place.latitude, place.longitude)
+                                    PersonalPlacesStore.fillAddress(context, place, address)
+                                }
+                            }
+                            fillNotice = if (updated > 0) "已补全 $updated 个地点地址" else "暂未取得地址，可编辑手动填写"
+                        } finally { filling = false }
+                    }
+                }) { Text(if (filling) "正在补全…" else "用高德补全已保存地点地址") }
+            }
+            if (fillNotice.isNotBlank()) Text(fillNotice, style = MaterialTheme.typography.bodySmall)
             current?.let { observation ->
                 val time = observation.capturedAt?.let {
                     Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm:ss"))
