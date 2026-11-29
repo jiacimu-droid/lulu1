@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-29T12:46:03.228086+00:00",
-  "commit": "da5e03de2d85975ebdf4f94e7c2d729f7586e067",
+  "generatedAt": "2026-11-29T12:48:37.173541+00:00",
+  "commit": "0a4d59708132aad18453aa4598b33e5de1c62299",
   "branch": "main",
-  "sourceFingerprint": "82c1d2b320ec42e0ff452cb72815fc32b01c14406bd6df853b6c9b82bd1cd9a3",
+  "sourceFingerprint": "f0eb05d1655a3ae3d2f7c9645eff4368aca62bb5a7e385d0180231cd785e2cad",
   "summary": {
     "files": 1558,
-    "lines": 338074,
+    "lines": 338080,
     "symbols": 5085
   },
   "symbolIndex": {
@@ -615,7 +615,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 2090
+        "line": 2091
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStore.kt",
@@ -15137,19 +15137,19 @@
     "ownerTurnSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3163
+        "line": 3164
       }
     ],
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3359
+        "line": 3360
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4163
+        "line": 4164
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -21259,7 +21259,7 @@
     "staleReplyExpression": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluDeviceToolBridge.kt",
-        "line": 1570
+        "line": 1569
       }
     ],
     "LaunchableApp": [
@@ -34167,8 +34167,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-      "lines": 316,
-      "sha256": "ee81ddd7d1e320519c17d280929c50c8c31a660c4ea93a7d58550e3f32407c25",
+      "lines": 317,
+      "sha256": "6576993b70fd9be4d40fc8e936d7153d6e7363325f4ccb98c8ce1dfaf4e3edbc",
       "symbols": [
         {
           "name": "enabled",
@@ -34832,8 +34832,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterAssociativeRecall.kt",
-      "lines": 318,
-      "sha256": "1069db8df0388e592777850db040a37101b2252443ca81ef93b8ecd24a03df6a",
+      "lines": 321,
+      "sha256": "0efcd9454155f2ea5aab3ad4b88b8d3aa9f2c89f20db2ff49b15076e93e7d200",
       "symbols": [
         {
           "name": "memoryLane",
@@ -35594,8 +35594,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-      "lines": 2274,
-      "sha256": "a4e86f3d5aa0cf07c8042009fd82c8a5c2725d14da7a7e891a5886698ea40f8e",
+      "lines": 2276,
+      "sha256": "9a97064b8bc127ba5f2ff8b9791f6f462f1088aaf71c8363316c056a09273d93",
       "symbols": [
         {
           "name": "CharacterInnerLifeStore",
@@ -35643,7 +35643,7 @@
         },
         {
           "name": "context",
-          "line": 2090
+          "line": 2091
         }
       ]
     },
@@ -41398,8 +41398,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 4230,
-      "sha256": "d146f53e0ed4b75ddb6b7643bee7b9f7fcd7c3deedb5885d3badc699057fb83c",
+      "lines": 4231,
+      "sha256": "67304355f9e091e5f5026e8dec65977546f3bf5a8b9e5fda65f2aaf7eaa38635",
       "symbols": [
         {
           "name": "ProactivePerceptionRuntime",
@@ -41439,15 +41439,15 @@
         },
         {
           "name": "ownerTurnSuperseded",
-          "line": 3163
+          "line": 3164
         },
         {
           "name": "awaitsReadReply",
-          "line": 3359
+          "line": 3360
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 4163
+          "line": 4164
         }
       ]
     },
@@ -48758,8 +48758,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluDeviceToolBridge.kt",
-      "lines": 2413,
-      "sha256": "c8d96134aee71fa10d6a14273639fc4a922d07c5b337b45596bc5a4091c1ce47",
+      "lines": 2412,
+      "sha256": "fdfc0195ae8e5c375e806563e6ac1a51598f39d1ebf82de333132559b0ee6f8d",
       "symbols": [
         {
           "name": "LuluDeviceToolBridge",
@@ -48807,7 +48807,7 @@
         },
         {
           "name": "staleReplyExpression",
-          "line": 1570
+          "line": 1569
         }
       ]
     },
