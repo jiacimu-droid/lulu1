@@ -6,6 +6,7 @@ import com.jiacimu.lulu.design.LuluCssScaffold
 import com.jiacimu.lulu.design.LuluCssTopAppBar
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -345,13 +346,14 @@ internal fun RolePhoneLiveScreen(roleId: String, roleName: String, onBack: () ->
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("后台操作现场", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(picture?.let { inspectedRunningAppName(it.frame.packageName) }
-                        ?: "此刻的画面", fontSize = 19.sp, fontWeight = FontWeight.SemiBold,
+                        ?: "此刻的画面", fontSize = 24.sp, fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onBackground)
                     Text(if (busy) "正在读取…" else status,
-                        fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        fontSize = 13.sp, lineHeight = 20.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 3, overflow = TextOverflow.Ellipsis)
                 }
                 if (picture != null) {
                     Text(picture!!.checkedAt.substringBeforeLast(':'),
@@ -362,8 +364,9 @@ internal fun RolePhoneLiveScreen(roleId: String, roleName: String, onBack: () ->
             // settings dashboard. Tapping it only zooms; it never taps the App.
             Surface(
                 modifier = Modifier.fillMaxWidth().weight(1f),
-                shape = RoundedCornerShape(30.dp),
+                shape = RoundedCornerShape(22.dp),
                 color = Color(0xFF16181D),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
                 Box(Modifier.fillMaxSize().padding(7.dp),
                     contentAlignment = Alignment.Center) {
@@ -372,7 +375,7 @@ internal fun RolePhoneLiveScreen(roleId: String, roleName: String, onBack: () ->
                             bitmap = picture!!.bitmap,
                             contentDescription = "角色正在使用的手机画面，点按可放大查看",
                             modifier = Modifier.fillMaxSize()
-                                .clip(RoundedCornerShape(24.dp))
+                                .clip(RoundedCornerShape(14.dp))
                                 .clickable { zoomOpen = true },
                             contentScale = ContentScale.Fit,
                         )
@@ -422,7 +425,7 @@ internal fun RolePhoneLiveScreen(roleId: String, roleName: String, onBack: () ->
                     Icon(Icons.Outlined.Refresh, contentDescription = "刷新当前屏幕")
                 }
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                    Text("连续查看", fontSize = 13.sp,
+                    Text("自动刷新", fontSize = 14.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f), maxLines = 1)
                     Switch(checked = autoRefresh,

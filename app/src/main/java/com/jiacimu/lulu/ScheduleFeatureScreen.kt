@@ -113,8 +113,14 @@ fun ScheduleFeatureScreen(
     val total = plans.size + tasks.size + undatedResponsibilities.size +
         legacyPromises.size
 
+    val page = if (personal) MaterialTheme.colorScheme.surface else Color.White
+    val selectedDayColor = if (personal) MaterialTheme.colorScheme.primary else Color(0xFF29292C)
+    val selectedDayInk = if (personal) MaterialTheme.colorScheme.onPrimary else Color.White
+    val quietDay = if (personal) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .55f) else Color(0xFFF7F7F7)
+    val calendarInk = if (personal) MaterialTheme.colorScheme.onSurface else Color(0xFF1D1D1F)
+    val calendarMuted = if (personal) MaterialTheme.colorScheme.onSurfaceVariant else Color(0xFF85858B)
     LuluCssScaffold(
-        containerColor = Color.White,
+        containerColor = page,
         topBar = {
             LuluCssTopAppBar(
                 title = { Text("日程", fontWeight = FontWeight.SemiBold, fontSize = 21.sp) },
@@ -141,7 +147,7 @@ fun ScheduleFeatureScreen(
                     } else Text(name, fontSize = 13.sp, color = Color(0xFF7A7A7E),
                         modifier = Modifier.padding(end = 16.dp))
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = page),
             )
         },
     ) { padding ->
@@ -152,10 +158,11 @@ fun ScheduleFeatureScreen(
         ) {
             item(key = "calendar") {
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    if (personal) RolePhoneHeading("生活日历", "自己的安排与仍在履行的约定")
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(selectedDate.format(DateTimeFormatter.ofPattern("yyyy年M月")),
-                            modifier = Modifier.weight(1f), fontSize = 12.sp,
-                            color = Color(0xFF85858B))
+                            modifier = Modifier.weight(1f), fontSize = 14.sp,
+                            color = calendarMuted)
                         IconButton(onClick = { selectedDate = selectedDate.minusWeeks(1) }) {
                             Icon(Icons.Outlined.ChevronLeft, "上一周", tint = Color(0xFF444448))
                         }
@@ -166,8 +173,8 @@ fun ScheduleFeatureScreen(
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(selectedDate.format(DateTimeFormatter.ofPattern("M月d日")),
-                                fontSize = 28.sp, fontWeight = FontWeight.SemiBold,
-                                color = Color(0xFF1D1D1F))
+                                fontSize = 30.sp, fontWeight = FontWeight.SemiBold,
+                                color = calendarInk)
                             Text(
                                 (if (selectedDate == today) "今天 · " else "") +
                                     selectedDate.format(DateTimeFormatter.ofPattern("EEEE")),
@@ -186,7 +193,7 @@ fun ScheduleFeatureScreen(
                             Column(
                                 modifier = Modifier.weight(1f).heightIn(min = 69.dp)
                                     .clip(RoundedCornerShape(15.dp))
-                                    .background(if (selected) Color(0xFF29292C) else Color(0xFFF7F7F7))
+                                    .background(if (selected) selectedDayColor else quietDay)
                                     .clickable { selectedDate = day }
                                     .padding(vertical = 8.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -194,26 +201,26 @@ fun ScheduleFeatureScreen(
                             ) {
                                 Text("一二三四五六日"[day.dayOfWeek.value - 1].toString(),
                                     fontSize = 11.sp,
-                                    color = if (selected) Color.White.copy(alpha = 0.7f) else Color(0xFF919197))
+                                    color = if (selected) selectedDayInk.copy(alpha = 0.8f) else calendarMuted)
                                 Text(day.dayOfMonth.toString(), fontSize = 16.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = if (selected) Color.White else Color(0xFF313135))
+                                    color = if (selected) selectedDayInk else calendarInk)
                                 Box(Modifier.size(4.dp).background(
-                                    if (marked) (if (selected) Color.White else Color(0xFF77777D))
+                                    if (marked) (if (selected) selectedDayInk else calendarMuted)
                                     else Color.Transparent, CircleShape))
                             }
                         }
                     }
-                    Surface(shape = RoundedCornerShape(17.dp), color = Color(0xFFF7F7F7)) {
+                    Surface(shape = RoundedCornerShape(17.dp), color = quietDay) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 13.dp),
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             Text("共 " + total + " 项",
                                 modifier = Modifier.weight(1f), fontSize = 13.sp,
-                                color = Color(0xFF49494D), fontWeight = FontWeight.Medium)
-                            Text("待处理 " + pending, fontSize = 12.sp, color = Color(0xFF7A7A7E))
+                                color = calendarInk, fontWeight = FontWeight.Medium)
+                            Text("待处理 " + pending, fontSize = 13.sp, color = calendarMuted)
                             Text("已结束 " + (total - pending), fontSize = 12.sp,
-                                color = Color(0xFF7A7A7E))
+                                color = calendarMuted)
                         }
                     }
                 }

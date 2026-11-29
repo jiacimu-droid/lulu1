@@ -15,6 +15,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -54,30 +57,37 @@ internal fun RolePhoneDesktop(
     momentUnread: Int,
     onOpen: (String) -> Unit,
 ) {
+    val colors = MaterialTheme.colorScheme
     Column(
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
-            .padding(horizontal = 18.dp),
+        modifier = Modifier.fillMaxSize().background(
+            Brush.verticalGradient(listOf(colors.surface, colors.surfaceVariant.copy(alpha = .32f), colors.surface)))
+            .padding(horizontal = 20.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 26.dp, bottom = 34.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 26.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(13.dp),
         ) {
             LuluProfileAvatar(imageUri = avatarUri,
-                fallback = roleName.take(1).ifBlank { "角" }, size = 56)
+                fallback = roleName.take(1).ifBlank { "角" }, size = 64)
             Column(Modifier.weight(1f)) {
-                Text(roleName, fontSize = 24.sp, fontWeight = FontWeight.Medium,
+                Text(roleName, fontSize = 27.sp, fontWeight = FontWeight.SemiBold,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text("我的手机", fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("应用", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.onSurfaceVariant)
+            Spacer(Modifier.weight(1f))
+            Text("${RolePhoneApps.size + RolePhoneDock.size} 个应用", fontSize = 12.sp, color = colors.onSurfaceVariant)
+        }
         LazyVerticalGrid(
-            columns = GridCells.Fixed(4),
+            columns = GridCells.Fixed(3),
             modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(top = 10.dp, bottom = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(9.dp),
-            verticalArrangement = Arrangement.spacedBy(23.dp),
+            contentPadding = PaddingValues(top = 20.dp, bottom = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(28.dp),
         ) {
             items(RolePhoneApps, key = { it.route }) { app ->
                 RolePhoneAppTile(app, 0, onOpen)
@@ -85,9 +95,9 @@ internal fun RolePhoneDesktop(
         }
         Surface(
             modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-            shape = RoundedCornerShape(27.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+            shape = RoundedCornerShape(30.dp),
+            color = colors.surface.copy(alpha = .94f),
+            border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = .75f)),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 15.dp),
@@ -104,20 +114,26 @@ internal fun RolePhoneDesktop(
 @Composable
 private fun RolePhoneAppTile(app: RolePhoneApp, badge: Int, onOpen: (String) -> Unit) {
     Column(
-        modifier = Modifier.widthIn(min = 66.dp).clickable { onOpen(app.route) },
+        modifier = Modifier.widthIn(min = 66.dp).clip(RoundedCornerShape(18.dp))
+            .clickable { onOpen(app.route) }.padding(vertical = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(7.dp),
     ) {
         Box(contentAlignment = Alignment.TopEnd) {
             Surface(
-                modifier = Modifier.size(61.dp),
-                shape = RoundedCornerShape(19.dp),
-                color = app.tint.copy(alpha = 0.12f),
-                border = BorderStroke(1.dp, app.tint.copy(alpha = 0.13f)),
+                modifier = Modifier.size(66.dp),
+                shape = RoundedCornerShape(21.dp),
+                color = app.tint.copy(alpha = .17f),
+                border = BorderStroke(1.dp, app.tint.copy(alpha = .24f)),
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(app.icon, contentDescription = null, tint = app.tint,
-                        modifier = Modifier.size(29.dp))
+                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+                        listOf(Color.White.copy(alpha = .15f), Color.Transparent))),
+                        contentAlignment = Alignment.Center) {
+                        Icon(app.icon, contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = .82f),
+                            modifier = Modifier.size(29.dp))
+                    }
                 }
             }
             if (badge > 0) {
@@ -131,7 +147,34 @@ private fun RolePhoneAppTile(app: RolePhoneApp, badge: Int, onOpen: (String) -> 
                 }
             }
         }
-        Text(app.label, fontSize = 12.sp, maxLines = 1,
+        Text(app.label, fontSize = 13.sp, maxLines = 1,
             overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onBackground)
+    }
+}
+
+/** Shared typography only: apps keep their own visual structure and original state. */
+@Composable
+internal fun RolePhoneHeading(title: String, detail: String, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Text(title, fontSize = 27.sp, lineHeight = 34.sp, fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface)
+        Text(detail, fontSize = 13.sp, lineHeight = 19.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+internal fun RolePhoneEmpty(icon: ImageVector, title: String, detail: String, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 34.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Surface(shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .6f)) {
+            Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
+                Icon(icon, null, Modifier.size(30.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Text(title, fontSize = 17.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
+        Text(detail, fontSize = 13.sp, lineHeight = 20.sp, textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

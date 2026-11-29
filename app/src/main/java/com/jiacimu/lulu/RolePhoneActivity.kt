@@ -322,45 +322,43 @@ internal fun RolePhoneActivitySection(roleId: String) {
         } else emptyList()
     }
     if (history.isEmpty()) {
-        Box(Modifier.fillMaxWidth().padding(vertical = 45.dp),
-            contentAlignment = Alignment.Center) {
-            Text("还没有真实的手机操作记录",
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        RolePhoneEmpty(Icons.Outlined.History, "还没有行动记录", "实际操作与设备回执会在这里留下记录。")
         return
     }
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(9.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("真实操作记录", fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold, color = Color(0xFF1D1D1F),
-                modifier = Modifier.weight(1f))
-            // Technical receipts remain available below the actions, not in the chat feed.
-        }
+        RolePhoneHeading("行动时间线", "实际操作 · 动机与结果分开记录", Modifier.padding(vertical = 8.dp))
         Surface(
             shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, Color(0xFFE7E8EB)),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         ) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 (if (expanded) history.take(visibleLimit) else history.take(2)).forEachIndexed { index, item ->
-                    if (index > 0) HorizontalDivider(color = Color(0xFFEEEEF0))
+                    if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Row(verticalAlignment = Alignment.Top,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Icon(Icons.Outlined.History, null, tint = Color(0xFF73767C),
-                            modifier = Modifier.size(19.dp))
+                        Surface(shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .65f)) {
+                            Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
+                                Icon(Icons.Outlined.History, null, Modifier.size(19.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
                         Column(Modifier.weight(1f),
                             verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(item.label, fontWeight = FontWeight.Medium, fontSize = 14.sp,
-                                color = Color(0xFF1D1D1F))
+                            Text(ActivityTime.format(item.occurredAt.atZone(ZoneId.systemDefault())),
+                                fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(item.label, fontWeight = FontWeight.SemiBold, fontSize = 17.sp,
+                                lineHeight = 23.sp, color = MaterialTheme.colorScheme.onSurface)
                             if (item.purpose.isNotBlank()) {
-                                Text("当时想做 · ${item.purpose}", fontSize = 12.sp,
-                                    color = Color(0xFF73767C), maxLines = 2,
+                                Text("当时想做 · ${item.purpose}", fontSize = 14.sp, lineHeight = 21.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3,
                                     overflow = TextOverflow.Ellipsis)
                             }
-                            Text(item.outcome, fontSize = 12.sp,
-                                color = if (item.isUnverified) Color(0xFF946341)
-                                    else Color(0xFF58615D),
+                            Text(item.outcome, fontSize = 14.sp, lineHeight = 21.sp,
+                                color = if (item.isUnverified) MaterialTheme.colorScheme.error
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 3, overflow = TextOverflow.Ellipsis)
                             if (item.diagnostic.isNotBlank()) {
                                 var showDetails by remember(item) { mutableStateOf(false) }
@@ -370,8 +368,6 @@ internal fun RolePhoneActivitySection(roleId: String) {
                                 if (showDetails) Text(item.diagnostic, fontSize = 12.sp)
                             }
                         }
-                        Text(ActivityTime.format(item.occurredAt.atZone(ZoneId.systemDefault())),
-                            fontSize = 12.sp, color = Color(0xFF73767C))
                     }
                 }
                 if (expanded && history.size > visibleLimit) {

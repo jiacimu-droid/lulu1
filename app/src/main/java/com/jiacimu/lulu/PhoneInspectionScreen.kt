@@ -290,7 +290,7 @@ fun PhoneInspectionScreen(initialRoleId: String?, onBack: () -> Unit) {
 
     LuluCssScaffold(
         cssPage = "PhoneInspection",
-        containerColor = QqPage,
+        containerColor = if (phoneApp == "messages") QqPage else MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             if (phoneApp == "messages" && selectedThread != null && !showMessageFavorites) {
@@ -446,11 +446,11 @@ fun PhoneInspectionScreen(initialRoleId: String?, onBack: () -> Unit) {
                     contentPadding = PaddingValues(top = 12.dp, bottom = 22.dp),
                     verticalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
+                    item("phone-heading") {
+                        RolePhoneHeading("消息", "${threads.size} 个会话", Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+                    }
                     if (threads.isEmpty()) item("phone-empty") {
-                        Box(Modifier.fillMaxWidth().padding(vertical = 54.dp),
-                            contentAlignment = Alignment.Center) {
-                            Text("还没有聊天，生活故事从这里开始", color = QqMuted)
-                        }
+                        RolePhoneEmpty(Icons.Outlined.ChatBubbleOutline, "还没有聊天", "实际送达的会话会出现在这里。")
                     }
                     items(threads, key = InspectedThread::key) { thread ->
                         val chat = allChats.firstOrNull { it.id == thread.conversationId }
@@ -500,12 +500,8 @@ fun PhoneInspectionScreen(initialRoleId: String?, onBack: () -> Unit) {
                 LazyColumn(contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     item("friends-heading") {
-                        Column(Modifier.padding(bottom = 6.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("联系人", fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-                            Text("${availableFriends.size + if (MomentFriendAccess.areFriends(actualRole, MomentFriendAccess.OWNER)) 1 else 0} 位好友",
-                                color = QqMuted, fontSize = 12.sp)
-                        }
+                        RolePhoneHeading("联系人", "${availableFriends.size + if (MomentFriendAccess.areFriends(actualRole, MomentFriendAccess.OWNER)) 1 else 0} 位好友",
+                            Modifier.padding(bottom = 6.dp))
                     }
                     if (MomentFriendAccess.areFriends(actualRole, MomentFriendAccess.OWNER)) {
                         item("owner-friend") {
@@ -544,7 +540,7 @@ fun PhoneInspectionScreen(initialRoleId: String?, onBack: () -> Unit) {
                     }
                     if (availableFriends.isEmpty() &&
                         !MomentFriendAccess.areFriends(actualRole, MomentFriendAccess.OWNER)) {
-                        item { Text("还没有确认的好友", color = QqMuted) }
+                        item { RolePhoneEmpty(Icons.Outlined.Person, "还没有确认的好友", "已确认的好友会出现在联系人列表。") }
                     }
                 }
             } else if (phoneApp == "messages" && phoneTab == 2) {
@@ -564,10 +560,7 @@ fun PhoneInspectionScreen(initialRoleId: String?, onBack: () -> Unit) {
                     }
                     if (visiblePosts.isEmpty()) {
                         item("moments-empty") {
-                            Box(Modifier.fillMaxWidth().padding(vertical = 40.dp),
-                                contentAlignment = Alignment.Center) {
-                                Text("还没有可以看到的好友动态", color = QqMuted)
-                            }
+                            RolePhoneEmpty(Icons.Outlined.Collections, "还没有好友动态", "新的可见动态会出现在这里。")
                         }
                     } else {
                         items(visiblePosts, key = MomentPost::id) { post ->
@@ -641,7 +634,8 @@ private fun RolePhoneOnBehalfComposer(
     onSend: (String) -> Boolean,
 ) {
     var draft by rememberSaveable(roleId, thread.key) { mutableStateOf("") }
-    Surface(color = LuluColors.Card) {
+    Surface(color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
         Column(
             Modifier.fillMaxWidth().navigationBarsPadding().imePadding()
                 .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -651,7 +645,7 @@ private fun RolePhoneOnBehalfComposer(
                 Icon(Icons.Outlined.AutoAwesome, null, tint = LuluColors.Muted,
                     modifier = Modifier.size(14.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("主人代${roleName}发送", fontSize = 11.sp, color = LuluColors.Muted)
+                Text("主人代${roleName}发送", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
@@ -699,6 +693,24 @@ private fun RolePhoneMyPage(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        item("identity") {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    ChatHubV2Avatar(socialName.take(1).ifBlank { "角" }, 72, roleAvatarUri)
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(socialName, fontSize = 25.sp, lineHeight = 31.sp, fontWeight = FontWeight.SemiBold)
+                        Text("个人名片", fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
         item("favorites") {
             Surface(
                 onClick = onFavorites,
@@ -713,24 +725,6 @@ private fun RolePhoneMyPage(
                     Text("我的收藏", fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.weight(1f))
                     Icon(Icons.Outlined.ChevronRight, null)
-                }
-            }
-        }
-        item("identity") {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            ) {
-                Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    ChatHubV2Avatar(socialName.take(1).ifBlank { "角" }, 60, roleAvatarUri)
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(socialName, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                        Text("个人名片", fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
                 }
             }
         }
@@ -762,13 +756,14 @@ private fun RolePhoneFavorites(roleId: String) {
     }
     if (items.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("还没有收藏的消息", color = QqMuted)
+            RolePhoneEmpty(Icons.Outlined.StarOutline, "还没有收藏", "角色收藏的真实消息会出现在这里。")
         }
         return
     }
     LazyColumn(Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { RolePhoneHeading("收藏夹", "${items.size} 条收藏") }
         items(items, key = { it.id }) { entry ->
             Surface(
                 shape = RoundedCornerShape(18.dp),
@@ -777,8 +772,8 @@ private fun RolePhoneFavorites(roleId: String) {
             ) {
                 Column(Modifier.fillMaxWidth().padding(15.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(entry.title, fontWeight = FontWeight.SemiBold)
-                    Text(entry.content, lineHeight = 23.sp)
+                    Text(entry.title, fontSize = 18.sp, lineHeight = 25.sp, fontWeight = FontWeight.SemiBold)
+                    Text(entry.content, fontSize = 15.sp, lineHeight = 25.sp)
                 }
             }
         }
