@@ -94,6 +94,29 @@ class GeminiToolDecisionTest {
         assertFalse(a.has("toolWeights"))
     }
 
+    @Test fun cheapQuestionDescribesBroadWorldAndSupervisionTools() {
+        val world = CapabilityRegistry.decisionPurpose(checkNotNull(CapabilityRegistry.find("digital_world_action")))
+        assertTrue(world.contains("居民") && world.contains("购物") && world.contains("工作"))
+        val supervision = CapabilityRegistry.decisionPurpose(checkNotNull(CapabilityRegistry.find("strict_supervision")))
+        assertTrue(supervision.contains("授权") && supervision.contains("结束"))
+        val tools = (CapabilityRegistry.device + CapabilityRegistry.application)
+            .filterNot { it.retired || it.name == "read_screen" }
+        assertTrue(tools.all { CapabilityRegistry.decisionPurpose(it) != it.name.replace('_', ' ') })
+    }
+
+    @Test fun rawChatImagesAreNotIncludedInDecisionInput() {
+        val state = ToolDecision.actorState("私聊", "data:image/png;base64,private-image", "", emptyList(), "",
+            ToolDecision.actorPrior("", emptyList(), ""), "", "", "", "", "", "")
+        assertFalse(state.toString().contains("private-image"))
+        assertTrue(state.getString("latestUserText").contains("聊天图片"))
+    }
+
+    @Test fun disabledDecisionReturnsLegacyPathBeforeReadingPersonaOrCallingApi() = runBlocking {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        ToolDecision.setEnabled(context, false)
+        assertNull(ToolDecision.recommend(context, "fixture-role", "私聊", "消息", "fixture"))
+    }
+
     private fun response(offered: Set<String>, chosen: Set<String>) = JSONObject()
         .put("answers", JSONObject().apply {
             offered.forEach { name ->

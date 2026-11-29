@@ -126,8 +126,41 @@ object CapabilityRegistry {
         "control_volume" to "调节真实设备音量 control_volume(action,deltaPercent)",
     ).toMap()
 
-    internal fun decisionPurpose(tool: Capability): String = decisionExamples[tool.name]
-        ?.substringBefore(tool.name)?.trim()?.takeIf(String::isNotBlank)
+    // Describe the full semantic purpose to the cheap attention model, not the
+    // execution syntax. A broad action must not look like only its first example.
+    private val decisionPurposes = mapOf(
+        "digital_world_action" to "在数字世界出门、移动、与在场居民交流、拜访熟人、购物送礼、整理或使用家居、工作及其他真实世界活动",
+        "write_phone_memo" to "写、查、读取或修改自己已有备忘录",
+        "read_self_preface" to "了解用户自序的所思、所重、所愿、所行等本人保存的资料",
+        "gig_work" to "评估、查看或推进真实接单项目的本地记录",
+        "strict_supervision" to "在用户既有授权和明确边界内考虑开启、调整、结束或查看限时强制监督",
+        "start_study_watch" to "在用户许可下申请限时学习监督",
+        "stop_study_watch" to "结束当前学习监督",
+        "create_alarm" to "登记真实闹钟或叫醒安排",
+        "list_alarms" to "核对角色已有的闹钟",
+        "cancel_alarm" to "取消角色已有的闹钟",
+        "list_media_sessions" to "查看当前真实媒体播放会话",
+        "play_saved_song" to "播放本人已创作并保存的歌曲",
+        "stop_song" to "停止本人歌曲播放",
+        "ring_in_call_wake" to "在当前已接通的电话中短暂响铃叫醒用户",
+        "summon_lulu" to "发出用户可点击的通知以召回露露机",
+        "bring_lulu_front" to "在许可下直接将露露机带回前台",
+        "click_text" to "根据当前真实屏幕点击已有文字控件",
+        "screen_action" to "执行已授权的单步屏幕操作",
+        "screen_sequence" to "按最新屏幕证据完成有边界的连续操作",
+        "phone_ui" to "在已授权的前台手机应用中操作并观察结果",
+        "cloud_task" to "提交受支持的持久云端任务",
+        "write_desktop_widget_note" to "更新角色桌面小组件的留言",
+        "decorate_desktop_widget" to "按实际支持的方式装饰角色桌面小组件",
+        "schedule_commitment_review" to "为尚未完成的责任安排下一次有依据的复查",
+        "retire_development_record" to "修订或撤下不再认可的已有成长认识",
+        "go_offline" to "选择结束当前在线窗口、休息或休眠",
+        "learn_topic" to "围绕自己的真实疑问与兴趣开展专题学习",
+        "share_xiaohongshu" to "分享已实际获得且允许分享的小红书内容",
+    )
+
+    internal fun decisionPurpose(tool: Capability): String = decisionPurposes[tool.name]
+        ?: decisionExamples[tool.name]?.substringBefore(tool.name)?.trim()?.takeIf(String::isNotBlank)
         ?: tool.name.replace('_', ' ')
 
     fun decisionCapabilityOverview(
