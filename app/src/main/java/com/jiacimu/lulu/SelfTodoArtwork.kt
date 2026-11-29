@@ -31,6 +31,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -166,25 +167,29 @@ internal fun TodoListHeading(title: String, caption: String) {
 internal fun TodoScheduleLink(onClick: () -> Unit) {
     Surface(
         onClick = onClick, modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp), color = TodoInk.sageLight,
-        border = BorderStroke(1.dp, TodoInk.line),
+        shape = RoundedCornerShape(22.dp), color = SelfPrefacePalette.paperBright,
+        border = BorderStroke(1.dp, SelfPrefacePalette.outline),
+        shadowElevation = 1.dp,
     ) {
         Row(
-            Modifier.padding(horizontal = 14.dp, vertical = 13.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.padding(horizontal = 17.dp, vertical = 17.dp),
+            horizontalArrangement = Arrangement.spacedBy(13.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Outlined.EventRepeat, null, Modifier.size(22.dp), tint = TodoInk.violet)
-            Column(Modifier.weight(1f)) {
-                Text(DAILY_TIMETABLE_TITLE, color = TodoInk.title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                Text("每天固定时段的安排", color = TodoInk.violet, fontSize = 12.sp)
+            Surface(color = SelfPrefacePalette.sageLight, shape = RoundedCornerShape(13.dp)) {
+                Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Outlined.EventRepeat, null, tint = SelfPrefacePalette.sageDeep)
+                }
             }
-            Icon(Icons.Outlined.ArrowForward, null, Modifier.size(17.dp), tint = TodoInk.violet)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(DAILY_TIMETABLE_TITLE, color = SelfPrefacePalette.ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                Text("每天固定时段的安排", color = SelfPrefacePalette.muted, fontSize = 12.sp)
+            }
+            Icon(Icons.Outlined.ArrowForward, null, Modifier.size(18.dp), tint = SelfPrefacePalette.muted)
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TodoTaskCard(
     occurrence: TodoOccurrence, today: LocalDate, nowMinutes: Int, checked: Boolean,
@@ -211,8 +216,8 @@ internal fun TodoTaskCard(
         task.repeat == TodoRepeat.WEEKLY -> "每周"
         else -> null
     }
-    val detail = listOfNotNull(dayLabel, task.timeLabel(), recurrence, "已超时".takeIf { lateToday })
-        .joinToString("  ·  ")
+    val dateDetail = listOfNotNull(dayLabel, recurrence).joinToString(" · ")
+    val timeDetail = listOfNotNull(task.timeLabel(), "已超时".takeIf { lateToday }).joinToString(" · ")
 
     Surface(
         modifier = Modifier.fillMaxWidth(), color = TodoInk.paper,
@@ -243,22 +248,34 @@ internal fun TodoTaskCard(
                         Icon(Icons.Outlined.EventRepeat, null, Modifier.size(17.dp), tint = TodoInk.violet)
                     }
                 }
-                FlowRow(
+                Row(
                     Modifier.weight(1f).clickable(onClick = onEdit).padding(vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(9.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
                         task.title, color = TodoInk.title, fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold, maxLines = 2, lineHeight = 20.sp,
-                        overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.CenterVertically),
+                        fontWeight = FontWeight.SemiBold, lineHeight = 20.sp,
+                        modifier = Modifier.weight(1f),
                         textDecoration = if (checked) TextDecoration.LineThrough else null,
                     )
-                    if (detail.isNotEmpty()) Text(
-                        detail, color = tint, fontSize = if (task.isDailyRoutine) 13.sp else 12.sp,
-                        fontWeight = if (task.isDailyRoutine) FontWeight.Medium else FontWeight.Normal,
-                        lineHeight = 17.sp, modifier = Modifier.align(Alignment.CenterVertically),
-                    )
+                    if (dateDetail.isNotEmpty() || timeDetail.isNotEmpty()) {
+                        Column(
+                            Modifier.widthIn(max = 112.dp),
+                            horizontalAlignment = Alignment.End,
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            if (dateDetail.isNotEmpty()) Text(
+                                dateDetail, color = tint, fontSize = 12.sp,
+                                lineHeight = 17.sp, textAlign = TextAlign.End,
+                            )
+                            if (timeDetail.isNotEmpty()) Text(
+                                timeDetail, color = tint, fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium, lineHeight = 17.sp,
+                                textAlign = TextAlign.End,
+                            )
+                        }
+                    }
                 }
                 IconButton(onClick = onEdit, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Outlined.ArrowForward, if (task.isDailyRoutine) "编辑安排" else "编辑待办",
@@ -343,8 +360,11 @@ internal fun TodoEmptyState(history: Boolean, routine: Boolean = false, onAdd: (
 @Composable
 internal fun TodoAddButton(label: String, onClick: () -> Unit) {
     Button(onClick = onClick, shape = RoundedCornerShape(19.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = TodoInk.title),
-        elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = TodoInk.violetLight, contentColor = TodoInk.title,
+        ),
+        border = BorderStroke(1.dp, TodoInk.line),
+        elevation = ButtonDefaults.buttonElevation(defaultElevation = 1.dp),
         contentPadding = PaddingValues(horizontal = 22.dp, vertical = 15.dp),
         modifier = Modifier.heightIn(min = 56.dp)) {
         Icon(Icons.Outlined.Add, null, Modifier.size(23.dp))
