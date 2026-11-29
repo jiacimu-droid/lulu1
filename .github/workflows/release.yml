@@ -60,10 +60,6 @@ jobs:
 
       - name: Build bundled Live2D stage
         run: |
-          if [ "$FULL_TESTS" = true ]; then
-            node tools/live2d/test/parameters.mjs
-            node tools/live2d/test/touch-hit.mjs
-          fi
           npm install --prefix tools/live2d --ignore-scripts --no-audit --no-fund --no-package-lock
           npm run build --prefix tools/live2d
           test -s app/src/main/assets/live2d/renderer.js
@@ -108,6 +104,45 @@ jobs:
             sleep "$((attempt * 5))"
           done
 
+      - name: Build phone APK
+        timeout-minutes: 40
+        run: |
+          set -euo pipefail
+          mkdir -p ci-logs
+          : > ci-logs/gradle-build.log
+          bash scripts/ci_gradle_stall_watch.sh \
+            ci-logs/gradle-build.log ci-logs/gradle-stall-diagnostics.log &
+          stall_watch_pid=$!
+          trap 'kill "$stall_watch_pid" 2>/dev/null || true; wait "$stall_watch_pid" 2>/dev/null || true' EXIT
+          # Lint Vital runs with the full checks after the APK is available.
+          gradle --build-cache --no-daemon --max-workers=1 -Dkotlin.compiler.execution.strategy=in-process --stacktrace \
+            --exclude-task :app:lintVitalPhone :app:verifyArtSafeVariants :app:assemblePhone \
+            2>&1 | tee ci-logs/gradle-build.log
+
+      - name: Collect APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p apk-artifacts
+          phone_apk="$(find app/build/outputs/apk/phone -name '*.apk' -print -quit)"
+          test -n "$phone_apk"
+          # Prevent recurrence of Android 16 ART VerifyError caused by R8
+          # rewriting the oversized unified-reply coroutine. Verify final
+          # phone APK content, not just Gradle source configuration.
+          python scripts/verify_phone_apk_bytecode.py "$phone_apk" | tee ci-logs/apk-bytecode-check.log
+          cp "$phone_apk" apk-artifacts/Lulu-arm64.apk
+
+      - name: Upload downloadable APK
+        id: apk_upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lulu-APK-${{ github.sha }}
+          path: apk-artifacts/*.apk
+          if-no-files-found: error
+          retention-days: 7
+
+      # A failed regression still fails the run and gates Release publishing.
+      # The APK has already passed its bytecode check and been uploaded.
       # Robolectric resolves Android SDK test jars outside Gradle's dependency
       # graph. A mirror can return HTTP 200 for both files yet serve a stale or
       # corrupt POM: MavenArtifactFetcher later rejects its SHA-512 after the
@@ -209,66 +244,27 @@ jobs:
           echo "::error::Cannot obtain verified Android 14 Robolectric SDK from available mirrors; tests are not skipped"
           exit 1
 
-      - name: Build phone APK (full regression optional)
-        # Run the full JVM/Robolectric suite against the same phone variant we ship.
-        # Testing debug then assembling phone compiled the large Kotlin app twice.
-        # No tests are removed; both tasks share the phone compilation graph.
-        # Normal builds finish well before this; treat a silent hour-long stall as a failure.
+      - name: Run full regression and Lint Vital
+        id: full_regression
+        if: env.FULL_TESTS == 'true'
         timeout-minutes: 40
         run: |
-          set -o pipefail
-          mkdir -p ci-logs
-          # Test the watchdog separately; it only diagnoses silent Gradle runs
-          # and must never change the tests or prematurely kill the worker.
-          echo "Full regression and Lint Vital: $FULL_TESTS" >> "$GITHUB_STEP_SUMMARY"
-          if [ "$FULL_TESTS" = true ]; then
-            bash scripts/test_ci_gradle_stall_watch.sh
-            node scripts/test_xhs_reader.js
-            python scripts/test_timeline_migration.py
-          fi
-          : > ci-logs/gradle-build.log
+          set -euo pipefail
+          python scripts/apk_size_report.py apk-artifacts/Lulu-arm64.apk | tee ci-logs/apk-size.log
+          node tools/live2d/test/parameters.mjs
+          node tools/live2d/test/touch-hit.mjs
+          bash scripts/test_ci_gradle_stall_watch.sh
+          node scripts/test_xhs_reader.js
+          python scripts/test_timeline_migration.py
+          : > ci-logs/gradle-regression.log
           bash scripts/ci_gradle_stall_watch.sh \
-            ci-logs/gradle-build.log ci-logs/gradle-stall-diagnostics.log &
+            ci-logs/gradle-regression.log ci-logs/gradle-regression-stall-diagnostics.log &
           stall_watch_pid=$!
           trap 'kill "$stall_watch_pid" 2>/dev/null || true; wait "$stall_watch_pid" 2>/dev/null || true' EXIT
-          # Preserve full unit suite and its original build timeout. If Robolectric
-          # stops emitting progress, collect an actionable JVM thread snapshot.
-          tasks=(:app:verifyArtSafeVariants)
-          excludes=()
-          if [ "$FULL_TESTS" = true ]; then
-            tasks+=(:app:testPhoneUnitTest :app:lintVitalPhone)
-          else
-            # Keep Android's fatal lint analysis in nightly and manual full runs.
-            # Regular phone APKs still compile, sign and pass the final DEX check.
-            excludes+=(--exclude-task :app:lintVitalPhone)
-          fi
-          tasks+=(:app:assemblePhone)
-          gradle --build-cache --no-daemon --max-workers=1 -Dkotlin.compiler.execution.strategy=in-process --stacktrace "${excludes[@]}" "${tasks[@]}" 2>&1 | tee ci-logs/gradle-build.log
-
-      - name: Collect APK
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p apk-artifacts
-          phone_apk="$(find app/build/outputs/apk/phone -name '*.apk' -print -quit)"
-          test -n "$phone_apk"
-          # Prevent recurrence of Android 16 ART VerifyError caused by R8
-          # rewriting the oversized unified-reply coroutine. Verify final
-          # phone APK content, not just Gradle source configuration.
-          python scripts/verify_phone_apk_bytecode.py "$phone_apk" | tee ci-logs/apk-bytecode-check.log
-          cp "$phone_apk" apk-artifacts/Lulu-arm64.apk
-          if [ "$FULL_TESTS" = true ]; then
-            python scripts/apk_size_report.py "$phone_apk" | tee ci-logs/apk-size.log
-          fi
-
-      - name: Upload downloadable APK
-        id: apk_upload
-        uses: actions/upload-artifact@v4
-        with:
-          name: Lulu-APK-${{ github.sha }}
-          path: apk-artifacts/*.apk
-          if-no-files-found: error
-          retention-days: 7
+          # Use the same variant and Gradle outputs as the preceding APK build.
+          gradle --build-cache --no-daemon --max-workers=1 -Dkotlin.compiler.execution.strategy=in-process --stacktrace \
+            --continue :app:testPhoneUnitTest :app:lintVitalPhone \
+            2>&1 | tee ci-logs/gradle-regression.log
 
       - name: Publish Lulu release
         id: publish_release
@@ -333,15 +329,26 @@ jobs:
         env:
           APK_URL: ${{ steps.apk_upload.outputs.artifact-url }}
           PUBLISH_OUTCOME: ${{ steps.publish_release.outcome }}
+          REGRESSION_OUTCOME: ${{ steps.full_regression.outcome }}
+          RUN_STATUS: ${{ job.status }}
         run: |
           {
             echo '### APK 构建成功'
             printf '[下载本次 APK（ZIP）](%s)\n\n' "$APK_URL"
+            if [ "$FULL_TESTS" = true ]; then
+              if [ "$REGRESSION_OUTCOME" = success ]; then
+                echo '完整回归和 Android Lint Vital 已通过。'
+              elif [ "$RUN_STATUS" = failure ]; then
+                echo '⚠️ 完整回归或其环境准备失败。APK 已上传，正式发布暂停。'
+              else
+                echo '完整回归未完成。'
+              fi
+            fi
             if [ "$PUBLISH_OUTCOME" = success ]; then
               echo 'GitHub Release 正式发布成功。'
             elif [ "$PUBLISH_OUTCOME" = failure ]; then
               echo '⚠️ GitHub Release 发布失败；APK 已通过检查并上传，可从上方下载。请检查发布步骤日志。'
-            else
+            elif [ "$RUN_STATUS" = success ]; then
               echo '本次未要求正式发布。'
             fi
           } >> "$GITHUB_STEP_SUMMARY"
