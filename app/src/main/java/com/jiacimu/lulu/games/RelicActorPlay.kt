@@ -398,6 +398,9 @@ internal object RelicActorPlay {
             if (!ToolDecision.enabled(context)) return@withContext null
             val config = ToolDecision.availableConfigurations(LuluAiServices.connectionStore.library.value)
                 .firstOrNull { it.id == ToolDecision.configurationId(context) } ?: return@withContext null
+            val started = System.nanoTime()
+            val trace = java.util.UUID.randomUUID().toString()
+            var bytes = 0L
             try {
                 val options = options(s, id)
                 if (options.isEmpty()) return@withContext null
@@ -414,24 +417,56 @@ internal object RelicActorPlay {
                 val input = JSONObject().put("actor", prior).put("scene", scene)
                     .put("rule", "你是当前角色本人；从现有合法选项中选一个当下最想实际采取的战术行动。只凭实际现场、近期对话、个人性格和当前计划判断。可以观察或保持原计划，不必每次做动作。不能替玩家操作，也不能预言成功。")
                 val questions = JSONObject()
-                options.forEach { option ->
-                    questions.put("action:${option.id}", JSONObject().put("type", "noul")
+                options.forEachIndexed { index, option ->
+                    questions.put("action_$index", JSONObject().put("type", "noul")
                         .put("instructions", "在列出的所有互斥选项中，角色此刻是否最想选这一项：${option.name}？"))
                 }
                 questions.put("speak", JSONObject().put("type", "noul")
                     .put("instructions", "角色此刻是否有真正想主动对玩家说的话？不要仅仅因为完成一个动作就报幕；沉默很正常。"))
                 val body = JSONObject().put("model", ToolDecision.MODEL)
                     .put("input", input.toString()).put("questions", questions).toString()
+                bytes = body.toByteArray(Charsets.UTF_8).size.toLong()
+                val requestStarted = System.nanoTime()
                 val result = ToolDecision.exchange(config.apiKey, body)
+                val received = System.nanoTime()
+                val usage = result.optJSONObject("usage")
                 if (!ToolDecision.enabled(context) || ToolDecision.configurationId(context) != config.id ||
                     config !in ToolDecision.availableConfigurations(LuluAiServices.connectionStore.library.value))
                     return@withContext null
                 val scores = ToolDecision.probabilities(result, questions.keys().asSequence().toSet())
-                TacticalChoice(IslandActorChoice(selectTactic(scores, options.map { it.id }), ""),
+                val byAction = options.mapIndexed { index, option ->
+                    "action:${option.id}" to scores.getValue("action_$index")
+                }.toMap()
+                val action = selectTactic(byAction, options.map { it.id })
+                runCatching {
+                    com.jiacimu.lulu.LuluRepositories.performance.recordGeneration(
+                        source = "游戏 · 迷雾摸金战术 Decision", title = action,
+                        model = ToolDecision.MODEL, provider = "generativelanguage.googleapis.com",
+                        reportedInputTokens = usage?.optInt("total_input_tokens") ?: 0,
+                        reportedOutputTokens = usage?.optInt("total_output_tokens") ?: 0,
+                        cachedTokens = usage?.optInt("total_cached_tokens") ?: 0,
+                        estimatedInputTokens = (body.length / 1.8).toInt(), estimatedOutputTokens = 0,
+                        breakdown = emptyList(),
+                        promptMillis = (requestStarted - started) / 1_000_000,
+                        modelMillis = (received - requestStarted) / 1_000_000,
+                        totalMillis = (received - started) / 1_000_000,
+                        requestBodyBytes = bytes, contextMode = "游戏轻量战术",
+                        turnTraceId = trace, requestId = trace,
+                    )
+                }
+                TacticalChoice(IslandActorChoice(action, ""),
                     heard.isNotBlank() || scores.getValue("speak") >= .65)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
+                runCatching {
+                    com.jiacimu.lulu.LuluRepositories.performance.recordFailedGeneration(
+                        source = "游戏 · 迷雾摸金战术 Decision", title = "轻量决策失败 · 回退游戏模型",
+                        model = ToolDecision.MODEL, provider = "generativelanguage.googleapis.com",
+                        durationMillis = (System.nanoTime() - started) / 1_000_000,
+                        requestId = trace, traceId = trace, requestBodyBytes = bytes,
+                    )
+                }
                 null // Preserve the existing full actor fallback when unavailable.
             }
         }
