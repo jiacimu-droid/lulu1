@@ -117,6 +117,26 @@ class GeminiToolDecisionTest {
         assertNull(ToolDecision.recommend(context, "fixture-role", "私聊", "消息", "fixture"))
     }
 
+    @Test fun attentionAndMaterialsAreSeparateFromToolsAndDueMotivesStayVisible() {
+        val now = java.time.Instant.EPOCH
+        val cues = listOf(
+            com.jiacimu.lulu.data.CharacterUnfinishedActionContext.Cue("挂心", "low", "旧事", "", now),
+            com.jiacimu.lulu.data.CharacterUnfinishedActionContext.Cue("私人念头", "high", "想阅读", "", now),
+            com.jiacimu.lulu.data.CharacterUnfinishedActionContext.Cue("持续目标", "due", "到期", "", now, 100),
+        )
+        val scores = ToolDecision.materialQuestions.keys.associate { "material_$it" to if (it == "history") 0.8 else 0.1 } +
+            mapOf("read_book" to 0.8, "get_battery" to 0.1, "attention_0" to 0.1,
+                "attention_1" to 0.8, "attention_2" to 0.1)
+        val route = ToolDecision.routeFromScores(scores, setOf("read_book", "get_battery"), cues)
+        assertEquals(setOf("read_book"), route.tools)
+        assertEquals(setOf("私人念头:high", "持续目标:due"), route.attention)
+        assertEquals(setOf("history"), route.materials)
+        val focused = com.jiacimu.lulu.data.CharacterUnfinishedActionContext.focused(cues, route.attention)
+        assertEquals(setOf("high", "due"), focused.map { it.id }.toSet())
+        assertEquals(cues, com.jiacimu.lulu.data.CharacterUnfinishedActionContext.focused(cues, null))
+        assertFalse(com.jiacimu.lulu.data.CharacterUnfinishedActionContext.render(focused, routed = true).contains("本轮可独立回看的旧主题"))
+    }
+
     private fun response(offered: Set<String>, chosen: Set<String>) = JSONObject()
         .put("answers", JSONObject().apply {
             offered.forEach { name ->

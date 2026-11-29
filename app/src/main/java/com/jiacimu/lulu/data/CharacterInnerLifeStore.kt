@@ -1914,7 +1914,8 @@ object CharacterInnerLifeStore {
         return ids.filter { it != characterId && it != "user" }
     }
 
-    fun compactContext(characterId: String, now: Instant = Instant.now(), query: String = ""): String {
+    fun compactContext(characterId: String, now: Instant = Instant.now(), query: String = "",
+                       attention: Set<String>? = null): String {
         val root = snapshot(characterId)
         val motives = root.optJSONArray("motives") ?: JSONArray()
         val active = CharacterMotiveState.active(motives)
@@ -1946,7 +1947,10 @@ object CharacterInnerLifeStore {
             }
             if (active.isNotEmpty()) {
                 appendLine("【仍在意的事｜可以权衡而非必须行动】")
-                val focused = CharacterMotiveState.workingSet(motives, now, query = query)
+                val focused = CharacterMotiveState.workingSet(motives, now, query = query).filter {
+                    attention == null || "持续目标:${it.optString("id")}" in attention ||
+                        CharacterMotiveReview.from(it)?.dueAt?.isAfter(now) == false
+                }
                 focused.forEach { m ->
                     append("- id=${m.optString("id")}；状态=${m.optString("status")}；目标=${m.optString("aim").take(170)}；缘由=${m.optString("why").take(120)}")
                     CharacterMotiveProgress.brief(m).takeIf(String::isNotBlank)?.let { append("；$it") }
@@ -1991,7 +1995,9 @@ object CharacterInnerLifeStore {
             // active motives, still-open concerns and closed-concern
             // closures delivered in this same context. The only
             // future-date guard is a clock-skew guard, not a TTL.
-            val recentThoughts = openThoughts(thoughts, now)
+            val recentThoughts = openThoughts(thoughts, now).filter { item ->
+                attention == null || "私人念头:thought:${item.optString("at")}:${item.optString("thought").hashCode()}" in attention
+            }
             if (recentThoughts.isNotEmpty()) {
                 appendLine("【还没说出口的琢磨事｜没有时间限制：只要心里还没解决，不论多久以前都可以拿出来聊；自己找话题时先从这里挑一个最想说的，不要现编无关新话题，也不要把清单原样念出来；已经解决、已经放下或已经演变成别的想法的不会出现在这里；标注了上次说过的，自己判断要不要再提；若某个琢磨事已经想通、放下或演变成别的想法，可在本轮内心记录的 thoughtUpdates 里按原话标注（resolve/discard/spoken/evolve，evolve 可带 newThought），标注后它不再出现在这里；回答用户问题时不用硬找话题】")
                 appendLine("【想法要拆开、要落地】一个比较大的心愿（比如想把对方哄好）不要只留一条笼统的琢磨事：先按不同的原因拆成几条小的琢磨事，每条写清楚针对哪个原因、打算用什么办法；再往下想一步，每条小想法对应一件现在就能做的事（比如道歉、查资料、说一句、做一件小事），或者一件需要约到以后做的事（须本轮明确选择并走已有日程/约定执行器、拿到真实回执才算数）；办法先排自己能做的事，不要把‘让对方自己讲’当成办法，把责任推回给对方；想了但还没做的继续留着，不自动变成待办。")
@@ -2023,7 +2029,7 @@ object CharacterInnerLifeStore {
             // Read actual executor receipts even when no motiveId was supplied.
             CharacterActionFeedback.recent(decisions, now).takeIf(String::isNotBlank)
                 ?.let(::appendLine)
-            CharacterOpenConcernRuntime.contextForRole(characterId, root.optJSONArray("openConcerns"), now)
+            CharacterOpenConcernRuntime.contextForRole(characterId, focusedConcerns(root.optJSONArray("openConcerns"), attention), now)
                 .takeIf(String::isNotBlank)?.let(::appendLine)
             CharacterOpenConcernRuntime.closureContext(root.optJSONArray("closedConcerns"), now, compact = true)
                 .takeIf(String::isNotBlank)?.let(::appendLine)
@@ -2052,6 +2058,16 @@ object CharacterInnerLifeStore {
         }.trim()
     }
 
+    private fun focusedConcerns(original: JSONArray?, attention: Set<String>?): JSONArray? {
+        if (attention == null) return original
+        return JSONArray().apply {
+            for (i in 0 until (original?.length() ?: 0)) {
+                val item = original?.optJSONObject(i) ?: continue
+                if ("挂心:${item.optString("id")}" in attention) put(item)
+            }
+        }
+    }
+
     private fun StringBuilder.appendOtherActiveMotives(active: List<JSONObject>, focused: List<JSONObject>) {
         val focusedIds = focused.mapTo(mutableSetOf()) { it.optString("id") }
         val otherActive = active.filterNot { it.optString("id") in focusedIds }
@@ -2073,7 +2089,7 @@ object CharacterInnerLifeStore {
     }
 
     fun context(characterId: String, now: Instant = Instant.now(), query: String = "",
-                includeHistoricalDetail: Boolean = true): String {
+                includeHistoricalDetail: Boolean = true, attention: Set<String>? = null): String {
         val root = snapshot(characterId)
         val motives = root.optJSONArray("motives") ?: JSONArray()
         val emotion = root.optJSONObject("emotion")
@@ -2087,14 +2103,17 @@ object CharacterInnerLifeStore {
         // A single character-owned projection for this prompt. Calling the
         // same selector with a different limit produced incompatible subsets
         // in "three contrasting wishes" and the detailed motive list.
-        val visibleMotives = CharacterMotiveState.workingSet(motives, now, query = query)
+        val visibleMotives = CharacterMotiveState.workingSet(motives, now, query = query).filter {
+            attention == null || "持续目标:${it.optString("id")}" in attention ||
+                CharacterMotiveReview.from(it)?.dueAt?.isAfter(now) == false
+        }
         return buildString {
             appendLine("【角色持续内在生活｜主观状态而非客观事实】")
             appendLine(USER_GUESS_EVIDENCE_BOUNDARY)
             appendLine(CharacterActivityExpectation.context(root.optJSONArray("activityExpectations"), now))
             val active = CharacterMotiveState.active(motives)
             val paused = CharacterMotiveState.paused(motives)
-            if (active.size > 1) {
+            if (active.size > 1 && (attention == null || visibleMotives.isNotEmpty())) {
                 appendLine("现在并行牵挂${active.size}件事。不要每回合只按固定优先级执行；考虑此刻状态、执行条件、上次行动后果及角色本人的冲突。")
                 val contrasting = visibleMotives.take(3)
                 appendLine("当下可权衡的心愿：${contrasting.joinToString("／") { it.optString("aim") }}。")
@@ -2166,7 +2185,9 @@ object CharacterInnerLifeStore {
             // Only still-held thoughts, newest 6, no time limit; settled
             // thoughts never appear here again. Future dates are excluded
             // only as a clock-skew guard, not as a TTL.
-            val recentThoughts = openThoughts(thoughts, now)
+            val recentThoughts = openThoughts(thoughts, now).filter { item ->
+                attention == null || "私人念头:thought:${item.optString("at")}:${item.optString("thought").hashCode()}" in attention
+            }
             if (recentThoughts.isNotEmpty()) {
                 appendLine("【仍可能相互拉扯的多个念头｜主观设想，不是已执行的行动；没有时间限制：只要还没解决，不论多久以前都可以聊；自己找话题时先从这里挑一个最想说的，不要现编无关新话题，也不要把清单原样念出来；已经解决、放下或演变成别的想法的不会出现在这里；标注了上次说过的，自己判断要不要再提；若某个念头已经想通、放下或演变成别的想法，可在本轮内心记录的 thoughtUpdates 里按原话标注（resolve/discard/spoken/evolve，evolve 可带 newThought），标注后它不再出现在这里】")
                 appendLine("【想法要拆开、要落地】一个比较大的心愿（比如想把对方哄好）不要只留一条笼统的琢磨事：先按不同的原因拆成几条小的琢磨事，每条写清楚针对哪个原因、打算用什么办法；再往下想一步，每条小想法对应一件现在就能做的事（比如道歉、查资料、说一句、做一件小事），或者一件需要约到以后做的事（须本轮明确选择并走已有日程/约定执行器、拿到真实回执才算数）；办法先排自己能做的事，不要把‘让对方自己讲’当成办法，把责任推回给对方；想了但还没做的继续留着，不自动变成待办。")
@@ -2230,7 +2251,7 @@ object CharacterInnerLifeStore {
                     appendLine("· ${voice.optJSONObject(i)?.optString("text")}")
                 }
             }
-            CharacterOpenConcernRuntime.contextForRole(characterId, root.optJSONArray("openConcerns"), now,
+            CharacterOpenConcernRuntime.contextForRole(characterId, focusedConcerns(root.optJSONArray("openConcerns"), attention), now,
                 compact = false, singleLiveProjection = !includeHistoricalDetail)
                 .takeIf(String::isNotBlank)?.let(::appendLine)
             // Closed concerns retain their latest resolution; old journeys are historical.

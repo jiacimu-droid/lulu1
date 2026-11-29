@@ -521,9 +521,9 @@ object LuluDeviceToolBridge {
             IllegalStateException("原工具回执已由角色的另一轮感知处理，本轮旧决定未提交"),
         )
         if (queuedReceiptAlreadyObserved()) return alreadyObservedPhoneTurn()
-        val selectedTools = if (!rewriting && !bedtimePromptActive && !isGroupChat &&
+        val decisionRoute = if (!rewriting && !bedtimePromptActive && !isGroupChat &&
             externalCallResult == null) {
-            com.jiacimu.lulu.ai.ToolDecision.recommend(
+            com.jiacimu.lulu.ai.ToolDecision.route(
                 appContext, characterId, if (ordinaryPhone) "电话" else "前台私聊", userText,
                 turnTraceId, allowInCall = ordinaryPhone,
                 opportunityHints = "当前交互媒介=${if (ordinaryPhone) "电话" else "前台私聊"}；是否有真实世界事件=${inWorldMoment != null}",
@@ -532,6 +532,8 @@ object LuluDeviceToolBridge {
         currentCoroutineContext().ensureActive()
         if (phoneDecisionInvalidated()) return stalePhoneTurn()
         if (queuedReceiptAlreadyObserved()) return alreadyObservedPhoneTurn()
+        val selectedTools = decisionRoute?.tools
+        val attention = decisionRoute?.attention
         val companionActionContext = if (selectedTools == null) {
             CompanionActionRuntime.sharedDecisionCapabilities(appContext, characterId) +
                 "\n" + CompanionActionRuntime.capabilityContext(appContext, characterId, includeWorldContext = false) +
@@ -539,6 +541,9 @@ object LuluDeviceToolBridge {
         } else CompanionActionRuntime.routedDecisionContext(appContext, characterId, selectedTools, userText.isNotBlank())
         val planner = LuluAiServices.gateway.generate(
             characterId = characterId,
+            decisionAttention = attention,
+            decisionMaterials = decisionRoute?.materials,
+            decisionTools = selectedTools,
             facts = buildString {
                 appendLine(com.jiacimu.lulu.data.CommitmentDecisionProtocol.context(
                     CommitmentTaskStore.active(characterId), now, zone, includeClock = false))
@@ -560,7 +565,13 @@ object LuluDeviceToolBridge {
                 runCatching { com.jiacimu.lulu.games.LuluGames.store.activeGameContext(characterId) }
                     .getOrDefault("").takeIf(String::isNotBlank)?.let(::appendLine)
                 appendLine(com.jiacimu.lulu.data.CharacterLifeFollowThroughStore.briefContext(characterId, now))
-                appendLine(com.jiacimu.lulu.data.CharacterUnfinishedActionContext.context(appContext, characterId, now))
+                if (attention == null) appendLine(com.jiacimu.lulu.data.CharacterUnfinishedActionContext.context(appContext, characterId, now))
+                else {
+                    val pool = com.jiacimu.lulu.data.CharacterUnfinishedActionContext.candidates(appContext, characterId, now, limit = 18)
+                    appendLine(com.jiacimu.lulu.data.CharacterUnfinishedActionContext.renderWithBody(
+                        com.jiacimu.lulu.data.CharacterUnfinishedActionContext.focused(pool, attention), characterId, now, routed = true))
+                    appendLine("只回应眼前真实需要和自己此刻自然想到的事情，不逐项检查或解释未展开的私人念头；承诺和真实结果不受筛选影响。")
+                }
                 if (history.isNotBlank()) appendLine("最近对话（这是已经发生完的连续过程，用来确定你此刻站在什么状态上）：\n$history")
                 if (interactionContext.isNotBlank()) appendLine(interactionContext)
                 // The gateway already injects this character's inner-life record
@@ -649,7 +660,7 @@ object LuluDeviceToolBridge {
                 $companionActionContext
 
                 【生活、社交与责任】
-                $lifeAttention
+                ${if (attention == null) lifeAttention else ""}
                 角色可按自己的动机主动来电、邀约、发朋友圈、阅读、游戏、修改私人备注或网名；是否接近、追问、暂缓或保持安静由本人依据关系与此刻对话选择；不要把谨慎退让当默认态度，也不为展示工具机械执行。真实动作先执行再描述结果；失败不能冒充成功。
                 用户表达疲惫、难受、开心、无聊或想靠近时，先把它当作“可能值得主动回应的需要线索”，不是命令。
                 颜文字、emoji、标点、停顿和经过用户挑选入库的表情包可以独立传达你的个人感受、幽默和态度。让表达贴合你自己的习惯和这轮语境，不做固定频率的自动贴图，不把每一句都写成客服话术。若程序提供了主动性机会，优先结合已验证方法、关系习惯和真实记忆自主选一个最自然的小动作；没有现成经验也可以按本人性格和当下兴致尝试，不默认小心试探或后退。除非真的缺少执行所必需的信息，不要反问“那我该做什么/你想让我怎么办”。

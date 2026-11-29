@@ -625,6 +625,9 @@ class CompanionModelGateway(
         observedSocialContext: String? = null,
         /** Historic dialogue excerpts for autonomous turns whose timeline copy is absent. */
         unmatchedHistoricalDialogue: List<Pair<String, String>> = emptyList(),
+        decisionAttention: Set<String>? = null,
+        decisionMaterials: Set<String>? = null,
+        decisionTools: Set<String>? = null,
     ): Result<ModelReply> = withContext(Dispatchers.IO) {
         val totalStartedAt = System.nanoTime()
         val performanceRequestId = java.util.UUID.randomUUID().toString()
@@ -732,7 +735,12 @@ class CompanionModelGateway(
             val budget = com.jiacimu.lulu.data.PromptContextPolicy.forRequest(
                 source, request, hasLiveConversation = dialogueRequest,
                 fullCharacterDecision = fullActorDecision,
-            )
+            ).let { original ->
+                if (fullActorDecision && decisionMaterials?.contains("history") == true)
+                    original.copy(precise = true, evidenceCharacters = maxOf(original.evidenceCharacters, 9_000),
+                        recallLimit = maxOf(original.recallLimit, 48))
+                else original
+            }
             if (dialogueRequest) require(conversation.last().role == ModelConversationMessage.Role.USER) {
                 "聊天必须从当前用户消息接话"
             }
@@ -984,7 +992,7 @@ class CompanionModelGateway(
                     characterId, compact = !budget.richInnerLife,
                     query = request.retrievalQuery(), includeActiveCommitments = false,
                     freshAnswer = request.excludedEventIds.isNotEmpty(),
-                    includeOwnerKnowledge = false, includeHistoricalGrowth = false)
+                    includeOwnerKnowledge = false, includeHistoricalGrowth = false, attention = decisionAttention)
                 // Private chat's second model pass renders text only. It still
                 // receives the same character's unfinished intention, but no
                 // broad timeline or new decision-making authority.
@@ -1009,6 +1017,9 @@ class CompanionModelGateway(
                 "当前状态" to presenceSection,
                 "跨场景连续性锚点" to continuitySection,
                 "成长与持续动机" to developmentSection,
+                "候选工具已有经验" to (decisionTools?.let {
+                    com.jiacimu.lulu.data.CharacterLearningLedger.selectedMethodContext(characterId, it, request.unavailableEventIds)
+                }.orEmpty()),
                 "本人可见的社交与数字世界现场" to socialAwarenessSection,
             ) else emptyList()
             val recalledAuxiliary = buildList {
@@ -1021,7 +1032,7 @@ class CompanionModelGateway(
                         maxEntries = 3, skipNewest = 1))
                 if (fullContext) add("近期工具尝试" to
                     com.jiacimu.lulu.data.CharacterExperienceLearning.recentContext(characterId,
-                        request.unavailableEventIds))
+                        request.unavailableEventIds, decisionTools))
             }
             val actorContextMillis = elapsedMillis(actorContextStartedAt)
             val promptAssemblyStartedAt = System.nanoTime()
