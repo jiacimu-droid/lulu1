@@ -233,3 +233,9 @@ dialog[open]{display:grid;place-items:center}
   .game[data-kind=relic] .feedback{max-width:34%;bottom:8px;font-size:10px}
   .game[data-kind=relic] #extract-clock{top:112px;width:140px;padding:5px 8px}
 }
+
+/* Single WebView navigation row: no native overlay on the relic exit controls. */
+.game[data-kind=relic] .map-nav{max-width:none;flex-wrap:nowrap;gap:6px}
+.game[data-kind=relic] #interrupt-run{color:#ffd5bd;border-color:#b9816c88}
+.game[data-kind=relic][data-spectating=yes] .pad,.game[data-kind=relic][data-complete=yes] .pad{visibility:hidden}
+.game[data-kind=relic][data-complete=yes] #primary{min-width:100px}
