@@ -120,6 +120,7 @@ jobs:
             2>&1 | tee ci-logs/gradle-build.log
 
       - name: Collect APK
+        id: collect_apk
         shell: bash
         run: |
           set -euo pipefail
@@ -134,6 +135,8 @@ jobs:
 
       - name: Upload downloadable APK
         id: apk_upload
+        # Artifact quota must not block the independent Release delivery path.
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           # A retry must preserve the first attempt's immutable download.
@@ -143,7 +146,7 @@ jobs:
           retention-days: 7
 
       # A failed regression still fails the run and gates Release publishing.
-      # The APK has already passed its bytecode check and been uploaded.
+      # The APK has passed its bytecode check; artifact upload is best effort.
       # Robolectric resolves Android SDK test jars outside Gradle's dependency
       # graph. A mirror can return HTTP 200 for both files yet serve a stale or
       # corrupt POM: MavenArtifactFetcher later rejects its SHA-512 after the
@@ -269,8 +272,8 @@ jobs:
 
       - name: Publish Lulu release
         id: publish_release
-        # The validated APK is already uploaded. A Release API outage or
-        # permission denial must not misreport a successful build as broken.
+        # Release and Actions artifacts are independent delivery paths.
+        # The final delivery gate requires at least one to succeed.
         continue-on-error: true
         if: github.event_name != 'schedule'
         env:
@@ -309,16 +312,17 @@ jobs:
           for attempt in 1 2 3; do
             if output=$(publish_release 2>&1); then
               printf '%s\n' "$output"
+              echo "release_url=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/download/${tag}/Lulu-arm64.apk" >> "$GITHUB_OUTPUT"
               echo "Lulu release published on attempt ${attempt}/3"
               break
             fi
             printf '%s\n' "$output"
             if grep -Eq 'HTTP (401|403)(:|[[:space:]])' <<< "$output"; then
-              echo "::warning::GitHub refused Release publication; downloadable APK artifact is retained."
+              echo "::warning::GitHub refused Release publication; check the independent artifact upload."
               exit 1
             fi
             if [ "$attempt" -eq 3 ]; then
-              echo "::warning::GitHub Release publication failed after three attempts; APK artifact is retained."
+              echo "::warning::GitHub Release publication failed after three attempts; check the independent artifact upload."
               exit 1
             fi
             echo "::warning::GitHub Release publication attempt ${attempt}/3 failed; retrying"
@@ -326,33 +330,46 @@ jobs:
           done
 
       - name: Report APK delivery status
-        if: always() && steps.apk_upload.outcome == 'success'
+        if: always() && steps.collect_apk.outcome == 'success'
         env:
           APK_URL: ${{ steps.apk_upload.outputs.artifact-url }}
+          APK_UPLOAD_OUTCOME: ${{ steps.apk_upload.outcome }}
+          RELEASE_URL: ${{ steps.publish_release.outputs.release_url }}
           PUBLISH_OUTCOME: ${{ steps.publish_release.outcome }}
           REGRESSION_OUTCOME: ${{ steps.full_regression.outcome }}
           RUN_STATUS: ${{ job.status }}
         run: |
           {
-            echo '### APK 构建成功'
-            printf '[下载本次 APK（ZIP）](%s)\n\n' "$APK_URL"
+            echo '### APK 编译及字节码检查成功'
+            if [ "$APK_UPLOAD_OUTCOME" = success ]; then
+              printf '[下载本次 APK（ZIP）](%s)\n\n' "$APK_URL"
+            else
+              echo '⚠️ Actions 产物上传未成功。'
+            fi
+            if [ "$PUBLISH_OUTCOME" = success ]; then
+              printf '[直接下载本次 APK（Release）](%s)\n\n' "$RELEASE_URL"
+            elif [ "$PUBLISH_OUTCOME" = failure ]; then
+              echo '⚠️ GitHub Release 发布失败。'
+            fi
+            if [ "$APK_UPLOAD_OUTCOME" != success ] && [ "$PUBLISH_OUTCOME" != success ]; then
+              echo '❌ 无可下载产物，交付失败。'
+            fi
             if [ "$FULL_TESTS" = true ]; then
               if [ "$REGRESSION_OUTCOME" = success ]; then
                 echo '完整回归和 Android Lint Vital 已通过。'
               elif [ "$RUN_STATUS" = failure ]; then
-                echo '⚠️ 完整回归或其环境准备失败。APK 已上传，正式发布暂停。'
+                echo '⚠️ 完整回归或其环境准备失败，正式发布暂停。'
               else
                 echo '完整回归未完成。'
               fi
             fi
-            if [ "$PUBLISH_OUTCOME" = success ]; then
-              echo 'GitHub Release 正式发布成功。'
-            elif [ "$PUBLISH_OUTCOME" = failure ]; then
-              echo '⚠️ GitHub Release 发布失败；APK 已通过检查并上传，可从上方下载。请检查发布步骤日志。'
-            elif [ "$RUN_STATUS" = success ]; then
-              echo '本次未要求正式发布。'
-            fi
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Require downloadable APK
+        if: always() && steps.collect_apk.outcome == 'success' && steps.apk_upload.outcome != 'success' && steps.publish_release.outcome != 'success'
+        run: |
+          echo "::error::APK built, but neither Actions artifact nor Release delivery succeeded."
+          exit 1
 
       # A passing main build supersedes build-only tickets from older commits.
       # Do not touch feature/bug issues authored by humans.
@@ -380,7 +397,7 @@ jobs:
                 repo: context.repo.repo,
                 issue_number: issue.number,
                 body: [
-                  '当前 main 的 APK 必要检查、构建及可下载产物上传已成功完成，',
+                  '当前 main 的 APK 必要检查、构建及至少一种下载交付已成功完成，',
                   '该历史提交的失败不再阻断最新版本；因此关闭这条构建告警。',
                   '',
                   '成功运行：' + [
@@ -432,7 +449,7 @@ jobs:
               `- **提交：** ${shortSha}`,
               '',
               '同一主线的多次失败集中在此工单；每次运行仍有独立 Actions 日志。',
-              '请优先查看本次运行中的 `gradle-build.log`。'
+              '请优先查看本次运行中首个失败步骤的日志（构建或上传交付）。'
             ].join('\n')
             const automated = existing.filter(issue =>
               !issue.pull_request &&
