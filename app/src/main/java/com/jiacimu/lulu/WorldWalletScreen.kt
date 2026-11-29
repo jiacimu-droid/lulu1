@@ -169,19 +169,24 @@ internal fun WorldWalletScreen(walletId: String, ownerName: String) {
     val visible = rows.filter { category == 0 || category == 1 && it.kind == "transfer" || category == 2 && it.kind == "gift" }
     val income = rows.filter { it.delta > 0 }.sumOf { it.delta }
     val expense = -rows.filter { it.delta < 0 }.sumOf { it.delta }
+    val roleWallet = walletId.startsWith("role:")
+    val balanceColor = if (roleWallet) MaterialTheme.colorScheme.surface else WalletAccent
+    val balanceInk = if (roleWallet) MaterialTheme.colorScheme.onSurface else WalletOnAccent
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentPadding = PaddingValues(vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
-            Surface(shape = RoundedCornerShape(26.dp), color = WalletAccent, contentColor = WalletOnAccent) {
-                WorldReceiptPaper(Modifier.fillMaxWidth(), strong = true) {
+            Surface(shape = RoundedCornerShape(24.dp), color = balanceColor, contentColor = balanceInk,
+                border = if (roleWallet) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null) {
+                WorldReceiptPaper(Modifier.fillMaxWidth(), strong = !roleWallet) {
                 Column(Modifier.fillMaxWidth().padding(22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("$ownerName 的钱包", fontSize = 14.sp, color = WalletOnAccent.copy(alpha = .85f))
+                        Text(if (roleWallet) "可用余额" else "$ownerName 的钱包", fontSize = 14.sp, color = balanceInk.copy(alpha = .85f))
                         Spacer(Modifier.weight(1f))
                         WorldCoinArt(Modifier.size(32.dp))
                     }
-                    Text("%,d".format(view.balance), fontSize = 38.sp, fontWeight = FontWeight.SemiBold)
-                    Text("数字币  ·  数字世界专用", fontSize = 11.sp, color = WalletOnAccent.copy(alpha = .8f))
+                    Text("%,d".format(view.balance), fontSize = if (roleWallet) 43.sp else 38.sp,
+                        fontWeight = FontWeight.SemiBold, color = balanceInk)
+                    Text("数字币 · 数字世界专用", fontSize = 13.sp, color = balanceInk.copy(alpha = .8f))
                     if (walletId == "user") Text("每日津贴 ${DigitalWorldEconomy.OWNER_DAILY} · 每周津贴 ${DigitalWorldEconomy.OWNER_WEEKLY}", fontSize = 11.sp, color = WalletOnAccent.copy(alpha = .8f))
                 }
                 }
@@ -215,6 +220,8 @@ internal fun WorldWalletScreen(walletId: String, ownerName: String) {
                 }
             }
         }
+        if (roleWallet) item { Text("收支概览", fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(top = 6.dp)) }
         item { WalletSegments(listOf("今日", "本周", "本月", "全部"), period) { period = it } }
         item {
             Surface(shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -239,7 +246,7 @@ internal fun WorldWalletScreen(walletId: String, ownerName: String) {
         val old = view.rows.filter { it.at <= 0 && (category == 0 || category == 1 && it.kind == "transfer" || category == 2 && it.kind == "gift") }
         if (visible.isEmpty() && old.isEmpty()) item {
             Box(Modifier.fillMaxWidth().padding(vertical = 28.dp), contentAlignment = Alignment.Center) {
-                Text("本时段暂无记录", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("本时段暂无记录", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         visible.groupBy { Instant.ofEpochMilli(it.at).atZone(zone).toLocalDate() }.forEach { (day, entries) ->

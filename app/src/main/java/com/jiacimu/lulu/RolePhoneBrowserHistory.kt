@@ -7,6 +7,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.TravelExplore
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -96,52 +101,64 @@ internal fun RolePhoneBrowserHistory(roleId: String) {
         }
     }
     var expanded by remember(roleId) { mutableStateOf<String?>(null) }
-    val clock = remember { DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm") }
-    if (entries.isEmpty()) {
-        Box(Modifier.fillMaxSize().padding(24.dp)) {
-            Text("最近还没有真实的网页、小红书或图片搜索记录", color = LuluColors.Muted)
-        }
-        return
-    }
+    val clock = remember { DateTimeFormatter.ofPattern("M月d日 HH:mm") }
+    var query by remember(roleId) { mutableStateOf("") }
+    val visible = entries.filter { query.isBlank() || it.query.contains(query.trim(), ignoreCase = true) ||
+        it.kind.contains(query.trim(), ignoreCase = true) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        item { Text("最近的真实搜索与阅读记录", color = LuluColors.Muted, fontSize = 12.sp) }
-        items(entries, key = RolePhoneSearchEntry::id) { entry ->
+        item { RolePhoneHeading("浏览历史", "${entries.size} 条搜索与阅读记录") }
+        item {
+            OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
+                singleLine = true, leadingIcon = { Icon(Icons.Outlined.Search, "搜索历史") },
+                placeholder = { Text("查找访问记录") }, shape = RoundedCornerShape(16.dp))
+        }
+        if (visible.isEmpty()) item {
+            RolePhoneEmpty(Icons.Outlined.TravelExplore, if (entries.isEmpty()) "还没有浏览记录" else "没有匹配记录",
+                "这里只展示真实的检索与阅读回执。")
+        }
+        items(visible, key = RolePhoneSearchEntry::id) { entry ->
             val open = expanded == entry.id
             Surface(
                 modifier = Modifier.fillMaxWidth().clickable {
                     expanded = if (open) null else entry.id
                 },
-                shape = RoundedCornerShape(17.dp),
+                shape = RoundedCornerShape(15.dp),
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
                 Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Row(Modifier.fillMaxWidth()) {
-                        Text(entry.kind, fontWeight = FontWeight.Bold,
-                            modifier = Modifier.weight(1f))
+                        Text(entry.kind, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
                         Text(entry.at.atZone(ZoneId.systemDefault()).format(clock),
                             color = LuluColors.Muted, fontSize = 11.sp)
                     }
-                    Text(entry.query, fontSize = 15.sp, maxLines = if (open) 10 else 2,
-                        overflow = TextOverflow.Ellipsis)
+                    Text(entry.query, fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium,
+                        maxLines = if (open) 10 else 2, overflow = TextOverflow.Ellipsis)
                     val success = entry.status == "succeeded"
-                    Text(if (success) "已执行" else "状态：${entry.status}",
-                        color = LuluColors.Muted, fontSize = 12.sp)
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text(if (success) "已执行" else "状态：${entry.status}",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp,
+                            modifier = Modifier.weight(1f))
+                        Icon(if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                            contentDescription = if (open) "收起详情" else "展开详情",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     if (open) {
                         if (entry.reason.isNotBlank()) {
                             Text("当时的动机", fontWeight = FontWeight.Medium, fontSize = 12.sp)
-                            Text(entry.reason, fontSize = 13.sp)
+                            Text(entry.reason, fontSize = 14.sp, lineHeight = 22.sp)
                         }
                         if (entry.reflection.isNotBlank()) {
                             Text("检索后自己的感想", fontWeight = FontWeight.Medium, fontSize = 12.sp)
-                            Text(entry.reflection, fontSize = 13.sp)
+                            Text(entry.reflection, fontSize = 14.sp, lineHeight = 22.sp)
                         }
                         Text("实际回执", fontWeight = FontWeight.Medium, fontSize = 12.sp)
-                        Text(entry.summary.ifBlank { "没有可显示的结果正文" }, fontSize = 13.sp)
+                        Text(entry.summary.ifBlank { "没有可显示的结果正文" }, fontSize = 14.sp, lineHeight = 22.sp)
                     }
                 }
             }

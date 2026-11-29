@@ -14,6 +14,9 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.outlined.Collections
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,55 +52,36 @@ internal fun RolePhoneAlbum(characterId: String, observationsOnly: Boolean = fal
     var selected by remember(characterId, observationsOnly) {
         mutableStateOf<RoleAlbumPhoto?>(null)
     }
-    if (photos.isEmpty()) {
-        Column(Modifier.fillMaxSize().padding(26.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(if (observationsOnly) "还没有真实截图" else "还没有保存照片",
-                style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.height(10.dp))
-            Text(if (observationsOnly)
-                "角色获授权查看主人主屏或操作后台虚拟屏后，真实且已验证的截图会出现在这里。没有记录不代表角色没有使用手机。"
-                else "这里是角色自己保存的聊天图片、网络图片与照片。",
-                color = LuluColors.Muted, fontSize = 13.sp)
-        }
-    } else {
-        Column(Modifier.fillMaxSize()) {
-            Text(if (observationsOnly) "实际截取 ${photos.size} 张 · 仅供主人查看"
-                else "共保存 ${photos.size} 张 · 这个角色的私人相册",
-                modifier = Modifier.padding(start = 16.dp, top = 14.dp, bottom = 8.dp),
-                color = LuluColors.Muted, fontSize = 12.sp)
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(108.dp),
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                items(photos, key = RoleAlbumPhoto::id) { photo ->
-                    Surface(
-                        modifier = Modifier.fillMaxWidth().clickable { selected = photo },
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    ) {
-                        Column(Modifier.padding(5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            if (observationsOnly) {
-                                MomentImageAttachment(photo.uri,
-                                    modifier = Modifier.fillMaxWidth().height(150.dp),
-                                    contentScale = ContentScale.Fit,
-                                    contentDescription = "历史屏幕截图",
-                                    previewMaxEdge = 320)
-                            } else {
-                                LuluProfileAvatar(photo.uri, "图", 100)
-                            }
-                            Text(if (observationsOnly) screenRecordLocalTime(photo.savedAt)
-                                else photo.source.substringBefore(" · "),
-                                maxLines = 1, fontSize = 11.sp,
-                                color = LuluColors.Muted,
-                                modifier = Modifier.padding(top = 5.dp))
-                        }
+    Column(Modifier.fillMaxSize()) {
+        RolePhoneHeading(if (observationsOnly) "屏幕档案" else "私人相册",
+            if (observationsOnly) "${photos.size} 张真实截图" else "${photos.size} 张收藏照片",
+            Modifier.padding(horizontal = 20.dp, vertical = 16.dp))
+        if (photos.isEmpty()) {
+            RolePhoneEmpty(if (observationsOnly) Icons.Outlined.Collections else Icons.Outlined.PhotoLibrary,
+                if (observationsOnly) "还没有真实截图" else "还没有保存照片",
+                if (observationsOnly) "授权后实际截取的屏幕画面会保存在这里。" else "角色自己保存的图片会出现在这里。")
+        } else LazyVerticalGrid(
+            columns = GridCells.Fixed(if (observationsOnly) 2 else 3),
+            modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            items(photos, key = RoleAlbumPhoto::id) { photo ->
+                Column(Modifier.fillMaxWidth().clickable { selected = photo },
+                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Surface(shape = RoundedCornerShape(if (observationsOnly) 13.dp else 9.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        border = if (observationsOnly) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null) {
+                        MomentImageAttachment(photo.uri,
+                            modifier = Modifier.fillMaxWidth().aspectRatio(if (observationsOnly) .64f else 1f),
+                            contentScale = if (observationsOnly) ContentScale.Fit else ContentScale.Crop,
+                            contentDescription = if (observationsOnly) "历史屏幕截图" else "收藏照片",
+                            previewMaxEdge = 360)
                     }
+                    Text(if (observationsOnly) screenRecordLocalTime(photo.savedAt) else photo.source.substringBefore(" · "),
+                        maxLines = 1, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 3.dp))
                 }
             }
         }
@@ -116,7 +100,9 @@ internal fun RolePhoneAlbum(characterId: String, observationsOnly: Boolean = fal
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
-                    LuluProfileAvatar(photo.uri, "照片", 240)
+                    MomentImageAttachment(photo.uri, modifier = Modifier.fillMaxWidth().heightIn(max = 340.dp)
+                        .aspectRatio(1f), contentScale = ContentScale.Fit,
+                        contentDescription = "收藏照片", previewMaxEdge = 800)
                     if (photo.caption.isNotBlank())
                         Text(photo.caption, style = MaterialTheme.typography.bodyMedium)
                     Text(photo.savedAt.take(16).replace('T', ' '),
