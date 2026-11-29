@@ -359,7 +359,7 @@ async function update(verb, payload, selectionAfter) {
   }
 }
 function move(dx,dy) {
-  if(!state || busy || options.open || chestSession || !landscape.matches || (kind==='relic' && terminal.has(state.phase)))return;
+  if(!state || state.playerEscaped || busy || options.open || chestSession || !landscape.matches || (kind==='relic' && terminal.has(state.phase)))return;
   if(gather)closeGather();
   if(kind==='relic')primeGameSound();
   if(kind==='island'){
@@ -372,7 +372,7 @@ function move(dx,dy) {
   return update('act',{action:'move',dx:facing[0],dy:facing[1]},null);
 }
 function perform(item) {
-  if (!item || !item.enabled || busy || !landscape.matches) return;
+  if (state?.playerEscaped || !item || !item.enabled || busy || !landscape.matches) return;
   if(kind==='relic')primeGameSound();
   if(kind==='relic'&&item.action==='open'){beginOpening(item);return;}
   if(kind==='island'&&item.action==='gather'&&!state.tools.includes('axe')&&
@@ -404,14 +404,19 @@ function render() {
   const island=kind==='island';
   const s=state,w=s.world;
   const complete=!island&&terminal.has(s.phase);
-  const withdrawing=!island&&s.phase==='EXTRACT';
+  const spectating=!island&&s.playerEscaped&&!complete;
+  const withdrawing=!island&&s.phase==='EXTRACT'&&!spectating;
+  $('leave').textContent=island?'返回':complete?'返回营地':spectating?'暂停观战':'返回营地';
+  $('interrupt-run').hidden=!nativeMode||island||complete||spectating;
+  game.dataset.spectating=spectating?'yes':'no';
+  game.dataset.complete=complete?'yes':'no';
   const active=s.actions.find(a=>a.section==='main');
   const fight=s.actions.find(a=>a.section==='combat'&&a.action==='attack');
   const compass=['南','东','北','西'];
   const heading=compass[((Math.round(camera.yaw/Math.PI*2)%4)+4)%4];
   $('map-name').textContent=island?(overview?'方块小岛 · 全岛地图':`方块小岛 · ${s.swimming?'海湾 · 游泳':'岸林'} · ${heading}`):`迷雾摸金 · ${counters[s.difficulty]||'普通'} · ${s.floor||1}/${s.floors||1} 层`;
   game.dataset.swimming=island&&s.swimming?'yes':'no';
-  $('objective').textContent=complete?(s.phase==='SUCCESS'?'撤离成功':'撤离失败'):withdrawing?'撤离中 · 留在门边':s.objective;
+  $('objective').textContent=complete?(s.phase==='SUCCESS'?'撤离成功':'撤离失败'):spectating?`你已撤离 · 等待队友 (${(s.escapedAllies||[]).length}/${s.allies.length})`:withdrawing?'撤离中 · 留在门边':s.objective;
   $('stats').textContent=island
     ? `生命 ${w.hp}/12　饱食 ${s.hunger}/10　木 ${w.wood}　石 ${w.stone}`
     : `生命 ${s.hero.hp}/10　负重 ${s.load}/${s.capacity}　宝物 ${s.carried}　估值 ${s.value}`;
@@ -420,15 +425,16 @@ function render() {
   game.dataset.overview=overview?'yes':'no';
   $('crosshair').classList.toggle('ready',island&&!!active?.enabled);
   $('focus').textContent=complete?'点击查看本次实际带出的宝物。'
+    : spectating?'你已安全撤离，队友仍在独立行动。'
     : withdrawing?'倒计时会自动推进，离开出口会取消。'
     : recipe?(active?.hint||'把准星对准要放置的地块。')
     : active?.hint || (island?'左手走路 · 拖动场景看四周':'移动探索迷雾，或点选已发现的目标。');
-  $('primary').textContent=complete?'查看结算':withdrawing?'撤离中':active?.label||'互动';
-  $('primary').disabled=withdrawing||!complete&&!active?.enabled;
+  $('primary').textContent=complete?'查看结算':spectating?'等待队友':withdrawing?'撤离中':active?.label||'互动';
+  $('primary').disabled=spectating||withdrawing||!complete&&!active?.enabled;
   $('primary').onclick=complete?showResult:()=>perform(active);
   $('fight').hidden=!island||!fight||complete;
   $('fight').onclick=()=>perform(fight);
-  $('relic-skills').hidden=island||complete;
+  $('relic-skills').hidden=island||complete||spectating;
   if(!island&&!complete){
     const bind=(id,action)=>{
       const item=s.actions.find(a=>a.action===action&&a.section==='combat');
@@ -444,7 +450,7 @@ function render() {
     bind('relic-weapon','weapon_skill');
     bind('relic-profession','profession_skill');
   }
-  $('tools').hidden=complete;
+  $('tools').hidden=complete||spectating;
   $('tools').textContent=island?'建造 / 行囊':'战术';
   $('partner').hidden=complete || !(island?w.friends.length:s.allies.length);
   updateHotbar(island);
@@ -681,7 +687,7 @@ function clearExtraction(){
   $('extract-clock').hidden=true;
 }
 function syncExtraction(){
-  if(kind!=='relic'||game.hidden||paused||document.hidden||!landscape.matches||state?.phase!=='EXTRACT'){
+  if(kind!=='relic'||game.hidden||paused||document.hidden||!landscape.matches||state?.phase!=='EXTRACT'||state?.playerEscaped){
     clearExtraction();return;
   }
   if(extraction)return;
@@ -707,7 +713,7 @@ function syncExtraction(){
     const before=state.extraction;
     const result=await update('act',{action:'extract_tick'});
     if(extraction!==countdown)return;
-    if(!result||result.phase!=='EXTRACT'||result.extraction<=before){
+    if(!result||result.phase!=='EXTRACT'||result.playerEscaped||result.extraction<=before){
       clearExtraction();return;
     }
     countdown.deadline=Math.max(performance.now()+50,countdown.deadline+1000);
@@ -900,7 +906,7 @@ function showReceipt(receipt){
 function showResult(){
   const success=state.phase==='SUCCESS',items=(success?state.secured:state.lost)||[];
   const list=dialogPage('探险结算',success?'成功撤离':'未能撤离',
-    success?`带回 ${items.length} 件 · 总估值 ${items.reduce((sum,item)=>sum+item.value,0)}`
+    success?`你已撤离 · 队友成功 ${(state.escapedAllies||[]).length}/${state.allies.length} · 带回 ${items.length} 件 · 总估值 ${items.reduce((sum,item)=>sum+item.value,0)}`
       :`本次损失 ${items.length} 件宝物。`);
   for(const item of items)lootRow(list,item);
   const footer=$('option-footer');
@@ -1003,6 +1009,7 @@ $('relic-vault').hidden=!nativeMode;
 $('relic-vault').onclick=showVault;
 landscape.addEventListener('change',orient);
 $('leave').onclick=leave;
+$('interrupt-run').onclick=()=>request('interrupt_match').catch(error=>{$('feedback').textContent=error.message;});
 $('tools').onclick=()=>showTools();
 $('partner').onclick=showPartner;
 $('overview').onclick=toggleOverview;
