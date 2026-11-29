@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-29T08:32:19.282322+00:00",
-  "commit": "4526400da5ddde318815eb176d6a1c3eeb60b2d2",
+  "generatedAt": "2026-11-29T08:33:39.650201+00:00",
+  "commit": "92e27225c3811cec7f29b74252938b14902b04a8",
   "branch": "main",
-  "sourceFingerprint": "58c7d15bee5b6efd4f409badace04cdefca1714cdb72be65fc226314c9821db6",
+  "sourceFingerprint": "c7a3982fe9d64c6c9e255d149605e1a5e51ba7e3c6c677922db8abf8a8afbd98",
   "summary": {
     "files": 1556,
-    "lines": 336685,
+    "lines": 336724,
     "symbols": 5067
   },
   "symbolIndex": {
@@ -587,7 +587,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 377
+        "line": 376
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterActivityExpectation.kt",
@@ -1835,7 +1835,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluPersonalPlacesCard.kt",
-        "line": 104
+        "line": 128
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
@@ -8423,13 +8423,13 @@
     "screenVisionContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 272
+        "line": 271
       }
     ],
     "phoneOperationContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 328
+        "line": 327
       }
     ],
     "reflectionGuidance": [
@@ -30660,8 +30660,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluCapabilitiesScreen.kt",
-      "lines": 883,
-      "sha256": "5d214ea2f1ba39ae2d2b9380a67d0da0ab24ae70f06015a48542ab4c3595b4b6",
+      "lines": 896,
+      "sha256": "54fcac7a7b7fd70e110c0aedbeee4af7424664d56fc518720c7a1907c2d234bc",
       "symbols": [
         {
           "name": "LuluCapabilitiesScreen",
@@ -30888,12 +30888,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluPersonalPlacesCard.kt",
-      "lines": 177,
-      "sha256": "aa50ae195ff775956bf07875b1d8340d62aaf13b1980f8a07c8461f4a3a68a4d",
+      "lines": 201,
+      "sha256": "f7e419d2170a841398a6cf796610a2d0a87203decfacfbbe437a0a17cde7fdfe",
       "symbols": [
         {
           "name": "save",
-          "line": 104
+          "line": 128
         }
       ]
     },
@@ -34538,8 +34538,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-      "lines": 395,
-      "sha256": "7c4d65ebeeae67cf0ed567d75bf6fa5601fb1a2bdf37a103eacb51f98813836e",
+      "lines": 394,
+      "sha256": "1359766ff39402452924625eebabb8888e9e400a3b2512216ba44ee2d0e11bc0",
       "symbols": [
         {
           "name": "Capability",
@@ -34571,15 +34571,15 @@
         },
         {
           "name": "screenVisionContext",
-          "line": 272
+          "line": 271
         },
         {
           "name": "phoneOperationContext",
-          "line": 328
+          "line": 327
         },
         {
           "name": "context",
-          "line": 377
+          "line": 376
         }
       ]
     },
@@ -40979,7 +40979,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/PersonalPlacesStore.kt",
       "lines": 93,
-      "sha256": "243a0177a8fef2de1e321d9c8c41d551579d6dc01ac5316023e55a0948a534c8",
+      "sha256": "a40fb56956556b9c0547908a0d142853ad39cc9ee71b30daa3b664a7daf2964d",
       "symbols": [
         {
           "name": "places",
@@ -48589,8 +48589,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluDeviceToolBridge.kt",
-      "lines": 2398,
-      "sha256": "6da7e35975ce342012871c3a2c8ef2b1ba833255932a5911ac9e4dc6326c1e8e",
+      "lines": 2401,
+      "sha256": "7817108d80a26ddee18c1a811fc7d9ae3b6e3f0a68443fd973d2bda729364c77",
       "symbols": [
         {
           "name": "LuluDeviceToolBridge",
