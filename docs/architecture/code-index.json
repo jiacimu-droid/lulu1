@@ -1049,7 +1049,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1986
+        "line": 1988
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
@@ -3209,7 +3209,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 364
+        "line": 415
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerHistoryArchive.kt",
@@ -7581,19 +7581,19 @@
     "publishVisibleProgress": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1698
+        "line": 1700
       }
     ],
     "consumeEvent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1710
+        "line": 1712
       }
     ],
     "LuluAiServices": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1976
+        "line": 1978
       }
     ],
     "addStreamingUsageWhenSupported": [
@@ -8933,31 +8933,31 @@
     "expressionContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
-        "line": 129
+        "line": 130
       }
     ],
     "usesSeparateExpression": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
-        "line": 190
+        "line": 191
       }
     ],
     "chatAction": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
-        "line": 192
+        "line": 193
       }
     ],
     "groupIsExplicitlySilent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
-        "line": 207
+        "line": 208
       }
     ],
     "speechIntent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
-        "line": 212
+        "line": 213
       }
     ],
     "conciseAppraisal": [
@@ -9292,10 +9292,30 @@
         "line": 148
       }
     ],
+    "recentActionAwareness": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
+        "line": 304
+      }
+    ],
+    "age": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
+        "line": 325
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionContactClock.kt",
+        "line": 37
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt",
+        "line": 278
+      }
+    ],
     "recentContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 297
+        "line": 348
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
@@ -9309,13 +9329,13 @@
     "pendingMethods": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 316
+        "line": 367
       }
     ],
     "reviewContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 331
+        "line": 382
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/health/HealthRolePerception.kt",
@@ -9325,19 +9345,19 @@
     "reviewMethods": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 342
+        "line": 393
       }
     ],
     "immediateMethods": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 357
+        "line": 408
       }
     ],
     "dependenciesValid": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 426
+        "line": 477
       }
     ],
     "proposals": [
@@ -11200,16 +11220,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
         "line": 2204
-      }
-    ],
-    "age": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionContactClock.kt",
-        "line": 37
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt",
-        "line": 278
       }
     ],
     "CompanionOnlineReason": [
@@ -23577,7 +23587,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/AutonomousActionTraceTest.kt",
-        "line": 77
+        "line": 79
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterAssociativeRecallTest.kt",
@@ -32115,7 +32125,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/OptionalModelRolesSettings.kt",
       "lines": 125,
-      "sha256": "a4f553249a4154f028020d4d308cc2b78fadb76073c8338cc9eaf4fcf48eb98f",
+      "sha256": "30c535a31a045a49b702f2425c5c5c52db0e448d344137bc03873df88956fae4",
       "symbols": []
     },
     {
@@ -33996,8 +34006,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-      "lines": 1994,
-      "sha256": "2188d8ea4739c207f0a3e4643c8959d985961c6b42b5d4af4ad476f739698c5f",
+      "lines": 1996,
+      "sha256": "5c17e8e6bbe79886f75991e16eaec8e3862e6eefa250a182b3f7d70b7cd81809",
       "symbols": [
         {
           "name": "ApiConfiguration",
@@ -34113,19 +34123,19 @@
         },
         {
           "name": "publishVisibleProgress",
-          "line": 1698
+          "line": 1700
         },
         {
           "name": "consumeEvent",
-          "line": 1710
+          "line": 1712
         },
         {
           "name": "LuluAiServices",
-          "line": 1976
+          "line": 1978
         },
         {
           "name": "initialize",
-          "line": 1986
+          "line": 1988
         }
       ]
     },
@@ -34429,8 +34439,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-      "lines": 317,
-      "sha256": "6576993b70fd9be4d40fc8e936d7153d6e7363325f4ccb98c8ce1dfaf4e3edbc",
+      "lines": 320,
+      "sha256": "e10c6b585940c745633b6e9585883f66671833b36d82e59365f41bf9cec3586a",
       "symbols": [
         {
           "name": "enabled",
@@ -34668,8 +34678,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousActionTrace.kt",
-      "lines": 142,
-      "sha256": "2045598685af67219340aa96eacb921b2ba818687560e2a0d621a9dabf0c6e29",
+      "lines": 140,
+      "sha256": "f34f9c335847a5036d9afc252470a4be5a444c33d24fcbde57f61ad4342a27e0",
       "symbols": [
         {
           "name": "newestExecutedEvidence",
@@ -34719,7 +34729,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousAffordanceContext.kt",
       "lines": 198,
-      "sha256": "14dec5dab6b784d0a8ae0c4a3d38cbc70cc309f13d61b0ce16341231d3b2ff4d",
+      "sha256": "0842909b811ac83cb46f13903af5e728b257db0c9eb278db8b8db05687c53d14",
       "symbols": [
         {
           "name": "recentSoloGames",
@@ -34934,7 +34944,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
       "lines": 463,
-      "sha256": "87a7f4fadb14c918c87452804ef88046b5ec29302f74ddc82c798b73a3a804e0",
+      "sha256": "b4b26a94dc11e67b0c0d4281dd6bffa71a837e0bd83395422ad70d7d8807086c",
       "symbols": [
         {
           "name": "Capability",
@@ -35307,8 +35317,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
-      "lines": 216,
-      "sha256": "a5f2ccddb4f9305aaeb3f52932ad3721ff7cfbc8c327ec0e792f13c7cf853153",
+      "lines": 217,
+      "sha256": "f04e94c2b1405938f061fbd7637ec18fec511cf211a681cdaeebba39255e4928",
       "symbols": [
         {
           "name": "hasAuthoredMomentaryIdea",
@@ -35316,23 +35326,23 @@
         },
         {
           "name": "expressionContext",
-          "line": 129
+          "line": 130
         },
         {
           "name": "usesSeparateExpression",
-          "line": 190
+          "line": 191
         },
         {
           "name": "chatAction",
-          "line": 192
+          "line": 193
         },
         {
           "name": "groupIsExplicitlySilent",
-          "line": 207
+          "line": 208
         },
         {
           "name": "speechIntent",
-          "line": 212
+          "line": 213
         }
       ]
     },
@@ -35564,8 +35574,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-      "lines": 436,
-      "sha256": "eded6dfbcd2e39b660617754c3fb4e8ca5eedb183f9ebef9a1a7d49feb654bcb",
+      "lines": 487,
+      "sha256": "14f4ebfbb8c20e67bc7d141766717124af7e51e8ff716d90cb17d30253749d7e",
       "symbols": [
         {
           "name": "Receipt",
@@ -35584,32 +35594,40 @@
           "line": 162
         },
         {
+          "name": "recentActionAwareness",
+          "line": 304
+        },
+        {
+          "name": "age",
+          "line": 325
+        },
+        {
           "name": "recentContext",
-          "line": 297
+          "line": 348
         },
         {
           "name": "pendingMethods",
-          "line": 316
+          "line": 367
         },
         {
           "name": "reviewContext",
-          "line": 331
+          "line": 382
         },
         {
           "name": "reviewMethods",
-          "line": 342
+          "line": 393
         },
         {
           "name": "immediateMethods",
-          "line": 357
+          "line": 408
         },
         {
           "name": "prepare",
-          "line": 364
+          "line": 415
         },
         {
           "name": "dependenciesValid",
-          "line": 426
+          "line": 477
         }
       ]
     },
@@ -41661,7 +41679,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
       "lines": 4231,
-      "sha256": "67304355f9e091e5f5026e8dec65977546f3bf5a8b9e5fda65f2aaf7eaa38635",
+      "sha256": "3d866ae6ff44c9c3945bf41a34abcb86f9bddcc2a18acdd28e2280d4abcb59ec",
       "symbols": [
         {
           "name": "ProactivePerceptionRuntime",
@@ -53287,8 +53305,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-      "lines": 150,
-      "sha256": "a5aa9c19eb9a146ec960643ed7db8a51c9d49850e2bb7e2dcea39fea574d2786",
+      "lines": 159,
+      "sha256": "1dc40e267a817f2aafb265cef376c1b1d11a92847ecb43216f92a153d13d8704",
       "symbols": [
         {
           "name": "GeminiToolDecisionTest",
@@ -53531,8 +53549,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/AutonomousActionTraceTest.kt",
-      "lines": 148,
-      "sha256": "e999e174cf92a2be5e461a774560f51b9941b7182779acf4a8aeff9e3a4850ad",
+      "lines": 150,
+      "sha256": "a3edbfbb4d1ab0f98fdd86aeaaf3e48d0e5dcf5828fdcca2945f53ab8a60cf09",
       "symbols": [
         {
           "name": "AutonomousActionTraceTest",
@@ -53540,7 +53558,7 @@
         },
         {
           "name": "event",
-          "line": 77
+          "line": 79
         }
       ]
     },

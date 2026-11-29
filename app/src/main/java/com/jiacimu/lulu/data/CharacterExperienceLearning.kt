@@ -328,7 +328,7 @@ internal object CharacterExperienceLearning {
             receipts.forEach { event ->
                 val r = receipt(event) ?: return@forEach
                 append("- ${age(event.occurredAt)}；${r.tool}；状态=${r.status}")
-                if (!compactForDecision) append("；${r.operation.take(100)}；结果=${r.summary.replace(Regex("\\\\s+"), " ").take(160)}")
+                if (!compactForDecision) append("；${r.operation.take(100)}；结果=${r.summary.replace(Regex("\\s+"), " ").take(160)}")
                 appendLine()
             }
             games.forEach { game ->
