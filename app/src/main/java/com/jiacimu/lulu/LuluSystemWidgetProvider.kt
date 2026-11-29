@@ -26,10 +26,7 @@ import com.jiacimu.lulu.data.LuluChatMessage
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.temporal.ChronoUnit
-import android.view.View
 import android.widget.Toast
-import android.graphics.BitmapFactory
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.Executors
@@ -168,7 +165,8 @@ internal object LuluSystemWidgetRuntime {
     @Volatile private var chatDirty = true
     private var chatProjection = emptyMap<String, SystemWidgetChat>()
     private val refresh = Runnable { application?.let { updateAsync(it) } }
-    private val timerRefresh = Runnable { application?.let { updateAsync(it) } }
+    @Volatile private var timedIds = intArrayOf()
+    private val timerRefresh = Runnable { application?.let { updateAsync(it, timedIds) } }
     private val listener = SharedPreferences.OnSharedPreferenceChangeListener { pref, key ->
         val app = application ?: return@OnSharedPreferenceChangeListener
         if (pref == prefs(app, CHAT)) chatDirty = true
@@ -300,7 +298,6 @@ internal object LuluSystemWidgetRuntime {
         }
         val presence by lazy { prefs(context, PRESENCE).getString("states_v1", null) }
         val moments by lazy { prefs(context, MOMENTS).getString("posts_v1", null) }
-        var ticking = false
         for (id in all) {
             val config = settings[id]
             val role = config?.let { roles[it.characterId] }
@@ -321,7 +318,6 @@ internal object LuluSystemWidgetRuntime {
                 SelfTodoStore.readForRole(context) else null
             val pendingTasks = tasks?.let { SystemWidgetExtras.todayPending(it, today) }.orEmpty()
             val photo = if (kind == SystemWidgetKind.PHOTO) SystemWidgetExtras.loadPhoto(context, config?.photoUri.orEmpty()) else null
-            if (config != null && kind != null && kind in SystemWidgetExtras.dateKinds) ticking = true
             var footer = "点击打开露露机"
             val value = when {
                 config == null -> "选择你想陪伴的角色"
@@ -340,7 +336,6 @@ internal object LuluSystemWidgetRuntime {
                         if (countUp) 0 else p.getInt("selected_minutes", 25) * 60)
                     val anchor = p.getLong(if (countUp) "count_up_anchor" else "countdown_end", 0L)
                     val seconds = SystemWidgetProjection.focusSeconds(running, countUp, remaining, anchor, System.currentTimeMillis())
-                    if (running && (countUp || seconds > 0)) ticking = true
                     val task = p.getString("active_task", "").orEmpty().ifBlank { p.getString("task", "专注学习").orEmpty() }
                     val phase = when {
                         p.getString("active_session_id", "").isNullOrBlank() -> "未开始"
@@ -397,14 +392,21 @@ internal object LuluSystemWidgetRuntime {
             } else cardFor(width, height)
             if (owns(context, id)) manager(context).updateAppWidget(id, card)
         }
-        // Only refresh the timer/date cards while the process is already alive. No wake lock
-        // or exact alarm, and the displayed timestamp never claims real-time when suspended.
-        if (selected == null) {
-            handler.removeCallbacks(timerRefresh)
-            if (ticking) handler.postDelayed(timerRefresh, 15_000L)
-        } else if (ticking) {
-            handler.removeCallbacks(timerRefresh)
-            handler.postDelayed(timerRefresh, 15_000L)
+        // Refresh only clock-dependent instances, not photo/chat widgets every 15 seconds.
+        // No wake lock or alarm: the launcher TextClock itself owns actual clock display.
+        val focus = prefs(context, FOCUS)
+        val countUp = focus.getString("timer_mode", "Countdown") == "CountUp"
+        val focusRunning = focus.getBoolean(if (countUp) "count_up_running" else "countdown_running", false) &&
+            (countUp || focus.getLong("countdown_end", 0L) > System.currentTimeMillis())
+        val timed = active.mapNotNull { widgetId ->
+            val kind = config(context, widgetId)?.kind ?: return@mapNotNull null
+            if (kind in SystemWidgetExtras.dateKinds || (kind == SystemWidgetKind.FOCUS && focusRunning)) widgetId to kind else null
+        }
+        timedIds = timed.map { it.first }.toIntArray()
+        handler.removeCallbacks(timerRefresh)
+        if (timed.isNotEmpty()) {
+            val delay = if (timed.any { it.second == SystemWidgetKind.FOCUS }) 15_000L else 60_000L
+            handler.postDelayed(timerRefresh, delay)
         }
     }
 }

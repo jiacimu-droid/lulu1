@@ -59,6 +59,7 @@ internal object SystemWidgetExtras {
             SystemWidgetKind.CLOCK -> R.layout.lulu_widget_clock
             SystemWidgetKind.PHOTO, SystemWidgetKind.SHORTCUT -> R.layout.lulu_widget_photo
             SystemWidgetKind.TODO, SystemWidgetKind.TIMETABLE -> R.layout.lulu_widget_agenda
+            SystemWidgetKind.COUNTDOWN -> R.layout.lulu_widget_countdown
             else -> R.layout.lulu_widget_date
         }
         val card = RemoteViews(context.packageName, layout)
@@ -74,7 +75,7 @@ internal object SystemWidgetExtras {
         when (kind) {
             SystemWidgetKind.CLOCK -> {
                 card.setTextColor(R.id.special_clock, skin.ink)
-                card.setTextViewTextSize(R.id.special_clock, TypedValue.COMPLEX_UNIT_SP, if (w < 170) 32f else 44f)
+                card.setTextViewTextSize(R.id.special_clock, TypedValue.COMPLEX_UNIT_SP, if (w < 140) 29f else if (w < 190) 36f else 48f)
                 text(R.id.special_caption, "本地时间", skin.muted)
             }
             SystemWidgetKind.CALENDAR, SystemWidgetKind.COUNTDOWN -> {
@@ -84,7 +85,7 @@ internal object SystemWidgetExtras {
                 text(R.id.special_number, value, skin.ink)
                 card.setTextViewTextSize(R.id.special_number, TypedValue.COMPLEX_UNIT_SP, if (small) 35f else 54f)
                 text(R.id.special_caption, if (date) today.format(DateTimeFormatter.ofPattern("EEEE", Locale.CHINA))
-                    else when { delta == null -> "请选择日期"; delta == 0L -> "就在今天"; delta > 0 -> "天后 · " + config.targetDate; else -> "已过去 " + kotlin.math.abs(delta) + " 天" }, skin.muted)
+                    else when { delta == null -> "请选择日期"; delta == 0L -> "就在今天"; delta > 0 -> "天后 · " + config.targetDate; else -> "天前 · " + config.targetDate }, skin.muted)
             }
             SystemWidgetKind.PHOTO, SystemWidgetKind.SHORTCUT -> {
                 val image = if (kind == SystemWidgetKind.PHOTO) photo else avatar
@@ -98,7 +99,7 @@ internal object SystemWidgetExtras {
             SystemWidgetKind.TODO, SystemWidgetKind.TIMETABLE -> {
                 val todo = kind == SystemWidgetKind.TODO
                 text(R.id.special_title, if (todo) "今日待办" else "每日时间表", skin.ink)
-                text(R.id.special_caption, if (tasks == null) "记录暂不可读" else if (todo) "${pending.size} 项待完成 · $day" else day, skin.muted)
+                text(R.id.special_caption, if (tasks == null) "记录暂不可读" else if (todo) "${pending.size} 项待完成" else day, skin.muted)
                 val views = listOf(R.id.special_row1, R.id.special_row2, R.id.special_row3)
                 val max = if (small) 1 else if (h < 220) 2 else 3
                 val items = if (todo) pending else emptyList()
