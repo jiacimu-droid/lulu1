@@ -52,7 +52,7 @@ internal object RelicCoopTravel {
 
     fun hasPendingStep(s: RelicRun, actor: RelicActor): Boolean {
         val plan = s.coopPlans[actor.id] ?: return false
-        return actor.hp > 0 &&
+        return actor.hp > 0 && actor.id !in s.escapedAllies &&
             (plan.kind!="cover" || s.guardedBy!=actor.id ||
                 RelicEscapeRules.distance(actor.x,actor.y,s.hero.x,s.hero.y)>2) &&
             (plan.kind != "exit" || s.hero.hp <= 0 || !RelicEscapeRules.allyReadyToExtract(s, actor))
@@ -220,7 +220,7 @@ internal object RelicCoopTravel {
         var s=original
         for(id in original.coopPlans.keys) {
             val plan=s.coopPlans[id] ?:continue
-            if(id !in autonomousIds || s.phase !in
+            if(id !in autonomousIds || id in s.escapedAllies || s.phase !in
                 setOf(RelicPhase.EXPLORE,RelicPhase.EXTRACT,RelicPhase.DOWNED) ||
                 plan.lastStepTurn>=s.logicalStep ||
                 (!companionOnly && RelicActorPlay.acted(s,id)))continue
