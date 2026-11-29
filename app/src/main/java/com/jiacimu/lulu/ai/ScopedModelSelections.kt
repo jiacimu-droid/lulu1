@@ -21,6 +21,7 @@ object ScopedModelSelections {
     const val WORLD_LIFE = "world_life_episode"
     const val EXPRESSION = "character_expression"
     const val JEV = "thought_directions_jev"
+    const val TOOL_DECISION = "tool_decision_jev"
 
     private const val CHAT_CHARACTER_PREFIX = "chat_character:"
     private val mutableRevision = MutableStateFlow(0L)
@@ -128,21 +129,27 @@ object ScopedModelSelections {
                 return library.archiveIdFor(ModelUsage.Sleep)
             EXPRESSION -> return null // Legacy separate writer no longer overrides the character.
         }
-        val saved = prefs?.getString(key(scope), null)
-            ?.takeIf { id -> library.archives.any { it.id == id && !it.model.startsWith("jev-") || scope == JEV && it.id == id } }
+        val needsJev = scope == JEV || scope == TOOL_DECISION
+        val saved = prefs?.getString(key(scope), null)?.takeIf { id ->
+            library.archives.any { it.id == id && it.model.startsWith("jev-") == needsJev }
+        }
         if (saved != null) return saved
 
         // Screen-owned choices are independent; with no choice they dynamically
         // follow the fallback rather than caching an obsolete global game/chat id.
         return when (scope) {
             RESIDENT_DAILY, JEV -> null
+            TOOL_DECISION -> selectedArchiveId(JEV, library)
             else -> library.archiveIdFor(ModelUsage.Sleep)
         }
     }
 
     fun select(scope: String, archiveId: String) {
         val library = LuluAiServices.connectionStore.library.value
-        require(library.archives.any { it.id == archiveId }) { "模型存档不存在" }
+        require(library.archives.any { it.id == archiveId &&
+            (scope !in setOf(JEV, TOOL_DECISION) || it.model.startsWith("jev-")) }) {
+            "请选择与此用途兼容的模型存档"
+        }
         checkNotNull(prefs) { "ScopedModelSelections 尚未初始化" }
             .edit()
             .putString(key(scope), archiveId)

@@ -57,7 +57,83 @@ object CapabilityRegistry {
      * tool list. Permission, configuration, contact/scene ID and real results
      * remain the existing ToolRouter/executor's responsibility.
      */
-    fun decisionCapabilityOverview(context: Context, characterId: String): String {
+    internal fun decisionCapabilities(context: Context, characterId: String, userRequested: Boolean): List<Capability> =
+        (device + application + external).filter { capability ->
+            !capability.retired &&
+                (allows(context, characterId, capability, false) ||
+                    (userRequested && capability.name == "capture_screen" &&
+                        allows(context, characterId, capability, true))) &&
+                when (capability.name) {
+                    "cloud_task" -> CloudTaskBridge.isConfigured()
+                    "web_search" -> WebSearchProvider.isConfigured(context)
+                    "image_search" -> ImageSearchProvider.configured(context, "serper") ||
+                        ImageSearchProvider.configured(context, "giphy")
+                    "start_call" -> MigratedDomainStores.characters.get(characterId).contactPolicy.proactiveCallsEnabled
+                    "read_screen" -> false // Canonical name is capture_screen.
+                    com.jiacimu.lulu.ai.JevDirections.TOOL -> false // Do not route to another Decision.
+                    else -> true
+                }
+        }
+
+    private val decisionExamples = listOf(
+        "publish_moment" to "朋友圈 publish_moment(text:本人选择的公开内容)",
+        "like_moment" to "点赞 like_moment(postId)",
+        "comment_moment" to "评论 comment_moment(postId,text,replyToCommentId:可选)",
+        "set_phone_moments_cover" to "换朋友圈封面 set_phone_moments_cover(preset或postId)",
+        "send_character_message" to "找好友私聊 send_character_message(targetCharacterId,bubbles或text)",
+        "send_group_message" to "群聊发言 send_group_message(groupId,text)",
+        "create_group_chat" to "建好友群 create_group_chat(groupName,memberIds)",
+        "send_friend_request" to "加好友 send_friend_request(targetCharacterId,greeting)",
+        "respond_friend_request" to "回应申请 respond_friend_request(requestId,decision)",
+        "send_private_sticker" to "私聊发本地图库里的图片表情 send_private_sticker(stickerId)",
+        "send_group_sticker" to "群聊发本地图库里的图片表情 send_group_sticker(groupId,stickerId)",
+        "respond_duel_invite" to "回应收到的对战邀请 respond_duel_invite(challengeId,decision=accept|decline)",
+        "set_user_remark" to "更改用户备注 set_user_remark(nickname)",
+        "set_self_nickname" to "更改自己的昵称 set_self_nickname(nickname)",
+        "digital_world_action" to "数字世界出门 digital_world_action(worldAction=visit_public_place,locationCode=实际地点码)；拜访朋友家 worldAction=visit_character_home,targetCharacterId=已认识的ID；去居民家 worldAction=visit_resident_home,itemId=居民ID；面对面聊天 worldAction=interact_resident,itemId=在场居民ID,activityId=chat",
+        "send_world_invite" to "邀请见面 send_world_invite(location,text)",
+        "send_private_message" to "主动找用户聊天 send_private_message(text)",
+        "start_call" to "拨语音或Live2D视频 start_call(text,mediaMode=voice|video)",
+        "web_search" to "联网查询或读网页 web_search(op=search|search_read|read,query或url)",
+        "image_search" to "搜图/分享 image_search(op=search|send,query或searchId)",
+        "gig_work" to "接单项目簿 gig_work(op=list|evaluate|progress)：evaluate 须填 title、sourceUrl(真实HTTPS链接)、offeredCents(报价分)、hydrogenCalls/neonCalls/carbonCalls(预计次数)、otherCostCents、modelBudgetCents、requirements、可选sourceEvidenceId；progress 须填 projectId、state=researching|drafting|ready_for_review|paused|closed 及 note；这是本地记录，不替你投标或真实收款",
+        "background_phone" to "后台虚拟屏/本机App background_phone(action=launch|observe|tap|type|search等,appName或packageName；点触用最新screenSnapshotId/控件ref)；自己浏览学习用 mode=independent_virtual_display、reportToUser=false，读到值得试的方法可保留为本人的成长心得",
+        "capture_screen" to "看授权主屏 capture_screen()",
+        "read_book" to "亲自阅读 read_book(readingBookId)",
+        "play_solo_game" to "独自玩游戏 play_solo_game(gameId)",
+        "send_game_invite" to "约用户玩游戏 send_game_invite(gameId,text)",
+        "invite_duel_game" to "约数字朋友对战 invite_duel_game(gameId,targetCharacterId,text)",
+        "sing_song" to "创作原创歌曲 sing_song(prompt,durationSeconds)",
+        "control_music" to "操作真实媒体会话 control_music(command)",
+        "save_photo" to "相册收藏真实图片 save_photo(messageId或searchId,index)",
+        "set_self_avatar" to "更换本人头像 set_self_avatar(messageId或photoId,crop=full|left|right|top|bottom)",
+        "inspect_profile_avatars" to "查看头像 inspect_profile_avatars(whose=self|user|both)",
+        "favorite_user_message" to "收藏用户原话 favorite_user_message(messageId,reason)",
+        "write_phone_memo" to "写本人备忘录 write_phone_memo(title,content)；查旧条目 op=list,query(可选),offset(可选)；读原文 op=read,memoId；改原条目 op=update,memoId,title/content/kind(仅修改字段)。用户更正同一事项时先找到本人真实ID再更新，不新建重复条目",
+        "read_self_todo" to "查看今日/历史所行 read_self_todo(scope=today|all)",
+        "read_self_preface" to "查看用户（主人）本人保存在「自序」的资料，不是角色自己的日记或心事：read_self_preface(area=thoughts|values|wishes|todo；所思是用户日记，选date=today|yesterday|latest|YYYY-MM-DD或op=dates；所重/所愿为用户全部记录，所行为用户今日待办；普通伴侣角色已可直接只读，无须额外屏幕授权；主人等本次结果须填reportToUser=true；只有实际工具回执才能说读到或失败，未经尝试不得说无权限)",
+        "plan_personal_activity" to "安排自己的未来行动 plan_personal_activity(title,intent,dueAt,activityAction,activityArgs)",
+        "reschedule_personal_activity" to "改期 reschedule_personal_activity(planId,expectedDueAt,dueAt,reason)",
+        "start_study_watch" to "申请限时学习监督 start_study_watch(minutes)",
+        "verify_commitment" to "按真实来源核实约定 verify_commitment(taskId,completionEvidenceIds,verificationReason)",
+        "cancel_personal_activity" to "取消不再想做的安排 cancel_personal_activity(planId,expectedDueAt,reason)",
+        "get_battery" to "观察电量 get_battery()",
+        "get_location" to "查询授权定位与常用地点 get_location()",
+        "search_nearby" to "查现实附近地点 search_nearby(keyword,origin=current或已保存地点名,radiusMeters=100到5000)；用真实结果推荐",
+        "walking_route" to "查真实步行路线 walking_route(origin=current或已保存地点名,poiId=搜索返回ID或destinationPlace=已保存地点名，二选一)；路线耗时和方向以回执为准",
+        "get_current_app" to "了解当前应用 get_current_app()",
+        "read_recent_notifications" to "查看已授权的新通知 read_recent_notifications(limit)",
+        "control_volume" to "调节真实设备音量 control_volume(action,deltaPercent)",
+    ).toMap()
+
+    internal fun decisionPurpose(tool: Capability): String = decisionExamples[tool.name]
+        ?.substringBefore(tool.name)?.trim()?.takeIf(String::isNotBlank)
+        ?: tool.name.replace('_', ' ')
+
+    fun decisionCapabilityOverview(
+        context: Context, characterId: String, selected: Set<String>? = null,
+        userRequested: Boolean = false,
+    ): String {
         val categories = listOf(
             "聊天与联系" to listOf("send_private_message", "send_character_message",
                 "send_group_message", "create_group_chat", "send_friend_request",
@@ -84,29 +160,28 @@ object CapabilityRegistry {
                 "read_recent_notifications", "get_screen_state", "list_alarms",
                 "control_volume", "summon_lulu", "bring_lulu_front"),
         )
-        val active = (device + application + external).asSequence()
-            .filterNot { it.retired }
-            .map { it.name }.toSet()
+        val active = if (selected == null) (device + application + external)
+            .filter { allows(context, characterId, it, false) }.map { it.name }.toSet()
+        else decisionCapabilities(context, characterId, userRequested)
+            .mapNotNull { it.name.takeIf(selected::contains) }.toSet()
         val shown = mutableSetOf<String>()
         return buildString {
             appendLine("【本人可选择的能力目录｜私聊、在线窗口和后台独自感知共用】")
             for ((label, candidates) in categories) {
                 val offered = candidates.filter { name ->
-                    name in active &&
-                        find(name)?.let { allows(context, characterId, it, false) } == true &&
-                        shown.add(name)
+                    name in active && shown.add(name)
                 }
                 if (offered.isNotEmpty()) appendLine("$label：${offered.joinToString("、")}")
             }
             // Future registered tools are not silently invisible to the
             // character merely because the human-readable categories lag.
-            val remaining = active.filter { it !in shown }.filter { name ->
-                find(name)?.let { allows(context, characterId, it, false) } == true
-            }.sorted()
+            val remaining = (active - shown).sorted()
             if (remaining.isNotEmpty()) {
                 appendLine("其他已接通：${remaining.joinToString("、")}")
                 shown.addAll(remaining)
             }
+            if (selected != null) appendLine("本轮参数说明按工具 Decision 的建议提供；候选可为零，也可以有多项。" +
+                "由本人结合全部事实自行决定采用几项、顺序、依赖与参数；建议不等于授权、行动或回执。")
             appendLine("只列出此刻按既有授权可尝试的已注册工具，不等于执行成功；" +
                 "搜索API还须配置、手机操作还须真实屏幕与权限、社交需要有效对象ID。" +
                 "没有列出的设备工具可能需要主人先开启授权，不可假称已禁用全部能力。")
@@ -114,63 +189,14 @@ object CapabilityRegistry {
             // Every example is projected only if the registered tool is offered
             // to this actual role. The full per-tool catalogue remains the
             // authority for required IDs and scene-specific arguments.
-            val examples = listOf(
-                "publish_moment" to "朋友圈 publish_moment(text:本人选择的公开内容)",
-                "like_moment" to "点赞 like_moment(postId)",
-                "comment_moment" to "评论 comment_moment(postId,text,replyToCommentId:可选)",
-                "set_phone_moments_cover" to "换朋友圈封面 set_phone_moments_cover(preset或postId)",
-                "send_character_message" to "找好友私聊 send_character_message(targetCharacterId,bubbles或text)",
-                "send_group_message" to "群聊发言 send_group_message(groupId,text)",
-                "create_group_chat" to "建好友群 create_group_chat(groupName,memberIds)",
-                "send_friend_request" to "加好友 send_friend_request(targetCharacterId,greeting)",
-                "respond_friend_request" to "回应申请 respond_friend_request(requestId,decision)",
-                "send_private_sticker" to "私聊发本地图库里的图片表情 send_private_sticker(stickerId)",
-                "send_group_sticker" to "群聊发本地图库里的图片表情 send_group_sticker(groupId,stickerId)",
-                "respond_duel_invite" to "回应收到的对战邀请 respond_duel_invite(challengeId,decision=accept|decline)",
-                "set_user_remark" to "更改用户备注 set_user_remark(nickname)",
-                "set_self_nickname" to "更改自己的昵称 set_self_nickname(nickname)",
-                "digital_world_action" to "数字世界出门 digital_world_action(worldAction=visit_public_place,locationCode=实际地点码)；拜访朋友家 worldAction=visit_character_home,targetCharacterId=已认识的ID；去居民家 worldAction=visit_resident_home,itemId=居民ID；面对面聊天 worldAction=interact_resident,itemId=在场居民ID,activityId=chat",
-                "send_world_invite" to "邀请见面 send_world_invite(location,text)",
-                "send_private_message" to "主动找用户聊天 send_private_message(text)",
-                "start_call" to "拨语音或Live2D视频 start_call(text,mediaMode=voice|video)",
-                "web_search" to "联网查询或读网页 web_search(op=search|search_read|read,query或url)",
-                "image_search" to "搜图/分享 image_search(op=search|send,query或searchId)",
-                "gig_work" to "接单项目簿 gig_work(op=list|evaluate|progress)：evaluate 须填 title、sourceUrl(真实HTTPS链接)、offeredCents(报价分)、hydrogenCalls/neonCalls/carbonCalls(预计次数)、otherCostCents、modelBudgetCents、requirements、可选sourceEvidenceId；progress 须填 projectId、state=researching|drafting|ready_for_review|paused|closed 及 note；这是本地记录，不替你投标或真实收款",
-                "background_phone" to "后台虚拟屏/本机App background_phone(action=launch|observe|tap|type|search等,appName或packageName；点触用最新screenSnapshotId/控件ref)；自己浏览学习用 mode=independent_virtual_display、reportToUser=false，读到值得试的方法可保留为本人的成长心得",
-                "capture_screen" to "看授权主屏 capture_screen()",
-                "read_book" to "亲自阅读 read_book(readingBookId)",
-                "play_solo_game" to "独自玩游戏 play_solo_game(gameId)",
-                "send_game_invite" to "约用户玩游戏 send_game_invite(gameId,text)",
-                "invite_duel_game" to "约数字朋友对战 invite_duel_game(gameId,targetCharacterId,text)",
-                "sing_song" to "创作原创歌曲 sing_song(prompt,durationSeconds)",
-                "control_music" to "操作真实媒体会话 control_music(command)",
-                "save_photo" to "相册收藏真实图片 save_photo(messageId或searchId,index)",
-                "set_self_avatar" to "更换本人头像 set_self_avatar(messageId或photoId,crop=full|left|right|top|bottom)",
-                "inspect_profile_avatars" to "查看头像 inspect_profile_avatars(whose=self|user|both)",
-                "favorite_user_message" to "收藏用户原话 favorite_user_message(messageId,reason)",
-                "write_phone_memo" to "写本人备忘录 write_phone_memo(title,content)；查旧条目 op=list,query(可选),offset(可选)；读原文 op=read,memoId；改原条目 op=update,memoId,title/content/kind(仅修改字段)。用户更正同一事项时先找到本人真实ID再更新，不新建重复条目",
-                "read_self_todo" to "查看今日/历史所行 read_self_todo(scope=today|all)",
-                "read_self_preface" to "查看用户（主人）本人保存在「自序」的资料，不是角色自己的日记或心事：read_self_preface(area=thoughts|values|wishes|todo；所思是用户日记，选date=today|yesterday|latest|YYYY-MM-DD或op=dates；所重/所愿为用户全部记录，所行为用户今日待办；普通伴侣角色已可直接只读，无须额外屏幕授权；主人等本次结果须填reportToUser=true；只有实际工具回执才能说读到或失败，未经尝试不得说无权限)",
-                "plan_personal_activity" to "安排自己的未来行动 plan_personal_activity(title,intent,dueAt,activityAction,activityArgs)",
-                "reschedule_personal_activity" to "改期 reschedule_personal_activity(planId,expectedDueAt,dueAt,reason)",
-                "start_study_watch" to "申请限时学习监督 start_study_watch(minutes)",
-                "verify_commitment" to "按真实来源核实约定 verify_commitment(taskId,completionEvidenceIds,verificationReason)",
-                "cancel_personal_activity" to "取消不再想做的安排 cancel_personal_activity(planId,expectedDueAt,reason)",
-                "get_battery" to "观察电量 get_battery()",
-                "get_location" to "查询授权定位与常用地点 get_location()",
-                "search_nearby" to "查现实附近地点 search_nearby(keyword,origin=current或已保存地点名,radiusMeters=100到5000)；用真实结果推荐",
-                "walking_route" to "查真实步行路线 walking_route(origin=current或已保存地点名,poiId=搜索返回ID或destinationPlace=已保存地点名，二选一)；路线耗时和方向以回执为准",
-                "get_current_app" to "了解当前应用 get_current_app()",
-                "read_recent_notifications" to "查看已授权的新通知 read_recent_notifications(limit)",
-                "control_volume" to "调节真实设备音量 control_volume(action,deltaPercent)",
-            ).filter { (name, _) -> name in shown }
+            val examples = decisionExamples.entries.filter { it.key in shown }
             if (examples.isNotEmpty()) {
                 appendLine("【何时想做即可选择的真实工具及参数线索｜需按现场ID和配置核实】")
                 examples.chunked(5).forEach { batch ->
-                    appendLine(batch.joinToString("；") { it.second })
+                    appendLine(batch.joinToString("；") { it.value })
                 }
             }
-            val explained = examples.mapTo(hashSetOf()) { it.first }
+            val explained = examples.mapTo(hashSetOf()) { it.key }
             val remainingDetails = (device + application + external).filter {
                 it.name in shown && it.name !in explained
             }
@@ -374,16 +400,26 @@ object CapabilityRegistry {
         }.trim()
     }
 
-    fun context(context: Context, characterId: String): String {
+    fun context(context: Context, characterId: String, selected: Set<String>? = null): String {
         if (characterId.startsWith("resident:"))
             return "数字世界原住民没有现实设备或云端能力；只能感知亲历的地点、社交与已公开的数字世界消息。"
-        return device.joinToString("\n", "统一手机/云端能力（离线手机操作不能由云端宣称成功）：\n") { cap ->
+        val described = if (selected == null) device else device.filter { it.name in selected }
+        if (described.isEmpty()) return ""
+        return described.joinToString("\n", "统一手机/云端能力（离线手机操作不能由云端宣称成功）：\n") { cap ->
         "- ${cap.name}；主动允许=${allows(context, characterId, cap, false)}；依据=${cap.successEvidence}" +
             if (cap.name == "cloud_task") "；args={kind:research|pptx|docx,request:需求,sources:[真实HTTPS网址],notes:提供的原文}；服务已配置=${CloudTaskBridge.isConfigured()}"
             else if (cap.name == "sing_song") "；args={prompt:原创歌曲的语言/歌词/曲风/唱法要求,durationSeconds:3..600}；不使用普通TTS Voice ID，需单独配置 Music Finetune ID 才有专属歌声；生成消耗Music额度"
             else if (cap.name == "play_saved_song") "；args={}；重播本角色最后一次成功保存的原创歌曲，不再消耗音乐生成额度"
             else if (cap.name == "stop_song") "；args={}；立即停止本机正在播放的生成歌曲"
             else if (cap.name == "bring_lulu_front") "；args={}；仅在主人于权限与能力独立开启直接切回授权、无障碍连接、主屏解锁且当前非敏感应用时，可由角色选择一次真实切回露露机；只核实主屏前台，不强行停止第三方App，也不保证用户之后不会再次打开。"
+            else if (cap.name == "create_alarm") "；args={triggerAt:带时区ISO时间,label:用途}"
+            else if (cap.name == "cancel_alarm") "；args={id:本人已保存的闹钟ID}"
+            else if (cap.name == "list_alarms" || cap.name == "list_media_sessions") "；args={}"
+            else if (cap.name == "control_music") "；args={command:play|pause|next|previous,packageName:可选真实播放器包名}"
+            else if (cap.name == "control_volume") "；args={action:status|set|adjust|restore,targetPercent:0..100,deltaPercent:-50..50}；只操作媒体音量，按实际观察及设备上限验证"
+            else if (cap.name == "ring_in_call_wake") "；args={seconds:1..15}；仅当前已接通电话内播放本机铃声"
+            else if (cap.name == "screen_action") "；args={name:back|home|recents|notifications|quick_settings}"
+            else if (cap.name == "click_text") "；args={text:当前真实控件文本}"
             else if (cap.name == "screen_sequence") "；args={allowedPackages:[用户授权的应用包名],steps:[{text:点击文字,expectedText:动作后验证文字}]}；最多5步"
             else if (cap.name == "phone_ui") "；前台操作（不是后台屏）；inspect实际截取主屏一帧交给本角色模型，同时附无障碍控件作为辅助，不会只靠文字声称看到了画面。args={action:inspect|launch|tap|swipe|scroll|type,packageName:准确包名,x:0..1000,y:0..1000,inputX:仅type视觉输入时可选本次截图的文本框中心0..1000,inputY:与inputX配对且需screenSnapshotId,startX:0..1000,startY:0..1000,endX:0..1000,endY:0..1000,durationMs:400,direction:forward|backward,text:输入文本,expectedText:可选验证文字}。先inspect确认当前包名/控件，操作后查真实回执，不把accepted当成功"
             else if (cap.name == "background_phone") "；手机操作：显式 mode=independent_virtual_display 只用已配对的独立后台屏；未指定模式且独立屏不可用时才会使用可见主屏纯无障碍模式（需要角色手机授权、屏幕读取和通知）。args={action:start|launch|adopt_app|observe|tap|long_press|tap_element|navigate|swipe|back|focus_search|type|submit|search|send_chat_message|publish_comment|stop|open_wechat_moments_composer|publish_wechat_moment,packageName:可选准确包名,appName:launch时可选已安装App显示名称(两者任选其一),navigationLabels:launch可附或navigate必填的有序页面名称数组,screenSnapshotId:点击控件、发私信及发朋友圈所需当前快照编号,elementRef:点击控件或发表评论的提交按钮所需真实控件ref,editorRef:publish_comment的当前评论输入框ref,contextText:publish_comment目标帖子的真实原文片段,target:看图点击或长按的真实对象,screenSnapshotId:看图点击和控件操作必填最新编号,longPress:tap_element可选true长按,x:0..1000,y:0..1000,startX:0..1000,startY:0..1000,endX:0..1000,endY:0..1000,durationMs:400,text:输入文字(type可填写任意已授权App当前聚焦普通编辑框,只写草稿；若无控件树可附当前截图inputX/inputY和screenSnapshotId;search才核实唯一搜索框并提交),expectedText:可选验证文字,recipient:send_chat_message必填的当前聊天对象准确标题,composerX/composerY:仅微信无障碍输入框为空但真实截图已有文字输入区时可选的0..1000输入区中心,text:send_chat_message或publish_wechat_moment所需全文(使用统一手机授权及最新screenSnapshotId),sendToChat:可选true发送真实后台截图到私聊,sendLinkToChat:在真实分享面板点击复制链接时设为true，把本次从当前App核实的帖子、商品或网页链接发为私聊卡片，linkSent=true代表已送达私聊,caption:可选说明}。只对后台displayId操作；capture_screen只看主屏，后台图片＋无障碍文字由同一角色模型分析。accepted不是任务完成，可按实际结果再自主调用下一步。"

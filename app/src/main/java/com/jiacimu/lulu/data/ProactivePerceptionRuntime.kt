@@ -1039,17 +1039,18 @@ object ProactivePerceptionRuntime {
         // The last actually delivered turns are authoritative witnessed speech.
         // During autonomous re-entry (no unread input) this must not vanish behind
         // only-topic-relevant recall or become a NEW message needing a reply.
-        val witnessedDialogue = messages.asSequence()
+        val witnessedDialogueRows = messages.asSequence()
             .filter { it.sender in setOf(LuluChatMessage.Sender.User, LuluChatMessage.Sender.Character) }
             .filter { !it.createdAt.isAfter(now) }
             .toList().takeLast(10)
-            .joinToString("\n") { message ->
+            .map { message ->
                 val who = if (message.sender == LuluChatMessage.Sender.User)
                     "用户" else character.displayName
                 val words = qqForwardContextText(message.content)
                     .replace(Regex("\\s+"), " ").take(360)
-                "${message.createdAt.atZone(zoneId).format(DateTimeFormatter.ofPattern("HH:mm"))} $who：$words"
+                message.id to "${message.createdAt.atZone(zoneId).format(DateTimeFormatter.ofPattern("HH:mm"))} $who：$words"
             }
+        val witnessedDialogue = witnessedDialogueRows.joinToString("\n") { it.second }
         val recentLifeEvents = SharedExperienceTimeline.all(characterId)
             .filter { event ->
                 event.channel.startsWith("数字世界") ||
@@ -1157,10 +1158,20 @@ object ProactivePerceptionRuntime {
         val lifeAttention = CharacterLifeSelfReview.context(
             appContext, characterId, now, detailed = detailedLifeReview, dailyReview = selfReviewDue,
         )
-        suspend fun generateDecision() = LuluAiServices.gateway.generate(
+        val toolUserText = privateInput.ifBlank { onlineUnread.text }
+        suspend fun generateDecision(selectedTools: Set<String>?) = LuluAiServices.gateway.generate(
             characterId = characterId,
             turnTraceId = turnTraceId,
             facts = buildString {
+                var optionalCharacters = 8_500
+                var deferredBackground = false
+                fun addBackground(text: String) {
+                    if (text.isBlank()) return
+                    if (text.length + 1 <= optionalCharacters) {
+                        appendLine(text)
+                        optionalCharacters -= text.length + 1
+                    } else deferredBackground = true
+                }
                 if (unreadPhotos.promptNote.isNotBlank()) appendLine(unreadPhotos.promptNote)
                 appendLine(com.jiacimu.lulu.StickerLibraryStore.prompt(stickerCandidates))
                 if (stickerVisuals.explanation.isNotBlank()) appendLine(stickerVisuals.explanation)
@@ -1192,9 +1203,8 @@ object ProactivePerceptionRuntime {
                     appendLine("【按各自任务证据模式核对，不能见到一个事件ID就假定能结案】")
                     appendLine("这些只是来源/类型初筛候选，不保证语义上满足目标。只有自己判断真实结果满足完成条件后，才能使用 tool=verify_commitment,args={taskId:原任务ID,completionEvidenceIds:[实际存在且相关的事件ID],verificationReason:证据如何真正支持目标}。若无合适证据不要空试验收，先调查、继续行动、等待或复查。")
                     val recentCommitmentEvidence = SharedExperienceTimeline.recentEvents(characterId, 160)
-                    focusedCommitments.forEach { task ->
-                        appendLine(CommitmentOutcomeVerification.candidateContext(task, recentCommitmentEvidence))
-                    }
+                    appendLine(CommitmentOutcomeVerification.sharedCandidateContext(
+                        focusedCommitments, recentCommitmentEvidence))
                     appendLine("若最新事实显示目标仍有现实需要，比较等待代价与当前可行行动；不能仅因无回复、猜测对方在忙或其他个人计划而搁置。可选择此刻行动、观察或有实际依据的复查。选择 tool=schedule_commitment_review,args={taskId:原任务ID,at:本人选定的未来带时区ISO时间,reason:还缺什么证据、为什么此刻等待而非行动、这段等待会不会挤压原目标} 时，依据真实行动/结果时效与届时可获得的新事实来选时间，别默认半小时或仅为了显得在关心而安排一次无变化的检查。复查只唤醒同一角色重新判断，不会自动重拨电话或替代真正达标。")
                 }
                 lifeAttention.takeIf(String::isNotBlank)?.let(::appendLine)
@@ -1255,14 +1265,14 @@ object ProactivePerceptionRuntime {
                     appendLine("不能为此复盘新造已经和好、用户正在伤心之类的事实。不勉强永久在线。")
                 }
                 if (awakeReflection) appendLine("【在线状态】本人仍在本轮在线感知中。")
-                appendLine(CapabilityRegistry.screenVisionContext(appContext, characterId))
-                appendLine(CapabilityRegistry.phoneOperationContext(appContext, characterId))
-                // Same actual registered action directory for an incoming private
-                // message, online interval, and quiet autonomous wake. Place it
-                // before the long personal scene so tools don't silently become
-                // invisible just because the scene has many history records.
-                appendLine(CompanionActionRuntime.autonomousDiscoveryContext(
-                    appContext, characterId))
+                if (selectedTools == null) {
+                    appendLine(CapabilityRegistry.screenVisionContext(appContext, characterId))
+                    appendLine(CapabilityRegistry.phoneOperationContext(appContext, characterId))
+                    appendLine(CompanionActionRuntime.autonomousDiscoveryContext(appContext, characterId))
+                } else {
+                    appendLine(CompanionActionRuntime.routedDecisionContext(
+                        appContext, characterId, selectedTools, toolUserText.isNotBlank()))
+                }
                 // Read current owner todo facts cheaply in this existing decision.
                 // Only the role chooses if further checking/contact is warranted.
                 appendLine(com.jiacimu.lulu.SelfTodoRoleRead.opportunity(appContext, now))
@@ -1281,8 +1291,10 @@ object ProactivePerceptionRuntime {
                     .getOrDefault("").takeIf(String::isNotBlank)?.let(::appendLine)
                 // One shared app tool, available to both active private chats
                 // and self-initiated life turns. Reading a link never sends it.
-                appendLine(XhsRoleShare.availableContext(characterId))
-                appendLine("如你自己想把真实读过的小红书发给用户，可以选择 action=tool,tool=share_xiaohongshu,args={\"evidenceId\":\"上方真实阅读ID\",\"comment\":\"可选自己的话\"}；也可明确选 latest=true。执行器会验证阅读证据并发真正的小红书卡片，而非贴网址。是否分享由你自己决定；只有真实消息送达才算发过。")
+                if (selectedTools == null || "share_xiaohongshu" in selectedTools) {
+                    appendLine(XhsRoleShare.availableContext(characterId))
+                    appendLine("如你自己想分享真实阅读，可用 share_xiaohongshu(evidenceId,comment)，或明确选 latest=true；以实际私聊卡片送达为准。")
+                }
                 // Full gateway already includes the same live scene in compact and detailed world context.
                 // Preserve the legacy non-digital fallback; do not send a second copy for digital lives.
                 if (!digital) appendLine(DigitalWorldLiveScene.context(characterId))
@@ -1294,7 +1306,7 @@ object ProactivePerceptionRuntime {
                 }
                 appendLine(affordances)
                 if (digital) {
-                    appendLine(DigitalWorldResidentEpisodeStore.contextFor(characterId, now))
+                    addBackground(DigitalWorldResidentEpisodeStore.contextFor(characterId, now))
                     // Global world registry is NOT this character's perception:
                     // another resident's current/home location is private
                     // unless this role actually reaches/observes that place.
@@ -1309,15 +1321,6 @@ object ProactivePerceptionRuntime {
                     appendLine("【本人的未来日程｜来源是实际存档，可维持、改期、取消，不要重复建立】")
                     appendLine(futurePlans)
                 }
-                // A real private chat already supplies its own recent message turns
-                // through the gateway's conversation history. Keep this witnessed
-                // transcript only for independent life turns; otherwise we pay
-                // to repeat the same words and may confuse old speech with new.
-                if (privateDialogue.isEmpty() && witnessedDialogue.isNotBlank()) {
-                    appendLine("【紧接上一轮的双方实际言语｜旧→新，已发出就是已发出】")
-                    appendLine(witnessedDialogue)
-                    appendLine("这些都是已送达的过去原话，不是未读新请求。亲亲、安慰、拒绝、玩笑等如果已经在这里发生，不要失忆般重新索要或重新声明尚未发生；若之后有新的请求或拒绝，按后来的消息更新。")
-                }
                 val duePlans = RoleDayScheduleStore.dueContext(appContext, characterId, now)
                 if (duePlans.isNotBlank()) {
                     appendLine("【自己先前真正安排、现在待处理的日程】")
@@ -1328,7 +1331,8 @@ object ProactivePerceptionRuntime {
                 // Music is a REAL device action, not an imagined soundtrack
                 // in the character's digital home. The role must have opted-in
                 // media permission and can only act on existing MediaSessions.
-                if (CapabilityRegistry.find("control_music")?.let {
+                if ((selectedTools == null || "control_music" in selectedTools) &&
+                    CapabilityRegistry.find("control_music")?.let {
                         CapabilityRegistry.allows(appContext, characterId, it, false)
                     } == true) {
                     appendLine("【手机音乐自主能力】MediaSession 的标题和歌手只是播放器提供的资料，不代表你已听到音乐；只有主人确实分享音频且拿到感官回执，才能谈亲耳分析。你可以有自己的音乐品味，但不能从歌曲内容猜主人内心。")
@@ -1412,24 +1416,23 @@ object ProactivePerceptionRuntime {
                 if (proactiveInitiativeContext.isNotBlank()) appendLine(proactiveInitiativeContext)
                 // Old memories can spark independent ideas during chat as well
                 // as solo life. Persona is supplied already by the gateway.
-                appendLine(CharacterAssociativeRecall.render(characterId, now,
+                addBackground(CharacterAssociativeRecall.render(characterId, now,
                     includePersonaLenses = false, includeOwnerKnowledge = false, sharedLiveState = true))
                 // The gateway already includes the shared personality runtime,
                 // including relational initiatives; avoid inserting the same evidence twice.
-                appendLine(AutonomousActionTrace.render(
+                addBackground(AutonomousActionTrace.render(
                     CharacterInnerLifeStore.snapshot(characterId).optJSONArray("decisions"), now,
                 ))
-                appendLine(CharacterCuriosityRuntime.promptSection(
+                addBackground(CharacterCuriosityRuntime.promptSection(
                     characterId, character.displayName, recentAutonomousActions, now,
                 ))
                 lastReading?.let { appendLine("最近真正读过《${it.bookTitle}》${it.chapterTitle}，停在字符${it.endOffset}；当时感想：${it.reflection.take(1_200)}。是否继续由此刻愿望决定；尚未读到的情节未知。") }
                 previousPresence?.let {
                     appendLine("上次感知的运行记录（含当时本人的选择理由）：${it.lastPerceptionNote}")
                 }
-                if (recentLifeContext.isNotBlank()) {
-                    appendLine("【角色最近自己的生活记录｜旧→新】")
-                    appendLine(recentLifeContext)
-                }
+                if (recentLifeContext.isNotBlank())
+                    addBackground("【角色最近自己的生活记录｜旧→新】\n$recentLifeContext")
+                if (deferredBackground) appendLine("部分历史背景留在本机，本轮未展开。")
                 // Active responsibilities are delivered once by
                 // UnifiedMemoryOrchestrator.activeTaskContext, with their
                 // authoritative IDs, due times, statuses, and execution receipts.
@@ -1499,6 +1502,7 @@ object ProactivePerceptionRuntime {
                 taskIntent = "只依据程序已记录的真实状态选择可执行动作；可对本轮权威事件产生反应，但不得生成新的事实",
             ),
             imageDataUrls = unreadPhotos.urls + stickerVisuals.urls,
+            unmatchedHistoricalDialogue = if (privateDialogue.isEmpty()) witnessedDialogueRows else emptyList(),
             observedSocialContext = if (digital)
                 CharacterEverydaySocialContext.render(characterId, now, pendingMail) else null,
         )
@@ -1508,7 +1512,17 @@ object ProactivePerceptionRuntime {
             // a new user message, including expiry/goal/interaction wakes.
             // The stricter post-decision guards remain unchanged for accepted actions.
             OnlineChatBatchStore.untilNextUserBubble(characterId, initialModelBubbleVersion) {
-                generateDecision()
+                // Mixed-scene unread batches may contain other people's speech.
+                val selectedTools = if (onlineUnread.text.isBlank() || privateDialogue.isNotEmpty()) {
+                    com.jiacimu.lulu.ai.ToolDecision.recommend(
+                        appContext, characterId,
+                        if (toolUserText.isNotBlank()) "在线私聊" else "后台主动感知",
+                        toolUserText, turnTraceId,
+                        pendingIntentions = unfinishedChoices.take(4).map { it.title },
+                    )
+                } else null
+                currentCoroutineContext().ensureActive()
+                generateDecision(selectedTools)
             } ?: return deferSupersededDecision()
         } finally {
             // This inclusive duration survives a failed/timeout request.

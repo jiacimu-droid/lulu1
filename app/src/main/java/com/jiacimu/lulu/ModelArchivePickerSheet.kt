@@ -75,8 +75,10 @@ internal fun ModelArchivePickerSheet(
     usage: ModelUsage? = null,
     onFollowDefault: (() -> Unit)? = null,
     followDefaultLabel: String = "跟随公共聊天模型",
+    jevOnly: Boolean = false,
 ) {
     val library by LuluAiServices.connectionStore.library.collectAsState()
+    val archives = if (jevOnly) library.archives.filter { it.model.startsWith("jev-") } else library.archives
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -110,7 +112,7 @@ internal fun ModelArchivePickerSheet(
             }
 
             HorizontalDivider(color = border)
-            if (library.archives.isEmpty()) {
+            if (archives.isEmpty()) {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     color = card,
@@ -132,7 +134,7 @@ internal fun ModelArchivePickerSheet(
                     contentPadding = PaddingValues(bottom = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(9.dp),
                 ) {
-                    items(library.archives, key = { it.id }) { archive ->
+                    items(archives, key = { it.id }) { archive ->
                         val selected = archive.id == selectedArchiveId
                         val configuration = library.configurations.firstOrNull { it.id == archive.configurationId }
                         Surface(

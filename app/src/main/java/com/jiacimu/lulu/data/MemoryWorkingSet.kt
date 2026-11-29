@@ -15,7 +15,8 @@ internal object MemoryWorkingSet {
                  auxiliary: List<Pair<String, String>>, budget: PromptContextBudget,
                  coreSection: String,
                  ownerKnowledge: List<DevelopmentRecord> = emptyList(),
-                 growth: List<DevelopmentRecord> = emptyList()): MemoryWorkingSelection {
+                 growth: List<DevelopmentRecord> = emptyList(),
+                 dialogueEvidenceIds: Set<String> = emptySet()): MemoryWorkingSelection {
         // Old callers may supply only a single-role lexicon with an empty
         // UnifiedMemoryContext. Preserve that path, but never merge diary
         // entries from two characters when no owner was selected.
@@ -26,7 +27,14 @@ internal object MemoryWorkingSet {
         // The owner-selected recent N semantic turns are a complete transcript,
         // not ranked memory candidates. They must not compete with the 33k
         // recall/inner-state working set or inherit its per-section character cap.
-        val completeRecent = context.ownedRecentTurns.mapNotNull { turn ->
+        val completeRecent = context.ownedRecentTurns.mapNotNull { original ->
+            val remainingEvents = original.events.filterNot { event ->
+                original.kind == RecentSemanticTimeline.Kind.SPEECH &&
+                    event.source == "message" && event.channel == "私聊" && event.id in dialogueEvidenceIds
+            }
+            if (remainingEvents.isEmpty()) return@mapNotNull null
+            val turn = if (remainingEvents.size == original.events.size) original
+                else original.copy(events = remainingEvents)
             val rendered = RecentSemanticTimeline.renderComplete(turn)
             rendered.takeIf(String::isNotBlank)?.let {
                 (if (turn.events.size == 1) "recent:${turn.events.single().id}"
@@ -73,7 +81,7 @@ internal object MemoryWorkingSet {
             // Every source event inside a complete recent turn is already on
             // the wire. Do not pay twice for the same original as recalled evidence.
             val deliveredEventIds = context.ownedRecentTurns
-                .flatMapTo(mutableSetOf()) { turn -> turn.events.map { it.id } }
+                .flatMapTo(dialogueEvidenceIds.toMutableSet()) { turn -> turn.events.map { it.id } }
             context.ownedSourceEvents.forEach { event ->
                 if (deliveredEventIds.add(event.id)) evidence(event, false)
             }
@@ -157,10 +165,18 @@ internal object MemoryWorkingSet {
         // This separate protected transcript is on top of the bounded memory
         // family. Do not mark any excerpt as delivered unless the final HTTP
         // system sections actually contained the complete turn.
-        if (completeRecent.isEmpty()) return result
+        val knownDialogue = context.ownedRecentTurns.asSequence()
+            .filter { it.kind == RecentSemanticTimeline.Kind.SPEECH }
+            .flatMap { it.events.asSequence() }
+            .filter { it.source == "message" && it.channel == "私聊" && it.id in dialogueEvidenceIds }
+            .distinctBy { it.id }.toList()
+        if (completeRecent.isEmpty() && knownDialogue.isEmpty()) return result
         val recentSection = RECENT + "\n" +
             "【主人设置的最近语义轮次｜完整原始记录，未按每轮字数缩写】\n" +
-            completeRecent.joinToString("\n\n") { it.second }
+            completeRecent.joinToString("\n\n") { it.second } +
+            if (knownDialogue.isEmpty()) "" else knownDialogue.joinToString(
+                prefix = "\n\n【私聊原话已随对话发送；以下仅为原文索引】\n", separator = "\n",
+            ) { "eventId=${it.id}@${it.revision}；${it.occurredAt}；${it.speaker}" }
         return result.copy(
             sections = linkedMapOf(RECENT to recentSection).apply { putAll(result.sections) },
             selected = completeRecent.map { it.first } + result.selected,

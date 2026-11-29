@@ -138,13 +138,18 @@ internal object CompanionActionRuntime {
      * Only the existing registry can offer tools; target IDs come from the
      * existing relationship and world projections, never a second address book.
      */
-    fun sharedDecisionCapabilities(context: Context, characterId: String): String {
+    fun sharedDecisionCapabilities(
+        context: Context, characterId: String, selected: Set<String>? = null,
+        userRequested: Boolean = false,
+    ): String {
         val people = friendCandidateContext(context, characterId)
         val presentResidents = if (DigitalLifeProfileStore.isEnabled(characterId))
             residentContactContext(context, characterId) else ""
         return listOf(
-            CapabilityRegistry.decisionCapabilityOverview(context, characterId),
-            people, presentResidents, CharacterLifeStore.phoneMemoContext(characterId),
+            CapabilityRegistry.decisionCapabilityOverview(context, characterId, selected, userRequested),
+            people, presentResidents,
+            if (selected == null || "write_phone_memo" in selected)
+                CharacterLifeStore.phoneMemoContext(characterId) else "",
         ).filter(String::isNotBlank).joinToString("\n")
     }
 
@@ -171,6 +176,34 @@ internal object CompanionActionRuntime {
             "任选符合本人兴趣与当前权限的一种渠道，真正执行后再依据回执形成理解；不要为展示活跃而把各渠道全搜一遍。"
         return listOf(sharedDecisionCapabilities(context, characterId), exploration)
             .filter(String::isNotBlank).joinToString("\n")
+    }
+
+    internal fun routedDecisionContext(
+        context: Context, characterId: String, suggested: Set<String>, userRequested: Boolean,
+    ): String {
+        val selected = CapabilityRegistry.decisionCapabilities(context, characterId, userRequested)
+            .mapNotNull { it.name.takeIf(suggested::contains) }.toSet()
+        val overview = sharedDecisionCapabilities(context, characterId, selected, userRequested)
+        if (selected.isEmpty()) return overview
+        // The original catalog's authored tool lines carry parameter contracts.
+        // Scene objects, pending duties, and observations stay on their existing paths.
+        val full = capabilityContext(context, characterId, allowSleepReward = false, includeWorldContext = false)
+        val names = Regex("^- ([a-z][a-z0-9_]*)")
+        val appDetails = full.lineSequence().filter { line ->
+            names.find(line.trimStart())?.groupValues?.get(1) in selected
+        }.distinct().joinToString("\n")
+        return buildString {
+            appendLine(overview)
+            if (appDetails.isNotBlank()) appendLine("【候选工具调用参数】\n$appDetails")
+            CapabilityRegistry.context(context, characterId, selected)
+                .takeIf(String::isNotBlank)?.let(::appendLine)
+            if (selected.any { it in setOf("background_phone", "phone_ui", "screen_action", "click_text", "screen_sequence") })
+                appendLine(CapabilityRegistry.phoneOperationContext(context, characterId))
+            if (selected.any { it in setOf("capture_screen", "start_study_watch", "stop_study_watch", "strict_supervision", "summon_lulu", "bring_lulu_front") })
+                appendLine(CapabilityRegistry.screenVisionContext(context, characterId))
+            if ("learn_topic" in selected)
+                appendLine(AutonomousLearningRuntime.capabilityContext(context, characterId))
+        }.trim()
     }
 
     /** Pure projection of existing tool information, never another capability registry. */

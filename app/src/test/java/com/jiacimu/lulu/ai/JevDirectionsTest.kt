@@ -55,6 +55,49 @@ class JevDirectionsTest {
         return store.addArchive(config.id, "jev-1.14.0").also { ScopedModelSelections.select(ScopedModelSelections.JEV, it.id) }
     }
 
+    @Test fun toolDecisionBatchesAuthorizedOptionsAndOnlySelectedParametersReachActorMenu() = runBlocking {
+        val role = "tool-decision-fixture-role"
+        val tools = CapabilityRegistry.decisionCapabilities(context, role, userRequested = true)
+        val selected = setOf("read_self_preface", "publish_moment", "write_phone_memo", "send_game_invite")
+        assertTrue(tools.map { it.name }.containsAll(selected))
+        val answers = JSONObject().apply {
+            tools.forEach { capability ->
+                put(capability.name, JSONObject().put("type", "noul")
+                    .put("noul", if (capability.name in selected) 0.98 else 0.05))
+            }
+        }
+        val valid = JSONObject().put("model", "jev-1.14.0").put("answers", answers)
+            .put("usage", JSONObject().put("input_tokens", 900).put("output_tokens", 55))
+        MockWebServer().use { server ->
+            server.start()
+            configured(server)
+            ToolDecision.setEnabled(context, false)
+            assertNull(ToolDecision.recommend(context, role, "在线私聊", "帮我看看自序", "tool-turn"))
+            assertEquals(0, server.requestCount)
+            ToolDecision.setEnabled(context, true)
+            try {
+                server.enqueue(MockResponse().setBody(valid.toString()))
+                val result = ToolDecision.recommend(context, role, "在线私聊", "帮我看看自序", "tool-turn")
+                assertEquals(selected, result)
+                val request = requireNotNull(server.takeRequest(1, TimeUnit.SECONDS))
+                assertEquals("/v1/systemone", request.path)
+                val body = JSONObject(request.body.readUtf8())
+                assertEquals(tools.size, body.getJSONObject("questions").length())
+                assertFalse(body.getJSONObject("questions").has(JevDirections.TOOL))
+                assertFalse(body.getJSONObject("questions").has("write_journal"))
+                val menu = CapabilityRegistry.decisionCapabilityOverview(context, role, result, userRequested = true)
+                assertTrue(menu.contains("read_self_preface(area="))
+                assertTrue(menu.contains("publish_moment(text:"))
+                assertFalse(menu.contains("digital_world_action(worldAction="))
+                server.enqueue(MockResponse().setResponseCode(429))
+                assertNull(ToolDecision.recommend(context, role, "在线私聊", "再看看", "tool-turn-2"))
+                assertEquals(2, server.requestCount)
+            } finally {
+                ToolDecision.setEnabled(context, false)
+            }
+        }
+    }
+
     @Test fun optionalRolesNeverInheritActiveChatArchive() {
         val store = LuluAiServices.connectionStore
         val config = store.saveConfiguration(null, "chat", "https://example.test/v1", "test")

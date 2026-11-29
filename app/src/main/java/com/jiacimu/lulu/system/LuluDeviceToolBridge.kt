@@ -310,14 +310,6 @@ object LuluDeviceToolBridge {
             (pendingObservations.filterNot { it.id == externalCallResult.id } + externalCallResult)
                 .sortedWith(compareBy({ it.occurredAt }, { it.id }))
         else pendingObservations
-        // Keep the exact same compact, registry-backed action menu as the
-        // private-message/online/solo-life perception loop. Scene-specific
-        // detail below can add concrete IDs, but cannot replace available
-        // choices or create a second tool universe.
-        val companionActionContext =
-            CompanionActionRuntime.sharedDecisionCapabilities(appContext, characterId) +
-                "\n" + CompanionActionRuntime.capabilityContext(appContext, characterId, includeWorldContext = false) +
-                "\n" + com.jiacimu.lulu.data.CapabilityRegistry.context(appContext, characterId)
         val initiativeContext = com.jiacimu.lulu.data.CharacterInitiativeRuntime.context(characterId, userText)
         val onlineChatBubbleRule = if (sceneContext.contains("电话")) "" else """
             【即时聊天：像本人一样接话】
@@ -529,6 +521,21 @@ object LuluDeviceToolBridge {
             IllegalStateException("原工具回执已由角色的另一轮感知处理，本轮旧决定未提交"),
         )
         if (queuedReceiptAlreadyObserved()) return alreadyObservedPhoneTurn()
+        val selectedTools = if (!rewriting && !bedtimePromptActive && !isGroupChat &&
+            externalCallResult == null) {
+            com.jiacimu.lulu.ai.ToolDecision.recommend(
+                appContext, characterId, if (ordinaryPhone) "电话" else "前台私聊", userText,
+                turnTraceId, allowInCall = ordinaryPhone,
+            )
+        } else null
+        currentCoroutineContext().ensureActive()
+        if (phoneDecisionInvalidated()) return stalePhoneTurn()
+        if (queuedReceiptAlreadyObserved()) return alreadyObservedPhoneTurn()
+        val companionActionContext = if (selectedTools == null) {
+            CompanionActionRuntime.sharedDecisionCapabilities(appContext, characterId) +
+                "\n" + CompanionActionRuntime.capabilityContext(appContext, characterId, includeWorldContext = false) +
+                "\n" + com.jiacimu.lulu.data.CapabilityRegistry.context(appContext, characterId)
+        } else CompanionActionRuntime.routedDecisionContext(appContext, characterId, selectedTools, userText.isNotBlank())
         val planner = LuluAiServices.gateway.generate(
             characterId = characterId,
             facts = buildString {
@@ -571,7 +578,8 @@ object LuluDeviceToolBridge {
                     appendLine(turnContext.take(4_000))
                 }
                 appendLine("这一刻用户新增的消息：$userText")
-                appendLine(com.jiacimu.lulu.data.CapabilityRegistry.phoneOperationContext(appContext, characterId))
+                if (selectedTools == null)
+                    appendLine(com.jiacimu.lulu.data.CapabilityRegistry.phoneOperationContext(appContext, characterId))
                 if (separateExpression) appendLine(com.jiacimu.lulu.data.TransientConversationStyle.context(
                     userText, history, includeExamples = false,
                 ))
@@ -635,16 +643,8 @@ object LuluDeviceToolBridge {
                 social.dimensions 只表示“这次真实互动让某个关系维度往哪边动了一点”，不是绝对好感分；没有明确证据就省略，单次变化不能定型整段关系。\n                心声与动作不是事实或承诺；冲突想法可以并存，后续需依据实际反馈改变。可选 afterglow={"feeling":"余波","impulse":"克制或行动冲动","holdHours":1到48}；
                 旧 intention 只更新仍有效的历史目标（id 与 disposition 必填）。ownActivity 关联已有目标用 motiveId，关联本轮新目标用同一 motiveRef。
 
-                【已有真实手机能力】
-                调用格式：{"action":"tool","tool":"能力名","args":{...}}。读取状态：get_battery、get_location、get_current_app、read_recent_notifications(args.limit)、
-                read_screen（旧别名，同样会真实截图并交模型识图）；capture_screen（args={}，当前主屏一帧），发送可点击返回邀请 summon_lulu（args={}）；另有单独授权的 bring_lulu_front（args={}，角色自行决定是否将你当前非敏感 App 切到后台、露露机带到前台，绝非关闭其他 App，实际成功须查本轮回执），准确授权状态见下方实时能力记录；闹钟：create_alarm(args.triggerAt=带时区ISO时间,args.label)、list_alarms、cancel_alarm(args.id)；
-                音乐：list_media_sessions 查看已有播放器的标题、歌手、专辑和播放状态（只是元数据，不等于真正听过歌）；主人可在角色授权页主动分享音频给听觉模型，真实分析会作为有来源的观察进入你现有的统一角色上下文。你可形成自己的欣赏或不喜欢，不按模板固定感受；不能仅凭曲名编造听到的乐器或歌词。control_music(args.command=play|pause|next|previous,args.packageName=可选，填查询返回的包名)。只有通知读取权限和当前媒体会话可用时才能控制，不能假装已经播放某首未找到的歌曲；外部音乐 App 是否执行以结果为准。角色有媒体授权时，还可调用 control_volume(args.action=status|set|adjust|restore,args.targetPercent=0到100,args.deltaPercent=-50到50)；“再大一点”用adjust和正的deltaPercent，不是把set重复调用，只调媒体音量，耳机限制35%、其他设备65%，绝不改来电/勿扰；需要叫醒时由你真正决定是否播放、是否调整，不要按固定流程放歌。
-                界面操作：screen_action(args.name=back|home|recents|notifications|quick_settings)、click_text(args.text)。
-                位置可依据真实设备定位、用户标记的地址及工具回执；旧定位不能视为当前位置，不能猜具体建筑。查周边餐饮、商店或路线时使用已授权的 search_nearby(keyword,origin,radiusMeters) 和 walking_route(origin,poiId或destinationPlace)，具体方向与耗时以真实回执为准。
-                需要闹钟/操作/设备实时状态时调用工具，不假装完成；日期不明时追问，禁止自行猜时间。
-                屏幕操作必须有真实授权；前台动作按操作回执验证，独立后台屏可在同一角色的已选任务内依据每步新观察连续操作。不能把“工具已注册”“无线已配对”“操作执行成功”混成同一个事实。当前已经在私聊/群聊时直接 reply，不要重复调用向当前会话发送同样的话。
-                想浏览已安装的App、阅读实际帖子、视频或协助选购时，使用上方已注册的 background_phone。只有后台屏真实回执才算看到内容，主人本人付款。
-                如果主人要求重新尝试一个此前失败的设备任务，这是一项新的当下委托。由你理解她的目标并在允许时真正重新选择和调用工具；旧失败只能作为过去经验，不能把旧回执直接当作这次的结果，也不能只凭记忆说“又失败了”。若决定这次不尝试，必须如实说当前尚未执行以及真正阻碍，不能伪装刚刚测试过。
+                【调用真实工具】
+                使用 {"action":"tool","tool":"能力名","args":{...}}；可与正常回复组合成 steps。用真实参数及现有授权，等待回执再说结果。已在当前会话时用 reply 发言；不要另发同一句。明确的新委托按当前情况重新判断，旧失败不是本轮回执。
                 $companionActionContext
 
                 【生活、社交与责任】

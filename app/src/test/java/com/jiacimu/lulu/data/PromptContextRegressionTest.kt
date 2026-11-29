@@ -10,6 +10,40 @@ import java.time.Instant
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [28])
 class PromptContextRegressionTest {
+    @Test fun exactWireIdsRemoveOnlyCopiesOfDeliveredPrivateChat() {
+        val now = Instant.parse("2026-11-29T08:00:00Z")
+        val old = SharedTimelineEvent(
+            id = "copied-private-bubble", characterId = "role", channel = "私聊",
+            speaker = "用户", content = "原句完全相同也可能独立说了两次", occurredAt = now,
+            source = "message", sessionId = "private-chat", evidenceKind = EventEvidenceKind.UserStatement,
+        )
+        val independent = old.copy(id = "distinct-private-bubble", occurredAt = now.plusSeconds(1))
+        val otherChannel = old.copy(id = "different-channel", channel = "电话", content = "确实另有一次电话")
+        val budget = PromptContextPolicy.forRequest("后台主动感知", UnifiedMemoryRequest())
+        val working = MemoryWorkingSet.assemble(
+            UnifiedMemoryContext(characterId = "role",
+                recentEvents = listOf(old, independent, otherChannel), sourceEvents = listOf(old)),
+            emptyList(), emptyList(), budget, "",
+            dialogueEvidenceIds = setOf(old.id, otherChannel.id),
+        )
+        val recent = working.sections.getValue(MemoryWorkingSet.RECENT)
+        assertEquals(1, recent.windowed(old.content.length).count { it == old.content })
+        assertTrue(recent.contains("eventId=${old.id}@"))
+        assertTrue(recent.contains(independent.id))
+        assertTrue(recent.contains(otherChannel.content))
+        assertFalse(working.selectedFragments.values.any { (_, text) ->
+            text.contains(old.id) && text.contains(old.content)
+        })
+    }
+
+    @Test fun largerActorBackgroundOnlyReducesOptionalRecallAllowance() {
+        val base = PromptContextPolicy.forRequest("后台主动感知", UnifiedMemoryRequest())
+        assertEquals(18_000, PromptContextPolicy.actorRecallBudget(base, 55_000).workingSetCharacters)
+        assertEquals(4_000, PromptContextPolicy.actorRecallBudget(base, 90_000).workingSetCharacters)
+        val precise = base.copy(precise = true)
+        assertEquals(8_000, PromptContextPolicy.actorRecallBudget(precise, 100_000).workingSetCharacters)
+    }
+
     @Test fun recalledMaterialGuidesDiscretionWithoutForcingAnExtraMemoryDecision() {
         assertEquals("", UnifiedMemoryContext().recallUseGuidance)
         val context = UnifiedMemoryContext(understandingContext = "有来源的旧理解")
