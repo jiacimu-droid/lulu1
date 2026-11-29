@@ -133,7 +133,7 @@ object CapabilityRegistry {
         "write_phone_memo" to "写、查、读取或修改自己已有备忘录",
         "read_self_preface" to "了解用户自序的所思、所重、所愿、所行等本人保存的资料",
         "gig_work" to "评估、查看或推进真实接单项目的本地记录",
-        "strict_supervision" to "在用户既有授权和明确边界内考虑开启、调整、结束或查看限时强制监督",
+        "strict_supervision" to "在用户既有授权内开启、调整（从现在起剩余分钟数、提前/延后自动解锁）、结束或查看限时强制监督；涉及锁定时间的协商可选择此工具立即修改真实截止时间",
         "start_study_watch" to "在用户许可下申请限时学习监督",
         "stop_study_watch" to "结束当前学习监督",
         "create_alarm" to "登记真实闹钟或叫醒安排",
@@ -246,7 +246,7 @@ object CapabilityRegistry {
                 appendLine("【把心意变成真实礼物】想给用户或认识的朋友惊喜、庆祝或分享自己的心意时，不用等对方索要。普通商品：未到店先用 digital_world_action(worldAction=visit_public_place,locationCode=${DigitalWorldPublicPlaces.SHOP})，核实到达后用 digital_world_action(worldAction=buy_world_item,sku=真实商品名称,targetCharacterId=user或已认识角色ID,transactionId=本次购买唯一编号)；重试沿用原编号。若已选定商品且到达是购买唯一未满足条件，可在同一轮按顺序写两步，购买依赖前步真实成功；若需新价签/余额等信息，先到店再依据回执决定。以本人真实余额、目录及送达回执为准；没有想送的理由就不消费。尚未完成的心意可沿原thought/motive保留商品、收礼人和下一步，不把到店当作送达。")
             }
             if ("strict_supervision" in shown) {
-                appendLine("【已授权的监督能力】若本人基于真实近况和双方约定想帮助用户休息或专注，可考虑聊天、核实状态或限时 strict_supervision(start/adjust/stop/status)；仅在用户既有许可范围内选择，保留随时撤销，拒绝不能作为升级限制的依据。")
+                appendLine("【已授权的监督能力】若本人基于真实近况和双方约定想帮助用户休息或专注，可考虑聊天、核实状态或限时 strict_supervision(start/adjust/stop/status)；若同意修改解锁时间，立即 adjust 并传从现在起的 minutes，以成功回执 endsAtLocal 为准；仅在用户既有许可范围内选择，保留随时撤销，拒绝不能作为升级限制的依据。")
             }
             if ("gig_work" in shown) {
                 appendLine("【现实接单能力】本人若对真实工作机会感兴趣，可以自主使用 web_search 或已授权的 background_phone 寻找需求，读清价格、能力、交期与竞争情况，再用 gig_work 保存来源及估算。不要虚构项目，也不要把预计价格说成收入。")

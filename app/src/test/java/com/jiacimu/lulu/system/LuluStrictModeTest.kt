@@ -194,6 +194,22 @@ class LuluStrictModeTest {
         sessionPrefs.edit().clear().commit()
     }
 
+    @Test fun adjustingRemainingTimeUsesCurrentClockAndNeverSilentlyClips() {
+        val start = 1_000_000L
+        val now = start + 30 * 60_000L
+        assertEquals(now + 10 * 60_000L, LuluStrictMode.resolveDeadline(now, start, 10))
+        assertEquals(start + 120 * 60_000L, LuluStrictMode.resolveDeadline(now, start, 90))
+        assertNull(LuluStrictMode.resolveDeadline(now, start, 91))
+        assertNull(LuluStrictMode.resolveDeadline(now, start, 0))
+    }
+
+    @Test fun goalDisplayDoesNotCompeteWithAuthoritativeUnlockClock() {
+        assertEquals("监督学习一个半小时", LuluStrictMode.displayGoal("监督学习一个半小时，21:35准时解锁"))
+        assertEquals("完成21:35的学习安排", LuluStrictMode.displayGoal("完成21:35的学习安排"))
+        assertEquals("继续复习", LuluStrictMode.displayGoal("十分钟后解锁；继续复习"))
+        assertEquals("", LuluStrictMode.displayGoal("22：05准时解锁"))
+    }
+
     @Test fun activeAndStoppedReceiptsCanSatisfyExplicitStepDependency() {
         assertTrue(ToolExecutionStatus.completed(
             JSONObject().put("success", true).put("status", "active")))

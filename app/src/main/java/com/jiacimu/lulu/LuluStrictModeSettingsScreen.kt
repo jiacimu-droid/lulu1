@@ -122,7 +122,7 @@ fun LuluStrictModeSettingsScreen(
             Text("当前监督", style = MaterialTheme.typography.titleMedium)
             Text("监督角色：$roleName")
             Text("状态：$mode")
-            Text("目标：" + (active?.optString("goal")?.ifBlank { "旧版会话，未提供目标" } ?: "目前没有正在进行的监督"))
+            Text("目标：" + (active?.optString("goal")?.let(LuluStrictMode::displayGoal)?.ifBlank { "限时监督" } ?: "目前没有正在进行的监督"))
             Text("结束时间：$endsAt")
             if (active != null) Text("角色感知：" + LuluStrictMode.reviewStatus(context))
             if (active != null) {

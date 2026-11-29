@@ -39,6 +39,7 @@ internal class LuluAppLockNotice(private val service: AccessibilityService) {
         }.getOrDefault(pkg)
         val until = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(endsAt))
         val detail = "$label · $until 解锁"
+        val displayReason = LuluStrictMode.displayGoal(reason)
         val windowManager = manager ?: return
         val profile = appearance()
         val palette = profile.palette
@@ -69,14 +70,14 @@ internal class LuluAppLockNotice(private val service: AccessibilityService) {
                 gravity = Gravity.CENTER
                 setPadding(0, dp(6), 0, 0)
             })
-            if (reason.isNotBlank()) {
+            if (displayReason.isNotBlank()) {
                 addView(View(service).apply {
                     setBackgroundColor(palette.border.toInt())
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, dp(1)
                     ).apply { topMargin = dp(16); bottomMargin = dp(12) }
                 })
-                addView(line(reason, 16f, palette.ink.toInt()).apply {
+                addView(line(displayReason, 16f, palette.ink.toInt()).apply {
                     gravity = Gravity.CENTER
                     maxLines = 4
                     ellipsize = android.text.TextUtils.TruncateAt.END
