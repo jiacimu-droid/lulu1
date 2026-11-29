@@ -2554,6 +2554,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/StarWishTheaterStoryExport.kt",
         "line": 9
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/AutonomousAffordanceContextTest.kt",
+        "line": 10
       }
     ],
     "sample": [
@@ -34703,7 +34707,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousAffordanceContext.kt",
       "lines": 192,
-      "sha256": "3d3fbbae886369eea6139fd94cb518bfe34e7db8dd0b2d16a543acec57ff9d45",
+      "sha256": "0516bbab303e74c510541c88980c3a772d60543e68eec4abf93cdf951dcead28",
       "symbols": [
         {
           "name": "recentSoloGames",
@@ -53539,6 +53543,10 @@
         {
           "name": "AutonomousAffordanceContextTest",
           "line": 7
+        },
+        {
+          "name": "render",
+          "line": 10
         },
         {
           "name": "record",

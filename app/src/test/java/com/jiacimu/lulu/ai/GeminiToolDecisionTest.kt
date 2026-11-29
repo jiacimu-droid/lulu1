@@ -73,10 +73,25 @@ class GeminiToolDecisionTest {
         val offered = setOf("get_battery", "read_self_preface", "publish_moment")
         val result = response(offered, emptySet())
         val answers = result.getJSONObject("answers")
-        answers.getJSONObject("get_battery").put("noul", 0.24)
-        answers.getJSONObject("read_self_preface").put("noul", 0.25)
+        answers.getJSONObject("get_battery").put("noul", 0.34)
+        answers.getJSONObject("read_self_preface").put("noul", 0.35)
         answers.getJSONObject("publish_moment").put("noul", 0.40)
         assertEquals(setOf("read_self_preface", "publish_moment"), ToolDecision.shortlist(result, offered))
+    }
+
+    @Test fun actorPriorUsesIndependentCurrentFieldsAndRecentDialogueWithoutInventingWeights() {
+        val strict = ToolDecision.actorPrior("严格但尊重约定", listOf("关怀" to "督促", "边界" to "需授权"), "已有监督约定")
+        val gentle = ToolDecision.actorPrior("温和", listOf("关怀" to "先询问", "边界" to "需授权"), "已有监督约定")
+        val a = ToolDecision.actorState("私聊", "我还没开始", "学习", emptyList(), "", strict,
+            "角色本人：等你准备好", "有些担心", "想帮她学习", "", "曾经主动提醒", "")
+        val b = ToolDecision.actorState("私聊", "我还没开始", "学习", emptyList(), "", gentle,
+            "角色本人：等你准备好", "有些担心", "想帮她学习", "", "曾经主动提醒", "")
+        assertNotEquals(a.getJSONObject("actorPrior").toString(), b.getJSONObject("actorPrior").toString())
+        assertEquals(a.getString("latestUserText"), b.getString("latestUserText"))
+        assertTrue(a.getString("recentDialogue").contains("等你准备好"))
+        assertTrue(a.getString("scope").contains("性格不增加授权"))
+        assertFalse(a.has("action"))
+        assertFalse(a.has("toolWeights"))
     }
 
     private fun response(offered: Set<String>, chosen: Set<String>) = JSONObject()
