@@ -213,8 +213,8 @@ object CapabilityRegistry {
                 appendLine("其他已接通：${remaining.joinToString("、")}")
                 shown.addAll(remaining)
             }
-            if (selected != null) appendLine("本轮参数说明按工具 Decision 的建议提供；候选可为零，也可以有多项。" +
-                "由本人结合全部事实自行决定采用几项、顺序、依赖与参数；建议不等于授权、行动或回执。")
+            if (selected != null) appendLine("本轮只按相关性展开工具资料；候选是可查阅的说明，不代表本人产生了意图。" +
+                "本人可以一项不用，不必逐项判断、执行或解释为何不做；先看真实当前状态、刚做过什么和此刻自己的意愿。建议不等于授权、行动或回执。")
             appendLine("只列出此刻按既有授权可尝试的已注册工具，不等于执行成功；" +
                 "搜索API还须配置、手机操作还须真实屏幕与权限、社交需要有效对象ID。" +
                 "没有列出的设备工具可能需要主人先开启授权，不可假称已禁用全部能力。")

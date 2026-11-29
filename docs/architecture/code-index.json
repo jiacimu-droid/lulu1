@@ -157,7 +157,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
-        "line": 577
+        "line": 608
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatch.kt",
@@ -2809,7 +2809,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockNotice.kt",
-        "line": 103
+        "line": 104
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluScreenRequestPopup.kt",
@@ -5231,7 +5231,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
-        "line": 317
+        "line": 346
       }
     ],
     "errorNote": [
@@ -7255,7 +7255,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
-        "line": 607
+        "line": 638
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt",
@@ -9087,7 +9087,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
-        "line": 120
+        "line": 122
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatch.kt",
@@ -10251,7 +10251,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
-        "line": 633
+        "line": 664
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt",
@@ -21087,13 +21087,13 @@
     "showCover": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockNotice.kt",
-        "line": 109
+        "line": 110
       }
     ],
     "removeCover": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockNotice.kt",
-        "line": 126
+        "line": 127
       }
     ],
     "remainingMs": [
@@ -21905,25 +21905,25 @@
     "ownerGranted": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
-        "line": 110
+        "line": 112
       }
     ],
     "roleGranted": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
-        "line": 115
+        "line": 117
       }
     ],
     "command": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
-        "line": 189
+        "line": 211
       }
     ],
     "onWindowChanged": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
-        "line": 340
+        "line": 371
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt",
@@ -21933,7 +21933,7 @@
     "onPulse": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
-        "line": 350
+        "line": 381
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt",
@@ -21943,37 +21943,37 @@
     "recordAppLockAttempt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
-        "line": 509
+        "line": 540
       }
     ],
     "recordAppLockObservation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
-        "line": 526
+        "line": 557
       }
     ],
     "ownerStop": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
-        "line": 602
+        "line": 633
       }
     ],
     "LuluStrictModeReceiver": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
-        "line": 662
+        "line": 694
       }
     ],
     "LuluStrictReviewWorker": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
-        "line": 672
+        "line": 704
       }
     ],
     "LuluStrictExpiryWorker": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
-        "line": 683
+        "line": 715
       }
     ],
     "decisionStatus": [
@@ -31345,7 +31345,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluStrictModeSettingsScreen.kt",
       "lines": 144,
-      "sha256": "eb5c02041b67a3dcd621ca6ff4a53368157b75cf3799be6233a5c548434ef121",
+      "sha256": "56b9d188139877380026349555da2159d3d3d23db31fc255a40c478fc26bffa6",
       "symbols": [
         {
           "name": "LuluStrictModeSettingsScreen",
@@ -34934,7 +34934,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
       "lines": 463,
-      "sha256": "33887a68438b196406b4034030529aaab23e64f1db668bc037870209c1ba98b9",
+      "sha256": "87a7f4fadb14c918c87452804ef88046b5ec29302f74ddc82c798b73a3a804e0",
       "symbols": [
         {
           "name": "Capability",
@@ -48878,8 +48878,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockNotice.kt",
-      "lines": 142,
-      "sha256": "359eba551a6df3868490731958f418c763ed4902943cd051de25f1c81c133a1c",
+      "lines": 143,
+      "sha256": "8a0883465cd71a898d6ad74c9b2835a3d0f670287a2242df3a40c6397e57a281",
       "symbols": [
         {
           "name": "show",
@@ -48887,15 +48887,15 @@
         },
         {
           "name": "dismiss",
-          "line": 103
+          "line": 104
         },
         {
           "name": "showCover",
-          "line": 109
+          "line": 110
         },
         {
           "name": "removeCover",
-          "line": 126
+          "line": 127
         }
       ]
     },
@@ -49791,72 +49791,72 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
-      "lines": 696,
-      "sha256": "e9d0b328b81b9b71f9161259060109484adcc25d698c6429dd4de4110d0596ce",
+      "lines": 728,
+      "sha256": "df85c888fe0b128fe3c06f3d417e2db908e74dc5723a02ae52eadf6b77d68d21",
       "symbols": [
         {
           "name": "ownerGranted",
-          "line": 110
+          "line": 112
         },
         {
           "name": "roleGranted",
-          "line": 115
+          "line": 117
         },
         {
           "name": "active",
-          "line": 120
+          "line": 122
         },
         {
           "name": "command",
-          "line": 189
+          "line": 211
         },
         {
           "name": "status",
-          "line": 317
+          "line": 346
         },
         {
           "name": "onWindowChanged",
-          "line": 340
+          "line": 371
         },
         {
           "name": "onPulse",
-          "line": 350
+          "line": 381
         },
         {
           "name": "recordAppLockAttempt",
-          "line": 509
+          "line": 540
         },
         {
           "name": "recordAppLockObservation",
-          "line": 526
+          "line": 557
         },
         {
           "name": "stop",
-          "line": 577
+          "line": 608
         },
         {
           "name": "ownerStop",
-          "line": 602
-        },
-        {
-          "name": "restore",
-          "line": 607
-        },
-        {
-          "name": "modelContext",
           "line": 633
         },
         {
+          "name": "restore",
+          "line": 638
+        },
+        {
+          "name": "modelContext",
+          "line": 664
+        },
+        {
           "name": "LuluStrictModeReceiver",
-          "line": 662
+          "line": 694
         },
         {
           "name": "LuluStrictReviewWorker",
-          "line": 672
+          "line": 704
         },
         {
           "name": "LuluStrictExpiryWorker",
-          "line": 683
+          "line": 715
         }
       ]
     },
@@ -49945,7 +49945,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt",
       "lines": 318,
-      "sha256": "4d30fdba095f76116bb10eb2feb129640f97dc80eff175de66be4c1efe68069f",
+      "sha256": "f102707a2a79b3891f905b647682a6f1caf70292a4ccf2518781331d23d41d7f",
       "symbols": [
         {
           "name": "stage",
@@ -59018,8 +59018,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/system/LuluStrictModeTest.kt",
-      "lines": 206,
-      "sha256": "3011db2a0babfcf5e1c37203eb06c4e884a70161c5d5ff6efcbed03e21284d9d",
+      "lines": 222,
+      "sha256": "d82f8f7f7fa4c480705a51a3531241ef18deb646bfd2714d5223510a6427951d",
       "symbols": [
         {
           "name": "LuluStrictModeTest",

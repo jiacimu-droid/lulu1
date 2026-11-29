@@ -1444,7 +1444,7 @@ object ProactivePerceptionRuntime {
                     appendLine("上次感知的运行记录（含当时本人的选择理由）：${it.lastPerceptionNote}")
                 }
                 if (recentLifeContext.isNotBlank())
-                    addBackground("【角色最近自己的生活记录｜旧→新】\n$recentLifeContext")
+                    appendLine("【角色最近自己的生活记录｜旧→新】\n$recentLifeContext")
                 if (deferredBackground) appendLine("部分历史背景留在本机，本轮未展开。")
                 // Active responsibilities are delivered once by
                 // UnifiedMemoryOrchestrator.activeTaskContext, with their

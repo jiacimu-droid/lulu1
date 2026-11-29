@@ -108,6 +108,7 @@ internal object AutonomousActionTrace {
             appendLine("【自己的近期行动过程｜真实执行回执，而非任务配额】")
             last.takeLast(3).forEach {
                 appendLine("- 做过 " + it.optString("signature").take(130) +
+                    "；时间=" + it.optString("at") +
                     "；结果：" + it.optString("outcome").take(115))
             }
             if (silenceStreak >= 2) {
@@ -122,10 +123,7 @@ internal object AutonomousActionTrace {
                         .filter(String::isNotBlank).take(4)
                     appendLine("  上轮实际提供的旧事ID：${ids.joinToString("；")}；被提供不证明本人已逐条考虑或放弃。")
                 }
-                appendLine("  安静可以是符合本人的选择，但别因为没有新消息就停止自己的生活。")
-                appendLine("  重新看看已有愿望、真实书籍、可去的地点、眼前居民、日记和分享欲。")
-                appendLine("  如果此刻真想做且执行器有条件，就直接选择具体 action；")
-                appendLine("  如果仍想独处，请给出属于本人的具体理由，而不是套用等待用户的说法。")
+                appendLine("  安静可以是符合本人的选择。记录只帮助延续自己的状态，不要求补做活动、证明自己在生活或为独处额外辩解。")
             }
             failures.forEach {
                 appendLine("- 上次未成功：" + it.optString("signature").ifBlank {
@@ -134,7 +132,7 @@ internal object AutonomousActionTrace {
             }
             if (repeated != null) appendLine(
                 "同一具体动作近期出现过多次：" + repeated.optString("signature").take(120) +
-                    "。若这是有真实进展的持续爱好可以继续；若只是原地重复，没有新的缘由就考虑别的生活选择。"
+                    "。若这是有真实进展或本人仍喜欢的持续爱好可以继续；也可以自然停下、消化体验或改变选择，不为轮换而轮换。"
             )
         }.trim()
     }
