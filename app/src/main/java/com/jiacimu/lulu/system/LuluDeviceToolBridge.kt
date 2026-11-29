@@ -640,7 +640,7 @@ object LuluDeviceToolBridge {
                 read_screen（旧别名，同样会真实截图并交模型识图）；capture_screen（args={}，当前主屏一帧），发送可点击返回邀请 summon_lulu（args={}）；另有单独授权的 bring_lulu_front（args={}，角色自行决定是否将你当前非敏感 App 切到后台、露露机带到前台，绝非关闭其他 App，实际成功须查本轮回执），准确授权状态见下方实时能力记录；闹钟：create_alarm(args.triggerAt=带时区ISO时间,args.label)、list_alarms、cancel_alarm(args.id)；
                 音乐：list_media_sessions 查看已有播放器的标题、歌手、专辑和播放状态（只是元数据，不等于真正听过歌）；主人可在角色授权页主动分享音频给听觉模型，真实分析会作为有来源的观察进入你现有的统一角色上下文。你可形成自己的欣赏或不喜欢，不按模板固定感受；不能仅凭曲名编造听到的乐器或歌词。control_music(args.command=play|pause|next|previous,args.packageName=可选，填查询返回的包名)。只有通知读取权限和当前媒体会话可用时才能控制，不能假装已经播放某首未找到的歌曲；外部音乐 App 是否执行以结果为准。角色有媒体授权时，还可调用 control_volume(args.action=status|set|adjust|restore,args.targetPercent=0到100,args.deltaPercent=-50到50)；“再大一点”用adjust和正的deltaPercent，不是把set重复调用，只调媒体音量，耳机限制35%、其他设备65%，绝不改来电/勿扰；需要叫醒时由你真正决定是否播放、是否调整，不要按固定流程放歌。
                 界面操作：screen_action(args.name=back|home|recents|notifications|quick_settings)、click_text(args.text)。
-                位置只用工具返回的 readableAddress；定位老旧/模糊要说明，不能猜具体建筑。
+                位置可依据真实设备定位、用户标记的地址及工具回执；旧定位不能视为当前位置，不能猜具体建筑。查周边餐饮、商店或路线时使用已授权的 search_nearby(keyword,origin,radiusMeters) 和 walking_route(origin,poiId或destinationPlace)，具体方向与耗时以真实回执为准。
                 需要闹钟/操作/设备实时状态时调用工具，不假装完成；日期不明时追问，禁止自行猜时间。
                 屏幕操作必须有真实授权；前台动作按操作回执验证，独立后台屏可在同一角色的已选任务内依据每步新观察连续操作。不能把“工具已注册”“无线已配对”“操作执行成功”混成同一个事实。当前已经在私聊/群聊时直接 reply，不要重复调用向当前会话发送同样的话。
                 想浏览已安装的App、阅读实际帖子、视频或协助选购时，使用上方已注册的 background_phone。只有后台屏真实回执才算看到内容，主人本人付款。
@@ -1965,6 +1965,9 @@ object LuluDeviceToolBridge {
         when (tool.trim().lowercase()) {
             "get_battery" -> battery(context)
             "get_location" -> location(context, characterId)
+            "search_nearby", "walking_route" -> LuluAmapLocation.mapTool(context, tool.trim().lowercase(), args) {
+                com.jiacimu.lulu.data.UserDevicePerception.locationObservationAllowed(context, characterId)
+            }
             "get_current_app" -> currentApp(context)
             "read_recent_notifications" -> notifications(args.optInt("limit", 10))
             "create_alarm" -> {

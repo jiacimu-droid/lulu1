@@ -14,6 +14,8 @@ object CapabilityRegistry {
     val device = listOf(
         Capability("get_battery", "phone", "device_read", "Android battery broadcast", true),
         Capability("get_location", "phone", "device_read", "location permission and timestamped fix", true),
+        Capability("search_nearby", "phone", "device_read", "authorized AMap Web POI response", true),
+        Capability("walking_route", "phone", "device_read", "authorized AMap Web walking route response", true),
         Capability("get_current_app", "phone", "device_read", "usage/accessibility snapshot", true),
         Capability("read_recent_notifications", "phone", "device_read", "notification listener snapshot", true),
         Capability("create_alarm", "phone", "alarm", "AlarmManager registration or explicit pending clock confirmation", false),
@@ -78,7 +80,7 @@ object CapabilityRegistry {
                 "verify_commitment", "schedule_commitment_review", "create_alarm",
                 "list_alarms", "cancel_alarm", "start_study_watch", "stop_study_watch",
                 "strict_supervision", "go_offline"),
-            "设备与感知" to listOf("get_battery", "get_location", "get_current_app",
+            "设备与感知" to listOf("get_battery", "get_location", "search_nearby", "walking_route", "get_current_app",
                 "read_recent_notifications", "get_screen_state", "list_alarms",
                 "control_volume", "summon_lulu", "bring_lulu_front"),
         )
@@ -155,7 +157,9 @@ object CapabilityRegistry {
                 "verify_commitment" to "按真实来源核实约定 verify_commitment(taskId,completionEvidenceIds,verificationReason)",
                 "cancel_personal_activity" to "取消不再想做的安排 cancel_personal_activity(planId,expectedDueAt,reason)",
                 "get_battery" to "观察电量 get_battery()",
-                "get_location" to "查询授权定位 get_location()",
+                "get_location" to "查询授权定位与常用地点 get_location()",
+                "search_nearby" to "查现实附近地点 search_nearby(keyword,origin=current或已保存地点名,radiusMeters=100到5000)；用真实结果推荐",
+                "walking_route" to "查真实步行路线 walking_route(origin=current或已保存地点名,poiId=搜索返回ID或destinationPlace=已保存地点名，二选一)；路线耗时和方向以回执为准",
                 "get_current_app" to "了解当前应用 get_current_app()",
                 "read_recent_notifications" to "查看已授权的新通知 read_recent_notifications(limit)",
                 "control_volume" to "调节真实设备音量 control_volume(action,deltaPercent)",
@@ -237,8 +241,10 @@ object CapabilityRegistry {
         }
         if (capability.name == com.jiacimu.lulu.ai.JevDirections.TOOL)
             return com.jiacimu.lulu.ai.JevDirections.configured()
-        if (capability.name == "get_location") return RoleDeviceGrants.locationGlobal(context) && RoleDeviceGrants.allowed(context, characterId, RoleDeviceGrants.LOCATION) &&
-            com.jiacimu.lulu.system.LuluLocationProvider.preciseAllowed(context)
+        if (capability.name in setOf("get_location", "search_nearby", "walking_route")) return
+            RoleDeviceGrants.locationGlobal(context) && RoleDeviceGrants.allowed(context, characterId, RoleDeviceGrants.LOCATION) &&
+            com.jiacimu.lulu.system.LuluLocationProvider.preciseAllowed(context) &&
+            (capability.name == "get_location" || com.jiacimu.lulu.system.LuluAmapLocation.navigationEnabled(context))
         if (capability.name == "strict_supervision") return com.jiacimu.lulu.system.LuluStrictMode.roleGranted(context, characterId)
         if (capability.domain == "app" || capability.domain == "world") return true // Existing executor owns contact/world policy.
         // Screen observation always captures real image pixels. The legacy

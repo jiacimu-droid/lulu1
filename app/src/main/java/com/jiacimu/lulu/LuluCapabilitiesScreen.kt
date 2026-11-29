@@ -813,6 +813,19 @@ private fun AmapLocationSettingsCard() {
             }) { Text(if (testing) "测试定位中…" else "测试高德定位") }
             }
             Text(status, color = CapabilityMuted, fontSize = 12.sp)
+            if (enabled && LuluAmapLocation.webMode(context)) {
+                val navigation = remember(revision) { LuluAmapLocation.navigationEnabled(context) }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("周边搜索与步行路线", fontWeight = FontWeight.Medium)
+                        Text("允许获位置授权的角色按需向高德提交当前位置或保存地点坐标、搜索词与路线目的地。", fontSize = 12.sp, color = CapabilityMuted)
+                    }
+                    androidx.compose.material3.Switch(checked = navigation, onCheckedChange = {
+                        runCatching { LuluAmapLocation.setNavigationEnabled(context, it) }
+                            .onFailure { notice = "地图查询授权保存失败" }
+                    })
+                }
+            }
             if (enabled) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable { inspectionExpanded = !inspectionExpanded },
                     verticalAlignment = Alignment.CenterVertically) {
