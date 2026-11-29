@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-29T11:50:09.657857+00:00",
-  "commit": "76d3fbbb23c569a56ea305a818f4723bc58639eb",
+  "generatedAt": "2026-11-29T11:51:58.420446+00:00",
+  "commit": "d465ce944575b7d6f24661075a27f2a4fabe9933",
   "branch": "main",
-  "sourceFingerprint": "ae898e8a0f750452979352b792e7d5563847d48508648a1af231dacb24541faa",
+  "sourceFingerprint": "72cdb94f9f601f0d8d00c3f4f18185a9cde064073d7f51be4ece1f691722436d",
   "summary": {
     "files": 1558,
-    "lines": 337699,
-    "symbols": 5082
+    "lines": 337726,
+    "symbols": 5083
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -2554,6 +2554,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/StarWishTheaterStoryExport.kt",
         "line": 9
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/AutonomousAffordanceContextTest.kt",
+        "line": 10
       }
     ],
     "sample": [
@@ -3251,7 +3255,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/AutonomousAffordanceContextTest.kt",
-        "line": 244
+        "line": 271
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterLearningLedgerTest.kt",
@@ -24417,7 +24421,7 @@
     "game": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/AutonomousAffordanceContextTest.kt",
-        "line": 266
+        "line": 293
       }
     ],
     "AutonomousDecisionRecoveryTest": [
@@ -34441,7 +34445,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousAffordanceContext.kt",
       "lines": 192,
-      "sha256": "3d3fbbae886369eea6139fd94cb518bfe34e7db8dd0b2d16a543acec57ff9d45",
+      "sha256": "0516bbab303e74c510541c88980c3a772d60543e68eec4abf93cdf951dcead28",
       "symbols": [
         {
           "name": "recentSoloGames",
@@ -53188,20 +53192,24 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/AutonomousAffordanceContextTest.kt",
-      "lines": 305,
-      "sha256": "f6420398b23af63b5638f0cb7da5d695948ac73482e734210569e0050105e57c",
+      "lines": 332,
+      "sha256": "f9e1891bba954d6843913199e85869aad0780b871a0a5990aa01dab078079385",
       "symbols": [
         {
           "name": "AutonomousAffordanceContextTest",
           "line": 7
         },
         {
+          "name": "render",
+          "line": 10
+        },
+        {
           "name": "record",
-          "line": 244
+          "line": 271
         },
         {
           "name": "game",
-          "line": 266
+          "line": 293
         }
       ]
     },
