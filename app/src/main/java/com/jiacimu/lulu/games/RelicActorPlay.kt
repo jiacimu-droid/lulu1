@@ -25,7 +25,7 @@ internal object RelicActorPlay {
 
     fun options(s: RelicRun, id: String): List<IslandActorOption> {
         val a = s.allies.firstOrNull { it.id == id && it.hp > 0 } ?: return emptyList()
-        if (s.phase !in live) return emptyList()
+        if (s.phase !in live || id in s.escapedAllies) return emptyList()
         val result = mutableListOf(IslandActorOption("none", "观察或交谈", "none"))
         if(id in s.coopPlans)
             result += IslandActorOption("stop_travel","主动停止自己之前选择的合作行程","stop_travel")
@@ -45,7 +45,7 @@ internal object RelicActorPlay {
                 "现在决定下回合起向玩家集合，停止原来的同行路线","plan_regroup")
         if(s.coopPlans[id]?.kind!="exit" && RelicCoopTravel.canPlanExit(s,a))
             result += IslandActorOption("plan_exit",
-                "带着战利品沿已探明路线去撤离门集合，抵达后等玩家；玩家负责启动撤离",
+                "带着战利品沿已探明路线去撤离门，玩家已撤离时自己到门口即可成功撤离",
                 "plan_exit",s.exitX,s.exitY)
         for(mob in s.mobs.filter { it.hp>0 && s.visible(it.x,it.y) &&
             !(s.coopPlans[id]?.kind=="support" && s.coopPlans[id]?.targetId==it.id) }.take(7)) {
@@ -75,7 +75,8 @@ internal object RelicActorPlay {
                     "plan_deliver")
             }
         }
-        if (acted(s, id)) return result
+        if (acted(s, id)) return if(s.playerEscaped) result.filterNot { it.kind in
+            setOf("plan_regroup","plan_rescue","plan_deliver") } else result
         // The character may choose to help solve real mechanisms, never an
         // automatic script on the owner's behalf.
         for(site in s.sites.filter { !it.spent &&
@@ -179,16 +180,20 @@ internal object RelicActorPlay {
         if (a.kits > 0 && s.hero.hp <= 0 &&
             RelicEscapeRules.distance(a.x,a.y,s.hero.x,s.hero.y) <= 1)
             result += IslandActorOption("rescue", "消耗自己的药剂救起玩家", "rescue")
-        return result
+        return if(s.playerEscaped) result.filterNot { it.kind in
+            setOf("regroup","guard_player","share","aid_player","rescue","rush_rescue","plan_regroup","plan_rescue","plan_deliver") }
+            else result
     }
 
     fun apply(s: RelicRun, id: String, choice: IslandActorChoice): RelicRun? {
+        if (id in s.escapedAllies) return null
         if (choice.autonomousRelicStep) {
             if (s.phase !in live || choice.actionId == "none") return null
             // A committed independent action gets its own clock slot, not a
             // free player turn. Validate against the latest board atomically.
-            return apply(s.copy(teamSteps = s.teamSteps + 1), id,
-                choice.copy(autonomousRelicStep = false))
+            val next=apply(s.copy(teamSteps = s.teamSteps + 1), id,
+                choice.copy(autonomousRelicStep = false)) ?: return null
+            return if(s.playerEscaped) RelicEscapeRules.advanceAfterPlayerEscape(next) else next
         }
         if (acted(s, id) && !choice.actionId.startsWith("reserve:") &&
             choice.actionId!="stop_travel" && !choice.actionId.startsWith("plan_")) return null
@@ -348,7 +353,8 @@ internal object RelicActorPlay {
     fun facts(s: RelicRun,id: String,heard: String): String = JSONObject()
         .put("game","迷雾摸金").put("turn",s.turns).put("phase",s.phase.name)
         .put("self",s.allies.first { it.id == id }.json())
-        .put("player",s.hero.json()).put("exit",
+        .put("player",s.hero.json()).put("playerEscaped",s.playerEscaped)
+        .put("escapedAllies",JSONArray(s.escapedAllies.toList())).put("exit",
             RelicObjectiveGuide.visibleExit(s)?.let { JSONArray(listOf(it.x,it.y)) } ?: JSONObject.NULL)
         .put("playerGuardedBy",s.guardedBy)
         .put("playerChestMarks",JSONArray(s.playerChestMarks.sorted()))
@@ -439,7 +445,7 @@ internal object RelicActorPlay {
                 }.map { cell -> JSONObject().put("x",cell % s.w).put("y",cell / s.w)
                     .put("tile",s.tiles[cell]) }.toList()))
                 val input = JSONObject().put("actor", prior).put("scene", scene)
-                    .put("rule", "你是当前角色本人；从现有合法选项中选一个当下最想实际采取的战术行动。结合本人身份、关系、核心记忆、实际现场、近期对话、个人性格和当前计划判断。玩家刚说的话是优先观察，不是无条件命令；如果是协作请求，优先判断是否实际响应及适合的行动，若只是闲聊则无需因此改变路线。有可探索的路线、可搜寻的宝箱或需要支援时，像正在玩的队友那样持续行动；可以主动走动、找路、打怪，不必等待玩家先动。只有确实想等候、留守、观察或保持原计划时才选择观察。避免无意义来回走。不能替玩家操作，也不能预言成功。")
+                    .put("rule", "你是当前角色本人；从现有合法选项中选一个当下最想实际采取的战术行动。结合本人身份、关系、核心记忆、实际现场、近期对话、个人性格和当前计划判断。玩家刚说的话是优先观察，不是无条件命令；如果是协作请求，优先判断是否实际响应及适合的行动，若只是闲聊则无需因此改变路线。若玩家已经撤离，你仍可独立撤离，优先寻找安全出口并带出宝物；不要追逐已离场的玩家。有可探索的路线、可搜寻的宝箱或需要支援时，像正在玩的队友那样持续行动；可以主动走动、找路、打怪，不必等待玩家先动。只有确实想等候、留守、观察或保持原计划时才选择观察。避免无意义来回走。不能替玩家操作，也不能预言成功。")
                 val questions = JSONObject()
                 options.forEachIndexed { index, option ->
                     questions.put("action_$index", JSONObject().put("type", "noul")
