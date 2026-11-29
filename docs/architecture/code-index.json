@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-29T15:04:01.600079+00:00",
-  "commit": "e8af0e150eb8c0dd991de8990d88a8cc7550b8ef",
+  "generatedAt": "2026-11-29T15:39:08.000262+00:00",
+  "commit": "d7e84512266cf2b75430e510faa294e0fbc69fd5",
   "branch": "main",
-  "sourceFingerprint": "e23a4d375b6759512ebe53bdec86c190c35e45545a7cdae2eb6af704ceafb7de",
+  "sourceFingerprint": "a87533b4fc63b10ea58632c40c6215cf034a919e7d74e592202743188fb5966b",
   "summary": {
     "files": 1558,
-    "lines": 338300,
+    "lines": 338361,
     "symbols": 5088
   },
   "symbolIndex": {
@@ -1353,7 +1353,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterStateHistory.kt",
-        "line": 450
+        "line": 471
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStore.kt",
@@ -6349,7 +6349,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterStateHistory.kt",
-        "line": 446
+        "line": 467
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
@@ -7047,7 +7047,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterStateHistory.kt",
-        "line": 341
+        "line": 362
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskApplier.kt",
@@ -10537,7 +10537,7 @@
     "collect": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterStateHistory.kt",
-        "line": 143
+        "line": 152
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterThoughtActionHandoff.kt",
@@ -10551,25 +10551,25 @@
     "voiceOf": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterStateHistory.kt",
-        "line": 238
+        "line": 247
       }
     ],
     "equivalent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterStateHistory.kt",
-        "line": 239
+        "line": 248
       }
     ],
     "supportingDeletion": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterStateHistory.kt",
-        "line": 241
+        "line": 250
       }
     ],
     "Seen": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterStateHistory.kt",
-        "line": 337
+        "line": 358
       }
     ],
     "hasIndependentRegisteredStep": [
@@ -24069,7 +24069,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterRecordArchitectureTest.kt",
-        "line": 601
+        "line": 614
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentDailyContinuityTest.kt",
@@ -34382,8 +34382,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/AndroidEnvironmentPerception.kt",
-      "lines": 216,
-      "sha256": "b27abd68b43f7dee52b39bfbd68539ac195ef83302883e420d533560ce1903be",
+      "lines": 229,
+      "sha256": "5ae950be279ca99ed6aac96448e3cecdcf17efbd40bbdca8b325c1eebf67c7b8",
       "symbols": [
         {
           "name": "enabled",
@@ -35060,7 +35060,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
       "lines": 217,
-      "sha256": "f04e94c2b1405938f061fbd7637ec18fec511cf211a681cdaeebba39255e4928",
+      "sha256": "dcb956b584076268e31830dbcfb04bff7fa9db8828f3a22875492e4b5be7cad2",
       "symbols": [
         {
           "name": "hasAuthoredMomentaryIdea",
@@ -36616,8 +36616,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterStateHistory.kt",
-      "lines": 471,
-      "sha256": "ac28570a9f8a274883c1143b31ca1b816972cec2b2f60fdf80032bc6485699b5",
+      "lines": 492,
+      "sha256": "74c30140bd87b10aae4f2473ccfcb414a054de9c22098aad9b62a8987008f98b",
       "symbols": [
         {
           "name": "recentEntries",
@@ -36633,35 +36633,35 @@
         },
         {
           "name": "collect",
-          "line": 143
+          "line": 152
         },
         {
           "name": "voiceOf",
-          "line": 238
+          "line": 247
         },
         {
           "name": "equivalent",
-          "line": 239
+          "line": 248
         },
         {
           "name": "supportingDeletion",
-          "line": 241
+          "line": 250
         },
         {
           "name": "Seen",
-          "line": 337
+          "line": 358
         },
         {
           "name": "normalize",
-          "line": 341
+          "line": 362
         },
         {
           "name": "delete",
-          "line": 446
+          "line": 467
         },
         {
           "name": "remove",
-          "line": 450
+          "line": 471
         }
       ]
     },
@@ -53167,8 +53167,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/AndroidEnvironmentPerceptionTest.kt",
-      "lines": 29,
-      "sha256": "ceb9ecb8c5051e68caba55348c99d10c2809471875ebd4f6f25cf5282efd7926",
+      "lines": 43,
+      "sha256": "03c81a8464408b6c4f2f503dc29f9e2731de9b807fd4cad1b1d5df8456cca122",
       "symbols": [
         {
           "name": "AndroidEnvironmentPerceptionTest",
@@ -54271,8 +54271,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterRecordArchitectureTest.kt",
-      "lines": 683,
-      "sha256": "a344e2bee3c7b1a9196d8d40393c0ed3b302b5d6234ebeec98383e8e15bccd10",
+      "lines": 696,
+      "sha256": "df2384aeae156b858cb3c819fb1f8ca0dfcdab4c2e64777107bf6d57cc3d7b42",
       "symbols": [
         {
           "name": "CharacterRecordArchitectureTest",
@@ -54284,7 +54284,7 @@
         },
         {
           "name": "item",
-          "line": 601
+          "line": 614
         }
       ]
     },
