@@ -270,7 +270,7 @@ jobs:
           retention-days: 7
 
       - name: Publish Lulu release
-        if: github.ref_name == 'main' && github.event_name != 'schedule'
+        if: (github.ref_name == 'main' || github.ref_name == 'game') && github.event_name != 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_NUMBER: ${{ github.run_number }}
@@ -278,9 +278,17 @@ jobs:
           set -euo pipefail
           tag="lulu-v${RELEASE_NUMBER}"
           title="Lulu v${RELEASE_NUMBER}"
+          release_flags=()
+          if [ "$GITHUB_REF_NAME" = game ]; then
+            tag="lulu-game-v${RELEASE_NUMBER}"
+            title="Lulu Game v${RELEASE_NUMBER}"
+            release_flags+=(--prerelease --latest=false)
+          fi
           notes="${title}，仅提供 ARM64 手机包（功能完整），构建自 ${GITHUB_SHA}。修复 Android 16 VerifyError：此版未启用 R8 优化、使用原签名支持保留数据覆盖安装；实际运行仍需真机验证。"
           if [ "$FULL_TESTS" = true ]; then notes="${notes} 完整 JVM 回归已通过。"; else notes="${notes} 轻量构建，未运行完整 JVM 回归。"; fi
 
+          # Game builds publish independently as prereleases so artifact quota
+          # failures cannot silently leave a green build without an APK.
           # GitHub Releases can return a temporary HTTP 5xx after a valid APK
           # has already been built. Retry only publication, never the Gradle
           # test/build; re-check the tag each time in case creation succeeded
@@ -288,10 +296,11 @@ jobs:
           publish_release() {
             if gh release view "$tag" >/dev/null 2>&1; then
               gh release upload "$tag" apk-artifacts/*.apk --clobber || return
-              gh release edit "$tag" --title "$title" --notes "$notes" || return
+              gh release edit "$tag" "${release_flags[@]}" --title "$title" --notes "$notes" || return
             else
               gh release create "$tag" apk-artifacts/*.apk \
                 --target "$GITHUB_SHA" \
+                "${release_flags[@]}" \
                 --title "$title" \
                 --notes "$notes" || return
             fi
