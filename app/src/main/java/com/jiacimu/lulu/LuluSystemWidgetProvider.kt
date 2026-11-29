@@ -24,21 +24,34 @@ import android.util.TypedValue
 import com.jiacimu.lulu.data.MigratedDomainStores
 import com.jiacimu.lulu.data.LuluChatMessage
 import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
+import android.view.View
+import android.widget.Toast
+import android.graphics.BitmapFactory
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.Executors
 import org.json.JSONArray
 import org.json.JSONObject
 
-internal enum class SystemWidgetKind(val label: String) {
-    STATUS("最近状态"), MESSAGE("角色留言"), THOUGHT("最近心声"), MOMENT("朋友圈"), FOCUS("专注计时")
+internal enum class SystemWidgetKind(val label: String, val needsRole: Boolean = false) {
+    CLOCK("极简时钟"), CALENDAR("今日日期"), COUNTDOWN("纪念日 / 倒数日"),
+    TODO("今日待办 · 桌面打卡"), TIMETABLE("下一项时间安排"), PHOTO("照片相框"),
+    SHORTCUT("一键聊天", true), FOCUS("专注计时"),
+    STATUS("最近状态", true), MESSAGE("角色留言", true), THOUGHT("最近心声", true), MOMENT("朋友圈", true)
 }
 internal enum class SystemWidgetSkin(val label: String, val background: Int, val ink: Int, val muted: Int) {
     LIGHT("暖奶油", R.drawable.lulu_system_widget_light, 0xFF3B332E.toInt(), 0xFF75665D.toInt()),
     DARK("深灰", R.drawable.lulu_system_widget_dark, 0xFFF7F7F9.toInt(), 0xFFC6C6D0.toInt()),
-    LAVENDER("浅紫", R.drawable.lulu_system_widget_lavender, 0xFF30283E.toInt(), 0xFF6F627F.toInt())
+    LAVENDER("浅紫", R.drawable.lulu_system_widget_lavender, 0xFF30283E.toInt(), 0xFF6F627F.toInt()),
+    SAGE("鼠尾草绿", R.drawable.lulu_system_widget_sage, 0xFF293B32.toInt(), 0xFF52675A.toInt()),
+    ROSE("烟粉", R.drawable.lulu_system_widget_rose, 0xFF493139.toInt(), 0xFF805D65.toInt()),
+    INK("墨色", R.drawable.lulu_system_widget_ink, 0xFFF5F1E8.toInt(), 0xFFCDC8BC.toInt())
 }
-internal data class SystemWidgetConfig(val characterId: String, val kind: SystemWidgetKind, val skin: SystemWidgetSkin)
+internal data class SystemWidgetConfig(val characterId: String, val kind: SystemWidgetKind, val skin: SystemWidgetSkin,
+    val title: String = "", val targetDate: String = "", val photoUri: String = "")
 internal data class SystemWidgetRole(val id: String, val name: String, val avatar: String?)
 internal data class SystemWidgetText(val text: String, val at: Instant? = null)
 internal data class SystemWidgetChat(val conversationId: String, val latest: SystemWidgetText?)
@@ -146,6 +159,8 @@ internal object LuluSystemWidgetRuntime {
     private const val PRESENCE = "lulu_companion_presence"
     private const val MOMENTS = "lulu_moments"
     private const val FOCUS = "lulu_study_focus"
+    private const val TODO = "lulu_self_todo_v2"
+    private const val LEGACY_TODO = "lulu_self_preface_v1"
     private val worker = Executors.newSingleThreadExecutor()
     private val handler = Handler(Looper.getMainLooper())
     private var application: Context? = null
@@ -158,7 +173,7 @@ internal object LuluSystemWidgetRuntime {
         val app = application ?: return@OnSharedPreferenceChangeListener
         if (pref == prefs(app, CHAT)) chatDirty = true
         if (key == null || key == "state_v1" || key == "states_v1" || key == "posts_v1" ||
-            pref == prefs(app, FOCUS)) {
+            pref == prefs(app, FOCUS) || pref == prefs(app, TODO) || pref == prefs(app, LEGACY_TODO)) {
             handler.removeCallbacks(refresh)
             handler.postDelayed(refresh, 350L)
         }
@@ -178,7 +193,7 @@ internal object LuluSystemWidgetRuntime {
         val app = context.applicationContext
         if (application === app || ids(app).isEmpty()) return
         application = app
-        listOf(CHARACTERS, CHAT, PRESENCE, MOMENTS, FOCUS).forEach { name ->
+        listOf(CHARACTERS, CHAT, PRESENCE, MOMENTS, FOCUS, TODO, LEGACY_TODO).forEach { name ->
             prefs(app, name).also { it.registerOnSharedPreferenceChangeListener(listener); watched.add(it) }
         }
         chatDirty = true
@@ -204,13 +219,15 @@ internal object LuluSystemWidgetRuntime {
     fun config(context: Context, id: Int): SystemWidgetConfig? = runCatching {
         val row = JSONObject(prefs(context, CONFIG).getString(id.toString(), null) ?: return null)
         SystemWidgetConfig(row.getString("characterId"), SystemWidgetKind.valueOf(row.getString("kind")),
-            SystemWidgetSkin.valueOf(row.getString("skin")))
+            SystemWidgetSkin.valueOf(row.getString("skin")), row.optString("title"),
+            row.optString("targetDate"), row.optString("photoUri"))
     }.getOrNull()
 
     fun save(context: Context, id: Int, value: SystemWidgetConfig): Boolean =
         owns(context, id) && prefs(context, CONFIG).edit().putString(id.toString(),
             JSONObject().put("characterId", value.characterId).put("kind", value.kind.name)
-                .put("skin", value.skin.name).toString()).commit()
+                .put("skin", value.skin.name).put("title", value.title).put("targetDate", value.targetDate)
+                .put("photoUri", value.photoUri).toString()).commit()
 
     fun forget(context: Context, ids: IntArray) {
         val editor = prefs(context, CONFIG).edit()
@@ -241,6 +258,8 @@ internal object LuluSystemWidgetRuntime {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         if (kind == SystemWidgetKind.FOCUS) {
             intent.putExtra("open_route", "SelfPreface")
+        } else if (kind == SystemWidgetKind.TODO || kind == SystemWidgetKind.TIMETABLE) {
+            intent.putExtra("open_route", "Study")
         } else if (role != null) {
             intent.putExtra("open_character_id", role.id)
             if (chat == null) intent.putExtra("open_route", "Chat")
@@ -273,7 +292,7 @@ internal object LuluSystemWidgetRuntime {
         val all = if (selected == null) active else selected.filter { it in active }.toIntArray()
         val settings = all.associateWith { config(context, it) }
         val roles = roles(context).associateBy { it.id }
-        val needsRole = settings.values.any { it != null && it.kind != SystemWidgetKind.FOCUS && it.characterId in roles }
+        val needsRole = settings.values.any { it != null && it.kind.needsRole && it.characterId in roles }
         if (needsRole && chatDirty) {
             chatDirty = false
             chatProjection = SystemWidgetProjection.liveChats()
@@ -292,14 +311,27 @@ internal object LuluSystemWidgetRuntime {
             val fallback = SystemWidgetLayout.defaultSize(providerName)
             val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, fallback.first)
             val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, fallback.second)
-            val avatar = if (role != null && kind != SystemWidgetKind.FOCUS)
+            val avatar = if (role != null && kind?.needsRole == true)
                 luluNotificationAvatarBitmap(context, role.avatar)?.let(::roundAvatar) else null
             val edit = editIntent(context, id)
-            val open = if (config == null || role == null && kind != SystemWidgetKind.FOCUS) edit
+            val open = if (config == null || role == null && kind?.needsRole == true) edit
                 else openIntent(context, id, role, kind, role?.let { chatProjection[it.id] })
+            val today = LocalDate.now()
+            val tasks = if (kind == SystemWidgetKind.TODO || kind == SystemWidgetKind.TIMETABLE)
+                SelfTodoStore.readForRole(context) else null
+            val pendingTasks = tasks?.let { SystemWidgetExtras.todayPending(it, today) }.orEmpty()
+            val photo = if (kind == SystemWidgetKind.PHOTO) SystemWidgetExtras.loadPhoto(context, config?.photoUri.orEmpty()) else null
+            if (config != null && kind != null && kind in SystemWidgetExtras.dateKinds) ticking = true
             var footer = "点击打开露露机"
             val value = when {
                 config == null -> "选择你想陪伴的角色"
+                kind == SystemWidgetKind.CLOCK -> ""
+                kind == SystemWidgetKind.CALENDAR -> today.dayOfMonth.toString()
+                kind == SystemWidgetKind.COUNTDOWN -> SystemWidgetExtras.days(config.targetDate, today)?.let { kotlin.math.abs(it).toString() } ?: "—"
+                kind == SystemWidgetKind.TODO -> pendingTasks.size.toString()
+                kind == SystemWidgetKind.TIMETABLE -> selfPrefaceNextArrangement(tasks, LocalDateTime.now())
+                kind == SystemWidgetKind.PHOTO -> if (photo == null) "轻触更换照片" else ""
+                kind == SystemWidgetKind.SHORTCUT -> if (role == null) "请重新绑定角色" else "聊聊天"
                 kind == SystemWidgetKind.FOCUS -> {
                     val p = prefs(context, FOCUS)
                     val countUp = p.getString("timer_mode", "Countdown") == "CountUp"
@@ -333,6 +365,10 @@ internal object LuluSystemWidgetRuntime {
             }
             fun cardFor(w: Int, h: Int): RemoteViews {
                 val layout = SystemWidgetLayout.forSize(w, h)
+                if (config != null && kind != null && kind in SystemWidgetExtras.specialKinds) {
+                    return SystemWidgetExtras.card(context, id, config, role, avatar, photo, today,
+                        tasks, pendingTasks, value, edit, open, w, h)
+                }
                 val card = RemoteViews(context.packageName, layout.resource)
                 card.setInt(R.id.system_widget_root, "setBackgroundResource", skin.background)
                 listOf(R.id.system_widget_name, R.id.system_widget_body).forEach { card.setTextColor(it, skin.ink) }
@@ -361,7 +397,7 @@ internal object LuluSystemWidgetRuntime {
             } else cardFor(width, height)
             if (owns(context, id)) manager(context).updateAppWidget(id, card)
         }
-        // Only refresh the timer while the process is already alive. No wake lock
+        // Only refresh the timer/date cards while the process is already alive. No wake lock
         // or exact alarm, and the displayed timestamp never claims real-time when suspended.
         if (selected == null) {
             handler.removeCallbacks(timerRefresh)
@@ -383,6 +419,25 @@ open class LuluSystemWidgetProvider : AppWidgetProvider() {
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: android.os.Bundle) {
         val pending = goAsync()
         LuluSystemWidgetRuntime.updateAsync(context, intArrayOf(id)) { pending.finish() }
+    }
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == SystemWidgetExtras.COMPLETE) {
+            val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+            val taskId = intent.getStringExtra("task").orEmpty()
+            val date = runCatching { LocalDate.parse(intent.getStringExtra("date")) }.getOrNull()
+            if (!LuluSystemWidgetRuntime.owns(context, id) ||
+                LuluSystemWidgetRuntime.config(context, id)?.kind != SystemWidgetKind.TODO || date == null) return
+            val pending = goAsync()
+            Thread {
+                val ok = runCatching { SelfTodoStore.completeFromWidget(context, taskId, date) }.getOrDefault(false)
+                if (!ok) Handler(Looper.getMainLooper()).post {
+                    Toast.makeText(context, "待办已变化，请核对后再勾选", Toast.LENGTH_SHORT).show()
+                }
+                LuluSystemWidgetRuntime.updateAsync(context) { pending.finish() }
+            }.start()
+            return
+        }
+        super.onReceive(context, intent)
     }
     override fun onDeleted(context: Context, ids: IntArray) { LuluSystemWidgetRuntime.forget(context, ids) }
     override fun onDisabled(context: Context) { LuluSystemWidgetRuntime.uninstallIfUnused(context) }

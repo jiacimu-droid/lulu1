@@ -70,7 +70,7 @@ fun LuluMigrationRootAppV2(
     val deepLinkRoute = remember(initialRouteName) {
         runCatching { MigrationRoute.valueOf(initialRouteName.orEmpty()) }.getOrNull()
             ?.takeIf { it == MigrationRoute.Lexicon || it == MigrationRoute.Reading || it == MigrationRoute.Meeting ||
-                it == MigrationRoute.Chat || it == MigrationRoute.SelfPreface }
+                it == MigrationRoute.Chat || it == MigrationRoute.SelfPreface || it == MigrationRoute.Study }
     }
     val initialStack = remember(initialConversationId, deepLinkRoute) {
         when {
