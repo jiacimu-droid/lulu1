@@ -893,6 +893,9 @@ internal object LuluBackgroundPhoneSession {
         val imeBefore = withContext(Dispatchers.Main) {
             LuluAccessibilityService.virtualInputImeTopPermille(id, packageName)
         }
+        val keyboardBefore = withContext(Dispatchers.Main) {
+            LuluAccessibilityService.virtualInputKeyboardVisible(id, packageName)
+        }
         val searchPoint = searchFrameSource != null && packageName == LuluVirtualChatSendPolicy.WECHAT &&
             LuluVirtualTextInputPolicy.weChatSearchPoint(x, y)
         if (!LuluVirtualTextInputPolicy.inputPointSafe(x, y, imeBefore))
@@ -1062,6 +1065,27 @@ internal object LuluBackgroundPhoneSession {
         }
         val imeAfter = withContext(Dispatchers.Main) {
             LuluAccessibilityService.virtualInputImeTopPermille(id, packageName)
+        }
+        // A focused WeChat editor can hide its placeholder from OCR as soon
+        // as the keyboard opens. Probe the real Android connection before
+        // requiring an OCR hint; the connection independently checks the
+        // active owned window, safe editor type and exact draft readback.
+        val keyboardAfter = withContext(Dispatchers.Main) {
+            LuluAccessibilityService.virtualInputKeyboardVisible(id, packageName)
+        }
+        if (!searchPoint && LuluVirtualTextInputPolicy.mayProbeWechatComposerConnection(
+                packageName, x, y, keyboardBefore, keyboardAfter,
+                targetedPointTapped && tapCompleted, selectedEditor != null) &&
+            authorized() && windowIdentity() == previousWindow &&
+            humanOnlyPage(id, packageName) == null &&
+            command(JSONObject().put("action", "prepare_type")).optBoolean("accepted")) {
+            val input = withContext(Dispatchers.Main) {
+                LuluAccessibilityService.tryVirtualInputConnection(
+                    id, packageName, previousWindow, text, authorized, chatOnly = true)
+            }
+            composerConnection = input
+            if (input.optBoolean("inputAttempted") || input.optBoolean("inputTextReadbackVerified"))
+                return input.withFocusAttempt()
         }
         val searchConnectionUnavailable = searchConnection?.optString("errorCode") in setOf(
             "input_connection_unsupported", "input_connection_service_unavailable",
