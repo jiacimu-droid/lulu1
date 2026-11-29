@@ -12,10 +12,14 @@ internal data class PersonalPlace(
     val latitude: Double,
     val longitude: Double,
     val accuracyMeters: Double,
+    val address: String = "",
+    val addressSource: String = "",
 ) {
     companion object {
         const val RADIUS_METERS = 150
         const val MAX_NAME_LENGTH = 20
+        const val MAX_ADDRESS_LENGTH = 300
+        fun cleanAddress(value: String): String = value.map { if (it.isISOControl() || it == '\u2028' || it == '\u2029') ' ' else it }.joinToString("").trim().take(MAX_ADDRESS_LENGTH)
         const val MAX_PLACES = 12
         const val MAX_ANCHOR_ERROR_METERS = 75
         const val MAX_FIX_AGE_MILLIS = 120_000L
@@ -66,9 +70,18 @@ internal data class PersonalPlace(
         fun render(places: List<PersonalPlace>): String = buildString {
             append("【用户标记的现实常用地点】")
             append(places.joinToString("、") { "「${it.name}」" })
-            append("（由用户亲自命名，属于用户现实生活中的地点，不是角色自己的地点）。${summary()}。")
+            append("（由用户亲自命名，属于用户现实生活中的地点，不是角色自己的地点）。")
+            places.forEach { place ->
+                append("\n「${place.name}」：")
+                append(place.address.ifBlank { "地址暂未解析，可使用参考坐标" })
+                if (place.address.isNotBlank()) append("（来源：${if (place.addressSource == "user") "用户填写" else "地图估计地址"}）")
+                append("；参考坐标(WGS84，经度,纬度)=")
+                append(java.lang.String.format(java.util.Locale.US, "%.6f,%.6f", place.longitude, place.latitude))
+                append("；保存定位精度约${place.accuracyMeters.toInt()}米。")
+            }
+            append("\n当前位置匹配：${summary()}。")
             capturedAt?.let { append("定位采样时间=${Instant.ofEpochMilli(it)}。") }
-            append("地点名称来自用户标记，范围只反映手机位置，无法确认楼层或房间。明确匹配时直接采用用户标记的名称理解当前位置，无需例行追问；可能匹配时可自然使用该名称并保留不确定性。地点是否匹配不影响用户已标记这些地点这一事实。")
+            append("地点名称来自用户标记，范围只反映手机位置，无法确认楼层或房间。明确匹配时直接采用用户标记的名称理解当前位置，无需例行追问；可能匹配时可自然使用该名称并保留不确定性。地点是否匹配不影响地点档案的长期有效性；这些是静态参照，不是当前用户位置。地理推理可使用地址和坐标，真实道路距离与方向需查地图，不凭直线距离猜路线。")
         }
     }
 
