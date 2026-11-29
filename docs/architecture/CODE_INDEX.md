@@ -176,7 +176,7 @@
 | `app/src/main/java/com/jiacimu/lulu/LuluStrictModeSettingsScreen.kt` | 144 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluStyledDropdownCompat.kt` | 98 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetConfigActivity.kt` | 196 | 4 |
-| `app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetExtras.kt` | 123 | 5 |
+| `app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetExtras.kt` | 137 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt` | 478 | 20 |
 | `app/src/main/java/com/jiacimu/lulu/LuluUpdateNotesDialog.kt` | 38 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/LuluUsageLockSettingsSection.kt` | 15 | 1 |
@@ -944,7 +944,7 @@
 | `app/src/main/res/layout/lulu_system_widget_large.xml` | 29 | 0 |
 | `app/src/main/res/layout/lulu_system_widget_tall.xml` | 29 | 0 |
 | `app/src/main/res/layout/lulu_system_widget_wide.xml` | 29 | 0 |
-| `app/src/main/res/layout/lulu_widget_agenda.xml` | 5 | 0 |
+| `app/src/main/res/layout/lulu_widget_agenda.xml` | 167 | 0 |
 | `app/src/main/res/layout/lulu_widget_clock.xml` | 9 | 0 |
 | `app/src/main/res/layout/lulu_widget_countdown.xml` | 10 | 0 |
 | `app/src/main/res/layout/lulu_widget_date.xml` | 3 | 0 |

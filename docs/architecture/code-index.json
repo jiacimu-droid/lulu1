@@ -31352,8 +31352,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetExtras.kt",
-      "lines": 123,
-      "sha256": "85d4d5dfd4b3660b91ff3f0357cd0da06fb7d83e69d3ca5168d5e314547154ec",
+      "lines": 137,
+      "sha256": "28b8c7b1a34108ccfd1be03f0d6e1dc963a7fdbc3df857257ee7f6259408222c",
       "symbols": [
         {
           "name": "days",
@@ -51359,7 +51359,7 @@
     {
       "path": "app/src/main/res/drawable/lulu_system_widget_rose.xml",
       "lines": 3,
-      "sha256": "ea506e9eef43b348b1d813ffbdd1ffd97a693bab8c3d2514353a347d85149987",
+      "sha256": "57b5f6a8b965e288aaf0ad2c26e795832f3a2a55009b4e974c1b306c9fbbd98c",
       "symbols": []
     },
     {
@@ -51400,8 +51400,8 @@
     },
     {
       "path": "app/src/main/res/layout/lulu_widget_agenda.xml",
-      "lines": 5,
-      "sha256": "99f842d0bd4adf14e520696196598c70613bd7c8546c40d7838a140b940817fe",
+      "lines": 167,
+      "sha256": "9ae0cf203d1734c5d5d66e24f3dfd1b2a409670ce02fa6ca70948ebe5c23e5aa",
       "symbols": []
     },
     {
