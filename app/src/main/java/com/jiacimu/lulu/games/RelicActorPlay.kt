@@ -186,7 +186,7 @@ internal object RelicActorPlay {
     }
 
     fun apply(s: RelicRun, id: String, choice: IslandActorChoice): RelicRun? {
-        if (id in s.escapedAllies) return null
+        if (id in s.escapedAllies || s.phase !in live) return null
         if (choice.autonomousRelicStep) {
             if (s.phase !in live || choice.actionId == "none") return null
             // A committed independent action gets its own clock slot, not a
@@ -197,6 +197,8 @@ internal object RelicActorPlay {
         }
         if (acted(s, id) && !choice.actionId.startsWith("reserve:") &&
             choice.actionId!="stop_travel" && !choice.actionId.startsWith("plan_")) return null
+        if(s.playerEscaped && choice.actionId.startsWith("plan_") &&
+            options(s,id).none { it.id==choice.actionId })return null
         if(choice.actionId=="stop_travel")return RelicCoopTravel.cancel(s,id,choice.speech)
         if(choice.actionId.startsWith("plan_"))
             return RelicCoopTravel.choose(s,id,choice.actionId,choice.speech)
