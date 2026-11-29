@@ -174,6 +174,12 @@ internal fun ArcadeAndroidScreen(
                         val response = try {
                             when (input.optString("verb")) {
                                 "exit" -> { exit(); return@launch }
+                                "interrupt_match" -> {
+                                    if(kind=="relic" && matchVisible && game.relic()?.let {
+                                        !it.playerEscaped && it.phase in setOf(RelicPhase.EXPLORE,RelicPhase.EXTRACT,RelicPhase.DOWNED)
+                                    }==true) confirmInterrupt=true
+                                    JSONObject()
+                                }
                                 "match_visible" -> {
                                     matchVisible=input.optBoolean("visible")
                                     if(!matchVisible){
@@ -253,7 +259,7 @@ internal fun ArcadeAndroidScreen(
         }
         // Fullscreen native engine has no Android top app bar; keep explicit
         // termination available without confusing it with navigation/back.
-        if(kind!="relic" || matchVisible) TextButton(
+        if(kind!="relic") TextButton(
             onClick = { confirmInterrupt = true },
             modifier = Modifier.align(Alignment.TopEnd).padding(top = 5.dp, end = if (kind == "relic") 68.dp else 7.dp)
                 .background(Color(0xB9152426), RoundedCornerShape(12.dp)),
