@@ -100,18 +100,32 @@ internal object SystemWidgetExtras {
                 val todo = kind == SystemWidgetKind.TODO
                 text(R.id.special_title, if (todo) "今日待办" else "每日时间表", skin.ink)
                 text(R.id.special_caption, if (tasks == null) "记录暂不可读" else if (todo) "${pending.size} 项待完成" else day, skin.muted)
-                val views = listOf(R.id.special_row1, R.id.special_row2, R.id.special_row3)
-                val max = if (small) 1 else if (h < 220) 2 else 3
+                val labels = listOf(R.id.special_row1, R.id.special_row2, R.id.special_row3, R.id.special_row4)
+                val lines = listOf(R.id.special_line1, R.id.special_line2, R.id.special_line3, R.id.special_line4)
+                val checks = listOf(R.id.special_check1, R.id.special_check2, R.id.special_check3, R.id.special_check4)
+                // Keep rows compact rather than stretching two tasks to fill the launcher cell.
+                val max = ((h - 62) / 30).coerceIn(1, labels.size)
                 val items = if (todo) pending else emptyList()
-                views.forEachIndexed { i, view ->
+                card.setInt(R.id.special_rule, "setBackgroundColor", (skin.muted and 0x00FFFFFF) or 0x26000000)
+                if (w < 150) {
+                    card.setTextViewTextSize(R.id.special_title, TypedValue.COMPLEX_UNIT_SP, 13f)
+                }
+                labels.forEachIndexed { i, view ->
                     val item = items.getOrNull(i)
                     val visible = i < max && (item != null || i == 0)
+                    card.setViewVisibility(lines[i], if (visible) View.VISIBLE else View.GONE)
                     card.setViewVisibility(view, if (visible) View.VISIBLE else View.GONE)
                     if (visible) {
-                        val label = if (item != null) "○  " + item.task.title else if (todo)
+                        val label = item?.task?.title ?: if (todo)
                             if (tasks == null) "打开自序核对" else "今日没有待办" else value
-                        text(view, label, skin.ink)
-                        card.setOnClickPendingIntent(view, if (item != null) completeIntent(context, id, item) else open)
+                        val action = if (item != null) completeIntent(context, id, item) else open
+                        text(view, label, if (item != null || !todo) skin.ink else skin.muted)
+                        card.setTextViewTextSize(view, TypedValue.COMPLEX_UNIT_SP, if (w < 150) 12f else 14f)
+                        card.setViewVisibility(checks[i], if (item != null) View.VISIBLE else View.GONE)
+                        card.setTextColor(checks[i], skin.muted)
+                        card.setOnClickPendingIntent(lines[i], action)
+                        card.setOnClickPendingIntent(view, action)
+                        card.setOnClickPendingIntent(checks[i], action)
                     }
                 }
             }
