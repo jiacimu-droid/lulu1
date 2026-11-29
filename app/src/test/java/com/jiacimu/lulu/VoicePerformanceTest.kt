@@ -14,6 +14,13 @@ import java.time.Instant
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [28])
 class VoicePerformanceTest {
+    @Test fun geographicalPronunciationOnlyChangesAudioText() {
+        val raw = "乐清市的天气，[softly] 回乐清听音乐清唱。"
+        val spoken = VoicePerformance.geographicalPronunciation(raw)
+        org.junit.Assert.assertEquals("月清市的天气，[softly] 回月清听音乐清唱。", spoken)
+        org.junit.Assert.assertTrue(raw.startsWith("乐清市"))
+    }
+
     @Test fun chatVoiceAudioTrackIsSeparateAndCannotRewriteTheTranscript() {
         val context = RuntimeEnvironment.getApplication() as Context
         val prefs = context.getSharedPreferences("lulu_advanced_settings", 0)

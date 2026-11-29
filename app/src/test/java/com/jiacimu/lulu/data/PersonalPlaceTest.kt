@@ -25,7 +25,7 @@ class PersonalPlaceTest {
         val prompt = homeObservation.render(places)
         assertTrue(prompt.contains("设备位于「家」范围内"))
         assertTrue(prompt.contains("定位采样时间="))
-        assertFalse(prompt.contains("104.0"))
+        assertTrue(prompt.contains("104.000000,30.000000"))
     }
 
     @Test fun distinguishesBeingAwayFromHavingNoCurrentEvidence() {
@@ -62,6 +62,19 @@ class PersonalPlaceTest {
         val expired = PersonalPlace.identify(places, fix(at = now - 120_001L), now)
         assertNull(expired.candidateName)
         assertTrue(expired.render(places).contains("「家」、「寝室」"))
+    }
+
+    @Test fun savedAddressesStayAvailableEvenWhenCurrentLocationIsUnknown() {
+        val homeWithAddress = home.copy(address = "示例省示例市示例街道", addressSource = "user")
+        val dormWithAddress = dorm.copy(address = "示例市示例大学", addressSource = "map")
+        val saved = listOf(homeWithAddress, dormWithAddress)
+        val prompt = PersonalPlace.identify(saved, null, now).render(saved)
+        assertTrue(prompt.contains("示例省示例市示例街道"))
+        assertTrue(prompt.contains("示例市示例大学"))
+        assertTrue(prompt.contains("104.000000,30.005000"))
+        assertTrue(prompt.contains("用户填写"))
+        assertTrue(prompt.contains("当前位置未知"))
+        assertTrue(prompt.contains("静态参照"))
     }
 
     @Test fun editingPlaceNamesCannotAddNewLinesToPerception() {
