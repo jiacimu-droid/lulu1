@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-29T04:00:07.685276+00:00",
-  "commit": "917be081bfb7ae316a9bb086fa7ca9c6dd58836b",
+  "generatedAt": "2026-11-29T04:01:47.427826+00:00",
+  "commit": "898abf04ed6ca1a961acf8fbba0d8d486774b5cf",
   "branch": "main",
-  "sourceFingerprint": "291ba83c0f9bf19ea59e15ed2cd2caa3947123260d207a725a720d41fae33b81",
+  "sourceFingerprint": "880f20946e87155d89ab985c060833dc3dcf1e4a6857614ed4f7a314bbcfea24",
   "summary": {
     "files": 1546,
-    "lines": 335784,
+    "lines": 335744,
     "symbols": 5048
   },
   "symbolIndex": {
@@ -1843,7 +1843,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfPrefaceScreen.kt",
-        "line": 295
+        "line": 291
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
@@ -4827,7 +4827,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfPrefaceScreen.kt",
-        "line": 148
+        "line": 144
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt",
@@ -5959,19 +5959,19 @@
     "readStrict": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfPrefaceScreen.kt",
-        "line": 74
+        "line": 70
       }
     ],
     "persist": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfPrefaceScreen.kt",
-        "line": 95
+        "line": 91
       }
     ],
     "SelfPrefaceScreen": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfPrefaceScreen.kt",
-        "line": 246
+        "line": 242
       }
     ],
     "day": [
@@ -32429,28 +32429,28 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/SelfPrefaceScreen.kt",
-      "lines": 770,
-      "sha256": "3ec2596649973d0f96707055e9cb704a566b03512647e472fd497e745407b3b4",
+      "lines": 730,
+      "sha256": "706af262b6b1a2e18da30437ce4961526a180ab57ebb1de5eb65b579e76404a2",
       "symbols": [
         {
           "name": "readStrict",
-          "line": 74
+          "line": 70
         },
         {
           "name": "persist",
-          "line": 95
+          "line": 91
         },
         {
           "name": "execute",
-          "line": 148
+          "line": 144
         },
         {
           "name": "SelfPrefaceScreen",
-          "line": 246
+          "line": 242
         },
         {
           "name": "save",
-          "line": 295
+          "line": 291
         }
       ]
     },
