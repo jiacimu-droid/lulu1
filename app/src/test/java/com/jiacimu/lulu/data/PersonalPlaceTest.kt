@@ -49,6 +49,21 @@ class PersonalPlaceTest {
         assertNull(observation.name)
     }
 
+    @Test fun retainsAUniqueLikelyPlaceWithoutClaimingConfirmation() {
+        val observation = PersonalPlace.identify(places, fix(latitude = 30.001, accuracy = 65.0), now)
+        assertEquals(PersonalPlace.Status.Uncertain, observation.status)
+        assertNull(observation.name)
+        assertEquals("家", observation.candidateName)
+        assertTrue(observation.render(places).contains("设备可能位于「家」附近"))
+        assertTrue(observation.render(places).contains("尚未确认"))
+        val overlap = PersonalPlace.identify(listOf(home, dorm.copy(latitude = 30.0014)), fix(), now)
+        assertNull(overlap.candidateName)
+        assertNull(PersonalPlace.identify(places, fix(accuracy = 200.0), now).candidateName)
+        val expired = PersonalPlace.identify(places, fix(at = now - 120_001L), now)
+        assertNull(expired.candidateName)
+        assertTrue(expired.render(places).contains("「家」、「寝室」"))
+    }
+
     @Test fun editingPlaceNamesCannotAddNewLinesToPerception() {
         assertTrue(PersonalPlace.validName("家"))
         assertFalse(PersonalPlace.validName("家\n新行"))
