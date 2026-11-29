@@ -51,7 +51,7 @@ internal class ArcadeNativeGame(
     }
 
     @Synchronized fun relicCompanion(runId: String, id: String, choice: IslandActorChoice): Boolean =
-        runCatching { ledger.companion(runId, id, choice).also { queueRelicImpacts(it.run) } }.isSuccess
+        runCatching { ledger.companion(runId, id, choice).also { syncRelic(it); queueRelicImpacts(it.run) } }.isSuccess
 
     @Synchronized fun pulseRelic(runId: String): RelicRun? {
         val before = relic()?.takeIf { it.id == runId } ?: return null
