@@ -25,8 +25,12 @@ internal object VoicePerformance {
      */
     fun phoneNeedsWholeTurn(context: Context): Boolean = supportsTags(context)
 
+    // Homophone only on the actual audio track: display/history retain the official place name.
+    internal fun geographicalPronunciation(text: String): String =
+        Regex("(?<![音娱快喜欢])乐清").replace(text, "月清")
+
     fun forPlayback(context: Context, text: String): String =
-        if (supportsTags(context)) unfinished.replace(text, "").trim() else plain(text)
+        geographicalPronunciation(if (supportsTags(context)) unfinished.replace(text, "").trim() else plain(text))
 
     val direction = """
         【先理解整段，再安排声音】先判断这一次完整发言的核心情绪、对象、原因，以及从开头到结尾真实发生了哪些情绪变化，再在实际转折处插入英文方括号音频标签。

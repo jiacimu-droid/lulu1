@@ -74,16 +74,17 @@ internal class ElevenLabsSpeech(context: Context) {
         fun close() { runCatching { input.close() }; cleanup() }
     }
     private fun openAudio(text: String, voiceOverride: String?, format: String, source: String): AudioSource {
-        VoiceUsageAudit.record(appContext, "ElevenLabs", source, text.length, selectedModel())
+        val spoken = VoicePerformance.geographicalPronunciation(text)
+        VoiceUsageAudit.record(appContext, "ElevenLabs", source, spoken.length, selectedModel())
         if (ElevenLabsModels.websocket(selectedModel())) {
             val key = prefs.getString("eleven_api_key", "").orEmpty().trim()
             val voice = voiceOverride?.takeIf(String::isNotBlank) ?: prefs.getString("eleven_voice_id", "").orEmpty().trim()
             require(key.isNotBlank() && voice.isNotBlank()) { "请填写 ElevenLabs API Key 和 Voice ID" }
-            val stream = ElevenLabsDialogueStream(key, selectedModel(), voice, text, format)
+            val stream = ElevenLabsDialogueStream(key, selectedModel(), voice, spoken, format)
             dialogueStream = stream
             return AudioSource(stream) { stream.close(); if (dialogueStream === stream) dialogueStream = null }
         }
-        val call = request(text, voiceOverride, format)
+        val call = request(spoken, voiceOverride, format)
         return try { AudioSource(call.inputStream) { call.disconnect(); if (connection === call) connection = null } }
         catch (error: Throwable) { call.disconnect(); if (connection === call) connection = null; throw error }
     }

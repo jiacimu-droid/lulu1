@@ -241,8 +241,7 @@ object CapabilityRegistry {
         }
         if (capability.name == com.jiacimu.lulu.ai.JevDirections.TOOL)
             return com.jiacimu.lulu.ai.JevDirections.configured()
-        if (capability.name in setOf("get_location", "search_nearby", "walking_route")) return
-            RoleDeviceGrants.locationGlobal(context) && RoleDeviceGrants.allowed(context, characterId, RoleDeviceGrants.LOCATION) &&
+        if (capability.name in setOf("get_location", "search_nearby", "walking_route")) return RoleDeviceGrants.locationGlobal(context) && RoleDeviceGrants.allowed(context, characterId, RoleDeviceGrants.LOCATION) &&
             com.jiacimu.lulu.system.LuluLocationProvider.preciseAllowed(context) &&
             (capability.name == "get_location" || com.jiacimu.lulu.system.LuluAmapLocation.navigationEnabled(context))
         if (capability.name == "strict_supervision") return com.jiacimu.lulu.system.LuluStrictMode.roleGranted(context, characterId)
