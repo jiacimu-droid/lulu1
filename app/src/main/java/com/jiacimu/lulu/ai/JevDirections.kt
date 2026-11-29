@@ -95,14 +95,7 @@ internal object JevDirections {
 
     /** Same network timeout policy as the existing model gateway. One request,
      * no automatic paid retry; ToolRouter persists its exact request receipt. */
-    internal fun exchange(
-        connection: ModelConnection,
-        args: JSONObject,
-        extended: Boolean,
-        connectTimeoutMillis: Int = 30_000,
-        readTimeoutMillis: Int = 90_000,
-        onRequestBodyBytes: (Int) -> Unit = {},
-    ): Pair<JSONObject, Int> {
+    internal fun exchange(connection: ModelConnection, args: JSONObject, extended: Boolean): Pair<JSONObject, Int> {
         val body = request(connection.model, args)
         val bytes = body.toString().toByteArray(Charsets.UTF_8)
         require(bytes.size <= 32 * 1024 * 1024) { "Jev请求超过官方32MiB限制；未上传，请缩小本次材料" }
@@ -110,13 +103,12 @@ internal object JevDirections {
         try {
             http.requestMethod = "POST"
             http.instanceFollowRedirects = false
-            http.connectTimeout = connectTimeoutMillis
-            http.readTimeout = readTimeoutMillis
+            http.connectTimeout = 30_000
+            http.readTimeout = 90_000
             http.setRequestProperty("Authorization", "Bearer ${connection.apiKey}")
             http.setRequestProperty("Content-Type", "application/json; charset=utf-8")
             if (extended) http.setRequestProperty("TypeSafe-Danger-Zone-Long-Context", "true")
             http.doOutput = true
-            onRequestBodyBytes(bytes.size)
             http.outputStream.use { it.write(bytes) }
             val code = http.responseCode
             check(code in 200..299) {

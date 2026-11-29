@@ -1,6 +1,8 @@
 package com.jiacimu.lulu
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -10,7 +12,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.jiacimu.lulu.ai.LuluAiServices
 import com.jiacimu.lulu.ai.ModelUsage
-import com.jiacimu.lulu.ai.ScopedModelSelections
 import com.jiacimu.lulu.ai.ToolDecision
 import com.jiacimu.lulu.ai.archiveIdFor
 
@@ -60,24 +61,24 @@ internal fun OptionalModelRolesSettings() {
 @Composable
 private fun ToolDecisionSettings() {
     val context = LocalContext.current
-    val store = LuluAiServices.connectionStore
-    val library by store.library.collectAsState()
-    val revision by ScopedModelSelections.changes.collectAsState()
-    val archiveId = remember(library, revision) {
-        ScopedModelSelections.selectedArchiveId(ScopedModelSelections.TOOL_DECISION, library)
-    }
-    val archive = library.archives.firstOrNull { it.id == archiveId }
-    var enableAfterPick by remember { mutableStateOf(false) }
+    val library by LuluAiServices.connectionStore.library.collectAsState()
+    val configurations = remember(library.configurations) { ToolDecision.availableConfigurations(library) }
+    var selectedId by remember(context) { mutableStateOf(ToolDecision.configurationId(context)) }
+    val selected = configurations.firstOrNull { it.id == selectedId }
     var enabled by remember(context) { mutableStateOf(ToolDecision.enabled(context)) }
     var choosing by remember { mutableStateOf(false) }
+    var enableAfterPick by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         HorizontalDivider()
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("工具 Decision", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            Switch(checked = enabled, onCheckedChange = {
-                if (it && archive == null) {
+            Column(Modifier.weight(1f)) {
+                Text("工具 Decision", style = MaterialTheme.typography.titleMedium)
+                Text("Gemini Decision 1", style = MaterialTheme.typography.bodySmall)
+            }
+            Switch(checked = enabled && selected != null, onCheckedChange = {
+                if (it && selected == null) {
                     enableAfterPick = true
                     choosing = true
                 } else {
@@ -87,31 +88,37 @@ private fun ToolDecisionSettings() {
             })
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(archive?.let(store::archiveLabel) ?: "尚未选择 Jev 模型",
+            Text(selected?.name ?: "尚未选择 Google API 配置",
                 modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-            TextButton(onClick = { enableAfterPick = false; choosing = true; error = "" }) { Text("选择模型") }
+            TextButton(onClick = { enableAfterPick = false; choosing = true; error = "" }) { Text("选择配置") }
         }
-        Text("开启后，私聊、普通电话和后台感知会把近期一句话及未完成责任、想继续做的事的简要信息发给所选 Jev，单独计费。角色随后决定用哪些工具。",
+        Text("开启后，近期一句话、未完成责任和本人计划的简要信息会发送给 Google，用于筛选本轮工具。可在控制台单独查看用量。",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
     }
 
-    if (choosing) ModelArchivePickerSheet(
-        title = "工具 Decision 模型",
-        subtitle = "从 API 设置保存的 Jev 存档中选择。",
-        selectedArchiveId = archiveId,
-        jevOnly = true,
-        onSelect = { id ->
-            runCatching { ScopedModelSelections.select(ScopedModelSelections.TOOL_DECISION, id) }
-                .onSuccess {
-                    if (enableAfterPick) {
-                        ToolDecision.setEnabled(context, true)
-                        enabled = true
-                    }
-                    choosing = false
+    if (choosing) AlertDialog(
+        onDismissRequest = { choosing = false },
+        title = { Text("选择 Google API 配置") },
+        text = {
+            if (configurations.isEmpty()) Text("请先在本页保存带有 Google AI Studio 密钥的 Google 配置。")
+            else Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
+                configurations.forEach { configuration ->
+                    TextButton(onClick = {
+                        runCatching { ToolDecision.setConfigurationId(context, configuration.id) }
+                            .onSuccess {
+                                selectedId = configuration.id
+                                if (enableAfterPick) {
+                                    ToolDecision.setEnabled(context, true)
+                                    enabled = true
+                                }
+                            }
+                            .onFailure { error = it.message ?: "配置选择失败" }
+                        choosing = false
+                    }) { Text(configuration.name) }
                 }
-                .onFailure { error = it.message ?: "模型选择失败"; choosing = false }
+            }
         },
-        onDismiss = { choosing = false },
+        confirmButton = { TextButton(onClick = { choosing = false }) { Text("关闭") } },
     )
 }

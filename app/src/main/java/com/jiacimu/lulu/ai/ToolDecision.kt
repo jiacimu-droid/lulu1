@@ -8,19 +8,23 @@ import com.jiacimu.lulu.data.CommitmentTaskStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
-import java.net.URL
+import java.net.URI
 import java.util.UUID
 
-/** One optional Jev request per initial actor turn. A result only selects prompt material. */
+/** One optional Gemini Decisions request per initial actor turn. Results select prompt material. */
 internal object ToolDecision {
     private const val SETTINGS = "lulu_optional_reasoning"
-    private const val ENABLED = "tool_decision_enabled"
+    private const val ENABLED = "gemini_tool_decision_enabled"
+    private const val CONFIGURATION_ID = "gemini_tool_decision_configuration_id"
+    const val MODEL = "gemini-decision-1"
+    private const val GOOGLE_HOST = "generativelanguage.googleapis.com"
+    private const val ENDPOINT = "https://$GOOGLE_HOST/v1beta/decisions"
     private const val SOURCE = "工具 Decision"
     private const val MAX_CANDIDATES = 6
     private const val MIN_PROBABILITY = 0.45
-    private const val CONNECT_TIMEOUT = 2_500
-    private const val READ_TIMEOUT = 4_000
+    private const val TIMEOUT_MILLIS = 6_000L
 
     fun enabled(context: Context): Boolean =
         context.getSharedPreferences(SETTINGS, Context.MODE_PRIVATE).getBoolean(ENABLED, false)
@@ -29,29 +33,63 @@ internal object ToolDecision {
         context.getSharedPreferences(SETTINGS, Context.MODE_PRIVATE).edit().putBoolean(ENABLED, value).apply()
     }
 
+    fun availableConfigurations(library: ModelLibraryState): List<ApiConfiguration> =
+        library.configurations.filter { config ->
+            val uri = runCatching { URI(config.baseUrl.trim()) }.getOrNull()
+            uri?.scheme.equals("https", ignoreCase = true) &&
+                uri?.host.equals(GOOGLE_HOST, ignoreCase = true) &&
+                !config.apiKey.isBlank()
+        }
+
+    fun configurationId(context: Context): String? =
+        context.getSharedPreferences(SETTINGS, Context.MODE_PRIVATE).getString(CONFIGURATION_ID, null)
+
+    fun setConfigurationId(context: Context, configurationId: String) {
+        check(availableConfigurations(LuluAiServices.connectionStore.library.value)
+            .any { it.id == configurationId }) { "请选择已保存的 Google API 配置" }
+        context.getSharedPreferences(SETTINGS, Context.MODE_PRIVATE)
+            .edit().putString(CONFIGURATION_ID, configurationId).apply()
+    }
+
     internal fun batch(currentState: String, capabilities: List<Capability>): JSONObject {
         val questions = JSONObject()
         capabilities.forEach { tool ->
-            questions.put(tool.name, JSONObject().put("instructions",
+            questions.put(tool.name, JSONObject().put("type", "noul").put("instructions",
                 "从现场看，本轮是否有具体理由考虑 ${CapabilityRegistry.decisionPurpose(tool)}（${tool.name}）？" +
                     "若它能满足当前实际请求、推进未完成责任、提供必要的新信息，或符合角色当前可见的主动意愿，则是。" +
                     "如果只因工具存在、曾用过、纯聊天、已完成、被明确拒绝或缺少实际目的，则否。"))
         }
-        return JSONObject().put("state", currentState).put("questions", questions)
+        return JSONObject().put("model", MODEL).put("input", currentState).put("questions", questions)
     }
 
     internal fun shortlist(result: JSONObject, offered: Set<String>): Set<String> {
-        val directions = result.getJSONArray("directions")
-        return (0 until directions.length()).asSequence()
-            .map { directions.getJSONObject(it) }
-            .map { it.getString("id") to it.getDouble("noul") }
-            .filter { (name, probability) -> name in offered && probability >= MIN_PROBABILITY }
+        val answers = result.getJSONObject("answers")
+        return offered.asSequence()
+            .map { name ->
+                val answer = answers.getJSONObject(name)
+                val probability = (answer.opt("noul") as? Number)?.toDouble()
+                require(answer.optString("type") == "noul" && probability != null && probability in 0.0..1.0) {
+                    "Gemini Decisions 未返回有效工具概率"
+                }
+                name to probability
+            }
+            .filter { (_, probability) -> probability >= MIN_PROBABILITY }
             .sortedByDescending { it.second }
             .map { it.first }
-            .distinct()
             .take(MAX_CANDIDATES)
             .toCollection(linkedSetOf())
     }
+
+    internal suspend fun exchange(apiKey: String, body: String, endpoint: String = ENDPOINT): JSONObject =
+        withTimeoutOrNull(TIMEOUT_MILLIS) {
+            ModelPostTransport.executeCancellable(
+                url = endpoint, headers = mapOf("x-goog-api-key" to apiKey),
+                body = body, readTimeoutMillis = TIMEOUT_MILLIS.toInt(),
+            ) { response ->
+                check(response.isSuccessful) { "Gemini Decisions 返回 HTTP ${response.code}" }
+                JSONObject(checkNotNull(response.body).string())
+            }
+        } ?: error("Gemini Decisions 请求超时")
 
     /**
      * null means the routing pass was unavailable; an empty set is a valid result.
@@ -68,8 +106,8 @@ internal object ToolDecision {
         pendingIntentions: List<String> = emptyList(),
     ): Set<String>? = withContext(Dispatchers.IO) {
         if (characterId.startsWith("resident:") || !enabled(context)) return@withContext null
-        val archiveId = ScopedModelSelections.selectedArchiveId(ScopedModelSelections.TOOL_DECISION)
-            ?: return@withContext null
+        val configuration = availableConfigurations(LuluAiServices.connectionStore.library.value)
+            .firstOrNull { it.id == configurationId(context) } ?: return@withContext null
         val tools = CapabilityRegistry.decisionCapabilities(
             context, characterId, userRequested = latestUserText.isNotBlank(),
         ).filter { it.name != "ring_in_call_wake" || allowInCall }
@@ -85,32 +123,27 @@ internal object ToolDecision {
             .toString()
         val started = System.nanoTime()
         val requestId = UUID.randomUUID().toString()
-        var model = ""
-        var provider = ""
-        var requestBytes = 0
+        val body = batch(state, tools).toString()
+        val bytes = body.toByteArray(Charsets.UTF_8).size.toLong()
         try {
-            val connection = LuluAiServices.connectionStore.resolveConnection(archiveId)
-            model = connection.model
-            provider = URL(connection.baseUrl).host
-            val args = batch(state, tools)
-            val (result, bytes) = JevDirections.exchange(connection, args, extended = false,
-                connectTimeoutMillis = CONNECT_TIMEOUT, readTimeoutMillis = READ_TIMEOUT,
-                onRequestBodyBytes = { requestBytes = it })
-            val usage = result.getJSONObject("usage")
+            val result = exchange(configuration.apiKey, body)
+            val usage = result.optJSONObject("usage")
             val duration = (System.nanoTime() - started) / 1_000_000
             val selected = shortlist(result, tools.mapTo(hashSetOf()) { it.name })
             val stillEnabled = enabled(context) &&
-                ScopedModelSelections.selectedArchiveId(ScopedModelSelections.TOOL_DECISION) == archiveId
+                configurationId(context) == configuration.id &&
+                availableConfigurations(LuluAiServices.connectionStore.library.value).contains(configuration)
             runCatching {
                 LuluRepositories.performance.recordGeneration(
                     source = SOURCE, title = "$sceneLabel · 候选 ${selected.size}/${tools.size}",
-                    model = result.getString("model"), provider = provider,
-                    reportedInputTokens = usage.getInt("input_tokens"),
-                    reportedOutputTokens = usage.getInt("output_tokens"),
-                    cachedTokens = 0, estimatedInputTokens = 0, estimatedOutputTokens = 0,
+                    model = MODEL, provider = GOOGLE_HOST,
+                    reportedInputTokens = usage?.optInt("total_input_tokens") ?: 0,
+                    reportedOutputTokens = usage?.optInt("total_output_tokens") ?: 0,
+                    cachedTokens = usage?.optInt("total_cached_tokens") ?: 0,
+                    estimatedInputTokens = (body.length / 1.8).toInt(), estimatedOutputTokens = 0,
                     breakdown = emptyList(), promptMillis = 0, modelMillis = duration,
-                    totalMillis = duration, requestBodyBytes = bytes.toLong(),
-                    contextMode = "候选工具 · Jev", turnTraceId = turnTraceId, requestId = requestId,
+                    totalMillis = duration, requestBodyBytes = bytes,
+                    contextMode = "候选工具 · Gemini Decisions", turnTraceId = turnTraceId, requestId = requestId,
                 )
             }.onFailure { if (it is CancellationException) throw it }
             selected.takeIf { stillEnabled }
@@ -120,8 +153,8 @@ internal object ToolDecision {
             runCatching {
                 LuluRepositories.performance.recordFailedGeneration(
                     source = SOURCE, title = "$sceneLabel · 已继续使用原工具目录",
-                    model = model, provider = provider, durationMillis = (System.nanoTime() - started) / 1_000_000,
-                    requestId = requestId, traceId = turnTraceId, requestBodyBytes = requestBytes.toLong(),
+                    model = MODEL, provider = GOOGLE_HOST, durationMillis = (System.nanoTime() - started) / 1_000_000,
+                    requestId = requestId, traceId = turnTraceId, requestBodyBytes = bytes,
                 )
             }.onFailure { if (it is CancellationException) throw it }
             null

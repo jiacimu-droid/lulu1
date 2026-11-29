@@ -1,0 +1,81 @@
+package com.jiacimu.lulu.ai
+
+import com.jiacimu.lulu.data.CapabilityRegistry
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.util.concurrent.TimeUnit
+
+@RunWith(RobolectricTestRunner::class)
+@Config(manifest = Config.NONE, sdk = [28])
+class GeminiToolDecisionTest {
+    @Test fun connectionPickerReusesOnlySavedGoogleDeveloperApiConfigurations() {
+        val google = ApiConfiguration(name = "Google", baseUrl = GOOGLE_API_BASE_URL, apiKey = "fixture")
+        val relay = google.copy(id = "relay", baseUrl = "https://generativelanguage.googleapis.com.relay.test/v1")
+        val insecure = google.copy(id = "insecure", baseUrl = "http://generativelanguage.googleapis.com")
+        val empty = google.copy(id = "empty", apiKey = "")
+        val library = ModelLibraryState(configurations = listOf(google, relay, insecure, empty))
+        assertEquals(listOf(google), ToolDecision.availableConfigurations(library))
+    }
+
+    @Test fun usesNativeGoogleEndpointContractAndReturnsFourCandidatesInOneRequest() = runBlocking {
+        val chosen = setOf("read_self_preface", "publish_moment", "write_phone_memo", "send_game_invite")
+        val offered = chosen + "go_offline"
+        val response = response(offered, chosen)
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setBody(response.toString()))
+            server.start()
+            val input = "本轮可见的简短事实"
+            val sent = ToolDecision.batch(input, offered.map { checkNotNull(CapabilityRegistry.find(it)) })
+            val result = withContext(Dispatchers.IO) {
+                ToolDecision.exchange("fixture-key", sent.toString(), server.url("/v1beta/decisions").toString())
+            }
+            assertEquals(chosen, ToolDecision.shortlist(result, offered))
+            assertEquals(900, result.getJSONObject("usage").getInt("total_input_tokens"))
+            assertEquals(0, result.getJSONObject("usage").getInt("total_output_tokens"))
+            val request = requireNotNull(server.takeRequest(1, TimeUnit.SECONDS))
+            assertEquals("POST", request.method)
+            assertEquals("/v1beta/decisions", request.path)
+            assertEquals("fixture-key", request.getHeader("x-goog-api-key"))
+            assertNull(request.getHeader("Authorization"))
+            val body = JSONObject(request.body.readUtf8())
+            assertEquals("gemini-decision-1", body.getString("model"))
+            assertEquals(input, body.getString("input"))
+            assertFalse(body.has("state"))
+            val questions = body.getJSONObject("questions")
+            assertEquals(offered, questions.keys().asSequence().toSet())
+            assertTrue(offered.all { questions.getJSONObject(it).getString("type") == "noul" })
+            assertEquals(1, server.requestCount)
+        }
+    }
+
+    @Test fun distinguishesZeroCandidatesFromMissingOrInvalidAnswers() {
+        val offered = setOf("get_battery", "read_self_preface")
+        val valid = response(offered, emptySet())
+        assertTrue(ToolDecision.shortlist(valid, offered).isEmpty())
+        val incomplete = JSONObject(valid.toString())
+        incomplete.getJSONObject("answers").remove("get_battery")
+        assertTrue(runCatching { ToolDecision.shortlist(incomplete, offered) }.isFailure)
+        val invalid = JSONObject(valid.toString())
+        invalid.getJSONObject("answers").getJSONObject("get_battery").put("noul", "0.9")
+        assertTrue(runCatching { ToolDecision.shortlist(invalid, offered) }.isFailure)
+    }
+
+    private fun response(offered: Set<String>, chosen: Set<String>) = JSONObject()
+        .put("answers", JSONObject().apply {
+            offered.forEach { name ->
+                val probability = if (name in chosen) 0.98 else 0.05
+                put(name, JSONObject().put("type", "noul").put("noul", probability)
+                    .put("confidence", maxOf(probability, 1 - probability)))
+            }
+        })
+        .put("usage", JSONObject().put("total_input_tokens", 900).put("total_output_tokens", 0))
+}
