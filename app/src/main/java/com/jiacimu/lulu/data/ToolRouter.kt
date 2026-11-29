@@ -363,15 +363,7 @@ object ToolRouter {
                         // delivery and money movements never happen in this executor.
                         GigWorkLedger.execute(context, characterId, args).toString()
                     } else if (name == "write_phone_memo") {
-                        val note = CharacterLifeStore.writePhoneMemo(
-                            characterId, args.optString("title"), args.optString("content"),
-                            args.optString("kind", "memo").ifBlank { "memo" },
-                            args.optString("memoId"),
-                        )
-                        JSONObject().put("success", true).put("status", "succeeded")
-                            .put("memoId", note.getString("id"))
-                            .put("summary", "已经保存到自己的备忘录：${note.getString("title")}")
-                            .toString()
+                        CharacterLifeStore.executePhoneMemo(characterId, args).toString()
                     } else if (name == "capture_screen" || name == "read_screen") {
                         // One real-pixel screen observation for BOTH tool names:
                         // old read_screen requests must not return accessibility

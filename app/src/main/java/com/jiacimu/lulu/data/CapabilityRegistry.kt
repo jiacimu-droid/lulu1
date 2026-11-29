@@ -148,7 +148,7 @@ object CapabilityRegistry {
                 "set_self_avatar" to "更换本人头像 set_self_avatar(messageId或photoId,crop=full|left|right|top|bottom)",
                 "inspect_profile_avatars" to "查看头像 inspect_profile_avatars(whose=self|user|both)",
                 "favorite_user_message" to "收藏用户原话 favorite_user_message(messageId,reason)",
-                "write_phone_memo" to "写本人备忘录 write_phone_memo(title,content)",
+                "write_phone_memo" to "写本人备忘录 write_phone_memo(title,content)；查旧条目 op=list,query(可选),offset(可选)；读原文 op=read,memoId；改原条目 op=update,memoId,title/content/kind(仅修改字段)。用户更正同一事项时先找到本人真实ID再更新，不新建重复条目",
                 "read_self_todo" to "查看今日/历史所行 read_self_todo(scope=today|all)",
                 "read_self_preface" to "查看用户（主人）本人保存在「自序」的资料，不是角色自己的日记或心事：read_self_preface(area=thoughts|values|wishes|todo；所思是用户日记，选date=today|yesterday|latest|YYYY-MM-DD或op=dates；所重/所愿为用户全部记录，所行为用户今日待办；普通伴侣角色已可直接只读，无须额外屏幕授权；主人等本次结果须填reportToUser=true；只有实际工具回执才能说读到或失败，未经尝试不得说无权限)",
                 "plan_personal_activity" to "安排自己的未来行动 plan_personal_activity(title,intent,dueAt,activityAction,activityArgs)",

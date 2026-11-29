@@ -129,6 +129,69 @@ object CharacterLifeStore {
             .mapNotNull { index -> notes?.optJSONObject(index) }
     }
 
+    fun recentPhoneMemos(characterId: String): List<JSONObject> =
+        phoneMemos(characterId).sortedByDescending { it.optString("updatedAt") }
+
+    /** Same store and role ownership for create, read and in-place partial edits. */
+    @Synchronized fun executePhoneMemo(characterId: String, args: JSONObject): JSONObject {
+        require(prefs != null && characterId.isNotBlank()) { "角色备忘录尚未初始化" }
+        val id = args.optString("memoId").trim()
+        val op = args.optString("op").ifBlank { if (id.isBlank()) "create" else "update" }
+        val result = JSONObject().put("success", true).put("status", "succeeded")
+        if (op == "list") {
+            val query = args.optString("query").trim()
+            val matches = recentPhoneMemos(characterId).filter {
+                query.isBlank() || it.optString("title").contains(query, ignoreCase = true) ||
+                    it.optString("content").contains(query, ignoreCase = true)
+            }
+            val offset = args.optInt("offset", 0).coerceIn(0, matches.size)
+            val page = matches.drop(offset).take(12)
+            val notes = JSONArray()
+            page.forEach { note ->
+                notes.put(JSONObject().put("memoId", note.optString("id"))
+                    .put("title", note.optString("title")).put("kind", note.optString("kind"))
+                    .put("updatedAt", note.optString("updatedAt"))
+                    .put("preview", note.optString("content").take(240)))
+            }
+            return result.put("memos", notes).put("total", matches.size)
+                .put("nextOffset", if (offset + page.size < matches.size) offset + page.size else JSONObject.NULL)
+                .put("summary", "已查询本人备忘录")
+        }
+        require(op in setOf("create", "read", "update")) { "未知备忘录操作" }
+        val previous = if (op == "create") {
+            require(id.isBlank()) { "新增不应指定旧备忘录ID；修改请用 update" }
+            null
+        } else {
+            require(id.isNotBlank()) { "请先查询并指定真实 memoId，不会自动新建" }
+            phoneMemos(characterId).firstOrNull { it.optString("id") == id }
+                ?: error("无法读取或修改不属于本角色的备忘录")
+        }
+        if (op == "read") return result.put("memoId", id).put("memo", previous)
+            .put("summary", "已读取本人备忘录原文")
+        if (op == "update") require(listOf("title", "content", "kind").any { args.has(it) && !args.isNull(it) }) {
+            "请提供需要修改的字段"
+        }
+        fun field(key: String, default: String = ""): String =
+            if (args.has(key) && !args.isNull(key)) args.getString(key)
+            else previous?.optString(key, default) ?: default
+        val note = writePhoneMemo(characterId, field("title"), field("content"),
+            field("kind", "memo").ifBlank { "memo" }, id)
+        return result.put("memoId", note.getString("id")).put("memo", note)
+            .put("summary", (if (op == "update") "已修改原备忘录：" else "已保存到自己的备忘录：") + note.getString("title"))
+    }
+
+    /** Small shared projection; full notes are fetched only when needed. */
+    fun phoneMemoContext(characterId: String): String {
+        val notes = recentPhoneMemos(characterId).take(4)
+        if (notes.isEmpty()) return ""
+        return buildString {
+            appendLine("【本人最近修改的手机备忘录｜更正旧事项应修改原条目，不重复新建】")
+            notes.forEach { note ->
+                appendLine("memoId=${note.optString("id")}；标题=${note.optString("title")}；类别=${note.optString("kind")}；摘要=${note.optString("content").take(240)}")
+            }
+        }.trim()
+    }
+
     @Synchronized fun writePhoneMemo(
         characterId: String, title: String, content: String,
         kind: String = "memo", memoId: String = "",
