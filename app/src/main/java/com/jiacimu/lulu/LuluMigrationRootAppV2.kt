@@ -472,6 +472,7 @@ fun LuluMigrationRootAppV2(
                                 // desktop and is never pushed as a screen, so
                                 // it renders nothing here; the branch exists
                                 // only to keep this when exhaustive.
+                                MigrationRoute.ViduLab -> ViduLabScreen(::popRoute)
                                 MigrationRoute.Playground -> Unit
                                 MigrationRoute.ChatDetail -> Unit
                             }

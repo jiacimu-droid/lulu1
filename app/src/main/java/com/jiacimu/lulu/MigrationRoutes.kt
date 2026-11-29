@@ -46,6 +46,7 @@ enum class MigrationRoute {
     // The motion/expression playground is an Activity opened from the
     // in-app desktop, not a Compose screen and not a phone launcher icon.
     Playground,
+    ViduLab,
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
