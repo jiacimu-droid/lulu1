@@ -183,6 +183,13 @@ internal object RelicActorPlay {
     }
 
     fun apply(s: RelicRun, id: String, choice: IslandActorChoice): RelicRun? {
+        if (choice.autonomousRelicStep) {
+            if (s.phase !in live || choice.actionId == "none") return null
+            // A committed independent action gets its own clock slot, not a
+            // free player turn. Validate against the latest board atomically.
+            return apply(s.copy(teamSteps = s.teamSteps + 1), id,
+                choice.copy(autonomousRelicStep = false))
+        }
         if (acted(s, id) && !choice.actionId.startsWith("reserve:") &&
             choice.actionId!="stop_travel" && !choice.actionId.startsWith("plan_")) return null
         if(choice.actionId=="stop_travel")return RelicCoopTravel.cancel(s,id,choice.speech)
@@ -402,7 +409,8 @@ internal object RelicActorPlay {
             val trace = java.util.UUID.randomUUID().toString()
             var bytes = 0L
             try {
-                val options = options(s, id)
+                val tacticalState = s.copy(teamSteps = s.teamSteps + 1)
+                val options = options(tacticalState, id)
                 if (options.isEmpty()) return@withContext null
                 val role = MigratedDomainStores.characters.get(id)
                 val profile = CharacterDevelopmentStore.effectiveProfile(id)
@@ -410,12 +418,17 @@ internal object RelicActorPlay {
                     CharacterProfileSchema.fields.filterNot { it.key in setOf("typing", "dialogueExamples") }
                         .map { it.label to profile.optString(it.key) },
                     CharacterSocialRelationship.promptSection(id))
-                val scene = JSONObject(facts(s, id, heard))
+                val scene = JSONObject(facts(tacticalState, id, heard))
                 // Only the current expedition, actual recent conversation and
                 // compact identity are needed; never run broad memory retrieval.
                 scene.remove("map")
+                val actor = s.allies.first { it.id == id }
+                scene.put("localMap", JSONArray(s.seen.asSequence().filter { cell ->
+                    RelicEscapeRules.distance(actor.x, actor.y, cell % s.w, cell / s.w) <= 5
+                }.map { cell -> JSONObject().put("x",cell % s.w).put("y",cell / s.w)
+                    .put("tile",s.tiles[cell]) }.toList()))
                 val input = JSONObject().put("actor", prior).put("scene", scene)
-                    .put("rule", "你是当前角色本人；从现有合法选项中选一个当下最想实际采取的战术行动。只凭实际现场、近期对话、个人性格和当前计划判断。可以观察或保持原计划，不必每次做动作。不能替玩家操作，也不能预言成功。")
+                    .put("rule", "你是当前角色本人；从现有合法选项中选一个当下最想实际采取的战术行动。只凭实际现场、近期对话、个人性格和当前计划判断。有可探索的路线、可搜寻的宝箱或需要支援时，像正在玩的队友那样持续行动；可以主动走动、找路、打怪，不必等待玩家先动。只有确实想等候、留守、观察或保持原计划时才选择观察。避免无意义来回走。不能替玩家操作，也不能预言成功。")
                 val questions = JSONObject()
                 options.forEachIndexed { index, option ->
                     questions.put("action_$index", JSONObject().put("type", "noul")
@@ -454,7 +467,7 @@ internal object RelicActorPlay {
                         turnTraceId = trace, requestId = trace,
                     )
                 }
-                TacticalChoice(IslandActorChoice(action, ""),
+                TacticalChoice(IslandActorChoice(action, "", autonomousRelicStep = true),
                     heard.isNotBlank() || scores.getValue("speak") >= .65)
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -471,9 +484,9 @@ internal object RelicActorPlay {
             }
         }
 
-    suspend fun decide(s: RelicRun,id: String,heard: String, dialogueOnly: Boolean = false): Result<IslandActorChoice> =
+    suspend fun decide(s: RelicRun,id: String,heard: String, dialogueOnly: Boolean = false, tacticalOnly: Boolean = false): Result<IslandActorChoice> =
         LuluAiServices.gateway.generate(characterId=id,facts=facts(s,id,heard),
-            instruction=if(dialogueOnly) """你正在和玩家一起摸金。战术选择已由本人的轻量游戏决策独立处理；根据最新现场、实际行动回执和玩家原话自然交流。不能编造已做的事，也不必每次说话。只输出 JSON：{"actionId":"none","speech":"想说的话，可为空"}。""" else """你和玩家合作摸金。目标是发现宝物、带着实物汇合撤离。只根据已探索区域、队友近况、背包与风险决定分工，记住留给队友的箱子。currentCoopPlan 是自己选的持续计划，改计划即刻生效，行走、救援、交付和撤离要等实际回执。
+            instruction=if(dialogueOnly) """你正在和玩家一起摸金。战术选择已由本人的轻量游戏决策独立处理；根据最新现场、实际行动回执和玩家原话自然交流。不能编造已做的事，也不必每次说话。只输出 JSON：{"actionId":"none","speech":"想说的话，可为空"}。""" else if(tacticalOnly) """你和玩家合作摸金。根据真实局势和本人性格选择一个合法战术动作。你可以独立探索、开箱、打怪、支援或等待，不需要玩家先动。只输出 JSON：{"actionId":"options中的id","speech":""}。自然聊天由独立交流通道处理。""" else """你和玩家合作摸金。目标是发现宝物、带着实物汇合撤离。只根据已探索区域、队友近况、背包与风险决定分工，记住留给队友的箱子。currentCoopPlan 是自己选的持续计划，改计划即刻生效，行走、救援、交付和撤离要等实际回执。
 从 options 的 id 和含义中选择。玩家安静时仍可主动行动；刚听见的话、先前打算或新的发现都可以让你改主意。想说话就用自己的口吻，可以沉默。
 只输出JSON：{"actionId":"options中的id","speech":"愿意说出口的话；沉默则为空字符串"}。实际执行结果由游戏返回。""",
             source="游戏 · 迷雾摸金自主同行",title="摸金伙伴自主决策",usage=ModelUsage.Game,
