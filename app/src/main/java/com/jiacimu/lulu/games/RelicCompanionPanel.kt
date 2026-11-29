@@ -102,6 +102,7 @@ internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = fals
         onDispose { speaker.setSpeakingListener(null); openMic.stop() }
     }
     val currentRun by rememberUpdatedState(readRun)
+    val visibleRun by rememberUpdatedState(run)
     val latestChoice by rememberUpdatedState(onChoice)
     val latestPulse by rememberUpdatedState(onTeamPulse)
     val latestInbox by rememberUpdatedState(inbox)
@@ -115,7 +116,7 @@ internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = fals
     LaunchedEffect(run.id, members) {
         while (isActive) {
             delay(650L)
-            val now = currentRun()
+            val now = visibleRun
             if (now.id != run.id || now.phase !in livePhases) break
             if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) &&
                 GameCoopPacing.relicTickActors(now).isNotEmpty()) latestPulse(now.id)
@@ -134,19 +135,25 @@ internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = fals
                 var nextProactiveSpeech = 0L
                 while (isActive) {
                     delay(250L)
-                    val snapshot = currentRun()
-                    if (snapshot.id != run.id || snapshot.phase !in livePhases) break
+                    val observed = visibleRun
+                    if (observed.id != run.id || observed.phase !in livePhases) break
                     if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) ||
-                        snapshot.allies.none { it.id == id && it.hp > 0 }) continue
+                        observed.allies.none { it.id == id && it.hp > 0 }) continue
                     val now = android.os.SystemClock.elapsedRealtime()
                     val version = latestSpeech
                     val newSpeech = version != lastSpeech && version > 0
-                    val threat = GameCoopPacing.relicImmediateThreat(snapshot) ||
-                        snapshot.hero.hp <= 0
+                    val threat = GameCoopPacing.relicImmediateThreat(observed) ||
+                        GameCoopPacing.relicThreat(observed) || observed.hero.hp <= 0
                     val newThreat = threat && !lastThreat
-                    val hasPlan = id in snapshot.coopPlans
+                    if (!threat) lastThreat = false
+                    val hasPlan = id in observed.coopPlans
+                    val planNeedsCombatReview = threat && hasPlan &&
+                        id !in GameCoopPacing.relicTickActors(observed)
                     if (now < nextAt && !newSpeech && !newThreat) continue
-                    if (hasPlan && !newSpeech && !newThreat) continue
+                    if (hasPlan && !newSpeech && !newThreat && !planNeedsCombatReview) continue
+                    val snapshot = currentRun()
+                    if (snapshot.id != run.id || snapshot.phase !in livePhases ||
+                        snapshot.allies.none { it.id == id && it.hp > 0 }) continue
                     val useDecision = com.jiacimu.lulu.ai.ToolDecision.enabled(context) &&
                         com.jiacimu.lulu.ai.ToolDecision.availableConfigurations(
                             com.jiacimu.lulu.ai.LuluAiServices.connectionStore.library.value
@@ -163,6 +170,7 @@ internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = fals
                     coroutineContext.ensureActive()
                     val current = currentRun()
                     if (current.id != snapshot.id || current.phase !in livePhases) break
+                    if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) continue
                     if (tactic == null && useDecision) {
                         // Do not turn a failed fast request into a train of
                         // expensive full-memory requests; retry on a bounded clock.
@@ -183,6 +191,7 @@ internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = fals
                     coroutineContext.ensureActive()
                     val live = currentRun()
                     if (live.id != snapshot.id || live.phase !in livePhases) break
+                    if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) continue
                     val fresh = if (choice.autonomousRelicStep)
                         live.copy(teamSteps = live.teamSteps + 1) else live
                     val legal = RelicActorPlay.options(fresh,id).any { it.id == choice.actionId }
