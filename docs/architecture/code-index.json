@@ -23768,6 +23768,18 @@
         "line": 314
       }
     ],
+    "SelfPrefaceHomeSummaryTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/SelfPrefaceHomeSummaryTest.kt",
+        "line": 17
+      }
+    ],
+    "block": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/SelfPrefaceHomeSummaryTest.kt",
+        "line": 20
+      }
+    ],
     "SelfThoughtNotebookTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/SelfThoughtNotebookTest.kt",
@@ -52269,6 +52281,21 @@
         {
           "name": "receive",
           "line": 314
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/SelfPrefaceHomeSummaryTest.kt",
+      "lines": 68,
+      "sha256": "3049ceaa1351a35786a2fd619107506db9ee5500b33cd25cc8fa1e0a7c7c257a",
+      "symbols": [
+        {
+          "name": "SelfPrefaceHomeSummaryTest",
+          "line": 17
+        },
+        {
+          "name": "block",
+          "line": 20
         }
       ]
     },
