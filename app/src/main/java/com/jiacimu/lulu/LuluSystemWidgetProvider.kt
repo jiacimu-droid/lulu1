@@ -398,7 +398,7 @@ internal object LuluSystemWidgetRuntime {
         val countUp = focus.getString("timer_mode", "Countdown") == "CountUp"
         val focusRunning = focus.getBoolean(if (countUp) "count_up_running" else "countdown_running", false) &&
             (countUp || focus.getLong("countdown_end", 0L) > System.currentTimeMillis())
-        val timed = active.mapNotNull { widgetId ->
+        val timed = active.asIterable().mapNotNull { widgetId ->
             val kind = config(context, widgetId)?.kind ?: return@mapNotNull null
             if (kind in SystemWidgetExtras.dateKinds || (kind == SystemWidgetKind.FOCUS && focusRunning)) widgetId to kind else null
         }
