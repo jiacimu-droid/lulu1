@@ -295,15 +295,19 @@ internal object CharacterExperienceLearning {
         }.trimEnd()
     }
 
-    fun recentContext(characterId: String, excluded: Set<String> = emptySet()): String {
+    fun recentContext(characterId: String, excluded: Set<String> = emptySet(),
+                      selectedTools: Set<String>? = null): String {
         val events = SharedExperienceTimeline.recentToolResults(characterId, Instant.now(), 64)
-        val newest = eligible(characterId, events, excluded)
+        val newest = eligible(characterId, events, excluded).filter {
+            selectedTools == null || receipt(it)?.tool in selectedTools
+        }
         val attempts = (newest.distinctBy { receipt(it)?.let { r -> methodKey(r.tool, r.operation) } } + newest)
             .distinctBy { it.id }.take(4).asReversed()
         val recent = if (attempts.isEmpty()) "" else
             "【最近工具尝试】这些是自己用过的具体能力；按想达到的效果想起适用办法，失败可换办法，历史成功不代表当前授权。\n" + renderAttempts(attempts)
-        val routes = eligible(characterId,
-            SharedExperienceTimeline.recentNavigationResults(characterId, Instant.now()), excluded)
+        val routes = if (selectedTools == null || selectedTools.any { it in setOf("background_phone", "phone_ui", "screen_action", "screen_sequence", "click_text") })
+            eligible(characterId, SharedExperienceTimeline.recentNavigationResults(characterId, Instant.now()), excluded)
+        else emptyList()
         return listOf(recent, navigationContext(routes)).filter(String::isNotBlank).joinToString("\n")
     }
 

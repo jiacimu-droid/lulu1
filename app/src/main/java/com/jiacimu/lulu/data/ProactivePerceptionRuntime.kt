@@ -1079,7 +1079,9 @@ object ProactivePerceptionRuntime {
         )
         val observedWorld = CharacterPerceptionContext.pending(appContext, characterId, now)
         val toolMethodsOffered = CharacterExperienceLearning.pendingMethods(appContext, characterId, now)
-        var routedMethodsOffered = toolMethodsOffered
+        var focusedChoices = unfinishedChoices
+        var decisionAttention: Set<String>? = null
+        var decisionMaterials: Set<String>? = null
         // Freeze the letters actually supplied to THIS decision. Superseded,
         // aborted and call-owned turns must not advance a mailbox cursor.
         val pendingMail = ResidentSocialMailbox.pendingIncoming(characterId)
@@ -1135,6 +1137,7 @@ object ProactivePerceptionRuntime {
             homeFurniture = if (digital) DigitalWorldStore.itemsAtHome(characterId)
                 .map { it.id to it.name } else emptyList(),
             selectedTools = selectedTools,
+            selectedMaterials = decisionMaterials,
         )
 
         // User photos were already posted to chat. Let the role's normal
@@ -1164,6 +1167,9 @@ object ProactivePerceptionRuntime {
         suspend fun generateDecision(selectedTools: Set<String>?) = LuluAiServices.gateway.generate(
             characterId = characterId,
             turnTraceId = turnTraceId,
+            decisionAttention = decisionAttention,
+            decisionMaterials = decisionMaterials,
+            decisionTools = selectedTools,
             facts = buildString {
                 var optionalCharacters = 8_500
                 var deferredBackground = false
@@ -1209,7 +1215,9 @@ object ProactivePerceptionRuntime {
                         focusedCommitments, recentCommitmentEvidence))
                     appendLine("若最新事实显示目标仍有现实需要，比较等待代价与当前可行行动；不能仅因无回复、猜测对方在忙或其他个人计划而搁置。可选择此刻行动、观察或有实际依据的复查。选择 tool=schedule_commitment_review,args={taskId:原任务ID,at:本人选定的未来带时区ISO时间,reason:还缺什么证据、为什么此刻等待而非行动、这段等待会不会挤压原目标} 时，依据真实行动/结果时效与届时可获得的新事实来选时间，别默认半小时或仅为了显得在关心而安排一次无变化的检查。复查只唤醒同一角色重新判断，不会自动重拨电话或替代真正达标。")
                 }
-                lifeAttention.takeIf(String::isNotBlank)?.let(::appendLine)
+                if (decisionAttention == null || selfReviewDue)
+                    lifeAttention.takeIf(String::isNotBlank)?.let(::appendLine)
+                else appendLine("本轮只展开自然浮现的事项，不需要逐项检查、解释暂不行动或向用户汇报私人清单；真实新消息、承诺及回执仍优先。")
                 appendLine("【你自己的数字手机 · 不是用户的Android设备】")
                 appendLine(CharacterPhoneInbox.modelContext(characterId, phoneUnread))
                 appendLine(CharacterPhoneInbox.requestContext(characterId))
@@ -1287,7 +1295,7 @@ object ProactivePerceptionRuntime {
                 com.jiacimu.lulu.system.LuluStudyWatch.context(appContext, characterId, now)
                     .takeIf(String::isNotBlank)?.let(::appendLine)
                 appendLine(CharacterPerceptionContext.render(characterId, observedWorld))
-                CharacterExperienceLearning.reviewContext(routedMethodsOffered)
+                CharacterExperienceLearning.reviewContext(toolMethodsOffered)
                     .takeIf(String::isNotBlank)?.let(::appendLine)
                 runCatching { com.jiacimu.lulu.games.LuluGames.store.activeGameContext(characterId) }
                     .getOrDefault("").takeIf(String::isNotBlank)?.let(::appendLine)
@@ -1307,7 +1315,8 @@ object ProactivePerceptionRuntime {
                     appendLine("先理解可见细节如何改变自己的注意、情绪和愿望，再选行动。可以疑惑、期待、好奇她在做什么或想分享，但这些是自己的私人解释，不能断言用户尚未表达的心思；也不必每次强行反省或采取行动。")
                 }
                 appendLine(affordances(selectedTools))
-                if (digital && (selectedTools == null || selectedTools.any { it in setOf("digital_world_action", "send_world_invite", "send_character_message", "send_friend_request") })) {
+                if (digital && (selectedTools == null || selectedTools.any { it in setOf("send_world_invite", "send_character_message", "send_friend_request") } ||
+                    ("digital_world_action" in selectedTools && decisionMaterials?.contains("residents") != false))) {
                     addBackground("【候选工具背景：居民交往资料】\n" + DigitalWorldResidentEpisodeStore.contextFor(characterId, now))
                     // Global world registry is NOT this character's perception:
                     // another resident's current/home location is private
@@ -1414,7 +1423,7 @@ object ProactivePerceptionRuntime {
                 appendLine(CharacterExpressionContinuity.guide(characterId))
                 // The same persistent concerns that private chat and calls use:
                 // a chosen quiet interval must not wipe an unfinished thought.
-                appendLine(CharacterUnfinishedActionContext.renderWithBody(unfinishedChoices, characterId, now))
+                appendLine(CharacterUnfinishedActionContext.renderWithBody(focusedChoices, characterId, now, routed = decisionAttention != null))
                 if (proactiveInitiativeContext.isNotBlank()) appendLine(proactiveInitiativeContext)
                 // Old memories can spark independent ideas during chat as well
                 // as solo life. Persona is supplied already by the gateway.
@@ -1425,9 +1434,10 @@ object ProactivePerceptionRuntime {
                 addBackground(AutonomousActionTrace.render(
                     CharacterInnerLifeStore.snapshot(characterId).optJSONArray("decisions"), now,
                 ))
-                addBackground(CharacterCuriosityRuntime.promptSection(
-                    characterId, character.displayName, recentAutonomousActions, now,
-                ))
+                if (decisionAttention == null || focusedChoices.any { it.kind in setOf("好奇", "正在琢磨") })
+                    addBackground(CharacterCuriosityRuntime.promptSection(
+                        characterId, character.displayName, recentAutonomousActions, now,
+                    ))
                 lastReading?.let { appendLine("最近真正读过《${it.bookTitle}》${it.chapterTitle}，停在字符${it.endOffset}；当时感想：${it.reflection.take(1_200)}。是否继续由此刻愿望决定；尚未读到的情节未知。") }
                 previousPresence?.let {
                     appendLine("上次感知的运行记录（含当时本人的选择理由）：${it.lastPerceptionNote}")
@@ -1515,20 +1525,28 @@ object ProactivePerceptionRuntime {
             // The stricter post-decision guards remain unchanged for accepted actions.
             OnlineChatBatchStore.untilNextUserBubble(characterId, initialModelBubbleVersion) {
                 // Mixed-scene unread batches may contain other people's speech.
-                val selectedTools = if (onlineUnread.text.isBlank() || privateDialogue.isNotEmpty()) {
-                    com.jiacimu.lulu.ai.ToolDecision.recommend(
+                val canRoute = onlineUnread.text.isBlank() || privateDialogue.isNotEmpty()
+                val attentionPool = if (canRoute && com.jiacimu.lulu.ai.ToolDecision.enabled(appContext))
+                    CharacterUnfinishedActionContext.candidates(appContext, characterId, now, limit = 18) else unfinishedChoices
+                val route = if (canRoute) {
+                    com.jiacimu.lulu.ai.ToolDecision.route(
                         appContext, characterId,
                         if (toolUserText.isNotBlank()) "在线私聊" else "后台主动感知",
                         toolUserText, turnTraceId,
                         pendingIntentions = unfinishedChoices.take(4).map { it.title },
+                        attentionCandidates = attentionPool,
                         opportunityHints = "数字世界地点=$currentLocation；在场互动=${salientInteraction != null}；待收私信=${pendingMail.size}；可读章节=${readingBooks.size}；已加入群聊=${availableGroups.size}；近期自主行动=${recentAutonomousActions.takeLast(3).joinToString("、")}；待回顾工具=${toolMethodsOffered.mapNotNull { CharacterExperienceLearning.receipt(it)?.tool }.distinct().joinToString("、")}",
                     )
                 } else null
                 currentCoroutineContext().ensureActive()
-                routedMethodsOffered = if (selectedTools == null) toolMethodsOffered else toolMethodsOffered.filter {
-                    CharacterExperienceLearning.receipt(it)?.tool in selectedTools
+                // Real scheduled reviews and the daily full reflection are not discretionary attention.
+                decisionAttention = route?.attention?.takeUnless {
+                    selfReviewDue || !requiredInteractionEvidenceId.isNullOrBlank() || trigger.contains("复查") || trigger.contains("到期")
                 }
-                generateDecision(selectedTools)
+                decisionMaterials = route?.materials
+                focusedChoices = if (decisionAttention == null) unfinishedChoices
+                    else CharacterUnfinishedActionContext.focused(attentionPool, decisionAttention)
+                generateDecision(route?.tools)
             } ?: return deferSupersededDecision()
         } finally {
             // This inclusive duration survives a failed/timeout request.
@@ -2398,7 +2416,7 @@ object ProactivePerceptionRuntime {
         CharacterLearningLedger.observeInteraction(characterId, decision.experienceLearning,
             decision.learningFeedback, decision.learningChallenge, onlineUnread.messageIds)
         runCatching {
-            CharacterExperienceLearning.reviewMethods(appContext, characterId, decision.toolMethods, routedMethodsOffered)
+            CharacterExperienceLearning.reviewMethods(appContext, characterId, decision.toolMethods, toolMethodsOffered)
         }.onFailure { android.util.Log.w("CharacterLearning", "Tool method review was not saved", it) }
         // Shared post-decision commit with foreground chat/voice: write the
         // character's chosen causal state before claiming newly observed facts.
@@ -2612,7 +2630,7 @@ object ProactivePerceptionRuntime {
             succeeded = false,
             now = now,
             causalEvidenceId = causalEvidenceId,
-            attentionOffered = unfinishedChoices.map { "${it.kind}:${it.id}" },
+            attentionOffered = focusedChoices.map { "${it.kind}:${it.id}" },
             actionSignature = if (choseOnlySteps)
                 AutonomousActionTrace.selectedStepsSignature(decision.sideActions)
                 else AutonomousActionTrace.signature(

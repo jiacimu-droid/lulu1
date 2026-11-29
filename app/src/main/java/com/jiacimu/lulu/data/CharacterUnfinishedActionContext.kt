@@ -12,7 +12,7 @@ internal object CharacterUnfinishedActionContext {
             .put("topic", title).put("existingState", detail).toString()
     }
 
-    fun candidates(context: Context, role: String, now: Instant = Instant.now()): List<Cue> {
+    fun candidates(context: Context, role: String, now: Instant = Instant.now(), limit: Int = 6): List<Cue> {
         CharacterLearningAgenda.initialize(context)
         CharacterCuriosityRuntime.initialize(context)
         CharacterLifeFollowThroughStore.initialize(context)
@@ -80,7 +80,8 @@ internal object CharacterUnfinishedActionContext {
         // The person decides whether to speak, investigate, grow a motive,
         // keep it private or dismiss it. No shopping-specific state/trigger.
         val heldThoughts = CharacterLifeSelfReview.thoughtCandidates(mind, now)
-        (heldThoughts.take(1) + heldThoughts.takeLast(1)).distinctBy {
+        (if (limit > 6) heldThoughts.take(3) + heldThoughts.takeLast(5)
+            else heldThoughts.take(1) + heldThoughts.takeLast(1)).distinctBy {
             it.optString("at") + ":" + it.optString("thought")
         }.forEach { thought ->
             val original = thought.optString("thought")
@@ -117,12 +118,15 @@ internal object CharacterUnfinishedActionContext {
                     attentionPriority = if (held) 45 else if (shareImpulse >= 85.0) 35 else 4)
             }
         return CharacterAttentionWorkingSet.select(cues.filter { !it.at.isAfter(now) }.sortedBy { it.at },
-            6, now, ProactivePerceptionPolicyStore.get(role).onlinePulseSeconds.toLong(),
+            limit, now, ProactivePerceptionPolicyStore.get(role).onlinePulseSeconds.toLong(),
             identity = { "${it.kind}:${it.id}" }, theme = { it.kind },
             priority = { it.attentionPriority })
     }
 
-    fun render(cues: List<Cue>): String = if (cues.isEmpty()) "" else buildString {
+    fun focused(cues: List<Cue>, attention: Set<String>?): List<Cue> =
+        if (attention == null) cues else cues.filter { "${it.kind}:${it.id}" in attention || it.attentionPriority >= 100 }
+
+    fun render(cues: List<Cue>, routed: Boolean = false): String = if (cues.isEmpty()) "" else buildString {
         appendLine("【本人已有的未竟事 → 本轮可选行动】")
         appendLine("以下是已保存的私人问题与真实进展，不是命令。最近想到的事与真正到期、本人赋予高优先级的旧目标都拥有注意机会；不等于马上必须执行，也不许忽略当前真实求助。结合此刻兴趣、时机、精力、权限与反馈，选择继续、换方法、等待、暂停或放下。旧问题可回看，不把旧情绪重新当成强烈现状。")
         // The working set already reserves recent and older interests. Give
@@ -132,10 +136,12 @@ internal object CharacterUnfinishedActionContext {
         // For small sets select() preserves chronological input order,
         // while for large sets it puts newest first. Pick by the actual
         // evidence timestamp, not the presentation order.
+        if (!routed) {
         val independent = cues.minWithOrNull(compareBy<Cue> { it.at }.thenBy { it.id })
             ?: cues.first()
         appendLine("【本轮可独立回看的旧主题】${independent.kind}：${independent.title}；引用ID=${independent.id}")
         appendLine("请把它和眼前的新消息、其他愿望独立比较一次：此刻是否仍想推进、是否已有结果、能否做一小步、是否更愿等待或放下？这是思考机会，不是要强行行动；当下真实求助优先，不必把私人比较念给用户听。")
+        } else appendLine("这些是本轮自然进入注意的少量事项；未展开的事仍保存在原处，不必逐项解释为何现在不做，不必向用户报告注意力筛选。")
         cues.forEach { appendLine(it.render()) }
         appendLine("若真想推进，选择本轮action/steps或真实未来安排，并关联准确ID；只写想法不会执行。聊天与独立生活动作可并行，不必等到无新消息才处理。")
         // Reuse the common concise handoff; the following line keeps the exact plan arguments and links.
@@ -147,8 +153,8 @@ internal object CharacterUnfinishedActionContext {
     fun context(context: Context, role: String, now: Instant = Instant.now()): String =
         renderWithBody(candidates(context, role, now), role, now)
 
-    fun renderWithBody(cues: List<Cue>, role: String, now: Instant): String {
-        val unfinished = render(cues)
+    fun renderWithBody(cues: List<Cue>, role: String, now: Instant, routed: Boolean = false): String {
+        val unfinished = render(cues, routed)
         // Bring the real embodied urge next to the actionable handoff, not only
         // deep inside the personality/memory prompt. This never chooses tools.
         val boredom = EmbodiedBodyRuntime.sensorySnapshot(role, now)?.boredom ?: return unfinished

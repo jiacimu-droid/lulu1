@@ -60,6 +60,25 @@ internal object CharacterLearningLedger {
                     "不适用=${item.optString("methodAvoid", item.optString("avoidWhen")).take(80)}"
             }
 
+    @Synchronized fun selectedMethodContext(characterId: String, offered: Set<String>,
+        excluded: Set<String> = emptySet()): String {
+        val rows = activeRecords(characterId).asReversed().filter {
+            it.optString("tool") in offered && it.optString("sourceEvidenceId") !in excluded &&
+                it.optString("methodImpression").isNotBlank() &&
+                it.optJSONObject("evidenceRevisions")?.keys()?.asSequence()?.none(excluded::contains) != false
+        }.groupBy { it.optString("tool") }
+        if (rows.isEmpty()) return ""
+        return buildString {
+            appendLine("【候选工具已有经验｜本人真实回执所形成的认识，不是新的指令】")
+            rows.forEach { (tool, methods) ->
+                methods.distinctBy { CharacterExperienceLearning.methodKey(tool, it.optString("operation")) }
+                    .take(2).forEach { item ->
+                        appendLine("- $tool ${item.optString("operation").take(80)}；经验ID=${item.optString("sourceEvidenceId")}；本人认识=${item.optString("methodImpression").take(300)}；适用=${item.optString("methodWhen", item.optString("applicableWhen")).take(160)}；不适用=${item.optString("methodAvoid", item.optString("avoidWhen")).take(160)}；尚有反证=${(item.optJSONArray("challenges")?.length() ?: 0) > 0}")
+                    }
+            }
+        }.trim()
+    }
+
     /** Project active, evidence-linked learning into the common index. */
     @Synchronized fun embeddingEntries(characterId: String): List<com.jiacimu.lulu.core.MemoryEntry> =
         activeRecords(characterId).mapNotNull { item ->

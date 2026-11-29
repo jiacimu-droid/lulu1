@@ -89,6 +89,35 @@ internal object ToolDecision {
             }.toMap()
     }
 
+    internal data class Route(val tools: Set<String>, val attention: Set<String>, val materials: Set<String>)
+
+    internal val materialQuestions = linkedMapOf(
+        "history" to "眼前是否需要更多旧事件原始证据、原话或过往经历细节来理解、查证或继续自己的想法？",
+        "residents" to "是否值得展开具体居民交往、拜访或好友互动资料？",
+        "home" to "是否值得展开家中家具、家居布置、物品交互的具体资料？",
+        "shop" to "是否值得展开购物、送礼、钱包交易或工作消费的具体资料？",
+        "places" to "是否值得展开当前地点活动、移动与公共地点的具体资料？",
+    )
+
+    internal fun attentionQuestions(cues: List<CharacterUnfinishedActionContext.Cue>): Map<String, String> =
+        cues.mapIndexed { i, cue -> "attention_$i" to
+            "本人此刻是否自然会重点关注或推进这一件事？类别=${cue.kind}；主题=${cue.title.take(160)}；已知进展=${cue.detail.take(260)}。只判断当前注意价值，未选不代表已解决、放弃或不再重要。" }.toMap()
+
+    internal fun routeFromScores(scores: Map<String, Double>, tools: Set<String>,
+                                cues: List<CharacterUnfinishedActionContext.Cue>): Route {
+        val selectedTools = shortlist(scores.filterKeys { it in tools })
+        val focus = cues.mapIndexed { i, cue -> cue to scores.getValue("attention_$i") }
+        val selected = focus.filter { it.second >= MIN_PROBABILITY }
+            .sortedByDescending { it.second }.take(6).map { it.first }
+        // Due motives are scheduling facts, not discretionary attention.
+        val protected = cues.filter { it.attentionPriority >= 100 }
+        val attention = (protected + selected).mapTo(linkedSetOf()) { "${it.kind}:${it.id}" }
+        val materials = materialQuestions.keys.filterTo(linkedSetOf()) {
+            scores.getValue("material_$it") >= MIN_PROBABILITY
+        }
+        return Route(selectedTools, attention, materials)
+    }
+
     internal fun shortlist(result: JSONObject, offered: Set<String>): Set<String> =
         shortlist(probabilities(result, offered))
 
@@ -195,6 +224,13 @@ internal object ToolDecision {
      * of local projection or the native request returns null for the legacy path.
      */
     suspend fun recommend(
+        context: Context, characterId: String, sceneLabel: String, latestUserText: String,
+        turnTraceId: String, allowInCall: Boolean = false,
+        pendingIntentions: List<String> = emptyList(), opportunityHints: String = "",
+    ): Set<String>? = route(context, characterId, sceneLabel, latestUserText, turnTraceId,
+        allowInCall, pendingIntentions, opportunityHints)?.tools
+
+    suspend fun route(
         context: Context,
         characterId: String,
         sceneLabel: String,
@@ -203,22 +239,30 @@ internal object ToolDecision {
         allowInCall: Boolean = false,
         pendingIntentions: List<String> = emptyList(),
         opportunityHints: String = "",
-    ): Set<String>? = withContext(Dispatchers.IO) {
+        attentionCandidates: List<CharacterUnfinishedActionContext.Cue>? = null,
+    ): Route? = withContext(Dispatchers.IO) {
         if (characterId.startsWith("resident:") || !enabled(context)) return@withContext null
         val configuration = availableConfigurations(LuluAiServices.connectionStore.library.value)
             .firstOrNull { it.id == configurationId(context) } ?: return@withContext null
         val tools = CapabilityRegistry.decisionCapabilities(
             context, characterId, userRequested = latestUserText.isNotBlank(),
         ).filter { it.name != "ring_in_call_wake" || allowInCall }
-        if (tools.isEmpty()) return@withContext emptySet()
-        val started = System.nanoTime()
+         val started = System.nanoTime()
         val requestId = UUID.randomUUID().toString()
         var bytes = 0L
         try {
             val offered = tools.mapTo(hashSetOf()) { it.name }
             val state = buildActorState(context, characterId, sceneLabel, latestUserText,
                 pendingIntentions, opportunityHints, offered)
+            val cues = attentionCandidates ?: CharacterUnfinishedActionContext.candidates(context, characterId, limit = 18)
             val payload = batch(state.toString(), tools)
+            val questions = payload.getJSONObject("questions")
+            attentionQuestions(cues).forEach { (key, question) ->
+                questions.put(key, JSONObject().put("type", "noul").put("instructions", question))
+            }
+            materialQuestions.forEach { (key, question) ->
+                questions.put("material_$key", JSONObject().put("type", "noul").put("instructions", question))
+            }
             val body = payload.toString()
             val questionChars = payload.getJSONObject("questions").toString().length
             val otherChars = body.length - questionChars
@@ -230,15 +274,17 @@ internal object ToolDecision {
             val duration = (received - started) / 1_000_000
             val preparationMillis = (requestStarted - started) / 1_000_000
             val requestMillis = (received - requestStarted) / 1_000_000
-            val scores = probabilities(result, offered)
-            val selected = shortlist(scores)
+            val scores = probabilities(result, questions.keys().asSequence().toSet())
+            val route = routeFromScores(scores, offered, cues)
+            val selected = route.tools
             val stillEnabled = enabled(context) &&
                 configurationId(context) == configuration.id &&
                 availableConfigurations(LuluAiServices.connectionStore.library.value).contains(configuration)
             runCatching {
                 LuluRepositories.performance.recordGeneration(
                     source = SOURCE, title = "$sceneLabel · 候选 ${selected.size}/${tools.size} · " +
-                        selected.joinToString("、") { name -> "$name:${(scores.getValue(name) * 100).toInt()}%" }.ifBlank { "无" },
+                        selected.joinToString("、") { name -> "$name:${(scores.getValue(name) * 100).toInt()}%" }.ifBlank { "无" } +
+                        " · 注意 ${route.attention.size}/${cues.size} · 资料 ${route.materials.joinToString("、").ifBlank { "无" }}",
                     model = MODEL, provider = GOOGLE_HOST,
                     reportedInputTokens = usage?.optInt("total_input_tokens") ?: 0,
                     reportedOutputTokens = usage?.optInt("total_output_tokens") ?: 0,
@@ -252,7 +298,7 @@ internal object ToolDecision {
                     contextMode = "候选工具 · Gemini Decisions", turnTraceId = turnTraceId, requestId = requestId,
                 )
             }.onFailure { if (it is CancellationException) throw it }
-            selected.takeIf { stillEnabled }
+            route.takeIf { stillEnabled }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {

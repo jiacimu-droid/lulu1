@@ -130,6 +130,7 @@ object CharacterRuntime {
         freshAnswer: Boolean = false,
         includeOwnerKnowledge: Boolean = true,
         includeHistoricalGrowth: Boolean = true,
+        attention: Set<String>? = null,
     ): String {
         val learned = if (includeHistoricalGrowth || includeOwnerKnowledge) CharacterDevelopmentStore.active(characterId) else emptyList()
         val narrative = if (includeHistoricalGrowth) CharacterDevelopmentRecall.select(
@@ -162,9 +163,9 @@ object CharacterRuntime {
             if (!freshAnswer) {
                 appendLine(if (compact) CharacterLifeStore.compactContext(characterId) else
                     CharacterLifeStore.context(characterId, includeProfile = false))
-                appendLine(if (compact) CharacterInnerLifeStore.compactContext(characterId, query = query) else
+                appendLine(if (compact) CharacterInnerLifeStore.compactContext(characterId, query = query, attention = attention) else
                     CharacterInnerLifeStore.context(characterId, query = query,
-                        includeHistoricalDetail = includeHistoricalGrowth))
+                        includeHistoricalDetail = includeHistoricalGrowth, attention = attention))
             }
             interactionKey?.takeIf(String::isNotBlank)?.takeUnless { freshAnswer }?.let { key ->
                 CharacterInnerLifeStore.interactionContext(characterId, key)
@@ -263,8 +264,9 @@ object CharacterRuntime {
         includeActiveCommitments: Boolean = true, freshAnswer: Boolean = false,
         includeOwnerKnowledge: Boolean = true,
         includeHistoricalGrowth: Boolean = true,
+        attention: Set<String>? = null,
     ): String = personalityRuntimeContext(characterId, compact = compact, query = query,
         includeActiveCommitments = includeActiveCommitments, freshAnswer = freshAnswer,
-        includeOwnerKnowledge = includeOwnerKnowledge, includeHistoricalGrowth = includeHistoricalGrowth)
+        includeOwnerKnowledge = includeOwnerKnowledge, includeHistoricalGrowth = includeHistoricalGrowth, attention = attention)
 
 }
