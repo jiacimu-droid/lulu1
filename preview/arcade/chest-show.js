@@ -20,12 +20,12 @@ const grades = [
 ];
 const palette = grade => grades[clamp(Number(grade)||0,0,6)];
 export function gradeOf(item) {
-  if (item.displayGrade >= 0) return item.displayGrade;
-  if (item.grade >= 0) return item.grade;
+  if (item.displayGrade >= 0) return Math.max(2,item.displayGrade);
+  if (item.grade >= 0) return Math.max(2,item.grade);
   if (item.name==='晨星之核') return 6;
   if (item.name==='封印之心') return 5;
   if (item.tier==='PRECIOUS') return item.value>=460?4:3;
-  return item.tier==='RARE'?2:item.value>=100?1:0;
+  return 2;
 }
 
 let audio;
@@ -50,6 +50,11 @@ function note(freq,delay,duration,strength,type='sine') {
   wave.connect(vol).connect(audio.destination);
   wave.start(now);
   wave.stop(now+duration);
+}
+
+export function playHarp() {
+  primeGameSound();
+  [392,494,587,784].forEach((pitch,index)=>note(pitch,index*.15,.45,.085));
 }
 
 export function playImpact(hit) {
@@ -93,12 +98,26 @@ const treasureSilhouettes = {
   '铜制罗盘':'orbit','旧日怀表':'orbit',
 };
 const artCache=new Map();
+const illustrated=['铜制罗盘','月银胸针','冰魄竖琴','星穹冠冕','晨星之核','石雕徽记'];
+const collectionImage=new Image();
+export function prepareTreasureArt(){
+  if(!collectionImage.getAttribute('src'))collectionImage.src=asset('relic-treasures.webp');
+  return collectionImage.decode().catch(()=>{});
+}
 export function lootAsset(item) {
   const grade=gradeOf(item), key=item.name+':'+grade;
   if(artCache.has(key))return artCache.get(key);
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=256;
   const c=canvas.getContext('2d');
+  const plate=illustrated.indexOf(item.name);
+  if(plate>=0&&collectionImage.naturalWidth>0){
+    const w=collectionImage.naturalWidth/3,h=collectionImage.naturalHeight/2;
+    c.drawImage(collectionImage,plate%3*w,Math.floor(plate/3)*h,w,h,0,0,256,256);
+    const url=canvas.toDataURL('image/webp');
+    artCache.set(key,url);
+    return url;
+  }
   const kind=treasureSilhouettes[item.name]||'medallion';
   const {light}=palette(grade), tint=light[0];
   c.translate(128,128);
@@ -219,10 +238,10 @@ export function chestShow() {
   const holdButton=lookup('chest-hold'), message=lookup('chest-message'), next=lookup('chest-continue');
   const fx=lookup('chest-fx'), ctx=fx.getContext('2d');
   const frames=chestFrames.map(src=>{const img=new Image();img.src=src;return img;});
-  const prepared=Promise.allSettled(frames.map(img=>img.decode()));
+  const prepared=Promise.allSettled([...frames.map(img=>img.decode()),prepareTreasureArt()]);
   let animation=0, motion, saved=0, shown=0, rank=0, reward, began=0;
   let promotion=null, shellGrade=0, revealStart=0, revealFrom=0;
-  const promotionMs=470;
+  const promotionMs=680;
 
   function colour(grade,confirmed=false) {
     grade=clamp(Number(grade)||0,0,6);
@@ -440,6 +459,7 @@ export function chestShow() {
       lookup('chest-rank').textContent=palette(rank).name;
       lookup('chest-name').textContent=receipt.name;
       lookup('chest-value').textContent='◇ '+lootValue(receipt);
+      lookup('chest-effect').textContent=receipt.power||'';
       lookup('chest-location').textContent=receipt.inBag?'已放入背包':'背包已满 · 宝物落在箱旁';
       loot.src=lootAsset(receipt);loot.alt=receipt.name;
       redraw();

@@ -90,9 +90,10 @@ internal object RelicActorPlay {
                     "pickup", drop.x, drop.y)
             }
         }
-        if (s.hero.hp>0 && RelicEscapeRules.distance(a.x,a.y,s.hero.x,s.hero.y)<=2 &&
-            s.guardedBy!=id)
-            result += IslandActorOption("guard_player","主动保护玩家；遇到守卫攻击时自己承担1点伤害，为玩家抵消伤害","guard_player")
+        if (s.hero.hp>0 && RelicEscapeRules.distance(a.x,a.y,s.hero.x,s.hero.y)<=(if(s.newExpedition)8 else 2)) {
+            if(s.guardedBy!=id && s.coopPlans[id]?.kind!="cover")
+                result += IslandActorOption("guard_player","到玩家身边掩护，代挡守卫的攻击","guard_player")
+        }
         if(s.hero.hp<=0 && a.kits>0 &&
             RelicEscapeRules.distance(a.x,a.y,s.hero.x,s.hero.y) in 2..10) {
             val step=RelicEscapeRules.path(s,a.x,a.y,s.hero.x,s.hero.y)
@@ -195,8 +196,10 @@ internal object RelicActorPlay {
                 "亲自启动封门机关，石门已真正打开"
             }
             "guard_player" -> {
-                next=s.copy(guardedBy=id)
-                "决定保护玩家，下一次受到有效攻击时代为格挡"
+                if(RelicEscapeRules.distance(a.x,a.y,s.hero.x,s.hero.y)<=2) {
+                    next=s.copy(guardedBy=id)
+                    "已在玩家身边掩护，准备代挡守卫"
+                } else "决定向玩家靠近，抵达后接手掩护"
             }
             "reserve" -> {
                 val chest=s.chests.firstOrNull { !it.opened && it.x==option.x && it.y==option.y }

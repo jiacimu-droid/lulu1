@@ -1,3 +1,7 @@
+# 2026-11-29：迷雾摸金六件宝物插画
+
+- `preview/arcade/art/relic-treasures.webp` 为本项目生成并经用户确认的六件宝物图鉴，由获批 PNG 编码为 WebP。开箱、背包和藏宝馆按固定图集坐标读取，无运行时外部图片请求。
+
 ## 2026-11-28：Live2D RAR 导入
 
 - 第三方依赖：[libarchive-android v1.1.6](https://github.com/zhanghai/libarchive-android/tree/v1.1.6)，Apache-2.0 Java/JNI 封装及其上游 libarchive（BSD 等许可证），通过 Maven Central 的预编译 Android AAR 引入。仅在实际导入 RAR 时初始化；ZIP 仍走系统解压器。Lulu 自行实现格式识别、目录与资源预算校验，不上传皮套、不新增模型调用。加密或分卷 RAR 不在本次验收范围。

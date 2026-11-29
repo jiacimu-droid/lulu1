@@ -37,6 +37,7 @@ private fun request(q: JSONObject): JSONObject {
                     profession = RelicProfession.entries.firstOrNull { it.name == q.optString("profession") }
                         ?: RelicProfession.SCOUT)
                 GameSession.Relic(when(q.optString("map")) {
+                    "expedition" -> RelicExpedition.create(base)
                     "cloister" -> ArcadeMaps.cloister(base,false)
                     "ambush" -> ArcadeMaps.cloister(base,true)
                     else -> base

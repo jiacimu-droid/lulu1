@@ -64,6 +64,9 @@ internal fun ArcadeAndroidScreen(
     var relic by remember { mutableStateOf<RelicRun?>(null) }
     var autonomous by remember { mutableStateOf(game.islandAutonomous) }
     var confirmInterrupt by remember { mutableStateOf(false) }
+    var matchVisible by remember { mutableStateOf(false) }
+    var traveling by remember { mutableStateOf(false) }
+    var teamRequest by remember { mutableIntStateOf(0) }
     var interruptError by remember { mutableStateOf("") }
 
     fun refresh() {
@@ -95,7 +98,7 @@ internal fun ArcadeAndroidScreen(
                     Text(if (kind == "island")
                         "将结束本次队伍与探索，之前的房屋、资源和岛屿存档会完整保留。新一局才能更换队友。"
                     else "将中断本次摸金，不结算成胜负或撤离成功；本局尚未带出的战利品不能入库。")
-                    Text("只是返回游戏馆不会结束本局；在场角色会收到实际中断通知。")
+                    Text(if(kind=="relic") "确认后回到《迷雾摸金》营地。" else "只是返回游戏馆不会结束本局；在场角色会收到实际中断通知。")
                     if (interruptError.isNotBlank()) Text(interruptError, color = MaterialTheme.colorScheme.error)
                 }
             },
@@ -108,7 +111,10 @@ internal fun ArcadeAndroidScreen(
                         }
                     }.onSuccess {
                         confirmInterrupt = false
-                        exit()
+                        if(kind=="relic") {
+                            matchVisible=false
+                            web?.evaluateJavascript("window.luluArcadeReturnToCamp && window.luluArcadeReturnToCamp()", null)
+                        } else exit()
                     }.onFailure { interruptError = it.message ?: "保存中断失败，请重试" }
                 }) { Text("确定结束本局") }
             },
@@ -168,10 +174,36 @@ internal fun ArcadeAndroidScreen(
                         val response = try {
                             when (input.optString("verb")) {
                                 "exit" -> { exit(); return@launch }
+                                "match_visible" -> {
+                                    matchVisible=input.optBoolean("visible")
+                                    if(!matchVisible){
+                                        relic=null
+                                        traveling=false
+                                        teamRequest=0
+                                    }
+                                    JSONObject()
+                                }
+                                "traveling" -> {
+                                    traveling=input.optBoolean("active")
+                                    JSONObject()
+                                }
+                                "chest_haptic" -> {
+                                    val effect=when(input.optString("effect")) {
+                                        "upgrade" -> android.view.HapticFeedbackConstants.LONG_PRESS
+                                        "open" -> android.view.HapticFeedbackConstants.LONG_PRESS
+                                        else -> android.view.HapticFeedbackConstants.CLOCK_TICK
+                                    }
+                                    sender.performHapticFeedback(effect)
+                                    if(input.optString("effect")=="upgrade") sender.postDelayed({
+                                        if(sender===web && matchVisible)
+                                            sender.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                                    },54L)
+                                    JSONObject()
+                                }
                                 "team" -> {
                                     island = if (kind == "island") game.island() else null
-                                    relic = if (kind == "relic") game.relic() else null
-                                    teamOpen = island?.world?.friends?.isNotEmpty() == true || relic?.allies?.isNotEmpty() == true
+                                    if(kind=="relic" && relic?.allies?.isNotEmpty()==true)teamRequest++
+                                    if(kind=="island")teamOpen=island?.world?.friends?.isNotEmpty()==true
                                     JSONObject()
                                 }
                                 "invite" -> game.invite(input.optString("actor"))
@@ -182,7 +214,17 @@ internal fun ArcadeAndroidScreen(
                         } catch (error: Exception) {
                             JSONObject().put("error", error.message ?: "游戏操作未完成，请重试。")
                         }
-                        if (sender === web) runCatching { reply.postMessage(response.put("requestId", id).toString()) }
+                        if (sender === web) {
+                            if(kind=="relic" && response.optString("kind")=="relic") {
+                                val shown=relic
+                                if(shown==null || shown.id!=response.optString("session") ||
+                                    shown.turns!=response.optInt("turns") || shown.teamSteps!=response.optInt("teamSteps") ||
+                                    shown.phase.name!=response.optString("phase") || input.optString("action")=="partner") {
+                                    relic=withContext(Dispatchers.IO) { game.relic() }
+                                }
+                            }
+                            runCatching { reply.postMessage(response.put("requestId", id).toString()) }
+                        }
                     }
                 }
                 view.loadUrl("$arcadeOrigin$arcadePage?scene=$kind")
@@ -196,9 +238,22 @@ internal fun ArcadeAndroidScreen(
             view.destroy()
         },
         )
+        relic?.takeIf { current ->
+            kind=="relic" && matchVisible && current.allies.isNotEmpty() &&
+                current.phase in setOf(RelicPhase.EXPLORE,RelicPhase.EXTRACT,RelicPhase.DOWNED)
+        }?.let { current ->
+            RelicCompanionPanel(current,continuousTravel=traveling,readRun={game.relic() ?: current},
+                openRequest=teamRequest,
+                onTeamPulse={runId -> game.pulseRelic(runId)?.also { relic=it; refresh() }},
+                onChoice={id,choice ->
+                    game.relicCompanion(current.id,id,choice).also { saved ->
+                        if(saved){ relic=game.relic(); refresh() }
+                    }
+                })
+        }
         // Fullscreen native engine has no Android top app bar; keep explicit
         // termination available without confusing it with navigation/back.
-        TextButton(
+        if(kind!="relic" || matchVisible) TextButton(
             onClick = { confirmInterrupt = true },
             modifier = Modifier.align(Alignment.TopEnd).padding(top = 5.dp, end = 7.dp)
                 .background(Color(0xB9152426), RoundedCornerShape(12.dp)),
@@ -251,15 +306,6 @@ internal fun ArcadeAndroidScreen(
                                 web?.evaluateJavascript("window.luluArcadePing?.(${point.first},${point.second})", null)
                             },
                             readIsland = { game.island() ?: current })
-                    }
-                    relic?.let { current ->
-                        RelicCompanionPanel(current, readRun = { game.relic() ?: current },
-                            onTeamPulse = { runId -> game.pulseRelic(runId)?.also { relic = it; refresh() } },
-                            onChoice = { id, choice ->
-                                game.relicCompanion(current.id, id, choice).also { saved ->
-                                    if (saved) { relic = game.relic(); refresh() }
-                                }
-                            })
                     }
                     TextButton(onClick = { teamOpen = false; refresh() }) { Text("返回战场") }
                 }

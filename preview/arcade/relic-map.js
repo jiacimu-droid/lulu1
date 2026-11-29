@@ -179,6 +179,7 @@ export function relicMap(canvas) {
       if(lastArgs)map.paint(...lastArgs);
     });
   }
+  let movement=null;
   const map={
     hit(before,hits){
       if(!hits.length)return;
@@ -187,9 +188,12 @@ export function relicMap(canvas) {
     },
     clear(){
       if(frame)cancelAnimationFrame(frame);
-      frame=0;focus=impact=lastArgs=null;
+      frame=0;focus=impact=lastArgs=movement=null;
     },
     paint(s, selected, camera, overview, shot) {
+      const previous=lastArgs?.[0];
+      if(previous&&previous!==s&&previous.floor===s.floor)movement={from:previous,at:performance.now()};
+      else if(previous&&previous.floor!==s.floor)movement=null;
       lastArgs=[s,selected,camera,overview,shot];
       const width=canvas.clientWidth, height=canvas.clientHeight;
       if(!width || !height)return;
@@ -211,8 +215,13 @@ export function relicMap(canvas) {
       const settle=1-(1-transition)**3, push=focus?.anchor?(shot?settle:1-settle):0;
       const anchor=focus?.anchor||s.hero;
       const size=regular*(1+push*.37), hero=pose.hero;
-      const aimX=s.hero.x+(anchor.x-s.hero.x)*push*.92;
-      const aimY=s.hero.y+(anchor.y-s.hero.y)*push*.84;
+      const travel=movement&&!reduced?clamp((now-movement.at)/108,0,1):1;
+      if(travel<1)animate();
+      const blend=(a,b)=>a+(b-a)*travel;
+      const heroX=blend((movement?.from.hero.x??s.hero.x)+(movement?.from.offsetX||0)/100,s.hero.x+(s.offsetX||0)/100);
+      const heroY=blend((movement?.from.hero.y??s.hero.y)+(movement?.from.offsetY||0)/100,s.hero.y+(s.offsetY||0)/100);
+      const aimX=heroX+(anchor.x-heroX)*push*.92;
+      const aimY=heroY+(anchor.y-heroY)*push*.84;
       const recoil=impact&&!reduced?(1-clamp(elapsed/190,0,1))**2*(impact.heavy?5.4:2.9):0;
       const baseX=width*.50-(aimX+.5)*size, baseY=height*(.48+.07*push)-(aimY+.5)*size;
       const ox=baseX+Math.cos(elapsed*.12)*recoil, oy=baseY+Math.sin(elapsed*.18)*recoil*.64;
@@ -269,9 +278,14 @@ export function relicMap(canvas) {
       if(s.exitX>=0) gate(c,...centre(s.exitX,s.exitY),size);
       for(const site of s.sites)if(!site.spent){
         const [x,y]=centre(site.x,site.y);
-        const tone=({echo:'#b98c71',trap:'#cc8c77',fountain:'#84c9bc',lens:'#9bbfe1',seal_switch:'#c3b981',altar:'#c099c7'})[site.kind]||'#a8ab9a';
+        const tone=({echo:'#b98c71',trap:'#cc8c77',stairs:'#e2af71',portal:'#c98be3',breach:'#bd7366',fountain:'#84c9bc',lens:'#9bbfe1',seal_switch:'#c3b981',altar:'#c099c7'})[site.kind]||'#a8ab9a';
         ellipse(c,'#16282f',x,y+size*.12,size*.29,size*.11);
         gem(c,x,y,size*.18,tone);
+      }
+      for(const site of s.sites)if(!site.spent&&['stairs','portal','breach'].includes(site.kind)){
+        const [x,y]=centre(site.x,site.y);
+        c.textAlign='center';c.font=`700 ${Math.max(12,size*.35)}px system-ui`;
+        c.fillStyle='#fff3d5';c.fillText({stairs:'⇅',portal:'◎',breach:'✧'}[site.kind],x,y+size*.07);
       }
       for(const box of s.chests){
         c.globalAlpha=shot&&shot.id===box.id?Math.max(0,1-push*1.7):1;
@@ -307,8 +321,9 @@ export function relicMap(canvas) {
       for(const foe of [...pose.mobs,...fallen]) {
         const id='mob:'+foe.id, contact=hits.find(h=>h.target===id&&h.damage>0);
         const slide=contact&&!reduced?clamp((elapsed-180)/100,0,1):1;
-        const tx=contact?contact.x+(foe.x-contact.x)*slide:foe.x;
-        const ty=contact?contact.y+(foe.y-contact.y)*slide:foe.y;
+        const from=movement?.from.mobs.find(m=>m.id===foe.id);
+        const tx=contact?contact.x+(foe.x-contact.x)*slide:blend(from?.x??foe.x,foe.x);
+        const ty=contact?contact.y+(foe.y-contact.y)*slide:blend(from?.y??foe.y,foe.y);
         entity(id,tx,ty,(x,y,flash)=>guard(c,x,y,size,foe,flash));
         if(shot&&foe.alert>0&&!contact?.defeated) {
           const [fx,fy]=centre(foe.x,foe.y);
@@ -323,9 +338,11 @@ export function relicMap(canvas) {
       for(const mate of pose.allies){
         entity(mate.id,mate.x,mate.y,(x,y,flash)=>pawn(c,x,y,size,'#65a6a9','#40606d',mate.hp===0,flash));
       }
-      const [x,y]=centre(hero.x,hero.y);
+      const px=pose===s?heroX:hero.x;
+      const py=pose===s?heroY:hero.y;
+      const [x,y]=centre(px,py);
       glow(c,x,y,size*.94,'#fff5c92f');
-      entity('player',hero.x,hero.y,(x,y,flash)=>pawn(c,x,y,size,'#cea87b','#eacb98',hero.hp===0,flash));
+      entity('player',px,py,(x,y,flash)=>pawn(c,x,y,size,'#cea87b','#eacb98',hero.hp===0,flash));
       for(const hit of hits)drawContact(c,hit,centre(hit.x,hit.y),size,elapsed,reduced);
       if(selected){
         const [sx,sy]=centre(...selected),t=size*.87;

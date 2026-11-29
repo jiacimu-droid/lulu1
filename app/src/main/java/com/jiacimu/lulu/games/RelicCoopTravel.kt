@@ -21,7 +21,7 @@ internal object RelicCoopTravel {
                 RelicCoopPlan(j.getString("kind"),j.optInt("targetId",-1),
                     j.optInt("lastStepTurn",-1),j.optString("itemId"))
             }.getOrNull() ?:return@mapNotNull null
-            if(plan.kind !in setOf("support","regroup","chest","rescue","deliver","exit") ||
+            if(plan.kind !in setOf("support","regroup","chest","rescue","deliver","exit","cover") ||
                 plan.lastStepTurn !in -1..s.logicalStep ||
                 (plan.kind in setOf("support","chest") && plan.targetId<0) ||
                 (plan.kind=="deliver" &&
@@ -34,7 +34,7 @@ internal object RelicCoopTravel {
             ?.let { it.x to it.y }
         "chest"->s.chests.firstOrNull { it.id==p.targetId && !it.opened &&
             it.id !in s.playerChestMarks }?.let { it.x to it.y }
-        "regroup"->s.hero.takeIf { it.hp>0 }?.let { it.x to it.y }
+        "regroup","cover"->s.hero.takeIf { it.hp>0 }?.let { it.x to it.y }
         "deliver"->s.hero.takeIf { it.hp>0 &&
             s.allies.any { a -> a.hp>0 && a.bag.any { it.id==p.itemId } }
         }?.let { it.x to it.y }
@@ -53,6 +53,8 @@ internal object RelicCoopTravel {
     fun hasPendingStep(s: RelicRun, actor: RelicActor): Boolean {
         val plan = s.coopPlans[actor.id] ?: return false
         return actor.hp > 0 &&
+            (plan.kind!="cover" || s.guardedBy!=actor.id ||
+                RelicEscapeRules.distance(actor.x,actor.y,s.hero.x,s.hero.y)>2) &&
             (plan.kind != "exit" || s.hero.hp <= 0 || !RelicEscapeRules.allyReadyToExtract(s, actor))
     }
     fun afterChoice(before:RelicRun,after:RelicRun,id:String,option:IslandActorOption):RelicRun {
@@ -62,6 +64,7 @@ internal object RelicCoopTravel {
             "approach_chest"->before.chests.firstOrNull {
                 it.x==option.x && it.y==option.y && !it.opened
             }?.let { RelicCoopPlan("chest",it.id,after.logicalStep) }
+            "guard_player"->if(after.newExpedition) RelicCoopPlan("cover",lastStepTurn=after.logicalStep) else null
             "regroup"->RelicCoopPlan("regroup",lastStepTurn=after.logicalStep)
             "rush_rescue"->RelicCoopPlan("rescue",lastStepTurn=after.logicalStep)
             "none","reserve"->return after
@@ -70,7 +73,7 @@ internal object RelicCoopTravel {
         val actor=after.allies.firstOrNull { it.id==id } ?:return after
         val place=plan?.let { target(after,it) }
         val keep=plan!=null && place!=null && actor.hp>0 &&
-            (plan.kind=="rescue" || RelicEscapeRules.distance(actor.x,actor.y,place.first,place.second)>1)
+            (plan.kind in setOf("rescue","cover") || RelicEscapeRules.distance(actor.x,actor.y,place.first,place.second)>1)
         return after.copy(coopPlans=if(keep)after.coopPlans+(id to checkNotNull(plan))
             else after.coopPlans-id)
     }
@@ -144,7 +147,8 @@ internal object RelicCoopTravel {
     fun moveStep(s:RelicRun,id:String,x:Int,y:Int,silent:Boolean=false):RelicRun? {
         val a=s.allies.firstOrNull { it.id==id && it.hp>0 } ?:return null
         if(!s.bounds(x,y) || !s.walk(x,y) ||
-            RelicEscapeRules.distance(a.x,a.y,x,y)!=1 ||
+            (!RelicEscapeRules.canStep(s,a.x,a.y,x,y) &&
+                RelicExpedition.linkTarget(s,a.x,a.y,stairsOnly=true)?.let { it.x==x && it.y==y }!=true) ||
             s.hero.x==x && s.hero.y==y ||
             s.allies.any { it.id!=id && it.hp>0 && it.x==x && it.y==y } ||
             s.mobs.any { it.hp>0 && it.x==x && it.y==y })return null
@@ -193,7 +197,9 @@ internal object RelicCoopTravel {
                 arrival=current
                 break
             }
-            for((nx,ny) in listOf(x+1 to y,x-1 to y,x to y+1,x to y-1)) {
+            val stairs=RelicExpedition.linkTarget(s,x,y,stairsOnly=true)
+            val routes=RelicEscapeRules.adjacentSteps(s,x,y)+listOfNotNull(stairs?.let{it.x to it.y})
+            for((nx,ny) in routes) {
                 if(!s.bounds(nx,ny) || !s.walk(nx,ny) || knownOnly && !s.visible(nx,ny) ||
                     s.hero.x==nx && s.hero.y==ny ||
                     s.allies.any { it.id!=a.id && it.hp>0 && it.x==nx && it.y==ny } ||
@@ -234,11 +240,15 @@ internal object RelicCoopTravel {
                 continue
             }
             val exitPlan = plan.kind == "exit"
-            val arrivalRadius = if (exitPlan) RelicEscapeRules.ALLY_EXIT_RADIUS else 1
+            val arrivalRadius = if (exitPlan || plan.kind=="cover") RelicEscapeRules.ALLY_EXIT_RADIUS else 1
             if(RelicEscapeRules.distance(a.x,a.y,goal.first,goal.second)<=arrivalRadius) {
                 // Stay with this choice until the trip ends or the actor changes plans.
                 // Waiting in range is not a recurring movement or a new model turn.
                 if(exitPlan)continue
+                if(plan.kind=="cover") {
+                    if(s.guardedBy!=id)s=s.copy(guardedBy=id).log(id,"guard_player","抵达玩家身边，接手掩护")
+                    continue
+                }
                 if(plan.kind=="rescue") {
                     s=RelicActorPlay.apply(s,id,IslandActorChoice("rescue",""))
                         ?: s.copy(coopPlans=s.coopPlans-id)
@@ -285,7 +295,7 @@ internal object RelicCoopTravel {
             val actor=stepState.allies.first { it.id==id }
             val hurt=(a.hp-actor.hp).coerceAtLeast(0)
             val arrived = RelicEscapeRules.distance(actor.x,actor.y,goal.first,goal.second)<=arrivalRadius
-            val remaining=actor.hp>0 && (exitPlan || plan.kind in setOf("deliver","rescue") ||
+            val remaining=actor.hp>0 && (exitPlan || plan.kind in setOf("deliver","rescue","cover") ||
                 !arrived)
             s=stepState.copy(coopPlans=if(remaining)stepState.coopPlans+
                 (id to plan.copy(lastStepTurn=stepState.logicalStep))
@@ -293,7 +303,7 @@ internal object RelicCoopTravel {
                 .log(id,"decision","沿自己决定的"+when(plan.kind) {
                     "support"->"支援";"chest"->"找宝箱"
                     "rescue"->"救援";"deliver"->"送宝物给玩家"
-                    "exit"->"撤离门集合";else->"集合"
+                    "exit"->"撤离门集合";"cover"->"掩护";else->"集合"
                 }+"目标前进一步，到("+actor.x+","+actor.y+")"+
                     (if(exitPlan && arrived && actor.hp>0)"；已抵达撤离范围" else "")+
                     if(hurt>0)"；碰到危险地形，受伤"+hurt else "")

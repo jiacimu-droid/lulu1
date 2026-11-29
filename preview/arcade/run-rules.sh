@@ -41,7 +41,7 @@ done
 sources=(ExpeditionRules BlockIslandRules IslandExpeditionTrail IslandGarden IslandGuardianEncounter
   IslandProgression IslandRareEvents IslandSupplyCaches IslandTargetAction IslandTravel IslandWildlife
   IslandChallengeBoard IslandHouseProjects IslandWorkbenchRecipes IslandManualMovement IslandBuildingControls
-  WorldFollowPath GameWorldEngine GameCoopPacing ArcadeMaps ArcadePresentation RelicEscapeRules RelicEscapeWorld RelicArsenal
+  WorldFollowPath GameWorldEngine GameCoopPacing ArcadeMaps ArcadePresentation RelicExpedition RelicEscapeRules RelicEscapeWorld RelicArsenal
   RelicCombatSkills RelicContractBoard RelicCoopTravel RelicObjectiveGuide
   RelicQuickAction RelicChestPresentation)
 for i in "${!sources[@]}"; do sources[i]="$rules/${sources[i]}.kt"; done

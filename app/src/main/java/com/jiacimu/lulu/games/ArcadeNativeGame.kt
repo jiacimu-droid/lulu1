@@ -106,7 +106,21 @@ internal class ArcadeNativeGame(
             .put("lockedParty", if (kind == "island") islandVisits.active() != null
                 else run?.phase in listOf(RelicPhase.EXPLORE, RelicPhase.EXTRACT, RelicPhase.DOWNED))
             .put("weapons", JSONArray(weapons.sorted()))
+            .apply { if (snapshot != null) put("collection", relicCollection(snapshot)) }
     }
+
+    private fun relicCollection(snapshot: RelicSnapshot): JSONObject = JSONObject()
+        .put("owned", JSONArray(snapshot.vault.map { it.json().put("displayGrade", RelicCollectibles.displayGrade(it).coerceAtLeast(2)) }))
+        .put("discovered", JSONArray(snapshot.discovered.sorted()))
+        .put("groups", JSONArray(RelicExpedition.namesByGrade.mapIndexed { index,names ->
+            JSONObject().put("grade",index+2).put("label",RelicQuality.at(index+2).label)
+                .put("items",JSONArray(names.map { name ->
+                    JSONObject().put("name",name).put("grade",index+2)
+                        .put("power",RelicExpedition.powers[name]?.second.orEmpty())
+                }))
+        }))
+        .put("featured",snapshot.featuredLootId.orEmpty())
+        .put("fragments",snapshot.starFragments)
 
     /** Only a reply from the existing game invitation path adds the real character. */
     suspend fun invite(id: String): JSONObject {
@@ -140,6 +154,10 @@ internal class ArcadeNativeGame(
     @Synchronized fun request(q: JSONObject): JSONObject {
         val verb = q.optString("verb")
         if (verb == "lobby") return bootstrap()
+        if (kind == "relic" && verb in setOf("feature", "redeem_star")) {
+            val updated=if(verb=="feature") ledger.featureLoot(q.optString("id")) else ledger.redeemStar()
+            return relicCollection(updated)
+        }
         if (verb == "remove") {
             check(if (kind == "island") islandVisits.active() == null
                 else relic()?.phase !in setOf(RelicPhase.EXPLORE, RelicPhase.EXTRACT, RelicPhase.DOWNED)) {
@@ -199,10 +217,11 @@ internal class ArcadeNativeGame(
                         ?: RelicDifficulty.NORMAL
                     val profession = RelicProfession.entries.firstOrNull { it.name == q.optString("profession") }
                         ?: RelicProfession.SCOUT
-                    val route = q.optString("map")
+                    val selectedPower = before.vault.firstOrNull { it.id==q.optString("relic") }?.name
+                        ?.takeIf { it in RelicExpedition.powers }.orEmpty()
                     val started = ledger.begin(ids, minOf(1, before.kits), difficulty,
                         q.optString("weapon", "blade"), RelicContract.FIRST_HAUL, profession) {
-                        ArcadeMaps.cloister(it, route == "ambush")
+                        RelicExpedition.create(it).copy(relicPower=selectedPower)
                     }
                     if (started.run?.id != before.run?.id) {
                         store.selectCharacters(ids)

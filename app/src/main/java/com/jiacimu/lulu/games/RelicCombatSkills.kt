@@ -74,12 +74,12 @@ internal object RelicCombatSkills {
         s.phase in setOf(RelicPhase.EXPLORE,RelicPhase.EXTRACT) &&
             s.turns>=s.sweepReadyTurn &&
             (s.equipped!="bow" || s.bolts>=2) &&
-            weaponSkillTargets(s,facing).size >= if(s.equipped=="blade")2 else 1
+            weaponSkillTargets(s,facing).size >= if(s.equipped=="blade" && !s.newExpedition)2 else 1
 
     fun weaponSkillHint(s:RelicRun,facing:Pair<Int,Int>):String = when {
         s.turns<s.sweepReadyTurn->"武器技能冷却 ${s.sweepReadyTurn-s.turns} 回合"
         s.equipped=="bow" && s.bolts<2->"穿云箭需要2支弩箭"
-        s.equipped=="blade"->"回旋斩需要身边至少两个敌人"
+        s.equipped=="blade"->if(s.newExpedition)"靠近敌人可用回旋斩" else "回旋斩需要身边至少两个敌人"
         else->"请用方向盘对准射程内的敌人"
     }
 

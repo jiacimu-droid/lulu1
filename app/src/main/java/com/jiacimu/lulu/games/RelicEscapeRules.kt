@@ -8,8 +8,11 @@ internal enum class RelicPhase { PREPARE, EXPLORE, DOWNED, EXTRACT, SUCCESS, FAI
 /** The lobby selection is persisted in the same authoritative run as all combat facts. */
 internal enum class RelicDifficulty(val label:String,val extraMobs:Int,val monsterHp:Int,val incomingDamage:Int) {
     EASY("轻松", -1, -1, -1),
-    NORMAL("标准", 0, 0, 0),
-    HARD("险境", 3, 5, 2),
+    BASIC("简单", 0, -1, 0),
+    NORMAL("普通", 0, 0, 0),
+    HARD("困难", 3, 5, 2),
+    NIGHTMARE("噩梦", 4, 3, 1),
+    HELL("地狱", 5, 4, 2),
 }
 internal enum class RelicTier(val label:String,val base:Int,val weight:Int) {
     COMMON("普通",70,1), RARE("稀有",185,2), PRECIOUS("珍贵",430,3)
@@ -184,6 +187,11 @@ internal data class RelicRun(
     /** Teammates' autonomous physical steps, independent of the owner's combat turns. */
     val teamSteps:Int = 0,
     val impacts: List<RelicImpact> = emptyList(),
+    val newExpedition:Boolean = false,
+    val relicPower:String = "",
+    val relicPowerUsed:Boolean = false,
+    val dodgeReadyTurn:Int = 0,
+    val offsetX:Int = 0, val offsetY:Int = 0,
 ) {
     val logicalStep:Int get()=turns+teamSteps
     fun index(x:Int,y:Int)=y*w+x
@@ -217,7 +225,9 @@ internal data class RelicRun(
         .put("contract",contract.name).put("sweepReadyTurn",sweepReadyTurn)
         .put("profession",profession.name).put("professionReadyTurn",professionReadyTurn)
         .put("professionCharges",professionCharges)
-        .put("teamSteps",teamSteps)
+        .put("teamSteps",teamSteps).put("newExpedition",newExpedition)
+        .put("relicPower",relicPower).put("relicPowerUsed",relicPowerUsed).put("dodgeReadyTurn",dodgeReadyTurn)
+        .put("offsetX",offsetX).put("offsetY",offsetY)
         .put("chestProgress",JSONObject().apply {
             chestProgress.forEach { (id,progress) -> put(id.toString(),progress) }
         })
@@ -226,7 +236,7 @@ internal data class RelicRun(
         fun read(j:JSONObject):RelicRun?=runCatching {
             if(j.getInt("v")!=2)return@runCatching null
             val w=j.getInt("w");val h=j.getInt("h")
-            if(w !in 12..32 || h !in 10..32)return@runCatching null
+            if(w !in 12..32 || h !in 10..(if(j.optBoolean("newExpedition"))48 else 32))return@runCatching null
             val tiles=j.getJSONArray("tiles").let{a->(0 until a.length()).map{a.getInt(it)}}
             if(tiles.size!=w*h || tiles.any{it !in 0..3})return@runCatching null
             val result=RelicRun(j.getString("id"),j.getInt("seed"),j.getInt("level"),w,h,tiles,
@@ -268,7 +278,11 @@ internal data class RelicRun(
             val persistedTeamSteps=j.optInt("teamSteps",0)
                 .coerceIn(0,(Int.MAX_VALUE-result.turns).coerceAtLeast(0))
             val withClock=result.copy(teamSteps=persistedTeamSteps)
-            withClock.copy(coopPlans=RelicCoopTravel.restore(j.optJSONObject("coopPlans"),withClock),
+            withClock.copy(newExpedition=j.optBoolean("newExpedition"),
+                relicPower=j.optString("relicPower").takeIf { it in RelicExpedition.powers }.orEmpty(),
+                relicPowerUsed=j.optBoolean("relicPowerUsed"),dodgeReadyTurn=j.optInt("dodgeReadyTurn"),
+                offsetX=j.optInt("offsetX").coerceIn(-49,49),offsetY=j.optInt("offsetY").coerceIn(-49,49),
+                coopPlans=RelicCoopTravel.restore(j.optJSONObject("coopPlans"),withClock),
                 satchelLevel=j.optInt("satchelLevel",0).coerceIn(0,2),
                 difficulty=runCatching { RelicDifficulty.valueOf(j.optString("difficulty","NORMAL")) }
                     .getOrDefault(RelicDifficulty.NORMAL),
@@ -376,6 +390,7 @@ internal object RelicEscapeRules {
         return (baseline+progress-midpoint+1).coerceAtMost(result)
     }
     fun treasure(s:RelicRun,c:RelicChest):RelicLoot {
+        if(s.newExpedition)return RelicExpedition.treasure(s,c)
         if(c.grade in 0..6) {
             // The grade rises only on a seeded exceptional draw, never rerolls on taps/restart.
             val appraisal = java.util.Random(s.seed.toLong()*1103515245L+c.id*7919L)
@@ -450,9 +465,9 @@ internal object RelicEscapeRules {
                 noise=2
             }
             "move","sneak"->{
-                if(distance(hero.x,hero.y,x,y)!=1 || !s.walk(x,y) || mob!=null)
+                if(!canStep(s,hero.x,hero.y,x,y) || mob!=null)
                     return s.copy(notice="只能向相邻的通路移动")
-                next=s.copy(hero=hero.copy(x=x,y=y)).log("player",action,if(action=="sneak")"潜行一步" else "前进一步")
+                next=s.copy(hero=hero.copy(x=x,y=y),offsetX=0,offsetY=0).log("player",action,if(action=="sneak")"潜行一步" else "前进一步")
                 if(s.tile(x,y)==2)next=next.copy(hero=next.hero.copy(hp=(next.hero.hp-1).coerceAtLeast(0)))
                     .log("player","hurt","踏入腐蚀地面，生命 -1")
                 val trap=s.sites.firstOrNull{it.x==x && it.y==y && it.kind=="trap" && !it.spent}
@@ -463,7 +478,8 @@ internal object RelicEscapeRules {
                 if(s.phase==RelicPhase.EXTRACT && distance(x,y,s.exitX,s.exitY)>1)
                     next=next.copy(phase=RelicPhase.EXPLORE,extraction=0)
                         .log("player","cancel","离开出口，撤离进度重置")
-                noise=if(action=="sneak")0 else if(s.tile(x,y)==3)2 else 1
+                noise=if(action=="sneak")0 else if(s.tile(x,y)==3)2
+                    else if(s.newExpedition && s.profession==RelicProfession.SCOUT)0 else 1
                 val echo=s.sites.firstOrNull {
                     !it.spent && it.kind=="echo" && it.x==x && it.y==y
                 }
@@ -539,7 +555,7 @@ internal object RelicEscapeRules {
                 val ammo=if(chest.tier==RelicTier.COMMON)1 else 2
                 // Real map choice: spend a dismantling tool on the distant bell first,
                 // or risk a pursuing guard after repeatedly raiding valuable rooms.
-                val bellActive=s.sites.any{it.kind=="alarm" && !it.spent}
+                val bellActive=s.sites.any{it.kind=="alarm" && !it.spent && (!s.newExpedition || it.y/RelicExpedition.floorHeight==y/RelicExpedition.floorHeight)}
                 val summons=if(bellActive && s.chests.any{it.opened} && chest.visibleGrade>=2) {
                     val occupied=s.mobs.filter{it.hp>0}.map{it.x to it.y}.toSet()+
                         s.allies.filter{it.hp>0}.map{it.x to it.y}+
@@ -695,15 +711,17 @@ internal object RelicEscapeRules {
                     return s.copy(notice="回旋斩仅适用于短剑")
                 if(s.turns<s.sweepReadyTurn)
                     return s.copy(notice="回旋斩还需冷却${s.sweepReadyTurn-s.turns}回合")
-                if(targets.size<2)
-                    return s.copy(notice="至少有两个相邻守卫时才能回旋斩")
+                if(targets.isEmpty() || !s.newExpedition && targets.size<2)
+                    return s.copy(notice="需要附近有守卫才能回旋斩")
                 val damageById=targets.associate { it.id to RelicArsenal.sweepDamage(s,it) }
                 val killed=targets.filter { it.hp<=damageById.getValue(it.id) }
                 next=s.copy(
                     impacts=targets.map { RelicImpact.onMob(hero, it, damageById.getValue(it.id), "sweep") },
                     mobs=s.mobs.map { enemy ->
                         val amount=damageById[enemy.id] ?: 0
-                        if(amount>0) enemy.copy(hp=(enemy.hp-amount).coerceAtLeast(0))
+                        if(amount>0) enemy.copy(hp=(enemy.hp-amount).coerceAtLeast(0),
+                            windup=if(s.newExpedition && enemy.kind<3)false else enemy.windup,
+                            staggered=enemy.staggered || s.newExpedition && enemy.windup && enemy.kind<3)
                         else enemy
                     },
                     drops=s.drops+killed.map { enemy ->
@@ -779,7 +797,9 @@ internal object RelicEscapeRules {
                     ?:return s.copy(notice="需要靠近倒地队友")
                 if(hero.kits<=0)return s.copy(notice="救援需要一瓶药剂")
                 next=s.copy(hero=hero.copy(kits=hero.kits-1,rescues=hero.rescues+1),
-                    allies=s.allies.map{if(it.id==ally.id)it.copy(hp=4) else it})
+                    allies=s.allies.map{if(it.id==ally.id)it.copy(
+                        hp=if(s.newExpedition && s.profession==RelicProfession.MEDIC)6 else 4
+                    ) else it})
                     .log("player","rescue","成功救起队友 "+ally.id)
             }
             "extract"->{
@@ -799,6 +819,40 @@ internal object RelicEscapeRules {
                 val tick = s.copy(teamSteps = s.teamSteps + 1)
                 return RelicCoopTravel.advance(tick, autonomousIds, companionOnly=true)
                     .takeUnless { it == tick } ?: s
+            }
+            "traverse" -> {
+                if(!near(hero,x,y))return s.copy(notice="先靠近通道")
+                val destination=RelicExpedition.linkTarget(s,x,y) ?: return s
+                if(!s.walk(destination.x,destination.y) ||
+                    s.mobs.any{it.hp>0 && it.x==destination.x && it.y==destination.y})return s.copy(notice="出口被守卫堵住了")
+                val companions=s.allies.map { ally ->
+                    if(ally.hp>0 && distance(hero.x,hero.y,ally.x,ally.y)<=3)
+                        ally.copy(x=destination.x,y=destination.y) else ally
+                }
+                val sites=if(destination.kind=="portal_locked")
+                    s.sites.map{if(it.id==destination.id)it.copy(kind="portal") else it} else s.sites
+                next=s.copy(hero=hero.copy(x=destination.x,y=destination.y),allies=companions,offsetX=0,offsetY=0,
+                    phase=RelicPhase.EXPLORE,extraction=0,sites=sites).log("player","traverse",
+                        if(destination.kind=="stairs")"沿楼梯来到另一层" else "穿过传送门")
+            }
+            "breach" -> {
+                val wall=s.sites.firstOrNull{it.kind=="breach" && !it.spent && it.x==x && it.y==y}
+                    ?:return s
+                if(!near(hero,x,y) || s.tools<=0)return s.copy(notice="靠近裂墙，并准备一份破拆工具")
+                next=RelicExpedition.breach(s,wall).copy(tools=s.tools-1)
+                    .log("player","breach","炸开了裂墙 · 动静惊动了附近守卫")
+                noise=6
+            }
+            "relic_power" -> next=RelicExpedition.usePower(s) ?: return s.copy(notice="宝物能力当前无法使用")
+            "dodge" -> {
+                if(s.turns<s.dodgeReadyTurn)return s.copy(notice="闪避还在冷却")
+                val dx=x; val dy=y
+                val tx=hero.x+dx; val ty=hero.y+dy
+                if(abs(dx)+abs(dy)!=1 || !s.walk(tx,ty) ||
+                    s.mobs.any{it.hp>0 && it.x==tx && it.y==ty})return s.copy(notice="身前没有闪避空间")
+                next=act(s.copy(guarding=true,dodgeReadyTurn=s.turns+3),"move",tx,ty,
+                    autonomousIds=autonomousIds,advanceExtraction=advanceExtraction)
+                return next
             }
             "wait"->next=s.log("player","wait",if(s.phase==RelicPhase.DOWNED)"倒地等待救援" else "原地观察")
             else->return s.copy(notice="无效行动")
@@ -898,7 +952,8 @@ internal object RelicEscapeRules {
                     } else null
                     val blocked=s.guarding || protector!=null
                     val damage=if(target.id=="player" && blocked)
-                        (rawDamage-3).coerceAtLeast(0) else rawDamage
+                        (rawDamage-if(s.newExpedition && s.profession==RelicProfession.GUARDIAN && s.guarding)4 else 3)
+                            .coerceAtLeast(0) else rawDamage
                     if(target.id=="player") {
                         s=s.copy(hero=s.hero.copy(hp=(s.hero.hp-damage).coerceAtLeast(0)),
                             guarding=false,guardedBy="")
@@ -940,6 +995,16 @@ internal object RelicEscapeRules {
         }
         return s.copy(mobs=alive)
     }
+    fun canStep(s:RelicRun,x:Int,y:Int,nx:Int,ny:Int):Boolean {
+        val dx=abs(nx-x); val dy=abs(ny-y)
+        return s.walk(nx,ny) && (dx+dy==1 ||
+            s.newExpedition && dx==1 && dy==1 && s.walk(x,ny) && s.walk(nx,y))
+    }
+    fun adjacentSteps(s:RelicRun,x:Int,y:Int):List<Pair<Int,Int>> =
+        if(!s.newExpedition)listOf(x+1 to y,x-1 to y,x to y+1,x to y-1)
+        else (-1..1).flatMap { dy -> (-1..1).map { dx -> x+dx to y+dy } }
+            .filter { (nx,ny) -> canStep(s,x,y,nx,ny) }
+
     /** Shortest passable step. No teleporting through terrain. */
     fun path(s:RelicRun,sx:Int,sy:Int,tx:Int,ty:Int):Pair<Int,Int>? {
         if(!s.bounds(sx,sy) || !s.bounds(tx,ty))return null
@@ -949,7 +1014,7 @@ internal object RelicEscapeRules {
         while(queue.isNotEmpty()) {
             val p=queue.removeFirst();val x=p%s.w;val y=p/s.w
             if(distance(x,y,tx,ty)<=if(s.walk(tx,ty))0 else 1){end=p;break}
-            for((nx,ny) in listOf(x+1 to y,x-1 to y,x to y+1,x to y-1)) {
+            for((nx,ny) in adjacentSteps(s,x,y)) {
                 if(!s.bounds(nx,ny) || !s.walk(nx,ny))continue
                 val ix=s.index(nx,ny)
                 if(parent[ix]!=-1)continue

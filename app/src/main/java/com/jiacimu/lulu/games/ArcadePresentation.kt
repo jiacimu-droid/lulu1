@@ -79,6 +79,13 @@ internal fun arcadeRelicView(s: RelicRun, selected: Pair<Int, Int>?, facing: Pai
         if (enemy != null)
             actions += button("attack", "攻击", enemy.x, enemy.y, section = "combat")
         if (s.phase != RelicPhase.DOWNED) {
+            if(s.newExpedition) {
+                actions += button("dodge", "闪避", facing.first, facing.second,
+                    enabled = s.turns>=s.dodgeReadyTurn, hint = "朝摇杆方向闪一步 · 抵挡一次伤害", section = "combat")
+                RelicExpedition.powers[s.relicPower]?.let { (name,hint) ->
+                    actions += button("relic_power", name, enabled = !s.relicPowerUsed, hint = hint, section = "combat")
+                }
+            }
             actions += button("defend", "格挡", hint = "本回合抵挡一次守卫伤害", section = "combat")
             actions += button("weapon_skill", RelicCombatSkills.weaponSkillName(s), facing.first, facing.second,
                 enabled = RelicCombatSkills.canWeaponSkill(s, facing),
@@ -99,11 +106,14 @@ internal fun arcadeRelicView(s: RelicRun, selected: Pair<Int, Int>?, facing: Pai
     val route = selected?.let { RelicObjectiveGuide.selectedVisible(s, it.first, it.second) } ?: guide
     return s.json().apply {
         put("kind", "relic")
+        put("floor",if(s.newExpedition) s.hero.y/RelicExpedition.floorHeight+1 else 1)
+        put("floors",if(s.newExpedition) RelicExpedition.layouts.getValue(s.difficulty).floors else 1)
+        put("backpack",JSONArray(s.hero.bag.map { it.json().put("displayGrade",RelicCollectibles.displayGrade(it).coerceAtLeast(2)) }))
         put("tiles", JSONArray(s.tiles.mapIndexed { i, cell -> if (i in s.seen) cell else -1 }))
         put("chests", JSONArray(s.chests.filter { s.visible(it.x, it.y) }.map {
             it.json().put("openSteps", RelicEscapeRules.openSteps(it))
-                .put("shellGrade", it.visibleGrade)
-                .put("glowGrade", RelicEscapeRules.openingGlowGrade(s, it))
+                .put("shellGrade", it.visibleGrade.coerceAtLeast(2))
+                .put("glowGrade", RelicEscapeRules.openingGlowGrade(s, it).coerceAtLeast(2))
         }))
         put("mobs", JSONArray(s.mobs.filter { it.hp > 0 && s.visible(it.x, it.y) }.map { it.json() }))
         put("sites", JSONArray(s.sites.filter { s.visible(it.x, it.y) }.map { it.json() }))
@@ -140,12 +150,14 @@ internal data class ArcadeInput(
     val selected: Pair<Int, Int>?, val facing: Pair<Int, Int>, val build: String,
     val action: String, val item: String, val actor: String,
     val timedExtraction: Boolean = false,
+    val travel: Pair<Int,Int>? = null,
 ) {
     companion object {
         fun read(q: JSONObject, defaultActor: String = "") = ArcadeInput(
             if (q.has("x") && q.has("y")) q.getInt("x") to q.getInt("y") else null,
             q.optInt("dx") to q.optInt("dy"), q.optString("build"), q.optString("action"),
             q.optString("id"), q.optString("actor", defaultActor), q.optBoolean("timedExtraction"),
+            if(q.has("mx") && q.has("my")) q.optInt("mx") to q.optInt("my") else null,
         )
     }
 }
@@ -200,7 +212,8 @@ internal fun arcadeRelicAct(current: RelicRun, input: ArcadeInput, allies: Set<S
     var interrupted = false
     val result = when (action) {
         "move" -> {
-            relicDirectionAction(before, facing.first, facing.second)?.let {
+            if(before.newExpedition && input.travel!=null) RelicExpedition.travel(before,input.travel,allies)
+            else relicDirectionAction(before, facing.first, facing.second)?.let {
                 play(it.action, it.x, it.y)
             } ?: before
         }
@@ -217,7 +230,8 @@ internal fun arcadeRelicAct(current: RelicRun, input: ArcadeInput, allies: Set<S
             } else {
                 box?.let { RelicChestPresentation.committed(before, result, it.id) }?.let {
                     loot = it.loot.json().put("inBag", it.inBag)
-                        .put("displayGrade", RelicCollectibles.displayGrade(it.loot))
+                        .put("displayGrade", RelicCollectibles.displayGrade(it.loot).coerceAtLeast(2))
+                        .put("power",RelicExpedition.powers[it.loot.name]?.second.orEmpty())
                 }
                 result
             }
@@ -228,11 +242,11 @@ internal fun arcadeRelicAct(current: RelicRun, input: ArcadeInput, allies: Set<S
                 .log("player","chest_cancelled","已松开箱盖，可以立刻移动。") else before
         }
         "attack", "weapon_skill", "sneak", "disarm", "invoke", "silence", "resupply", "fountain",
-        "observe_lens", "unseal" -> play(action, x, y, id)
+        "observe_lens", "unseal", "traverse", "breach", "dodge" -> play(action, x, y, id)
         "companion_tick" -> RelicEscapeRules.act(before, action,
             autonomousIds = GameCoopPacing.relicTickActors(before))
         "extract_tick" -> if (before.phase == RelicPhase.EXTRACT) play("wait") else before
-        "wait", "defend", "heal", "extract", "equip", "revive", "pickup", "profession_skill" -> play(action, item = id)
+        "wait", "defend", "heal", "extract", "equip", "revive", "pickup", "profession_skill", "relic_power" -> play(action, item = id)
         else -> error("未知操作")
     }
     return ArcadeRelicStep(result, loot, interrupted)

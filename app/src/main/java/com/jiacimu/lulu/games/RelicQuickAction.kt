@@ -119,6 +119,11 @@ internal fun relicQuickAction(run: RelicRun, target: Pair<Int, Int>): RelicQuick
         if (drop != null) return RelicQuickAction("pickup", "拾取 ${drop.loot.name}",
             "拾取进背包，不会立即增加永久仓库", id = drop.loot.id)
         val site = run.sites.firstOrNull { it.x == x && it.y == y && !it.spent }
+        if(site?.kind in setOf("stairs","portal"))
+            return RelicQuickAction("traverse", if(site?.kind=="stairs")"上下楼" else "进入传送门",
+                "前往另一处通路，身边的队友会一起走",x,y)
+        if(site?.kind=="breach")
+            return RelicQuickAction("breach", "炸开裂墙", "消耗一份破拆工具，并惊动附近守卫",x,y)
         if(site?.kind=="seal_switch")return RelicQuickAction("unseal",
             "转动机关 · 开启石门",
             "解锁对应石门，真实改变可通行地图；会产生一点声响", x,y)
@@ -193,14 +198,14 @@ internal fun relicNearbyAction(run: RelicRun, facing: Pair<Int, Int>, selected: 
     // adjacent chest or rescue action impossible until the drop was collected.
     val interactions = setOf("open", "pickup", "resupply", "fountain",
         "disarm", "invoke", "silence", "revive", "extract",
-        "observe_lens", "unseal")
+        "observe_lens", "unseal", "traverse", "breach")
     if (selected != null && selected != (h.x to h.y)) {
         return relicQuickAction(run, selected)?.takeIf { it.action in interactions }
     }
     // The hero cursor is implicit: physical loot underfoot takes priority over
     // facing shortcuts, and never vanishes behind another nearby landmark.
     val underfoot = relicQuickAction(run, h.x to h.y)
-    if (underfoot?.action == "pickup") return underfoot
+    if (underfoot?.action in setOf("pickup","extract","traverse")) return underfoot
     val directions = listOf(facing, 0 to -1, 1 to 0, 0 to 1, -1 to 0)
         .filter { (dx, dy) -> kotlin.math.abs(dx) + kotlin.math.abs(dy) == 1 }.distinct()
     for ((dx, dy) in directions) {

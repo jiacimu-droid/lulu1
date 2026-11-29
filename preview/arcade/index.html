@@ -59,7 +59,7 @@
         <div class="chest-shell"><img id="chest-model" src="./art/chest-0.webp" alt="雕花铜边木宝箱"><img id="chest-model-next" alt="" aria-hidden="true"></div>
         <canvas id="chest-fx" aria-hidden="true"></canvas><img id="chest-loot" alt="" hidden>
       </div>
-      <div class="chest-message" id="chest-message" aria-live="polite" hidden><small id="chest-rank"></small><strong id="chest-name"></strong><span id="chest-value"></span><span id="chest-location"></span></div>
+      <div class="chest-message" id="chest-message" aria-live="polite" hidden><small id="chest-rank"></small><strong id="chest-name"></strong><span id="chest-value"></span><span id="chest-location"></span><span id="chest-effect"></span></div>
       <button id="chest-cover" class="soft" hidden>队友掩护</button><div class="chest-actions"><button id="chest-stop" class="soft">停手</button><button id="chest-hold" class="accent">按住撬锁</button></div><button id="chest-continue" class="accent" hidden>继续探索</button>
     </section>
     <aside id="gather-panel" aria-label="徒手伐木" hidden>
@@ -82,26 +82,36 @@
           <button id="partner" hidden>队友</button><button id="tools">工具</button>
           <button id="fight" hidden>攻击</button><button id="primary">互动</button>
         </div>
+        <div id="relic-skills" class="relic-skills" role="group" aria-label="战斗技能" hidden>
+          <button type="button" id="relic-dodge"><i aria-hidden="true">➤</i><small>闪避</small></button>
+          <button type="button" id="relic-weapon"><i aria-hidden="true">⟲</i><small>武器技</small></button>
+          <button type="button" id="relic-profession"><i aria-hidden="true">✚</i><small>职业技</small></button>
+          <button type="button" id="relic-attack"><i aria-hidden="true">⚔</i><small>攻击</small></button>
+        </div>
       </div>
     </div>
   </main>
   <main id="launch" class="launch-page" aria-labelledby="launch-title" hidden>
     <header class="launch-header"><button type="button" id="lobby-back">← 游戏馆</button><span id="lobby-location"></span><span id="lobby-preview">横屏试玩</span></header>
     <form id="setup" class="lobby-setup">
-      <div class="launch-story"><small id="launch-kicker"></small><h1 id="launch-title"></h1><p id="launch-copy"></p><div id="lobby-landmarks"></div></div>
+      <div class="launch-story"><small id="launch-kicker"></small><h1 id="launch-title"></h1><p id="launch-copy"></p><div id="lobby-landmarks"></div><button type="button" id="relic-exhibit" hidden><img alt=""><span></span></button></div>
       <section class="launch-card" aria-label="小队与出发准备">
       <header class="launch-card-title"><div><small>出发准备</small><h2>组队</h2></div><span id="crew-count">1 / 3</span></header>
       <div class="party" id="lobby-party"></div>
       <div id="relic-config">
         <fieldset><legend>难度</legend><div class="choices">
           <label><input type="radio" name="difficulty" value="EASY" checked>轻松</label>
-          <label><input type="radio" name="difficulty" value="NORMAL">标准</label>
-          <label><input type="radio" name="difficulty" value="HARD">险境</label>
+          <label><input type="radio" name="difficulty" value="BASIC">简单</label>
+          <label><input type="radio" name="difficulty" value="NORMAL">普通</label>
+          <label><input type="radio" name="difficulty" value="HARD">困难</label>
+          <label><input type="radio" name="difficulty" value="NIGHTMARE">噩梦</label>
+          <label><input type="radio" name="difficulty" value="HELL">地狱</label>
         </div><p id="difficulty-detail" class="selection-detail"></p></fieldset>
-        <fieldset class="route-choices"><legend>入口</legend><div class="choices">
-          <label><input type="radio" name="route" value="cloister" checked>外廊搜宝</label>
-          <label><input type="radio" name="route" value="ambush">遭遇守卫</label>
-        </div></fieldset>
+        <div class="camp-actions">
+          <button type="button" id="equipment">武器与职业</button>
+          <button type="button" id="relic-vault">藏宝馆</button>
+        </div>
+      </div></fieldset>
         <button type="button" id="equipment">武器与职业</button>
       </div>
 
@@ -130,9 +140,9 @@
           <label><input form="setup" type="radio" name="weapon" value="bow">弩弓</label>
         </div></fieldset>
         <fieldset><legend>职业</legend><div class="choices">
-          <label><input form="setup" type="radio" name="profession" value="SCOUT" checked>探路者</label>
-          <label><input form="setup" type="radio" name="profession" value="GUARDIAN">守护者</label>
-          <label><input form="setup" type="radio" name="profession" value="MEDIC">医师</label>
+          <label><input form="setup" type="radio" name="profession" value="SCOUT" checked>探路者 · 探雾，走路更轻</label>
+          <label><input form="setup" type="radio" name="profession" value="GUARDIAN">守护者 · 恢复生命，格挡更强</label>
+          <label><input form="setup" type="radio" name="profession" value="MEDIC">医师 · 免费急救，救起队友时多回复</label>
         </div></fieldset>
       <footer class="dialog-footer"><button type="button" class="accent" data-dismiss>完成</button></footer>
     </section>

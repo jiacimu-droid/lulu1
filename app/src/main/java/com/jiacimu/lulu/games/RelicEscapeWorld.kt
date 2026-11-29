@@ -27,8 +27,8 @@ internal object RelicThreatProgression {
     fun eliteUnlocked(level:Int,difficulty:RelicDifficulty):Boolean =
         when(difficulty) {
             RelicDifficulty.EASY -> level>=4
-            RelicDifficulty.NORMAL -> level>=3
-            RelicDifficulty.HARD -> level>=2
+            RelicDifficulty.BASIC, RelicDifficulty.NORMAL -> level>=3
+            RelicDifficulty.HARD, RelicDifficulty.NIGHTMARE, RelicDifficulty.HELL -> level>=2
         }
 }
 

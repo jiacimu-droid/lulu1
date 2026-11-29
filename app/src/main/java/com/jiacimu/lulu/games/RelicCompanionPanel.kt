@@ -41,6 +41,7 @@ import kotlin.coroutines.coroutineContext
 internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = false,
     readRun: () -> RelicRun = { run },
     onTeamPulse: (String) -> RelicRun? = { null },
+    openRequest: Int = 0,
     onChoice: (String, IslandActorChoice) -> Boolean) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -59,6 +60,7 @@ internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = fals
     var line by remember(run.id) { mutableStateOf("") }
     var failure by remember(run.id) { mutableStateOf("") }
     var expanded by rememberSaveable(run.id){mutableStateOf(false)}
+    LaunchedEffect(openRequest) { if(openRequest>0) expanded=true }
     var typedMessage by rememberSaveable(run.id){mutableStateOf("")}
     val speaker = rememberIslandCompanionVoice { failure = it }
     var speakerSpeaking by remember(run.id) { mutableStateOf(false) }
@@ -297,7 +299,7 @@ internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = fals
                     horizontalArrangement=Arrangement.spacedBy(5.dp)) {
                     listOf(if(run.phase==RelicPhase.DOWNED) "你能来救救我吗？"
                         else "宝箱留给我开，好不好？",
-                        "你能把宝物送给我吗？","我们一起打怪！","你能保护我吗？"
+                        "帮我拿着宝物","帮我牵制那个守卫","我开箱，你掩护我","撤离门集合"
                     ).forEach { suggestion ->
                         AssistChip(onClick={send(suggestion);expanded=false},
                             label={Text(suggestion,fontSize=10.sp)},

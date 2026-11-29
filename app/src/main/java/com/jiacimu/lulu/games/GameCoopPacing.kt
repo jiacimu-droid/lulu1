@@ -79,7 +79,7 @@ internal object GameCoopPacing {
         val threatened = relicThreat(s)
         return s.allies.asSequence().filter { actor ->
             RelicCoopTravel.hasPendingStep(s, actor) &&
-                (!threatened || s.coopPlans[actor.id]?.kind in setOf("support", "rescue"))
+                (!threatened || s.coopPlans[actor.id]?.kind in setOf("support", "rescue", "cover"))
         }.map { it.id }.toSet()
     }
 

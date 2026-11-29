@@ -27,13 +27,14 @@ internal data class RelicSnapshot(
     /** One actual owned trophy displayed on the museum pedestal; no phantom item. */
     val featuredLootId:String?=null,
     val featuredLootIndex:Int?=null,
+    val starFragments:Int=0,
 ) {
     fun json()=JSONObject().put("v",1).put("run",run?.json()?:JSONObject.NULL)
         .put("vault",JSONArray(vault.map{it.json()})).put("coins",coins).put("kits",kits)
         .put("weapon",weapon).put("successes",successes).put("awarded",JSONArray(awarded.sorted()))
         .put("discovered",JSONArray(discovered.sorted()))
         .put("satchelLevel",satchelLevel)
-        .put("newDiscoveries",JSONArray(newDiscoveries.sorted()))
+        .put("newDiscoveries",JSONArray(newDiscoveries.sorted())).put("starFragments",starFragments)
         .put("purchasedWeapons",JSONArray(purchasedWeapons.sorted()))
         .put("featuredLootId",featuredLootId?:JSONObject.NULL)
         .put("featuredLootIndex",featuredLootIndex?:JSONObject.NULL)
@@ -55,6 +56,7 @@ internal data class RelicSnapshot(
                 } ?: j.getJSONArray("vault").lootList()
                     .map { it.name }.filter { it in RelicCollectibles.names }.toSet(),
                 satchelLevel=j.optInt("satchelLevel",0).coerceIn(0,2),
+                starFragments=j.optInt("starFragments").coerceAtLeast(0),
                 newDiscoveries=j.optJSONArray("newDiscoveries")?.let { a ->
                     (0 until a.length()).mapNotNull { i ->
                         a.optString(i).takeIf { it in RelicCollectibles.names }
@@ -157,6 +159,18 @@ internal class RelicEscapeLedger(context:Context, preferenceName:String="relic_e
         return if(old.coins>=price)write(old.copy(
             satchelLevel=old.satchelLevel+1,coins=old.coins-price)) else old
     }
+    @Synchronized fun redeemStar():RelicSnapshot {
+        val old=read()
+        check(old.run?.phase !in setOf(RelicPhase.EXPLORE,RelicPhase.EXTRACT,RelicPhase.DOWNED)) {
+            "结束本局后可以兑换"
+        }
+        check(old.starFragments>=5) { "需要五枚晨星碎片" }
+        val name=RelicCollectibles.CROWN_JEWEL
+        val item=RelicLoot("star:"+java.util.UUID.randomUUID(),name,RelicTier.PRECIOUS,180000,6)
+        return write(old.copy(starFragments=old.starFragments-5,vault=old.vault+item,
+            discovered=old.discovered+name))
+    }
+
     @Synchronized fun featureLoot(id:String):RelicSnapshot {
         val old=read()
         // Museum curation belongs to camp, not to a live expedition. A delayed
@@ -235,6 +249,9 @@ internal class RelicEscapeLedger(context:Context, preferenceName:String="relic_e
             // A settled run owns physical loot, even when an old save reused an item ID.
             // Run-level awarded tombstones (not loot IDs) prevent duplicate settlement.
             vault=old.vault+award,
+            starFragments=old.starFragments+if(terminal && next.phase==RelicPhase.SUCCESS &&
+                next.newExpedition && next.difficulty.ordinal>=RelicDifficulty.HARD.ordinal &&
+                award.any { it.grade>=4 })1 else 0,
             coins=old.coins+if(terminal)award.sumOf{it.value}/4 + RelicContractBoard.bonus(next) else 0,
             successes=old.successes+if(terminal && next.phase==RelicPhase.SUCCESS)1 else 0,
             awarded=if(terminal)old.awarded+next.id else old.awarded,
