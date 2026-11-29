@@ -105,6 +105,7 @@ internal object UserDevicePerception {
         }
         recordLocationCheck(characterId, LocationReadCheck(observedNow, validLocation?.time, outcome + placeCheck))
         appendLine("用户设备位置：${if (locationAllowedNow) locationText else "未授权"}")
+        validLocation?.let { appendLine("当前位置参考坐标(WGS84，经度,纬度)=" + java.lang.String.format(Locale.US, "%.6f,%.6f", it.longitude, it.latitude)) }
         place?.let { appendLine(it.render(places)) }
         HomeLocationAwareness.context(context, characterId, observedNow).takeIf(String::isNotBlank)?.let(::appendLine)
         situationContext(context, characterId, observedNow, isScreenInteractive, appObservation, location)
