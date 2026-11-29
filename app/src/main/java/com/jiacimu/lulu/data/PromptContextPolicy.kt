@@ -17,8 +17,8 @@ data class PromptContextBudget(
 
 internal object PromptContextPolicy {
     // The transport has no tokenizer for relay aliases. Keep a margin below
-    // the 60k input target: the reported request was ~1.1x the text estimate.
-    private const val ACTOR_INPUT_TARGET_CHARACTERS = 94_000
+    // the owner's 70–80k ordinary target: observed relay tokenization is ~1.1x the text estimate.
+    private const val ACTOR_INPUT_TARGET_CHARACTERS = 128_000
 
     fun budgetedActorSource(source: String): Boolean =
         source in setOf("后台主动感知", "聊天工具规划", "电话回复")
@@ -27,7 +27,7 @@ internal object PromptContextPolicy {
         val preferred = if (budget.precise) 24_000 else 18_000
         // Preserve a small room for checking exact promises or facts even
         // with unusually large protected recent turns or world-book material.
-        val minimum = if (budget.precise) 8_000 else 3_000
+        val minimum = if (budget.precise) 16_000 else 10_000
         val remaining = (ACTOR_INPUT_TARGET_CHARACTERS - fixedCharacters)
             .coerceIn(minimum.toLong(), preferred.toLong()).toInt()
         return budget.copy(workingSetCharacters = minOf(budget.workingSetCharacters, remaining))

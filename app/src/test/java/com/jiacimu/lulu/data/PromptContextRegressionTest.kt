@@ -39,9 +39,11 @@ class PromptContextRegressionTest {
     @Test fun largerActorBackgroundOnlyReducesOptionalRecallAllowance() {
         val base = PromptContextPolicy.forRequest("后台主动感知", UnifiedMemoryRequest())
         assertEquals(18_000, PromptContextPolicy.actorRecallBudget(base, 55_000).workingSetCharacters)
-        assertEquals(4_000, PromptContextPolicy.actorRecallBudget(base, 90_000).workingSetCharacters)
+        assertEquals(18_000, PromptContextPolicy.actorRecallBudget(base, 90_000).workingSetCharacters)
+        assertEquals(10_000, PromptContextPolicy.actorRecallBudget(base, 160_000).workingSetCharacters)
         val precise = base.copy(precise = true)
-        assertEquals(8_000, PromptContextPolicy.actorRecallBudget(precise, 100_000).workingSetCharacters)
+        assertEquals(24_000, PromptContextPolicy.actorRecallBudget(precise, 100_000).workingSetCharacters)
+        assertEquals(16_000, PromptContextPolicy.actorRecallBudget(precise, 160_000).workingSetCharacters)
     }
 
     @Test fun recalledMaterialGuidesDiscretionWithoutForcingAnExtraMemoryDecision() {

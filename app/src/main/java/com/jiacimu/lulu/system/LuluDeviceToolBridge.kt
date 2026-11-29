@@ -588,7 +588,7 @@ object LuluDeviceToolBridge {
                 // real, role-visible IDs so the same existing favorite tool
                 // can run during the call instead of becoming a deferred wish.
                 if (sceneContext.contains("电话") && !callSilence && !rewriting)
-                    appendLine(com.jiacimu.lulu.data.CharacterSocialActionOpportunities.prompt(characterId))
+                    appendLine(com.jiacimu.lulu.data.CharacterSocialActionOpportunities.prompt(characterId, selectedTools))
                 if (chatPhotos.promptNote.isNotBlank()) appendLine(chatPhotos.promptNote)
                 if (stickerVisuals.explanation.isNotBlank()) appendLine(stickerVisuals.explanation)
                 // CharacterRuntime supplies persona, live duties and self-reflection

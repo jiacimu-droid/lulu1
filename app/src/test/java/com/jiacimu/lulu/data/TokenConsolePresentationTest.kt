@@ -106,7 +106,8 @@ class TokenConsolePresentationTest {
         val groups = TokenConsolePresentation.groups(parts)
         val core = groups.first { it.title == "核心记忆与长期目标" }
         val recalled = groups.first { it.title == "历史记忆与知识召回" }
-        assertEquals(850L, core.chars)
+        assertEquals(600L, core.chars)
+        assertEquals(250L, groups.first { it.title == "核心记忆（常驻）" }.chars)
         assertEquals(4050L, recalled.chars)
         assertEquals(parts.toSet(), groups.flatMap { it.items }.toSet())
     }
