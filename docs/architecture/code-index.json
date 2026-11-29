@@ -1839,7 +1839,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfPrefaceScreen.kt",
-        "line": 293
+        "line": 295
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
@@ -4789,7 +4789,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfPrefaceScreen.kt",
-        "line": 146
+        "line": 148
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt",
@@ -5925,19 +5925,19 @@
     "readStrict": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfPrefaceScreen.kt",
-        "line": 72
+        "line": 74
       }
     ],
     "persist": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfPrefaceScreen.kt",
-        "line": 93
+        "line": 95
       }
     ],
     "SelfPrefaceScreen": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfPrefaceScreen.kt",
-        "line": 244
+        "line": 246
       }
     ],
     "day": [
@@ -32597,28 +32597,28 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/SelfPrefaceScreen.kt",
-      "lines": 730,
-      "sha256": "2381d2739714c27c83c502793100735aa1bed3fc341ba496dc38aab83f9e887b",
+      "lines": 770,
+      "sha256": "3ec2596649973d0f96707055e9cb704a566b03512647e472fd497e745407b3b4",
       "symbols": [
         {
           "name": "readStrict",
-          "line": 72
+          "line": 74
         },
         {
           "name": "persist",
-          "line": 93
+          "line": 95
         },
         {
           "name": "execute",
-          "line": 146
+          "line": 148
         },
         {
           "name": "SelfPrefaceScreen",
-          "line": 244
+          "line": 246
         },
         {
           "name": "save",
-          "line": 293
+          "line": 295
         }
       ]
     },
