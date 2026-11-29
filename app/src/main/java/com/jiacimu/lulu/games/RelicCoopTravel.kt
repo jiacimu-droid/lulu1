@@ -34,8 +34,8 @@ internal object RelicCoopTravel {
             ?.let { it.x to it.y }
         "chest"->s.chests.firstOrNull { it.id==p.targetId && !it.opened &&
             it.id !in s.playerChestMarks }?.let { it.x to it.y }
-        "regroup","cover"->s.hero.takeIf { it.hp>0 }?.let { it.x to it.y }
-        "deliver"->s.hero.takeIf { it.hp>0 &&
+        "regroup","cover"->s.hero.takeIf { it.hp>0 && !s.playerEscaped }?.let { it.x to it.y }
+        "deliver"->s.hero.takeIf { it.hp>0 && !s.playerEscaped &&
             s.allies.any { a -> a.hp>0 && a.bag.any { it.id==p.itemId } }
         }?.let { it.x to it.y }
         "rescue"->s.hero.takeIf { it.hp<=0 }?.let { it.x to it.y }
