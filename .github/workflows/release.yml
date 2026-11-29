@@ -136,7 +136,8 @@ jobs:
         id: apk_upload
         uses: actions/upload-artifact@v4
         with:
-          name: Lulu-APK-${{ github.sha }}
+          # A retry must preserve the first attempt's immutable download.
+          name: Lulu-APK-${{ github.sha }}${{ github.run_attempt != '1' && format('-attempt-{0}', github.run_attempt) || '' }}
           path: apk-artifacts/*.apk
           if-no-files-found: error
           retention-days: 7
