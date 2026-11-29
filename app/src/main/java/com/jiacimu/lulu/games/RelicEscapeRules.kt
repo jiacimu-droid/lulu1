@@ -26,7 +26,7 @@ internal enum class RelicQuality(val label:String,val minimum:Int,val spread:Int
     VIOLET("珍贵",1700,2700,RelicTier.RARE),
     GOLD("史诗",7200,12800,RelicTier.PRECIOUS),
     CRIMSON("传说",36000,53000,RelicTier.PRECIOUS),
-    PRISM("传世秘宝",180000,1,RelicTier.PRECIOUS);
+    PRISM("传世秘宝",180000,820001,RelicTier.PRECIOUS);
     companion object {
         fun at(rank:Int):RelicQuality = entries[rank.coerceIn(0,entries.lastIndex)]
     }
@@ -192,6 +192,7 @@ internal data class RelicRun(
     val relicPowerUsed:Boolean = false,
     val dodgeReadyTurn:Int = 0,
     val offsetX:Int = 0, val offsetY:Int = 0,
+    val lootRulesVersion:Int = 0,
 ) {
     val logicalStep:Int get()=turns+teamSteps
     fun index(x:Int,y:Int)=y*w+x
@@ -227,7 +228,7 @@ internal data class RelicRun(
         .put("professionCharges",professionCharges)
         .put("teamSteps",teamSteps).put("newExpedition",newExpedition)
         .put("relicPower",relicPower).put("relicPowerUsed",relicPowerUsed).put("dodgeReadyTurn",dodgeReadyTurn)
-        .put("offsetX",offsetX).put("offsetY",offsetY)
+        .put("offsetX",offsetX).put("offsetY",offsetY).put("lootRulesVersion",lootRulesVersion)
         .put("chestProgress",JSONObject().apply {
             chestProgress.forEach { (id,progress) -> put(id.toString(),progress) }
         })
@@ -279,6 +280,7 @@ internal data class RelicRun(
                 .coerceIn(0,(Int.MAX_VALUE-result.turns).coerceAtLeast(0))
             val withClock=result.copy(teamSteps=persistedTeamSteps)
             withClock.copy(newExpedition=j.optBoolean("newExpedition"),
+                lootRulesVersion=j.optInt("lootRulesVersion",0),
                 relicPower=j.optString("relicPower").takeIf { it in RelicExpedition.powers }.orEmpty(),
                 relicPowerUsed=j.optBoolean("relicPowerUsed"),dodgeReadyTurn=j.optInt("dodgeReadyTurn"),
                 offsetX=j.optInt("offsetX").coerceIn(-49,49),offsetY=j.optInt("offsetY").coerceIn(-49,49),
@@ -405,7 +407,7 @@ internal object RelicEscapeRules {
             val names=RelicCollectibles.namesFor(quality.tier)
             val name=if(quality==RelicQuality.PRISM)RelicCollectibles.CROWN_JEWEL
                 else names[roll%names.size]
-            val value=quality.minimum+appraisal.nextInt(quality.spread)
+            val value=if(quality==RelicQuality.PRISM)180000 else quality.minimum+appraisal.nextInt(quality.spread)
             return RelicLoot(s.id+":chest:"+c.id,name,quality.tier,value,quality.ordinal)
         }
         // Pre-grade saves and manually constructed chests retain their original seeded odds.
@@ -740,13 +742,15 @@ internal object RelicEscapeRules {
                     // during the same world turn, not a permanent shield.
                     guarding=true,
                 ).log("player","sweep",
-                    "短剑回旋斩击中${targets.size}名守卫（每名${if(s.weapon>=2) "1–2" else "1"}伤害）"+
+                    "短剑回旋斩击中${targets.size}名守卫（伤害 ${damageById.values.joinToString("/")}）"+
                     " · 击败${killed.size}名 · 本回合格挡一次 · 两个行动回合后可再次使用")
                 noise=3
             }
             "weapon_skill"->{
                 // x/y carry facing direction (-1,0) etc, never a tapped map target.
                 val direction=x to y
+                if(s.newExpedition && s.equipped=="blade" && RelicCombatSkills.canWeaponSkill(s,direction))
+                    return act(s,"sweep",advanceExtraction=advanceExtraction,autonomousIds=autonomousIds)
                 if(!RelicCombatSkills.canWeaponSkill(s,direction))
                     return s.copy(notice=RelicCombatSkills.weaponSkillHint(s,direction))
                 val targets=RelicCombatSkills.weaponSkillTargets(s,direction)
@@ -955,14 +959,17 @@ internal object RelicEscapeRules {
                     continue
                 }
                 if(canEnemyStrike(s,m,target)) {
-                    val rawDamage=(m.kind+1+s.difficulty.incomingDamage).coerceAtLeast(1)
+                    val rawDamage=if(s.newExpedition) {
+                        val base=when(m.kind){0->1;1->2;2->2;else->3}
+                        (base + when(s.difficulty){RelicDifficulty.EASY,RelicDifficulty.BASIC->-1;RelicDifficulty.NORMAL,RelicDifficulty.HARD->0;RelicDifficulty.NIGHTMARE->1;RelicDifficulty.HELL->2}).coerceAtLeast(1)
+                    } else (m.kind+1+s.difficulty.incomingDamage).coerceAtLeast(1)
                     val protector=if(target.id=="player")s.allies.firstOrNull { ally ->
                         ally.id==s.guardedBy && ally.hp>0 &&
                             distance(ally.x,ally.y,s.hero.x,s.hero.y)<=2
                     } else null
                     val blocked=s.guarding || protector!=null
                     val damage=if(target.id=="player" && blocked)
-                        (rawDamage-if(s.newExpedition && s.profession==RelicProfession.GUARDIAN && s.guarding)4 else 3)
+                        (rawDamage-if(s.newExpedition && s.guarding)rawDamage else 3)
                             .coerceAtLeast(0) else rawDamage
                     if(target.id=="player") {
                         s=s.copy(hero=s.hero.copy(hp=(s.hero.hp-damage).coerceAtLeast(0)),

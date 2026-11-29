@@ -121,6 +121,8 @@ internal class ArcadeNativeGame(
         }))
         .put("featured",snapshot.featuredLootId.orEmpty())
         .put("fragments",snapshot.starFragments)
+        .put("adventureLevel",1+snapshot.successes/5)
+        .put("successes",snapshot.successes)
 
     /** Only a reply from the existing game invitation path adds the real character. */
     suspend fun invite(id: String): JSONObject {

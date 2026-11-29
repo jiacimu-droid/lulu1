@@ -7,6 +7,7 @@ const mix = (a,b,t) => a+(b-a)*t;
 const ease = t => t*t*(3-2*t);
 const appraisal = new Intl.NumberFormat('zh-CN');
 export const lootValue = item => appraisal.format(item.value);
+export const prismRank = item => gradeOf(item)!==6||!Number.isFinite(item.value)?'':item.value>=800000?'永恒幻彩':item.value>=450000?'无瑕幻彩':item.value>=280000?'璀璨幻彩':'寻常幻彩';
 
 // Rank changes both the colour and the shape of the light.
 const grades = [
@@ -105,7 +106,7 @@ export function prepareTreasureArt(){
   return collectionImage.decode().catch(()=>{});
 }
 export function lootAsset(item) {
-  const grade=gradeOf(item), key=item.name+':'+grade;
+  const grade=gradeOf(item), tier=prismRank(item), key=item.name+':'+grade+':'+tier;
   if(artCache.has(key))return artCache.get(key);
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=256;
@@ -114,6 +115,11 @@ export function lootAsset(item) {
   if(plate>=0&&collectionImage.naturalWidth>0){
     const w=collectionImage.naturalWidth/3,h=collectionImage.naturalHeight/2;
     c.drawImage(collectionImage,plate%3*w,Math.floor(plate/3)*h,w,h,0,0,256,256);
+    if(tier&&tier!=='寻常幻彩'){
+      const count=tier==='永恒幻彩'?3:tier==='无瑕幻彩'?2:1;
+      c.save();c.translate(128,128);c.globalCompositeOperation='screen';
+      for(let i=0;i<count;i++){const g=c.createLinearGradient(-100,-100,100,100);['#ffd8ff','#8ef3e6','#adbcff','#fff0b2'].forEach((v,j)=>g.addColorStop(j/3,v));c.strokeStyle=g;c.lineWidth=2+i;c.beginPath();c.ellipse(0,0,85+i*11,53+i*12,-.7+i*.6,0,Math.PI*2);c.stroke();}c.restore();
+    }
     const url=canvas.toDataURL('image/webp');
     artCache.set(key,url);
     return url;
@@ -241,7 +247,8 @@ export function chestShow() {
   const prepared=Promise.allSettled([...frames.map(img=>img.decode()),prepareTreasureArt()]);
   let animation=0, motion, saved=0, shown=0, rank=0, reward, began=0;
   let promotion=null, shellGrade=0, revealStart=0, revealFrom=0;
-  const promotionMs=680;
+  const promotionMs=1120;
+  const revealDuration=()=>reducedMotion.matches?180:rank===6?2700:rank>=4?2140:1740;
 
   function colour(grade,confirmed=false) {
     grade=clamp(Number(grade)||0,0,6);
@@ -252,10 +259,10 @@ export function chestShow() {
     if(confirmed&&grade>previous){
       promotion={from:previous,at:performance.now(),lid:shown*2.7};
       playImpact({style:'chest'});
-      const root=392*2**(rank/5);
-      note(root,.024,.22,.091,'triangle');
-      note(root*1.5,.069,.27,.066);
-      if(rank>=4)note(root*2,.12,.30,.052);
+      const root=262*2**(rank/6);
+      note(88,.0,.28,.11,'sine');
+      [1,1.25,1.5,2].slice(0,rank>=5?4:3).forEach((r,i)=>note(root*r,.06+i*.095,.42,.09-i*.011,'triangle'));
+      if(rank===6)[2.5,3,4].forEach((r,i)=>note(root*r,.48+i*.09,.7,.055));
     }
   }
 
@@ -324,7 +331,7 @@ export function chestShow() {
   function drawPromotion(x,y,w,h,profile,age){
     const travel=1-(1-age)**2.8;
     const fade=(1-age)**2, scale=Math.min(w,h);
-    const rays=rank>=5?18:rank>=3?13:9;
+    const rays=rank===6?36:rank===5?26:rank>=3?18:9;
     ctx.lineCap='round';
     for(let i=0;i<rays;i++){
       const angle=-Math.PI*(.07+.88*i/(rays-1));
@@ -343,6 +350,18 @@ export function chestShow() {
     ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);
     ctx.strokeStyle=profile.light[0];ctx.lineWidth=2.2;
     ctx.globalAlpha=fade*.75;ctx.stroke();
+    if(rank>=4){
+      for(let i=0;i<(rank===6?4:2);i++){
+        const rr=scale*(.09+travel*(.32+i*.085));
+        ctx.globalAlpha=fade*(.9-i*.14);
+        ctx.strokeStyle=profile.light[i%profile.light.length];ctx.lineWidth=2.8-i*.4;
+        ctx.beginPath();ctx.arc(x,y,rr,0,Math.PI*2);ctx.stroke();
+      }
+      const flash=ctx.createRadialGradient(x,y,0,x,y,scale*.55);
+      flash.addColorStop(0,'#fff9e9');flash.addColorStop(1,'#ffffff00');
+      ctx.globalAlpha=Math.max(0,1-age*4)*.78;ctx.fillStyle=flash;
+      ctx.fillRect(0,0,w,h);
+    }
     ctx.lineCap='butt';
   }
 
@@ -355,7 +374,7 @@ export function chestShow() {
     let lid, release=0;
     if(reward){
       const quick=reducedMotion.matches;
-      const p=clamp((now-revealStart)/(quick?180:1740));
+      const p=clamp((now-revealStart)/revealDuration());
       shown=mix(revealFrom,1,ease(clamp(p/.20)));
       lid=mix(2.7*revealFrom,8,ease(clamp((p-.09)/.64)));
       release=Math.sin(Math.PI*clamp((p-.07)/.93));
@@ -388,7 +407,7 @@ export function chestShow() {
     map.style.translate=pulse?`${x*.56}px ${y*.56}px`:'';
     drawFrames(lid);
     drawLight(lid/8,Math.min((now-began)/1000,reward?8:12),release,pulse,age);
-    if ((reward&&now-revealStart<(reducedMotion.matches?180:1740)) ||
+    if ((reward&&now-revealStart<revealDuration()) ||
         (!reward&&motion)||promotion) {
       animation=requestAnimationFrame(paint);
     }
@@ -456,15 +475,17 @@ export function chestShow() {
       scene.dataset.phase='reward';
       lookup('chest-stop').hidden=lookup('chest-cover').hidden=holdButton.hidden=true;
       threat.textContent='带着宝物安全撤离';
-      lookup('chest-rank').textContent=palette(rank).name;
+      lookup('chest-rank').textContent=prismRank(receipt)||palette(rank).name;
       lookup('chest-name').textContent=receipt.name;
       lookup('chest-value').textContent='◇ '+lootValue(receipt);
       lookup('chest-effect').textContent=receipt.power||'';
       lookup('chest-location').textContent=receipt.inBag?'已放入背包':'背包已满 · 宝物落在箱旁';
       loot.src=lootAsset(receipt);loot.alt=receipt.name;
       redraw();
-      const notes=rank===6?[392,587,784,1047,1319]:rank>=4?[330,494,659,880]:[294,440,587];
-      notes.forEach((f,i)=>note(f,.16+i*.115,.39,.067-i*.009));
+      const notes=rank===6?[262,392,523,659,784,1047,1319,1568]:rank>=4?[330,494,659,880,1047]:[294,440,587];
+      if(rank>=4)note(65,.1,.62,.1);
+      notes.forEach((f,i)=>note(f,.18+i*(rank===6?.19:.13),rank===6?.65:.43,Math.max(.025,.088-i*.007),'triangle'));
+      if(prismRank(receipt)==='永恒幻彩') [784,1047,1319,1568].forEach(f=>note(f,1.75,.82,.045));
     },
     close() {
       if(animation)cancelAnimationFrame(animation);

@@ -77,7 +77,8 @@ internal fun arcadeRelicView(s: RelicRun, selected: Pair<Int, Int>?, facing: Pai
                 section = "combat")
         val enemy = RelicCombatSkills.attackTarget(s, facing)
         if (enemy != null)
-            actions += button("attack", "攻击", enemy.x, enemy.y, section = "combat")
+            actions += button("attack", "攻击", enemy.x, enemy.y, hint = "${RelicArsenal.monsterName(enemy.kind)} · 剩余${enemy.hp}生命 · 本击${RelicArsenal.damage(s,enemy)}伤害", section = "combat")
+        else if(s.newExpedition) actions += button("attack", "攻击", enabled=false, hint="靠近敌人或切换远程武器；墙壁会阻挡攻击", section="combat")
         if (s.phase != RelicPhase.DOWNED) {
             if(s.newExpedition) {
                 actions += button("dodge", "闪避", facing.first, facing.second,

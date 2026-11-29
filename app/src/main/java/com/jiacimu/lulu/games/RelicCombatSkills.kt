@@ -52,6 +52,7 @@ internal object RelicCombatSkills {
         }
         val range=if(s.equipped=="spear")2 else 4
         return line(s,facing,range).firstOrNull()?.takeIf{RelicArsenal.canHit(s,it.x,it.y)}
+            ?: if(s.newExpedition)priority(s,s.mobs.filter{it.hp>0 && RelicArsenal.canHit(s,it.x,it.y)}) else null
     }
 
     fun weaponSkillName(s:RelicRun):String=when(s.equipped) {

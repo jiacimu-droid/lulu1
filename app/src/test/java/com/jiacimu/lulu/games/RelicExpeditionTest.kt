@@ -44,6 +44,34 @@ class RelicExpeditionTest {
         }
     }
 
+    @Test fun prismOnlyFromRedChestAndAppraisalHasStableBounds() {
+        for(difficulty in RelicDifficulty.entries) {
+            val world=run(7,difficulty)
+            assertTrue(world.chests.none{it.visibleGrade==6})
+            assertEquals(1,world.lootRulesVersion)
+            for(seed in 1..2000) for(chest in world.chests) {
+                val loot=RelicExpedition.treasure(world.copy(seed=seed),chest)
+                if(loot.grade==6) {
+                    assertEquals(5,chest.visibleGrade)
+                    assertTrue(loot.value in 180000..1000000)
+                }
+            }
+        }
+        assertEquals(50,RelicExpedition.prismChance(RelicDifficulty.HARD))
+        assertEquals(200,RelicExpedition.prismChance(RelicDifficulty.NIGHTMARE))
+        assertEquals(800,RelicExpedition.prismChance(RelicDifficulty.HELL))
+    }
+
+    @Test fun newBladeCanHitDiagonalAndDamagesArmor() {
+        val world=run(12,RelicDifficulty.EASY)
+        val h=world.hero
+        val enemy=RelicMob(999,h.x+1,h.y+1,6,1)
+        val s=world.copy(mobs=listOf(enemy))
+        assertTrue(RelicArsenal.canHit(s,enemy.x,enemy.y))
+        assertEquals(3,RelicArsenal.damage(s,enemy))
+        assertTrue(RelicArsenal.sweepDamage(s,enemy)>=4)
+    }
+
     @Test fun fractionalMovementAndStairTravelAreAuthoritative() {
         val world=run(12,RelicDifficulty.HELL).copy(mobs=emptyList())
         val partial=RelicExpedition.travel(world,100 to 100,emptySet())

@@ -1,6 +1,6 @@
 import { islandMap } from './island-map.js';
 import { relicMap } from './relic-map.js';
-import { chestShow, lootAsset, lootValue, playImpact, primeGameSound, prepareTreasureArt, gradeOf, playHarp } from './chest-show.js';
+import { chestShow, lootAsset, lootValue, playImpact, primeGameSound, prepareTreasureArt, gradeOf, playHarp, prismRank } from './chest-show.js';
 
 const $ = id => document.getElementById(id);
 const launch = $('launch'), options = $('options'), game = $('game'), form = $('setup');
@@ -811,7 +811,7 @@ function lootRow(list,item){
   const row=document.createElement('div');row.className='result-loot';
   const model=document.createElement('img');
   model.src=lootAsset(item);model.alt='';
-  const name=document.createElement('b');name.textContent=item.name;
+  const name=document.createElement('b');name.textContent=item.name+(prismRank(item)?' · '+prismRank(item):'');
   const value=document.createElement('span');
   value.textContent=item.value!==undefined?`估值 ${lootValue(item)}`:(item.power||gradeNames[Math.max(0,gradeOf(item)-2)]);
   const power=relicCollection?.groups.flatMap(group=>group.items).find(entry=>entry.name===item.name)?.power;
@@ -852,7 +852,7 @@ async function showVault(){
 }
 function renderVault(){
   const data=relicCollection;
-  const list=dialogPage('前哨营地','藏宝馆',`已发现 ${data.discovered.length} 件 · 晨星碎片 ${data.fragments}/5`);
+  const list=dialogPage('前哨营地','藏宝馆',`冒险等级 Lv.${data.adventureLevel||1} · 已发现 ${data.discovered.length} 种 · 晨星碎片 ${data.fragments}/5`);
   const tabs=document.createElement('div');tabs.className='vault-tabs';
   const names=new Set(data.groups.flatMap(group=>group.items.map(item=>item.name)));
   const others=[...new Map(data.owned.filter(item=>!names.has(item.name)).map(item=>[item.name,item])).values()];
@@ -867,8 +867,9 @@ function renderVault(){
   $('option-footer').append(tabs);
   const group=groups.find(group=>group.grade===vaultFilter)||groups[0];
   for(const item of group.items){
-    const owned=data.owned.find(entry=>entry.name===item.name);
-    lootRow(list,{...item,value:owned?.value});
+    const copies=data.owned.filter(entry=>entry.name===item.name).sort((a,b)=>b.value-a.value);
+    for(const owned of copies.length?copies:[undefined]){
+    lootRow(list,{...item,...owned,value:owned?.value});
     const row=list.lastElementChild;
     if(owned){
       const display=document.createElement('button');display.type='button';
@@ -884,8 +885,9 @@ function renderVault(){
         if(item.name==='冰魄竖琴')playHarp();
       };
     }else row.classList.add('undiscovered');
+    }
   }
-  if(data.fragments>=5)option($('option-footer'),'兑换晨星之核','消耗 5 枚碎片',true,async()=>{
+  if(data.fragments>=5)option($('option-footer'),'兑换晨星之核','消耗 5 枚碎片 · 仅寻常幻彩',true,async()=>{
     try{setRelicCollection(await request('redeem_star'));vaultFilter=6;renderVault();}
     catch(error){$('launch-status').textContent=error.message;}
   });

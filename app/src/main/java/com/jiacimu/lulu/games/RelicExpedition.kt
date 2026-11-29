@@ -18,7 +18,7 @@ internal object RelicExpedition {
         RelicDifficulty.NORMAL to RelicExpeditionLayout(listOf(6, 3, 1, 0, 0), listOf(22, 12, 3, 0), 2, 4, "地下侧室 · 双向楼梯"),
         RelicDifficulty.HARD to RelicExpeditionLayout(listOf(7, 4, 2, 1, 0), listOf(32, 20, 10, 2), 2, 6, "两层宝库 · 裂墙近路"),
         RelicDifficulty.NIGHTMARE to RelicExpeditionLayout(listOf(7, 5, 3, 2, 0), listOf(42, 30, 16, 5), 2, 9, "两层密室 · 楼梯与传送"),
-        RelicDifficulty.HELL to RelicExpeditionLayout(listOf(7, 5, 4, 3, 1), listOf(52, 40, 24, 9), 3, 12, "三层禁地 · 裂墙、传送与幻彩宝库"),
+        RelicDifficulty.HELL to RelicExpeditionLayout(listOf(7, 5, 4, 3, 0), listOf(52, 40, 24, 9), 3, 12, "三层禁地 · 裂墙、传送与传说宝库"),
     )
 
     val namesByGrade = listOf(
@@ -42,15 +42,37 @@ internal object RelicExpedition {
         RelicCollectibles.CROWN_JEWEL to ("引路" to "揭开本层与撤离门附近的地形"),
     )
 
+    // Basis points: only a physical red chest can yield a prismatic treasure.
+    fun prismChance(difficulty: RelicDifficulty): Int = when(difficulty) {
+        RelicDifficulty.HARD -> 50
+        RelicDifficulty.NIGHTMARE -> 200
+        RelicDifficulty.HELL -> 800
+        else -> 0
+    }
+
+    fun prismValue(random: Random): Int = when(random.nextInt(100)) {
+        in 0..64 -> random.nextInt(180000,280000)
+        in 65..89 -> random.nextInt(280000,450000)
+        in 90..96 -> random.nextInt(450000,800000)
+        else -> random.nextInt(800000,1000001)
+    }
+
     fun treasure(run: RelicRun, chest: RelicChest): RelicLoot {
         val random = Random(run.seed xor (chest.id * 7919))
         val chances = layouts.getValue(run.difficulty).promotions
         var grade = chest.visibleGrade.coerceIn(2, 6)
-        while (grade < 6 && random.nextInt(100) < chances[grade - 2]) grade++
+        if(run.lootRulesVersion==0) {
+            while (grade < 6 && random.nextInt(100) < chances[grade - 2]) grade++
+        } else if(grade==5) {
+            if(random.nextInt(10000)<prismChance(run.difficulty))grade=6
+        } else {
+            while (grade < 5 && random.nextInt(100) < chances[grade - 2]) grade++
+        }
         val quality = RelicQuality.at(grade)
         val names = namesByGrade[grade - 2]
         return RelicLoot(run.id + ":chest:" + chest.id, names[random.nextInt(names.size)],
-            quality.tier, quality.minimum + random.nextInt(quality.spread), grade)
+            quality.tier, if(grade==6) { if(run.lootRulesVersion==0)180000 else prismValue(random) }
+            else quality.minimum + random.nextInt(quality.spread), grade)
     }
 
     fun create(base: RelicRun): RelicRun {
@@ -137,12 +159,12 @@ internal object RelicExpedition {
             val (x,y)=position
             if (guards.any { abs(it.x-x)+abs(it.y-y) < 3 }) continue
             val kind = if (guards.size==room.guards-1 && room.guards>=6) 3 else guards.size%3
-            guards += RelicMob(guards.size,x,y, (5+kind*2+base.difficulty.monsterHp).coerceAtLeast(3),kind)
+            guards += RelicMob(guards.size,x,y, (4+kind*2+when(base.difficulty){RelicDifficulty.EASY->-2;RelicDifficulty.BASIC->-1;RelicDifficulty.NORMAL->0;RelicDifficulty.HARD->1;RelicDifficulty.NIGHTMARE->2;RelicDifficulty.HELL->4}).coerceAtLeast(3),kind)
         }
         return RelicEscapeRules.reveal(base.copy(
             w=width,h=height,tiles=tiles,hero=base.hero.copy(x=entry.first,y=entry.second),
             allies=allies,chests=chests,mobs=guards,exitX=exit.first,exitY=exit.second,
-            sites=sites,seen=emptySet(),events=emptyList(),newExpedition=true,
+            sites=sites,seen=emptySet(),events=emptyList(),newExpedition=true,lootRulesVersion=1,
         )).log("player","enter","进入遗迹 · ${base.difficulty.label} · ${chests.size}个宝箱")
     }
 

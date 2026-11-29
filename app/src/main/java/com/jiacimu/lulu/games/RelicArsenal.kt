@@ -29,7 +29,7 @@ internal object RelicArsenal {
         val dy=y-h.y
         val d=abs(dx)+abs(dy)
         if(d==0)return false
-        if(s.equipped=="blade")return d==1
+        if(s.equipped=="blade")return d==1 || (s.newExpedition && abs(dx)==1 && abs(dy)==1 && s.walk(h.x,y) && s.walk(x,h.y))
         if(dx!=0 && dy!=0)return false
         if(s.equipped=="spear" && d>2)return false
         if(s.equipped=="bow" && (d>4 || s.bolts<=0))return false
@@ -59,6 +59,7 @@ internal object RelicArsenal {
 
     /** Lower per-target damage than ordinary short-blade attacks. */
     fun sweepDamage(s: RelicRun, target: RelicMob): Int {
+        if(s.newExpedition)return (damage(s,target)+1).coerceAtLeast(3)
         val base=if(s.weapon>=2)2 else 1
         return (base - if(target.kind==1 || target.kind==3) 1 else 0).coerceAtLeast(1)
     }
@@ -71,6 +72,14 @@ internal object RelicArsenal {
         }
         // Armor punishes the starter blade; polearms can keep distance and crossbows
         // penetrate armor but spend a scarce bolt. An upgrade remains worthwhile.
+        if(s.newExpedition) {
+            val bonus=if(s.weapon>=2)1 else 0
+            return when(s.equipped) {
+                "spear"->4+bonus
+                "bow"->5+bonus
+                else->(4+bonus-if(target.kind==1 || target.kind==3)1 else 0)
+            }
+        }
         val armored=target.kind==1 || target.kind==3
         val armorPenalty=if(!armored)0 else when(s.equipped) {
             "blade"->2
