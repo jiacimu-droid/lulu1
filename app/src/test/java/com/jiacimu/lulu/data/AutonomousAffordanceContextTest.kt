@@ -322,8 +322,11 @@ class AutonomousAffordanceContextTest {
         assertFalse(AutonomousAffordanceContext.render(
             digital = false, location = "", books = emptyList(), groups = emptyList(),
         ).contains("【近期独玩节奏"))
-        assertEquals("", AutonomousAffordanceContext.recentSoloPlayRhythm(
-            listOf(game(5)), "role-A", now))
+        val single = AutonomousAffordanceContext.recentSoloPlayRhythm(listOf(game(5)), "role-A", now)
+        assertTrue(single.contains("实际独玩1段"))
+        assertTrue(single.contains("300秒前"))
+        assertTrue(single.contains("如果仍想玩或延续进度可以继续"))
+        assertTrue(single.contains("不按次数强迫邀约、休息或轮换"))
         assertEquals("", AutonomousAffordanceContext.recentSoloPlayRhythm(
             actual, "missing-role", now))
     }

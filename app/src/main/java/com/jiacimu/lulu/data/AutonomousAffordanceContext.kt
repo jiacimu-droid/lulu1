@@ -49,7 +49,7 @@ internal object AutonomousAffordanceContext {
         val last = recent.maxOf { it.createdAt }
         val seconds = Duration.between(last, now).seconds.coerceAtLeast(0)
         return "过去60分钟本人已经实际独玩${recent.size}段${repeated}；最近一次记录在${seconds}秒前。" +
-            "这只是自己刚经历的事实。如果仍想玩或延续进度可以继续，也可以停留、回味、休息、聊天或自然转向其他兴趣；无需为了感知而再开一局，不按次数强迫邀约、休息或轮换。"
+            "这只是自己刚经历的事实。如果仍想玩或延续进度可以继续，也可以停留、回味、休息、聊天或自然转向其他兴趣；确实想分享时可主动发真实游戏邀请。无需为了感知而再开一局，不按次数强迫邀约、休息或轮换。"
     }
 
     fun render(
