@@ -123,11 +123,11 @@ internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = fals
 
     // Each role has an independent tactical lane, including when the player
     // stands still. No full dialogue request can suspend these coroutines.
-    LaunchedEffect(run.id, members) {
+    LaunchedEffect(run.id, members, speechVersion) {
         coroutineScope {
             for (id in members) launch {
                 var lastTurn = -1
-                var lastSpeech = -1
+                var lastSpeech = speechHandoffs[id]?.version ?: -1
                 var lastThreat = false
                 var nextAt = 0L
                 var nextProactiveSpeech = 0L
@@ -139,7 +139,8 @@ internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = fals
                         observed.allies.none { it.id == id && it.hp > 0 }) continue
                     val now = android.os.SystemClock.elapsedRealtime()
                     val version = latestSpeech
-                    val newSpeech = version != lastSpeech && version > 0
+                    val newSpeech = version != lastSpeech && version > 0 &&
+                        inbox.forRole(id).isNotEmpty()
                     val threat = GameCoopPacing.relicImmediateThreat(observed) ||
                         GameCoopPacing.relicThreat(observed) || observed.hero.hp <= 0
                     val newThreat = threat && !lastThreat
@@ -273,7 +274,7 @@ internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = fals
                         val receipt = speechHandoffs[id]?.takeIf { it.version == version }
                         val expired = android.os.SystemClock.elapsedRealtime() >= deadline
                         if (receipt != null && (!receipt.isMoving(board,id) || expired)) {
-                            handoff = receipt.describe(board,id)
+                            handoff = receipt.describe(currentRun(),id)
                             break
                         }
                         if (expired || board.allies.none { it.id == id && it.hp > 0 }) {
