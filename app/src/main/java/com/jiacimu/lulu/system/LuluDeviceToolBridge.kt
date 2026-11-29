@@ -1964,7 +1964,7 @@ object LuluDeviceToolBridge {
         val characterName = MigratedDomainStores.characters.get(characterId).displayName
         when (tool.trim().lowercase()) {
             "get_battery" -> battery(context)
-            "get_location" -> location(context)
+            "get_location" -> location(context, characterId)
             "get_current_app" -> currentApp(context)
             "read_recent_notifications" -> notifications(args.optInt("limit", 10))
             "create_alarm" -> {
@@ -2127,7 +2127,7 @@ object LuluDeviceToolBridge {
         return JSONObject().put("success", percent >= 0).put("percent", percent).put("charging", charging).toString()
     }
 
-    private suspend fun location(context: Context): String {
+    private suspend fun location(context: Context, characterId: String): String {
         check(ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
             "尚未授予精确位置权限"
         }
@@ -2167,9 +2167,24 @@ object LuluDeviceToolBridge {
             else append("；地址是定位服务估计的附近地址，不代表确认用户所在建筑或房间")
         }
 
+        // The explicit tool and passive perception must describe the same user-labelled places.
+        // Recheck the role's ongoing location grant before exposing its saved labels.
+        val places = if (com.jiacimu.lulu.data.UserDevicePerception.locationObservationAllowed(context, characterId))
+            com.jiacimu.lulu.data.PersonalPlacesStore.places(context) else emptyList()
+        val place = if (places.isEmpty()) null else com.jiacimu.lulu.data.PersonalPlacesStore.observe(
+            places, best, System.currentTimeMillis(),
+        )
         return JSONObject()
             .put("success", true)
             .put("readableAddress", readableAddress)
+            .apply {
+                if (place != null) {
+                    put("personalPlaceStatus", place.status.name)
+                    put("personalPlaceName", place.name ?: JSONObject.NULL)
+                    put("personalPlaceCandidate", place.candidateName ?: JSONObject.NULL)
+                    put("personalPlaceContext", place.render(places))
+                }
+            }
             .put("latitude", best.latitude)
             .put("longitude", best.longitude)
             .put("accuracyMeters", best.accuracy)
