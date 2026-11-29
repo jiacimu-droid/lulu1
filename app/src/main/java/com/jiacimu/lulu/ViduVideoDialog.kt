@@ -1,6 +1,11 @@
 package com.jiacimu.lulu
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import android.os.Bundle
 import android.os.SystemClock
 import androidx.compose.foundation.background
@@ -90,7 +95,8 @@ internal class ViduLive(
     @Volatile private var socket: WebSocket? = null
     @Volatile private var ready = false
     @Volatile private var closed = false
-    @Volatile private var deadline = 0L
+    private val budget = ViduCallBudget()
+    private val deadline: Long get() = budget.deadline
     private var seq = 0
     private var liveId = ""
     private var cloud: TRTCCloud? = null
@@ -193,10 +199,10 @@ internal class ViduLive(
                     if (closed) { webSocket.cancel(); return@launch }
                     // Start conservatively before the first init. No retry or
                     // late acknowledgment can extend the 60-second deadline.
-                    deadline = SystemClock.elapsedRealtime() + 60_000
+                    budget.start(SystemClock.elapsedRealtime())
                     signal(1, JSONObject().put("conn_init", JSONObject().put("version", 1)))
                     while (!closed) {
-                        val left = ((deadline - SystemClock.elapsedRealtime() + 999) / 1000).coerceIn(0, 60).toInt()
+                        val left = budget.remainingSeconds(SystemClock.elapsedRealtime())
                         mutable.value = mutable.value.copy(secondsLeft = left)
                         if (left == 0) { finish("一分钟已到，已断开视频"); LuluVoiceCallSession.endCall(); break }
                         delay(200)
@@ -305,16 +311,57 @@ internal fun ViduVideoDialog(role: String, call: LuluVoiceCallState, onDismiss: 
     var action by remember { mutableStateOf("") }
     var actionStatus by remember { mutableStateOf("") }
     var live by remember { mutableStateOf<ViduLive?>(null) }
+    var pendingStart by remember { mutableStateOf(false) }
+    var startError by remember { mutableStateOf("") }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val lifecycleCall = rememberUpdatedState(call)
     val owner = rememberUpdatedState(live)
+    val starting = rememberUpdatedState(pendingStart)
     val videoView = remember { TXCloudVideoView(context) }
     val provider = CallVoiceConfiguration.provider(context)
     val supported = provider in setOf("elevenlabs", "minimax", "moss")
-    fun close() { live?.finish("已退出数字人视频"); onDismiss() }
+    fun startLive(current: LuluVoiceCallState) {
+        if (!current.connected || current.characterId != role || live != null || !supported) return
+        prefs.edit().putString(role, avatarId.trim()).apply()
+        live = ViduLive(context, role, current.callExperienceId, apiKey.trim(), avatarId.trim(), wish.trim(), videoView).also { it.start() }
+        apiKey = ""
+        pendingStart = false
+    }
+    fun dialForVideo() {
+        if (!pendingStart) return
+        LuluVoiceCallSession.dial()
+        val after = LuluVoiceCallSession.state.value
+        if (after.phase == CallPhase.Ready) {
+            pendingStart = false
+            startError = after.errorMessage.ifBlank { after.statusMessage.ifBlank { "电话未能接通，请检查通话配置" } }
+        }
+    }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) dialForVideo()
+        else { pendingStart = false; startError = "未授权麦克风，未启动付费视频" }
+    }
+    fun close() {
+        if (pendingStart && LuluVoiceCallSession.state.value.phase == CallPhase.Dialing) LuluVoiceCallSession.cancelDial()
+        pendingStart = false
+        live?.finish("已退出数字人视频")
+        onDismiss()
+    }
+    LaunchedEffect(call.phase, call.callExperienceId, pendingStart) {
+        if (pendingStart && call.connected) startLive(call)
+        else if (pendingStart && call.phase in setOf(CallPhase.Ended, CallPhase.Idle)) {
+            pendingStart = false
+            startError = "电话未能接通，未创建付费视频"
+        }
+    }
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP) owner.value?.finish("应用进入后台，已停止付费视频")
+            if (event == Lifecycle.Event.ON_STOP) {
+                owner.value?.finish("应用进入后台，已停止付费视频")
+                if (starting.value) {
+                    pendingStart = false
+                    if (LuluVoiceCallSession.state.value.phase == CallPhase.Dialing) LuluVoiceCallSession.cancelDial()
+                }
+            }
         }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer); owner.value?.finish("视频页面已关闭") }
@@ -336,23 +383,30 @@ internal fun ViduVideoDialog(role: String, call: LuluVoiceCallState, onDismiss: 
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text("Vidu S2 · 预计 ¥1.88 / 60 秒", style = MaterialTheme.typography.titleMedium)
                         OutlinedTextField(apiKey, { apiKey = it }, label = { Text("Vidu API Key（仅本次页面）") },
-                            visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth())
+                            visualTransformation = PasswordVisualTransformation(), enabled = !pendingStart, singleLine = true, modifier = Modifier.fillMaxWidth())
                         OutlinedTextField(avatarId, { avatarId = it }, label = { Text("角色形象 Avatar ID") },
-                            singleLine = true, modifier = Modifier.fillMaxWidth())
+                            enabled = !pendingStart, singleLine = true, modifier = Modifier.fillMaxWidth())
                         OutlinedTextField(wish, { wish = it }, label = { Text("提前想好的动作或表情") },
-                            placeholder = { Text("例如：靠近镜头，微笑着挥挥手") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+                            placeholder = { Text("例如：靠近镜头，微笑着挥挥手") }, enabled = !pendingStart, minLines = 3, modifier = Modifier.fillMaxWidth())
                         Text("开启后会将本次动作文字、语音转写和角色语音发送给 Vidu，使用托管腾讯 RTC 接收画面；不上传摄像头或录制。动作由服务匹配，不能保证每个描述都执行。")
                         Text("计时从初始化请求发出开始，最长 60 秒；加载也可能占用时长。退出或进入后台立即停止本地连接，不自动重连。")
                         if (!supported) Text("请先选用 ElevenLabs、MiniMax 或 MOSS 语音；系统 TTS 暂不支持此模式。", color = MaterialTheme.colorScheme.error)
-                        if (!call.connected) Text("请先在原语音通话页接通电话，再返回此处开启数字人。")
+                        if (!call.connected) Text("先接通原角色电话，再连接付费视频。")
+                        if (pendingStart) Text("正在接通原角色电话，尚未创建付费视频")
+                        if (startError.isNotBlank()) Text(startError, color = MaterialTheme.colorScheme.error)
                     }
-                    Button(enabled = call.connected && supported && apiKey.isNotBlank() && avatarId.isNotBlank(),
+                    Button(enabled = !pendingStart && (call.connected || call.phase == CallPhase.Ready) && supported && apiKey.isNotBlank() && avatarId.isNotBlank(),
                         onClick = {
                             val current = lifecycleCall.value
-                            if (current.connected && current.characterId == role) {
-                                prefs.edit().putString(role, avatarId.trim()).apply()
-                                live = ViduLive(context, role, current.callExperienceId, apiKey.trim(), avatarId.trim(), wish.trim(), videoView).also { it.start() }
-                                apiKey = ""
+                            startError = ""
+                            if (current.connected) startLive(current)
+                            else if (current.phase == CallPhase.Ready && current.characterId == role) {
+                                pendingStart = true
+                                val permissions = buildList {
+                                    add(Manifest.permission.RECORD_AUDIO)
+                                    if (android.os.Build.VERSION.SDK_INT >= 31) add(Manifest.permission.BLUETOOTH_CONNECT)
+                                }.filter { ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED }
+                                if (permissions.isEmpty()) dialForVideo() else permission.launch(permissions.toTypedArray())
                             }
                         }, modifier = Modifier.fillMaxWidth()) { Text("确认费用并开启 60 秒视频") }
                 } else {
