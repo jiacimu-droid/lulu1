@@ -446,12 +446,13 @@ fun QqStyleChatDetailScreen(
     fun stopReceiving() {
         ChatReplyTaskManager.stop(conversationId)
         (groupChat?.members?.map { it.characterId } ?: listOf(characterId)).forEach {
+            OnlineChatBatchStore.interruptOwnerTurn(it)
             ProactivePerceptionScheduler.cancelOnline(context, it)
         }
         ChatGenerationActivity.clearConversation(conversationId)
     }
 
-    fun wakeOnline(payload: QqComposerPayload? = null): Boolean {
+    fun wakeOnline(payload: QqComposerPayload? = null, manualWake: Boolean = false): Boolean {
         // While on a call, typing is the phone input channel. Do not also wake
         // the independent online text agent, even if the user taps Reply.
         if (groupChat == null && LuluVoiceCallSession.isActiveForChat(conversationId)) {
@@ -467,11 +468,18 @@ fun QqStyleChatDetailScreen(
         if (groupChat == null) {
             // appendDraft already fires the unique unread online worker.
             // Only an explicit wake without a fresh message requests a new look.
-            if (!sentNewMessage) CompanionOnlineStore.wakeCharacter(
-                characterId = characterId,
-                reason = CompanionOnlineReason.PrivateWake,
-                trigger = "用户在私聊呼唤上线",
-            )
+            if (!sentNewMessage) {
+                CompanionOnlineStore.wakeCharacter(
+                    characterId = characterId,
+                    reason = CompanionOnlineReason.PrivateWake,
+                    trigger = "用户在私聊呼唤上线",
+                    perceiveNow = !manualWake,
+                )
+                if (manualWake) ProactivePerceptionScheduler.scheduleOnline(
+                    context, characterId, "用户手动唤醒 · 私聊催回复：立即感知，由本人决定是否发言",
+                    manualWake = true,
+                )
+            }
         } else if (!sentNewMessage) {
             // A new group message already schedules one coordinated turn at
             // persistence time. Waking all peers again would launch duplicate
@@ -899,7 +907,7 @@ fun QqStyleChatDetailScreen(
                             inputState = inputState,
                             groupMode = groupChat != null,
                             characterId = characterId,
-                            receiving = receiving,
+                            receiving = receiving || checkingPhone,
                             onInputFocusChanged = { composerFocused = it },
                             onMention = { mentionExpanded = true },
                             onCall = {
@@ -947,7 +955,7 @@ fun QqStyleChatDetailScreen(
                                     }
                                 }
                             },
-                            onWakeOrReply = { payload -> wakeOnline(payload) },
+                            onWakeOrReply = { payload -> wakeOnline(payload, manualWake = true) },
                             onSendSticker = { sticker ->
                                 val installed = StickerLibraryStore.byId(context, sticker.id)
                                 if (installed == null) false else {

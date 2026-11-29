@@ -401,8 +401,9 @@ object ProactivePerceptionScheduler {
 
     fun scheduleOnline(context: Context, characterId: String, trigger: String,
         collectMessages: Boolean = false, requiresUnread: Boolean = false,
-        delayMillis: Long = 0L) {
-        val batch = OnlineChatBatchStore.next(context, characterId, collectMessages)
+        delayMillis: Long = 0L, manualWake: Boolean = false) {
+        val batch = if (manualWake) OnlineChatBatchStore.manualWake(context, characterId)
+            else OnlineChatBatchStore.next(context, characterId, collectMessages)
         // This flag is only a scheduling hint, never an acknowledgement of
         // perception. A previously enqueued worker may have been stopped by
         // Android, or may have exited before a later bubble extended this turn.
@@ -438,12 +439,13 @@ object ProactivePerceptionScheduler {
         // dispatch latency. The durable worker is still the fallback after
         // process death; both contenders must claim the SAME batch revision,
         // so only one model perception can consume the user's messages.
-        if (requiresUnread && foregroundChecks?.isActive == true)
-            ensureForegroundChatReader(context.applicationContext, characterId, batch.revision, trigger)
+        if ((requiresUnread || manualWake) && foregroundChecks?.isActive == true)
+            ensureForegroundChatReader(context.applicationContext, characterId, batch.revision, trigger, requiresUnread)
     }
 
     @Synchronized private fun ensureForegroundChatReader(
         app: Context, characterId: String, revision: Long, trigger: String,
+        requiresUnread: Boolean = true,
     ) {
         val key = characterId to revision
         if (liveChatJobs[key]?.isActive == true) return
@@ -472,7 +474,7 @@ object ProactivePerceptionScheduler {
                             targetCharacterId = characterId,
                             force = true,
                             onlineRevision = revision,
-                            requiresUnread = true,
+                            requiresUnread = requiresUnread,
                         )
                     }.onFailure { error ->
                         if (error is kotlinx.coroutines.CancellationException) throw error
@@ -482,7 +484,7 @@ object ProactivePerceptionScheduler {
                             // repaired by replaying the same unread prompt 2s
                             // later. Leave actual user messages unread; the next
                             // new bubble can re-arm their durable window.
-                            if (PrivateChatModelFailurePolicy.awaitNewUserInput(error)) {
+                            if (!requiresUnread || PrivateChatModelFailurePolicy.awaitNewUserInput(error)) {
                                 OnlineChatBatchStore.parkFailedBatch(app, characterId, revision)
                                 CompanionPresenceStore.recordPerceptionAttempt(characterId,
                                     "本轮模型请求失败或结果未知；未自动重发，未读消息保留，等待新消息或手动回复",
@@ -508,7 +510,7 @@ object ProactivePerceptionScheduler {
                     if (!perceptionFailed && foregroundChecks?.isActive == true &&
                         CompanionOnlineStore.isOnline(characterId) &&
                         OnlineChatBatchStore.dueAt(app, characterId, revision) != null) {
-                        ensureForegroundChatReader(app, characterId, revision, trigger)
+                        ensureForegroundChatReader(app, characterId, revision, trigger, requiresUnread)
                     }
                 }
             }

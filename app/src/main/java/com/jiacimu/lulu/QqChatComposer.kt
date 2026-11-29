@@ -293,13 +293,22 @@ internal fun QqChatComposer(
             // Keep their original callbacks and private/group visibility.
             val actions = buildList<@Composable (Modifier) -> Unit> {
                 add { cell ->
+                    val stopGroup = groupMode && receiving
                     QqComposerTool(
-                        if (receiving) "停止回复" else "催回复",
-                        if (receiving) Icons.Outlined.StopCircle else Icons.Outlined.MarkChatRead,
+                        if (stopGroup) "停止回复" else "催回复",
+                        if (stopGroup) Icons.Outlined.StopCircle else Icons.Outlined.MarkChatRead,
                         cell,
                     ) {
                         showTools = false
-                        if (receiving) onStop() else onWakeOrReply(QqComposerPayload(""))
+                        if (stopGroup) onStop() else onWakeOrReply(QqComposerPayload(""))
+                    }
+                }
+                // In private chat a busy role can still be explicitly awakened.
+                // Stop is separate from wake; neither toggles phone authorization.
+                if (!groupMode && receiving) add { cell ->
+                    QqComposerTool("停止回复", Icons.Outlined.StopCircle, cell) {
+                        showTools = false
+                        onStop()
                     }
                 }
                 add { cell ->
