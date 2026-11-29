@@ -161,6 +161,34 @@ class LuluVisualChatDraftPolicyTest {
             line("按住说话", 220, 1208, 400, 1240)), 720, 1280))
     }
 
+    @Test fun alreadyOpenKeyboardKeepsTheComposerAnchoredAboveIt() {
+        val lifted = line("可按住 转文字", 220, 814, 400, 846)
+        val voice = line("按住说话", 220, 814, 400, 846)
+        fun hint(lines: List<LuluVirtualChatTitleOcr.Line>, after: Boolean) =
+            LuluVisualChatDraftPolicy.textComposerHintY(
+                lines, 720, 1280, 450, 648, after, imeBefore = 688, imeAfter = 688)
+        assertEquals(648, hint(listOf(lifted), false))
+        assertEquals(648, hint(listOf(lifted), true))
+        assertNull(hint(listOf(voice), true))
+        assertNull(hint(listOf(line("可按住 转文字", 220, 900, 400, 930)), true))
+    }
+
+    @Test fun topWechatSearchRequiresTheSearchFieldAndCancelInTheSameToolbar() {
+        val placeholder = line("搜索", 92, 42, 172, 65)
+        val cancel = line("取消", 630, 42, 686, 65)
+        val suggestion = line("文件传输助手", 84, 152, 252, 180)
+        fun row(lines: List<LuluVirtualChatTitleOcr.Line>, x: Int = 400, y: Int = 42,
+            expected: String? = null,
+        ) = LuluVirtualChatTitleOcr.weChatSearchRow(lines, 720, 1280, x, y, expected)
+        assertEquals(41, row(listOf(placeholder, cancel, suggestion)))
+        assertNull(row(listOf(placeholder, suggestion)))
+        assertNull(row(listOf(placeholder, cancel, suggestion), x = 920))
+        assertNull(row(listOf(placeholder, cancel, suggestion), y = 900))
+        assertNull(row(listOf(placeholder, cancel, suggestion), expected = "文件传输助手"))
+        assertEquals(41, row(listOf(line("文件传输助手", 92, 42, 280, 65), cancel, suggestion),
+            expected = "文件传输助手"))
+    }
+
     @Test fun verifiedLiftedComposerAnchorsSendAboveAnUnreportedKeyboard() {
         val header = line("文件传输助手", 260, 54, 430, 88)
         val draft = line("测试草稿", 110, 814, 284, 846)

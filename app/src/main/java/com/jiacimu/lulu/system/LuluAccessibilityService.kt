@@ -2176,7 +2176,7 @@ class LuluAccessibilityService : AccessibilityService() {
             displayId: Int, packageName: String, x: Int, y: Int,
             selectedEditor: AccessibilityNodeInfo?, previousWindow: String,
             previousEditor: AccessibilityNodeInfo?, imeBefore: Int?, targetedPointTapped: Boolean,
-            observedComposerY: Int? = null,
+            observedComposerY: Int? = null, observedSearchY: Int? = null,
         ): VisualInputFocus {
             fun wait(reason: String) =
                 VisualInputFocus(LuluVirtualTextInputPolicy.VisualInputRoute.WAIT, blocker = reason)
@@ -2189,9 +2189,11 @@ class LuluAccessibilityService : AccessibilityService() {
             val (width, height) = virtualDimensions(service, displayId)
                 ?: return wait("display_dimensions_missing")
             val imeTop = virtualInputImeTopPermille(displayId, packageName)
+            val localKeyboard = virtualInputKeyboardVisible(displayId, packageName)
+            val verifiedSearch = observedSearchY != null && localKeyboard && root.childCount == 0
             val reportedFocus = virtualInputFocusNode(root, packageName, height)?.takeUnless {
                 packageName == LuluVirtualChatSendPolicy.WECHAT && it == root &&
-                    (imeTop != null || observedComposerY != null) && !it.isEditable &&
+                    (imeTop != null || observedComposerY != null || verifiedSearch) && !it.isEditable &&
                     !protectedEditor(it) && it.actionList.none { action -> action.id == AccessibilityNodeInfo.ACTION_SET_TEXT }
             }
             val focus = reportedFocus?.takeIf { it.refresh() }
@@ -2237,10 +2239,10 @@ class LuluAccessibilityService : AccessibilityService() {
                 supportsSetText = offersSetText,
                 sameWindow = sameWindow,
                 targetWindowFocused = window.isFocused || focus?.isFocused == true,
-                localImeVisible = virtualInputKeyboardVisible(displayId, packageName),
+                localImeVisible = localKeyboard,
                 targetedPointTapped = targetedPointTapped,
                 visualComposerVerified = packageName == LuluVirtualChatSendPolicy.WECHAT &&
-                    observedComposerY != null,
+                    (observedComposerY != null || verifiedSearch),
             )
             if (route != LuluVirtualTextInputPolicy.VisualInputRoute.WAIT)
                 return VisualInputFocus(route, matchedEditor)
@@ -2333,6 +2335,7 @@ class LuluAccessibilityService : AccessibilityService() {
             authorized: () -> Boolean,
             searchOnly: Boolean = false,
             beforeSearchSubmit: (suspend () -> Boolean)? = null,
+            chatOnly: Boolean = false,
         ): JSONObject {
             fun result(code: String, attempted: Boolean = false, dispatched: Boolean = false,
                 verified: Boolean = false, submitted: Boolean = false,
@@ -2384,6 +2387,8 @@ class LuluAccessibilityService : AccessibilityService() {
                 (editor.imeOptions and EditorInfo.IME_MASK_ACTION != EditorInfo.IME_ACTION_SEARCH ||
                     editor.actionId !in setOf(0, EditorInfo.IME_ACTION_SEARCH)))
                 return result("input_connection_search_editor_unverified")
+            if (chatOnly && editor.imeOptions and EditorInfo.IME_MASK_ACTION == EditorInfo.IME_ACTION_SEARCH)
+                return result("input_connection_chat_editor_unverified")
             val connection = method.currentInputConnection ?: return result("input_connection_unavailable")
             fun sameEditor() = targetStillOwned() && method.currentInputStarted &&
                 method.currentInputEditorInfo === editor

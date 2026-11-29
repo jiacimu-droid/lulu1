@@ -20,6 +20,9 @@ internal object LuluVisualChatDraftPolicy {
     fun composerPointSafe(x: Int, y: Int): Boolean =
         x in 120..780 && y >= 480 && LuluVirtualTextInputPolicy.inputPointSafe(x, y, null)
 
+    fun nearComposerRow(y: Int, imeTop: Int?): Boolean =
+        if (imeTop == null) y in 815..990 else y in (imeTop - 85)..(imeTop - 9)
+
     private fun isTextHint(
         line: LuluVirtualChatTitleOcr.Line, width: Int, height: Int,
     ): Boolean {
@@ -39,8 +42,7 @@ internal object LuluVisualChatDraftPolicy {
             val b = line.bounds
             val x = (b.centerX * 1000L / width).toInt()
             val y = (b.centerY * 1000L / height).toInt()
-            val nearFooter = if (imeTop == null) y >= 815 else y in (imeTop - 85)..(imeTop - 9)
-            ComposerPoint(x, y).takeIf { nearFooter && composerPointSafe(x, y) }
+            ComposerPoint(x, y).takeIf { nearComposerRow(y, imeTop) && composerPointSafe(x, y) }
         }.singleOrNull()
     }
 
@@ -50,8 +52,9 @@ internal object LuluVisualChatDraftPolicy {
     fun textComposerHintY(
         lines: List<LuluVirtualChatTitleOcr.Line>, width: Int, height: Int,
         x: Int, y: Int, afterTap: Boolean, allowUnmovedAfterTap: Boolean = false,
+        imeBefore: Int? = null, imeAfter: Int? = null,
     ): Int? {
-        if (width <= 0 || height <= 0 || y !in 815..990 || !composerPointSafe(x, y)) return null
+        if (width <= 0 || height <= 0 || !nearComposerRow(y, imeBefore) || !composerPointSafe(x, y)) return null
         val tapX = width * x / 1000
         return lines.mapNotNull { line ->
             val b = line.bounds
@@ -59,8 +62,12 @@ internal object LuluVisualChatDraftPolicy {
                 kotlin.math.abs(b.centerX - tapX) > width / 3) return@mapNotNull null
             val row = (b.centerY * 1000L / height).toInt()
             val nearOriginal = kotlin.math.abs(row - y) <= 32
-            row.takeIf { (!afterTap && nearOriginal) ||
-                (afterTap && (it in 480..(y - 55) || (allowUnmovedAfterTap && nearOriginal))) }
+            row.takeIf {
+                if (!afterTap) nearOriginal
+                else if (imeAfter != null) nearComposerRow(it, imeAfter) &&
+                    (imeBefore == null || nearOriginal)
+                else it in 480..(y - 55) || (allowUnmovedAfterTap && nearOriginal)
+            }
         }.singleOrNull()
     }
 
@@ -134,14 +141,21 @@ internal object LuluVisualChatDraftPolicy {
         imeTopY: Int?, composerY: Int?,
         observedComposerY: Int? = null,
     ): LuluVirtualChatTitleOcr.Line? {
+        val keyboardBoundary = imeTopY?.takeIf { it in 1 until height }
+            ?.let { (it * 1000L / height).toInt() }
         val footerY = if (imeTopY == null) observedComposerY?.takeIf { it in 480..990 }
-            ?: composerY?.takeIf { it in 815..990 } ?: return null else null
+            ?: composerY?.takeIf { it in 815..990 } ?: return null
+            else observedComposerY ?: composerY?.takeIf {
+                keyboardBoundary != null && nearComposerRow(it, keyboardBoundary)
+            }
         val send = sendLabel(lines, width, height, imeTopY ?: height, footerY) ?: return null
         val b = send.bounds
+        if (keyboardBoundary != null && !nearComposerRow(
+                (b.centerY * 1000L / height).toInt(), keyboardBoundary)) return null
         // Text from the actual input area is to the LEFT of the send button
         // and close to its row, even when the keyboard resized the app.
-        val above = if (footerY == null) height * 19 / 100 else height * 3 / 100
-        val below = if (footerY == null) height * 5 / 100 else height * 2 / 100
+        val above = if (imeTopY != null) height * 19 / 100 else height * 3 / 100
+        val below = if (imeTopY != null) height * 5 / 100 else height * 2 / 100
         val draft = lines.filter { line ->
             val r = line.bounds
             line !== send && r.centerX in (width * 8 / 100)..(width * 82 / 100) &&
