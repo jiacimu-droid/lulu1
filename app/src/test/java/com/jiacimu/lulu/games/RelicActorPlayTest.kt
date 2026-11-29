@@ -168,8 +168,22 @@ class RelicActorPlayTest {
         assertFalse(RelicEscapeRules.allyReadyToExtract(one, one.allies.single()))
         assertTrue(GameCoopPacing.relicHasPlan(one))
         val premature = RelicEscapeRules.act(board, "wait", autonomousIds = setOf("alice"))
-        assertEquals(listOf(loot), premature.lost)
+        assertTrue(premature.playerEscaped)
+        assertEquals(RelicPhase.EXTRACT,premature.phase)
+        assertTrue(premature.lost.isEmpty())
         assertTrue(premature.secured.isEmpty())
+        assertEquals(premature.hero,RelicEscapeRules.act(premature,"move",3,2).hero)
+        val resumed = RelicRun.read(premature.json())!!
+        assertTrue(resumed.playerEscaped)
+        val latePlan = RelicActorPlay.apply(resumed,"alice",
+            IslandActorChoice("plan_exit","",autonomousRelicStep=true))!!
+        val lateArrival = (1..4).fold(latePlan) { current,_ ->
+            RelicEscapeRules.act(current,"companion_tick",autonomousIds=setOf("alice"))
+        }
+        assertEquals(RelicPhase.SUCCESS,lateArrival.phase)
+        assertTrue("alice" in lateArrival.escapedAllies)
+        assertEquals(listOf(loot),lateArrival.secured)
+        assertTrue(lateArrival.lost.isEmpty())
 
         val ready = RelicEscapeRules.act(one, "companion_tick", autonomousIds = setOf("alice"))
         assertEquals(4, ready.allies.single().x)
