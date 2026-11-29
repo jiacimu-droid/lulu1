@@ -212,6 +212,11 @@ fun CharacterSettingsScreenV2(
                     })
             }
 
+            if (section == 1) item("persona-self-revision-history") {
+                CharacterV2Card {
+                    CharacterDevelopmentSettings(characterId, showControls = false, personaOnly = true)
+                }
+            }
             if (section == 1) item {
                 CharacterV2Card {
                     Text("人格与表达", fontWeight = FontWeight.Bold, fontSize = 19.sp)
