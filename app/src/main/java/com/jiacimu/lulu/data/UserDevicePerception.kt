@@ -98,8 +98,10 @@ internal object UserDevicePerception {
         val placeCheck = when (place?.status) {
             PersonalPlace.Status.Matched -> " · 已识别常用地点"
             PersonalPlace.Status.Outside -> " · 在常用地点范围外"
-            PersonalPlace.Status.Uncertain -> " · 常用地点待确认"
-            else -> ""
+            PersonalPlace.Status.Uncertain -> if (place.candidateName != null)
+                " · 有唯一可能常用地点，尚未确认" else " · 常用地点待确认"
+            PersonalPlace.Status.NoFix -> " · 已保存常用地点，暂无有效定位"
+            null -> if (locationAllowedNow) " · 未读取到已保存的常用地点" else ""
         }
         recordLocationCheck(characterId, LocationReadCheck(observedNow, validLocation?.time, outcome + placeCheck))
         appendLine("用户设备位置：${if (locationAllowedNow) locationText else "未授权"}")
