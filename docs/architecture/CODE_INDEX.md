@@ -1,15 +1,15 @@
 # Lulu1 代码索引
 
-- 基准提交：`ea6d649caffe97ad9de7c3e93cf0e6fd903c8cee`
+- 基准提交：`917be081bfb7ae316a9bb086fa7ca9c6dd58836b`
 - 分支：`main`
-- 已索引文件：1536
-- 已索引代码/文本行：335314
-- 已发现符号：5039
+- 已索引文件：1546
+- 已索引代码/文本行：335784
+- 已发现符号：5048
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
 | `app/build.gradle.kts` | 243 | 0 |
-| `app/src/main/AndroidManifest.xml` | 247 | 0 |
+| `app/src/main/AndroidManifest.xml` | 307 | 0 |
 | `app/src/main/assets/live2d/bootstrap.js` | 33 | 0 |
 | `app/src/main/assets/live2d/stage.html` | 17 | 0 |
 | `app/src/main/assets/stickers/cats.json` | 1 | 0 |
@@ -176,7 +176,7 @@
 | `app/src/main/java/com/jiacimu/lulu/LuluStrictModeSettingsScreen.kt` | 144 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluStyledDropdownCompat.kt` | 98 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetConfigActivity.kt` | 105 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt` | 338 | 13 |
+| `app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt` | 421 | 20 |
 | `app/src/main/java/com/jiacimu/lulu/LuluUpdateNotesDialog.kt` | 38 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/LuluUsageLockSettingsSection.kt` | 15 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluVisionSettingsScreen.kt` | 121 | 1 |
@@ -840,7 +840,7 @@
 | `app/src/main/java/com/jiacimu/lulu/system/CommitmentAlarmService.kt` | 106 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/system/Live2DPhoneMotionRepair.kt` | 78 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityEventBudget.kt` | 32 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt` | 2823 | 87 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt` | 2879 | 88 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAlarmSystem.kt` | 317 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt` | 370 | 11 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluAppLockAttempt.kt` | 39 | 4 |
@@ -851,7 +851,7 @@
 | `app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneContinuation.kt` | 1019 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneNotice.kt` | 108 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhonePreviewGate.kt` | 39 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt` | 3003 | 17 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt` | 3072 | 17 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluDeviceToolBridge.kt` | 2383 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluForegroundPhoneSession.kt` | 433 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluInstalledAppResolver.kt` | 64 | 5 |
@@ -893,11 +893,11 @@
 | `app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNoFramePolicy.kt` | 29 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluVirtualScrollOutcome.kt` | 39 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluVirtualSearchFieldPolicy.kt` | 37 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluVirtualTextInputPolicy.kt` | 88 | 9 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluVirtualTextInputPolicy.kt` | 91 | 10 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluVirtualTextReadbackOcr.kt` | 113 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluVirtualUiPolicy.kt` | 158 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluVirtualWindowPolicy.kt` | 51 | 7 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluVisualChatDraftPolicy.kt` | 155 | 9 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluVisualChatDraftPolicy.kt` | 157 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluVisualTargetFrame.kt` | 59 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluWeChatMomentsPolicy.kt` | 49 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluWirelessDebugging.kt` | 135 | 4 |
@@ -928,10 +928,15 @@
 | `app/src/main/res/drawable/ic_lulu.xml` | 12 | 0 |
 | `app/src/main/res/drawable/lulu_app_icon.xml` | 87 | 0 |
 | `app/src/main/res/drawable/lulu_app_icon_foreground.xml` | 21 | 0 |
+| `app/src/main/res/drawable/lulu_system_widget_avatar.xml` | 3 | 0 |
 | `app/src/main/res/drawable/lulu_system_widget_dark.xml` | 7 | 0 |
+| `app/src/main/res/drawable/lulu_system_widget_edit.xml` | 5 | 0 |
 | `app/src/main/res/drawable/lulu_system_widget_lavender.xml` | 7 | 0 |
 | `app/src/main/res/drawable/lulu_system_widget_light.xml` | 7 | 0 |
-| `app/src/main/res/layout/lulu_system_widget.xml` | 40 | 0 |
+| `app/src/main/res/layout/lulu_system_widget.xml` | 29 | 0 |
+| `app/src/main/res/layout/lulu_system_widget_large.xml` | 29 | 0 |
+| `app/src/main/res/layout/lulu_system_widget_tall.xml` | 29 | 0 |
+| `app/src/main/res/layout/lulu_system_widget_wide.xml` | 29 | 0 |
 | `app/src/main/res/mipmap-anydpi/ic_lulu_app.xml` | 11 | 0 |
 | `app/src/main/res/mipmap-anydpi-v26/ic_lulu_app.xml` | 6 | 0 |
 | `app/src/main/res/values/lulu_icon_colors.xml` | 5 | 0 |
@@ -940,6 +945,11 @@
 | `app/src/main/res/xml/lulu_accessibility_service.xml` | 12 | 0 |
 | `app/src/main/res/xml/lulu_mcp_network_security_config.xml` | 10 | 0 |
 | `app/src/main/res/xml/lulu_system_widget_info.xml` | 17 | 0 |
+| `app/src/main/res/xml/lulu_system_widget_info_large.xml` | 17 | 0 |
+| `app/src/main/res/xml/lulu_system_widget_info_medium.xml` | 17 | 0 |
+| `app/src/main/res/xml/lulu_system_widget_info_square.xml` | 17 | 0 |
+| `app/src/main/res/xml/lulu_system_widget_info_tall.xml` | 17 | 0 |
+| `app/src/main/res/xml/lulu_system_widget_info_wide.xml` | 17 | 0 |
 | `app/src/test/java/com/jiacimu/lulu/AvatarPcmAvailabilityTest.kt` | 25 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/BundledCuteStickerCatalogTest.kt` | 42 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/CallAudioRecoveryPolicyTest.kt` | 16 | 1 |
@@ -1006,7 +1016,7 @@
 | `app/src/test/java/com/jiacimu/lulu/LuluDesktopWidgetTest.kt` | 148 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/LuluFirstRunAgreementTest.kt` | 30 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/LuluOnboardingGuideContentTest.kt` | 204 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/LuluSystemWidgetProjectionTest.kt` | 35 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/LuluSystemWidgetProjectionTest.kt` | 44 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/LuluVoiceCallReplyActivityTest.kt` | 29 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/LuluWidgetLiveIntegrationTest.kt` | 201 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/MeetingPhysicalStateReducerTest.kt` | 85 | 1 |
@@ -1498,7 +1508,7 @@
 | `app/src/test/java/com/jiacimu/lulu/system/LuluVirtualA11yTraversalTest.kt` | 85 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/system/LuluVirtualAccessibilityInputTest.kt` | 79 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/system/LuluVirtualChatSendPolicyTest.kt` | 292 | 9 |
-| `app/src/test/java/com/jiacimu/lulu/system/LuluVirtualChatTitleOcrTest.kt` | 101 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/system/LuluVirtualChatTitleOcrTest.kt` | 112 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/system/LuluVirtualCommentPolicyTest.kt` | 75 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/system/LuluVirtualFrameSafetyTest.kt` | 21 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/system/LuluVirtualHumanGateTest.kt` | 46 | 1 |
@@ -1507,7 +1517,7 @@
 | `app/src/test/java/com/jiacimu/lulu/system/LuluVirtualScrollOutcomeTest.kt` | 51 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/system/LuluVirtualSearchFieldPolicyTest.kt` | 66 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/system/LuluVirtualSocialActionsTest.kt` | 126 | 2 |
-| `app/src/test/java/com/jiacimu/lulu/system/LuluVirtualTextInputPolicyTest.kt` | 211 | 3 |
+| `app/src/test/java/com/jiacimu/lulu/system/LuluVirtualTextInputPolicyTest.kt` | 219 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/system/LuluVirtualUiPolicyTest.kt` | 111 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/system/LuluVirtualWindowPolicyTest.kt` | 84 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/system/LuluVisualChatDraftPolicyTest.kt` | 192 | 2 |
