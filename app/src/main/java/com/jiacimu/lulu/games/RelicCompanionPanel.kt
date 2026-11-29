@@ -32,6 +32,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlin.coroutines.coroutineContext
@@ -57,7 +59,6 @@ internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = fals
         prefs.registerOnSharedPreferenceChangeListener(listener)
         onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
-    var busy by remember { mutableStateOf(false) }
     var line by remember(run.id) { mutableStateOf("") }
     var failure by remember(run.id) { mutableStateOf("") }
     var expanded by rememberSaveable(run.id){mutableStateOf(false)}
@@ -66,7 +67,10 @@ internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = fals
     val speaker = rememberIslandCompanionVoice { failure = it }
     var speakerSpeaking by remember(run.id) { mutableStateOf(false) }
     var inbox by rememberSaveable(run.id,stateSaver=relicInboxSaver) { mutableStateOf(IslandTeamInbox()) }
-    var speechVersion by remember { mutableIntStateOf(0) }
+    var speechVersion by remember(run.id) { mutableIntStateOf(0) }
+    var latestOwnerWords by remember(run.id) { mutableStateOf("") }
+    val dialogueSignals = remember(run.id) { Channel<Unit>(Channel.CONFLATED) }
+    val proactiveSpeech = remember(run.id) { mutableSetOf<String>() }
     fun send(raw:String, fromSpeech:Boolean=false) {
         val message=raw.trim()
         if(message.isBlank())return
@@ -75,7 +79,9 @@ internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = fals
         GameTeamConversationTimeline.recordOwner(
             context, "relic_escape", run.id, run.allies.map { it.id }, message, fromSpeech,
         )
+        latestOwnerWords = message
         speechVersion++
+        dialogueSignals.trySend(Unit)
     }
     val mic = rememberGameSpeechInput { send(it, fromSpeech = true) }
     val (openMic, toggleOpenMic) = rememberIslandGameOpenMic { spoken ->
@@ -100,173 +106,159 @@ internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = fals
     val latestPulse by rememberUpdatedState(onTeamPulse)
     val latestInbox by rememberUpdatedState(inbox)
     val latestSpeech by rememberUpdatedState(speechVersion)
-    val latestTraveling by rememberUpdatedState(continuousTravel)
-    var notifiedSpeech by remember(run.id) { mutableIntStateOf(0) }
-    val signals = remember(run.id) { Channel<Unit>(Channel.CONFLATED) }
-    var lastTeamPulseTurn by remember(run.id) { mutableIntStateOf(-1) }
-    var lastHeldDecisionTurn by remember(run.id) { mutableIntStateOf(run.turns) }
-    var lastNearbyWindup by remember(run.id) { mutableStateOf(false) }
-    var threatAlertVersion by remember(run.id) { mutableIntStateOf(0) }
-    var lastNotifiedThreat by remember(run.id) { mutableIntStateOf(0) }
-    val latestThreatAlert by rememberUpdatedState(threatAlertVersion)
-    var lastTeamPulseFinished by remember(run.id) {
-        mutableStateOf<Set<String>>(emptySet())
-    }
+    val ownerWords by rememberUpdatedState(latestOwnerWords)
     val members = run.allies.map { it.id }
+    val livePhases = setOf(RelicPhase.EXPLORE, RelicPhase.EXTRACT, RelicPhase.DOWNED)
     LaunchedEffect(voice) { speaker.setEnabled(voice) }
-    // The relic teammate executes its already chosen route in parallel with
-    // player movement, speech and model inference. Threat/phase/rule checks
-    // still apply; no model request is made for each physical step.
+
+    // Physical route execution has its own clock, independent of both models.
     LaunchedEffect(run.id, members) {
         while (isActive) {
-            delay(650L) // Physical execution only; never an extra model call.
+            delay(650L)
             val now = currentRun()
-            if (now.id != run.id) break
-            if (!GameCoopPacing.canTick(
-                    hasPlan = GameCoopPacing.relicTickActors(now).isNotEmpty(),
-                    isForeground = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED),
-                    navigating = false,
-                    thinking = false,
-                    playerSpeaking = false,
-                    // The actor filter above pauses errands but keeps a chosen
-                    // fight/rescue route active even while enemies are nearby.
-                    nearbyThreat = false,
-                )) continue
-            val after = latestPulse(now.id)
-            if (after != null && after.id == now.id && after.teamSteps > now.teamSteps) {
-                lastTeamPulseTurn = after.logicalStep
-                lastTeamPulseFinished = now.coopPlans.keys - after.coopPlans.keys
-            }
+            if (now.id != run.id || now.phase !in livePhases) break
+            if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) &&
+                GameCoopPacing.relicTickActors(now).isNotEmpty()) latestPulse(now.id)
         }
     }
-    // Moving on a held joystick may create many local movement turns.
-    // Do not charge a fresh companion decision for every tile of one gesture.
-    // Explicit player messages still wake the real role while traveling.
-    LaunchedEffect(run.id,run.turns,run.teamSteps,speechVersion,continuousTravel) {
-        val windup = GameCoopPacing.relicImmediateThreat(run)
-        if (windup && !lastNearbyWindup) threatAlertVersion++
-        lastNearbyWindup = windup
-        if (!continuousTravel || speechVersion > notifiedSpeech ||
-            threatAlertVersion > lastNotifiedThreat ||
-            GameCoopPacing.relicHeldDecisionDue(run,lastHeldDecisionTurn)) {
-            notifiedSpeech = speechVersion
-            lastNotifiedThreat = threatAlertVersion
-            signals.trySend(Unit)
-        }
-    }
-    LaunchedEffect(run.id,members) {
-        var requestedTurn = -1
-        var requestedSpeech = 0
-        var requestedThreat = 0
-        for (signal in signals) {
-            if (currentRun().phase !in setOf(RelicPhase.EXPLORE,RelicPhase.EXTRACT,RelicPhase.DOWNED)) continue
-            val turn = currentRun().logicalStep
-            val version = latestSpeech
-            val alertVersion = latestThreatAlert
-            val urgentCombat = alertVersion > requestedThreat
-            if (latestTraveling && requestedSpeech == version && !urgentCombat &&
-                !GameCoopPacing.relicHeldDecisionDue(currentRun(),lastHeldDecisionTurn)) continue
-            if (requestedTurn == turn && requestedSpeech == version &&
-                !urgentCombat) continue
-            val unread = latestInbox
-            requestedTurn = turn
-            requestedSpeech = version
-            requestedThreat = alertVersion
-            if (latestTraveling) lastHeldDecisionTurn = turn
-            busy = true
-            failure = ""
-            try {
-                for (id in members) {
+
+    // Each role has an independent tactical lane, including when the player
+    // stands still. No full dialogue request can suspend these coroutines.
+    LaunchedEffect(run.id, members) {
+        coroutineScope {
+            for (id in members) launch {
+                var lastTurn = -1
+                var lastSpeech = -1
+                var lastThreat = false
+                var nextAt = 0L
+                var nextProactiveSpeech = 0L
+                while (isActive) {
+                    delay(250L)
                     val snapshot = currentRun()
-                    if (snapshot.allies.none { it.id == id && it.hp > 0 }) continue
-                    val message=unread.forRole(id).joinToString("\n")
-                    val urgentDown=snapshot.events.any {
-                        it.who=="player" && it.action=="down" && it.turn==snapshot.turns
-                    }
-                    if (!GameCoopPacing.mayReplanAfterTick(
-                            snapshot.logicalStep, lastTeamPulseTurn, id,
-                            lastTeamPulseFinished, message.isNotBlank())) continue
-                    val finishedOwnGoal = snapshot.logicalStep == lastTeamPulseTurn &&
-                        id in lastTeamPulseFinished
-                    if (message.isBlank() &&
-                        (RelicActorPlay.acted(snapshot,id) || id in snapshot.coopPlans) &&
-                        !urgentDown && !finishedOwnGoal && !urgentCombat) continue
-                    val tactic = RelicActorPlay.decideTactics(context, snapshot, id, message)
-                    val result = runCatching {
-                        if (tactic != null) Result.success(tactic.action)
-                        else RelicActorPlay.decide(snapshot,id,message)
-                    }
-                        .getOrElse { if(it is CancellationException)throw it else Result.failure(it) }
+                    if (snapshot.id != run.id || snapshot.phase !in livePhases) break
+                    if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) ||
+                        snapshot.allies.none { it.id == id && it.hp > 0 }) continue
+                    val now = android.os.SystemClock.elapsedRealtime()
+                    val version = latestSpeech
+                    val newSpeech = version != lastSpeech && version > 0
+                    val threat = GameCoopPacing.relicImmediateThreat(snapshot) ||
+                        snapshot.hero.hp <= 0
+                    val newThreat = threat && !lastThreat
+                    val hasPlan = id in snapshot.coopPlans
+                    if (now < nextAt && !newSpeech && !newThreat) continue
+                    if (hasPlan && !newSpeech && !newThreat) continue
+                    val useDecision = com.jiacimu.lulu.ai.ToolDecision.enabled(context) &&
+                        com.jiacimu.lulu.ai.ToolDecision.availableConfigurations(
+                            com.jiacimu.lulu.ai.LuluAiServices.connectionStore.library.value
+                        ).any { it.id == com.jiacimu.lulu.ai.ToolDecision.configurationId(context) }
+                    // Legacy installations keep event-driven fallback rather
+                    // than making full-context calls on a high-frequency clock.
+                    if (!useDecision && snapshot.logicalStep == lastTurn &&
+                        !newSpeech && !newThreat) continue
+                    lastTurn = snapshot.logicalStep
+                    lastSpeech = version
+                    lastThreat = threat
+                    val heard = if (newSpeech) ownerWords else ""
+                    val tactic = RelicActorPlay.decideTactics(context, snapshot, id, heard)
                     coroutineContext.ensureActive()
-                    val choice = result.getOrNull()
-                    if (choice == null) {
-                        failure = result.exceptionOrNull()?.message ?: "伙伴决定未完成"
+                    val current = currentRun()
+                    if (current.id != snapshot.id || current.phase !in livePhases) break
+                    if (tactic == null && useDecision) {
+                        // Do not turn a failed fast request into a train of
+                        // expensive full-memory requests; retry on a bounded clock.
+                        nextAt = android.os.SystemClock.elapsedRealtime() + 6000L
+                        failure = "战术 Decision 暂不可用，正在保留已有行动"
                         continue
                     }
-                    if (currentRun().id != snapshot.id || currentRun().phase !in
-                        setOf(RelicPhase.EXPLORE,RelicPhase.EXTRACT,RelicPhase.DOWNED)) break
-                    val alreadyActed = RelicActorPlay.acted(currentRun(),id)
-                    val legal = RelicActorPlay.options(currentRun(),id).any { it.id == choice.actionId }
-                    val canApply = legal && (!alreadyActed || choice.actionId.startsWith("reserve:") ||
-                        choice.actionId=="stop_travel" || choice.actionId.startsWith("plan_"))
-                    val applied = canApply && (tactic == null || choice.actionId != "none") &&
-                        latestChoice(id,choice)
-                    if (!legal && choice.actionId != "none") {
-                        failure = "局势已变化，伙伴选择的操作未执行"
-                    } else if (canApply && !applied && (tactic == null || choice.actionId != "none")) {
-                        failure = "伙伴行动未能保存，请在行囊中查看错误"
-                    }
-                    if (applied && choice.actionId != "none") {
-                        val appliedRun = currentRun()
-                        val actual = appliedRun.events.lastOrNull {
-                            it.who == id && it.action == "decision" && it.turn >= snapshot.turns
-                        }?.text
-                        GameTeamConversationTimeline.recordEngineAcceptedAction(
-                            context, "relic_escape", snapshot.id, id, snapshot.turns,
-                            choice.actionId,
-                            actual?.takeIf(String::isNotBlank)
-                                ?: "游戏规则已接受 ${choice.actionId}；持续计划仍待实际推进",
-                        )
-                    }
-                    // Tactical actions are already applied (or rejected by the
-                    // live rules). Only natural conversation uses the full actor.
-                    // A slow utterance must not postpone or repeat the action.
-                    val spoken = if (tactic == null) choice else if (tactic.speak) {
-                        val scene = currentRun()
-                        val reply = RelicActorPlay.decide(scene,id,message,dialogueOnly=true)
-                        coroutineContext.ensureActive()
-                        if (currentRun().id != scene.id || currentRun().phase !in
-                            setOf(RelicPhase.EXPLORE,RelicPhase.EXTRACT,RelicPhase.DOWNED)) break
-                        val answer = reply.getOrNull()
+                    val choice = if (tactic != null) tactic.action else {
+                        val result = RelicActorPlay.decide(snapshot,id,heard,tacticalOnly=true)
+                        val answer = result.getOrNull()
                         if (answer == null) {
-                            failure = reply.exceptionOrNull()?.message ?: "伙伴语音回复未完成"
+                            failure = result.exceptionOrNull()?.message ?: "伙伴战术决定未完成"
+                            nextAt = android.os.SystemClock.elapsedRealtime() + 6000L
                             continue
                         }
                         answer
-                    } else null
-                    if (spoken == null) continue
-                    spoken.modelReply?.let { reply ->
-                        com.jiacimu.lulu.data.CharacterObservedMoment.recordScene(
-                            id, reply, "迷雾摸金", snapshot.id,
-                            turnKey = "${snapshot.logicalStep}:${message.hashCode()}",
-                            observation = "角色处在同一场遗迹探险，第${snapshot.turns}回合；" +
-                                "当前玩家体力 ${snapshot.hero.hp}，队伍持有${snapshot.carried.size}件战利品。" +
-                                message.takeIf(String::isNotBlank)?.let { "玩家说：${it.take(220)}" }.orEmpty(),
-                            outward = spoken.speech,
-                        )
                     }
-                    if(message.isNotBlank())inbox=inbox.acknowledge(id,unread.messages.size)
-                    val name = MigratedDomainStores.characters.get(id).displayName
-                    if (spoken.speech.isNotBlank()) {
-                        line = name + "：" + spoken.speech
-                        GameTeamConversationTimeline.recordCompanion(
-                            context, "relic_escape", snapshot.id, members, id, spoken.speech,
+                    coroutineContext.ensureActive()
+                    val live = currentRun()
+                    if (live.id != snapshot.id || live.phase !in livePhases) break
+                    val fresh = if (choice.autonomousRelicStep)
+                        live.copy(teamSteps = live.teamSteps + 1) else live
+                    val legal = RelicActorPlay.options(fresh,id).any { it.id == choice.actionId }
+                    val applied = choice.actionId != "none" && legal && latestChoice(id,choice)
+                    if (applied) {
+                        val after = currentRun()
+                        val actual = after.events.lastOrNull {
+                            it.who == id && it.action == "decision"
+                        }?.text
+                        GameTeamConversationTimeline.recordEngineAcceptedAction(
+                            context, "relic_escape", snapshot.id, id, after.logicalStep,
+                            choice.actionId, actual?.takeIf(String::isNotBlank)
+                                ?: "游戏规则已接受 ${choice.actionId}；持续计划仍待实际推进",
                         )
-                        speaker.enqueue(id,spoken.speech)
+                        failure = ""
+                    } else if (choice.actionId != "none") {
+                        failure = "局势已变化，伙伴将重新判断"
+                    }
+                    val finished = android.os.SystemClock.elapsedRealtime()
+                    nextAt = finished + if (applied) 1200L else 4000L
+                    // User speech is dispatched directly by send(), not by
+                    // tactical inference. Only voluntary speech uses this cue.
+                    if (tactic?.speak == true && heard.isBlank() && finished >= nextProactiveSpeech) {
+                        nextProactiveSpeech = finished + 15000L
+                        proactiveSpeech.add(id)
+                        dialogueSignals.trySend(Unit)
                     }
                 }
-                inbox=inbox.compact(members)
-            } finally { busy = false }
+            }
+        }
+    }
+
+    // Full identity, memory and private moment are preserved here. Messages
+    // are acknowledged only after this independent dialogue lane completes.
+    LaunchedEffect(run.id,members) {
+        if (latestInbox.messages.isNotEmpty()) dialogueSignals.trySend(Unit)
+        for (signal in dialogueSignals) {
+            if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) continue
+            val unread = inbox
+            for (id in members) {
+                val scene = currentRun()
+                if (scene.id != run.id || scene.phase !in livePhases) break
+                if (scene.allies.none { it.id == id }) continue
+                val message = unread.forRole(id).joinToString("\n")
+                val voluntary = proactiveSpeech.remove(id)
+                if (message.isBlank() && !voluntary) continue
+                val result = RelicActorPlay.decide(scene,id,message,dialogueOnly=true)
+                coroutineContext.ensureActive()
+                val spoken = result.getOrNull()
+                if (spoken == null) {
+                    failure = result.exceptionOrNull()?.message ?: "伙伴语音回复未完成"
+                    continue
+                }
+                val live = currentRun()
+                if (live.id != scene.id || live.phase !in livePhases) break
+                spoken.modelReply?.let { reply ->
+                    com.jiacimu.lulu.data.CharacterObservedMoment.recordScene(
+                        id, reply, "迷雾摸金", scene.id,
+                        turnKey = "dialogue:${scene.logicalStep}:${message.hashCode()}",
+                        observation = "角色处在同一场遗迹探险，第${scene.turns}回合；" +
+                            "当前玩家体力 ${scene.hero.hp}，队伍持有${scene.carried.size}件战利品。" +
+                            message.takeIf(String::isNotBlank)?.let { "玩家说：${it.take(220)}" }.orEmpty(),
+                        outward = spoken.speech,
+                    )
+                }
+                if (message.isNotBlank()) inbox = inbox.acknowledge(id,unread.messages.size)
+                if (spoken.speech.isNotBlank()) {
+                    val name = MigratedDomainStores.characters.get(id).displayName
+                    line = name + "：" + spoken.speech
+                    GameTeamConversationTimeline.recordCompanion(
+                        context, "relic_escape", scene.id, members, id, spoken.speech,
+                    )
+                    speaker.enqueue(id,spoken.speech)
+                }
+            }
+            inbox = inbox.compact(members)
         }
     }
     // Captions are presentation, not a blocking game menu. An already spoken line
