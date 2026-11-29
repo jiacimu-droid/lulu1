@@ -67,8 +67,8 @@ internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = fals
     val speaker = rememberIslandCompanionVoice { failure = it }
     var speakerSpeaking by remember(run.id) { mutableStateOf(false) }
     var inbox by rememberSaveable(run.id,stateSaver=relicInboxSaver) { mutableStateOf(IslandTeamInbox()) }
-    var speechVersion by remember(run.id) { mutableIntStateOf(0) }
-    var latestOwnerWords by remember(run.id) { mutableStateOf("") }
+    var speechVersion by remember(run.id) { mutableIntStateOf(if (inbox.messages.isEmpty()) 0 else 1) }
+    val speechHandoffs = remember(run.id) { mutableMapOf<String, RelicSpeechHandoff>() }
     val dialogueSignals = remember(run.id) { Channel<Unit>(Channel.CONFLATED) }
     val proactiveSpeech = remember(run.id) { mutableSetOf<String>() }
     fun send(raw:String, fromSpeech:Boolean=false) {
@@ -79,7 +79,6 @@ internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = fals
         GameTeamConversationTimeline.recordOwner(
             context, "relic_escape", run.id, run.allies.map { it.id }, message, fromSpeech,
         )
-        latestOwnerWords = message
         speechVersion++
         dialogueSignals.trySend(Unit)
     }
@@ -107,7 +106,6 @@ internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = fals
     val latestPulse by rememberUpdatedState(onTeamPulse)
     val latestInbox by rememberUpdatedState(inbox)
     val latestSpeech by rememberUpdatedState(speechVersion)
-    val ownerWords by rememberUpdatedState(latestOwnerWords)
     val members = run.allies.map { it.id }
     val livePhases = setOf(RelicPhase.EXPLORE, RelicPhase.EXTRACT, RelicPhase.DOWNED)
     LaunchedEffect(voice) { speaker.setEnabled(voice) }
@@ -165,17 +163,23 @@ internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = fals
                     lastTurn = snapshot.logicalStep
                     lastSpeech = version
                     lastThreat = threat
-                    val heard = if (newSpeech) ownerWords else ""
+                    val heard = if (newSpeech) inbox.forRole(id).joinToString("\n") else ""
                     val tactic = RelicActorPlay.decideTactics(context, snapshot, id, heard)
                     coroutineContext.ensureActive()
                     val current = currentRun()
                     if (current.id != snapshot.id || current.phase !in livePhases) break
                     if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) continue
+                    // A newer spoken request supersedes an in-flight tactical choice.
+                    if (speechVersion != version) continue
                     if (tactic == null && useDecision) {
                         // Do not turn a failed fast request into a train of
                         // expensive full-memory requests; retry on a bounded clock.
                         nextAt = android.os.SystemClock.elapsedRealtime() + 6000L
                         failure = "战术 Decision 暂不可用，正在保留已有行动"
+                        if (newSpeech) {
+                            speechHandoffs[id] = RelicSpeechHandoff(version, "none", false, null,
+                                "战术服务暂不可用，本次没有执行新的动作")
+                        }
                         continue
                     }
                     val choice = if (tactic != null) tactic.action else {
@@ -183,6 +187,8 @@ internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = fals
                         val answer = result.getOrNull()
                         if (answer == null) {
                             failure = result.exceptionOrNull()?.message ?: "伙伴战术决定未完成"
+                            if (newSpeech) speechHandoffs[id] = RelicSpeechHandoff(version,
+                                "none", false, null, "战术判断未完成，本次没有执行新动作")
                             nextAt = android.os.SystemClock.elapsedRealtime() + 6000L
                             continue
                         }
@@ -192,6 +198,7 @@ internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = fals
                     val live = currentRun()
                     if (live.id != snapshot.id || live.phase !in livePhases) break
                     if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) continue
+                    if (speechVersion != version) continue
                     val fresh = if (choice.autonomousRelicStep)
                         live.copy(teamSteps = live.teamSteps + 1) else live
                     val legal = RelicActorPlay.options(fresh,id).any { it.id == choice.actionId }
@@ -211,6 +218,18 @@ internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = fals
                         failure = "局势已变化，伙伴将重新判断"
                     }
                     val finished = android.os.SystemClock.elapsedRealtime()
+                    if (newSpeech) {
+                        val after = currentRun()
+                        val selectedPlan = after.coopPlans[id]
+                        val wait = selectedPlan != null &&
+                            ((applied && choice.actionId in setOf("plan_regroup","regroup",
+                                "plan_rescue","rush_rescue")) || tactic?.awaitArrival == true)
+                        speechHandoffs[id] = RelicSpeechHandoff(version, choice.actionId,
+                            applied, if (wait) selectedPlan else null, "")
+                        // Start the chosen route before waking full dialogue.
+                        if (applied && selectedPlan != null &&
+                            id in GameCoopPacing.relicTickActors(after)) latestPulse(after.id)
+                    }
                     nextAt = finished + if (applied) 1200L else 4000L
                     // User speech is dispatched directly by send(), not by
                     // tactical inference. Only voluntary speech uses this cue.
@@ -231,14 +250,47 @@ internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = fals
         for (signal in dialogueSignals) {
             if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) continue
             val unread = inbox
+            val batchVersion = speechVersion
             for (id in members) {
-                val scene = currentRun()
-                if (scene.id != run.id || scene.phase !in livePhases) break
-                if (scene.allies.none { it.id == id }) continue
+                val initial = currentRun()
+                if (initial.id != run.id || initial.phase !in livePhases) break
+                if (initial.allies.none { it.id == id }) continue
                 val message = unread.forRole(id).joinToString("\n")
                 val voluntary = proactiveSpeech.remove(id)
                 if (message.isBlank() && !voluntary) continue
-                val result = RelicActorPlay.decide(scene,id,message,dialogueOnly=true)
+                val version = batchVersion
+                if (speechVersion != version) {
+                    dialogueSignals.trySend(Unit)
+                    break
+                }
+                var handoff = ""
+                if (message.isNotBlank()) {
+                    val deadline = android.os.SystemClock.elapsedRealtime() + 20000L
+                    while (isActive) {
+                        val board = visibleRun
+                        if (board.id != run.id || board.phase !in livePhases ||
+                            speechVersion != version) break
+                        val receipt = speechHandoffs[id]?.takeIf { it.version == version }
+                        val expired = android.os.SystemClock.elapsedRealtime() >= deadline
+                        if (receipt != null && (!receipt.isMoving(board,id) || expired)) {
+                            handoff = receipt.describe(board,id)
+                            break
+                        }
+                        if (expired || board.allies.none { it.id == id && it.hp > 0 }) {
+                            handoff = "尚无确认的新动作回执，请按当前实际位置和状态交流"
+                            break
+                        }
+                        delay(100L)
+                    }
+                    if (speechVersion != version) {
+                        dialogueSignals.trySend(Unit)
+                        continue
+                    }
+                }
+                val scene = currentRun()
+                if (scene.id != run.id || scene.phase !in livePhases) break
+                val result = RelicActorPlay.decide(scene,id,message,dialogueOnly=true,
+                    actionHandoff=handoff)
                 coroutineContext.ensureActive()
                 val spoken = result.getOrNull()
                 if (spoken == null) {
@@ -408,3 +460,36 @@ internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = fals
 private val relicInboxSaver = Saver<IslandTeamInbox,String>(
     save={it.toJson()},restore={IslandTeamInbox.fromJson(it)},
 )
+
+/** Transient coordination only: the board remains the sole source of truth. */
+internal data class RelicSpeechHandoff(
+    val version: Int, val actionId: String, val applied: Boolean,
+    val plan: RelicCoopPlan?, val failure: String,
+) {
+    fun isMoving(s: RelicRun, id: String): Boolean {
+        val chosen = plan ?: return false
+        val live = s.coopPlans[id] ?: return false
+        val actor = s.allies.firstOrNull { it.id == id && it.hp > 0 } ?: return false
+        if (live.kind != chosen.kind || live.targetId != chosen.targetId ||
+            live.itemId != chosen.itemId) return false
+        if (chosen.kind == "regroup" &&
+            RelicEscapeRules.distance(actor.x,actor.y,s.hero.x,s.hero.y) <= 1) return false
+        return RelicCoopTravel.hasPendingStep(s, actor)
+    }
+
+    fun describe(s: RelicRun, id: String): String {
+        if (failure.isNotBlank()) return failure
+        val actor = s.allies.firstOrNull { it.id == id }
+        val distance = actor?.let { RelicEscapeRules.distance(it.x,it.y,s.hero.x,s.hero.y) }
+        val state = when {
+            actor == null || actor.hp <= 0 -> "角色目前无法继续行动"
+            plan?.kind == "regroup" && distance != null && distance <= 1 -> "实际已到达玩家身边"
+            isMoving(s,id) -> "行程仍在进行，不能称已经完成"
+            plan != null -> "原行程已结束或改变，是否完成以当前坐标、背包和事件为准"
+            applied -> "动作已被游戏规则接受，实际效果以最新事件为准"
+            actionId == "none" -> "没有选择新的动作，可以继续原计划或自然聊天"
+            else -> "动作没有执行成功，不能称已完成"
+        }
+        return "本次战术选择=$actionId；$state；当前与玩家距离=${distance ?: "未知"}"
+    }
+}
