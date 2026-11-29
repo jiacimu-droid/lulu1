@@ -20,6 +20,20 @@ class AndroidEnvironmentPerceptionTest {
         assertTrue(AndroidEnvironmentPerception.proximityLabel(5f, 5f).contains("未检测到近物"))
     }
 
+    @Test fun appRegisteredAlarmIsNotUserIntentOrAnotherRolesSchedule() {
+        val now = java.time.Instant.parse("2026-11-29T15:30:00Z")
+        val next = now.plusSeconds(480).toEpochMilli()
+        val app = "com.jiacimu.lulu"
+        val own = AndroidEnvironmentPerception.nextAlarmDescription(next, app, app, now)
+        assertTrue(own.contains("本应用注册"))
+        assertTrue(own.contains("不是用户自行设置"))
+        val external = AndroidEnvironmentPerception.nextAlarmDescription(next, "clock.app", app, now)
+        assertTrue(external.contains("其他应用"))
+        assertTrue(external.contains("不能确认是否由用户亲自设置"))
+        assertTrue(AndroidEnvironmentPerception.nextAlarmDescription(next, null, app, now).contains("来源未知"))
+        assertEquals("无可读记录", AndroidEnvironmentPerception.nextAlarmDescription(now.minusSeconds(1).toEpochMilli(), app, app, now))
+    }
+
     @Test fun calendarOnlyShowsExplicitlyPublicTitles() {
         assertFalse(AndroidEnvironmentPerception.calendarTitle("private title", CalendarContract.Events.ACCESS_PRIVATE).contains("private title"))
         assertFalse(AndroidEnvironmentPerception.calendarTitle("default title", CalendarContract.Events.ACCESS_DEFAULT).contains("default title"))

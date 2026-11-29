@@ -118,11 +118,20 @@ internal object CharacterStateHistory {
             // The reflection writer and the presence writer can persist
             // the SAME causal event a few seconds apart. Evidence identity,
             // not identical wall-clock timestamps, determines ownership.
-            val existing = rows.indexOfFirst { row ->
-                row.at == at || (evidenceId.isNotBlank() &&
+            val incomingVoice = change.optString("innerThought").trim()
+            val existing = rows.indices.filter { rowIndex ->
+                val row = rows[rowIndex]
+                val elapsed = kotlin.math.abs(java.time.Duration.between(row.at, at).toMillis())
+                val currentVoice = sourceVoice(row)
+                val compatibleVoice = incomingVoice.isBlank() || currentVoice.isBlank() ||
+                    incomingVoice == currentVoice || incomingVoice.startsWith(currentVoice) ||
+                    currentVoice.startsWith(incomingVoice)
+                // Same trigger is not the same authored turn. Never append a
+                // later independently authored monologue as an earlier idea.
+                compatibleVoice && (row.at == at ||
                     (evidenceId in row.evidenceIds || row.moment?.provenanceId == evidenceId) &&
-                    kotlin.math.abs(java.time.Duration.between(row.at, at).toMillis()) <= 60_000)
-            }
+                    elapsed <= 20_000)
+            }.minByOrNull { kotlin.math.abs(java.time.Duration.between(rows[it].at, at).toMillis()) } ?: -1
             if (existing >= 0) {
                 val row = rows[existing]
                 val voice = row.moment?.innerThought.orEmpty()
@@ -278,6 +287,12 @@ internal object CharacterStateHistory {
                 // remain independent even when they are close together.
                 val isSupportingProjection = sameExecutionWindow && overlap &&
                     (old.moment == null || row.moment == null) &&
+                    // A separately authored causal voice is not a supporting
+                    // thought, even when both turns refer to the same trigger.
+                    (old.authoredVoice.isBlank() && row.authoredVoice.isBlank() ||
+                        oldVoice.isBlank() || nextVoice.isBlank() ||
+                        oldVoice == nextVoice || oldVoice.startsWith(nextVoice) ||
+                        nextVoice.startsWith(oldVoice)) &&
                     // A tool receipt with no heart voice is a supporting
                     // projection. TWO independent authored causal voices are
                     // not, even if they reference the same triggering event.
@@ -285,7 +300,13 @@ internal object CharacterStateHistory {
                         oldVoice.isBlank() || nextVoice.isBlank())
                 // Two different inner voices about the same source are genuine
                 // changes, not duplicates. Do not merge merely by clock minute.
-                nearby && (sameVoice || sameFingerprint || isSupportingProjection)
+                val sameIdeas = old.moment?.momentReflection.orEmpty() == row.moment?.momentReflection.orEmpty()
+                // A causal fingerprint is shared provenance, not identity of
+                // independent thoughts. Do not accumulate successive idea lists.
+                val sameIndependentMoment = !independentMoments ||
+                    (oldVoice == nextVoice && sameIdeas)
+                nearby && sameIndependentMoment &&
+                    (sameVoice || (sameFingerprint && oldVoice == nextVoice) || isSupportingProjection)
             }
             if (same < 0) {
                 output += row
