@@ -46,7 +46,7 @@ internal object PersonalPlacesStore {
         if (places.any { it.id != id && it.name.equals(clean, ignoreCase = true) }) return "已经有同名地点"
         if (previous == null && places.size >= PersonalPlace.MAX_PLACES) return "常用地点已满"
         val place = if (fix == null) {
-            previous?.copy(name = clean, address = address?.let(PersonalPlace::cleanAddress) ?: previous.address,
+            previous?.copy(name = clean, address = address?.let { PersonalPlace.cleanAddress(it) } ?: previous.address,
                 addressSource = if (address == null) previous.addressSource else if (address.isBlank()) "" else "user") ?: return "还没有获取当前位置"
         } else {
             if (!LuluLocationProvider.preciseAllowed(context) || !LuluLocationProvider.systemEnabled(context) ||
