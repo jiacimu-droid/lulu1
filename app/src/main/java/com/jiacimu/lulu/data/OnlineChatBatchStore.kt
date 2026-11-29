@@ -22,6 +22,39 @@ internal object OnlineChatBatchStore {
 
     fun userBubbleVersion(characterId: String): Long = userBubbleVersions.value[characterId] ?: 0L
 
+    /** Manual wake/stop invalidates unexecuted choices without inventing a user message. */
+    @Synchronized fun interruptOwnerTurn(characterId: String) {
+        userBubbleVersions.value = userBubbleVersions.value +
+            (characterId to userBubbleVersion(characterId) + 1L)
+    }
+
+    /**
+     * Explicit owner wake, unlike a normal life pulse, bypasses the typing
+     * window and supersedes an old decision. Repeated taps before dispatch
+     * coalesce; no unread cursor or real chat bubble is changed.
+     */
+    @Synchronized fun manualWake(
+        context: Context, characterId: String, now: Long = System.currentTimeMillis(),
+    ): Batch {
+        val p = prefs(context)
+        val old = p.getLong("revision:$characterId", 0L)
+        if (p.contains("due:$characterId") &&
+            p.getLong("manualRevision:$characterId", -1L) == old &&
+            (characterId to old) !in reading) {
+            return Batch(old, p.getLong("due:$characterId", now))
+        }
+        val revision = old + 1L
+        composingUntil.remove(characterId)
+        check(p.edit().putLong("revision:$characterId", revision)
+            .putLong("due:$characterId", now)
+            .putLong("manualRevision:$characterId", revision)
+            .putBoolean("messageWindow:$characterId", false).commit()) {
+            "手动感知批次保存失败"
+        }
+        interruptOwnerTurn(characterId)
+        return Batch(revision, now)
+    }
+
     /** Only the still-unexecuted model request is interruptible here. */
     suspend fun <T> untilNextUserBubble(
         characterId: String, version: Long, request: suspend () -> T,
@@ -85,8 +118,7 @@ internal object OnlineChatBatchStore {
         context: Context, characterId: String, atMillis: Long = System.currentTimeMillis(),
     ): Batch {
         val batch = extendForUserBubble(context, characterId, atMillis)
-        userBubbleVersions.value = userBubbleVersions.value +
-            (characterId to userBubbleVersion(characterId) + 1L)
+        interruptOwnerTurn(characterId)
         return batch
     }
 

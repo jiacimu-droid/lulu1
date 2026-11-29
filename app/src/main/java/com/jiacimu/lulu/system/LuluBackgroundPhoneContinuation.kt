@@ -6,6 +6,7 @@ import com.jiacimu.lulu.ai.ModelConnection
 import com.jiacimu.lulu.ai.ModelUsage
 import com.jiacimu.lulu.data.ToolRouter
 import com.jiacimu.lulu.data.CompanionOnlineStore
+import com.jiacimu.lulu.data.OnlineChatBatchStore
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import org.json.JSONObject
@@ -336,7 +337,9 @@ internal object LuluBackgroundPhoneContinuation {
         }
         var image = initialImage
         val unreadAtStart = CompanionOnlineStore.unreadChatSnapshot(characterId).messageIds.toSet()
-        fun ownerHasNewInput(): Boolean = shouldYieldToOwner(
+        val ownerSignalAtStart = OnlineChatBatchStore.userBubbleVersion(characterId)
+        fun ownerHasNewInput(): Boolean = OnlineChatBatchStore.userBubbleVersion(characterId) != ownerSignalAtStart ||
+            shouldYieldToOwner(
             unreadAtStart, CompanionOnlineStore.unreadChatSnapshot(characterId).messageIds.toSet(),
             shouldYield(),
         )
@@ -513,7 +516,10 @@ internal object LuluBackgroundPhoneContinuation {
                     com.jiacimu.lulu.data.CharacterExperienceLearning.navigationHints(characterId,
                         readingReceipt.optString("packageName"), readingReceipt.optString("navigationPageKey"))
                 } else ""
-            val response = LuluAiServices.gateway.generate(
+            // Only cancel the unexecuted model choice; a dispatched device
+            // gesture still keeps its real receipt and is never replayed.
+            val response = (OnlineChatBatchStore.untilNextUserBubble(characterId, ownerSignalAtStart) {
+                LuluAiServices.gateway.generate(
                 characterId = characterId,
                 facts = buildString {
                     appendLine("原主人消息/行动来源：" + userText.take(1200))
@@ -593,7 +599,11 @@ internal object LuluBackgroundPhoneContinuation {
                 usage = ModelUsage.Chat,
                 imageDataUrls = listOfNotNull(image),
                 turnTraceId = requestId,
-            ).getOrElse {
+                )
+            } ?: return Outcome(
+                (history.toString() + "\n主人更新感知或停止：未派发下一步，已执行回执保留").takeLast(5_000),
+                image, false, count,
+            )).getOrElse {
                 history.appendLine("本次后续理解失败：" + it.message.orEmpty().take(150))
                 return Outcome(history.toString().takeLast(5_000), image, false, count)
             }

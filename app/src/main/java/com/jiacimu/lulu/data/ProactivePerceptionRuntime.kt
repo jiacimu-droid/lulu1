@@ -2687,6 +2687,7 @@ object ProactivePerceptionRuntime {
                 replyConversationIds = onlineUnread.conversationIds,
                 userText = onlineUnread.text,
                 acceptedOnlineRevision = onlineRevision,
+                acceptedTurnSignalVersion = initialModelBubbleVersion,
                 requestId = shadowRequestId,
                 connection = connection,
                 turnTraceId = turnTraceId,
@@ -3117,9 +3118,15 @@ object ProactivePerceptionRuntime {
         replyConversationIds: Set<String> = emptySet(),
         userText: String = "",
         acceptedOnlineRevision: Long? = null,
+        acceptedTurnSignalVersion: Long,
         turnTraceId: String = "",
         groupNoticeFollowUp: Boolean = false,
     ): ActionExecution {
+        fun ownerTurnSuperseded(): Boolean =
+            OnlineChatBatchStore.userBubbleVersion(character.characterId) != acceptedTurnSignalVersion ||
+                (acceptedOnlineRevision != null &&
+                    !OnlineChatBatchStore.isCurrent(appContext, character.characterId, acceptedOnlineRevision))
+        if (ownerTurnSuperseded()) return ActionExecution(false, "主人已更新感知请求或停止本轮，旧动作未执行")
         if (decision.action == Action.SILENT && (decision.sideActions?.length() ?: 0) == 0)
             return ActionExecution(false, "角色选择保持安静")
         // The character already authored an explicit action choice in this
@@ -3266,9 +3273,7 @@ object ProactivePerceptionRuntime {
             // permission to silently abandon the character's ongoing task.
             // The SAME character may choose read-only observe or ask for help;
             // LuluBackgroundPhoneContinuation blocks blind taps and input.
-            if (acceptedOnlineRevision != null &&
-                !OnlineChatBatchStore.isCurrent(appContext, character.characterId,
-                    acceptedOnlineRevision)) return "后续暂缓：用户有更新消息，需要本人重新选择"
+            if (ownerTurnSuperseded()) return "后续暂缓：主人已更新感知请求或停止，需要本人重新选择"
             val outcome = com.jiacimu.lulu.system.LuluBackgroundPhoneContinuation.continueFrom(
                 context = appContext, characterId = character.characterId,
                 connection = connection, title = character.displayName + "后台手机任务",
@@ -3282,6 +3287,7 @@ object ProactivePerceptionRuntime {
                 initialImage = frame,
                 userRequested = CharacterInitiativeRuntime.isExplicitUserToolRequest(
                     userText, "background_phone"),
+                shouldYield = ::ownerTurnSuperseded,
                 completionMode = activeResponsibility?.verificationMode
                     ?.takeIf { it in setOf("delivery", "link_delivery") },
                 commitmentTaskId = activeResponsibility?.id,
@@ -3384,10 +3390,7 @@ object ProactivePerceptionRuntime {
         // If a new bubble supersedes it during network IO, do not start
         // subsequent actions as though it had read the new request. The
         // regular unread-batch owner will decide again with both facts.
-        val supersededByNewMessage = {
-            acceptedOnlineRevision != null &&
-                !OnlineChatBatchStore.isCurrent(appContext, character.characterId, acceptedOnlineRevision)
-        }
+        val supersededByNewMessage = ::ownerTurnSuperseded
         val searchIncluded = awaitsReadReply(tool, args) ||
             (0 until (decision.sideActions?.length() ?: 0)).any { index ->
                 val step = decision.sideActions?.optJSONObject(index)
@@ -3560,6 +3563,7 @@ object ProactivePerceptionRuntime {
                     character.characterId,
                 )
                 val suggested = runCatching {
+                    OnlineChatBatchStore.untilNextUserBubble(character.characterId, acceptedTurnSignalVersion) {
                     LuluAiServices.gateway.generate(
                         characterId = character.characterId,
                         facts = "主人原始要求：${userText.take(900)}\n" +
@@ -3594,6 +3598,7 @@ object ProactivePerceptionRuntime {
                         imageDataUrls = listOfNotNull(lastImage),
                         turnTraceId = turnTraceId,
                     ).getOrThrow().text
+                    }
                 }.getOrNull()
                 val feedbackDecision = suggested?.let(ModelStructuredOutput::objectOrNull)
                 val feedbackText = feedbackDecision?.optString("text")?.trim().orEmpty()

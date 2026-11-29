@@ -25,6 +25,39 @@ class OnlineChatBatchStoreTest {
         OnlineChatBatchStore.cancel(app, role)
     }
 
+    @Test fun manualWakeBypassesQuietWindowAndDoesNotDuplicatePendingWake() {
+        val ordinary = OnlineChatBatchStore.onUserBubble(app, role, 100_000L)
+        val version = OnlineChatBatchStore.userBubbleVersion(role)
+        val manual = OnlineChatBatchStore.manualWake(app, role, 100_001L)
+        assertTrue(manual.revision > ordinary.revision)
+        assertEquals(100_001L, manual.dueAtMillis)
+        assertEquals(version + 1L, OnlineChatBatchStore.userBubbleVersion(role))
+        assertFalse(OnlineChatBatchStore.isCurrent(app, role, ordinary.revision))
+        assertEquals(manual, OnlineChatBatchStore.manualWake(app, role, 100_002L))
+        assertTrue(OnlineChatBatchStore.claim(app, role, manual.revision, 100_001L))
+        OnlineChatBatchStore.finish(app, role, manual.revision)
+        assertNull(OnlineChatBatchStore.pendingDueAt(app, role))
+    }
+
+    @Test fun explicitWakeOrStopInvalidatesOnlyThisRolesPendingModel(): Unit = runBlocking {
+        val version = OnlineChatBatchStore.userBubbleVersion(role)
+        val waiting = CompletableDeferred<Unit>()
+        val request = async {
+            OnlineChatBatchStore.untilNextUserBubble(role, version) {
+                waiting.complete(Unit)
+                awaitCancellation()
+            }
+        }
+        withTimeout(2_000L) {
+            waiting.await()
+            OnlineChatBatchStore.interruptOwnerTurn("$role-other")
+            yield()
+            assertFalse(request.isCompleted)
+            OnlineChatBatchStore.manualWake(app, role, 100_000L)
+            assertNull(request.await())
+        }
+    }
+
     @Test fun aNewBubbleInterruptsOnlyTheOwningRolesUnsentModelRequest(): Unit = runBlocking {
         val original = OnlineChatBatchStore.onUserBubble(app, role, 100_000L)
         val version = OnlineChatBatchStore.userBubbleVersion(role)
