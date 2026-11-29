@@ -217,7 +217,13 @@ internal fun CharacterLearningSettings(characterId: String, showControls: Boolea
     val revision by CharacterLearningAgenda.revisions.collectAsState()
     val timelineRevision by SharedExperienceTimeline.revisions.collectAsState()
     val learnedRevision by CharacterLearningLedger.revisions.collectAsState()
-    val budget = remember(characterId, revision, limit) { CharacterLearningAgenda.budget(characterId) }
+    val today by produceState(java.time.LocalDate.now(), characterId) {
+        while (true) {
+            value = java.time.LocalDate.now()
+            kotlinx.coroutines.delay(30_000L)
+        }
+    }
+    val budget = remember(characterId, revision, limit, today) { CharacterLearningAgenda.budget(characterId) }
     val goals = remember(characterId, revision, timelineRevision) {
         CharacterLearningAgenda.goals(characterId).filter { it.optString("status") != "dropped" }
     }
@@ -235,14 +241,16 @@ internal fun CharacterLearningSettings(characterId: String, showControls: Boolea
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (showControls) {
-        Text("自主研究额度", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text("专项学习额度", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text("仅限制专项学习的研究、理解、练习与复查；普通网页搜索和虚拟手机浏览不扣此额度。",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         var quotaOpen by remember(characterId) { mutableStateOf(false) }
         TextButton(onClick = { quotaOpen = !quotaOpen }) {
-            Text(if (quotaOpen) "收起研究调用额度" else "研究调用额度")
+            Text(if (quotaOpen) "收起额度设置" else "设置学习调用额度")
         }
         if (quotaOpen) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Text("每天最多 $limit 次研究操作", Modifier.weight(1f))
+                Text("每天最多 $limit 次专项学习", Modifier.weight(1f))
                 TextButton(enabled = limit > 0, onClick = {
                     limit--; prefs.edit().putInt("$characterId:learning_daily_limit", limit).commit()
                 }) { Text("−") }
@@ -250,7 +258,8 @@ internal fun CharacterLearningSettings(characterId: String, showControls: Boolea
                     limit++; prefs.edit().putInt("$characterId:learning_daily_limit", limit).commit()
                 }) { Text("+") }
             }
-            Text("今日已用 ${budget.used} 次", style = MaterialTheme.typography.bodySmall)
+            Text("今日专项学习已用 ${budget.used} 次 · 剩余 ${budget.remaining} 次",
+                style = MaterialTheme.typography.bodySmall)
         }
         }
         if (showControls && showHistory) HorizontalDivider()

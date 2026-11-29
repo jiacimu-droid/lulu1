@@ -11,9 +11,10 @@ import androidx.compose.ui.unit.sp
 import com.jiacimu.lulu.data.*
 import com.jiacimu.lulu.design.LuluColors
 
-/** Controls belong to companionship; revision history belongs to management. */
+/** Controls belong to companionship; actual persona revisions are also visible from the persona tab. */
 @Composable
-internal fun CharacterDevelopmentSettings(characterId: String, showControls: Boolean = true, showHistory: Boolean = true) {
+internal fun CharacterDevelopmentSettings(characterId: String, showControls: Boolean = true, showHistory: Boolean = true,
+    personaOnly: Boolean = false) {
     val revision by CharacterDevelopmentStore.revisions.collectAsState()
     val evidenceRevision by SharedExperienceTimeline.revisions.collectAsState()
     val profiles by CharacterLifeStore.states.collectAsState()
@@ -21,8 +22,9 @@ internal fun CharacterDevelopmentSettings(characterId: String, showControls: Boo
     val current = remember(characterId, revision, evidenceRevision, profiles) {
         CharacterDevelopmentStore.currentFieldRevisions(characterId).values.map { it.id }.toSet()
     }
-    val history = remember(characterId, revision) { CharacterDevelopmentStore.history(characterId)
-        .filter { it.personaField.isNotBlank() || it.selfRevisionReason.isNotBlank() }.sortedByDescending { it.createdAt } }
+    val history = remember(characterId, revision, personaOnly) { CharacterDevelopmentStore.history(characterId)
+        .filter { it.personaField.isNotBlank() || (!personaOnly && it.selfRevisionReason.isNotBlank()) }
+        .sortedByDescending { it.createdAt } }
     var expanded by remember(characterId) { mutableStateOf(false) }
     var scopeOpen by remember(characterId) { mutableStateOf(false) }
     var count by remember(characterId) { mutableIntStateOf(20) }
@@ -45,8 +47,19 @@ internal fun CharacterDevelopmentSettings(characterId: String, showControls: Boo
         }
         if (showControls && showHistory) HorizontalDivider(color = LuluColors.Border)
         if (showHistory) {
-        TextButton(onClick = { expanded = !expanded }) {
-            Text(if (expanded) "收起人格修改历史" else "人格修改历史 · ${history.size}")
+        if (personaOnly) {
+            Text("自主修改记录 · ${history.size} 次", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+            val latest = history.firstOrNull()
+            if (latest == null) {
+                Text("还没有实际生效过的自主修改", color = LuluColors.Muted, fontSize = 13.sp)
+            } else {
+                val label = CharacterProfileSchema.fields.firstOrNull { it.key == latest.personaField }?.label ?: latest.kind.label
+                Text("最近修改：$label · ${recordTime(latest.createdAt)}", fontSize = 13.sp)
+                Text(if (latest.id in current) "当前生效" else "历史版本（当前不生效）", color = LuluColors.Muted, fontSize = 12.sp)
+            }
+        }
+        if (!personaOnly || history.isNotEmpty()) TextButton(onClick = { expanded = !expanded }) {
+            Text(if (expanded) "收起修改历史" else if (personaOnly) "查看全部修改记录" else "人格修改历史 · ${history.size}")
         }
         if (expanded) {
             if (history.isEmpty()) Text("暂无修改", color = LuluColors.Muted)
@@ -55,7 +68,7 @@ internal fun CharacterDevelopmentSettings(characterId: String, showControls: Boo
                 val label = CharacterProfileSchema.fields.firstOrNull { it.key == record.personaField }?.label ?: record.kind.label
                 Text("$label · ${recordTime(record.createdAt)}", fontWeight = FontWeight.Medium, fontSize = 14.sp)
                 Text(if (record.id in current) "现行版本" else if (record.personaField.isBlank()) "旧版成长记录" else "历史版本", color = LuluColors.Muted, fontSize = 12.sp)
-                Text(record.content, fontSize = 14.sp)
+                Text(if (record.personaField.isNotBlank()) "修改后：${record.content}" else record.content, fontSize = 14.sp)
                 TextButton(onClick = { detail = !detail }) { Text(if (detail) "收起详情" else "修改前后与依据") }
                 if (detail) {
                     if (record.personaField.isNotBlank()) Text("修改前：${record.previousFieldValue.ifBlank { "未设定" }}", fontSize = 13.sp)
