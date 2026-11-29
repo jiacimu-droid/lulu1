@@ -41,15 +41,15 @@ internal object AutonomousAffordanceContext {
                 !record.createdAt.isAfter(now) &&
                 Duration.between(record.createdAt, now) <= Duration.ofHours(1)
         }
-        if (recent.size < 2) return ""
+        if (recent.isEmpty()) return ""
         val favourite = recent.groupingBy { it.title }.eachCount()
             .maxByOrNull { it.value }
         val repeated = favourite?.takeIf { it.value >= 2 }
             ?.let { "，其中《${it.key}》${it.value}段" }.orEmpty()
-        return "过去60分钟本人已经实际独玩${recent.size}段${repeated}。这已经是近期真实投入过的消遣，" +
-            "下一次独玩前先想清楚是要继续什么具体进展，而非每次醒来/感知就另开一段。" +
-            "如果想把乐趣分享给主人，可主动发真实游戏邀请，不必等主人先提；也可以邀熟人、" +
-            "聊天、探索其他兴趣或安静休息。保留本人继续玩和独处的自由，不按次数强迫邀约或轮换。"
+        val last = recent.maxOf { it.createdAt }
+        val seconds = Duration.between(last, now).seconds.coerceAtLeast(0)
+        return "过去60分钟本人已经实际独玩${recent.size}段${repeated}；最近一次记录在${seconds}秒前。" +
+            "这只是自己刚经历的事实。如果仍想玩或延续进度可以继续，也可以停留、回味、休息、聊天或自然转向其他兴趣；无需为了感知而再开一局，不按次数强迫邀约、休息或轮换。"
     }
 
     fun render(

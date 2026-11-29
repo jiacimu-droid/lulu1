@@ -295,6 +295,57 @@ internal object CharacterExperienceLearning {
         }.trimEnd()
     }
 
+    /**
+     * Small live action anchor independent of selected tool, recall budget and
+     * whether the actor is talking or alone. No new history or paid call.
+     * The optional Google pass receives only tool names, status and timing,
+     * never result bodies, screen text, messages or device logs.
+     */
+    fun recentActionAwareness(characterId: String, now: Instant = Instant.now(),
+        excluded: Set<String> = emptySet(), compactForDecision: Boolean = false): String {
+        val receipts = eligible(characterId,
+            SharedExperienceTimeline.recentToolResults(characterId, now, 48), excluded)
+            .filter { !it.occurredAt.isAfter(now) &&
+                java.time.Duration.between(it.occurredAt, now) <= java.time.Duration.ofHours(2) }
+            .sortedByDescending { it.occurredAt }.distinctBy { it.id }.take(8)
+        val games = if (excluded.isEmpty()) com.jiacimu.lulu.games.LuluGames.store.state.value.records
+            .filter { it.characterId == characterId &&
+                (it.characterSolo || (!it.playedWithCharacter && it.summary.startsWith("独自完成一局"))) &&
+                !it.createdAt.isAfter(now) && java.time.Duration.between(it.createdAt, now) <= java.time.Duration.ofHours(2) }
+            .sortedByDescending { it.createdAt }.take(4) else emptyList()
+        val decisionHistory = if (excluded.isEmpty())
+            CharacterInnerLifeStore.snapshot(characterId).optJSONArray("decisions") else null
+        val actions = (0 until (decisionHistory?.length() ?: 0)).mapNotNull { decisionHistory?.optJSONObject(it) }
+            .mapNotNull { row ->
+                val at = runCatching { Instant.parse(row.optString("at")) }.getOrNull() ?: return@mapNotNull null
+                val selected = row.optString("selected")
+                if (at.isAfter(now) || java.time.Duration.between(at, now) > java.time.Duration.ofHours(2) ||
+                    selected.isBlank() || selected.equals("silent", true)) null else at to row
+            }.sortedByDescending { it.first }.take(5)
+        fun age(at: Instant): String = "${at.atZone(java.time.ZoneId.systemDefault()).toLocalTime().toString().take(8)}（${java.time.Duration.between(at, now).seconds.coerceAtLeast(0)}秒前）"
+        return buildString {
+            appendLine("【刚发生的本人行动｜真实时间与执行状态，不是行动配额】")
+            receipts.forEach { event ->
+                val r = receipt(event) ?: return@forEach
+                append("- ${age(event.occurredAt)}；${r.tool}；状态=${r.status}")
+                if (!compactForDecision) append("；${r.operation.take(100)}；结果=${r.summary.replace(Regex("\\\\s+"), " ").take(160)}")
+                appendLine()
+            }
+            games.forEach { game ->
+                appendLine("- ${age(game.createdAt)}；已记录独自游戏《${game.title.take(65)}》；得分=${game.score}")
+            }
+            actions.forEach { (at, row) ->
+                val state = row.optString("executionState").takeIf(String::isNotBlank)
+                    ?: if (row.optBoolean("succeeded")) "已有成功记录" else "未确认成功"
+                append("- ${age(at)}；本人已选=${row.optString("selected").take(60)}；状态=$state")
+                if (!compactForDecision) append("；${row.optString("outcome").take(120)}")
+                appendLine()
+            }
+            if (receipts.isEmpty() && games.isEmpty() && actions.isEmpty()) appendLine("当前近两小时的此类记录未命中；不是没有生活的证据。")
+            append("不同来源可能记录同一次行动，不能叠加为次数。先理解刚做了什么、结果与当前感受；真想继续可以继续，也可以休息、聊天、停留或什么工具都不用，不因重复惩罚、不因安静催行动。")
+        }.trim()
+    }
+
     fun recentContext(characterId: String, excluded: Set<String> = emptySet(),
                       selectedTools: Set<String>? = null): String {
         val events = SharedExperienceTimeline.recentToolResults(characterId, Instant.now(), 64)

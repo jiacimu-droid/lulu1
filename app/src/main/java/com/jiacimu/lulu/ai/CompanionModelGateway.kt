@@ -1015,6 +1015,8 @@ class CompanionModelGateway(
             // this same partition; only historic evidence/learning is ranked.
             val liveActorSections = if (fullContext) listOf(
                 "当前状态" to presenceSection,
+                "近期自身行动连续性" to com.jiacimu.lulu.data.CharacterExperienceLearning.recentActionAwareness(
+                    characterId, excluded = request.unavailableEventIds),
                 "跨场景连续性锚点" to continuitySection,
                 "成长与持续动机" to developmentSection,
                 "候选工具已有经验" to (decisionTools?.let {

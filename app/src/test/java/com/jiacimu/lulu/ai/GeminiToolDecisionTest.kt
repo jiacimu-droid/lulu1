@@ -137,6 +137,15 @@ class GeminiToolDecisionTest {
         assertFalse(com.jiacimu.lulu.data.CharacterUnfinishedActionContext.render(focused, routed = true).contains("本轮可独立回看的旧主题"))
     }
 
+    @Test fun recentActionsAreContextNotAnInstructionToAct() {
+        val state = ToolDecision.actorState("私聊", "", "", emptyList(), "",
+            ToolDecision.actorPrior("", emptyList(), ""), "", "", "", "", "", "",
+            recentActions = "30秒前；play_solo_game；状态=success")
+        assertTrue(state.getString("recentActualActions").contains("play_solo_game"))
+        assertTrue(state.getString("scope").contains("全不选是正常结果"))
+        assertTrue(state.getString("scope").contains("绝不是本人决定"))
+    }
+
     private fun response(offered: Set<String>, chosen: Set<String>) = JSONObject()
         .put("answers", JSONObject().apply {
             offered.forEach { name ->

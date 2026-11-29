@@ -69,6 +69,8 @@ class AutonomousActionTraceTest {
         assertTrue(rendered.contains("好奇:real-question"))
         assertTrue(rendered.contains("被提供不证明本人已逐条考虑或放弃"))
         assertTrue(rendered.contains("可以是符合本人的选择"))
+        assertTrue(rendered.contains("不要求补做活动"))
+        assertFalse(rendered.contains("重新看看已有愿望"))
         assertFalse(rendered.contains("必须立刻执行"))
     }
 
