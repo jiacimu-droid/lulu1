@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-29T12:04:44.248360+00:00",
-  "commit": "ae2ce45defdfe94b2c34bb314dffa153ffa918ca",
+  "generatedAt": "2026-11-29T12:08:03.996117+00:00",
+  "commit": "6ab258300548f941528b823999f761d3e247fe5a",
   "branch": "main",
-  "sourceFingerprint": "3df6319e739673e4f1f64214c2547bc9794868c5fdf01bd4e7f9a267f97a7208",
+  "sourceFingerprint": "04793605ff56eb13d3c5bc348525317c0f4e2a3ab08e34835d09dfb1c8d2a30b",
   "summary": {
     "files": 1558,
-    "lines": 337846,
+    "lines": 337910,
     "symbols": 5083
   },
   "symbolIndex": {
@@ -587,7 +587,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 402
+        "line": 435
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterActivityExpectation.kt",
@@ -2369,7 +2369,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 43
+        "line": 44
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/AndroidEnvironmentPerception.kt",
@@ -4191,7 +4191,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 46
+        "line": 47
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/AndroidEnvironmentPerception.kt",
@@ -7915,19 +7915,19 @@
     "availableConfigurations": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 50
+        "line": 51
       }
     ],
     "configurationId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 58
+        "line": 59
       }
     ],
     "setConfigurationId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 61
+        "line": 62
       }
     ],
     "VisionModelService": [
@@ -8449,31 +8449,31 @@
     "decisionCapabilityOverview": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 132
+        "line": 165
       }
     ],
     "scheduledActionName": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 241
+        "line": 274
       }
     ],
     "allows": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 253
+        "line": 286
       }
     ],
     "screenVisionContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 297
+        "line": 330
       }
     ],
     "phoneOperationContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 353
+        "line": 386
       }
     ],
     "reflectionGuidance": [
@@ -34155,28 +34155,28 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-      "lines": 262,
-      "sha256": "7b69b6e992eeb3e8d0cc6211f302a661d99ef1b4716bdc7fcbd5eee9ad2014a5",
+      "lines": 270,
+      "sha256": "d1eda35f47ac6540f2cc64342f3e74fd0b892ee057afbf5afb696d54c8d364cd",
       "symbols": [
         {
           "name": "enabled",
-          "line": 43
+          "line": 44
         },
         {
           "name": "setEnabled",
-          "line": 46
+          "line": 47
         },
         {
           "name": "availableConfigurations",
-          "line": 50
+          "line": 51
         },
         {
           "name": "configurationId",
-          "line": 58
+          "line": 59
         },
         {
           "name": "setConfigurationId",
-          "line": 61
+          "line": 62
         }
       ]
     },
@@ -34655,8 +34655,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-      "lines": 430,
-      "sha256": "0ecfc11543892beafa7a25c7496aa45584150bed0f6a624cf181ac0acec5d47c",
+      "lines": 463,
+      "sha256": "33887a68438b196406b4034030529aaab23e64f1db668bc037870209c1ba98b9",
       "symbols": [
         {
           "name": "Capability",
@@ -34676,27 +34676,27 @@
         },
         {
           "name": "decisionCapabilityOverview",
-          "line": 132
+          "line": 165
         },
         {
           "name": "scheduledActionName",
-          "line": 241
+          "line": 274
         },
         {
           "name": "allows",
-          "line": 253
+          "line": 286
         },
         {
           "name": "screenVisionContext",
-          "line": 297
+          "line": 330
         },
         {
           "name": "phoneOperationContext",
-          "line": 353
+          "line": 386
         },
         {
           "name": "context",
-          "line": 402
+          "line": 435
         }
       ]
     },
@@ -52922,8 +52922,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-      "lines": 107,
-      "sha256": "7891200cf3ef723d7935082780604763647bf6fa5d6f65f43428799dd7d99936",
+      "lines": 130,
+      "sha256": "ffe2bfc22ade2245ac607b02322e2bbabab94d9be782ba21cdb3dbb6c8ef7203",
       "symbols": [
         {
           "name": "GeminiToolDecisionTest",
