@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`53bfe99b6b7654a0d48ade4312f5a512d06ee57e`
+- 基准提交：`d1c2beb9b35289f5c1e1406316d486fad24f16d0`
 - 分支：`main`
 - 已索引文件：1535
-- 已索引代码/文本行：335161
-- 已发现符号：5036
+- 已索引代码/文本行：335206
+- 已发现符号：5037
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -807,7 +807,7 @@
 | `app/src/main/java/com/jiacimu/lulu/study/MiniTheaterScreen.kt` | 231 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/study/PersonalMiniTheater.kt` | 277 | 11 |
 | `app/src/main/java/com/jiacimu/lulu/study/PersonalMiniTheaterScreen.kt` | 692 | 9 |
-| `app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt` | 567 | 35 |
+| `app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt` | 612 | 36 |
 | `app/src/main/java/com/jiacimu/lulu/study/PomodoroMiniWindow.kt` | 181 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/study/ReadingBackgroundBridge.kt` | 189 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/study/ReadingReactionPolicy.kt` | 75 | 6 |
