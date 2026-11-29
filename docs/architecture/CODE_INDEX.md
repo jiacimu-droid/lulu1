@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`898abf04ed6ca1a961acf8fbba0d8d486774b5cf`
+- 基准提交：`92c9c06094a4ac4a2274cf3fecda397e0f313006`
 - 分支：`main`
-- 已索引文件：1546
-- 已索引代码/文本行：335744
-- 已发现符号：5048
+- 已索引文件：1555
+- 已索引代码/文本行：336029
+- 已发现符号：5054
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -175,8 +175,9 @@
 | `app/src/main/java/com/jiacimu/lulu/LuluSpeechEngine.kt` | 595 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/LuluStrictModeSettingsScreen.kt` | 144 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluStyledDropdownCompat.kt` | 98 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetConfigActivity.kt` | 105 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt` | 421 | 20 |
+| `app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetConfigActivity.kt` | 180 | 4 |
+| `app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetExtras.kt` | 122 | 5 |
+| `app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt` | 476 | 20 |
 | `app/src/main/java/com/jiacimu/lulu/LuluUpdateNotesDialog.kt` | 38 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/LuluUsageLockSettingsSection.kt` | 15 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluVisionSettingsScreen.kt` | 121 | 1 |
@@ -931,12 +932,20 @@
 | `app/src/main/res/drawable/lulu_system_widget_avatar.xml` | 3 | 0 |
 | `app/src/main/res/drawable/lulu_system_widget_dark.xml` | 7 | 0 |
 | `app/src/main/res/drawable/lulu_system_widget_edit.xml` | 5 | 0 |
+| `app/src/main/res/drawable/lulu_system_widget_ink.xml` | 3 | 0 |
 | `app/src/main/res/drawable/lulu_system_widget_lavender.xml` | 7 | 0 |
 | `app/src/main/res/drawable/lulu_system_widget_light.xml` | 7 | 0 |
+| `app/src/main/res/drawable/lulu_system_widget_rose.xml` | 3 | 0 |
+| `app/src/main/res/drawable/lulu_system_widget_sage.xml` | 3 | 0 |
+| `app/src/main/res/drawable/lulu_widget_photo_mask.xml` | 3 | 0 |
 | `app/src/main/res/layout/lulu_system_widget.xml` | 29 | 0 |
 | `app/src/main/res/layout/lulu_system_widget_large.xml` | 29 | 0 |
 | `app/src/main/res/layout/lulu_system_widget_tall.xml` | 29 | 0 |
 | `app/src/main/res/layout/lulu_system_widget_wide.xml` | 29 | 0 |
+| `app/src/main/res/layout/lulu_widget_agenda.xml` | 5 | 0 |
+| `app/src/main/res/layout/lulu_widget_clock.xml` | 3 | 0 |
+| `app/src/main/res/layout/lulu_widget_date.xml` | 3 | 0 |
+| `app/src/main/res/layout/lulu_widget_photo.xml` | 3 | 0 |
 | `app/src/main/res/mipmap-anydpi/ic_lulu_app.xml` | 11 | 0 |
 | `app/src/main/res/mipmap-anydpi-v26/ic_lulu_app.xml` | 6 | 0 |
 | `app/src/main/res/values/lulu_icon_colors.xml` | 5 | 0 |
@@ -1016,7 +1025,7 @@
 | `app/src/test/java/com/jiacimu/lulu/LuluDesktopWidgetTest.kt` | 148 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/LuluFirstRunAgreementTest.kt` | 30 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/LuluOnboardingGuideContentTest.kt` | 204 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/LuluSystemWidgetProjectionTest.kt` | 44 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/LuluSystemWidgetProjectionTest.kt` | 51 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/LuluVoiceCallReplyActivityTest.kt` | 29 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/LuluWidgetLiveIntegrationTest.kt` | 201 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/MeetingPhysicalStateReducerTest.kt` | 85 | 1 |
