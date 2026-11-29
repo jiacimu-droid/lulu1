@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-29T09:28:52.593467+00:00",
-  "commit": "300ce24addc43fa063de4e72c049ca66bf8cf297",
+  "generatedAt": "2026-11-29T09:33:58.747353+00:00",
+  "commit": "238228b119fa53dffe118197771c8cc355bb82d6",
   "branch": "main",
-  "sourceFingerprint": "264c530398f91c092902c657a7ee0ec7d2de795c0f48b53b19d1cb51e7636cb8",
+  "sourceFingerprint": "88e67a50cfaa6accba846f0426d7dc6c123d9ce43970cfc4e8e5c8b5eb07557c",
   "summary": {
     "files": 1556,
-    "lines": 336856,
+    "lines": 336922,
     "symbols": 5070
   },
   "symbolIndex": {
@@ -31863,8 +31863,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/PhoneInspectionScreen.kt",
-      "lines": 944,
-      "sha256": "31ba316c5d823e7982df4c35c5603afda57683604ab2722c1e9bc66e35151be4",
+      "lines": 939,
+      "sha256": "e0ae326fab943d5b1a3fe0b201e8a5f7ee45729d3d4a86624a10ef3fb77675ee",
       "symbols": [
         {
           "name": "PhoneInspectionScreen",
@@ -32413,8 +32413,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/RolePhoneActivity.kt",
-      "lines": 394,
-      "sha256": "b9cf70c0b2b519df352e3b5ed22de4666ffd5f17c8f98090d35e92d342334791",
+      "lines": 390,
+      "sha256": "1e07da2682610321db32470cdc813067215dc61b65734f665e050f8a2ba84baf",
       "symbols": [
         {
           "name": "field",
@@ -32428,32 +32428,32 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/RolePhoneAlbum.kt",
-      "lines": 259,
-      "sha256": "e214c8d32445870545015c515620c724f8e2778e69c9233db4f170f00f4c2f64",
+      "lines": 245,
+      "sha256": "5077fefe4db93661f0d8bebe51cd4e30a910421e85e6cec6b077fe36cd281ec6",
       "symbols": []
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/RolePhoneBrowserHistory.kt",
-      "lines": 151,
-      "sha256": "4587ef3caef5eec93a03b78ca7f44ca9dfa23ec74ba5a019c3a4da3eee37cd06",
+      "lines": 168,
+      "sha256": "73ce9870ad89927132f6ee8361b1f32975dffbbcdea7b7dc34ef10c6d56ae017",
       "symbols": []
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/RolePhoneDesktop.kt",
-      "lines": 138,
-      "sha256": "7689178439a7a09c59d30dc3e1148db850eb20efdc6366b9520bd4d9cd68a359",
+      "lines": 181,
+      "sha256": "59aa88f5f0ec3e287e651ce646150d533d5c82c569b215f52f7a3de36e77e858",
       "symbols": []
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/RolePhoneLiveScreen.kt",
-      "lines": 657,
-      "sha256": "e4d0c3e81f4d7c52997226890fb85b11247daf721f64cfe4c2fb4b5a501d955b",
+      "lines": 660,
+      "sha256": "3d780c1efb7370f55ed6342ad812f36af18e5e6b7a16d51a66923eb08de543d5",
       "symbols": []
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/RolePhoneMemos.kt",
-      "lines": 158,
-      "sha256": "6715d6980fa90d11b9d628042fe09f3e1ddc95c79df7e4f426747e37c3c3d29a",
+      "lines": 170,
+      "sha256": "b246f0f18038c7ae880d9b706ede5156aca34841e25e0ccf855b15bd68bd1374",
       "symbols": []
     },
     {
@@ -32491,8 +32491,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ScheduleFeatureScreen.kt",
-      "lines": 413,
-      "sha256": "c586c7f1bfbfaa3c9ee56ca85d0fe27af5123e7836448aaf97edc53e3123c4bd",
+      "lines": 420,
+      "sha256": "5e5f6cb54017787376813db201e12788c71d2678579f33c03c815e6eb850c1d3",
       "symbols": [
         {
           "name": "ScheduleFeatureScreen",
@@ -33566,8 +33566,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt",
-      "lines": 900,
-      "sha256": "e4aad636ed593b62db8a4e868fbeb4db8b23917e417bdb7ec291994207df2d45",
+      "lines": 907,
+      "sha256": "4c477b838b3bfde17769abe23c3995d74a298eb971895a9391597820881a3c10",
       "symbols": [
         {
           "name": "p",
