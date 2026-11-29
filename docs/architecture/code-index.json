@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-29T07:23:10.166354+00:00",
-  "commit": "67101a59e83bc313f91d31eb666ee6e774e05f77",
+  "generatedAt": "2026-11-29T08:24:22.813585+00:00",
+  "commit": "89de3c2f2e09279dcc30dea109e3b4a946dd6ba8",
   "branch": "main",
-  "sourceFingerprint": "8b4517f327b42dacec8dc77b42381b80401373793124d84f575f048f190e58c3",
+  "sourceFingerprint": "57517b1097a45d3cee285eec535421895238f7b4bbe54889c27e126ed509e583",
   "summary": {
     "files": 1556,
-    "lines": 336451,
+    "lines": 336491,
     "symbols": 5062
   },
   "symbolIndex": {
@@ -2533,7 +2533,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/PersonalPlace.kt",
-        "line": 57
+        "line": 65
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/PhoneTaskNarrativeContext.kt",
@@ -6061,7 +6061,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/PersonalPlace.kt",
-        "line": 51
+        "line": 58
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluMikaInterfaceUpdate.kt",
@@ -11129,7 +11129,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt",
-        "line": 275
+        "line": 277
       }
     ],
     "CompanionOnlineReason": [
@@ -14281,7 +14281,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/PersonalPlace.kt",
-        "line": 47
+        "line": 51
       }
     ],
     "LuluGroupRole": [
@@ -14795,13 +14795,13 @@
     "validCoordinates": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/PersonalPlace.kt",
-        "line": 43
+        "line": 47
       }
     ],
     "Observation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/PersonalPlace.kt",
-        "line": 49
+        "line": 53
       }
     ],
     "capture": [
@@ -40911,8 +40911,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/PersonalPlace.kt",
-      "lines": 74,
-      "sha256": "b82e66f36425fac715d63deef1c96cc7a53e7df04bb3228539d05470d46c0b63",
+      "lines": 82,
+      "sha256": "f6b36ab23d0068de9e628847ee1d759de5974c090e973367c03a83d00ef8b8bf",
       "symbols": [
         {
           "name": "validName",
@@ -40924,23 +40924,23 @@
         },
         {
           "name": "validCoordinates",
-          "line": 43
-        },
-        {
-          "name": "Status",
           "line": 47
         },
         {
-          "name": "Observation",
-          "line": 49
-        },
-        {
-          "name": "summary",
+          "name": "Status",
           "line": 51
         },
         {
+          "name": "Observation",
+          "line": 53
+        },
+        {
+          "name": "summary",
+          "line": 58
+        },
+        {
           "name": "render",
-          "line": 57
+          "line": 65
         }
       ]
     },
@@ -42564,12 +42564,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt",
-      "lines": 415,
-      "sha256": "80311cc5f5e68fa3bdf253b022499982643be52d825b794814f3e656d663278b",
+      "lines": 417,
+      "sha256": "be48eaa79f2383b4dcd4e6c7c18b6155c530df52d2e1ad6a032ab1e3e0ce4954",
       "symbols": [
         {
           "name": "age",
-          "line": 275
+          "line": 277
         }
       ]
     },
@@ -48541,8 +48541,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluDeviceToolBridge.kt",
-      "lines": 2383,
-      "sha256": "02df845b2f2bcccd5699f7be9f5c91818a3b924b4475387f8e699cbe3623ac44",
+      "lines": 2398,
+      "sha256": "6da7e35975ce342012871c3a2c8ef2b1ba833255932a5911ac9e4dc6326c1e8e",
       "symbols": [
         {
           "name": "LuluDeviceToolBridge",
@@ -55722,8 +55722,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/PersonalPlaceTest.kt",
-      "lines": 58,
-      "sha256": "fd50f65f05c82befafec3b917824e749d58284e2f473788c8822c4adf9d9e16b",
+      "lines": 73,
+      "sha256": "d59bf27175e351a091257f1ee58a8147a269e4e529ea9bfe9b41bb7047eefa6b",
       "symbols": [
         {
           "name": "PersonalPlaceTest",
