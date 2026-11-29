@@ -20,12 +20,16 @@ import android.widget.AdapterView
 import android.view.View
 import android.app.DatePickerDialog
 import java.time.LocalDate
-import android.graphics.drawable.GradientDrawable
 
 /** Each launcher instance has its own explicit role/content/skin selection. */
 class LuluSystemWidgetConfigActivity : Activity() {
     private var photoUri = ""
     private var photoButton: Button? = null
+    private var targetDate = ""
+    private var titleInputRef: EditText? = null
+    private var kindPickerRef: Spinner? = null
+    private var skinPickerRef: Spinner? = null
+    private var rolePickerRef: Spinner? = null
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != 71 || resultCode != RESULT_OK) return
@@ -79,17 +83,22 @@ class LuluSystemWidgetConfigActivity : Activity() {
         text("展示内容", 15f)
         val kinds = SystemWidgetKind.values().toList()
         val kindPicker = picker(kinds.map { it.label }, kinds.indexOf(previous?.kind ?: SystemWidgetKind.CALENDAR))
+        kindPickerRef = kindPicker
+        savedInstanceState?.let { kindPicker.setSelection(it.getInt("kindSelection", kindPicker.selectedItemPosition)) }
         val roleLabel = text("陪伴角色", 15f)
         val rolePicker = picker(if (roles.isEmpty()) listOf("尚未创建角色") else roles.map { it.name },
             roles.indexOfFirst { it.id == previous?.characterId }.coerceAtLeast(0))
+        rolePickerRef = rolePicker
+        savedInstanceState?.let { rolePicker.setSelection(it.getInt("roleSelection", rolePicker.selectedItemPosition)) }
         val titleLabel = text("纪念日名称", 15f)
         val titleInput = EditText(this).apply {
             hint = "例如：考试、旅行、相识纪念日"
             setSingleLine()
-            setText(previous?.title.orEmpty())
+            setText(savedInstanceState?.getString("title") ?: previous?.title.orEmpty())
         }
         body.addView(titleInput)
-        var targetDate = previous?.targetDate.orEmpty()
+        titleInputRef = titleInput
+        targetDate = savedInstanceState?.getString("targetDate") ?: previous?.targetDate.orEmpty()
         val dateButton = Button(this).apply {
             this.text = targetDate.ifBlank { "选择日期" }; isAllCaps = false
             setOnClickListener {
@@ -131,6 +140,8 @@ class LuluSystemWidgetConfigActivity : Activity() {
         text("卡片配色", 15f)
         val skins = SystemWidgetSkin.values().toList()
         val skinPicker = picker(skins.map { it.label }, skins.indexOf(previous?.skin ?: SystemWidgetSkin.LIGHT))
+        skinPickerRef = skinPicker
+        savedInstanceState?.let { skinPicker.setSelection(it.getInt("skinSelection", skinPicker.selectedItemPosition)) }
         text("手机桌面可被旁人看到，请仅选择愿意公开展示的内容。桌面打卡会同步到自序。", 13f, true)
         val save = Button(this).apply { this.text = "保存小组件"; isAllCaps = false }
         body.addView(save, LinearLayout.LayoutParams(-1, dp(52)))
@@ -173,6 +184,11 @@ class LuluSystemWidgetConfigActivity : Activity() {
     }
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putString("photoUri", photoUri)
+        outState.putString("targetDate", targetDate)
+        outState.putString("title", titleInputRef?.text?.toString())
+        kindPickerRef?.let { outState.putInt("kindSelection", it.selectedItemPosition) }
+        skinPickerRef?.let { outState.putInt("skinSelection", it.selectedItemPosition) }
+        rolePickerRef?.let { outState.putInt("roleSelection", it.selectedItemPosition) }
         super.onSaveInstanceState(outState)
     }
     private fun dp(value: Int) = (value * resources.displayMetrics.density + .5f).toInt()
