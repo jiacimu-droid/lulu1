@@ -29,6 +29,8 @@ import com.jiacimu.lulu.data.initializeBackgroundRuntime
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -172,12 +174,32 @@ internal object LuluStrictMode {
             NOTICE_ID, Notification.Builder(context, CHANNEL)
                 .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
                 .setContentTitle("露露机 · 临时强制监督")
-                .setContentText(label + " · " + value.optString("goal").take(30) + " · 可随时结束")
+                .setContentText(label + " · " + displayGoal(value.optString("goal")).ifBlank { "限时监督" }.take(30) + " · 可随时结束")
                 .setOngoing(true).setOnlyAlertOnce(true)
                 .setCategory(Notification.CATEGORY_SERVICE)
                 .addAction(Notification.Action.Builder(
                     android.R.drawable.ic_menu_close_clear_cancel, "立即结束", stop).build())
                 .build())
+    }
+
+    /** A goal is free-form intent, not a second authority for the unlock clock. */
+    internal fun displayGoal(goal: String): String {
+        val time = Regex("""\d{1,2}[:：]\d{2}|\d+\s*(?:分钟|小时|秒|点|时)|[一二三四五六七八九十两半]+\s*(?:分钟|小时|点|时)|到点|届时|准时""")
+        val unlock = Regex("""解锁|解除(?:锁定|限制|监督)|(?:自动|准时|到时|届时)放行|结束(?:锁定|限制|监督)""")
+        return goal.split(Regex("""[，,。；;！!？?\n]+"""))
+            .map(String::trim)
+            .filter { it.isNotBlank() && !(time.containsMatchIn(it) && unlock.containsMatchIn(it)) }
+            .joinToString("，")
+    }
+
+    internal fun localDeadline(endsAt: Long): String = Instant.ofEpochMilli(endsAt)
+        .atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss XXX"))
+
+    /** Minutes always mean remaining time from this call, never from original start. */
+    internal fun resolveDeadline(now: Long, startedAt: Long, minutes: Int): Long? {
+        if (minutes !in 5..MAX_LEASE_MINUTES) return null
+        val requested = now + minutes * 60_000L
+        return requested.takeIf { it <= startedAt + MAX_LEASE_MINUTES * 60_000L }
     }
 
     private fun response(success: Boolean, status: String, message: String): String =
@@ -228,9 +250,10 @@ internal object LuluStrictMode {
             return response(false, "invalid", "请由角色提供本次具体监督目标（1至160字）")
         // The lease is a safety backstop, never evidence of goal completion.
         val retainDeadline = previous != null && !args.has("minutes")
-        val duration = args.optInt("minutes", if (mode == "home") 0 else MAX_LEASE_MINUTES)
+        val duration = if (args.has("minutes")) args.optInt("minutes", -1)
+            else if (usesFastEnforcer(mode)) 0 else MAX_LEASE_MINUTES
         if (!retainDeadline && duration !in 5..MAX_LEASE_MINUTES)
-            return response(false, "invalid", "请由角色提供 5 至 120 分钟的本次监督时长")
+            return response(false, "invalid", "请明确提供从现在起剩余 5 至 120 分钟的监督时长；立即解锁请用 stop")
         val exceptions = mutableSetOf<String>()
         val chosen: JSONArray = if (args.has("exceptPackages")) {
             args.optJSONArray("exceptPackages")
@@ -263,6 +286,11 @@ internal object LuluStrictMode {
         if (mode == "home" && blocked.isEmpty())
             return response(false, "invalid", "指定应用切回桌面模式至少要选择一个应用；全应用限制请用 lockdown")
         val now = System.currentTimeMillis()
+        val startedAt = previous?.optLong("startedAt") ?: now
+        val endsAt = if (retainDeadline) previous!!.optLong("endsAt") else
+            resolveDeadline(now, startedAt, duration)
+                ?: return response(false, "invalid", "请求超过本段监督的120分钟安全上限；最晚截止 " +
+                    localDeadline(startedAt + MAX_LEASE_MINUTES * 60_000L) + "，原锁定时间未修改")
         val newPhase = startsHighFrequencyPhase(previous, mode, blocked)
         val fastReview = chooseHighFrequency(previous, newPhase, requestedFrequency, now)
         val enteringHigh = newPhase || (fastReview && previous?.let(::highFrequency) != true)
@@ -274,10 +302,8 @@ internal object LuluStrictMode {
             .put("highFrequency", fastReview)
             .put("highFrequencySince", highSince)
             .put("origin", if (LuluUsageLock.roleAuthorized(context, role)) "usage_guard" else previous?.optString("origin", "standalone") ?: "standalone")
-            .put("startedAt", previous?.optLong("startedAt") ?: now)
-            .put("endsAt", if (retainDeadline) previous!!.optLong("endsAt") else
-                minOf(now + duration * 60_000L,
-                    (previous?.optLong("startedAt") ?: now) + 120L * 60_000L))
+            .put("startedAt", startedAt)
+            .put("endsAt", endsAt)
             .put("exceptPackages", JSONArray(exceptions.toList()))
             .put("blockedPackages", JSONArray(blocked.toList()))
         if (!prefs(context).edit().putString(ACTIVE, session.toString()).commit())
@@ -310,6 +336,9 @@ internal object LuluStrictMode {
             .put("sessionId", session.optString("id"))
             .put("mode", mode).put("goal", goal).put("highFrequency", fastReview)
             .put("endsAt", Instant.ofEpochMilli(session.optLong("endsAt")).toString())
+            .put("endsAtLocal", localDeadline(endsAt))
+            .put("remainingSeconds", ((endsAt - now + 999L) / 1000L).coerceAtLeast(0L))
+            .put("deadlineChanged", previous?.optLong("endsAt") != endsAt)
             .put("summary", if (requestedFrequency == false && fastReview)
                 "新干预先进入高频感知，首分钟后可根据实际反馈降频；安全租约到期不代表目标完成"
                 else "目标监督已启动或调整；安全租约到期不代表目标已完成").toString()
@@ -324,6 +353,8 @@ internal object LuluStrictMode {
             .put("goal", state.optString("goal"))
             .put("blockedPackages", state.optJSONArray("blockedPackages") ?: JSONArray())
             .put("endsAt", Instant.ofEpochMilli(state.optLong("endsAt")).toString())
+            .put("endsAtLocal", localDeadline(state.optLong("endsAt")))
+            .put("remainingSeconds", ((state.optLong("endsAt") - System.currentTimeMillis() + 999L) / 1000L).coerceAtLeast(0L))
             .put("execution", enforcementStatus(context))
             .put("review", reviewStatus(context))
             .put("highFrequency", highFrequency(state))
@@ -643,10 +674,11 @@ internal object LuluStrictMode {
             "strict_supervision 支持 start/adjust/stop/status；start 必须提供真实具体 goal，" +
             "mode=observe 只观察；mode=return 切回露露机；mode=home 限时锁定指定普通 App，重复打开会先返回并显示解锁时间，仍停在该 App 才回桌面；" +
             "mode=lockdown 是单独的全面限制模式：当你认为主人现在不该使用其他普通 App 时，" +
-            "例如可根据当下真实督睡目标调用 strict_supervision，args={\"action\":\"start\",\"goal\":\"按约定结束刷手机并开始休息\",\"mode\":\"lockdown\"}；" +
+            "例如可根据当下真实督睡目标调用 strict_supervision，args={\"action\":\"start\",\"goal\":\"按约定结束刷手机并开始休息\",\"mode\":\"lockdown\",\"minutes\":30}；" +
             "任何非露露机、非桌面、非系统保护的普通 App 都立即尝试切回手机桌面，" +
             "忽略 blockedPackages 与 exceptPackages，不能当作真正的系统级 App 锁。" +
-            "mode=home 必须给出非空 blockedPackages，并由你明确选择 minutes（5至120）；mode=return 可以按名单或全部切回露露机。" +
+            "mode=home 必须给出非空 blockedPackages；新建 home/lockdown 必须明确 minutes（5至120）。mode=return 可以按名单或全部切回露露机。" +
+            "minutes 是从本次调用时刻起的剩余分钟数，不是原始总时长。若你同意十分钟后解锁，现在就调用 strict_supervision，args={\"action\":\"adjust\",\"minutes\":10}；无需等十分钟后再联系或请主人重复请求。未提供 mode/goal/名单时保留原值；未提供 minutes 则保留原截止时间；立即解除用 stop。你可自主同意或不同意请求，不要把承诺当成执行。goal 只写监督目的，不写解锁时间。回复承诺以成功回执 endsAtLocal（手机本地时间，含时区）为准，失败不宣称已修改；到期本机自动放行，无需模型再次感知。若超过本段120分钟安全上限，调用会拒绝并返回最晚时间。" +
             "exceptPackages 仅适用于定向限制；全面限制没有普通应用白名单。须由你基于实际承诺、原因与新鲜证据选择，" +
             "不能仅因提示词示例就默认全面限制，也不可无目标永久开启。" +
             "你可决定何时停止或重新启动；安全租约默认最多120分钟，并不代表任务完成。" +
