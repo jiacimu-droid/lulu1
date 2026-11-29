@@ -274,8 +274,14 @@ internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = fals
                         val receipt = speechHandoffs[id]?.takeIf { it.version == version }
                         val expired = android.os.SystemClock.elapsedRealtime() >= deadline
                         if (receipt != null && (!receipt.isMoving(board,id) || expired)) {
-                            handoff = receipt.describe(currentRun(),id)
-                            break
+                            // Compose can still show the pre-action frame. Read
+                            // authoritative state before declaring the route over.
+                            val actual = currentRun()
+                            if (actual.id != run.id || actual.phase !in livePhases) break
+                            if (!receipt.isMoving(actual,id) || expired) {
+                                handoff = receipt.describe(actual,id)
+                                break
+                            }
                         }
                         if (expired || board.allies.none { it.id == id && it.hp > 0 }) {
                             handoff = "尚无确认的新动作回执，请按当前实际位置和状态交流"
