@@ -136,7 +136,7 @@ internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = fals
                     val observed = visibleRun
                     if (observed.id != run.id || observed.phase !in livePhases) break
                     if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) ||
-                        observed.allies.none { it.id == id && it.hp > 0 }) continue
+                        (id in observed.escapedAllies || observed.allies.none { it.id == id && it.hp > 0 })) continue
                     val now = android.os.SystemClock.elapsedRealtime()
                     val version = latestSpeech
                     val newSpeech = version != lastSpeech && version > 0 &&
@@ -152,7 +152,7 @@ internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = fals
                     if (hasPlan && !newSpeech && !newThreat && !planNeedsCombatReview) continue
                     val snapshot = currentRun()
                     if (snapshot.id != run.id || snapshot.phase !in livePhases ||
-                        snapshot.allies.none { it.id == id && it.hp > 0 }) continue
+                        (id in snapshot.escapedAllies || snapshot.allies.none { it.id == id && it.hp > 0 })) continue
                     val useDecision = com.jiacimu.lulu.ai.ToolDecision.enabled(context) &&
                         com.jiacimu.lulu.ai.ToolDecision.availableConfigurations(
                             com.jiacimu.lulu.ai.LuluAiServices.connectionStore.library.value
