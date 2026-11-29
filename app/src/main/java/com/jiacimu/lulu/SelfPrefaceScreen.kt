@@ -36,6 +36,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
+import kotlinx.coroutines.delay
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.UUID
@@ -404,11 +406,28 @@ fun SelfPrefaceScreen(
         },
     ) { padding ->
         if (overview) {
+            val todoRevision by SelfTodoStore.revision.collectAsState()
+            val timetable = remember(todoRevision) { SelfTodoStore.readForRole(context) }
+            var homeNow by remember { mutableStateOf(Instant.now()) }
+            LaunchedEffect(Unit) {
+                while (true) {
+                    homeNow = Instant.now()
+                    delay(15_000L)
+                }
+            }
+            val nextArrangement = selfPrefaceNextArrangement(timetable, homeNow.atZone(ZoneId.systemDefault()).toLocalDateTime())
+            val focusSeconds = remember(homeNow, activeTimer) {
+                PomodoroCompanionSessions.store.todayFocusSeconds(maxOf(homeNow.toEpochMilli(), System.currentTimeMillis()))
+            }
+            val focusLabel = if (focusSeconds >= 3600L) "今日 ${focusSeconds / 3600}小时${focusSeconds / 60 % 60}分"
+                else "今日 ${focusSeconds / 60}分钟"
+            BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
+            val coverHeight = ((maxHeight - 192.dp) / 2).coerceIn(158.dp, 270.dp)
             Column(
-                Modifier.fillMaxSize().padding(padding)
+                Modifier.fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 18.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(11.dp),
+                    .padding(horizontal = 18.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 if (dataReadFailed) Text(
                     "自序原始记录读取异常，已保护现有数据并禁止覆盖。请先检查存储。",
@@ -422,7 +441,7 @@ fun SelfPrefaceScreen(
                 ) {
                     SelfPrefaceHomeShortcut(
                         title = DAILY_TIMETABLE_TITLE,
-                        subtitle = "固定时段安排",
+                        subtitle = nextArrangement,
                         icon = Icons.Outlined.EventRepeat,
                         modifier = Modifier.weight(1f),
                         onClick = { area = DAILY_TIMETABLE_TITLE; overview = false },
@@ -433,8 +452,7 @@ fun SelfPrefaceScreen(
                     )
                     SelfPrefaceHomeShortcut(
                         title = "专注计时",
-                        subtitle = if (activeTimer.activeSessionId.isNotBlank() && !activeTimer.completionHandled)
-                            "进行中 · 返回" else "开启专注",
+                        subtitle = focusLabel,
                         icon = Icons.Outlined.Timer,
                         modifier = Modifier.weight(1f),
                         onClick = { pomodoroOpen = true },
@@ -455,17 +473,18 @@ fun SelfPrefaceScreen(
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(11.dp)) {
                     SelfPrefaceCategory("所思", "日记 · 灵感 · 思考", Icons.Outlined.EditNote,
-                        Modifier.weight(1f)) { area = "所思"; overview = false }
+                        Modifier.weight(1f), coverHeight) { area = "所思"; overview = false }
                     SelfPrefaceCategory("所重", "价值观 · 人生原则", Icons.Outlined.FavoriteBorder,
-                        Modifier.weight(1f)) { area = "所重"; overview = false }
+                        Modifier.weight(1f), coverHeight) { area = "所重"; overview = false }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(11.dp)) {
                     SelfPrefaceCategory("所愿", "理想 · 心愿 · 长期计划", Icons.Outlined.AutoAwesome,
-                        Modifier.weight(1f)) { area = "所愿"; overview = false }
+                        Modifier.weight(1f), coverHeight) { area = "所愿"; overview = false }
                     SelfPrefaceCategory("所行", "待办 · 目标 · 行动", Icons.Outlined.CheckCircleOutline,
-                        Modifier.weight(1f)) { area = "所行"; overview = false }
+                        Modifier.weight(1f), coverHeight) { area = "所行"; overview = false }
                 }
 
+            }
             }
         } else Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 20.dp)) {
             Spacer(Modifier.height(12.dp))
@@ -577,6 +596,26 @@ fun SelfPrefaceScreen(
     }
 }
 
+/** Next unchecked fixed-time arrangement, using the existing timetable rather than a second store. */
+internal fun selfPrefaceNextArrangement(tasks: List<TodoTask>?, now: LocalDateTime): String {
+    if (tasks == null) return "安排暂不可读"
+    val today = now.toLocalDate()
+    val next = tasks.asSequence().filter { it.isDailyRoutine }.mapNotNull { task ->
+        val minute = task.minutes ?: return@mapNotNull null
+        var date = maxOf(today, task.firstDate)
+        val time = java.time.LocalTime.of(minute / 60, minute % 60)
+        if (date.atTime(time).isBefore(now.withSecond(0).withNano(0))) date = date.plusDays(1)
+        while (task.completions.any { it.date == date }) date = date.plusDays(1)
+        task to date.atTime(time)
+    }.minByOrNull { it.second } ?: return "暂无固定安排"
+    val dateLabel = when (next.second.toLocalDate()) {
+        today -> ""
+        today.plusDays(1) -> "明日 "
+        else -> next.second.format(DateTimeFormatter.ofPattern("M月d日 "))
+    }
+    return dateLabel + next.second.format(DateTimeFormatter.ofPattern("HH:mm")) + " · " + next.first.title
+}
+
 @Composable
 private fun SelfPrefaceHomeShortcut(
     title: String,
@@ -609,7 +648,7 @@ private fun SelfPrefaceHomeShortcut(
                 Text(title, color = SelfPrefacePalette.ink,
                     fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 19.sp)
                 Text(subtitle, color = SelfPrefacePalette.muted,
-                    fontSize = 12.sp, lineHeight = 16.sp)
+                    fontSize = 12.sp, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -621,6 +660,7 @@ private fun SelfPrefaceCategory(
     subtitle: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     modifier: Modifier = Modifier,
+    coverHeight: androidx.compose.ui.unit.Dp,
     onClick: () -> Unit,
 ) {
     // All covers are almost-white paper, like the actual 所思 notebook.
@@ -642,7 +682,7 @@ private fun SelfPrefaceCategory(
     }
 
     Surface(
-        modifier = modifier.heightIn(min = 158.dp),
+        modifier = modifier.heightIn(min = coverHeight),
         onClick = onClick,
         shape = RoundedCornerShape(23.dp),
         color = paper,
@@ -685,8 +725,8 @@ private fun SelfPrefaceCategory(
             }
 
             Column(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 15.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
+                Modifier.fillMaxWidth().heightIn(min = coverHeight).padding(horizontal = 16.dp, vertical = 15.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
             ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Surface(
@@ -703,25 +743,25 @@ private fun SelfPrefaceCategory(
                         fontSize = 11.sp, letterSpacing = 1.sp)
                 }
 
-                Spacer(Modifier.height(18.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     title, color = SelfPrefacePalette.ink,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 22.sp, letterSpacing = 1.1.sp,
                     maxLines = 1,
                 )
-                Spacer(Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         subtitle,
                         color = muted, fontSize = 11.sp,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
                     Spacer(Modifier.width(2.dp))
                     Icon(Icons.Outlined.ChevronRight, contentDescription = "进入$title",
                         tint = sage.copy(alpha = .75f),
                         modifier = Modifier.size(16.dp))
+                }
                 }
             }
         }
