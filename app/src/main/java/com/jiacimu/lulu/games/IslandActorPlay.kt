@@ -15,6 +15,8 @@ internal data class IslandActorChoice(
     /** One character-owned intention, not a completed action or persistent task. */
     val intent: String = "",
     val modelReply: com.jiacimu.lulu.ai.ModelReply? = null,
+    /** Relic-only independent tactical turn; never advances the player's clock. */
+    val autonomousRelicStep: Boolean = false,
 )
 
 internal object IslandActorPlay {
