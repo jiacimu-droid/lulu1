@@ -72,7 +72,6 @@ fun LuluVoiceCallScreen(
     val context = LocalContext.current
     val state by LuluVoiceCallSession.state.collectAsState()
     var showPresence by remember { mutableStateOf(false) }
-    var showVidu by remember { mutableStateOf(false) }
     val presenceStates by com.jiacimu.lulu.data.CompanionPresenceStore.states.collectAsState()
     val presenceHistories by com.jiacimu.lulu.data.CompanionPresenceStore.histories.collectAsState()
     val currentCharacterId = state.characterId.ifBlank { characterId }
@@ -375,9 +374,6 @@ fun LuluVoiceCallScreen(
                         Spacer(Modifier.width(7.dp))
                         Text(if (videoEnabled) "返回语音画面" else "打开 Live2D 视频", fontSize = 13.sp)
                     }
-                    if (state.connected || state.phase == CallPhase.Ready) {
-                        TextButton(onClick = { showVidu = true }) { Text("AI 数字人", fontSize = 13.sp) }
-                    }
                 }
                     Spacer(Modifier.height(14.dp))
                     Box(contentAlignment = Alignment.Center) {
@@ -603,7 +599,6 @@ fun LuluVoiceCallScreen(
             }
         }
     }
-    if (showVidu) ViduVideoDialog(currentCharacterId, state, onDismiss = { showVidu = false })
     if (showCoreLicense) {
         AlertDialog(
             onDismissRequest = { if (!importingModel) showCoreLicense = false },

@@ -76,6 +76,7 @@ private val DesktopV2Launchers = listOf(
     DesktopV2Launcher("settings", "设置", Icons.Outlined.Settings, MigrationRoute.Settings),
     DesktopV2Launcher("appearance", "美化", Icons.Outlined.Palette, MigrationRoute.Appearance),
     DesktopV2Launcher("playground", "Live2D", Icons.Outlined.Face, MigrationRoute.Playground),
+    DesktopV2Launcher("vidu_lab", "数字人实验", Icons.Outlined.Face, MigrationRoute.ViduLab),
     DesktopV2Launcher("guide", "指南", Icons.Outlined.MenuBook, MigrationRoute.Guide),
 )
 

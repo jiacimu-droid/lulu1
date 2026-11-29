@@ -6,6 +6,18 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.media.AudioFormat
+import android.media.AudioRecord
+import android.media.MediaRecorder
+import android.util.AtomicFile
+import android.util.Base64
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import java.io.ByteArrayOutputStream
+import java.io.File
 import android.os.Bundle
 import android.os.SystemClock
 import androidx.compose.foundation.background
@@ -21,8 +33,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -43,7 +53,7 @@ import java.util.UUID
 import java.util.concurrent.TimeUnit
 
 // Independent implementation of the public Vidu component protocol.
-// A live instance is owned by exactly one existing phone call; no second LLM.
+// Legacy call hooks remain inert while the experiment is isolated from calls.
 internal object ViduCallBridge {
     @Volatile var active: ViduLive? = null
         private set
@@ -80,7 +90,7 @@ internal class ViduLive(
     private val role: String,
     private val call: String,
     private val apiKey: String,
-    private val avatarId: String,
+    private val reference: ViduReference,
     private val wish: String,
     private val view: TXCloudVideoView,
 ) {
@@ -109,11 +119,10 @@ internal class ViduLive(
     else "【当前通话媒介】用户已尝试开启 Vidu AI 数字人视频，尚未确认画面显示。用户未共享摄像头。"
 
     fun start() {
-        if (!ViduCallBridge.attach(this)) { finish("已有数字人会话，请先结束"); return }
         scope.launch {
             try {
                 val response = withContext(Dispatchers.IO) {
-                    val body = JSONObject().put("model", "vidu-s2").put("avatar_id", avatarId)
+                    val body = JSONObject().put("model", "vidu-s2").put("image_uri", reference.dataUri())
                         .put("managed_rtc", JSONObject().put("provider", "trtc").put("enable_recording", false))
                         .put("action", JSONObject().put("enabled", true).put("library_id", "0"))
                     val request = Request.Builder().url("https://api.vidu.cn/live/s_avatar/component")
@@ -134,7 +143,7 @@ internal class ViduLive(
                 mutable.value = mutable.value.copy(status = "正在连接视频")
                 join(rtc, secret)
                 delay(25_000)
-                if (!state.value.visible && !closed) finish("未收到视频首帧，已停止连接")
+                if ((!state.value.visible || !ready) && !closed) finish("未收到视频首帧或服务初始化回执，已停止连接")
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) { finish("连接失败，请检查 Vidu 配置及余额") }
         }
@@ -175,8 +184,7 @@ internal class ViduLive(
                 }
             }
         })
-        // The existing call owns microphone and local speech playback. Do not
-        // publish audio/video to RTC or play the returned audio a second time.
+        // Experiment supplies optional microphone PCM over WS only; no RTC publishing.
         sdk.setDefaultStreamRecvMode(false, false)
         val params = TRTCCloudDef.TRTCParams().apply {
             sdkAppId = rtc.getString("app_id").toInt()
@@ -204,7 +212,7 @@ internal class ViduLive(
                     while (!closed) {
                         val left = budget.remainingSeconds(SystemClock.elapsedRealtime())
                         mutable.value = mutable.value.copy(secondsLeft = left)
-                        if (left == 0) { finish("一分钟已到，已断开视频"); LuluVoiceCallSession.endCall(); break }
+                        if (left == 0) { finish("一分钟已到，已断开视频"); break }
                         delay(200)
                     }
                 }
@@ -260,6 +268,7 @@ internal class ViduLive(
             .put("timestamp", System.currentTimeMillis())))
     }
     fun interrupt() { if (canSend()) signal(7) }
+    fun resetPose(): Boolean = canSend() && signal(15)
     fun pcm(bytes: ByteArray, offset: Int, length: Int) {
         if (!canSend() || offset < 0 || length <= 0 || offset > bytes.size - length) return
         val ws = socket ?: return
@@ -288,7 +297,6 @@ internal class ViduLive(
             android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ ws.cancel() }, 1000)
         }
         socket = null
-        ViduCallBridge.detach(this)
         mutable.value = mutable.value.copy(running = false, visible = false, ended = true, status = reason + "；实际扣费以平台账单为准")
         val sdk = cloud
         cloud = null
@@ -301,142 +309,235 @@ internal class ViduLive(
     }
 }
 
+
+private const val VIDU_REFERENCE_LIMIT = 12 * 1024 * 1024
+
+internal data class ViduReference(val mime: String, val bytes: ByteArray, val preview: Bitmap) {
+    fun dataUri(): String = "data:" + mime + ";base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
+}
+
+private fun decodeViduReference(bytes: ByteArray): ViduReference {
+    require(bytes.isNotEmpty() && bytes.size <= VIDU_REFERENCE_LIMIT) { "图片需小于 12 MB" }
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+    val mime = bounds.outMimeType
+    require(mime != null && mime in setOf("image/png", "image/jpeg", "image/webp") &&
+        bounds.outWidth > 0 && bounds.outHeight > 0) { "请选择有效的 PNG、JPEG 或 WebP 单人图片" }
+    var sample = 1
+    while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 1024) sample *= 2
+    val preview = BitmapFactory.decodeByteArray(bytes, 0, bytes.size,
+        BitmapFactory.Options().apply { inSampleSize = sample }) ?: error("无法读取图片")
+    return ViduReference(mime, bytes, preview)
+}
+
+private fun readViduReference(context: Context, uri: android.net.Uri): ViduReference {
+    val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
+        val out = ByteArrayOutputStream()
+        val buffer = ByteArray(8192)
+        while (true) {
+            val n = input.read(buffer)
+            if (n < 0) break
+            require(out.size() + n <= VIDU_REFERENCE_LIMIT) { "图片需小于 12 MB" }
+            out.write(buffer, 0, n)
+        }
+        out.toByteArray()
+    } ?: error("无法读取所选图片")
+    return decodeViduReference(bytes)
+}
+
+@android.annotation.SuppressLint("MissingPermission")
+private suspend fun driveViduMicrophone(context: Context, live: ViduLive) = withContext(Dispatchers.IO) {
+    check(ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+        PackageManager.PERMISSION_GRANTED) { "没有麦克风权限" }
+    val rate = 24_000
+    val channel = AudioFormat.CHANNEL_IN_MONO
+    val format = AudioFormat.ENCODING_PCM_16BIT
+    val min = AudioRecord.getMinBufferSize(rate, channel, format)
+    check(min > 0) { "此设备不支持 24kHz 麦克风" }
+    val record = AudioRecord(MediaRecorder.AudioSource.MIC, rate, channel, format, maxOf(min, 9600))
+    try {
+        check(record.state == AudioRecord.STATE_INITIALIZED) { "麦克风初始化失败" }
+        record.startRecording()
+        val buffer = ByteArray(4800)
+        while (isActive && live.state.value.running && !live.state.value.ended) {
+            val count = record.read(buffer, 0, buffer.size)
+            check(count > 0) { "麦克风读取失败" }
+            live.pcm(buffer, 0, count - count % 2)
+        }
+    } finally {
+        runCatching { record.stop() }
+        record.release()
+    }
+}
+
 @Composable
-internal fun ViduVideoDialog(role: String, call: LuluVoiceCallState, onDismiss: () -> Unit) {
+internal fun ViduLabScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val prefs = remember(context) { context.getSharedPreferences("lulu_vidu_avatar", Context.MODE_PRIVATE) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val scope = rememberCoroutineScope()
+    val referenceFile = remember(context) { AtomicFile(File(context.noBackupFilesDir, "vidu_lab_reference")) }
+    var reference by remember { mutableStateOf<ViduReference?>(null) }
+    var loading by remember { mutableStateOf(true) }
     var apiKey by remember { mutableStateOf("") }
-    var avatarId by remember(role) { mutableStateOf(prefs.getString(role, "").orEmpty()) }
     var wish by remember { mutableStateOf("") }
     var action by remember { mutableStateOf("") }
-    var actionStatus by remember { mutableStateOf("") }
+    var info by remember { mutableStateOf("") }
     var live by remember { mutableStateOf<ViduLive?>(null) }
-    var pendingStart by remember { mutableStateOf(false) }
-    var startError by remember { mutableStateOf("") }
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val lifecycleCall = rememberUpdatedState(call)
-    val owner = rememberUpdatedState(live)
-    val starting = rememberUpdatedState(pendingStart)
+    var microphone by remember { mutableStateOf(false) }
+    val current = rememberUpdatedState(live)
     val videoView = remember { TXCloudVideoView(context) }
-    val provider = CallVoiceConfiguration.provider(context)
-    val supported = provider in setOf("elevenlabs", "minimax", "moss")
-    fun startLive(current: LuluVoiceCallState) {
-        if (!current.connected || current.characterId != role || live != null || !supported) return
-        prefs.edit().putString(role, avatarId.trim()).apply()
-        live = ViduLive(context, role, current.callExperienceId, apiKey.trim(), avatarId.trim(), wish.trim(), videoView).also { it.start() }
-        apiKey = ""
-        pendingStart = false
+    LaunchedEffect(referenceFile) {
+        try {
+            reference = withContext(Dispatchers.IO) {
+                if (referenceFile.baseFile.exists()) decodeViduReference(referenceFile.readFully()) else null
+            }
+        } catch (e: CancellationException) { throw e }
+        catch (_: Exception) { info = "固定图片无法读取，请重新选择" }
+        finally { loading = false }
     }
-    fun dialForVideo() {
-        if (!pendingStart) return
-        LuluVoiceCallSession.dial()
-        val after = LuluVoiceCallSession.state.value
-        if (after.phase == CallPhase.Ready) {
-            pendingStart = false
-            startError = after.errorMessage.ifBlank { after.statusMessage.ifBlank { "电话未能接通，请检查通话配置" } }
+    val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null && live == null && !loading) {
+            loading = true
+            scope.launch {
+                try {
+                    reference = withContext(Dispatchers.IO) {
+                        val selected = readViduReference(context, uri)
+                        val output = referenceFile.startWrite()
+                        try {
+                            output.write(selected.bytes)
+                            referenceFile.finishWrite(output)
+                        } catch (e: Exception) {
+                            referenceFile.failWrite(output)
+                            throw e
+                        }
+                        selected
+                    }
+                    info = "固定参考图已保存，本地预览不产生费用"
+                } catch (e: CancellationException) { throw e }
+                catch (e: Exception) { info = "图片保存失败，请选 12 MB 内的 PNG、JPEG 或 WebP" }
+                finally { loading = false }
+            }
         }
     }
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) dialForVideo()
-        else { pendingStart = false; startError = "未授权麦克风，未启动付费视频" }
-    }
-    fun close() {
-        if (pendingStart && LuluVoiceCallSession.state.value.phase == CallPhase.Dialing) LuluVoiceCallSession.cancelDial()
-        pendingStart = false
-        live?.finish("已退出数字人视频")
-        onDismiss()
-    }
-    LaunchedEffect(call.phase, call.callExperienceId, pendingStart) {
-        if (pendingStart && call.connected) startLive(call)
-        else if (pendingStart && call.phase in setOf(CallPhase.Ended, CallPhase.Idle)) {
-            pendingStart = false
-            startError = "电话未能接通，未创建付费视频"
-        }
+    val microphonePermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted && live?.state?.value?.running == true) microphone = true
+        else info = if (granted) "视频已停止，未开启麦克风" else "未授权麦克风"
     }
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_STOP) {
-                owner.value?.finish("应用进入后台，已停止付费视频")
-                if (starting.value) {
-                    pendingStart = false
-                    if (LuluVoiceCallSession.state.value.phase == CallPhase.Dialing) LuluVoiceCallSession.cancelDial()
-                }
+                microphone = false
+                current.value?.finish("应用进入后台，已停止付费实验")
             }
         }
         lifecycle.addObserver(observer)
-        onDispose { lifecycle.removeObserver(observer); owner.value?.finish("视频页面已关闭") }
-    }
-    LaunchedEffect(call.connected, call.callExperienceId, call.characterId) {
-        if (live != null && (!call.connected || !live!!.matches(call.characterId, call.callExperienceId))) {
-            live?.finish("原通话已结束或切换")
+        onDispose {
+            lifecycle.removeObserver(observer)
+            current.value?.finish("实验页面已关闭")
+            videoView.onDestroy()
         }
     }
-    Dialog(onDismissRequest = { close() }, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("AI 数字人 · 一分钟见面", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { close() }) { Text("关闭") }
+    fun close() {
+        microphone = false
+        live?.finish("已退出实验")
+        onBack()
+    }
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 18.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("数字人实验室", style = MaterialTheme.typography.titleLarge)
+                Text("Vidu S2 · 独立实验", style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            TextButton(onClick = { close() }) { Text("返回") }
+        }
+        val session = live
+        if (session == null) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant) {
+                    Box(Modifier.fillMaxWidth().height(240.dp), contentAlignment = Alignment.Center) {
+                        val selected = reference
+                        if (selected != null) Image(selected.preview.asImageBitmap(), "固定参考图",
+                            Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                        else Text(if (loading) "正在读取图片…" else "选择一张单人照片或角色立绘")
+                    }
                 }
-                if (live == null) {
-                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("Vidu S2 · 预计 ¥1.88 / 60 秒", style = MaterialTheme.typography.titleMedium)
-                        OutlinedTextField(apiKey, { apiKey = it }, label = { Text("Vidu API Key（仅本次页面）") },
-                            visualTransformation = PasswordVisualTransformation(), enabled = !pendingStart, singleLine = true, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(avatarId, { avatarId = it }, label = { Text("角色形象 Avatar ID") },
-                            enabled = !pendingStart, singleLine = true, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(wish, { wish = it }, label = { Text("提前想好的动作或表情") },
-                            placeholder = { Text("例如：靠近镜头，微笑着挥挥手") }, enabled = !pendingStart, minLines = 3, modifier = Modifier.fillMaxWidth())
-                        Text("开启后会将本次动作文字、语音转写和角色语音发送给 Vidu，使用托管腾讯 RTC 接收画面；不上传摄像头或录制。动作由服务匹配，不能保证每个描述都执行。")
-                        Text("计时从初始化请求发出开始，最长 60 秒；加载也可能占用时长。退出或进入后台立即停止本地连接，不自动重连。")
-                        if (!supported) Text("请先选用 ElevenLabs、MiniMax 或 MOSS 语音；系统 TTS 暂不支持此模式。", color = MaterialTheme.colorScheme.error)
-                        if (!call.connected) Text("先接通原角色电话，再连接付费视频。")
-                        if (pendingStart) Text("正在接通原角色电话，尚未创建付费视频")
-                        if (startError.isNotBlank()) Text(startError, color = MaterialTheme.colorScheme.error)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(if (reference == null) "尚未选择形象" else "已固定参考图", Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleSmall)
+                    OutlinedButton(enabled = !loading, onClick = { pickImage.launch("image/*") }) {
+                        Text(if (reference == null) "选图" else "更换")
                     }
-                    Button(enabled = !pendingStart && (call.connected || call.phase == CallPhase.Ready) && supported && apiKey.isNotBlank() && avatarId.isNotBlank(),
-                        onClick = {
-                            val current = lifecycleCall.value
-                            startError = ""
-                            if (current.connected) startLive(current)
-                            else if (current.phase == CallPhase.Ready && current.characterId == role) {
-                                pendingStart = true
-                                val permissions = buildList {
-                                    add(Manifest.permission.RECORD_AUDIO)
-                                    if (android.os.Build.VERSION.SDK_INT >= 31) add(Manifest.permission.BLUETOOTH_CONNECT)
-                                }.filter { ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED }
-                                if (permissions.isEmpty()) dialForVideo() else permission.launch(permissions.toTypedArray())
-                            }
-                        }, modifier = Modifier.fillMaxWidth()) { Text("确认费用并开启 60 秒视频") }
-                } else {
-                    val session = live!!
-                    val video by session.state.collectAsState()
-                    Text(video.status, style = MaterialTheme.typography.bodyMedium)
-                    Text("剩余 " + video.secondsLeft + " 秒 · 不自动续费", style = MaterialTheme.typography.titleMedium)
-                    Box(Modifier.weight(1f).fillMaxWidth().background(Color.Black), contentAlignment = Alignment.Center) {
-                        AndroidView(factory = { videoView }, modifier = Modifier.fillMaxSize())
-                        if (!video.visible) Text(if (video.ended) "视频已结束" else "等待真实视频首帧", color = Color.White)
-                    }
-                    if (call.playingTranscript.isNotBlank()) Text(call.playingTranscript, maxLines = 3)
-                    if (call.partialTranscript.isNotBlank()) Text("你：" + call.partialTranscript, maxLines = 2)
-                    OutlinedTextField(action, { action = it }, enabled = video.running && !video.ended,
-                        label = { Text("动作指令") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(enabled = video.running && action.isNotBlank(), onClick = {
-                            actionStatus = if (session.text(9, action)) "指令已提交，等待画面表现" else "指令未发送"
-                            action = ""
-                        }, modifier = Modifier.weight(1f)) { Text("发送动作") }
-                        OutlinedButton(enabled = call.connected, onClick = LuluVoiceCallSession::toggleMicrophone,
-                            modifier = Modifier.weight(1f)) { Text(if (call.microphoneMuted) "开启麦克风" else "关闭麦克风") }
-                    }
-                    if (actionStatus.isNotBlank()) Text(actionStatus)
-                    Button(onClick = {
-                        session.finish("已手动挂断"); LuluVoiceCallSession.endCall(); onDismiss()
-                    }, modifier = Modifier.fillMaxWidth()) { Text("挂断") }
-                    TextButton(onClick = { close() }, modifier = Modifier.fillMaxWidth()) { Text("结束付费视频，继续语音") }
+                    if (reference != null) TextButton(enabled = !loading, onClick = {
+                        loading = true
+                        scope.launch {
+                            try {
+                                withContext(Dispatchers.IO) { referenceFile.delete() }
+                                reference = null
+                                info = "本地参考图已清除"
+                            } finally { loading = false }
+                        }
+                    }) { Text("清除") }
+                }
+                OutlinedTextField(apiKey, { apiKey = it }, label = { Text("Vidu API Key") },
+                    visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(wish, { wish = it }, label = { Text("开场动作（可选）") },
+                    placeholder = { Text("例如：微笑着靠近镜头，轻轻挥手") }, minLines = 2, modifier = Modifier.fillMaxWidth())
+                Text("同一参考图会保留到下次打开，无需填写角色 ID。视频生成可能出现脸部细节变化。")
+                Text("预计 ¥1.88 / 60 秒，以平台账单为准。确认后才上传参考图和动作文字；仅主动启用麦克风才上传语音。不会启动角色电话、访问角色记忆或打开摄像头。",
+                    style = MaterialTheme.typography.bodySmall)
+                if (info.isNotBlank()) Text(info, style = MaterialTheme.typography.bodySmall)
+            }
+            Button(enabled = !loading && reference != null && apiKey.isNotBlank(), onClick = {
+                val selected = reference ?: return@Button
+                info = ""
+                live = ViduLive(context, "vidu-lab", UUID.randomUUID().toString(), apiKey.trim(), selected, wish.trim(), videoView)
+                    .also { it.start() }
+                apiKey = ""
+            }, modifier = Modifier.fillMaxWidth()) { Text("确认费用 · 开始 60 秒实验") }
+        } else {
+            val video by session.state.collectAsState()
+            LaunchedEffect(microphone, video.running, video.ended, session) {
+                if (microphone && video.running && !video.ended) {
+                    try { driveViduMicrophone(context, session) }
+                    catch (e: CancellationException) { throw e }
+                    catch (_: Exception) { info = "麦克风驱动失败，未继续采集"; microphone = false }
                 }
             }
+            Text(video.status, style = MaterialTheme.typography.bodyMedium)
+            Text("剩余 ${video.secondsLeft} 秒 · 不自动续费", style = MaterialTheme.typography.titleMedium)
+            Box(Modifier.weight(1f).fillMaxWidth().background(Color.Black), contentAlignment = Alignment.Center) {
+                AndroidView(factory = { videoView }, modifier = Modifier.fillMaxSize())
+                if (!video.visible) Text(if (video.ended) "实验已结束" else "等待真实视频首帧", color = Color.White)
+            }
+            if (!video.ended) {
+                OutlinedTextField(action, { action = it }, enabled = video.running,
+                    label = { Text("动作指令") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(enabled = video.running && action.isNotBlank(), onClick = {
+                        info = if (session.text(9, action)) "指令已提交，观察实际画面" else "指令未发送"
+                        action = ""
+                    }, modifier = Modifier.weight(1f)) { Text("发送动作") }
+                    OutlinedButton(enabled = video.running, onClick = {
+                        info = if (session.resetPose()) "已请求回到初始姿态" else "请求未发送"
+                    }, modifier = Modifier.weight(1f)) { Text("恢复姿态") }
+                }
+                OutlinedButton(enabled = video.running, onClick = {
+                    if (microphone) microphone = false
+                    else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                        PackageManager.PERMISSION_GRANTED) microphone = true
+                    else microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
+                }, modifier = Modifier.fillMaxWidth()) { Text(if (microphone) "停止麦克风驱动" else "用我的声音测试口型") }
+            }
+            if (info.isNotBlank()) Text(info, style = MaterialTheme.typography.bodySmall)
+            Button(onClick = {
+                microphone = false
+                if (!video.ended) session.finish("已手动结束实验")
+                else { live = null; info = ""; action = "" }
+            }, modifier = Modifier.fillMaxWidth()) { Text(if (video.ended) "返回实验配置" else "立即结束实验") }
         }
     }
 }
