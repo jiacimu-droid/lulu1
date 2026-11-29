@@ -21,6 +21,9 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
 import org.json.JSONObject
+import org.json.JSONArray
+import java.net.URLEncoder
+import com.jiacimu.lulu.data.PersonalPlacesStore
 import kotlin.coroutines.resume
 
 /** A real AMap Android SDK source. No initialization before explicit consent.
@@ -53,13 +56,20 @@ internal object LuluAmapLocation {
     private fun key(context: Context): String = prefs(context).getString("key", "").orEmpty()
     fun hasKey(context: Context) = key(context).isNotBlank()
     fun webMode(context: Context): Boolean = prefs(context).getString("mode", "sdk") == "web"
+    fun navigationEnabled(context: Context): Boolean =
+        enabled(context) && webMode(context) && prefs(context).getBoolean("navigation", false)
+    fun setNavigationEnabled(context: Context, allow: Boolean) {
+        check(!allow || (enabled(context) && webMode(context))) { "请先启用高德 Web 服务" }
+        check(prefs(context).edit().putBoolean("navigation", allow).commit())
+        updates.value += 1
+    }
 
     /** Called from the visible, explicitly accepted settings dialog. */
     fun configure(context: Context, key: String, web: Boolean = false) {
         require(key.trim().matches(Regex("[A-Za-z0-9]{16,128}"))) { "请输入高德 Key" }
         val previousSdk = enabled(context) && !webMode(context)
         check(prefs(context).edit().putString("key", key.trim())
-            .putString("mode", if (web) "web" else "sdk").putBoolean("consent", true).commit())
+            .putString("mode", if (web) "web" else "sdk").remove("navigation").putBoolean("consent", true).commit())
         if (previousSdk && web) {
             activeClient?.let { runCatching { it.stopLocation() } }
             runCatching { AMapLocationClient.updatePrivacyAgree(context.applicationContext, false) }
@@ -72,7 +82,7 @@ internal object LuluAmapLocation {
 
     fun disable(context: Context) {
         val wasEnabled = enabled(context) && !webMode(context)
-        check(prefs(context).edit().remove("key").remove("mode").putBoolean("consent", false).commit())
+        check(prefs(context).edit().remove("key").remove("mode").remove("navigation").putBoolean("consent", false).commit())
         abort?.invoke()
         last = null
         if (wasEnabled) {
@@ -216,6 +226,144 @@ internal object LuluAmapLocation {
             }
             return root
         } finally { conn.disconnect() }
+    }
+
+    private fun gcjCoordinate(latitude: Double, longitude: Double, request: (String, String) -> JSONObject): String {
+        require(latitude in -90.0..90.0 && longitude in -180.0..180.0) { "无有效坐标" }
+        val gps = String.format(Locale.US, "%.6f,%.6f", longitude, latitude)
+        return validatedGcj(request("assistant/coordinate/convert", "locations=$gps&coordsys=gps").field("locations"))
+    }
+
+    private fun validatedGcj(raw: String): String {
+        val coords = raw.split(",").map { it.toDoubleOrNull() }
+        val lon = coords.getOrNull(0)
+        val lat = coords.getOrNull(1)
+        require(coords.size == 2 && lon != null && lat != null && lon in -180.0..180.0 && lat in -90.0..90.0) {
+            "高德未返回有效坐标"
+        }
+        return String.format(Locale.US, "%.6f,%.6f", lon, lat)
+    }
+
+    /** Explicit settings action: reverse-geocode the saved anchor, never the current fix. */
+    suspend fun resolveSavedAddress(context: Context, latitude: Double, longitude: Double): String =
+        withContext(Dispatchers.IO) {
+            val requestedKey = key(context)
+            val revision = revisions.value
+            fun permitted() = enabled(context) && webMode(context) && requestedKey == key(context) &&
+                revisions.value == revision && LuluLocationProvider.preciseAllowed(context)
+            if (!permitted()) return@withContext ""
+            try {
+                val request: (String, String) -> JSONObject = { path, query ->
+                    check(permitted())
+                    webRequest(path, query, requestedKey)
+                }
+                val point = gcjCoordinate(latitude, longitude, request)
+                val result = parseWebAddress(request("geocode/regeo", "location=$point&extensions=base"))
+                if (permitted()) result.address.ifBlank { listOf(result.area, result.street).filter(String::isNotBlank).joinToString("，") }
+                else ""
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { "" }
+        }
+
+    private data class MapOrigin(val label: String, val latitude: Double, val longitude: Double, val sampleAt: Long?)
+    private suspend fun mapOrigin(context: Context, name: String, allowed: () -> Boolean): MapOrigin {
+        check(allowed()) { "位置权限已关闭" }
+        if (name.isNotBlank() && name != "current") {
+            val place = PersonalPlacesStore.places(context).singleOrNull { it.name == name }
+                ?: error("未找到指定的已保存地点")
+            return MapOrigin(place.name, place.latitude, place.longitude, null)
+        }
+        val fix = LuluLocationProvider.bestSystemLocation(context)?.takeIf {
+            LuluLocationProvider.valid(it, 30_000L) && it.accuracy <= 100f
+        } ?: LuluLocationProvider.freshLocation(context)
+        check(allowed()) { "位置权限已关闭" }
+        require(fix != null && LuluLocationProvider.valid(fix, 120_000L) && fix.accuracy <= 100f) {
+            "当前位置不够新鲜或不够准确，不能据此推荐附近路线"
+        }
+        return MapOrigin("当前位置", fix.latitude, fix.longitude, fix.time)
+    }
+
+    /** One real query per chosen action. No key, raw URL or untrusted error returned to the model. */
+    suspend fun mapTool(context: Context, tool: String, args: JSONObject, roleAllowed: () -> Boolean): String {
+        val requestedKey = key(context)
+        val revision = revisions.value
+        fun permitted() = navigationEnabled(context) && requestedKey == key(context) &&
+            revisions.value == revision && roleAllowed() && LuluLocationProvider.systemEnabled(context)
+        return try {
+            check(permitted()) { "未开启高德周边与路线或位置权限已关闭" }
+            val origin = mapOrigin(context, args.optString("origin", "current").trim(), ::permitted)
+            withContext(Dispatchers.IO) {
+                val request: (String, String) -> JSONObject = { path, query ->
+                    check(permitted()) { "地图授权已撤回" }
+                    webRequest(path, query, requestedKey)
+                }
+                val start = gcjCoordinate(origin.latitude, origin.longitude, request)
+                val output = when (tool) {
+                    "search_nearby" -> {
+                        val keyword = args.optString("keyword").trim().take(80)
+                        require(keyword.isNotBlank()) { "请提供要搜索的地点关键词" }
+                        val encoded = URLEncoder.encode(keyword, "UTF-8")
+                        val radius = args.optInt("radiusMeters", 1500).coerceIn(100, 5000)
+                        val response = request("place/around", "location=$start&keywords=$encoded&radius=$radius&offset=8&page=1&sortrule=distance&extensions=all")
+                        val pois = response.optJSONArray("pois") ?: JSONArray()
+                        val results = JSONArray()
+                        for (i in 0 until minOf(pois.length(), 8)) {
+                            val poi = pois.optJSONObject(i) ?: continue
+                            val id = poi.field("id")
+                            val name = poi.field("name")
+                            if (id.isBlank() || name.isBlank()) continue
+                            val item = JSONObject().put("poiId", id).put("name", name.take(120))
+                                .put("address", poi.field("address").take(250)).put("type", poi.field("type").take(100))
+                            poi.field("distance").toIntOrNull()?.takeIf { it >= 0 }?.let { item.put("straightDistanceMeters", it) }
+                            val business = poi.optJSONObject("biz_ext")
+                            business?.field("rating")?.toDoubleOrNull()?.takeIf { it in 0.0..5.0 }?.let { item.put("rating", it) }
+                            business?.field("cost")?.toDoubleOrNull()?.takeIf { it >= 0.0 }?.let { item.put("reportedCostCny", it) }
+                            results.put(item)
+                        }
+                        JSONObject().put("success", true).put("places", results).put("radiusMeters", radius)
+                            .put("note", "高德搜索结果，距离为周边搜索距离，不是步行路程；评分、价格若无返回则未知，不能保证营业或口味。用 poiId 查询步行路线。")
+                    }
+                    "walking_route" -> {
+                        val destinationName = args.optString("destinationPlace").trim()
+                        val poiId = args.optString("poiId").trim()
+                        require((destinationName.isNotBlank()) != (poiId.isNotBlank())) { "请选择一个保存地点名或实际搜索返回的 poiId" }
+                        val (destination, end) = if (destinationName.isNotBlank()) {
+                            val place = PersonalPlacesStore.places(context).singleOrNull { it.name == destinationName }
+                                ?: error("未找到目的地点")
+                            place.name to gcjCoordinate(place.latitude, place.longitude, request)
+                        } else {
+                            require(poiId.matches(Regex("[A-Za-z0-9_-]{1,64}"))) { "无效 poiId" }
+                            val poi = request("place/detail", "id=$poiId").optJSONArray("pois")?.optJSONObject(0)
+                                ?: error("高德未找到该地点")
+                            poi.field("name") to validatedGcj(poi.field("location"))
+                        }
+                        val path = request("direction/walking", "origin=$start&destination=$end").optJSONObject("route")
+                            ?.optJSONArray("paths")?.optJSONObject(0) ?: error("高德未返回步行路线")
+                        val distance = path.field("distance").toIntOrNull()?.takeIf { it >= 0 } ?: error("高德未返回有效路程")
+                        val duration = path.field("duration").toIntOrNull()?.takeIf { it >= 0 } ?: error("高德未返回有效耗时")
+                        val steps = path.optJSONArray("steps") ?: JSONArray()
+                        val instructions = JSONArray()
+                        for (i in 0 until minOf(steps.length(), 60)) {
+                            val step = steps.optJSONObject(i) ?: continue
+                            val instruction = step.field("instruction")
+                            if (instruction.isNotBlank()) instructions.put(instruction.take(250))
+                        }
+                        JSONObject().put("success", true).put("destination", destination)
+                            .put("distanceMeters", distance).put("durationSeconds", duration)
+                            .put("instructions", instructions).put("stepsTruncated", steps.length() > 60)
+                            .put("note", "这是查询时的路线方案，不是实时转向导航；用户移动后需重新查询，注意现场道路与安全。")
+                    }
+                    else -> error("未知地图工具")
+                }
+                check(permitted()) { "地图授权已撤回" }
+                output.put("source", "高德地图").put("origin", origin.label)
+                    .put("originSampleAt", origin.sampleAt?.let { java.time.Instant.ofEpochMilli(it).toString() } ?: JSONObject.NULL)
+                    .put("queriedAt", java.time.Instant.now().toString()).toString()
+            }
+        } catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: WebFailure) { JSONObject().put("success", false).put("error", failure.reason).toString() }
+        catch (_: Exception) { JSONObject().put("success", false)
+            .put("error", "地图查询未完成，请检查授权、定位、地点参数、网络或高德服务权限；没有可确认结果").toString() }
     }
 
     private suspend fun freshWeb(app: Context, requestedKey: String, permitted: () -> Boolean): Location? {
