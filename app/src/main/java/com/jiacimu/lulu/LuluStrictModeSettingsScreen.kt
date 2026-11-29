@@ -49,6 +49,7 @@ fun LuluStrictModeSettingsScreen(
     val mode = when (active?.optString("mode")) {
         "home" -> "指定应用锁定"
         "lockdown" -> "全面限制 · 普通应用一律切回桌面"
+        "allowlist" -> "全面限制 · 白名单放行"
         "return" -> "切回露露机"
         "observe" -> "仅观察"
         else -> "未启用"
@@ -64,6 +65,14 @@ fun LuluStrictModeSettingsScreen(
     val blocked = active?.optJSONArray("blockedPackages")
     val blockedLabels = blocked?.let { array ->
         (0 until array.length()).map { array.optString(it) }.joinToString("、")
+    }.orEmpty()
+
+    val allowed = active?.optJSONArray("exceptPackages")
+    val allowedLabels = allowed?.let { array ->
+        (0 until array.length()).map { index ->
+            val pkg = array.optString(index)
+            runCatching { context.packageManager.getApplicationInfo(pkg, 0).loadLabel(context.packageManager).toString() }.getOrDefault(pkg)
+        }.joinToString("、")
     }.orEmpty()
 
     LuluCssScaffold(
@@ -128,9 +137,11 @@ fun LuluStrictModeSettingsScreen(
             if (active != null) {
                 Text("限制应用：" + when (active.optString("mode")) {
                     "lockdown" -> "所有非保护普通应用"
+                    "allowlist" -> "白名单以外的所有非保护普通应用"
                     "home" -> blockedLabels
                     else -> if (blockedLabels.isEmpty()) "除例外外的普通应用" else blockedLabels
                 })
+                if (active.optString("mode") == "allowlist") Text("允许使用：$allowedLabels")
                 if (LuluStrictMode.usesFastEnforcer(active.optString("mode")))
                     Text("本机执行：" + LuluStrictMode.enforcementStatus(context))
                 Button(onClick = {

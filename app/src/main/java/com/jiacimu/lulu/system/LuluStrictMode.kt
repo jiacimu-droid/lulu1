@@ -62,7 +62,9 @@ internal object LuluStrictMode {
     private var lastReturnAttemptAt = 0L
     @Volatile private var enforcementDiagnostic: Pair<String, String>? = null
 
-    internal fun usesFastEnforcer(mode: String) = mode == "home" || mode == "lockdown"
+    internal fun usesFastEnforcer(mode: String) = mode == "home" || isBlanketMode(mode)
+
+    internal fun isBlanketMode(mode: String) = mode == "lockdown" || mode == "allowlist"
 
     internal fun highFrequency(session: JSONObject): Boolean =
         session.optBoolean("highFrequency", true)
@@ -140,6 +142,7 @@ internal object LuluStrictMode {
             // Lockdown is an explicit separate role choice. No custom allowlist
             // overrides it; Android/system/privacy exceptions are still enforced.
             "lockdown" -> true
+            "allowlist" -> foreground !in exceptions
             "return" -> foreground !in exceptions &&
                 (blockedPackages.isEmpty() || foreground in blockedPackages)
             "home" -> foreground !in exceptions &&
@@ -168,6 +171,7 @@ internal object LuluStrictMode {
             "return" -> "即时切回露露机"
             "home" -> "指定应用锁定"
             "lockdown" -> "全面限制普通应用"
+            "allowlist" -> "全面限制 · 白名单放行"
             else -> "高频观察应用"
         }
         context.getSystemService(NotificationManager::class.java).notify(
@@ -234,8 +238,8 @@ internal object LuluStrictMode {
         if (action == "adjust" && previous == null)
             return response(false, "inactive", "没有可以调整的监督会话")
         val mode = args.optString("mode", previous?.optString("mode") ?: "observe")
-        if (mode !in setOf("observe", "return", "home", "lockdown"))
-            return response(false, "invalid", "mode 仅支持 observe/return/home/lockdown")
+        if (mode !in setOf("observe", "return", "home", "lockdown", "allowlist"))
+            return response(false, "invalid", "mode 仅支持 observe/return/home/lockdown/allowlist")
         if (mode != "observe" && !LuluScreenAwareness.directReturnAllowed(context))
             return response(false, "denied", "主人未开启直接切回授权")
         // Without an authoritative launcher package we cannot make the HOME
@@ -258,7 +262,8 @@ internal object LuluStrictMode {
         val chosen: JSONArray = if (args.has("exceptPackages")) {
             args.optJSONArray("exceptPackages")
                 ?: return response(false, "invalid", "exceptPackages 需要应用包名数组")
-        } else previous?.optJSONArray("exceptPackages") ?: JSONArray()
+        } else if (mode == "allowlist" && previous?.optString("mode") != "allowlist") JSONArray()
+        else previous?.optJSONArray("exceptPackages") ?: JSONArray()
         if (chosen.length() > 32) return response(false, "invalid", "临时例外应用不能超过32个")
         for (index in 0 until chosen.length()) {
             val pkg = chosen.optString(index)
@@ -266,6 +271,8 @@ internal object LuluStrictMode {
                 return response(false, "invalid", "例外应用必须是真实包名")
             exceptions.add(pkg)
         }
+        if (mode == "allowlist" && exceptions.isEmpty())
+            return response(false, "invalid", "白名单模式至少需要一个允许使用的应用；全面封锁请用 lockdown")
         val blocked = mutableSetOf<String>()
         val ownerLauncher = LuluAccessibilityService.ownerHomePackage(context)
         val blockedArray = if (args.has("blockedPackages")) {
@@ -281,8 +288,7 @@ internal object LuluStrictMode {
                 return response(false, "denied", "系统、隐私或露露机自身不能加入禁止应用")
             blocked.add(pkg)
         }
-        // "home" is a precise blocklist. "lockdown" is the only explicit
-        // blanket return-to-launcher mode; don't conflate the two.
+        // home is a blocklist; lockdown and allowlist are distinct blanket modes.
         if (mode == "home" && blocked.isEmpty())
             return response(false, "invalid", "指定应用切回桌面模式至少要选择一个应用；全应用限制请用 lockdown")
         val now = System.currentTimeMillis()
@@ -335,6 +341,8 @@ internal object LuluStrictMode {
         return JSONObject().put("success", true).put("status", "active")
             .put("sessionId", session.optString("id"))
             .put("mode", mode).put("goal", goal).put("highFrequency", fastReview)
+            .put("exceptPackages", JSONArray(exceptions.toList()))
+            .put("blockedPackages", JSONArray(blocked.toList()))
             .put("endsAt", Instant.ofEpochMilli(session.optLong("endsAt")).toString())
             .put("endsAtLocal", localDeadline(endsAt))
             .put("remainingSeconds", ((endsAt - now + 999L) / 1000L).coerceAtLeast(0L))
@@ -352,6 +360,7 @@ internal object LuluStrictMode {
             .put("mode", state.optString("mode"))
             .put("goal", state.optString("goal"))
             .put("blockedPackages", state.optJSONArray("blockedPackages") ?: JSONArray())
+            .put("exceptPackages", state.optJSONArray("exceptPackages") ?: JSONArray())
             .put("endsAt", Instant.ofEpochMilli(state.optLong("endsAt")).toString())
             .put("endsAtLocal", localDeadline(state.optLong("endsAt")))
             .put("remainingSeconds", ((state.optLong("endsAt") - System.currentTimeMillis() + 999L) / 1000L).coerceAtLeast(0L))
@@ -513,7 +522,7 @@ internal object LuluStrictMode {
         val id = session.optString("id")
         val accepted = when {
             !attempt -> false
-            mode == "lockdown" -> LuluAccessibilityService.requestOwnerHome()
+            isBlanketMode(mode) -> LuluAccessibilityService.requestOwnerHome()
             else -> LuluAccessibilityService.requestLuluForeground(context)
         }
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
@@ -521,7 +530,7 @@ internal object LuluStrictMode {
             val after = LuluAccessibilityService.ownerForegroundPackage().orEmpty()
             val confirmed = attempt && accepted && after.isNotBlank() &&
                 when (session.optString("mode")) {
-                    "lockdown" -> homePackage != null && after == homePackage
+                    "lockdown", "allowlist" -> homePackage != null && after == homePackage
                     "return" -> after == context.packageName
                     else -> false
                 }
@@ -558,9 +567,9 @@ internal object LuluStrictMode {
     fun recordAppLockObservation(context: Context, id: String, role: String,
         target: String, foreground: String, accepted: Boolean, mode: String = "home",
         visitId: String = UUID.randomUUID().toString(), attemptedAt: Long = System.currentTimeMillis()) {
-        val launcher = if (mode == "lockdown") LuluAccessibilityService.ownerHomePackage(context) else null
+        val launcher = if (isBlanketMode(mode)) LuluAccessibilityService.ownerHomePackage(context) else null
         val confirmed = accepted && foreground.isNotBlank() &&
-            (if (mode == "lockdown") foreground == launcher else foreground != target)
+            (if (isBlanketMode(mode)) foreground == launcher else foreground != target)
         val detail = "锁定应用=$target；模式=$mode；返回请求接收=$accepted；切回后核实=$foreground；成功=$confirmed"
         reportEnforcement(id, if (confirmed) "已核实拦截 $target" else "拦截未确认：$target；前台=$foreground")
         val at = Instant.now()
@@ -677,13 +686,13 @@ internal object LuluStrictMode {
             "例如可根据当下真实督睡目标调用 strict_supervision，args={\"action\":\"start\",\"goal\":\"按约定结束刷手机并开始休息\",\"mode\":\"lockdown\",\"minutes\":30}；" +
             "任何非露露机、非桌面、非系统保护的普通 App 都立即尝试切回手机桌面，" +
             "忽略 blockedPackages 与 exceptPackages，不能当作真正的系统级 App 锁。" +
-            "mode=home 必须给出非空 blockedPackages；新建 home/lockdown 必须明确 minutes（5至120）。mode=return 可以按名单或全部切回露露机。" +
+            "mode=allowlist 是全面限制加白名单：仅 exceptPackages 中的普通应用放行，其余普通应用立即切回桌面，忽略 blockedPackages。督学时如用户需要网课、背单词或阅读应用，优先考虑此模式；先确认真实包名，不能凭空猜测。首次进入必须明确提供非空 exceptPackages；adjust 可更新名单而保留截止时间。mode=home 必须给出非空 blockedPackages；新建 home/lockdown/allowlist 必须明确 minutes（5至120）。mode=return 可以按名单或全部切回露露机。" +
             "minutes 是从本次调用时刻起的剩余分钟数，不是原始总时长。若你同意十分钟后解锁，现在就调用 strict_supervision，args={\"action\":\"adjust\",\"minutes\":10}；无需等十分钟后再联系或请主人重复请求。未提供 mode/goal/名单时保留原值；未提供 minutes 则保留原截止时间；立即解除用 stop。你可自主同意或不同意请求，不要把承诺当成执行。goal 只写监督目的，不写解锁时间。回复承诺以成功回执 endsAtLocal（手机本地时间，含时区）为准，失败不宣称已修改；到期本机自动放行，无需模型再次感知。若超过本段120分钟安全上限，调用会拒绝并返回最晚时间。" +
-            "exceptPackages 仅适用于定向限制；全面限制没有普通应用白名单。须由你基于实际承诺、原因与新鲜证据选择，" +
+            "exceptPackages 适用于 allowlist、home 和 return；纯 lockdown 不使用白名单。须由你基于实际承诺、原因与新鲜证据选择，" +
             "不能仅因提示词示例就默认全面限制，也不可无目标永久开启。" +
             "你可决定何时停止或重新启动；安全租约默认最多120分钟，并不代表任务完成。" +
             "目标确证达成后主动 stop，未证实可继续或安排稍后复查。" +
-            "home/lockdown 通过主屏窗口事件和约180毫秒本地补查执行；其他观察模式约10秒检查前台；新启监督、切换到新的限制档位或扩大指定锁定范围时，自动先进入约一分钟一次的高频感知。首分钟后，你根据真实应用记录、用户原话及当前情况自主决定何时 adjust highFrequency=false（只恢复普通感知，锁定与原截止时间保持）或继续高频；没有固定结束时长，不因无回复自动判断目标达成。后续情况变化时可 adjust highFrequency=true 再次加密感知；停止整个监督始终可用。角色也可在无强制监督时通过 appraisal.pendingConcerns.reviewSoon=true 选择一分钟关心回看；聊天/电话优先，系统休眠可能延迟，" +
+            "home/lockdown/allowlist 通过主屏窗口事件和约180毫秒本地补查执行；其他观察模式约10秒检查前台；新启监督、切换到新的限制档位或扩大指定锁定范围时，自动先进入约一分钟一次的高频感知。首分钟后，你根据真实应用记录、用户原话及当前情况自主决定何时 adjust highFrequency=false（只恢复普通感知，锁定与原截止时间保持）或继续高频；没有固定结束时长，不因无回复自动判断目标达成。后续情况变化时可 adjust highFrequency=true 再次加密感知；停止整个监督始终可用。角色也可在无强制监督时通过 appraisal.pendingConcerns.reviewSoon=true 选择一分钟关心回看；聊天/电话优先，系统休眠可能延迟，" +
             "不是每10秒截图或付费；锁屏、无回复并不能证明睡着。" +
             "这里只能切换前台，不能真正强停或系统级锁死第三方 App；" +
             "系统/支付/通话/隐私应用受保护，主人可从设置或通知随时关闭并撤销未来重启权。" +

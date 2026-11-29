@@ -34729,7 +34729,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousAffordanceContext.kt",
       "lines": 198,
-      "sha256": "0842909b811ac83cb46f13903af5e728b257db0c9eb278db8b8db05687c53d14",
+      "sha256": "c30906484e57ca709848751b0750633c8385205a97feb87e73b849d64e3da0fa",
       "symbols": [
         {
           "name": "recentSoloGames",
@@ -35575,7 +35575,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
       "lines": 487,
-      "sha256": "14f4ebfbb8c20e67bc7d141766717124af7e51e8ff716d90cb17d30253749d7e",
+      "sha256": "403c449e567ff542c9173b345226f87bdc7f781bcf02c08cd236f65c9ddd6914",
       "symbols": [
         {
           "name": "Receipt",

@@ -86,7 +86,7 @@ internal class LuluAppLockEnforcer(private val service: LuluAccessibilityService
             return
         }
         val mode = session.optString("mode")
-        val currentLease = "$id:$endsAt:$mode"
+        val currentLease = "$id:$endsAt:$mode:${session.optJSONArray("exceptPackages")}:${session.optJSONArray("blockedPackages")}"
         if (lease != currentLease) {
             if (!androidx.core.app.NotificationManagerCompat.from(service).areNotificationsEnabled()) {
                 close()
@@ -144,7 +144,7 @@ internal class LuluAppLockEnforcer(private val service: LuluAccessibilityService
             return
         }
         val now = SystemClock.elapsedRealtime()
-        when (attempt.observe(pkg, foreground.windowId, now, homeFirst = mode == "lockdown")) {
+        when (attempt.observe(pkg, foreground.windowId, now, homeFirst = LuluStrictMode.isBlanketMode(mode))) {
             LuluAppLockAttempt.Action.BACK -> {
                 notice.showCover()
                 val accepted = if (LuluAccessibilityService.ownerAppVisible(service)) false
