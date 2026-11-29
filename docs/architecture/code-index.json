@@ -32644,8 +32644,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoArtwork.kt",
-      "lines": 355,
-      "sha256": "8defed22d2203a92ea5f8f1c9791f630b8090066889827b27497e01d49f33571",
+      "lines": 375,
+      "sha256": "1613d6cb92ed3ebcc3c76d19268708f46c94b66cea349cbfdcc2d5162c2e3e60",
       "symbols": []
     },
     {
@@ -32684,8 +32684,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
-      "lines": 626,
-      "sha256": "ca2d09355bed48fd621a5e3f1b9d4a244b2db629ece76b50a5209fe33fae8875",
+      "lines": 610,
+      "sha256": "a6129195290b6d5cce26e02b6c936f79f7cf6846714c872ad1f644b8034142ca",
       "symbols": [
         {
           "name": "timeLabel",

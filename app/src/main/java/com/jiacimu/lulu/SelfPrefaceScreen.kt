@@ -415,7 +415,31 @@ fun SelfPrefaceScreen(
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.padding(vertical = 9.dp),
                 )
-                SelfPrefaceHomeHero(Modifier.padding(top = 4.dp, bottom = 10.dp))
+                // Two quiet shortcuts share the top row instead of adding more cover cards.
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SelfPrefaceHomeShortcut(
+                        title = DAILY_TIMETABLE_TITLE,
+                        subtitle = "固定时段安排",
+                        icon = Icons.Outlined.EventRepeat,
+                        modifier = Modifier.weight(1f),
+                        onClick = { area = DAILY_TIMETABLE_TITLE; overview = false },
+                    )
+                    Box(
+                        Modifier.padding(horizontal = 5.dp).width(1.dp).height(32.dp)
+                            .background(SelfPrefacePalette.outline)
+                    )
+                    SelfPrefaceHomeShortcut(
+                        title = "专注计时",
+                        subtitle = if (activeTimer.activeSessionId.isNotBlank() && !activeTimer.completionHandled)
+                            "进行中 · 返回" else "开启专注",
+                        icon = Icons.Outlined.Timer,
+                        modifier = Modifier.weight(1f),
+                        onClick = { pomodoroOpen = true },
+                    )
+                }
                 Row(
                     Modifier.fillMaxWidth().padding(start = 2.dp, end = 2.dp, bottom = 3.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -441,43 +465,7 @@ fun SelfPrefaceScreen(
                     SelfPrefaceCategory("所行", "待办 · 目标 · 行动", Icons.Outlined.CheckCircleOutline,
                         Modifier.weight(1f)) { area = "所行"; overview = false }
                 }
-                TodoScheduleLink(onClick = { area = DAILY_TIMETABLE_TITLE; overview = false })
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = { pomodoroOpen = true },
-                    shape = RoundedCornerShape(22.dp),
-                    color = SelfPrefacePalette.paperBright,
-                    border = BorderStroke(1.dp, SelfPrefacePalette.outline),
-                    shadowElevation = 1.dp,
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 17.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(13.dp),
-                    ) {
-                        Surface(
-                            color = SelfPrefacePalette.sageLight,
-                            shape = RoundedCornerShape(13.dp),
-                        ) {
-                            Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-                                Icon(Icons.Outlined.Timer, null,
-                                    tint = SelfPrefacePalette.sageDeep)
-                            }
-                        }
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("专注计时", color = SelfPrefacePalette.ink,
-                                fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                            Text(
-                                if (activeTimer.activeSessionId.isNotBlank() && !activeTimer.completionHandled)
-                                    "正在进行 · 返回计时"
-                                else "一段只属于自己的时间",
-                                color = SelfPrefacePalette.muted, fontSize = 12.sp,
-                            )
-                        }
-                        Icon(Icons.Outlined.ChevronRight, null,
-                            tint = SelfPrefacePalette.muted)
-                    }
-                }
+
             }
         } else Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 20.dp)) {
             Spacer(Modifier.height(12.dp))
@@ -586,6 +574,44 @@ fun SelfPrefaceScreen(
             },
             dismissButton = { TextButton(onClick = { deleting = null }) { Text("取消") } },
         )
+    }
+}
+
+@Composable
+private fun SelfPrefaceHomeShortcut(
+    title: String,
+    subtitle: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 68.dp),
+        color = Color.Transparent,
+        shape = RoundedCornerShape(14.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(
+                color = SelfPrefacePalette.sageLight,
+                shape = RoundedCornerShape(13.dp),
+            ) {
+                Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
+                    Icon(icon, contentDescription = null, tint = SelfPrefacePalette.sageDeep,
+                        modifier = Modifier.size(21.dp))
+                }
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(title, color = SelfPrefacePalette.ink,
+                    fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 19.sp)
+                Text(subtitle, color = SelfPrefacePalette.muted,
+                    fontSize = 12.sp, lineHeight = 16.sp)
+            }
+        }
     }
 }
 
