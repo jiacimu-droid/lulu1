@@ -1428,7 +1428,8 @@ object ProactivePerceptionRuntime {
                 // Old memories can spark independent ideas during chat as well
                 // as solo life. Persona is supplied already by the gateway.
                 addBackground(CharacterAssociativeRecall.render(characterId, now,
-                    includePersonaLenses = false, includeOwnerKnowledge = false, sharedLiveState = true))
+                    includePersonaLenses = false, includeOwnerKnowledge = false, sharedLiveState = true,
+                    attention = decisionAttention))
                 // The gateway already includes the shared personality runtime,
                 // including relational initiatives; avoid inserting the same evidence twice.
                 addBackground(AutonomousActionTrace.render(
@@ -1545,7 +1546,7 @@ object ProactivePerceptionRuntime {
                 }
                 decisionMaterials = route?.materials
                 focusedChoices = if (decisionAttention == null) unfinishedChoices
-                    else CharacterUnfinishedActionContext.focused(attentionPool, decisionAttention)
+                    else route?.focusedCues.orEmpty()
                 generateDecision(route?.tools)
             } ?: return deferSupersededDecision()
         } finally {

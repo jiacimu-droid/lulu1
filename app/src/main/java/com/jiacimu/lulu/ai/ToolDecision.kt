@@ -89,7 +89,8 @@ internal object ToolDecision {
             }.toMap()
     }
 
-    internal data class Route(val tools: Set<String>, val attention: Set<String>, val materials: Set<String>)
+    internal data class Route(val tools: Set<String>, val attention: Set<String>, val materials: Set<String>,
+                              val focusedCues: List<CharacterUnfinishedActionContext.Cue> = emptyList())
 
     internal val materialQuestions = linkedMapOf(
         "history" to "眼前是否需要更多旧事件原始证据、原话或过往经历细节来理解、查证或继续自己的想法？",
@@ -115,7 +116,7 @@ internal object ToolDecision {
         val materials = materialQuestions.keys.filterTo(linkedSetOf()) {
             scores.getValue("material_$it") >= MIN_PROBABILITY
         }
-        return Route(selectedTools, attention, materials)
+        return Route(selectedTools, attention, materials, CharacterUnfinishedActionContext.focused(cues, attention))
     }
 
     internal fun shortlist(result: JSONObject, offered: Set<String>): Set<String> =
