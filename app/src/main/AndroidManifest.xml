@@ -92,13 +92,73 @@
         <receiver
             android:name=".LuluSystemWidgetProvider"
             android:exported="false"
-            android:label="露露机 · 角色陪伴"
+            android:label="露露机 · 2×2"
             android:icon="@drawable/lulu_exact_icon">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider"
                 android:resource="@xml/lulu_system_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".LuluSystemWidgetMediumProvider"
+            android:exported="false"
+            android:label="露露机 · 3×2"
+            android:icon="@drawable/lulu_exact_icon">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/lulu_system_widget_info_medium" />
+        </receiver>
+
+        <receiver
+            android:name=".LuluSystemWidgetWideProvider"
+            android:exported="false"
+            android:label="露露机 · 4×2"
+            android:icon="@drawable/lulu_exact_icon">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/lulu_system_widget_info_wide" />
+        </receiver>
+
+        <receiver
+            android:name=".LuluSystemWidgetTallProvider"
+            android:exported="false"
+            android:label="露露机 · 2×4"
+            android:icon="@drawable/lulu_exact_icon">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/lulu_system_widget_info_tall" />
+        </receiver>
+
+        <receiver
+            android:name=".LuluSystemWidgetSquareProvider"
+            android:exported="false"
+            android:label="露露机 · 3×3"
+            android:icon="@drawable/lulu_exact_icon">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/lulu_system_widget_info_square" />
+        </receiver>
+
+        <receiver
+            android:name=".LuluSystemWidgetLargeProvider"
+            android:exported="false"
+            android:label="露露机 · 4×4"
+            android:icon="@drawable/lulu_exact_icon">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/lulu_system_widget_info_large" />
         </receiver>
 
         <activity
