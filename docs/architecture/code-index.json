@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-29T12:54:38.102880+00:00",
-  "commit": "278c6ff4f9b91b55a79b9fab56775c4dab984870",
+  "generatedAt": "2026-11-29T12:55:21.557212+00:00",
+  "commit": "626dc55b935ca1574cd075b8b48144ce93bccb99",
   "branch": "main",
-  "sourceFingerprint": "d3bc8fb956d542d8218706d48da993ee9b8751eaeac2567989eaeeb95a374286",
+  "sourceFingerprint": "52839f2a019d297f8196e75a0a5ba854f88a0671cda71f7508291d8728efbd77",
   "summary": {
     "files": 1558,
-    "lines": 338195,
+    "lines": 338198,
     "symbols": 5087
   },
   "symbolIndex": {
@@ -34467,7 +34467,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousAffordanceContext.kt",
       "lines": 198,
-      "sha256": "0842909b811ac83cb46f13903af5e728b257db0c9eb278db8b8db05687c53d14",
+      "sha256": "c30906484e57ca709848751b0750633c8385205a97feb87e73b849d64e3da0fa",
       "symbols": [
         {
           "name": "recentSoloGames",
@@ -35313,7 +35313,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
       "lines": 487,
-      "sha256": "14f4ebfbb8c20e67bc7d141766717124af7e51e8ff716d90cb17d30253749d7e",
+      "sha256": "403c449e567ff542c9173b345226f87bdc7f781bcf02c08cd236f65c9ddd6914",
       "symbols": [
         {
           "name": "Receipt",
@@ -53230,8 +53230,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/AutonomousAffordanceContextTest.kt",
-      "lines": 332,
-      "sha256": "f9e1891bba954d6843913199e85869aad0780b871a0a5990aa01dab078079385",
+      "lines": 335,
+      "sha256": "84e5fc78c1fe40a33e87729e646357e65299da03ad5fb3132a7b3637423f6ebe",
       "symbols": [
         {
           "name": "AutonomousAffordanceContextTest",
