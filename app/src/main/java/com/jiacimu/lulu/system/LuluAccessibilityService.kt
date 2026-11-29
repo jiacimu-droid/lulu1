@@ -16,6 +16,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.view.Display
+import android.view.inputmethod.EditorInfo
 import java.util.concurrent.Executors
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
@@ -1969,9 +1970,9 @@ class LuluAccessibilityService : AccessibilityService() {
                 .put("uniqueSearchField", unique)
             if (unique) {
                 val target = searches.single()
-                result.put("focusedSearchField", roots.any { root ->
-                    root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.let(::searchEditor) == true
-                })
+                result.put("focusedSearchField", target.refresh() && target.isFocused && searchEditor(target))
+                    .put("searchEditorSupportsSetText",
+                        target.actionList.any { it.id == AccessibilityNodeInfo.ACTION_SET_TEXT })
                 val rect = Rect().also(target::getBoundsInScreen)
                 if (rect.width() > 0 && rect.height() > 0) {
                     val size = virtualDimensions(service, displayId)
@@ -2000,9 +2001,7 @@ class LuluAccessibilityService : AccessibilityService() {
             target.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
             target.refresh()
             if (!target.isFocused) target.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-            return ownedVirtualRoots(service, displayId, packageName).any { root ->
-                root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.let(::searchEditor) == true
-            }
+            return hasFocusedVirtualSearchEditor(displayId, packageName)
         }
 
         /** Explicit human-only field detection on this verified virtual App.
@@ -2100,8 +2099,8 @@ class LuluAccessibilityService : AccessibilityService() {
             LuluPhoneInteractionPolicy.hardBlocked(node.hintText?.toString().orEmpty(),
                 node.viewIdResourceName.orEmpty())
 
-        /** WeChat may report the containing View as input focus. Look for its
-         * one live focused composer when the root omits the editable child. */
+        /** WeChat may report a container as input focus. Recover one live
+         * focused editor from its children, including the top search field. */
         private fun virtualInputFocusNode(
             root: AccessibilityNodeInfo, packageName: String, height: Int,
         ): AccessibilityNodeInfo? {
@@ -2109,9 +2108,14 @@ class LuluAccessibilityService : AccessibilityService() {
             if (packageName != LuluVirtualChatSendPolicy.WECHAT ||
                 (focus != null && (focus.isEditable || protectedEditor(focus) ||
                     focus.actionList.any { it.id == AccessibilityNodeInfo.ACTION_SET_TEXT }))) return focus
-            return chatComposerEditors(root, packageName, height)
-                .filter { it.isFocused && virtualChatEditor(it, packageName, height) }
-                .distinctBy(::composerBounds).singleOrNull() ?: focus
+            val composers = chatComposerEditors(root, packageName, height)
+                .filter { it.isFocused && virtualChatEditor(it, packageName, height) && !protectedEditor(it) }
+                .distinctBy(::composerBounds)
+            if (composers.isNotEmpty()) return composers.singleOrNull() ?: focus
+            return visibleEditors(root).filter {
+                it.isFocused && searchEditor(it) && !protectedEditor(it) &&
+                    it.packageName?.toString() == packageName && it.windowId == root.windowId
+            }.distinctBy(::composerBounds).singleOrNull() ?: focus
         }
 
         fun currentVisualEditor(
@@ -2184,19 +2188,20 @@ class LuluAccessibilityService : AccessibilityService() {
             val root = window.root ?: return wait("app_root_missing")
             val (width, height) = virtualDimensions(service, displayId)
                 ?: return wait("display_dimensions_missing")
-            val reportedFocus = virtualInputFocusNode(root, packageName, height)
-            val safeRootWithoutEditor = reportedFocus != null && reportedFocus == root &&
-                observedComposerY != null && !reportedFocus.isEditable && !protectedEditor(reportedFocus) &&
-                reportedFocus.actionList.none { it.id == AccessibilityNodeInfo.ACTION_SET_TEXT }
+            val imeTop = virtualInputImeTopPermille(displayId, packageName)
+            val reportedFocus = virtualInputFocusNode(root, packageName, height)?.takeUnless {
+                packageName == LuluVirtualChatSendPolicy.WECHAT && it == root &&
+                    (imeTop != null || observedComposerY != null) && !it.isEditable &&
+                    !protectedEditor(it) && it.actionList.none { action -> action.id == AccessibilityNodeInfo.ACTION_SET_TEXT }
+            }
             val focus = reportedFocus?.takeIf { it.refresh() }
-            if (reportedFocus != null && focus == null && !safeRootWithoutEditor)
+            if (reportedFocus != null && focus == null)
                 return wait("focus_node_stale")
             val offersSetText = focus?.actionList?.any { it.id == AccessibilityNodeInfo.ACTION_SET_TEXT } == true
             val editable = focus?.isEditable == true || offersSetText
             val safeFocus = focus == null || (focus.packageName?.toString() == packageName &&
                 focus.windowId == window.id && !protectedEditor(focus) &&
-                ((focus.isEnabled && focus.isVisibleToUser) || (safeRootWithoutEditor && !editable)))
-            val imeTop = virtualInputImeTopPermille(displayId, packageName)
+                focus.isEnabled && focus.isVisibleToUser)
             val sameWindow = identity == previousWindow
             val focusedEditor = focus?.takeIf { sameWindow && editable && it.isFocused }
             val matchedEditor = focusedEditor?.takeIf { field ->
@@ -2326,16 +2331,25 @@ class LuluAccessibilityService : AccessibilityService() {
         suspend fun tryVirtualInputConnection(
             displayId: Int, packageName: String, expectedWindow: String, text: String,
             authorized: () -> Boolean,
+            searchOnly: Boolean = false,
+            beforeSearchSubmit: (suspend () -> Boolean)? = null,
         ): JSONObject {
-            fun result(code: String, attempted: Boolean = false, dispatched: Boolean = false) =
-                JSONObject().put("accepted", dispatched).put("inputAttempted", attempted)
-                    .put("inputDispatched", dispatched).put("inputTextReadbackVerified", false)
-                    .put("inputVerification", "unverified").put("taskCompleted", false)
+            fun result(code: String, attempted: Boolean = false, dispatched: Boolean = false,
+                verified: Boolean = false, submitted: Boolean = false,
+            ) = JSONObject().put("accepted", if (beforeSearchSubmit == null) dispatched || verified else submitted)
+                    .put("inputAttempted", attempted).put("inputDispatched", dispatched)
+                    .put("inputTextReadbackVerified", verified)
+                    .put("inputVerification", if (verified) "match" else "unverified")
+                    .put("searchSubmitted", submitted).put("taskCompleted", false)
                     .put("inputMethod", "accessibility_input_connection")
-                    .put("actionMethod", "accessibility_input_connection_commit_text")
-                    .put("errorCode", code).put("verification", if (attempted)
-                        "已尝试一次安卓输入连接；必须核对新画面，不自动重复输入"
-                        else "安卓输入连接不可用（$code），未写入正文")
+                    .put("actionMethod", if (submitted) "accessibility_input_connection_search"
+                        else "accessibility_input_connection_commit_text")
+                    .put("errorCode", code).put("verification", when {
+                        submitted -> "已从当前搜索框读回完整关键词，并提交了一次搜索；请核对结果页面"
+                        verified -> "已从当前输入连接读回完整文字"
+                        attempted -> "已尝试一次安卓输入连接；必须核对新画面，不自动重复输入"
+                        else -> "安卓输入连接不可用（$code），未写入正文"
+                    })
             val service = instance ?: return result("accessibility_disconnected")
             if (Build.VERSION.SDK_INT < 33 || displayId <= 0 || expectedWindow.isBlank() ||
                 text.isBlank() || text.length > LuluVirtualTextInputPolicy.MAX_TEXT_CHARS)
@@ -2366,22 +2380,60 @@ class LuluAccessibilityService : AccessibilityService() {
                 !LuluVirtualTextInputPolicy.safeConnectionTextType(editor.inputType) ||
                 LuluPhoneInteractionPolicy.hardBlocked(editor.hintText?.toString().orEmpty(),
                     editor.fieldName.orEmpty())) return result("input_connection_editor_unsafe")
+            if ((searchOnly || beforeSearchSubmit != null) &&
+                (editor.imeOptions and EditorInfo.IME_MASK_ACTION != EditorInfo.IME_ACTION_SEARCH ||
+                    editor.actionId !in setOf(0, EditorInfo.IME_ACTION_SEARCH)))
+                return result("input_connection_search_editor_unverified")
             val connection = method.currentInputConnection ?: return result("input_connection_unavailable")
-            // Read-only IPC off main; insert only into a verified empty draft.
-            val before = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                runCatching { connection.getSurroundingText(1, 1, 0) }.getOrNull()
-            } ?: return result("input_connection_readback_unavailable")
-            if (before.text.isNotEmpty() || before.offset != 0 ||
-                before.selectionStart != 0 || before.selectionEnd != 0)
+            fun sameEditor() = targetStillOwned() && method.currentInputStarted &&
+                method.currentInputEditorInfo === editor
+            // One extra character on either side makes truncated surrounding
+            // text distinguishable from the entire expected editor content.
+            suspend fun read() = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching { connection.getSurroundingText(text.length + 1, text.length + 1, 0) }.getOrNull()
+            }
+            val before = read() ?: return result("input_connection_readback_unavailable")
+            if (!sameEditor()) return result("input_connection_target_changed")
+            var verified = LuluVirtualTextInputPolicy.connectionContainsExactText(before.text, before.offset, text)
+            if (!verified && (before.text.isNotEmpty() || before.offset != 0 ||
+                before.selectionStart != 0 || before.selectionEnd != 0))
                 return result("input_connection_draft_not_empty")
-            if (!targetStillOwned() || method.currentInputEditorInfo !== editor)
-                return result("input_connection_target_changed")
-            // commitText returns void. After invocation, never replay via paste.
+            val wroteDraft = !verified
+            if (wroteDraft) {
+                try {
+                    connection.commitText(text, 1, null)
+                } catch (_: Exception) {
+                    return result("input_connection_dispatch_unconfirmed", attempted = true)
+                }
+                for (attempt in 0 until 3) {
+                    if (!sameEditor()) break
+                    val after = read()
+                    if (after != null && sameEditor() &&
+                        LuluVirtualTextInputPolicy.connectionContainsExactText(after.text, after.offset, text)) {
+                        verified = true
+                        break
+                    }
+                    if (attempt < 2) kotlinx.coroutines.delay(120)
+                }
+            }
+            if (!verified) return result("input_connection_readback_unverified",
+                attempted = wroteDraft, dispatched = wroteDraft)
+            if (beforeSearchSubmit == null)
+                return result("", attempted = wroteDraft, dispatched = wroteDraft, verified = true)
+            if (!beforeSearchSubmit() || !sameEditor())
+                return result("search_changed_before_submit",
+                    attempted = wroteDraft, dispatched = wroteDraft, verified = true)
+            val live = read()
+            if (live == null || !sameEditor() ||
+                !LuluVirtualTextInputPolicy.connectionContainsExactText(live.text, live.offset, text))
+                return result("search_changed_before_submit", attempted = wroteDraft, dispatched = wroteDraft)
+            // performEditorAction returns void. Never replay it through Enter.
             return try {
-                connection.commitText(text, 1, null)
-                result("", attempted = true, dispatched = true)
+                connection.performEditorAction(EditorInfo.IME_ACTION_SEARCH)
+                result("", attempted = wroteDraft, dispatched = wroteDraft, verified = true, submitted = true)
             } catch (_: Exception) {
-                result("input_connection_dispatch_unconfirmed", attempted = true)
+                result("search_ime_dispatch_unconfirmed",
+                    attempted = wroteDraft, dispatched = wroteDraft, verified = true)
             }
         }
 
@@ -2439,6 +2491,10 @@ class LuluAccessibilityService : AccessibilityService() {
             val field = focusedVirtualEditor(service, displayId, packageName)
                 ?: return result(false, false, "virtual_input_focused_editor_missing")
                     .put("verification", "当前未看到已聚焦的输入框。请按新画面点进文字框，或用该输入框的坐标执行type。")
+            if (packageName == LuluVirtualChatSendPolicy.WECHAT &&
+                field.actionList.none { it.id == AccessibilityNodeInfo.ACTION_SET_TEXT })
+                return result(false, false, "virtual_input_set_text_unavailable")
+                    .put("verification", "微信报告了已聚焦的输入框，但该控件未开放无障碍写入。")
             val arguments = Bundle().apply {
                 putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
             }

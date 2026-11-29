@@ -10,6 +10,17 @@ class LuluVirtualChatTitleOcrTest {
         LuluVirtualChatTitleOcr.Line(text,
             LuluVirtualChatSendPolicy.ComposerBounds(l, t, r, b))
 
+    @Test fun liftedComposerMustBeAboveAndNearTheOwnedKeyboard() {
+        val hint = line("可按住 转文字", 145, 764, 310, 796)
+        val history = line("可按住 转文字", 145, 510, 310, 542)
+        val keyboard = line("可按住 转文字", 145, 905, 310, 937)
+        val policy = LuluVisualChatDraftPolicy
+        assertTrue(policy.bottomTextComposer(listOf(hint, history, keyboard), 720, 1280, imeTop = 650)
+            ?.y == 609)
+        assertTrue(policy.bottomTextComposer(listOf(history, keyboard), 720, 1280, imeTop = 650) == null)
+        assertTrue(policy.bottomTextComposer(listOf(hint), 720, 1280) == null)
+    }
+
     @Test fun exactRecipientInTopWeChatToolbarIsAccepted() {
         assertTrue(LuluVirtualChatTitleOcr.hasExactToolbarTitle(
             listOf(line("文件传输助手", 182, 85, 426, 152)),

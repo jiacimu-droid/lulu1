@@ -153,7 +153,7 @@ internal object LuluVirtualChatTitleOcr {
     }
 
     suspend fun findTextComposer(
-        frame: String, recipient: String,
+        frame: String, recipient: String, imeTop: Int? = null,
     ): LuluVisualChatDraftPolicy.ComposerPoint? = withTimeoutOrNull(5_000L) {
         screenshotGate.withLock {
             val image = decodeVerifiedFrame(frame) ?: return@withLock null
@@ -162,7 +162,7 @@ internal object LuluVirtualChatTitleOcr {
             val lines = readLines(image)
             if (!hasExactToolbarTitle(lines, recipient, width, height, centeredToolbar = true))
                 return@withLock null
-            LuluVisualChatDraftPolicy.bottomTextComposer(lines, width, height)
+            LuluVisualChatDraftPolicy.bottomTextComposer(lines, width, height, imeTop)
         }
     }
 

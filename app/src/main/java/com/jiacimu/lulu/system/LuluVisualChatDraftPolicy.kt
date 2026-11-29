@@ -31,6 +31,7 @@ internal object LuluVisualChatDraftPolicy {
 
     fun bottomTextComposer(
         lines: List<LuluVirtualChatTitleOcr.Line>, width: Int, height: Int,
+        imeTop: Int? = null,
     ): ComposerPoint? {
         if (width <= 0 || height <= 0) return null
         return lines.mapNotNull { line ->
@@ -38,7 +39,8 @@ internal object LuluVisualChatDraftPolicy {
             val b = line.bounds
             val x = (b.centerX * 1000L / width).toInt()
             val y = (b.centerY * 1000L / height).toInt()
-            ComposerPoint(x, y).takeIf { y >= 815 && composerPointSafe(x, y) }
+            val nearFooter = if (imeTop == null) y >= 815 else y in (imeTop - 85)..(imeTop - 9)
+            ComposerPoint(x, y).takeIf { nearFooter && composerPointSafe(x, y) }
         }.singleOrNull()
     }
 
