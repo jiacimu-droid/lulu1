@@ -1060,7 +1060,9 @@ internal object RelicEscapeRules {
      * Settlement happens once all companions have escaped or are downed. */
     fun advanceAfterPlayerEscape(s:RelicRun, enemyActs:Boolean=true):RelicRun {
         if(!s.playerEscaped || s.phase!=RelicPhase.EXTRACT)return s
-        var next=s
+        var next=s.copy(coopPlans=s.coopPlans.filterValues {
+            it.kind !in setOf("regroup","cover","deliver","rescue")
+        })
         fun markArrivals() {
             for(a in next.allies.filter { it.id !in next.escapedAllies && allyReadyToExtract(next,it) }) {
                 next=next.copy(escapedAllies=next.escapedAllies+a.id,coopPlans=next.coopPlans-a.id)
