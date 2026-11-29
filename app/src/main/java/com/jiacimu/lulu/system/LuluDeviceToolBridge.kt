@@ -526,6 +526,7 @@ object LuluDeviceToolBridge {
             com.jiacimu.lulu.ai.ToolDecision.recommend(
                 appContext, characterId, if (ordinaryPhone) "电话" else "前台私聊", userText,
                 turnTraceId, allowInCall = ordinaryPhone,
+                opportunityHints = "当前交互媒介=${if (ordinaryPhone) "电话" else "前台私聊"}；是否有真实世界事件=${inWorldMoment != null}",
             )
         } else null
         currentCoroutineContext().ensureActive()

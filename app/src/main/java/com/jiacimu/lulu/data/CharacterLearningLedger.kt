@@ -47,6 +47,19 @@ internal object CharacterLearningLedger {
         return valid.filterNot { it.optString("sourceEvidenceId") in replaced }
     }
 
+    /** Small read-only cue for the optional intuition pass, not a second habit store.
+     * Only this role's still-valid, unchallenged, personally appraised methods are sent. */
+    @Synchronized fun decisionMethodCues(characterId: String, offered: Set<String>): String =
+        activeRecords(characterId).asReversed().asSequence().filter {
+            it.optString("tool") in offered && it.optString("methodImpression").isNotBlank() &&
+                (it.optJSONArray("challenges")?.length() ?: 0) == 0
+        }.distinctBy { CharacterExperienceLearning.methodKey(it.optString("tool"), it.optString("operation")) }
+            .take(4).joinToString("\n") { item ->
+                "${item.optString("tool")} ${item.optString("operation").take(60)}：" +
+                    "${item.optString("methodImpression").take(120)}；适用=${item.optString("methodWhen", item.optString("applicableWhen")).take(80)}；" +
+                    "不适用=${item.optString("methodAvoid", item.optString("avoidWhen")).take(80)}"
+            }
+
     /** Project active, evidence-linked learning into the common index. */
     @Synchronized fun embeddingEntries(characterId: String): List<com.jiacimu.lulu.core.MemoryEntry> =
         activeRecords(characterId).mapNotNull { item ->

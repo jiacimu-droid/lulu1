@@ -92,7 +92,7 @@ private fun ToolDecisionSettings() {
                 modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
             TextButton(onClick = { enableAfterPick = false; choosing = true; error = "" }) { Text("选择配置") }
         }
-        Text("开启后，近期一句话、未完成责任和本人计划的简要信息会发送给 Google，用于筛选本轮工具。可在控制台单独查看用量。",
+        Text("开启后，角色核心人设、关系、近期对话、上次记录的情绪心声、未完成责任、想法及简短经验/习惯线索会发送给 Google，用于判断本轮候选工具（≥35%，最多10项）。不发送完整记忆库、世界书、图片或原始设备日志；关闭、未配置或请求失败时恢复原工具及背景材料。控制台可查看入选概率和用量。",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
     }
