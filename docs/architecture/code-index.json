@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-29T11:51:58.420446+00:00",
-  "commit": "d465ce944575b7d6f24661075a27f2a4fabe9933",
+  "generatedAt": "2026-11-29T12:04:44.248360+00:00",
+  "commit": "ae2ce45defdfe94b2c34bb314dffa153ffa918ca",
   "branch": "main",
-  "sourceFingerprint": "72cdb94f9f601f0d8d00c3f4f18185a9cde064073d7f51be4ece1f691722436d",
+  "sourceFingerprint": "3df6319e739673e4f1f64214c2547bc9794868c5fdf01bd4e7f9a267f97a7208",
   "summary": {
     "files": 1558,
-    "lines": 337726,
+    "lines": 337846,
     "symbols": 5083
   },
   "symbolIndex": {
@@ -2369,7 +2369,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 28
+        "line": 43
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/AndroidEnvironmentPerception.kt",
@@ -4191,7 +4191,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 31
+        "line": 46
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/AndroidEnvironmentPerception.kt",
@@ -6723,7 +6723,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 685
+        "line": 698
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/Live2DSpokenMotionContractTest.kt",
@@ -7915,19 +7915,19 @@
     "availableConfigurations": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 35
+        "line": 50
       }
     ],
     "configurationId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 43
+        "line": 58
       }
     ],
     "setConfigurationId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 46
+        "line": 61
       }
     ],
     "VisionModelService": [
@@ -9151,7 +9151,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 611
+        "line": 624
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStore.kt",
@@ -9687,25 +9687,25 @@
     "isMaterialEvidence": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 207
+        "line": 220
       }
     ],
     "observeInteraction": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 312
+        "line": 325
       }
     ],
     "methodKey": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 704
+        "line": 717
       }
     ],
     "matchingActionFeedback": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 803
+        "line": 816
       }
     ],
     "register": [
@@ -21247,7 +21247,7 @@
     "staleReplyExpression": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluDeviceToolBridge.kt",
-        "line": 1558
+        "line": 1559
       }
     ],
     "LaunchableApp": [
@@ -31841,7 +31841,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/OptionalModelRolesSettings.kt",
       "lines": 125,
-      "sha256": "75506c5328dd6d1b9a904bdb290f2cfa26005316ca4334ee17f628d606968a8c",
+      "sha256": "913e4f0cd92596209e43dcf1df185d3c8f7b4d76d827b0c53ce86aaeea599066",
       "symbols": []
     },
     {
@@ -34155,28 +34155,28 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-      "lines": 171,
-      "sha256": "791082a594662fd27077716288cffa30c950dd079e56d548272e942560aee1eb",
+      "lines": 262,
+      "sha256": "7b69b6e992eeb3e8d0cc6211f302a661d99ef1b4716bdc7fcbd5eee9ad2014a5",
       "symbols": [
         {
           "name": "enabled",
-          "line": 28
-        },
-        {
-          "name": "setEnabled",
-          "line": 31
-        },
-        {
-          "name": "availableConfigurations",
-          "line": 35
-        },
-        {
-          "name": "configurationId",
           "line": 43
         },
         {
-          "name": "setConfigurationId",
+          "name": "setEnabled",
           "line": 46
+        },
+        {
+          "name": "availableConfigurations",
+          "line": 50
+        },
+        {
+          "name": "configurationId",
+          "line": 58
+        },
+        {
+          "name": "setConfigurationId",
+          "line": 61
         }
       ]
     },
@@ -35675,8 +35675,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-      "lines": 856,
-      "sha256": "6cd7d8be384a03dfdce16ef5eb1ab26a22122aca0123e6ba20580d56343b0ced",
+      "lines": 869,
+      "sha256": "9f8ee5b9e64b4a7f8245369dd81a5b0a1d163ac3815e24b7443d4a5418eb32a6",
       "symbols": [
         {
           "name": "InsightRow",
@@ -35684,27 +35684,27 @@
         },
         {
           "name": "isMaterialEvidence",
-          "line": 207
+          "line": 220
         },
         {
           "name": "observeInteraction",
-          "line": 312
+          "line": 325
         },
         {
           "name": "invalidateEvidence",
-          "line": 611
+          "line": 624
         },
         {
           "name": "score",
-          "line": 685
+          "line": 698
         },
         {
           "name": "methodKey",
-          "line": 704
+          "line": 717
         },
         {
           "name": "matchingActionFeedback",
-          "line": 803
+          "line": 816
         }
       ]
     },
@@ -48738,8 +48738,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluDeviceToolBridge.kt",
-      "lines": 2401,
-      "sha256": "8896228aafec6fc364fc01f278cdda9781c60fcc17b31d8274a349c29de0668c",
+      "lines": 2402,
+      "sha256": "6fa7ee90b3cf0b1b155af76249e685a11b97b155bf38c8aa5813c86b9887f479",
       "symbols": [
         {
           "name": "LuluDeviceToolBridge",
@@ -48787,7 +48787,7 @@
         },
         {
           "name": "staleReplyExpression",
-          "line": 1558
+          "line": 1559
         }
       ]
     },
@@ -52922,8 +52922,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-      "lines": 92,
-      "sha256": "2a5bd21317cb7db5b6f75350d7b0f17eaf50f552b480822a4057c3265a5b22a1",
+      "lines": 107,
+      "sha256": "7891200cf3ef723d7935082780604763647bf6fa5d6f65f43428799dd7d99936",
       "symbols": [
         {
           "name": "GeminiToolDecisionTest",
