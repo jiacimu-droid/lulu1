@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-28T18:15:17.860837+00:00",
-  "commit": "57426dcd96b823d188352e22be4b8b5a4d1bbf66",
+  "generatedAt": "2026-11-29T02:09:49.179413+00:00",
+  "commit": "5dcc97c1630c8f08c1faa2622e224a509be875b5",
   "branch": "main",
-  "sourceFingerprint": "0abfc5f5494647f6140963bd58087b5386b8c2c7f24c2ef083ef5960491b09e5",
+  "sourceFingerprint": "5c1f4de2d931ea25d753a246bbb54b2f69b28e808999ad6aa80eb9de0e35338c",
   "summary": {
     "files": 1535,
-    "lines": 335073,
+    "lines": 335100,
     "symbols": 5035
   },
   "symbolIndex": {
@@ -28419,14 +28419,14 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CharacterDevelopmentSettings.kt",
-      "lines": 75,
-      "sha256": "324993855beed33e53cdea3dc21a664cf793fe4c049b5d254f8df5a95779c9c8",
+      "lines": 88,
+      "sha256": "7e76908e00fc1d67d27a82d16ed0440c1df7ccc36749ea3d7fb6f8bad15edf40",
       "symbols": []
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CharacterExecutionSettings.kt",
-      "lines": 292,
-      "sha256": "79ee9aa3741e158ab2cd124b9c40ac10cff5c35b093323945e81fc70126efa4e",
+      "lines": 301,
+      "sha256": "44f02be6f6bb088b7bb0747700c4ca7efbbf7af568dd74daa182d6f4328e1741",
       "symbols": []
     },
     {
@@ -28494,8 +28494,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CharacterSettingsScreenV2.kt",
-      "lines": 644,
-      "sha256": "8ef4cc1db20968d3a45828b764add7a8ecd890302ebd3b04ae54460bd09b056a",
+      "lines": 649,
+      "sha256": "0ffecddbcca8c903d8e3d0540cede4672483d9fc9ba3037cab26c8c21335c01d",
       "symbols": [
         {
           "name": "CharacterSettingsScreenV2",
