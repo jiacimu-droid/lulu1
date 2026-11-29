@@ -213,3 +213,23 @@ dialog[open]{display:grid;place-items:center}
 #relic-exhibit[data-grade="6"] img{animation:star-exhibit 3.6s ease-in-out infinite}
 @keyframes star-exhibit{50%{filter:brightness(1.28) saturate(1.3)}}
 @media(prefers-reduced-motion:reduce){#relic-exhibit img{animation:none}}
+
+/* Relic landscape safe zones: upper-left information, centre native voice
+   toolbar/captions, upper-right navigation and native end confirmation.
+   Keep thumb controls opaque enough to read without masking the whole map. */
+@media (orientation:landscape) {
+  .game[data-kind=relic] .goal{max-width:29vw;padding:5px 8px;gap:2px;border-radius:9px;background:#13212be0}
+  .game[data-kind=relic] .goal strong{font-size:12px;line-height:1.3;overflow-wrap:anywhere}
+  .game[data-kind=relic] .goal small,.game[data-kind=relic] .goal span{font-size:10px;line-height:1.35}
+  .game[data-kind=relic] .map-nav{gap:4px;max-width:64px}
+  .game[data-kind=relic] .map-nav button{min-width:44px;padding:0 6px;font-size:11px}
+  .game[data-kind=relic] .pad{grid-template:repeat(3,44px)/repeat(3,44px);gap:2px}
+  .game[data-kind=relic] .pad button{background:#15232dd1;border-radius:12px}
+  .game[data-kind=relic] .commands{max-width:32vw}
+  .game[data-kind=relic] .commands .focus{max-width:100%;font-size:10px;padding:4px 6px;line-height:1.3;background:#15232dce}
+  .game[data-kind=relic] .commands .buttons{gap:4px}
+  .game[data-kind=relic] .commands .buttons button{font-size:11px;padding:0 7px;min-height:44px}
+  .game[data-kind=relic] .relic-skills{gap:4px;margin-top:5px;--key:clamp(44px,12vh,50px)}
+  .game[data-kind=relic] .feedback{max-width:34%;bottom:8px;font-size:10px}
+  .game[data-kind=relic] #extract-clock{top:112px;width:140px;padding:5px 8px}
+}
