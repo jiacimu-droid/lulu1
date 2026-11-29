@@ -243,7 +243,7 @@ internal fun ArcadeAndroidScreen(
                 current.phase in setOf(RelicPhase.EXPLORE,RelicPhase.EXTRACT,RelicPhase.DOWNED)
         }?.let { current ->
             RelicCompanionPanel(current,continuousTravel=traveling,readRun={game.relic() ?: current},
-                openRequest=teamRequest,
+                openRequest=teamRequest, inlineControls=true,
                 onTeamPulse={runId -> game.pulseRelic(runId)?.also { relic=it; refresh() }},
                 onChoice={id,choice ->
                     game.relicCompanion(current.id,id,choice).also { saved ->
@@ -255,7 +255,7 @@ internal fun ArcadeAndroidScreen(
         // termination available without confusing it with navigation/back.
         if(kind!="relic" || matchVisible) TextButton(
             onClick = { confirmInterrupt = true },
-            modifier = Modifier.align(Alignment.TopEnd).padding(top = 5.dp, end = 7.dp)
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = 5.dp, end = if (kind == "relic") 68.dp else 7.dp)
                 .background(Color(0xB9152426), RoundedCornerShape(12.dp)),
         ) { Text("结束本局", color = Color.White) }
     }
