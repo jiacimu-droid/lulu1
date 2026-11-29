@@ -15,6 +15,31 @@ class RelicActorPlayTest {
             chests=emptyList(),seen=s.tiles.indices.toSet())
     }
 
+    @Test fun independentTacticsMoveAndFightWithoutAnyPlayerTurn() {
+        val base = run()
+        val start = base.copy(hero=base.hero.copy(x=2,y=2),
+            allies=listOf(base.allies.first().copy(x=5,y=4)),
+            mobs=listOf(RelicMob(38,8,4,6,0)))
+        val first = RelicActorPlay.apply(start,"alice",
+            IslandActorChoice("move:6:4","",autonomousRelicStep=true))!!
+        val second = RelicActorPlay.apply(first,"alice",
+            IslandActorChoice("move:7:4","",autonomousRelicStep=true))!!
+        val attack = RelicActorPlay.apply(second,"alice",
+            IslandActorChoice("attack:8:4","",autonomousRelicStep=true))!!
+        assertEquals(7,attack.allies.single().x)
+        assertEquals(4,attack.mobs.single().hp)
+        assertEquals(start.hero,attack.hero)
+        assertEquals(start.turns,attack.turns)
+        assertEquals(start.extraction,attack.extraction)
+        assertEquals(start.teamSteps+3,attack.teamSteps)
+        assertNull(RelicActorPlay.apply(attack,"alice",
+            IslandActorChoice("move:8:4","",autonomousRelicStep=true)))
+        assertNull(RelicActorPlay.apply(attack,"alice",
+            IslandActorChoice("none","",autonomousRelicStep=true)))
+        assertNull(RelicActorPlay.apply(attack.copy(phase=RelicPhase.FAILURE),"alice",
+            IslandActorChoice("attack:8:4","",autonomousRelicStep=true)))
+    }
+
     @Test fun companionCanChooseRealMapMechanismsWithoutSpendingOwnersTurn() {
         val base=run()
         val gate=RelicSite(20,6,2,"seal_gate",linkId=21)
