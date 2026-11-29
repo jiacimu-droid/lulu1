@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`89de3c2f2e09279dcc30dea109e3b4a946dd6ba8`
+- 基准提交：`da47e391342be8dadc708ac8b4dff35c3c60daa2`
 - 分支：`main`
 - 已索引文件：1556
-- 已索引代码/文本行：336491
-- 已发现符号：5062
+- 已索引代码/文本行：336531
+- 已发现符号：5063
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -167,7 +167,7 @@
 | `app/src/main/java/com/jiacimu/lulu/LuluIntegrationsSettingsScreen.kt` | 293 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt` | 681 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/LuluOnboardingGuideScreen.kt` | 856 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/LuluPersonalPlacesCard.kt` | 167 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/LuluPersonalPlacesCard.kt` | 177 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluProfileAvatar.kt` | 402 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/LuluResidentManagementScreen.kt` | 228 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/LuluSettingsHomeScreen.kt` | 323 | 1 |
@@ -564,8 +564,8 @@
 | `app/src/main/java/com/jiacimu/lulu/data/PerceptionStimulus.kt` | 68 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/PerceptionStimulusLedger.kt` | 170 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/data/PerceptionWakePlanStore.kt` | 85 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/data/PersonalPlace.kt` | 82 | 7 |
-| `app/src/main/java/com/jiacimu/lulu/data/PersonalPlacesStore.kt` | 77 | 2 |
+| `app/src/main/java/com/jiacimu/lulu/data/PersonalPlace.kt` | 95 | 8 |
+| `app/src/main/java/com/jiacimu/lulu/data/PersonalPlacesStore.kt` | 93 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/PhoneTaskNarrativeContext.kt` | 41 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/PhoneXhsReadWorker.kt` | 40 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/PrivateChatExpressionContext.kt` | 92 | 4 |
@@ -617,7 +617,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/UnifiedReplyAndActionPolicy.kt` | 49 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/UserAvatarVisionWorker.kt` | 114 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/UserDataUpgradeGuard.kt` | 163 | 4 |
-| `app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt` | 417 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt` | 418 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/UserInteractionPresence.kt` | 117 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/UserMessageFavorites.kt` | 125 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/data/UserProfileContext.kt` | 95 | 5 |

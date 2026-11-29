@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-29T08:24:22.813585+00:00",
-  "commit": "89de3c2f2e09279dcc30dea109e3b4a946dd6ba8",
+  "generatedAt": "2026-11-29T08:31:01.285582+00:00",
+  "commit": "da47e391342be8dadc708ac8b4dff35c3c60daa2",
   "branch": "main",
-  "sourceFingerprint": "57517b1097a45d3cee285eec535421895238f7b4bbe54889c27e126ed509e583",
+  "sourceFingerprint": "198df16059aa2a5b9458521be3e1f42a125e579c13f56ea3b5b96f374a5d6c86",
   "summary": {
     "files": 1556,
-    "lines": 336491,
-    "symbols": 5062
+    "lines": 336531,
+    "symbols": 5063
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -1835,7 +1835,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluPersonalPlacesCard.kt",
-        "line": 99
+        "line": 104
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
@@ -2113,7 +2113,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/PersonalPlacesStore.kt",
-        "line": 61
+        "line": 76
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt",
@@ -2533,7 +2533,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/PersonalPlace.kt",
-        "line": 65
+        "line": 69
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/PhoneTaskNarrativeContext.kt",
@@ -6061,7 +6061,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/PersonalPlace.kt",
-        "line": 58
+        "line": 62
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluMikaInterfaceUpdate.kt",
@@ -11129,7 +11129,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt",
-        "line": 277
+        "line": 278
       }
     ],
     "CompanionOnlineReason": [
@@ -11875,7 +11875,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/PersonalPlacesStore.kt",
-        "line": 20
+        "line": 21
       }
     ],
     "residents": [
@@ -14281,7 +14281,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/PersonalPlace.kt",
-        "line": 51
+        "line": 55
       }
     ],
     "LuluGroupRole": [
@@ -14780,28 +14780,34 @@
         "line": 25
       }
     ],
+    "cleanAddress": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/PersonalPlace.kt",
+        "line": 22
+      }
+    ],
     "validName": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/PersonalPlace.kt",
-        "line": 23
+        "line": 27
       }
     ],
     "identify": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/PersonalPlace.kt",
-        "line": 26
+        "line": 30
       }
     ],
     "validCoordinates": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/PersonalPlace.kt",
-        "line": 47
+        "line": 51
       }
     ],
     "Observation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/PersonalPlace.kt",
-        "line": 53
+        "line": 57
       }
     ],
     "capture": [
@@ -30860,12 +30866,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluPersonalPlacesCard.kt",
-      "lines": 167,
-      "sha256": "c168875da09694a639f16a127631563c3544afd29d706f0a651a4450121930c2",
+      "lines": 177,
+      "sha256": "aa50ae195ff775956bf07875b1d8340d62aaf13b1980f8a07c8461f4a3a68a4d",
       "symbols": [
         {
           "name": "save",
-          "line": 99
+          "line": 104
         }
       ]
     },
@@ -40911,51 +40917,55 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/PersonalPlace.kt",
-      "lines": 82,
-      "sha256": "f6b36ab23d0068de9e628847ee1d759de5974c090e973367c03a83d00ef8b8bf",
+      "lines": 95,
+      "sha256": "d09699be53e37953dce1763aa7e7e211241dd9a58307ae24f0cb0c573277600a",
       "symbols": [
         {
+          "name": "cleanAddress",
+          "line": 22
+        },
+        {
           "name": "validName",
-          "line": 23
+          "line": 27
         },
         {
           "name": "identify",
-          "line": 26
+          "line": 30
         },
         {
           "name": "validCoordinates",
-          "line": 47
-        },
-        {
-          "name": "Status",
           "line": 51
         },
         {
+          "name": "Status",
+          "line": 55
+        },
+        {
           "name": "Observation",
-          "line": 53
+          "line": 57
         },
         {
           "name": "summary",
-          "line": 58
+          "line": 62
         },
         {
           "name": "render",
-          "line": 65
+          "line": 69
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/PersonalPlacesStore.kt",
-      "lines": 77,
-      "sha256": "93a6f59957352d6475b1119218226f9bf84cd97f4c00fe7e4d77332695dc3894",
+      "lines": 93,
+      "sha256": "243a0177a8fef2de1e321d9c8c41d551579d6dc01ac5316023e55a0948a534c8",
       "symbols": [
         {
           "name": "places",
-          "line": 20
+          "line": 21
         },
         {
           "name": "observe",
-          "line": 61
+          "line": 76
         }
       ]
     },
@@ -42564,12 +42574,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt",
-      "lines": 417,
-      "sha256": "be48eaa79f2383b4dcd4e6c7c18b6155c530df52d2e1ad6a032ab1e3e0ce4954",
+      "lines": 418,
+      "sha256": "fd7ce7f2efba44881e201b2e4cff1a75024974af6a38e1ca3e532c4916d56e94",
       "symbols": [
         {
           "name": "age",
-          "line": 277
+          "line": 278
         }
       ]
     },
