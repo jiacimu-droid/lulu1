@@ -65,7 +65,7 @@ internal fun LuluPersonalPlacesCard() {
                     editing = true
                 }) { Text("添加") }
             }
-            Text("到家或寝室时保存一次当前位置。获得位置授权的角色可以感知地点名称和当前匹配结果。",
+            Text("到家或寝室时保存一次当前位置。获得位置授权的角色可读取地点名称、保存地址和参考坐标，并结合实时定位推理。",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             current?.let { observation ->
                 val time = observation.capturedAt?.let {
@@ -78,7 +78,11 @@ internal fun LuluPersonalPlacesCard() {
                     selected = place
                     editing = true
                 }, verticalAlignment = Alignment.CenterVertically) {
-                    Text(place.name, Modifier.weight(1f))
+                    Column(Modifier.weight(1f)) {
+                        Text(place.name)
+                        Text(place.address.ifBlank { "地址未补全 · 已保存参考坐标" }, style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     Text("编辑", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                 }
             }
@@ -92,6 +96,7 @@ private fun PersonalPlaceEditor(place: PersonalPlace?, close: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var name by remember(place) { mutableStateOf(place?.name.orEmpty()) }
+    var address by remember(place) { mutableStateOf(place?.address.orEmpty()) }
     var busy by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -99,6 +104,7 @@ private fun PersonalPlaceEditor(place: PersonalPlace?, close: () -> Unit) {
 
     fun save(useCurrentLocation: Boolean) {
         val draft = name
+        val addressDraft = address
         busy = true
         error = null
         scope.launch {
@@ -109,7 +115,9 @@ private fun PersonalPlaceEditor(place: PersonalPlace?, close: () -> Unit) {
                         if (!LuluLocationProvider.systemEnabled(context)) return@withContext "请先打开手机定位"
                         LuluLocationProvider.freshLocation(context) ?: return@withContext "暂时无法获取当前位置，请重试"
                     } else null
-                    PersonalPlacesStore.save(context, place?.id, draft, fix)
+                    PersonalPlacesStore.save(context, place?.id, draft, fix,
+                        if (useCurrentLocation && place != null && addressDraft == place.address) null
+                        else if (!useCurrentLocation && addressDraft == place?.address) null else addressDraft)
                 }
                 if (error == null) close()
             } catch (cancelled: CancellationException) {
@@ -131,6 +139,8 @@ private fun PersonalPlaceEditor(place: PersonalPlace?, close: () -> Unit) {
                     OutlinedTextField(name, { name = it.take(PersonalPlace.MAX_NAME_LENGTH) }, enabled = !busy,
                         singleLine = true, modifier = Modifier.fillMaxWidth(), label = { Text("地点名称") },
                         placeholder = { Text("家、寝室、图书馆") })
+                    OutlinedTextField(address, { address = it.take(PersonalPlace.MAX_ADDRESS_LENGTH) }, enabled = !busy,
+                        modifier = Modifier.fillMaxWidth(), label = { Text("真实地址（可选，保存定位时自动填充）") })
                     Text("识别范围约 ${PersonalPlace.RADIUS_METERS} 米，请在地点中心附近保存。")
                     if (place != null) {
                         TextButton(enabled = !busy && validName, onClick = { save(true) }) { Text("用当前位置更新") }
@@ -160,7 +170,7 @@ private fun PersonalPlaceEditor(place: PersonalPlace?, close: () -> Unit) {
                         }
                     }
                 } else save(place == null)
-            }) { Text(if (busy) "处理中…" else if (removing) "删除" else if (place == null) "保存当前位置" else "保存名称") }
+            }) { Text(if (busy) "处理中…" else if (removing) "删除" else if (place == null) "保存当前位置" else "保存修改") }
         },
     )
 }
