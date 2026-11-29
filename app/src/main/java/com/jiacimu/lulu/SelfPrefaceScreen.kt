@@ -5,11 +5,9 @@ import com.jiacimu.lulu.design.LuluCssTopAppBar
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -19,10 +17,8 @@ import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -422,39 +418,35 @@ fun SelfPrefaceScreen(
             val focusLabel = if (focusSeconds >= 3600L) "今日 ${focusSeconds / 3600}小时${focusSeconds / 60 % 60}分"
                 else "今日 ${focusSeconds / 60}分钟"
             BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
-            val coverHeight = ((maxHeight - 192.dp) / 2).coerceIn(158.dp, 270.dp)
+            val coverHeight = ((maxHeight - 210.dp) / 2).coerceIn(134.dp, 172.dp)
             Column(
                 Modifier.fillMaxSize()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 18.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (dataReadFailed) Text(
                     "自序原始记录读取异常，已保护现有数据并禁止覆盖。请先检查存储。",
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.padding(vertical = 9.dp),
                 )
-                // Two quiet shortcuts share the top row instead of adding more cover cards.
+                // Compact, paired shortcuts: the summary gets the full card width.
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     SelfPrefaceHomeShortcut(
                         title = DAILY_TIMETABLE_TITLE,
-                        subtitle = nextArrangement,
+                        subtitle = nextArrangement.replace(" + ", " · "),
                         icon = Icons.Outlined.EventRepeat,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
                         onClick = { area = DAILY_TIMETABLE_TITLE; overview = false },
-                    )
-                    Box(
-                        Modifier.padding(horizontal = 5.dp).width(1.dp).height(32.dp)
-                            .background(SelfPrefacePalette.outline)
                     )
                     SelfPrefaceHomeShortcut(
                         title = "专注计时",
                         subtitle = focusLabel,
                         icon = Icons.Outlined.Timer,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
                         onClick = { pomodoroOpen = true },
                     )
                 }
@@ -464,24 +456,25 @@ fun SelfPrefaceScreen(
                 ) {
                     Text("我的篇章", color = SelfPrefacePalette.ink,
                         fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-                    Spacer(Modifier.width(11.dp))
-                    Box(Modifier.weight(1f).height(1.dp)
-                        .background(SelfPrefacePalette.outline.copy(alpha = .8f)))
-                    Spacer(Modifier.width(11.dp))
-                    Text("01—04", color = SelfPrefacePalette.muted,
-                        fontSize = 10.sp, letterSpacing = 1.sp)
+
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
                     SelfPrefaceCategory("所思", "日记 · 灵感 · 思考", Icons.Outlined.EditNote,
-                        Modifier.weight(1f), coverHeight) { area = "所思"; overview = false }
+                        Modifier.weight(1f).fillMaxHeight(), coverHeight) { area = "所思"; overview = false }
                     SelfPrefaceCategory("所重", "价值观 · 人生原则", Icons.Outlined.FavoriteBorder,
-                        Modifier.weight(1f), coverHeight) { area = "所重"; overview = false }
+                        Modifier.weight(1f).fillMaxHeight(), coverHeight) { area = "所重"; overview = false }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
                     SelfPrefaceCategory("所愿", "理想 · 心愿 · 长期计划", Icons.Outlined.AutoAwesome,
-                        Modifier.weight(1f), coverHeight) { area = "所愿"; overview = false }
+                        Modifier.weight(1f).fillMaxHeight(), coverHeight) { area = "所愿"; overview = false }
                     SelfPrefaceCategory("所行", "待办 · 目标 · 行动", Icons.Outlined.CheckCircleOutline,
-                        Modifier.weight(1f), coverHeight) { area = "所行"; overview = false }
+                        Modifier.weight(1f).fillMaxHeight(), coverHeight) { area = "所行"; overview = false }
                 }
 
             }
@@ -626,30 +619,34 @@ private fun SelfPrefaceHomeShortcut(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 68.dp),
-        color = Color.Transparent,
-        shape = RoundedCornerShape(14.dp),
+        modifier = modifier.heightIn(min = 82.dp),
+        color = SelfPrefacePalette.paperBright,
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(.75.dp, SelfPrefacePalette.outline.copy(alpha = .55f)),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 11.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp),
         ) {
-            Surface(
-                color = SelfPrefacePalette.sageLight,
-                shape = RoundedCornerShape(13.dp),
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
-                    Icon(icon, contentDescription = null, tint = SelfPrefacePalette.sageDeep,
-                        modifier = Modifier.size(21.dp))
+                Surface(
+                    color = SelfPrefacePalette.sageLight,
+                    shape = RoundedCornerShape(10.dp),
+                ) {
+                    Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) {
+                        Icon(icon, contentDescription = null, tint = SelfPrefacePalette.sageDeep,
+                            modifier = Modifier.size(17.dp))
+                    }
                 }
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(title, color = SelfPrefacePalette.ink,
-                    fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 19.sp)
-                Text(subtitle, color = SelfPrefacePalette.muted,
-                    fontSize = 12.sp, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f))
             }
+            Text(subtitle, color = SelfPrefacePalette.muted,
+                fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -663,8 +660,6 @@ private fun SelfPrefaceCategory(
     coverHeight: androidx.compose.ui.unit.Dp,
     onClick: () -> Unit,
 ) {
-    // All covers are almost-white paper, like the actual 所思 notebook.
-    // Variations are barely visible ink washes, not four colored tiles.
     val paper = SelfPrefacePalette.paperBright
     val sage = SelfPrefacePalette.sageDeep
     val muted = SelfPrefacePalette.muted
@@ -684,85 +679,50 @@ private fun SelfPrefaceCategory(
     Surface(
         modifier = modifier.heightIn(min = coverHeight),
         onClick = onClick,
-        shape = RoundedCornerShape(23.dp),
+        shape = RoundedCornerShape(20.dp),
         color = paper,
-        border = BorderStroke(1.dp, SelfPrefacePalette.outline.copy(alpha = .85f)),
-        shadowElevation = 2.dp,
+        border = BorderStroke(.75.dp, SelfPrefacePalette.outline.copy(alpha = .55f)),
     ) {
-        Box(
-            Modifier.fillMaxWidth().background(
+        Column(
+            Modifier.fillMaxWidth().heightIn(min = coverHeight).background(
                 Brush.linearGradient(
                     colors = listOf(paper, Color(0xFFFFFCF7), wash.copy(alpha = .7f)),
                 )
-            )
+            ).padding(horizontal = 12.dp, vertical = 13.dp),
         ) {
-            Canvas(Modifier.align(Alignment.TopEnd).size(93.dp)) {
-                val w = size.width
-                val h = size.height
-                val center = Offset(w * .87f, h * .13f)
-                drawCircle(
-                    SelfPrefacePalette.seaGlass.copy(alpha = .13f),
-                    radius = w * .43f,
-                    center = center,
-                    style = Stroke(1.3.dp.toPx()),
-                )
-                drawCircle(
-                    SelfPrefacePalette.sageLight.copy(alpha = .44f),
-                    radius = w * .29f,
-                    center = center,
-                )
-                drawLine(
-                    SelfPrefacePalette.seaGlass.copy(alpha = .29f),
-                    Offset(w * .36f, h * .31f),
-                    Offset(w * .71f, h * .68f),
-                    1.25.dp.toPx(),
-                )
-                drawCircle(
-                    SelfPrefacePalette.honey.copy(alpha = .68f),
-                    radius = 2.3.dp.toPx(),
-                    center = Offset(w * .71f, h * .68f),
-                )
-            }
-
-            Column(
-                Modifier.fillMaxWidth().heightIn(min = coverHeight).padding(horizontal = 16.dp, vertical = 15.dp),
-                verticalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Surface(
-                        color = SelfPrefacePalette.sageLight.copy(alpha = .75f),
-                        shape = RoundedCornerShape(13.dp),
-                    ) {
-                        Box(Modifier.size(41.dp), contentAlignment = Alignment.Center) {
-                            Icon(icon, contentDescription = null,
-                                tint = sage, modifier = Modifier.size(22.dp))
-                        }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    color = SelfPrefacePalette.sageLight.copy(alpha = .75f),
+                    shape = RoundedCornerShape(10.dp),
+                ) {
+                    Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
+                        Icon(icon, contentDescription = null,
+                            tint = sage, modifier = Modifier.size(19.dp))
                     }
-                    Spacer(Modifier.weight(1f))
-                    Text(number, color = muted.copy(alpha = .7f),
-                        fontSize = 11.sp, letterSpacing = 1.sp)
                 }
-
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Spacer(Modifier.weight(1f))
+                Text(number, color = muted, fontSize = 11.sp, letterSpacing = .6.sp)
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(
+                title, color = SelfPrefacePalette.ink,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 22.sp, letterSpacing = .5.sp,
+                maxLines = 1,
+            )
+            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.weight(1f))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    title, color = SelfPrefacePalette.ink,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 22.sp, letterSpacing = 1.1.sp,
-                    maxLines = 1,
+                    subtitle,
+                    color = muted, fontSize = 11.sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        subtitle,
-                        color = muted, fontSize = 11.sp,
-                        maxLines = 2, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Spacer(Modifier.width(2.dp))
-                    Icon(Icons.Outlined.ChevronRight, contentDescription = "进入$title",
-                        tint = sage.copy(alpha = .75f),
-                        modifier = Modifier.size(16.dp))
-                }
-                }
+                Spacer(Modifier.width(4.dp))
+                Icon(Icons.Outlined.ChevronRight, contentDescription = "进入$title",
+                    tint = sage.copy(alpha = .75f),
+                    modifier = Modifier.size(14.dp))
             }
         }
     }
