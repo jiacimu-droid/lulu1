@@ -147,6 +147,19 @@ class LuluStrictModeTest {
         assertFalse(LuluStrictMode.usesFastEnforcer("observe"))
     }
 
+    @Test fun allowlistOnlyPermitsSelectedAndProtectedApps() {
+        val lulu = "app.lulu"
+        val allowed = setOf("study.reader", "study.words")
+        assertTrue(LuluStrictMode.usesFastEnforcer("allowlist"))
+        assertTrue(LuluStrictMode.isBlanketMode("allowlist"))
+        assertFalse(LuluStrictMode.shouldReturn("allowlist", "study.reader", lulu, allowed, false, allowed))
+        assertFalse(LuluStrictMode.shouldReturn("allowlist", "study.words", lulu, allowed, false))
+        assertTrue(LuluStrictMode.shouldReturn("allowlist", "video.app", lulu, allowed, false))
+        assertFalse(LuluStrictMode.shouldReturn("allowlist", lulu, lulu, allowed, false))
+        assertFalse(LuluStrictMode.shouldReturn("allowlist", "com.android.settings", lulu, allowed, true))
+        assertTrue(LuluStrictMode.shouldReturn("lockdown", "study.reader", lulu, allowed, false))
+    }
+
     @Test fun fullLockdownBlocksAllOrdinaryAppsButNotLuluOrProtectedSystem() {
         val lulu = "com.jiacimu.lulu"
         val ordinaryVideo = "com.ss.android.ugc.aweme"

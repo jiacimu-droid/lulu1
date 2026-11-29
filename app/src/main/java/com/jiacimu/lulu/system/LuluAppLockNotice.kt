@@ -84,12 +84,27 @@ internal class LuluAppLockNotice(private val service: AccessibilityService) {
                     setLineSpacing(dp(3).toFloat(), 1f)
                 })
             }
+            addView(line("关闭", 16f, palette.ink.toInt(), true).apply {
+                gravity = Gravity.CENTER
+                minHeight = dp(48)
+                isClickable = true
+                isFocusable = true
+                contentDescription = "关闭提示，不解除应用锁"
+                setOnClickListener { dismiss() }
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(12).toFloat()
+                    setStroke(dp(1), palette.border.toInt())
+                }
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(18) }
+            })
         }
         val width = (service.resources.displayMetrics.widthPixels - dp(40)).coerceAtLeast(1).coerceAtMost(dp(380))
         val params = WindowManager.LayoutParams(
             width, WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = Gravity.CENTER
