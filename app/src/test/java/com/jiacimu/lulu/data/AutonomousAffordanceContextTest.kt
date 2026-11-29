@@ -6,6 +6,33 @@ import java.time.Instant
 import java.time.temporal.ChronoUnit
 
 class AutonomousAffordanceContextTest {
+    @Test fun routedToolsKeepOnlyRelevantDetailedOpportunities() {
+        fun render(selected: Set<String>?) = AutonomousAffordanceContext.render(
+            digital = true, location = DigitalWorldPublicPlaces.CAFE,
+            books = listOf(AutonomousAffordanceContext.Book("real-book", "真实书名")),
+            groups = listOf("real-group" to "好友群"),
+            friends = listOf("resident:friend" to "朋友"),
+            currentResidents = listOf(Triple("real-resident", "居民", "店员")),
+            independentBrowseExamples = "verified-app",
+            selectedTools = selected,
+        )
+        val read = render(setOf("read_book"))
+        assertTrue(read.contains("readingBookId=real-book"))
+        assertFalse(read.contains("groupId=real-group"))
+        assertFalse(read.contains("itemId=real-resident"))
+        assertFalse(read.contains("tool=background_phone"))
+        assertFalse(read.contains("tool=publish_moment"))
+        val none = render(emptySet())
+        assertFalse(none.contains("readingBookId=real-book"))
+        assertFalse(none.contains("tool=background_phone"))
+        val fallback = render(null)
+        assertTrue(fallback.contains("readingBookId=real-book"))
+        assertTrue(fallback.contains("tool=background_phone"))
+        val duel = render(setOf("invite_duel_game"))
+        assertTrue(duel.contains("tool=invite_duel_game"))
+        assertTrue(duel.contains("yacht_dice="))
+    }
+
     @Test fun independentBrowsingIsAnOptionalActionWithRealAppExamples() {
         val example = "抖音（com.ss.android.ugc.aweme）"
         val available = AutonomousAffordanceContext.render(
