@@ -719,10 +719,18 @@ internal object RelicEscapeRules {
                     impacts=targets.map { RelicImpact.onMob(hero, it, damageById.getValue(it.id), "sweep") },
                     mobs=s.mobs.map { enemy ->
                         val amount=damageById[enemy.id] ?: 0
-                        if(amount>0) enemy.copy(hp=(enemy.hp-amount).coerceAtLeast(0),
-                            windup=if(s.newExpedition && enemy.kind<3)false else enemy.windup,
-                            staggered=enemy.staggered || s.newExpedition && enemy.windup && enemy.kind<3)
-                        else enemy
+                        if(amount<=0) enemy else {
+                            val hp=(enemy.hp-amount).coerceAtLeast(0)
+                            val shove=s.newExpedition && enemy.kind<3 && hp>0
+                            val px=enemy.x+(enemy.x-hero.x)
+                            val py=enemy.y+(enemy.y-hero.y)
+                            val pushed=shove && s.walk(px,py) &&
+                                s.allies.none{it.hp>0 && it.x==px && it.y==py} &&
+                                s.mobs.none{it.hp>0 && it.x==px && it.y==py}
+                            enemy.copy(hp=hp,x=if(pushed)px else enemy.x,y=if(pushed)py else enemy.y,
+                                windup=if(s.newExpedition && enemy.kind<3)false else enemy.windup,
+                                staggered=enemy.staggered || s.newExpedition && enemy.windup && enemy.kind<3)
+                        }
                     },
                     drops=s.drops+killed.map { enemy ->
                         RelicDrop(enemy.x,enemy.y,RelicArsenal.monsterDrop(s,enemy))
@@ -929,7 +937,9 @@ internal object RelicEscapeRules {
         var s=original
         val alive=mutableListOf<RelicMob>()
         for(m in s.mobs) {
-            if(m.hp<=0){alive+=m;continue}
+            if(m.hp<=0 || s.newExpedition && s.impacts.any {
+                it.target=="mob:"+m.id && it.style=="sweep" && (it.x!=m.x || it.y!=m.y)
+            }){alive+=m;continue}
             val targets=(listOf(s.hero)+s.allies).filter{it.hp>0}
             val nearest=targets.minByOrNull{distance(m.x,m.y,it.x,it.y)}
             if(nearest==null){alive+=m;continue}

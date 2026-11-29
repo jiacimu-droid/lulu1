@@ -221,7 +221,11 @@ internal class ArcadeNativeGame(
                         ?.takeIf { it in RelicExpedition.powers }.orEmpty()
                     val started = ledger.begin(ids, minOf(1, before.kits), difficulty,
                         q.optString("weapon", "blade"), RelicContract.FIRST_HAUL, profession) {
-                        RelicExpedition.create(it).copy(relicPower=selectedPower)
+                        when(q.optString("map")) {
+                            "cloister" -> ArcadeMaps.cloister(it,false)
+                            "ambush" -> ArcadeMaps.cloister(it,true)
+                            else -> RelicExpedition.create(it).copy(relicPower=selectedPower)
+                        }
                     }
                     if (started.run?.id != before.run?.id) {
                         store.selectCharacters(ids)
