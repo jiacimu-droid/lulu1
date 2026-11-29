@@ -6867,31 +6867,31 @@
     "forPlayback": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/VoicePerformance.kt",
-        "line": 27
+        "line": 31
       }
     ],
     "phoneInstruction": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/VoicePerformance.kt",
-        "line": 43
+        "line": 47
       }
     ],
     "sleepAudio": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/VoicePerformance.kt",
-        "line": 73
+        "line": 77
       }
     ],
     "meetingSegment": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/VoicePerformance.kt",
-        "line": 124
+        "line": 128
       }
     ],
     "slice": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/VoicePerformance.kt",
-        "line": 163
+        "line": 167
       }
     ],
     "automaticAllowed": [
@@ -29895,8 +29895,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsSpeech.kt",
-      "lines": 305,
-      "sha256": "867c3eb602ee97113e2acb33c28d7e8e0b6cf611b6539b532bde9883bab5afa5",
+      "lines": 306,
+      "sha256": "b000e6e1c54733f145e1caff81199f82f2209d4bba48b1aeef67b0f02245f163",
       "symbols": [
         {
           "name": "stop",
@@ -33475,8 +33475,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/VoicePerformance.kt",
-      "lines": 187,
-      "sha256": "8f7d2d6fe9358ff6659a28d9869cce1fc26708326859b8434e35a11b52f55703",
+      "lines": 191,
+      "sha256": "2b3403ce4f22eda5427b415cc4a18449a98ca7875bf2db942d131c443017e006",
       "symbols": [
         {
           "name": "plain",
@@ -33492,23 +33492,23 @@
         },
         {
           "name": "forPlayback",
-          "line": 27
+          "line": 31
         },
         {
           "name": "phoneInstruction",
-          "line": 43
+          "line": 47
         },
         {
           "name": "sleepAudio",
-          "line": 73
+          "line": 77
         },
         {
           "name": "meetingSegment",
-          "line": 124
+          "line": 128
         },
         {
           "name": "slice",
-          "line": 163
+          "line": 167
         }
       ]
     },
@@ -52978,8 +52978,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/VoicePerformanceTest.kt",
-      "lines": 201,
-      "sha256": "6798ccabefe16810850c9addb8bf27d3db3eed8c35c4796ac1e3e181ec79301d",
+      "lines": 208,
+      "sha256": "e8aefa5ab29d9df2523ad3f6a470ba45f792a669aba8b57757b1454801eba704",
       "symbols": [
         {
           "name": "VoicePerformanceTest",
@@ -56115,8 +56115,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/PersonalPlaceTest.kt",
-      "lines": 73,
-      "sha256": "d59bf27175e351a091257f1ee58a8147a269e4e529ea9bfe9b41bb7047eefa6b",
+      "lines": 86,
+      "sha256": "21c849db305c68b262a5501887b0dac6a352e18aba22fa2837863684dd78aff1",
       "symbols": [
         {
           "name": "PersonalPlaceTest",
