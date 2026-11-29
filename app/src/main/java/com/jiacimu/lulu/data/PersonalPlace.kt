@@ -37,8 +37,12 @@ internal data class PersonalPlace(
             }
             if (nearby.isEmpty()) return Observation(Status.Outside, fix.observedAt)
             val confirmed = nearby.singleOrNull()?.takeIf { it.second }?.first
-            return if (confirmed == null) Observation(Status.Uncertain, fix.observedAt)
-            else Observation(Status.Matched, fix.observedAt, confirmed.name)
+            return if (confirmed == null) {
+                // A single plausible place with its measured center inside the range
+                // is useful evidence, but not a confirmed match. Never pick between overlaps.
+                val candidate = nearby.singleOrNull()?.first?.takeIf { it.distanceFrom(fix) <= RADIUS_METERS }
+                Observation(Status.Uncertain, fix.observedAt, candidateName = candidate?.name)
+            } else Observation(Status.Matched, fix.observedAt, confirmed.name)
         }
 
         fun validCoordinates(latitude: Double, longitude: Double): Boolean =
@@ -47,20 +51,24 @@ internal data class PersonalPlace(
 
     enum class Status { Matched, Outside, Uncertain, NoFix }
 
-    data class Observation(val status: Status, val capturedAt: Long? = null, val name: String? = null) {
+    data class Observation(
+        val status: Status, val capturedAt: Long? = null, val name: String? = null,
+        val candidateName: String? = null,
+    ) {
         fun summary(): String = when (status) {
             Status.Matched -> "设备位于「$name」范围内"
             Status.Outside -> "设备在已标记的常用地点范围外"
-            Status.Uncertain -> "根据本次定位无法确认常用地点"
+            Status.Uncertain -> candidateName?.let { "设备可能位于「$it」附近，定位误差较大，尚未确认" }
+                ?: "根据本次定位无法确认常用地点"
             Status.NoFix -> "暂无新鲜定位，当前常用地点未知"
         }
 
         fun render(places: List<PersonalPlace>): String = buildString {
             append("【用户标记的现实常用地点】")
             append(places.joinToString("、") { "「${it.name}」" })
-            append("。${summary()}。")
+            append("（由用户亲自命名，属于用户现实生活中的地点，不是角色自己的地点）。${summary()}。")
             capturedAt?.let { append("定位采样时间=${Instant.ofEpochMilli(it)}。") }
-            append("地点名称来自用户标记，范围只反映手机位置，无法确认楼层或房间。明确匹配时直接采用这条线索，无需例行追问是否在该地点。")
+            append("地点名称来自用户标记，范围只反映手机位置，无法确认楼层或房间。明确匹配时直接采用用户标记的名称理解当前位置，无需例行追问；可能匹配时可自然使用该名称并保留不确定性。地点是否匹配不影响用户已标记这些地点这一事实。")
         }
     }
 
