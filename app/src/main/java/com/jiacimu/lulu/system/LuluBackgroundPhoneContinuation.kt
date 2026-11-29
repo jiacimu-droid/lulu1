@@ -128,6 +128,12 @@ internal object LuluBackgroundPhoneContinuation {
         }
     }
 
+    /** Successful recovery is not a task-wide quota. Bound only repeated
+     * recovery with no observed progress on the owned page. */
+    internal fun nextSnapshotStallCount(previous: Int, before: LuluPhoneRepeatGuard.Screen?,
+        after: LuluPhoneRepeatGuard.Screen?): Int =
+        if (LuluPhoneRepeatGuard.changed(before, after) == true) 0 else previous + 1
+
     /** A model reply is stale if STOP or authorization revocation happened while waiting. */
     internal fun mustAbortAfterModel(ownerPaused: Boolean, authorized: Boolean): Boolean =
         ownerPaused || !authorized
@@ -456,10 +462,9 @@ internal object LuluBackgroundPhoneContinuation {
             }
         }
         var duplicateRefusals = 0
-        // This only bounds repeated malformed model outputs. Ordinary real
-        // navigation is not limited to a fixed number of phone actions.
-        var snapshotReinspectionAttempts =
-            if (needsSnapshotReinspection(firstAction, firstReceipt)) 1 else 0
+        // No task-wide cap on successful snapshot recovery or navigation.
+        var snapshotStalls = 0
+        var malformedDecisions = 0
         var unchangedObservations = 0
         var stalledWithoutEvidence = if (initialImage == null) 1 else 0
         var lastNoProgressSwipe: String? = null
@@ -570,6 +575,7 @@ internal object LuluBackgroundPhoneContinuation {
                     分享小红书帖子、商品或网页给主人的统一方法：在实际页面打开分享，选择看到的复制链接按钮，用tap_element或tap并附本次screenSnapshotId及sendLinkToChat=true。只有linkSent=true才说明本次复制的链接已作为私聊卡片发给主人；找不到复制按钮就按新画面继续观察。sendToChat=true只发后台截图。
                     ${if (offerLearning) "这次你确实读到值得以后尝试的东西时，可在原JSON附 learning={topic,understanding,applicableWhen,question,sourceExcerpt}。写本人理解和想试的具体做法，关联当前真的读到的内容。sourceExcerpt 只摘本轮可见文字的准确片段；仅从当前附图有所得时留空，记为画面心得。搜索列表、按钮、记忆中的文字不能冒充读到的正文。心得是自己选的待验证方法，日后实际尝试和对方反馈才决定它是否适用。没读到可用内容就省略。" else ""}
                     ${if (witnessedIndependentScreen) com.jiacimu.lulu.data.CharacterExperienceLearning.methodPrompt + " 本轮 actionEvidenceId=$readingEvidenceId" else ""}
+                    中文搜索词、联系人名、聊天草稿应一次提交完整文字给type(text)，或在唯一可核实搜索框使用search(text)。不要按拼音软键盘逐个点击字母：每次等待模型时输入法焦点可能变化。若已见残留拼音或部分草稿，先核实实际文字框和已有内容，再按当前界面处理残留并输入完整目标；不要盲目追加或提交半截文字。目标仍可继续时不能因键盘收起就结案。
                     不在这里发送聊天正文，后续由原本人格聊天流程回复。
                     不请求密码、验证码，不付款。微信和抖音私信、朋友圈及其他App可用通用观察/输入/点击流程；send_chat_message和publish_wechat_moment是兼容的专用事务，不是必经路线。分享链接只用最新画面核实过的复制按钮。购物预付款步骤只在主人已开启角色购物授权时才可做；不要点击提交订单、确认订单、支付按钮或免密/货到付款。点击购买类控件必须用最近一次真实快照的tap_element，不能猜坐标；看到付款页就停止并告知主人，绝不声称订单或付款已完成。
                     主动处理异常：区分系统拒绝、焦点丢失、过期快照、无线连接异常、已派发但效果未知。目标尚未完成时，先检查失败回执，再考虑新的观察、不同入口、可核实控件或重新打开原App；不要把一次失败当成任务完成。已确认未派发的普通导航可在重新核实后再试；不确定是否已发送/发表时只能核实，绝不重发。若仍想完成但此刻没有可行办法，可自主选择defer，记录真实阻碍、剩余目标和下次重查时间。finish/ask须说明已尝试的办法以及为什么没有可行下一步；主人停止或真实权限/安全门禁优先。
@@ -580,7 +586,7 @@ internal object LuluBackgroundPhoneContinuation {
                 title = title,
                 // A thinking model must have room for a real structured action;
                 // tiny budgets can be exhausted before it emits any JSON.
-                maxTokens = if (privateBrowse) 6_144 else if (offerLearning) 1_050 else 850,
+                maxTokens = 6_144,
                 connectionOverride = connection,
                 usage = ModelUsage.Chat,
                 imageDataUrls = listOfNotNull(image),
@@ -606,9 +612,12 @@ internal object LuluBackgroundPhoneContinuation {
             }
             val decision = decodeDecision(response.text)
             if (decision == null) {
-                history.appendLine("下一步结构无效；没有替本人猜测操作")
-                return Outcome(history.toString().takeLast(5_000), image, false, count)
+                history.appendLine("下一步结构无效；未派发任何操作。请按当前真实画面重新输出一个完整JSON决定。")
+                if (++malformedDecisions >= 2)
+                    return Outcome(history.toString().takeLast(5_000), image, false, count)
+                continue
             }
+            malformedDecisions = 0
             com.jiacimu.lulu.data.CharacterObservedMoment.recordScene(
                 characterId, response, "手机任务", requestId, "step-$index",
                 if (image == null) "角色收到了当前手机任务步骤的执行回执，本轮未提供屏幕图像。"
@@ -819,10 +828,6 @@ internal object LuluBackgroundPhoneContinuation {
                 return Outcome(history.toString().takeLast(5_000), image, false, count)
             if (needsSnapshotReinspection(action, result)) {
                 history.appendLine("此动作失败或当前快照不可用；先只读恢复画面，不能把未知派发当作未执行。")
-                if (snapshotReinspectionAttempts >= 2) {
-                    history.appendLine("连续两次未能恢复可操作画面；保留未完成目标与准确错误，不能盲试。")
-                    return Outcome(history.toString().takeLast(5_000), image, false, count)
-                }
                 // Correct an invalid *transport parameter* by OBSERVING,
                 // not by guessing the missing token or replaying a tap.
                 if (ownerHasNewInput() ||
@@ -831,7 +836,6 @@ internal object LuluBackgroundPhoneContinuation {
                     history.appendLine("主人已更新指令、停止或撤权；未继续观察。")
                     return Outcome(history.toString().takeLast(5_000), image, false, count)
                 }
-                snapshotReinspectionAttempts++
                 val recoveryId = requestId + "-phone-snapshot-recovery-" + index
                 val observedReceipt = ToolRouter.execute(
                     context = context, characterId = characterId, name = "background_phone",
@@ -854,9 +858,19 @@ internal object LuluBackgroundPhoneContinuation {
                 image = observedImage
                 lastScreenReceipt = observedResult
                 screenAttemptId = recoveryId
-                lastVerifiedScreen = screen(observedResult, observedImage)
+                val recoveredScreen = screen(observedResult, observedImage)
+                snapshotStalls = nextSnapshotStallCount(snapshotStalls, lastVerifiedScreen, recoveredScreen)
+                if (snapshotStalls == 0) {
+                    stalledGestures.clear()
+                    duplicateRefusals = 0
+                }
+                lastVerifiedScreen = recoveredScreen
                 searchTextVerified = observedResult.optBoolean("inputTextReadbackVerified")
                 failedAttempts = 0
+                if (snapshotStalls >= 2) {
+                    history.appendLine("连续恢复后仍未观察到页面进展；保留未完成目标与准确错误，停止无效循环。")
+                    return Outcome(history.toString().takeLast(5_000), image, false, count)
+                }
                 history.appendLine("已把新的快照编号交回本人；本人现在应据实际画面选择下一步，不能重复前次错误参数。")
                 continue
             }
@@ -896,6 +910,7 @@ internal object LuluBackgroundPhoneContinuation {
                 result?.optBoolean("inputTextReadbackVerified") == true) {
                 stalledGestures.clear()
                 duplicateRefusals = 0
+                snapshotStalls = 0
                 lastNoProgressSwipe = null
                 noProgressCount = 0
             }

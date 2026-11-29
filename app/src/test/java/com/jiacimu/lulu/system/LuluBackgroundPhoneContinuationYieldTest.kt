@@ -121,6 +121,21 @@ class LuluBackgroundPhoneContinuationYieldTest {
                 .put("messageSendClicked", true)))
     }
 
+    @Test fun successfulSnapshotRecoveryNeverConsumesATaskWideQuota() {
+        fun page(text: String) = LuluPhoneRepeatGuard.Screen("7:wechat", text, text, null)
+        var stalls = 0
+        for (i in 1..128) {
+            stalls = LuluBackgroundPhoneContinuation.nextSnapshotStallCount(stalls,
+                page("page-${i - 1}"), page("page-$i"))
+            assertTrue(stalls == 0)
+        }
+        stalls = LuluBackgroundPhoneContinuation.nextSnapshotStallCount(stalls, page("a"), page("a"))
+        assertTrue(stalls == 1)
+        stalls = LuluBackgroundPhoneContinuation.nextSnapshotStallCount(stalls, page("a"), page("a"))
+        assertTrue(stalls == 2)
+        assertTrue(LuluBackgroundPhoneContinuation.nextSnapshotStallCount(stalls, page("a"), page("b")) == 0)
+    }
+
     @Test fun phoneActionReceiptsStayDistinctBeyondFormerTwelveStepCutoff() {
         val ids = (1L..128L).map { ordinal ->
             LuluBackgroundPhoneContinuation.stepRequestId("owner-task", ordinal)
