@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`bda980965db13e003c672f740c650e8ba6c5c2cd`
+- 基准提交：`8cf92e54f1126294a789cce68a2ef4b09dd672c2`
 - 分支：`main`
 - 已索引文件：1558
-- 已索引代码/文本行：337478
+- 已索引代码/文本行：337654
 - 已发现符号：5079
 
 | 文件 | 行数 | 符号数 |
@@ -176,7 +176,7 @@
 | `app/src/main/java/com/jiacimu/lulu/LuluStrictModeSettingsScreen.kt` | 144 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluStyledDropdownCompat.kt` | 98 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetConfigActivity.kt` | 196 | 4 |
-| `app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetExtras.kt` | 123 | 5 |
+| `app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetExtras.kt` | 137 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt` | 478 | 20 |
 | `app/src/main/java/com/jiacimu/lulu/LuluUpdateNotesDialog.kt` | 38 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/LuluUsageLockSettingsSection.kt` | 15 | 1 |
@@ -943,7 +943,7 @@
 | `app/src/main/res/layout/lulu_system_widget_large.xml` | 29 | 0 |
 | `app/src/main/res/layout/lulu_system_widget_tall.xml` | 29 | 0 |
 | `app/src/main/res/layout/lulu_system_widget_wide.xml` | 29 | 0 |
-| `app/src/main/res/layout/lulu_widget_agenda.xml` | 5 | 0 |
+| `app/src/main/res/layout/lulu_widget_agenda.xml` | 167 | 0 |
 | `app/src/main/res/layout/lulu_widget_clock.xml` | 9 | 0 |
 | `app/src/main/res/layout/lulu_widget_countdown.xml` | 10 | 0 |
 | `app/src/main/res/layout/lulu_widget_date.xml` | 3 | 0 |
