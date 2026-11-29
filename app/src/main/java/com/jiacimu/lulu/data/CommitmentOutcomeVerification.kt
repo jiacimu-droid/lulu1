@@ -83,6 +83,43 @@ internal object CommitmentOutcomeVerification {
         }
     }.trim()
 
+    /** Same eligible evidence, with each original text transmitted at most once. */
+    internal fun sharedCandidateContext(
+        tasks: List<CommitmentTask>,
+        recentEvents: List<SharedTimelineEvent>,
+        maxCharacters: Int = 6_000,
+    ): String {
+        if (tasks.isEmpty()) return ""
+        val newestFirst = recentEvents.sortedByDescending(SharedTimelineEvent::occurredAt)
+        val byTask = tasks.associateWith { task ->
+            newestFirst.asSequence().filter { eligibleEvidence(task, it) }.take(5).toList()
+        }
+        val lines = linkedMapOf<String, String>()
+        var remaining = maxCharacters
+        // Spread the available room across duties before picking older records.
+        for (rank in 0 until 5) {
+            for (candidates in byTask.values) {
+                val event = candidates.getOrNull(rank) ?: continue
+                if (event.id in lines) continue
+                val line = "[id=${event.id}；${event.occurredAt}；${event.evidenceKind}；${event.source}] ${event.content}"
+                if (line.length + 1 > remaining) continue
+                lines[event.id] = line
+                remaining -= line.length + 1
+            }
+        }
+        return buildString {
+            appendLine("【责任证据索引｜仅候选，完整条件见未完成责任】")
+            byTask.forEach { (task, candidates) ->
+                val visible = candidates.map { it.id }.filter(lines::containsKey)
+                val ids = visible.joinToString("、").ifBlank { "本轮未展示" }
+                appendLine("taskId=${task.id}；模式=${task.verificationMode}；候选ID=$ids")
+            }
+            if (byTask.values.flatten().any { it.id !in lines })
+                appendLine("有较长或较旧原文未进入本轮，缺少证据时保留未知、另行核实。")
+            lines.values.forEach { appendLine(it) }
+        }.trim()
+    }
+
     private fun proofFloor(task: CommitmentTask) =
         task.immediateRetryAt ?: if (task.startNow) task.createdAt else task.createdAt.minusSeconds(3)
 

@@ -622,6 +622,8 @@ class CompanionModelGateway(
         backgroundEvidenceKey: String? = null,
         capturePrivateMoment: Boolean = false,
         observedSocialContext: String? = null,
+        /** Historic dialogue excerpts for autonomous turns whose timeline copy is absent. */
+        unmatchedHistoricalDialogue: List<Pair<String, String>> = emptyList(),
     ): Result<ModelReply> = withContext(Dispatchers.IO) {
         val totalStartedAt = System.nanoTime()
         val performanceRequestId = java.util.UUID.randomUUID().toString()
@@ -773,10 +775,20 @@ class CompanionModelGateway(
                         .filterNot { memory -> memory.sourceIds().any { it in request.hiddenEventIds } }
                 else -> emptyList()
             }
+            val sceneFacts = if (fullContext && unmatchedHistoricalDialogue.isNotEmpty()) {
+                val existingIds = unifiedMemory.ownedRecentTurns.flatMap { it.events }.asSequence()
+                    .filter { it.source == "message" && it.channel == "私聊" }
+                    .map { it.id }.toSet()
+                val supplemental = unmatchedHistoricalDialogue.filterNot { it.first in existingIds }
+                if (supplemental.isEmpty()) facts else facts +
+                    "\n\n【紧接上一轮的双方实际言语｜旧→新，已发出就是已发出】\n" +
+                    supplemental.joinToString("\n") { it.second } +
+                    "\n这些是已送达的历史话语摘录，按当时语境理解。"
+            } else facts
             val deliveredCoreSection = com.jiacimu.lulu.data.CoreMemoryDelivery.render(deliveredCore)
             val memories = unifiedMemory.memories
-            val recalledRawTimeline = unifiedMemory.sourceEvidence
-            val recentSharedTimeline = unifiedMemory.recentTimeline
+            val recalledRawTimeline by lazy(LazyThreadSafetyMode.NONE) { unifiedMemory.sourceEvidence }
+            val recentSharedTimeline by lazy(LazyThreadSafetyMode.NONE) { unifiedMemory.recentTimeline }
             val recallMillis = elapsedMillis(memoryStartedAt)
             val actorContextStartedAt = System.nanoTime()
             val userProfileSection = if (fullContext && !citizen) UserProfileContext.promptSection() else ""
@@ -892,10 +904,12 @@ class CompanionModelGateway(
                 listOf(unifiedMemory.recallUseGuidance, renderedMemories.text)
                     .filter(String::isNotBlank).joinToString("\n")
             }
-            val memoryEvidenceSection = recalledRawTimeline
-            val timelineSection = recentSharedTimeline.takeIf(String::isNotBlank)?.let {
-                "最近共同时间线（按证据类型理解，表达内容不自动等于客观经历）：\n$it"
-            }.orEmpty()
+            val memoryEvidenceSection by lazy(LazyThreadSafetyMode.NONE) { recalledRawTimeline }
+            val timelineSection by lazy(LazyThreadSafetyMode.NONE) {
+                recentSharedTimeline.takeIf(String::isNotBlank)?.let {
+                    "最近共同时间线（按证据类型理解，表达内容不自动等于客观经历）：\n$it"
+                }.orEmpty()
+            }
             val presenceSection = presence?.let { state ->
                 buildString {
                     appendLine("角色上次记录的私密状态（记录时间：${state.updatedAt}）。用来承接本人变化；里面对用户的推测和当时的决定仍是过去的主观记录。")
@@ -1020,12 +1034,30 @@ class CompanionModelGateway(
             else emptyList()
             val (ownerRecords, growthRecords) = activeDevelopment.partition { it.kind.isOwnerKnowledge }
             val recallQuery = request.retrievalQuery()
+            val dialogueEvidenceIds = if (dialogueRequest)
+                conversation.flatMapTo(mutableSetOf()) { it.sourceMessageIds } else emptySet()
+            val fixedInputCharacters = if (fullActorDecision &&
+                com.jiacimu.lulu.data.PromptContextPolicy.budgetedActorSource(source)) {
+                val fixed = listOf(sceneFacts, instruction, momentProtocol, baseRules,
+                    com.jiacimu.lulu.data.CharacterDecisionProtocol.runtimePrinciples, identitySection, personaSection,
+                    relationshipSection, userProfileSection, gameCapabilitySection, live2dCapabilitySection,
+                    deliveredCoreSection, unifiedMemory.activeTaskContext, currentWorld, liveSocialAuthority,
+                    speechIdentitySection) + liveActorSections.map { it.second } +
+                    (topWorldBooks + middleWorldBooks + bottomWorldBooks).map { it.second } +
+                    conversation.map { it.content }
+                fixed.sumOf { it.length.toLong() } + unifiedMemory.ownedRecentEvents.asSequence()
+                    .filterNot { it.source == "message" && it.channel == "私聊" && it.id in dialogueEvidenceIds }
+                    .sumOf { it.evidenceContent.length.toLong() + 100L }
+            } else null
+            val recallBudget = if (fixedInputCharacters == null) budget
+                else com.jiacimu.lulu.data.PromptContextPolicy.actorRecallBudget(budget, fixedInputCharacters)
             val working = if (fullContext) com.jiacimu.lulu.data.MemoryWorkingSet.assemble(
-                unifiedMemory, lexicon, recalledAuxiliary, budget, deliveredCoreSection,
+                unifiedMemory, lexicon, recalledAuxiliary, recallBudget, deliveredCoreSection,
                 ownerKnowledge = com.jiacimu.lulu.data.CharacterDevelopmentRecall.select(ownerRecords, recallQuery, 12,
                     semanticIds = unifiedMemory.auxiliaryHits),
                 growth = com.jiacimu.lulu.data.CharacterDevelopmentRecall.select(growthRecords, recallQuery, 12,
-                    semanticIds = unifiedMemory.auxiliaryHits)) else null
+                    semanticIds = unifiedMemory.auxiliaryHits),
+                dialogueEvidenceIds = dialogueEvidenceIds) else null
             val memorySections = if (working != null) listOf(
                 "核心记忆" to deliveredCoreSection,
                 "未完成责任" to unifiedMemory.activeTaskContext,
@@ -1105,7 +1137,7 @@ class CompanionModelGateway(
             // World-book reference -> same full actor scene slot -> prior
             // real dialogue -> latest user speech (only in actual chat).
             val wireHistory = if (fullContext) ActorSceneWirePolicy.history(
-                worldBookMessages, facts, dialogueHistory)
+                worldBookMessages, sceneFacts, dialogueHistory)
             else worldBookMessages + dialogueHistory
             // Audit only the actual successful wire projection after transport.
             // Diagnostics do not need to delay the first network request.
@@ -1129,11 +1161,14 @@ class CompanionModelGateway(
                 RelayRequestPressurePolicy.compactSectionPairs(systemOnlySections) else emptyList()
             val reducedSystem = reducedSections.joinToString("\n\n") { it.second }
             val reducedHistory = if (RelayRequestPressurePolicy.canRecover(source)) {
-                val sceneFacts = if (fullContext)
-                    RelayRequestPressurePolicy.compactActorSceneFacts(facts) else ""
-                val reducedDialogue = RelayRequestPressurePolicy.compactHistory(dialogueHistory)
+                val reducedSceneFacts = if (fullContext)
+                    RelayRequestPressurePolicy.compactActorSceneFacts(sceneFacts) else ""
+                // Timeline copies of these real turns were intentionally removed.
+                // The reduced projection must retain what it references by ID.
+                val reducedDialogue = if (dialogueEvidenceIds.isEmpty())
+                    RelayRequestPressurePolicy.compactHistory(dialogueHistory) else dialogueHistory
                 if (fullContext) ActorSceneWirePolicy.history(
-                    worldBookMessages, sceneFacts, reducedDialogue)
+                    worldBookMessages, reducedSceneFacts, reducedDialogue)
                 else worldBookMessages + reducedDialogue
             } else wireHistory
             val reducedBytes = if (reducedSystem.isNotBlank())
@@ -1277,7 +1312,9 @@ class CompanionModelGateway(
                         "实际成功传输记忆工作集：${injected.size}/${working.selected.size} 项；" +
                             "弹性 ${working.usedCharacters} 字符；常驻核心/责任 ${working.protectedCharacters} 字符；" +
                             "预算 ${working.budget} 字符；Relay精简=${sentReduced}。",
-                    ) + if (working.protectedCharacters > working.budget)
+                    ) + listOfNotNull(fixedInputCharacters?.let {
+                        "可选召回组装前已保留的文字约 ${it} 字符；输入预算基于文字估算，图片另计。"
+                    }) + if (working.protectedCharacters > working.budget)
                         listOf("核心与未结责任超过预算，完整保留；未静默截断。")
                     else emptyList(),
                 )

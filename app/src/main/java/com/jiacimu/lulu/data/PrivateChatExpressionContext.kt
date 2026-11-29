@@ -72,6 +72,7 @@ internal object PrivateChatExpressionContext {
                 if (turn.first().sender == LuluChatMessage.Sender.User)
                     ModelConversationMessage.Role.USER else ModelConversationMessage.Role.ASSISTANT,
                 turn.joinToString("\n") { rendered(it) },
+                turn.mapTo(linkedSetOf()) { it.id },
             )
         }
         // The active input remains authoritative and unabridged. A user may be
@@ -86,6 +87,8 @@ internal object PrivateChatExpressionContext {
         }
         val userContent = if (quoted.isEmpty()) currentInput
             else quoted.joinToString("\n") + "\n" + currentInput
-        return history + ModelConversationMessage(ModelConversationMessage.Role.USER, userContent)
+        return history + ModelConversationMessage(
+            ModelConversationMessage.Role.USER, userContent, currentUserMessageIds.toSet(),
+        )
     }
 }
