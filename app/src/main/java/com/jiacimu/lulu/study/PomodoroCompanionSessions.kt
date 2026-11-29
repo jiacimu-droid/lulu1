@@ -15,6 +15,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.time.Instant
+import java.time.ZoneId
+import java.time.LocalDate
 import java.util.UUID
 import kotlin.math.ceil
 import kotlin.random.Random
@@ -101,7 +104,7 @@ class PomodoroCompanionStore private constructor(context: Context) {
         startedAtEpochMillis: Long = System.currentTimeMillis(),
     ) {
         val cleanTask = task.trim().take(200)
-        update {
+        update(focusTransitionAt = startedAtEpochMillis) {
             it.copy(
                 task = cleanTask,
                 activeSessionId = UUID.randomUUID().toString(),
@@ -125,7 +128,7 @@ class PomodoroCompanionStore private constructor(context: Context) {
     }
 
     @Synchronized
-    fun markCompletionHandled(elapsedSeconds: Int = 0) {
+    fun markCompletionHandled(elapsedSeconds: Int = 0, nowMillis: Long = System.currentTimeMillis()) {
         val current = mutable.value
         if (current.completionHandled) return
         val policy = com.jiacimu.lulu.data.DigitalWorldEconomy
@@ -134,7 +137,7 @@ class PomodoroCompanionStore private constructor(context: Context) {
             com.jiacimu.lulu.games.SkyfallLedger(appContext).credit("user", "你",
                 blocks * policy.FOCUS_REWARD, "owner-focus-${current.activeSessionId}", "自序专注奖励")
         }
-        update {
+        update(focusTransitionAt = nowMillis) {
             it.copy(completionHandled = true, countUpRunning = false, countUpAnchorEpochMillis = 0L,
                 countdownRunning = false, countdownEndAtEpochMillis = 0L,
                 countdownRemainingSeconds = if (it.timerMode == PomodoroTimerMode.Countdown && elapsedSeconds >= it.selectedMinutes * 60) 0 else it.countdownRemainingSeconds,
@@ -150,7 +153,7 @@ class PomodoroCompanionStore private constructor(context: Context) {
         val seconds = ((current.countdownEndAtEpochMillis - nowMillis).coerceAtLeast(0L) + 999L)
             .div(1000L).toInt()
         if (seconds <= 0) {
-            markCompletionHandled(current.selectedMinutes * 60)
+            markCompletionHandled(current.selectedMinutes * 60, nowMillis)
             return true
         }
         mutable.value = current.copy(countdownRemainingSeconds = seconds)
@@ -220,13 +223,13 @@ class PomodoroCompanionStore private constructor(context: Context) {
                     current.microRestNextAtEpochMillis - nowMillis
                 else -> randomMicroRestDelayMillis()
             }
-            update { it.copy(countdownRunning = false,
+            update(focusTransitionAt = nowMillis) { it.copy(countdownRunning = false,
                 countdownRemainingSeconds = remaining, countdownEndAtEpochMillis = 0L,
                 microRestNextAtEpochMillis = 0L, microRestEndsAtEpochMillis = 0L,
                 microRestPausedMillis = restPauseMs, microRestRemainingSeconds = 0) }
         } else if (current.countdownRemainingSeconds > 0) {
             val pauseMs = current.microRestPausedMillis
-            update { it.copy(countdownRunning = true,
+            update(focusTransitionAt = nowMillis) { it.copy(countdownRunning = true,
                 countdownEndAtEpochMillis = nowMillis + it.countdownRemainingSeconds * 1000L,
                 microRestEndsAtEpochMillis = if (it.microRestEnabled && pauseMs < 0L)
                     nowMillis - pauseMs else 0L,
@@ -236,7 +239,7 @@ class PomodoroCompanionStore private constructor(context: Context) {
                 microRestRemainingSeconds = if (it.microRestEnabled && pauseMs < 0L)
                     ((-pauseMs + 999L) / 1000L).toInt() else 0) }
         } else {
-            markCompletionHandled(current.selectedMinutes * 60)
+            markCompletionHandled(current.selectedMinutes * 60, nowMillis)
         }
     }
 
@@ -265,20 +268,20 @@ class PomodoroCompanionStore private constructor(context: Context) {
         if (current.timerMode != PomodoroTimerMode.CountUp || current.activeSessionId.isBlank() || current.completionHandled) return
         if (current.countUpRunning) {
             val elapsed = currentCountUpSeconds(nowMillis)
-            update { it.copy(countUpRunning = false, countUpElapsedSeconds = elapsed, countUpAnchorEpochMillis = 0L) }
+            update(focusTransitionAt = nowMillis) { it.copy(countUpRunning = false, countUpElapsedSeconds = elapsed, countUpAnchorEpochMillis = 0L) }
         } else {
-            update { it.copy(countUpRunning = true, countUpAnchorEpochMillis = nowMillis) }
+            update(focusTransitionAt = nowMillis) { it.copy(countUpRunning = true, countUpAnchorEpochMillis = nowMillis) }
         }
     }
 
     fun stopCountUp(nowMillis: Long = System.currentTimeMillis()): Int {
         val elapsed = currentCountUpSeconds(nowMillis)
-        update { it.copy(countUpRunning = false, countUpElapsedSeconds = elapsed, countUpAnchorEpochMillis = 0L) }
+        update(focusTransitionAt = nowMillis) { it.copy(countUpRunning = false, countUpElapsedSeconds = elapsed, countUpAnchorEpochMillis = 0L) }
         return elapsed
     }
 
     fun clearSession() {
-        update {
+        update(focusTransitionAt = System.currentTimeMillis()) {
             it.copy(
                 activeSessionId = "",
                 activeTask = "",
@@ -300,10 +303,50 @@ class PomodoroCompanionStore private constructor(context: Context) {
     private fun randomMicroRestDelayMillis(): Long =
         Random.nextLong(MICRO_REST_MIN_DELAY_MS, MICRO_REST_MAX_DELAY_MS + 1L)
 
-    private fun update(transform: (PomodoroCompanionPreferences) -> PomodoroCompanionPreferences) {
-        val next = transform(mutable.value)
-        mutable.value = next
-        prefs.edit()
+    /** A read-only projection of the actual running timer, split at local midnight. */
+    @Synchronized
+    fun todayFocusSeconds(nowMillis: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()): Long {
+        val day = Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDate()
+        val start = day.atStartOfDay(zone).toInstant().toEpochMilli()
+        val anchor = prefs.getLong(KEY_FOCUS_ANCHOR, -1L)
+        val end = focusEnd(mutable.value, nowMillis)
+        val runningMillis = if (anchor >= 0L && isFocusRunning(mutable.value))
+            (end - maxOf(anchor, start)).coerceAtLeast(0L) else 0L
+        return (prefs.getLong(focusDayKey(day), 0L) + runningMillis) / 1000L
+    }
+
+    private fun focusDayKey(day: LocalDate) = "focus_day_ms_$day"
+    private fun isFocusRunning(timer: PomodoroCompanionPreferences) =
+        timer.activeSessionId.isNotBlank() && !timer.completionHandled &&
+            (if (timer.timerMode == PomodoroTimerMode.CountUp) timer.countUpRunning else timer.countdownRunning)
+
+    private fun focusEnd(timer: PomodoroCompanionPreferences, at: Long): Long =
+        if (timer.timerMode == PomodoroTimerMode.Countdown) minOf(at, timer.countdownEndAtEpochMillis) else at
+
+    // Persist intervals and timer transitions in the same preference edit; no per-tick disk writes.
+    @Synchronized
+    private fun update(focusTransitionAt: Long? = null, transform: (PomodoroCompanionPreferences) -> PomodoroCompanionPreferences) {
+        val previous = mutable.value
+        val next = transform(previous)
+        val editor = prefs.edit()
+        if (focusTransitionAt != null) {
+            val anchor = prefs.getLong(KEY_FOCUS_ANCHOR, -1L)
+            val end = focusEnd(previous, focusTransitionAt)
+            if (anchor >= 0L && isFocusRunning(previous) && end > anchor) {
+                val zone = ZoneId.systemDefault()
+                var cursor = anchor
+                while (cursor < end) {
+                    val day = Instant.ofEpochMilli(cursor).atZone(zone).toLocalDate()
+                    val until = minOf(end, day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli())
+                    val key = focusDayKey(day)
+                    editor.putLong(key, prefs.getLong(key, 0L) + until - cursor)
+                    cursor = until
+                }
+            }
+            if (isFocusRunning(next)) editor.putLong(KEY_FOCUS_ANCHOR, focusTransitionAt)
+            else editor.remove(KEY_FOCUS_ANCHOR)
+        }
+        editor
             .putString(KEY_TASK, next.task)
             .putString(KEY_ACTIVE_SESSION_ID, next.activeSessionId)
             .putString(KEY_ACTIVE_TASK, next.activeTask)
@@ -323,6 +366,7 @@ class PomodoroCompanionStore private constructor(context: Context) {
             .putLong(KEY_MICRO_REST_PAUSED, next.microRestPausedMillis)
             .putInt(KEY_MICRO_REST_REMAINING, next.microRestRemainingSeconds)
             .apply()
+        mutable.value = next
     }
 
     private fun load(): PomodoroCompanionPreferences = PomodoroCompanionPreferences(
@@ -354,6 +398,7 @@ class PomodoroCompanionStore private constructor(context: Context) {
 
     companion object {
         private const val PREFS_NAME = "lulu_study_focus"
+        private const val KEY_FOCUS_ANCHOR = "focus_running_since"
         private const val KEY_TASK = "task"
         private const val KEY_ACTIVE_SESSION_ID = "active_session_id"
         private const val KEY_ACTIVE_TASK = "active_task"
