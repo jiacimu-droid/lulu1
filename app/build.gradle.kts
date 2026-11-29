@@ -209,6 +209,8 @@ dependencies {
     // Prebuilt Android libarchive; initialized only during RAR skin import.
     implementation("me.zhanghai.android.libarchive:library:1.1.6")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    // Optional Vidu avatar viewing, receive-only Tencent RTC.
+    implementation("com.tencent.liteav:LiteAVSDK_TRTC:12.9.0.19478")
     // Render the OpenMoji SVG artwork bundled as text assets into local PNGs;
     // no network access or per-icon hand labeling is required at first launch.
     implementation("com.caverock:androidsvg:1.4")
