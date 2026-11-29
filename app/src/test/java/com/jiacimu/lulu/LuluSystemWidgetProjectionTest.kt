@@ -9,6 +9,13 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [34])
 class LuluSystemWidgetProjectionTest {
+    @Test fun countdownUsesLocalCalendarDays() {
+        val today = java.time.LocalDate.of(2026, 11, 29)
+        assertEquals(0L, SystemWidgetExtras.days("2026-11-29", today))
+        assertEquals(22L, SystemWidgetExtras.days("2026-12-21", today))
+        assertEquals(-1L, SystemWidgetExtras.days("2026-11-28", today))
+        assertNull(SystemWidgetExtras.days("invalid", today))
+    }
     @Test fun layoutAdaptsToActualLauncherDimensions() {
         assertEquals(SystemWidgetLayout.COMPACT, SystemWidgetLayout.forSize(140, 120))
         assertEquals(SystemWidgetLayout.WIDE, SystemWidgetLayout.forSize(195, 120))
