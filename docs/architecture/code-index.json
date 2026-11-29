@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-29T03:21:45.928858+00:00",
-  "commit": "b2c3c0426debb9e01a472b86a85e60737e91c45a",
+  "generatedAt": "2026-11-29T03:22:37.101916+00:00",
+  "commit": "ea6d649caffe97ad9de7c3e93cf0e6fd903c8cee",
   "branch": "main",
-  "sourceFingerprint": "2d8d19618ceb9c3a9c91627238ec67122357b70c6540936f051db79329e66d08",
+  "sourceFingerprint": "5c7578d61c4103e6e3066f1911e553649b41f5e0f56fe19d1e930067db37e36b",
   "summary": {
-    "files": 1535,
-    "lines": 335246,
-    "symbols": 5037
+    "files": 1536,
+    "lines": 335314,
+    "symbols": 5039
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -23672,6 +23672,18 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ScribeRealtimeTransportTest.kt",
         "line": 314
+      }
+    ],
+    "SelfPrefaceHomeSummaryTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/SelfPrefaceHomeSummaryTest.kt",
+        "line": 17
+      }
+    ],
+    "block": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/SelfPrefaceHomeSummaryTest.kt",
+        "line": 20
       }
     ],
     "SelfThoughtNotebookTest": [
@@ -51924,6 +51936,21 @@
         {
           "name": "receive",
           "line": 314
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/SelfPrefaceHomeSummaryTest.kt",
+      "lines": 68,
+      "sha256": "3049ceaa1351a35786a2fd619107506db9ee5500b33cd25cc8fa1e0a7c7c257a",
+      "symbols": [
+        {
+          "name": "SelfPrefaceHomeSummaryTest",
+          "line": 17
+        },
+        {
+          "name": "block",
+          "line": 20
         }
       ]
     },

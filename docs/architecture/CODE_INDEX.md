@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`b2c3c0426debb9e01a472b86a85e60737e91c45a`
+- 基准提交：`ea6d649caffe97ad9de7c3e93cf0e6fd903c8cee`
 - 分支：`main`
-- 已索引文件：1535
-- 已索引代码/文本行：335246
-- 已发现符号：5037
+- 已索引文件：1536
+- 已索引代码/文本行：335314
+- 已发现符号：5039
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -1050,6 +1050,7 @@
 | `app/src/test/java/com/jiacimu/lulu/ScribeRealtimeFailurePolicyTest.kt` | 20 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ScribeRealtimeTranscriptStateTest.kt` | 30 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ScribeRealtimeTransportTest.kt` | 332 | 2 |
+| `app/src/test/java/com/jiacimu/lulu/SelfPrefaceHomeSummaryTest.kt` | 68 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/SelfThoughtNotebookTest.kt` | 41 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/SelfTodoCalendarTest.kt` | 179 | 15 |
 | `app/src/test/java/com/jiacimu/lulu/SelfTodoRoleReadTest.kt` | 488 | 4 |
