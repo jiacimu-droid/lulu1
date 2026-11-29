@@ -191,7 +191,11 @@ internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = fals
                     if (message.isBlank() &&
                         (RelicActorPlay.acted(snapshot,id) || id in snapshot.coopPlans) &&
                         !urgentDown && !finishedOwnGoal && !urgentCombat) continue
-                    val result = runCatching { RelicActorPlay.decide(snapshot,id,message) }
+                    val tactic = RelicActorPlay.decideTactics(context, snapshot, id, message)
+                    val result = runCatching {
+                        if (tactic != null) Result.success(tactic.action)
+                        else RelicActorPlay.decide(snapshot,id,message)
+                    }
                         .getOrElse { if(it is CancellationException)throw it else Result.failure(it) }
                     coroutineContext.ensureActive()
                     val choice = result.getOrNull()
@@ -202,17 +206,17 @@ internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = fals
                     if (currentRun().id != snapshot.id || currentRun().phase !in
                         setOf(RelicPhase.EXPLORE,RelicPhase.EXTRACT,RelicPhase.DOWNED)) break
                     val alreadyActed = RelicActorPlay.acted(currentRun(),id)
-                    if (RelicActorPlay.options(currentRun(),id).none { it.id == choice.actionId }) {
+                    val legal = RelicActorPlay.options(currentRun(),id).any { it.id == choice.actionId }
+                    val canApply = legal && (!alreadyActed || choice.actionId.startsWith("reserve:") ||
+                        choice.actionId=="stop_travel" || choice.actionId.startsWith("plan_"))
+                    val applied = canApply && (tactic == null || choice.actionId != "none") &&
+                        latestChoice(id,choice)
+                    if (!legal && choice.actionId != "none") {
                         failure = "局势已变化，伙伴选择的操作未执行"
-                        continue
-                    }
-                    val canApply = !alreadyActed || choice.actionId.startsWith("reserve:") ||
-                        choice.actionId=="stop_travel" || choice.actionId.startsWith("plan_")
-                    if (canApply && !latestChoice(id,choice)) {
+                    } else if (canApply && !applied && (tactic == null || choice.actionId != "none")) {
                         failure = "伙伴行动未能保存，请在行囊中查看错误"
-                        continue
                     }
-                    if (canApply && choice.actionId != "none") {
+                    if (applied && choice.actionId != "none") {
                         val appliedRun = currentRun()
                         val actual = appliedRun.events.lastOrNull {
                             it.who == id && it.action == "decision" && it.turn >= snapshot.turns
@@ -224,25 +228,42 @@ internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = fals
                                 ?: "游戏规则已接受 ${choice.actionId}；持续计划仍待实际推进",
                         )
                     }
-                    choice.modelReply?.let { reply ->
+                    // Tactical actions are already applied (or rejected by the
+                    // live rules). Only natural conversation uses the full actor.
+                    // A slow utterance must not postpone or repeat the action.
+                    val spoken = if (tactic == null) choice else if (tactic.speak) {
+                        val scene = currentRun()
+                        val reply = RelicActorPlay.decide(scene,id,message,dialogueOnly=true)
+                        coroutineContext.ensureActive()
+                        if (currentRun().id != scene.id || currentRun().phase !in
+                            setOf(RelicPhase.EXPLORE,RelicPhase.EXTRACT,RelicPhase.DOWNED)) break
+                        val answer = reply.getOrNull()
+                        if (answer == null) {
+                            failure = reply.exceptionOrNull()?.message ?: "伙伴语音回复未完成"
+                            continue
+                        }
+                        answer
+                    } else null
+                    if (spoken == null) continue
+                    spoken.modelReply?.let { reply ->
                         com.jiacimu.lulu.data.CharacterObservedMoment.recordScene(
                             id, reply, "迷雾摸金", snapshot.id,
                             turnKey = "${snapshot.logicalStep}:${message.hashCode()}",
                             observation = "角色处在同一场遗迹探险，第${snapshot.turns}回合；" +
                                 "当前玩家体力 ${snapshot.hero.hp}，队伍持有${snapshot.carried.size}件战利品。" +
                                 message.takeIf(String::isNotBlank)?.let { "玩家说：${it.take(220)}" }.orEmpty(),
-                            outward = choice.speech,
+                            outward = spoken.speech,
                         )
                     }
                     if(message.isNotBlank())inbox=inbox.acknowledge(id,unread.messages.size)
                     val name = MigratedDomainStores.characters.get(id).displayName
-                    line = name + "：" + choice.speech.ifBlank {
-                        currentRun().events.lastOrNull { it.who == id && it.action == "decision" }?.text.orEmpty()
+                    if (spoken.speech.isNotBlank()) {
+                        line = name + "：" + spoken.speech
+                        GameTeamConversationTimeline.recordCompanion(
+                            context, "relic_escape", snapshot.id, members, id, spoken.speech,
+                        )
+                        speaker.enqueue(id,spoken.speech)
                     }
-                    if (choice.speech.isNotBlank()) GameTeamConversationTimeline.recordCompanion(
-                        context, "relic_escape", snapshot.id, members, id, choice.speech,
-                    )
-                    speaker.enqueue(id,choice.speech)
                 }
                 inbox=inbox.compact(members)
             } finally { busy = false }
