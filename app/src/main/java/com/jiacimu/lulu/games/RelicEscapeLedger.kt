@@ -106,7 +106,7 @@ internal class RelicEscapeLedger(context:Context, preferenceName:String="relic_e
     @Synchronized fun interruptActiveRun(): RelicRun? {
         val current = read()
         val run = current.run ?: return null
-        if (run.phase !in setOf(RelicPhase.EXPLORE, RelicPhase.EXTRACT, RelicPhase.DOWNED)) return null
+        if (run.playerEscaped || run.phase !in setOf(RelicPhase.EXPLORE, RelicPhase.EXTRACT, RelicPhase.DOWNED)) return null
         val previous = JSONArray(prefs.getString("interrupted_runs", "[]") ?: "[]")
         previous.put(run.json())
         check(prefs.edit()
@@ -272,7 +272,9 @@ internal class RelicEscapeLedger(context:Context, preferenceName:String="relic_e
         check(current.id==runId) { "对局已经更换，旧行动未执行" }
         val next=RelicActorPlay.apply(current,id,choice)
             ?:error("局势已改变，伙伴选择的行动未执行")
-        return write(old.copy(run=next))
+        val settled = if(current.playerEscaped && !choice.autonomousRelicStep)
+            RelicEscapeRules.advanceAfterPlayerEscape(next) else next
+        return saveRun(old,current,settled)
     }
 
     /** Called on app re-entry too. Stable timeline IDs make interrupted replay harmless. */
