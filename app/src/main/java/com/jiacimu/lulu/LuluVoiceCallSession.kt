@@ -893,6 +893,7 @@ internal object LuluVoiceCallSession {
     private fun finishCall(endedByCharacter: Boolean, sleepAutoEnded: Boolean = false) {
         val current = mutableState.value
         if (current.phase == CallPhase.Idle || current.phase == CallPhase.Ended) return
+        ViduCallBridge.end(current.characterId, current.callExperienceId)
         mediaTimers.values.toList().forEach { it.cancel() }
         mediaTimers.clear()
         mediaSpeechResume?.cancel()
@@ -1647,6 +1648,7 @@ internal object LuluVoiceCallSession {
             sleepContinuationJob, hasExternalObservation = externalToolResult != null)
         if (!opening && !autonomousSleep && !autonomousSilence &&
             spoken.isNotBlank()) {
+            ViduCallBridge.userText(current.characterId, current.callExperienceId, spoken)
             // Any actual user speech interrupts an in-call ringing cue.
             // Only explicit words such as "我醒了" may complete the wake goal.
             wakeCueJob?.cancel()
@@ -1932,7 +1934,8 @@ internal object LuluVoiceCallSession {
                     "用户没有向你共享自己的摄像头画面，你无法看见她的脸、神情或现实房间。"
                 else
                     "用户主动分享了近期的摄像头照片。你只了解下方真实识图证据中可见的内容，不能假装看到连续视频或猜测她的隐私。"
-            val videoTurnContext = if (LuluCallWindowController.videoRequested.value) {
+            val viduContext = ViduCallBridge.context(latest.characterId, latest.callExperienceId)
+            val videoTurnContext = if (viduContext != null) viduContext else if (LuluCallWindowController.videoRequested.value) {
                 if (Live2DVisualActionBus.isStageVisible(
                         latest.characterId, latest.callExperienceId)) {
                     "【当前通话媒介】用户已开启本次 Live2D 虚拟视频通话；你的 Live2D 数字形象已在她的手机画面中真实显示。你知道现在不是纯语音模式。说话的每个片段须按已提供的动作契约选择真实 Motion3；安静时可以不动，不要反复口头宣布视频已开启。$cameraVisibilityRule"

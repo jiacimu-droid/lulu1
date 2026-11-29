@@ -81,6 +81,7 @@ internal class LuluCallSpeechQueue(
     }
 
     fun stop(clearQueue: Boolean = true) {
+        ViduCallBridge.interrupt(activeRequest?.speakerId)
         retryDelayJob?.cancel()
         retryDelayJob = null
         notifySafely { activeRequest?.speakerId?.let { AvatarController.playback(it, false) } }
@@ -155,6 +156,9 @@ internal class LuluCallSpeechQueue(
                 notifySafely { request.onProgress?.invoke(elapsed) }
             }
         } }
+        if (providerAtStart in setOf("elevenlabs", "minimax", "moss")) {
+            ViduCallBridge.outputText(request.speakerId, request.text)
+        }
         val target = request.messageId?.let(ChatAutoVoicePlayback::callRecordingTarget)
         val onFinished: () -> Unit = {
             scope.launch {
@@ -222,6 +226,7 @@ internal class LuluCallSpeechQueue(
                         // Record queued sound shape, but do NOT animate until
                         // AudioTrack confirms this timestamp was heard.
                         pcmEnvelope?.append(pcm, offset, length)
+                        if (pcmEnvelope != null) ViduCallBridge.pcm(request.speakerId, pcm, offset, length)
                     }
                 },
             )
