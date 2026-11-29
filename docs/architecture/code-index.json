@@ -31244,7 +31244,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
       "lines": 478,
-      "sha256": "5f252c113c55d85385da1f32cadd3f45b3b2398f611e5b5ee43310b2b0b22ec0",
+      "sha256": "a4ec7cd8e78090e3b8f61d3529b0001e18283fa4dfb68afabf4a53d7d04bc53b",
       "symbols": [
         {
           "name": "roles",
