@@ -388,7 +388,8 @@ internal object RelicActorPlay {
         .put("options",JSONArray(options(s,id).map { JSONObject().put("id",it.id).put("meaning",it.name) }))
         .toString()
 
-    internal data class TacticalChoice(val action: IslandActorChoice, val speak: Boolean)
+    internal data class TacticalChoice(val action: IslandActorChoice, val speak: Boolean,
+        val awaitArrival: Boolean = false)
 
     // The decision endpoint only supports independent probabilities. Offer
     // mutually exclusive legal actions and a genuine observe/none alternative.
@@ -446,6 +447,8 @@ internal object RelicActorPlay {
                 }
                 questions.put("speak", JSONObject().put("type", "noul")
                     .put("instructions", "角色此刻是否有真正想主动对玩家说的话？不要仅仅因为完成一个动作就报幕；沉默很正常。"))
+                questions.put("await_arrival", JSONObject().put("type", "noul")
+                    .put("instructions", "仅就玩家刚才的话与本人选择的行动而言：是否应先实际完成正在选择或继续的靠近、集合、救援、交付等行程，再和玩家交流？普通闲聊或需要立刻说明危险时选否。没有玩家新话时选否。"))
                 val body = JSONObject().put("model", ToolDecision.MODEL)
                     .put("input", input.toString()).put("questions", questions).toString()
                 bytes = body.toByteArray(Charsets.UTF_8).size.toLong()
@@ -478,7 +481,8 @@ internal object RelicActorPlay {
                     )
                 }
                 TacticalChoice(IslandActorChoice(action, "", autonomousRelicStep = true),
-                    heard.isNotBlank() || scores.getValue("speak") >= .65)
+                    heard.isNotBlank() || scores.getValue("speak") >= .65,
+                    heard.isNotBlank() && scores.getValue("await_arrival") >= .5)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
