@@ -165,9 +165,22 @@ internal object AndroidEnvironmentPerception {
             AudioManager.RINGER_MODE_SILENT -> "静音"
             else -> "未知"
         }
-        val next = context.getSystemService(AlarmManager::class.java)?.nextAlarmClock?.triggerTime
-            ?.takeIf { it >= now.toEpochMilli() }?.let { localTime(it) }
-        return "系统勿扰=$dnd；铃声=$ringer；Android公开的下一次系统闹钟=${next ?: "无可读记录"}（不是全部闹钟，也不证明一定响铃）"
+        val next = context.getSystemService(AlarmManager::class.java)?.nextAlarmClock
+        val description = nextAlarmDescription(next?.triggerTime, next?.showIntent?.creatorPackage,
+            context.packageName, now)
+        return "系统勿扰=$dnd；铃声=$ringer；Android公开的下一次闹钟=$description（不是全部闹钟，也不证明一定响铃）"
+    }
+
+    /** Android exposes app-registered alarm clocks too; a time alone is not user intent.
+     * Do not expose another role's private schedule through the device observation. */
+    internal fun nextAlarmDescription(triggerTime: Long?, creatorPackage: String?,
+        ownPackage: String, now: Instant): String {
+        if (triggerTime == null || triggerTime < now.toEpochMilli()) return "无可读记录"
+        if (!creatorPackage.isNullOrBlank() && creatorPackage == ownPackage) {
+            return "本应用注册的角色提醒/复查或闹钟；不是用户自行设置闹钟的证据；具体归属和时间以本人可见的角色日程、复查计划及闹钟记录为准"
+        }
+        val source = if (creatorPackage.isNullOrBlank()) "创建来源未知" else "其他应用提供的闹钟记录"
+        return "${localTime(triggerTime)}（$source；不能确认是否由用户亲自设置，也不能据此推断用户意图）"
     }
 
     private fun calendarGranted(context: Context): Boolean =

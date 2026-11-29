@@ -407,6 +407,19 @@ class CharacterRecordArchitectureTest {
         assertTrue(shown.otherThoughts.any { it.second.contains("小说") })
     }
 
+    @Test fun sameCausalFingerprintDoesNotAccumulateIndependentIdeas() {
+        val first = CompanionPresenceState(role, innerThought = "再等一会儿",
+            momentReflection = "到点再提醒", updatedAt = now, innerThoughtFingerprint = "shared-cause")
+        val next = first.copy(updatedAt = now.plusSeconds(10), innerThought = "提醒已经发出",
+            momentReflection = "等新的反馈")
+        val rows = CharacterStateHistory.entries(role, listOf(first, next),
+            now.plusSeconds(90), JSONObject(), emptyList())
+        assertEquals(2, rows.size)
+        assertTrue(rows.first().detail.contains("等新的反馈"))
+        assertFalse(rows.first().detail.contains("到点再提醒"))
+        assertTrue(rows.last().detail.contains("到点再提醒"))
+    }
+
     @Test fun sameEvidenceButGenuinelyNewThoughtIsAnotherMoment() {
         val first = CompanionPresenceState(role, innerThought = "这会儿听着风声，感觉坐在这里还挺自在。",
             updatedAt = now, provenanceId = "shared-wind")
