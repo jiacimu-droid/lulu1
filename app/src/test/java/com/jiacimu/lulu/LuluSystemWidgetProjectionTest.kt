@@ -9,6 +9,15 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [34])
 class LuluSystemWidgetProjectionTest {
+    @Test fun layoutAdaptsToActualLauncherDimensions() {
+        assertEquals(SystemWidgetLayout.COMPACT, SystemWidgetLayout.forSize(140, 120))
+        assertEquals(SystemWidgetLayout.WIDE, SystemWidgetLayout.forSize(195, 120))
+        assertEquals(SystemWidgetLayout.WIDE, SystemWidgetLayout.forSize(250, 120))
+        assertEquals(SystemWidgetLayout.TALL, SystemWidgetLayout.forSize(140, 250))
+        assertEquals(SystemWidgetLayout.LARGE, SystemWidgetLayout.forSize(210, 210))
+        assertEquals(SystemWidgetLayout.LARGE, SystemWidgetLayout.forSize(250, 250))
+        assertEquals(250 to 120, SystemWidgetLayout.defaultSize("com.jiacimu.lulu.LuluSystemWidgetWideProvider"))
+    }
     @Test fun roleBindingNeverFallsBackToAnotherRole() {
         val raw = """[{"characterId":"a","displayName":"甲"},{"characterId":"b","displayName":"乙"}]"""
         assertEquals(listOf("a", "b"), SystemWidgetProjection.roles(raw).map { it.id })

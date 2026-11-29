@@ -12,6 +12,15 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.widget.RemoteViews
+import android.graphics.Bitmap
+import android.graphics.BitmapShader
+import android.graphics.Canvas
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.Shader
+import android.os.Build
+import android.util.SizeF
+import android.util.TypedValue
 import com.jiacimu.lulu.data.MigratedDomainStores
 import com.jiacimu.lulu.data.LuluChatMessage
 import java.time.Instant
@@ -25,7 +34,7 @@ internal enum class SystemWidgetKind(val label: String) {
     STATUS("最近状态"), MESSAGE("角色留言"), THOUGHT("最近心声"), MOMENT("朋友圈"), FOCUS("专注计时")
 }
 internal enum class SystemWidgetSkin(val label: String, val background: Int, val ink: Int, val muted: Int) {
-    LIGHT("浅白", R.drawable.lulu_system_widget_light, 0xFF1D1D1F.toInt(), 0xFF67676D.toInt()),
+    LIGHT("暖奶油", R.drawable.lulu_system_widget_light, 0xFF3B332E.toInt(), 0xFF75665D.toInt()),
     DARK("深灰", R.drawable.lulu_system_widget_dark, 0xFFF7F7F9.toInt(), 0xFFC6C6D0.toInt()),
     LAVENDER("浅紫", R.drawable.lulu_system_widget_lavender, 0xFF30283E.toInt(), 0xFF6F627F.toInt())
 }
@@ -44,7 +53,7 @@ internal object SystemWidgetProjection {
         runCatching { Instant.parse(getString(key)) }.getOrNull()?.takeUnless { it == Instant.EPOCH }
     private fun JSONObject.nonBlank(key: String): String? =
         if (isNull(key)) null else optString(key).trim().takeIf(String::isNotBlank)
-    private fun String.cardText(): String = trim().replace(Regex("\\s+"), " ").take(180)
+    private fun String.cardText(): String = trim().replace(Regex("\\s+"), " ").take(600)
 
     fun roles(raw: String?): List<SystemWidgetRole> = array(raw).objects().mapNotNull { row ->
         val id = row.nonBlank("characterId") ?: return@mapNotNull null
@@ -156,8 +165,14 @@ internal object LuluSystemWidgetRuntime {
     }
     private fun prefs(context: Context, name: String) = context.getSharedPreferences(name, Context.MODE_PRIVATE)
     private fun manager(context: Context) = AppWidgetManager.getInstance(context)
-    private fun provider(context: Context) = ComponentName(context, LuluSystemWidgetProvider::class.java)
-    private fun ids(context: Context) = manager(context).getAppWidgetIds(provider(context))
+    private fun providers(context: Context) = listOf(
+        LuluSystemWidgetProvider::class.java, LuluSystemWidgetWideProvider::class.java,
+        LuluSystemWidgetMediumProvider::class.java, LuluSystemWidgetTallProvider::class.java,
+        LuluSystemWidgetSquareProvider::class.java, LuluSystemWidgetLargeProvider::class.java
+    ).map { ComponentName(context, it) }
+    private fun ids(context: Context) = providers(context).flatMap {
+        manager(context).getAppWidgetIds(it).asIterable()
+    }.distinct().toIntArray()
 
     @Synchronized fun install(context: Context) {
         val app = context.applicationContext
@@ -181,7 +196,7 @@ internal object LuluSystemWidgetRuntime {
     }
 
     fun owns(context: Context, id: Int): Boolean =
-        id != AppWidgetManager.INVALID_APPWIDGET_ID && manager(context).getAppWidgetInfo(id)?.provider == provider(context)
+        id != AppWidgetManager.INVALID_APPWIDGET_ID && manager(context).getAppWidgetInfo(id)?.provider in providers(context)
 
     fun roles(context: Context): List<SystemWidgetRole> =
         SystemWidgetProjection.roles(prefs(context, CHARACTERS).getString("state_v1", null))
@@ -238,6 +253,20 @@ internal object LuluSystemWidgetRuntime {
     private fun format(at: Instant): String =
         DateTimeFormatter.ofPattern("MM-dd HH:mm").withZone(ZoneId.systemDefault()).format(at)
 
+    private fun roundAvatar(source: Bitmap): Bitmap {
+        val size = 112
+        val scale = size.toFloat() / minOf(source.width, source.height)
+        val shader = BitmapShader(source, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+        shader.setLocalMatrix(Matrix().apply {
+            setScale(scale, scale)
+            postTranslate((size - source.width * scale) / 2f, (size - source.height * scale) / 2f)
+        })
+        return Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also {
+            Canvas(it).drawCircle(size / 2f, size / 2f, size / 2f,
+                Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { this.shader = shader })
+        }
+    }
+
     private fun render(context: Context, selected: IntArray?) {
         val active = ids(context)
         if (active.isEmpty()) return
@@ -258,20 +287,16 @@ internal object LuluSystemWidgetRuntime {
             val role = config?.let { roles[it.characterId] }
             val kind = config?.kind
             val skin = config?.skin ?: SystemWidgetSkin.LIGHT
-            val card = RemoteViews(context.packageName, R.layout.lulu_system_widget)
-            card.setInt(R.id.system_widget_root, "setBackgroundResource", skin.background)
-            listOf(R.id.system_widget_name, R.id.system_widget_body).forEach { card.setTextColor(it, skin.ink) }
-            listOf(R.id.system_widget_kind, R.id.system_widget_footer, R.id.system_widget_edit).forEach { card.setTextColor(it, skin.muted) }
-            card.setOnClickPendingIntent(R.id.system_widget_edit, editIntent(context, id))
-            card.setOnClickPendingIntent(R.id.system_widget_root,
-                if (config == null || role == null && kind != SystemWidgetKind.FOCUS) editIntent(context, id)
-                else openIntent(context, id, role, kind, role?.let { chatProjection[it.id] }))
-            card.setImageViewResource(R.id.system_widget_avatar, R.drawable.lulu_exact_icon)
-            if (role != null && kind != SystemWidgetKind.FOCUS) {
-                luluNotificationAvatarBitmap(context, role.avatar)?.let { card.setImageViewBitmap(R.id.system_widget_avatar, it) }
-            }
-            card.setTextViewText(R.id.system_widget_name, if (kind == SystemWidgetKind.FOCUS) "露露机" else role?.name ?: "露露机")
-            card.setTextViewText(R.id.system_widget_kind, kind?.label ?: "角色陪伴")
+            val options = manager(context).getAppWidgetOptions(id)
+            val providerName = manager(context).getAppWidgetInfo(id)?.provider?.className.orEmpty()
+            val fallback = SystemWidgetLayout.defaultSize(providerName)
+            val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, fallback.first)
+            val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, fallback.second)
+            val avatar = if (role != null && kind != SystemWidgetKind.FOCUS)
+                luluNotificationAvatarBitmap(context, role.avatar)?.let(::roundAvatar) else null
+            val edit = editIntent(context, id)
+            val open = if (config == null || role == null && kind != SystemWidgetKind.FOCUS) edit
+                else openIntent(context, id, role, kind, role?.let { chatProjection[it.id] })
             var footer = "点击打开露露机"
             val value = when {
                 config == null -> "选择你想陪伴的角色"
@@ -302,12 +327,38 @@ internal object LuluSystemWidgetRuntime {
                         SystemWidgetKind.STATUS, SystemWidgetKind.THOUGHT -> SystemWidgetProjection.presence(presence, role.id, kind)
                         else -> null
                     }
-                    content?.at?.let { footer = "记录于 " + format(it) }
+                    content?.at?.let { footer = format(it) }
                     content?.text ?: "还没有相关记录"
                 }
             }
-            card.setTextViewText(R.id.system_widget_body, value)
-            card.setTextViewText(R.id.system_widget_footer, footer)
+            fun cardFor(w: Int, h: Int): RemoteViews {
+                val layout = SystemWidgetLayout.forSize(w, h)
+                val card = RemoteViews(context.packageName, layout.resource)
+                card.setInt(R.id.system_widget_root, "setBackgroundResource", skin.background)
+                listOf(R.id.system_widget_name, R.id.system_widget_body).forEach { card.setTextColor(it, skin.ink) }
+                listOf(R.id.system_widget_kind, R.id.system_widget_footer).forEach { card.setTextColor(it, skin.muted) }
+                card.setInt(R.id.system_widget_edit, "setColorFilter", skin.muted)
+                card.setOnClickPendingIntent(R.id.system_widget_edit, edit)
+                card.setOnClickPendingIntent(R.id.system_widget_root, open)
+                card.setImageViewResource(R.id.system_widget_avatar, R.drawable.lulu_exact_icon)
+                avatar?.let { card.setImageViewBitmap(R.id.system_widget_avatar, it) }
+                card.setTextViewText(R.id.system_widget_name, if (kind == SystemWidgetKind.FOCUS) "露露机" else role?.name ?: "露露机")
+                card.setTextViewText(R.id.system_widget_kind, kind?.label ?: "角色陪伴")
+                card.setTextViewText(R.id.system_widget_body, value)
+                card.setTextViewText(R.id.system_widget_footer, footer)
+                if (kind == SystemWidgetKind.FOCUS) {
+                    card.setTextViewTextSize(R.id.system_widget_body, TypedValue.COMPLEX_UNIT_SP,
+                        if (layout == SystemWidgetLayout.LARGE || layout == SystemWidgetLayout.TALL) 22f else 16f)
+                }
+                return card
+            }
+            val card = if (Build.VERSION.SDK_INT >= 31) {
+                @Suppress("DEPRECATION")
+                val sizes = options.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES)
+                    .orEmpty().filter { it.width > 0 && it.height > 0 }.distinct().take(16)
+                if (sizes.isEmpty()) cardFor(width, height)
+                else RemoteViews(sizes.associateWith { cardFor(it.width.toInt(), it.height.toInt()) })
+            } else cardFor(width, height)
             if (owns(context, id)) manager(context).updateAppWidget(id, card)
         }
         // Only refresh the timer while the process is already alive. No wake lock
@@ -322,7 +373,7 @@ internal object LuluSystemWidgetRuntime {
     }
 }
 
-class LuluSystemWidgetProvider : AppWidgetProvider() {
+open class LuluSystemWidgetProvider : AppWidgetProvider() {
     override fun onEnabled(context: Context) { LuluSystemWidgetRuntime.install(context) }
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         val pending = goAsync()
@@ -330,8 +381,40 @@ class LuluSystemWidgetProvider : AppWidgetProvider() {
         LuluSystemWidgetRuntime.updateAsync(context, ids) { pending.finish() }
     }
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: android.os.Bundle) {
-        LuluSystemWidgetRuntime.updateAsync(context, intArrayOf(id))
+        val pending = goAsync()
+        LuluSystemWidgetRuntime.updateAsync(context, intArrayOf(id)) { pending.finish() }
     }
     override fun onDeleted(context: Context, ids: IntArray) { LuluSystemWidgetRuntime.forget(context, ids) }
     override fun onDisabled(context: Context) { LuluSystemWidgetRuntime.uninstallIfUnused(context) }
+}
+
+class LuluSystemWidgetWideProvider : LuluSystemWidgetProvider()
+class LuluSystemWidgetMediumProvider : LuluSystemWidgetProvider()
+class LuluSystemWidgetTallProvider : LuluSystemWidgetProvider()
+class LuluSystemWidgetSquareProvider : LuluSystemWidgetProvider()
+class LuluSystemWidgetLargeProvider : LuluSystemWidgetProvider()
+
+/** Launcher dimensions are dp, not a fixed grid: each host uses its own cell geometry. */
+internal enum class SystemWidgetLayout(val resource: Int) {
+    COMPACT(R.layout.lulu_system_widget),
+    WIDE(R.layout.lulu_system_widget_wide),
+    TALL(R.layout.lulu_system_widget_tall),
+    LARGE(R.layout.lulu_system_widget_large);
+
+    companion object {
+        fun forSize(width: Int, height: Int): SystemWidgetLayout = when {
+            height >= 205 && width >= 205 -> LARGE
+            height >= 205 -> TALL
+            width >= 190 -> WIDE
+            else -> COMPACT
+        }
+        fun defaultSize(providerName: String): Pair<Int, Int> = when (providerName.substringAfterLast('.')) {
+            "LuluSystemWidgetWideProvider" -> 250 to 120
+            "LuluSystemWidgetMediumProvider" -> 195 to 120
+            "LuluSystemWidgetTallProvider" -> 140 to 250
+            "LuluSystemWidgetSquareProvider" -> 210 to 210
+            "LuluSystemWidgetLargeProvider" -> 250 to 250
+            else -> 140 to 120
+        }
+    }
 }
