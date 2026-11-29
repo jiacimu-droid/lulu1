@@ -210,6 +210,21 @@ internal object LuluStrictMode {
         JSONObject().put("success", success).put("status", status)
             .put(if (success) "summary" else "error", message).toString()
 
+    /** Resolve only the apps explicitly chosen by the role; never guess or
+     * partially apply a whitelist when one name cannot be resolved. */
+    internal fun resolveExceptionNames(args: JSONObject, resolve: (String) -> String): JSONArray {
+        require(!args.has("exceptPackages")) { "exceptAppNames 与 exceptPackages 二选一" }
+        val names = args.optJSONArray("exceptAppNames")
+            ?: error("exceptAppNames 需要应用显示名称数组")
+        require(names.length() in 1..32) { "白名单应用名称需要1至32个" }
+        val packages = (0 until names.length()).map { index ->
+            val name = names.opt(index) as? String ?: error("白名单应用名称必须是文字")
+            require(name.isNotBlank() && name.length <= 80) { "请提供准确应用显示名称" }
+            resolve(name)
+        }.distinct()
+        return JSONArray(packages)
+    }
+
     /** start/adjust/stop/status is a genuine role tool, not an automatic bedtime rule. */
     @Synchronized
     fun command(context: Context, role: String, args: JSONObject): String {
@@ -259,7 +274,17 @@ internal object LuluStrictMode {
         if (!retainDeadline && duration !in 5..MAX_LEASE_MINUTES)
             return response(false, "invalid", "请明确提供从现在起剩余 5 至 120 分钟的监督时长；立即解锁请用 stop")
         val exceptions = mutableSetOf<String>()
-        val chosen: JSONArray = if (args.has("exceptPackages")) {
+        if (args.has("exceptAppNames") && mode != "allowlist")
+            return response(false, "invalid", "按应用名称设置白名单必须使用 mode=allowlist；不要改用指定应用黑名单")
+        val chosen: JSONArray = if (args.has("exceptAppNames")) {
+            val resolved = runCatching {
+                resolveExceptionNames(args) { LuluInstalledAppResolver.resolve(context, it) }
+            }
+            resolved.getOrElse {
+                return response(false, "app_resolution_failed",
+                    it.message ?: "未能核实全部白名单应用；原监督保持不变")
+            }
+        } else if (args.has("exceptPackages")) {
             args.optJSONArray("exceptPackages")
                 ?: return response(false, "invalid", "exceptPackages 需要应用包名数组")
         } else if (mode == "allowlist" && previous?.optString("mode") != "allowlist") JSONArray()
@@ -275,7 +300,8 @@ internal object LuluStrictMode {
             return response(false, "invalid", "白名单模式至少需要一个允许使用的应用；全面封锁请用 lockdown")
         val blocked = mutableSetOf<String>()
         val ownerLauncher = LuluAccessibilityService.ownerHomePackage(context)
-        val blockedArray = if (args.has("blockedPackages")) {
+        val blockedArray = if (isBlanketMode(mode)) JSONArray()
+        else if (args.has("blockedPackages")) {
             args.optJSONArray("blockedPackages")
                 ?: return response(false, "invalid", "blockedPackages 需要应用包名数组")
         } else previous?.optJSONArray("blockedPackages") ?: JSONArray()
@@ -686,9 +712,9 @@ internal object LuluStrictMode {
             "例如可根据当下真实督睡目标调用 strict_supervision，args={\"action\":\"start\",\"goal\":\"按约定结束刷手机并开始休息\",\"mode\":\"lockdown\",\"minutes\":30}；" +
             "任何非露露机、非桌面、非系统保护的普通 App 都立即尝试切回手机桌面，" +
             "忽略 blockedPackages 与 exceptPackages，不能当作真正的系统级 App 锁。" +
-            "mode=allowlist 是全面限制加白名单：仅 exceptPackages 中的普通应用放行，其余普通应用立即切回桌面，忽略 blockedPackages。督学时如用户需要网课、背单词或阅读应用，优先考虑此模式；先确认真实包名，不能凭空猜测。首次进入必须明确提供非空 exceptPackages；adjust 可更新名单而保留截止时间。mode=home 必须给出非空 blockedPackages；新建 home/lockdown/allowlist 必须明确 minutes（5至120）。mode=return 可以按名单或全部切回露露机。" +
+            "mode=allowlist 是全面限制加白名单：仅指定的普通应用放行，其余普通应用立即切回桌面，忽略 blockedPackages。若用户要求只留某个/某几个App、其他全锁，且你同意执行，必须选 allowlist，不能改成只锁几个常用App的 home 黑名单。可直接传 exceptAppNames（本机按准确显示名称查询并解析真实包名，无须打开应用或后台查手机），或者已核实的 exceptPackages（二选一）。首次进入必须提供非空名单；任何名称不明或同名会返回失败、原监督不变，不猜包名或退化成黑名单。已有监督且只改范围时调用 adjust，显式传 mode=allowlist 和名单，不传 minutes 即保留原截止时间。mode=home 仅用于指定禁止哪些应用，必须给出非空 blockedPackages；新建 home/lockdown/allowlist 必须明确 minutes（5至120）。mode=return 可以按名单或全部切回露露机。" +
             "minutes 是从本次调用时刻起的剩余分钟数，不是原始总时长。若你同意十分钟后解锁，现在就调用 strict_supervision，args={\"action\":\"adjust\",\"minutes\":10}；无需等十分钟后再联系或请主人重复请求。未提供 mode/goal/名单时保留原值；未提供 minutes 则保留原截止时间；立即解除用 stop。你可自主同意或不同意请求，不要把承诺当成执行。goal 只写监督目的，不写解锁时间。回复承诺以成功回执 endsAtLocal（手机本地时间，含时区）为准，失败不宣称已修改；到期本机自动放行，无需模型再次感知。若超过本段120分钟安全上限，调用会拒绝并返回最晚时间。" +
-            "exceptPackages 适用于 allowlist、home 和 return；纯 lockdown 不使用白名单。须由你基于实际承诺、原因与新鲜证据选择，" +
+            "exceptPackages 适用于 allowlist、home 和 return；exceptAppNames 仅用于 allowlist；纯 lockdown 不使用白名单。须由你基于实际承诺、原因与新鲜证据选择，" +
             "不能仅因提示词示例就默认全面限制，也不可无目标永久开启。" +
             "你可决定何时停止或重新启动；安全租约默认最多120分钟，并不代表任务完成。" +
             "目标确证达成后主动 stop，未证实可继续或安排稍后复查。" +

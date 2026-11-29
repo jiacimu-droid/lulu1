@@ -160,6 +160,32 @@ class LuluStrictModeTest {
         assertTrue(LuluStrictMode.shouldReturn("lockdown", "study.reader", lulu, allowed, false))
     }
 
+    @Test fun whitelistNamesResolveLocallyAndRejectIncompleteOrAmbiguousRequests() {
+        val apps = listOf(
+            LuluInstalledAppResolver.LaunchableApp("学习助手", "study.helper"),
+            LuluInstalledAppResolver.LaunchableApp("同名", "example.one"),
+            LuluInstalledAppResolver.LaunchableApp("同名", "example.two")
+        )
+        fun resolve(vararg names: String) = LuluStrictMode.resolveExceptionNames(
+            JSONObject().put("exceptAppNames", org.json.JSONArray(names.toList()))
+        ) { LuluInstalledAppResolver.exactPackage(it, apps) }
+        val allowed = resolve("学习助手")
+        assertEquals(1, allowed.length())
+        assertEquals("study.helper", allowed.getString(0))
+        assertFalse(LuluStrictMode.shouldReturn("allowlist", "study.helper", "app.lulu",
+            setOf(allowed.getString(0)), false))
+        assertTrue(LuluStrictMode.shouldReturn("allowlist", "unlisted.app", "app.lulu",
+            setOf(allowed.getString(0)), false))
+        assertTrue(runCatching { resolve("学习助手", "不存在") }.isFailure)
+        assertTrue(runCatching { resolve("同名") }.isFailure)
+        assertTrue(runCatching { resolve() }.isFailure)
+        assertTrue(runCatching {
+            LuluStrictMode.resolveExceptionNames(JSONObject()
+                .put("exceptAppNames", org.json.JSONArray().put("学习助手"))
+                .put("exceptPackages", org.json.JSONArray().put("other.app"))) { "study.helper" }
+        }.isFailure)
+    }
+
     @Test fun fullLockdownBlocksAllOrdinaryAppsButNotLuluOrProtectedSystem() {
         val lulu = "com.jiacimu.lulu"
         val ordinaryVideo = "com.ss.android.ugc.aweme"
