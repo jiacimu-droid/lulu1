@@ -494,20 +494,16 @@ internal fun SelfTodoScreen(
                 }
             }
             if (tasks != null && !showingHistory) {
-                if (!showingRoutine) {
-                    item(key = "daily_routine_link", contentType = { "link" }) {
-                        TodoScheduleLink(onClick = { showingRoutine = true })
-                    }
-                }
-                item(key = "todo_heading", contentType = { "heading" }) {
-                    if (showingRoutine) {
+                item(key = "todo_summary", contentType = { "summary" }) {
+                    val summary = if (showingRoutine) {
                         val checked = routineToday.count { row ->
                             row.task.completions.any { it.date == today }
                         }
-                        TodoListHeading("今日安排", "$checked/${routineToday.size} 已完成")
+                        "$checked/${routineToday.size} 已完成"
                     } else {
-                        TodoListHeading("待办清单", "${ordinaryPending.size} 件未完成")
+                        "${ordinaryPending.size} 件未完成"
                     }
+                    TodoListSummary(summary)
                 }
                 if (visibleEntries.isEmpty()) {
                     item(key = "todo_empty", contentType = { "empty" }) {
@@ -515,12 +511,7 @@ internal fun SelfTodoScreen(
                     }
                 } else {
                     groups.forEach { (section, occurrences) ->
-                        if (!showingRoutine || section != TodoSection.DAILY) {
-                            item(key = "todo_section_" + section.name, contentType = { "heading" }) {
-                                TodoSectionHeading(section, occurrences.size)
-                            }
-                        }
-                        items(occurrences, key = { it.task.id + "@" + it.date },
+                         items(occurrences, key = { it.task.id + "@" + it.date },
                             contentType = { "pending" }) { occurrence ->
                             val checked = occurrence.task.completions.any { it.date == occurrence.date }
                             Column(Modifier.animateItem()) {
@@ -547,7 +538,7 @@ internal fun SelfTodoScreen(
                 }
             } else if (tasks != null) {
                 item(key = "history_heading", contentType = { "heading" }) {
-                    TodoListHeading(if (showingRoutine) "日程完成记录" else "待办完成记录", "${completed.size} 件")
+                    TodoListSummary("${completed.size} 件完成记录")
                 }
                 if (completed.isEmpty()) {
                     item(key = "history_empty", contentType = { "empty" }) { TodoEmptyState(history = true) }
@@ -607,19 +598,12 @@ internal fun SelfTodoScreen(
 }
 
 @Composable
-private fun TodoSectionHeading(section: TodoSection, count: Int) {
-    val title = when (section) {
-        TodoSection.TODAY_SPECIAL -> "今日特别安排"
-        TodoSection.DAILY -> "每日待办"
-        TodoSection.REGULAR -> "普通待办"
-        TodoSection.UPCOMING -> "未来安排"
-        TodoSection.OVERDUE -> "已过期"
-    }
-    Row(Modifier.fillMaxWidth().padding(top = 11.dp, bottom = 3.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        Text(title, color = if (section == TodoSection.OVERDUE) TodoInk.overdue
-            else TodoInk.title, fontWeight = FontWeight.SemiBold,
-            fontSize = 16.sp, modifier = Modifier.weight(1f))
-        Text("$count 项", fontSize = 12.sp, color = TodoInk.secondary)
+private fun TodoListSummary(caption: String) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 3.dp, vertical = 3.dp),
+        horizontalArrangement = Arrangement.End,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(caption, fontSize = 12.sp, color = TodoInk.secondary)
     }
 }
