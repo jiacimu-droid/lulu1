@@ -1,0 +1,67 @@
+package com.jiacimu.lulu
+
+import android.content.Context
+import com.jiacimu.lulu.study.PomodoroCompanionStore
+import com.jiacimu.lulu.study.PomodoroTimerMode
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import java.time.LocalDate
+import java.time.ZoneId
+
+@RunWith(RobolectricTestRunner::class)
+@Config(manifest = Config.NONE, sdk = [28])
+class SelfPrefaceHomeSummaryTest {
+    @Test fun nextArrangementSkipsCompletedAndPastBlocks() {
+        val today = LocalDate.of(2026, 11, 29)
+        fun block(id: String, minute: Int, done: Boolean = false) = TodoTask(
+            id = id, title = id, note = "", firstDate = today,
+            minutes = minute, repeat = TodoRepeat.DAILY, createdAt = 0L,
+            completions = if (done) listOf(TodoCompletion(today, 1L)) else emptyList(),
+        )
+        val tasks = listOf(block("早餐", 480), block("午餐", 720, true), block("散步", 1080))
+        assertEquals("18:00 · 散步", selfPrefaceNextArrangement(tasks, today.atTime(11, 0)))
+        assertEquals("明日 08:00 · 早餐", selfPrefaceNextArrangement(tasks, today.atTime(19, 0)))
+        assertEquals("暂无固定安排", selfPrefaceNextArrangement(emptyList(), today.atTime(11, 0)))
+        assertEquals("安排暂不可读", selfPrefaceNextArrangement(null, today.atTime(11, 0)))
+    }
+
+    @Test fun dailyFocusExcludesPausesAndSurvivesMidnightAndReload() {
+        val context = RuntimeEnvironment.getApplication() as Context
+        context.getSharedPreferences("lulu_study_focus", Context.MODE_PRIVATE).edit().clear().commit()
+        val zone = ZoneId.systemDefault()
+        val today = LocalDate.of(2026, 11, 29)
+        val midnight = today.atStartOfDay(zone).toInstant().toEpochMilli()
+        val minute = 60_000L
+        val timer = PomodoroCompanionStore.create(context)
+        timer.beginSession("学习", PomodoroTimerMode.CountUp, midnight - 10 * minute)
+        assertEquals(300L, timer.todayFocusSeconds(midnight + 5 * minute, zone))
+        timer.toggleCountUp(midnight + 5 * minute)
+        assertEquals(300L, timer.todayFocusSeconds(midnight + 9 * minute, zone))
+        assertEquals(600L, timer.todayFocusSeconds(midnight - 1L, zone))
+        val restored = PomodoroCompanionStore.create(context)
+        restored.toggleCountUp(midnight + 10 * minute)
+        restored.stopCountUp(midnight + 20 * minute)
+        assertEquals(900L, restored.todayFocusSeconds(midnight + 21 * minute, zone))
+        restored.clearSession()
+        assertEquals(900L, PomodoroCompanionStore.create(context).todayFocusSeconds(midnight + 22 * minute, zone))
+    }
+
+    @Test fun lateCountdownCompletionDoesNotCountTimeAfterDeadline() {
+        val context = RuntimeEnvironment.getApplication() as Context
+        context.getSharedPreferences("lulu_study_focus", Context.MODE_PRIVATE).edit().clear().commit()
+        val zone = ZoneId.systemDefault()
+        val start = LocalDate.of(2026, 11, 29).atTime(12, 0).atZone(zone).toInstant().toEpochMilli()
+        val timer = PomodoroCompanionStore.create(context)
+        timer.setDuration(2)
+        timer.beginSession("学习", PomodoroTimerMode.Countdown, start)
+        assertEquals(120L, timer.todayFocusSeconds(start + 600_000L, zone))
+        timer.syncCountdownClock(start + 600_000L)
+        assertEquals(120L, timer.todayFocusSeconds(start + 600_001L, zone))
+        timer.clearSession()
+        assertEquals(120L, PomodoroCompanionStore.create(context).todayFocusSeconds(start + 600_002L, zone))
+    }
+}
