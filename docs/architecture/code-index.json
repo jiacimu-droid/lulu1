@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-29T08:31:01.285582+00:00",
-  "commit": "da47e391342be8dadc708ac8b4dff35c3c60daa2",
+  "generatedAt": "2026-11-29T08:32:19.282322+00:00",
+  "commit": "4526400da5ddde318815eb176d6a1c3eeb60b2d2",
   "branch": "main",
-  "sourceFingerprint": "198df16059aa2a5b9458521be3e1f42a125e579c13f56ea3b5b96f374a5d6c86",
+  "sourceFingerprint": "58c7d15bee5b6efd4f409badace04cdefca1714cdb72be65fc226314c9821db6",
   "summary": {
     "files": 1556,
-    "lines": 336531,
-    "symbols": 5063
+    "lines": 336685,
+    "symbols": 5067
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -587,7 +587,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 371
+        "line": 377
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterActivityExpectation.kt",
@@ -2381,7 +2381,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
-        "line": 52
+        "line": 55
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt",
@@ -8361,7 +8361,7 @@
     "find": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 48
+        "line": 50
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LuluAppearance.kt",
@@ -8399,37 +8399,37 @@
     "canChoose": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 49
+        "line": 51
       }
     ],
     "decisionCapabilityOverview": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 58
+        "line": 60
       }
     ],
     "scheduledActionName": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 211
+        "line": 215
       }
     ],
     "allows": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 223
+        "line": 227
       }
     ],
     "screenVisionContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 266
+        "line": 272
       }
     ],
     "phoneOperationContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 322
+        "line": 328
       }
     ],
     "reflectionGuidance": [
@@ -10807,7 +10807,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
-        "line": 58
+        "line": 68
       }
     ],
     "tasks": [
@@ -20803,37 +20803,49 @@
     "inspection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
-        "line": 40
+        "line": 43
       }
     ],
     "hasKey": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
-        "line": 54
+        "line": 57
       }
     ],
     "webMode": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
-        "line": 55
+        "line": 58
+      }
+    ],
+    "navigationEnabled": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
+        "line": 59
+      }
+    ],
+    "setNavigationEnabled": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
+        "line": 61
       }
     ],
     "disable": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
-        "line": 72
+        "line": 82
       }
     ],
     "signingSha1": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
-        "line": 87
+        "line": 97
       }
     ],
     "cached": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
-        "line": 97
+        "line": 107
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/UserMessageFavoritesTest.kt",
@@ -20843,19 +20855,29 @@
     "area": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
-        "line": 108
+        "line": 118
       }
     ],
     "readableAddress": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
-        "line": 117
+        "line": 127
       }
     ],
     "addressGranularity": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
-        "line": 121
+        "line": 131
+      }
+    ],
+    "permitted": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
+        "line": 252
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
+        "line": 290
       }
     ],
     "Action": [
@@ -34516,8 +34538,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-      "lines": 389,
-      "sha256": "218317b3b93d69be07e3b70d0538d4560599eddb3badffcd098b98e7d50fcd9b",
+      "lines": 395,
+      "sha256": "7c4d65ebeeae67cf0ed567d75bf6fa5601fb1a2bdf37a103eacb51f98813836e",
       "symbols": [
         {
           "name": "Capability",
@@ -34529,35 +34551,35 @@
         },
         {
           "name": "find",
-          "line": 48
+          "line": 50
         },
         {
           "name": "canChoose",
-          "line": 49
+          "line": 51
         },
         {
           "name": "decisionCapabilityOverview",
-          "line": 58
+          "line": 60
         },
         {
           "name": "scheduledActionName",
-          "line": 211
+          "line": 215
         },
         {
           "name": "allows",
-          "line": 223
+          "line": 227
         },
         {
           "name": "screenVisionContext",
-          "line": 266
+          "line": 272
         },
         {
           "name": "phoneOperationContext",
-          "line": 322
+          "line": 328
         },
         {
           "name": "context",
-          "line": 371
+          "line": 377
         }
       ]
     },
@@ -48233,52 +48255,68 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
-      "lines": 370,
-      "sha256": "0fa8a9dbae3c14085a3f018532777225f371bb29426f8bee0bf120e339343c89",
+      "lines": 518,
+      "sha256": "dded5ad7cf291a2ca39d73eb59844ba6c2cd72067c6fee82055aa6cf30ec95ad",
       "symbols": [
         {
           "name": "inspection",
-          "line": 40
+          "line": 43
         },
         {
           "name": "enabled",
-          "line": 52
-        },
-        {
-          "name": "hasKey",
-          "line": 54
-        },
-        {
-          "name": "webMode",
           "line": 55
         },
         {
-          "name": "configure",
+          "name": "hasKey",
+          "line": 57
+        },
+        {
+          "name": "webMode",
           "line": 58
         },
         {
+          "name": "navigationEnabled",
+          "line": 59
+        },
+        {
+          "name": "setNavigationEnabled",
+          "line": 61
+        },
+        {
+          "name": "configure",
+          "line": 68
+        },
+        {
           "name": "disable",
-          "line": 72
+          "line": 82
         },
         {
           "name": "signingSha1",
-          "line": 87
-        },
-        {
-          "name": "cached",
           "line": 97
         },
         {
+          "name": "cached",
+          "line": 107
+        },
+        {
           "name": "area",
-          "line": 108
+          "line": 118
         },
         {
           "name": "readableAddress",
-          "line": 117
+          "line": 127
         },
         {
           "name": "addressGranularity",
-          "line": 121
+          "line": 131
+        },
+        {
+          "name": "permitted",
+          "line": 252
+        },
+        {
+          "name": "permitted",
+          "line": 290
         }
       ]
     },
