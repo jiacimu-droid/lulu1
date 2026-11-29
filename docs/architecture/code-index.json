@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-29T15:39:08.000262+00:00",
-  "commit": "d7e84512266cf2b75430e510faa294e0fbc69fd5",
+  "generatedAt": "2026-11-29T16:01:42.156854+00:00",
+  "commit": "363584f94165e61114f167300a95f2493aa68a3e",
   "branch": "main",
-  "sourceFingerprint": "a87533b4fc63b10ea58632c40c6215cf034a919e7d74e592202743188fb5966b",
+  "sourceFingerprint": "0776f11f2c26559102a6f86f04100740ea3c5c567fc5f1cc0d165089f499ad08",
   "summary": {
-    "files": 1558,
-    "lines": 338361,
-    "symbols": 5088
+    "files": 1559,
+    "lines": 338765,
+    "symbols": 5101
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -46,6 +46,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ProviderCallInput.kt",
         "line": 72
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt",
+        "line": 104
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/VoiceWakeSettings.kt",
@@ -576,6 +580,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SleepNarrativeStore.kt",
         "line": 84
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt",
+        "line": 52
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/JevDirections.kt",
@@ -2576,6 +2584,10 @@
         "line": 61
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt",
+        "line": 314
+      },
+      {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GameLiveSession.kt",
         "line": 178
       },
@@ -2764,6 +2776,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetExtras.kt",
         "line": 70
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt",
+        "line": 250
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionPresenceMood.kt",
@@ -4047,7 +4063,7 @@
     "shutdown": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCallSpeechQueue.kt",
-        "line": 99
+        "line": 100
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSpeechEngine.kt",
@@ -4685,7 +4701,7 @@
     "installCoreIfNeeded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt",
-        "line": 109
+        "line": 110
       }
     ],
     "scheduleDeferredMedia": [
@@ -4787,37 +4803,37 @@
     "sameReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 1759
+        "line": 1761
       }
     ],
     "clearWhenHeard": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 1761
+        "line": 1763
       }
     ],
     "enqueueSpoken": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 1780
+        "line": 1782
       }
     ],
     "sameSession": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 2283
+        "line": 2286
       }
     ],
     "retryListening": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 2444
+        "line": 2447
       }
     ],
     "LuluVoiceCallService": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 2586
+        "line": 2589
       }
     ],
     "returnToList": [
@@ -6796,6 +6812,112 @@
         "line": 89
       }
     ],
+    "end": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt",
+        "line": 51
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt",
+        "line": 45
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicMapCamera.kt",
+        "line": 71
+      }
+    ],
+    "userText": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt",
+        "line": 53
+      }
+    ],
+    "outputText": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt",
+        "line": 60
+      }
+    ],
+    "pcm": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt",
+        "line": 61
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt",
+        "line": 257
+      }
+    ],
+    "interrupt": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt",
+        "line": 62
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt",
+        "line": 256
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/VoiceDeliveryLedger.kt",
+        "line": 13
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/FormalRoleplayCampaignV2.kt",
+        "line": 212
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
+        "line": 352
+      }
+    ],
+    "matches": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt",
+        "line": 99
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/VoiceWakePolicy.kt",
+        "line": 6
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterCuriosityRuntime.kt",
+        "line": 569
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
+        "line": 116
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterOpenConcernRuntime.kt",
+        "line": 281
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
+        "line": 153
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
+        "line": 164
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/study/StarWishDomain.kt",
+        "line": 171
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVisualTargetFrame.kt",
+        "line": 22
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/system/LuluVirtualChatSendPolicyTest.kt",
+        "line": 204
+      }
+    ],
+    "turnContext": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt",
+        "line": 101
+      }
+    ],
     "consume": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/VoiceAcousticAnalyzer.kt",
@@ -6822,20 +6944,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/VoiceDeliveryLedger.kt",
         "line": 10
-      }
-    ],
-    "interrupt": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/VoiceDeliveryLedger.kt",
-        "line": 13
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/FormalRoleplayCampaignV2.kt",
-        "line": 212
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
-        "line": 352
       }
     ],
     "played": [
@@ -7060,44 +7168,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt",
         "line": 2804
-      }
-    ],
-    "matches": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/VoiceWakePolicy.kt",
-        "line": 6
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterCuriosityRuntime.kt",
-        "line": 569
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 116
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterOpenConcernRuntime.kt",
-        "line": 281
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
-        "line": 153
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
-        "line": 164
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/study/StarWishDomain.kt",
-        "line": 171
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVisualTargetFrame.kt",
-        "line": 22
-      },
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/system/LuluVirtualChatSendPolicyTest.kt",
-        "line": 204
       }
     ],
     "isCallBusy": [
@@ -10778,16 +10848,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt",
         "line": 40
-      }
-    ],
-    "end": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt",
-        "line": 45
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicMapCamera.kt",
-        "line": 71
       }
     ],
     "clearConversation": [
@@ -28198,8 +28258,8 @@
   "files": [
     {
       "path": "app/build.gradle.kts",
-      "lines": 243,
-      "sha256": "9e02887d47501d19ee1bedba1b03abd0ed20ff923c6a75fd9b67ac371c9cae9e",
+      "lines": 245,
+      "sha256": "c88b79a756abeceb3d27711e61e6b1f5dd1afa9493cd854084d4cfabb8cc2503",
       "symbols": []
     },
     {
@@ -30753,8 +30813,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluCallSpeechQueue.kt",
-      "lines": 231,
-      "sha256": "e7c3974e1bd23887d054c862c3966b3b8186868333fe4187a392dc63c238d54d",
+      "lines": 236,
+      "sha256": "4715019541122a1edfd82f2334123d49a3ca0531d15acbe8f9491da512ac113c",
       "symbols": [
         {
           "name": "enqueue",
@@ -30766,7 +30826,7 @@
         },
         {
           "name": "shutdown",
-          "line": 99
+          "line": 100
         }
       ]
     },
@@ -31278,8 +31338,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt",
-      "lines": 814,
-      "sha256": "b27942bb1bf947b1586fb2d2eb9a1b04f6c52740ba65220ef02a099bffe2ce91",
+      "lines": 819,
+      "sha256": "a85a33746428ac10d1558adeae53dcd20ce1a397de53992d8a0cc8c620de48c3",
       "symbols": [
         {
           "name": "LuluVoiceCallScreen",
@@ -31287,14 +31347,14 @@
         },
         {
           "name": "installCoreIfNeeded",
-          "line": 109
+          "line": 110
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-      "lines": 2736,
-      "sha256": "f605cfb7dbc6e5da20eeddb55063ab837e689e28fc14419af3b50c13ffe3e0c9",
+      "lines": 2739,
+      "sha256": "3ab8ef8720ae98635fcc5aeead6434c9340dfc7de8b41670e4ffaa59168a4dff",
       "symbols": [
         {
           "name": "scheduleDeferredMedia",
@@ -31366,27 +31426,27 @@
         },
         {
           "name": "sameReply",
-          "line": 1759
-        },
-        {
-          "name": "clearWhenHeard",
           "line": 1761
         },
         {
+          "name": "clearWhenHeard",
+          "line": 1763
+        },
+        {
           "name": "enqueueSpoken",
-          "line": 1780
+          "line": 1782
         },
         {
           "name": "sameSession",
-          "line": 2283
+          "line": 2286
         },
         {
           "name": "retryListening",
-          "line": 2444
+          "line": 2447
         },
         {
           "name": "LuluVoiceCallService",
-          "line": 2586
+          "line": 2589
         }
       ]
     },
@@ -33268,6 +33328,65 @@
         {
           "name": "finished",
           "line": 51
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt",
+      "lines": 389,
+      "sha256": "370495cd96e51e1812c012bb662bb170915b850a210d27c9099b376e9ccbc0fe",
+      "symbols": [
+        {
+          "name": "end",
+          "line": 51
+        },
+        {
+          "name": "context",
+          "line": 52
+        },
+        {
+          "name": "userText",
+          "line": 53
+        },
+        {
+          "name": "outputText",
+          "line": 60
+        },
+        {
+          "name": "pcm",
+          "line": 61
+        },
+        {
+          "name": "interrupt",
+          "line": 62
+        },
+        {
+          "name": "matches",
+          "line": 99
+        },
+        {
+          "name": "turnContext",
+          "line": 101
+        },
+        {
+          "name": "start",
+          "line": 104
+        },
+        {
+          "name": "text",
+          "line": 250
+        },
+        {
+          "name": "interrupt",
+          "line": 256
+        },
+        {
+          "name": "pcm",
+          "line": 257
+        },
+        {
+          "name": "close",
+          "line": 314
         }
       ]
     },
