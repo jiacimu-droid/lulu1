@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-29T02:29:06.043278+00:00",
-  "commit": "dea0afebb8d277835d47420dd57bb0c0f8c67a6e",
+  "generatedAt": "2026-11-29T02:30:21.228829+00:00",
+  "commit": "957b11a6b66b88b9259135c01ce45327825df8b9",
   "branch": "main",
-  "sourceFingerprint": "d46d9787714d4cde841776f506eefbd3fabba87fb8a638e6e49ce281f22f2da9",
+  "sourceFingerprint": "5bc281183868734886f34ab61cbcc0ee9dfb4d5cdc3c3630af00ade067fab15d",
   "summary": {
     "files": 1535,
-    "lines": 335104,
+    "lines": 335130,
     "symbols": 5035
   },
   "symbolIndex": {
@@ -32325,8 +32325,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/SelfPrefaceScreen.kt",
-      "lines": 704,
-      "sha256": "af089498e0fb450b491cde79c85b126fbfbed2a5a04350ca1f16e5c82d014078",
+      "lines": 730,
+      "sha256": "2381d2739714c27c83c502793100735aa1bed3fc341ba496dc38aab83f9e887b",
       "symbols": [
         {
           "name": "readStrict",
