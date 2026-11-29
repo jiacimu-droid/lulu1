@@ -1947,8 +1947,9 @@ object CharacterInnerLifeStore {
             }
             if (active.isNotEmpty()) {
                 appendLine("【仍在意的事｜可以权衡而非必须行动】")
-                val focused = CharacterMotiveState.workingSet(motives, now, query = query).filter {
-                    attention == null || "持续目标:${it.optString("id")}" in attention ||
+                val focused = if (attention == null) CharacterMotiveState.workingSet(motives, now, query = query)
+                else active.filter {
+                    "持续目标:${it.optString("id")}" in attention ||
                         CharacterMotiveReview.from(it)?.dueAt?.isAfter(now) == false
                 }
                 focused.forEach { m ->
@@ -2103,8 +2104,9 @@ object CharacterInnerLifeStore {
         // A single character-owned projection for this prompt. Calling the
         // same selector with a different limit produced incompatible subsets
         // in "three contrasting wishes" and the detailed motive list.
-        val visibleMotives = CharacterMotiveState.workingSet(motives, now, query = query).filter {
-            attention == null || "持续目标:${it.optString("id")}" in attention ||
+        val visibleMotives = if (attention == null) CharacterMotiveState.workingSet(motives, now, query = query)
+        else CharacterMotiveState.active(motives).filter {
+            "持续目标:${it.optString("id")}" in attention ||
                 CharacterMotiveReview.from(it)?.dueAt?.isAfter(now) == false
         }
         return buildString {

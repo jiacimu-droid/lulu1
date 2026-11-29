@@ -567,9 +567,8 @@ object LuluDeviceToolBridge {
                 appendLine(com.jiacimu.lulu.data.CharacterLifeFollowThroughStore.briefContext(characterId, now))
                 if (attention == null) appendLine(com.jiacimu.lulu.data.CharacterUnfinishedActionContext.context(appContext, characterId, now))
                 else {
-                    val pool = com.jiacimu.lulu.data.CharacterUnfinishedActionContext.candidates(appContext, characterId, now, limit = 18)
                     appendLine(com.jiacimu.lulu.data.CharacterUnfinishedActionContext.renderWithBody(
-                        com.jiacimu.lulu.data.CharacterUnfinishedActionContext.focused(pool, attention), characterId, now, routed = true))
+                        decisionRoute?.focusedCues.orEmpty(), characterId, now, routed = true))
                     appendLine("只回应眼前真实需要和自己此刻自然想到的事情，不逐项检查或解释未展开的私人念头；承诺和真实结果不受筛选影响。")
                 }
                 if (history.isNotBlank()) appendLine("最近对话（这是已经发生完的连续过程，用来确定你此刻站在什么状态上）：\n$history")

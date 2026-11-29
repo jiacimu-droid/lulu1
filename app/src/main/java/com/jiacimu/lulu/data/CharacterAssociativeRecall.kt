@@ -148,7 +148,7 @@ internal object CharacterAssociativeRecall {
     fun render(characterId: String, now: Instant = Instant.now(),
         includePersonaLenses: Boolean = true,
         includeOwnerKnowledge: Boolean = true,
-        sharedLiveState: Boolean = false): String {
+        sharedLiveState: Boolean = false, attention: Set<String>? = null): String {
         if (characterId.isBlank()) return ""
         val character = MigratedDomainStores.characters.get(characterId)
         // IdentityStore.get() prepends the multi-paragraph digital-world
@@ -161,13 +161,15 @@ internal object CharacterAssociativeRecall {
         ) else emptyList()
         val inner = CharacterInnerLifeStore.snapshot(characterId)
         val motives = CharacterMotiveState.active(inner.optJSONArray("motives"))
+            .filter { attention == null || "持续目标:${it.optString("id")}" in attention }
             .sortedByDescending { it.optInt("priority", 2) }.take(4)
         val history = inner.optJSONArray("thoughts")
         val unfinishedThoughts = (0 until (history?.length() ?: 0))
             .mapNotNull { history?.optJSONObject(it) }
             .filter {
                 val at = runCatching { Instant.parse(it.optString("at")) }.getOrNull()
-                it.optString("status").ifBlank { "held" } == "held" &&
+                (attention == null || "私人念头:thought:${it.optString("at")}:${it.optString("thought").hashCode()}" in attention) &&
+                    it.optString("status").ifBlank { "held" } == "held" &&
                     at != null && !at.isAfter(now) && Duration.between(at, now) <= Duration.ofDays(3)
             }.takeLast(3)
         val query = (motives.map { it.optString("aim") + " " + it.optString("nextStep") } +
@@ -198,7 +200,8 @@ internal object CharacterAssociativeRecall {
         val feedbackTrace = CharacterLearningLedger.growthTrace(characterId, now)
             .filter { it.label in setOf("实际尝试运用所学", "收到真实应用反馈", "理解受到新的质疑") }
             .sortedByDescending { it.at }.take(3)
-        val personalQuestions = CharacterCuriosityRuntime.pendingDecisionCues(characterId)
+        val personalQuestions = if (attention == null || attention.any { it.startsWith("好奇:") || it.startsWith("正在琢磨:") })
+            CharacterCuriosityRuntime.pendingDecisionCues(characterId) else emptyList()
         val events = SharedExperienceTimeline.withoutRecalledGroupSpeech(
             SharedExperienceTimeline.recentEvents(characterId, 160),
         )
