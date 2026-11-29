@@ -1079,6 +1079,7 @@ object ProactivePerceptionRuntime {
         )
         val observedWorld = CharacterPerceptionContext.pending(appContext, characterId, now)
         val toolMethodsOffered = CharacterExperienceLearning.pendingMethods(appContext, characterId, now)
+        var routedMethodsOffered = toolMethodsOffered
         // Freeze the letters actually supplied to THIS decision. Superseded,
         // aborted and call-owned turns must not advance a mailbox cursor.
         val pendingMail = ResidentSocialMailbox.pendingIncoming(characterId)
@@ -1112,7 +1113,7 @@ object ProactivePerceptionRuntime {
             recentGameRecords, characterId)
         val recentSoloPlayRhythm = AutonomousAffordanceContext.recentSoloPlayRhythm(
             recentGameRecords, characterId, now)
-        val affordances = AutonomousAffordanceContext.render(
+        fun affordances(selectedTools: Set<String>?) = AutonomousAffordanceContext.render(
             digital = digital,
             location = currentLocation,
             books = readingBooks.map { AutonomousAffordanceContext.Book(it.id, it.title) },
@@ -1133,6 +1134,7 @@ object ProactivePerceptionRuntime {
                 DigitalWorldStore.remainingHomeCapacity(characterId) else 0,
             homeFurniture = if (digital) DigitalWorldStore.itemsAtHome(characterId)
                 .map { it.id to it.name } else emptyList(),
+            selectedTools = selectedTools,
         )
 
         // User photos were already posted to chat. Let the role's normal
@@ -1285,7 +1287,7 @@ object ProactivePerceptionRuntime {
                 com.jiacimu.lulu.system.LuluStudyWatch.context(appContext, characterId, now)
                     .takeIf(String::isNotBlank)?.let(::appendLine)
                 appendLine(CharacterPerceptionContext.render(characterId, observedWorld))
-                CharacterExperienceLearning.reviewContext(toolMethodsOffered)
+                CharacterExperienceLearning.reviewContext(routedMethodsOffered)
                     .takeIf(String::isNotBlank)?.let(::appendLine)
                 runCatching { com.jiacimu.lulu.games.LuluGames.store.activeGameContext(characterId) }
                     .getOrDefault("").takeIf(String::isNotBlank)?.let(::appendLine)
@@ -1304,9 +1306,9 @@ object ProactivePerceptionRuntime {
                     appendLine("在本轮行动决策中自行判断有无情绪、挂心、愿望与后续行为，不需要再开一次模型。")
                     appendLine("先理解可见细节如何改变自己的注意、情绪和愿望，再选行动。可以疑惑、期待、好奇她在做什么或想分享，但这些是自己的私人解释，不能断言用户尚未表达的心思；也不必每次强行反省或采取行动。")
                 }
-                appendLine(affordances)
-                if (digital) {
-                    addBackground(DigitalWorldResidentEpisodeStore.contextFor(characterId, now))
+                appendLine(affordances(selectedTools))
+                if (digital && (selectedTools == null || selectedTools.any { it in setOf("digital_world_action", "send_world_invite", "send_character_message", "send_friend_request") })) {
+                    addBackground("【候选工具背景：居民交往资料】\n" + DigitalWorldResidentEpisodeStore.contextFor(characterId, now))
                     // Global world registry is NOT this character's perception:
                     // another resident's current/home location is private
                     // unless this role actually reaches/observes that place.
@@ -1359,19 +1361,19 @@ object ProactivePerceptionRuntime {
                 if (recentAutonomousActions.isNotEmpty()) {
                     appendLine("最近自主选择（旧→新，仅作为生活历史，不用于惩罚重复）：${recentAutonomousActions.joinToString(" → ")}")
                 }
-                if (readingBooks.isNotEmpty()) {
-                    appendLine("剧场里可实际阅读的已生成章节：")
+                if (readingBooks.isNotEmpty() && (selectedTools == null || "read_book" in selectedTools || "plan_personal_activity" in selectedTools)) {
+                    appendLine("【候选工具背景：阅读目录】")
                     readingBooks.forEach {
                         appendLine("- readingBookId=${it.id}；${it.title}；来源=${it.source}；${ReadingBackgroundBridge.progressLabel(appContext, characterId, it)}")
                     }
                 }
-                if (availableGroups.isNotEmpty()) {
-                    appendLine("所在群聊：")
+                if (availableGroups.isNotEmpty() && (selectedTools == null || selectedTools.any { it in setOf("send_group_message", "send_group_sticker", "create_group_chat") })) {
+                    appendLine("【候选工具背景：群聊对象】")
                     availableGroups.forEach {
                         appendLine("- groupId=${it.id}；${it.groupChat?.name}；最近=${it.lastMessage.take(120)}")
                     }
                 }
-                appendLine(CharacterSocialActionOpportunities.prompt(characterId))
+                CharacterSocialActionOpportunities.prompt(characterId, selectedTools).takeIf(String::isNotBlank)?.let(::appendLine)
                 if (recentUserActivityContext.isNotBlank()) {
                     appendLine("【用户跨场景最新动态｜新→旧；收藏仅能引用这些真实用户消息ID】")
                     appendLine(recentUserActivityContext)
@@ -1519,9 +1521,13 @@ object ProactivePerceptionRuntime {
                         if (toolUserText.isNotBlank()) "在线私聊" else "后台主动感知",
                         toolUserText, turnTraceId,
                         pendingIntentions = unfinishedChoices.take(4).map { it.title },
+                        opportunityHints = "数字世界地点=$currentLocation；在场互动=${salientInteraction != null}；待收私信=${pendingMail.size}；可读章节=${readingBooks.size}；已加入群聊=${availableGroups.size}；近期自主行动=${recentAutonomousActions.takeLast(3).joinToString("、")}；待回顾工具=${toolMethodsOffered.mapNotNull { CharacterExperienceLearning.receipt(it)?.tool }.distinct().joinToString("、")}",
                     )
                 } else null
                 currentCoroutineContext().ensureActive()
+                routedMethodsOffered = if (selectedTools == null) toolMethodsOffered else toolMethodsOffered.filter {
+                    CharacterExperienceLearning.receipt(it)?.tool in selectedTools
+                }
                 generateDecision(selectedTools)
             } ?: return deferSupersededDecision()
         } finally {
@@ -2392,7 +2398,7 @@ object ProactivePerceptionRuntime {
         CharacterLearningLedger.observeInteraction(characterId, decision.experienceLearning,
             decision.learningFeedback, decision.learningChallenge, onlineUnread.messageIds)
         runCatching {
-            CharacterExperienceLearning.reviewMethods(appContext, characterId, decision.toolMethods, toolMethodsOffered)
+            CharacterExperienceLearning.reviewMethods(appContext, characterId, decision.toolMethods, routedMethodsOffered)
         }.onFailure { android.util.Log.w("CharacterLearning", "Tool method review was not saved", it) }
         // Shared post-decision commit with foreground chat/voice: write the
         // character's chosen causal state before claiming newly observed facts.

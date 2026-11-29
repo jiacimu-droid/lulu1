@@ -30,6 +30,8 @@ internal object PromptInputAudit {
     // supplied heading text into the local performance log.
     private val publicHeadings = setOf(
         CharacterLifeSelfReview.HEADING,
+        "【候选工具背景：居民交往资料】", "【候选工具背景：阅读目录】", "【候选工具背景：群聊对象】",
+        "【亲手试过的办法】",
         "【当前真实私聊】", "【当下真实私聊：一次理解、一次决定】",
         "【本轮自主决策】", "【一轮行动决定】", "【一次决策的动作协议】", "【可选心理与持续性】",
         "【实际动作参数】", "【真实数字世界】", "【生活事件不是工作报告】",

@@ -69,6 +69,16 @@ class GeminiToolDecisionTest {
         assertTrue(runCatching { ToolDecision.shortlist(invalid, offered) }.isFailure)
     }
 
+    @Test fun moderateCandidatesAreRetainedButWeakCandidatesAreNot() {
+        val offered = setOf("get_battery", "read_self_preface", "publish_moment")
+        val result = response(offered, emptySet())
+        val answers = result.getJSONObject("answers")
+        answers.getJSONObject("get_battery").put("noul", 0.24)
+        answers.getJSONObject("read_self_preface").put("noul", 0.25)
+        answers.getJSONObject("publish_moment").put("noul", 0.40)
+        assertEquals(setOf("read_self_preface", "publish_moment"), ToolDecision.shortlist(result, offered))
+    }
+
     private fun response(offered: Set<String>, chosen: Set<String>) = JSONObject()
         .put("answers", JSONObject().apply {
             offered.forEach { name ->
