@@ -193,6 +193,8 @@ internal data class RelicRun(
     val dodgeReadyTurn:Int = 0,
     val offsetX:Int = 0, val offsetY:Int = 0,
     val lootRulesVersion:Int = 0,
+    val playerEscaped:Boolean = false,
+    val escapedAllies:Set<String> = emptySet(),
 ) {
     val logicalStep:Int get()=turns+teamSteps
     fun index(x:Int,y:Int)=y*w+x
@@ -226,6 +228,7 @@ internal data class RelicRun(
         .put("contract",contract.name).put("sweepReadyTurn",sweepReadyTurn)
         .put("profession",profession.name).put("professionReadyTurn",professionReadyTurn)
         .put("professionCharges",professionCharges)
+        .put("playerEscaped",playerEscaped).put("escapedAllies",JSONArray(escapedAllies.sorted()))
         .put("teamSteps",teamSteps).put("newExpedition",newExpedition)
         .put("relicPower",relicPower).put("relicPowerUsed",relicPowerUsed).put("dodgeReadyTurn",dodgeReadyTurn)
         .put("offsetX",offsetX).put("offsetY",offsetY).put("lootRulesVersion",lootRulesVersion)
@@ -278,7 +281,12 @@ internal data class RelicRun(
                 !result.walk(result.exitX,result.exitY))return@runCatching null
             val persistedTeamSteps=j.optInt("teamSteps",0)
                 .coerceIn(0,(Int.MAX_VALUE-result.turns).coerceAtLeast(0))
-            val withClock=result.copy(teamSteps=persistedTeamSteps)
+            val withClock=result.copy(teamSteps=persistedTeamSteps,
+                playerEscaped=j.optBoolean("playerEscaped"),
+                escapedAllies=j.optJSONArray("escapedAllies")?.let { a ->
+                    (0 until a.length()).map { a.optString(it) }
+                        .filter { id -> result.allies.any { it.id==id && it.hp>0 } }.toSet()
+                } ?: emptySet())
             withClock.copy(newExpedition=j.optBoolean("newExpedition"),
                 lootRulesVersion=j.optInt("lootRulesVersion",0),
                 relicPower=j.optString("relicPower").takeIf { it in RelicExpedition.powers }.orEmpty(),
@@ -439,6 +447,7 @@ internal object RelicEscapeRules {
         // overwrite a completed extraction or a saved terminal result.
         if (s.phase !in listOf(RelicPhase.EXPLORE, RelicPhase.EXTRACT, RelicPhase.DOWNED))
             return s
+        if(s.playerEscaped && action!="companion_tick")return s
         if(s.phase==RelicPhase.DOWNED && action!="wait" && action!="companion_tick")return s.copy(notice="倒地了，等待同伴救援")
         if(action=="weapon_skill" && s.equipped=="blade")
             return act(s,"sweep",autonomousIds=autonomousIds,advanceExtraction=advanceExtraction)
@@ -829,8 +838,9 @@ internal object RelicEscapeRules {
                 // Keep action ordering for a teammate already in motion, but a
                 // local teammate step is not the player's combat/wait turn.
                 val tick = s.copy(teamSteps = s.teamSteps + 1)
-                return RelicCoopTravel.advance(tick, autonomousIds, companionOnly=true)
+                val advanced = RelicCoopTravel.advance(tick, autonomousIds, companionOnly=true)
                     .takeUnless { it == tick } ?: s
+                return if(s.playerEscaped && advanced!=s) advanceAfterPlayerEscape(advanced) else advanced
             }
             "traverse" -> {
                 if(!near(hero,x,y))return s.copy(notice="先靠近通道")
@@ -889,7 +899,8 @@ internal object RelicEscapeRules {
         }
         if(advanceExtraction && next.phase==RelicPhase.EXTRACT && next.hero.hp>0 && action!="extract") {
             next=next.copy(extraction=next.extraction+1)
-            if(next.extraction>=extractionSteps)return success(next)
+            if(next.extraction>=extractionSteps)return advanceAfterPlayerEscape(next.copy(playerEscaped=true)
+                .log("player","escape","玩家已成功撤离，队友仍可独立撤离"), enemyActs=false)
         }
         return next
     }
@@ -944,7 +955,8 @@ internal object RelicEscapeRules {
             if(m.hp<=0 || s.newExpedition && s.impacts.any {
                 it.target=="mob:"+m.id && it.style=="sweep" && (it.x!=m.x || it.y!=m.y)
             }){alive+=m;continue}
-            val targets=(listOf(s.hero)+s.allies).filter{it.hp>0}
+            val targets=(listOfNotNull(s.hero.takeUnless { s.playerEscaped })+s.allies)
+                .filter{it.hp>0 && it.id !in s.escapedAllies}
             val nearest=targets.minByOrNull{distance(m.x,m.y,it.x,it.y)}
             if(nearest==null){alive+=m;continue}
             val playerDistance=distance(m.x,m.y,nearest.x,nearest.y)
@@ -1043,16 +1055,31 @@ internal object RelicEscapeRules {
         while(parent[current]!=start && parent[current]!=current)current=parent[current]
         return current%s.w to current/s.w
     }
-    private fun success(s:RelicRun):RelicRun {
-        val escaped=s.allies.filter { allyReadyToExtract(s, it) }
-        val abandoned=s.allies.filterNot{it in escaped}
-        val saved=s.hero.bag+escaped.flatMap{it.bag}
-        val lost=abandoned.flatMap{it.bag}+s.drops.map{it.loot}
-        var next=s.copy(phase=RelicPhase.SUCCESS,secured=saved,lost=lost)
-            .log("player","escape","成功撤离，带回"+saved.size+"件宝物")
-        for(a in escaped)next=next.log(a.id,"escape",a.id+" 成功撤离")
-        for(a in abandoned)next=next.log(a.id,"left",a.id+" 未赶上撤离")
-        return next
+    /** The player's successful countdown opens a continuing teammate-only stage.
+     * Only participants who actually reach the exit are marked safe, permanently.
+     * Settlement happens once all companions have escaped or are downed. */
+    fun advanceAfterPlayerEscape(s:RelicRun, enemyActs:Boolean=true):RelicRun {
+        if(!s.playerEscaped || s.phase!=RelicPhase.EXTRACT)return s
+        var next=s
+        fun markArrivals() {
+            for(a in next.allies.filter { it.id !in next.escapedAllies && allyReadyToExtract(next,it) }) {
+                next=next.copy(escapedAllies=next.escapedAllies+a.id,coopPlans=next.coopPlans-a.id)
+                    .log(a.id,"escape",a.id+" 成功撤离")
+            }
+        }
+        markArrivals()
+        if(enemyActs && next.allies.any { it.hp>0 && it.id !in next.escapedAllies }) {
+            next=enemyTurn(next,0)
+            markArrivals()
+        }
+        if(next.allies.any { it.hp>0 && it.id !in next.escapedAllies })return next
+        val escaped=next.allies.filter { it.id in next.escapedAllies }
+        val abandoned=next.allies.filterNot { it.id in next.escapedAllies }
+        val saved=next.hero.bag+escaped.flatMap { it.bag }
+        val lost=abandoned.flatMap { it.bag }+next.drops.map { it.loot }
+        next=next.copy(phase=RelicPhase.SUCCESS,secured=saved,lost=lost)
+        for(a in abandoned)next=next.log(a.id,"left",a.id+" 未成功撤离")
+        return next.log("world","settled","撤离结算：带回"+saved.size+"件宝物")
     }
     private fun fail(s:RelicRun,why:String):RelicRun {
         val lost=s.carried+s.drops.map{it.loot}
@@ -1060,5 +1087,5 @@ internal object RelicEscapeRules {
             .log("player","failure",why+"，遗失"+lost.size+"件本局宝物")
     }
     fun abandon(s:RelicRun):RelicRun=if(s.phase in listOf(RelicPhase.EXPLORE,RelicPhase.EXTRACT,RelicPhase.DOWNED))
-        fail(s,"中途放弃") else s
+        if(s.playerEscaped) s else fail(s,"中途放弃") else s
 }
