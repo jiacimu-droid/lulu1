@@ -32587,8 +32587,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/SelfPrefaceScreen.kt",
-      "lines": 704,
-      "sha256": "af089498e0fb450b491cde79c85b126fbfbed2a5a04350ca1f16e5c82d014078",
+      "lines": 730,
+      "sha256": "2381d2739714c27c83c502793100735aa1bed3fc341ba496dc38aab83f9e887b",
       "symbols": [
         {
           "name": "readStrict",
