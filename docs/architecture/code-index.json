@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-29T04:07:19.429916+00:00",
-  "commit": "92c9c06094a4ac4a2274cf3fecda397e0f313006",
+  "generatedAt": "2026-11-29T04:08:54.315910+00:00",
+  "commit": "158ea433f4dd5ef4cf9a9d1f8aee817b8f509a44",
   "branch": "main",
-  "sourceFingerprint": "d21501df6167dd48e1ea4a3502f4c011e2513a1db9882729260f9cb59bbb5be2",
+  "sourceFingerprint": "f6c934425fc5f0f26223e4d1953c5f41fc3a8876185c78fa7f1ef70aec705239",
   "summary": {
-    "files": 1555,
-    "lines": 336029,
+    "files": 1556,
+    "lines": 336071,
     "symbols": 5054
   },
   "symbolIndex": {
@@ -1839,7 +1839,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
-        "line": 225
+        "line": 223
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfPrefaceScreen.kt",
@@ -2751,11 +2751,11 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetConfigActivity.kt",
-        "line": 62
+        "line": 66
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetExtras.kt",
-        "line": 69
+        "line": 70
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionPresenceMood.kt",
@@ -4485,19 +4485,19 @@
     "LuluSystemWidgetConfigActivity": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetConfigActivity.kt",
-        "line": 26
+        "line": 25
       }
     ],
     "picker": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetConfigActivity.kt",
-        "line": 71
+        "line": 75
       }
     ],
     "showFields": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetConfigActivity.kt",
-        "line": 117
+        "line": 126
       }
     ],
     "days": [
@@ -4527,29 +4527,29 @@
     "roles": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
-        "line": 70
+        "line": 67
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
-        "line": 215
+        "line": 213
       }
     ],
     "presence": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
-        "line": 75
+        "line": 72
       }
     ],
     "chats": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
-        "line": 87
+        "line": 84
       }
     ],
     "moment": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
-        "line": 113
+        "line": 110
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/PrivateLifeChatReceipt.kt",
@@ -4559,31 +4559,31 @@
     "focusSeconds": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
-        "line": 122
+        "line": 119
       }
     ],
     "liveChats": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
-        "line": 132
+        "line": 129
       }
     ],
     "owns": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
-        "line": 212
+        "line": 210
       }
     ],
     "config": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
-        "line": 218
+        "line": 216
       }
     ],
     "forget": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
-        "line": 231
+        "line": 229
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluWirelessDebugging.kt",
@@ -4601,55 +4601,55 @@
     "updateAsync": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
-        "line": 237
+        "line": 235
       }
     ],
     "cardFor": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
-        "line": 366
+        "line": 361
       }
     ],
     "LuluSystemWidgetWideProvider": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
-        "line": 445
+        "line": 447
       }
     ],
     "LuluSystemWidgetMediumProvider": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
-        "line": 447
+        "line": 449
       }
     ],
     "LuluSystemWidgetTallProvider": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
-        "line": 448
+        "line": 450
       }
     ],
     "LuluSystemWidgetSquareProvider": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
-        "line": 449
+        "line": 451
       }
     ],
     "LuluSystemWidgetLargeProvider": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
-        "line": 450
+        "line": 452
       }
     ],
     "forSize": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
-        "line": 460
+        "line": 462
       }
     ],
     "defaultSize": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
-        "line": 466
+        "line": 468
       }
     ],
     "LuluUsageLockSettingsSection": [
@@ -30931,31 +30931,31 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetConfigActivity.kt",
-      "lines": 180,
-      "sha256": "8cfb583e42e9802ee7be2b783733f10bf58d2f1dab95231963910d4467da0655",
+      "lines": 196,
+      "sha256": "036f8079dc7adb09b1fee45948d765a6cde7a141cf69d2e0c8381bcd728e1ae0",
       "symbols": [
         {
           "name": "LuluSystemWidgetConfigActivity",
-          "line": 26
+          "line": 25
         },
         {
           "name": "text",
-          "line": 62
+          "line": 66
         },
         {
           "name": "picker",
-          "line": 71
+          "line": 75
         },
         {
           "name": "showFields",
-          "line": 117
+          "line": 126
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetExtras.kt",
-      "lines": 122,
-      "sha256": "c65e540b3cebbe5ef3e135019bb34ac4d64a23607d8684d4567a3c661a7c0bb7",
+      "lines": 123,
+      "sha256": "85d4d5dfd4b3660b91ff3f0357cd0da06fb7d83e69d3ca5168d5e314547154ec",
       "symbols": [
         {
           "name": "days",
@@ -30975,94 +30975,94 @@
         },
         {
           "name": "text",
-          "line": 69
+          "line": 70
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetProvider.kt",
-      "lines": 476,
-      "sha256": "5499a9be7d04318899d760a74ca09f07fdfc3e9e595faff8066308c31de58069",
+      "lines": 478,
+      "sha256": "5f252c113c55d85385da1f32cadd3f45b3b2398f611e5b5ee43310b2b0b22ec0",
       "symbols": [
         {
           "name": "roles",
-          "line": 70
+          "line": 67
         },
         {
           "name": "presence",
-          "line": 75
+          "line": 72
         },
         {
           "name": "chats",
-          "line": 87
+          "line": 84
         },
         {
           "name": "moment",
-          "line": 113
+          "line": 110
         },
         {
           "name": "focusSeconds",
-          "line": 122
+          "line": 119
         },
         {
           "name": "liveChats",
-          "line": 132
+          "line": 129
         },
         {
           "name": "owns",
-          "line": 212
+          "line": 210
         },
         {
           "name": "roles",
-          "line": 215
+          "line": 213
         },
         {
           "name": "config",
-          "line": 218
+          "line": 216
         },
         {
           "name": "save",
-          "line": 225
+          "line": 223
         },
         {
           "name": "forget",
-          "line": 231
+          "line": 229
         },
         {
           "name": "updateAsync",
-          "line": 237
+          "line": 235
         },
         {
           "name": "cardFor",
-          "line": 366
+          "line": 361
         },
         {
           "name": "LuluSystemWidgetWideProvider",
-          "line": 445
-        },
-        {
-          "name": "LuluSystemWidgetMediumProvider",
           "line": 447
         },
         {
-          "name": "LuluSystemWidgetTallProvider",
-          "line": 448
-        },
-        {
-          "name": "LuluSystemWidgetSquareProvider",
+          "name": "LuluSystemWidgetMediumProvider",
           "line": 449
         },
         {
-          "name": "LuluSystemWidgetLargeProvider",
+          "name": "LuluSystemWidgetTallProvider",
           "line": 450
         },
         {
+          "name": "LuluSystemWidgetSquareProvider",
+          "line": 451
+        },
+        {
+          "name": "LuluSystemWidgetLargeProvider",
+          "line": 452
+        },
+        {
           "name": "forSize",
-          "line": 460
+          "line": 462
         },
         {
           "name": "defaultSize",
-          "line": 466
+          "line": 468
         }
       ]
     },
@@ -50834,8 +50834,14 @@
     },
     {
       "path": "app/src/main/res/layout/lulu_widget_clock.xml",
-      "lines": 3,
-      "sha256": "a71d307eccaf101cd92dc7ad5912770b7c6bca1daaab2550274e7f15c5891bd0",
+      "lines": 9,
+      "sha256": "87812a825dc904b988d9e054e996062b406a6c73802620890cd2bf283b8ba225",
+      "symbols": []
+    },
+    {
+      "path": "app/src/main/res/layout/lulu_widget_countdown.xml",
+      "lines": 10,
+      "sha256": "1c5eafae34f34223afeccbdd3340fc1ccef17376c6bca7c38666d7a87346d35d",
       "symbols": []
     },
     {
@@ -50846,8 +50852,8 @@
     },
     {
       "path": "app/src/main/res/layout/lulu_widget_photo.xml",
-      "lines": 3,
-      "sha256": "751972235912e72ebf7cd9a818b727e74cb82e0dd8d44ccf0ec7f99aab596a6e",
+      "lines": 10,
+      "sha256": "1e0074df5cd92137318442509f4213c4d2af20f8a9ed946870b64466c936f297",
       "symbols": []
     },
     {
