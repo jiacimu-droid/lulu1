@@ -15,6 +15,26 @@ class RelicActorPlayTest {
             chests=emptyList(),seen=s.tiles.indices.toSet())
     }
 
+    @Test fun spokenRegroupWaitsForActualArrivalNotJustPlanAcceptance() {
+        val base = run()
+        val actor = base.allies.first().copy(x=5,y=2)
+        val start = base.copy(hero=base.hero.copy(x=2,y=2),
+            allies=listOf(actor))
+        val plan = RelicCoopPlan("regroup",lastStepTurn=start.logicalStep)
+        val traveling = start.copy(coopPlans=mapOf("alice" to plan))
+        val handoff = RelicSpeechHandoff(1,"plan_regroup",true,plan,"")
+        assertTrue(handoff.isMoving(traveling,"alice"))
+        assertTrue(handoff.describe(traveling,"alice").contains("仍在进行"))
+        val blocked = traveling.copy(coopPlans=emptyMap())
+        assertFalse(handoff.isMoving(blocked,"alice"))
+        assertFalse(handoff.describe(blocked,"alice").contains("实际已到达"))
+        val arrived = blocked.copy(allies=listOf(actor.copy(x=3,y=2)))
+        assertFalse(handoff.isMoving(arrived,"alice"))
+        assertTrue(handoff.describe(arrived,"alice").contains("实际已到达"))
+        val smallTalk = RelicSpeechHandoff(2,"none",false,null,"")
+        assertFalse(smallTalk.isMoving(traveling,"alice"))
+    }
+
     @Test fun independentTacticsMoveAndFightWithoutAnyPlayerTurn() {
         val base = run()
         val start = base.copy(hero=base.hero.copy(x=2,y=2),
