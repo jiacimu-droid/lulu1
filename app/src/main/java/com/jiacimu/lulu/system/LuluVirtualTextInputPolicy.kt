@@ -41,6 +41,8 @@ internal object LuluVirtualTextInputPolicy {
         x in 15..985 && y in 35..990 &&
             (imeTopPermille == null || y < imeTopPermille - 8)
 
+    fun weChatSearchPoint(x: Int, y: Int): Boolean = x in 120..760 && y in 35..145
+
     /** A visual click may expose a focused accessibility editor only AFTER
      * the tap. Authorize an accessibility write solely when the actual field
      * contains the model-selected screenshot point on the SAME display. */

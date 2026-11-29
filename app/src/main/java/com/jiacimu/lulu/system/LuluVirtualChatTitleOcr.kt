@@ -170,10 +170,12 @@ internal object LuluVirtualChatTitleOcr {
      * second image must be a real post-tap frame, supplied by the caller. */
     suspend fun checkTextComposerAfterTap(
         beforeFrame: String, x: Int, y: Int, recipient: String?,
+        imeBefore: Int? = null, imeAfter: Int? = null,
         postTapFrame: suspend () -> Bitmap?,
     ): ComposerCheck = withTimeoutOrNull(8_000L) {
         screenshotGate.withLock {
-            if (y !in 815..990 || !LuluVisualChatDraftPolicy.composerPointSafe(x, y))
+            if (!LuluVisualChatDraftPolicy.composerPointSafe(x, y) ||
+                !LuluVisualChatDraftPolicy.nearComposerRow(y, imeBefore))
                 return@withLock ComposerCheck("point_outside_composer_region")
             suspend fun hint(image: Bitmap, afterTap: Boolean): ComposerCheck {
                 val width = image.width
@@ -184,7 +186,8 @@ internal object LuluVirtualChatTitleOcr {
                         lines, recipient, width, height, centeredToolbar = true))
                     return ComposerCheck("${frame}_recipient_unverified")
                 val row = LuluVisualChatDraftPolicy.textComposerHintY(
-                    lines, width, height, x, y, afterTap, allowUnmovedAfterTap = recipient != null)
+                    lines, width, height, x, y, afterTap, allowUnmovedAfterTap = recipient != null,
+                    imeBefore = imeBefore, imeAfter = imeAfter)
                 return if (row != null) ComposerCheck("composer_verified", row)
                     else ComposerCheck("${frame}_composer_unverified")
             }
@@ -207,6 +210,42 @@ internal object LuluVirtualChatTitleOcr {
     } ?: ComposerCheck("composer_check_timed_out")
 
     data class ComposerCheck(val reason: String, val row: Int? = null)
+
+    /** The toolbar search field has its own evidence. A chat title, result
+     * row or keyboard's search key cannot establish this same-screen pair. */
+    fun weChatSearchRow(lines: List<Line>, width: Int, height: Int, x: Int, y: Int,
+        expected: String? = null,
+    ): Int? {
+        if (width <= 0 || height <= 0 || !LuluVirtualTextInputPolicy.weChatSearchPoint(x, y)) return null
+        val row = lines.singleOrNull { (text, box) ->
+            text.trim() in setOf("取消", "Cancel") && box.left >= width * 75 / 100 &&
+                box.right <= width && box.height in 1..height / 16 &&
+                kotlin.math.abs(box.centerY * 1000L / height - y) <= 24
+        }?.bounds ?: return null
+        val field = lines.filter { (_, box) ->
+            box.left >= width * 8 / 100 && box.right < row.left && box.height in 1..height / 16 &&
+                kotlin.math.abs(box.centerY - row.centerY) <= height * 14 / 1000
+        }.singleOrNull() ?: return null
+        return (row.centerY * 1000L / height).toInt().takeIf {
+            if (expected == null) field.text.trim() in setOf("搜索", "搜索微信", "Search", "Search WeChat")
+            else field.text == expected
+        }
+    }
+
+    suspend fun readWeChatSearchRow(x: Int, y: Int, expected: String? = null,
+        frameSource: suspend () -> Bitmap?,
+    ): Int? = withTimeoutOrNull(5_000L) {
+        screenshotGate.withLock {
+            val image = frameSource() ?: return@withLock null
+            val width = image.width
+            val height = image.height
+            val toolbar = try {
+                Bitmap.createBitmap(image, 0, 0, width, (height / 5).coerceAtLeast(1))
+            } finally { if (height > 1) image.recycle() }
+            val lines = readLinesOrNull(toolbar) ?: return@withLock null
+            weChatSearchRow(lines, width, height, x, y, expected)
+        }
+    }
 
     /**
      * Strict visual route when a WeChat virtual window renders pixels but no

@@ -376,8 +376,10 @@ internal object LuluBackgroundPhoneContinuation {
         // always go back to the owner, not into another paid click loop.
         if (lastScreenReceipt?.optBoolean("needsHuman") == true ||
             lastScreenReceipt?.optString("status") == "waiting_user") {
-            history.appendLine("设备明确要求主人接管；本轮未继续自动操作")
-            return Outcome(history.toString().takeLast(5_000), image, false, 0)
+            val locked = lastScreenReceipt?.optString("errorCode") == LuluBackgroundPhoneSession.DEVICE_LOCKED
+            history.appendLine(if (locked) "Android 安全锁屏，操作暂停。解锁后须重新观察，不能重放旧动作。"
+                else "设备明确要求主人接管；本轮未继续自动操作")
+            return Outcome(history.toString().takeLast(5_000), image.takeUnless { locked }, false, 0)
         }
         if (lastScreenReceipt?.optString("errorCode") in setOf("new_user_input",
                 LuluVirtualTextInputPolicy.WECHAT_INPUT_ROUTE_UNAVAILABLE, LuluVirtualTextInputPolicy.WECHAT_IME_DISPLAY_FAILED)) {
@@ -949,8 +951,10 @@ internal object LuluBackgroundPhoneContinuation {
             }
             if (result?.optBoolean("needsHuman") == true ||
                 result?.optString("status") == "waiting_user") {
-                history.appendLine("后台进入需主人亲自处理的页面，已停止自动操作；不尝试验证码、登录或支付")
-                return Outcome(history.toString().takeLast(5_000), image, false, count)
+                val locked = result?.optString("errorCode") == LuluBackgroundPhoneSession.DEVICE_LOCKED
+                history.appendLine(if (locked) "Android 安全锁屏，操作暂停。解锁后须重新观察，不能重放旧动作。"
+                    else "后台进入需主人亲自处理的页面，已停止自动操作；不尝试验证码、登录或支付")
+                return Outcome(history.toString().takeLast(5_000), image.takeUnless { locked }, false, count)
             }
             if (action in setOf("start", "launch", "back", "tap", "long_press", "tap_element", "swipe", "search", "submit")) searchTextVerified = false
             if (action == "type") searchTextVerified =
