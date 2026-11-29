@@ -42,6 +42,7 @@ internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = fals
     readRun: () -> RelicRun = { run },
     onTeamPulse: (String) -> RelicRun? = { null },
     openRequest: Int = 0,
+    inlineControls: Boolean = false,
     onChoice: (String, IslandActorChoice) -> Boolean) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -86,7 +87,7 @@ internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = fals
         { voice = !voice; prefs.edit().putBoolean("voice", voice).apply(); speaker.setEnabled(voice) },
         { expanded = !expanded },
     ) }
-    RegisterGameChromeAudio(chromeAudio)
+    if (!inlineControls) RegisterGameChromeAudio(chromeAudio)
     DisposableEffect(speaker, openMic) {
         speaker.setSpeakingListener { speaking ->
             speakerSpeaking = speaking
@@ -113,19 +114,20 @@ internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = fals
     }
     val members = run.allies.map { it.id }
     LaunchedEffect(voice) { speaker.setEnabled(voice) }
-    // A slow local game clock only resumes a previously actor-selected route.
-    // No model calls while that route takes legal physical steps.
+    // The relic teammate executes its already chosen route in parallel with
+    // player movement, speech and model inference. Threat/phase/rule checks
+    // still apply; no model request is made for each physical step.
     LaunchedEffect(run.id, members) {
         while (isActive) {
-            delay(GameCoopPacing.PLANNED_STEP_MS)
+            delay(650L) // Physical execution only; never an extra model call.
             val now = currentRun()
             if (now.id != run.id) break
             if (!GameCoopPacing.canTick(
                     hasPlan = GameCoopPacing.relicTickActors(now).isNotEmpty(),
                     isForeground = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED),
-                    navigating = latestTraveling,
-                    thinking = busy,
-                    playerSpeaking = openMic.hasUncommittedSpeech,
+                    navigating = false,
+                    thinking = false,
+                    playerSpeaking = false,
                     // The actor filter above pauses errands but keeps a chosen
                     // fight/rescue route active even while enemies are nearby.
                     nearbyThreat = false,
@@ -256,16 +258,66 @@ internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = fals
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val landscape = maxWidth > maxHeight
-        val captionWidth = if (landscape) minOf(maxWidth * .44f, 400.dp)
+        val captionWidth = if (landscape) minOf(maxWidth * .38f, 360.dp)
             else maxWidth * .86f
         val subtitleStyle = TextStyle(shadow = Shadow(
             color = Color(0xFF000000), offset = Offset(0f, 2f), blurRadius = 5f))
+        if (inlineControls) {
+            Row(
+                Modifier.align(Alignment.TopCenter).padding(top = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Surface(
+                    onClick = { if (openMic.active) openMic.mute() else toggleOpenMic() },
+                    color = if (openMic.active) Color(0xFF375A49) else Color(0xDD172934),
+                    shape = RoundedCornerShape(12.dp),
+                ) {
+                    Box(Modifier.size(48.dp, 44.dp), contentAlignment = Alignment.Center) {
+                        Text(if (openMic.active) "关麦" else "开麦",
+                            color = Color.White, fontSize = 12.sp)
+                    }
+                }
+                Surface(
+                    onClick = {
+                        voice = !voice
+                        prefs.edit().putBoolean("voice", voice).apply()
+                        speaker.setEnabled(voice)
+                    },
+                    color = Color(0xDD172934), shape = RoundedCornerShape(12.dp),
+                ) {
+                    Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                        Icon(if (voice) Icons.Outlined.VolumeUp else Icons.Outlined.VolumeOff,
+                            if (voice) "关闭队友语音" else "开启队友语音",
+                            tint = Color.White, modifier = Modifier.size(21.dp))
+                    }
+                }
+                Surface(
+                    onClick = { expanded = true }, color = Color(0xDD172934),
+                    shape = RoundedCornerShape(12.dp),
+                ) {
+                    Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                        Text("打字", color = Color.White, fontSize = 12.sp)
+                    }
+                }
+            }
+        }
         Column(Modifier.align(Alignment.TopCenter)
-                .padding(top = 52.dp)
+                .padding(top = if (inlineControls) 51.dp else 52.dp)
                 .widthIn(max = captionWidth)
                 .padding(horizontal = 6.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
+            if (inlineControls && openMic.status.isNotBlank() &&
+                (openMic.active || openMic.status != "麦克风已关闭")) {
+                Text(openMic.status, color = Color(0xFFE6F3EA), style = subtitleStyle,
+                    fontSize = 10.sp, textAlign = TextAlign.Center, maxLines = 2)
+            }
+            if (inlineControls && openMic.recoverablePartial) {
+                TextButton(onClick = { openMic.sendRecoveredPartial() }) {
+                    Text("发送识别到的文字", color = Color(0xFFFFD894))
+                }
+            }
             if (line.isNotBlank()) Text(line,
                 color = Color.White, style = subtitleStyle,
                 fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
@@ -313,7 +365,7 @@ internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = fals
                     modifier=Modifier.fillMaxWidth(),maxLines=3,
                     placeholder={Text("跟伙伴说句话…",fontSize=12.sp)})
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick={speaker.stop();mic();expanded=false}) {
+                    TextButton(onClick={openMic.stop();speaker.stop();mic();expanded=false}) {
                         Text("单次语音",color=Color(0xFFFFD894))
                     }
                     TextButton(onClick={send(typedMessage);typedMessage="";expanded=false},
