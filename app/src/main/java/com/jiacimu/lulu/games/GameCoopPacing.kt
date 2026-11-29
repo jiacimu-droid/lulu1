@@ -79,7 +79,7 @@ internal object GameCoopPacing {
         val threatened = relicThreat(s)
         return s.allies.asSequence().filter { actor ->
             RelicCoopTravel.hasPendingStep(s, actor) &&
-                (!threatened || s.coopPlans[actor.id]?.kind in setOf("support", "rescue", "cover"))
+                (!threatened || s.playerEscaped || s.coopPlans[actor.id]?.kind in setOf("support", "rescue", "cover"))
         }.map { it.id }.toSet()
     }
 
@@ -93,6 +93,8 @@ internal object GameCoopPacing {
             abs(it.x - s.world.x) + abs(it.y - s.world.y) <= 2 }
 
     fun relicThreat(s: RelicRun): Boolean {
+        if(s.playerEscaped) return s.allies.any { a -> a.hp>0 && a.id !in s.escapedAllies &&
+            s.mobs.any { it.hp>0 && RelicEscapeRules.distance(it.x,it.y,a.x,a.y)<=2 } }
         // Do not freeze the last remaining rescue opportunity just because the
         // owner is downed. The actor explicitly chose rescue; the real rules
         // still enforce medicine, distance, danger and rescue timeout.
