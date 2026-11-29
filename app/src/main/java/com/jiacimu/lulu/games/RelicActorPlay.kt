@@ -3,6 +3,15 @@ package com.jiacimu.lulu.games
 import com.jiacimu.lulu.ai.CompanionContextMode
 import com.jiacimu.lulu.ai.LuluAiServices
 import com.jiacimu.lulu.ai.ModelUsage
+import android.content.Context
+import com.jiacimu.lulu.ai.ToolDecision
+import com.jiacimu.lulu.data.CharacterDevelopmentStore
+import com.jiacimu.lulu.data.CharacterProfileSchema
+import com.jiacimu.lulu.data.MigratedDomainStores
+import com.jiacimu.lulu.data.CharacterSocialRelationship
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -372,9 +381,64 @@ internal object RelicActorPlay {
         .put("options",JSONArray(options(s,id).map { JSONObject().put("id",it.id).put("meaning",it.name) }))
         .toString()
 
-    suspend fun decide(s: RelicRun,id: String,heard: String): Result<IslandActorChoice> =
+    internal data class TacticalChoice(val action: IslandActorChoice, val speak: Boolean)
+
+    // The decision endpoint only supports independent probabilities. Offer
+    // mutually exclusive legal actions and a genuine observe/none alternative.
+    // Scores rank one chosen action, not a list of tools to execute.
+    internal fun selectTactic(scores: Map<String, Double>, offered: List<String>): String {
+        val best = offered.filter { it != "none" }.maxByOrNull { scores["action:$it"] ?: 0.0 }
+            ?: return "none"
+        val score = scores["action:$best"] ?: 0.0
+        return if (score >= .5 && score > (scores["action:none"] ?: 0.0)) best else "none"
+    }
+
+    suspend fun decideTactics(context: Context, s: RelicRun, id: String, heard: String): TacticalChoice? =
+        withContext(Dispatchers.IO) {
+            if (!ToolDecision.enabled(context)) return@withContext null
+            val config = ToolDecision.availableConfigurations(LuluAiServices.connectionStore.library.value)
+                .firstOrNull { it.id == ToolDecision.configurationId(context) } ?: return@withContext null
+            try {
+                val options = options(s, id)
+                if (options.isEmpty()) return@withContext null
+                val role = MigratedDomainStores.characters.get(id)
+                val profile = CharacterDevelopmentStore.effectiveProfile(id)
+                val prior = ToolDecision.actorPrior(role.persona,
+                    CharacterProfileSchema.fields.filterNot { it.key in setOf("typing", "dialogueExamples") }
+                        .map { it.label to profile.optString(it.key) },
+                    CharacterSocialRelationship.promptSection(id))
+                val scene = JSONObject(facts(s, id, heard))
+                // Only the current expedition, actual recent conversation and
+                // compact identity are needed; never run broad memory retrieval.
+                scene.remove("map")
+                val input = JSONObject().put("actor", prior).put("scene", scene)
+                    .put("rule", "你是当前角色本人；从现有合法选项中选一个当下最想实际采取的战术行动。只凭实际现场、近期对话、个人性格和当前计划判断。可以观察或保持原计划，不必每次做动作。不能替玩家操作，也不能预言成功。")
+                val questions = JSONObject()
+                options.forEach { option ->
+                    questions.put("action:${option.id}", JSONObject().put("type", "noul")
+                        .put("instructions", "在列出的所有互斥选项中，角色此刻是否最想选这一项：${option.name}？"))
+                }
+                questions.put("speak", JSONObject().put("type", "noul")
+                    .put("instructions", "角色此刻是否有真正想主动对玩家说的话？不要仅仅因为完成一个动作就报幕；沉默很正常。"))
+                val body = JSONObject().put("model", ToolDecision.MODEL)
+                    .put("input", input.toString()).put("questions", questions).toString()
+                val result = ToolDecision.exchange(config.apiKey, body)
+                if (!ToolDecision.enabled(context) || ToolDecision.configurationId(context) != config.id ||
+                    config !in ToolDecision.availableConfigurations(LuluAiServices.connectionStore.library.value))
+                    return@withContext null
+                val scores = ToolDecision.probabilities(result, questions.keys().asSequence().toSet())
+                TacticalChoice(IslandActorChoice(selectTactic(scores, options.map { it.id }), ""),
+                    heard.isNotBlank() || scores.getValue("speak") >= .65)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null // Preserve the existing full actor fallback when unavailable.
+            }
+        }
+
+    suspend fun decide(s: RelicRun,id: String,heard: String, dialogueOnly: Boolean = false): Result<IslandActorChoice> =
         LuluAiServices.gateway.generate(characterId=id,facts=facts(s,id,heard),
-            instruction="""你和玩家合作摸金。目标是发现宝物、带着实物汇合撤离。只根据已探索区域、队友近况、背包与风险决定分工，记住留给队友的箱子。currentCoopPlan 是自己选的持续计划，改计划即刻生效，行走、救援、交付和撤离要等实际回执。
+            instruction=if(dialogueOnly) """你正在和玩家一起摸金。战术选择已由本人的轻量游戏决策独立处理；根据最新现场、实际行动回执和玩家原话自然交流。不能编造已做的事，也不必每次说话。只输出 JSON：{"actionId":"none","speech":"想说的话，可为空"}。""" else """你和玩家合作摸金。目标是发现宝物、带着实物汇合撤离。只根据已探索区域、队友近况、背包与风险决定分工，记住留给队友的箱子。currentCoopPlan 是自己选的持续计划，改计划即刻生效，行走、救援、交付和撤离要等实际回执。
 从 options 的 id 和含义中选择。玩家安静时仍可主动行动；刚听见的话、先前打算或新的发现都可以让你改主意。想说话就用自己的口吻，可以沉默。
 只输出JSON：{"actionId":"options中的id","speech":"愿意说出口的话；沉默则为空字符串"}。实际执行结果由游戏返回。""",
             source="游戏 · 迷雾摸金自主同行",title="摸金伙伴自主决策",usage=ModelUsage.Game,
