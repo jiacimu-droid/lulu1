@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-29T16:01:42.156854+00:00",
-  "commit": "363584f94165e61114f167300a95f2493aa68a3e",
+  "generatedAt": "2026-11-29T16:03:01.338710+00:00",
+  "commit": "af27e5cb208d2a832cf4474ce91d34d06424db55",
   "branch": "main",
-  "sourceFingerprint": "0776f11f2c26559102a6f86f04100740ea3c5c567fc5f1cc0d165089f499ad08",
+  "sourceFingerprint": "8c9fd967614d68f5e5365b10dde359ddde71a288b72ffddb3b019b2497de5c62",
   "summary": {
-    "files": 1559,
-    "lines": 338765,
-    "symbols": 5101
+    "files": 1561,
+    "lines": 338855,
+    "symbols": 5105
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -49,7 +49,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt",
-        "line": 104
+        "line": 110
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/VoiceWakeSettings.kt",
@@ -583,7 +583,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt",
-        "line": 52
+        "line": 57
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/JevDirections.kt",
@@ -2585,7 +2585,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt",
-        "line": 314
+        "line": 343
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GameLiveSession.kt",
@@ -2779,7 +2779,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt",
-        "line": 250
+        "line": 256
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionPresenceMood.kt",
@@ -6812,10 +6812,16 @@
         "line": 89
       }
     ],
+    "remainingSeconds": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ViduCallBudget.kt",
+        "line": 10
+      }
+    ],
     "end": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt",
-        "line": 51
+        "line": 56
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatGenerationActivity.kt",
@@ -6829,33 +6835,33 @@
     "userText": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt",
-        "line": 53
+        "line": 58
       }
     ],
     "outputText": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt",
-        "line": 60
+        "line": 65
       }
     ],
     "pcm": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt",
-        "line": 61
+        "line": 66
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt",
-        "line": 257
+        "line": 263
       }
     ],
     "interrupt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt",
-        "line": 62
+        "line": 67
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt",
-        "line": 256
+        "line": 262
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/VoiceDeliveryLedger.kt",
@@ -6873,7 +6879,7 @@
     "matches": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt",
-        "line": 99
+        "line": 105
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/VoiceWakePolicy.kt",
@@ -6915,7 +6921,19 @@
     "turnContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt",
-        "line": 101
+        "line": 107
+      }
+    ],
+    "startLive": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt",
+        "line": 323
+      }
+    ],
+    "dialForVideo": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt",
+        "line": 330
       }
     ],
     "consume": [
@@ -24236,6 +24254,12 @@
         "line": 5
       }
     ],
+    "ViduCallBudgetTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/ViduCallBudgetTest.kt",
+        "line": 5
+      }
+    ],
     "VoiceAcousticAnalyzerTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/VoiceAcousticAnalyzerTest.kt",
@@ -33332,61 +33356,80 @@
       ]
     },
     {
+      "path": "app/src/main/java/com/jiacimu/lulu/ViduCallBudget.kt",
+      "lines": 16,
+      "sha256": "bdf008a02870a015f223f116bb9eecd4404f761c6985532e17418a2d6e6a86d8",
+      "symbols": [
+        {
+          "name": "remainingSeconds",
+          "line": 10
+        }
+      ]
+    },
+    {
       "path": "app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt",
-      "lines": 389,
-      "sha256": "370495cd96e51e1812c012bb662bb170915b850a210d27c9099b376e9ccbc0fe",
+      "lines": 443,
+      "sha256": "0eeb4df2d8a3ffb996e50ed836766a00014b811a101cf98ec3fdb397e79b34b8",
       "symbols": [
         {
           "name": "end",
-          "line": 51
+          "line": 56
         },
         {
           "name": "context",
-          "line": 52
+          "line": 57
         },
         {
           "name": "userText",
-          "line": 53
+          "line": 58
         },
         {
           "name": "outputText",
-          "line": 60
+          "line": 65
         },
         {
           "name": "pcm",
-          "line": 61
+          "line": 66
         },
         {
           "name": "interrupt",
-          "line": 62
+          "line": 67
         },
         {
           "name": "matches",
-          "line": 99
+          "line": 105
         },
         {
           "name": "turnContext",
-          "line": 101
+          "line": 107
         },
         {
           "name": "start",
-          "line": 104
+          "line": 110
         },
         {
           "name": "text",
-          "line": 250
-        },
-        {
-          "name": "interrupt",
           "line": 256
         },
         {
+          "name": "interrupt",
+          "line": 262
+        },
+        {
           "name": "pcm",
-          "line": 257
+          "line": 263
+        },
+        {
+          "name": "startLive",
+          "line": 323
+        },
+        {
+          "name": "dialForVideo",
+          "line": 330
         },
         {
           "name": "close",
-          "line": 314
+          "line": 343
         }
       ]
     },
@@ -52915,6 +52958,17 @@
       "symbols": [
         {
           "name": "SystemSpeechTurnPolicyTest",
+          "line": 5
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/ViduCallBudgetTest.kt",
+      "lines": 20,
+      "sha256": "34903214daa82f57d152664e0a37a49aed75ede98cca4b159b40b55fcd5f2586",
+      "symbols": [
+        {
+          "name": "ViduCallBudgetTest",
           "line": 5
         }
       ]

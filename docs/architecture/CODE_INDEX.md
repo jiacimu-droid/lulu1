@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`363584f94165e61114f167300a95f2493aa68a3e`
+- 基准提交：`af27e5cb208d2a832cf4474ce91d34d06424db55`
 - 分支：`main`
-- 已索引文件：1559
-- 已索引代码/文本行：338765
-- 已发现符号：5101
+- 已索引文件：1561
+- 已索引代码/文本行：338855
+- 已发现符号：5105
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -295,7 +295,8 @@
 | `app/src/main/java/com/jiacimu/lulu/StickerWordDocument.kt` | 303 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/SystemSpeechTurnPolicy.kt` | 98 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/UserMessageFavoritesScreen.kt` | 157 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt` | 389 | 13 |
+| `app/src/main/java/com/jiacimu/lulu/ViduCallBudget.kt` | 16 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/ViduVideoDialog.kt` | 443 | 15 |
 | `app/src/main/java/com/jiacimu/lulu/VoiceAcousticAnalyzer.kt` | 175 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/VoiceCallSettings.kt` | 304 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/VoiceDeliveryLedger.kt` | 29 | 5 |
@@ -1089,6 +1090,7 @@
 | `app/src/test/java/com/jiacimu/lulu/StickerPromptSelectionTest.kt` | 88 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/StickerWordDocumentTest.kt` | 103 | 5 |
 | `app/src/test/java/com/jiacimu/lulu/SystemSpeechTurnPolicyTest.kt` | 58 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/ViduCallBudgetTest.kt` | 20 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/VoiceAcousticAnalyzerTest.kt` | 51 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/VoiceDeliveryLedgerTest.kt` | 39 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/VoicePerformanceTest.kt` | 208 | 1 |
