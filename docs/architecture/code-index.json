@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T15:21:03.647224+00:00",
-  "commit": "0292822bfb35e5704443f60bf5968b0cda05081f",
+  "generatedAt": "2026-11-30T15:26:04.265899+00:00",
+  "commit": "ba0ed3d33a956a4e1d768ea7b923477e64265c15",
   "branch": "main",
-  "sourceFingerprint": "370d483072f061cf9d45e5092b0d98cd2662cf8b06b049acc84f54c730e72ebd",
+  "sourceFingerprint": "adb482ace903c7ba1d269598cc86cb0fb7893fe09e08cb6de9fb3cb8e7ca13ec",
   "summary": {
     "files": 1573,
-    "lines": 342737,
-    "symbols": 5169
+    "lines": 342842,
+    "symbols": 5170
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -627,7 +627,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 2091
+        "line": 2123
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStore.kt",
@@ -6410,6 +6410,10 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/StickerWordDocumentTest.kt",
         "line": 61
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterGrowthTrajectoryLedgerTest.kt",
+        "line": 61
       }
     ],
     "bindSongId": [
@@ -8907,7 +8911,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1715
+        "line": 1719
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/SleepCallContinuationPolicyTest.kt",
@@ -9203,7 +9207,7 @@
     "ids": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
-        "line": 437
+        "line": 452
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
@@ -9797,19 +9801,19 @@
     "interactionContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1030
+        "line": 1034
       }
     ],
     "groundingContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1193
+        "line": 1197
       }
     ],
     "completed": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1725
+        "line": 1729
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt",
@@ -9831,13 +9835,13 @@
     "axis": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1873
+        "line": 1877
       }
     ],
     "compactContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1925
+        "line": 1961
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
@@ -11877,7 +11881,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-        "line": 233
+        "line": 242
       }
     ],
     "DigitalFurnitureKind": [
@@ -23845,7 +23849,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-        "line": 189
+        "line": 198
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/AutonomousActionTraceTest.kt",
@@ -34731,8 +34735,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-      "lines": 479,
-      "sha256": "66b7111e722ae0ed6736961b190af72bc159ad6580233c8acc930e272a522f08",
+      "lines": 491,
+      "sha256": "c1e7cee086715836fd45f05d1a558c162b177f6743cd980ef1855afe6ef1c37d",
       "symbols": [
         {
           "name": "enabled",
@@ -35622,7 +35626,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
       "lines": 217,
-      "sha256": "19735a464038bc937d19e535c434fc7c711e3669d5abfecd43a2254630634cc2",
+      "sha256": "c9ed9a0a514219ab3308178bae88b345512bc50288a48314441d6c9dfe922736",
       "symbols": [
         {
           "name": "hasAuthoredMomentaryIdea",
@@ -35682,8 +35686,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
-      "lines": 491,
-      "sha256": "4fa7d44a6cb81eae420d4ce9de23da05956d50559227f1d68b50228b2b154312",
+      "lines": 509,
+      "sha256": "82d2e1ddeb0cf294fa3402ea03d5e940fd872e7e73c6c38cb2d99b0d50fb340a",
       "symbols": [
         {
           "name": "snapshot",
@@ -35739,7 +35743,7 @@
         },
         {
           "name": "ids",
-          "line": 437
+          "line": 452
         }
       ]
     },
@@ -36178,8 +36182,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-      "lines": 2276,
-      "sha256": "1268be1b10cd4ec06611fb7cb3ac517a211c4b7177b8c562496ec2663235819d",
+      "lines": 2304,
+      "sha256": "ecda8300ccfa01bf66525f02104ade80404884a808d0bea049a179df4b0bf2cd",
       "symbols": [
         {
           "name": "CharacterInnerLifeStore",
@@ -36203,31 +36207,31 @@
         },
         {
           "name": "interactionContext",
-          "line": 1030
+          "line": 1034
         },
         {
           "name": "groundingContext",
-          "line": 1193
+          "line": 1197
         },
         {
           "name": "eligible",
-          "line": 1715
+          "line": 1719
         },
         {
           "name": "completed",
-          "line": 1725
+          "line": 1729
         },
         {
           "name": "axis",
-          "line": 1873
+          "line": 1877
         },
         {
           "name": "compactContext",
-          "line": 1925
+          "line": 1961
         },
         {
           "name": "context",
-          "line": 2091
+          "line": 2123
         }
       ]
     },
@@ -53715,8 +53719,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-      "lines": 306,
-      "sha256": "3bb43b43e39e57ef2d53147f55de393669ec74b8647cf6562f1fd2c4aec153cc",
+      "lines": 315,
+      "sha256": "fe9798851611305c6435b229342f7b4a67214dd59108db9f11bcd4a4fbb269c2",
       "symbols": [
         {
           "name": "GeminiToolDecisionTest",
@@ -53724,11 +53728,11 @@
         },
         {
           "name": "event",
-          "line": 189
+          "line": 198
         },
         {
           "name": "names",
-          "line": 233
+          "line": 242
         }
       ]
     },
@@ -54686,12 +54690,16 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterGrowthTrajectoryLedgerTest.kt",
-      "lines": 255,
-      "sha256": "70b11beda5463d593f36ce31eaa4e21bcb6762f516584819c2ddf9a7aee5a62c",
+      "lines": 284,
+      "sha256": "91d36126cce873585c582ca7039bd6081a1bb0521ab1d2cd6a50ca9198800bcd",
       "symbols": [
         {
           "name": "CharacterGrowthTrajectoryLedgerTest",
           "line": 17
+        },
+        {
+          "name": "add",
+          "line": 61
         }
       ]
     },
@@ -55778,8 +55786,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/DevelopmentReflectionGenerationTest.kt",
-      "lines": 73,
-      "sha256": "aff22752d504f489b9c02befffa92581f2ede0ed374ad020884afbee8a286cee",
+      "lines": 82,
+      "sha256": "f6c32857ab0b48fad244a2d56449d1477d6397a380ca3bf96f69cc5127514902",
       "symbols": [
         {
           "name": "DevelopmentReflectionGenerationTest",
