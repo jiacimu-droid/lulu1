@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-29T17:19:59.790417+00:00",
-  "commit": "16f3dde8978585aeccd77438da154f1b95c83bab",
+  "generatedAt": "2026-11-30T06:23:27.721585+00:00",
+  "commit": "2c4b37e0b6ee4563862f4af47d988c4df5ad8dfe",
   "branch": "main",
-  "sourceFingerprint": "8309afc83120f5e6eb910b9cf92f4a2f395fbb3fc9f0e22f207c014a359b7c40",
+  "sourceFingerprint": "89e666b0be99689ef43f4992948fe6c348647d8309b9f7c85edaff0972892adf",
   "summary": {
     "files": 1561,
-    "lines": 338954,
-    "symbols": 5105
+    "lines": 339055,
+    "symbols": 5107
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -5283,7 +5283,7 @@
     "duration": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreenOptimized.kt",
-        "line": 332
+        "line": 344
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatTimingTrace.kt",
@@ -8823,7 +8823,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
-        "line": 53
+        "line": 71
       }
     ],
     "latestPending": [
@@ -15229,19 +15229,19 @@
     "ownerTurnSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3164
+        "line": 3169
       }
     ],
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3360
+        "line": 3365
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4164
+        "line": 4169
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -16474,16 +16474,28 @@
         "line": 134
       }
     ],
+    "memorySubgroups": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/TokenConsolePresentation.kt",
+        "line": 144
+      }
+    ],
+    "allocateSubgroups": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/TokenConsolePresentation.kt",
+        "line": 165
+      }
+    ],
     "allocateReportedInput": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/TokenConsolePresentation.kt",
-        "line": 150
+        "line": 184
       }
     ],
     "calibratedEstimate": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/TokenConsolePresentation.kt",
-        "line": 170
+        "line": 204
       }
     ],
     "shouldReportPerformanceError": [
@@ -24459,7 +24471,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/TokenConsolePresentationTest.kt",
-        "line": 86
+        "line": 109
       }
     ],
     "RelayRequestPressurePolicyTest": [
@@ -26343,7 +26355,7 @@
     "verifiedReplyCanBeFollowedByRealCallInTheSameOrderedDecision": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
-        "line": 542
+        "line": 560
       }
     ],
     "OnlineContinuationPolicyTest": [
@@ -31994,8 +32006,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreenOptimized.kt",
-      "lines": 599,
-      "sha256": "fde007cbba8c60a91443e40a7d6ea88dc6fd29adde26eb3bb9599527d3efb30a",
+      "lines": 611,
+      "sha256": "ca104d3c590aed7eaae19210c14d1ec3084ff7e24086516cdcd787afb889b0d9",
       "symbols": [
         {
           "name": "OptimizedPerformanceFeatureScreen",
@@ -32003,7 +32015,7 @@
         },
         {
           "name": "duration",
-          "line": 332
+          "line": 344
         }
       ]
     },
@@ -41421,8 +41433,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactiveDecisionPrompt.kt",
-      "lines": 160,
-      "sha256": "35f27934e601680e603ea6bfa6bf3106f185f8dfd334c485b1bf16a6dffd4c51",
+      "lines": 169,
+      "sha256": "9198490d208a109f529cc92f95342d00cf6d731b29e804eddc48dfdc12df9376",
       "symbols": []
     },
     {
@@ -41582,8 +41594,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 4231,
-      "sha256": "3d866ae6ff44c9c3945bf41a34abcb86f9bddcc2a18acdd28e2280d4abcb59ec",
+      "lines": 4236,
+      "sha256": "e57e8eedc149ad4a0ded73141fcf9c2a997037d7d9d931486d01bbd1f21ab908",
       "symbols": [
         {
           "name": "ProactivePerceptionRuntime",
@@ -41623,15 +41635,15 @@
         },
         {
           "name": "ownerTurnSuperseded",
-          "line": 3164
+          "line": 3169
         },
         {
           "name": "awaitsReadReply",
-          "line": 3360
+          "line": 3365
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 4164
+          "line": 4169
         }
       ]
     },
@@ -42772,20 +42784,28 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/TokenConsolePresentation.kt",
-      "lines": 190,
-      "sha256": "2ec52937c4f21687ab42835750bf81ba2697b188ecdbaff5090ef3ee7696a2c4",
+      "lines": 224,
+      "sha256": "4a96f40876c94f7e0dbc6e8607bc882aff2eaceead9ae76b429b37ec1e37d3fb",
       "symbols": [
         {
           "name": "groups",
           "line": 134
         },
         {
+          "name": "memorySubgroups",
+          "line": 144
+        },
+        {
+          "name": "allocateSubgroups",
+          "line": 165
+        },
+        {
           "name": "allocateReportedInput",
-          "line": 150
+          "line": 184
         },
         {
           "name": "calibratedEstimate",
-          "line": 170
+          "line": 204
         }
       ]
     },
@@ -56053,8 +56073,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
-      "lines": 1381,
-      "sha256": "890445e1d266572f145e2316e23132ee09d2f6ebb42fca1c08a6cab2225786c7",
+      "lines": 1399,
+      "sha256": "10f7e1e6c92976881f569186a189d570952427179a9dd5229d0b656caa710aff",
       "symbols": [
         {
           "name": "OnlineChatExperienceTest",
@@ -56062,11 +56082,11 @@
         },
         {
           "name": "eligible",
-          "line": 53
+          "line": 71
         },
         {
           "name": "verifiedReplyCanBeFollowedByRealCallInTheSameOrderedDecision",
-          "line": 542
+          "line": 560
         }
       ]
     },
@@ -57152,8 +57172,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/TokenConsolePresentationTest.kt",
-      "lines": 129,
-      "sha256": "2132302b3dbd6603c08b301e274558fdaeb8cc3a478b854d0ec957d074a2da40",
+      "lines": 152,
+      "sha256": "9477fa8cafbcf64090bd6e7a63b66f0fa6a5e926a77be9993fa21bf4935d8ce3",
       "symbols": [
         {
           "name": "TokenConsolePresentationTest",
@@ -57161,7 +57181,7 @@
         },
         {
           "name": "groupFor",
-          "line": 86
+          "line": 109
         }
       ]
     },
