@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T11:02:28.022990+00:00",
-  "commit": "6ef276dfc678f1906abe31234dadd45780b59dc8",
+  "generatedAt": "2026-11-30T11:10:41.939725+00:00",
+  "commit": "032f7c8d1b890a908a8a223e94c9ca8cec57bbee",
   "branch": "main",
-  "sourceFingerprint": "1f97cf0ebf105326a8c95675a048e3b23bb2c5a52ef9f16869c68eb846c95d36",
+  "sourceFingerprint": "12b3ca7d120f840694d153f3af7ed54c7df47a95e5f94234b5c6c140088b0d9c",
   "summary": {
     "files": 1567,
-    "lines": 341184,
-    "symbols": 5156
+    "lines": 341283,
+    "symbols": 5157
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -639,7 +639,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
-        "line": 723
+        "line": 731
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveDeliberation.kt",
@@ -1069,7 +1069,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1994
+        "line": 2000
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
@@ -5655,7 +5655,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
-        "line": 183
+        "line": 191
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SoupGeneration.kt",
@@ -7717,19 +7717,19 @@
     "publishVisibleProgress": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1706
+        "line": 1712
       }
     ],
     "consumeEvent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1718
+        "line": 1724
       }
     ],
     "LuluAiServices": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1984
+        "line": 1990
       }
     ],
     "addStreamingUsageWhenSupported": [
@@ -9823,7 +9823,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
-        "line": 683
+        "line": 691
       }
     ],
     "cue": [
@@ -10007,25 +10007,25 @@
     "phoneMemoContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
-        "line": 193
+        "line": 201
       }
     ],
     "setProfile": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
-        "line": 257
+        "line": 265
       }
     ],
     "afterglowContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
-        "line": 367
+        "line": 375
       }
     ],
     "profileContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
-        "line": 654
+        "line": 662
       }
     ],
     "current": [
@@ -27306,6 +27306,10 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/SelfWorkshopTest.kt",
         "line": 91
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/SelfWorkshopTest.kt",
+        "line": 132
       }
     ],
     "readPair": [
@@ -34206,8 +34210,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-      "lines": 2002,
-      "sha256": "c1d26ca15f00754059dde26a78d9859ba9942a832fb56a3f34358306035f5300",
+      "lines": 2008,
+      "sha256": "e306894be3efdc32c91b5f435da6b30b2ffa36ee41e02a7e5150c4265c2b468b",
       "symbols": [
         {
           "name": "ApiConfiguration",
@@ -34323,19 +34327,19 @@
         },
         {
           "name": "publishVisibleProgress",
-          "line": 1706
+          "line": 1712
         },
         {
           "name": "consumeEvent",
-          "line": 1718
+          "line": 1724
         },
         {
           "name": "LuluAiServices",
-          "line": 1984
+          "line": 1990
         },
         {
           "name": "initialize",
-          "line": 1994
+          "line": 2000
         }
       ]
     },
@@ -36318,8 +36322,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
-      "lines": 775,
-      "sha256": "472d82919c234d601be06cff9ac206a3c9667a31be253d4f002d092e68e09074",
+      "lines": 783,
+      "sha256": "096dfcd6f1c0611a988b74a69dc21b58e4ea249c7c903b722f06006bcce86c7f",
       "symbols": [
         {
           "name": "CharacterLifeStore",
@@ -36351,31 +36355,31 @@
         },
         {
           "name": "field",
-          "line": 183
+          "line": 191
         },
         {
           "name": "phoneMemoContext",
-          "line": 193
+          "line": 201
         },
         {
           "name": "setProfile",
-          "line": 257
+          "line": 265
         },
         {
           "name": "afterglowContext",
-          "line": 367
+          "line": 375
         },
         {
           "name": "profileContext",
-          "line": 654
+          "line": 662
         },
         {
           "name": "compactContext",
-          "line": 683
+          "line": 691
         },
         {
           "name": "context",
-          "line": 723
+          "line": 731
         }
       ]
     },
@@ -42957,8 +42961,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/SelfWorkshop.kt",
-      "lines": 602,
-      "sha256": "a8bbe8790ddbddc674b4c81a19808ea0e620ab7436dbf0ec4ef28c38b26d22b6",
+      "lines": 666,
+      "sha256": "e77e36cb76a6f7a1dc76149a9fcb0c256d4047815bdd4ebbd1733ae689a6de2d",
       "symbols": [
         {
           "name": "push",
@@ -57524,8 +57528,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/SelfWorkshopTest.kt",
-      "lines": 131,
-      "sha256": "53179e46a1e4bbab28bab7770c9004597dfa9ee3274d88afda0da0e74fda75cc",
+      "lines": 152,
+      "sha256": "45196d57888eb172a7440df630bb47cc9af4be0ba2b28454f617191239750e1f",
       "symbols": [
         {
           "name": "SelfWorkshopTest",
@@ -57538,6 +57542,10 @@
         {
           "name": "readPair",
           "line": 95
+        },
+        {
+          "name": "memory",
+          "line": 132
         }
       ]
     },
