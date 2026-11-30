@@ -708,6 +708,10 @@
         "line": 9
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/ai/LocalModelRequestScheduler.kt",
+        "line": 21
+      },
+      {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellTouchInput.kt",
         "line": 28
       }
@@ -2477,7 +2481,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/QqChatReplyEngine.kt",
-        "line": 927
+        "line": 914
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CharacterClockAuthority.kt",
@@ -32703,8 +32707,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/QqChatReplyEngine.kt",
-      "lines": 953,
-      "sha256": "f47c4f964fdb687af529b4ffecceea6c163d9eb24779cdb402d569adac91aafe",
+      "lines": 940,
+      "sha256": "eb540b879d0c45d70bfcd92c5fbcd3c00e5369526e5ce5c9a083f5fd3af79425",
       "symbols": [
         {
           "name": "isAvailable",
@@ -32712,7 +32716,7 @@
         },
         {
           "name": "render",
-          "line": 927
+          "line": 914
         }
       ]
     },
@@ -34408,6 +34412,17 @@
         {
           "name": "context",
           "line": 27
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/ai/LocalModelRequestScheduler.kt",
+      "lines": 88,
+      "sha256": "6a3a599b1562a43f2e942f676cbf10fdca16c1358c237e439b3f46bd9b786736",
+      "symbols": [
+        {
+          "name": "dispatch",
+          "line": 21
         }
       ]
     },

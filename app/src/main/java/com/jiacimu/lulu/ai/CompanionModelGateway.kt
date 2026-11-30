@@ -1197,15 +1197,6 @@ class CompanionModelGateway(
                 "reductionAvailable=$reductionAvailable;projectedBytes=$reducedBytes;" +
                 "precompact=$sentReduced"
             var sentRequestBodyBytes = 0L
-            if (!ResidentDailyPolicy.permitsModelRequest(connectionStore.appContext, characterId))
-                error("居民活动已暂停；本次没有发送模型请求")
-            if (!BackgroundModelRequestBudget.claim(connectionStore.appContext, characterId,
-                    source, title, evidence = backgroundEvidenceKey?.takeIf(String::isNotBlank)
-                        ?: (facts + "\n" + instruction)))
-                throw BackgroundModelBudgetDeferred(BackgroundModelRequestBudget.retryAt())
-            check(ResidentDailyPolicy.recordModelAttemptIfEnabled(connectionStore.appContext, characterId)) {
-                "居民活动已暂停或无法记录请求；本次没有发送模型请求"
-            }
             // Include payload preflight and admission checks in local preparation,
             // not in upstream model latency. Preserve existing stage keys for history.
             val promptAssemblyMillis = elapsedMillis(promptAssemblyStartedAt)
@@ -1216,78 +1207,93 @@ class CompanionModelGateway(
                 "APK·人物与世界资料" to actorContextMillis,
                 "APK·拼装与审计" to promptAssemblyMillis,
             ))
-            requestHandoffStarted = true
-            LuluRepositories.performance.recordModelHandoff(source, connection.model)
-            val modelStartedAt = System.nanoTime()
-            modelStartedAtNanos = modelStartedAt
-            val reply = try {
-                openAiCompatible(
-                    connection = connection,
-                    system = if (sentReduced) reducedSystem else systemPrompt,
-                    user = userPrompt,
-                    maxTokens = outputLimit,
-                    streamResponse = streamResponse,
-                    readTimeoutMillis = readTimeoutMillis,
-                    onStreamText = onStreamText,
-                    imageDataUrls = imagesForThisTurn,
-                    conversationHistory = if (sentReduced) reducedHistory else wireHistory,
-                    onRequestBodyBytes = { sentRequestBodyBytes = it; failedRequestBytes = it },
-                    onRequestTiming = { timing -> networkStages.addAll(timing.stages()) },
-                    onAdditionalHttpAttempt = {
-                        check(ResidentDailyPolicy.recordModelAttemptIfEnabled(connectionStore.appContext, characterId)) {
-                            "居民活动已暂停或无法记录请求；本次没有发送回退请求"
-                        }
-                    },
-                )
-            } catch (error: ModelHttpException) {
-                if (error.status == 413) {
-                    // The upstream refused the HTTP body before generation. The
-                    // actual JSON byte count is available even on failure;
-                    // it must not be confused with an estimated token count.
-                    val measured = sentRequestBodyBytes.takeIf { it > 0L }
-                        ?.let { "；本次实际发送约${it / 1024}KB" }.orEmpty()
-                    throw ModelHttpException(413, error.message.orEmpty() +
-                        measured + "；含${imagesForThisTurn.size}张输入图片")
+            var modelStartedAt = 0L
+            val reply = LocalModelRequestScheduler.withPermit(connection.baseUrl, source, title) { waitMillis ->
+                if (LocalModelRequestScheduler.laneKey(connection.baseUrl) != null) {
+                    networkStages.add("APK·本地线路排队" to waitMillis)
                 }
-                if (sentReduced || !reductionAvailable ||
-                    !RelayRequestPressurePolicy.canRecover(source) ||
-                    !RelayRequestPressurePolicy.isMemoryGuard(error.status, error.message.orEmpty()))
-                    throw error
-                // The relay explicitly rejected body allocation: the provider
-                // did not create a model reply, so ONE smaller transport retry
-                // is safe. No tool execution has happened at this boundary.
-                CompanionPresenceStore.recordPerceptionAttempt(characterId,
-                    "Relay 请求体内存保护（HTTP 503）· 已保留未读消息，正以精简的同一角色上下文重试" +
-                        "（约${originalBytes / 1024}KB → ${reducedBytes / 1024}KB）")
-                sentReduced = true
-                // A 503 fallback is another real HTTP attempt and consumes
-                // one additional optional background-request allowance.
+                if (!ResidentDailyPolicy.permitsModelRequest(connectionStore.appContext, characterId))
+                    error("居民活动已暂停；本次没有发送模型请求")
                 if (!BackgroundModelRequestBudget.claim(connectionStore.appContext, characterId,
                         source, title, evidence = backgroundEvidenceKey?.takeIf(String::isNotBlank)
-                            ?: (facts + "\\n" + instruction)))
+                            ?: (facts + "\n" + instruction)))
                     throw BackgroundModelBudgetDeferred(BackgroundModelRequestBudget.retryAt())
                 check(ResidentDailyPolicy.recordModelAttemptIfEnabled(connectionStore.appContext, characterId)) {
-                    "居民活动已暂停或无法记录请求；本次没有发送回退请求"
+                    "居民活动已暂停或无法记录请求；本次没有发送模型请求"
                 }
+                requestHandoffStarted = true
                 LuluRepositories.performance.recordModelHandoff(source, connection.model)
-                openAiCompatible(
-                    connection = connection,
-                    system = reducedSystem,
-                    user = userPrompt, // preserve the complete current user turn
-                    maxTokens = outputLimit,
-                    streamResponse = streamResponse,
-                    readTimeoutMillis = readTimeoutMillis,
-                    onStreamText = onStreamText,
-                    imageDataUrls = imagesForThisTurn, // never quietly pretend to have seen omitted photos
-                    conversationHistory = reducedHistory,
-                    onRequestBodyBytes = { sentRequestBodyBytes = it; failedRequestBytes = it },
-                    onRequestTiming = { timing -> networkStages.addAll(timing.stages()) },
-                    onAdditionalHttpAttempt = {
-                        check(ResidentDailyPolicy.recordModelAttemptIfEnabled(connectionStore.appContext, characterId)) {
-                            "居民活动已暂停或无法记录请求；本次没有发送回退请求"
-                        }
-                    },
-                )
+                modelStartedAt = System.nanoTime()
+                modelStartedAtNanos = modelStartedAt
+                try {
+                    openAiCompatible(
+                        connection = connection,
+                        system = if (sentReduced) reducedSystem else systemPrompt,
+                        user = userPrompt,
+                        maxTokens = outputLimit,
+                        streamResponse = streamResponse,
+                        readTimeoutMillis = readTimeoutMillis,
+                        onStreamText = onStreamText,
+                        imageDataUrls = imagesForThisTurn,
+                        conversationHistory = if (sentReduced) reducedHistory else wireHistory,
+                        onRequestBodyBytes = { sentRequestBodyBytes = it; failedRequestBytes = it },
+                        onRequestTiming = { timing -> networkStages.addAll(timing.stages()) },
+                        onAdditionalHttpAttempt = {
+                            check(ResidentDailyPolicy.recordModelAttemptIfEnabled(connectionStore.appContext, characterId)) {
+                                "居民活动已暂停或无法记录请求；本次没有发送回退请求"
+                            }
+                        },
+                    )
+                } catch (error: ModelHttpException) {
+                    if (error.status == 413) {
+                        // The upstream refused the HTTP body before generation. The
+                        // actual JSON byte count is available even on failure;
+                        // it must not be confused with an estimated token count.
+                        val measured = sentRequestBodyBytes.takeIf { it > 0L }
+                            ?.let { "；本次实际发送约${it / 1024}KB" }.orEmpty()
+                        throw ModelHttpException(413, error.message.orEmpty() +
+                            measured + "；含${imagesForThisTurn.size}张输入图片")
+                    }
+                    if (sentReduced || !reductionAvailable ||
+                        !RelayRequestPressurePolicy.canRecover(source) ||
+                        !RelayRequestPressurePolicy.isMemoryGuard(error.status, error.message.orEmpty()))
+                        throw error
+                    // The relay explicitly rejected body allocation: the provider
+                    // did not create a model reply, so ONE smaller transport retry
+                    // is safe. No tool execution has happened at this boundary.
+                    CompanionPresenceStore.recordPerceptionAttempt(characterId,
+                        "Relay 请求体内存保护（HTTP 503）· 已保留未读消息，正以精简的同一角色上下文重试" +
+                            "（约${originalBytes / 1024}KB → ${reducedBytes / 1024}KB）")
+                    sentReduced = true
+                    // A 503 fallback is another real HTTP attempt and consumes
+                    // one additional optional background-request allowance.
+                    if (!BackgroundModelRequestBudget.claim(connectionStore.appContext, characterId,
+                            source, title, evidence = backgroundEvidenceKey?.takeIf(String::isNotBlank)
+                                ?: (facts + "\\n" + instruction)))
+                        throw BackgroundModelBudgetDeferred(BackgroundModelRequestBudget.retryAt())
+                    check(ResidentDailyPolicy.recordModelAttemptIfEnabled(connectionStore.appContext, characterId)) {
+                        "居民活动已暂停或无法记录请求；本次没有发送回退请求"
+                    }
+                    LuluRepositories.performance.recordModelHandoff(source, connection.model)
+                    openAiCompatible(
+                        connection = connection,
+                        system = reducedSystem,
+                        user = userPrompt, // preserve the complete current user turn
+                        maxTokens = outputLimit,
+                        streamResponse = streamResponse,
+                        readTimeoutMillis = readTimeoutMillis,
+                        onStreamText = onStreamText,
+                        imageDataUrls = imagesForThisTurn, // never quietly pretend to have seen omitted photos
+                        conversationHistory = reducedHistory,
+                        onRequestBodyBytes = { sentRequestBodyBytes = it; failedRequestBytes = it },
+                        onRequestTiming = { timing -> networkStages.addAll(timing.stages()) },
+                        onAdditionalHttpAttempt = {
+                            check(ResidentDailyPolicy.recordModelAttemptIfEnabled(connectionStore.appContext, characterId)) {
+                                "居民活动已暂停或无法记录请求；本次没有发送回退请求"
+                            }
+                        },
+                    )
+                }
             }
             val modelMillis = elapsedMillis(modelStartedAt)
             val postProcessingStartedAt = System.nanoTime()
