@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T11:36:49.484394+00:00",
-  "commit": "7cd1ea2a5c3c42436b7714cd14d6133f095c6761",
+  "generatedAt": "2026-11-30T11:37:22.440201+00:00",
+  "commit": "0028167bac6a36120ad7f94f81d23b1d6352b0c1",
   "branch": "main",
-  "sourceFingerprint": "dd658cfeed4d340813498dd0baaf2f1fc94225ff4c69b896a592dfffc7610da9",
+  "sourceFingerprint": "6eb959737b8a6494918f31a0c5286e4a483d175ad902b8d0b5a5cf254f752251",
   "summary": {
     "files": 1570,
-    "lines": 341991,
+    "lines": 341995,
     "symbols": 5166
   },
   "symbolIndex": {
@@ -15405,25 +15405,25 @@
     "addBackground": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1208
+        "line": 1212
       }
     ],
     "ownerTurnSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3232
+        "line": 3236
       }
     ],
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3428
+        "line": 3432
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4232
+        "line": 4236
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -42034,8 +42034,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 4299,
-      "sha256": "315d2ef45c8b3d7efe7ba874c7197003bf015aaab619e75c6af83441119e0066",
+      "lines": 4303,
+      "sha256": "2f7a5c6d6f1987fb66a1e07091d807770add000f4f15d973de19639741af781c",
       "symbols": [
         {
           "name": "ProactivePerceptionRuntime",
@@ -42075,19 +42075,19 @@
         },
         {
           "name": "addBackground",
-          "line": 1208
+          "line": 1212
         },
         {
           "name": "ownerTurnSuperseded",
-          "line": 3232
+          "line": 3236
         },
         {
           "name": "awaitsReadReply",
-          "line": 3428
+          "line": 3432
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 4232
+          "line": 4236
         }
       ]
     },
@@ -42614,7 +42614,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentDailyDecision.kt",
       "lines": 2614,
-      "sha256": "c42c8b81882ac22257e08bd740480a2b5f75eb0533bd2384581785922d9386c8",
+      "sha256": "aa4a09c4970d1dfb2ec422539c296f47cf21ccde164152a752117861de8a9f03",
       "symbols": [
         {
           "name": "DayRecovery",
