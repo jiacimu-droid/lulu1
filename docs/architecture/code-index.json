@@ -1009,7 +1009,7 @@
     "MemoryFeatureScreen": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CharacterRememberedThingsScreen.kt",
-        "line": 52
+        "line": 85
       }
     ],
     "CharacterSettingsScreenV2": [
@@ -29469,12 +29469,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CharacterRememberedThingsScreen.kt",
-      "lines": 619,
-      "sha256": "d0a88dca6d097948af8465474fe0a92f3c12c6c520967832098ba83953dfe007",
+      "lines": 695,
+      "sha256": "47aa24c449eb4f40fa6b528d21742def232c35b279a92cbb39909da63f219654",
       "symbols": [
         {
           "name": "MemoryFeatureScreen",
-          "line": 52
+          "line": 85
         }
       ]
     },
