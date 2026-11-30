@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T12:28:18.638462+00:00",
-  "commit": "52031e702c4a6be206eddd9a4c54721d26660fe3",
+  "generatedAt": "2026-11-30T12:38:09.101518+00:00",
+  "commit": "2a264f4a862b483039a3c1cdd1cb5534807e1e1f",
   "branch": "main",
-  "sourceFingerprint": "fb9349732eaf5501d66380dcaa10383e06afe0d90db6e20bdc1643b09e647028",
+  "sourceFingerprint": "8ce5dfca21a23d485c0729470f4ee1f7aceb8e79eb2927f4f488ea279140d0ce",
   "summary": {
     "files": 1571,
-    "lines": 342383,
+    "lines": 342384,
     "symbols": 5169
   },
   "symbolIndex": {
@@ -9109,31 +9109,31 @@
     "expressionContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
-        "line": 129
+        "line": 130
       }
     ],
     "usesSeparateExpression": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
-        "line": 190
+        "line": 191
       }
     ],
     "chatAction": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
-        "line": 192
+        "line": 193
       }
     ],
     "groupIsExplicitlySilent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
-        "line": 207
+        "line": 208
       }
     ],
     "speechIntent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
-        "line": 212
+        "line": 213
       }
     ],
     "conciseAppraisal": [
@@ -35623,8 +35623,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
-      "lines": 216,
-      "sha256": "39065c083261f18d6be48be5d49cc68bf737b7f5507dfe5d82ea44f423d6d14b",
+      "lines": 217,
+      "sha256": "1c027e86f476fc0ad7b23c5b81e6169c008005993658d1712f7879a824ad7dcb",
       "symbols": [
         {
           "name": "hasAuthoredMomentaryIdea",
@@ -35632,23 +35632,23 @@
         },
         {
           "name": "expressionContext",
-          "line": 129
+          "line": 130
         },
         {
           "name": "usesSeparateExpression",
-          "line": 190
+          "line": 191
         },
         {
           "name": "chatAction",
-          "line": 192
+          "line": 193
         },
         {
           "name": "groupIsExplicitlySilent",
-          "line": 207
+          "line": 208
         },
         {
           "name": "speechIntent",
-          "line": 212
+          "line": 213
         }
       ]
     },

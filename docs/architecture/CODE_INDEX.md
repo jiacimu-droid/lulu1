@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`52031e702c4a6be206eddd9a4c54721d26660fe3`
+- 基准提交：`2a264f4a862b483039a3c1cdd1cb5534807e1e1f`
 - 分支：`main`
 - 已索引文件：1571
-- 已索引代码/文本行：342383
+- 已索引代码/文本行：342384
 - 已发现符号：5169
 
 | 文件 | 行数 | 符号数 |
@@ -376,7 +376,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterConversationAgency.kt` | 83 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterCuriosityEvidence.kt` | 32 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterCuriosityRuntime.kt` | 895 | 7 |
-| `app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt` | 216 | 6 |
+| `app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt` | 217 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterDeliberationContext.kt` | 140 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRecall.kt` | 76 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt` | 491 | 14 |
