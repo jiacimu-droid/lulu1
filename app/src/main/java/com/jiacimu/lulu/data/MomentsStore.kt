@@ -184,18 +184,18 @@ object MomentsStore {
         return post
     }
 
-    /** Only awake, authorized friends receive an immediate phone notification. */
+    /** Feed changes persist first; only personal opt-in may request perception. */
     private fun offerResidentFeedActivity(post: MomentPost, actorId: String, requestReview: Boolean) {
         val context = appContext ?: return
-        CompanionOnlineStore.states.value.keys.forEach { viewer ->
-            if (!viewer.startsWith("resident:") || viewer == actorId ||
-                !MomentFriendAccess.canView(post, viewer) ||
-                !CompanionOnlineStore.renewResidentWindow(context, viewer, post.lastActivityAt))
-                return@forEach
-            if (requestReview) runCatching {
-                ProactivePerceptionScheduler.scheduleResidentMail(context, viewer,
-                    "resident-moment:${post.id}:${post.lastActivityAt}")
-            }.onFailure { android.util.Log.w("Moments", "Resident feed notification remains unread", it) }
+        if (!requestReview) return
+        MigratedDomainStores.characters.settings.value.keys.forEach { viewer ->
+            if (viewer == actorId || !MomentFriendAccess.canView(post, viewer) ||
+                !CharacterPhoneInbox.momentsNotify(context, viewer)) return@forEach
+            if (viewer.startsWith("resident:") &&
+                !CompanionOnlineStore.renewResidentWindow(context, viewer, post.lastActivityAt)) return@forEach
+            runCatching {
+                ProactivePerceptionScheduler.scheduleMomentsNotice(context, viewer, post)
+            }.onFailure { android.util.Log.w("Moments", "Feed notification remains unread", it) }
         }
     }
 
@@ -606,9 +606,6 @@ object MomentsStore {
         mutablePosts.value.firstOrNull { it.id == postId }?.let {
             offerResidentFeedActivity(it, MomentFriendAccess.OWNER, requestReview = true)
         }
-        post.authorCharacterId?.takeUnless { it.startsWith("resident:") }?.let { authorId ->
-            socialScope.launch { replyToUserComment(postId, comment.id, authorId) }
-        }
         return comment
     }
 
@@ -637,8 +634,6 @@ object MomentsStore {
         mutablePosts.value.firstOrNull { it.id == postId }?.let {
             offerResidentFeedActivity(it, MomentFriendAccess.OWNER, requestReview = true)
         }
-        if (!targetCharacterId.startsWith("resident:"))
-            socialScope.launch { replyToUserComment(postId, comment.id, targetCharacterId) }
         return comment
     }
 
