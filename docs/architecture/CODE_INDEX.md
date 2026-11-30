@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`0c7760579c97253a34071ef48c10e902cd2a89c0`
+- 基准提交：`3345fc8e6dc5863a404ddbc56693050b29a09c0f`
 - 分支：`main`
-- 已索引文件：1563
-- 已索引代码/文本行：339544
-- 已发现符号：5115
+- 已索引文件：1564
+- 已索引代码/文本行：339619
+- 已发现符号：5116
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -238,7 +238,7 @@
 | `app/src/main/java/com/jiacimu/lulu/QqChatImageViewer.kt` | 121 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/QqChatMessageComponents.kt` | 1075 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/QqChatPhotoAttachmentStore.kt` | 87 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/QqChatReplyEngine.kt` | 953 | 2 |
+| `app/src/main/java/com/jiacimu/lulu/QqChatReplyEngine.kt` | 940 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/QqChatRetraction.kt` | 42 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/QqForwardedChatCodec.kt` | 84 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/QqGroupChatSettingsDialog.kt` | 675 | 0 |
@@ -325,6 +325,7 @@
 | `app/src/main/java/com/jiacimu/lulu/ai/GeminiUsageRequestPolicy.kt` | 21 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/ai/GoogleKeyRotation.kt` | 57 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ai/JevDirections.kt` | 153 | 4 |
+| `app/src/main/java/com/jiacimu/lulu/ai/LocalModelRequestScheduler.kt` | 88 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/ai/LuluMusicSensoryRuntime.kt` | 284 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/ai/ModelConversationMessage.kt` | 12 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/ai/ModelHttpException.kt` | 10 | 0 |

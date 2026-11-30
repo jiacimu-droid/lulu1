@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T07:44:02.822281+00:00",
-  "commit": "0c7760579c97253a34071ef48c10e902cd2a89c0",
+  "generatedAt": "2026-11-30T07:44:32.894973+00:00",
+  "commit": "3345fc8e6dc5863a404ddbc56693050b29a09c0f",
   "branch": "main",
-  "sourceFingerprint": "d70a8c7f85a7e22041dd688ac817fb09bf0fb4b44107f7270a754a197ce66ac3",
+  "sourceFingerprint": "e957aa1a1f2d2b3e29963fcbaae25fe58103c8c875b94b14dea54d957fdbbe5f",
   "summary": {
-    "files": 1563,
-    "lines": 339544,
-    "symbols": 5115
+    "files": 1564,
+    "lines": 339619,
+    "symbols": 5116
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -710,6 +710,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CallSpeechCallbackBoundary.kt",
         "line": 9
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ai/LocalModelRequestScheduler.kt",
+        "line": 21
       },
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellTouchInput.kt",
@@ -2477,7 +2481,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/QqChatReplyEngine.kt",
-        "line": 927
+        "line": 914
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CharacterClockAuthority.kt",
@@ -32441,8 +32445,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/QqChatReplyEngine.kt",
-      "lines": 953,
-      "sha256": "f47c4f964fdb687af529b4ffecceea6c163d9eb24779cdb402d569adac91aafe",
+      "lines": 940,
+      "sha256": "eb540b879d0c45d70bfcd92c5fbcd3c00e5369526e5ce5c9a083f5fd3af79425",
       "symbols": [
         {
           "name": "isAvailable",
@@ -32450,7 +32454,7 @@
         },
         {
           "name": "render",
-          "line": 927
+          "line": 914
         }
       ]
     },
@@ -34146,6 +34150,17 @@
         {
           "name": "context",
           "line": 27
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/ai/LocalModelRequestScheduler.kt",
+      "lines": 88,
+      "sha256": "6a3a599b1562a43f2e942f676cbf10fdca16c1358c237e439b3f46bd9b786736",
+      "symbols": [
+        {
+          "name": "dispatch",
+          "line": 21
         }
       ]
     },
