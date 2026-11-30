@@ -2,7 +2,6 @@ package com.jiacimu.lulu.data
 
 import java.time.Duration
 import java.time.Instant
-import org.json.JSONObject
 
 /**
  * Soft, evidence-based life rhythm for autonomous characters.
@@ -15,7 +14,8 @@ import org.json.JSONObject
 internal object DigitalLifeDriveContext {
     private const val LOOKBACK_HOURS = 96L
     private fun recentDriveEvents(role: String, now: Instant): List<SharedTimelineEvent> =
-        SharedExperienceTimeline.eventsInRange(role, now.minus(Duration.ofHours(LOOKBACK_HOURS)), now.plusMillis(1))
+        SharedExperienceTimeline.withoutRecalledGroupSpeech(
+            SharedExperienceTimeline.eventsInRange(role, now.minus(Duration.ofHours(LOOKBACK_HOURS)), now.plusMillis(1)))
             .filter { !it.occurredAt.isAfter(now) }
             .sortedBy { it.occurredAt }
 
@@ -33,16 +33,16 @@ internal object DigitalLifeDriveContext {
             ?.occurredAt
 
         val lastMoment = lastOwn { it.channel.contains("朋友圈") }
-        val lastJournal = lastOwn { it.channel.contains("日记") }
-        val lastGroup = lastOwn { it.channel.startsWith("群聊") }
-        val lastPrivate = lastOwn { it.channel == "私聊" }
-        val lastCall = lastOwn { it.channel.contains("电话") }
-        val lastReading = lastOwn { it.channel.startsWith("独自阅读") }
-        val lastGame = lastOwn { it.channel.startsWith("独自游戏") }
+        val lastMemo = CharacterLifeStore.recentPhoneMemos(characterId).firstOrNull()?.optString("updatedAt")
+            ?.let { runCatching { Instant.parse(it) }.getOrNull() }?.takeUnless { it.isAfter(now) }
+        val lastGroup = events.lastOrNull { it.channel.startsWith("群聊") && TimelineStatementOwnership.isOwnCharacterStatement(it) }?.occurredAt
+        val lastPrivate = events.lastOrNull { it.channel == "私聊" && TimelineStatementOwnership.isOwnDialogueStatement(it) }?.occurredAt
+        val lastCall = events.lastOrNull { it.channel.contains("电话") && TimelineStatementOwnership.isOwnDialogueStatement(it) }?.occurredAt
+        val lastReading = events.lastOrNull { it.source.startsWith("reading:") && it.evidenceKind == EventEvidenceKind.Observation }?.occurredAt
+        val lastGame = events.lastOrNull(::isSoloGameReceipt)?.occurredAt
         val lastRealityWindow = lastOwn { it.channel.startsWith("现实世界窗口") }
-        val lastWorldAction = lastOwn {
-            it.channel == "数字世界" || it.channel.startsWith("数字世界·生活片段")
-        }
+        val lastWorldAction = events.lastOrNull { it.id.startsWith("world-fact-") &&
+            it.channel == "数字世界" && it.source in setOf("digital-world","legacy") }?.occurredAt
         val lastCharacterMeeting = events.asReversed().firstOrNull { event ->
             event.occurredAt <= now &&
                 (event.channel.contains("角色自主") || event.channel.contains("数字世界见面") || event.channel.contains("共同经历"))
@@ -53,7 +53,7 @@ internal object DigitalLifeDriveContext {
 
         fun gapHours(last: Instant?): Long = gapHours(last, birth, now)
         fun ageLabel(last: Instant?): String {
-            if (last == null) return "近四天未见有效记录"
+            if (last == null) return "未见有效记录"
             val minutes = Duration.between(last, now).toMinutes().coerceAtLeast(0)
             return when {
                 minutes < 10 -> "刚刚"
@@ -85,7 +85,7 @@ internal object DigitalLifeDriveContext {
         return buildString {
             appendLine("【生活节奏与未展开的可能性｜软驱动力，不是任务清单】")
             appendLine("- 这部分来自真实时间线，只描述最近哪些生活面向发生过。它不是配额、轮换表、冷却惩罚或强制多样化；最终仍由人设、关系、记忆、当前心情和现实可执行条件决定。")
-            appendLine("- 公开表达：朋友圈=${ageLabel(lastMoment)}；私人整理：日记=${ageLabel(lastJournal)}。")
+            appendLine("- 公开表达：朋友圈=${ageLabel(lastMoment)}；私人整理：备忘录=${ageLabel(lastMemo)}。")
             appendLine("- 主动社交：群聊=${ageLabel(lastGroup)}；私聊用户=${ageLabel(lastPrivate)}；电话=${ageLabel(lastCall)}；角色间见面=${ageLabel(lastCharacterMeeting)}。")
             appendLine("- 自己的生活：数字世界行动=${ageLabel(lastWorldAction)}；阅读=${ageLabel(lastReading)}；独自游戏=${ageLabel(lastGame)}；现实窗口=${ageLabel(lastRealityWindow)}。")
             appendLine("- 生命不必围着用户转。无聊、好奇、审美、习惯、关系和刚经历的小事，都可能构成真实自主行动的缘由；同样可以因为性格、心情、疲惫或专注选择独处。没有人找自己不等于没有自己的兴趣与事情。")
@@ -121,10 +121,14 @@ internal object DigitalLifeDriveContext {
     internal fun isExplorationReceipt(event: SharedTimelineEvent): Boolean {
         if (event.channel != "实际工具执行" || event.source != "tool-router" ||
             event.evidenceKind != EventEvidenceKind.ToolResult) return false
-        val receipt = runCatching { JSONObject(event.content) }.getOrNull() ?: return false
-        return receipt.optString("status") == "succeeded" &&
-            receipt.optString("tool") in setOf("web_search", "image_search", "read_book", "learn_topic")
+        val receipt = CharacterExperienceLearning.receipt(event) ?: return false
+        return receipt.success && receipt.tool in setOf("web_search", "image_search", "read_book", "learn_topic") &&
+            (receipt.backingEvidenceId.isBlank() || CharacterActionEvidence.resolve(event.characterId, receipt.backingEvidenceId) != null)
     }
+
+    internal fun isSoloGameReceipt(event: SharedTimelineEvent): Boolean =
+        event.channel.startsWith("独自游戏") && event.source == "solo-game" &&
+            event.id.startsWith("game-solo-") && event.evidenceKind == EventEvidenceKind.ToolResult
 
     private fun driveInput(
         characterId: String,
@@ -146,11 +150,10 @@ internal object DigitalLifeDriveContext {
             (event.channel.startsWith("群聊") && TimelineStatementOwnership.isOwnCharacterStatement(event)) ||
                 (event.channel.contains("数字世界见面") && event.evidenceKind == EventEvidenceKind.Observation)
         }?.occurredAt
-        val lastReading = lastOwn { it.channel.startsWith("独自阅读") }
-        val lastGame = lastOwn { it.channel.startsWith("独自游戏") }
-        val lastWorldAction = lastOwn {
-            it.channel == "数字世界" || it.channel.startsWith("数字世界·生活片段")
-        }
+        val lastReading = events.lastOrNull { it.source.startsWith("reading:") && it.evidenceKind == EventEvidenceKind.Observation }?.occurredAt
+        val lastGame = events.lastOrNull(::isSoloGameReceipt)?.occurredAt
+        val lastWorldAction = events.lastOrNull { it.id.startsWith("world-fact-") &&
+            it.channel == "数字世界" && it.source in setOf("digital-world","legacy") }?.occurredAt
         val lastRealityWindow = lastOwn { it.channel.startsWith("现实世界窗口") }
         val lastToolUse = events.asReversed().firstOrNull { event ->
             isExplorationReceipt(event) || (event.channel == "小红书阅读" &&

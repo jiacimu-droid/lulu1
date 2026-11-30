@@ -6815,7 +6815,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 730
+        "line": 737
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/Live2DSpokenMotionContractTest.kt",
@@ -9347,7 +9347,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 656
+        "line": 663
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStore.kt",
@@ -9909,19 +9909,19 @@
     "observeInteraction": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 357
+        "line": 364
       }
     ],
     "methodKey": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 749
+        "line": 756
       }
     ],
     "matchingActionFeedback": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 848
+        "line": 855
       }
     ],
     "register": [
@@ -11915,7 +11915,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt",
-        "line": 136
+        "line": 140
       }
     ],
     "gapHours": [
@@ -25245,19 +25245,19 @@
     "edge": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
-        "line": 160
+        "line": 166
       }
     ],
     "args": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
-        "line": 335
+        "line": 341
       }
     ],
     "recorded": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
-        "line": 544
+        "line": 550
       }
     ],
     "CharacterExplorationContinuityTest": [
@@ -36520,8 +36520,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-      "lines": 901,
-      "sha256": "5f423946f0b54be1fd84c74de5641940304e870dba6ac2f196dc46ef542415d8",
+      "lines": 908,
+      "sha256": "ed40cbc448f2ef02677fb06f279301aa8ae5b7574a60ff9bc52429697c36e8b0",
       "symbols": [
         {
           "name": "InsightRow",
@@ -36533,23 +36533,23 @@
         },
         {
           "name": "observeInteraction",
-          "line": 357
+          "line": 364
         },
         {
           "name": "invalidateEvidence",
-          "line": 656
+          "line": 663
         },
         {
           "name": "score",
-          "line": 730
+          "line": 737
         },
         {
           "name": "methodKey",
-          "line": 749
+          "line": 756
         },
         {
           "name": "matchingActionFeedback",
-          "line": 848
+          "line": 855
         }
       ]
     },
@@ -38767,8 +38767,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt",
-      "lines": 212,
-      "sha256": "62f3aedd9c1f3cd10b2df93ee42bcc38ff8e88e4869dbc41ffde543616ed6f73",
+      "lines": 215,
+      "sha256": "5f7f9f4ef522c83e2330763d2325291c90259a3fc7460edc35dba7b349cdd881",
       "symbols": [
         {
           "name": "promptSection",
@@ -38796,7 +38796,7 @@
         },
         {
           "name": "lastOwn",
-          "line": 136
+          "line": 140
         }
       ]
     },
@@ -43283,8 +43283,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/SelfWorkshop.kt",
-      "lines": 677,
-      "sha256": "f733c41aead1fbc3dc1dc4debd838d425132c894b3c1500a2bd8fd5af8548034",
+      "lines": 681,
+      "sha256": "2f224f89f70ebb53d96959f912e2f56ec1887509afbb061541d3ae3945074205",
       "symbols": [
         {
           "name": "push",
@@ -54906,8 +54906,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
-      "lines": 575,
-      "sha256": "261f955fec3a6f69f3e02958552c065a2531f5726e07d319c2fd2b1ee0591cfa",
+      "lines": 581,
+      "sha256": "6f375968cfa31c8adfa27b28adef971d35aad7ee129ef4db922d12f1007d98c5",
       "symbols": [
         {
           "name": "CharacterExperienceLearningTest",
@@ -54927,15 +54927,15 @@
         },
         {
           "name": "edge",
-          "line": 160
+          "line": 166
         },
         {
           "name": "args",
-          "line": 335
+          "line": 341
         },
         {
           "name": "recorded",
-          "line": 544
+          "line": 550
         }
       ]
     },
