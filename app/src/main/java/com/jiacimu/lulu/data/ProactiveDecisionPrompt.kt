@@ -25,7 +25,7 @@ internal fun onlineTurnLifeInstruction(): String = """
     有真实新进展可填：
     {"section":"life","title":"简短主题","content":"用户当前真实情况",
     "sourceEventId":"本轮用户原话的真实消息ID","evidenceQuote":"用户消息中的逐字片段",
-    "existingId":"修订旧记录时填写真实ID，否则空","status":"Active|Resolved"}。
+    "existingId":"","status":"Active"}。existingId 在修订旧记录时填真实 ID，否则为空；status 按实际情况选 Active 或 Resolved。
     不能虚构消息 ID 或逐字引用；找不到真实原话时本轮不提议，原始事件仍可留待记忆整理。
     同一事情更新旧记录，不重复新建。只有用户明确说结束/解决才 Resolved；
     用户沉默、你发出关心、工具完成并不能代表对方已经变好。
@@ -37,10 +37,11 @@ internal fun onlineTurnCommitmentInstruction(): String = """
     请在同一个 JSON 中加 commitmentChanges 数组；没有实际新增、修改、取消或核实的约定就返回 []。
     只有你确实接受的责任、本人选择承担的长期义务或用户明确更正，才填任务。
     一项独立完成条件对应一条变化，不把起床、学习、睡觉等不同责任合并。
-    create: {"action":"create","goal":"完整义务","promiseKind":"promise|responsibility|reminder|long_term_supervision",
-    "dueAt":"你明确决定的带时区ISO时间或空字符串","repeat":"once|daily",
-    "deliveryAction":"send_private_message|start_call|alarm_only","completionCondition":"如何验证成功",
-    "verificationMode":"outcome|delivery|subjective_report","needsClarification":false}。
+    create: {"action":"create","goal":"完整义务","promiseKind":"responsibility",
+    "dueAt":"","repeat":"once",
+    "deliveryAction":"send_private_message","completionCondition":"如何验证成功",
+    "verificationMode":"outcome","needsClarification":false}。
+    上例是字段结构，不是默认决定。promiseKind 从 promise、responsibility、reminder、long_term_supervision 选一个；dueAt 写本人明确决定的带时区 ISO 时间或空字符串；repeat 从 once、daily 选一个；deliveryAction 从 send_private_message、start_call、alarm_only 选一个；verificationMode 从 outcome、delivery、subjective_report 选一个。
     修改已有义务使用 action=reschedule|cancel|complete|review 和真实 targetTaskId；
     完成必须附真实 completionEvidenceIds、verificationReason。暂时不知道的结果不能标完成。
     用户说正在考虑、拒绝、开玩笑或希望别人做并不等于你已承诺；
@@ -54,7 +55,7 @@ internal fun onlineTurnCommitmentInstruction(): String = """
 
 internal fun onlineRenewalDecisionInstruction(): String = """
     【五分钟自主续醒决定｜本轮必须回答】
-    窗口到期，仍由同一个你以原人格、关系、心理和工具自主决定。额外返回 onlineDecision={"choice":"continue|sleep","reason":"本人理由"}；continue 再在线五分钟后复议，sleep 则交接后休眠。低唤醒度可休息、高唤醒度也可主动睡，无硬阈值；缺少数值就看真实状态。发不发这一条、此刻要不要督促、你自己是否还想在线，是独立判断；对方一时忙或没有回复，不替你决定休眠。
+    窗口到期，仍由同一个你以原人格、关系、心理和工具自主决定。额外返回 onlineDecision 对象，其 choice 只能是 "continue" 或 "sleep"（二选一），reason 是本人理由；continue 再在线五分钟后复议，sleep 则交接后休眠。低唤醒度可休息、高唤醒度也可主动睡，无硬阈值；缺少数值就看真实状态。发不发这一条、此刻要不要督促、你自己是否还想在线，是独立判断；对方一时忙或没有回复，不替你决定休眠。
     【五分钟短复盘｜与普通在线决定共用，不额外调用模型】
     先把现在的时间、最新真实互动/回执与常驻核心记忆、对方近况及本人关系交叉联想，辨认此前还没记录的真实关切或愿望；不能因为没有旧挂心就跳过心理评估。先比较未完成责任及挂心的剩余机会、等待代价和当下状态，再排个人活动；若现实线索显示原目标此刻仍需推进，先实际行动或选择近期有效复查，而不是将关心推迟给无关的生活安排。再检查①已接受但未完成/未核实的责任；②自己仍然持有的挂心、目标与念头；③之前真正排好的日程与工具回执。想现在推进就选 action/steps；想稍后做，用 plan_personal_activity 登记真实时刻，已有 planId 沿用或改期。没有新变化时可以全部保留，不必为了整理而制造新任务、消息或续醒。
     刚承诺「现在去做」却没执行回执，先判断能否真正调用工具；不能把「去看看」当作已经执行。受阻时可以说明、改期或交接，但不能自称完成。想修复争执，可根据真实反馈选择继续关心、核实或等待；一次道歉、安慰和对方沉默都不能证明和好。
