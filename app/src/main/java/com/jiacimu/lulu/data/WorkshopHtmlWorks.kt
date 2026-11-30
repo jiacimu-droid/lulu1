@@ -67,7 +67,7 @@ internal object WorkshopHtmlWorks {
                         val clean = if (attr == "style") style(value) else value.take(200)
                         output.append(' ').append(attr).append("=\"").append(escape(clean)).append('"')
                     }
-                    output.append('>')
+                    if (name in voids) output.append("/>") else output.append('>')
                 }
                 XmlPullParser.END_TAG -> if (parser.depth > 1 && parser.name !in voids)
                     output.append("</").append(parser.name).append('>')
@@ -125,7 +125,7 @@ internal object WorkshopHtmlWorks {
                 require(title.isNotBlank() && title.length <= 80) { "标题须为1至80字" }
                 val html = sanitize(args.getString("html"))
                 if (op == "work_create") {
-                    require(items.count { !it.optBoolean("retired") } < MAX_WORKS && items.size < 200) { "作品容量已满，请先由用户清理归档" }
+                    require(items.count { !it.optBoolean("retired") } < MAX_WORKS && items.size < 200) { "作品容量已满（最多40个有效作品、200个含归档），无法新增" }
                     require(items.none { !it.optBoolean("retired") && it.optJSONObject("draft")?.let { d ->
                         d.optString("title") == title && d.optString("html") == html } == true }) { "相同作品已存在，请沿原ID" }
                     JSONObject().put("id",UUID.randomUUID().toString()).also { items.add(it) }
@@ -139,7 +139,7 @@ internal object WorkshopHtmlWorks {
                 val old = target.optJSONObject("draft")
                 val html = sanitize(args.getString("html"))
                 val title = args.getString("title").trim()
-                if (old?.optString("html") == html && old.optString("title") == title)
+                if (old != null && old.optString("html") == html && old.optString("title") == title)
                     return meta(target).put("summary","草稿未变化") to false
                 target.put("draft",JSONObject().put("title",title).put("html",html)
                     .put("version",(old?.optInt("version") ?: 0)+1).put("updatedAt",now))

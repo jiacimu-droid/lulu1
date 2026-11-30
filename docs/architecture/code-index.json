@@ -694,6 +694,10 @@
         "line": 43
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
+        "line": 98
+      },
+      {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldSceneParticipantProfile.kt",
         "line": 25
       },
@@ -4946,6 +4950,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/GigWorkLedger.kt",
         "line": 52
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
+        "line": 102
       }
     ],
     "failure": [
@@ -7691,7 +7699,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt",
-        "line": 660
+        "line": 662
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluSharedWebLinks.kt",
@@ -16982,6 +16990,28 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WebSearchProvider.kt",
         "line": 115
+      }
+    ],
+    "visible": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
+        "line": 92
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
+        "line": 171
+      }
+    ],
+    "ok": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
+        "line": 108
+      }
+    ],
+    "meta": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
+        "line": 109
       }
     ],
     "marker": [
@@ -35433,7 +35463,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
       "lines": 466,
-      "sha256": "b291f3d2019bded53a2fb151db997202d4b533bcf122993e6e91bd7ed62a4601",
+      "sha256": "968034c6fa62ca742a8ae6d88184550adc68ffe60cc9c47911be99fb62c8e965",
       "symbols": [
         {
           "name": "Capability",
@@ -38146,7 +38176,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
       "lines": 2275,
-      "sha256": "b36dcc712b54c962306d7dcdec8d080445fdb943a1c9a19214444f2786ee0b27",
+      "sha256": "0a6edd935f2dbe7eedb56ce458e841029608ee4d328de59c19262977b294a426",
       "symbols": [
         {
           "name": "asJson",
@@ -43223,8 +43253,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/SelfWorkshop.kt",
-      "lines": 666,
-      "sha256": "e77e36cb76a6f7a1dc76149a9fcb0c256d4047815bdd4ebbd1733ae689a6de2d",
+      "lines": 668,
+      "sha256": "693c58a3cefa78c492a98f675b644aa88844a436e53e2ea4e0b59f21a5da0174",
       "symbols": [
         {
           "name": "push",
@@ -43494,8 +43524,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt",
-      "lines": 779,
-      "sha256": "103a7fe269b9b17990dc152ebdfc5f3be20f70d3efebac47b4d8b551e46c4764",
+      "lines": 781,
+      "sha256": "3880050911699a6b30c5e92f5d90cfdb6a0e83f492ca46359abc59747651ef24",
       "symbols": [
         {
           "name": "completed",
@@ -43527,7 +43557,7 @@
         },
         {
           "name": "project",
-          "line": 660
+          "line": 662
         }
       ]
     },
@@ -43872,6 +43902,33 @@
         {
           "name": "search",
           "line": 169
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
+      "lines": 167,
+      "sha256": "e82337baf16b8f48544197a67f2f1537819a00d17949bd1cd50624fc27bbb5ce",
+      "symbols": [
+        {
+          "name": "visible",
+          "line": 92
+        },
+        {
+          "name": "context",
+          "line": 98
+        },
+        {
+          "name": "execute",
+          "line": 102
+        },
+        {
+          "name": "ok",
+          "line": 108
+        },
+        {
+          "name": "meta",
+          "line": 109
         }
       ]
     },
