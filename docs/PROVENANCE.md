@@ -1,3 +1,9 @@
+## 2026-11-30：Horon 自主进化机制（ORIGINAL，设计参考）
+
+- 参考 [Horon](https://github.com/Dataojitori/horon) 的概念联想、可执行经验和自建能力思想；本批为 Lulu1 独立 Kotlin 实现，未移植 Horon 源码、资源、数据库或 Python 插件。
+- 首批实现有界数值程序、样例验证、角色专属版本历史与真实执行回执，以及本人显式记忆联想。关联不宣称因果，不自动执行工具；复用原有有效性及权限检查。
+- 上游 LICENSE 为 Apache-2.0 加面向外部产品的署名条件。若后续引入或改编实际源码，须重新审核并满足其许可及产品署名要求。
+
 ## 2026-11-28：Live2D RAR 导入
 
 - 第三方依赖：[libarchive-android v1.1.6](https://github.com/zhanghai/libarchive-android/tree/v1.1.6)，Apache-2.0 Java/JNI 封装及其上游 libarchive（BSD 等许可证），通过 Maven Central 的预编译 Android AAR 引入。仅在实际导入 RAR 时初始化；ZIP 仍走系统解压器。Lulu 自行实现格式识别、目录与资源预算校验，不上传皮套、不新增模型调用。加密或分卷 RAR 不在本次验收范围。

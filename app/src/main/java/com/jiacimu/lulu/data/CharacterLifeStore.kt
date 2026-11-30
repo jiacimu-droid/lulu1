@@ -132,6 +132,15 @@ object CharacterLifeStore {
     fun recentPhoneMemos(characterId: String): List<JSONObject> =
         phoneMemos(characterId).sortedByDescending { it.optString("updatedAt") }
 
+    /** Own tools and associations share the existing per-role durable life record. */
+    @Synchronized internal fun executeWorkshop(characterId: String, args: JSONObject): JSONObject {
+        require(prefs != null && characterId.isNotBlank()) { "角色工坊尚未初始化" }
+        val root = state(characterId)
+        val (result, changed) = SelfWorkshop.execute(characterId, root, args)
+        if (changed) save(characterId, root)
+        return result
+    }
+
     /** Same store and role ownership for create, read and in-place partial edits. */
     @Synchronized fun executePhoneMemo(characterId: String, args: JSONObject): JSONObject {
         require(prefs != null && characterId.isNotBlank()) { "角色备忘录尚未初始化" }
