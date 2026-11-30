@@ -695,7 +695,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 111
+        "line": 113
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldSceneParticipantProfile.kt",
@@ -4953,7 +4953,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 124
+        "line": 129
       }
     ],
     "failure": [
@@ -17017,19 +17017,19 @@
     "readFeedback": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 115
+        "line": 119
       }
     ],
     "ok": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 130
+        "line": 135
       }
     ],
     "meta": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 131
+        "line": 136
       }
     ],
     "marker": [
@@ -43937,8 +43937,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-      "lines": 214,
-      "sha256": "9d5d2d2f5d78064b5af2167e3ceee5186d9d1513bade40f501eb2ff70ebd6ce4",
+      "lines": 220,
+      "sha256": "427e81d20193b79b267a8e9a18e52316d49e524284e912f41ad465e9e3ef154e",
       "symbols": [
         {
           "name": "visible",
@@ -43954,23 +43954,23 @@
         },
         {
           "name": "context",
-          "line": 111
+          "line": 113
         },
         {
           "name": "readFeedback",
-          "line": 115
+          "line": 119
         },
         {
           "name": "execute",
-          "line": 124
+          "line": 129
         },
         {
           "name": "ok",
-          "line": 130
+          "line": 135
         },
         {
           "name": "meta",
-          "line": 131
+          "line": 136
         }
       ]
     },
