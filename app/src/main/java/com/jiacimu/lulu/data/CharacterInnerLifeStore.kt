@@ -2039,7 +2039,8 @@ object CharacterInnerLifeStore {
             // Read actual executor receipts even when no motiveId was supplied.
             CharacterActionFeedback.recent(decisions, now).takeIf(String::isNotBlank)
                 ?.let(::appendLine)
-            CharacterOpenConcernRuntime.contextForRole(characterId, root.optJSONArray("openConcerns"), now)
+            CharacterOpenConcernRuntime.contextForRole(characterId, root.optJSONArray("openConcerns"), now,
+                singleLiveProjection = true)
                 .takeIf(String::isNotBlank)?.let(::appendLine)
             CharacterOpenConcernRuntime.closureContext(root.optJSONArray("closedConcerns"), now, compact = true)
                 .takeIf(String::isNotBlank)?.let(::appendLine)

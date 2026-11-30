@@ -6,7 +6,7 @@ internal val decisionJsonEnvelopeGuide = """
     【唯一输出格式｜正式人物决定】只输出一个完整标准 JSON 对象，以 { 开始、以 } 结束。不要在对象外写分析、台词、Markdown、代码围栏或第二个对象。键名、字符串均用英文双引号；字符串内部的引号、换行、反斜杠分别转义为 \", \n, \\。数组用 []，对象用 {}，布尔值用 true/false；禁止注释、占位符、尾逗号和未闭合括号。下列示例只说明结构，不是规定人物的台词或行动。
     普通发言：{"action":"message","bubbles":[{"text":"此刻真正想说的第一句","delivery":"text"},{"text":"自然接上的另一句","delivery":"text"}],"reason":"本人理由","appraisal":{"privateIdeas":["此刻自然产生的新念头"]},"innerThought":"没有说出口的新感受或联想","innerThoughtBasis":{"focus":"本轮具体触发","change":"相较上一刻的新理解或反应"},"commitmentChanges":[],"lifeChanges":[]}
     主动沉默：{"action":"silent","reason":"本人确实选择安静的理由","appraisal":{"privateIdeas":["此刻真实的简短念头"]}}
-    正式决定的根对象必填 action、appraisal（其中 privateIdeas 为当轮本人简短想法数组）；reason 写真实简短理由。message 使用 text 字符串或 bubbles 对象数组，二者择一；tool 使用 tool 字符串和 args 对象；其他行动按其真实参数协议。steps 是对象数组；有新心声时 innerThought 是字符串、innerThoughtBasis 是对象。innerLife、onlineDecision 是对象；commitmentChanges、lifeChanges、memoryUseIds 是数组。只写本轮确实选择或新增的可选字段，场景明确要求的必填项例外。已决定的行动、回复、实际心理变化和责任不得省略。不复述整份上下文或输出说明。提交前确认 JSON 已闭合、类型正确、实际参数齐全，不输出检查过程。
+    正式决定的根对象必填 action、appraisal（其中 privateIdeas 为当轮本人简短想法数组）；reason 写真实简短理由。message 使用 text 字符串或 bubbles 对象数组，二者择一；tool 使用 tool 字符串和 args 对象；其他行动按其真实参数协议。steps 是对象数组；有新心声时 innerThought 是字符串；可选 innerThoughtBasis 为对象。innerLife、onlineDecision 是对象；commitmentChanges、lifeChanges、memoryUseIds 是数组。只写本轮确实选择或新增的可选字段，场景明确要求的必填项例外。已决定的行动、回复、实际心理变化和责任不得省略。不复述整份上下文或输出说明。提交前确认 JSON 已闭合、类型正确、实际参数齐全，不输出检查过程。
 """.trimIndent()
 
 private val conciseDecisionOutputGuide = """
