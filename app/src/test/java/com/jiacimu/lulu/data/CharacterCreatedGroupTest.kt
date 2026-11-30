@@ -129,14 +129,23 @@ class CharacterCreatedGroupTest {
             group.groupChat!!, a.characterId,
             setOf(a.characterId, b.characterId, c.characterId), notice.id)
         assertEquals(setOf(b.characterId, c.characterId), eligible.toSet())
-        assertTrue(GroupSocialOpportunity.recipients(
+        assertEquals(setOf(b.characterId, c.characterId), GroupSocialOpportunity.recipients(
             group.groupChat!!.copy(allowCharacterConversation = false),
             a.characterId, setOf(a.characterId, b.characterId, c.characterId),
-            notice.id).isEmpty())
-        assertEquals(1, GroupSocialOpportunity.recipients(
+            notice.id).toSet())
+        assertEquals(2, GroupSocialOpportunity.recipients(
             group.groupChat!!.copy(maxAutoReplies = 1),
             a.characterId, setOf(a.characterId, b.characterId, c.characterId),
             notice.id).size)
+        assertFalse(CharacterPhoneInbox.groupNotifies(context, b.characterId, group.id))
+        assertTrue(CharacterPhoneInbox.setNotifications(context, b.characterId, "group", group.id, true))
+        assertTrue(CharacterPhoneInbox.groupNotifies(context, b.characterId, group.id))
+        assertFalse(CharacterPhoneInbox.groupNotifies(context, c.characterId, group.id))
+        assertFalse(CharacterPhoneInbox.momentsNotify(context, b.characterId))
+        assertTrue(CharacterPhoneInbox.setNotifications(context, b.characterId, "moments", "", true))
+        assertTrue(CharacterPhoneInbox.momentsNotify(context, b.characterId))
+        assertFalse(CharacterPhoneInbox.momentsNotify(context, c.characterId))
+        assertTrue(runCatching { CharacterPhoneInbox.setNotifications(context, "stranger", "group", group.id, true) }.isFailure)
         SharedExperienceTimeline.deleteEvent(bSource)
         assertFalse(GroupSocialOpportunity.witnessed(b.characterId, bSource))
         // The same real group message remains visible to C; withdrawing one
