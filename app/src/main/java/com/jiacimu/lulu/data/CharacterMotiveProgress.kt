@@ -2,11 +2,12 @@ package com.jiacimu.lulu.data
 
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.Duration
 import java.time.Instant
 
 /** One read-only view of a motive plan; authoritative state remains in innerLife.motives. */
 internal object CharacterMotiveProgress {
-    private val planFields = listOf("nextStep", "waitingFor", "reviewAfter", "targetAt", "successCondition", "stopCondition", "completionKind")
+    private val planFields = listOf("nextStep", "waitingFor", "reviewAfter", "targetAt", "successCondition", "stopCondition", "completionKind", "commitmentTaskId")
     internal const val DEFAULT_ATTENTION_LEASE_SECONDS = 600L
     internal const val MAX_ATTENTION_LEASE_SECONDS = 1800L
 
@@ -104,6 +105,7 @@ internal object CharacterMotiveProgress {
                     it.isBlank() || runCatching { Instant.parse(it) }.isSuccess
                 }
                 "completionKind" -> value.takeIf { it in setOf("", "effect", "execution") }
+                "commitmentTaskId" -> value.replace(Regex("\\s+"), "").take(120)
                 // These are authored semantic conditions, not display summaries.
                 // Prefix clipping can delete a trailing refusal/exception and also
                 // conceal a later revision that changes only the end of a condition.
@@ -150,18 +152,64 @@ internal object CharacterMotiveProgress {
         return time.isNotBlank() || motive.optString("waitingFor").isBlank()
     }
 
-    fun brief(motive: JSONObject): String = buildList {
+    /** Read-only binding lookup: active session motives explicitly serving a standing commitment. */
+    fun linkedToCommitment(motives: List<JSONObject>, taskId: String): List<JSONObject> {
+        val cleanId = taskId.trim()
+        if (cleanId.isBlank()) return emptyList()
+        return motives.filter {
+            CharacterMotiveState.isActive(it) && it.optString("commitmentTaskId").trim() == cleanId
+        }
+    }
+
+    /**
+     * Pure read-only stagnation fact over already-recorded motive outcomes.
+     * Surfaces repeated same-action attempts without achieving the goal so the
+     * character can autonomously decide whether to switch strategy within
+     * authorized capabilities — never forces a tool or escalation threshold.
+     */
+    fun repeatedTacticSummary(motive: JSONObject): String {
+        if (!CharacterMotiveState.isActive(motive)) return ""
+        val outcomes = motive.optJSONArray("outcomes") ?: return ""
+        if (outcomes.length() < 2) return ""
+        val recentActions = mutableListOf<String>()
+        for (i in maxOf(0, outcomes.length() - 4) until outcomes.length()) {
+            val action = outcomes.optJSONObject(i)?.optString("action")?.trim()?.lowercase().orEmpty()
+            if (action.isNotBlank()) recentActions += action
+        }
+        val latest = recentActions.lastOrNull() ?: return ""
+        val consecutiveSame = recentActions.asReversed().takeWhile { it == latest }.size
+        val sameInWindow = recentActions.count { it == latest }
+        val repeatedCount = maxOf(consecutiveSame, sameInWindow)
+        if (repeatedCount < 2) return ""
+        return "近期已以同类方式($latest)尝试${repeatedCount}次且目标仍未证实达成（可评估换更有效且已授权的办法、调整时限或重新核实，不必原地重复）"
+    }
+
+    fun brief(motive: JSONObject, now: Instant? = null): String = buildList {
+        motive.optString("commitmentTaskId").trim().takeIf(String::isNotBlank)?.let { add("承接长期责任taskId=$it") }
         motive.optString("successCondition").trim().takeIf(String::isNotBlank)?.let { add("完成依据：$it") }
         motive.optString("stopCondition").trim().takeIf(String::isNotBlank)?.let { add("停止/暂缓条件：$it") }
         motive.optString("nextStep").trim().takeIf(String::isNotBlank)?.let { add("拟议下一步：$it") }
         motive.optString("waitingFor").trim().takeIf(String::isNotBlank)?.let { add("正在等待：$it") }
-        motive.optString("targetAt").trim().takeIf(String::isNotBlank)?.let { add("本人希望达成的时间：$it（不是完成证明）") }
+        motive.optString("targetAt").trim().takeIf(String::isNotBlank)?.let { rawTarget ->
+            val margin = now?.let { current ->
+                runCatching { Instant.parse(rawTarget) }.getOrNull()?.let { target ->
+                    val minutes = Duration.between(current, target).toMinutes()
+                    when {
+                        minutes > 0 -> "，距期望时刻还有${minutes}分钟"
+                        minutes < 0 -> "，已过期望时刻${-minutes}分钟"
+                        else -> "，正值期望时刻"
+                    }
+                }
+            }.orEmpty()
+            add("本人希望达成的时间：$rawTarget$margin（不是完成证明）")
+        }
         motive.optString("reviewAfter").trim().takeIf(String::isNotBlank)?.let { add("重新考虑时间：$it") }
         attentionInterval(motive)?.let { seconds ->
             add("本人选择的目标感知：每${seconds}秒；本段关注计划至${motive.optString("reviewUntil")}，可续、降频或停止")
         }
         motive.optString("attentionReviewAt").trim().takeIf(String::isNotBlank)?.let { add("下一次目标感知：$it") }
         motive.optString("sleepReviewAt").trim().takeIf(String::isNotBlank)?.let { add("休眠交接补查机会：$it（执行器保底，不是本人已选定的外部动作）") }
+        repeatedTacticSummary(motive).takeIf(String::isNotBlank)?.let(::add)
     }.joinToString("；")
 
     /** A recovery opportunity at the existing perception cadence, not an authored appointment. */

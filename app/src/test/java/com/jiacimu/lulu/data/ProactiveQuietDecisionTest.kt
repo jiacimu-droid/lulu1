@@ -608,6 +608,45 @@ class ProactiveQuietDecisionTest {
             com.jiacimu.lulu.semanticReplyBubbles(recovered!!.optString("text")))
     }
 
+    @Test fun commitmentAttentionDistinguishesStandingDutyFromBoundSessionGoalAndSurfacesStagnation() {
+        val now = java.time.Instant.parse("2026-11-30T16:40:00Z")
+        val task = CommitmentTask(
+            id = "duty-standing-1",
+            characterId = "role",
+            goal = "每天监督她按时休息",
+            status = CommitmentTaskStatus.WaitingForFeedback,
+            dueAt = now.minusSeconds(90 * 60L),
+            deliveryAction = "send_private_message",
+            attemptCount = 3,
+            repeat = "daily",
+            lastActionResult = "已多次发消息提醒，结果尚未核实",
+        )
+        // Without a linked concrete session motive, ActiveCommitmentAttention flags the gap and tactic stagnation.
+        val unbound = ActiveCommitmentAttention.render(
+            listOf(task), now, summaryAlreadyListed = true, activeMotives = emptyList())
+        assertTrue(unbound.contains("已以相近方式(send_private_message)尝试3次，实际效果尚未证实"))
+        assertTrue(unbound.contains("当次结果目标=尚未建立"))
+        assertTrue(unbound.contains("commitmentTaskId=duty-standing-1"))
+        assertTrue(unbound.contains("策略停滞提示"))
+        assertFalse(unbound.contains("强制锁机"))
+
+        // With a linked concrete session motive, it renders the bound session goal & deadline margin.
+        val linkedMotive = org.json.JSONObject()
+            .put("id", "m-session-1")
+            .put("status", "active")
+            .put("aim", "今晚01:00前促成并核实休息")
+            .put("why", "把长期义务落到今晚具体目标")
+            .put("commitmentTaskId", "duty-standing-1")
+            .put("targetAt", now.plusSeconds(20 * 60L).toString())
+            .put("successCondition", "真实确认已准备入睡")
+        val bound = ActiveCommitmentAttention.render(
+            listOf(task.copy(attemptCount = 1)), now, summaryAlreadyListed = true, activeMotives = listOf(linkedMotive))
+        assertTrue(bound.contains("已落到当次结果目标 motiveId=m-session-1"))
+        assertTrue(bound.contains("距期望时刻还有20分钟"))
+        assertFalse(bound.contains("当次结果目标=尚未建立"))
+        assertFalse(bound.contains("策略停滞提示"))
+    }
+
     private fun parse(raw: String): Any? {
         val method = ProactivePerceptionRuntime::class.java.declaredMethods.first {
             it.name == "parseDecision" && it.parameterCount == 2

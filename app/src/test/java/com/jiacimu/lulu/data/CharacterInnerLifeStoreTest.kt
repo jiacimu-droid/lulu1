@@ -1114,4 +1114,50 @@ class CharacterInnerLifeStoreTest {
         CharacterInnerLifeStore.clear(roleB)
     }
 
+    @Test fun sessionGoalLinksToStandingCommitmentAndSurfacesRepeatedTacticStagnation() {
+        val context = RuntimeEnvironment.getApplication() as Context
+        CharacterInnerLifeStore.initialize(context)
+        val role = "motive-commitment-link-a"
+        val other = "motive-commitment-link-b"
+        CharacterInnerLifeStore.clear(role)
+        CharacterInnerLifeStore.clear(other)
+        val now = Instant.parse("2026-11-30T16:30:00Z")
+        val targetAt = now.plusSeconds(30 * 60L)
+        CharacterInnerLifeStore.observe(
+            role, "link-ev-1", "今晚推进具体结果目标",
+            JSONObject().put("motives", JSONArray().put(JSONObject()
+                .put("op", "start")
+                .put("aim", "今晚01:00前促成并核实她真正去休息")
+                .put("why", "已有长期督促约定，不能只停留在反复嘴上提醒")
+                .put("commitmentTaskId", "duty-sleep-1")
+                .put("targetAt", targetAt.toString())
+                .put("successCondition", "获得本人确认或可靠休眠线索"))),
+            setOf("user"), now,
+        )
+        val stored = CharacterInnerLifeStore.snapshot(role).optJSONArray("motives")!!.getJSONObject(0)
+        assertEquals("duty-sleep-1", stored.optString("commitmentTaskId"))
+        val briefBefore = CharacterMotiveProgress.brief(stored, now)
+        assertTrue(briefBefore.contains("承接长期责任taskId=duty-sleep-1"))
+        assertTrue(briefBefore.contains("距期望时刻还有30分钟"))
+        assertFalse(briefBefore.contains("近期已以同类方式"))
+
+        // Two repeated attempts with the same action surface factual stagnation without forcing a tool.
+        stored.put("outcomes", JSONArray()
+            .put(JSONObject().put("id", "r1").put("action", "message").put("success", true).put("summary", "第一次温和提醒"))
+            .put(JSONObject().put("id", "r2").put("action", "message").put("success", true).put("summary", "第二次温和提醒")))
+        val briefAfter = CharacterMotiveProgress.brief(stored, now.plusSeconds(45 * 60L))
+        assertTrue(briefAfter.contains("已过期望时刻15分钟"))
+        assertTrue(briefAfter.contains("近期已以同类方式(message)尝试2次"))
+        assertFalse(briefAfter.contains("必须锁机"))
+        assertEquals(1, CharacterMotiveProgress.linkedToCommitment(listOf(stored), "duty-sleep-1").size)
+        assertEquals(0, CharacterMotiveProgress.linkedToCommitment(listOf(stored), "other-duty").size)
+        // Role isolation check.
+        assertFalse(CharacterInnerLifeStore.compactContext(other, now).contains("duty-sleep-1"))
+        // Source deletion clears plan fields including commitmentTaskId.
+        assertTrue(CharacterMotiveProgress.invalidatePlanIfSourceDeleted(stored, "link-ev-1"))
+        assertFalse(stored.has("commitmentTaskId"))
+        CharacterInnerLifeStore.clear(role)
+        CharacterInnerLifeStore.clear(other)
+    }
+
 }

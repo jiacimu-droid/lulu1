@@ -2268,7 +2268,7 @@ object CharacterInnerLifeStore {
                 }
                 focused.forEach { m ->
                     append("- id=${m.optString("id")}；状态=${m.optString("status")}；目标=${m.optString("aim").take(170)}；缘由=${m.optString("why").take(120)}")
-                    CharacterMotiveProgress.brief(m).takeIf(String::isNotBlank)?.let { append("；$it") }
+                    CharacterMotiveProgress.brief(m, now).takeIf(String::isNotBlank)?.let { append("；$it") }
                     val outcomes = m.optJSONArray("outcomes")
                     if (outcomes != null && outcomes.length() > 0) {
                         val last = outcomes.optJSONObject(outcomes.length() - 1)
@@ -2313,8 +2313,7 @@ object CharacterInnerLifeStore {
                 excludedTexts = recentThoughts.mapTo(hashSetOf()) { it.optString("thought").trim() })
             renderCueTriggeredThoughts(cueHits).takeIf(String::isNotBlank)?.let(::appendLine)
             if (recentThoughts.isNotEmpty()) {
-                appendLine("【还没说出口的琢磨事｜没有时间限制：只要心里还没解决，不论多久以前都可以拿出来聊；自己找话题时先从这里挑一个最想说的，不要现编无关新话题，也不要把清单原样念出来；已经解决、已经放下或已经演变成别的想法的不会出现在这里；标注了上次说过的，自己判断要不要再提；若某个琢磨事已经想通、放下或演变成别的想法，可在本轮内心记录的 thoughtUpdates 里按原话标注（resolve/discard/spoken/evolve，evolve 可带 newThought），标注后它不再出现在这里；回答用户问题时不用硬找话题】")
-                appendLine("【想法要拆开、要落地】一个比较大的心愿（比如想把对方哄好）不要只留一条笼统的琢磨事：先按不同的原因拆成几条小的琢磨事，每条写清楚针对哪个原因、打算用什么办法；再往下想一步，每条小想法对应一件现在就能做的事（比如道歉、查资料、说一句、做一件小事），或者一件需要约到以后做的事（须本轮明确选择并走已有日程/约定执行器、拿到真实回执才算数）；办法先排自己能做的事，不要把‘让对方自己讲’当成办法，把责任推回给对方；想了但还没做的继续留着，不自动变成待办。")
+                appendLine("【轻留念｜还没说出口的琢磨事（没有时间限制，不设闹钟，也不自动成目标）】自己找话题时可从中挑一件聊，勿原样念清单；标注了上次说过的自行判断是否再提。想通、放下或转变时在 thoughtUpdates 按原话标 resolve/discard/spoken/evolve（evolve 可带 newThought）；真要推向具体结果再立 innerLife.motives 并选真实动作/日程，以真实回执为准。")
                 recentThoughts.forEach { item ->
                     val parsedAt = runCatching { Instant.parse(item.optString("at")) }.getOrNull()
                     val ageText = parsedAt?.let { at ->
@@ -2370,7 +2369,7 @@ object CharacterInnerLifeStore {
             // No new model call, no new store, no hard rule; unpicked items stay in
             // mind and do not become todos or schedules by themselves.
             if (active.isNotEmpty() || (root.optJSONArray("openConcerns")?.length() ?: 0) > 0 || recentThoughts.isNotEmpty()) {
-                appendLine("【自我整理｜只用本轮已递内容，不要现编】闲聊、对方让自己找话题时，可从本轮已递的在意事项、仍在挂心的事、还没说出口的琢磨事里自己挑一件还悬着的，问一句、推进一步或先在心里理清；没挑中的继续留在心里，不自动变成待办或日程；回答具体问题时不用硬整理；未来安排须本轮明确选择并走已有执行器、拿到真实回执才算数，不要在聊天里口头承诺当作已安排。")
+                appendLine("【自我整理｜只用本轮已递内容】闲聊或自选话题时，可从本轮已递目标、挂心与轻留念里挑一件推进一步或理清；没挑中的继续留存，不自动变成待办或日程；真正落地与排期以已有执行器的真实回执为准。")
             }
         }.trim()
     }
@@ -2384,7 +2383,7 @@ object CharacterInnerLifeStore {
             append("· 持续动机 id=${motive.optString("id")}；状态=${motive.optString("status")}" +
                 "；优先级=${motive.optInt("priority")}；目标=${motive.optString("aim")}" +
                 "；缘由=${motive.optString("why")}")
-            for (field in listOf("successCondition", "stopCondition", "completionKind", "targetAt",
+            for (field in listOf("commitmentTaskId", "successCondition", "stopCondition", "completionKind", "targetAt",
                 "waitingFor", "nextStep", "lastAttemptOutcome", "reviewAfter")) {
                 motive.optString(field).takeIf(String::isNotBlank)?.let { value ->
                     append("；$field=$value")
@@ -2435,7 +2434,7 @@ object CharacterInnerLifeStore {
             for (m in (visibleMotives + paused)
                 .distinctBy { it.optString("id") }.take(6)) {
                 appendLine("· 动机 id=${m.optString("id")}；${m.optString("status")}；优先级${m.optInt("priority")}；目标${m.optString("aim")}；缘由${m.optString("why")}")
-                CharacterMotiveProgress.brief(m).takeIf(String::isNotBlank)
+                CharacterMotiveProgress.brief(m, now).takeIf(String::isNotBlank)
                     ?.let { appendLine("  $it（仅是本人可调整的计划，不是自动执行命令）") }
                 if (m.optString("lastAttemptOutcome") == "needs_review")
                     appendLine("  此愿望上次行动没做成：应按真实失败原因决定复试、暂停、求助或放弃，不得装成已经成功。")
@@ -2498,8 +2497,7 @@ object CharacterInnerLifeStore {
                 excludedTexts = recentThoughts.mapTo(hashSetOf()) { it.optString("thought").trim() })
             renderCueTriggeredThoughts(cueHits).takeIf(String::isNotBlank)?.let(::appendLine)
             if (recentThoughts.isNotEmpty()) {
-                appendLine("【仍可能相互拉扯的多个念头｜主观设想，不是已执行的行动；没有时间限制：只要还没解决，不论多久以前都可以聊；自己找话题时先从这里挑一个最想说的，不要现编无关新话题，也不要把清单原样念出来；已经解决、放下或演变成别的想法的不会出现在这里；标注了上次说过的，自己判断要不要再提；若某个念头已经想通、放下或演变成别的想法，可在本轮内心记录的 thoughtUpdates 里按原话标注（resolve/discard/spoken/evolve，evolve 可带 newThought），标注后它不再出现在这里】")
-                appendLine("【想法要拆开、要落地】一个比较大的心愿（比如想把对方哄好）不要只留一条笼统的琢磨事：先按不同的原因拆成几条小的琢磨事，每条写清楚针对哪个原因、打算用什么办法；再往下想一步，每条小想法对应一件现在就能做的事（比如道歉、查资料、说一句、做一件小事），或者一件需要约到以后做的事（须本轮明确选择并走已有日程/约定执行器、拿到真实回执才算数）；办法先排自己能做的事，不要把‘让对方自己讲’当成办法，把责任推回给对方；想了但还没做的继续留着，不自动变成待办。")
+                appendLine("【轻留念｜仍悬着或相互拉扯的多个念头（没有时间限制，主观设想而非已执行行动）】可自由挑一件提起或继续沉淀，勿原样念清单；想通、放下或演变在 thoughtUpdates 按原话标 resolve/discard/spoken/evolve（evolve 可带 newThought）；真要推向具体结果时再落到 innerLife.motives 与真实工具，以真实回执为准。")
                 recentThoughts.forEach { item ->
                     val parsedAt = runCatching { Instant.parse(item.optString("at")) }.getOrNull()
                     val ageText = parsedAt?.let { at ->
@@ -2575,7 +2573,7 @@ object CharacterInnerLifeStore {
                 .takeIf(String::isNotBlank)?.let(::appendLine)
             // Self-organize batch 2 (revised), prompt only: same rule as compact.
             if (active.isNotEmpty() || (root.optJSONArray("openConcerns")?.length() ?: 0) > 0 || recentThoughts.isNotEmpty()) {
-                appendLine("【自我整理｜只用本轮已递内容，不要现编】闲聊、对方让自己找话题时，可从本轮已递的在意事项、仍在挂心的事、还没说出口的琢磨事里自己挑一件还悬着的，问一句、推进一步或先在心里理清；没挑中的继续留在心里，不自动变成待办或日程；回答具体问题时不用硬整理；未来安排须本轮明确选择并走已有执行器、拿到真实回执才算数，不要在聊天里口头承诺当作已安排。")
+                appendLine("【自我整理｜只用本轮已递内容】闲聊或自选话题时，可从本轮已递目标、挂心与轻留念里挑一件推进一步或理清；没挑中的继续留存，不自动变成待办或日程；真正落地与排期以已有执行器的真实回执为准。")
             }
             appendLine("愿望可以并存、冲突和暂停。选择前考虑性格、时间、用户边界与执行能力；只从工具回执确认成功，失败后可反省并改法。")
         }.trim()

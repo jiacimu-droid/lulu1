@@ -297,6 +297,8 @@ private fun renderActiveCommitmentTasks(characterId: String): String {
         }
         appendLine("以下是当前全部未完成责任，直接来自任务 Store，不依赖语义召回或生活记录条目数量：")
         val observationAt = Instant.now()
+        val activeMotives = CharacterMotiveState.active(
+            CharacterInnerLifeStore.snapshot(characterId).optJSONArray("motives"))
         // This is the responsibility contract used for decisions, not a UI preview.
         // Late conditions and failed outcomes must survive the same protected
         // task context in full and compact model requests.
@@ -309,6 +311,17 @@ private fun renderActiveCommitmentTasks(characterId: String): String {
             if (task.attemptCount > 0) append("；attempts=${task.attemptCount}")
             if (task.completionCondition.isNotBlank()) append("；完成条件=${task.completionCondition}")
             append("；核验方式=${task.verificationMode}")
+            val linked = CharacterMotiveProgress.linkedToCommitment(activeMotives, task.id)
+            if (linked.isNotEmpty()) {
+                val first = linked.first()
+                append("；已落当次目标motiveId=${first.optString("id")}")
+                first.optString("targetAt").trim().takeIf(String::isNotBlank)?.let { append("(targetAt=$it)") }
+            } else if (task.status != CommitmentTaskStatus.Running) {
+                append("；当次结果目标=未立（若本次真要促成结果而非仅停在抽象义务，可在innerLife.motives.start填commitmentTaskId=${task.id}与targetAt/successCondition）")
+            }
+            if (task.attemptCount >= 2 && task.status != CommitmentTaskStatus.Completed) {
+                append("；策略提示=已以相近方式尝试${task.attemptCount}次仍未证实结果，可在已获授权能力内自主换办法而非原地重复")
+            }
             task.recentDailyOutcomeContext(observationAt)?.let { old ->
                 append("；上一轮原定时刻=${old.dueAt}；上一轮状态=${old.status}；上一轮真实回执=${old.result}；上一轮复查=${old.reviewAt ?: "未登记"}")
                 append(if (old.status == "Completed") "；上一轮仅验证动作送达，不证明实际生活效果"

@@ -23,7 +23,7 @@ internal object CharacterUnfinishedActionContext {
         val cues = mutableListOf<Cue>()
         CharacterMotiveState.active(mind.optJSONArray("motives")).forEach { m ->
             cues += Cue("持续目标", m.optString("id"), m.optString("aim"),
-                "motiveId=${m.optString("id")}；${CharacterMotiveProgress.brief(m)}；" +
+                "motiveId=${m.optString("id")}；${CharacterMotiveProgress.brief(m, now)}；" +
                     "最近尝试=${m.optString("lastAttemptOutcome")}；尚未证明目标完成",
                 at(m, "updatedAt", "createdAt"),
                 attentionPriority = (if (CharacterMotiveReview.from(m)?.dueAt?.isAfter(now) == false)
