@@ -83,6 +83,11 @@ internal object WorkshopHtmlWorks {
         return output.toString()
     }
 
+    internal fun document(html: String): String {
+        val safe = sanitize(html)
+        return """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'"><style>body{margin:0;padding:18px;overflow-wrap:anywhere;font-family:system-ui,sans-serif;color:#292929;background:#fff}*{box-sizing:border-box}table{max-width:100%;border-collapse:collapse}pre{white-space:pre-wrap}</style></head><body>$safe</body></html>"""
+    }
+
     const val guide = "HTML作品（静态离线贺卡、信件、诗集、设计稿）：self_workshop(op=work_create,title,html)；html为合法XHTML片段，例如 <article><h1>标题</h1><p style=\"color:#655080\">正文</p></article>，闭合所有标签，br/hr用自闭合，最多16000字；仅常用文字/布局标签、有限行内CSS，不支持脚本、链接、外部图片、表单或宿主访问。work_list(offset可选)分页列本人作品，work_read(id,offset可选)分页读原稿，按nextOffset继续，work_revise(id,expectedVersion,title,html)修订草稿，work_publish(id,expectedVersion)把当前版本正式赠送至用户可见作品集；work_create 或 work_revise 可显式传 publish=true 同时赠送，返回 chatCard，work_unpublish(id)撤下赠送，work_retire(id)归档；赠送成功后可用原 send_private_message 的 text 原样发送回执 chatCard（独立文字气泡），用户点击可预览，也可在更多→作品集查看，不把保存草稿称为已赠送。"
 
     private fun rows(root: JSONObject): List<JSONObject> {
@@ -127,7 +132,7 @@ internal object WorkshopHtmlWorks {
             val draft = target.getJSONObject("draft")
             return ok("").put("id",target.optString("id")).put("title",draft.optString("title"))
                 .put("version",draft.optInt("version")).put("publishedVersion",target.optJSONObject("published")?.optInt("version") ?: 0)
-                .apply { target.optJSONObject("published")?.let { pub ->
+                .apply { target.optJSONObject("published")?.takeIf { it.optInt("version") == draft.optInt("version") }?.let { pub ->
                     put("chatCard","[作品|${target.optString("id")}|${pub.optInt("version")}]")
                 } }
         }
