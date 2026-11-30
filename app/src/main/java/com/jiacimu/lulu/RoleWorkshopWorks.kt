@@ -74,6 +74,7 @@ internal fun RoleWorkshopWorks(roleId: String, publishedOnly: Boolean, modifier:
         WorkshopHtmlWorks.visible(CharacterLifeStore.state(roleId), publishedOnly)
     }
     var openId by rememberSaveable(roleId, publishedOnly) { mutableStateOf("") }
+    var reviewOpen by rememberSaveable(roleId, publishedOnly) { mutableStateOf(false) }
     var removeId by rememberSaveable(roleId, publishedOnly) { mutableStateOf("") }
     var error by remember(roleId) { mutableStateOf("") }
     val scope = rememberCoroutineScope()
@@ -94,6 +95,10 @@ internal fun RoleWorkshopWorks(roleId: String, publishedOnly: Boolean, modifier:
     val focused = works.firstOrNull { it.optString("id") == openId }
     val removing = works.firstOrNull { it.optString("id") == removeId }
     BackHandler(enabled = focused != null) { openId = "" }
+    if (reviewOpen && !publishedOnly) {
+        RoleWorkshopReview(roleId, onBack = { reviewOpen = false }, modifier = modifier)
+        return
+    }
     if (focused != null) {
         Column(modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 10.dp)) {
             TextButton(onClick = { openId = "" }) { Text("全部作品") }
@@ -120,6 +125,7 @@ internal fun RoleWorkshopWorks(roleId: String, publishedOnly: Boolean, modifier:
             item {
                 RolePhoneHeading(if (publishedOnly) "送给我的作品" else "创造工坊",
                     "${works.size} 件${if (publishedOnly) "已赠送作品" else "角色创作"} · 离线安全预览")
+                if (!publishedOnly) TextButton(onClick = { reviewOpen = true }) { Text("工具与经验 · 来源核查") }
             }
             if (works.isEmpty()) item {
                 RolePhoneEmpty(Icons.Outlined.Description, "还没有作品",
