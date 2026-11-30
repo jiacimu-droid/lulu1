@@ -876,9 +876,8 @@ object ProactivePerceptionScheduler {
         val event = SharedExperienceTimeline.eventsByIds(characterId, listOf(evidenceId))
             .firstOrNull() ?: return
         if (!SearchReceiptFeedback.completedEvidence(event)) return
-        // The latest finished receipt may already be understood while an
-        // earlier, coalesced search is still awaiting a causal decision.
-        // Use the original timeline to find the oldest unfinished result.
+        // Prioritize the exact new result, then fall back to any remaining
+        // recent receipt if that result has already been understood.
         val earliestPending = pendingToolResult(app, characterId, evidenceId) ?: return
         val store = app.getSharedPreferences("lulu_search_result_reperception_v1", Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
@@ -896,6 +895,7 @@ object ProactivePerceptionScheduler {
         val request = OneTimeWorkRequestBuilder<ProactivePerceptionWorker>()
             .setInitialDelay(if (overflow) (eligibleAt - now).coerceAtLeast(100L) else 1_000L,
                 TimeUnit.MILLISECONDS)
+            .setBackoffCriteria(BackoffPolicy.LINEAR, 10_000L, TimeUnit.MILLISECONDS)
             .setConstraints(Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.CONNECTED).build())
             .setInputData(Data.Builder()
