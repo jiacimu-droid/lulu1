@@ -71,6 +71,16 @@ class SelfWorkshopTest {
         assertFalse(SelfWorkshop.matchConditions("all",listOf(a,a),emptyList(),listOf(a)))
     }
 
+    @Test fun oldConditionsAloneCannotTriggerCrossFrameAdvice() {
+        val a = SelfWorkshop.ReceiptCondition("capture_screen","","succeeded")
+        val b = SelfWorkshop.ReceiptCondition("web_search","","succeeded")
+        val inhibit = SelfWorkshop.ReceiptCondition("capture_screen","","failed")
+        assertTrue(SelfWorkshop.windowMatches("sequence",listOf(a,b),emptyList(),listOf(b),listOf(a,b)))
+        assertFalse(SelfWorkshop.windowMatches("sequence",listOf(a,b),emptyList(),emptyList(),listOf(a,b)))
+        assertFalse(SelfWorkshop.windowMatches("sequence",listOf(a,b),emptyList(),listOf(b),listOf(b,a)))
+        assertFalse(SelfWorkshop.windowMatches("all",listOf(a,b),listOf(inhibit),listOf(b),listOf(a,b,inhibit)))
+    }
+
     @Test fun contextualHintDoesNotResurrectDeletedMemory() {
         val now = Instant.parse("2026-11-30T00:00:00Z")
         val memory = MemoryEntry("a", "role", "old experience", MemoryKind.Timeline,
