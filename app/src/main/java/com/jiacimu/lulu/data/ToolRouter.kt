@@ -501,7 +501,7 @@ object ToolRouter {
                         LuluDeviceToolBridge.executeRegistered(context, characterId, name, args, requestId)
                     } else CompanionActionRuntime.execute(context, characterId, name, args,
                         selfInitiatedLifeTurn = autonomousLifeTurn && !userRequested,
-                        requestPeerReview = verifiedCause?.source != "resident-social-decision").asJson()
+                        requestPeerReview = !groupNoticeFollowUp && verifiedCause?.source != "resident-social-decision").asJson()
                 }.getOrElse { failure(it.message.orEmpty()) }
                 val parsed = runCatching { JSONObject(result) }.getOrElse {
                     JSONObject().put("success", false).put("error", result.take(400))
