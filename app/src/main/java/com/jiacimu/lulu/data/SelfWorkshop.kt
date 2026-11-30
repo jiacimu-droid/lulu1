@@ -335,6 +335,12 @@ internal object SelfWorkshop {
         return result
     }
 
+    /** An explicit bounded cross-frame window supplements the current observed receipts.
+     * History can support a cue but cannot trigger one alone. */
+    internal fun windowMatches(mode: String, required: List<ReceiptCondition>, inhibitors: List<ReceiptCondition>,
+        current: List<ReceiptCondition>, orderedHistoryAndCurrent: List<ReceiptCondition>): Boolean =
+        current.any { it in required } && matchConditions(mode,required,inhibitors,orderedHistoryAndCurrent)
+
     /** Project experience against the receipts in this decision's perception frame. */
     internal fun cueContext(role: String, root: JSONObject, observed: List<SharedTimelineEvent>): String {
         val rules = rows(arr(root, "workshopRules")).filterNot { it.optBoolean("retired") }
@@ -346,6 +352,16 @@ internal object SelfWorkshop {
             liveReceipt(current)?.let { current to it }
         }
         if (events.isEmpty()) return ""
+        val maxWindow = rules.maxOf { it.optInt("windowHours").coerceIn(0,24) }
+        val newest = events.maxOf { it.first.occurredAt }
+        val recent by lazy {
+            if (maxWindow == 0) emptyList() else SharedExperienceTimeline.eventsInRange(role,
+                newest.minusSeconds(maxWindow * 3600L),newest.plusMillis(1))
+                .asSequence().filter { it.source == "tool-router" && it.evidenceKind == EventEvidenceKind.ToolResult }
+                .sortedByDescending { it.occurredAt }.take(160).mapNotNull { event ->
+                    liveReceipt(event)?.let { event to it }
+                }.toList()
+        }
         val cues = rules.asReversed().asSequence().mapNotNull { rule ->
             val source = CharacterActionEvidence.resolve(role, rule.optString("source")) ?: return@mapNotNull null
             if (source.revision != rule.optLong("revision")) return@mapNotNull null
@@ -360,12 +376,19 @@ internal object SelfWorkshop {
             val current = events.filter { (event, _) -> event.id !in sourceIds && event.occurredAt.isAfter(created) }
                 .distinctBy { it.first.id }.sortedBy { it.first.occurredAt }
             val mode = rule.optString("mode","all")
+            val hours = rule.optInt("windowHours").coerceIn(0,24)
+            val anchor = current.lastOrNull { condition(it.second) in required }?.first ?: return@mapNotNull null
+            val combined = if (hours == 0) current else (recent + current).filter { (event, _) ->
+                event.id !in sourceIds && event.occurredAt.isAfter(created) &&
+                    !event.occurredAt.isBefore(anchor.occurredAt.minusSeconds(hours * 3600L)) &&
+                    !event.occurredAt.isAfter(newest)
+            }.distinctBy { it.first.id }.sortedBy { it.first.occurredAt }
             // A tie cannot establish a strict chronological sequence.
-            if (mode == "sequence" && current.filter { condition(it.second) in required }
+            if (mode == "sequence" && combined.filter { condition(it.second) in required }
                     .groupBy { it.first.occurredAt }.any { it.value.size > 1 }) return@mapNotNull null
-            if (!matchConditions(mode,required,inhibitors,current.map { condition(it.second) })) return@mapNotNull null
-            val matched = current.filter { condition(it.second) in required }
-            val event = matched.lastOrNull()?.first ?: return@mapNotNull null
+            if (!windowMatches(mode,required,inhibitors,current.map { condition(it.second) },combined.map { condition(it.second) })) return@mapNotNull null
+            val matched = combined.filter { condition(it.second) in required }
+            val event = anchor
             val linked = rule.optString("learningEvidenceId").ifBlank {
                 source.id.takeIf { CharacterLearningLedger.hasStoredCircuitInsight(role,it) }.orEmpty()
             }
@@ -554,6 +577,9 @@ internal object SelfWorkshop {
                         it.optString("learningEvidenceId").isBlank() && it.optString("advice")==advice) }) { "已有相同经验规则" }
                 val mode = args.optString("mode","all")
                 require(mode in setOf("all","any","sequence")) { "未知组合条件" }
+                val window = args.optInt("windowHours",0)
+                require(window in 0..24 && (!args.has("windowHours") || args.opt("windowHours") is Number &&
+                    args.optDouble("windowHours") == window.toDouble())) { "组合窗口须为0至24整小时，0为当前感知" }
                 val conditions = makeConditionRefs(role,args.optJSONArray("conditionEvidenceIds"))
                 val inhibitors = makeConditionRefs(role,args.optJSONArray("inhibitEvidenceIds"))
                 require(rows(conditions).none { it.optString("source")==source.id }) { "主回执不可重复作为附加条件" }
@@ -585,7 +611,7 @@ internal object SelfWorkshop {
                     .put("source",source.id).put("revision",source.revision)
                     .put("tool",receipt.tool).put("status",receipt.status)
                     .put("operation", receipt.operation)
-                    .put("mode",mode).put("conditions",conditions).put("inhibitors",inhibitors)
+                    .put("mode",mode).put("windowHours",window).put("conditions",conditions).put("inhibitors",inhibitors)
                     .put("learningEvidenceId",canonicalId).put("createdAt",Instant.now().toString())
                 if (revises != null) {
                     revises.put("retired", true)
@@ -593,7 +619,7 @@ internal object SelfWorkshop {
                 }
                 rules.put(rule)
                 root.put("workshopRules",rules)
-                return ok("已保存经验提醒：未来当前感知中的真实回执满足组合条件且无抑制时，才作为判断参考")
+                return ok("已保存经验提醒：新感知实际回执触发，按本人选择的有界窗口核实组合和抑制条件，仅供判断参考")
                     .put("id",rule.getString("id")).put("learningEvidenceId",canonicalId) to true
             }
             "rule_retire" -> {
