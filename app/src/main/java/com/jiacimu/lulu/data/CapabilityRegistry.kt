@@ -41,7 +41,7 @@ object CapabilityRegistry {
         Capability("cloud_task", "cloud", "cloud", "persistent task id; file success comes later", false),
     )
     val application = listOf("send_private_message", "send_group_message", "create_group_chat", "send_private_sticker", "send_group_sticker", "send_game_invite", "play_solo_game", "invite_duel_game", "respond_duel_invite",
-        "publish_moment", "set_phone_moments_cover", "like_moment", "comment_moment", "send_friend_request", "respond_friend_request", "send_character_message", "write_journal", "read_self_todo", "read_self_preface", "write_desktop_widget_note", "decorate_desktop_widget", "start_study_watch", "stop_study_watch", "strict_supervision", "verify_commitment", "schedule_commitment_review", "retire_development_record", "plan_personal_activity", "reschedule_personal_activity", "cancel_personal_activity", "go_offline", "start_call", "read_book", "send_world_invite", "digital_world_action", "set_user_remark", "set_self_nickname", "favorite_user_message", "learn_topic", "self_workshop", "gig_work", "web_search", "image_search", "save_photo", "set_self_avatar", "inspect_profile_avatars", "write_phone_memo", "share_xiaohongshu")
+        "publish_moment", "set_phone_moments_cover", "set_social_notifications", "like_moment", "comment_moment", "send_friend_request", "respond_friend_request", "send_character_message", "write_journal", "read_self_todo", "read_self_preface", "write_desktop_widget_note", "decorate_desktop_widget", "start_study_watch", "stop_study_watch", "strict_supervision", "verify_commitment", "schedule_commitment_review", "retire_development_record", "plan_personal_activity", "reschedule_personal_activity", "cancel_personal_activity", "go_offline", "start_call", "read_book", "send_world_invite", "digital_world_action", "set_user_remark", "set_self_nickname", "favorite_user_message", "learn_topic", "self_workshop", "gig_work", "web_search", "image_search", "save_photo", "set_self_avatar", "inspect_profile_avatars", "write_phone_memo", "share_xiaohongshu")
         .map { Capability(it, if (it == "digital_world_action") "world" else "app", "existing_app_policy", "existing executor persisted result", it in setOf("read_self_todo", "read_self_preface"), retired = it == "write_journal") }
     val external = listOf(
         Capability(com.jiacimu.lulu.ai.JevDirections.TOOL, "analysis", "jev", "native TypeSafe response, named probabilities and actual usage; no action chosen", false),
@@ -79,6 +79,7 @@ object CapabilityRegistry {
         "publish_moment" to "朋友圈 publish_moment(text:本人选择的公开内容)",
         "like_moment" to "点赞 like_moment(postId)",
         "comment_moment" to "评论 comment_moment(postId,text,replyToCommentId:可选)",
+        "set_social_notifications" to "调整本人社交通知 set_social_notifications(scope=group|moments,groupId=群ID,enabled=true|false)",
         "set_phone_moments_cover" to "换朋友圈封面 set_phone_moments_cover(preset或postId)",
         "send_character_message" to "找好友私聊 send_character_message(targetCharacterId,bubbles或text)",
         "send_group_message" to "群聊发言 send_group_message(groupId,text)",
@@ -174,7 +175,7 @@ object CapabilityRegistry {
                 "send_group_message", "create_group_chat", "send_friend_request",
                 "respond_friend_request", "start_call", "send_private_sticker", "send_group_sticker"),
             "朋友圈与社交" to listOf("publish_moment", "like_moment", "comment_moment",
-                "set_phone_moments_cover", "set_user_remark", "set_self_nickname",
+                "set_phone_moments_cover", "set_social_notifications", "set_user_remark", "set_self_nickname",
                 "set_self_avatar", "inspect_profile_avatars"),
             "数字世界与朋友见面" to listOf("digital_world_action", "send_world_invite"),
             "真实联网与手机操作" to listOf("web_search", "image_search", "background_phone",
@@ -289,7 +290,7 @@ object CapabilityRegistry {
     fun allows(context: Context, characterId: String, capability: Capability, userRequested: Boolean): Boolean {
         if (capability.retired) return false
         if (characterId.startsWith("resident:")) {
-            return capability.name in setOf("digital_world_action", "publish_moment", "set_phone_moments_cover", "like_moment", "comment_moment", "send_friend_request", "respond_friend_request",
+            return capability.name in setOf("digital_world_action", "publish_moment", "set_phone_moments_cover", "set_social_notifications", "like_moment", "comment_moment", "send_friend_request", "respond_friend_request",
                 "send_private_message", "send_group_message", "create_group_chat", "send_character_message",
                 "write_phone_memo", "write_desktop_widget_note", "decorate_desktop_widget", "play_solo_game", "invite_duel_game", "respond_duel_invite", "go_offline", "plan_personal_activity", "reschedule_personal_activity", "cancel_personal_activity")
         }

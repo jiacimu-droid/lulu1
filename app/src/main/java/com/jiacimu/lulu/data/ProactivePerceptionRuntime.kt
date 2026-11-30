@@ -616,6 +616,7 @@ object ProactivePerceptionRuntime {
                         ).isNotEmpty()
                     val effectiveTrigger = when {
                         onlineExpiryAtMillis > 0L || strictReviewSessionId.isNotBlank() || motiveReviewId.isNotBlank() -> trigger
+                        explicitUserWake || trigger == GroupSocialOpportunity.WAKE_TRIGGER || trigger == "朋友圈新动态提醒" -> trigger
                         trigger.contains("挂心") || trigger.contains("承诺") -> trigger
                         pendingConcern -> "挂心/承诺待回看"
                         else -> trigger
@@ -1220,6 +1221,7 @@ object ProactivePerceptionRuntime {
                     lifeAttention.takeIf(String::isNotBlank)?.let(::appendLine)
                 else appendLine("本轮只展开自然浮现的事项，不需要逐项检查、解释暂不行动或向用户汇报私人清单；真实新消息、承诺及回执仍优先。")
                 appendLine("【你自己的数字手机 · 不是用户的Android设备】")
+                appendLine(CharacterPhoneInbox.notificationContext(appContext, characterId))
                 appendLine(CharacterPhoneInbox.modelContext(characterId, phoneUnread))
                 appendLine(CharacterPhoneInbox.requestContext(characterId))
                 if (peerMailThread.isNotBlank()) appendLine(peerMailThread)
@@ -2757,7 +2759,7 @@ object ProactivePerceptionRuntime {
                 connection = connection,
                 turnTraceId = turnTraceId,
                 groupNoticeFollowUp = trigger == GroupSocialOpportunity.WAKE_TRIGGER ||
-                    trigger == com.jiacimu.lulu.GroupChatRoundCoordinator.OWNER_TRIGGER,
+                    trigger == com.jiacimu.lulu.GroupChatRoundCoordinator.OWNER_TRIGGER || trigger == "朋友圈新动态提醒",
                     )
                 }
             }
