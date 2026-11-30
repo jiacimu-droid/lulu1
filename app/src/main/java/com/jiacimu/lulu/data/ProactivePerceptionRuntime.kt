@@ -1079,7 +1079,8 @@ object ProactivePerceptionRuntime {
             hasCommitment = CommitmentTaskStore.active(characterId).isNotEmpty(),
             now = now,
         )
-        val observedWorld = CharacterPerceptionContext.pending(appContext, characterId, now)
+        val observedWorld = CharacterPerceptionContext.pending(appContext, characterId, now,
+            requiredEvidenceId = requiredInteractionEvidenceId)
         val toolMethodsOffered = CharacterExperienceLearning.pendingMethods(appContext, characterId, now)
         var focusedChoices = unfinishedChoices
         var decisionAttention: Set<String>? = null
