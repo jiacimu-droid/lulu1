@@ -17,6 +17,15 @@ internal object CharacterMotiveDrive {
 
     const val guidance = "若本人确有跨轮目标，可在原 innerLife.motives 的 start/revise 中选填 driveKind=create|give|collect|achieve|express（创作、赠予、收藏、成就、表达），以及自己此刻的 driveStrength=0..100；不确定则省略数值，不必给每个目标分类或新建目标。回执改变愿望时沿原ID revise；实际完成/暂停/放下沿原协议，不因工具成功自动判定满足。"
 
+    fun missingLabels(readings: List<DriveReading>): String = kinds.values
+        .filter { kind -> readings.none { it.kind == kind } }.joinToString("、") { it.label }
+
+    fun residentContext(role: String, now: Instant = Instant.now()): String = buildString {
+        val readings = readings(role, CharacterInnerLifeStore.snapshot(role).optJSONArray("motives"), now)
+        appendLine(DriveState.render(readings))
+        appendLine(guidance)
+    }.trim()
+
     private val fields = listOf("driveKind", "driveStrength", "driveEvidenceId", "driveEvidenceRevision", "driveAssessedAt")
 
     fun clear(target: JSONObject) { fields.forEach { target.remove(it) } }
