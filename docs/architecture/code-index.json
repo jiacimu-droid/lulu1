@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T14:51:59.096508+00:00",
-  "commit": "10e44c72bd84e4372123da418342fe25121259af",
+  "generatedAt": "2026-11-30T14:53:29.717444+00:00",
+  "commit": "4d281afc1d080d3f96a5105763e49226493fd9ec",
   "branch": "main",
-  "sourceFingerprint": "fab6de13c67b83f3ae73a05f86dcfa9e13bbc68c6d2ac195c2c3392cab54cd6e",
+  "sourceFingerprint": "e8dfe147d6ebfb79ce87865434a72d78ea27340d553c77b9cf4a51ff3741ae8e",
   "summary": {
     "files": 1573,
-    "lines": 342671,
+    "lines": 342676,
     "symbols": 5168
   },
   "symbolIndex": {
@@ -627,7 +627,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 2090
+        "line": 2091
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStore.kt",
@@ -1073,7 +1073,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2008
+        "line": 2012
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
@@ -7731,19 +7731,19 @@
     "publishVisibleProgress": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1720
+        "line": 1724
       }
     ],
     "consumeEvent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1732
+        "line": 1736
       }
     ],
     "LuluAiServices": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1998
+        "line": 2002
       }
     ],
     "addStreamingUsageWhenSupported": [
@@ -30482,7 +30482,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/Live2DCallStage.kt",
       "lines": 996,
-      "sha256": "38803aa4d1c0dbc0fcba466181e9957c8f33a3d0dc6e21eca25bcce458c4dd8a",
+      "sha256": "e4a83d06aa35f10fa1a9bfcebdf281a2acf8106a7e5843ec007103bb9ad7b71d",
       "symbols": [
         {
           "name": "send",
@@ -34283,8 +34283,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-      "lines": 2016,
-      "sha256": "90448f5ad6468d9d811b5ad3e1827ef460851d0a52dfcf332b686ff7d8a41d87",
+      "lines": 2020,
+      "sha256": "a804d636593bb8c7bf51ebc9d5ddfdb9a9b4350cfb8ae67505404a714a38a71a",
       "symbols": [
         {
           "name": "ApiConfiguration",
@@ -34400,19 +34400,19 @@
         },
         {
           "name": "publishVisibleProgress",
-          "line": 1720
+          "line": 1724
         },
         {
           "name": "consumeEvent",
-          "line": 1732
+          "line": 1736
         },
         {
           "name": "LuluAiServices",
-          "line": 1998
+          "line": 2002
         },
         {
           "name": "initialize",
-          "line": 2008
+          "line": 2012
         }
       ]
     },
@@ -36174,8 +36174,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-      "lines": 2275,
-      "sha256": "26f6b4db1936eefc403b7844419e9020e961500f1600896b4ad39372d23369f5",
+      "lines": 2276,
+      "sha256": "1268be1b10cd4ec06611fb7cb3ac517a211c4b7177b8c562496ec2663235819d",
       "symbols": [
         {
           "name": "CharacterInnerLifeStore",
@@ -36223,7 +36223,7 @@
         },
         {
           "name": "context",
-          "line": 2090
+          "line": 2091
         }
       ]
     },
@@ -41914,7 +41914,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactiveDecisionPrompt.kt",
       "lines": 194,
-      "sha256": "b3a43a7f1c55327090fd64e8b0da1990b1e596942476cfda8842973e6c9b006e",
+      "sha256": "37c2c2d3bf16e6d155c14adddb066913db217b90d24ee33ba5fccb3e2505fc15",
       "symbols": []
     },
     {
@@ -56679,7 +56679,7 @@
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
       "lines": 1478,
-      "sha256": "6017aef38db45fad22c3b5d2e12d81ae9d41bfa50e16c0bce8d7aad881f7aebd",
+      "sha256": "4ae5d7933acc834d0f0c80b8f1787698c3908e6fafc41a0171dd66e2705a2f73",
       "symbols": [
         {
           "name": "OnlineChatExperienceTest",
