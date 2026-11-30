@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T11:22:14.910855+00:00",
-  "commit": "64a97bdfc3e4531c16190d7663389078b3339d3a",
+  "generatedAt": "2026-11-30T11:22:45.260149+00:00",
+  "commit": "403f7408f8a3753149422b7b576ea9466ef589ae",
   "branch": "main",
-  "sourceFingerprint": "03dc608914d78c94aa9cece1d60308caf99ab26d8758528f67e25eca638dafb4",
+  "sourceFingerprint": "3da7b937b7ee72eda5b1fca91751e5f0a7b203bed61ab98424df8e49fd115346",
   "summary": {
     "files": 1570,
     "lines": 341900,
@@ -32694,7 +32694,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/QqChatMessageComponents.kt",
       "lines": 1084,
-      "sha256": "db015e9930d7ee4609bdc5765a4b84e1f9cb1a0065ea6cbf71059fcbead28c26",
+      "sha256": "50ad0476b35f81e6199222f64671bf39118778f4ae398b8f05bb9a64b8d2f8b9",
       "symbols": [
         {
           "name": "openReceiptLink",
