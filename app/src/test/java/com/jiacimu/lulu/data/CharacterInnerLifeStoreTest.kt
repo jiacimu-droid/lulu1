@@ -1012,4 +1012,52 @@ class CharacterInnerLifeStoreTest {
         CharacterInnerLifeStore.clear(roleB)
     }
 
+    @Test fun slowMoodBaselineRequiresMultipleLiveSourcesAndDrivesSubtleCongruentRecall() {
+        start()
+        val context = RuntimeEnvironment.getApplication() as Context
+        SharedExperienceTimeline.initialize(context)
+        val role = "mood-baseline-role"
+        CharacterInnerLifeStore.clear(role)
+        val now = Instant.parse("2026-11-30T18:00:00Z")
+        val ev1 = "mood-ev-1"
+        val ev2 = "mood-ev-2"
+        SharedExperienceTimeline.record(ev1, role, "私聊", "用户", "今天带你去看晚霞好不好",
+            now.minusSeconds(3600 * 10), triggerExtraction = false, evidenceKind = EventEvidenceKind.UserStatement)
+        SharedExperienceTimeline.record(ev2, role, "私聊", "用户", "刚才那首歌真的很好听",
+            now.minusSeconds(3600 * 2), triggerExtraction = false, evidenceKind = EventEvidenceKind.UserStatement)
+
+        CharacterInnerLifeStore.observe(role, ev1, "很暖心", JSONObject().put("emotion", JSONObject()
+            .put("feeling", "开心").put("cause", "约定看晚霞").put("strength", 3)
+            .put("valence", 0.75).put("arousal", 0.45)), setOf("user"), now.minusSeconds(3600 * 10))
+        // Single sample does not become a multi-day baseline yet.
+        assertNull(CharacterInnerLifeStore.moodBaseline(role, CharacterInnerLifeStore.snapshot(role), now))
+
+        CharacterInnerLifeStore.observe(role, ev2, "轻松愉悦", JSONObject().put("emotion", JSONObject()
+            .put("feeling", "舒展").put("cause", "一起听歌").put("strength", 3)
+            .put("valence", 0.65).put("arousal", 0.25)), setOf("user"), now.minusSeconds(3600 * 2))
+
+        val mind = CharacterInnerLifeStore.snapshot(role)
+        val baseline = requireNotNull(CharacterInnerLifeStore.moodBaseline(role, mind, now))
+        assertTrue(baseline.valence > 0.5)
+        assertEquals(2, baseline.sampleCount)
+        assertTrue(CharacterInnerLifeStore.compactContext(role, now).contains("近期慢心境底色"))
+        assertTrue(CharacterInnerLifeStore.context(role, now).contains("近期慢心境底色"))
+
+        val valenceMap = CharacterInnerLifeStore.emotionValenceByEvidence(mind)
+        val warmMemory = com.jiacimu.lulu.core.MemoryEntry(
+            id = "m-warm", characterId = role, content = "一起约定看晚霞",
+            kind = com.jiacimu.lulu.core.MemoryKind.Episode, source = "timeline-events:$ev1",
+            occurredAt = now.minusSeconds(3600 * 10), createdAt = now, strength = 3, pinned = false, canRecallProactively = true,
+        )
+        val foreignMemory = warmMemory.copy(id = "m-foreign", characterId = "other-role")
+        val bonus = MemoryAffectAttention.bonus(warmMemory, role, null, null, baseline.valence, valenceMap)
+        assertTrue("Expected subtle mood-congruent boost", bonus > 0.0 && bonus <= 0.06)
+        assertEquals(0.0, MemoryAffectAttention.bonus(warmMemory, role, null, null, -0.7, valenceMap), 0.0001)
+        assertEquals(0.0, MemoryAffectAttention.bonus(foreignMemory, role, null, null, baseline.valence, valenceMap), 0.0001)
+
+        SharedExperienceTimeline.deleteEvent(ev1)
+        assertNull(CharacterInnerLifeStore.moodBaseline(role, CharacterInnerLifeStore.snapshot(role), now))
+        CharacterInnerLifeStore.clear(role)
+    }
+
 }

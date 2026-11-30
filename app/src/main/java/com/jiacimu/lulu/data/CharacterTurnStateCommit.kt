@@ -48,6 +48,31 @@ internal object CharacterTurnStateCommit {
             alternatives = alternatives,
             observationId = observationId,
         )
+        // Settle any earlier pending social expectation if this turn responded to a real user statement,
+        // and optionally record a newly authored pre-response socialExpectation for outbound bids.
+        SharedExperienceTimeline.eventsByIds(characterId, listOf(evidenceId))
+            .firstOrNull { it.evidenceKind == EventEvidenceKind.UserStatement }
+            ?.let { userEvent ->
+                CharacterInnerLifeStore.resolveSocialExpectation(
+                    characterId, userEvent.id, userEvent.content.take(300), now,
+                )
+            }
+        if (selectedAction in setOf("message", "reply", "game_invite", "world_invite", "moment", "call")) {
+            appraisal?.optJSONObject("socialExpectation")?.let { proposal ->
+                CharacterInnerLifeStore.beginSocialExpectation(
+                    characterId, observationId.ifBlank { evidenceId }, selectedAction, proposal, now,
+                )
+            }
+            innerLife?.optJSONObject("emotion")?.let { emo ->
+                val strength = emo.optInt("strength", 0)
+                if (strength >= 2) {
+                    val valence = emo.optDouble("valence", 0.0).takeIf(Double::isFinite) ?: 0.0
+                    val arousal = emo.optDouble("arousal", 0.0).takeIf(Double::isFinite) ?: 0.0
+                    val intensity = ((strength / 4.0) * 0.7 + kotlin.math.abs(arousal) * 0.3).coerceIn(0.2, 1.0)
+                    EmbodiedBodyRuntime.onMeaningfulInteraction(characterId, now, intensity, valence)
+                }
+            }
+        }
         // Each adapter can persist its previously existing ancillary state
         // before an event is consumed. Failure must not claim that event.
         afterCausalRecord()

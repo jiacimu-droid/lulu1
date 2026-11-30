@@ -11,7 +11,7 @@ internal val decisionJsonEnvelopeGuide = """
 """.trimIndent()
 
 private val conciseDecisionOutputGuide = """
-【当轮想法与持久变化分开】每次正式决定写至少一个 appraisal.privateIdeas；新的情绪/独立心声/持续状态/长期目标只在本轮确实发生变化时写入。确有新内心变化写 innerThought，依据可简记于 innerThoughtBasis。reason 简短；不复述历史、凑字段或制造变化。不能为了省字漏掉该执行的事或完整答复；场景必填项照做。
+【当轮想法与持久变化分开】每次正式决定写至少一个 appraisal.privateIdeas；新的情绪/独立心声/持续状态/长期目标只在本轮确实发生变化时写入。确有新内心变化写 innerThought，依据可简记于 innerThoughtBasis。若对本轮发出的话、礼物或邀约怀有具体期待，可选填 appraisal.socialExpectation={"wanted":"期待对方如何反应","why":"在意缘由","investment":"投入"}，等对方真正回应后再体会落差。reason 简短；不复述历史、凑字段或制造变化。不能为了省字漏掉该执行的事或完整答复；场景必填项照做。
 """.trimIndent()
 
 /**

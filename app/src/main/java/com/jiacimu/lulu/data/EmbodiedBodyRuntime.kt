@@ -230,6 +230,30 @@ internal object EmbodiedBodyPhysics {
             it.copy(boredom = (it.boredom - 20.0).coerceAtLeast(0.0))
         }
 
+    /** Genuine emotionally engaged conversation or creative work gently couples mind and body:
+     * relieves monotony, spends a little mental energy, and nudges comfort by real affect valence. */
+    fun afterMeaningfulInteraction(
+        before: EmbodiedBodySnapshot,
+        at: Instant,
+        intensity: Double = 0.5,
+        valence: Double = 0.0,
+    ): EmbodiedBodySnapshot {
+        if (at.isBefore(before.lastAt) || !intensity.isFinite() || !valence.isFinite()) return before
+        val current = advance(before, at)
+        val clampedIntensity = intensity.coerceIn(0.1, 1.0)
+        val clampedValence = valence.coerceIn(-1.0, 1.0)
+        fun bounded(n: Double) = n.coerceIn(0.0, 100.0)
+        val energyCost = 1.0 + 2.5 * clampedIntensity
+        val monotonyRelief = 5.0 + 9.0 * clampedIntensity
+        val comfortDelta = clampedValence * (1.5 + 2.5 * clampedIntensity)
+        return current.copy(
+            energy = bounded(current.energy - energyCost),
+            sleepPressure = bounded(current.sleepPressure + 0.6 * clampedIntensity),
+            boredom = bounded(current.boredom - monotonyRelief),
+            comfort = bounded(current.comfort + comfortDelta),
+        )
+    }
+
     fun endWorldActivity(before: EmbodiedBodySnapshot, at: Instant): EmbodiedBodySnapshot =
         if (at.isBefore(before.lastAt)) before
         else advance(before, at).copy(recoveryMode = "", recoveryUntil = null)
@@ -367,6 +391,20 @@ internal object EmbodiedBodyRuntime {
         val next = EmbodiedBodyPhysics.afterExploration(before, at)
         if (next != before) CharacterLifeStore.saveBodyState(characterId, next.toJson(),
             cause = "已核实探索活动")
+    }
+
+    /** Confirmed meaningful emotional exchange gently updates simulated mental energy, comfort and monotony. */
+    @Synchronized fun onMeaningfulInteraction(
+        characterId: String,
+        at: Instant = Instant.now(),
+        intensity: Double = 0.5,
+        valence: Double = 0.0,
+    ) {
+        if (!DigitalLifeProfileStore.isEnabled(characterId) || !CharacterLifeStore.bodyStorageReady()) return
+        val before = storedOrFresh(characterId, at)
+        val next = EmbodiedBodyPhysics.afterMeaningfulInteraction(before, at, intensity, valence)
+        if (next != before) CharacterLifeStore.saveBodyState(characterId, next.toJson(),
+            cause = "真实情感交流回响")
     }
 
     @Synchronized
