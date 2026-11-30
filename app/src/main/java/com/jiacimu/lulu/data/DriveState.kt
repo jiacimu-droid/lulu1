@@ -26,6 +26,11 @@ PLAY("玩心"),
 GROWTH("成长"),
 REST("休息"),
 AUTONOMY("自主"),
+CREATION("创造"),
+GIVING("赠予"),
+COLLECTION("收藏"),
+ACHIEVEMENT("成就"),
+EXPRESSION("表达"),
 }
 
 /** Inputs to the pure drive computation. Gaps are hours since the last real event. */
@@ -63,6 +68,7 @@ val gameKnown: Boolean = true,
 val recentInteractions: Int = 0,
 /** Current hour in Shanghai time, 0..23. */
 val shanghaiHour: Int = 12,
+val authoredDrives: List<DriveReading> = emptyList(),
 )
 
 internal data class DriveReading(
@@ -136,7 +142,7 @@ DriveKind.AUTONOMY,
 countValue(input.personalGoals, 6),
 "当前本人持续目标${input.personalGoals}项；非所有未说念头，不表示必须推进",
 ),
-)
+) + input.authoredDrives
 
 fun strongest(readings: List<DriveReading>): DriveReading? =
 readings.maxByOrNull { it.value}
