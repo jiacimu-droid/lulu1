@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T14:49:34.260931+00:00",
-  "commit": "c602173e1b7145ce380c80d3ed5a60eb70e4aa7c",
+  "generatedAt": "2026-11-30T14:51:01.898407+00:00",
+  "commit": "13b311fde984093cc7f051177e9f6d11c503f6b2",
   "branch": "main",
-  "sourceFingerprint": "4e90dc291fe98d9b53e59481de6973f177467b82557299652df120a24a2bcde7",
+  "sourceFingerprint": "0f00ae96a8976281aa0fecffa37616d14aef4ac1fdf2525959f2c15bcf9ccc44",
   "summary": {
     "files": 1573,
-    "lines": 342624,
+    "lines": 342622,
     "symbols": 5168
   },
   "symbolIndex": {
@@ -2645,7 +2645,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentDailyDecision.kt",
-        "line": 2548
+        "line": 2547
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/health/GadgetbridgeHealthStore.kt",
@@ -10329,7 +10329,7 @@
     "recordScene": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterObservedMoment.kt",
-        "line": 118
+        "line": 116
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ApocalypseLivingWorldV5.kt",
@@ -15431,19 +15431,19 @@
     "ownerTurnSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3287
+        "line": 3283
       }
     ],
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3483
+        "line": 3479
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4287
+        "line": 4283
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -16125,13 +16125,13 @@
     "errorOf": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentDailyDecision.kt",
-        "line": 2392
+        "line": 2391
       }
     ],
     "refreshAfterActivityChange": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentDailyDecision.kt",
-        "line": 2542
+        "line": 2541
       }
     ],
     "maxResidents": [
@@ -35618,7 +35618,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
       "lines": 217,
-      "sha256": "3aaf28c5de2b56e0316393c1b796030b1fcd063241ce0fde79631ab2d8635a57",
+      "sha256": "19735a464038bc937d19e535c434fc7c711e3669d5abfecd43a2254630634cc2",
       "symbols": [
         {
           "name": "hasAuthoredMomentaryIdea",
@@ -36736,8 +36736,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterObservedMoment.kt",
-      "lines": 150,
-      "sha256": "e0d95352f7c43ff77e9ea08e47383d0b042ce2202c4cd71a0f5a981cf3688164",
+      "lines": 148,
+      "sha256": "ce7b58e2106983943de9d8e1e7a7a1d2ab2090a1cea5ba93ccade820f0a570ab",
       "symbols": [
         {
           "name": "detach",
@@ -36753,7 +36753,7 @@
         },
         {
           "name": "recordScene",
-          "line": 118
+          "line": 116
         }
       ]
     },
@@ -38304,8 +38304,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ConversationRuntime.kt",
-      "lines": 360,
-      "sha256": "39c69406b4c8118677ef7ca42e70d408ff62a7df3b3a3f8ea007a6902ce635cf",
+      "lines": 365,
+      "sha256": "9e140d7ec519ae5776d8512ccb3354f5f8885429fc8967564e35e1850587816a",
       "symbols": [
         {
           "name": "fromWire",
@@ -41914,7 +41914,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactiveDecisionPrompt.kt",
       "lines": 194,
-      "sha256": "0461b7b6dcf2d87d1910dde01b135fded603fb2834b77c56abdf6e36b828872c",
+      "sha256": "b3a43a7f1c55327090fd64e8b0da1990b1e596942476cfda8842973e6c9b006e",
       "symbols": []
     },
     {
@@ -42074,8 +42074,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 4354,
-      "sha256": "d5c097b2940e96c0d069bc13abfe4f2a5045a8366cc3458c37d07ca99a4173cd",
+      "lines": 4350,
+      "sha256": "f1d05b5d34bab6b20900a6619720894f9c5e4614246bbdc7a3b6fc6b267b9255",
       "symbols": [
         {
           "name": "ProactivePerceptionRuntime",
@@ -42119,15 +42119,15 @@
         },
         {
           "name": "ownerTurnSuperseded",
-          "line": 3287
+          "line": 3283
         },
         {
           "name": "awaitsReadReply",
-          "line": 3483
+          "line": 3479
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 4287
+          "line": 4283
         }
       ]
     },
@@ -42653,8 +42653,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentDailyDecision.kt",
-      "lines": 2614,
-      "sha256": "aa4a09c4970d1dfb2ec422539c296f47cf21ccde164152a752117861de8a9f03",
+      "lines": 2613,
+      "sha256": "28431c417aeecff33000b42de84d23e5f226a27ee39612cce3a0d8efafad28f3",
       "symbols": [
         {
           "name": "DayRecovery",
@@ -42730,15 +42730,15 @@
         },
         {
           "name": "errorOf",
-          "line": 2392
+          "line": 2391
         },
         {
           "name": "refreshAfterActivityChange",
-          "line": 2542
+          "line": 2541
         },
         {
           "name": "schedule",
-          "line": 2548
+          "line": 2547
         }
       ]
     },
@@ -43249,7 +43249,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/SpontaneousInnerVoiceGuide.kt",
       "lines": 15,
-      "sha256": "71488c1adaffd65fff5b377247a76d68e5e5ea47a1f3cc34806b23ad41ad8cb9",
+      "sha256": "ca669fefd3aca073ca3746d37fcf3824af2e94a910e4254daac961e5d54a7523",
       "symbols": []
     },
     {
@@ -49513,7 +49513,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluDeviceToolBridge.kt",
       "lines": 2435,
-      "sha256": "dec0917bf16b92dc59f3b43c76f3e2ec68172b2441bffa9d72fee3fba51c68b1",
+      "sha256": "2a466e4fedfe612c94766c51d9e4aae39298833559f561f97687f3d0505a356f",
       "symbols": [
         {
           "name": "LuluDeviceToolBridge",
