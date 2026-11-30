@@ -20,19 +20,54 @@ internal object GroupChatRoundCoordinator {
             com.jiacimu.lulu.ai.LuluAiServices.connectionStore.appContext, conversationId)
     }
 
+    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(
+        "lulu_owner_group_perception_v1", Context.MODE_PRIVATE)
+
+    @Synchronized fun recordPending(context: Context, groupId: String): Boolean {
+        val latest = MigratedDomainStores.chat.messages(groupId).value.lastOrNull {
+            it.sender == LuluChatMessage.Sender.User && it.status == LuluChatMessage.Status.Sent &&
+                !it.id.startsWith("voice-")
+        } ?: return false
+        return prefs(context).edit().putString("pending:$groupId", latest.id).commit()
+    }
+
+    fun pendingFor(context: Context, characterId: String): Boolean =
+        MigratedDomainStores.chat.conversations.value.any { room ->
+            room.groupChat?.members?.any { it.characterId == characterId } == true &&
+                prefs(context).contains("pending:${room.id}")
+        }
+
+    fun pendingGroup(context: Context, groupId: String): Boolean =
+        prefs(context).contains("pending:$groupId")
+
+    @Synchronized private fun finishPending(context: Context, groupId: String, token: String) {
+        val p = prefs(context)
+        if (p.getString("pending:$groupId", null) == token)
+            p.edit().remove("pending:$groupId").commit()
+    }
+
+    @Synchronized private fun claimAttempt(context: Context, groupId: String,
+        characterId: String, ownerMessageId: String): Boolean {
+        val p = prefs(context)
+        val key = "attempt:$groupId:$characterId"
+        if (p.getString(key, null) == ownerMessageId) return false
+        return p.edit().putString(key, ownerMessageId).commit()
+    }
+
     internal fun orderedMembers(ids: List<String>): List<String> =
         ids.filter(String::isNotBlank).distinct()
 
     suspend fun perceive(context: Context, conversationId: String) {
+        val token = prefs(context).getString("pending:$conversationId", null) ?: return
         val room = MigratedDomainStores.chat.conversations.value.firstOrNull {
             it.id == conversationId
-        } ?: return
+        } ?: run { finishPending(context, conversationId, token); return }
         val members = orderedMembers(room.groupChat?.members?.map { it.characterId }.orEmpty())
         val ownerIds = MigratedDomainStores.chat.messages(conversationId).value.filter {
             it.sender == LuluChatMessage.Sender.User && it.status == LuluChatMessage.Status.Sent &&
                 !it.id.startsWith("voice-")
         }.map { it.id }.toSet()
-        if (ownerIds.isEmpty()) return
+        if (ownerIds.isEmpty()) { finishPending(context, conversationId, token); return }
         for (id in members) {
             if (CompanionPresenceStore.isInCall(id)) continue
             val live = MigratedDomainStores.chat.conversations.value.firstOrNull { it.id == conversationId }
@@ -42,12 +77,12 @@ internal object GroupChatRoundCoordinator {
                 it.id in ownerIds && it.id in unread.messageIds &&
                     it.sender == LuluChatMessage.Sender.User && it.status == LuluChatMessage.Status.Sent
             } ?: continue
+            if (!com.jiacimu.lulu.data.GroupSocialOpportunity.ownerWitnessed(id, "${pending.id}:group:$id") ||
+                !claimAttempt(context, conversationId, id, pending.id)) continue
             try {
                 if (id.startsWith("resident:")) {
                     CompanionOnlineStore.openResidentWindow(context, id, java.time.Instant.now())
-                    if (ResidentDailyDecision.runSocialWake(context, id, "${pending.id}:group:$id")) {
-                        CompanionOnlineStore.markSeen(id, unread)
-                    }
+                    ResidentDailyDecision.runSocialWake(context, id, "${pending.id}:group:$id")
                 } else {
                     CompanionOnlineStore.wakeCharacter(id, CompanionOnlineReason.NewActivity,
                         OWNER_TRIGGER, perceiveNow = false)
@@ -62,5 +97,6 @@ internal object GroupChatRoundCoordinator {
                 android.util.Log.w("GroupPerception", "Member perception failed", error)
             }
         }
+        finishPending(context, conversationId, token)
     }
 }

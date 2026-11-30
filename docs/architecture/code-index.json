@@ -5847,7 +5847,7 @@
     "regenerateLatestReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/QqStyleChatDetailScreen.kt",
-        "line": 574
+        "line": 545
       }
     ],
     "drag": [
@@ -15489,43 +15489,43 @@
     "scheduleActionFollowThrough": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 910
+        "line": 909
       }
     ],
     "scheduleInteractionReflection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 937
+        "line": 936
       }
     ],
     "scheduleInteractionRetry": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 964
+        "line": 963
       }
     ],
     "cancelOnline": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 981
+        "line": 980
       }
     ],
     "ProactivePerceptionWorker": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 995
+        "line": 994
       }
     ],
     "ProactivePerceptionReceiver": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 1318
+        "line": 1320
       }
     ],
     "ProactivePerceptionBootReceiver": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 1326
+        "line": 1328
       }
     ],
     "ProactiveSendReceipt": [
@@ -32883,8 +32883,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/QqStyleChatDetailScreen.kt",
-      "lines": 1319,
-      "sha256": "410b7b749fc751d5798427f513dcf203d0bcb66d4830165160df8638593680d0",
+      "lines": 1290,
+      "sha256": "eae40778987e958ea0525cae7122bc282bba3a1663300941b11a7713801285fd",
       "symbols": [
         {
           "name": "QqStyleChatDetailScreen",
@@ -32928,7 +32928,7 @@
         },
         {
           "name": "regenerateLatestReply",
-          "line": 574
+          "line": 545
         }
       ]
     },
@@ -42070,8 +42070,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-      "lines": 1382,
-      "sha256": "19ad0dfca018d7b0fd97699d7dbdd3084d9f439a2a599a77c6d0aafe74614378",
+      "lines": 1384,
+      "sha256": "c501d3cc96902ec60f39b5daaeec3680f71e0b135fdf6a5a68942fea247ccee7",
       "symbols": [
         {
           "name": "ProactivePerceptionScheduler",
@@ -42179,31 +42179,31 @@
         },
         {
           "name": "scheduleActionFollowThrough",
-          "line": 910
+          "line": 909
         },
         {
           "name": "scheduleInteractionReflection",
-          "line": 937
+          "line": 936
         },
         {
           "name": "scheduleInteractionRetry",
-          "line": 964
+          "line": 963
         },
         {
           "name": "cancelOnline",
-          "line": 981
+          "line": 980
         },
         {
           "name": "ProactivePerceptionWorker",
-          "line": 995
+          "line": 994
         },
         {
           "name": "ProactivePerceptionReceiver",
-          "line": 1318
+          "line": 1320
         },
         {
           "name": "ProactivePerceptionBootReceiver",
-          "line": 1326
+          "line": 1328
         }
       ]
     },
