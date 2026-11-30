@@ -348,6 +348,10 @@
         "line": 286
       },
       {
+        "path": "app/src/test/java/com/jiacimu/lulu/ai/LocalModelRequestSchedulerTest.kt",
+        "line": 31
+      },
+      {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
         "line": 672
       }
@@ -24534,6 +24538,12 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/JevDirectionsTest.kt",
         "line": 23
+      }
+    ],
+    "LocalModelRequestSchedulerTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/ai/LocalModelRequestSchedulerTest.kt",
+        "line": 10
       }
     ],
     "ModelLocalRouteHealthTest": [
@@ -52295,8 +52305,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/GroupChatTurnPlannerTest.kt",
-      "lines": 308,
-      "sha256": "0e6ad5bba217d2347f84cab66b853b538995657740e197b4ef1957fecf190b9e",
+      "lines": 328,
+      "sha256": "8322d9304e089d284b1507c904e744c29affcb2efb5ea79b197cf7f093b2a140",
       "symbols": [
         {
           "name": "GroupChatTurnPlannerTest",
@@ -53648,6 +53658,21 @@
         {
           "name": "JevDirectionsTest",
           "line": 23
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/ai/LocalModelRequestSchedulerTest.kt",
+      "lines": 71,
+      "sha256": "c4c724a88bd04b626d490eb8c18f2c4056cbf5dce7a8830cae3b5c64827ed960",
+      "symbols": [
+        {
+          "name": "LocalModelRequestSchedulerTest",
+          "line": 10
+        },
+        {
+          "name": "enqueue",
+          "line": 31
         }
       ]
     },
