@@ -64,7 +64,11 @@ internal object CharacterMotiveDrive {
         val events = SharedExperienceTimeline.eventsByIds(role, ids).associateBy { it.id }
         val live = CharacterPerceptionContext.liveEvidenceIds(role, ids)
         return project(active, now) { id, revision ->
-            id in live && events[id]?.let { it.revision == revision && !it.occurredAt.isAfter(now) } == true
+            id in live && events[id]?.let { event ->
+                event.revision == revision && !event.occurredAt.isAfter(now) &&
+                    (event.evidenceKind in setOf(EventEvidenceKind.UserStatement, EventEvidenceKind.Observation,
+                        EventEvidenceKind.ToolResult) || TimelineStatementOwnership.isOwnCharacterStatement(event))
+            } == true
         }
     }
 
@@ -80,7 +84,7 @@ internal object CharacterMotiveDrive {
             if (id.isBlank() || revision <= 0 || at.isAfter(now) ||
                 !value.isFinite() || value !in 0.0..100.0 || !sourceIsLive(id, revision)) return@mapNotNull null
             Triple(kind, at, DriveReading(kind, value / 100.0,
-                "本人上次自评；${at.toString().take(16)}Z；目标=${item.optString("aim").take(70)}；状态=${item.optString("status")}；非实时测量"))
+                "本人上次自评；${at.toString().take(16)}Z；目标=${item.optString("aim").take(70)}；状态=${item.optString("status")}；依据ID=${id.take(60)}；非实时测量"))
         }
         // The most recent self-assessment is shown, not the largest old score.
         return kinds.values.mapNotNull { kind ->

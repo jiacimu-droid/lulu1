@@ -304,7 +304,7 @@ internal object ToolDecision {
         }.orEmpty()
         val mind = CharacterInnerLifeStore.snapshot(characterId)
         val wishes = CharacterMotiveState.workingSet(mind.optJSONArray("motives"), now, 4, latestUserText)
-            .joinToString("\n") { "${it.optString("aim").take(140)}；下一步=${it.optString("nextStep").take(100)}" }
+            .joinToString("\n") { "${it.optString("aim").take(100)}；缘由=${it.optString("why").take(90)}；下一步=${it.optString("nextStep").take(70)}；实际进展=${it.optString("lastAttemptOutcome").take(50)}" }
         val concerns = CharacterOpenConcernRuntime.active(mind.optJSONArray("openConcerns"), now)
             .sortedByDescending { it.optInt("priority", 2) }.take(4)
             .joinToString("\n") { "${it.optString("focus").take(140)}；${it.optString("possibleNextStep").take(80)}" }
