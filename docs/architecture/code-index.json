@@ -5175,7 +5175,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/PromptInputAudit.kt",
-        "line": 196
+        "line": 219
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterCausalTrace.kt",
@@ -16515,19 +16515,19 @@
     "allocateSubgroups": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/TokenConsolePresentation.kt",
-        "line": 165
+        "line": 170
       }
     ],
     "allocateReportedInput": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/TokenConsolePresentation.kt",
-        "line": 184
+        "line": 189
       }
     ],
     "calibratedEstimate": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/TokenConsolePresentation.kt",
-        "line": 204
+        "line": 209
       }
     ],
     "shouldReportPerformanceError": [
@@ -34476,8 +34476,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/PromptInputAudit.kt",
-      "lines": 253,
-      "sha256": "d84418778d93b1b5cc8aa72d525196a8d23e54ae0fe754d4f2ab13ebc4737fa9",
+      "lines": 276,
+      "sha256": "7099f2b88ab9691d5570ba60c6b2ee37b7834706da05fd486ee66f02f065cb28",
       "symbols": [
         {
           "name": "Snapshot",
@@ -34485,7 +34485,7 @@
         },
         {
           "name": "inspect",
-          "line": 196
+          "line": 219
         }
       ]
     },
@@ -43066,8 +43066,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/TokenConsolePresentation.kt",
-      "lines": 224,
-      "sha256": "4a96f40876c94f7e0dbc6e8607bc882aff2eaceead9ae76b429b37ec1e37d3fb",
+      "lines": 229,
+      "sha256": "6b412791c9b80b1d2a8e616fb685e9d1e69d35cf2d2364448c2433383d84a1f0",
       "symbols": [
         {
           "name": "groups",
@@ -43079,15 +43079,15 @@
         },
         {
           "name": "allocateSubgroups",
-          "line": 165
+          "line": 170
         },
         {
           "name": "allocateReportedInput",
-          "line": 184
+          "line": 189
         },
         {
           "name": "calibratedEstimate",
-          "line": 204
+          "line": 209
         }
       ]
     },
@@ -53677,8 +53677,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/PromptInputAuditTest.kt",
-      "lines": 180,
-      "sha256": "1c75624da389f0737a3106320f12e7c4cce8ea906d0b1396870d7eaaa101ff86",
+      "lines": 205,
+      "sha256": "59334a4c0717a122dce2165c9dd6ca7e06dbf6a5a4786359d96199b98445dc01",
       "symbols": [
         {
           "name": "PromptInputAuditTest",
