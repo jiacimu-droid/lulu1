@@ -182,6 +182,18 @@ class GeminiToolDecisionTest {
         assertFalse(state.has("motiveScores"))
     }
 
+    @Test fun failedOrUnrelatedToolReceiptsDoNotSatisfyCuriosity() {
+        fun event(tool: String, status: String, kind: com.jiacimu.lulu.data.EventEvidenceKind = com.jiacimu.lulu.data.EventEvidenceKind.ToolResult) =
+            com.jiacimu.lulu.data.SharedTimelineEvent("fixture", "role", "实际工具执行", "执行器",
+                JSONObject().put("tool", tool).put("status", status).toString(), java.time.Instant.EPOCH,
+                source = "tool-router", evidenceKind = kind)
+        val check = com.jiacimu.lulu.data.DigitalLifeDriveContext::isExplorationReceipt
+        assertTrue(check(event("web_search", "succeeded")))
+        assertFalse(check(event("web_search", "failed")))
+        assertFalse(check(event("get_battery", "succeeded")))
+        assertFalse(check(event("web_search", "succeeded", com.jiacimu.lulu.data.EventEvidenceKind.CharacterStatement)))
+    }
+
     private fun response(offered: Set<String>, chosen: Set<String>) = JSONObject()
         .put("answers", JSONObject().apply {
             offered.forEach { name ->

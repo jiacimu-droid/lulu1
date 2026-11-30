@@ -23842,6 +23842,10 @@
         "line": 142
       },
       {
+        "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
+        "line": 186
+      },
+      {
         "path": "app/src/test/java/com/jiacimu/lulu/data/AutonomousActionTraceTest.kt",
         "line": 79
       },
@@ -53824,12 +53828,16 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-      "lines": 195,
-      "sha256": "cc040d52870307ef54bf2f378ec5cad4c74be4a3497d46684b88d3e68ca775b8",
+      "lines": 207,
+      "sha256": "fe27d71caf8e38c908b92957a343b0b3062f6fb818e1d5c421bd65571f5e6b28",
       "symbols": [
         {
           "name": "GeminiToolDecisionTest",
           "line": 19
+        },
+        {
+          "name": "event",
+          "line": 186
         }
       ]
     },
