@@ -1195,7 +1195,7 @@ object ProactivePerceptionRuntime {
             appContext, characterId, now, detailed = detailedLifeReview, dailyReview = selfReviewDue,
         )
         val toolUserText = privateInput.ifBlank { onlineUnread.text }
-        suspend fun generateDecision(selectedTools: Set<String>?) = LuluAiServices.gateway.generate(
+        suspend fun generateDecision(selectedTools: Set<String>?, expansionInstruction: String = "") = LuluAiServices.gateway.generate(
             characterId = characterId,
             turnTraceId = turnTraceId,
             decisionAttention = decisionAttention,
@@ -1513,7 +1513,7 @@ object ProactivePerceptionRuntime {
                 (if (onlineUnread.text.isNotBlank())
                     "【本轮新消息的回应和工具动作】按统一动作协议自主回应和行动；同一句已送达的话不重复写成动作。没有真实发言或明确 silent，不得将未读消息记为已回应；工具成功也不等于回复送达。JSON 先填实际行动与对外台词，私人分析留在独立字段。"
                 else "【此时没有新消息】这不是延迟私聊回复；继续按本人当前兴趣与已列出的真实能力选择 action/steps、实际登记未来安排，或决定 silent。行动是否完成以独立回执为准。") +
-                "\n最终只提交一个完整标准 JSON 对象，不要输出任何对象外文字；实际台词放在 text/bubbles 内。",
+                "\n最终只提交一个完整标准 JSON 对象，不要输出任何对象外文字；实际台词放在 text/bubbles 内。\n" + expansionInstruction,
             source = "后台主动感知",
             // Usage diagnostics must identify the wake class without logging raw user text.
             title = "${character.displayName}的主动感知 · " + when {
@@ -1585,7 +1585,12 @@ object ProactivePerceptionRuntime {
                 decisionMotiveContext = route?.motiveContext().orEmpty()
                 focusedChoices = if (decisionAttention == null) unfinishedChoices
                     else route?.focusedCues.orEmpty()
-                generateDecision(route?.tools)
+                com.jiacimu.lulu.ai.ToolDecision.withExpansion(
+                    route, allowExpansion = true,
+                    currentTools = { CapabilityRegistry.decisionCapabilities(appContext, characterId, toolUserText.isNotBlank())
+                        .filter { it.name != "ring_in_call_wake" }.map { it.name }.toSet() },
+                    raw = { it.text },
+                ) { tools, expansion -> generateDecision(tools, expansion) }
             } ?: return deferSupersededDecision()
         } finally {
             // This inclusive duration survives a failed/timeout request.
