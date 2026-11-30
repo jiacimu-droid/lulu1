@@ -262,7 +262,7 @@ internal class LuluSpeechEngine(context: Context) {
         val generation = ++playbackGeneration
         file.setLastModified(System.currentTimeMillis())
         playAudioFile(file, generation, deleteAfterPlayback = false)
-        return true
+        return player != null
     }
 
     fun cachedAudioFile(cacheBaseFile: File): File? {
@@ -506,7 +506,11 @@ internal class LuluSpeechEngine(context: Context) {
         playbackWavLevel?.close()
         playbackWavLevel = null
         player?.release()
-        player = MediaPlayer().apply {
+        player = null
+        val next = MediaPlayer()
+        player = next
+        try {
+            next.apply {
             setAudioAttributes(android.media.AudioAttributes.Builder()
                 .setUsage(if (CallAudioRoute.preferredOutput != null) android.media.AudioAttributes.USAGE_VOICE_COMMUNICATION else android.media.AudioAttributes.USAGE_MEDIA)
                 .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build())
@@ -524,7 +528,7 @@ internal class LuluSpeechEngine(context: Context) {
                 if (deleteAfterPlayback) file.delete()
                 if (generation == playbackGeneration) finishPlayback(true)
             }
-            setOnErrorListener { mediaPlayer, _, _ ->
+            setOnErrorListener { mediaPlayer, what, extra ->
                 mediaPlayer.release()
                 if (player === mediaPlayer) {
                     player = null
@@ -532,12 +536,20 @@ internal class LuluSpeechEngine(context: Context) {
                     playbackWavLevel = null
                 }
                 if (deleteAfterPlayback) file.delete()
-                if (generation == playbackGeneration) finishPlayback()
+                if (generation == playbackGeneration) reportVoiceFailure(
+                    IllegalStateException("音频播放失败（$what/$extra），请重试"))
                 true
             }
             prepare()
             start()
             onPlaybackState?.invoke(true)
+            }
+        } catch (error: Exception) {
+            runCatching { next.release() }
+            if (player === next) player = null
+            if (deleteAfterPlayback) file.delete()
+            if (generation == playbackGeneration) reportVoiceFailure(error)
+            return
         }
         // Publish the actual player before a main-thread progress callback
         // can run (synthesis completion may arrive on a Binder thread).

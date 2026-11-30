@@ -100,9 +100,15 @@ object ChatAutoVoicePlayback {
                                 val shouldPlay = synchronized(this@ChatAutoVoicePlayback) {
                                     playAfterPreparation.remove(request.messageId)
                                 }
-                                if (produced) cachedFile(request.messageId)?.let { audio ->
+                                val audio = if (produced) cachedFile(request.messageId) else null
+                                if (audio != null) {
                                     runCatching { UserMessageFavorites.retainAudio(request.messageId, audio) }
-                                    if (shouldPlay && AutomaticVoiceForeground.visible()) engine?.playCached(audio)
+                                    if (shouldPlay && AutomaticVoiceForeground.visible() &&
+                                        !playProtectedCached(request.messageId, audio)) {
+                                        notifyVoiceFailure("语音无法播放，请重试")
+                                    }
+                                } else if (shouldPlay && AutomaticVoiceForeground.visible()) {
+                                    notifyVoiceFailure("语音合成失败，请检查角色语音设置或网络后重试")
                                 }
                                 continue
                             }
@@ -132,9 +138,21 @@ object ChatAutoVoicePlayback {
                         } finally {
                             if (activeRequest === request) activeRequest = null
                         }
+                        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                            throw cancelled
+                        } catch (error: Exception) {
+                            android.util.Log.w("ChatAutoVoicePlayback", "Voice request failed", error)
+                            if (!request.requireAutoPlay && AutomaticVoiceForeground.visible()) {
+                                val requestedPlayback = synchronized(this@ChatAutoVoicePlayback) {
+                                    playAfterPreparation.remove(request.messageId)
+                                }
+                                if (!request.prepareOnly || requestedPlayback) notifyVoiceFailure("语音播放失败，请重试")
+                            }
+                            runCatching { engine?.stop() }
                         } finally {
                             synchronized(this@ChatAutoVoicePlayback) {
                                 queuedOrSynthesizing.remove(request.messageId)
+                                playAfterPreparation.remove(request.messageId)
                             }
                             // Refresh this cache's lifecycle after actual generation, not only at launch.
                             val current = System.currentTimeMillis()
@@ -241,6 +259,8 @@ object ChatAutoVoicePlayback {
         // Never silently synthesize a different voice and pretend it was the call.
         if (messageId.startsWith("voice-")) return false
         val characterMessage = resolveCharacterMessage(messageId)?.second
+        if (!AutomaticVoiceForeground.visible()) return false
+        if (!VoiceSynthesisPolicy.enabled(appContext ?: return false)) return false
         if (characterMessage?.voiceNote == true) synchronized(this) {
             if (messageId in queuedOrSynthesizing) {
                 playAfterPreparation.add(messageId)
@@ -255,16 +275,28 @@ object ChatAutoVoicePlayback {
         if (speech.isBlank()) return false
         val audioText = if (message.voiceNote) voiceNoteAudioText(appContext ?: return false,
             speech, message.voiceSpeechText) else speech
-        return sendOnce(
-            Request(
-                characterId = characterId,
-                messageId = message.id,
-                conversationId = "", // Explicit tap works from a favorites page too.
-                text = audioText,
-                voiceId = CharacterVoicePreferenceStore.playbackVoiceId(characterId),
-                requireAutoPlay = false,
-            ),
+        val request = Request(
+            characterId = characterId,
+            messageId = message.id,
+            conversationId = "", // Explicit tap works from a favorites page too.
+            text = audioText,
+            voiceId = CharacterVoicePreferenceStore.playbackVoiceId(characterId),
+            requireAutoPlay = false,
+            prepareOnly = message.voiceNote,
         )
+        return synchronized(this) {
+            if (message.voiceNote) playAfterPreparation.add(messageId)
+            sendOnce(request).also { accepted ->
+                if (!accepted) playAfterPreparation.remove(messageId)
+            }
+        }
+    }
+
+    private fun notifyVoiceFailure(message: String) {
+        val context = appContext ?: return
+        scope.launch {
+            android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show()
+        }
     }
 
     /** A replay is independent of the queued TTS worker, so pruning must own its lifetime. */
@@ -274,11 +306,16 @@ object ChatAutoVoicePlayback {
             activeReplayMessageId = messageId
             replayGeneration
         }
-        val started = engine?.playCached(audio) {
-            synchronized(this@ChatAutoVoicePlayback) {
-                if (replayGeneration == generation) activeReplayMessageId = null
-            }
-        } == true
+        val started = runCatching {
+            engine?.playCached(audio) {
+                synchronized(this@ChatAutoVoicePlayback) {
+                    if (replayGeneration == generation) activeReplayMessageId = null
+                }
+            } == true
+        }.getOrElse {
+            android.util.Log.w("ChatAutoVoicePlayback", "Cached voice playback failed", it)
+            false
+        }
         if (!started) synchronized(this) {
             if (replayGeneration == generation) activeReplayMessageId = null
         }
