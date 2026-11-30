@@ -1,0 +1,149 @@
+package com.jiacimu.lulu
+
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import com.jiacimu.lulu.data.CharacterLifeStore
+import com.jiacimu.lulu.data.WorkshopHtmlWorks
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.io.ByteArrayInputStream
+
+/** All markup is rebuilt by the static allowlist, with a second independent WebView barrier. */
+@Composable
+internal fun WorkshopHtmlPreview(html: String, modifier: Modifier = Modifier) {
+    val safe = remember(html) { runCatching { WorkshopHtmlWorks.sanitize(html) }.getOrNull() }
+    if (safe == null) {
+        Text("作品格式无效，未加载。", modifier = modifier.padding(16.dp))
+        return
+    }
+    val document = remember(safe) {
+        """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'"><style>body{margin:0;padding:18px;overflow-wrap:anywhere;font-family:system-ui,sans-serif;color:#292929;background:#fff}*{box-sizing:border-box}table{max-width:100%;border-collapse:collapse}pre{white-space:pre-wrap}</style></head><body>$safe</body></html>"""
+    }
+    key(document) {
+        AndroidView(
+            modifier = modifier,
+            factory = { context ->
+                WebView(context).apply {
+                    settings.javaScriptEnabled = false
+                    settings.domStorageEnabled = false
+                    settings.allowFileAccess = false
+                    settings.allowContentAccess = false
+                    settings.blockNetworkLoads = true
+                    settings.blockNetworkImage = true
+                    settings.setSupportMultipleWindows(false)
+                    webViewClient = object : WebViewClient() {
+                        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
+                        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse =
+                            WebResourceResponse("text/plain", "UTF-8", ByteArrayInputStream(ByteArray(0)))
+                    }
+                    loadDataWithBaseURL(null, document, "text/html", "UTF-8", null)
+                }
+            },
+            onRelease = { view -> view.stopLoading(); view.destroy() },
+            update = {},
+        )
+    }
+}
+
+@Composable
+internal fun RoleWorkshopWorks(roleId: String, publishedOnly: Boolean, modifier: Modifier = Modifier) {
+    val states by CharacterLifeStore.states.collectAsState()
+    val works = remember(roleId, states, publishedOnly) {
+        WorkshopHtmlWorks.visible(CharacterLifeStore.state(roleId), publishedOnly)
+    }
+    var openId by rememberSaveable(roleId, publishedOnly) { mutableStateOf("") }
+    var removeId by rememberSaveable(roleId, publishedOnly) { mutableStateOf("") }
+    var error by remember(roleId) { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    val focused = works.firstOrNull { it.optString("id") == openId }
+    val removing = works.firstOrNull { it.optString("id") == removeId }
+    BackHandler(enabled = focused != null) { openId = "" }
+    if (focused != null) {
+        Column(modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 10.dp)) {
+            TextButton(onClick = { openId = "" }) { Text("全部作品") }
+            Text(focused.optString("title"), fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+            Text(if (publishedOnly) "赠送版本 v${focused.optInt("version")}" else
+                "草稿 v${focused.optInt("version")} · 已赠 v${focused.optInt("published")}",
+                fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(12.dp))
+            WorkshopHtmlPreview(focused.optString("html"), Modifier.fillMaxWidth().weight(1f))
+            TextButton(onClick = { removeId = focused.optString("id") }) {
+                Text(if (publishedOnly) "撤下赠送版本" else "归档作品")
+            }
+        }
+    } else {
+        LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item {
+                RolePhoneHeading(if (publishedOnly) "送给我的作品" else "创造工坊",
+                    "${works.size} 件${if (publishedOnly) "已赠送作品" else "角色创作"} · 离线安全预览")
+            }
+            if (works.isEmpty()) item {
+                RolePhoneEmpty(Icons.Outlined.Description, "还没有作品",
+                    if (publishedOnly) "角色真正赠送的作品会留在这里。" else "角色自己创作的HTML草稿会留在这里。")
+            }
+            items(works, key = { it.optString("id") }) { work ->
+                Surface(onClick = { openId = work.optString("id") }, modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("HTML 作品  ·  v${work.optInt("version")}", fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(work.optString("title"), fontSize = 20.sp, fontWeight = FontWeight.Medium)
+                        Text(if (publishedOnly) "点击打开" else
+                            if (work.optInt("published") > 0) "已赠送 v${work.optInt("published")}" else "仅草稿",
+                            fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+    }
+    if (removing != null) AlertDialog(
+        onDismissRequest = { removeId = "" },
+        title = { Text(if (publishedOnly) "撤下此作品？" else "归档此作品？") },
+        text = { Text("不会重写过去的送达记录；归档会同时撤下赠送版本。") },
+        confirmButton = { TextButton(onClick = {
+            val id = removeId
+            removeId = ""
+            scope.launch {
+                val result = withContext(Dispatchers.IO) { runCatching {
+                    CharacterLifeStore.executeWorkshop(roleId, JSONObject()
+                        .put("op", if (publishedOnly) "work_unpublish" else "work_retire").put("id",id))
+                } }
+                if (result.isSuccess) openId = "" else error = result.exceptionOrNull()?.message ?: "操作失败"
+            }
+        }) { Text("确认") } },
+        dismissButton = { TextButton(onClick = { removeId = "" }) { Text("取消") } },
+    )
+    if (error.isNotBlank()) AlertDialog(onDismissRequest = { error = "" },
+        title = { Text("未完成") }, text = { Text(error) },
+        confirmButton = { TextButton(onClick = { error = "" }) { Text("关闭") } })
+}
+
+@Composable
+internal fun PublishedWorkshopScreen(roleId: String, onBack: () -> Unit) {
+    BackHandler(onBack = onBack)
+    Column(Modifier.fillMaxSize()) {
+        MigratedChatTopBar(title = "作品集", onBack = onBack)
+        RoleWorkshopWorks(roleId, publishedOnly = true, modifier = Modifier.weight(1f))
+    }
+}
