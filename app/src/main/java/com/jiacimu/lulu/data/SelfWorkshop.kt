@@ -405,18 +405,19 @@ internal object SelfWorkshop {
     }
 
     /** Cheap intuition catalogue: titles/purposes only, no programs or memories. */
-    internal fun decisionContext(root: JSONObject): String =
+    internal fun decisionContext(root: JSONObject): String = listOf(WorkshopHtmlWorks.context(root),
         rows(arr(root,"workshopTools")).filterNot { it.optBoolean("retired") }
             .takeLast(12).mapNotNull { item ->
                 val history = item.optJSONArray("versions") ?: return@mapNotNull null
                 val version = history.optJSONObject(history.length()-1) ?: return@mapNotNull null
                 version.optString("title").take(36) + "：" + version.optString("purpose").take(70)
-            }.joinToString("；").take(900)
+            }.joinToString("；")).filter(String::isNotBlank).joinToString("；").take(1500)
 
     internal fun context(role: String, root: JSONObject): String {
         val tools = rows(arr(root,"workshopTools")).filterNot { it.optBoolean("retired") }.takeLast(4)
-        if (tools.isEmpty()) return ""
-        return tools.joinToString("\n",prefix="【本人已研发的工具】\n") {
+        val works = WorkshopHtmlWorks.context(root).takeIf(String::isNotBlank)?.let { "【本人HTML作品目录】$it" }.orEmpty()
+        if (tools.isEmpty()) return works
+        return works + "\n" + tools.joinToString("\n",prefix="【本人已研发的工具】\n") {
             val versions = it.getJSONArray("versions")
             val current = versions.getJSONObject(versions.length()-1)
             "id=" + it.optString("id") + "；" + current.optString("title").take(80) +
@@ -426,6 +427,7 @@ internal object SelfWorkshop {
 
     internal fun execute(role: String, root: JSONObject, args: JSONObject): Pair<JSONObject, Boolean> {
         val op = args.getString("op")
+        if (op.startsWith("work_")) return WorkshopHtmlWorks.execute(root,args)
         val tools = arr(root, "workshopTools")
         val links = arr(root, "workshopLinks")
         val rules = arr(root, "workshopRules")
