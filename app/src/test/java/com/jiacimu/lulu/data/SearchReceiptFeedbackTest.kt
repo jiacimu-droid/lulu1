@@ -269,4 +269,13 @@ class SearchReceiptFeedbackTest {
         assertTrue(SearchReceiptFeedback.from("self_workshop",args.put("reportToUser",true),result)!!.reportToUser)
     }
 
+    @Test fun workshopHousekeepingDoesNotScheduleAnotherImmediatePerceptionButFailuresAndResultsDo() {
+        val args = JSONObject().put("op","rule_create")
+        assertFalse(SearchReceiptFeedback.workshopNeedsImmediateFeedback(args,true))
+        assertTrue(SearchReceiptFeedback.workshopNeedsImmediateFeedback(args,false))
+        assertTrue(SearchReceiptFeedback.workshopNeedsImmediateFeedback(args.put("reportToUser",true),true))
+        assertTrue(SearchReceiptFeedback.workshopNeedsImmediateFeedback(JSONObject().put("op","run"),true))
+        assertTrue(SearchReceiptFeedback.workshopNeedsImmediateFeedback(JSONObject().put("op","memory_read"),true))
+    }
+
 }
