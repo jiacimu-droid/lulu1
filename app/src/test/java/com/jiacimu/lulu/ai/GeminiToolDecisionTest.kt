@@ -194,6 +194,53 @@ class GeminiToolDecisionTest {
         assertFalse(check(event("web_search", "succeeded", com.jiacimu.lulu.data.EventEvidenceKind.CharacterStatement)))
     }
 
+    @Test fun explicitExpansionReusesTheSameActorAndOnlyRequestsOneAdditionalGeneration() = runBlocking {
+        val route = ToolDecision.Route(setOf("read_book"), emptySet(), emptySet(),
+            offeredTools = setOf("read_book", "self_workshop", "sing_song"))
+        val calls = mutableListOf<Pair<Set<String>?, String>>()
+        val final = ToolDecision.withExpansion(route, true,
+            currentTools = { setOf("read_book", "self_workshop") }, raw = { it: String -> it }) { selected, instruction ->
+            calls += selected to instruction
+            Result.success(if (calls.size == 1) """{"expandCapabilities":["self_workshop"]}""" else """{"action":"reply","text":"完成判断"}""")
+        }
+        assertTrue(final.isSuccess)
+        assertEquals(2, calls.size)
+        assertEquals(setOf("read_book", "self_workshop"), calls.last().first)
+        assertTrue(calls.last().second.contains(ToolDecision.FINAL_EXPANSION_INSTRUCTION))
+    }
+
+    @Test fun expansionRejectsMixedActionsRevokedNamesUnknownNamesAndRepeatedRequests() = runBlocking {
+        val initial = setOf("read_book")
+        val offered = initial + setOf("self_workshop", "sing_song")
+        val allowed = initial + "self_workshop"
+        fun names(raw: String) = ToolDecision.expansionNames(
+            requireNotNull(ToolDecision.expansionRequest(raw)), initial, offered, allowed)
+        assertEquals(setOf("self_workshop"), names("""{"expandCapabilities":["self_workshop"]}"""))
+        assertTrue(names("""{"expandCapabilities":["sing_song"]}""").isEmpty())
+        assertTrue(names("""{"expandCapabilities":["get_battery"]}""").isEmpty())
+        assertTrue(names("""{"expandCapabilities":["read_book"]}""").isEmpty())
+        assertTrue(names("""{"expandCapabilities":["self_workshop"],"action":"tool"}""").isEmpty())
+        val route = ToolDecision.Route(initial, emptySet(), emptySet(), offeredTools = offered)
+        var count = 0
+        val result = ToolDecision.withExpansion(route, true, { allowed }, { it: String -> it }) { _, _ ->
+            count++
+            Result.success("""{"expandCapabilities":["self_workshop"]}""")
+        }
+        assertEquals(2, count)
+        assertTrue(result.isFailure)
+    }
+
+    @Test fun ordinaryDecisionDoesNotCauseAnAdditionalCall() = runBlocking {
+        val route = ToolDecision.Route(emptySet(), emptySet(), emptySet(), offeredTools = setOf("self_workshop"))
+        var count = 0
+        val result = ToolDecision.withExpansion(route, true, { route.offeredTools }, { it: String -> it }) { _, _ ->
+            count++
+            Result.success("""{"action":"silent"}""")
+        }
+        assertTrue(result.isSuccess)
+        assertEquals(1, count)
+    }
+
     private fun response(offered: Set<String>, chosen: Set<String>) = JSONObject()
         .put("answers", JSONObject().apply {
             offered.forEach { name ->
