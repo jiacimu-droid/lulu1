@@ -957,6 +957,17 @@ internal object ResidentDailyDecision {
         "send_group_message", "create_group_chat", "play_solo_game", "digital_world_action",
         "invite_duel_game", "respond_duel_invite", "reschedule_personal_activity", "cancel_personal_activity")
 
+    /** The existing native executor menu is intentionally the whole resident scope.\n     * One optional attention request per new personal decision, never on replay or repair. */
+    private suspend fun decisionAttention(context: Context, role: String, scene: String, trace: String,
+        hints: String): String {
+        val route = com.jiacimu.lulu.ai.ToolDecision.route(context, role, scene, "", trace,
+            opportunityHints = hints, sceneAllowedTools = wakeTools) ?: return ""
+        // Native daily agendas and due choices retain their complete local catalogue.
+        // Candidate scores are advisory, not authorization or a new action schema.
+        return "\n【本人当前优先考虑的能力资料】" + route.tools.joinToString("、") + "\n" +
+            route.motiveContext()
+    }
+
     /** Project the executable resident catalogue into BOTH regular and due decisions. */
     internal fun wakeToolContext(catalog: String): String = catalog.lineSequence().filter { line ->
         val name = line.trimStart().removePrefix("- ").substringBefore("，").substringBefore("：")
@@ -1365,7 +1376,8 @@ internal object ResidentDailyDecision {
             "这是当初的计划，并不是已执行。原定见面对象/联系人可能已经离开或不再可联系，请重新查证。" else ""
         val responseResult = if (savedChoice == null && !resumeInvalidOnly) LuluAiServices.gateway.generate(
             characterId = plan.characterId,
-            facts = dueFacts,
+            facts = dueFacts + decisionAttention(app, plan.characterId, "居民到期日程",
+                "resident-due:${plan.id}:${plan.dueAt}", "原计划=${plan.title.take(160)}；预选工具=${plan.activityAction}；真实未读私信=${pending.size}；未读动态=${unread.size}"),
             instruction = """
                 你是${native.name}。此刻你从休眠中醒来，先感知自己的地点、身体、到期活动和手机里的未读动态、聊天消息、好友申请，再选择行为。
                 $EXPLORATION_GUIDE
@@ -1976,7 +1988,8 @@ internal object ResidentDailyDecision {
             decisionFacts(native, now, pending, unread, explorationInput) else ""
         val replyResult = if (savedDecision == null && !resumeInvalidOnly) LuluAiServices.gateway.generate(
             characterId = id,
-            facts = dailyFacts,
+            facts = dailyFacts + decisionAttention(app, id, "居民每日自主规划", eventId,
+                "本人今日日程剩余槽位=$agendaLimit；真实未读私信=${pending.size}；未读动态=${unread.size}"),
             instruction = """
                 你是生活在这个世界中的${native.name}。只根据自己的现状、个人性格、兴趣和已知交往自主安排今天。
                 $EXPLORATION_GUIDE
@@ -2358,7 +2371,8 @@ internal object ResidentDailyDecision {
                     不得编造已见面、已发信、已发帖或对方已经回应。
                 """.trimIndent()
                 val initial = LuluAiServices.gateway.generate(
-                    characterId = characterId, facts = facts, instruction = instruction,
+                    characterId = characterId, facts = facts + decisionAttention(app, characterId, "居民本人社交通知",
+                        "resident-social:$evidenceId", "真实来信=${pending.size}；未读动态=${unread.size}；本轮通知=${stimulus?.content?.take(300).orEmpty()}"), instruction = instruction,
                     source = "数字人物社交通知", title = "${native.name} · 收到手机通知",
                     connectionOverride = connection,
                     contextMode = CompanionContextMode.Full,
