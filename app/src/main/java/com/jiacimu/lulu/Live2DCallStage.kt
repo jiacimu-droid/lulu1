@@ -58,6 +58,8 @@ import java.io.ByteArrayInputStream
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -695,24 +697,28 @@ private fun Live2DNativeFrameOverlay(
         var consecutiveErrors = 0
         var slowFrames = 0
         var fastFrames = 0
-        var maxEdge = if (currentQuality.value == "smooth") 840 else 1050
+        var maxEdge = if (currentQuality.value == "smooth") 1150 else 1350
         var lastQuality = currentQuality.value
         val stats = Live2DFrameStats()
         while (isActive) {
             if (currentQuality.value != lastQuality) {
                 lastQuality = currentQuality.value
-                maxEdge = if (lastQuality == "smooth") 840 else 1050
+                maxEdge = if (lastQuality == "smooth") 1150 else 1350
             }
             val startedAt = android.os.SystemClock.elapsedRealtime()
             val rawResult = try {
-                suspendCancellableCoroutine<String?> { continuation ->
-                    webView.evaluateJavascript(
-                        "window.LuluLive2D && window.LuluLive2D.captureNativeFrame" +
-                            " ? window.LuluLive2D.captureNativeFrame($maxEdge) : null",
-                    ) { result ->
-                        if (continuation.isActive) continuation.resume(result)
+                withTimeoutOrNull(1_000L) {
+                    suspendCancellableCoroutine<String?> { continuation ->
+                        webView.evaluateJavascript(
+                            "window.LuluLive2D && window.LuluLive2D.captureNativeFrame" +
+                                " ? window.LuluLive2D.captureNativeFrame($maxEdge) : null",
+                        ) { result ->
+                            if (continuation.isActive) continuation.resume(result)
+                        }
                     }
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: Exception) {
                 null
             }
@@ -745,10 +751,10 @@ private fun Live2DNativeFrameOverlay(
                     receiver.value("diagnostic",
                         "原生 Compose 画面桥接已取得首帧：${decoded.width}×${decoded.height} · 兼容通道")
                 }
-            } else if (rawResult != null && rawResult != "null" && rawResult != "undefined") {
+            } else {
                 consecutiveErrors++
                 if (consecutiveErrors == 3) {
-                    receiver.value("error", "兼容画面连续解码失败，已保留最后有效帧")
+                    receiver.value("diagnostic", "兼容画面连续未送达，保留最后有效帧并继续恢复")
                 }
             }
             val costMs = android.os.SystemClock.elapsedRealtime() - startedAt
@@ -775,7 +781,7 @@ private fun Live2DNativeFrameOverlay(
             }
             // Capture and decode already serialize frames; remove the
             // additional idle wait after slow frames in the fallback route.
-            delay((50L - costMs).coerceAtLeast(4L))
+            delay((33L - costMs).coerceAtLeast(4L))
         }
     }
 
