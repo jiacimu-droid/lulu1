@@ -492,7 +492,8 @@ object ProactivePerceptionRuntime {
                         isQuietNow(policy, Instant.now().atZone(ZoneId.systemDefault()).toLocalTime())) continue
                     // A passive scheduler may never bypass a disabled role's autonomy switch.
                     // An explicit user wake or a live user message still deserves a response.
-                    val explicitUserWake = trigger.contains("用户手动唤醒") ||
+                    val explicitUserWake = trigger == com.jiacimu.lulu.GroupChatRoundCoordinator.OWNER_TRIGGER ||
+                        trigger.contains("用户手动唤醒") ||
                         (onlineRevision != null && (requiresUnread ||
                             trigger.contains("私聊新消息") || trigger.contains("群聊出现新消息")))
                     // A previously accepted scheduled promise is an explicit
@@ -531,9 +532,9 @@ object ProactivePerceptionRuntime {
                     // content. Opportunistic world/life/timer ticks are NOT
                     // alternative reply workers. Without this guard they could
                     // all pay for the same 30K-token recall while the user waits.
-                    if (onlineRevision == null &&
+                    if (onlineRevision == null && !explicitUserWake &&
                         CompanionOnlineStore.isOnline(characterId, now) &&
-                        CompanionOnlineStore.unreadChatSnapshot(characterId).text.isNotBlank()) {
+                        CompanionOnlineStore.hasUnreadPrivateOwnerMessage(characterId)) {
                         continue
                     }
                     // A lifestyle-review wake is not permission to disturb quiet
@@ -1406,6 +1407,7 @@ object ProactivePerceptionRuntime {
                 }
                 if (onlineUnread.text.isNotBlank()) {
                     appendLine("【本次上线尚未处理的新动态｜旧→新】")
+                    appendLine("群消息只是你的数字手机收件箱；可自行选择用 group_message/groupId 或 send_group_message 回复原群，或沉默、点赞评论、继续其他生活行动。不要把群友发言当成主人私聊。")
                     if (privateDialogue.isEmpty()) appendLine(onlineUnread.text.takeLast(5_000))
                     else {
                         // The same exact words are already in privateDialogue's
@@ -1414,6 +1416,8 @@ object ProactivePerceptionRuntime {
                         appendLine("真实私聊末尾 user 已完整包含新消息。以下仅为同顺序的原始消息ID索引，供引用/收藏：")
                         appendLine(PrivateChatExpressionContext.unreadIdIndex(
                             messages, onlineUnread.messageIds))
+                        if (onlineUnread.conversationIds.any { it != conversation.id })
+                            appendLine("其他会话的真实未读（含群聊；不要当成私聊）：" + onlineUnread.text.takeLast(5_000))
                     }
                 }
                 appendLine("\n【长期上下文层】")
@@ -2752,7 +2756,8 @@ object ProactivePerceptionRuntime {
                 requestId = shadowRequestId,
                 connection = connection,
                 turnTraceId = turnTraceId,
-                groupNoticeFollowUp = trigger == GroupSocialOpportunity.WAKE_TRIGGER,
+                groupNoticeFollowUp = trigger == GroupSocialOpportunity.WAKE_TRIGGER ||
+                    trigger == com.jiacimu.lulu.GroupChatRoundCoordinator.OWNER_TRIGGER,
                     )
                 }
             }
