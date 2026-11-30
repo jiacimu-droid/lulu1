@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T06:27:34.613717+00:00",
-  "commit": "c22e2ba1b64f9a78405a870819f47545f3110e1d",
+  "generatedAt": "2026-11-30T06:28:44.746953+00:00",
+  "commit": "bf1cc2f551da21734ff047248ded1c2027f84acb",
   "branch": "main",
-  "sourceFingerprint": "6fc4eab6ef2f0605ee1028331d38bf021845ce339a6661e610834153b1718693",
+  "sourceFingerprint": "395767b35004856f75954f6be2e6c69bc366fe81ba17f491bff647c036488184",
   "summary": {
     "files": 1561,
-    "lines": 339207,
+    "lines": 339238,
     "symbols": 5109
   },
   "symbolIndex": {
@@ -5167,7 +5167,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/PromptInputAudit.kt",
-        "line": 219
+        "line": 220
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterCausalTrace.kt",
@@ -10129,7 +10129,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterUnfinishedActionContextTest.kt",
-        "line": 410
+        "line": 423
       }
     ],
     "unreviewed": [
@@ -15241,19 +15241,19 @@
     "ownerTurnSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3169
+        "line": 3186
       }
     ],
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3365
+        "line": 3382
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4169
+        "line": 4186
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -25373,13 +25373,13 @@
     "screenPlanId": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterUnfinishedActionContextTest.kt",
-        "line": 89
+        "line": 102
       }
     ],
     "concernContext": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterUnfinishedActionContextTest.kt",
-        "line": 412
+        "line": 425
       }
     ],
     "CharacterVoicePreferenceStoreTest": [
@@ -34214,8 +34214,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/PromptInputAudit.kt",
-      "lines": 276,
-      "sha256": "7099f2b88ab9691d5570ba60c6b2ee37b7834706da05fd486ee66f02f065cb28",
+      "lines": 277,
+      "sha256": "a9b73d4a6d7b318175ac0b5bae0843fcc5a40db2a18e6d3f0bf934fce0471788",
       "symbols": [
         {
           "name": "Snapshot",
@@ -34223,7 +34223,7 @@
         },
         {
           "name": "inspect",
-          "line": 219
+          "line": 220
         }
       ]
     },
@@ -41614,8 +41614,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 4236,
-      "sha256": "e57e8eedc149ad4a0ded73141fcf9c2a997037d7d9d931486d01bbd1f21ab908",
+      "lines": 4253,
+      "sha256": "b9b9327eb0540b32d76d6c9c8aa0ba29784a58f6d71d592e6da9ba455b6f721e",
       "symbols": [
         {
           "name": "ProactivePerceptionRuntime",
@@ -41655,15 +41655,15 @@
         },
         {
           "name": "ownerTurnSuperseded",
-          "line": 3169
+          "line": 3186
         },
         {
           "name": "awaitsReadReply",
-          "line": 3365
+          "line": 3382
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 4169
+          "line": 4186
         }
       ]
     },
@@ -54686,8 +54686,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterUnfinishedActionContextTest.kt",
-      "lines": 672,
-      "sha256": "0d27292f8a9deb6f5eb99bd062cbedbd2a00f5a8e83c5831351eca18e052299b",
+      "lines": 685,
+      "sha256": "78a54b795ec48240a8e8eb6ea3c4bfa88902ed6ceff9790a2bb0c7a735783c6d",
       "symbols": [
         {
           "name": "CharacterUnfinishedActionContextTest",
@@ -54695,15 +54695,15 @@
         },
         {
           "name": "screenPlanId",
-          "line": 89
+          "line": 102
         },
         {
           "name": "candidate",
-          "line": 410
+          "line": 423
         },
         {
           "name": "concernContext",
-          "line": 412
+          "line": 425
         }
       ]
     },
