@@ -631,7 +631,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeSelfReview.kt",
-        "line": 90
+        "line": 91
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
@@ -30534,8 +30534,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LexiconFeatureScreenV2.kt",
-      "lines": 716,
-      "sha256": "07dfaa262b45a2a8420fed5e4e6dfe0b6caa88a8da3327245b347a8f5441064b",
+      "lines": 685,
+      "sha256": "cce18ceecc9ca858b738315189b4db6c9f974a13c9d1046d1522cae1cc18add3",
       "symbols": [
         {
           "name": "LexiconFeatureScreenV2",
@@ -33117,8 +33117,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/QqStyleChatDetailScreen.kt",
-      "lines": 1301,
-      "sha256": "a97c223a6d8c56904a202e7467691eb9d8163d7fe8abcfef88746cb71bce4e98",
+      "lines": 1297,
+      "sha256": "8f108eea887c801033e4fbbf8d59c911dab5eb223d0738f0285d05f0027c6f62",
       "symbols": [
         {
           "name": "QqStyleChatDetailScreen",
@@ -36649,7 +36649,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeSelfReview.kt",
       "lines": 213,
-      "sha256": "62432ee038db1caf12dbe8028fe724c15988d8ac340886ab9d87608bd158364c",
+      "sha256": "de5f1f7abd39d358045f45f8ccee377e4ced34c6753ef22e7c000590950a2fb5",
       "symbols": [
         {
           "name": "localDay",
@@ -36661,7 +36661,7 @@
         },
         {
           "name": "context",
-          "line": 90
+          "line": 91
         }
       ]
     },
@@ -36730,8 +36730,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeVisibility.kt",
-      "lines": 278,
-      "sha256": "f50d9d397f12c58fde88d704cb63baf1c9361fc48a6c488f725af8498d77c3a0",
+      "lines": 279,
+      "sha256": "140a6c8507d03206db6f1c33dfc93bda9fb0d8e288f33f086c3766a0a952fff1",
       "symbols": [
         {
           "name": "current",
@@ -40385,7 +40385,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/LuluAppearance.kt",
       "lines": 85,
-      "sha256": "c88ca96d8c1036b50e37a8e5d322570a8eb82023a94526e675b7037dfd41d472",
+      "sha256": "baf2425798ffb6b64d48606822d6a677dec5641e0515ab4f293c4d458ebcbe60",
       "symbols": [
         {
           "name": "LuluAppearancePalette",
@@ -42343,7 +42343,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
       "lines": 4350,
-      "sha256": "f1d05b5d34bab6b20900a6619720894f9c5e4614246bbdc7a3b6fc6b267b9255",
+      "sha256": "517d5be2132ce6bf5953c0e2024392fff3a5576a60abf6a22cf7bde1254ccf6f",
       "symbols": [
         {
           "name": "ProactivePerceptionRuntime",

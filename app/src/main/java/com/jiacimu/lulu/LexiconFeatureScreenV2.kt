@@ -77,7 +77,7 @@ fun LexiconFeatureScreenV2(
     embedded: Boolean = false,
     personal: Boolean = false,
     onCharacterSelected: (String) -> Unit = {},
-    pageTitle: String = "生活记录",
+    pageTitle: String = "心事",
     favoritesOnly: Boolean = false,
 ) {
     val characters by MigratedDomainStores.characters.settings.collectAsState()
@@ -86,16 +86,16 @@ fun LexiconFeatureScreenV2(
     }
     val requested = remember(initialSectionName, initialDiaryTitle, initialFavoriteEntryId, favoritesOnly) {
         if (favoritesOnly) 1 else when (CharacterRecordDestination.fromLegacy(initialSectionName, initialDiaryTitle, initialFavoriteEntryId)) {
-            CharacterRecordDestination.Diary -> -1 // old diary deep-links open the safe life-record home
+            CharacterRecordDestination.Diary -> 4 // retired diary entry opens current concerns
             CharacterRecordDestination.Favorites -> 1
             CharacterRecordDestination.LifeNotes -> 5
             CharacterRecordDestination.Stories -> 2
             CharacterRecordDestination.Moments -> 3
-            else -> -1
+            else -> 4
         }
     }
     var sectionIndex by rememberSaveable(initialCharacterId, initialSectionName, initialDiaryTitle, initialFavoriteEntryId, favoritesOnly) { mutableIntStateOf(requested) }
-    val isHome = sectionIndex < 0
+    val isHome = sectionIndex < 0 || sectionIndex == 4
     val isLifeStory = sectionIndex == LIFE_STORY_INDEX
     val section = when (sectionIndex) {
         1 -> LexiconSection.Favorite
@@ -113,8 +113,6 @@ fun LexiconFeatureScreenV2(
         lifeStories[selectedCharacterId].orEmpty().sortedByDescending { it.occurredAt }
     }
     val collectedEntries by LuluRepositories.lexicon.observeEntries(characterId, section).collectAsState(initial = emptyList())
-    val collectedDiary by LuluRepositories.lexicon.observeEntries(characterId, LexiconSection.Diary).collectAsState(initial = emptyList())
-    val collectedLife by LuluRepositories.lexicon.observeEntries(characterId, LexiconSection.Life).collectAsState(initial = emptyList())
     val entries = collectedEntries.filter { it.characterId == characterId && it.section == section }
     var visibleCount by rememberSaveable(characterId, section) { mutableIntStateOf(LEXICON_PAGE_SIZE) }
     val listState = rememberLazyListState()
@@ -129,8 +127,8 @@ fun LexiconFeatureScreenV2(
     var editing by remember { mutableStateOf<LexiconEntry?>(null) }
     var creating by remember { mutableStateOf(false) }
     var characterMenu by remember { mutableStateOf(false) }
-    val title = when (sectionIndex) { 0 -> "日记"; 1 -> "收藏"; 2 -> "小剧场"; 3 -> "朋友圈"; 4 -> "心事"; 5 -> "生活近况"; else -> pageTitle }
-    val back = { if (isHome || favoritesOnly) onBack() else { sectionIndex = -1; Unit } }
+    val title = when (sectionIndex) { 1 -> "收藏"; 2 -> "小剧场"; 3 -> "朋友圈"; 5 -> "生活近况"; else -> "心事" }
+    val back = { if (isHome || favoritesOnly || sectionIndex == 0) onBack() else { sectionIndex = 4; Unit } }
     androidx.activity.compose.BackHandler(enabled = !isHome) { back() }
     LaunchedEffect(characterId, section, entries, initialDiaryTitle, initialFavoriteEntryId) {
         val index = entries.indexOfFirst {
@@ -163,29 +161,10 @@ fun LexiconFeatureScreenV2(
             }, colors = TopAppBarDefaults.topAppBarColors(containerColor = LuluColors.Paper))
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).imePadding()) {
-            if (isHome) {
-                LazyColumn(contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    // Life notes now live in Memory > 记住的事 > 生活近况.
-                    // Legacy sectionIndex=5 remains readable for existing deep links.
-                    items(listOf("心事" to 4, "日记" to 0,
-                        "小剧场" to 2, "朋友圈" to 3), key = { it.second }) { (label, index) ->
-                        Surface(color = Color.White, shape = RoundedCornerShape(19.dp),
-                            border = BorderStroke(1.dp, LuluColors.Border),
-                            modifier = Modifier.fillMaxWidth().clickable { sectionIndex = index }) {
-                            Row(Modifier.padding(horizontal = 21.dp, vertical = 25.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(label, fontSize = 20.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-                                val number = when (index) { 2 -> storyEntries.size; 0 -> collectedDiary.size; 5 -> collectedLife.size; else -> null }
-                                if (number != null) Text(number.toString(), fontSize = 12.sp, color = LuluColors.Muted)
-                                Spacer(Modifier.width(12.dp))
-                                Icon(Icons.Outlined.ChevronRight, "打开$label", tint = LuluColors.Muted)
-                            }
-                        }
-                    }
-                }
+            if (isHome || sectionIndex == 0) {
+                CharacterLifeMattersPage(characterId, Modifier.weight(1f))
             } else if (sectionIndex == 3) {
                 MomentsScreen(characterId = characterId)
-            } else if (sectionIndex == 4) {
-                CharacterLifeMattersPage(characterId, Modifier.weight(1f))
             } else if (isLifeStory) {
                 LazyColumn(
                     modifier = Modifier.weight(1f),
@@ -336,25 +315,19 @@ private fun CharacterLifeMattersPage(characterId: String, modifier: Modifier = M
                 commitments = commitmentTasks)
         }
     }
-    val sections = listOf("挂心", "长期责任", "持续意愿", "正在琢磨", "日程")
+    val sections = listOf("日程", "挂心", "长期责任", "持续意愿", "正在琢磨")
     val shown = entries.filter { selected == "全部" || selected == it.category }
     LazyColumn(modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 36.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)) {
         item(key = "matter-overview") {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("还放在心上的事", fontSize = 21.sp, fontWeight = FontWeight.SemiBold,
-                    color = LuluColors.Ink)
-                Text("私人牵挂、已接受的长期责任、目标与具体日程",
-                    fontSize = 12.sp, color = LuluColors.Muted)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     (listOf("全部") + sections).forEach { option ->
                         FilterChip(selected = option == selected,
                             onClick = { selected = option },
-                            label = { Text(option + "  " +
-                                (if (option == "全部") entries.size else entries.count { it.category == option }),
-                                fontSize = 12.sp) },
+                            label = { Text(option, fontSize = 12.sp) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = Color(0xFFECEFF0),
                                 selectedLabelColor = LuluColors.Ink,
@@ -393,47 +366,43 @@ private fun CharacterLifeMattersPage(characterId: String, modifier: Modifier = M
                 }) { _, entry ->
                     var expanded by remember(entry.evidenceId, entry.title) { mutableStateOf(false) }
                     Surface(onClick = { expanded = !expanded },
-                        modifier = Modifier.fillMaxWidth(), color = Color.White,
-                        shape = RoundedCornerShape(20.dp),
-                        border = BorderStroke(1.dp, LuluColors.Border)) {
-                        Column(Modifier.padding(17.dp),
-                            verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        modifier = Modifier.fillMaxWidth(), color = Color.Transparent,
+                        shape = RoundedCornerShape(10.dp)) {
+                        Column(Modifier.padding(horizontal = 4.dp, vertical = 11.dp),
+                            verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(when (section) {
-                                    "挂心" -> "仍在牵挂"
-                                    "长期责任" -> "已接受的约定"
-                                    "持续意愿" -> "希望推进"
-                                    "日程" -> "已安排的事"
-                                    else -> "尚待探索"
-                                }, fontSize = 11.sp, color = Color(0xFF666B70))
-                                Spacer(Modifier.weight(1f))
-                                Text(entry.at.atZone(ZoneId.systemDefault())
-                                    .format(DateTimeFormatter.ofPattern("MM月dd日")),
-                                    fontSize = 11.sp, color = LuluColors.Muted)
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(entry.title, fontSize = 15.sp, fontWeight = FontWeight.Medium,
+                                        lineHeight = 21.sp, color = LuluColors.Ink,
+                                        maxLines = if (expanded) Int.MAX_VALUE else 2,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                    val whenText = entry.at.atZone(ZoneId.systemDefault())
+                                        .format(DateTimeFormatter.ofPattern(if (section == "日程") "MM/dd  HH:mm" else "MM/dd"))
+                                    val status = if (section == "日程") entry.detail.lineSequence().firstOrNull().orEmpty() else ""
+                                    Text(listOf(whenText, status).filter(String::isNotBlank).joinToString(" · "),
+                                        fontSize = 11.sp, color = if (status.startsWith("到期"))
+                                            Color(0xFFA46464) else LuluColors.Muted)
+                                }
+                                Icon(if (expanded) Icons.Outlined.KeyboardArrowDown else Icons.Outlined.ChevronRight,
+                                    if (expanded) "收起详情" else "查看详情",
+                                    modifier = Modifier.size(20.dp), tint = LuluColors.Muted)
+                            }
+                            if (expanded) {
+                                if (entry.detail.isNotBlank()) Text(entry.detail, fontSize = 13.sp,
+                                    lineHeight = 21.sp, color = LuluColors.Muted)
+                                if (entry.learningGoalId.isNotBlank())
+                                    CharacterLearningRetryButton(characterId, entry.learningGoalId)
                                 if (entry.sourceKind.isNotBlank() && entry.sourceId.isNotBlank()) {
                                     TextButton(onClick = { deleteError = ""; deleteTarget = entry },
-                                        contentPadding = PaddingValues(start = 9.dp, end = 0.dp)) {
-                                        Icon(Icons.Outlined.DeleteOutline, "删除这条心事",
-                                            modifier = Modifier.size(17.dp),
-                                            tint = Color(0xFFA46464))
+                                        modifier = Modifier.align(Alignment.End)) {
+                                        Text(if (section == "日程" || section == "长期责任") "取消安排" else "移除",
+                                            color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
                                     }
                                 }
                             }
-                            Text(entry.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
-                                lineHeight = 23.sp, color = LuluColors.Ink)
-                            if (entry.detail.isNotBlank()) {
-                                Text(entry.detail, fontSize = 13.sp, lineHeight = 21.sp,
-                                    color = Color(0xFF66666A),
-                                    maxLines = if (expanded) Int.MAX_VALUE else 3,
-                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                                if (entry.detail.lines().size > 3 || entry.detail.length > 120)
-                                    Text(if (expanded) "收起" else "查看缘由与进展",
-                                        fontSize = 11.sp, color = LuluColors.Muted)
-                            }
-                            if (entry.learningGoalId.isNotBlank())
-                                CharacterLearningRetryButton(characterId, entry.learningGoalId)
                         }
                     }
+                    HorizontalDivider(color = LuluColors.Border.copy(alpha = 0.55f))
                 }
             }
         }

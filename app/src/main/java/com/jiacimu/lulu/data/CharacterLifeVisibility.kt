@@ -261,6 +261,7 @@ internal object CharacterLifeVisibility {
         CharacterLifeVisible(plan.dueAt, "日程", plan.title,
             listOf(if (plan.status == "due" || !plan.dueAt.isAfter(now)) "到期待处理" else "已安排",
                 "时间：$time", plan.intent,
+                plan.lastWakeHandoffAt?.let { "已进入角色决策，仍未取得结案回执" }.orEmpty(),
                 plan.concernId.takeIf(String::isNotBlank)?.let {
                     "关联挂心：" + (concern?.optString("focus")?.takeIf(String::isNotBlank) ?: "原挂心已不在当前列表")
                 }.orEmpty(),

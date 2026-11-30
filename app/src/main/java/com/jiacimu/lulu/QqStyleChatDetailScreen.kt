@@ -784,14 +784,12 @@ fun QqStyleChatDetailScreen(
                             Box {
                                 IconButton(onClick = { moreExpanded = true }) { Icon(Icons.Outlined.MoreHoriz, "更多", tint = QqInk) }
                                 DropdownMenu(expanded = moreExpanded, onDismissRequest = { moreExpanded = false }) {
-                                    DropdownMenuItem(text = { Text("此刻") }, onClick = { moreExpanded = false; presenceCharacterId = characterId })
                                     DropdownMenuItem(text = { Text("记忆") }, onClick = { moreExpanded = false; onMemory() })
-                                    DropdownMenuItem(text = { Text("生活记录") }, onClick = { moreExpanded = false; onLexicon() })
+                                    DropdownMenuItem(text = { Text("心事") }, onClick = { moreExpanded = false; onLexicon() })
                                     DropdownMenuItem(text = { Text("日程") }, onClick = { moreExpanded = false; onSchedule() })
                                     DropdownMenuItem(text = { Text("角色设置") }, onClick = { moreExpanded = false; onCharacterSettings() })
                                     if (groupChat == null) DropdownMenuItem(
                                         text = { Text("番外") },
-                                        leadingIcon = { Icon(Icons.Outlined.AutoStories, null) },
                                         onClick = {
                                             moreExpanded = false
                                             keyboardController?.hide()
@@ -800,12 +798,10 @@ fun QqStyleChatDetailScreen(
                                         })
                                     DropdownMenuItem(
                                         text = { Text("作品集") },
-                                        leadingIcon = { Icon(Icons.Outlined.AutoStories, null) },
                                         onClick = { moreExpanded = false; keyboardController?.hide(); focusManager.clearFocus(); showWorks = true },
                                     )
                                     DropdownMenuItem(
                                         text = { Text("查手机") },
-                                        leadingIcon = { Icon(Icons.Outlined.Smartphone, null) },
                                         onClick = { moreExpanded = false; showPhoneInspection = true },
                                     )
                                 }
