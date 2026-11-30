@@ -1,3 +1,7 @@
+## 2026-11-30：Horon 组合经验条件（ORIGINAL，设计参考）
+
+- 参考上游 evaluator.py 的组合、时序及抑制思想，独立实现当前感知帧的真实回执 all/any/sequence 与抑制条件。所有条件引用角色自己的真实证据版本；没有通用代码执行或 guard，不跨帧假造状态。仍需真实模型及 APK 验证。
+
 ## 2026-11-30：Horon 召回情境与完整性维护（ORIGINAL，设计参考）
 
 - 参考 Horon 的 when_to_read 及 backend/integrity.py 的失效检查；Lulu1 独立 Kotlin 实现，复用本人生活状态、有效记忆及真实回执，不使用上游源码。

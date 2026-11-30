@@ -57,6 +57,20 @@ class SelfWorkshopTest {
         assertEquals(7.0, SelfWorkshop.execute("role", root, run).first.getDouble("value"), 0.0)
     }
 
+    @Test fun compositeConditionsRequireEvidenceAndInhibitionWins() {
+        val a = SelfWorkshop.ReceiptCondition("capture_screen","","succeeded")
+        val b = SelfWorkshop.ReceiptCondition("background_phone","action=observe","failed")
+        val c = SelfWorkshop.ReceiptCondition("background_phone","action=observe","succeeded")
+        assertFalse(SelfWorkshop.matchConditions("all",listOf(a,b),emptyList(),listOf(a)))
+        assertTrue(SelfWorkshop.matchConditions("all",listOf(a,b),emptyList(),listOf(b,a)))
+        assertTrue(SelfWorkshop.matchConditions("any",listOf(a,b),emptyList(),listOf(b)))
+        assertFalse(SelfWorkshop.matchConditions("sequence",listOf(a,b),emptyList(),listOf(b,a)))
+        assertTrue(SelfWorkshop.matchConditions("sequence",listOf(a,b),emptyList(),listOf(a,b)))
+        assertFalse(SelfWorkshop.matchConditions("all",listOf(a,b),listOf(c),listOf(a,b,c)))
+        assertFalse(SelfWorkshop.matchConditions("sequence",listOf(a,a),emptyList(),listOf(a)))
+        assertFalse(SelfWorkshop.matchConditions("all",listOf(a,a),emptyList(),listOf(a)))
+    }
+
     @Test fun contextualHintDoesNotResurrectDeletedMemory() {
         val now = Instant.parse("2026-11-30T00:00:00Z")
         val memory = MemoryEntry("a", "role", "old experience", MemoryKind.Timeline,

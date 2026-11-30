@@ -230,8 +230,46 @@ internal object SelfWorkshop {
         return receipt
     }
 
-    private fun sameOutcome(first: CharacterExperienceLearning.Receipt, second: CharacterExperienceLearning.Receipt): Boolean =
-        first.tool == second.tool && first.operation == second.operation && first.status == second.status
+    internal data class ReceiptCondition(val tool: String, val operation: String, val status: String)
+    private fun condition(receipt: CharacterExperienceLearning.Receipt) =
+        ReceiptCondition(receipt.tool,receipt.operation,receipt.status)
+
+    /** Only current observed receipts count; sequence advances on distinct observations. */
+    internal fun matchConditions(mode: String, required: List<ReceiptCondition>,
+        inhibitors: List<ReceiptCondition>, observed: List<ReceiptCondition>): Boolean {
+        if (required.isEmpty() || observed.any { it in inhibitors }) return false
+        return when (mode) {
+            "any" -> required.any { it in observed }
+            "all" -> required.groupingBy { it }.eachCount().all { (condition,count) ->
+                observed.count { it == condition } >= count
+            }
+            "sequence" -> {
+                var index = 0
+                observed.forEach { if (index < required.size && required[index] == it) index++ }
+                index == required.size
+            }
+            else -> false
+        }
+    }
+
+    private fun resolveCondition(role: String, ref: JSONObject): ReceiptCondition? {
+        val event = CharacterActionEvidence.resolve(role,ref.optString("source")) ?: return null
+        if (event.revision != ref.optLong("revision")) return null
+        return liveReceipt(event)?.let(::condition)
+    }
+
+    private fun makeConditionRefs(role: String, ids: JSONArray?): JSONArray {
+        require((ids?.length() ?: 0) <= 3) { "最多三个附加条件" }
+        val result = JSONArray()
+        val seen = mutableSetOf<String>()
+        for (i in 0 until (ids?.length() ?: 0)) {
+            val event = CharacterActionEvidence.resolve(role,ids!!.getString(i)) ?: error("条件回执不是本人有效证据")
+            val receipt = liveReceipt(event) ?: error("条件回执已失效")
+            require(receipt.tool != "self_workshop" && seen.add(event.id)) { "条件须为不同的真实外部工具回执" }
+            result.put(JSONObject().put("source",event.id).put("revision",event.revision))
+        }
+        return result
+    }
 
     /** Project experience against the receipts in this decision's perception frame. */
     internal fun cueContext(role: String, root: JSONObject, observed: List<SharedTimelineEvent>): String {
@@ -250,10 +288,21 @@ internal object SelfWorkshop {
             val original = liveReceipt(source) ?: return@mapNotNull null
             val created = runCatching { Instant.parse(rule.optString("createdAt")) }.getOrNull()
                 ?: return@mapNotNull null
-            val event = events.firstOrNull { (event, receipt) ->
-                event.id != source.id && event.occurredAt.isAfter(created) && sameOutcome(receipt, original)
-            }?.first ?: return@mapNotNull null
-            event.id to "经验=${rule.optString("id")}；当前回执=${event.id}；原回执=${source.id}；${rule.optString("advice").take(240)}"
+            val extra = rows(arr(rule,"conditions"))
+            val inhibit = rows(arr(rule,"inhibitors"))
+            val required = listOf(condition(original)) + extra.map { resolveCondition(role,it) ?: return@mapNotNull null }
+            val inhibitors = inhibit.map { resolveCondition(role,it) ?: return@mapNotNull null }
+            val sourceIds = (extra + inhibit).mapTo(hashSetOf(source.id)) { it.optString("source") }
+            val current = events.filter { (event, _) -> event.id !in sourceIds && event.occurredAt.isAfter(created) }
+                .distinctBy { it.first.id }.sortedBy { it.first.occurredAt }
+            val mode = rule.optString("mode","all")
+            // A tie cannot establish a strict chronological sequence.
+            if (mode == "sequence" && current.filter { condition(it.second) in required }
+                    .groupBy { it.first.occurredAt }.any { it.value.size > 1 }) return@mapNotNull null
+            if (!matchConditions(mode,required,inhibitors,current.map { condition(it.second) })) return@mapNotNull null
+            val matched = current.filter { condition(it.second) in required }
+            val event = matched.lastOrNull()?.first ?: return@mapNotNull null
+            event.id to "经验=${rule.optString("id")}；当前回执=${matched.joinToString(",") { it.first.id }}；原回执=${source.id}；${rule.optString("advice").take(240)}"
         }.distinctBy { it.first }.take(3).map { it.second }.toList()
         return if (cues.isEmpty()) "" else "【本人过去写下的经验｜供这次判断参考】\n" + cues.joinToString("\n")
     }
@@ -304,7 +353,8 @@ internal object SelfWorkshop {
                 }
                 rows(rules).filterNot { it.optBoolean("retired") }.forEach { rule ->
                     val source = CharacterActionEvidence.resolve(role,rule.optString("source"))
-                    if (source == null || source.revision != rule.optLong("revision") || liveReceipt(source)==null)
+                    if (source == null || source.revision != rule.optLong("revision") || liveReceipt(source)==null ||
+                        (rows(arr(rule,"conditions")) + rows(arr(rule,"inhibitors"))).any { resolveCondition(role,it)==null })
                         issues.put(JSONObject().put("kind","stale_rule").put("id",rule.optString("id")))
                 }
                 (rows(links) + rows(arr(root,"workshopLearnedLinks"))).forEach { link ->
@@ -376,10 +426,18 @@ internal object SelfWorkshop {
                 }
                 require(existing.none { it !== revises &&
                     it.optString("source")==source.id && it.optString("advice")==advice }) { "已有相同经验规则" }
+                val mode = args.optString("mode","all")
+                require(mode in setOf("all","any","sequence")) { "未知组合条件" }
+                val conditions = makeConditionRefs(role,args.optJSONArray("conditionEvidenceIds"))
+                val inhibitors = makeConditionRefs(role,args.optJSONArray("inhibitEvidenceIds"))
+                require(rows(conditions).none { it.optString("source")==source.id }) { "主回执不可重复作为附加条件" }
+                val positive = listOf(condition(receipt)) + rows(conditions).map { resolveCondition(role,it) ?: error("条件已失效") }
+                require(rows(inhibitors).none { resolveCondition(role,it) in positive }) { "抑制条件与正向条件冲突" }
                 val rule = JSONObject().put("id",java.util.UUID.randomUUID().toString())
                     .put("source",source.id).put("revision",source.revision)
                     .put("tool",receipt.tool).put("status",receipt.status)
                     .put("operation", receipt.operation)
+                    .put("mode",mode).put("conditions",conditions).put("inhibitors",inhibitors)
                     .put("advice",advice).put("createdAt",Instant.now().toString())
                 if (revises != null) {
                     revises.put("retired", true)
@@ -387,7 +445,7 @@ internal object SelfWorkshop {
                 }
                 rules.put(rule)
                 root.put("workshopRules",rules)
-                return ok("已保存经验提醒：未来同一具体操作出现同类结果时可作为判断参考")
+                return ok("已保存经验提醒：未来当前感知中的真实回执满足组合条件且无抑制时，才作为判断参考")
                     .put("id",rule.getString("id")) to true
             }
             "rule_retire" -> {
