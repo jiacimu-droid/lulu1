@@ -17,6 +17,36 @@ import java.time.Instant
 class TimelineLedgerTest {
     @Before fun before() { MemoryTestEnvironment.release() }
     @After fun after() { MemoryTestEnvironment.release() }
+    @Test fun exactScreenResultWakeSurvivesAgeAndAcknowledgesOnlyItsOwnReceipt() {
+        val context = RuntimeEnvironment.getApplication() as Context
+        LuluRepositories.initialize(context)
+        SharedExperienceTimeline.initialize(context)
+        val role = "tool-result-wake-regression"
+        val other = "tool-result-other-role"
+        val old = Instant.now().minusSeconds(26 * 3600L)
+        fun record(id: String, owner: String, status: String, at: Instant) {
+            val result = org.json.JSONObject().put("success", true).put("status", status)
+                .put("summary", "真实屏幕：阅读器").put("visibleDescription", "阅读器")
+            SharedExperienceTimeline.record(id, owner, "实际工具执行", "执行器",
+                org.json.JSONObject().put("tool", "capture_screen").put("status", status)
+                    .put("result", result.toString()).toString(),
+                occurredAt = at, triggerExtraction = false, source = "tool-router",
+                evidenceKind = EventEvidenceKind.ToolResult)
+        }
+        val id = "screen-result-wake-old"
+        val waiting = "screen-result-wake-pending"
+        record(id, role, "observed", old)
+        record(waiting, role, "pending", Instant.now())
+        record("screen-result-wake-foreign", other, "observed", old)
+        val actual = ProactivePerceptionScheduler.pendingToolResult(context, role, id)
+        assertEquals(id, actual?.id)
+        assertNull(ProactivePerceptionScheduler.pendingToolResult(context, role, waiting))
+        assertNull(ProactivePerceptionScheduler.pendingToolResult(context, other, id))
+        val event = requireNotNull(actual)
+        PerceptionStimulusLedger.claim(context, role, CharacterPerceptionContext.stimulus(event))
+        assertNull(ProactivePerceptionScheduler.pendingToolResult(context, role, id))
+    }
+
     @Test fun ownerPreferenceAndHelpfulComfortMethodFollowRealDialogueEvidence() {
         val context = RuntimeEnvironment.getApplication() as Context
         LuluRepositories.initialize(context)
