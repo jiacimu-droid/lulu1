@@ -54,6 +54,11 @@ val openQuestions: Int = 0,
 val openItems: Int = 0,
 /** Active personal motives, not the number of unspoken thoughts. */
 val personalGoals: Int = 0,
+/** False means no valid source in the recent window, not that the activity never happened. */
+val directContactKnown: Boolean = true,
+val explorationKnown: Boolean = true,
+val userInfoKnown: Boolean = true,
+val gameKnown: Boolean = true,
 /** Real interactions (private chat / call) in the last hour. */
 val recentInteractions: Int = 0,
 /** Current hour in Shanghai time, 0..23. */
@@ -95,7 +100,7 @@ fun snapshot(input: DriveInput): List<DriveReading> = listOfNotNull(
 DriveReading(
 DriveKind.AFFILIATION,
 gapValue(input.socialGapHours, 72),
-"距上次本人和用户直接交流约${input.socialGapHours}小时；仅为相处节奏",
+if (input.directContactKnown) "距上次本人和用户直接交流约${input.socialGapHours}小时；仅为相处节奏" else "近期有效记录中未见直接交流；以可见时段估算，不推断关系",
 ),
 input.peerSocialGapHours?.let {
 DriveReading(DriveKind.PEER_AFFILIATION, gapValue(it, 72), "距最近本人群聊或同伴交往约${it}小时；不代表必须社交")
@@ -103,12 +108,12 @@ DriveReading(DriveKind.PEER_AFFILIATION, gapValue(it, 72), "距最近本人群�
 DriveReading(
 DriveKind.CURIOSITY,
 gapValue(input.explorationGapHours, 48),
-"独立探索间隔约${input.explorationGapHours}小时；最近类型=${input.explorationLabel}",
+if (input.explorationKnown) "独立探索间隔约${input.explorationGapHours}小时；最近类型=${input.explorationLabel}" else "近期有效记录未见独立探索；以可见时段估算",
 ),
 DriveReading(
 DriveKind.USER_CURIOSITY,
 gapValue(input.userInfoGapHours, 48),
-"距最近用户可见原话约${input.userInfoGapHours}小时；不推断用户状态",
+if (input.userInfoKnown) "距最近用户可见原话约${input.userInfoGapHours}小时；不推断用户状态" else "近期未见有效用户原话；用户近况未知",
 ),
 DriveReading(
 DriveKind.CARE,
@@ -118,7 +123,7 @@ countValue(input.openItems, 6),
 DriveReading(
 DriveKind.PLAY,
 gapValue(input.gameGapHours, 48),
-"上次独自游戏约${input.gameGapHours}小时前",
+if (input.gameKnown) "上次独自游戏约${input.gameGapHours}小时前" else "近期未见有效独自游戏记录；不代表从未玩过",
 ),
 DriveReading(
 DriveKind.GROWTH,
