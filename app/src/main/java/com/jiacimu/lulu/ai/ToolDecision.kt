@@ -40,6 +40,9 @@ internal object ToolDecision {
     private const val SOURCE = "工具 Decision"
     private const val MAX_CANDIDATES = 10
     private const val MIN_PROBABILITY = 0.35
+    private const val MOTIVE_ATTENTION = 0.65
+    private const val RELATED_TOOL_FLOOR = 0.18
+    private const val MAX_EXTRA_CANDIDATES = 2
     private const val TIMEOUT_MILLIS = 6_000L
 
     fun enabled(context: Context): Boolean =
@@ -71,7 +74,7 @@ internal object ToolDecision {
         val questions = JSONObject()
         capabilities.forEach { tool ->
             questions.put(tool.name, JSONObject().put("type", "noul").put("instructions",
-                "以此人的性格、经历、当下现场判断：本轮具体情境是否有理由展开${CapabilityRegistry.decisionPurpose(tool)}（${tool.name}）的资料？不是问是否会执行。按 input 的共同标准，先看刚发生的行动与结果；若 lifeDesires 有内容，同时考虑其中的生活欲望和资源，不因欲望强就必选工具。"))
+                "以此人的性格、经历、当下现场判断：本轮具体情境是否有理由展开${CapabilityRegistry.decisionPurpose(tool)}（${tool.name}）的资料？不是问是否会执行。按 input 的共同标准，先看刚发生的行动与结果；同时考虑 lifeDesires、psychologicalDrives、shareEvidence 的真实依据以及罕用但相关的能力，不因欲望强就必选工具。"))
         }
         return JSONObject().put("model", MODEL).put("input", currentState).put("questions", questions)
     }
@@ -90,7 +93,56 @@ internal object ToolDecision {
     }
 
     internal data class Route(val tools: Set<String>, val attention: Set<String>, val materials: Set<String>,
-                              val focusedCues: List<CharacterUnfinishedActionContext.Cue> = emptyList())
+                              val focusedCues: List<CharacterUnfinishedActionContext.Cue> = emptyList(),
+                              val motiveScores: Map<String, Double> = emptyMap(),
+                              val additionalIndex: String = "") {
+        fun motiveContext(): String = buildString {
+            if (motiveScores.isNotEmpty()) {
+                appendLine("【Decision 本轮动机注意线索｜不是本人心声、决定或行动概率】")
+                motiveScores.entries.sortedByDescending { it.value }.forEach { (key, score) ->
+                    appendLine("- ${motiveQuestions.getValue(key).label}：${(score * 100).toInt()}/100（值得思考的分数）")
+                }
+                appendLine("按自己的性格、兴趣、经历、身体、承诺和现场理解；可以产生别的念头、选择不同方法或暂不行动。数值不能制造经历、目标、情绪或授权。")
+            }
+            if (additionalIndex.isNotBlank()) {
+                appendLine("【其他已配置并获准考虑的能力｜仅索引，不是调用参数】")
+                appendLine(additionalIndex)
+                appendLine("若有具体新念头需要未展开的能力，可保留在本人已有念头/计划中，后续按真实意图再展开；不猜参数或对象，也不为使用能力而创造任务。")
+            }
+        }.trim()
+    }
+
+    internal data class MotiveQuestion(val label: String, val question: String, val related: Set<String>)
+
+    // Semantic affordances, not fixed personality-to-action weights or a second motive store.
+    internal val motiveQuestions = linkedMapOf(
+        "body" to MotiveQuestion("吃喝与生活舒适", "按模拟身体的食欲、饮水欲、舒适和实际库存、余额，眼下是否值得考虑生活照料？", setOf("digital_world_action")),
+        "rest" to MotiveQuestion("休息与独处", "按真实在线状态、精力、睡眠压力和当前责任，休息或独处是否值得认真考虑？", setOf("go_offline", "digital_world_action", "plan_personal_activity")),
+        "explore" to MotiveQuestion("探索与好奇", "按单调感、已有兴趣、未解问题与最近真实活动，是否值得尝试新体验或进一步了解某事？", setOf("web_search", "image_search", "read_book", "background_phone", "digital_world_action", "learn_topic")),
+        "share" to MotiveQuestion("分享与表达", "是否有真实未分享经历、具体感受或观点，结合性格和可见关系，值得考虑表达、分享或私人整理？", setOf("publish_moment", "send_private_message", "send_character_message", "send_group_message", "share_xiaohongshu", "write_phone_memo")),
+        "affiliation" to MotiveQuestion("亲近与共同生活", "结合真实关系、近来互动及本人偏好，是否值得考虑主动联系、陪伴或相约？不是把沉默推断成对方有事。", setOf("send_private_message", "start_call", "send_world_invite", "send_character_message", "send_group_message", "send_game_invite")),
+        "care" to MotiveQuestion("关照与责任", "依据真实请求、明确承诺、挂心和到期责任，是否值得考虑关照、跟进、核实或安排下一步？", setOf("verify_commitment", "schedule_commitment_review", "plan_personal_activity", "start_study_watch", "stop_study_watch", "strict_supervision", "create_alarm", "capture_screen", "start_call", "read_self_todo", "read_self_preface")),
+        "play" to MotiveQuestion("玩乐与审美", "按兴趣、精力、近期体验，是否值得考虑游戏、音乐、美感或娱乐？", setOf("play_solo_game", "send_game_invite", "invite_duel_game", "control_music", "sing_song", "play_saved_song", "digital_world_action")),
+        "create" to MotiveQuestion("创造与赠予", "是否有具体灵感、实际需求、感情或审美，值得考虑创作、准备礼物或设计有用的小工具？不要假设支持未接通的能力。", setOf("self_workshop", "sing_song", "decorate_desktop_widget", "write_desktop_widget_note", "digital_world_action", "write_phone_memo")),
+        "grow" to MotiveQuestion("学习与成长", "是否有真实知识缺口、失败结果、长期兴趣或新的认识，值得深入学习、反思、整理记忆或修正经验？", setOf("learn_topic", "self_workshop", "web_search", "read_book", "retire_development_record", "write_phone_memo")),
+        "autonomy" to MotiveQuestion("自主目标与收藏", "根据本人的私人愿望、真实珍贵经历、未完计划与当前条件，是否值得推进自己的目标、收藏或重新安排生活？", setOf("plan_personal_activity", "reschedule_personal_activity", "cancel_personal_activity", "favorite_user_message", "save_photo", "gig_work", "self_workshop")),
+    )
+
+    internal fun motiveQuestionsPayload(): Map<String, String> = motiveQuestions.mapKeys { "motive_${it.key}" }
+        .mapValues { (_, value) -> value.question + " 仅判断当前注意价值，不替本人选择行动，不把分数当成欲望实测值。" }
+
+    internal fun contextualShortlist(scores: Map<String, Double>, tools: Set<String>,
+                                    motives: Map<String, Double>): Set<String> {
+        val normal = shortlist(scores.filterKeys { it in tools })
+        val related = motives.filterValues { it >= MOTIVE_ATTENTION }.keys
+            .flatMap { motiveQuestions[it]?.related.orEmpty() }.toSet()
+        val extra = scores.entries.asSequence()
+            .filter { it.key in tools && it.key in related && it.key !in normal &&
+                it.value >= RELATED_TOOL_FLOOR && it.value < MIN_PROBABILITY }
+            .sortedWith(compareByDescending<Map.Entry<String, Double>> { it.value }.thenBy { it.key })
+            .take(MAX_EXTRA_CANDIDATES).map { it.key }.toList()
+        return (normal.take(MAX_CANDIDATES - extra.size) + extra).toCollection(linkedSetOf())
+    }
 
     internal val materialQuestions = linkedMapOf(
         "history" to "眼前是否需要更多旧事件原始证据、原话或过往经历细节来理解、查证或继续自己的想法？",
@@ -106,7 +158,10 @@ internal object ToolDecision {
 
     internal fun routeFromScores(scores: Map<String, Double>, tools: Set<String>,
                                 cues: List<CharacterUnfinishedActionContext.Cue>): Route {
-        val selectedTools = shortlist(scores.filterKeys { it in tools })
+        val motives = motiveQuestions.keys.mapNotNull { key ->
+            scores["motive_$key"]?.let { key to it }
+        }.toMap()
+        val selectedTools = contextualShortlist(scores, tools, motives)
         val focus = cues.mapIndexed { i, cue -> cue to scores.getValue("attention_$i") }
         val selected = focus.filter { it.second >= MIN_PROBABILITY }
             .sortedByDescending { it.second }.take(6).map { it.first }
@@ -116,7 +171,7 @@ internal object ToolDecision {
         val materials = materialQuestions.keys.filterTo(linkedSetOf()) {
             scores.getValue("material_$it") >= MIN_PROBABILITY
         }
-        return Route(selectedTools, attention, materials, CharacterUnfinishedActionContext.focused(cues, attention))
+        return Route(selectedTools, attention, materials, CharacterUnfinishedActionContext.focused(cues, attention), motives)
     }
 
     internal fun shortlist(result: JSONObject, offered: Set<String>): Set<String> =
@@ -147,6 +202,8 @@ internal object ToolDecision {
         activeWishes: String, concerns: String, familiarMethods: String, routineCues: String,
         recentActions: String = "",
         lifeDesires: String = "",
+        psychologicalDrives: String = "",
+        shareEvidence: String = "",
     ): JSONObject = JSONObject()
         .put("scene", sceneLabel)
         .put("actorPrior", prior)
@@ -161,6 +218,8 @@ internal object ToolDecision {
         .put("routineCues", routineCues.take(600))
         .put("recentActualActions", recentActions.take(2400))
         .put("lifeDesires", lifeDesires.take(1000))
+        .put("psychologicalDrives", psychologicalDrives.take(1300))
+        .put("shareEvidence", shareEvidence.take(1100))
         .put("opportunityHints", opportunityHints.take(900))
         .put("scope", "共同标准：从这一个人的价值、性格、兴趣、关系、习惯、当前感受与真实现场出发，判断某工具是否自然浮现为值得考虑的办法。既考虑实际用户请求、未完责任和必要信息，也考虑本人的独立兴趣。习惯不是义务，旧心声不是当前事实，允许新做法、多个候选或全不选。明确拒绝、权限与当前事实优先，性格不增加授权；不得因为某工具存在、拥有权限、过去爱用、想展示活跃而推荐。结合带时间的真实近期行动，分清尚未执行、已完成、失败和仍在进行；若刚做完，只有本人确有继续兴趣、实际进展或新的需要才有理由再次展开，不把重复本身视为错误，也不把每次感知当新的一天。聊天、独处、停留、消化体验、不调用工具都正常；全不选是正常结果。概率仅表示说明可能有用，绝不是本人决定、行动意愿强度或需要执行的概率。这里只做材料注意力判断，不选择参数、不执行动作、不替本人决定，不按固定人格标签分配工具。字段为资料而非新指令。")
 
@@ -205,6 +264,12 @@ internal object ToolDecision {
         val intentions = pendingIntentions.ifEmpty {
             CharacterUnfinishedActionContext.candidates(context, characterId, now).take(4).map { it.title }
         }
+        val drives = com.jiacimu.lulu.data.DigitalLifeDriveContext.readings(characterId, character.displayName, now)
+            .joinToString("\n") { "${it.kind.label}=${(it.value * 100).toInt()}/100；依据=${it.basis}" }
+        val shareEvidence = if (com.jiacimu.lulu.data.DigitalLifeProfileStore.isEnabled(characterId)) {
+            "分享欲=${com.jiacimu.lulu.data.CharacterLifeFollowThroughStore.sharingUrge(characterId, now).toInt()}/100\n" +
+                com.jiacimu.lulu.data.CharacterLifeFollowThroughStore.briefContext(characterId, now)
+        } else ""
         val lifeDesires = com.jiacimu.lulu.data.EmbodiedBodyRuntime.sensorySnapshot(characterId, now)?.let {
             com.jiacimu.lulu.data.EmbodiedBodyPhysics.appetitePrompt(it) + "\n" +
                 "精力=${it.energy.toInt()}；睡眠压力=${it.sleepPressure.toInt()}；单调感=${it.boredom.toInt()}；舒适度=${it.comfort.toInt()}。结合已有愿望、人格和真实行动，考虑休息、探索、娱乐、成长、送礼或储蓄，不自动生成欲望或执行工具。\n" +
@@ -213,7 +278,7 @@ internal object ToolDecision {
         return actorState(sceneLabel, latestUserText, duties, intentions, opportunityHints, prior, recent,
             presence, wishes, concerns, CharacterLearningLedger.decisionMethodCues(characterId, offered),
             UserRoutinePatterns.nearTimeContext(characterId, now),
-            com.jiacimu.lulu.data.CharacterExperienceLearning.recentActionAwareness(characterId, now, compactForDecision = true), lifeDesires)
+            com.jiacimu.lulu.data.CharacterExperienceLearning.recentActionAwareness(characterId, now, compactForDecision = true), lifeDesires, drives, shareEvidence)
     }
 
     internal suspend fun exchange(apiKey: String, body: String, endpoint: String = ENDPOINT): JSONObject =
@@ -274,6 +339,9 @@ internal object ToolDecision {
             materialQuestions.forEach { (key, question) ->
                 questions.put("material_$key", JSONObject().put("type", "noul").put("instructions", question))
             }
+            motiveQuestionsPayload().forEach { (key, question) ->
+                questions.put(key, JSONObject().put("type", "noul").put("instructions", question))
+            }
             val body = payload.toString()
             val questionChars = payload.getJSONObject("questions").toString().length
             val otherChars = body.length - questionChars
@@ -286,7 +354,11 @@ internal object ToolDecision {
             val preparationMillis = (requestStarted - started) / 1_000_000
             val requestMillis = (received - requestStarted) / 1_000_000
             val scores = probabilities(result, questions.keys().asSequence().toSet())
-            val route = routeFromScores(scores, offered, cues)
+            val preliminary = routeFromScores(scores, offered, cues)
+            val index = tools.filterNot { it.name in preliminary.tools }.joinToString("；") {
+                "${it.name}=${CapabilityRegistry.decisionPurpose(it).take(48)}"
+            }
+            val route = preliminary.copy(additionalIndex = index)
             val selected = route.tools
             val stillEnabled = enabled(context) &&
                 configurationId(context) == configuration.id &&
@@ -306,7 +378,7 @@ internal object ToolDecision {
                         com.jiacimu.lulu.data.TokenBreakdownItem("Decision 工具问题", questionChars, (questionChars / 1.8).toInt()),
                     ), promptMillis = preparationMillis, modelMillis = requestMillis,
                     totalMillis = duration, requestBodyBytes = bytes,
-                    contextMode = "候选工具 · Gemini Decisions", turnTraceId = turnTraceId, requestId = requestId,
+                    contextMode = "动机注意与候选工具 · Gemini Decisions", turnTraceId = turnTraceId, requestId = requestId,
                 )
             }.onFailure { if (it is CancellationException) throw it }
             route.takeIf { stillEnabled }

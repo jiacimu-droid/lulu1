@@ -545,6 +545,7 @@ object LuluDeviceToolBridge {
             decisionMaterials = decisionRoute?.materials,
             decisionTools = selectedTools,
             facts = buildString {
+                decisionRoute?.motiveContext()?.takeIf(String::isNotBlank)?.let(::appendLine)
                 appendLine(com.jiacimu.lulu.data.CommitmentDecisionProtocol.context(
                     CommitmentTaskStore.active(characterId), now, zone, includeClock = false))
                 appendLine("【角色本轮可以选择的定时叫醒方式】真实来电start_call：" +
