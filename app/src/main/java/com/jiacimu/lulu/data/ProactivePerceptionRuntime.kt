@@ -1958,7 +1958,12 @@ object ProactivePerceptionRuntime {
                                 .joinToString("；") { task ->
                                     "taskId=${task.id}；目标=${task.goal.take(110)}；状态=${task.status}"
                                 })
+                        appendLine("本人身份：" + character.displayName)
                         appendLine("原行动已经选择：" + parsed.action.name.lowercase())
+                        appendLine("当轮真实台词：" + parsed.text.take(500))
+                        appendLine("当轮本人想法与挂心：" + (parsed.appraisal?.toString()?.take(1800).orEmpty()))
+                        appendLine("当轮心声：" + parsed.innerThought.take(600))
+                        appendLine("当前新消息：" + onlineUnread.text.take(900))
                         appendLine("原始情境：" + trigger.take(160))
                         appendLine("此前真实经历：" + recentLifeContext.takeLast(900))
                     },
@@ -1967,12 +1972,13 @@ object ProactivePerceptionRuntime {
                         本轮已经选好的发言、工具和私人感受都原样保留，不要再执行、不重写它们。
                         继续在线或休眠应由你本人决定。若你已经选过 continue/sleep，
                         保留真正想要的选择并补充本人理由；若原选择缺失，由你自己重新考虑。
-                        理由可以很短，不需要迎合程序、不必假装想睡。不要编造事实或凑理由。
+                        理由可以很短，不需要迎合程序、不必假装想睡。系统窗口到期不是困倦；结合当轮真实心理与互动判断是否还有在线理由。不要编造事实或凑理由。
                         如果选择休眠，请为事实里尚未交接的各项责任亲自决定未来复查时间（带时区偏移的ISO格式）；
                         用 nextChecks 数组填写 taskId、at、reason，一项责任一条。若原安排也为挂心选择过时间，须保留已有的 threadId 或 topicKey 条目。已有后续闹钟不再安排。
                         这只安排静默复查，不强制用户回应或自动重拨；若仍想继续在线，可选 continue。
                         只输出完整 JSON，含 onlineDecision.choice、reason、nextChecks。nextChecks 每项保留原 taskId 或挂心 threadId/topicKey，并填写原定 at 和 reason。
                     """.trimIndent(),
+                    contextMode = CompanionContextMode.Isolated,
                     source = "同次在线决定·字段补正",
                     title = character.displayName + "补正在线决定",
                     maxTokens = 750,
@@ -2452,7 +2458,7 @@ object ProactivePerceptionRuntime {
         val revisitingConflict = listOf("争执", "冲突", "歉意", "强烈情绪", "后续整理", "悔恨")
             .any(trigger::contains)
         val previousFeeling = privateStateBefore.optJSONObject("emotion")
-        val previousEvidence = if (revisitingConflict || awakeReflection)
+        val previousEvidence = if (revisitingConflict)
             previousFeeling?.optString("evidenceId").orEmpty() else ""
         if (emotionalAnchor.isBlank() && previousEvidence.isNotBlank() && canonicalInnerLife != null) {
             CharacterInnerLifeStore.observe(
@@ -2523,7 +2529,8 @@ object ProactivePerceptionRuntime {
                 newlyObserved, observedWorld).isNotBlank() ->
                 CharacterPerceptionContext.latestObservedEvidenceId(newlyObserved, observedWorld)
             stimulus != null -> stimulus.evidenceId
-            previousEvidence.isNotBlank() -> previousEvidence
+            // Routine online reflection belongs to the current observed moment, not an old emotion source.
+            previousEvidence.isNotBlank() && revisitingConflict -> previousEvidence
             else -> awakeObservationId
         }
         CharacterLearningLedger.observeInteraction(characterId, decision.experienceLearning,

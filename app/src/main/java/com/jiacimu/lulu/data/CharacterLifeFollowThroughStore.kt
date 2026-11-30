@@ -310,7 +310,7 @@ internal object CharacterLifeFollowThroughStore {
             appendLine("以上是曾经真实发生的经历；事件是否仍持续，必须以当前程序世界状态为准。旧的蟑螂可能已被处理，旧阅读也不能算刚读到新章节。")
             appendLine("【社交是自己的真实行动选项】累计分享欲较高时，请把上述某件真实经历与本人的关系、心情和其他当前兴趣认真比较；分享欲不是机械发信指令，但也不是只能显示在进度条上的装饰。想交流时可以私聊用户(message)、联系实际好友(send_character_message)、在已有群里交谈(group_message)或发好友可见朋友圈(moment)；具体对象和内容由本人结合已给出的真实联系人与groupId选择。别因没有未读消息就误以为不能先发起话题。")
             appendLine("想起对方就可以分享小事、问候、发图或聊自己的近况，对方可以晚点再看。按双方明确的约定和本人此刻的意愿选对象、内容与时机。")
-            appendLine("如本次实际行动是在回应其中一段真实经历，填写对应 experienceId；如果暂时想分享但未行动，可填 appraisal.shareWish={\"experienceId\":\"真实ID\",\"status\":\"held|released\",\"why\":\"私人理由\",\"intensity\":0到100可选}。多个未分享的真实经历能积累分享冲动；是否和主人私聊、向好友发圈、和实际群友交流或暂时不说，仍由自己决定。念头不是发送回执，只有执行成功才记录已分享。")
+            appendLine("如本次实际行动是在回应其中一段真实经历，填写对应 experienceId；如果暂时想分享但未行动，可填 appraisal.shareWish={\"experienceId\":\"真实ID\",\"status\":\"held|released\",\"why\":\"私人理由\",\"what\":\"本人真正想分享的具体内容\",\"intensity\":0到100可选}。多个未分享的真实经历能积累分享冲动；是否和主人私聊、向好友发圈、和实际群友交流或暂时不说，仍由自己决定。念头不是发送回执，只有执行成功才记录已分享。")
         }.trim()
     }
 
@@ -341,6 +341,9 @@ internal object CharacterLifeFollowThroughStore {
             // silently turning a former refusal into a positive intention.
             item.put("shareWhy", suppliedWhy)
         }
+        val what = wish.optString("what").trim()
+        if (status == "held" && what.isNotBlank()) item.put("shareWhat", what.take(1200))
+        else if (status == "released" || newlyHeld) item.remove("shareWhat")
         // Optional first-person assessment of how strongly THIS experience
         // makes them want to share. Never inferred from the user's feelings.
         if (status == "held" && wish.has("intensity")) {

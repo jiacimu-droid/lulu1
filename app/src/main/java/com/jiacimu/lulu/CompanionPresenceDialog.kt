@@ -596,10 +596,12 @@ private fun loadPresenceLifeEntries(
             }
         }
     evidence.forEach { record ->
-        ideas += LifeThoughtEntry("还想分享", record.optString("fact").take(200),
+        val what = record.optString("shareWhat").trim()
+        val why = record.optString("shareWhy").trim()
+        ideas += LifeThoughtEntry("还想分享", what.ifBlank { "有一段经历还想分享" },
             "放在心里，还没说",
-            record.optString("shareWhy").takeIf(String::isNotBlank)
-                ?.let { "为什么想说：$it" }.orEmpty())
+            listOfNotNull(why.takeIf(String::isNotBlank)?.let { "为什么想说：$it" },
+                if (what.isBlank()) "当时没有留下具体想说的话" else null).joinToString("\n"))
     }
     val unique = ideas.filter { it.title.isNotBlank() }
         .distinctBy { item -> item.title.replace(Regex("\\s+"), "").take(80) }

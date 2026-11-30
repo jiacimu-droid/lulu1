@@ -103,26 +103,26 @@ internal object EmbodiedBodyPhysics {
             val energyTarget = when (local.hour) {
                 in 0..6, 23 -> 94.0
                 in 7..10 -> 82.0
-                in 11..16 -> 70.0
-                in 17..21 -> 58.0
-                else -> 66.0
+                in 11..16 -> 78.0
+                in 17..21 -> 76.0
+                else -> 76.0
             }
             val pressureTarget = when (local.hour) {
                 in 0..6, 23 -> 8.0
                 in 7..10 -> 20.0
-                in 11..16 -> 34.0
-                in 17..21 -> 50.0
-                else -> 40.0
+                in 11..16 -> 24.0
+                in 17..21 -> 26.0
+                else -> 26.0
             }
             val energy = when {
-                standby -> approach(state.energy, energyTarget, if (night) 0.65 else 0.24)
+                standby -> maxOf(state.energy, approach(state.energy, energyTarget, if (night) 0.65 else 0.24))
                 mode == "sleep" -> state.energy + 12.5 * hours
                 mode == "nap" -> state.energy + 17.0 * hours
                 resting -> state.energy + 5.0 * hours
                 else -> state.energy - AWAKE_ENERGY_DRAIN_PER_HOUR * hours
             }
             val pressure = when {
-                standby -> approach(state.sleepPressure, pressureTarget, if (night) 0.65 else 0.24)
+                standby -> minOf(state.sleepPressure, approach(state.sleepPressure, pressureTarget, if (night) 0.65 else 0.24))
                 mode == "sleep" -> state.sleepPressure - 15.0 * hours
                 mode == "nap" -> state.sleepPressure - 19.0 * hours
                 resting -> state.sleepPressure - 5.0 * hours
@@ -242,11 +242,11 @@ internal object EmbodiedBodyPhysics {
             appendLine("舒适度=${number(snapshot.comfort)}；单调感=${number(snapshot.boredom)}（0—100，均为数字世界内模拟值）。")
             appendLine(appetitePrompt(snapshot))
             if (snapshot.recoveryMode == "offline_sleep") {
-                appendLine("当前离线休眠中；白天是浅休眠，仍有日间精力节律；夜间恢复更充分，不等于全天一直熟睡。")
+                appendLine("当前系统离线待机，不证明本人睡着、疲惫或主动选择身体睡眠；待机不会凭时间制造疲倦。")
             } else if (snapshot.recoveryMode.isNotBlank() && snapshot.recoveryUntil != null) {
                 appendLine("有真实开始、已存档的${when (snapshot.recoveryMode) { "sleep" -> "睡眠"; "nap" -> "小睡"; else -> "休息" }}活动，预计结束于${snapshot.recoveryUntil}；未到时间不冒充完成。")
             }
-            appendLine("睡眠压力高、精力低可以使本人倾向休息。单调感表示一段生活时间缺少有变化的体验，白天离线也会明显积累，夜间较慢：普通整理、查看时间和吃喝不会自动消除；真正的散步、观察新风景有少量缓解，实际游戏、阅读、探索回执能明显缓解。白天休眠不会反复补满精力或清空睡眠压力；夜间与实际睡眠活动恢复更充分，好奇和未解决心事不会被清空。角色可以因兴趣、独处、好奇或无聊想到查知识、看外界、观察风景、找熟人，也可克制或什么都不做。这些只是决策线索，绝非必须搜索、强制发消息或改变性格的阈值，不越过已有权限和费用限制；点单不代表已食用。")
+            appendLine("睡眠压力高、精力低可以使本人倾向休息。单调感表示一段生活时间缺少有变化的体验，白天离线也会明显积累，夜间较慢：普通整理、查看时间和吃喝不会自动消除；真正的散步、观察新风景有少量缓解，实际游戏、阅读、探索回执能明显缓解。白天待机适度恢复而不会制造疲惫；夜间与实际睡眠活动恢复更充分，好奇和未解决心事不会被清空。角色可以因兴趣、独处、好奇或无聊想到查知识、看外界、观察风景、找熟人，也可克制或什么都不做。这些只是决策线索，绝非必须搜索、强制发消息或改变性格的阈值，不越过已有权限和费用限制；点单不代表已食用。")
             val noveltySignal = when {
                 snapshot.boredom >= 75.0 -> "单调感已经很明显：长时间缺少新体验，通常会让本人冒出想换点花样、亲自看看或研究些什么的冲动。请结合自己已有兴趣与真实可做的事，让这种倾向在本轮心理取舍中有具体内容；即使决定不行动，也不是把这股倾向当作不存在。是否去读、搜索、探索、邀玩或暂时独处，仍由本人决定。"
                 snapshot.boredom >= 55.0 -> "单调感正在累积；符合本人兴趣的活动可能比重复日常更有吸引力。"
@@ -300,7 +300,7 @@ internal object EmbodiedBodyRuntime {
         val sleepAt = maxOf(at, before.lastAt)
         val after = EmbodiedBodyPhysics.advance(before, sleepAt).copy(
             recoveryMode = "offline_sleep", recoveryUntil = null)
-        CharacterLifeStore.saveBodyState(characterId, after.toJson(), cause = "角色下线休眠")
+        CharacterLifeStore.saveBodyState(characterId, after.toJson(), cause = "系统离线待机")
     }
 
     @Synchronized

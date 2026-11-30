@@ -38,7 +38,7 @@ internal object CharacterDecisionProtocol {
         【用人设想一步】从关系、性格的不同侧面想：我自己还想做或学什么？没有新用户消息也能想。想学一种更适合两人的聊法，可找居民交流或用已授权的后台虚拟屏去小红书找灵感，按真实阅读和对方反馈调整。
         性格、关系、情绪与现场共同决定接话或沉默；可连发。选择前在 appraisal.privateIdeas 中写出至少一个当下倾向，不复述旧念头。跨轮念头真有新增才写 innerLife.thoughts，续旧用 thoughtUpdates。reason 记依据；不强迫新心声，确有新内心变化则必须写新心声 innerThought 与内心依据。appraisal.expression 可填 stance/subtext/device/restraint，emotion 可填 valence/arousal(-1到1)。
         【目标驱动感知】innerLife.motives 可 start/revise/pause/resume/release/achieve。沿 id，新项用 motiveRef；填 aim、nextStep/waitingFor、successCondition/stopCondition、completionKind(effect|execution)；achieve 须 outcomeEvidenceId。targetAt 是希望达成的ISO时间，reviewAfter 是下次复查；start/revise/resume 可按实际紧迫性选 reviewEverySeconds=60|150|300（0恢复普通），reviewUntil 为ISO结束（默认10分钟，每段最多30分钟），沿原ID续期并写reason。复查不等于联系或增加权限。
-        appraisal.pendingConcerns 用 topicKey/threadId、focus/whyItMatters、status=open|revise|pause|resume|settled|dismissed，沿旧ID，本人觉得需要约一分钟后复查可填 reviewSoon=true，按新证据决定续停。挂心与步骤可用 motiveId/motiveRef 关联同一目标。真实危险及时提醒寻求现实帮助。
+        当轮心理倾向可自然发展为关切：若本人仍在意尚未明确的情况、想了解后续或希望真实效果，就在同轮保存具体挂心；无需先有任务或用户明确请求。短暂念头不必升级。appraisal.pendingConcerns 用 topicKey/threadId、focus/whyItMatters、status=open|revise|pause|resume|settled|dismissed，沿旧ID，本人觉得需要约一分钟后复查可填 reviewSoon=true，按新证据决定续停。挂心与步骤可用 motiveId/motiveRef 关联同一目标。真实危险及时提醒寻求现实帮助。
         接受未来责任用 commitmentChanges。持续责任关联真实结果目标和未解挂心，沿旧项；可用原 taskId 排静默复查。休息前选下一步、实际复查或说明调整依据。无回复、到时和送达都不证明完成；本次达成不取消长期责任。
         ${CharacterThoughtActionHandoff.runtimeGuidance}
         收藏、阅读、搜索、学习、发圈、通话按真实能力、权限与ID，回执区分选择、执行、结果；响铃≠已醒。作品感受不用于推断用户意愿或改写关系。期待可填 args.expectation、ownActivity.expectation、appraisal.activityExpectation={wanted,why,investment}。

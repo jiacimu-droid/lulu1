@@ -167,7 +167,8 @@ class GeminiToolDecisionTest {
         val context = ToolDecision.Route(emptySet(), emptySet(), emptySet(),
             motiveScores = mapOf("share" to .92), additionalIndex = "self_workshop=自创工具",
             offeredTools = setOf("self_workshop")).motiveContext()
-        assertTrue(context.contains("分享与表达：92/100"))
+        assertTrue(context.contains("分享与表达"))
+        assertFalse(context.contains("92/100"))
         assertTrue(context.contains("不是本人心声、决定或行动概率"))
         assertTrue(context.contains("仅索引，不是调用参数"))
     }
