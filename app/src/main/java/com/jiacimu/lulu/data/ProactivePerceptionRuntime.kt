@@ -1112,6 +1112,7 @@ object ProactivePerceptionRuntime {
         var focusedChoices = unfinishedChoices
         var decisionAttention: Set<String>? = null
         var decisionMaterials: Set<String>? = null
+        var decisionMotiveContext = ""
         // Freeze the letters actually supplied to THIS decision. Superseded,
         // aborted and call-owned turns must not advance a mailbox cursor.
         val pendingMail = ResidentSocialMailbox.pendingIncoming(characterId)
@@ -1201,6 +1202,7 @@ object ProactivePerceptionRuntime {
             decisionMaterials = decisionMaterials,
             decisionTools = selectedTools,
             facts = buildString {
+                decisionMotiveContext.takeIf(String::isNotBlank)?.let(::appendLine)
                 var optionalCharacters = 8_500
                 var deferredBackground = false
                 fun addBackground(text: String) {
@@ -1580,6 +1582,7 @@ object ProactivePerceptionRuntime {
                     selfReviewDue || !requiredInteractionEvidenceId.isNullOrBlank() || trigger.contains("复查") || trigger.contains("到期")
                 }
                 decisionMaterials = route?.materials
+                decisionMotiveContext = route?.motiveContext().orEmpty()
                 focusedChoices = if (decisionAttention == null) unfinishedChoices
                     else route?.focusedCues.orEmpty()
                 generateDecision(route?.tools)
