@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`899d585d5aa4dab1ef5132438fb3f63fb9ba89dd`
+- 基准提交：`ff13a17bb0f66b2fe8d5e21a9304394c09eb19a6`
 - 分支：`main`
 - 已索引文件：1566
-- 已索引代码/文本行：340474
-- 已发现符号：5141
+- 已索引代码/文本行：340515
+- 已发现符号：5142
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -338,7 +338,7 @@
 | `app/src/main/java/com/jiacimu/lulu/ai/PromptInputAudit.kt` | 277 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt` | 280 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt` | 210 | 22 |
-| `app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt` | 320 | 5 |
+| `app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt` | 326 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/ai/VisionModelService.kt` | 476 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/core/LuluContracts.kt` | 177 | 32 |
 | `app/src/main/java/com/jiacimu/lulu/data/AndroidEnvironmentPerception.kt` | 229 | 4 |
@@ -495,7 +495,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldReadingRoute.kt` | 16 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldResidentEpisodeStore.kt` | 183 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldResidentInteractionRuntime.kt` | 278 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt` | 1465 | 47 |
+| `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt` | 1481 | 48 |
 | `app/src/main/java/com/jiacimu/lulu/data/DriveState.kt` | 147 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt` | 391 | 24 |
 | `app/src/main/java/com/jiacimu/lulu/data/GigWorkLedger.kt` | 173 | 5 |
@@ -1258,7 +1258,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/DigitalWorldReadingRouteTest.kt` | 33 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/DigitalWorldResidentEpisodeStoreTest.kt` | 96 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt` | 114 | 9 |
-| `app/src/test/java/com/jiacimu/lulu/data/EmbodiedBodyPhysicsTest.kt` | 347 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/EmbodiedBodyPhysicsTest.kt` | 366 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/FreshInstallNeutralDefaultsTest.kt` | 73 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/GigWorkLedgerTest.kt` | 101 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/GoalDeadlinePerceptionPolicyTest.kt` | 66 | 1 |
