@@ -37,6 +37,26 @@ class AutonomousDecisionRecoveryTest {
             AutonomousDecisionRecovery.completedPrivateMessage(message)?.optString("text"))
     }
 
+    @Test fun truncatedTailKeepsCompletePrivateStateAndOriginalBubbleDelivery() {
+        val raw = """{"action":"message","bubbles":[{"text":"刚想起你。","delivery":"voice"},{"text":"忙完了吗？","delivery":"text"}],"appraisal":{"privateIdeas":["想听听她今天的事"],"pendingConcerns":[{"status":"open"}]},"innerThought":"不知道她今天有没有休息好。","innerThoughtBasis":{"focus":"收到她的新消息","change":"想起今天的安排"},"steps":[{"tool":"send_private_message"}],"commitmentChanges":[{"action":"""
+        val recovered = AutonomousDecisionRecovery.completedPrivateMessage(raw)!!
+        assertEquals(listOf("voice", "text"), ModelStructuredOutput.bubbleDeliveryModes(recovered))
+        assertEquals(listOf("刚想起你。", "忙完了吗？"), ModelStructuredOutput.chatMessageBubbles(recovered))
+        assertEquals("不知道她今天有没有休息好。", recovered.getString("innerThought"))
+        assertEquals("想听听她今天的事",
+            recovered.getJSONObject("appraisal").getJSONArray("privateIdeas").getString(0))
+        assertFalse(recovered.getJSONObject("appraisal").has("pendingConcerns"))
+        assertFalse(recovered.has("steps"))
+        assertFalse(recovered.has("commitmentChanges"))
+    }
+
+    @Test fun completeLongReplyIsNotCutAtTheOldRecoveryLimit() {
+        val text = "完整回复。".repeat(400)
+        val raw = JSONObject().put("action", "message").put("text", text).toString().dropLast(1) +
+            ""","innerLife":{"""
+        assertEquals(text, AutonomousDecisionRecovery.completedPrivateMessage(raw)?.getString("text"))
+    }
+
     @Test fun partialBubblesOrNestedDecisionsCannotMasqueradeAsSpokenReplies() {
         assertNull(AutonomousDecisionRecovery.completedPrivateMessage(
             """{"action":"reply","bubbles":["我还没说完""""))
