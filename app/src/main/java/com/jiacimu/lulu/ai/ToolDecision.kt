@@ -71,7 +71,7 @@ internal object ToolDecision {
         val questions = JSONObject()
         capabilities.forEach { tool ->
             questions.put(tool.name, JSONObject().put("type", "noul").put("instructions",
-                "以此人的性格、经历、当下现场判断：本轮具体情境是否有理由展开${CapabilityRegistry.decisionPurpose(tool)}（${tool.name}）的资料？不是问是否会执行。按 input 的共同标准，先看刚发生的行动与结果。"))
+                "以此人的性格、经历、当下现场判断：本轮具体情境是否有理由展开${CapabilityRegistry.decisionPurpose(tool)}（${tool.name}）的资料？不是问是否会执行。按 input 的共同标准，先看刚发生的行动与结果；若 lifeDesires 有内容，同时考虑其中的生活欲望和资源，不因欲望强就必选工具。"))
         }
         return JSONObject().put("model", MODEL).put("input", currentState).put("questions", questions)
     }
@@ -207,6 +207,7 @@ internal object ToolDecision {
         }
         val lifeDesires = com.jiacimu.lulu.data.EmbodiedBodyRuntime.sensorySnapshot(characterId, now)?.let {
             com.jiacimu.lulu.data.EmbodiedBodyPhysics.appetitePrompt(it) + "\n" +
+                "精力=${it.energy.toInt()}；睡眠压力=${it.sleepPressure.toInt()}；单调感=${it.boredom.toInt()}；舒适度=${it.comfort.toInt()}。结合已有愿望、人格和真实行动，考虑休息、探索、娱乐、成长、送礼或储蓄，不自动生成欲望或执行工具。\n" +
                 com.jiacimu.lulu.data.DigitalWorldStore.decisionEconomyContext(characterId, now)
         }.orEmpty()
         return actorState(sceneLabel, latestUserText, duties, intentions, opportunityHints, prior, recent,
