@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`eb759ec1ec561f92eab499450a23e7e9e3dd98ba`
+- 基准提交：`001360634aefeb35b111729932a10febbf16b16f`
 - 分支：`main`
 - 已索引文件：1570
-- 已索引代码/文本行：341901
+- 已索引代码/文本行：341907
 - 已发现符号：5166
 
 | 文件 | 行数 | 符号数 |
@@ -634,7 +634,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/WakeGoalVerification.kt` | 34 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/WakeMusicCoordinator.kt` | 124 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/data/WebSearchProvider.kt` | 225 | 9 |
-| `app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt` | 214 | 8 |
+| `app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt` | 220 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorldBookJsonImporter.kt` | 139 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorldEconomyChatReceipt.kt` | 25 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorldFirstExplorationMemory.kt` | 154 | 9 |
