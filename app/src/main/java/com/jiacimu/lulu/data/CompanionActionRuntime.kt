@@ -148,7 +148,6 @@ internal object CompanionActionRuntime {
         return listOf(
             CapabilityRegistry.decisionCapabilityOverview(context, characterId, selected, userRequested),
             people, presentResidents,
-            if (!characterId.startsWith("resident:")) SelfWorkshop.cueContext(characterId,CharacterLifeStore.state(characterId)) else "",
             if ((selected == null || "self_workshop" in selected) && !characterId.startsWith("resident:"))
                 SelfWorkshop.context(characterId,CharacterLifeStore.state(characterId)) else "",
             if (selected == null || "write_phone_memo" in selected)
@@ -347,7 +346,7 @@ internal object CompanionActionRuntime {
         CharacterLearningAgenda.initialize(context)
         appendLine(com.jiacimu.lulu.ai.JevDirections.context())
         appendLine(AutonomousLearningRuntime.capabilityContext(context, characterId))
-        appendLine("- self_workshop：本人可按真实需要创建、验证、运行、修订自己的数值程序，主动整理联想或从真实工具回执建立经验提醒；op=list 查看已有工具和规则；不要为成长指标反复创建。详细参数见共享工具目录。")
+        appendLine("- self_workshop：本人可按真实需要试算、创建、运行、修订自己的数值程序，主动整理联想或从真实工具回执建立经验提醒；op=list 查看已有工具和规则；不要为成长指标反复创建。详细参数见共享工具目录。")
         appendLine(externalSearchContext(context, characterId))
         HealthRolePerception.initialize(context)
         appendLine("角色可执行的露露机内动作（前台聊天与后台主动感知共用同一个真实执行层）：")

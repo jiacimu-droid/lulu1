@@ -106,6 +106,44 @@ class CharacterExperienceLearningTest {
         assertFalse(CharacterExperienceLearning.recentContext(role).contains("证据ID=fresh-path"))
     }
 
+    @Test fun workshopExperienceFollowsCurrentReceiptAndCanBeRevised() {
+        CharacterLifeStore.initialize(context)
+        val created = Instant.now()
+        fun failedMusic(id: String, action: String, seconds: Long, owner: String = role): SharedTimelineEvent {
+            val args = JSONObject().put("action", action)
+            val body = JSONObject().put("tool", "control_music").put("status", "failed")
+                .put("fingerprint", "control_music:$args")
+                .put("result", JSONObject().put("success", false).put("error", "播放器没有响应").toString())
+            SharedExperienceTimeline.record(id, owner, "实际工具执行", "执行器", body.toString(),
+                created.plusSeconds(seconds), triggerExtraction = false, source = "tool-router",
+                evidenceKind = EventEvidenceKind.ToolResult)
+            return CharacterActionEvidence.resolve(owner, id)!!
+        }
+        fun saveRule(source: SharedTimelineEvent, advice: String, revises: String = ""): JSONObject =
+            CharacterLifeStore.executeWorkshop(role, JSONObject().put("op", "rule_create")
+                .put("sourceEvidenceId", source.id).put("advice", advice).put("revisesRuleId", revises))
+        fun render(vararg events: SharedTimelineEvent) = CharacterPerceptionContext.render(role, events.toList())
+
+        val original = failedMusic("workshop-original", "play", -20)
+        val newerSource = failedMusic("workshop-revised", "play", -10)
+        val hint = "重试播放前先确认播放器"
+        val rule = saveRule(original, hint).getString("id")
+        val otherRole = MigratedDomainStores.characters.create("另一个角色").characterId
+        val same = failedMusic("workshop-same", "play", 300)
+        val wrongOp = failedMusic("workshop-pause", "pause", 300)
+        val foreign = failedMusic("workshop-foreign", "play", 300, otherRole)
+        assertFalse(render(original, wrongOp, foreign).contains(hint))
+        assertTrue(render(same).contains(hint))
+        assertFalse(render(same.copy(revision = same.revision + 1)).contains(hint))
+
+        val replacement = "确认播放器已切回可播放状态"
+        saveRule(newerSource, replacement, rule)
+        assertFalse(render(same).contains(hint))
+        assertTrue(render(same).contains(replacement))
+        SharedExperienceTimeline.deleteEvent(newerSource.id)
+        assertFalse(render(same).contains(replacement))
+    }
+
     @Test fun pageGraphCompilesSeparateVerifiedAttemptsForSameOwnerAndWithdrawsInvalidEdges() {
         val a = "a".repeat(24)
         val b = "b".repeat(24)
