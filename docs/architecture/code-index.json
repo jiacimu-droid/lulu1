@@ -2537,7 +2537,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DriveState.kt",
-        "line": 140
+        "line": 145
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEvidenceSelection.kt",
@@ -7829,7 +7829,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DriveState.kt",
-        "line": 93
+        "line": 98
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/InMemoryRepositories.kt",
@@ -8801,7 +8801,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt",
-        "line": 16
+        "line": 21
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeProfileStore.kt",
@@ -11865,35 +11865,35 @@
     "lastOwn": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt",
-        "line": 25
+        "line": 30
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt",
-        "line": 130
+        "line": 134
       }
     ],
     "gapHours": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt",
-        "line": 48
+        "line": 53
       }
     ],
     "ageLabel": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt",
-        "line": 50
+        "line": 55
       }
     ],
     "addIfOld": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt",
-        "line": 64
+        "line": 69
       }
     ],
     "readings": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt",
-        "line": 99
+        "line": 104
       }
     ],
     "CharacterLifeForm": [
@@ -12625,7 +12625,7 @@
     "strongest": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DriveState.kt",
-        "line": 135
+        "line": 140
       }
     ],
     "toJson": [
@@ -26142,10 +26142,16 @@
         "line": 100
       }
     ],
-    "strongThresholdIsConservative": [
+    "missingRecentEvidenceDoesNotInventLastContactOrExploration": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
         "line": 107
+      }
+    ],
+    "strongThresholdIsConservative": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
+        "line": 118
       }
     ],
     "EmbodiedBodyPhysicsTest": [
@@ -38628,36 +38634,36 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt",
-      "lines": 199,
-      "sha256": "780cd0f136cec5fb38bbbe3be5180ed2d524030471f3438c56b19b0bde752ef1",
+      "lines": 209,
+      "sha256": "1a5d4837cfd640649df4bb94926592d1dc20f374231e33fd98d1c38b6e5da021",
       "symbols": [
         {
           "name": "promptSection",
-          "line": 16
+          "line": 21
         },
         {
           "name": "lastOwn",
-          "line": 25
+          "line": 30
         },
         {
           "name": "gapHours",
-          "line": 48
+          "line": 53
         },
         {
           "name": "ageLabel",
-          "line": 50
+          "line": 55
         },
         {
           "name": "addIfOld",
-          "line": 64
+          "line": 69
         },
         {
           "name": "readings",
-          "line": 99
+          "line": 104
         },
         {
           "name": "lastOwn",
-          "line": 130
+          "line": 134
         }
       ]
     },
@@ -39379,20 +39385,20 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DriveState.kt",
-      "lines": 156,
-      "sha256": "c7aab7f7112aa7732727bf6261dc79d130e2570a64b80db4b41033a0f25a2ceb",
+      "lines": 161,
+      "sha256": "8164fc52e592edc4f3cc9d44d101a82b574de5e6665d457ccdfe19f3ea2d89ad",
       "symbols": [
         {
           "name": "snapshot",
-          "line": 93
+          "line": 98
         },
         {
           "name": "strongest",
-          "line": 135
+          "line": 140
         },
         {
           "name": "render",
-          "line": 140
+          "line": 145
         }
       ]
     },
@@ -56042,8 +56048,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
-      "lines": 116,
-      "sha256": "28c55398ca0d40beb9a7f5f41c83ac7ecd4c058a796bc46645431c521dd12460",
+      "lines": 127,
+      "sha256": "0098e40bbfb795ec17047c8cf86af295fa800d8a1c90574447ee323819bd6018",
       "symbols": [
         {
           "name": "DriveStateTest",
@@ -56086,8 +56092,12 @@
           "line": 100
         },
         {
-          "name": "strongThresholdIsConservative",
+          "name": "missingRecentEvidenceDoesNotInventLastContactOrExploration",
           "line": 107
+        },
+        {
+          "name": "strongThresholdIsConservative",
+          "line": 118
         }
       ]
     },
