@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`32608703300b2dc956ffdab2e1647b62447bf977`
+- 基准提交：`7d70a86bb104e02ca865b9306175fe63cbb678fa`
 - 分支：`main`
 - 已索引文件：1566
-- 已索引代码/文本行：340946
+- 已索引代码/文本行：340974
 - 已发现符号：5148
 
 | 文件 | 行数 | 符号数 |
@@ -395,7 +395,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt` | 2295 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterIntentionContinuation.kt` | 29 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterLearningAgenda.kt` | 287 | 6 |
-| `app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt` | 888 | 7 |
+| `app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt` | 901 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterLifeDiagnostics.kt` | 66 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStore.kt` | 395 | 13 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterLifeSelfReview.kt` | 213 | 3 |
@@ -608,7 +608,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/RoleDeviceGrants.kt` | 48 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/RoleReadablePerformanceBridge.kt` | 24 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/SearchActionIntegrity.kt` | 45 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/data/SelfWorkshop.kt` | 567 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/data/SelfWorkshop.kt` | 582 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt` | 1113 | 25 |
 | `app/src/main/java/com/jiacimu/lulu/data/ShortVideoMobileReading.kt` | 269 | 16 |
 | `app/src/main/java/com/jiacimu/lulu/data/SpontaneousInnerVoiceGuide.kt` | 30 | 0 |
