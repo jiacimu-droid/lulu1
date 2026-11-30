@@ -53466,8 +53466,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/RolePhoneAppPlacementTest.kt",
-      "lines": 29,
-      "sha256": "3dfc31e2303b5df89d34b8bb346221ba7e3e09b5a9df3f6103d2efa299d397c5",
+      "lines": 30,
+      "sha256": "08fba29762e974f5feac70c53179d8f5c569840242937de636556e8fa395efa5",
       "symbols": [
         {
           "name": "RolePhoneAppPlacementTest",
