@@ -2317,6 +2317,7 @@ internal object ResidentDailyDecision {
                 !ResidentSocialMailbox.hasPendingEvidence(characterId, evidenceId)) return@withLock false
             if (saved == null && visiblePost != null && unread.none { it.id == visiblePost.id })
                 return@withLock false
+            val chatUnread = if (saved == null) CompanionOnlineStore.unreadChatSnapshot(characterId) else null
             val decided = if (saved != null) saved else {
                 val connection = runCatching {
                     ScopedModelSelections.residentSocialConnection()
@@ -2331,7 +2332,7 @@ internal object ResidentDailyDecision {
                 val explorationInput = residentEvidence(characterId, pending, now)
                 val facts = decisionFacts(native, now, pending, unread, explorationInput) +
                     "\n" + CharacterPhoneInbox.notificationContext(app, characterId) +
-                    "\n【本人实际未读聊天】" + CompanionOnlineStore.unreadChatSnapshot(characterId).text +
+                    "\n【本人实际未读聊天】" + chatUnread?.text.orEmpty() +
                     "\n【本轮真实送达的社交通知】evidenceId=$evidenceId；" +
                     (stimulus?.let { "${it.occurredAt}；${it.content.take(400)}" }
                         ?: "本轮有一条可见的朋友圈更新，postId=${visiblePost?.id}，正文见本人未读。")
@@ -2464,6 +2465,7 @@ internal object ResidentDailyDecision {
             rememberExploration(app, characterId, decided, now)
             val report = executeWakeStepsReport(app, characterId, decided, decisionId,
                 causeEvidenceId = decisionSource.id, groupNoticeFollowUp = true)
+            chatUnread?.let { CompanionOnlineStore.markSeen(characterId, it) }
             check(CharacterPhoneInbox.acknowledgeObserved(characterId, unread)) {
                 "居民真实看过的朋友圈未读回执没有保存"
             }
