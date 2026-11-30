@@ -104,6 +104,15 @@ class GeminiToolDecisionTest {
         assertTrue(tools.all { CapabilityRegistry.decisionPurpose(it) != it.name.replace('_', ' ') })
     }
 
+    @Test fun livedGrowthIsSeparateFromToolsAndBounded() {
+        val state = ToolDecision.actorState("后台", "", "", emptyList(), "",
+            ToolDecision.actorPrior("", emptyList(), ""), "", "", "", "", "", "",
+            growthCues = "曾决定先听实际反馈。" + "成长".repeat(1000))
+        assertTrue(state.getString("livedGrowth").startsWith("曾决定先听实际反馈"))
+        assertEquals(1800, state.getString("livedGrowth").length)
+        assertEquals("", state.getString("familiarMethods"))
+    }
+
     @Test fun rawChatImagesAreNotIncludedInDecisionInput() {
         val state = ToolDecision.actorState("私聊", "data:image/png;base64,private-image", "", emptyList(), "",
             ToolDecision.actorPrior("", emptyList(), ""), "", "", "", "", "", "")

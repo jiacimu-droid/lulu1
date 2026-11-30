@@ -51,6 +51,35 @@ class CharacterGrowthTrajectoryLedgerTest {
             .any { it.evidenceId == source })
     }
 
+    @Test fun olderRelevantSelfCorrectionSurvivesNewerUnrelatedOneAndEvidenceDeletion() {
+        val context = RuntimeEnvironment.getApplication() as Context
+        LuluRepositories.initialize(context)
+        SharedExperienceTimeline.initialize(context)
+        CharacterInnerLifeStore.initialize(context)
+        val role = "growth-recall-role"
+        val now = Instant.now()
+        fun add(id: String, insight: String, next: String, at: Instant) {
+            SharedExperienceTimeline.record(id, role, "私聊", "用户", insight, at,
+                triggerExtraction = false, source = "message", evidenceKind = EventEvidenceKind.UserStatement)
+            CharacterInnerLifeStore.observe(role, id, insight, org.json.JSONObject().put("selfCorrection",
+                org.json.JSONObject().put("realization", insight).put("nextTime", next)), now = at)
+        }
+        add("growth-recall-1", "哄睡不是说晚安", "哄睡时先听她的实际反馈", now.minusSeconds(4))
+        add("growth-recall-2", "阅读需要耐心", "下次慢慢读", now.minusSeconds(3))
+        add("growth-recall-3", "游戏需要练习", "下次先练习", now.minusSeconds(2))
+        val contextText = CharacterInnerLifeStore.correctionContext(role,
+            CharacterInnerLifeStore.snapshot(role), "哄睡", now, limit = 2)
+        assertTrue(contextText.contains("哄睡时先听她的实际反馈"))
+        assertTrue(contextText.contains("游戏需要练习"))
+        assertFalse(contextText.contains("阅读需要耐心"))
+        assertTrue(CharacterInnerLifeStore.compactContext(role, now, "哄睡").contains("哄睡时先听"))
+        SharedExperienceTimeline.deleteEvent("growth-recall-1")
+        assertFalse(CharacterInnerLifeStore.correctionContext(role,
+            CharacterInnerLifeStore.snapshot(role), "哄睡", now).contains("哄睡时先听"))
+        assertEquals("", CharacterInnerLifeStore.correctionContext("another-role",
+            CharacterInnerLifeStore.snapshot(role), "哄睡", now))
+    }
+
     @Test fun oneReplyCanCreateAConcernAndLaterActionReceiptsAdvanceThatSameThread() {
         val context = RuntimeEnvironment.getApplication() as Context
         LuluRepositories.initialize(context)

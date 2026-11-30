@@ -52,6 +52,15 @@ class DevelopmentReflectionGenerationTest {
         assertTrue(DevelopmentReflectionGeneration.acknowledge(reopened, characterId, version))
     }
 
+    @Test fun failedReflectionAllowsOnlyOneDelayedRecovery() {
+        val now = 1_800_000_000_000L
+        val first = now - 5 * 3_600_000L
+        assertFalse(CharacterDevelopmentRuntime.reflectionRetryDue(first, 0, false, now))
+        assertFalse(CharacterDevelopmentRuntime.reflectionRetryDue(first, now - 1000, false, now))
+        assertTrue(CharacterDevelopmentRuntime.reflectionRetryDue(first, first + 1000, false, now))
+        assertFalse(CharacterDevelopmentRuntime.reflectionRetryDue(first, first + 1000, true, now))
+    }
+
     @Test fun paidLongTermReflectionUsesDailyIntervalWithoutBlockingNewEvidence() {
         val now = 1_800_000_000_000L
         assertTrue(CharacterDevelopmentRuntime.dailyReflectionDue(0L, now))

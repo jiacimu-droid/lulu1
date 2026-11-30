@@ -960,9 +960,13 @@ object CharacterInnerLifeStore {
             if (insight.isNotBlank() && next.isNotBlank()) {
                 val old = root.optJSONArray("corrections") ?: JSONArray()
                 root.put("corrections", JSONArray().apply {
-                    for (i in maxOf(0, old.length() - 7) until old.length()) put(old.opt(i))
+                    val retained = (0 until old.length()).mapNotNull(old::optJSONObject)
+                        .filterNot { it.optString("evidenceId") == evidenceId &&
+                            it.optString("realization") == insight }
+                    retained.takeLast(63).forEach { put(it) }
                     put(JSONObject().put("realization", insight).put("nextTime", next)
-                        .put("evidenceId", evidenceId).put("at", now.toString()))
+                        .put("evidenceId", evidenceId).put("evidenceRevision", observedRevision)
+                        .put("at", now.toString()))
                 })
             }
         }
@@ -1923,6 +1927,38 @@ object CharacterInnerLifeStore {
         return ids.filter { it != characterId && it != "user" }
     }
 
+    /** Select existing self-authored corrections, never infer a new preference or an action.
+     * Keep the newest adjustment plus relevant older ones; only live, role-owned evidence
+     * may affect later decisions. No additional store or model request. */
+    internal fun correctionContext(characterId: String, root: JSONObject, query: String,
+                                   now: Instant = Instant.now(), limit: Int = 3): String {
+        if (limit <= 0) return ""
+        val corrections = root.optJSONArray("corrections") ?: return ""
+        val rows = (0 until corrections.length()).mapNotNull(corrections::optJSONObject)
+        val evidence = SharedExperienceTimeline.eventsByIds(characterId,
+            rows.map { it.optString("evidenceId") }.filter(String::isNotBlank).distinct()).associateBy { it.id }
+        val valid = rows.mapNotNull { row ->
+            val source = evidence[row.optString("evidenceId")] ?: return@mapNotNull null
+            val at = runCatching { Instant.parse(row.optString("at")) }.getOrNull() ?: return@mapNotNull null
+            if (at.isAfter(now) || source.occurredAt.isAfter(now) ||
+                row.optString("realization").isBlank() || row.optString("nextTime").isBlank() ||
+                (row.has("evidenceRevision") && row.optLong("evidenceRevision") != source.revision))
+                return@mapNotNull null
+            row to at
+        }.sortedByDescending { it.second }.distinctBy {
+            it.first.optString("realization").trim()
+        }
+        if (valid.isEmpty()) return ""
+        val terms = memorySearchTerms(query.take(4000))
+        val chosen = (valid.take(1) + valid.drop(1).sortedByDescending { (row, _) ->
+            memorySearchTerms(row.optString("realization") + " " + row.optString("nextTime"))
+                .intersect(terms).size
+        }.take(limit - 1))
+        return chosen.joinToString("\n", prefix = "【本人曾决定调整的做法｜尚待实践，不是命令或已成长证明】\n") { (row, _) ->
+            "- 认识=${row.optString("realization").take(180)}；下次尝试=${row.optString("nextTime").take(180)}"
+        }
+    }
+
     fun compactContext(characterId: String, now: Instant = Instant.now(), query: String = "",
                        attention: Set<String>? = null): String {
         val root = snapshot(characterId)
@@ -1993,11 +2029,7 @@ object CharacterInnerLifeStore {
             // "尚未认识" lines into private chat.
             CharacterSocialRelationship.networkContext(characterId, networkContactIds(characterId, bonds))
                 .takeIf(String::isNotBlank)?.let(::appendLine)
-            val corrections = root.optJSONArray("corrections")
-            if (corrections != null && corrections.length() > 0) {
-                val last = corrections.optJSONObject(corrections.length() - 1)
-                appendLine("最近自我修正：${last?.optString("nextTime")?.take(140)}")
-            }
+            correctionContext(characterId, root, query, now).takeIf(String::isNotBlank)?.let(::appendLine)
             // Reservoir rule (see openThoughts): only still-held thoughts,
             // newest 6, no time limit. Resolved/discarded/evolved thoughts
             // are settled by the role's own thoughtUpdates and never appear
@@ -2096,7 +2128,6 @@ object CharacterInnerLifeStore {
         val emotion = root.optJSONObject("emotion")
         val emotionHistory = root.optJSONArray("emotionHistory") ?: JSONArray()
         val bonds = root.optJSONObject("bonds")
-        val corrections = root.optJSONArray("corrections") ?: JSONArray()
         val voice = root.optJSONArray("voice") ?: JSONArray()
         val innerVoices = root.optJSONArray("innerVoices") ?: JSONArray()
         val thoughts = root.optJSONArray("thoughts") ?: JSONArray()
@@ -2179,10 +2210,7 @@ object CharacterInnerLifeStore {
             }
             CharacterSocialRelationship.networkContext(characterId, networkContactIds(characterId, bonds))
                 .takeIf(String::isNotBlank)?.let(::appendLine)
-            if (corrections.length() > 0) {
-                val last = corrections.optJSONObject(corrections.length() - 1)
-                appendLine("自我修正：${last?.optString("realization")}；下次尝试：${last?.optString("nextTime")}。不要反复口头忏悔，以行动表现。")
-            }
+            correctionContext(characterId, root, query, now).takeIf(String::isNotBlank)?.let(::appendLine)
             // Reservoir rule: same as compactContext (see openThoughts).
             // Only still-held thoughts, newest 6, no time limit; settled
             // thoughts never appear here again. Future dates are excluded

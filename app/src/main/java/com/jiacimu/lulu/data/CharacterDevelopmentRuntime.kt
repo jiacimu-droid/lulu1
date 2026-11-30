@@ -289,6 +289,13 @@ object CharacterDevelopmentRuntime {
     internal fun dailyReflectionDue(lastAttempt: Long, now: Long): Boolean =
         lastAttempt <= 0L || now < lastAttempt || now - lastAttempt >= 24L * 60 * 60_000L
 
+    // One bounded recovery on a normal wake after a failed paid attempt.
+    // Success still consolidates at most once per day; never create a timer or
+    // a retry loop, and never retry immediately after a possibly billed call.
+    internal fun reflectionRetryDue(firstAttempt: Long, failedAt: Long, retryUsed: Boolean, now: Long): Boolean =
+        !retryUsed && firstAttempt > 0 && failedAt >= firstAttempt &&
+            now >= failedAt && now - failedAt >= 4L * 60 * 60_000L
+
     private suspend fun reflect(characterId: String) {
         val p = prefs ?: return
         val observedGeneration = DevelopmentReflectionGeneration.snapshot(p, characterId)
@@ -297,7 +304,10 @@ object CharacterDevelopmentRuntime {
         // A persona edit must not bypass the paid consolidation interval.
         // In-turn subjective learning and evidence collection are independent.
         val lastAttempt = p.getLong("attempt:$characterId", 0)
-        if (!dailyReflectionDue(lastAttempt, now)) {
+        val normalDue = dailyReflectionDue(lastAttempt, now)
+        val retryDue = reflectionRetryDue(lastAttempt, p.getLong("failed:$characterId", 0),
+            p.getBoolean("retryUsed:$characterId", false), now)
+        if (!normalDue && !retryDue) {
             note(characterId, "每日长期成长整理间隔中；新经历保留")
             return
         }
@@ -412,7 +422,11 @@ object CharacterDevelopmentRuntime {
         LuluRepositories.performance.recordTiming("成长反思输入规划", 0,
             "角色=${characterId.take(36)};候选=${events.size};投入=${growthEvidence.size};" +
                 "factsChars=${growthFacts.length};rulesChars=${focusedGrowthReflectionInstruction.length}")
-        if (!p.edit().putLong("attempt:$characterId", now).putString("persona:$characterId", persona).commit()) {
+        val checkpoint = p.edit().putString("persona:$characterId", persona)
+            .remove("failed:$characterId")
+        if (normalDue) checkpoint.putLong("attempt:$characterId", now).putBoolean("retryUsed:$characterId", false)
+        else checkpoint.putBoolean("retryUsed:$characterId", true)
+        if (!checkpoint.commit()) {
             note(characterId, "成长整理检查点未保存；未调用模型")
             return
         }
@@ -425,7 +439,8 @@ object CharacterDevelopmentRuntime {
                 // A down local proxy must not become a paid reflection attempt
                 // every five minutes. Keep the daily attempt budget,
                 // pending generation and evidence unchanged for the next wake.
-                note(characterId, "模型请求失败，经历仍待整理")
+                p.edit().putLong("failed:$characterId", Instant.now().toEpochMilli()).commit()
+                note(characterId, "模型请求失败，经历保留；后续正常唤醒可有限重试")
                 return
             }
         runCatching {
@@ -473,7 +488,9 @@ object CharacterDevelopmentRuntime {
                 }
                 if (changed) accepted++
             }
-            check(p.edit().putString("batch:$characterId", fingerprint).commit())
+            check(p.edit().putString("batch:$characterId", fingerprint)
+                .putLong("attempt:$characterId", Instant.now().toEpochMilli())
+                .remove("failed:$characterId").commit())
             DevelopmentReflectionGeneration.acknowledge(p, characterId, observedGeneration)
             note(characterId, when {
                 accepted > 0 -> "形成 $accepted 项变化"
@@ -484,7 +501,8 @@ object CharacterDevelopmentRuntime {
             // A possibly billed, malformed response is not an invitation to
             // regenerate the same evidence immediately. Leave pending work
             // intact so the next eligible real wake may reconcile it.
-            note(characterId, "反思结果解析失败，经历仍待整理")
+            p.edit().putLong("failed:$characterId", Instant.now().toEpochMilli()).commit()
+            note(characterId, "反思结果解析失败，经历保留；后续正常唤醒可有限重试")
         }
     }
 }
