@@ -225,7 +225,11 @@ internal object PrivateStateDeltaEngine {
             normalize(basisChange) != normalize(previousBasis?.optString("change").orEmpty())
 
         val previousAppraisal = latestTransition?.optJSONObject("appraisal")
-        val previousVoice = latestTransition?.optString("innerThought").orEmpty()
+        val previousVoice = transitions?.let { history ->
+            (history.length() - 1 downTo 0).firstNotNullOfOrNull { i ->
+                history.optJSONObject(i)?.optString("innerThought")?.takeIf(String::isNotBlank)
+            }
+        }.orEmpty()
         // A valid fresh interaction already supplies the causal event. A model
         // may author a new private thought without duplicating it as basis JSON.
         // Keep the strict structured path for repeated and background clock ticks.
