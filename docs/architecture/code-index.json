@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T10:55:08.313623+00:00",
-  "commit": "7ac8779dd625b2212d67c58095d779aeae6670e3",
+  "generatedAt": "2026-11-30T10:55:38.568314+00:00",
+  "commit": "ace7166e89953c4fbf40ed884920821fc0f7695a",
   "branch": "main",
-  "sourceFingerprint": "0e48bed97fbb925939b9f0cf4981c0579a97f667b08d04a0b1064e59669aadf4",
+  "sourceFingerprint": "e1c0d1439d79a53d5775b23675c827068e3f04559b56ec140b494d1ae30365af",
   "summary": {
     "files": 1567,
-    "lines": 341094,
-    "symbols": 5154
+    "lines": 341152,
+    "symbols": 5156
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -7684,6 +7684,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluSharedWebLinks.kt",
         "line": 34
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMotiveContinuityTest.kt",
+        "line": 117
       }
     ],
     "asUserMessages": [
@@ -25274,16 +25278,22 @@
         "line": 19
       }
     ],
+    "reading": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMotiveContinuityTest.kt",
+        "line": 84
+      }
+    ],
     "assertComplete": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMotiveContinuityTest.kt",
-        "line": 193
+        "line": 251
       }
     ],
     "motive": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMotiveContinuityTest.kt",
-        "line": 353
+        "line": 411
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterThoughtActionHandoffTest.kt",
@@ -54733,20 +54743,28 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMotiveContinuityTest.kt",
-      "lines": 387,
-      "sha256": "706be6b1e26971f595476bbc6419bb341ba590de2d4f3320682d2ba3970b8128",
+      "lines": 445,
+      "sha256": "14fc7c0569dacfb73895c0c6f76c186194988938fdaa3f29daadc1b428020c52",
       "symbols": [
         {
           "name": "CharacterMotiveContinuityTest",
           "line": 19
         },
         {
+          "name": "reading",
+          "line": 84
+        },
+        {
+          "name": "project",
+          "line": 117
+        },
+        {
           "name": "assertComplete",
-          "line": 193
+          "line": 251
         },
         {
           "name": "motive",
-          "line": 353
+          "line": 411
         }
       ]
     },
