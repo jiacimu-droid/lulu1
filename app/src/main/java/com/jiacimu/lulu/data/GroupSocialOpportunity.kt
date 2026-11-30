@@ -21,7 +21,7 @@ internal object GroupSocialOpportunity {
         val suffix = ":group:$characterId"
         if (!evidenceId.endsWith(suffix)) return false
         val event = SharedExperienceTimeline.eventsByIds(characterId, listOf(evidenceId))
-            .singleOrNull { it.revision == 1L && it.source == "message" &&
+            .singleOrNull { it.revision >= 1L && it.source == "message" &&
                 it.evidenceKind == EventEvidenceKind.UserStatement } ?: return false
         val room = MigratedDomainStores.chat.conversations.value.firstOrNull {
             it.id == event.sessionId && it.groupChat?.members?.any { m -> m.characterId == characterId } == true
