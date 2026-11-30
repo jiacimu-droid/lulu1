@@ -63,8 +63,9 @@ internal object CharacterLifeSelfReview {
     private fun attentionItems(current: List<CharacterLifeVisible>, now: Instant): List<CharacterLifeVisible> =
         current.groupBy(CharacterLifeVisible::category).values.flatMap { entries ->
             if (entries.first().sourceKind == "schedule") {
-                // Reserve a slot for both unfinished work and future plans.
-                listOfNotNull(entries.lastOrNull { !it.at.isAfter(now) }, entries.firstOrNull { it.at.isAfter(now) })
+                // Appointments are obligations, not rotating curiosity. Every overdue
+                // item must stay visible, even after a successful model handoff.
+                entries
             } else {
                 val day = now.atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay()
                 listOf(entries[Math.floorMod(day, entries.size.toLong()).toInt()])
@@ -108,8 +109,7 @@ internal object CharacterLifeSelfReview {
                 appendLine("- 还在想：${it.optString("thought").take(110)}")
             }
             recentResults(verified).takeIf(String::isNotBlank)?.let(::appendLine)
-            if (dailyReview) appendLine(dailyAcknowledgement)
-            append("先回应眼前需要，同时仍可在同一轮从自己的事里选下一步。心事沿原ID修订；日程可用 steps 改期、取消已核实的重复项或安排真正想做的事。随手记可用本人手机备忘录，真正的安排用日程。")
+            append("先回应眼前需要。到期日程不是已完成的事：在本轮按原ID判断仍可执行、需要改期、取消过时安排或等待真实证据；不能只写心声就算处理。心事沿原ID修订。随手记可用本人手机备忘录，真正的安排用日程。")
         }.trim()
         // Learned, evidence-backed traits are not immutable persona text.
         // Project current examples for the role to reconsider; the original

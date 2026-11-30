@@ -1371,7 +1371,7 @@ object ProactivePerceptionRuntime {
                 if (duePlans.isNotBlank()) {
                     appendLine("【自己先前真正安排、现在待处理的日程】")
                     appendLine(duePlans)
-                    appendLine("对待办可以选：①实际执行并在本次动作 args.planId 传入准确 ID（需成功的真实回执）；② action=tool,tool=reschedule_personal_activity,args={planId,dueAt,reason}；③ action=tool,tool=cancel_personal_activity,args={planId,reason}。可以按本人选择的时机用现有工具安排后续复查；有未完成的正式承诺时不能仅凭安静或唤醒成功就宣称履约。跨天失约是事实，不能当作刚到点自动重发。")
+                    appendLine("逐项看这些已经到期而尚未结案的原日程：①仍合适就实际执行并在 args.planId 传入准确 ID（需真实回执）；②仍需要但时机改变就用 reschedule_personal_activity 改原ID；③已过时或不再需要就用 cancel_personal_activity 取消原ID并说明真实原因。可在 steps 同轮处理多项，不用每项另起请求；暂缺证据时按真实情况选择复查。即使以前已唤醒过，只要仍待处理就应重新判断，不能以心声、沉默或唤醒代替执行，不把一次临时安排的取消当作长期责任完成。跨天失约是事实，不能当作刚到点自动重发。")
                 }
                 WorldLifeEpisodeStore.initialize(appContext)
                 // Music is a REAL device action, not an imagined soundtrack
@@ -2927,7 +2927,7 @@ object ProactivePerceptionRuntime {
         }
         // A normal decision alone does not prove the daily review happened.
         // Keep the opportunity pending when a chosen primary/side action failed.
-        if (selfReviewDue &&
+        if (detailedLifeReview &&
             CharacterLifeSelfReview.completed(decision.appraisal, execution.success)) {
             check(prefs.edit().putString(
                 "last_self_review_day_$characterId", CharacterLifeSelfReview.localDay(now),
