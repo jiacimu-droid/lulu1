@@ -38,12 +38,17 @@ class OnlineChatExperienceTest {
         val plain = perceptionOutputGuide(false, false)
         assertTrue(plain.contains("本轮只允许返回正式人物决定，不得输出 expandCapabilities"))
         assertFalse(plain.contains("【本轮私聊附加必填】"))
+        assertFalse(plain.contains("默认写自然心声"))
         assertFalse(plain.contains("【本轮在线到期附加必填】"))
 
         val expanded = perceptionOutputGuide(true, true,
             com.jiacimu.lulu.ai.ToolDecision.EXPANSION_INSTRUCTION)
         assertTrue(expanded.contains("下面所有 action、想法、责任及在线交接必填项均不适用于展开请求"))
         assertTrue(expanded.contains("【本轮私聊附加必填】"))
+        assertTrue(expanded.contains("默认写自然心声"))
+        assertTrue(expanded.contains("innerThought（字符串）和 innerThoughtBasis（对象）"))
+        assertTrue(expanded.contains("日常微小反应"))
+        assertTrue(expanded.contains("只有本人确实没有未出口的念头"))
         assertTrue(expanded.contains("【本轮在线到期附加必填】"))
         assertEquals(1, expanded.split("【唯一输出格式｜正式人物决定】").size - 1)
         val final = perceptionOutputGuide(true, false,

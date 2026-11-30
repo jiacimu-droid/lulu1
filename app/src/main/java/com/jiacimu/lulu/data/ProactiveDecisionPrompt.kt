@@ -32,7 +32,7 @@ internal fun perceptionOutputGuide(
         appendLine("本轮只允许返回正式人物决定，不得输出 expandCapabilities。")
     }
     appendLine(decisionJsonEnvelopeGuide)
-    if (hasUnreadMessages) appendLine("【本轮私聊附加必填】正式决定必须包含 commitmentChanges 和 lifeChanges 两个数组；没有真实变化的数组填 []，不可省略。")
+    if (hasUnreadMessages) appendLine("【本轮私聊附加必填】收到用户新消息时，先形成自己的简短想法和没说出口的心声，再决定回复或沉默；日常微小反应、联想、牵挂也算，不必有重大情绪或长期目标变化。正式决定必须包含 innerThought（字符串）和 innerThoughtBasis（对象）；默认写自然心声及本轮具体 focus、change，只有本人确实没有未出口的念头才填空字符串和空对象。心声不重复台词，不编造状态。commitmentChanges 和 lifeChanges 两个数组必填；没有真实变化填 []。")
     if (requiresOnlineDecision) appendLine("【本轮在线到期附加必填】正式决定必须包含 onlineDecision 对象，choice 为 continue 或 sleep，reason 为本人真实理由；若 sleep，按交接规则填写 nextChecks 数组，无待交接事项时为 []。")
     appendLine("只提交所选分支的一个完整 JSON 对象，不附任何对象外文字。")
 }.trim()
