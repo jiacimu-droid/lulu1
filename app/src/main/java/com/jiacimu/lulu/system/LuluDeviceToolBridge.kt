@@ -550,7 +550,11 @@ object LuluDeviceToolBridge {
             decisionMaterials = decisionRoute?.materials,
             decisionTools = selectedTools,
             facts = buildString {
-                decisionRoute?.motiveContext()?.takeIf(String::isNotBlank)?.let(::appendLine)
+                decisionRoute?.motiveContext(selectedTools,
+                    com.jiacimu.lulu.data.CapabilityRegistry.decisionCapabilities(appContext, characterId, decisionInput.isNotBlank())
+                        .filter { it.name != "ring_in_call_wake" || ordinaryPhone && !isGroupChat }.map { it.name }.toSet(),
+                    canExpand = expansionInstruction == com.jiacimu.lulu.ai.ToolDecision.EXPANSION_INSTRUCTION)
+                    ?.takeIf(String::isNotBlank)?.let(::appendLine)
                 appendLine(com.jiacimu.lulu.data.CommitmentDecisionProtocol.context(
                     CommitmentTaskStore.active(characterId), now, zone, includeClock = false))
                 appendLine("【角色本轮可以选择的定时叫醒方式】真实来电start_call：" +
@@ -727,7 +731,7 @@ object LuluDeviceToolBridge {
             currentTools = {
                 com.jiacimu.lulu.data.CapabilityRegistry.decisionCapabilities(appContext, characterId, decisionInput.isNotBlank())
                     .filter { it.name != "ring_in_call_wake" || ordinaryPhone && !isGroupChat }.map { it.name }.toSet()
-            }, raw = { it.text },
+            }, raw = { it.text }, showAllWhenNoExpansion = onReplyStream != null && !separateExpression,
         ) { tools, expansion ->
             currentCoroutineContext().ensureActive()
             if (phoneDecisionInvalidated()) stalePhoneTurn()
