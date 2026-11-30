@@ -79,6 +79,19 @@ class CharacterUnfinishedActionContextTest {
         MemoryTestEnvironment.release()
     }
 
+    @Test fun lowDecisionAttentionFoldsButDoesNotEraseActiveConcerns() {
+        val before = CharacterInnerLifeStore.snapshot(role).getJSONArray("openConcerns").toString()
+        val compact = CharacterInnerLifeStore.compactContext(role, now, attention = emptySet())
+        val full = CharacterInnerLifeStore.context(role, now, attention = emptySet())
+        listOf(compact, full).forEach { view ->
+            assertTrue(view, view.contains("未展开的仍在挂心事项"))
+            assertTrue(view, view.contains("threadId=$concernId"))
+            assertTrue(view, view.contains("怎样用自己的话表达这个阅读发现"))
+            assertFalse(view, view.contains("想表达得更贴切"))
+        }
+        assertEquals(before, CharacterInnerLifeStore.snapshot(role).getJSONArray("openConcerns").toString())
+    }
+
     @Test fun dueConcernWakeAllowsIndependentObservationWithoutSettlingAnAppointment() {
         val plannedAt = now.minusSeconds(120)
         val wake = RoleDayScheduleStore.arrange(context, role, "回看挂心", "我想再了解这件事", now,

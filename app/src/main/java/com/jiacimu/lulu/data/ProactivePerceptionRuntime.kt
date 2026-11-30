@@ -2392,6 +2392,7 @@ object ProactivePerceptionRuntime {
                 Action.TOOL, Action.DIGITAL_WORLD, Action.READING, Action.SOLO_GAME,
             ) || (decision.sideActions?.length() ?: 0) > 0,
             hasFreshUserMessage = messageStimulus != null && onlineUnread.text.isNotBlank(),
+            hasFreshDirectObservation = newlyObserved.isNotEmpty() || observedWorld.isNotEmpty(),
         )
         val appraisedConcern = CharacterOpenConcernRuntime.hasProposals(decision.appraisal)
         val groundedInnerThought = CharacterHeartVoicePolicy.keepOrBlank(
@@ -2403,6 +2404,22 @@ object ProactivePerceptionRuntime {
             hasFreshEvidence = freshStimulus || previousEvidence.isNotBlank() ||
                 appraisedConcern || decision.action != Action.SILENT,
         )
+        // Record only structural diagnostics, not private text or credentials.
+        val voiceStatus = when {
+            decision.innerThought.isBlank() -> "模型未生成"
+            groundedInnerThought.isNotBlank() -> "已通过心理校验"
+            CharacterHeartVoicePolicy.sameMeaning(decision.innerThought, decision.text) -> "重复对外发言"
+            !CharacterHeartVoicePolicy.hasCausalBasis(decision.innerThoughtBasis) -> "缺少有效心声依据"
+            !privateDelta.meaningful || !privateDelta.privateResidue -> "未确认新的私人变化"
+            else -> "未通过其他心理证据校验"
+        }
+        LuluRepositories.performance.recordTiming("心理输出与格式诊断", 0,
+            "心声=$voiceStatus；原心声字符=${decision.innerThought.length}；保留字符=${groundedInnerThought.length}；" +
+                "想法=${decision.appraisal?.optJSONArray("privateIdeas")?.length() ?: 0}；" +
+                "责任变更=${decision.commitmentChanges?.length() ?: 0}；" +
+                "新观察=${newlyObserved.size + observedWorld.size}；" +
+                "本地恢复=${firstFailure == "JSON不完整" && initialDecision != null && !needsCorrection}",
+            traceId = turnTraceId)
         val causalEvidenceId = when {
             // The user owns the reply lane. Persist subjective state against the
             // real input message instead of the synthetic combined world+chat ID.
