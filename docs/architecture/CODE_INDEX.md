@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`19bc0c8ce93ef0f6b625f0533acce1c2a14a1529`
+- 基准提交：`4af37b344b34f1b9070e5af96b3b1b849f8a71fd`
 - 分支：`main`
 - 已索引文件：1571
-- 已索引代码/文本行：342156
+- 已索引代码/文本行：342165
 - 已发现符号：5167
 
 | 文件 | 行数 | 符号数 |
@@ -262,7 +262,7 @@
 | `app/src/main/java/com/jiacimu/lulu/RolePhoneMemos.kt` | 170 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/RolePhotoAlbumStore.kt` | 216 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/RoleWorkshopReview.kt` | 140 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/RoleWorkshopWorks.kt` | 200 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/RoleWorkshopWorks.kt` | 206 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/SavedConfigurationModelPicker.kt` | 224 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ScheduleFeatureScreen.kt` | 420 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/ScheduledCommitmentCard.kt` | 241 | 0 |
@@ -611,7 +611,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/RoleDeviceGrants.kt` | 48 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/RoleReadablePerformanceBridge.kt` | 24 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/SearchActionIntegrity.kt` | 45 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/data/SelfWorkshop.kt` | 707 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/data/SelfWorkshop.kt` | 710 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt` | 1113 | 25 |
 | `app/src/main/java/com/jiacimu/lulu/data/ShortVideoMobileReading.kt` | 269 | 16 |
 | `app/src/main/java/com/jiacimu/lulu/data/SpontaneousInnerVoiceGuide.kt` | 30 | 0 |

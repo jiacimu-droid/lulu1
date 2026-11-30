@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T11:38:40.206507+00:00",
-  "commit": "19bc0c8ce93ef0f6b625f0533acce1c2a14a1529",
+  "generatedAt": "2026-11-30T11:39:16.658234+00:00",
+  "commit": "4af37b344b34f1b9070e5af96b3b1b849f8a71fd",
   "branch": "main",
-  "sourceFingerprint": "ec47ba4080d2b69c9b474af825624754fa8f1008ae0379fdd5e0c907d1f31115",
+  "sourceFingerprint": "55d60146720fc441156690b187dbf8e4cf300ddcf8dbcb0c96e7697d21905fed",
   "summary": {
     "files": 1571,
-    "lines": 342156,
+    "lines": 342165,
     "symbols": 5167
   },
   "symbolIndex": {
@@ -33030,8 +33030,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/RoleWorkshopWorks.kt",
-      "lines": 200,
-      "sha256": "d79c5e13d351319a48868f46b7ab526e4e491f27346c4bcebf901be37fdf544e",
+      "lines": 206,
+      "sha256": "e074fd21c32fa32a79cead4d6cc77fd6ee2db2624cd2f674aad4acca5cb9ccc3",
       "symbols": []
     },
     {
@@ -43032,8 +43032,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/SelfWorkshop.kt",
-      "lines": 707,
-      "sha256": "9bd574cc2e1dd718efa8d655aba27357405bdd23a414366819341ea451826e56",
+      "lines": 710,
+      "sha256": "fc5014aecaee2c702a0d5363e4ed7a3fab7e9703abccee8a2460d83957e94f99",
       "symbols": [
         {
           "name": "push",
