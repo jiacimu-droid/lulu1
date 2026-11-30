@@ -695,9 +695,12 @@ object CompanionOnlineStore {
                 val deliveryCursor = synchronized(lock) {
                     deliveryCursorLocked(characterId, conversation.id)
                 }
-                MigratedDomainStores.chat.messages(conversation.id).value.asSequence()
+                val history = MigratedDomainStores.chat.messages(conversation.id).value
+                val recalled = com.jiacimu.lulu.recalledMessageIds(history)
+                history.asSequence()
                     .filter { message ->
-                        message.status == LuluChatMessage.Status.Sent &&
+                        message.status == LuluChatMessage.Status.Sent && message.id !in recalled &&
+                            DigitalLifeProfileStore.allowsTimestamp(characterId, message.createdAt) &&
                             !message.id.startsWith("voice-") &&
                             message.sender != LuluChatMessage.Sender.System &&
                             // Legacy private role bubbles may lack authorCharacterId.
@@ -712,6 +715,9 @@ object CompanionOnlineStore {
                             isUnreadAtCursor(message.id, message.createdAt, after,
                                 state?.lastSeenAt, state?.seenIdsAtLastSeenAt.orEmpty())
                     }
+                    .filter { message -> conversation.groupChat == null ||
+                        SharedExperienceTimeline.eventsByIds(characterId, listOf("${message.id}:group:$characterId"))
+                            .any { it.sessionId == conversation.id && it.source in setOf("message", "owner-on-behalf") } }
                     .map { message -> conversation to message }
             }
             .toList()
