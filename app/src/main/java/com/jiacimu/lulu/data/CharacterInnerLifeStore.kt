@@ -2030,6 +2030,8 @@ object CharacterInnerLifeStore {
             // Read actual executor receipts even when no motiveId was supplied.
             CharacterActionFeedback.recent(decisions, now).takeIf(String::isNotBlank)
                 ?.let(::appendLine)
+            foldedConcernIndex(root.optJSONArray("openConcerns"), attention, now)
+                .takeIf(String::isNotBlank)?.let(::appendLine)
             CharacterOpenConcernRuntime.contextForRole(characterId, focusedConcerns(root.optJSONArray("openConcerns"), attention), now)
                 .takeIf(String::isNotBlank)?.let(::appendLine)
             CharacterOpenConcernRuntime.closureContext(root.optJSONArray("closedConcerns"), now, compact = true)
@@ -2055,6 +2057,21 @@ object CharacterInnerLifeStore {
             // mind and do not become todos or schedules by themselves.
             if (active.isNotEmpty() || (root.optJSONArray("openConcerns")?.length() ?: 0) > 0 || recentThoughts.isNotEmpty()) {
                 appendLine("【自我整理｜只用本轮已递内容，不要现编】闲聊、对方让自己找话题时，可从本轮已递的在意事项、仍在挂心的事、还没说出口的琢磨事里自己挑一件还悬着的，问一句、推进一步或先在心里理清；没挑中的继续留在心里，不自动变成待办或日程；回答具体问题时不用硬整理；未来安排须本轮明确选择并走已有执行器、拿到真实回执才算数，不要在聊天里口头承诺当作已安排。")
+            }
+        }.trim()
+    }
+
+    /** A low attention score may fold details, never erase an active concern from awareness. */
+    private fun foldedConcernIndex(original: JSONArray?, attention: Set<String>?, now: Instant): String {
+        if (attention == null) return ""
+        val folded = CharacterOpenConcernRuntime.active(original, now).filter {
+            "挂心:${it.optString("id")}" !in attention
+        }
+        if (folded.isEmpty()) return ""
+        return buildString {
+            appendLine("【未展开的仍在挂心事项｜不是已结束，也不是必须立即行动】")
+            folded.forEach {
+                appendLine("- threadId=${it.optString("id")}；在意=${it.optString("focus").take(115)}")
             }
         }.trim()
     }
@@ -2253,6 +2270,8 @@ object CharacterInnerLifeStore {
                     appendLine("· ${voice.optJSONObject(i)?.optString("text")}")
                 }
             }
+            foldedConcernIndex(root.optJSONArray("openConcerns"), attention, now)
+                .takeIf(String::isNotBlank)?.let(::appendLine)
             CharacterOpenConcernRuntime.contextForRole(characterId, focusedConcerns(root.optJSONArray("openConcerns"), attention), now,
                 compact = false, singleLiveProjection = !includeHistoricalDetail)
                 .takeIf(String::isNotBlank)?.let(::appendLine)
