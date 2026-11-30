@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`a2d5e302f6b25ad70dc22015336a921afb77af71`
+- 基准提交：`899d585d5aa4dab1ef5132438fb3f63fb9ba89dd`
 - 分支：`main`
 - 已索引文件：1566
-- 已索引代码/文本行：340402
+- 已索引代码/文本行：340474
 - 已发现符号：5141
 
 | 文件 | 行数 | 符号数 |
@@ -608,7 +608,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/RoleDeviceGrants.kt` | 48 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/RoleReadablePerformanceBridge.kt` | 24 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/SearchActionIntegrity.kt` | 45 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/data/SelfWorkshop.kt` | 475 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/data/SelfWorkshop.kt` | 533 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt` | 1113 | 25 |
 | `app/src/main/java/com/jiacimu/lulu/data/ShortVideoMobileReading.kt` | 269 | 16 |
 | `app/src/main/java/com/jiacimu/lulu/data/SpontaneousInnerVoiceGuide.kt` | 30 | 0 |
@@ -1369,7 +1369,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/ScreenVisionCapabilityContextTest.kt` | 180 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/SearchActionIntegrityTest.kt` | 53 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/SearchReceiptFeedbackTest.kt` | 263 | 3 |
-| `app/src/test/java/com/jiacimu/lulu/data/SelfWorkshopTest.kt` | 104 | 3 |
+| `app/src/test/java/com/jiacimu/lulu/data/SelfWorkshopTest.kt` | 118 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/data/SemanticMemoryLongTurnRegressionTest.kt` | 231 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/SemanticMemoryTurnPipelineTest.kt` | 206 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/SemanticWorldActionTurnRegressionTest.kt` | 166 | 2 |

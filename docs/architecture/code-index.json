@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T09:53:54.837070+00:00",
-  "commit": "a2d5e302f6b25ad70dc22015336a921afb77af71",
+  "generatedAt": "2026-11-30T09:54:21.283029+00:00",
+  "commit": "899d585d5aa4dab1ef5132438fb3f63fb9ba89dd",
   "branch": "main",
-  "sourceFingerprint": "3bd653bb297dc0ada207d0b19efe434508032e2dc7688ea58aa07a8e273cc13a",
+  "sourceFingerprint": "f6022797a846b8bbc10e273acafcb74e34ff865d7dc145c7e4918ecad2bc4d22",
   "summary": {
     "files": 1566,
-    "lines": 340402,
+    "lines": 340474,
     "symbols": 5141
   },
   "symbolIndex": {
@@ -27229,13 +27229,13 @@
     "memory": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/SelfWorkshopTest.kt",
-        "line": 77
+        "line": 91
       }
     ],
     "readPair": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/SelfWorkshopTest.kt",
-        "line": 81
+        "line": 95
       }
     ],
     "SemanticMemoryLongTurnRegressionTest": [
@@ -35087,7 +35087,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
       "lines": 466,
-      "sha256": "fad2d9906e7e415e6846b18fb3e5da726b1437763b51afd21fcea83cbe8d3082",
+      "sha256": "7e287f8846ac3be0439c08a1d618d9b3e52074d29953675c493206d05911e051",
       "symbols": [
         {
           "name": "Capability",
@@ -42842,8 +42842,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/SelfWorkshop.kt",
-      "lines": 475,
-      "sha256": "ee70ee572dcb58df839ad0b5eb0917f5e2d77fb50b06d94d6aaea0becf999a5f",
+      "lines": 533,
+      "sha256": "4cdc1577aa164b913d80195f3c0cbbc22ac7f886d88f6314772e6b8b4f36143f",
       "symbols": [
         {
           "name": "push",
@@ -57381,8 +57381,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/SelfWorkshopTest.kt",
-      "lines": 104,
-      "sha256": "68f6ec6f2373d36b1f9d0bacbeed2968f98f45f1c52938ed95eb46995d500e80",
+      "lines": 118,
+      "sha256": "310c739449071c9757b6f7e7c80a2ea998927530ce3054e334e1c32d1ee21a8f",
       "symbols": [
         {
           "name": "SelfWorkshopTest",
@@ -57390,11 +57390,11 @@
         },
         {
           "name": "memory",
-          "line": 77
+          "line": 91
         },
         {
           "name": "readPair",
-          "line": 81
+          "line": 95
         }
       ]
     },
