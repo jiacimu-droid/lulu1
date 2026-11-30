@@ -60,6 +60,14 @@ class CharacterLifeSelfReviewTest {
             context, person, "稍晚再读", "继续自己的探索", now.plusSeconds(180), now,
             activityAction = "read_book", selfInitiated = true,
         )
+        val overdueOne = RoleDayScheduleStore.arrange(
+            context, person, "旧学习复查", "核对学习进展", now.minusSeconds(20), now.minusSeconds(80),
+            activityAction = "read_self_todo", selfInitiated = true,
+        )
+        val overdueTwo = RoleDayScheduleStore.arrange(
+            context, person, "旧晚间提醒", "核对晚间安排", now.minusSeconds(10), now.minusSeconds(80),
+            activityAction = "read_self_todo", selfInitiated = true,
+        )
         RoleDayScheduleStore.arrange(
             context, other, "另一人的秘密计划", "自己的私事", now.plusSeconds(180), now,
             activityAction = "read_book", selfInitiated = true,
@@ -77,7 +85,11 @@ class CharacterLifeSelfReviewTest {
         assertTrue(firstReview, firstReview.contains(upcoming.id))
         assertTrue(firstReview, firstReview.contains("已执行：已读今日进度"))
         assertTrue(firstReview, firstReview.contains(result.getString("evidenceId")))
-        assertTrue(firstReview, firstReview.contains("lifeReview"))
+        assertFalse(firstReview, firstReview.contains("lifeReview"))
+        assertTrue(firstReview, firstReview.contains(overdueOne.id))
+        assertTrue(firstReview, firstReview.contains(overdueTwo.id))
+        val fullReview = CharacterLifeSelfReview.context(context, person, checkedAt, detailed = true)
+        assertTrue(fullReview, fullReview.contains("lifeReview"))
         assertTrue(firstReview, firstReview.contains("最近亲历"))
         assertFalse(firstReview.contains("另一人的秘密计划"))
         val later = CharacterLifeSelfReview.context(context, person, checkedAt, detailed = false)

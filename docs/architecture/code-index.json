@@ -55152,8 +55152,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterLifeSelfReviewTest.kt",
-      "lines": 222,
-      "sha256": "21ebf0f78cc88ff72d692d8581ece5552f9a6415fe0f0d163248f13ee3cc3b31",
+      "lines": 234,
+      "sha256": "fe713fcb9da4af2d61860e80014e450a1689bfb42f5ab22f4227f62134a5d585",
       "symbols": [
         {
           "name": "CharacterLifeSelfReviewTest",
