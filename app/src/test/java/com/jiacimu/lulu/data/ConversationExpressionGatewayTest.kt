@@ -1904,7 +1904,7 @@ class ConversationExpressionGatewayTest {
         }
     }
 
-    @Test(timeout = 60_000) fun groupDirectorHandsOffRoutingAndEachSpeakerReadsOnlyTheirCurrentDefinition() = runBlocking {
+    @Test(timeout = 60_000) fun legacyGroupRoleCallsReadOnlyTheirCurrentDefinitionWithoutDirector() = runBlocking {
         val context = RuntimeEnvironment.getApplication() as Context
         LuluRepositories.initialize(context)
         SharedExperienceTimeline.initialize(context)
@@ -1923,16 +1923,9 @@ class ConversationExpressionGatewayTest {
         assertTrue(CharacterSocialRelationship.setAgreement(xing.characterId, "user", xingTitle, xingBoundary))
         val group = MigratedDomainStores.chat.createGroupConversation(
             "两位群友", listOf(jiang.characterId, xing.characterId))
-        val source = MigratedDomainStores.chat.sendUserMessage(group.id, "你们怎么看这幅画？")
+        val source = MigratedDomainStores.chat.sendUserMessage(group.id, "@${jiang.displayName} @${xing.displayName} 你们怎么看这幅画？")
         val firstWords = "我先看右下角。"
         val secondWords = "我也注意到了。"
-        val director = JSONObject().put("sceneFocus", xingTitle).put("ending", oldTitle)
-            .put("beats", JSONArray()
-                .put(JSONObject().put("speakerId", jiang.characterId).put("targetId", "user")
-                    .put("direction", xingTitle))
-                .put(JSONObject().put("speakerId", xing.characterId).put("targetId", jiang.characterId)
-                    .put("focus", oldTitle)))
-        val releaseDirector = CountDownLatch(1)
         val requests = AtomicInteger()
         fun response(body: JSONObject) = MockResponse().setHeader("Content-Type", "application/json")
             .setBody(JSONObject().put("choices", JSONArray().put(JSONObject()
@@ -1942,10 +1935,8 @@ class ConversationExpressionGatewayTest {
         val server = MockWebServer()
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse = when (requests.incrementAndGet()) {
-                1 -> if (releaseDirector.await(15, TimeUnit.SECONDS)) response(director)
-                    else MockResponse().setResponseCode(500)
-                2 -> reply(firstWords)
-                3 -> reply(secondWords)
+                1 -> reply(firstWords)
+                2 -> reply(secondWords)
                 else -> MockResponse().setResponseCode(500)
             }
         }
@@ -1959,20 +1950,12 @@ class ConversationExpressionGatewayTest {
             suspend fun requestBody(): String = withContext(Dispatchers.IO) {
                 checkNotNull(server.takeRequest(10, TimeUnit.SECONDS)).body.readUtf8()
             }
+            assertTrue(CharacterSocialRelationship.setAgreement(
+                jiang.characterId, "user", "江渡修订后的约定", newBoundary))
             val round = async {
                 com.jiacimu.lulu.runGroupReplies(group.id, checkNotNull(group.groupChat), source.content,
                     "", "test", archive.id, mapOf(jiang.characterId to jiang.displayName,
                         xing.characterId to xing.displayName), onError = { errors.add(it) })
-            }
-            try {
-                val directorRequest = requestBody()
-                assertTrue(directorRequest.contains(oldTitle))
-                assertTrue(directorRequest.contains(xingTitle))
-                assertFalse(directorRequest.contains(xingBoundary))
-                assertTrue(CharacterSocialRelationship.setAgreement(
-                    jiang.characterId, "user", "江渡修订后的约定", newBoundary))
-            } finally {
-                releaseDirector.countDown()
             }
             val first = requestBody()
             val second = requestBody()
@@ -1981,13 +1964,14 @@ class ConversationExpressionGatewayTest {
             assertTrue(first.contains("江渡本人性格"))
             assertTrue(first.contains("江渡本人身份"))
             assertTrue(first.contains(newBoundary))
-            assertTrue(first.contains("与用户互动"))
+            assertTrue(first.contains("你们怎么看这幅画？"))
+            assertFalse(first.contains("群聊现场编排"))
             for (privateText in listOf(oldTitle, xingTitle, xingBoundary, "星禾本人性格", "星禾本人身份"))
                 assertFalse(privateText, first.contains(privateText))
             assertTrue(second.contains("星禾本人性格"))
             assertTrue(second.contains("星禾本人身份"))
             assertTrue(second.contains(xingBoundary))
-            assertTrue(second.contains("与${jiang.displayName}互动"))
+            assertFalse(second.contains("群聊现场编排"))
             assertTrue(second.contains(firstWords))
             for (privateText in listOf(oldTitle, newBoundary, "江渡修订后的约定", "江渡本人性格", "江渡本人身份"))
                 assertFalse(privateText, second.contains(privateText))
@@ -1995,14 +1979,13 @@ class ConversationExpressionGatewayTest {
                 .filter { it.sender == LuluChatMessage.Sender.Character }
             assertEquals(listOf(jiang.characterId to firstWords, xing.characterId to secondWords),
                 delivered.map { it.authorCharacterId to it.content })
-            assertEquals(3, server.requestCount)
+            assertEquals(2, server.requestCount)
         } finally {
-            releaseDirector.countDown()
             server.shutdown()
         }
     }
 
-    @Test(timeout = 60_000) fun groupDirectorCannotHandOffAfterUserEditsOrAddsMessage() = runBlocking {
+    @Test(timeout = 60_000) fun legacyGroupReplyCannotDeliverAfterUserEditsOrAddsMessage() = runBlocking {
         val context = RuntimeEnvironment.getApplication() as Context
         LuluRepositories.initialize(context)
         SharedExperienceTimeline.initialize(context)
@@ -2013,11 +1996,9 @@ class ConversationExpressionGatewayTest {
             val peer = MigratedDomainStores.characters.create("群聊修订星禾-$edit", "先听完整")
             val chat = MigratedDomainStores.chat
             val group = chat.createGroupConversation("群聊修订", listOf(actor.characterId, peer.characterId))
-            val original = "旧消息：现在把草稿发出去。"
-            val correction = "新消息：除非我明确同意，否则不要公开草稿。"
+            val original = "@${actor.displayName} 旧消息：现在把草稿发出去。"
+            val correction = "@${actor.displayName} 新消息：除非我明确同意，否则不要公开草稿。"
             val message = chat.sendUserMessage(group.id, original)
-            val director = JSONObject().put("beats", JSONArray().put(
-                JSONObject().put("speakerId", actor.characterId).put("targetId", "user")))
             val visible = "我先等你确认。"
             val releaseDirector = CountDownLatch(1)
             val requests = AtomicInteger()
@@ -2028,10 +2009,9 @@ class ConversationExpressionGatewayTest {
             val server = MockWebServer()
             server.dispatcher = object : Dispatcher() {
                 override fun dispatch(request: RecordedRequest): MockResponse = when (requests.incrementAndGet()) {
-                    1 -> if (releaseDirector.await(15, TimeUnit.SECONDS)) response(director)
+                    1 -> if (releaseDirector.await(15, TimeUnit.SECONDS)) response(JSONObject().put("action", "reply").put("text", "旧草稿"))
                         else MockResponse().setResponseCode(500)
-                    2 -> response(director)
-                    3 -> response(JSONObject().put("action", "reply").put("text", visible))
+                    2 -> response(JSONObject().put("action", "reply").put("text", visible))
                     else -> MockResponse().setResponseCode(500)
                 }
             }
@@ -2061,17 +2041,17 @@ class ConversationExpressionGatewayTest {
                 }
                 oldRound.await()
                 assertEquals(1, server.requestCount)
-                assertTrue(speakers.filterNotNull().isEmpty())
+                assertEquals(listOf(actor.characterId), speakers.filterNotNull())
                 assertTrue(chat.messages(group.id).value.none { it.sender == LuluChatMessage.Sender.Character })
 
                 // Even a caller holding the old text must use current persisted sources.
                 runRound()
-                for (request in listOf(takeRequest(), takeRequest())) {
+                for (request in listOf(takeRequest())) {
                     assertTrue(request.contains(correction))
                     assertEquals(!edit, request.contains(original))
                 }
-                assertEquals(3, server.requestCount)
-                assertEquals(listOf(actor.characterId), speakers.filterNotNull())
+                assertEquals(2, server.requestCount)
+                assertEquals(listOf(actor.characterId, actor.characterId), speakers.filterNotNull())
                 assertEquals(listOf(visible), chat.messages(group.id).value
                     .filter { it.sender == LuluChatMessage.Sender.Character }.map { it.content })
                 assertTrue(errors.toString(), errors.isEmpty())
@@ -2082,7 +2062,7 @@ class ConversationExpressionGatewayTest {
         }
     }
 
-    @Test(timeout = 60_000) fun groupDirectorDiscardsRoutingAfterPeerRecallOrRosterChange() = runBlocking {
+    @Test(timeout = 60_000) fun legacyGroupRoleDiscardsStaleRecallOrRosterSnapshot() = runBlocking {
         val context = RuntimeEnvironment.getApplication() as Context
         LuluRepositories.initialize(context)
         SharedExperienceTimeline.initialize(context)
@@ -2099,9 +2079,7 @@ class ConversationExpressionGatewayTest {
             chat.appendCharacterMessage(group.id, retainedWords, authorCharacterId = peer.characterId)
             val oldWords = "尚未核实的展览日期"
             val oldBubble = chat.appendCharacterMessage(group.id, oldWords, authorCharacterId = peer.characterId)
-            val user = chat.sendUserMessage(group.id, "这件事你怎么看？")
-            val director = JSONObject().put("beats", JSONArray().put(
-                JSONObject().put("speakerId", actor.characterId)))
+            val user = chat.sendUserMessage(group.id, "@${actor.displayName} 这件事你怎么看？")
             val visible = "我得再确认一下。"
             val releaseDirector = CountDownLatch(1)
             val requests = AtomicInteger()
@@ -2112,10 +2090,9 @@ class ConversationExpressionGatewayTest {
             val server = MockWebServer()
             server.dispatcher = object : Dispatcher() {
                 override fun dispatch(request: RecordedRequest): MockResponse = when (requests.incrementAndGet()) {
-                    1 -> if (releaseDirector.await(15, TimeUnit.SECONDS)) response(director)
+                    1 -> if (releaseDirector.await(15, TimeUnit.SECONDS)) response(JSONObject().put("action", "reply").put("text", "旧判断"))
                         else MockResponse().setResponseCode(500)
-                    2 -> response(director)
-                    3 -> response(JSONObject().put("action", "reply").put("text", visible))
+                    2 -> response(JSONObject().put("action", "reply").put("text", visible))
                     else -> MockResponse().setResponseCode(500)
                 }
             }
@@ -2156,19 +2133,17 @@ class ConversationExpressionGatewayTest {
                 }
                 oldRound.await()
                 assertEquals(1, server.requestCount)
-                assertTrue(speakers.filterNotNull().isEmpty())
+                assertEquals(listOf(actor.characterId), speakers.filterNotNull())
                 assertFalse(chat.messages(group.id).value.any { it.authorCharacterId == actor.characterId })
 
                 runRound()
-                val nextDirector = takeRequest()
                 val nextRole = takeRequest()
                 assertTrue(nextRole.contains(retainedWords))
                 if (recall) {
-                    assertFalse(nextDirector.contains(oldWords))
                     assertFalse(nextRole.contains(oldWords))
                 }
-                assertEquals(3, server.requestCount)
-                assertEquals(listOf(actor.characterId), speakers.filterNotNull())
+                assertEquals(2, server.requestCount)
+                assertEquals(listOf(actor.characterId, actor.characterId), speakers.filterNotNull())
                 assertEquals(listOf(visible), chat.messages(group.id).value
                     .filter { it.authorCharacterId == actor.characterId }.map { it.content })
                 assertTrue(errors.toString(), errors.isEmpty())
@@ -2252,7 +2227,7 @@ class ConversationExpressionGatewayTest {
         val peer = MigratedDomainStores.characters.create("群聊交接乙", "先听别人说完")
         val group = MigratedDomainStores.chat.createGroupConversation(
             "条件步骤", listOf(actor.characterId, peer.characterId))
-        val source = MigratedDomainStores.chat.sendUserMessage(group.id, "确认之前别说已经完成")
+        val source = MigratedDomainStores.chat.sendUserMessage(group.id, "@${actor.displayName} 确认之前别说已经完成")
         val actorEvidenceId = "${source.id}:group:${actor.characterId}"
         val peerEvidenceId = "${source.id}:group:${peer.characterId}"
         val declined = JSONObject().put("tool", "favorite_user_message")
@@ -2265,8 +2240,6 @@ class ConversationExpressionGatewayTest {
             .put("curiosity", JSONObject().put("question", "还想核对原资料的来源"))
             .put("args", JSONObject().put("text", independentText))
         val words = "还没有确认结果。"
-        val director = JSONObject().put("beats", JSONArray().put(
-            JSONObject().put("speakerId", actor.characterId)))
         val decision = JSONObject().put("action", "reply").put("text", words)
             .put("steps", JSONArray().put(declined).put(dependent).put(independent))
         fun response(body: JSONObject) = MockResponse().setHeader("Content-Type", "application/json")
@@ -2274,7 +2247,6 @@ class ConversationExpressionGatewayTest {
                 .put("message", JSONObject().put("content", body.toString()))
                 .put("finish_reason", "stop"))).toString())
         val server = MockWebServer()
-        server.enqueue(response(director))
         server.enqueue(response(decision))
         server.start()
         try {
@@ -2290,7 +2262,7 @@ class ConversationExpressionGatewayTest {
             assertTrue(MigratedDomainStores.chat.messages(group.id).value.any {
                 it.authorCharacterId == actor.characterId && it.content == words
             })
-            val prefix = "group-${group.id}-${actor.characterId}-${source.id}:step:"
+            val prefix = "group-${group.id}-${actor.characterId}-${source.id}-0:step:"
             fun receipts(roleId: String) = SharedExperienceTimeline.all(roleId)
                 .filter { it.source == "tool-router" }
                 .map { JSONObject(it.content) }
@@ -2309,7 +2281,7 @@ class ConversationExpressionGatewayTest {
                 .filter { it.authorCharacterId == actor.characterId }.map { it.content })
             assertTrue(SharedExperienceTimeline.eventsByIds(peer.characterId, listOf(peerEvidenceId)).isNotEmpty())
             assertTrue(receipts(peer.characterId).isEmpty())
-            assertEquals(2, server.requestCount)
+            assertEquals(1, server.requestCount)
         } finally {
             server.shutdown()
         }
