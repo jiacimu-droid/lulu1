@@ -77,13 +77,13 @@ internal object WorkshopHtmlWorks {
                 }
                 else -> error("不支持的HTML结构")
             }
-            require(output.length <= MAX_HTML * 3) { "作品渲染内容过长" }
+            require(output.length <= MAX_HTML) { "作品渲染内容过长" }
         }
         require(visible && nodes > 0) { "作品必须有可见文字及HTML标签" }
         return output.toString()
     }
 
-    const val guide = "HTML作品（静态离线贺卡、信件、诗集、设计稿）：self_workshop(op=work_create,title,html)；html为合法XHTML片段，例如 <article><h1>标题</h1><p style=\"color:#655080\">正文</p></article>，闭合所有标签，br/hr用自闭合，最多16000字；仅常用文字/布局标签、有限行内CSS，不支持脚本、链接、外部图片、表单或宿主访问。work_list 列本人作品，work_read(id)读原稿，work_revise(id,title,html)修订草稿，work_publish(id)把当前版本正式赠送至用户可见作品集，work_unpublish(id)撤下赠送，work_retire(id)归档；赠送成功后可另用原私聊告诉用户在更多→作品集查看，不把保存草稿称为已赠送。"
+    const val guide = "HTML作品（静态离线贺卡、信件、诗集、设计稿）：self_workshop(op=work_create,title,html)；html为合法XHTML片段，例如 <article><h1>标题</h1><p style=\"color:#655080\">正文</p></article>，闭合所有标签，br/hr用自闭合，最多16000字；仅常用文字/布局标签、有限行内CSS，不支持脚本、链接、外部图片、表单或宿主访问。work_list 列本人作品，work_read(id)读原稿，work_revise(id,title,html)修订草稿，work_publish(id)把当前版本正式赠送至用户可见作品集；work_create 或 work_revise 可显式传 publish=true 同时赠送，返回 chatCard，work_unpublish(id)撤下赠送，work_retire(id)归档；赠送成功后可用原 send_private_message 的 text 原样发送回执 chatCard（独立文字气泡），用户点击可预览，也可在更多→作品集查看，不把保存草稿称为已赠送。"
 
     private fun rows(root: JSONObject): List<JSONObject> {
         val items = root.optJSONArray(KEY) ?: return emptyList()
@@ -95,6 +95,14 @@ internal object WorkshopHtmlWorks {
             version?.let { JSONObject(it.toString()).put("id", item.optString("id"))
                 .put("published", item.optJSONObject("published")?.optInt("version") ?: 0) }
         }.sortedByDescending { it.optString("updatedAt") }
+
+    internal data class GiftRef(val id: String, val version: Int)
+    fun giftRef(content: String): GiftRef? {
+        val match = Regex("""^\[作品\|([a-f0-9-]{36})\|([1-9][0-9]{0,8})\]$""").matchEntire(content.trim()) ?: return null
+        return GiftRef(match.groupValues[1], match.groupValues[2].toInt())
+    }
+    fun published(root: JSONObject, ref: GiftRef): JSONObject? = visible(root,true)
+        .firstOrNull { it.optString("id") == ref.id && it.optInt("version") == ref.version }
 
     fun context(root: JSONObject): String = visible(root,false).take(5).joinToString("；") {
         "id=${it.optString("id")} ${it.optString("title").take(40)} v${it.optInt("version")} 已赠版本=${it.optInt("published")}"
@@ -110,6 +118,9 @@ internal object WorkshopHtmlWorks {
             val draft = target.getJSONObject("draft")
             return ok("").put("id",target.optString("id")).put("title",draft.optString("title"))
                 .put("version",draft.optInt("version")).put("publishedVersion",target.optJSONObject("published")?.optInt("version") ?: 0)
+                .apply { target.optJSONObject("published")?.let { pub ->
+                    put("chatCard","[作品|${target.optString("id")}|${pub.optInt("version")}]")
+                } }
         }
         if (op == "work_list") return ok("已读取本人作品目录").put("works", JSONArray(visible(root,false).map {
             JSONObject(it.toString()).apply { remove("html") }
@@ -139,10 +150,15 @@ internal object WorkshopHtmlWorks {
                 val old = target.optJSONObject("draft")
                 val html = sanitize(args.getString("html"))
                 val title = args.getString("title").trim()
-                if (old != null && old.optString("html") == html && old.optString("title") == title)
-                    return meta(target).put("summary","草稿未变化") to false
-                target.put("draft",JSONObject().put("title",title).put("html",html)
-                    .put("version",(old?.optInt("version") ?: 0)+1).put("updatedAt",now))
+                if (old == null || old.optString("html") != html || old.optString("title") != title) {
+                    target.put("draft",JSONObject().put("title",title).put("html",html)
+                        .put("version",(old?.optInt("version") ?: 0)+1).put("updatedAt",now))
+                } else if (args.opt("publish") != true) return meta(target).put("summary","草稿未变化") to false
+                if (args.opt("publish") == true) {
+                    val draft = target.getJSONObject("draft")
+                    if (target.optJSONObject("published")?.optInt("version") != draft.optInt("version"))
+                        target.put("published",JSONObject(draft.toString()).put("updatedAt",now))
+                }
             }
             "work_publish" -> {
                 val draft = target.getJSONObject("draft")
@@ -154,7 +170,8 @@ internal object WorkshopHtmlWorks {
             "work_retire" -> { target.put("retired",true); target.remove("published") }
         }
         root.put(KEY,JSONArray(items))
-        val summary = when(op) {
+        val summary = if (op in setOf("work_create","work_revise") && args.opt("publish") == true)
+            "已保存作品并赠送至用户可见作品集；是否打开未知" else when(op) {
             "work_create" -> "已保存HTML作品草稿"
             "work_revise" -> "已修订HTML作品草稿"
             "work_publish" -> "已赠送当前版本至用户可见作品集；用户是否打开尚未知"
