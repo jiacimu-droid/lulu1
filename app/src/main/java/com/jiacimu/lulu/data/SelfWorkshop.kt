@@ -61,6 +61,23 @@ internal object SelfWorkshop {
         return stack.single()
     }
 
+    private fun evaluateSamples(program: JSONArray, tests: JSONArray): List<JSONObject> {
+        require(tests.length() in 2..8 && tests.toString().length <= 8192 && program.toString().length <= 2048)
+        return (0 until tests.length()).map { index ->
+            val test = tests.getJSONObject(index)
+            val inputs = test.getJSONObject("inputs")
+            val expected = (test.get("expected") as? Number)?.toDouble() ?: error("期望结果必须是数字")
+            require(expected.isFinite()) { "期望结果必须为有限数字" }
+            val outcome = JSONObject().put("sample", index + 1).put("expected", expected)
+            runCatching { calculate(program, inputs) }.fold(
+                onSuccess = { actual -> outcome.put("actual", actual)
+                    .put("passed", abs(actual - expected) <= 1e-8 * maxOf(1.0, abs(expected))) },
+                onFailure = { error -> outcome.put("passed", false)
+                    .put("error", error.message.orEmpty().take(160)) },
+            )
+        }
+    }
+
     private fun ok(summary: String) = JSONObject().put("success", true)
         .put("status", "succeeded").put("summary", summary)
 
@@ -74,6 +91,12 @@ internal object SelfWorkshop {
         java.security.MessageDigest.getInstance("SHA-256")
             .digest((memory.source + "\n" + memory.content).toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it.toInt() and 255) }
+
+    private fun associationVersion(memory: MemoryEntry): String = fingerprint(memory) + ":" +
+        memory.sourceRevisions.toSortedMap().entries.joinToString(",") { "${it.key.length}:${it.key}:${it.value}" }
+
+    private fun matchesPair(row: JSONObject, from: String, to: String): Boolean =
+        row.optString("from") == from && row.optString("to") == to
 
     private fun validMemories(role: String): List<MemoryEntry> {
         val all = LuluRepositories.memory.snapshot(role)
@@ -95,8 +118,9 @@ internal object SelfWorkshop {
             val from = byId[link.optString("from")] ?: return@mapNotNull null
             val to = byId[link.optString("to")] ?: return@mapNotNull null
             if (from.id !in seedIds || to.id in seedIds ||
-                fingerprint(from) != link.optString("fromRevision") ||
-                fingerprint(to) != link.optString("toRevision")) return@mapNotNull null
+                from.characterId != to.characterId ||
+                !matchesAssociationVersion(from, link.optString("fromRevision")) ||
+                !matchesAssociationVersion(to, link.optString("toRevision"))) return@mapNotNull null
             val at = runCatching { Instant.parse(link.optString("updatedAt")) }.getOrNull()
                 ?: return@mapNotNull null
             val age = Duration.between(at, now).toDays().coerceAtLeast(0)
@@ -105,6 +129,41 @@ internal object SelfWorkshop {
                 "本人多次主动依次读取形成的联想（非事实因果）"
                 else "本人主动建立的联想（非事实因果）", 1)
         }.distinctBy { it.memory.id }.take(4)
+    }
+
+    private fun matchesAssociationVersion(memory: MemoryEntry, recorded: String): Boolean =
+        if (':' in recorded) associationVersion(memory) == recorded else fingerprint(memory) == recorded
+
+    internal fun removeAssociation(root: JSONObject, from: String, to: String,
+        valid: Map<String, MemoryEntry>,
+    ): Boolean {
+        val links = rows(arr(root, "workshopLinks"))
+        val learned = rows(arr(root, "workshopLearnedLinks"))
+        val authoredRemaining = links.filterNot { matchesPair(it, from, to) }
+        val learnedRemaining = learned.filterNot { matchesPair(it, from, to) }
+        val fromMemory = valid[from]
+        val toMemory = valid[to]
+        var addedRejection = false
+        if (fromMemory != null && toMemory != null) {
+            val blocked = rows(arr(root, "workshopRejectedLinks")).filter { row ->
+                val a = valid[row.optString("from")] ?: return@filter false
+                val b = valid[row.optString("to")] ?: return@filter false
+                associationVersion(a) == row.optString("fromRevision") &&
+                    associationVersion(b) == row.optString("toRevision")
+            }
+            if (blocked.none { matchesPair(it, from, to) }) {
+                require(blocked.size < 160) { "已达有效撤下联想上限" }
+                root.put("workshopRejectedLinks", JSONArray(blocked + JSONObject()
+                    .put("from", from).put("to", to)
+                    .put("fromRevision", associationVersion(fromMemory))
+                    .put("toRevision", associationVersion(toMemory))))
+                addedRejection = true
+            }
+        }
+        if (!addedRejection && authoredRemaining.size == links.size && learnedRemaining.size == learned.size) return false
+        root.put("workshopLinks", JSONArray(authoredRemaining))
+        root.put("workshopLearnedLinks", JSONArray(learnedRemaining))
+        return true
     }
 
     // Only an explicit memory_read is an attention observation. Search hits,
@@ -116,53 +175,67 @@ internal object SelfWorkshop {
         if (previousId == current.id && previousAt != null && Duration.between(previousAt, now).seconds in 0..1800) return
         if (previousId.isNotBlank() && previousId != current.id && previousAt != null &&
             Duration.between(previousAt, now).seconds in 1..1800) {
-            val prior = rows(arr(root, "workshopLearnedLinks"))
-            val existing = prior.firstOrNull {
-                it.optString("from") == previousId && it.optString("to") == current.id
+            val fromRevision = previous?.optString("revision").orEmpty()
+            val toRevision = associationVersion(current)
+            val rejected = rows(arr(root, "workshopRejectedLinks")).any {
+                matchesPair(it, previousId, current.id) &&
+                    (if (':' in fromRevision) it.optString("fromRevision") == fromRevision
+                    else it.optString("fromRevision").substringBefore(':') == fromRevision) &&
+                    it.optString("toRevision") == toRevision
             }
+            val prior = rows(arr(root, "workshopLearnedLinks"))
+            val existing = prior.firstOrNull { matchesPair(it, previousId, current.id) }
             val last = existing?.optString("updatedAt")?.let { runCatching { Instant.parse(it) }.getOrNull() }
             // At least five minutes between observations of the same edge:
             // alternating calls in one agent loop cannot manufacture a strong link.
-            if (last == null || Duration.between(last, now).seconds >= 300) {
-                val fromRevision = previous?.optString("revision").orEmpty()
-                val toRevision = fingerprint(current)
+            if (!rejected && (last == null || Duration.between(last, now).seconds >= 300)) {
                 val count = if (existing != null && existing.optString("fromRevision") == fromRevision &&
                     existing.optString("toRevision") == toRevision && last != null &&
                     Duration.between(last, now).toDays() <= 45) existing.optInt("count").coerceIn(0, 19) else 0
                 val next = JSONObject().put("from",previousId).put("to",current.id)
                     .put("fromRevision",fromRevision).put("toRevision",toRevision)
                     .put("count",count+1).put("updatedAt",now.toString())
-                val others = prior.filterNot { it.optString("from")==previousId && it.optString("to")==current.id }
+                val others = prior.filterNot { matchesPair(it, previousId, current.id) }
                 root.put("workshopLearnedLinks",JSONArray((others + next).takeLast(96)))
             }
         }
         root.put("workshopLastRead",JSONObject().put("id",current.id)
-            .put("revision",fingerprint(current)).put("at",now.toString()))
+            .put("revision",associationVersion(current)).put("at",now.toString()))
     }
 
-    /** Small role-specific reminder projection. Only a new actual result
-     * matching a still-valid source can raise a cue. Nothing auto-executes. */
-    internal fun cueContext(role: String, root: JSONObject, now: Instant = Instant.now()): String {
-        val rules = rows(arr(root,"workshopRules")).filterNot { it.optBoolean("retired") }
-        if (rules.isEmpty()) return ""
-        val events = SharedExperienceTimeline.recentToolResults(role,now,24)
-            .filter { it.characterId == role && !it.occurredAt.isBefore(now.minusSeconds(900)) }
-        val cues = rules.mapNotNull { rule ->
-            val source = CharacterActionEvidence.resolve(role,rule.optString("source"))
-                ?: return@mapNotNull null
+    private fun liveReceipt(event: SharedTimelineEvent): CharacterExperienceLearning.Receipt? {
+        val receipt = CharacterExperienceLearning.receipt(event) ?: return null
+        val backing = receipt.backingEvidenceId
+        if (backing.isNotBlank() && backing !in CharacterPerceptionContext.liveEvidenceIds(event.characterId, listOf(backing))) return null
+        return receipt
+    }
+
+    private fun sameOutcome(first: CharacterExperienceLearning.Receipt, second: CharacterExperienceLearning.Receipt): Boolean =
+        first.tool == second.tool && first.operation == second.operation && first.status == second.status
+
+    /** Project experience against the receipts in this decision's perception frame. */
+    internal fun cueContext(role: String, root: JSONObject, observed: List<SharedTimelineEvent>): String {
+        val rules = rows(arr(root, "workshopRules")).filterNot { it.optBoolean("retired") }
+        if (rules.isEmpty() || observed.isEmpty()) return ""
+        val events = observed.asReversed().mapNotNull { event ->
+            if (event.characterId != role) return@mapNotNull null
+            val current = CharacterActionEvidence.resolve(role, event.id)
+                ?.takeIf { it.id == event.id && it.revision == event.revision } ?: return@mapNotNull null
+            liveReceipt(current)?.let { current to it }
+        }
+        if (events.isEmpty()) return ""
+        val cues = rules.asReversed().asSequence().mapNotNull { rule ->
+            val source = CharacterActionEvidence.resolve(role, rule.optString("source")) ?: return@mapNotNull null
             if (source.revision != rule.optLong("revision")) return@mapNotNull null
-            val original = CharacterExperienceLearning.receipt(source) ?: return@mapNotNull null
+            val original = liveReceipt(source) ?: return@mapNotNull null
             val created = runCatching { Instant.parse(rule.optString("createdAt")) }.getOrNull()
                 ?: return@mapNotNull null
-            val event = events.firstOrNull {
-                if (!it.occurredAt.isAfter(created) || it.id == source.id) false
-                else CharacterExperienceLearning.receipt(it)?.let { receipt ->
-                    receipt.tool == original.tool && receipt.status == original.status
-                } == true
-            } ?: return@mapNotNull null
-            "本人经验提醒；匹配真实回执=" + event.id + "；" + rule.optString("advice").take(240)
-        }.take(3)
-        return if (cues.isEmpty()) "" else "【本人的经验触发｜仅供当前自主判断，不是命令或授权】\n" + cues.joinToString("\n")
+            val event = events.firstOrNull { (event, receipt) ->
+                event.id != source.id && event.occurredAt.isAfter(created) && sameOutcome(receipt, original)
+            }?.first ?: return@mapNotNull null
+            event.id to "经验=${rule.optString("id")}；当前回执=${event.id}；原回执=${source.id}；${rule.optString("advice").take(240)}"
+        }.distinctBy { it.first }.take(3).map { it.second }.toList()
+        return if (cues.isEmpty()) "" else "【本人过去写下的经验｜供这次判断参考】\n" + cues.joinToString("\n")
     }
 
     internal fun context(role: String, root: JSONObject): String {
@@ -216,21 +289,41 @@ internal object SelfWorkshop {
             "rule_create" -> {
                 val source = CharacterActionEvidence.resolve(role,args.getString("sourceEvidenceId"))
                     ?: error("没有本人的实际工具回执")
-                val receipt = CharacterExperienceLearning.receipt(source) ?: error("来源不是实际工具回执")
-                require(receipt.tool != "self_workshop" && receipt.status in setOf("succeeded","failed","unverified","waiting_user")) {
+                val receipt = liveReceipt(source) ?: error("来源不是有效的工具回执")
+                require(receipt.tool != "self_workshop" && receipt.status in setOf(
+                    "succeeded", "observed", "verified", "failed", "unverified", "requested_unverified", "waiting_user",
+                )) {
                     "只支持已有终态或明确未证实的真实工具反馈"
                 }
                 val advice = args.getString("advice").trim()
                 require(advice.length in 1..240 && rules.length() < 32)
-                require(rows(rules).none { !it.optBoolean("retired") &&
+                val existing = rows(rules).filterNot { it.optBoolean("retired") }
+                val revisesId = args.optString("revisesRuleId").trim()
+                val revises = if (revisesId.isBlank()) null else {
+                    existing.firstOrNull { it.optString("id") == revisesId }
+                        ?: error("要修订的经验规则不存在或已停用")
+                }
+                if (revises != null) {
+                    require(revises.optString("tool") == receipt.tool) { "修订须引用同一工具的回执" }
+                    val previous = CharacterActionEvidence.resolve(role, revises.optString("source"))
+                        ?.takeIf { it.revision == revises.optLong("revision") }?.let(::liveReceipt)
+                    val previousOperation = previous?.operation ?: revises.optString("operation")
+                    require(previousOperation.isBlank() || previousOperation == receipt.operation) { "修订须引用同一具体操作的回执" }
+                }
+                require(existing.none { it !== revises &&
                     it.optString("source")==source.id && it.optString("advice")==advice }) { "已有相同经验规则" }
                 val rule = JSONObject().put("id",java.util.UUID.randomUUID().toString())
                     .put("source",source.id).put("revision",source.revision)
                     .put("tool",receipt.tool).put("status",receipt.status)
+                    .put("operation", receipt.operation)
                     .put("advice",advice).put("createdAt",Instant.now().toString())
+                if (revises != null) {
+                    revises.put("retired", true)
+                    rule.put("revisesRuleId", revisesId)
+                }
                 rules.put(rule)
                 root.put("workshopRules",rules)
-                return ok("已建立经验提醒：未来同工具同结果状态再次发生时唤起此经验，不自动采取行动")
+                return ok("已保存经验提醒：未来同一具体操作出现同类结果时可作为判断参考")
                     .put("id",rule.getString("id")) to true
             }
             "rule_retire" -> {
@@ -243,25 +336,29 @@ internal object SelfWorkshop {
                 val from = args.getString("from")
                 val to = args.getString("to")
                 require(from != to && from.isNotBlank() && to.isNotBlank())
-                val remaining = rows(links).filterNot { it.optString("from")==from && it.optString("to")==to }
+                val all = validMemories(role).associateBy { it.id }
                 if (op == "unlink") {
-                    root.put("workshopLinks", JSONArray(remaining))
-                    val learned = rows(arr(root,"workshopLearnedLinks"))
-                    val kept = learned.filterNot { it.optString("from")==from && it.optString("to")==to }
-                    root.put("workshopLearnedLinks",JSONArray(kept))
-                    val changed = remaining.size != links.length() || kept.size != learned.size
+                    val changed = removeAssociation(root, from, to, all)
                     return ok("已撤下本人联想").put("changed",changed) to changed
                 }
-                val all = validMemories(role).associateBy { it.id }
+                val remaining = rows(links).filterNot { matchesPair(it, from, to) }
                 val a = all[from] ?: error("起点不是本角色有效记忆")
                 val b = all[to] ?: error("终点不是本角色有效记忆")
                 val why = args.getString("why").trim()
                 require(why.length in 1..240 && remaining.size < 64)
                 val next = JSONObject().put("from",from).put("to",to).put("why",why)
-                    .put("fromRevision",fingerprint(a)).put("toRevision",fingerprint(b))
+                    .put("fromRevision",associationVersion(a)).put("toRevision",associationVersion(b))
                     .put("updatedAt",Instant.now().toString())
                 root.put("workshopLinks",JSONArray(remaining + next))
+                if (root.has("workshopRejectedLinks")) root.put("workshopRejectedLinks", JSONArray(
+                    rows(arr(root, "workshopRejectedLinks")).filterNot { matchesPair(it, from, to) }))
                 return ok("已建立本人联想；相关起点被召回时可提供目标记忆，不会自动执行行动") to true
+            }
+            "test" -> {
+                val outcomes = evaluateSamples(args.getJSONArray("program"), args.getJSONArray("tests"))
+                return ok("已实际试算样例")
+                    .put("passed", outcomes.all { it.getBoolean("passed") })
+                    .put("samples", JSONArray(outcomes)) to false
             }
             "create", "revise", "rollback" -> {
                 require(if (op == "create") id.isBlank() && tools.length() < 32 else found != null && !found.optBoolean("retired"))
@@ -275,15 +372,10 @@ internal object SelfWorkshop {
                     require(title.length in 1..80 && purpose.length in 1..240)
                     val program = args.getJSONArray("program")
                     val tests = args.getJSONArray("tests")
-                    require(tests.length() in 2..8 && tests.toString().length <= 8192 && program.toString().length <= 2048)
-                    for (i in 0 until tests.length()) {
-                        val case = tests.getJSONObject(i)
-                        val expected = case.get("expected") as? Number ?: error("期望结果必须是数字")
-                        val actual = calculate(program, case.getJSONObject("inputs"))
-                        require(expected.toDouble().isFinite() &&
-                            abs(actual - expected.toDouble()) <= 1e-8 * maxOf(1.0, abs(expected.toDouble()))) {
-                            "测试失败，未保存候选版本，实际结果：" + actual
-                        }
+                    val failure = evaluateSamples(program, tests).firstOrNull { !it.getBoolean("passed") }
+                    require(failure == null) {
+                        "样例 ${failure?.optInt("sample")} 失败，候选未保存：" +
+                            (failure?.opt("actual") ?: failure?.optString("error"))
                     }
                     JSONObject().put("title",title).put("purpose",purpose)
                         .put("program",program).put("tests",tests)

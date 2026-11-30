@@ -1,5 +1,7 @@
 package com.jiacimu.lulu.data
 
+import com.jiacimu.lulu.core.MemoryEntry
+import com.jiacimu.lulu.core.MemoryKind
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
@@ -7,6 +9,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.Instant
 
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [28])
@@ -35,5 +38,51 @@ class SelfWorkshopTest {
         assertTrue(runCatching { SelfWorkshop.calculate(JSONArray("[1,0,\"/\"]"),JSONObject()) }.isFailure)
         assertTrue(runCatching { SelfWorkshop.calculate(JSONArray("[\"os.system\"]"),JSONObject()) }.isFailure)
         assertTrue(runCatching { SelfWorkshop.calculate(JSONArray("[1,2]"),JSONObject()) }.isFailure)
+    }
+
+    @Test fun candidateTestsReturnActualOutputAndErrorWithoutChangingActiveVersion() {
+        val root = JSONObject()
+        val id = SelfWorkshop.execute("role", root, create()).first.getString("id")
+        val before = root.toString()
+        val candidate = create().put("op", "test").put("id", id)
+            .put("program", JSONArray("""["b","a","/"]"""))
+        val (result, changed) = SelfWorkshop.execute("role", root, candidate)
+        assertFalse(changed)
+        assertFalse(result.getBoolean("passed"))
+        val samples = result.getJSONArray("samples")
+        assertEquals(2.5, samples.getJSONObject(0).getDouble("actual"), 0.0)
+        assertTrue(samples.getJSONObject(1).getString("error").isNotBlank())
+        assertEquals(before, root.toString())
+        val run = JSONObject("""{"op":"run","id":"$id","inputs":{"a":2,"b":5}}""")
+        assertEquals(7.0, SelfWorkshop.execute("role", root, run).first.getDouble("value"), 0.0)
+    }
+
+    @Test fun withdrawnAssociationDoesNotRelearnUntilEvidenceChanges() {
+        val now = Instant.parse("2026-11-30T00:00:00Z")
+        fun memory(id: String) = MemoryEntry(id, "role", "memory $id", MemoryKind.Timeline,
+            "evidence:$id", now, now, 3, false, true, sourceRevisions = mapOf(id to 1L))
+        val from = memory("a")
+        val to = memory("b")
+        fun readPair(root: JSONObject, target: MemoryEntry, offset: Long) {
+            SelfWorkshop.observeRead(root, from, now.plusSeconds(offset))
+            SelfWorkshop.observeRead(root, target, now.plusSeconds(offset + 1))
+        }
+        val root = JSONObject()
+        readPair(root, to, 0)
+        readPair(root, to, 360)
+        assertEquals(listOf("b"), SelfWorkshop.associations(root, listOf(from, to), listOf(from),
+            now.plusSeconds(361)).map { it.memory.id })
+        assertTrue(SelfWorkshop.removeAssociation(root, "a", "b", listOf(from, to).associateBy { it.id }))
+
+        val restored = JSONObject(root.toString())
+        readPair(restored, to, 720)
+        readPair(restored, to, 1080)
+        assertTrue(SelfWorkshop.associations(restored, listOf(from, to), listOf(from), now.plusSeconds(1081)).isEmpty())
+
+        val revised = to.copy(sourceRevisions = mapOf("b" to 2L))
+        readPair(restored, revised, 1440)
+        readPair(restored, revised, 1800)
+        assertEquals(listOf("b"), SelfWorkshop.associations(restored, listOf(from, revised), listOf(from),
+            now.plusSeconds(1801)).map { it.memory.id })
     }
 }
