@@ -98,6 +98,8 @@ internal object DigitalLifeDriveContext {
             // no motive; the model may ignore it entirely.
             appendLine()
             appendLine(DriveState.render(DriveState.snapshot(driveInput)))
+            appendLine(CharacterMotiveDrive.guidance)
+            appendLine("创造、赠予、收藏、成就、表达若没有有效本人自评，读数未知；不要为了显示数值而创建目标。")
         }.trim()
     }
     /** Phase 2 entry point for the decision log: same inputs as the prompt. */
@@ -195,6 +197,7 @@ internal object DigitalLifeDriveContext {
             openQuestions = openQuestions,
             openItems = openConcernCount + waitingFeedbackCount + unclosedTaskCount,
             personalGoals = personalGoals,
+            authoredDrives = CharacterMotiveDrive.readings(characterId, innerSnapshot?.optJSONArray("motives"), now),
             directContactKnown = direct != null,
             explorationKnown = lastExploration != null,
             userInfoKnown = lastUserInfo != null,
