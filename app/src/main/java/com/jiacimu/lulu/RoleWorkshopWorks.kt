@@ -140,6 +140,27 @@ internal fun RoleWorkshopWorks(roleId: String, publishedOnly: Boolean, modifier:
 }
 
 @Composable
+internal fun WorkshopGiftCard(roleId: String, ref: WorkshopHtmlWorks.GiftRef, modifier: Modifier = Modifier) {
+    val states by CharacterLifeStore.states.collectAsState()
+    val work = remember(roleId, ref, states) { WorkshopHtmlWorks.published(CharacterLifeStore.state(roleId), ref) }
+    var opened by remember(roleId, ref) { mutableStateOf(false) }
+    Surface(onClick = { opened = true }, enabled = work != null, modifier = modifier.widthIn(max = 280.dp),
+        shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("给你的作品", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(work?.optString("title") ?: "作品已撤下、更新或不可用", fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            if (work != null) Text("点击预览 · v${ref.version}", fontSize = 12.sp)
+        }
+    }
+    if (opened && work != null) AlertDialog(
+        onDismissRequest = { opened = false },
+        title = { Text(work.optString("title")) },
+        text = { WorkshopHtmlPreview(work.optString("html"), Modifier.fillMaxWidth().height(420.dp)) },
+        confirmButton = { TextButton(onClick = { opened = false }) { Text("关闭") } },
+    )
+}
+
+@Composable
 internal fun PublishedWorkshopScreen(roleId: String, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     Column(Modifier.fillMaxSize()) {
