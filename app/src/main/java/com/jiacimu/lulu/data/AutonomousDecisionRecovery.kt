@@ -37,77 +37,132 @@ internal object AutonomousDecisionRecovery {
     }
 
 
-    /** Salvage only completed speech chosen by the model, never partial tools or private thoughts. */
+    /** Recover completed top-level speech and private expression, never partial
+     * actions, responsibilities, or schedules. No additional paid model call. */
     fun completedPrivateMessage(raw: String): JSONObject? {
-        val clean = raw.substringAfter('{', "").let { "{$it" }.trim()
-        if (!clean.startsWith("{")) return null
-        // Silence or a tool action must not be converted to an unsolicited message.
-        val actionMatch = Regex(""""action"\s*:\s*"(message|kaomoji|reply|private_message)"""")
-            .find(clean) ?: return null
-        val directText = Regex(""""text"\s*:\s*"((?:[^"\\]|\\.)*)"""").find(clean)
-        val bubbleField = Regex(""""bubbles"\s*:\s*\[""").find(clean)
-        // In {"bubbles":[{"text":"..."}]}, the first "text" belongs to
-        // an inner bubble; recover the complete array instead of rejecting it.
-        val useBubbles = bubbleField != null &&
-            (directText == null || bubbleField.range.first < directText.range.first)
-        val speechStart = if (useBubbles) bubbleField!!.range.first
-            else directText?.range?.first ?: return null
-        if (speechStart > 8_000 || actionMatch.range.first > speechStart) return null
-        val prefix = clean.substring(0, speechStart)
-        // Reject a decision embedded inside a thought, tool args, or nested object.
-        if (prefix.drop(1).contains('{')) return null
-        if (listOf("innerLife", "innerThought", "appraisal", "alternatives",
-                "args", "tool", "journal", "worldAction")
-            .any { prefix.contains("\"$it\"") }) return null
-        val text = if (!useBubbles && directText != null) {
-            runCatching { JSONObject("{\"text\":\"" + directText.groupValues[1] + "\"}")
-                .optString("text").trim() }.getOrNull().orEmpty()
-        } else {
-            // A completed bubbles array is already authored speech even if the
-            // model later ran out of tokens writing optional innerLife fields.
-            completedBubbleArray(clean, clean.indexOf('[', bubbleField!!.range.first))
+        val start = raw.indexOf('{')
+        if (start < 0) return null
+        val root = completedTopLevelPrefix(raw, start) ?: return null
+        val action = root.opt("action") as? String ?: return null
+        if (action !in setOf("message", "kaomoji", "reply", "private_message")) return null
+        val bubbles = root.optJSONArray("bubbles")
+        val spoken = if (bubbles != null) {
+            // Preserve the original bubble boundaries and delivery choices.
+            if ((0 until bubbles.length()).any {
+                    val v = bubbles.opt(it)
+                    v !is String && (v !is JSONObject || v.opt("text") !is String)
+                }) return null
+            ModelStructuredOutput.chatMessageBubbles(root)
+                .joinToString(com.jiacimu.lulu.SemanticBubbleSeparator)
+        } else (root.opt("text") as? String).orEmpty().trim()
+        if (spoken.isBlank()) return null
+        val recovered = JSONObject().put("action", action).put("text", spoken)
+            .put("reason", (root.opt("reason") as? String).orEmpty().ifBlank {
+                "保留已完整生成的回复，未完成的额外字段不执行"
+            })
+        if (bubbles != null) recovered.put("bubbles", bubbles)
+        // Private fields are data, not authorization to act. Even a completed
+        // appraisal may contain pendingConcerns/ownActivity: do not replay them
+        // from a malformed envelope. Preserve only authored psychological text.
+        val appraisal = root.optJSONObject("appraisal")
+        appraisal?.optJSONArray("privateIdeas")?.let { ideas ->
+            val safe = org.json.JSONArray()
+            for (i in 0 until ideas.length()) {
+                (ideas.opt(i) as? String)?.takeIf(String::isNotBlank)?.let { safe.put(it) }
+            }
+            if (safe.length() > 0) recovered.put("appraisal", JSONObject().put("privateIdeas", safe))
         }
-        if (text.isBlank()) return null
-        return JSONObject().put("action", actionMatch.groupValues[1])
-            .put("text", text.take(1_500))
-            .put("reason", "保留已经完整生成的回复文字，不执行未完成的额外字段")
+        val thought = (root.opt("innerThought") as? String).orEmpty()
+            .ifBlank { (root.opt("inner_voice") as? String).orEmpty() }
+        val basis = root.optJSONObject("innerThoughtBasis")
+        if (thought.isNotBlank() && CharacterHeartVoicePolicy.hasCausalBasis(basis)) {
+            val safeBasis = JSONObject()
+            listOf("focus", "change", "conflict", "unsaidWhy", "spontaneousTurn").forEach { field ->
+                (basis?.opt(field) as? String)?.let { safeBasis.put(field, it) }
+            }
+            recovered.put("innerThought", thought).put("innerThoughtBasis", safeBasis)
+        }
+        (root.opt("mood") as? String)?.takeIf(String::isNotBlank)?.let { recovered.put("mood", it) }
+        return recovered
     }
 
-    private fun completedBubbleArray(raw: String, start: Int): String {
-        if (start < 0) return ""
-        var depth = 0
-        var inString = false
-        var escaped = false
-        for (i in start until raw.length) {
-            val c = raw[i]
-            if (inString) {
+    /** Only scan complete members of the first top-level object. Quotes in a
+     * thought or a nested action cannot masquerade as a top-level decision. */
+    private fun completedTopLevelPrefix(raw: String, start: Int): JSONObject? {
+        val result = JSONObject()
+        var pos = start + 1
+        fun whitespace() { while (pos < raw.length && raw[pos].isWhitespace()) pos++ }
+        fun stringEnd(from: Int): Int {
+            var escaped = false
+            for (i in from + 1 until raw.length) {
+                val ch = raw[i]
                 if (escaped) { escaped = false; continue }
-                when (c) {
-                    '\\' -> escaped = true
-                    '"' -> inString = false
-                }
-                continue
+                if (ch == '\\') escaped = true
+                else if (ch == '"') return i + 1
+                else if (ch.code < 32) return -1
             }
-            when (c) {
-                '"' -> inString = true
-                '[' -> depth++
-                ']' -> {
-                    depth--
-                    if (depth == 0) {
-                        val array = runCatching {
-                            org.json.JSONArray(raw.substring(start, i + 1))
-                        }.getOrNull() ?: return ""
-                        return (0 until minOf(8, array.length())).mapNotNull { index ->
-                            val bubble = array.opt(index)
-                            val words = if (bubble is JSONObject) bubble.optString("text")
-                                else if (bubble is String) bubble else ""
-                            words.trim().takeIf(String::isNotBlank)
-                        }.joinToString(com.jiacimu.lulu.SemanticBubbleSeparator)
-                    }
-                }
-            }
+            return -1
         }
-        return ""
+        while (pos < raw.length) {
+            whitespace()
+            if (pos >= raw.length || raw[pos] == '}') break
+            if (raw[pos] != '"') break
+            val keyEnd = stringEnd(pos)
+            if (keyEnd < 0) break
+            val key = runCatching {
+                JSONObject("{\"key\":" + raw.substring(pos, keyEnd) + "}").getString("key")
+            }.getOrNull() ?: break
+            if (result.has(key)) return null
+            pos = keyEnd
+            whitespace()
+            if (pos >= raw.length || raw[pos] != ':') break
+            pos++
+            whitespace()
+            if (pos >= raw.length) break
+            val valueStart = pos
+            val end = when (raw[pos]) {
+                '"' -> stringEnd(pos)
+                '{', '[' -> {
+                    val stack = mutableListOf<Char>()
+                    var cursor = pos
+                    var complete = -1
+                    while (cursor < raw.length) {
+                        when (raw[cursor]) {
+                            '"' -> {
+                                val next = stringEnd(cursor)
+                                if (next < 0) break
+                                cursor = next
+                                continue
+                            }
+                            '{' -> stack.add('}')
+                            '[' -> stack.add(']')
+                            '}', ']' -> {
+                                if (stack.lastOrNull() != raw[cursor]) break
+                                stack.removeAt(stack.lastIndex)
+                                if (stack.isEmpty()) { complete = cursor + 1; break }
+                            }
+                        }
+                        cursor++
+                    }
+                    complete
+                }
+                else -> {
+                    var cursor = pos
+                    while (cursor < raw.length && raw[cursor] != ',' && raw[cursor] != '}') cursor++
+                    if (cursor == raw.length) -1 else cursor
+                }
+            }
+            if (end < 0) break
+            val value = runCatching {
+                JSONObject("{\"v\":" + raw.substring(valueStart, end) + "}").get("v")
+            }.getOrNull() ?: break
+            pos = end
+            whitespace()
+            if (pos < raw.length && raw[pos] != ',' && raw[pos] != '}') break
+            result.put(key, value)
+            if (pos >= raw.length || raw[pos] == '}') break
+            pos++
+        }
+        return result
     }
-
 }
