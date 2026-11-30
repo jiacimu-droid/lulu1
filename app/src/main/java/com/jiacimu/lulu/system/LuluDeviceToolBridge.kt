@@ -532,14 +532,14 @@ object LuluDeviceToolBridge {
         currentCoroutineContext().ensureActive()
         if (phoneDecisionInvalidated()) return stalePhoneTurn()
         if (queuedReceiptAlreadyObserved()) return alreadyObservedPhoneTurn()
-        val selectedTools = decisionRoute?.tools
         val attention = decisionRoute?.attention
+        suspend fun generatePlanner(selectedTools: Set<String>?, expansionInstruction: String): Result<ModelReply> {
         val companionActionContext = if (selectedTools == null) {
             CompanionActionRuntime.sharedDecisionCapabilities(appContext, characterId) +
                 "\n" + CompanionActionRuntime.capabilityContext(appContext, characterId, includeWorldContext = false) +
                 "\n" + com.jiacimu.lulu.data.CapabilityRegistry.context(appContext, characterId)
         } else CompanionActionRuntime.routedDecisionContext(appContext, characterId, selectedTools, userText.isNotBlank())
-        val planner = LuluAiServices.gateway.generate(
+        return LuluAiServices.gateway.generate(
             characterId = characterId,
             decisionAttention = attention,
             decisionMaterials = decisionRoute?.materials,
@@ -680,7 +680,7 @@ object LuluDeviceToolBridge {
                 $phoneMediaRule
                 $sharedReplyAndDeviceRule
                 $characterHangupRule
-            """.trimIndent(),
+            """.trimIndent() + "\n" + expansionInstruction,
             source = if (sceneContext.contains("电话")) "电话回复" else "聊天工具规划",
             title = title,
             turnTraceId = turnTraceId,
@@ -716,6 +716,19 @@ object LuluDeviceToolBridge {
                 hiddenEventIds = recalledGroupEventIds,
             ),
         )
+        }
+        val planner = com.jiacimu.lulu.ai.ToolDecision.withExpansion(
+            decisionRoute, allowExpansion = separateExpression || onReplyStream == null,
+            currentTools = {
+                com.jiacimu.lulu.data.CapabilityRegistry.decisionCapabilities(appContext, characterId, userText.isNotBlank())
+                    .filter { it.name != "ring_in_call_wake" || ordinaryPhone }.map { it.name }.toSet()
+            }, raw = { it.text },
+        ) { tools, expansion ->
+            currentCoroutineContext().ensureActive()
+            if (phoneDecisionInvalidated()) stalePhoneTurn()
+            else if (queuedReceiptAlreadyObserved()) alreadyObservedPhoneTurn()
+            else generatePlanner(tools, expansion)
+        }
         currentCoroutineContext().ensureActive()
         if (planner.isFailure) return planner
         // Direct phone speech and tool decisions also belong to the definition

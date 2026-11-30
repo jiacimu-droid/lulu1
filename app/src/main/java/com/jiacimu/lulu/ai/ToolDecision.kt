@@ -95,7 +95,8 @@ internal object ToolDecision {
     internal data class Route(val tools: Set<String>, val attention: Set<String>, val materials: Set<String>,
                               val focusedCues: List<CharacterUnfinishedActionContext.Cue> = emptyList(),
                               val motiveScores: Map<String, Double> = emptyMap(),
-                              val additionalIndex: String = "") {
+                              val additionalIndex: String = "",
+                              val offeredTools: Set<String> = emptySet()) {
         fun motiveContext(): String = buildString {
             if (motiveScores.isNotEmpty()) {
                 appendLine("【Decision 本轮动机注意线索｜不是本人心声、决定或行动概率】")
@@ -107,9 +108,51 @@ internal object ToolDecision {
             if (additionalIndex.isNotBlank()) {
                 appendLine("【其他已配置并获准考虑的能力｜仅索引，不是调用参数】")
                 appendLine(additionalIndex)
-                appendLine("若有具体新念头需要未展开的能力，可保留在本人已有念头/计划中，后续按真实意图再展开；不猜参数或对象，也不为使用能力而创造任务。")
+                appendLine("若有具体新念头需要未展开的能力，可按本轮协议请求说明；若本轮未提供展开协议，可保留在本人已有念头/计划中。不猜参数或对象，也不为使用能力而创造任务。")
             }
         }.trim()
+    }
+
+    private const val MAX_EXPANSION = 3
+    internal const val EXPANSION_INSTRUCTION = "【可选的同轮能力说明展开】若你确有具体意图但缺少未展开能力的参数，请仅返回 JSON {\"expandCapabilities\":[\"能力名\"]}，最多三个索引中的名称。这个对象不得同时包含台词、动作、心声或计划；不会执行或保存任何行动，只在本轮提供说明后由你重新决定。若不需要说明，直接按原协议作决定，不必请求。"
+    internal const val FINAL_EXPANSION_INSTRUCTION = "本轮说明展开机会已使用。现在只按原决定协议返回完整决定（可以行动、回复或沉默）；不要再返回 expandCapabilities。"
+
+    internal fun expansionRequest(raw: String): JSONObject? =
+        com.jiacimu.lulu.data.ModelStructuredOutput.objectOrNull(raw)
+            ?.takeIf { it.has("expandCapabilities") }
+
+    internal fun expansionNames(request: JSONObject, initial: Set<String>, offered: Set<String>,
+                                currentlyAllowed: Set<String>): Set<String> {
+        if (request.keys().asSequence().toSet() != setOf("expandCapabilities")) return emptySet()
+        val array = request.optJSONArray("expandCapabilities") ?: return emptySet()
+        if (array.length() !in 1..MAX_EXPANSION) return emptySet()
+        val names = (0 until array.length()).map { array.opt(it) as? String ?: return emptySet() }
+        if (names.any { it.isBlank() || it !in offered || it !in currentlyAllowed || it in initial })
+            return emptySet()
+        return names.toCollection(linkedSetOf())
+    }
+
+    /** At most one additional actor generation, only on an explicit exclusive request.
+     * The draft is never dispatched, recorded as a decision, or used as a receipt. */
+    internal suspend fun <T> withExpansion(
+        route: Route?, allowExpansion: Boolean,
+        currentTools: () -> Set<String>, raw: (T) -> String,
+        generate: suspend (Set<String>?, String) -> Result<T>,
+    ): Result<T> {
+        val enabled = allowExpansion && route != null && (route.offeredTools - route.tools).isNotEmpty()
+        val first = generate(route?.tools, if (enabled) EXPANSION_INSTRUCTION else "")
+        val request = first.getOrNull()?.let { expansionRequest(raw(it)) } ?: return first
+        if (!enabled || route == null)
+            return Result.failure(IllegalStateException("当前场景没有能力说明展开机会"))
+        val allowed = currentTools().intersect(route.offeredTools)
+        val extra = expansionNames(request, route.tools, route.offeredTools, allowed)
+        val selected = route.tools.intersect(allowed) + extra
+        val note = if (extra.isEmpty()) "未展开：请求格式无效、能力已展开或当前不可用。不得据此执行该能力。"
+            else "已经补充以下能力的真实说明：${extra.joinToString("、")}。说明不是执行回执；请结合真实对象与当前权限重新作决定。"
+        val second = generate(selected, note + "\n" + FINAL_EXPANSION_INSTRUCTION)
+        if (second.getOrNull()?.let { expansionRequest(raw(it)) } != null)
+            return Result.failure(IllegalStateException("同一轮不能重复请求能力说明"))
+        return second
     }
 
     internal data class MotiveQuestion(val label: String, val question: String, val related: Set<String>)
@@ -358,7 +401,7 @@ internal object ToolDecision {
             val index = tools.filterNot { it.name in preliminary.tools }.joinToString("；") {
                 "${it.name}=${CapabilityRegistry.decisionPurpose(it).take(48)}"
             }
-            val route = preliminary.copy(additionalIndex = index)
+            val route = preliminary.copy(additionalIndex = index, offeredTools = offered)
             val selected = route.tools
             val stillEnabled = enabled(context) &&
                 configurationId(context) == configuration.id &&
