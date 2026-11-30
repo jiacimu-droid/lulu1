@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T08:41:40.959128+00:00",
-  "commit": "9c149a6805ee965d7ca9fc62ac5815ddb35b0825",
+  "generatedAt": "2026-11-30T08:42:14.585004+00:00",
+  "commit": "bb0fbaeefa5430b04fb02f969a952b21798977b3",
   "branch": "main",
-  "sourceFingerprint": "c4a5b90b600f9136e8ecb83998bee72106c3fcaa7bfaef241d70584224b947fe",
+  "sourceFingerprint": "a36c646cd10b44f58b309da40d39fd21efadc3bb4f072ec999cc1091a6e68968",
   "summary": {
     "files": 1566,
-    "lines": 340047,
+    "lines": 340056,
     "symbols": 5130
   },
   "symbolIndex": {
@@ -2485,7 +2485,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/QqChatReplyEngine.kt",
-        "line": 914
+        "line": 923
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CharacterClockAuthority.kt",
@@ -32535,8 +32535,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/QqChatReplyEngine.kt",
-      "lines": 940,
-      "sha256": "eb540b879d0c45d70bfcd92c5fbcd3c00e5369526e5ce5c9a083f5fd3af79425",
+      "lines": 949,
+      "sha256": "725de8a490d7cf01b6cdff0670a45451c16270af0234e1b0994daea69eecf499",
       "symbols": [
         {
           "name": "isAvailable",
@@ -32544,7 +32544,7 @@
         },
         {
           "name": "render",
-          "line": 914
+          "line": 923
         }
       ]
     },
