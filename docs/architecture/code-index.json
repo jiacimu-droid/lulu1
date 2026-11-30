@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T06:24:20.130215+00:00",
-  "commit": "7540dc4f888a9b75b9b9b8781d1317b7eb736d45",
+  "generatedAt": "2026-11-30T06:24:59.183022+00:00",
+  "commit": "d0827a0a3de679c36458f697e9edbad0d1cb7428",
   "branch": "main",
-  "sourceFingerprint": "f6a071f8098c81ec7dc3e38b66cc84685d0375123b11cd9c915594c3591189bb",
+  "sourceFingerprint": "522cd2960fbe01c5401fec47d53b799e8176da955f4d163ca652e6ac1988851d",
   "summary": {
     "files": 1561,
-    "lines": 339058,
+    "lines": 339079,
     "symbols": 5107
   },
   "symbolIndex": {
@@ -623,7 +623,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 2091
+        "line": 2108
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStore.kt",
@@ -8823,7 +8823,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
-        "line": 71
+        "line": 73
       }
     ],
     "latestPending": [
@@ -26355,7 +26355,7 @@
     "verifiedReplyCanBeFollowedByRealCallInTheSameOrderedDecision": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
-        "line": 560
+        "line": 562
       }
     ],
     "OnlineContinuationPolicyTest": [
@@ -35790,8 +35790,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-      "lines": 2276,
-      "sha256": "9a97064b8bc127ba5f2ff8b9791f6f462f1088aaf71c8363316c056a09273d93",
+      "lines": 2295,
+      "sha256": "279ac67abb87c1d20ed07015c85c4238444b5c34bcb5121b47ff6aebe327fc00",
       "symbols": [
         {
           "name": "CharacterInnerLifeStore",
@@ -35839,7 +35839,7 @@
         },
         {
           "name": "context",
-          "line": 2091
+          "line": 2108
         }
       ]
     },
@@ -56073,8 +56073,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
-      "lines": 1399,
-      "sha256": "10f7e1e6c92976881f569186a189d570952427179a9dd5229d0b656caa710aff",
+      "lines": 1401,
+      "sha256": "8c448ca12267c29ce60927d1aceff4436e7ea13dcebc2153012512e05ba18516",
       "symbols": [
         {
           "name": "OnlineChatExperienceTest",
@@ -56082,11 +56082,11 @@
         },
         {
           "name": "eligible",
-          "line": 71
+          "line": 73
         },
         {
           "name": "verifiedReplyCanBeFollowedByRealCallInTheSameOrderedDecision",
-          "line": 560
+          "line": 562
         }
       ]
     },
