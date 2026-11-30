@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T07:45:11.011188+00:00",
-  "commit": "991e9837b6a5983aa424cf74e290ef15d0834861",
+  "generatedAt": "2026-11-30T07:45:53.788783+00:00",
+  "commit": "c947e602b21d5b84ad91ef8a4bf9b00bfeeeec3c",
   "branch": "main",
-  "sourceFingerprint": "0f6dd38ede632bbff1be7384740ec3721961bed5635184da9dc88fb420673007",
+  "sourceFingerprint": "09c0a1480ef6be7011011bdf7a1b72b1eab7978ed0fecc94b2180e3bf63c5ed3",
   "summary": {
-    "files": 1564,
-    "lines": 339625,
-    "symbols": 5116
+    "files": 1565,
+    "lines": 339716,
+    "symbols": 5118
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -350,6 +350,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/MiniTheaterLibrary.kt",
         "line": 286
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/ai/LocalModelRequestSchedulerTest.kt",
+        "line": 31
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
@@ -24440,6 +24444,12 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/JevDirectionsTest.kt",
         "line": 23
+      }
+    ],
+    "LocalModelRequestSchedulerTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/ai/LocalModelRequestSchedulerTest.kt",
+        "line": 10
       }
     ],
     "ModelLocalRouteHealthTest": [
@@ -51950,8 +51960,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/GroupChatTurnPlannerTest.kt",
-      "lines": 308,
-      "sha256": "0e6ad5bba217d2347f84cab66b853b538995657740e197b4ef1957fecf190b9e",
+      "lines": 328,
+      "sha256": "8322d9304e089d284b1507c904e744c29affcb2efb5ea79b197cf7f093b2a140",
       "symbols": [
         {
           "name": "GroupChatTurnPlannerTest",
@@ -53303,6 +53313,21 @@
         {
           "name": "JevDirectionsTest",
           "line": 23
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/ai/LocalModelRequestSchedulerTest.kt",
+      "lines": 71,
+      "sha256": "c4c724a88bd04b626d490eb8c18f2c4056cbf5dce7a8830cae3b5c64827ed960",
+      "symbols": [
+        {
+          "name": "LocalModelRequestSchedulerTest",
+          "line": 10
+        },
+        {
+          "name": "enqueue",
+          "line": 31
         }
       ]
     },
