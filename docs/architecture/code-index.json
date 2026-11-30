@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T09:55:05.182212+00:00",
-  "commit": "ff13a17bb0f66b2fe8d5e21a9304394c09eb19a6",
+  "generatedAt": "2026-11-30T09:56:04.400041+00:00",
+  "commit": "18cb7fc8fdaa6f544fe103c305899f8bbb315b2f",
   "branch": "main",
-  "sourceFingerprint": "4d271d2a50699ca0e7925c5233044af1f73628046c136803fcb6c1c36c3624dd",
+  "sourceFingerprint": "cffb79a51b4c45d2896374f35394e441c02f749de002c7b8242e1abf4d2318a8",
   "summary": {
     "files": 1566,
-    "lines": 340515,
+    "lines": 340516,
     "symbols": 5142
   },
   "symbolIndex": {
@@ -34580,8 +34580,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-      "lines": 326,
-      "sha256": "2916ea93e62aafd9040be2760e3fd8e90bcd34524035ad21a2676c8c13b06ade",
+      "lines": 327,
+      "sha256": "67c36cf497f02587c729350a07ed013c8752af69b623b0da6c92bcc9f8d8bd68",
       "symbols": [
         {
           "name": "enabled",
