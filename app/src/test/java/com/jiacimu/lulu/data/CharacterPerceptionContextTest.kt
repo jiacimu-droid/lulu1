@@ -703,6 +703,48 @@ class CharacterPerceptionContextTest {
         PerceptionStimulusLedger.clear(role)
     }
 
+    @Test fun targetedScreenReceiptIsIncludedDespiteOlderWorldBacklog() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        SharedExperienceTimeline.initialize(app)
+        PerceptionStimulusLedger.initialize(app)
+        val role = "screen-followup-" + java.util.UUID.randomUUID()
+        val now = Instant.now()
+        val id = "tool-$role-screen"
+        val result = org.json.JSONObject().put("success", true).put("status", "observed")
+            .put("summary", "真实看到手机画面")
+            .put("visibleDescription", "识图完整描述：屏幕显示聊天应用，并非已经证实持续学习。")
+            .put("capturedAt", now.minusSeconds(1).toString())
+            .put("evidenceId", id)
+        val receipt = org.json.JSONObject().put("tool", "capture_screen")
+            .put("status", "observed").put("reason", "先观察再决定是否联系")
+            .put("result", result.toString())
+        try {
+            repeat(15) { index ->
+                SharedExperienceTimeline.record("$role-old-$index", role, "数字世界事件", "世界",
+                    "较早观察$index", now.minusSeconds(30L - index), triggerExtraction = false,
+                    source = "digital-world", evidenceKind = EventEvidenceKind.Observation)
+            }
+            SharedExperienceTimeline.record(id, role, "实际工具执行", "执行器",
+                receipt.toString(), now.minusSeconds(1), triggerExtraction = false,
+                source = "tool-router", evidenceKind = EventEvidenceKind.ToolResult)
+            assertFalse(CharacterPerceptionContext.pending(app, role, now).any { it.id == id })
+            val targeted = CharacterPerceptionContext.pending(app, role, now, requiredEvidenceId = id)
+            assertEquals(12, targeted.size)
+            val screen = targeted.single { it.id == id }
+            val frame = CharacterPerceptionContext.render(role, targeted)
+            assertTrue(frame.contains("先观察再决定是否联系"))
+            assertTrue(frame.contains("并非已经证实持续学习"))
+            assertTrue(SearchReceiptFeedback.completedEvidence(screen))
+            // A cancelled turn has not consumed the observation.
+            assertTrue(CharacterPerceptionContext.pending(app, role, now, id).any { it.id == id })
+            PerceptionStimulusLedger.claim(app, role, CharacterPerceptionContext.stimulus(screen))
+            assertFalse(CharacterPerceptionContext.pending(app, role, now, id).any { it.id == id })
+        } finally {
+            SharedExperienceTimeline.all(role).forEach { SharedExperienceTimeline.deleteEvent(it.id) }
+            PerceptionStimulusLedger.clear(role)
+        }
+    }
+
     @Test fun newestRevisionWinsWhenOneEventComesFromTwoSceneAdapters() {
         val app = org.robolectric.RuntimeEnvironment.getApplication()
         val role = "same-event-two-adapters-" + java.util.UUID.randomUUID()
