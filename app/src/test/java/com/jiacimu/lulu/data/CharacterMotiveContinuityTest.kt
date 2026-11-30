@@ -72,6 +72,64 @@ class CharacterMotiveContinuityTest {
             "message", true, "实际发送了一段故事", at)
     }
 
+    @Test fun authoredDriveFollowsOriginalMotiveAndVerifiedFeedbackLifecycle() {
+        val source = "motive-drive-origin"
+        SharedExperienceTimeline.record(source, role, "生活", "执行器", "观察到可以制作礼物的真实材料",
+            now, triggerExtraction = false, source = "fixture-drive", evidenceKind = EventEvidenceKind.Observation)
+        CharacterInnerLifeStore.observe(role, source, "观察到材料后有了创作灵感",
+            JSONObject().put("motives", JSONArray().put(JSONObject().put("op", "start")
+                .put("aim", "制作一份小作品").put("why", "本人有灵感")
+                .put("driveKind", "create").put("driveStrength", 80))), now = now)
+        val motiveId = goal().getString("id")
+        fun reading(at: Instant) = CharacterMotiveDrive.readings(role,
+            CharacterInnerLifeStore.snapshot(role).optJSONArray("motives"), at)
+        assertEquals(DriveKind.CREATION, reading(now).single().kind)
+        assertEquals(.8, reading(now).single().value, .0001)
+        assertTrue(CharacterMotiveDrive.readings(other,
+            CharacterInnerLifeStore.snapshot(role).optJSONArray("motives"), now).isEmpty())
+
+        delivered(now.plusSeconds(30))
+        assertEquals("waiting_feedback", goal().getString("status"))
+        assertEquals(.8, reading(now.plusSeconds(30)).single().value, .0001)
+        val feedback = "motive-drive-feedback"
+        val feedbackAt = now.plusSeconds(31)
+        SharedExperienceTimeline.record(feedback, role, "生活", "执行器", "观察到真实完成结果",
+            feedbackAt, triggerExtraction = false, source = "fixture-drive", evidenceKind = EventEvidenceKind.Observation)
+        CharacterInnerLifeStore.observe(role, feedback, "看到结果后仍想调整作品",
+            JSONObject().put("motives", JSONArray().put(JSONObject().put("op", "revise")
+                .put("id", motiveId).put("reason", "已有部分实际进展")
+                .put("driveStrength", 35))), now = feedbackAt)
+        assertEquals(.35, reading(feedbackAt).single().value, .0001)
+        change("achieve", now.plusSeconds(35), JSONObject().put("outcomeEvidenceId", feedback))
+        assertEquals("achieved", goal().getString("status"))
+        assertTrue(reading(now.plusSeconds(35)).isEmpty())
+        SharedExperienceTimeline.deleteEvent(feedback)
+        assertEquals("active", goal().getString("status"))
+        // Revoking the assessment must not silently restore an older strength.
+        assertTrue(reading(now.plusSeconds(36)).isEmpty())
+        assertFalse(goal().has("driveStrength"))
+    }
+
+    @Test fun assessmentProjectionRejectsUnknownUnverifiedFutureOrPausedReadings() {
+        val item = JSONObject().put("aim", "想创作").put("status", "active")
+        CharacterMotiveDrive.apply(item, JSONObject().put("driveKind", "create").put("driveStrength", 70),
+            "source", 2L, now)
+        fun project(at: Instant = now, revision: Long = 2L) =
+            CharacterMotiveDrive.project(listOf(item), at) { id, rev -> id == "source" && rev == revision }
+        assertEquals(.7, project().single().value, .0001)
+        assertTrue(project(revision = 3L).isEmpty())
+        assertTrue(project(at = now.minusSeconds(1)).isEmpty())
+        item.put("status", "paused")
+        assertTrue(project().isEmpty())
+        item.put("status", "active")
+        CharacterMotiveDrive.apply(item, JSONObject().put("driveStrength", 101), "source", 2L, now)
+        assertEquals(.7, project().single().value, .0001)
+        CharacterMotiveDrive.apply(item, JSONObject().put("driveKind", "give"), "source", 2L, now)
+        assertTrue(project().isEmpty())
+        assertFalse(item.has("driveStrength"))
+        assertTrue(CharacterMotiveDrive.missingLabels(emptyList()).contains("赠予"))
+    }
+
     @Test fun successfulAttemptStillHasPersistentFollowUpAndDoesNotSatisfyTheGoal() {
         start()
         val id = goal().getString("id")
