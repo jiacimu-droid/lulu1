@@ -498,7 +498,7 @@ object CompanionOnlineStore {
     internal fun shouldCoordinateGroupTurn(
         isGroup: Boolean, userMessage: Boolean, appVisible: Boolean?,
         inGroupCall: Boolean,
-    ): Boolean = isGroup && userMessage && appVisible == true && !inGroupCall
+    ): Boolean = isGroup && userMessage && !inGroupCall
 
     /** Called after a chat or private activity event is durably appended. */
     fun onConversationMessage(conversation: LuluConversation, message: LuluChatMessage) {
@@ -515,6 +515,15 @@ object CompanionOnlineStore {
                 ?: listOf(conversation.characterId)
             participants.forEach { recordActivity(it, message.createdAt) }
             return // Phone speech never enters the text reply queue.
+        }
+        // Group delivery is a phone inbox event, not an individual reply batch.
+        // Only the owner's message opens the serial member perception job.
+        if (conversation.groupChat != null) {
+            if (message.sender == LuluChatMessage.Sender.User &&
+                conversation.groupChat.members.none { CompanionPresenceStore.isInCall(it.characterId) }) {
+                appContext?.let { ProactivePerceptionScheduler.scheduleOwnerGroup(it, conversation.id) }
+            }
+            return
         }
         val now = message.createdAt
         // While the app is visible, an owner-written group bubble has ONE
@@ -709,7 +718,7 @@ object CompanionOnlineStore {
             .sortedBy { (_, message) -> message.createdAt }
             .takeLast(limit)
         val text = events.joinToString("\n") { (conversation, message) ->
-            val scene = conversation.groupChat?.name?.let { "群聊《$it》" } ?: "私聊"
+            val scene = conversation.groupChat?.name?.let { "群聊《$it》 groupId=${conversation.id}" } ?: "私聊"
             val speaker = when (message.sender) {
                 LuluChatMessage.Sender.User -> UserProfileContext.displayLabel()
                 LuluChatMessage.Sender.Character -> message.authorCharacterId
@@ -729,6 +738,18 @@ object CompanionOnlineStore {
             }.mapTo(mutableSetOf()) { it.second.id },
             events.mapTo(mutableSetOf()) { it.second.id },
         )
+    }
+
+    /** Private incoming owner messages have their own urgent chat batch.
+     * A passive unread group bubble must never suppress the five-minute wake. */
+    fun hasUnreadPrivateOwnerMessage(characterId: String): Boolean {
+        val unread = unreadChatSnapshot(characterId).messageIds
+        return MigratedDomainStores.chat.conversations.value.any { conversation ->
+            conversation.groupChat == null && conversation.characterId == characterId &&
+                MigratedDomainStores.chat.messages(conversation.id).value.any {
+                    it.id in unread && it.sender == LuluChatMessage.Sender.User
+                }
+        }
     }
 
     /** A snapshot is frozen BEFORE executing/model output; only its actual IDs are marked read. */
