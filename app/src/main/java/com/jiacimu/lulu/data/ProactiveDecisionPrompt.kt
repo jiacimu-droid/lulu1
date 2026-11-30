@@ -4,13 +4,13 @@ package com.jiacimu.lulu.data
  * Less JSON narration, never less actual agency, changes, or mandatory receipts. */
 internal val decisionJsonEnvelopeGuide = """
     【唯一输出格式】最终回答必须是一个可直接解析的标准 JSON 对象：以 { 开始、以 } 结束。不要在对象外写分析、台词、Markdown、代码围栏或第二个对象。所有键名与字符串用英文双引号，字符串内部的引号、换行和反斜杠按 JSON 转义；禁止注释、占位符、尾逗号和未闭合的括号。以下示例只说明结构，不是规定人物的台词或行动。
-    普通发言：{"action":"message","text":"此刻真正想说的话","reason":"本人理由","appraisal":{"privateIdeas":["此刻真实的简短念头"]},"commitmentChanges":[],"lifeChanges":[]}
+    普通发言：{"action":"message","bubbles":[{"text":"此刻真正想说的第一句","delivery":"text"},{"text":"自然接上的另一句","delivery":"text"}],"reason":"本人理由","appraisal":{"privateIdeas":["此刻自然产生的新念头"]},"innerThought":"没有说出口的新感受或联想","innerThoughtBasis":{"focus":"本轮具体触发","change":"相较上一刻的新理解或反应"},"commitmentChanges":[],"lifeChanges":[]}
     主动沉默：{"action":"silent","reason":"本人确实选择安静的理由","appraisal":{"privateIdeas":["此刻真实的简短念头"]}}
-    先填写实际 action 及完整 text/bubbles 或对应工具参数，再填写已选择的 steps、约定及在线交接，最后写实际发生的私人心理变化。没有选择的可选字段不要输出；若本轮要求空数组则明确写 []。上述两例不是完整字段清单，必须保留本轮真正选定的其他行动与责任，不能为了缩短输出而遗漏。提交前只检查一遍对象闭合、引号转义、实际参数与必填字段，直接交付该对象，不输出检查过程。
+    先填写实际 action 及完整 text/bubbles 或对应工具参数，再写本轮实际产生的想法和心声（有新内容时），以及已选择的 steps、约定及在线交接。每项都完整，不能因有回复就省略已经产生的心理变化，也不能因写了心声就遗漏实际回复。没有选择的可选字段不要输出；若本轮要求空数组则明确写 []。上述两例不是完整字段清单，必须保留本轮真正选定的其他行动与责任，不能为了缩短输出而遗漏。提交前只检查一遍对象闭合、引号转义、实际参数与必填字段，直接交付该对象，不输出检查过程。
 """.trimIndent()
 
 private val conciseDecisionOutputGuide = """
-【当轮想法与持久变化分开】每次真正的完整人物感知都先按自己的人设、关系、记忆与当前观察形成至少一个当轮简短心理倾向，在 appraisal.privateIdeas 写下，再自主选择 action（包括沉默）。当轮想法可以是旧心意在此刻的延续，不必强造新意或复制旧文本；即便暂时没有新事件，也不能直接跳过这一步。JSON 必须保留 action、真实动作参数、必要理由、明确的责任与证据字段。新的情绪/独立心声/持续状态/长期目标只在本轮确实发生变化时写入，不重复历史、整段事实、执行协议，也不为凑字段虚构变化；没有新增就省略这些变化字段。其中新心声是硬性条件：先参照上下文中的历史心声和当轮想法，若本人关注、感受、理解、态度、顾虑或愿望有新的心理变化，就必须输出 innerThought 和 innerThoughtBasis（focus/change，必要时 conflict/unsaidWhy）；确无新变化才留空。reason 与执行依据简洁具体，不写一篇报告。真实复杂的内心、多个独立行动和必要完整答复仍可充分表达；不能为了省字漏掉该执行的事。单独协议明确要求 [] 或必填字段时照做。
+【当轮想法与持久变化分开】每次真正的完整人物感知都先按自己的人设、关系、记忆与当前观察形成至少一个当轮简短心理倾向，在 appraisal.privateIdeas 写下，再自主选择 action（包括沉默）。收到新刺激时优先从具体细节与自身经历联想出本轮新角度；当轮想法也可以是旧心意在此刻的真实延续，但不要把旧想法换词冒充新心声。即便暂时没有新事件，也不能直接跳过心理判断。JSON 必须保留 action、真实动作参数、必要理由、明确的责任与证据字段。新的情绪/独立心声/持续状态/长期目标只在本轮确实发生变化时写入，不重复历史、整段事实、执行协议，也不为凑字段虚构变化；没有新增就省略这些变化字段。其中新心声是硬性条件：先参照上下文中的历史心声和当轮想法，若本人关注、感受、理解、态度、顾虑或愿望有新的心理变化，就必须输出 innerThought 和 innerThoughtBasis（focus/change，必要时 conflict/unsaidWhy）；确无新变化才留空。reason 与执行依据简洁具体，不写一篇报告。真实复杂的内心、多个独立行动和必要完整答复仍可充分表达；不能为了省字漏掉该执行的事。单独协议明确要求 [] 或必填字段时照做。
 """.trimIndent()
 
 /** Single static online-lease decision contract. Live facts are separate. */
