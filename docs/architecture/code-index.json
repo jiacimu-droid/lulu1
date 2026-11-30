@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T06:37:53.175742+00:00",
-  "commit": "b293d42aa265ff60f5345e088d1f9e55efbb5f83",
+  "generatedAt": "2026-11-30T07:44:02.822281+00:00",
+  "commit": "0c7760579c97253a34071ef48c10e902cd2a89c0",
   "branch": "main",
-  "sourceFingerprint": "2a4b0fe5556e7ba5d447c720100fcba97e8508347d5bba42d7b990538d518276",
+  "sourceFingerprint": "d70a8c7f85a7e22041dd688ac817fb09bf0fb4b44107f7270a754a197ce66ac3",
   "summary": {
     "files": 1563,
-    "lines": 339626,
-    "symbols": 5113
+    "lines": 339544,
+    "symbols": 5115
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -2639,17 +2639,17 @@
     "hintFor": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/GroupChatTurnPlanner.kt",
-        "line": 32
+        "line": 22
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/GroupChatTurnPlanner.kt",
-        "line": 38
+        "line": 28
       }
     ],
     "decode": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/GroupChatTurnPlanner.kt",
-        "line": 46
+        "line": 36
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVisualTargetFrame.kt",
@@ -2663,13 +2663,13 @@
     "decodePlan": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/GroupChatTurnPlanner.kt",
-        "line": 48
+        "line": 38
       }
     ],
     "publicContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/GroupChatTurnPlanner.kt",
-        "line": 87
+        "line": 77
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousEncounterDirector.kt",
@@ -2682,6 +2682,18 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
         "line": 214
+      }
+    ],
+    "localOpportunities": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/GroupChatTurnPlanner.kt",
+        "line": 91
+      }
+    ],
+    "addressedContinuation": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/GroupChatTurnPlanner.kt",
+        "line": 103
       }
     ],
     "genuinelyConnected": [
@@ -29912,28 +29924,36 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/GroupChatTurnPlanner.kt",
-      "lines": 193,
-      "sha256": "46bdd6ef4797ee80353a70a597122bdf65922cd8b1e18f14afe5a055fecd84fc",
+      "lines": 111,
+      "sha256": "27ffeca1e3d19a846c26a0493aae8ac713b61b63ec279005f8b30fd80c8d635b",
       "symbols": [
         {
           "name": "hintFor",
-          "line": 32
+          "line": 22
         },
         {
           "name": "hintFor",
-          "line": 38
+          "line": 28
         },
         {
           "name": "decode",
-          "line": 46
+          "line": 36
         },
         {
           "name": "decodePlan",
-          "line": 48
+          "line": 38
         },
         {
           "name": "publicContext",
-          "line": 87
+          "line": 77
+        },
+        {
+          "name": "localOpportunities",
+          "line": 91
+        },
+        {
+          "name": "addressedContinuation",
+          "line": 103
         }
       ]
     },

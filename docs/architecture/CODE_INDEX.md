@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`b293d42aa265ff60f5345e088d1f9e55efbb5f83`
+- 基准提交：`0c7760579c97253a34071ef48c10e902cd2a89c0`
 - 分支：`main`
 - 已索引文件：1563
-- 已索引代码/文本行：339626
-- 已发现符号：5113
+- 已索引代码/文本行：339544
+- 已发现符号：5115
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -113,7 +113,7 @@
 | `app/src/main/java/com/jiacimu/lulu/ElevenLabsSpeech.kt` | 306 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/ElevenLabsSpeechSegments.kt` | 51 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/GroupChatRoundCoordinator.kt` | 52 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/GroupChatTurnPlanner.kt` | 193 | 5 |
+| `app/src/main/java/com/jiacimu/lulu/GroupChatTurnPlanner.kt` | 111 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/IncomingCallAnswerPolicy.kt` | 18 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/KeyboardFocusBehavior.kt` | 39 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/LexiconFeatureScreenV2.kt` | 717 | 1 |
