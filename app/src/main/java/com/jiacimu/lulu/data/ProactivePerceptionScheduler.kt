@@ -324,6 +324,7 @@ object ProactivePerceptionScheduler {
             group.groupChat ?: return, senderId, names, sent.id)
         val manager = WorkManager.getInstance(app)
         members.forEach { memberId ->
+            if (!CharacterPhoneInbox.groupNotifies(app, memberId, groupId)) return@forEach
             val policy = ProactivePerceptionPolicyStore.get(memberId)
             if (!memberId.startsWith("resident:") && !policy.enabled) return@forEach
             val evidenceId = "${messageId}:group:$memberId"
@@ -336,6 +337,7 @@ object ProactivePerceptionScheduler {
                 .setInitialDelay(12_000L, TimeUnit.MILLISECONDS)
                 .setInputData(Data.Builder()
                     .putString("trigger", GroupSocialOpportunity.WAKE_TRIGGER)
+                    .putString("phoneGroupId", groupId)
                     .putString("characterId", memberId)
                     .putString("interactionEvidenceId", evidenceId)
                     .putBoolean("force", true).build())
@@ -343,6 +345,23 @@ object ProactivePerceptionScheduler {
             manager.enqueueUniqueWork("lulu-group-social-$groupId-$memberId",
                 ExistingWorkPolicy.KEEP, work)
         }
+    }
+
+    fun scheduleMomentsNotice(context: Context, characterId: String, post: MomentPost) {
+        if (!CharacterPhoneInbox.momentsNotify(context, characterId) ||
+            !MomentFriendAccess.canView(post, characterId)) return
+        val work = OneTimeWorkRequestBuilder<ProactivePerceptionWorker>()
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .setInitialDelay(12_000L, TimeUnit.MILLISECONDS)
+            .setInputData(Data.Builder()
+                .putString("trigger", "朋友圈新动态提醒")
+                .putString("characterId", characterId)
+                .putString("phoneMomentId", post.id)
+                .putString("interactionEvidenceId", "resident-moment:${post.id}:${post.lastActivityAt}")
+                .putBoolean("force", true).build())
+            .build()
+        WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
+            "lulu-moment-notice-$characterId", ExistingWorkPolicy.KEEP, work)
     }
 
     fun scheduleOwnerGroup(context: Context, groupId: String) {
@@ -997,6 +1016,30 @@ class ProactivePerceptionWorker(
         val trigger = inputData.getString("trigger").orEmpty().ifBlank { "角色时间间隔" }
         val characterId = inputData.getString("characterId")?.takeIf(String::isNotBlank)
         val force = inputData.getBoolean("force", false)
+        val phoneMomentId = inputData.getString("phoneMomentId").orEmpty()
+        if (phoneMomentId.isNotBlank() && characterId != null) {
+            CharacterPhoneInbox.initialize(applicationContext)
+            if (!CharacterPhoneInbox.momentsNotify(applicationContext, characterId) ||
+                CharacterPhoneInbox.unreadMoments(characterId, 20).none { it.id == phoneMomentId }) {
+                return@runCatching Result.success()
+            }
+            if (characterId.startsWith("resident:")) {
+                ResidentDailyDecision.runSocialWake(applicationContext, characterId,
+                    inputData.getString("interactionEvidenceId").orEmpty())
+            } else {
+                ProactivePerceptionRuntime.runDueCycle(applicationContext, "朋友圈新动态提醒",
+                    targetCharacterId = characterId, force = true)
+            }
+            ProactivePerceptionScheduler.scheduleNextDue(applicationContext)
+            return@runCatching Result.success()
+        }
+        val phoneGroupId = inputData.getString("phoneGroupId").orEmpty()
+        if (trigger == GroupSocialOpportunity.WAKE_TRIGGER &&
+            (characterId == null || phoneGroupId.isBlank() ||
+                !CharacterPhoneInbox.groupNotifies(applicationContext, characterId, phoneGroupId))) {
+            return@runCatching Result.success()
+        }
+
         if (trigger == "后台调度守护" && characterId == null) HomeLocationAwareness.sampleWhenDue(applicationContext)
         if (inputData.getBoolean("ownerLocationWake", false)) {
             val id = inputData.getString("interactionEvidenceId").orEmpty()
@@ -1128,7 +1171,8 @@ class ProactivePerceptionWorker(
                 return@runCatching if (runAttemptCount < 2) Result.retry() else Result.success()
             }
         } else if (characterId != null && interactionId.isNotBlank() &&
-            CompanionOnlineStore.unreadChatSnapshot(characterId).text.isNotBlank()) {
+            trigger != GroupSocialOpportunity.WAKE_TRIGGER &&
+            CompanionOnlineStore.hasUnreadPrivateOwnerMessage(characterId)) {
             // Preserve the existing separate call/world interaction recovery.
             if (!CharacterCausalAppraisalStage.hasCompletedDecision(characterId, interactionId)) {
                 ProactivePerceptionScheduler.scheduleInteractionRetry(
@@ -1168,7 +1212,7 @@ class ProactivePerceptionWorker(
             // Only the primary chat-batch worker may consume unread messages.
             // A free-running reflection worker must never trigger another
             // 30K-token recall for the same still-unanswered user message.
-            if (CompanionOnlineStore.unreadChatSnapshot(characterId).text.isNotBlank()) {
+            if (CompanionOnlineStore.hasUnreadPrivateOwnerMessage(characterId)) {
                 return@runCatching Result.success()
             }
             while (true) {
@@ -1177,7 +1221,7 @@ class ProactivePerceptionWorker(
                 val busy = MigratedDomainStores.chat.conversations.value.any {
                     it.characterId == characterId && ChatGenerationActivity.isRunning(it.id)
                 } || CompanionPresenceStore.isInCall(characterId)
-                if (CompanionOnlineStore.unreadChatSnapshot(characterId).text.isNotBlank()) {
+                if (CompanionOnlineStore.hasUnreadPrivateOwnerMessage(characterId)) {
                     return@runCatching Result.success()
                 }
                 if (pending == null && !busy) break
