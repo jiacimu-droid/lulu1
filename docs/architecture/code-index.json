@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T11:21:11.202138+00:00",
-  "commit": "0d9b2c390c41fd529f96048a879b76a142e2a5ec",
+  "generatedAt": "2026-11-30T11:22:14.910855+00:00",
+  "commit": "64a97bdfc3e4531c16190d7663389078b3339d3a",
   "branch": "main",
-  "sourceFingerprint": "498cdf16bc9301514e619293ffaa827281bdebfe5cae271c421e694e1431c915",
+  "sourceFingerprint": "03dc608914d78c94aa9cece1d60308caf99ab26d8758528f67e25eca638dafb4",
   "summary": {
     "files": 1570,
-    "lines": 341866,
+    "lines": 341900,
     "symbols": 5166
   },
   "symbolIndex": {
@@ -699,7 +699,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 106
+        "line": 111
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldSceneParticipantProfile.kt",
@@ -4949,7 +4949,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 119
+        "line": 124
       }
     ],
     "failure": [
@@ -16975,7 +16975,7 @@
     "visible": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 92
+        "line": 97
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
@@ -16985,31 +16985,31 @@
     "giftRef": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 100
+        "line": 105
       }
     ],
     "published": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 104
+        "line": 109
       }
     ],
     "readFeedback": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 110
+        "line": 115
       }
     ],
     "ok": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 125
+        "line": 130
       }
     ],
     "meta": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-        "line": 126
+        "line": 131
       }
     ],
     "marker": [
@@ -33013,8 +33013,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/RoleWorkshopWorks.kt",
-      "lines": 171,
-      "sha256": "c4e93f17dfd49ce619daf9d57d166392c9d584897dda7e53db6e38989c7380f5",
+      "lines": 200,
+      "sha256": "d79c5e13d351319a48868f46b7ab526e4e491f27346c4bcebf901be37fdf544e",
       "symbols": []
     },
     {
@@ -43669,40 +43669,40 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
-      "lines": 209,
-      "sha256": "cb85a97d39e19a5c9458fb29d3655c68875a4f47dcf43267c9cfe6e244c226a2",
+      "lines": 214,
+      "sha256": "9d5d2d2f5d78064b5af2167e3ceee5186d9d1513bade40f501eb2ff70ebd6ce4",
       "symbols": [
         {
           "name": "visible",
-          "line": 92
+          "line": 97
         },
         {
           "name": "giftRef",
-          "line": 100
+          "line": 105
         },
         {
           "name": "published",
-          "line": 104
+          "line": 109
         },
         {
           "name": "context",
-          "line": 106
+          "line": 111
         },
         {
           "name": "readFeedback",
-          "line": 110
+          "line": 115
         },
         {
           "name": "execute",
-          "line": 119
+          "line": 124
         },
         {
           "name": "ok",
-          "line": 125
+          "line": 130
         },
         {
           "name": "meta",
-          "line": 126
+          "line": 131
         }
       ]
     },
