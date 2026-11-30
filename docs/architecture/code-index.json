@@ -255,7 +255,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PersonalMiniTheater.kt",
-        "line": 97
+        "line": 141
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatch.kt",
@@ -12792,6 +12792,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
         "line": 238
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/study/PersonalMiniTheater.kt",
+        "line": 27
       }
     ],
     "storedOrFresh": [
@@ -15193,7 +15197,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PersonalMiniTheater.kt",
-        "line": 51
+        "line": 95
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/TheaterWorldBookContext.kt",
@@ -15845,7 +15849,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PersonalMiniTheaterScreen.kt",
-        "line": 569
+        "line": 579
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualScrollOutcome.kt",
@@ -20283,79 +20287,79 @@
     "suggestions": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PersonalMiniTheater.kt",
-        "line": 41
+        "line": 85
       }
     ],
     "customIdea": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PersonalMiniTheater.kt",
-        "line": 45
+        "line": 89
       }
     ],
     "continuationRequest": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PersonalMiniTheater.kt",
-        "line": 144
+        "line": 188
       }
     ],
     "inspirationRequest": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PersonalMiniTheater.kt",
-        "line": 169
+        "line": 213
       }
     ],
     "parseGeneratedIdeas": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PersonalMiniTheater.kt",
-        "line": 202
+        "line": 246
       }
     ],
     "nextInspiration": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PersonalMiniTheaterScreen.kt",
-        "line": 99
+        "line": 101
       }
     ],
     "Section": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PersonalMiniTheaterScreen.kt",
-        "line": 570
+        "line": 580
       }
     ],
     "sections": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PersonalMiniTheaterScreen.kt",
-        "line": 582
+        "line": 592
       }
     ],
     "flushNarration": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PersonalMiniTheaterScreen.kt",
-        "line": 589
+        "line": 599
       }
     ],
     "addNarration": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PersonalMiniTheaterScreen.kt",
-        "line": 595
+        "line": 605
       }
     ],
     "readingSections": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PersonalMiniTheaterScreen.kt",
-        "line": 641
+        "line": 651
       }
     ],
     "wordCount": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PersonalMiniTheaterScreen.kt",
-        "line": 683
+        "line": 693
       }
     ],
     "leadingTitle": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PersonalMiniTheaterScreen.kt",
-        "line": 688
+        "line": 698
       }
     ],
     "PomodoroTimerMode": [
@@ -48287,7 +48291,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/study/MiniTheaterLibrary.kt",
       "lines": 411,
-      "sha256": "0b2a7d73242c885079213e0967cbc3df69e8b0a0c327cebc0c31df01573774cf",
+      "sha256": "2a05dec536c76175fee345b7d6fc16d3f6d6f6dfb761be99be4f0eabe813f184",
       "symbols": [
         {
           "name": "priorTextForPrompt",
@@ -48319,8 +48323,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/study/PersonalMiniTheater.kt",
-      "lines": 277,
-      "sha256": "c9204f90da448b7a87aeac0b7a6078afe9cd6c626e1d3ba8758ac264b5dbd8c3",
+      "lines": 321,
+      "sha256": "0369de6de6c42b2d3d25fabfed63b7d67067d06583ae24db72e8e6dc7ce1ee53",
       "symbols": [
         {
           "name": "Idea",
@@ -48339,75 +48343,79 @@
           "line": 18
         },
         {
+          "name": "number",
+          "line": 27
+        },
+        {
           "name": "suggestions",
-          "line": 41
+          "line": 85
         },
         {
           "name": "customIdea",
-          "line": 45
+          "line": 89
         },
         {
           "name": "capture",
-          "line": 51
+          "line": 95
         },
         {
           "name": "request",
-          "line": 97
+          "line": 141
         },
         {
           "name": "continuationRequest",
-          "line": 144
+          "line": 188
         },
         {
           "name": "inspirationRequest",
-          "line": 169
+          "line": 213
         },
         {
           "name": "parseGeneratedIdeas",
-          "line": 202
+          "line": 246
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/study/PersonalMiniTheaterScreen.kt",
-      "lines": 692,
-      "sha256": "81a021c0028fc1f6261ff7f4e26952d758fe439c3a2a9f0cd8cf0889b5f5ac77",
+      "lines": 702,
+      "sha256": "aa5cd2ec427988311aaa4a8e2c796d527ad4a57a134ea697c7dddc65da119800",
       "symbols": [
         {
           "name": "nextInspiration",
-          "line": 99
+          "line": 101
         },
         {
           "name": "Kind",
-          "line": 569
+          "line": 579
         },
         {
           "name": "Section",
-          "line": 570
+          "line": 580
         },
         {
           "name": "sections",
-          "line": 582
+          "line": 592
         },
         {
           "name": "flushNarration",
-          "line": 589
+          "line": 599
         },
         {
           "name": "addNarration",
-          "line": 595
+          "line": 605
         },
         {
           "name": "readingSections",
-          "line": 641
+          "line": 651
         },
         {
           "name": "wordCount",
-          "line": 683
+          "line": 693
         },
         {
           "name": "leadingTitle",
-          "line": 688
+          "line": 698
         }
       ]
     },
@@ -59331,8 +59339,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/study/PersonalMiniTheaterTest.kt",
-      "lines": 585,
-      "sha256": "fadff261d2258e8a130875682704d174897714511f2c1998b344cd0764b168de",
+      "lines": 614,
+      "sha256": "eb3b710d98870a39b35f06471ea2df58d1a8ca24f7d99038bdb79d8aaf188e5a",
       "symbols": [
         {
           "name": "PersonalMiniTheaterTest",
