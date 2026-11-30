@@ -1261,7 +1261,11 @@ internal object CompanionActionRuntime {
                     val sku = args.optString("sku").trim()
                     val ledger = com.jiacimu.lulu.games.SkyfallLedger(context)
                     val summary = if (worldAction == "consume_world_item") {
+                        val portions = ledger.remainingServings("role:$characterId", sku)
                         val left=ledger.useFood("role:$characterId",sku,finish=args.optBoolean("finish"))
+                        val total = DigitalWorldEconomy.byName(sku)?.servings ?: 0
+                        if (total > 0) EmbodiedBodyRuntime.onFoodConsumed(characterId, sku,
+                            (portions - left).coerceAtLeast(0).toDouble() / total, now)
                         if(left==0) "实际享用完$sku" else "实际享用了一口$sku，本份还剩$left 份"
                     } else {
                         require(DigitalWorldStore.locationOf(characterId)==DigitalWorldStore.homeLocation(characterId)) { "需要回到自己家" }
