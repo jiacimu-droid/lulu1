@@ -51,7 +51,8 @@ object CharacterIdentityStore {
         // external-device ontology. To them these streets and relationships
         // simply ARE the real world. This still preserves their own persona.
         if (characterId.startsWith("resident:")) {
-            return listOf(ResidentCharacterBridge.fixedContext(characterId), rawIdentity)
+            return listOf(ResidentCharacterBridge.fixedContext(characterId), rawIdentity,
+                CharacterMotiveDrive.residentContext(characterId))
                 .filter(String::isNotBlank).joinToString("\n\n")
         }
         val displayName = runCatching { MigratedDomainStores.characters.get(characterId).displayName }
