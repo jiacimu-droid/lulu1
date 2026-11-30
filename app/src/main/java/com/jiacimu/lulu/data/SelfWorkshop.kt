@@ -302,7 +302,15 @@ internal object SelfWorkshop {
             if (!matchConditions(mode,required,inhibitors,current.map { condition(it.second) })) return@mapNotNull null
             val matched = current.filter { condition(it.second) in required }
             val event = matched.lastOrNull()?.first ?: return@mapNotNull null
-            event.id to "经验=${rule.optString("id")}；当前回执=${matched.joinToString(",") { it.first.id }}；原回执=${source.id}；${rule.optString("advice").take(240)}"
+            val linked = rule.optString("learningEvidenceId").ifBlank {
+                source.id.takeIf { CharacterLearningLedger.hasStoredCircuitInsight(role,it) }.orEmpty()
+            }
+            val insight = if (linked.isNotBlank()) CharacterLearningLedger.circuitInsight(role,linked)
+                ?: return@mapNotNull null else rule.optString("advice").take(240)
+            val application = if (linked.isNotBlank())
+                "；若实际采用，请用已有 learningApplication 标注 sourceEvidenceId=$linked 和 howApplied，结果及反馈由成长台账核验"
+                else ""
+            event.id to "经验=${rule.optString("id")}；当前回执=${matched.joinToString(",") { it.first.id }}；原回执=${source.id}；$insight$application"
         }.distinctBy { it.first }.take(3).map { it.second }.toList()
         return if (cues.isEmpty()) "" else "【本人过去写下的经验｜供这次判断参考】\n" + cues.joinToString("\n")
     }
@@ -443,8 +451,14 @@ internal object SelfWorkshop {
                 )) {
                     "只支持已有终态或明确未证实的真实工具反馈"
                 }
-                val advice = args.getString("advice").trim()
-                require(advice.length in 1..240 && rules.length() < 32)
+                val linked = args.optString("learningEvidenceId").trim().ifBlank {
+                    source.id.takeIf { CharacterLearningLedger.hasStoredCircuitInsight(role,it) }.orEmpty()
+                }
+                if (linked.isNotBlank()) require(CharacterLearningLedger.circuitInsight(role,linked) != null) {
+                    "原成长认识已失效、修订或存在反证；先在成长系统核实"
+                }
+                val advice = if (linked.isBlank()) args.optString("advice").trim() else ""
+                require((linked.isNotBlank() || advice.length in 1..240) && rules.length() < 32)
                 val existing = rows(rules).filterNot { it.optBoolean("retired") }
                 val revisesId = args.optString("revisesRuleId").trim()
                 val revises = if (revisesId.isBlank()) null else {
@@ -459,7 +473,8 @@ internal object SelfWorkshop {
                     require(previousOperation.isBlank() || previousOperation == receipt.operation) { "修订须引用同一具体操作的回执" }
                 }
                 require(existing.none { it !== revises &&
-                    it.optString("source")==source.id && it.optString("advice")==advice }) { "已有相同经验规则" }
+                    it.optString("source")==source.id && it.optString("advice")==advice &&
+                    it.optString("learningEvidenceId")==linked }) { "已有相同经验规则" }
                 val mode = args.optString("mode","all")
                 require(mode in setOf("all","any","sequence")) { "未知组合条件" }
                 val conditions = makeConditionRefs(role,args.optJSONArray("conditionEvidenceIds"))
@@ -472,7 +487,7 @@ internal object SelfWorkshop {
                     .put("tool",receipt.tool).put("status",receipt.status)
                     .put("operation", receipt.operation)
                     .put("mode",mode).put("conditions",conditions).put("inhibitors",inhibitors)
-                    .put("advice",advice).put("createdAt",Instant.now().toString())
+                    .put("advice",advice).put("learningEvidenceId",linked).put("createdAt",Instant.now().toString())
                 if (revises != null) {
                     revises.put("retired", true)
                     rule.put("revisesRuleId", revisesId)
