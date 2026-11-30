@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`d5a601f341f897d51824c4d5d676b15e55efe9e7`
+- 基准提交：`2b3272f7332ebad128423837680f709227c7f6a2`
 - 分支：`main`
 - 已索引文件：1570
-- 已索引代码/文本行：341941
+- 已索引代码/文本行：341967
 - 已发现符号：5166
 
 | 文件 | 行数 | 符号数 |
@@ -610,7 +610,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/RoleDeviceGrants.kt` | 48 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/RoleReadablePerformanceBridge.kt` | 24 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/SearchActionIntegrity.kt` | 45 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/data/SelfWorkshop.kt` | 681 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/data/SelfWorkshop.kt` | 707 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt` | 1113 | 25 |
 | `app/src/main/java/com/jiacimu/lulu/data/ShortVideoMobileReading.kt` | 269 | 16 |
 | `app/src/main/java/com/jiacimu/lulu/data/SpontaneousInnerVoiceGuide.kt` | 30 | 0 |

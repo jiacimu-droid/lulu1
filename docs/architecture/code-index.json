@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T11:34:08.564752+00:00",
-  "commit": "d5a601f341f897d51824c4d5d676b15e55efe9e7",
+  "generatedAt": "2026-11-30T11:34:41.734121+00:00",
+  "commit": "2b3272f7332ebad128423837680f709227c7f6a2",
   "branch": "main",
-  "sourceFingerprint": "04213db170ffb2a6c1b2091c0058abd1577c950f7203db74038e605436d42af6",
+  "sourceFingerprint": "b4fa6871a9cf90c2da51f799fc7b6db7d1abc5332c1a158a1dd00e2d88d7861b",
   "summary": {
     "files": 1570,
-    "lines": 341941,
+    "lines": 341967,
     "symbols": 5166
   },
   "symbolIndex": {
@@ -43015,8 +43015,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/SelfWorkshop.kt",
-      "lines": 681,
-      "sha256": "2f224f89f70ebb53d96959f912e2f56ec1887509afbb061541d3ae3945074205",
+      "lines": 707,
+      "sha256": "9bd574cc2e1dd718efa8d655aba27357405bdd23a414366819341ea451826e56",
       "symbols": [
         {
           "name": "push",
