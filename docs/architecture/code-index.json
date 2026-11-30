@@ -1061,7 +1061,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1988
+        "line": 1994
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
@@ -7689,19 +7689,19 @@
     "publishVisibleProgress": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1700
+        "line": 1706
       }
     ],
     "consumeEvent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1712
+        "line": 1718
       }
     ],
     "LuluAiServices": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1978
+        "line": 1984
       }
     ],
     "addStreamingUsageWhenSupported": [
@@ -34242,8 +34242,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-      "lines": 1996,
-      "sha256": "5c17e8e6bbe79886f75991e16eaec8e3862e6eefa250a182b3f7d70b7cd81809",
+      "lines": 2002,
+      "sha256": "c1d26ca15f00754059dde26a78d9859ba9942a832fb56a3f34358306035f5300",
       "symbols": [
         {
           "name": "ApiConfiguration",
@@ -34359,19 +34359,19 @@
         },
         {
           "name": "publishVisibleProgress",
-          "line": 1700
+          "line": 1706
         },
         {
           "name": "consumeEvent",
-          "line": 1712
+          "line": 1718
         },
         {
           "name": "LuluAiServices",
-          "line": 1978
+          "line": 1984
         },
         {
           "name": "initialize",
-          "line": 1988
+          "line": 1994
         }
       ]
     },
