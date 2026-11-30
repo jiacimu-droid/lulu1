@@ -321,7 +321,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ChatAutoVoicePlayback.kt",
-        "line": 194
+        "line": 212
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCallSpeechQueue.kt",
@@ -1327,37 +1327,37 @@
     "suppressAutoPlay": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ChatAutoVoicePlayback.kt",
-        "line": 159
+        "line": 177
       }
     ],
     "resumeAutoPlay": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ChatAutoVoicePlayback.kt",
-        "line": 165
+        "line": 183
       }
     ],
     "prepareVoiceNote": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ChatAutoVoicePlayback.kt",
-        "line": 215
+        "line": 233
       }
     ],
     "replayCached": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ChatAutoVoicePlayback.kt",
-        "line": 230
+        "line": 248
       }
     ],
     "hasCached": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ChatAutoVoicePlayback.kt",
-        "line": 337
+        "line": 374
       }
     ],
     "remove": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ChatAutoVoicePlayback.kt",
-        "line": 339
+        "line": 376
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LocalWhisperModels.kt",
@@ -5701,7 +5701,7 @@
     "openReceiptLink": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/QqChatMessageComponents.kt",
-        "line": 958
+        "line": 971
       }
     ],
     "import": [
@@ -29530,8 +29530,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ChatAutoVoicePlayback.kt",
-      "lines": 464,
-      "sha256": "a05ec75eb142e34e7e045294d91579ce2a95b3272a5b7e9e9ff4a2b952e47d71",
+      "lines": 501,
+      "sha256": "68446d290ca83959635c89e5ee14f65228f63137a69239100a333230dcc65da2",
       "symbols": [
         {
           "name": "ChatAutoVoicePlayback",
@@ -29543,31 +29543,31 @@
         },
         {
           "name": "suppressAutoPlay",
-          "line": 159
+          "line": 177
         },
         {
           "name": "resumeAutoPlay",
-          "line": 165
+          "line": 183
         },
         {
           "name": "enqueue",
-          "line": 194
+          "line": 212
         },
         {
           "name": "prepareVoiceNote",
-          "line": 215
+          "line": 233
         },
         {
           "name": "replayCached",
-          "line": 230
+          "line": 248
         },
         {
           "name": "hasCached",
-          "line": 337
+          "line": 374
         },
         {
           "name": "remove",
-          "line": 339
+          "line": 376
         }
       ]
     },
@@ -31781,8 +31781,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluSpeechEngine.kt",
-      "lines": 595,
-      "sha256": "84b648e813cdecb4bbb97ce391b8242793fa05eaeaae1a768c261a5d0834697f",
+      "lines": 607,
+      "sha256": "dbc23f472cb79e110218652cbb1c241c8de7c35ab24750ede5fb7a0d50b1ba7d",
       "symbols": [
         {
           "name": "speak",
@@ -32977,12 +32977,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/QqChatMessageComponents.kt",
-      "lines": 1084,
-      "sha256": "50ad0476b35f81e6199222f64671bf39118778f4ae398b8f05bb9a64b8d2f8b9",
+      "lines": 1097,
+      "sha256": "b83aecb1025badeff68da6310adf88c924b7aa158757f09be1be6290b1042d73",
       "symbols": [
         {
           "name": "openReceiptLink",
-          "line": 958
+          "line": 971
         }
       ]
     },
