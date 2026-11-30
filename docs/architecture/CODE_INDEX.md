@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`403f7408f8a3753149422b7b576ea9466ef589ae`
+- 基准提交：`eb759ec1ec561f92eab499450a23e7e9e3dd98ba`
 - 分支：`main`
 - 已索引文件：1570
-- 已索引代码/文本行：341900
+- 已索引代码/文本行：341901
 - 已发现符号：5166
 
 | 文件 | 行数 | 符号数 |
@@ -1070,7 +1070,7 @@
 | `app/src/test/java/com/jiacimu/lulu/QqXhsShareCodecTest.kt` | 129 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/RainyDioramaOrbitTest.kt` | 37 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/RolePhoneActivityTest.kt` | 145 | 4 |
-| `app/src/test/java/com/jiacimu/lulu/RolePhoneAppPlacementTest.kt` | 29 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/RolePhoneAppPlacementTest.kt` | 30 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/RolePhoneBrowserHistoryTest.kt` | 71 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/RolePhotoAlbumStoreTest.kt` | 102 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/RoleScreenObservationArchiveTest.kt` | 77 | 1 |

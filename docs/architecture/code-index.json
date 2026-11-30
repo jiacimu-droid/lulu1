@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T11:22:45.260149+00:00",
-  "commit": "403f7408f8a3753149422b7b576ea9466ef589ae",
+  "generatedAt": "2026-11-30T11:23:28.291989+00:00",
+  "commit": "eb759ec1ec561f92eab499450a23e7e9e3dd98ba",
   "branch": "main",
-  "sourceFingerprint": "3da7b937b7ee72eda5b1fca91751e5f0a7b203bed61ab98424df8e49fd115346",
+  "sourceFingerprint": "9dfb291e6cb910f469e4302485ec03bfde84b06da52f2dd9afe7038f78c5737e",
   "summary": {
     "files": 1570,
-    "lines": 341900,
+    "lines": 341901,
     "symbols": 5166
   },
   "symbolIndex": {
@@ -53115,8 +53115,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/RolePhoneAppPlacementTest.kt",
-      "lines": 29,
-      "sha256": "3dfc31e2303b5df89d34b8bb346221ba7e3e09b5a9df3f6103d2efa299d397c5",
+      "lines": 30,
+      "sha256": "08fba29762e974f5feac70c53179d8f5c569840242937de636556e8fa395efa5",
       "symbols": [
         {
           "name": "RolePhoneAppPlacementTest",
