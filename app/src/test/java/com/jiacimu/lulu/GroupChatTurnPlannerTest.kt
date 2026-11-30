@@ -295,19 +295,23 @@ class GroupChatTurnPlannerTest {
         ))
     }
 
-    @Test fun onlyOwnerGroupInputUsesForegroundCoordinator() {
+    @Test fun ownerGroupOrderIncludesEveryMemberExactlyOnce() {
+        assertEquals(listOf("a", "b", "c", "d"), GroupChatRoundCoordinator.orderedMembers(listOf("a", "b", "a", "", "c", "d")))
+    }
+
+    @Test fun ownerGroupInputUsesSameCoordinatorInForegroundAndBackground() {
         assertTrue(CompanionOnlineStore.shouldCoordinateGroupTurn(
             isGroup = true, userMessage = true, appVisible = true, inGroupCall = false))
         assertFalse(CompanionOnlineStore.shouldCoordinateGroupTurn(
             isGroup = false, userMessage = true, appVisible = true, inGroupCall = false))
         assertFalse(CompanionOnlineStore.shouldCoordinateGroupTurn(
             isGroup = true, userMessage = false, appVisible = true, inGroupCall = false))
-        assertFalse(CompanionOnlineStore.shouldCoordinateGroupTurn(
+        assertTrue(CompanionOnlineStore.shouldCoordinateGroupTurn(
             isGroup = true, userMessage = true, appVisible = false, inGroupCall = false))
         // Cold start has no lifecycle visibility evidence yet. A nullable
         // foreground signal must neither fail Kotlin compilation nor launch
         // a duplicate foreground coordinator alongside background delivery.
-        assertFalse(CompanionOnlineStore.shouldCoordinateGroupTurn(
+        assertTrue(CompanionOnlineStore.shouldCoordinateGroupTurn(
             isGroup = true, userMessage = true, appVisible = null, inGroupCall = false))
         assertFalse(CompanionOnlineStore.shouldCoordinateGroupTurn(
             isGroup = true, userMessage = true, appVisible = true, inGroupCall = true))
