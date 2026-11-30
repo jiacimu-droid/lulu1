@@ -842,6 +842,25 @@ object ProactivePerceptionScheduler {
         )
     }
 
+    /** Resolve the exact newly completed receipt before considering the recent backlog.
+     * A group peer's message is context, not an independently queued owner turn. */
+    internal fun pendingToolResult(context: Context, characterId: String,
+        preferredId: String = ""): SharedTimelineEvent? {
+        val now = Instant.now()
+        fun pending(events: List<SharedTimelineEvent>): SharedTimelineEvent? {
+            val candidates = events.filter { it.characterId == characterId &&
+                !it.occurredAt.isAfter(now) && SearchReceiptFeedback.completedEvidence(it) &&
+                !PerceptionStimulusLedger.hasSeen(context, characterId, it.id, it.revision) }
+            val live = CharacterPerceptionContext.liveEvidenceIds(characterId, candidates.map { it.id })
+            return candidates.filter { it.id in live }.minByOrNull { it.occurredAt }
+        }
+        if (preferredId.isNotBlank()) {
+            pending(SharedExperienceTimeline.eventsByIds(characterId, listOf(preferredId)))?.let { return it }
+        }
+        return pending(CharacterPerceptionContext.selectRecent(
+            SharedExperienceTimeline.recentEvents(characterId, 160), now, limit = 160))
+    }
+
     /** Every completed result-bearing search re-enters the ONE ordinary character
      * perception/decision loop, irrespective of whether it began in chat, call or solo life.
      * The durable ToolRouter event is the input; this job is only a wake-up.
@@ -860,15 +879,7 @@ object ProactivePerceptionScheduler {
         // The latest finished receipt may already be understood while an
         // earlier, coalesced search is still awaiting a causal decision.
         // Use the original timeline to find the oldest unfinished result.
-        val earliestPending = SearchReceiptFeedback.firstUnacknowledged(
-            CharacterPerceptionContext.selectRecent(
-                SharedExperienceTimeline.recentEvents(characterId, 160),
-                Instant.now(), limit = 160,
-            ),
-        ) { candidate ->
-            PerceptionStimulusLedger.hasSeen(app, characterId,
-                candidate.id, candidate.revision)
-        } ?: return
+        val earliestPending = pendingToolResult(app, characterId, evidenceId) ?: return
         val store = app.getSharedPreferences("lulu_search_result_reperception_v1", Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
         val from = store.getLong("window:$characterId", 0L)
@@ -1134,15 +1145,7 @@ class ProactivePerceptionWorker(
             // event might already have been handled by the primary chat. Pick
             // the oldest *remaining* relevant receipt from the canonical
             // timeline instead of silently dropping earlier pending results.
-            SearchReceiptFeedback.firstUnacknowledged(
-                CharacterPerceptionContext.selectRecent(
-                    SharedExperienceTimeline.recentEvents(characterId, 160),
-                    Instant.now(), limit = 160,
-                ),
-            ) { candidate ->
-                PerceptionStimulusLedger.hasSeen(applicationContext, characterId,
-                    candidate.id, candidate.revision)
-            }
+            ProactivePerceptionScheduler.pendingToolResult(applicationContext, characterId, interactionId)
         } else if (characterId != null && interactionId.isNotBlank()) {
             SharedExperienceTimeline.eventsByIds(characterId, listOf(interactionId))
                 .firstOrNull(SearchReceiptFeedback::completedEvidence)
@@ -1162,7 +1165,9 @@ class ProactivePerceptionWorker(
                 it.characterId == characterId && ChatGenerationActivity.isRunning(it.id)
             }
             if (SearchReceiptFeedback.awaitsPrimaryConversation(
-                unread = CompanionOnlineStore.unreadChatSnapshot(characterId).text.isNotBlank(),
+                unread = CompanionOnlineStore.hasUnreadPrivateOwnerMessage(characterId) ||
+                    com.jiacimu.lulu.GroupChatRoundCoordinator.pendingFor(applicationContext, characterId) ||
+                    OnlineChatBatchStore.shouldDeferBackgroundWake(applicationContext, characterId),
                 inCall = CompanionPresenceStore.isInCall(characterId),
                 chatGenerating = chatBusy,
             )) {
@@ -1283,17 +1288,16 @@ class ProactivePerceptionWorker(
         // remain, reuse the existing budgeted scheduler instead of losing them
         // behind the last replaced wake ticket.
         if (isSearchWake && characterId != null) {
-            val next = SearchReceiptFeedback.firstUnacknowledged(
-                CharacterPerceptionContext.selectRecent(
-                    SharedExperienceTimeline.recentEvents(characterId, 160),
-                    Instant.now(), limit = 160,
-                ),
-            ) { candidate ->
-                PerceptionStimulusLedger.hasSeen(applicationContext, characterId,
-                    candidate.id, candidate.revision)
+            val next = ProactivePerceptionScheduler.pendingToolResult(
+                applicationContext, characterId, searchReceipt?.id.orEmpty())
+            if (next != null && ProactivePerceptionPolicyStore.get(characterId).enabled) {
+                // A group round, call or newer chat may win the runtime lock after
+                // the worker's first check. Retry this ticket, not a new paid queue.
+                if (evaluated == 0 || next.id == searchReceipt?.id)
+                    return@runCatching Result.retry()
+                ProactivePerceptionScheduler.scheduleToolResultPerception(
+                    applicationContext, characterId, next.id, appendAfterCurrent = true)
             }
-            if (next != null) ProactivePerceptionScheduler.scheduleToolResultPerception(
-                applicationContext, characterId, next.id, appendAfterCurrent = true)
         }
         ProactivePerceptionScheduler.scheduleNextDue(applicationContext)
         Result.success()

@@ -15587,7 +15587,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 2294
+        "line": 2266
       }
     ],
     "repliedByDecisionId": [
@@ -25779,19 +25779,19 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 1937
+        "line": 1930
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 2024
+        "line": 2005
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 2108
+        "line": 2086
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 2272
+        "line": 2245
       }
     ],
     "bubbles": [
@@ -25869,7 +25869,7 @@
     "reply": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 1941
+        "line": 1934
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/SemanticMemoryLongTurnRegressionTest.kt",
@@ -55489,8 +55489,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-      "lines": 2518,
-      "sha256": "2064607efd281dbd5b2529e35f3debe1cad5cac1cd1ca59dbbdf72600ca673af",
+      "lines": 2490,
+      "sha256": "e2f250e91bdfd76f9f2df8215ba12b712d015a86204ebcbdf74fbe0cec19ff8b",
       "symbols": [
         {
           "name": "ConversationExpressionGatewayTest",
@@ -55630,27 +55630,27 @@
         },
         {
           "name": "response",
-          "line": 1937
+          "line": 1930
         },
         {
           "name": "reply",
-          "line": 1941
+          "line": 1934
         },
         {
           "name": "response",
-          "line": 2024
+          "line": 2005
         },
         {
           "name": "response",
-          "line": 2108
+          "line": 2086
         },
         {
           "name": "response",
-          "line": 2272
+          "line": 2245
         },
         {
           "name": "receipts",
-          "line": 2294
+          "line": 2266
         }
       ]
     },
