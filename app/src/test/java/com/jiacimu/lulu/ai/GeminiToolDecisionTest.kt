@@ -183,15 +183,29 @@ class GeminiToolDecisionTest {
     }
 
     @Test fun failedOrUnrelatedToolReceiptsDoNotSatisfyCuriosity() {
-        fun event(tool: String, status: String, kind: com.jiacimu.lulu.data.EventEvidenceKind = com.jiacimu.lulu.data.EventEvidenceKind.ToolResult) =
+        fun event(tool: String, status: String, kind: com.jiacimu.lulu.data.EventEvidenceKind = com.jiacimu.lulu.data.EventEvidenceKind.ToolResult,
+                  nestedStatus: String = status, nestedSuccess: Boolean = status == "succeeded") =
             com.jiacimu.lulu.data.SharedTimelineEvent("fixture", "role", "实际工具执行", "执行器",
-                JSONObject().put("tool", tool).put("status", status).toString(), java.time.Instant.EPOCH,
-                source = "tool-router", evidenceKind = kind)
+                JSONObject().put("tool", tool).put("status", status).put("result",
+                    JSONObject().put("success", nestedSuccess).put("status", nestedStatus).toString()).toString(),
+                java.time.Instant.EPOCH, source = "tool-router", evidenceKind = kind)
         val check = com.jiacimu.lulu.data.DigitalLifeDriveContext::isExplorationReceipt
         assertTrue(check(event("web_search", "succeeded")))
         assertFalse(check(event("web_search", "failed")))
         assertFalse(check(event("get_battery", "succeeded")))
+        assertFalse(check(event("web_search", "succeeded", nestedStatus = "pending")))
+        assertFalse(check(event("web_search", "succeeded", nestedSuccess = false)))
         assertFalse(check(event("web_search", "succeeded", com.jiacimu.lulu.data.EventEvidenceKind.CharacterStatement)))
+    }
+
+    @Test fun actualSoloGameReceiptDoesNotDependOnDisplayName() {
+        val event = com.jiacimu.lulu.data.SharedTimelineEvent("game-solo-fixture", "role", "独自游戏《记忆翻牌》",
+            "游戏馆记录", "得分：20", java.time.Instant.EPOCH, source = "solo-game",
+            evidenceKind = com.jiacimu.lulu.data.EventEvidenceKind.ToolResult)
+        val check = com.jiacimu.lulu.data.DigitalLifeDriveContext::isSoloGameReceipt
+        assertTrue(check(event))
+        assertFalse(check(event.copy(source = "message")))
+        assertFalse(check(event.copy(evidenceKind = com.jiacimu.lulu.data.EventEvidenceKind.CharacterStatement)))
     }
 
     @Test fun explicitExpansionReusesTheSameActorAndOnlyRequestsOneAdditionalGeneration() = runBlocking {
