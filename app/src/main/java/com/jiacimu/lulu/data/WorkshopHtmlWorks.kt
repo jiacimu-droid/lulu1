@@ -22,7 +22,8 @@ internal object WorkshopHtmlWorks {
         "margin","margin-top","margin-bottom","margin-left","margin-right","font-size","font-weight","font-style",
         "font-family","line-height","letter-spacing","text-align","text-decoration","white-space","overflow-wrap",
         "display","flex-direction","align-items","justify-content","gap","width","max-width","min-height","height",
-        "box-shadow","opacity","grid-template-columns","list-style-type")
+        "box-shadow","opacity","grid-template-columns","list-style-type","flex-wrap","align-self",
+        "min-width","max-height","overflow","aspect-ratio","text-shadow","word-break","object-fit")
     private val cssChars = Regex("[a-zA-Z0-9 #.,%()+_/'\\-]+")
     private val functions = Regex("([A-Za-z-]+)\\s*\\(")
     private val safeFunctions = setOf("rgb","rgba","hsl","hsla","linear-gradient","radial-gradient","min","max","clamp","repeat")
@@ -83,12 +84,26 @@ internal object WorkshopHtmlWorks {
         return output.toString()
     }
 
+    /** Plain text is data, not markup; the same sanitiser and persistence path applies. */
+    internal fun artworkBody(args: JSONObject): String {
+        val html = args.optString("html").takeIf(String::isNotBlank)
+        val text = args.optString("text").takeIf(String::isNotBlank)
+        require((html == null) != (text == null)) { "请提供 html 或 text 其中一种作品正文" }
+        if (html != null) return sanitize(html)
+        val body = requireNotNull(text)
+        require(body.length <= MAX_HTML) { "作品正文过长" }
+        val paragraphs = body.replace("\r\n","\n").replace("\r","\n").split("\n\n")
+            .joinToString("") { "<p>" + escape(it).replace("\n","<br/>") + "</p>" }
+        return sanitize("<article><h1>" + escape(args.getString("title").trim()) +
+            "</h1>" + paragraphs + "</article>")
+    }
+
     internal fun document(html: String): String {
         val safe = sanitize(html)
         return """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'"><style>body{margin:0;padding:18px;overflow-wrap:anywhere;font-family:system-ui,sans-serif;color:#292929;background:#fff}*{box-sizing:border-box}table{max-width:100%;border-collapse:collapse}pre{white-space:pre-wrap}</style></head><body>$safe</body></html>"""
     }
 
-    const val guide = "HTML作品（静态离线贺卡、信件、诗集、设计稿）：self_workshop(op=work_create,title,html)；html为合法XHTML片段，例如 <article><h1>标题</h1><p style=\"color:#655080\">正文</p></article>，闭合所有标签，br/hr用自闭合，最多16000字；仅常用文字/布局标签、有限行内CSS，不支持脚本、链接、外部图片、表单或宿主访问。work_list(offset可选)分页列本人作品，work_read(id,offset可选)分页读原稿，按nextOffset继续，work_revise(id,expectedVersion,title,html)修订草稿，work_publish(id,expectedVersion)把当前版本正式赠送至用户可见作品集；work_create 或 work_revise 可显式传 publish=true 同时赠送，返回 chatCard，work_unpublish(id)撤下赠送，work_retire(id)归档；赠送成功后可用原 send_private_message 的 text 原样发送回执 chatCard（独立文字气泡），用户点击可预览，也可在更多→作品集查看，不把保存草稿称为已赠送。"
+    const val guide = "作品集创作与赠送：self_workshop(op=work_create,title,html或text,publish=true)。简单作品现在就可制作并发布，不必另约明天；text为纯文字，自动转成安全排版，html为闭合XHTML片段（如 <article><h1>标题</h1><p>正文</p><details><summary>打开惊喜</summary><p>内容</p></details></article>）；最多16000字，支持静态CSS、可展开内容，不支持脚本、网络、文件或表单。只想私人创作则 publish=false；修订 work_revise(id,expectedVersion,title,html或text,publish)，已有草稿赠送 work_publish(id,expectedVersion)，目录 work_list(offset)，原稿 work_read(id,offset)，撤下 work_unpublish(id)，归档 work_retire(id)。发布成功才进入用户作品集。若还想让用户立即打开，同一轮 steps 紧接 send_private_message(args={workCardFromPrevious:true},requiresPreviousSuccess:true)；执行器只使用前一步真实发布卡片，不猜ID。也可在回执后原样发送 chatCard。较大作品可先保存真实草稿并沿原目标/日程继续；只有实际回执才算已完成。"
 
     private fun rows(root: JSONObject): List<JSONObject> {
         val items = root.optJSONArray(KEY) ?: return emptyList()
@@ -170,7 +185,7 @@ internal object WorkshopHtmlWorks {
             "work_create","work_revise" -> {
                 val title = args.getString("title").trim()
                 require(title.isNotBlank() && title.length <= 80) { "标题须为1至80字" }
-                val html = sanitize(args.getString("html"))
+                val html = artworkBody(args)
                 if (op == "work_create") {
                     require(items.count { !it.optBoolean("retired") } < MAX_WORKS && items.size < 200) { "作品容量已满（最多40个有效作品、200个含归档），无法新增" }
                     require(items.none { !it.optBoolean("retired") && it.optJSONObject("draft")?.let { d ->
@@ -184,7 +199,7 @@ internal object WorkshopHtmlWorks {
         when (op) {
             "work_create","work_revise" -> {
                 val old = target.optJSONObject("draft")
-                val html = sanitize(args.getString("html"))
+                val html = artworkBody(args)
                 val title = args.getString("title").trim()
                 if (old == null || old.optString("html") != html || old.optString("title") != title) {
                     target.put("draft",JSONObject().put("title",title).put("html",html)
