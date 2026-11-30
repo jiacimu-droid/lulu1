@@ -23803,7 +23803,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterCreatedGroupTest.kt",
-        "line": 262
+        "line": 271
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterPerceptionContextTest.kt",
@@ -25019,7 +25019,7 @@
     "outbox": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterCreatedGroupTest.kt",
-        "line": 170
+        "line": 179
       }
     ],
     "CharacterCuriosityEvidenceTest": [
@@ -26582,6 +26582,12 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineExpiryUnfinishedWorkTest.kt",
         "line": 15
+      }
+    ],
+    "OwnerGroupPerceptionTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/OwnerGroupPerceptionTest.kt",
+        "line": 16
       }
     ],
     "PerceptionStimulusLedgerTest": [
@@ -30255,8 +30261,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/GroupChatRoundCoordinator.kt",
-      "lines": 103,
-      "sha256": "b572bc5808ae49f0e14fbbc62c6847a11cc129323eb3d22a87253e5a344ec53d",
+      "lines": 108,
+      "sha256": "5062d5682a691f078cb0e8a02919ebc4ca8cee9377fcce9e248c5a311a50020e",
       "symbols": [
         {
           "name": "schedule",
@@ -52415,8 +52421,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/GroupChatTurnPlannerTest.kt",
-      "lines": 328,
-      "sha256": "8322d9304e089d284b1507c904e744c29affcb2efb5ea79b197cf7f093b2a140",
+      "lines": 332,
+      "sha256": "79dabb7ddaf5a2b2aa5f35da9a844e639a7c8e4388ac9ff085419f8cd4489be5",
       "symbols": [
         {
           "name": "GroupChatTurnPlannerTest",
@@ -54475,8 +54481,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterCreatedGroupTest.kt",
-      "lines": 279,
-      "sha256": "7336c77ee1da02f6a72586c896f90f6fb0a0c054420ca83a19779f2985daca2b",
+      "lines": 288,
+      "sha256": "f73c6e691e7ee8165ebac45ba676d36e359d6829b38d85abb0b47c443072f2bb",
       "symbols": [
         {
           "name": "CharacterCreatedGroupTest",
@@ -54484,11 +54490,11 @@
         },
         {
           "name": "outbox",
-          "line": 170
+          "line": 179
         },
         {
           "name": "event",
-          "line": 262
+          "line": 271
         }
       ]
     },
@@ -56685,6 +56691,17 @@
         {
           "name": "OnlineExpiryUnfinishedWorkTest",
           "line": 15
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/OwnerGroupPerceptionTest.kt",
+      "lines": 59,
+      "sha256": "902a4f2f6a53046d02d453f20ea7ee96e9a61e420c4c76e4f1a5fa9ad96f685b",
+      "symbols": [
+        {
+          "name": "OwnerGroupPerceptionTest",
+          "line": 16
         }
       ]
     },
