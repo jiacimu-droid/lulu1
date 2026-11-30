@@ -2,6 +2,7 @@ package com.jiacimu.lulu.data
 
 import java.time.Duration
 import java.time.Instant
+import org.json.JSONObject
 
 /**
  * Soft, evidence-based life rhythm for autonomous characters.
@@ -111,6 +112,15 @@ internal object DigitalLifeDriveContext {
     private fun gapHours(last: Instant?, birth: Instant, now: Instant): Long =
         Duration.between(last ?: birth, now).toHours().coerceAtLeast(0)
 
+    /** A tool invocation is not a satisfying exploration: require a real successful discovery receipt. */
+    internal fun isExplorationReceipt(event: SharedTimelineEvent): Boolean {
+        if (event.channel != "实际工具执行" || event.source != "tool-router" ||
+            event.evidenceKind != EventEvidenceKind.ToolResult) return false
+        val receipt = runCatching { JSONObject(event.content) }.getOrNull() ?: return false
+        return receipt.optString("status") == "succeeded" &&
+            receipt.optString("tool") in setOf("web_search", "image_search", "read_book", "learn_topic")
+    }
+
     private fun driveInput(
         characterId: String,
         displayName: String,
@@ -132,7 +142,8 @@ internal object DigitalLifeDriveContext {
         }
         val lastRealityWindow = lastOwn { it.channel.startsWith("现实世界窗口") }
         val lastToolUse = events.asReversed().firstOrNull { event ->
-            event.channel == "实际工具执行" || event.channel == "小红书阅读"
+            isExplorationReceipt(event) || (event.channel == "小红书阅读" &&
+                event.evidenceKind in setOf(EventEvidenceKind.Observation, EventEvidenceKind.ToolResult))
         }?.occurredAt
         val explorationCandidates = listOf(
             lastReading to "看书",
@@ -143,7 +154,7 @@ internal object DigitalLifeDriveContext {
         val lastExploration = explorationCandidates.maxByOrNull { it.first!! }?.first
         val explorationLabel = explorationCandidates.maxByOrNull { it.first!! }?.second ?: "探索"
         val lastUserInfo = events.asReversed().firstOrNull { event ->
-            event.speaker != displayName &&
+            event.evidenceKind == EventEvidenceKind.UserStatement && TimelineStatementOwnership.involvesUser(event) &&
                 (event.channel == "私聊" || event.channel.contains("朋友圈"))
         }?.occurredAt
         val recentInteractions = events.count { event ->
@@ -151,7 +162,7 @@ internal object DigitalLifeDriveContext {
                 (event.channel == "私聊" || event.channel.contains("电话"))
         }
         val innerSnapshot = runCatching { CharacterInnerLifeStore.snapshot(characterId) }.getOrNull()
-        val openConcernCount = innerSnapshot?.optJSONArray("openConcerns")?.length() ?: 0
+        val openConcernCount = CharacterOpenConcernRuntime.active(innerSnapshot?.optJSONArray("openConcerns"), now).size
         val waitingFeedbackCount = (0 until (innerSnapshot?.optJSONArray("motives")?.length() ?: 0)).count { i ->
             innerSnapshot?.optJSONArray("motives")?.optJSONObject(i)?.optString("status") == "waiting_feedback"
         }
