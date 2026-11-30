@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T07:45:53.788783+00:00",
-  "commit": "c947e602b21d5b84ad91ef8a4bf9b00bfeeeec3c",
+  "generatedAt": "2026-11-30T08:31:30.253747+00:00",
+  "commit": "2b6286bd9b8838db9bda4344eac75a6091ae6133",
   "branch": "main",
-  "sourceFingerprint": "09c0a1480ef6be7011011bdf7a1b72b1eab7978ed0fecc94b2180e3bf63c5ed3",
+  "sourceFingerprint": "4e72e516eae42ba037673d8771be5a79da1aec7e64cdbf6e4fad1d74275e57f0",
   "summary": {
     "files": 1565,
-    "lines": 339716,
+    "lines": 339731,
     "symbols": 5118
   },
   "symbolIndex": {
@@ -2617,7 +2617,7 @@
     "schedule": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/GroupChatRoundCoordinator.kt",
-        "line": 17
+        "line": 18
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluWidgetDailyRole.kt",
@@ -29927,12 +29927,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/GroupChatRoundCoordinator.kt",
-      "lines": 52,
-      "sha256": "59ca8ce1bb4056de9263fac6ec70f86147ae46342d00b8c86f52bd0fab0a14fb",
+      "lines": 67,
+      "sha256": "e47f5c8e8a5df2d8df4ce8c3032e92c2043a06ad57006e4c0b8fa183c4b53eb7",
       "symbols": [
         {
           "name": "schedule",
-          "line": 17
+          "line": 18
         }
       ]
     },
