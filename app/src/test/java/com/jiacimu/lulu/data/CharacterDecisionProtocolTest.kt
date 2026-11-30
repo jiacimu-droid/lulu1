@@ -277,6 +277,18 @@ class CharacterDecisionProtocolTest {
             thought, basis = basis, delta = repeated, hasFreshEvidence = true))
     }
 
+    @Test fun newAuthoredVoiceOnSameTopicSurvivesFreshInteraction() {
+        val basis = JSONObject().put("focus", "同一话题").put("change", "仍在意")
+        val previous = JSONObject().put("causalTransitions", org.json.JSONArray().put(
+            JSONObject().put("innerThoughtBasis", basis).put("innerThought", "想知道后面如何")))
+        val thought = "还是想等一会，听听她怎么说。"
+        val delta = PrivateStateDeltaEngine.evaluate(previous, null, null, basis, thought, hasFreshUserMessage = true)
+        assertTrue(delta.meaningful)
+        assertEquals(thought, CharacterHeartVoicePolicy.keepOrBlank(thought, basis = basis, delta = delta, hasFreshEvidence = true))
+        val quiet = PrivateStateDeltaEngine.evaluate(previous, null, null, basis, thought)
+        assertFalse(quiet.meaningful)
+    }
+
     @Test fun aGroupIsQuietOnlyWhenSilenceIsExplicitlyChosen() {
         assertTrue(CharacterDecisionProtocol.groupIsExplicitlySilent("""{"action":"silent","reason":"大家都在忙","turns":[]}"""))
         assertFalse(CharacterDecisionProtocol.groupIsExplicitlySilent("""{"turns":[]}"""))

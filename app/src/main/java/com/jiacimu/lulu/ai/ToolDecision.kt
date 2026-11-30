@@ -99,12 +99,12 @@ internal object ToolDecision {
                               val offeredTools: Set<String> = emptySet()) {
         fun motiveContext(selected: Set<String>? = tools, allowed: Set<String> = offeredTools,
             canExpand: Boolean = true): String = buildString {
-            if (motiveScores.isNotEmpty()) {
-                appendLine("【Decision 本轮动机注意线索｜不是本人心声、决定或行动概率】")
-                motiveScores.entries.sortedByDescending { it.value }.forEach { (key, score) ->
-                    appendLine("- ${motiveQuestions.getValue(key).label}：${(score * 100).toInt()}/100（值得思考的分数）")
-                }
-                appendLine("按自己的性格、兴趣、经历、身体、承诺和现场理解；可以产生别的念头、选择不同方法或暂不行动。数值不能制造经历、目标、情绪或授权。")
+            // Scores belong to routing/diagnostics, never to the actor's subjective prompt.
+            val directions = motiveQuestions.keys.filter { (motiveScores[it] ?: 0.0) >= MIN_PROBABILITY }
+            if (directions.isNotEmpty()) {
+                appendLine("【本轮可考虑的心理方向｜只是注意线索，不是本人已产生的欲望】")
+                appendLine(directions.joinToString("、") { motiveQuestions.getValue(it).label })
+                appendLine("这些方向没有优先排名；从人格、关系、最新原话、真实状态和旧经历自行产生具体念头，也可想到未列方向。不必选工具或执行。若产生跨轮仍在意的具体问题，沿本人挂心保存；短暂念头留在当轮。")
             }
             val pending = if (selected == null || !canExpand) "" else additionalIndex.split("；")
                 .filter { entry -> entry.substringBefore("=") in allowed && entry.substringBefore("=") !in selected }
@@ -170,11 +170,11 @@ internal object ToolDecision {
     // Semantic affordances, not fixed personality-to-action weights or a second motive store.
     internal val motiveQuestions = linkedMapOf(
         "body" to MotiveQuestion("吃喝与生活舒适", "按模拟身体的食欲、饮水欲、舒适和实际库存、余额，眼下是否值得考虑生活照料？", setOf("digital_world_action")),
-        "rest" to MotiveQuestion("休息与独处", "按真实在线状态、精力、睡眠压力和当前责任，休息或独处是否值得认真考虑？", setOf("go_offline", "digital_world_action", "plan_personal_activity")),
+        "rest" to MotiveQuestion("休息与独处", "按实际精力、睡眠压力、个人偏好和现场活动判断是否值得考虑休息或独处；系统在线窗口结束或夜间时间本身不代表困倦，也不代表应下线。", setOf("digital_world_action", "plan_personal_activity")),
         "explore" to MotiveQuestion("探索与好奇", "按单调感、已有兴趣、未解问题与最近真实活动，是否值得尝试新体验或进一步了解某事？", setOf("web_search", "image_search", "read_book", "background_phone", "digital_world_action", "learn_topic")),
         "share" to MotiveQuestion("分享与表达", "是否有真实未分享经历、具体感受或观点，结合性格和可见关系，值得考虑表达、分享或私人整理？", setOf("publish_moment", "send_private_message", "send_character_message", "send_group_message", "share_xiaohongshu", "write_phone_memo")),
         "affiliation" to MotiveQuestion("亲近与共同生活", "结合真实关系、近来互动及本人偏好，是否值得考虑主动联系、陪伴或相约？不是把沉默推断成对方有事。", setOf("send_private_message", "start_call", "send_world_invite", "send_character_message", "send_group_message", "send_game_invite")),
-        "care" to MotiveQuestion("关照与责任", "依据真实请求、明确承诺、挂心和到期责任，是否值得考虑关照、跟进、核实或安排下一步？", setOf("verify_commitment", "schedule_commitment_review", "plan_personal_activity", "start_study_watch", "stop_study_watch", "strict_supervision", "create_alarm", "capture_screen", "start_call", "read_self_todo", "read_self_preface")),
+        "care" to MotiveQuestion("关照与责任", "依据最新原话及互动、本人关系与人格、已知近况及未解事情，是否值得关注对方的感受、处境或后续需要？即使此前没有挂心、对方没有明确请求，也应考虑尚未形成的新关切；不要假定对方真实心情。是否联系、核实或安排由本人决定。", setOf("verify_commitment", "schedule_commitment_review", "plan_personal_activity", "start_study_watch", "stop_study_watch", "strict_supervision", "create_alarm", "capture_screen", "start_call", "read_self_todo", "read_self_preface")),
         "play" to MotiveQuestion("玩乐与审美", "按兴趣、精力、近期体验，是否值得考虑游戏、音乐、美感或娱乐？", setOf("play_solo_game", "send_game_invite", "invite_duel_game", "control_music", "sing_song", "play_saved_song", "digital_world_action")),
         "create" to MotiveQuestion("创造", "结合本人具体灵感、兴趣、实际需求和近期创作回执，是否值得考虑创造作品或设计有用工具？不要假设支持未接通的能力。", setOf("self_workshop", "sing_song", "decorate_desktop_widget", "write_desktop_widget_note", "write_phone_memo")),
         "give" to MotiveQuestion("赠予", "结合真实关系、已知喜好、已有赠予愿望、余额库存及之前送达或反馈，是否值得考虑准备礼物或表达心意？不等于应该消费。", setOf("digital_world_action", "sing_song", "self_workshop", "send_private_message", "plan_personal_activity")),
@@ -225,7 +225,7 @@ internal object ToolDecision {
         val selected = focus.filter { it.second >= MIN_PROBABILITY }
             .sortedByDescending { it.second }.take(6).map { it.first }
         // Due motives are scheduling facts, not discretionary attention.
-        val protected = cues.filter { it.attentionPriority >= 100 }
+        val protected = cues.filter { it.attentionPriority >= 100 || it.kind == "挂心" }
         val attention = (protected + selected).mapTo(linkedSetOf()) { "${it.kind}:${it.id}" }
         val materials = materialQuestions.keys.filterTo(linkedSetOf()) {
             scores.getValue("material_$it") >= MIN_PROBABILITY

@@ -35,6 +35,14 @@ class EmbodiedBodyPhysicsTest {
         assertEquals(sip, EmbodiedBodyPhysics.afterFood(sip, "牛奶", 1.0, sip.lastAt.minusSeconds(1)))
     }
 
+    @Test fun standbyDoesNotMakeARestedRoleTiredByClockAlone() {
+        val at = Instant.parse("2026-10-26T12:00:00Z")
+        val before = EmbodiedBodySnapshot(lastAt = at, energy = 90.0, sleepPressure = 8.0, recoveryMode = "offline_sleep")
+        val after = advance(before, at.plusSeconds(10 * 3600))
+        assertTrue(after.energy >= before.energy)
+        assertTrue(after.sleepPressure <= before.sleepPressure)
+    }
+
     @Test fun timePassageChangesDigitalSensationWithoutInventingActivity() {
         val original = EmbodiedBodyPhysics.fresh(start)
         val later = advance(original, start.plusSeconds(8 * 3600))

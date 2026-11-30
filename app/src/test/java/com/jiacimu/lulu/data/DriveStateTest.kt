@@ -55,32 +55,12 @@ class DriveStateTest {
     }
 
     @Test
-    fun nightRestDominatesOtherDrives() {
-        val readings = DriveState.snapshot(
-            DriveInput(
-                socialGapHours = 36,
-                explorationGapHours = 24,
-                userInfoGapHours = 24,
-                shanghaiHour = 2,
-            ),
-        )
-        val rest = readings.first { it.kind == DriveKind.REST }
-        assertEquals(1.0, rest.value, 0.0001)
-        assertEquals(DriveKind.REST, DriveState.strongest(readings)?.kind)
-    }
-
-    @Test
-    fun daytimeRestOnlyReflectsRecentLoad() {
-        val calm = reading(
-            DriveInput(shanghaiHour = 14, recentInteractions = 0),
-            DriveKind.REST,
-        )
-        assertEquals(0.0, calm.value, 0.0001)
-        val busy = reading(
-            DriveInput(shanghaiHour = 14, recentInteractions = 8),
-            DriveKind.REST,
-        )
-        assertEquals(0.6, busy.value, 0.0001)
+    fun restUsesActualBodyInsteadOfClockOrConversationCount() {
+        val rested = DriveInput(shanghaiHour = 2, recentInteractions = 30, energy = 90.0, sleepPressure = 10.0)
+        assertEquals(0.1, reading(rested, DriveKind.REST).value, 0.0001)
+        assertEquals(0.1, reading(rested.copy(shanghaiHour = 14), DriveKind.REST).value, 0.0001)
+        assertEquals(0.85, reading(rested.copy(energy = 15.0), DriveKind.REST).value, 0.0001)
+        assertTrue(DriveState.snapshot(DriveInput(shanghaiHour = 2)).none { it.kind == DriveKind.REST })
     }
 
     @Test
@@ -120,7 +100,8 @@ class DriveStateTest {
         val rendered = DriveState.render(
             DriveState.snapshot(DriveInput(socialGapHours = 72)),
         )
-        assertTrue(rendered.contains("亲近 100"))
-        assertTrue(rendered.contains("仅作参考"))
+        assertTrue(rendered.contains("亲近："))
+        assertTrue(rendered.contains("不是欲望排名"))
+        assertTrue(!rendered.contains("亲近 100"))
     }
 }

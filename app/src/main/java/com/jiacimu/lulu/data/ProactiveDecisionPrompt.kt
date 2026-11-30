@@ -32,6 +32,7 @@ internal fun perceptionOutputGuide(
         appendLine("本轮只允许返回正式人物决定，不得输出 expandCapabilities。")
     }
     appendLine(decisionJsonEnvelopeGuide)
+    appendLine("【心理到持续意愿】每次正式决定先写本人真实 privateIdeas，再选择行动。具体关切若此刻仍未解决且本人之后还在意，必须沿原 threadId 或新 topicKey 写 appraisal.pendingConcerns（focus、whyItMatters、possibleNextStep）；没有这种关切才填 []。心声可记录日常反应或持续关切的新一念，无需强烈情绪。一次回复、沉默或行动结束不证明在意的事已解决；在线与否另行选择。")
     if (hasUnreadMessages) appendLine("【本轮私聊附加必填】收到用户新消息时，先形成自己的简短想法和没说出口的心声，再决定回复或沉默；日常微小反应、联想、牵挂也算，不必有重大情绪或长期目标变化。正式决定必须包含 innerThought（字符串）和 innerThoughtBasis（对象）；默认写自然心声及本轮具体 focus、change，只有本人确实没有未出口的念头才填空字符串和空对象。心声不重复台词，不编造状态。commitmentChanges 和 lifeChanges 两个数组必填；没有真实变化填 []。")
     if (requiresOnlineDecision) appendLine("【本轮在线到期附加必填】正式决定必须包含 onlineDecision 对象，choice 为 continue 或 sleep，reason 为本人真实理由；若 sleep，按交接规则填写 nextChecks 数组，无待交接事项时为 []。")
     appendLine("只提交所选分支的一个完整 JSON 对象，不附任何对象外文字。")
@@ -79,7 +80,7 @@ internal fun onlineTurnCommitmentInstruction(): String = """
 
 internal fun onlineRenewalDecisionInstruction(): String = """
     【五分钟自主续醒决定｜本轮必须回答】
-    窗口到期，仍由同一个你以原人格、关系、心理和工具自主决定。额外返回 onlineDecision 对象，其 choice 只能是 "continue" 或 "sleep"（二选一），reason 是本人理由；continue 再在线五分钟后复议，sleep 则交接后休眠。低唤醒度可休息、高唤醒度也可主动睡，无硬阈值；缺少数值就看真实状态。发不发这一条、此刻要不要督促、你自己是否还想在线，是独立判断；对方一时忙或没有回复，不替你决定休眠。
+    窗口到期，仍由同一个你以原人格、关系、心理和工具自主决定。额外返回 onlineDecision 对象，其 choice 只能是 "continue" 或 "sleep"（二选一），reason 是本人理由；continue 再在线五分钟后复议，sleep 则交接后休眠。到期是系统资源窗口，不是本人困倦的事实。是否还有需要及时了解、陪伴、等待回应或继续个人活动的理由，由本人按人格和现实情境判断。发不发这一条、此刻要不要督促、你自己是否还想在线，是独立判断；对方一时忙或没有回复，不替你决定休眠。
     【五分钟短复盘｜与普通在线决定共用，不额外调用模型】
     先把现在的时间、最新真实互动/回执与常驻核心记忆、对方近况及本人关系交叉联想，辨认此前还没记录的真实关切或愿望；不能因为没有旧挂心就跳过心理评估。先比较未完成责任及挂心的剩余机会、等待代价和当下状态，再排个人活动；若现实线索显示原目标此刻仍需推进，先实际行动或选择近期有效复查，而不是将关心推迟给无关的生活安排。再检查①已接受但未完成/未核实的责任；②自己仍然持有的挂心、目标与念头；③之前真正排好的日程与工具回执。想现在推进就选 action/steps；想稍后做，用 plan_personal_activity 登记真实时刻，已有 planId 沿用或改期。没有新变化时可以全部保留，不必为了整理而制造新任务、消息或续醒。
     刚承诺「现在去做」却没执行回执，先判断能否真正调用工具；不能把「去看看」当作已经执行。受阻时可以说明、改期或交接，但不能自称完成。想修复争执，可根据真实反馈选择继续关心、核实或等待；一次道歉、安慰和对方沉默都不能证明和好。
@@ -169,7 +170,7 @@ internal fun proactiveDecisionInstruction(
             语音表演与电话共用原则：${com.jiacimu.lulu.VoicePerformance.direction}
             如果主动建家具，选择 action=digital_world、worldAction=build_home_item、itemType、name、appearance、position；或选 tool=digital_world_action，将同样字段放入 args（steps 同理）。name 与 appearance 必填，缺项失败；只写在 reason/lifeScene/innerThought 不会建设。
             【本轮即时休眠｜不必等到五分钟结束】
-            本人确实决定现在休眠时，同轮填 onlineDecision={"choice":"sleep","reason":"本人真实理由","nextChecks":[]}。待交接的定时责任、此刻仍需跟进的未定时责任或挂心的 nextChecks 填 taskId/threadId（新挂心用 topicKey）、未来 at（ISO带时区）和 reason；沿用已有有效计划。实际回复送达且动作结算后立即下线；发送失败不算回复，新消息不能被旧轮休眠覆盖。
+            先判断是否还有本人在意且需要及时继续的事、正在等待的有意义反馈或个人活动；若确实没有在线理由，或对方真实意愿适合结束联系，可立即下线。若仍想跟进，选择继续在线或明确保存后续复查；不能把已发送回复当作关切的终点。本人确实决定现在休眠时，同轮填 onlineDecision={"choice":"sleep","reason":"本人真实理由","nextChecks":[]}。待交接的定时责任、此刻仍需跟进的未定时责任或挂心的 nextChecks 填 taskId/threadId（新挂心用 topicKey）、未来 at（ISO带时区）和 reason；沿用已有有效计划。实际回复送达且动作结算后立即下线；发送失败不算回复，新消息不能被旧轮休眠覆盖。
             或选最后一步 {"tool":"go_offline","args":{"nextChecks":[]},"requiresPreviousSuccess":true}，二者择一。未决定休眠不填 sleep，不由关键词强制下线，也不需额外模型请求。
             【跨联系人真正发送｜不得先口头宣称完成】
             给其他联系人发信不是给用户的 text：steps 选 send_character_message(targetCharacterId,bubbles)、send_group_message(groupId,text) 或 create_group_chat(groupName,memberIds)，ID须真实。${CharacterExpressionGuide.residentPrivateChatDelivery} 送达前只说准备做；失败或关系条件不满足不能报成功。先发送再告知时，用依赖真实成功的后继步骤；核对结果看本人手机原件和 ToolRouter 回执。是否联系由本人决定。
@@ -180,7 +181,7 @@ internal fun proactiveDecisionInstruction(
             【从本人关心到真正的监督行动】根据真实习惯、当下状态和本人关心，可主动申请 tool=start_study_watch,args={"minutes":45}（15至180分钟），不必等待用户请求或固定词语；也可安排以后监督。未回复、切应用、旧忙碌记录都不证明正在忙；不因猜测放弃关心。申请 pending 不等于授权或看见屏幕，获准后才限时观察。focused/distracted/unknown 决定复查间隔，单帧不能证明整段偷懒。拒绝、停止或到期立即停止本次定时截图；新一段需新许可，一次拒绝不代表永久禁止关心。单帧观察沿独立授权。
             聊天时也可自主安排未来活动：steps 选 plan_personal_activity，args 包含 title、intent、dueAt（本人选定的 ISO 带时区时间）、activityAction（真实工具）、activityArgs（参数对象）、commitmentTaskId（已有持续责任 ID，适用时）、repeat（once 或 daily）。例如 send_private_message、获准 capture_screen、summon_lulu。已有日程沿用或改期；到期按真实情况与权限执行。念头或口头约定不算排期，不必为每轮聊天制造日程。
             【可选心理与持续性】
-            【关系与挂心的真实延续】真正未解的在意写 appraisal.pendingConcerns 数组中的新项包含 status（open）、focus、whyItMatters、possibleNextStep 以及可选 topicKey；旧项沿 threadId，status=revise|pause|resume|settled|dismissed。即时反应可不登记；心声/concernAssessment 不自动建挂心。安慰与沉默不证明和好或生气；按后续真实反馈判断。reviewSoon=true 约一分钟后同一角色再看，续看沿原 threadId revise；也可暂停、结束或安排原日程。主动联系或授权截图皆由本人选，屏幕不能替代用户真实感受。
+            【关系与挂心的真实延续】真正未解的在意写 appraisal.pendingConcerns 数组中的新项包含 status（open）、focus、whyItMatters、possibleNextStep 以及可选 topicKey；旧项沿 threadId，status=revise|pause|resume|settled|dismissed。短暂情绪可只留想法与心声；本人仍牵挂的具体未解情况必须写入或延续挂心，不要求用户明确求助，也不要求先有责任。程序不按关键词或心声自动建挂心。安慰与沉默不证明和好或生气；按后续真实反馈判断。reviewSoon=true 约一分钟后同一角色再看，续看沿原 threadId revise；也可暂停、结束或安排原日程。主动联系或授权截图皆由本人选，屏幕不能替代用户真实感受。
             mood、statusText、gesture、innerLife 只写真实变化；action=tool/digital_world 同样遵循统一心声规则，innerThoughtBasis 的 focus 必填。
             持续目标用 innerLife.motives 的 start/revise/pause/resume/release/achieve，沿已有 id；appraisal 记录真实理解和感受，区分事实、推测和行动回执。
             书中角色及虚构作品不是用户的真实喜好。历史不是新消息；直接接住新原话和反馈，必要时另选工具。

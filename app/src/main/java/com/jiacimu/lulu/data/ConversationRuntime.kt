@@ -225,7 +225,11 @@ internal object PrivateStateDeltaEngine {
             normalize(basisChange) != normalize(previousBasis?.optString("change").orEmpty())
 
         val previousAppraisal = latestTransition?.optJSONObject("appraisal")
-        val appraisalChanged = appraisal != null && (
+        val previousVoice = latestTransition?.optString("innerThought").orEmpty()
+        val newAuthoredVoice = (hasFreshUserMessage || hasFreshDirectObservation) &&
+            previousVoice.isNotBlank() && thought.isNotBlank() &&
+            !CharacterHeartVoicePolicy.sameMeaning(previousVoice, thought) && CharacterHeartVoicePolicy.hasCausalBasis(basis)
+        val appraisalChanged = newAuthoredVoice || (appraisal != null && (
             listOf("meaning", "responseAim", "uncertainty", "interactionMove", "tension")
                 .any { key ->
                     val next = appraisal.optString(key).trim()
@@ -234,7 +238,7 @@ internal object PrivateStateDeltaEngine {
                     alternativeInterpretations(appraisal) != alternativeInterpretations(previousAppraisal)) ||
                     (privateIdeaSignature(appraisal).isNotBlank() &&
                     privateIdeaSignature(appraisal) != privateIdeaSignature(previousAppraisal))
-            )
+            ))
 
         val interactions = previous.optJSONObject("interactions")
         val interactionStates = interactions?.let { root ->
@@ -248,7 +252,7 @@ internal object PrivateStateDeltaEngine {
         val privateResidue = thought.isNotBlank() && (
             basis?.optString("unsaidWhy").orEmpty().isNotBlank() ||
                 basis?.optString("conflict").orEmpty().isNotBlank() ||
-                emotionChanged || motiveChanged || conflictChanged ||
+                emotionChanged || motiveChanged || conflictChanged || newAuthoredVoice ||
                 // A new user utterance or a verified direct interaction may change a private interpretation
                 // without a new emotion, motive, tool, or verbose appraisal.
                 // Require a model-authored change in focus OR in the meaning
@@ -290,7 +294,7 @@ internal object PrivateStateDeltaEngine {
     /** Short simultaneous wishes are psychological changes, not actions. */
     private fun privateIdeaSignature(appraisal: JSONObject?): String {
         val ideas = appraisal?.optJSONArray("privateIdeas") ?: return ""
-        return (0 until ideas.length()).map { normalize(ideas.optString(it)) }
+        return (0 until ideas.length()).map { normalize(CharacterMomentSnapshot.privateIdeaText(ideas.opt(it))) }
             .filter(String::isNotBlank).distinct().sorted().joinToString("|")
     }
 

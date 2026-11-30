@@ -69,6 +69,9 @@ val recentInteractions: Int = 0,
 /** Current hour in Shanghai time, 0..23. */
 val shanghaiHour: Int = 12,
 val authoredDrives: List<DriveReading> = emptyList(),
+/** Actual simulated bodily inputs; absent is unknown, not a clock-based desire. */
+val energy: Double? = null,
+val sleepPressure: Double? = null,
 )
 
 internal data class DriveReading(
@@ -90,17 +93,9 @@ private fun gapValue(gapHours: Long, saturationHours: Long): Double =
 private fun countValue(count: Int, saturationCount: Int): Double =
 (count.toDouble() / saturationCount.toDouble()).coerceIn(0.0, 1.0)
 
-private fun restValue(input: DriveInput): Double {
-// Night dominates rest, per the design default: late night is rest
-// time even when other drives are high. Daytime rest only reflects
-// recent interaction load, and never above 0.6 on its own.
-return when (input.shanghaiHour) {
-23, 0, 1, 2, 3, 4, 5, 6 -> 1.0
-22 -> 0.8
-7 -> 0.7
-else -> min(0.6, input.recentInteractions.toDouble() / 8.0)
-}
-}
+private fun restValue(input: DriveInput): Double =
+listOfNotNull(input.sleepPressure?.let { it / 100.0 },
+    input.energy?.let { (100.0 - it) / 100.0 }).maxOrNull()?.coerceIn(0.0, 1.0) ?: 0.0
 
 fun snapshot(input: DriveInput): List<DriveReading> = listOfNotNull(
 DriveReading(
@@ -136,7 +131,8 @@ DriveKind.GROWTH,
 countValue(input.learningGoals + input.openQuestions, 6),
 "当前学习目标${input.learningGoals}项、待解问题${input.openQuestions}项；仅表示已有记录的求知线索，不代表没有其他兴趣",
 ),
-DriveReading(DriveKind.REST, restValue(input), "上海时间${input.shanghaiHour}点"),
+if (input.energy == null && input.sleepPressure == null) null else
+DriveReading(DriveKind.REST, restValue(input), "身体模拟：精力=${input.energy?.toInt() ?: "未知"}；睡眠压力=${input.sleepPressure?.toInt() ?: "未知"}；时间与在线状态不等于困倦"),
 DriveReading(
 DriveKind.AUTONOMY,
 countValue(input.personalGoals, 6),
@@ -150,17 +146,8 @@ readings.maxByOrNull { it.value}
 /** Short rendering for the prompt. Readings only; no instruction to act. */
 fun render(readings: List<DriveReading>): String {
 if (readings.isEmpty()) return ""
-val lines = readings.joinToString("\n") { reading ->
-val percent = (reading.value * 100).toInt()
-val mark = if (reading.value >= STRONG_THRESHOLD) "强" else "平"
-"- ${reading.kind.label} $percent（$mark；${reading.basis}）"
+return readings.joinToString("\n", prefix = "【生活依据｜由本人理解，不是欲望排名】\n") { reading ->
+    "- ${reading.kind.label}：${reading.basis}"
 }
-val top = strongest(readings)
-val topLine = if (top!= null && top.value >= STRONG_THRESHOLD) {
-"\n- 当前最高参考读数是${top.kind.label}，仅作参考；做什么、说不说，仍由你自己决定，沉默也合法。"
-} else {
-"\n- 目前没有驱动越过参考线；这只是一份读数，不等于要行动。"
-}
-return "\n$lines$topLine"
 }
 }

@@ -124,7 +124,7 @@ internal object CharacterUnfinishedActionContext {
     }
 
     fun focused(cues: List<Cue>, attention: Set<String>?): List<Cue> =
-        if (attention == null) cues else cues.filter { "${it.kind}:${it.id}" in attention || it.attentionPriority >= 100 }
+        if (attention == null) cues else cues.filter { "${it.kind}:${it.id}" in attention || it.attentionPriority >= 100 || it.kind == "挂心" }
 
     fun render(cues: List<Cue>, routed: Boolean = false): String = if (cues.isEmpty()) "" else buildString {
         appendLine("【本人已有的未竟事 → 本轮可选行动】")

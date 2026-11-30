@@ -206,6 +206,8 @@ internal object DigitalLifeDriveContext {
             userInfoKnown = lastUserInfo != null,
             gameKnown = lastGame != null,
             recentInteractions = recentInteractions,
+            energy = EmbodiedBodyRuntime.sensorySnapshot(characterId, now)?.energy,
+            sleepPressure = EmbodiedBodyRuntime.sensorySnapshot(characterId, now)?.sleepPressure,
             shanghaiHour = now.atZone(java.time.ZoneId.of("Asia/Shanghai")).hour,
         )
     }
