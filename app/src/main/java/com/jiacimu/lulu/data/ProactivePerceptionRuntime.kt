@@ -1003,6 +1003,15 @@ object ProactivePerceptionRuntime {
             it.groupChat?.members?.any { member -> member.characterId == characterId } == true
         }
         val onlineUnread = CompanionOnlineStore.unreadChatSnapshot(characterId)
+        val groupSourceWatermarks = availableGroups.mapNotNull { room ->
+            val ids = MigratedDomainStores.chat.messages(room.id).value.filter {
+                it.id in onlineUnread.messageIds && it.sender == LuluChatMessage.Sender.User
+            }.mapTo(mutableSetOf()) { it.id }
+            if (ids.isEmpty()) null else com.jiacimu.lulu.captureReplySourceWatermark(room.id, characterId, ids)
+        }
+        fun groupSourcesCurrent(): Boolean = groupSourceWatermarks.all {
+            com.jiacimu.lulu.isReplySourceWatermarkCurrent(it)
+        }
         // A separate digital phone, not access to the owner's physical device.
         // Shared with resident wake: read-only post/request truth, no extra AI.
         CharacterPhoneInbox.initialize(appContext)
@@ -1589,6 +1598,7 @@ object ProactivePerceptionRuntime {
         // A manual reply or another worker may have delivered an answer while
         // this model was thinking. Never send a second reply to evidence that
         // is no longer unread; genuinely newer messages get their own batch.
+        if (!groupSourcesCurrent()) return null
         if (onlineUnread.messageIds.isNotEmpty() &&
             !CompanionOnlineStore.hasOriginalUnreadEvidence(
                 onlineUnread, CompanionOnlineStore.unreadChatSnapshot(characterId))) {
@@ -1812,6 +1822,7 @@ object ProactivePerceptionRuntime {
         } else null
         // A manual reply/another worker may finish during the extra model call.
         // Never duplicate a delivered answer or consume an already-seen batch.
+        if (!groupSourcesCurrent()) return null
         if (onlineUnread.messageIds.isNotEmpty() &&
             !CompanionOnlineStore.hasOriginalUnreadEvidence(
                 onlineUnread, CompanionOnlineStore.unreadChatSnapshot(characterId))) {
@@ -2199,6 +2210,7 @@ object ProactivePerceptionRuntime {
         // Never deliver an obsolete batch just because its first model call was valid.
         currentCoroutineContext().ensureActive()
         if (batchSuperseded()) return deferSupersededDecision()
+        if (!groupSourcesCurrent()) return null
         if (onlineUnread.messageIds.isNotEmpty() &&
             !CompanionOnlineStore.hasOriginalUnreadEvidence(
                 onlineUnread, CompanionOnlineStore.unreadChatSnapshot(characterId))) {
