@@ -226,9 +226,14 @@ internal object PrivateStateDeltaEngine {
 
         val previousAppraisal = latestTransition?.optJSONObject("appraisal")
         val previousVoice = latestTransition?.optString("innerThought").orEmpty()
+        // A valid fresh interaction already supplies the causal event. A model
+        // may author a new private thought without duplicating it as basis JSON.
+        // Keep the strict structured path for repeated and background clock ticks.
         val newAuthoredVoice = (hasFreshUserMessage || hasFreshDirectObservation) &&
-            previousVoice.isNotBlank() && thought.isNotBlank() &&
-            !CharacterHeartVoicePolicy.sameMeaning(previousVoice, thought) && CharacterHeartVoicePolicy.hasCausalBasis(basis)
+            thought.isNotBlank() &&
+            !CharacterHeartVoicePolicy.sameMeaning(previousVoice, thought) &&
+            (if (CharacterHeartVoicePolicy.hasCausalBasis(basis)) previousVoice.isNotBlank()
+             else true)
         val appraisalChanged = newAuthoredVoice || (appraisal != null && (
             listOf("meaning", "responseAim", "uncertainty", "interactionMove", "tension")
                 .any { key ->
