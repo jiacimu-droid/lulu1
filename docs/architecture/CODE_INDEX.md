@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`16a1d431715bfed1e0a82053fa9969f3a2b1c198`
+- 基准提交：`40af58c88a12a16cea35e81003a5984d7b6fdd47`
 - 分支：`main`
 - 已索引文件：1566
-- 已索引代码/文本行：340675
-- 已发现符号：5143
+- 已索引代码/文本行：340687
+- 已发现符号：5144
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -1107,7 +1107,7 @@
 | `app/src/test/java/com/jiacimu/lulu/ai/ActorSceneWirePolicyTest.kt` | 74 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ai/CharacterChatModelSelectionTest.kt` | 191 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ai/CharacterClockAuthorityTest.kt` | 30 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt` | 195 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt` | 207 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/ai/GeminiUsageRequestPolicyTest.kt` | 37 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ai/GoogleApiChannelTest.kt` | 72 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ai/GoogleKeyRotationTest.kt` | 83 | 1 |

@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T10:17:40.099176+00:00",
-  "commit": "16a1d431715bfed1e0a82053fa9969f3a2b1c198",
+  "generatedAt": "2026-11-30T10:18:09.674854+00:00",
+  "commit": "40af58c88a12a16cea35e81003a5984d7b6fdd47",
   "branch": "main",
-  "sourceFingerprint": "f33e81456310b7d8b4001419f241ac237dd7a4c533a389a8a19a0a9ac826bc74",
+  "sourceFingerprint": "0b9689e6f1dd21b68d62b2ce44c6cfac1d3845ccad361497901735e5ff6b58f7",
   "summary": {
     "files": 1566,
-    "lines": 340675,
-    "symbols": 5143
+    "lines": 340687,
+    "symbols": 5144
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -23746,6 +23746,10 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/Live2DDialoguePlanTest.kt",
         "line": 142
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
+        "line": 186
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/AutonomousActionTraceTest.kt",
@@ -53479,12 +53483,16 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-      "lines": 195,
-      "sha256": "cc040d52870307ef54bf2f378ec5cad4c74be4a3497d46684b88d3e68ca775b8",
+      "lines": 207,
+      "sha256": "fe27d71caf8e38c908b92957a343b0b3062f6fb818e1d5c421bd65571f5e6b28",
       "symbols": [
         {
           "name": "GeminiToolDecisionTest",
           "line": 19
+        },
+        {
+          "name": "event",
+          "line": 186
         }
       ]
     },
