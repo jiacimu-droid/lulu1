@@ -9837,7 +9837,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/RoleDayScheduleStoreTest.kt",
-        "line": 402
+        "line": 430
       }
     ],
     "axis": [
@@ -27407,7 +27407,7 @@
     "savedPlan": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/RoleDayScheduleStoreTest.kt",
-        "line": 540
+        "line": 568
       }
     ],
     "RoleDeviceGrantsTest": [
@@ -38572,8 +38572,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ConversationRuntime.kt",
-      "lines": 365,
-      "sha256": "9e140d7ec519ae5776d8512ccb3354f5f8885429fc8967564e35e1850587816a",
+      "lines": 369,
+      "sha256": "b91b505d8257dd2d39c3d41013631bf79bcad9852a9f56f1cd60587a906021ee",
       "symbols": [
         {
           "name": "fromWire",
@@ -43517,7 +43517,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/SpontaneousInnerVoiceGuide.kt",
       "lines": 15,
-      "sha256": "ca669fefd3aca073ca3746d37fcf3824af2e94a910e4254daac961e5d54a7523",
+      "sha256": "630d652f261f37439fe0e0f930530d4815fcc0294d4a88dbfdb209ea315759ba",
       "symbols": []
     },
     {
@@ -55615,7 +55615,7 @@
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterUnfinishedActionContextTest.kt",
       "lines": 685,
-      "sha256": "78a54b795ec48240a8e8eb6ea3c4bfa88902ed6ceff9790a2bb0c7a735783c6d",
+      "sha256": "33203205d9a002d4e8a122fea9a0a3f32d6c42c70089615f2b837799c3498b3f",
       "symbols": [
         {
           "name": "CharacterUnfinishedActionContextTest",
@@ -57147,8 +57147,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/PhoneInnerVoicePerceptionTest.kt",
-      "lines": 104,
-      "sha256": "8e789f5297f3ba15fc8d6e9ee78a058ed612f17dd2645c53156b9acea5071237",
+      "lines": 121,
+      "sha256": "c19b70cb2e068219cbb70810df4f7e52bce5a36d265171ff8b4208a826a9d3e8",
       "symbols": [
         {
           "name": "PhoneInnerVoicePerceptionTest",
@@ -57915,8 +57915,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/RoleDayScheduleStoreTest.kt",
-      "lines": 619,
-      "sha256": "8a20c60ad501faf35aa5159607c5e4c1cf55edbcc05415854e72b3dec70cb1bb",
+      "lines": 647,
+      "sha256": "78d91ad8a200dffb11e89d5537975172fea8351e3bbb624b508b626653d21bfd",
       "symbols": [
         {
           "name": "RoleDayScheduleStoreTest",
@@ -57924,11 +57924,11 @@
         },
         {
           "name": "completed",
-          "line": 402
+          "line": 430
         },
         {
           "name": "savedPlan",
-          "line": 540
+          "line": 568
         }
       ]
     },
