@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T17:59:35.686803+00:00",
-  "commit": "35b5081ff3bff19958329716a64ad62fab8f4e66",
+  "generatedAt": "2026-11-30T18:16:51.749323+00:00",
+  "commit": "8018651d5a24c8f997e220bc217ee26182798864",
   "branch": "main",
-  "sourceFingerprint": "b371b8b0b3cc3b6cc5a09da917dbbe26596a182cda73f219d084266a7c896cc2",
+  "sourceFingerprint": "853370540673d52a312ad4f4e84ea6a65af70b69d80ecef3bf3bd655cd32b4ec",
   "summary": {
     "files": 1573,
     "lines": 344262,
@@ -54834,7 +54834,7 @@
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterInnerLifeStoreTest.kt",
       "lines": 1118,
-      "sha256": "07e378bc6a7704d1377d38feff6b3bfc246c63343c2bf251aeece05abd2a4000",
+      "sha256": "853d90c43d06059e5af5e95470562071a831201808dc2247a6414d2374733a00",
       "symbols": [
         {
           "name": "CharacterInnerLifeStoreTest",
