@@ -900,6 +900,8 @@ object CharacterInnerLifeStore {
                             // throwing away an otherwise explicit plan change.
                             if (aim.isNotBlank() != why.isNotBlank()) continue
                             if (aim.isNotBlank()) {
+                                if (aim != item.optString("aim") || why != item.optString("why"))
+                                    CharacterMotiveDrive.clear(item)
                                 item.put("aim", aim).put("why", why)
                             }
                             val priority = change.opt("priority") as? Number
@@ -915,8 +917,6 @@ object CharacterInnerLifeStore {
                         } else {
                             if (op != "revise") item.put("status", if (op == "pause") "paused" else "active")
                             if (op == "revise") {
-                                if (change.optString("aim").isNotBlank() && !change.has("driveKind") && !change.has("driveStrength"))
-                                    CharacterMotiveDrive.clear(item)
                                 CharacterMotiveDrive.apply(item, change, evidenceId, observedRevision, now)
                             }
                             CharacterMotiveProgress.applyPlan(item, change, evidenceId, now)

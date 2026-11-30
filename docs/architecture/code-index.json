@@ -7696,6 +7696,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluSharedWebLinks.kt",
         "line": 34
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMotiveContinuityTest.kt",
+        "line": 117
       }
     ],
     "asUserMessages": [
@@ -25368,16 +25372,22 @@
         "line": 19
       }
     ],
+    "reading": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMotiveContinuityTest.kt",
+        "line": 84
+      }
+    ],
     "assertComplete": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMotiveContinuityTest.kt",
-        "line": 193
+        "line": 251
       }
     ],
     "motive": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMotiveContinuityTest.kt",
-        "line": 353
+        "line": 411
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterThoughtActionHandoffTest.kt",
@@ -55078,20 +55088,28 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMotiveContinuityTest.kt",
-      "lines": 387,
-      "sha256": "706be6b1e26971f595476bbc6419bb341ba590de2d4f3320682d2ba3970b8128",
+      "lines": 445,
+      "sha256": "14fc7c0569dacfb73895c0c6f76c186194988938fdaa3f29daadc1b428020c52",
       "symbols": [
         {
           "name": "CharacterMotiveContinuityTest",
           "line": 19
         },
         {
+          "name": "reading",
+          "line": 84
+        },
+        {
+          "name": "project",
+          "line": 117
+        },
+        {
           "name": "assertComplete",
-          "line": 193
+          "line": 251
         },
         {
           "name": "motive",
-          "line": 353
+          "line": 411
         }
       ]
     },
