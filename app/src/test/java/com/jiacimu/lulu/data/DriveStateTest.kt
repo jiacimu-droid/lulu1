@@ -104,6 +104,17 @@ class DriveStateTest {
     }
 
     @Test
+    fun missingRecentEvidenceDoesNotInventLastContactOrExploration() {
+        val input = DriveInput(socialGapHours = 96, explorationGapHours = 96,
+            userInfoGapHours = 96, gameGapHours = 96, directContactKnown = false,
+            explorationKnown = false, userInfoKnown = false, gameKnown = false)
+        assertTrue(reading(input, DriveKind.AFFILIATION).basis.contains("未见"))
+        assertTrue(reading(input, DriveKind.CURIOSITY).basis.contains("未见"))
+        assertTrue(reading(input, DriveKind.USER_CURIOSITY).basis.contains("未知"))
+        assertTrue(reading(input, DriveKind.PLAY).basis.contains("不代表从未玩过"))
+    }
+
+    @Test
     fun strongThresholdIsConservative() {
         assertEquals(0.75, DriveState.STRONG_THRESHOLD, 0.0001)
         val rendered = DriveState.render(
