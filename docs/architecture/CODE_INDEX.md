@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`ba0ed3d33a956a4e1d768ea7b923477e64265c15`
+- 基准提交：`5c220f3fc3f3310b1d34a60b56df05965c31dd7a`
 - 分支：`main`
 - 已索引文件：1573
-- 已索引代码/文本行：342842
+- 已索引代码/文本行：342918
 - 已发现符号：5170
 
 | 文件 | 行数 | 符号数 |
@@ -52,7 +52,7 @@
 | `app/src/main/java/com/jiacimu/lulu/CharacterMemoryFeatureScreen.kt` | 11 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/CharacterMomentHistoryCard.kt` | 129 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/CharacterMusicSensingSettings.kt` | 84 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/CharacterRememberedThingsScreen.kt` | 619 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/CharacterRememberedThingsScreen.kt` | 695 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/CharacterSectionTabs.kt` | 33 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/CharacterSettingsScreenV2.kt` | 649 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/CharacterWirelessDebuggingSettings.kt` | 142 | 0 |

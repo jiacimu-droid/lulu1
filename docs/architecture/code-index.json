@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T15:26:04.265899+00:00",
-  "commit": "ba0ed3d33a956a4e1d768ea7b923477e64265c15",
+  "generatedAt": "2026-11-30T15:31:57.609741+00:00",
+  "commit": "5c220f3fc3f3310b1d34a60b56df05965c31dd7a",
   "branch": "main",
-  "sourceFingerprint": "adb482ace903c7ba1d269598cc86cb0fb7893fe09e08cb6de9fb3cb8e7ca13ec",
+  "sourceFingerprint": "558c72b48c5812d33b17e4a7646af3020b2b6ee30463033ee5dee38f5492690d",
   "summary": {
     "files": 1573,
-    "lines": 342842,
+    "lines": 342918,
     "symbols": 5170
   },
   "symbolIndex": {
@@ -1013,7 +1013,7 @@
     "MemoryFeatureScreen": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CharacterRememberedThingsScreen.kt",
-        "line": 52
+        "line": 85
       }
     ],
     "CharacterSettingsScreenV2": [
@@ -29201,12 +29201,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CharacterRememberedThingsScreen.kt",
-      "lines": 619,
-      "sha256": "d0a88dca6d097948af8465474fe0a92f3c12c6c520967832098ba83953dfe007",
+      "lines": 695,
+      "sha256": "47aa24c449eb4f40fa6b528d21742def232c35b279a92cbb39909da63f219654",
       "symbols": [
         {
           "name": "MemoryFeatureScreen",
-          "line": 52
+          "line": 85
         }
       ]
     },
