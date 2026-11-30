@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T08:37:50.526089+00:00",
-  "commit": "5d496bc418576c7ee4e4cedafe425268288378a6",
+  "generatedAt": "2026-11-30T08:39:57.389352+00:00",
+  "commit": "53e19a4d279f41aa492a976dd307b3e9ba3bbe61",
   "branch": "main",
-  "sourceFingerprint": "ff3a10416dc61f22ee3723c903edb124693cb40f5b40600a33502b05ad5c6ff3",
+  "sourceFingerprint": "6772bea952f59997777f3f0f773246d23eca14dce6b62619e2d9b00cef4104e6",
   "summary": {
     "files": 1565,
-    "lines": 339952,
-    "symbols": 5128
+    "lines": 339970,
+    "symbols": 5129
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -5779,7 +5779,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 1073
+        "line": 1079
       }
     ],
     "importManifest": [
@@ -11437,13 +11437,13 @@
     "hasUnreadPrivateOwnerMessage": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 745
+        "line": 751
       }
     ],
     "markSeen": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 756
+        "line": 762
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/UnifiedReplyAndActionPolicy.kt",
@@ -11453,49 +11453,49 @@
     "resetCharacter": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 770
+        "line": 776
       }
     ],
     "schedulePersistedConcernReview": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 800
+        "line": 806
       }
     ],
     "claimOnlineExpiry": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 817
+        "line": 823
       }
     ],
     "finishOnlineExpiryReview": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 853
+        "line": 859
       }
     ],
     "extendByOwnChoice": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 886
+        "line": 892
       }
     ],
     "uncovered": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 1074
+        "line": 1080
       }
     ],
     "proposalIssue": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 1138
+        "line": 1144
       }
     ],
     "ensure": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 1152
+        "line": 1158
       }
     ],
     "repeatsConfirmedAction": [
@@ -15298,34 +15298,40 @@
         "line": 964
       }
     ],
+    "groupSourcesCurrent": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
+        "line": 1012
+      }
+    ],
     "affordances": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1126
+        "line": 1135
       }
     ],
     "addBackground": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1184
+        "line": 1193
       }
     ],
     "ownerTurnSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3199
+        "line": 3211
       }
     ],
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3395
+        "line": 3407
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4199
+        "line": 4211
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -37778,8 +37784,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-      "lines": 1268,
-      "sha256": "d2ea3bc91de760f6cd6bb81329fc0b32d5066e5b2fbf0d8db3c81f0cbc43efcb",
+      "lines": 1274,
+      "sha256": "1f0ac557486901ee19b846a108fd4c3c0621e14e98658cd971407298a536c4e0",
       "symbols": [
         {
           "name": "CompanionOnlineReason",
@@ -37835,47 +37841,47 @@
         },
         {
           "name": "hasUnreadPrivateOwnerMessage",
-          "line": 745
+          "line": 751
         },
         {
           "name": "markSeen",
-          "line": 756
+          "line": 762
         },
         {
           "name": "resetCharacter",
-          "line": 770
+          "line": 776
         },
         {
           "name": "schedulePersistedConcernReview",
-          "line": 800
+          "line": 806
         },
         {
           "name": "claimOnlineExpiry",
-          "line": 817
+          "line": 823
         },
         {
           "name": "finishOnlineExpiryReview",
-          "line": 853
+          "line": 859
         },
         {
           "name": "extendByOwnChoice",
-          "line": 886
+          "line": 892
         },
         {
           "name": "Result",
-          "line": 1073
+          "line": 1079
         },
         {
           "name": "uncovered",
-          "line": 1074
+          "line": 1080
         },
         {
           "name": "proposalIssue",
-          "line": 1138
+          "line": 1144
         },
         {
           "name": "ensure",
-          "line": 1152
+          "line": 1158
         }
       ]
     },
@@ -39189,7 +39195,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/GroupSocialOpportunity.kt",
       "lines": 54,
-      "sha256": "dbba0f590790271232ffca1d35a8cdfae6d5539bb125a6d04a30aca621a25c95",
+      "sha256": "161a38764e6b431529853db686a29c8af958196534a1d309c04d9088105e80f3",
       "symbols": [
         {
           "name": "recipients",
@@ -41773,8 +41779,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 4266,
-      "sha256": "4b01b400ed9c123be7d4808ae1f883592ca90d71b984500792b55c54de064f3b",
+      "lines": 4278,
+      "sha256": "610dae5a32f1dc774f717233c44ecb5e04a7eff73cba018377cb6df310c78809",
       "symbols": [
         {
           "name": "ProactivePerceptionRuntime",
@@ -41805,24 +41811,28 @@
           "line": 964
         },
         {
+          "name": "groupSourcesCurrent",
+          "line": 1012
+        },
+        {
           "name": "affordances",
-          "line": 1126
+          "line": 1135
         },
         {
           "name": "addBackground",
-          "line": 1184
+          "line": 1193
         },
         {
           "name": "ownerTurnSuperseded",
-          "line": 3199
+          "line": 3211
         },
         {
           "name": "awaitsReadReply",
-          "line": 3395
+          "line": 3407
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 4199
+          "line": 4211
         }
       ]
     },
