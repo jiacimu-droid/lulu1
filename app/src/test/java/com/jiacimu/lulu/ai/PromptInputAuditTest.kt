@@ -167,6 +167,31 @@ class PromptInputAuditTest {
         assertEquals(audit.textCharacters.toLong(), groups.sumOf { it.chars })
     }
 
+    @Test fun recentTimelineBreakdownUsesOnlyFixedNamesAndCountsAllCharacters() {
+        val label = "近期原始时间线（新原话优先）"
+        val timeline = listOf(
+            "时间线说明",
+            "【完整交流｜2条原始记录】",
+            "私密原话\n【用户自定义隐私标题】\n不能记录",
+            "【同一经历｜3条原始记录；各项仍按证据类型判断】",
+            "真实执行回执",
+            "【原始事实】",
+            "一项原始事实",
+            "【私聊原话已随对话发送；以下仅为原文索引】",
+            "eventId=private-id",
+        ).joinToString("\n")
+        val audit = PromptInputAudit.inspect(listOf(label to timeline), timeline, "",
+            emptyList(), emptyList())
+        assertTrue(audit.coverageMatches)
+        assertEquals(5, audit.breakdown.size)
+        assertFalse(audit.breakdown.any { it.label.contains("private-id") || it.label.contains("隐私标题") })
+        val parent = com.jiacimu.lulu.data.TokenConsolePresentation.groups(audit.breakdown).single()
+        val children = com.jiacimu.lulu.data.TokenConsolePresentation.memorySubgroups(parent)
+        assertEquals(setOf("近期完整交流", "近期完整经历与执行记录", "近期独立原始事实",
+            "已发送原话的索引", "时间线说明"), children.map { it.title }.toSet())
+        assertEquals(timeline.length.toLong(), children.sumOf { it.chars })
+    }
+
     @Test fun actualDialogueStillHasItsOwnUserMessageLabel() {
         val audit = PromptInputAudit.inspect(
             systemSections = emptyList(), system = "", user = "主人真正输入的消息",
