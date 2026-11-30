@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T09:56:04.400041+00:00",
-  "commit": "18cb7fc8fdaa6f544fe103c305899f8bbb315b2f",
+  "generatedAt": "2026-11-30T10:16:06.335845+00:00",
+  "commit": "4634d30e79ba59acd04c3e8ec3fcb3fd599555cb",
   "branch": "main",
-  "sourceFingerprint": "cffb79a51b4c45d2896374f35394e441c02f749de002c7b8242e1abf4d2318a8",
+  "sourceFingerprint": "a53c2c4f4db1e1f4f9946300886501459a903fdad33617364f2d9b489ff436bd",
   "summary": {
     "files": 1566,
-    "lines": 340516,
-    "symbols": 5142
+    "lines": 340628,
+    "symbols": 5143
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -2385,7 +2385,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 44
+        "line": 47
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/AndroidEnvironmentPerception.kt",
@@ -4247,7 +4247,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 47
+        "line": 50
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/AndroidEnvironmentPerception.kt",
@@ -8051,19 +8051,25 @@
     "availableConfigurations": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 51
+        "line": 54
       }
     ],
     "configurationId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 59
+        "line": 62
       }
     ],
     "setConfigurationId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 62
+        "line": 65
+      }
+    ],
+    "motiveContext": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
+        "line": 99
       }
     ],
     "VisionModelService": [
@@ -15349,31 +15355,31 @@
     "affordances": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1148
+        "line": 1149
       }
     ],
     "addBackground": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1206
+        "line": 1208
       }
     ],
     "ownerTurnSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3224
+        "line": 3227
       }
     ],
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3420
+        "line": 3423
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4224
+        "line": 4227
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -21519,7 +21525,7 @@
     "staleReplyExpression": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluDeviceToolBridge.kt",
-        "line": 1569
+        "line": 1570
       }
     ],
     "LaunchableApp": [
@@ -34580,28 +34586,32 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-      "lines": 327,
-      "sha256": "67c36cf497f02587c729350a07ed013c8752af69b623b0da6c92bcc9f8d8bd68",
+      "lines": 399,
+      "sha256": "237678bb5abc53a5380e017f1bf6ee26331372e3b8a6c04238fa454cf1a6769d",
       "symbols": [
         {
           "name": "enabled",
-          "line": 44
-        },
-        {
-          "name": "setEnabled",
           "line": 47
         },
         {
+          "name": "setEnabled",
+          "line": 50
+        },
+        {
           "name": "availableConfigurations",
-          "line": 51
+          "line": 54
         },
         {
           "name": "configurationId",
-          "line": 59
+          "line": 62
         },
         {
           "name": "setConfigurationId",
-          "line": 62
+          "line": 65
+        },
+        {
+          "name": "motiveContext",
+          "line": 99
         }
       ]
     },
@@ -41871,8 +41881,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 4291,
-      "sha256": "ad76d20ccf33a09f8991ec4927ee4ae7ab7d68daf0aca44a80b8ccc181f9dbc5",
+      "lines": 4294,
+      "sha256": "8e16eba12ab9b947046b6a8a63580b63dbb03b00abe291648722f2bcbb7ed797",
       "symbols": [
         {
           "name": "ProactivePerceptionRuntime",
@@ -41908,23 +41918,23 @@
         },
         {
           "name": "affordances",
-          "line": 1148
+          "line": 1149
         },
         {
           "name": "addBackground",
-          "line": 1206
+          "line": 1208
         },
         {
           "name": "ownerTurnSuperseded",
-          "line": 3224
+          "line": 3227
         },
         {
           "name": "awaitsReadReply",
-          "line": 3420
+          "line": 3423
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 4224
+          "line": 4227
         }
       ]
     },
@@ -49274,8 +49284,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluDeviceToolBridge.kt",
-      "lines": 2412,
-      "sha256": "fdfc0195ae8e5c375e806563e6ac1a51598f39d1ebf82de333132559b0ee6f8d",
+      "lines": 2413,
+      "sha256": "9611b091c44207b00d999996695966d32a7be9c325f8cef90a3eea7d30a2c3bc",
       "symbols": [
         {
           "name": "LuluDeviceToolBridge",
@@ -49323,7 +49333,7 @@
         },
         {
           "name": "staleReplyExpression",
-          "line": 1569
+          "line": 1570
         }
       ]
     },
@@ -53469,8 +53479,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-      "lines": 159,
-      "sha256": "1dc40e267a817f2aafb265cef376c1b1d11a92847ecb43216f92a153d13d8704",
+      "lines": 195,
+      "sha256": "cc040d52870307ef54bf2f378ec5cad4c74be4a3497d46684b88d3e68ca775b8",
       "symbols": [
         {
           "name": "GeminiToolDecisionTest",
