@@ -204,4 +204,26 @@ class VoicePerformanceTest {
         legacy.getJSONArray("turns").getJSONObject(0).getJSONArray("segments").getJSONObject(0).remove("speechText")
         assertEquals("", legacy.toMeeting()!!.turns.single().segments.single().speechText)
     }
+
+    @Test fun affectDeliveryHintProjectsLiveEmotionIntoVoiceWithoutFabricatingWhenEmpty() {
+        val context = RuntimeEnvironment.getApplication()
+        com.jiacimu.lulu.data.CharacterInnerLifeStore.initialize(context)
+        val role = "voice-affect-sync-role"
+        com.jiacimu.lulu.data.CharacterInnerLifeStore.clear(role)
+        val now = Instant.parse("2026-11-30T14:00:00Z")
+        assertEquals("", VoicePerformance.affectDeliveryHint(role, now))
+        com.jiacimu.lulu.data.CharacterInnerLifeStore.observe(
+            role, "voice-ev-1", "很雀跃",
+            org.json.JSONObject().put("emotion", org.json.JSONObject()
+                .put("feeling", "雀跃").put("cause", "收到好消息").put("strength", 3)
+                .put("valence", 0.8).put("arousal", 0.7).put("restraint", "忍着没笑出声")),
+            setOf("user"), now.minusSeconds(120),
+        )
+        val hint = VoicePerformance.affectDeliveryHint(role, now)
+        assertTrue(hint.contains("【声音与当下心境一致】"))
+        assertTrue(hint.contains("雀跃"))
+        assertTrue(hint.contains("忍着没笑出声"))
+        assertTrue(hint.contains("不朗读情绪名称"))
+        com.jiacimu.lulu.data.CharacterInnerLifeStore.clear(role)
+    }
 }

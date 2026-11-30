@@ -381,7 +381,7 @@ object LuluDeviceToolBridge {
         } else ""
         val voicePerformanceRule = if (sceneContext.contains("电话"))
             com.jiacimu.lulu.VoicePerformance.phoneInstruction(appContext,
-                sleepMode = bedtimePromptActive) else ""
+                sleepMode = bedtimePromptActive, characterId = characterId) else ""
         val characterHangupRule = if (sceneContext.contains("电话") && onCharacterHangup != null) """
             【角色可以真的主动挂断】
             只有当前角色发自内心想结束这通电话时，才在 action=reply 的 JSON 中额外返回 "endCall":true。

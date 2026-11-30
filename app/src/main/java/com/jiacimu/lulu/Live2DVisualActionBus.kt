@@ -507,6 +507,27 @@ internal object Live2DVisualActionBus {
     }
 
     /**
+     * Gentle resting mood micro-pose derived read-only from the character's live
+     * emotion or 72h mood baseline. Never overrides an active motion or invents
+     * feelings; still goes through the exact rig-channel verification in publish().
+     */
+    @Synchronized
+    fun publishAmbientMoodBaseline(context: Context, characterId: String, callId: String): Boolean {
+        if (callId.isBlank() || visibleStages[characterId] != callId) return false
+        val now = java.time.Instant.now()
+        val mind = runCatching { com.jiacimu.lulu.data.CharacterInnerLifeStore.snapshot(characterId) }
+            .getOrNull() ?: return false
+        val influence = com.jiacimu.lulu.data.CharacterInnerLifeStore.emotionInfluence(mind.optJSONObject("emotion"), now)
+        val baseline = runCatching {
+            com.jiacimu.lulu.data.CharacterInnerLifeStore.moodBaseline(characterId, mind, now)
+        }.getOrNull()
+        val valence = influence?.valence ?: baseline?.valence
+        val arousal = influence?.arousal ?: baseline?.arousal
+        val pose = Live2DConversationPerformance.ambientMoodPose(valence, arousal) ?: return false
+        return publish(context, characterId, callId, pose)
+    }
+
+    /**
      * A video reply whose motion selection failed still owns a NEW audible
      * speech lease. Retire the former turn's score so its version fence cannot
      * reject every later real TTS start as "stale". This marker carries NO

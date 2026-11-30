@@ -224,4 +224,12 @@ class QqMessageGroupingTest {
         assertTrue(sameQqMessageGroup(bubble(null, 0), bubble(null, 40)))
         assertFalse(sameQqMessageGroup(bubble(null, 0), bubble(null, 150)))
     }
+
+    @Test fun affectPacingMultiplierRespondsToArousalAndRestraintWithoutBreakingNeutral() {
+        assertEquals(1.0, affectPacingMultiplier(null, false), 0.0001)
+        assertEquals(1.0, affectPacingMultiplier(0.1, false), 0.0001)
+        assertTrue("High arousal should pace slightly faster", affectPacingMultiplier(0.8, false) < 0.9)
+        assertTrue("Low arousal should pace slightly slower", affectPacingMultiplier(-0.7, false) > 1.1)
+        assertTrue("Restraint should add a reflective beat", affectPacingMultiplier(0.8, true) > 1.1)
+    }
 }
