@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T08:42:14.585004+00:00",
-  "commit": "bb0fbaeefa5430b04fb02f969a952b21798977b3",
+  "generatedAt": "2026-11-30T08:42:54.853457+00:00",
+  "commit": "831de3abedbc053ee848f86f4cf983da554bf919",
   "branch": "main",
-  "sourceFingerprint": "a36c646cd10b44f58b309da40d39fd21efadc3bb4f072ec999cc1091a6e68968",
+  "sourceFingerprint": "b74ca14df1dea60f9627be28b584ca221946ce328ffdbd0ade13516aea5c1dd2",
   "summary": {
     "files": 1566,
-    "lines": 340056,
+    "lines": 340028,
     "symbols": 5130
   },
   "symbolIndex": {
@@ -15567,7 +15567,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 2294
+        "line": 2266
       }
     ],
     "repliedByDecisionId": [
@@ -25685,19 +25685,19 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 1937
+        "line": 1930
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 2024
+        "line": 2005
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 2108
+        "line": 2086
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 2272
+        "line": 2245
       }
     ],
     "bubbles": [
@@ -25775,7 +25775,7 @@
     "reply": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 1941
+        "line": 1934
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/SemanticMemoryLongTurnRegressionTest.kt",
@@ -55144,8 +55144,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-      "lines": 2518,
-      "sha256": "2064607efd281dbd5b2529e35f3debe1cad5cac1cd1ca59dbbdf72600ca673af",
+      "lines": 2490,
+      "sha256": "e2f250e91bdfd76f9f2df8215ba12b712d015a86204ebcbdf74fbe0cec19ff8b",
       "symbols": [
         {
           "name": "ConversationExpressionGatewayTest",
@@ -55285,27 +55285,27 @@
         },
         {
           "name": "response",
-          "line": 1937
+          "line": 1930
         },
         {
           "name": "reply",
-          "line": 1941
+          "line": 1934
         },
         {
           "name": "response",
-          "line": 2024
+          "line": 2005
         },
         {
           "name": "response",
-          "line": 2108
+          "line": 2086
         },
         {
           "name": "response",
-          "line": 2272
+          "line": 2245
         },
         {
           "name": "receipts",
-          "line": 2294
+          "line": 2266
         }
       ]
     },
