@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jiacimu.lulu.data.CharacterLifeStore
 import com.jiacimu.lulu.data.CharacterLearningLedger
+import com.jiacimu.lulu.data.SharedExperienceTimeline
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -24,6 +25,8 @@ import org.json.JSONObject
 @Composable
 internal fun RoleWorkshopReview(roleId: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val states by CharacterLifeStore.states.collectAsState()
+    val learningRevision by CharacterLearningLedger.revisions.collectAsState()
+    val timelineRevision by SharedExperienceTimeline.revisions.collectAsState()
     var report by remember(roleId) { mutableStateOf<JSONObject?>(null) }
     var catalogue by remember(roleId) { mutableStateOf<JSONObject?>(null) }
     var insights by remember(roleId) { mutableStateOf<Map<String,String>>(emptyMap()) }
@@ -33,7 +36,7 @@ internal fun RoleWorkshopReview(roleId: String, onBack: () -> Unit, modifier: Mo
     var refresh by remember(roleId) { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     BackHandler(onBack = onBack)
-    LaunchedEffect(roleId, states[roleId], refresh) {
+    LaunchedEffect(roleId, states[roleId], learningRevision, timelineRevision, refresh) {
         busy = true
         val result = withContext(Dispatchers.IO) { runCatching {
             val list = CharacterLifeStore.executeWorkshop(roleId, JSONObject().put("op","list"))
@@ -42,7 +45,9 @@ internal fun RoleWorkshopReview(roleId: String, onBack: () -> Unit, modifier: Mo
             val text = (0 until (rules?.length() ?: 0)).mapNotNull { index ->
                 val rule = rules?.optJSONObject(index) ?: return@mapNotNull null
                 val id = rule.optString("learningEvidenceId")
-                val value = if (id.isNotBlank()) CharacterLearningLedger.circuitInsight(roleId,id)
+                val value = if (id.isNotBlank()) CharacterLearningLedger.circuitReview(roleId, id)?.let {
+                    if (it.withheldReason.isBlank()) it.insight else "已暂停提醒 · ${it.withheldReason}\n${it.insight}"
+                }
                     else rule.optString("advice").takeIf(String::isNotBlank)
                 value?.let { rule.optString("id") to it }
             }.toMap()
@@ -78,6 +83,7 @@ internal fun RoleWorkshopReview(roleId: String, onBack: () -> Unit, modifier: Mo
                         "stale_memory_cue" -> "召回来源已变更"
                         "stale_rule" -> "经验条件已失效"
                         "stale_learning_reference" -> "成长认识已失效"
+                        "learning_feedback_needs_review" -> "经验受到反馈或反证"
                         "legacy_rule_needs_review" -> "旧规则需复核"
                         "stale_link" -> "联想来源已变更"
                         else -> "待复核"

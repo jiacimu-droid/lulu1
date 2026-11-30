@@ -458,6 +458,77 @@ class CharacterExperienceLearningTest {
         assertFalse(CharacterLearningLedger.context(role, "午睡醒来").contains("用户真实反馈ID="))
     }
 
+    @Test fun adverseFeedbackChangesBothDecisionPromptsAndSuspendsWorkshopAdvice() {
+        tool("music")
+        val impression = "醒后可以顺着音乐慢慢清醒"
+        assertTrue(CharacterLearningLedger.recordExperience(role, experience().put("methodImpression", impression)))
+        val offered = setOf("control_music")
+        fun candidates() = CharacterLearningLedger.decisionMethodCues(role, offered)
+        assertTrue(candidates().contains(impression))
+        assertTrue(candidates().contains("效果未知"))
+        val applied = tool("applied-music", seconds = 25)
+        assertTrue(CharacterLearningLedger.recordApplication(role, apply("music"), applied.id,
+            "control_music", true, "开始播放"))
+        user("praise", "这里放轻音乐确实有帮助", 30)
+        user("objection", "但今天我在写题，放歌真的打扰我了", 35)
+        val feedback = JSONObject().put("sourceEvidenceId", "music").put("actionEvidenceId", applied.id)
+        assertTrue(CharacterLearningLedger.recordFeedback(role,
+            feedback.put("quote", "确实有帮助").put("evaluation", "helped"), "praise"))
+        assertTrue(candidates().contains("曾获明确认可"))
+        assertTrue(CharacterLearningLedger.recordFeedback(role,
+            feedback.put("quote", "真的打扰我了").put("evaluation", "unhelpful"), "objection"))
+        assertTrue(candidates().contains("不适合"))
+        assertFalse(candidates().contains(impression))
+        assertTrue(CharacterLearningLedger.selectedMethodContext(role, offered).contains("不适合"))
+        assertFalse(CharacterLearningLedger.selectedMethodContext(role, offered, setOf("objection")).contains("不适合"))
+        assertNull(CharacterLearningLedger.circuitInsight(role, "music"))
+        assertTrue(CharacterLearningLedger.growthTrace(role, sourceEvidenceId = "music").any {
+            it.evidenceId == "objection" && it.detail.contains("角色理解为不适合")
+        })
+        user("objection", "这条反馈已改写", 35)
+        assertTrue(candidates().contains("曾获明确认可"))
+        assertEquals(impression, CharacterLearningLedger.circuitInsight(role, "music"))
+    }
+
+    @Test fun aFailedApplicationIsVisibleWithoutCountingAsSuccessfulPractice() {
+        tool("music")
+        assertTrue(CharacterLearningLedger.recordExperience(role,
+            experience().put("methodImpression", "曾试着用音乐帮助醒来")))
+        val failed = tool("failed-reuse", "failed", false, seconds = 25)
+        assertFalse(CharacterLearningLedger.recordApplication(role, apply("music"),
+            failed.id, "capture_screen", false, "失败"))
+        assertTrue(CharacterLearningLedger.recordApplication(role, apply("music"),
+            failed.id, "control_music", false, "播放器没有响应"))
+        assertFalse(CharacterLearningLedger.recordApplication(role, apply("music"),
+            failed.id, "control_music", false, "重复投影"))
+        val recalled = CharacterLearningLedger.context(role, "醒后音乐")
+        assertTrue(recalled.contains("执行失败，效果未知"))
+        assertFalse(recalled.contains("已尝试实际应用，效果未知"))
+        assertTrue(CharacterLearningLedger.growthTrace(role, sourceEvidenceId = "music").any {
+            it.evidenceId == failed.id && it.label == "尝试运用时执行失败"
+        })
+    }
+
+    @Test fun counterEvidenceSupportsRevisionAndKeepsItsReasonInTheExistingHistory() {
+        tool("music")
+        assertTrue(CharacterLearningLedger.recordExperience(role, experience()))
+        tool("new-try", seconds = 30)
+        user("counter", "上次是周末，工作日播放会打断我写题", 40)
+        val revised = experience("new-try").put("revisesEvidenceId", "music")
+            .put("understanding", "先确认是否已进入专注状态，再考虑音乐")
+            .put("revisionReason", "旧认识把周末的需求推广到了工作日")
+        assertFalse(CharacterLearningLedger.recordExperience(role,
+            revised.put("counterIds", JSONArray(listOf("nonexistent")))))
+        assertTrue(CharacterLearningLedger.recordExperience(role,
+            revised.put("counterIds", JSONArray(listOf("counter")))))
+        val history = CharacterLearningLedger.growthTrace(role, sourceEvidenceId = "new-try")
+        assertTrue(history.any { it.evidenceId == "music" })
+        assertTrue(history.any { it.label == "修订已有认识" && it.detail.contains("周末的需求") })
+        assertTrue(CharacterLearningLedger.listInsights(role).single().sourceIds.contains("counter"))
+        SharedExperienceTimeline.deleteEvent("counter")
+        assertEquals(listOf("music"), CharacterLearningLedger.listInsights(role).map { it.sourceEvidenceId })
+    }
+
     @Test fun eachOrderedToolKeepsItsOwnApplicationAndReplayDoesNotDoubleCount() = runBlocking {
         tool("music")
         CharacterLearningLedger.recordExperience(role, experience())

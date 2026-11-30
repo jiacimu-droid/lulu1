@@ -314,6 +314,13 @@ object SharedExperienceTimeline {
         else query(characterId, null, after = from, until = untilExclusive.minusMillis(1))
             .sortedBy(SharedTimelineEvent::occurredAt)
 
+    /** Descending, bounded receipts for experience conditions. The extra row detects truncation. */
+    internal fun recentExperienceReceiptEvents(characterId: String, from: Instant, through: Instant,
+        limit: Int): List<SharedTimelineEvent> =
+        if (characterId.isBlank() || from.isAfter(through) || limit <= 0) emptyList()
+        else query(characterId, limit, after = from, until = through,
+            sources = CharacterExperienceLearning.receiptSources)
+
     /** A recall receipt changes evidence visibility, not the raw ledger. Read
      * each relevant room once from the existing immutable chat snapshot. */
     internal fun withoutRecalledGroupSpeech(events: List<SharedTimelineEvent>): List<SharedTimelineEvent> {

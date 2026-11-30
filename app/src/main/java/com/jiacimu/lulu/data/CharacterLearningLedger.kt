@@ -47,25 +47,67 @@ internal object CharacterLearningLedger {
         return valid.filterNot { it.optString("sourceEvidenceId") in replaced }
     }
 
-    /** Small read-only cue for the optional intuition pass, not a second habit store.
-     * Only this role's still-valid, unchallenged, personally appraised methods are sent. */
+    private data class ApplicationReview(val attempt: JSONObject, val feedback: List<JSONObject>)
+
+    private fun liveStatements(characterId: String, entries: JSONArray?, excluded: Set<String>): List<JSONObject> =
+        (0 until (entries?.length() ?: 0)).mapNotNull { index ->
+            val item = entries?.optJSONObject(index) ?: return@mapNotNull null
+            val id = item.optString("evidenceId")
+            if (id in excluded) return@mapNotNull null
+            item.takeIf { source(characterId, id)?.let { event ->
+                event.evidenceKind == EventEvidenceKind.UserStatement &&
+                    event.revision == item.optLong("revision", -1L)
+            } == true }
+        }
+
+    private fun openChallenges(characterId: String, row: JSONObject, excluded: Set<String> = emptySet()) =
+        liveStatements(characterId, row.optJSONArray("challenges"), excluded)
+
+    private fun applicationReviews(characterId: String, row: JSONObject, excluded: Set<String>): List<ApplicationReview> {
+        val applications = row.optJSONArray("applications") ?: return emptyList()
+        return (0 until applications.length()).mapNotNull(applications::optJSONObject)
+            .filter { validApplication(characterId, it, excluded) }
+            .map { ApplicationReview(it, liveStatements(characterId, it.optJSONArray("feedback"), excluded)) }
+    }
+
+    private fun adverseFeedback(reviews: List<ApplicationReview>): Boolean =
+        reviews.any { review -> review.feedback.any { it.optString("evaluation") in setOf("unhelpful", "mixed") } }
+
+    private fun methodOutcome(row: JSONObject, reviews: List<ApplicationReview>, challenged: Boolean): String = when {
+        challenged -> "有待核对的反证"
+        adverseFeedback(reviews) -> "有不适合或混合反馈，复用前重新判断情境"
+        reviews.lastOrNull()?.attempt?.optString("executionStatus") == "failed" ||
+            (reviews.isEmpty() && row.optString("executionStatus") == "failed") -> "执行失败，效果未知"
+        reviews.any { it.feedback.any { feedback -> feedback.optString("evaluation") == "helped" } } ->
+            "曾获明确认可，仍需核对当下情境"
+        else -> "效果未知"
+    }
+
+    private fun available(row: JSONObject, excluded: Set<String>): Boolean =
+        row.optString("sourceEvidenceId") !in excluded &&
+            row.optJSONObject("evidenceRevisions")?.keys()?.asSequence()?.none(excluded::contains) != false
+
+    /** A bounded projection of the original ledger for Decision's existing batch. */
     @Synchronized fun decisionMethodCues(characterId: String, offered: Set<String>): String =
         activeRecords(characterId).asReversed().asSequence().filter {
-            it.optString("tool") in offered && it.optString("methodImpression").isNotBlank() &&
-                (it.optJSONArray("challenges")?.length() ?: 0) == 0
+            it.optString("tool") in offered && it.optString("methodImpression").isNotBlank()
         }.distinctBy { CharacterExperienceLearning.methodKey(it.optString("tool"), it.optString("operation")) }
             .take(4).joinToString("\n") { item ->
-                "${item.optString("tool")} ${item.optString("operation").take(60)}：" +
-                    "${item.optString("methodImpression").take(120)}；适用=${item.optString("methodWhen", item.optString("applicableWhen")).take(80)}；" +
-                    "不适用=${item.optString("methodAvoid", item.optString("avoidWhen")).take(80)}"
+                val reviews = applicationReviews(characterId, item, emptySet())
+                val challenged = openChallenges(characterId, item).isNotEmpty()
+                val outcome = methodOutcome(item, reviews, challenged)
+                val method = "${item.optString("tool")} ${item.optString("operation").take(60)}"
+                if (challenged || adverseFeedback(reviews)) "$method：$outcome"
+                else "$method：$outcome；${item.optString("methodImpression").take(100)}；" +
+                    "适用=${item.optString("methodWhen", item.optString("applicableWhen")).take(65)}；" +
+                    "不适用=${item.optString("methodAvoid", item.optString("avoidWhen")).take(65)}"
             }
 
     @Synchronized fun selectedMethodContext(characterId: String, offered: Set<String>,
         excluded: Set<String> = emptySet()): String {
         val rows = activeRecords(characterId).asReversed().filter {
-            it.optString("tool") in offered && it.optString("sourceEvidenceId") !in excluded &&
-                it.optString("methodImpression").isNotBlank() &&
-                it.optJSONObject("evidenceRevisions")?.keys()?.asSequence()?.none(excluded::contains) != false
+            it.optString("tool") in offered && available(it, excluded) &&
+                it.optString("methodImpression").isNotBlank()
         }.groupBy { it.optString("tool") }
         if (rows.isEmpty()) return ""
         return buildString {
@@ -73,7 +115,9 @@ internal object CharacterLearningLedger {
             rows.forEach { (tool, methods) ->
                 methods.distinctBy { CharacterExperienceLearning.methodKey(tool, it.optString("operation")) }
                     .take(2).forEach { item ->
-                        appendLine("- $tool ${item.optString("operation").take(80)}；经验ID=${item.optString("sourceEvidenceId")}；本人认识=${item.optString("methodImpression").take(300)}；适用=${item.optString("methodWhen", item.optString("applicableWhen")).take(160)}；不适用=${item.optString("methodAvoid", item.optString("avoidWhen")).take(160)}；尚有反证=${(item.optJSONArray("challenges")?.length() ?: 0) > 0}")
+                        val reviews = applicationReviews(characterId, item, excluded)
+                        val outcome = methodOutcome(item, reviews, openChallenges(characterId, item, excluded).isNotEmpty())
+                        appendLine("- $tool ${item.optString("operation").take(80)}；经验ID=${item.optString("sourceEvidenceId")}；效果=$outcome；本人认识=${item.optString("methodImpression").take(300)}；适用=${item.optString("methodWhen", item.optString("applicableWhen")).take(160)}；不适用=${item.optString("methodAvoid", item.optString("avoidWhen")).take(160)}")
                     }
             }
         }.trim()
@@ -165,9 +209,9 @@ internal object CharacterLearningLedger {
     }
 
     private fun source(characterId: String, id: String): SharedTimelineEvent? =
-        if (id.isBlank()) null else SharedExperienceTimeline.eventsByIds(
+        if (id.isBlank()) null else SharedExperienceTimeline.withoutRecalledGroupSpeech(SharedExperienceTimeline.eventsByIds(
             characterId, listOf(id, "$id:group:$characterId"),
-        ).firstOrNull()
+        )).firstOrNull()
 
     private fun materialSource(role: String, event: SharedTimelineEvent): Boolean {
         if (event.source in setOf("xiaohongshu-webview", "xiaohongshu-mcp") &&
@@ -264,15 +308,23 @@ internal object CharacterLearningLedger {
             valid(characterId, previous, all, visited + id)
     }
 
-    /** The circuit indexes this authoritative insight instead of maintaining a
-     * separate copy of its text. Revised or challenged insights cannot trigger. */
-    @Synchronized internal fun circuitInsight(role: String, id: String): String? {
+    internal data class CircuitReview(val insight: String, val withheldReason: String)
+
+    /** The circuit indexes this authoritative insight. A live counterexample pauses its projection. */
+    @Synchronized internal fun circuitReview(role: String, id: String): CircuitReview? {
         val row = activeRecords(role).firstOrNull {
-            it.optString("sourceEvidenceId") == id && (it.optJSONArray("challenges")?.length() ?: 0) == 0
+            it.optString("sourceEvidenceId") == id
         } ?: return null
-        return row.optString("methodImpression").ifBlank { row.optString("understanding") }
-            .trim().take(300).takeIf(String::isNotBlank)
+        val text = row.optString("methodImpression").ifBlank { row.optString("understanding") }
+            .trim().take(300).takeIf(String::isNotBlank) ?: return null
+        val challenged = openChallenges(role, row).isNotEmpty()
+        val reviews = applicationReviews(role, row, emptySet())
+        val reason = if (challenged || adverseFeedback(reviews)) methodOutcome(row, reviews, challenged) else ""
+        return CircuitReview(text, reason)
     }
+
+    internal fun circuitInsight(role: String, id: String): String? =
+        circuitReview(role, id)?.takeIf { it.withheldReason.isEmpty() }?.insight
 
     /** Retain the topic identity when a new witnessed attempt explicitly revises
      * an older circuit's experience, rather than create competing advice. */
@@ -322,17 +374,36 @@ internal object CharacterLearningLedger {
         val next = CharacterExperienceLearning.prepare(characterId, proposal, now) ?: return false
         val items = records(characterId)
         val id = next.getString("sourceEvidenceId")
+        val old = items.firstOrNull { it.optString("sourceEvidenceId") == id }
+        if (old != null && old.optString("kind") != "experience") return false
+        val oldValid = old != null && valid(characterId, old, items)
+        if (old != null && oldValid && next.optString("revisesEvidenceId").isBlank() &&
+            old.optString("revisesEvidenceId").isNotBlank()) {
+            next.put("revisesEvidenceId", old.optString("revisesEvidenceId"))
+                .put("revisionReason", old.optString("revisionReason"))
+            val counters = old.optJSONArray("counterIds") ?: JSONArray()
+            next.put("counterIds", counters)
+            for (i in 0 until counters.length()) {
+                val counterId = counters.getString(i)
+                next.getJSONObject("evidenceRevisions").put(counterId,
+                    old.getJSONObject("evidenceRevisions").getLong(counterId))
+            }
+        }
         val previousId = next.optString("revisesEvidenceId")
         if (previousId.isNotBlank()) {
-            val previous = items.firstOrNull { it.optString("sourceEvidenceId") == previousId &&
+            if (items.none { it.optString("sourceEvidenceId") == previousId &&
                 it.optString("kind") == "experience" && it.optString("topic") == next.optString("topic") &&
-                valid(characterId, it, items) } ?: return false
-            if (!source(characterId, previousId)!!.occurredAt.isBefore(source(characterId, id)!!.occurredAt)) return false
+                valid(characterId, it, items) }) return false
+            val previousAt = source(characterId, previousId)?.occurredAt ?: return false
+            val nextAt = source(characterId, id)?.occurredAt ?: return false
+            if (!previousAt.isBefore(nextAt)) return false
+            val counters = next.optJSONArray("counterIds") ?: JSONArray()
+            if ((0 until counters.length()).any { index ->
+                    source(characterId, counters.optString(index))?.occurredAt?.isAfter(previousAt) != true
+                }) return false
         }
-        val old = items.firstOrNull { it.optString("sourceEvidenceId") == id }
         if (old != null) {
-            if (old.optString("kind") != "experience") return false
-            if (valid(characterId, old, items) && old.optString("feedbackEvidenceId").isNotBlank() &&
+            if (oldValid && old.optString("feedbackEvidenceId").isNotBlank() &&
                 next.optString("feedbackEvidenceId").isBlank()) {
                 next.put("feedbackEvidenceId", old.optString("feedbackEvidenceId"))
                     .put("feedbackQuote", old.optString("feedbackQuote"))
@@ -346,8 +417,10 @@ internal object CharacterLearningLedger {
                 }
             }
             if (listOf("methodImpression", "topic", "understanding", "applicableWhen", "avoidWhen", "uncertainty",
-                    "feedbackEvidenceId", "feedbackQuote", "revisesEvidenceId").all {
-                    old.optString(it) == next.optString(it) } && valid(characterId, old, items)) return false
+                    "feedbackEvidenceId", "feedbackQuote", "revisesEvidenceId", "revisionReason").all {
+                    old.optString(it) == next.optString(it) } &&
+                (old.optJSONArray("counterIds") ?: JSONArray()).toString() == next.getJSONArray("counterIds").toString() &&
+                oldValid) return false
             // Reinterpreting the same attempt does not invent another application.
             next.put("applications", old.optJSONArray("applications") ?: JSONArray())
                 .put("challenges", old.optJSONArray("challenges") ?: JSONArray())
@@ -367,7 +440,10 @@ internal object CharacterLearningLedger {
             val users = userEvidenceIds.mapNotNull { source(characterId, it) }
                 .filter { it.evidenceKind == EventEvidenceKind.UserStatement }
             val claimedFeedback = experience?.optString("feedbackEvidenceId").orEmpty()
-            if (claimedFeedback.isBlank() || users.any { it.id == claimedFeedback })
+            val counters = experience?.optJSONArray("counterIds")
+            val userIds = users.mapTo(hashSetOf()) { it.id }
+            if ((claimedFeedback.isBlank() || claimedFeedback in userIds) &&
+                (0 until (counters?.length() ?: 0)).all { counters?.optString(it).orEmpty() in userIds })
                 recordExperience(characterId, experience)
             users.forEach { user ->
                 recordFeedback(characterId, feedback, user.id)
@@ -434,6 +510,7 @@ internal object CharacterLearningLedger {
             .put("question", proposal.optString("question").trim().take(220))
             .put("applicableWhen", proposal.optString("applicableWhen").trim().take(180))
             .put("revisesEvidenceId", previousId)
+            .put("revisionReason", if (previousId.isEmpty()) "" else proposal.optString("revisionReason").trim().take(220))
             .put("at", now.toString()).put("applications", JSONArray())
             .put("challenges", JSONArray()))
         save(characterId, items)
@@ -461,39 +538,68 @@ internal object CharacterLearningLedger {
         return true
     }
 
-    /** A REAL successful action is an attempt to apply an idea, not proof it helped. */
+    /** A verified application attempt can fail during execution. Its effect remains unknown. */
     @Synchronized fun recordApplication(
         characterId: String, proposal: JSONObject?, actionEvidenceId: String,
         action: String, success: Boolean, receipt: String,
     ): Boolean {
-        if (!success || proposal == null || prefs == null || actionEvidenceId.isBlank()) return false
-        val actual = CharacterActionEvidence.resolve(characterId, actionEvidenceId)
-            ?.takeIf { CharacterActionEvidence.supports(it, action) } ?: return false
+        if (proposal == null || prefs == null || actionEvidenceId.isBlank()) return false
+        val actual = source(characterId, actionEvidenceId) ?: return false
+        val actualReceipt = CharacterExperienceLearning.receipt(actual)
+        fun supports(label: String) = if (success) CharacterActionEvidence.supports(actual, label)
+            else actualReceipt?.status == "failed" && actualReceipt.tool == label
+        if (!supports(action)) return false
         val intendedAction = proposal.optString("action").trim()
-        if (intendedAction.isNotBlank() && !CharacterActionEvidence.supports(actual, intendedAction)) return false
+        if (intendedAction.isNotBlank() && !supports(intendedAction)) return false
         val learnedFrom = proposal.optString("sourceEvidenceId").trim()
         val how = proposal.optString("howApplied").trim().take(180)
-        if (learnedFrom == actionEvidenceId || how.length < 5) return false
+        if (learnedFrom == actual.id || how.length < 5) return false
         val items = records(characterId)
         val learned = items.find { it.optString("sourceEvidenceId") == learnedFrom && valid(characterId, it, items) }
             ?: return false
         if (actual.occurredAt.isBefore(source(characterId, learnedFrom)!!.occurredAt)) return false
         val uses = learned.optJSONArray("applications") ?: JSONArray()
-        if ((0 until uses.length()).any { uses.optJSONObject(it)?.optString("evidenceId") == actionEvidenceId })
+        if ((0 until uses.length()).any { uses.optJSONObject(it)?.optString("evidenceId") == actual.id })
             return false
-        uses.put(JSONObject().put("evidenceId", actionEvidenceId).put("revision", actual.revision)
+        val dependencies = JSONObject()
+        if (actualReceipt != null) {
+            for (id in listOf(actualReceipt.causeId, actualReceipt.requestEvidenceId).filter(String::isNotBlank)) {
+                val dependency = source(characterId, id) ?: return false
+                if (id == actualReceipt.causeId && actualReceipt.causeRevision > 0 &&
+                    dependency.revision != actualReceipt.causeRevision) return false
+                dependencies.put(dependency.id, dependency.revision)
+            }
+            val backing = actualReceipt.backingEvidenceId
+            if (backing.isNotBlank()) {
+                if (SharedExperienceTimeline.isDeletedEvent(backing) ||
+                    SharedExperienceTimeline.foreignEvidenceIds(characterId, listOf(backing)).isNotEmpty()) return false
+                source(characterId, backing)?.let { dependencies.put(it.id, it.revision) }
+            }
+        }
+        uses.put(JSONObject().put("evidenceId", actual.id).put("revision", actual.revision)
             .put("how", how).put("action", action.take(40))
-            .put("requestEvidenceId", CharacterExperienceLearning.receipt(actual)?.requestEvidenceId.orEmpty())
+            .put("requestEvidenceId", actualReceipt?.requestEvidenceId.orEmpty())
+            .put("evidenceRevisions", dependencies)
+            .put("executionStatus", if (success) "completed" else "failed")
             .put("receipt", receipt.take(180)).put("feedback", JSONArray()))
         learned.put("applications", uses)
         save(characterId, items)
         return true
     }
 
-    private fun validApplication(characterId: String, attempt: JSONObject): Boolean {
-        val actual = source(characterId, attempt.optString("evidenceId")) ?: return false
-        return actual.revision == attempt.optLong("revision", -1L) &&
-            CharacterActionEvidence.supports(actual, attempt.optString("action"))
+    private fun validApplication(characterId: String, attempt: JSONObject, excluded: Set<String> = emptySet()): Boolean {
+        val id = attempt.optString("evidenceId")
+        if (id in excluded || attempt.optString("requestEvidenceId") in excluded) return false
+        val actual = source(characterId, id) ?: return false
+        if (actual.revision != attempt.optLong("revision", -1L)) return false
+        val refs = attempt.optJSONObject("evidenceRevisions")
+        if (refs != null && refs.keys().asSequence().any {
+                it in excluded || source(characterId, it)?.revision != refs.optLong(it, -1L)
+            }) return false
+        val action = attempt.optString("action")
+        return if (attempt.optString("executionStatus") == "failed")
+            CharacterExperienceLearning.receipt(actual)?.let { it.status == "failed" && it.tool == action } == true
+        else CharacterActionEvidence.supports(actual, action)
     }
 
 
@@ -534,7 +640,7 @@ internal object CharacterLearningLedger {
         val attempt = (0 until applications.length()).mapNotNull(applications::optJSONObject)
             .firstOrNull { it.optString("evidenceId") == applied } ?: return false
         val realAction = source(characterId, applied) ?: return false
-        if (!validApplication(characterId, attempt) ||
+        if (attempt.optString("executionStatus") == "failed" || !validApplication(characterId, attempt) ||
             !realAction.occurredAt.isBefore(feedback.occurredAt)) return false
         val before = attempt.optJSONArray("feedback") ?: JSONArray()
         if ((0 until before.length()).any {
@@ -598,13 +704,30 @@ internal object CharacterLearningLedger {
     @Synchronized fun growthTrace(characterId: String, now: Instant = Instant.now(),
         sourceEvidenceId: String? = null): List<CharacterGrowthTrace> {
         val items = records(characterId)
+        val byId = items.associateBy { it.optString("sourceEvidenceId") }
+        val history = if (sourceEvidenceId == null) items.takeLast(28) else
+            generateSequence(byId[sourceEvidenceId]) { byId[it.optString("revisesEvidenceId")] }
+                .take(items.size).toList().asReversed()
         return buildList {
-            items.filter { valid(characterId, it, items) &&
-                (sourceEvidenceId == null || it.optString("sourceEvidenceId") == sourceEvidenceId) }
-                .let { if (sourceEvidenceId == null) it.takeLast(28) else it }.forEach { record ->
+            history.filter { valid(characterId, it, items) }.forEach { record ->
                 val read = source(characterId, record.optString("sourceEvidenceId")) ?: return@forEach
                 if (read.occurredAt.isAfter(now)) return@forEach
                 val experience = record.optString("kind") == "experience"
+                val priorId = record.optString("revisesEvidenceId")
+                if (priorId.isNotBlank()) {
+                    val detail = "旧认识：" + byId[priorId]?.optString("understanding").orEmpty().take(180) +
+                        "；修订为：" + record.optString("understanding").take(180) +
+                        record.optString("revisionReason").takeIf(String::isNotBlank)?.let { "；本人说明：$it" }.orEmpty()
+                    add(CharacterGrowthTrace(read.occurredAt, "修订已有认识", detail, read.id, "学习"))
+                }
+                val priorVersions = record.optJSONArray("revisions") ?: JSONArray()
+                for (i in 0 until priorVersions.length()) {
+                    val version = priorVersions.optJSONObject(i) ?: continue
+                    if (!valid(characterId, version, items)) continue
+                    val at = runCatching { Instant.parse(version.optString("at")) }.getOrDefault(read.occurredAt)
+                    if (!at.isAfter(now)) add(CharacterGrowthTrace(at, "先前的理解",
+                        version.optString("understanding").take(220), read.id, "学习"))
+                }
                 add(CharacterGrowthTrace(read.occurredAt, if (experience) "从日常尝试整理经验" else "读后形成暂定理解",
                     "主题：" + record.optString("topic") + "；当时理解：" +
                         record.optString("understanding").take(180) +
@@ -640,7 +763,8 @@ internal object CharacterLearningLedger {
                     val action = source(characterId, application.optString("evidenceId")) ?: continue
                     if (!validApplication(characterId, application) ||
                         action.occurredAt.isAfter(now)) continue
-                    add(CharacterGrowthTrace(action.occurredAt, "实际尝试运用所学",
+                    val failed = application.optString("executionStatus") == "failed"
+                    add(CharacterGrowthTrace(action.occurredAt, if (failed) "尝试运用时执行失败" else "实际尝试运用所学",
                         application.optString("how").take(180) +
                             "；执行回执：" + application.optString("receipt").take(150) +
                             "。是否有效仍待检验。", action.id, "学习"))
@@ -649,14 +773,20 @@ internal object CharacterLearningLedger {
                         val f = feedback.optJSONObject(j) ?: continue
                         val user = source(characterId, f.optString("evidenceId")) ?: continue
                         if (user.revision != f.optLong("revision", -1L) || user.occurredAt.isAfter(now)) continue
+                        val evaluation = when (f.optString("evaluation")) {
+                            "helped" -> "角色理解为认可"
+                            "unhelpful" -> "角色理解为不适合"
+                            else -> "角色理解为好坏并存"
+                        }
                         add(CharacterGrowthTrace(user.occurredAt, "收到真实应用反馈",
-                            "用户原话：" + f.optString("userQuote").take(210) +
+                            evaluation + "；用户原话：" + f.optString("userQuote").take(210) +
+                                f.optString("interpretation").takeIf(String::isNotBlank)?.let { "；对应做法：$it" }.orEmpty() +
                                 "。这是对一次做法的反馈，并非稳定习惯已经形成。",
                             user.id, "学习"))
                     }
                 }
             }
-        }
+        }.sortedBy { it.at }
     }
 
     /** Retract a deleted source and all dependent revisions; remove deleted application receipts. */
@@ -728,10 +858,7 @@ internal object CharacterLearningLedger {
     /** All Full-context routes use this bounded topical recall; old relevant evidence can win. */
     @Synchronized fun context(characterId: String, query: String, compact: Boolean = true,
         excludedEvidence: Set<String> = emptySet(), semanticIds: Set<String> = emptySet()): String {
-        val active = activeRecords(characterId).filterNot { item ->
-            item.optString("sourceEvidenceId") in excludedEvidence ||
-                item.optJSONObject("evidenceRevisions")?.keys()?.asSequence()?.any(excludedEvidence::contains) == true
-        }
+        val active = activeRecords(characterId).filter { available(it, excludedEvidence) }
         if (active.isEmpty()) return ""
         val text = query.lowercase().take(2500)
         fun score(item: JSONObject): Int {
@@ -759,9 +886,12 @@ internal object CharacterLearningLedger {
             val item = indexed.value
             item.optString("methodImpression").isNotBlank() &&
                 CapabilityRegistry.canChoose(item.optString("tool")) &&
-                methodKey(item) !in selectedTools &&
-                (item.optJSONArray("challenges")?.length() ?: 0) == 0
-        }.distinctBy { methodKey(it.value) }.toList()
+                methodKey(item) !in selectedTools
+        }.distinctBy { methodKey(it.value) }.filter { indexed ->
+            val item = indexed.value
+            openChallenges(characterId, item, excludedEvidence).isEmpty() &&
+                !adverseFeedback(applicationReviews(characterId, item, excludedEvidence))
+        }.toList()
         // Keep the same reminder budget; prioritize a matching method, while
         // rotating unrelated older capabilities rather than always showing the newest.
         val reminderLimit = if (compact) 2 else 3
@@ -816,13 +946,7 @@ internal object CharacterLearningLedger {
                     appendLine("  私人练习/复习证据=${event?.id}；本人练习稿=${payload?.optString("artifact")?.take(260)}；" +
                         "自评=${payload?.optString("selfAssessment")?.take(160)}。不是已发给用户或用户好评")
                 }
-                val challenges = item.optJSONArray("challenges") ?: JSONArray()
-                val openChallenges = (0 until challenges.length()).mapNotNull(challenges::optJSONObject)
-                    .filter { issue ->
-                        val event = source(characterId, issue.optString("evidenceId"))
-                        event?.revision == issue.optLong("revision", -1L) &&
-                            event.evidenceKind == EventEvidenceKind.UserStatement
-                    }.takeLast(2)
+                val openChallenges = openChallenges(characterId, item, excludedEvidence).takeLast(2)
                 openChallenges.forEach { issue ->
                     appendLine("  用户提出的反证ID=" + issue.optString("evidenceId") +
                         "；原话=" + issue.optString("userQuote") +
@@ -835,38 +959,26 @@ internal object CharacterLearningLedger {
                         appendLine("  " + field.second + "：" + it)
                     }
                 }
-                val used = item.optJSONArray("applications") ?: JSONArray()
-                val evaluated = (0 until used.length()).mapNotNull(used::optJSONObject).flatMap { attempt ->
-                    val action = source(characterId, attempt.optString("evidenceId"))
-                    if (action == null || !validApplication(characterId, attempt)) return@flatMap emptyList()
-                    val feedback = attempt.optJSONArray("feedback") ?: JSONArray()
-                    (0 until feedback.length()).mapNotNull(feedback::optJSONObject).filter { f ->
-                        source(characterId, f.optString("evidenceId"))?.revision == f.optLong("revision", -1)
-                    }
-                }.distinctBy { it.optString("evidenceId") }
+                val reviews = applicationReviews(characterId, item, excludedEvidence)
+                val evaluated = reviews.flatMap { it.feedback }.distinctBy { it.optString("evidenceId") }
                 val helped = evaluated.count { it.optString("evaluation") == "helped" }
                 val unhelpful = evaluated.count { it.optString("evaluation") == "unhelpful" }
-                if (evaluated.isNotEmpty()) appendLine("  真实不同反馈：认可=$helped，不适合=$unhelpful；" +
-                    "可以据情境保留或调整做法，负面和混合反馈不能被旧好评覆盖，不自动改变核心人格")
-                val verifiedActions = (0 until used.length()).mapNotNull(used::optJSONObject)
-                    .filter { attempt ->
-                        validApplication(characterId, attempt)
-                    }.distinctBy { it.optString("evidenceId") }
-                fun matchingActionFeedback(action: JSONObject, label: String): Boolean {
-                    val entries = action.optJSONArray("feedback") ?: JSONArray()
-                    return (0 until entries.length()).mapNotNull(entries::optJSONObject).any { f ->
-                        f.optString("evaluation") == label &&
-                            source(characterId, f.optString("evidenceId"))?.revision ==
-                                f.optLong("revision", -1L)
-                    }
+                val mixed = evaluated.count { it.optString("evaluation") == "mixed" }
+                if (evaluated.isNotEmpty()) appendLine("  真实不同反馈：认可=$helped，不适合=$unhelpful，混合=$mixed；" +
+                    "负面和混合反馈需结合情境重新判断")
+                if (experience || reviews.isNotEmpty() || openChallenges.isNotEmpty()) {
+                    appendLine("  方法评估=" + methodOutcome(item, reviews, openChallenges.isNotEmpty()))
                 }
+                val completed = reviews.filter { it.attempt.optString("executionStatus") != "failed" }
+                fun matchingActionFeedback(review: ApplicationReview, label: String) =
+                    review.feedback.any { it.optString("evaluation") == label }
                 val practiceCount = (0 until exercises.length()).mapNotNull(exercises::optJSONObject)
                     .count { source(characterId, it.optString("evidenceId"))?.revision ==
                         it.optLong("revision", -1L) }
                 val learningStage = LearningCompetencyPolicy.stage(
-                    practiceCount, verifiedActions.size,
-                    verifiedActions.count { matchingActionFeedback(it, "helped") },
-                    verifiedActions.count { matchingActionFeedback(it, "unhelpful") ||
+                    practiceCount, completed.size,
+                    completed.count { matchingActionFeedback(it, "helped") },
+                    completed.count { matchingActionFeedback(it, "unhelpful") ||
                         matchingActionFeedback(it, "mixed") })
                 appendLine("  能力证据阶段=" + when (learningStage) {
                     LearningEvidenceStage.READING_ONLY -> if (experience) "从真实尝试整理的暂定经验，尚无迁移验证" else "仅形成理解"
@@ -875,20 +987,13 @@ internal object CharacterLearningLedger {
                     LearningEvidenceStage.POSITIVE_FEEDBACK -> "有真实正面反馈，仍需看情境"
                     LearningEvidenceStage.REPEATEDLY_SUPPORTED -> "多个独立行动获正面反馈，非永久掌握"
                 })
-                val last = (0 until used.length()).mapNotNull(used::optJSONObject).lastOrNull {
-                    validApplication(characterId, it)
-                }
-                if (last != null) {
+                val lastReview = reviews.lastOrNull()
+                if (lastReview != null) {
+                    val last = lastReview.attempt
                     appendLine("  应用证据ID=" + last.optString("evidenceId") +
                         "；已尝试实践=" + last.optString("how") +
                         "；实际执行回执=" + last.optString("receipt"))
-                    val feedbacks = last.optJSONArray("feedback") ?: JSONArray()
-                    val confirmed = (0 until feedbacks.length()).mapNotNull(feedbacks::optJSONObject)
-                        .filter { candidate ->
-                            val statement = source(characterId, candidate.optString("evidenceId"))
-                            statement?.revision == candidate.optLong("revision", -1L) &&
-                                statement.evidenceKind == EventEvidenceKind.UserStatement
-                        }.takeLast(2)
+                    val confirmed = lastReview.feedback.takeLast(2)
                     confirmed.forEach { feedback ->
                         val meaning = when (feedback.optString("evaluation")) {
                             "helped" -> "角色理解为认可（不能单凭一次反馈认定习惯已成熟）"
