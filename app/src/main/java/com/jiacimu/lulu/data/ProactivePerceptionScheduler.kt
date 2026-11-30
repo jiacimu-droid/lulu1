@@ -483,7 +483,9 @@ object ProactivePerceptionScheduler {
         liveChatJobs[key] = scope.launch {
             var perceptionFailed = false
             try {
-                while (CompanionOnlineStore.isOnline(characterId) &&
+                // A durable owner-message batch survives an expired online
+                // window. Background reflections still require an awake role.
+                while ((requiresUnread || CompanionOnlineStore.isOnline(characterId)) &&
                     OnlineChatBatchStore.isCurrent(app, characterId, revision)) {
                     val due = OnlineChatBatchStore.dueAt(app, characterId, revision)
                         ?: return@launch
@@ -494,7 +496,7 @@ object ProactivePerceptionScheduler {
                     // never hold a paid reply until a stale long sleep ends.
                     delay(remaining.coerceAtMost(500L))
                 }
-                if (CompanionOnlineStore.isOnline(characterId) &&
+                if ((requiresUnread || CompanionOnlineStore.isOnline(characterId)) &&
                     OnlineChatBatchStore.isCurrent(app, characterId, revision)) {
                     // The durable and foreground workers share the same
                     // atomic batch claim; only one is allowed to read.
@@ -539,7 +541,7 @@ object ProactivePerceptionScheduler {
                     // Re-arm that same revision rather than leaving it waiting
                     // for an unrelated five-minute wake.
                     if (!perceptionFailed && foregroundChecks?.isActive == true &&
-                        CompanionOnlineStore.isOnline(characterId) &&
+                        (requiresUnread || CompanionOnlineStore.isOnline(characterId)) &&
                         OnlineChatBatchStore.dueAt(app, characterId, revision) != null) {
                         ensureForegroundChatReader(app, characterId, revision, trigger, requiresUnread)
                     }
@@ -1075,6 +1077,8 @@ class ProactivePerceptionWorker(
             return@runCatching if (runAttemptCount < 3) Result.retry() else Result.success()
         }
         val requireOnline = inputData.getBoolean("requireOnline", false)
+        val requiresUnread = inputData.getBoolean("requiresUnread", false)
+        val ownerMessageBatch = requiresUnread && inputData.getLong("onlineRevision", -1L) >= 0L
         val failedExpiry = inputData.getLong("recoverExpiredWindowMillis", 0L)
         val preserveOffline = inputData.getBoolean("preserveOffline", false) || failedExpiry > 0L
         val onlineExpiryAtMillis = inputData.getLong("onlineExpiryAtMillis", 0L)
@@ -1130,7 +1134,8 @@ class ProactivePerceptionWorker(
                 !ProactivePerceptionPolicyStore.get(characterId).enabled)) {
             return@runCatching Result.success()
         }
-        if (requireOnline && (characterId == null || !CompanionOnlineStore.isOnline(characterId))) {
+        if (requireOnline && (characterId == null ||
+                (!ownerMessageBatch && !CompanionOnlineStore.isOnline(characterId)))) {
             ProactivePerceptionScheduler.scheduleNextDue(applicationContext)
             return@runCatching Result.success()
         }
@@ -1202,7 +1207,7 @@ class ProactivePerceptionWorker(
         // A new typed bubble gets its full eight-second quiet window before perception.
         if (requireOnline && characterId != null && onlineRevision != null) {
             while (true) {
-                if (!CompanionOnlineStore.isOnline(characterId) ||
+                if ((!ownerMessageBatch && !CompanionOnlineStore.isOnline(characterId)) ||
                     !OnlineChatBatchStore.isCurrent(applicationContext, characterId, onlineRevision ?: 0L)) {
                     return@runCatching Result.success()
                 }
@@ -1272,7 +1277,7 @@ class ProactivePerceptionWorker(
             targetCharacterId = characterId,
             force = force,
             onlineRevision = onlineRevision,
-            requiresUnread = inputData.getBoolean("requiresUnread", false),
+            requiresUnread = requiresUnread,
             preserveOffline = preserveOffline,
             requiredInteractionEvidenceId = if (isSearchWake) searchReceipt?.id
                 else inputData.getString("interactionEvidenceId"),
