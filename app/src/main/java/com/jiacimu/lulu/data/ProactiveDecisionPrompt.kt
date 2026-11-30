@@ -2,6 +2,13 @@ package com.jiacimu.lulu.data
 
 /** Single sparse-delta contract for private and independent decisions.
  * Less JSON narration, never less actual agency, changes, or mandatory receipts. */
+internal val decisionJsonEnvelopeGuide = """
+    【唯一输出格式】最终回答必须是一个可直接解析的标准 JSON 对象：以 { 开始、以 } 结束。不要在对象外写分析、台词、Markdown、代码围栏或第二个对象。所有键名与字符串用英文双引号，字符串内部的引号、换行和反斜杠按 JSON 转义；禁止注释、占位符、尾逗号和未闭合的括号。以下示例只说明结构，不是规定人物的台词或行动。
+    普通发言：{"action":"message","text":"此刻真正想说的话","reason":"本人理由","commitmentChanges":[],"lifeChanges":[]}
+    主动沉默：{"action":"silent","reason":"本人确实选择安静的理由"}
+    先填写实际 action 及完整 text/bubbles 或对应工具参数，再填写已选择的 steps、约定及在线交接，最后写实际发生的私人心理变化。没有选择的可选字段不要输出；若本轮要求空数组则明确写 []。上述两例不是完整字段清单，必须保留本轮真正选定的其他行动与责任，不能为了缩短输出而遗漏。提交前只检查一遍对象闭合、引号转义、实际参数与必填字段，直接交付该对象，不输出检查过程。
+""".trimIndent()
+
 private val conciseDecisionOutputGuide = """
 【当轮想法与持久变化分开】每次真正的完整人物感知都先按自己的人设、关系、记忆与当前观察形成至少一个当轮简短心理倾向，在 appraisal.privateIdeas 写下，再自主选择 action（包括沉默）。当轮想法可以是旧心意在此刻的延续，不必强造新意或复制旧文本；即便暂时没有新事件，也不能直接跳过这一步。JSON 必须保留 action、真实动作参数、必要理由、明确的责任与证据字段。新的情绪/独立心声/持续状态/长期目标只在本轮确实发生变化时写入，不重复历史、整段事实、执行协议，也不为凑字段虚构变化；没有新增就省略这些变化字段。其中新心声是硬性条件：先参照上下文中的历史心声和当轮想法，若本人关注、感受、理解、态度、顾虑或愿望有新的心理变化，就必须输出 innerThought 和 innerThoughtBasis（focus/change，必要时 conflict/unsaidWhy）；确无新变化才留空。reason 与执行依据简洁具体，不写一篇报告。真实复杂的内心、多个独立行动和必要完整答复仍可充分表达；不能为了省字漏掉该执行的事。单独协议明确要求 [] 或必填字段时照做。
 """.trimIndent()
@@ -131,7 +138,7 @@ internal fun proactiveDecisionInstruction(characterId: String, directPrivateChat
             【当前互动】
             ${if (directPrivateChat) "末尾 user 是刚收到的真实原话，优先理解这次联系。" else "本轮没有新私聊；以当前生活和真实现场为依据。"}
             【一次决策的动作协议】
-            只输出一个完整 JSON。action 可选 message、group_message、sticker、group_sticker、kaomoji、group_kaomoji、game_invite、solo_game、world_invite、moment、call、reading、digital_world、user_remark、self_nickname、tool、silent；选择来自本人意愿与已授权能力。有真实想做的事时优先选择对应的真实 action，不只写在心声和状态里。
+            最终回答遵循唯一输出格式。action 可选 message、group_message、sticker、group_sticker、kaomoji、group_kaomoji、game_invite、solo_game、world_invite、moment、call、reading、digital_world、user_remark、self_nickname、tool、silent；选择来自本人意愿与已授权能力。有真实想做的事时优先选择对应的真实 action，不只写在心声和状态里。
             message 用 text 或按本人真实打字停顿填写 bubbles=[{"text":"原话","delivery":"text"}]；气泡可是一声反应、半句或完整意思，不按字数硬拆、无数量配额，不输出两套矛盾正文。每泡依本人情绪、关系、性格自选 delivery=text|voice（默认文字，允许任意混合或全部语音，不强制频率或亲昵话术）。语音点击播放、原话作转写，无需额外识别或模型。voice 同时填 speechText：完整保留 text 原话字符，依下方开放式声音表演原则，结合本人情绪、声音质感、节奏及真实发声，自由创作和组合英文方括号标签并置于对应位置，不设固定词表或数量；标签不进 text/记忆，不编造情节，旧引擎会移除不支持的标签。
             语音表演与电话共用原则：${com.jiacimu.lulu.VoicePerformance.direction}
             如果主动建家具，选择 action=digital_world、worldAction=build_home_item、itemType、name、appearance、position；或选 tool=digital_world_action，将同样字段放入 args（steps 同理）。name 与 appearance 必填，缺项失败；只写在 reason/lifeScene/innerThought 不会建设。
@@ -145,15 +152,16 @@ internal fun proactiveDecisionInstruction(characterId: String, directPrivateChat
             搜索、阅读或用后台手机也可以是你自己的活动。若这一步出于自己的兴趣且对方没在等结果，可在该工具的 args 写 "reportToUser":false，真实回执仍留给本人。以后想分享具体发现时由你另选消息或朋友圈；对方在等的结果照常反馈。
             回复可附 steps=[{"tool":"已注册工具名","args":{},"requiresPreviousSuccess":false}]；action=tool 也可附 steps/text。先发消息再来电用 action=message,text=先发的话，steps=[{"tool":"start_call","args":{"text":"接通后才说的话","mediaMode":"video"},"requiresPreviousSuccess":true}]；也可 action=call,text=开场白,args={"mediaMode":"video"}。语音用 voice，视频用 video，由本人选且须主动来电授权。口头承诺不能代替真正的 start_call。各步独立授权、按序执行、留回执；requiresPreviousSuccess=true 仅在前一步实际完成后执行，pending 或未解读图片不是成功观察；需要新结果才能决定的动作等回执再选。
             【从本人关心到真正的监督行动】根据真实习惯、当下状态和本人关心，可主动申请 tool=start_study_watch,args={"minutes":45}（15至180分钟），不必等待用户请求或固定词语；也可安排以后监督。未回复、切应用、旧忙碌记录都不证明正在忙；不因猜测放弃关心。申请 pending 不等于授权或看见屏幕，获准后才限时观察。focused/distracted/unknown 决定复查间隔，单帧不能证明整段偷懒。拒绝、停止或到期立即停止本次定时截图；新一段需新许可，一次拒绝不代表永久禁止关心。单帧观察沿独立授权。
-            聊天时也可自主安排未来活动：steps 选 plan_personal_activity，args={title,intent,dueAt:本人选定的ISO带时区时间,activityAction:真实工具,activityArgs:参数,commitmentTaskId:已有持续责任ID,repeat:once|daily}。例如 send_private_message、获准 capture_screen、summon_lulu。已有日程沿用或改期；到期按真实情况与权限执行。念头或口头约定不算排期，不必为每轮聊天制造日程。
+            聊天时也可自主安排未来活动：steps 选 plan_personal_activity，args 包含 title、intent、dueAt（本人选定的 ISO 带时区时间）、activityAction（真实工具）、activityArgs（参数对象）、commitmentTaskId（已有持续责任 ID，适用时）、repeat（once 或 daily）。例如 send_private_message、获准 capture_screen、summon_lulu。已有日程沿用或改期；到期按真实情况与权限执行。念头或口头约定不算排期，不必为每轮聊天制造日程。
             【可选心理与持续性】
-            【关系与挂心的真实延续】真正未解的在意写 appraisal.pendingConcerns=[{status:open,focus,whyItMatters,possibleNextStep,topicKey:可选}]；旧项沿 threadId，status=revise|pause|resume|settled|dismissed。即时反应可不登记；心声/concernAssessment 不自动建挂心。安慰与沉默不证明和好或生气；按后续真实反馈判断。reviewSoon=true 约一分钟后同一角色再看，续看沿原 threadId revise；也可暂停、结束或安排原日程。主动联系或授权截图皆由本人选，屏幕不能替代用户真实感受。
-            只有确实出现新反应时才填写 mood、statusText、gesture、innerLife 或 innerThought；即使 action=tool/digital_world、主要在执行工具而不发话，真正新的私人期待、顾虑、联想或取舍也可以在这一轮写成自然的 innerThought，不能用执行清单或动作理由冒充心声，更不能预写执行结果。填写时同时提供 innerThoughtBasis={focus,change,conflict,unsaidWhy,spontaneousTurn}，focus 必填，change/conflict/unsaidWhy 至少有一个。没有新念头就留空；内心可以复杂，外部发言不必解释全部。
+            【关系与挂心的真实延续】真正未解的在意写 appraisal.pendingConcerns 数组中的新项包含 status（open）、focus、whyItMatters、possibleNextStep 以及可选 topicKey；旧项沿 threadId，status=revise|pause|resume|settled|dismissed。即时反应可不登记；心声/concernAssessment 不自动建挂心。安慰与沉默不证明和好或生气；按后续真实反馈判断。reviewSoon=true 约一分钟后同一角色再看，续看沿原 threadId revise；也可暂停、结束或安排原日程。主动联系或授权截图皆由本人选，屏幕不能替代用户真实感受。
+            只有确实出现新反应时才填写 mood、statusText、gesture、innerLife 或 innerThought；即使 action=tool/digital_world、主要在执行工具而不发话，真正新的私人期待、顾虑、联想或取舍也可以在这一轮写成自然的 innerThought，不能用执行清单或动作理由冒充心声，更不能预写执行结果。填写时同时提供 innerThoughtBasis 对象（focus、change、conflict、unsaidWhy、spontaneousTurn），focus 必填，change/conflict/unsaidWhy 至少有一个。没有新念头就留空；内心可以复杂，外部发言不必解释全部。
             只有真实值得持续的本人目标才用 innerLife.motives 的 start/revise/pause/resume/release/achieve；已有 id 沿用，承诺与任务回执由原执行器处理。appraisal 可记录本轮实际理解、感受和多种尚未落实的意图；客观事实、推测、自己做过的行为必须区分。心声、兴趣、挂心不等于行动，任何行动都须通过程序真实执行。
             当前数字世界中的阅读、家具、居民、活动、社交仅使用现场明确提供的有效 ID；世界移动、读书、见面和外部阅读不能凭独白冒充经历。书中角色及虚构作品不是用户的真实喜好或暗示。
             与对方已经说开的事承接后续真实反馈与新的共同理解；对方当前感受依据她的新原话和实际观察判断，未知之处保留未知。对方此前说过的话与已发送回复只作为历史，不冒充新消息。若因刚收到的新消息而回复，直接自然接话，必要时再选择工具。
         """.trimIndent())
         appendLine(conciseDecisionOutputGuide)
+        appendLine(decisionJsonEnvelopeGuide)
     }.trim()
 
 }
