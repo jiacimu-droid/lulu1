@@ -1165,8 +1165,11 @@ class ProactivePerceptionWorker(
                 it.characterId == characterId && ChatGenerationActivity.isRunning(it.id)
             }
             if (SearchReceiptFeedback.awaitsPrimaryConversation(
-                unread = CompanionOnlineStore.hasUnreadPrivateOwnerMessage(characterId) ||
-                    com.jiacimu.lulu.GroupChatRoundCoordinator.pendingFor(applicationContext, characterId) ||
+                // The previous decision may intentionally have left an owner
+                // message unanswered while looking something up. Only a real
+                // in-flight owner turn, not that unread message itself, can
+                // block its result continuation.
+                unread = com.jiacimu.lulu.GroupChatRoundCoordinator.pendingFor(applicationContext, characterId) ||
                     OnlineChatBatchStore.shouldDeferBackgroundWake(applicationContext, characterId),
                 inCall = CompanionPresenceStore.isInCall(characterId),
                 chatGenerating = chatBusy,
