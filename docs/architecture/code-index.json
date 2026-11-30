@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T10:54:14.602184+00:00",
-  "commit": "bddeb69c30862ad5a62eefdad0a1a2e3adc53987",
+  "generatedAt": "2026-11-30T10:55:08.313623+00:00",
+  "commit": "7ac8779dd625b2212d67c58095d779aeae6670e3",
   "branch": "main",
-  "sourceFingerprint": "7e836542ac1ea1ee389d9cfb25c1111fdb06243edd43e8c57c75c88b57bded38",
+  "sourceFingerprint": "0e48bed97fbb925939b9f0cf4981c0579a97f667b08d04a0b1064e59669aadf4",
   "summary": {
     "files": 1567,
-    "lines": 341079,
-    "symbols": 5152
+    "lines": 341094,
+    "symbols": 5154
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -4179,7 +4179,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveDrive.kt",
-        "line": 21
+        "line": 30
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ApocalypseChapterSummaryV5.kt",
@@ -5049,7 +5049,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveDrive.kt",
-        "line": 23
+        "line": 32
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldActivityStateStore.kt",
@@ -6417,7 +6417,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterIdentityStore.kt",
-        "line": 99
+        "line": 100
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterStateHistory.kt",
@@ -9681,7 +9681,7 @@
     "set": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterIdentityStore.kt",
-        "line": 87
+        "line": 88
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDeviceGrants.kt",
@@ -10132,10 +10132,22 @@
         "line": 41
       }
     ],
+    "missingLabels": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveDrive.kt",
+        "line": 19
+      }
+    ],
+    "residentContext": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveDrive.kt",
+        "line": 22
+      }
+    ],
     "invalidate": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveDrive.kt",
-        "line": 44
+        "line": 53
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterRelationshipPreferences.kt",
@@ -10149,7 +10161,7 @@
     "readings": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveDrive.kt",
-        "line": 50
+        "line": 59
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt",
@@ -29330,8 +29342,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CompanionPresenceDialog.kt",
-      "lines": 828,
-      "sha256": "2a3ce0b0a87c75986d561cf6382123dadeb012f94a6dbf360601e092ac81cdc6",
+      "lines": 833,
+      "sha256": "fbf0441d889784d3e8188e85462e74b207d7efe43ff97a0527be69f8865418ee",
       "symbols": []
     },
     {
@@ -35982,8 +35994,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterIdentityStore.kt",
-      "lines": 109,
-      "sha256": "30eb65393aa5dae52b868a67a52a63503a7e6b5f9059ca34ec846c3bb98f1d76",
+      "lines": 110,
+      "sha256": "8c77594bc96901258d5cd6de5783b1571f174d09b25e49f2f0d97c0f395cda15",
       "symbols": [
         {
           "name": "CharacterIdentityStore",
@@ -35999,11 +36011,11 @@
         },
         {
           "name": "set",
-          "line": 87
+          "line": 88
         },
         {
           "name": "delete",
-          "line": 99
+          "line": 100
         }
       ]
     },
@@ -36485,24 +36497,32 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveDrive.kt",
-      "lines": 82,
-      "sha256": "ef2396509563c70185c014fffaee2c0f6f6dd5fdd388c3abcd8654adcd51c7c4",
+      "lines": 91,
+      "sha256": "b782575b138b8f5fff126c605ee3893c8e83004d2cb3ea0f1fc06cda7de7cb9d",
       "symbols": [
         {
+          "name": "missingLabels",
+          "line": 19
+        },
+        {
+          "name": "residentContext",
+          "line": 22
+        },
+        {
           "name": "clear",
-          "line": 21
+          "line": 30
         },
         {
           "name": "apply",
-          "line": 23
+          "line": 32
         },
         {
           "name": "invalidate",
-          "line": 44
+          "line": 53
         },
         {
           "name": "readings",
-          "line": 50
+          "line": 59
         }
       ]
     },
@@ -39163,7 +39183,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DriveState.kt",
       "lines": 167,
-      "sha256": "7f0b9321bf8039f9fadc14181b15fb805cdd5eb5405577e3a7eb4430a2990944",
+      "sha256": "7c3e1391758dce9a621cba5826e6adf7bb7a6774fd83aacf79b53500d0623d2f",
       "symbols": [
         {
           "name": "snapshot",
