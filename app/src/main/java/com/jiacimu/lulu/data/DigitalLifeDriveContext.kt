@@ -13,6 +13,12 @@ import org.json.JSONObject
  * that actually fits the character.
  */
 internal object DigitalLifeDriveContext {
+    private const val LOOKBACK_HOURS = 96L
+    private fun recentDriveEvents(role: String, now: Instant): List<SharedTimelineEvent> =
+        SharedExperienceTimeline.eventsInRange(role, now.minus(Duration.ofHours(LOOKBACK_HOURS)), now.plusMillis(1))
+            .filter { !it.occurredAt.isAfter(now) }
+            .sortedBy { it.occurredAt }
+
     fun promptSection(
         characterId: String,
         displayName: String,
@@ -20,8 +26,7 @@ internal object DigitalLifeDriveContext {
     ): String {
         if (!DigitalLifeProfileStore.isEnabled(characterId)) return ""
         val birth = DigitalLifeProfileStore.birthAt(characterId) ?: now
-        val events = SharedExperienceTimeline.all(characterId)
-            .filter { !it.occurredAt.isAfter(now) }
+        val events = recentDriveEvents(characterId, now)
 
         fun lastOwn(predicate: (SharedTimelineEvent) -> Boolean): Instant? = events.asReversed()
             .firstOrNull { event -> event.speaker == displayName && predicate(event) }
@@ -46,9 +51,9 @@ internal object DigitalLifeDriveContext {
         // via readings() below, so the log and the prompt cannot drift apart.
         val driveInput = driveInput(characterId, displayName, now, events, birth)
 
-        fun gapHours(last: Instant?): Long = Duration.between(last ?: birth, now).toHours().coerceAtLeast(0)
+        fun gapHours(last: Instant?): Long = gapHours(last, birth, now)
         fun ageLabel(last: Instant?): String {
-            if (last == null) return "还没有真实记录"
+            if (last == null) return "近四天未见有效记录"
             val minutes = Duration.between(last, now).toMinutes().coerceAtLeast(0)
             return when {
                 minutes < 10 -> "刚刚"
@@ -103,13 +108,12 @@ internal object DigitalLifeDriveContext {
     ): List<DriveReading> {
         if (!DigitalLifeProfileStore.isEnabled(characterId)) return emptyList()
         val birth = DigitalLifeProfileStore.birthAt(characterId) ?: now
-        val events = SharedExperienceTimeline.all(characterId)
-            .filter { !it.occurredAt.isAfter(now) }
+        val events = recentDriveEvents(characterId, now)
         return DriveState.snapshot(driveInput(characterId, displayName, now, events, birth))
     }
 
     private fun gapHours(last: Instant?, birth: Instant, now: Instant): Long =
-        Duration.between(last ?: birth, now).toHours().coerceAtLeast(0)
+        Duration.between(last ?: maxOf(birth, now.minus(Duration.ofHours(LOOKBACK_HOURS))), now).toHours().coerceAtLeast(0)
 
     /** A tool invocation is not a satisfying exploration: require a real successful discovery receipt. */
     internal fun isExplorationReceipt(event: SharedTimelineEvent): Boolean {
@@ -160,11 +164,13 @@ internal object DigitalLifeDriveContext {
         val explorationLabel = explorationCandidates.maxByOrNull { it.first!! }?.second ?: "探索"
         val lastUserInfo = events.asReversed().firstOrNull { event ->
             event.evidenceKind == EventEvidenceKind.UserStatement && TimelineStatementOwnership.involvesUser(event) &&
-                (event.channel == "私聊" || event.channel.contains("朋友圈"))
+                (event.channel == "私聊" || event.channel.contains("电话") || event.channel.startsWith("群聊"))
         }?.occurredAt
         val recentInteractions = events.count { event ->
             !event.occurredAt.isBefore(now.minus(Duration.ofHours(1))) &&
-                (event.channel == "私聊" || event.channel.contains("电话"))
+                (event.channel == "私聊" || event.channel.contains("电话")) &&
+                TimelineStatementOwnership.involvesUser(event) &&
+                (event.evidenceKind == EventEvidenceKind.UserStatement || TimelineStatementOwnership.isOwnCharacterStatement(event))
         }
         val innerSnapshot = runCatching { CharacterInnerLifeStore.snapshot(characterId) }.getOrNull()
         val openConcernCount = CharacterOpenConcernRuntime.active(innerSnapshot?.optJSONArray("openConcerns"), now).size
@@ -189,6 +195,10 @@ internal object DigitalLifeDriveContext {
             openQuestions = openQuestions,
             openItems = openConcernCount + waitingFeedbackCount + unclosedTaskCount,
             personalGoals = personalGoals,
+            directContactKnown = direct != null,
+            explorationKnown = lastExploration != null,
+            userInfoKnown = lastUserInfo != null,
+            gameKnown = lastGame != null,
             recentInteractions = recentInteractions,
             shanghaiHour = now.atZone(java.time.ZoneId.of("Asia/Shanghai")).hour,
         )
