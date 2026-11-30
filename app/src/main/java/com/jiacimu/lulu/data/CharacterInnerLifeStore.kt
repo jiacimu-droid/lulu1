@@ -2066,6 +2066,10 @@ object CharacterInnerLifeStore {
      * whose self-authored `triggerWhen` cue matches the current context/query.
      * Zero continuous monitoring cost; deleted source events are already removed.
      */
+    private val cueBranchSplit = Regex("""[、，,；;。/|]+|或者|还是|或|\bor\b""", RegexOption.IGNORE_CASE)
+    private val cuePrefixNoise = Regex("""^(?:当|如果|要是|下次|以后|再次)?(?:聊到|提到|说到|谈到|看到|遇到|碰到|想起|发现|听见|听到)""")
+    private val cueSuffixNoise = Regex("""(?:的时候|时|之际|的话)$""")
+
     internal fun cueTriggeredThoughts(
         thoughts: JSONArray,
         query: String,
@@ -2088,13 +2092,31 @@ object CharacterInnerLifeStore {
             if (at.isAfter(now)) continue
             val cue = item.optString("triggerWhen").trim()
             if (cue.length < 2) continue
+            val branches = cueBranchSplit.split(cue)
+                .map { raw ->
+                    raw.trim()
+                        .replace(cuePrefixNoise, "")
+                        .replace(cueSuffixNoise, "")
+                        .trim()
+                }
+                .filter { it.length >= 2 }
             val cueTerms = memorySearchTerms(cue)
             val normalizedCue = cue.lowercase().filter(Char::isLetterOrDigit)
-            val exact = normalizedCue.length >= 2 && normalizedQuery.contains(normalizedCue)
+            val branchExact = branches.any { branch ->
+                val norm = branch.lowercase().filter(Char::isLetterOrDigit)
+                norm.length >= 2 && normalizedQuery.contains(norm)
+            }
+            val exact = (normalizedCue.length >= 2 && normalizedQuery.contains(normalizedCue)) || branchExact
             val overlap = if (cueTerms.isEmpty() || queryTerms.isEmpty()) 0 else queryTerms.intersect(cueTerms).size
             val ratio = if (cueTerms.isEmpty()) 0.0 else overlap.toDouble() / cueTerms.size.toDouble()
-            if (!exact && overlap < 2 && !(overlap >= 1 && ratio >= 0.45)) continue
-            val score = if (exact) 2.0 + ratio else ratio + overlap * 0.15
+            val branchMatched = branches.any { branch ->
+                val bt = memorySearchTerms(branch)
+                val bo = if (bt.isEmpty() || queryTerms.isEmpty()) 0 else queryTerms.intersect(bt).size
+                val br = if (bt.isEmpty()) 0.0 else bo.toDouble() / bt.size.toDouble()
+                bo >= 2 || (bo >= 1 && br >= 0.45)
+            }
+            if (!exact && !branchMatched && overlap < 2 && !(overlap >= 1 && ratio >= 0.45)) continue
+            val score = if (exact) 2.0 + ratio else ratio + overlap * 0.15 + if (branchMatched) 0.5 else 0.0
             scored += score to item
         }
         return scored.sortedByDescending { it.first }.map { it.second }.take(limit)

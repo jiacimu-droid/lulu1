@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T18:31:06.351776+00:00",
-  "commit": "a92d83fb2e24ad563758c5fd165fea62279ef9e2",
-  "branch": "main",
-  "sourceFingerprint": "1cd6125897b8287b4b51a51212f13197da2c414c7af222f7a56cf6787c11bf77",
+  "generatedAt": "2026-11-30T18:44:04.809289+00:00",
+  "commit": "local",
+  "branch": "local",
+  "sourceFingerprint": "5601ddd6c6fdfe2b0831304f112ad56cfd17d2e39f9c6444a311ecc52714bb98",
   "summary": {
     "files": 1573,
-    "lines": 344435,
+    "lines": 344457,
     "symbols": 5185
   },
   "symbolIndex": {
@@ -627,7 +627,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 2396
+        "line": 2418
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStore.kt",
@@ -9895,7 +9895,7 @@
     "compactContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 2228
+        "line": 2250
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
@@ -36292,8 +36292,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-      "lines": 2583,
-      "sha256": "bc6ca871e1422e0d3ddb1d79afdb10b6d19542d5219ceaffa630410474131830",
+      "lines": 2605,
+      "sha256": "0971e3facd44d9d3f7eb9d11d77c4aef3bc48db0b38f6be935851ee1d5617be0",
       "symbols": [
         {
           "name": "CharacterInnerLifeStore",
@@ -36337,11 +36337,11 @@
         },
         {
           "name": "compactContext",
-          "line": 2228
+          "line": 2250
         },
         {
           "name": "context",
-          "line": 2396
+          "line": 2418
         }
       ]
     },
