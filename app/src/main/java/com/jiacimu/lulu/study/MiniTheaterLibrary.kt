@@ -165,7 +165,7 @@ internal class MiniTheaterLibrary(context: Context, @Suppress("UNUSED_PARAMETER"
             ?: return false
         if (entry.characterId.isBlank()) return false
         save(items.value.filterNot { it.id == id })
-        WorkManager.getInstance(app).cancelUniqueWork("single-theater-$id")
+        runCatching { WorkManager.getInstance(app).cancelUniqueWork("single-theater-$id") }
         return true
     }
 
@@ -378,7 +378,7 @@ internal class MiniTheaterWorker(context: Context, params: WorkerParameters) :
                         ?: if (snapshot.characterId.isNotBlank())
                             ScopedModelSelections.selectedPersonalTheaterArchiveId(snapshot.characterId)
                         else ScopedModelSelections.selectedArchiveId(ScopedModelSelections.THEATER)),
-                maxTokens = if (personal == null) null else 4_500,
+                maxTokens = if (personal == null) null else PersonalMiniTheater.outputBudget(snapshot),
                 readTimeoutMillis = 540_000,
             ).getOrThrow().text.trim()
             check(generated.isNotBlank()) { "没有生成正文" }

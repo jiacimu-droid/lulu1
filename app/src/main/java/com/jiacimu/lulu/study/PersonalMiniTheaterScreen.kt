@@ -19,6 +19,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -75,10 +76,11 @@ internal fun PersonalMiniTheaterScreen(characterId: String, onBack: () -> Unit) 
         all.firstOrNull { it.id == opened }?.sceneContext.orEmpty()) }
     var error by remember { mutableStateOf("") }
     var rewrite by remember { mutableStateOf(false) }
-    var deleting by remember { mutableStateOf(false) }
+    var deletingId by remember { mutableStateOf<String?>(null) }
     var showPremise by rememberSaveable(opened) { mutableStateOf(false) }
     val work = all.firstOrNull { it.id == opened && it.characterId == characterId }
     val saved = all.filter { it.characterId == characterId }.asReversed()
+    val deletingWork = saved.firstOrNull { it.id == deletingId }
     val busy = work?.status in setOf("queued", "running")
     val pageScroll = rememberLazyListState()
     LaunchedEffect(opened) { pageScroll.scrollToItem(0) }
@@ -153,6 +155,9 @@ internal fun PersonalMiniTheaterScreen(characterId: String, onBack: () -> Unit) 
                 if (work != null) { opened = null; error = "" } else onBack()
             }) { Icon(Icons.Outlined.ArrowBack, "返回") } },
             actions = {
+                if (work != null) IconButton(onClick = { deletingId = work.id }) {
+                    Icon(Icons.Outlined.Delete, contentDescription = "删除这篇番外")
+                }
                 IconButton(onClick = { showModelPicker = true }) {
                     Icon(Icons.Outlined.Memory, contentDescription = "选择番外模型")
                 }
@@ -301,8 +306,14 @@ internal fun PersonalMiniTheaterScreen(characterId: String, onBack: () -> Unit) 
                         colors = CardDefaults.cardColors(containerColor =
                             MaterialTheme.colorScheme.surface)) {
                         Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(item.title, style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold)
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text(item.title, modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                IconButton(onClick = { deletingId = item.id }) {
+                                    Icon(Icons.Outlined.Delete, contentDescription = "删除 ${item.title}",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
                             Text("正文 ${PersonalTheaterTypography.wordCount(item.text)} 字",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -396,7 +407,6 @@ internal fun PersonalMiniTheaterScreen(characterId: String, onBack: () -> Unit) 
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         if (work.status == "complete") TextButton(enabled = character != null,
                             onClick = { rewrite = true }) { Text("再写一个版本") }
-                        TextButton(onClick = { deleting = true }) { Text("删除这篇") }
                     }
                 }
             }
@@ -490,19 +500,19 @@ internal fun PersonalMiniTheaterScreen(characterId: String, onBack: () -> Unit) 
                 .onFailure { error = it.message ?: "未能重新创作" }
         }, shape = RoundedCornerShape(12.dp)) { Text("重新创作") } },
         dismissButton = { TextButton(onClick = { rewrite = false }) { Text("取消") } })
-    if (deleting && work != null) AlertDialog(onDismissRequest = { deleting = false },
+    if (deletingWork != null) AlertDialog(onDismissRequest = { deletingId = null },
         shape = RoundedCornerShape(24.dp),
         containerColor = MaterialTheme.colorScheme.surface,
         title = { Text("删除这篇番外？", style = MaterialTheme.typography.titleLarge) },
-        text = { Text("这篇作品删除后无法恢复，其他番外不受影响。",
+        text = { Text("《${deletingWork.title}》删除后无法恢复。若正在创作，也将停止保存其结果。",
             style = MaterialTheme.typography.bodyMedium, lineHeight = 23.sp) },
         confirmButton = { TextButton(onClick = {
-            deleting = false
-            runCatching { check(library.deletePersonal(work.id, characterId)) }
-                .onSuccess { opened = null; error = "" }
+            deletingId = null
+            runCatching { check(library.deletePersonal(deletingWork.id, characterId)) }
+                .onSuccess { if (opened == deletingWork.id) opened = null; error = "" }
                 .onFailure { error = it.message ?: "删除失败" }
         }) { Text("删除", color = MaterialTheme.colorScheme.error) } },
-        dismissButton = { TextButton(onClick = { deleting = false }) { Text("取消") } })
+        dismissButton = { TextButton(onClick = { deletingId = null }) { Text("取消") } })
 }
 
 /** Reader-only presentation. Original generated text stays byte-for-byte in the library. */
