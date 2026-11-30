@@ -12,16 +12,24 @@ internal object GroupSocialOpportunity {
         group: LuluGroupChat, senderId: String, knownRoles: Set<String>,
         deliveredMessageId: String,
     ): List<String> {
-        if (!group.allowCharacterConversation || deliveredMessageId.isBlank()) return emptyList()
-        val members = group.members.map(LuluGroupMember::characterId).distinct()
+        if (deliveredMessageId.isBlank()) return emptyList()
+        return group.members.map(LuluGroupMember::characterId).distinct()
             .filter { it != senderId && it in knownRoles }
-        if (members.isEmpty()) return emptyList()
-        // maxAutoReplies already belongs to the owner's actual group settings.
-        // Rotate opportunity allocation so small configured budgets do not
-        // permanently exclude the same member; this is NOT a speaker choice.
-        val start = (deliveredMessageId.hashCode().toLong() and 0x7fffffff).rem(members.size).toInt()
-        return (members.drop(start) + members.take(start))
-            .take(group.maxAutoReplies.coerceIn(1, 8))
+    }
+
+    fun ownerWitnessed(characterId: String, evidenceId: String): Boolean {
+        val suffix = ":group:$characterId"
+        if (!evidenceId.endsWith(suffix)) return false
+        val event = SharedExperienceTimeline.eventsByIds(characterId, listOf(evidenceId))
+            .singleOrNull { it.revision == 1L && it.source == "message" &&
+                it.evidenceKind == EventEvidenceKind.UserStatement } ?: return false
+        val room = MigratedDomainStores.chat.conversations.value.firstOrNull {
+            it.id == event.sessionId && it.groupChat?.members?.any { m -> m.characterId == characterId } == true
+        } ?: return false
+        return MigratedDomainStores.chat.messages(room.id).value.any {
+            it.id == evidenceId.removeSuffix(suffix) && it.sender == LuluChatMessage.Sender.User &&
+                it.status == LuluChatMessage.Status.Sent && !it.id.startsWith("voice-")
+        }
     }
 
     fun witnessed(characterId: String, evidenceId: String): Boolean {
