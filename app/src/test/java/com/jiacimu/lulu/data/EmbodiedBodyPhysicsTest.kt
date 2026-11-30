@@ -16,6 +16,25 @@ class EmbodiedBodyPhysicsTest {
         EmbodiedBodyPhysics.advance(before, now, zone)
     private val start = Instant.parse("2026-10-21T10:00:00Z")
 
+    @Test fun appetitesGrowThroughStandbyAndOnlyActualConsumptionRelievesThem() {
+        val before = EmbodiedBodyPhysics.fresh(start)
+        val later = advance(before.copy(recoveryMode = "offline_sleep"), start.plusSeconds(5 * 3600))
+        assertTrue(later.foodWant > before.foodWant)
+        assertTrue(later.drinkWant > before.drinkWant)
+        val awake = later.copy(recoveryMode = "")
+        val ordered = EmbodiedBodyPhysics.applyWorldActivity(awake, "cafe_order_sandwich", awake.lastAt, null)
+        assertEquals(awake.foodWant, ordered.foodWant, 0.001)
+        val meal = EmbodiedBodyPhysics.applyWorldActivity(ordered, "cafe_consume_sandwich", ordered.lastAt, null)
+        assertTrue(meal.foodWant < ordered.foodWant)
+        assertEquals(ordered.drinkWant, meal.drinkWant, 0.001)
+        val sip = EmbodiedBodyPhysics.afterFood(meal, "牛奶", 0.25, meal.lastAt)
+        assertEquals((meal.drinkWant - 75.0 * 0.25).coerceAtLeast(0.0), sip.drinkWant, 0.001)
+        assertEquals(meal.foodWant, sip.foodWant, 0.001)
+        assertEquals(sip, EmbodiedBodySnapshot.fromJson(sip.toJson()))
+        assertEquals(sip, EmbodiedBodyPhysics.afterFood(sip, "不存在", 1.0, sip.lastAt))
+        assertEquals(sip, EmbodiedBodyPhysics.afterFood(sip, "牛奶", 1.0, sip.lastAt.minusSeconds(1)))
+    }
+
     @Test fun timePassageChangesDigitalSensationWithoutInventingActivity() {
         val original = EmbodiedBodyPhysics.fresh(start)
         val later = advance(original, start.plusSeconds(8 * 3600))
@@ -36,13 +55,13 @@ class EmbodiedBodyPhysicsTest {
                 projected, "cafe_consume_coffee", projected.lastAt, null)
             assertFalse(consumed.toJson().has("hunger"))
             assertFalse(consumed.toJson().has("thirst"))
-            assertEquals(3, consumed.toJson().getInt("schemaVersion"))
+            assertEquals(4, consumed.toJson().getInt("schemaVersion"))
             assertEquals(56.0, loaded.energy, 0.001)
             assertTrue(consumed.energy < loaded.energy)
             assertTrue(consumed.comfort > projected.comfort)
             assertFalse(EmbodiedBodyPhysics.prompt(consumed).contains("饥饿"))
             assertFalse(EmbodiedBodyPhysics.prompt(consumed).contains("口渴"))
-            assertFalse(EmbodiedBodyPhysics.prompt(consumed).contains("早餐"))
+            assertTrue(EmbodiedBodyPhysics.prompt(consumed).contains("本人生活欲望"))
             assertEquals(consumed, EmbodiedBodyRuntime.storedOrFresh(characterId, consumed.lastAt, consumed.toJson()))
         }
     }
