@@ -547,6 +547,7 @@ object CharacterInnerLifeStore {
                         } else {
                             if (key == "motives") {
                                 if (CharacterMotiveProgress.invalidatePlanIfSourceDeleted(entry, eventId)) changed = true
+                                if (CharacterMotiveDrive.invalidate(entry, eventId)) changed = true
                                 if (entry.optString("closureEvidenceId") == eventId) {
                                     if (entry.optString("status") == "achieved") entry.put("status", "active")
                                     entry.remove("closureEvidenceId")
@@ -861,7 +862,10 @@ object CharacterInnerLifeStore {
                             .put("status", "active").put("createdAt", now.toString())
                             .put("evidenceId", evidenceId).put("outcomes", JSONArray())
                             .put("creationRef", change.optString("ref").trim().take(60))
-                            .also { CharacterMotiveProgress.applyPlan(it, change, evidenceId, now) }
+                            .also {
+                                CharacterMotiveProgress.applyPlan(it, change, evidenceId, now)
+                                CharacterMotiveDrive.apply(it, change, evidenceId, observedRevision, now)
+                            }
                     }
                     "revise", "pause", "resume", "release", "achieve" -> {
                         if (item == null || reason.isBlank()) continue
@@ -910,6 +914,11 @@ object CharacterInnerLifeStore {
                             item.remove("sleepReviewAt")
                         } else {
                             if (op != "revise") item.put("status", if (op == "pause") "paused" else "active")
+                            if (op == "revise") {
+                                if (change.optString("aim").isNotBlank() && !change.has("driveKind") && !change.has("driveStrength"))
+                                    CharacterMotiveDrive.clear(item)
+                                CharacterMotiveDrive.apply(item, change, evidenceId, observedRevision, now)
+                            }
                             CharacterMotiveProgress.applyPlan(item, change, evidenceId, now)
                             item.put("changedBecause", reason).put("updatedAt", now.toString())
                         }
