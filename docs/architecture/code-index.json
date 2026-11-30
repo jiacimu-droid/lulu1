@@ -627,7 +627,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStore.kt",
-        "line": 281
+        "line": 282
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeSelfReview.kt",
@@ -9973,13 +9973,13 @@
     "recordShareWish": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStore.kt",
-        "line": 318
+        "line": 320
       }
     ],
     "recordAction": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStore.kt",
-        "line": 366
+        "line": 368
       }
     ],
     "localDay": [
@@ -11889,7 +11889,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-        "line": 232
+        "line": 233
       }
     ],
     "DigitalFurnitureKind": [
@@ -15451,19 +15451,19 @@
     "ownerTurnSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3284
+        "line": 3287
       }
     ],
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3480
+        "line": 3483
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4284
+        "line": 4287
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -23941,7 +23941,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-        "line": 188
+        "line": 189
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/AutonomousActionTraceTest.kt",
@@ -29681,7 +29681,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CompanionPresenceDialog.kt",
       "lines": 835,
-      "sha256": "1988f80406772214f53ae37362d0335c2010d7e37179a0a382b4cbdcd0f5c5e0",
+      "sha256": "6a2b05ca955b4c4edcda312adab9849cb4268c21254f00147c1e71b997f4fe4b",
       "symbols": []
     },
     {
@@ -36589,8 +36589,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStore.kt",
-      "lines": 398,
-      "sha256": "d70b1836ddd4f1a65d39fb710cdd139c4b06f90aee10085b98bb0fa4ac52f9a5",
+      "lines": 400,
+      "sha256": "608c050b804056362212964077a59b149b1c3d82954324ab0a58ad5af8a1b9b7",
       "symbols": [
         {
           "name": "initialize",
@@ -36634,15 +36634,15 @@
         },
         {
           "name": "context",
-          "line": 281
+          "line": 282
         },
         {
           "name": "recordShareWish",
-          "line": 318
+          "line": 320
         },
         {
           "name": "recordAction",
-          "line": 366
+          "line": 368
         }
       ]
     },
@@ -38790,8 +38790,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt",
-      "lines": 217,
-      "sha256": "08919c21d383d27947fcc955f289573dcf5b802d116a346baaf0a91f442330ab",
+      "lines": 218,
+      "sha256": "c17378f721217d70b1523182f13a5acfcab781074ffd428ce6b4c2f350bde5c6",
       "symbols": [
         {
           "name": "promptSection",
@@ -42342,8 +42342,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 4351,
-      "sha256": "b187340c233b17b041e50b6b976943d2834f668d376c98165aca54bf7c95d80a",
+      "lines": 4354,
+      "sha256": "d5c097b2940e96c0d069bc13abfe4f2a5045a8366cc3458c37d07ca99a4173cd",
       "symbols": [
         {
           "name": "ProactivePerceptionRuntime",
@@ -42387,15 +42387,15 @@
         },
         {
           "name": "ownerTurnSuperseded",
-          "line": 3284
+          "line": 3287
         },
         {
           "name": "awaitsReadReply",
-          "line": 3480
+          "line": 3483
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 4284
+          "line": 4287
         }
       ]
     },
@@ -54058,8 +54058,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-      "lines": 305,
-      "sha256": "ee69553bcce6b4784a8b4c18d33cb9dfd8e7cfeb79deaf4df5bcbc01f2de3128",
+      "lines": 306,
+      "sha256": "3bb43b43e39e57ef2d53147f55de393669ec74b8647cf6562f1fd2c4aec153cc",
       "symbols": [
         {
           "name": "GeminiToolDecisionTest",
@@ -54067,11 +54067,11 @@
         },
         {
           "name": "event",
-          "line": 188
+          "line": 189
         },
         {
           "name": "names",
-          "line": 232
+          "line": 233
         }
       ]
     },
@@ -55137,8 +55137,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStoreTest.kt",
-      "lines": 445,
-      "sha256": "95126b88e3abd2840822fce52122eceff9971b8fa0865f56ffdf5fd0ec18ae0d",
+      "lines": 447,
+      "sha256": "a24ae4f0b8c4cea3af829022dc357c0379db15d0cb093e86b4e3634a5cb580f8",
       "symbols": [
         {
           "name": "CharacterLifeFollowThroughStoreTest",

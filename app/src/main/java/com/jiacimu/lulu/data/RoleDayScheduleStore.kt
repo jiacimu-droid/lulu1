@@ -277,9 +277,8 @@ object RoleDayScheduleStore {
             .sortedByDescending { it.resolvedAt }.take(3)
         val recentIds = recent.map(RoleDayPlan::id).toSet()
         val future = records.filter {
-            !it.isConcernCheck() && it.id !in recentIds && it.status in setOf("planned", "due") &&
-                it.dueAt.isAfter(now.minus(Duration.ofDays(1)))
-        }.take(8 - recent.size)
+            !it.isConcernCheck() && it.id !in recentIds && it.status in setOf("planned", "due")
+        }.sortedBy { it.dueAt }
         return (recent + future).joinToString("\n") { plan ->
             "planId=${plan.id}，${plan.title}，${plan.dueAt}，" +
                 "动机=${plan.intent}，重复=${plan.repeat}，" +

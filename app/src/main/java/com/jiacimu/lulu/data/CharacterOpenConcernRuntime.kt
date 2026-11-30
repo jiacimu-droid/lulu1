@@ -348,7 +348,7 @@ internal object CharacterOpenConcernRuntime {
                 appendLine("【仍在持续关注的心事｜私人判断，不是用户事实，也不是外部待办】")
                 active.sortedWith(compareByDescending<JSONObject> { it.optInt("priority", 2) }
                     .thenByDescending { it.optString("updatedAt") })
-                    .let { if (singleLiveProjection) it else it.take(4) }.forEach { entry ->
+                    .forEach { entry ->
                     val at = runCatching { Instant.parse(entry.optString("updatedAt")) }.getOrNull()
                     val elapsed = at?.let { Duration.between(it, now).toMinutes().coerceAtLeast(0) }
                     appendLine("- threadId=${entry.optString("id")}；${entry.optString("motiveId").takeIf(String::isNotBlank)?.let { "关联意愿=$it；" }.orEmpty()}重要度=${entry.optInt("priority", 2)}；在意=${entry.optString("focus")}" +
