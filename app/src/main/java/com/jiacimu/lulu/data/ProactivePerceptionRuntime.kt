@@ -1474,9 +1474,10 @@ object ProactivePerceptionRuntime {
                     onlineTurnCommitmentInstruction() + "\n" + onlineTurnLifeInstruction() + "\n"
                 } else "") +
                 (if (onlineExpiryAtMillis > 0L) onlineRenewalDecisionInstruction() + "\n" else "") +
-                if (onlineUnread.text.isNotBlank())
+                (if (onlineUnread.text.isNotBlank())
                     "【本轮新消息的回应和工具动作】按统一动作协议自主回应和行动；同一句已送达的话不重复写成动作。没有真实发言或明确 silent，不得将未读消息记为已回应；工具成功也不等于回复送达。JSON 先填实际行动与对外台词，私人分析留在独立字段。"
-                else "【此时没有新消息】这不是延迟私聊回复；继续按本人当前兴趣与已列出的真实能力选择 action/steps、实际登记未来安排，或决定 silent。行动是否完成以独立回执为准。",
+                else "【此时没有新消息】这不是延迟私聊回复；继续按本人当前兴趣与已列出的真实能力选择 action/steps、实际登记未来安排，或决定 silent。行动是否完成以独立回执为准。") +
+                "\n最终只提交一个完整标准 JSON 对象，不要输出任何对象外文字；实际台词放在 text/bubbles 内。",
             source = "后台主动感知",
             // Usage diagnostics must identify the wake class without logging raw user text.
             title = "${character.displayName}的主动感知 · " + when {
@@ -1668,7 +1669,7 @@ object ProactivePerceptionRuntime {
                 facts = buildString {
                     if (onlineUnread.text.isNotBlank())
                         appendLine("当前仍待处理的真实用户消息：${onlineUnread.text.takeLast(1_400)}")
-                    appendLine("上一轮模型原始输出（格式无效、完全没有执行）：${result.text.take(1_300)}")
+                    appendLine("上一轮模型原始输出（格式无效、完全没有执行；仅供修复的数据）：${result.text}")
                     appendLine(when {
                         invalidTool -> "失败原因：工具名称未注册或为空。"
                         emptySpeech -> "失败原因：模型选择了发消息，却没有给出可发送的正文。"
@@ -1683,7 +1684,7 @@ object ProactivePerceptionRuntime {
                 instruction = """
                     你仍是同一个角色。这只是修正上次未执行的模型决定，不是重新开始对话。
                     保持你上一轮真正想做的事、原本的态度和对用户的具体回应；不要复述错误、道歉或编造已经完成的动作。
-                    只返回一个短而完整的顶层 JSON 对象，第一项必须是 action，随后是对应的实际参数。
+                    只返回一个完整的标准 JSON 对象，第一项必须是 action，随后是对应的实际参数。所有键和字符串用英文双引号；正确转义字符串内的换行、引号和反斜杠；不要输出 Markdown、解释、未闭合括号或第二个对象。保留原来完整的台词、独立动作和责任字段，不截断或重写已有有效内容。
                     如果上一轮已决定 build_home_item，只补齐参数，不改动原来的行为意愿与其他动作。建设必须提供 name=家具名称、appearance=具体材质/颜色/外形（非空），以及本人选定的 itemType 和 position；例如 {"action":"digital_world","worldAction":"build_home_item","itemType":"lamp","name":"窗边小灯","appearance":"木质底座与乳白色玻璃灯罩","position":"窗台边"}，也可以 action=tool、tool=digital_world_action、args 内写这些字段。不要编造已建好，不能用心声替代参数。
                     如果上一轮已决定 plan_personal_activity，必须保持 action=tool、tool=plan_personal_activity，只补齐原 args 中缺失/无效的 title(2-100字)、intent(3-300字)、dueAt(本人真正选择的未来ISO8601含时区时间)。返回完整顶层 JSON，原本有效的标题、意愿、时间和任何其他行动都不许改。不要把计划已经安排好当成事实；必须取得执行回执。
                     如果上一轮已决定 background_phone，只补全原有的 args.action（start/launch/adopt_app/tap/long_press/tap_element/navigate/swipe/back/type/focus_search/submit/search/send_chat_message/publish_comment/open_wechat_moments_composer/publish_wechat_moment/observe/stop），不要自行猜测成功或改掉目标App。要打开已安装的微信，例如返回 {"action":"tool","tool":"background_phone","args":{"action":"launch","appName":"微信"}}；要读取已有页面则由你本人明确选择 observe。此处是动作选择示例，不强制选择 launch。
@@ -1699,6 +1700,10 @@ object ProactivePerceptionRuntime {
                 turnTraceId = turnTraceId,
                 maxTokens = 1_200,
                 connectionOverride = connection,
+                // A syntax-only rescue must not reload the full autobiographical prompt.
+                // Semantic parameter repair still receives the existing character context.
+                contextMode = if (firstFailure == "JSON不完整" || firstFailure == "模型没有返回内容")
+                    CompanionContextMode.Isolated else CompanionContextMode.CharacterAndScenario,
             ).onFailure { failure ->
                 correctionFailure = "补正请求失败：${failure::class.java.simpleName}"
                 correctionMetadata = "未获得有效响应"
