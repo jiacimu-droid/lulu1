@@ -21,6 +21,43 @@ internal object CharacterPhoneInbox {
         CharacterFriendRequests.initialize(context)
     }
 
+    private fun noticePrefs(context: Context) =
+        context.applicationContext.getSharedPreferences("lulu_character_social_notifications_v1", Context.MODE_PRIVATE)
+
+    fun groupNotifies(context: Context, characterId: String, groupId: String): Boolean =
+        noticePrefs(context).getBoolean("group:$characterId:$groupId", false)
+
+    fun momentsNotify(context: Context, characterId: String): Boolean =
+        noticePrefs(context).getBoolean("moments:$characterId", false)
+
+    fun setNotifications(context: Context, characterId: String, scope: String,
+        groupId: String, enabled: Boolean): Boolean {
+        require(characterId.isNotBlank())
+        val key = when (scope) {
+            "group" -> {
+                require(MigratedDomainStores.chat.conversations.value.any {
+                    it.id == groupId && it.groupChat?.members?.any { m -> m.characterId == characterId } == true
+                }) { "只能设置自己实际加入的群" }
+                "group:$characterId:$groupId"
+            }
+            "moments" -> "moments:$characterId"
+            else -> error("scope 只能为 group 或 moments；主人消息始终提醒")
+        }
+        return noticePrefs(context).edit().putBoolean(key, enabled).commit()
+    }
+
+    fun notificationContext(context: Context, characterId: String): String = buildString {
+        appendLine("【本人数字手机通知偏好】主人私聊及群发言始终触发感知；同一次主人群消息引发的角色回复不递归唤醒。")
+        appendLine("朋友圈新动态提醒=" + if (momentsNotify(context, characterId)) "开启" else "关闭（正常感知时可见）")
+        MigratedDomainStores.chat.conversations.value.filter {
+            it.groupChat?.members?.any { m -> m.characterId == characterId } == true
+        }.forEach { room ->
+            appendLine("groupId=${room.id}；${room.groupChat?.name}；群友新消息提醒=" +
+                if (groupNotifies(context, characterId, room.id)) "开启" else "免打扰")
+        }
+        append("可自行用 set_social_notifications(scope=group|moments,groupId=群ID,enabled=true|false) 更改本人设置。不影响真实未读消息。")
+    }
+
     private fun cursorKey(characterId: String) = "moment-seen:$characterId"
     private fun cursorIdKey(characterId: String) = "moment-seen-id:$characterId"
 

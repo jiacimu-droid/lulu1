@@ -952,7 +952,7 @@ internal object ResidentDailyDecision {
         return saved
     }
 
-    internal val wakeTools = setOf("like_moment", "comment_moment", "send_friend_request",
+    internal val wakeTools = setOf("set_social_notifications", "like_moment", "comment_moment", "send_friend_request",
         "respond_friend_request", "send_character_message", "publish_moment",
         "send_group_message", "create_group_chat", "play_solo_game", "digital_world_action",
         "invite_duel_game", "respond_duel_invite", "reschedule_personal_activity", "cancel_personal_activity")
@@ -1378,7 +1378,7 @@ internal object ResidentDailyDecision {
                 一次决策可同时选择原计划和额外 steps，全部是你本人真实想做的，不必为活跃而点赞或加好友。
                 最近真见过面但还未加好友的人，可考虑 send_friend_request；已有待处理申请就不要重复发，别人有权拒绝。也可用 digital_world_action 的 go_home/build_home_item 在家布置自己的家具，选择应来自本人此刻兴趣且必须满足世界实际位置与物品容量。
                 若额外选择面对面 interact_resident，args 必须同时给 worldAction=interact_resident、现场真实居民 itemId、本人选择的 activityId=greet|chat|ask_place|sit_together|share_text|co_write|exchange_views|continue_episode；后三个新事件还需本人 text，continue_episode 还需真实 incidentId。缺少字段要先补正，不能拿空 activityId 去执行。
-                原计划用 choice=execute|reschedule|cancel|wait，追加步骤用 steps=[{"tool":"like_moment|comment_moment|send_friend_request|respond_friend_request|send_character_message|publish_moment|send_group_message|create_group_chat|invite_duel_game|respond_duel_invite|play_solo_game|digital_world_action","args":{}}]，每项必须有真实 tool 和 args 对象。
+                原计划用 choice=execute|reschedule|cancel|wait，追加步骤用 steps=[{"tool":"like_moment|comment_moment|send_friend_request|respond_friend_request|send_character_message|publish_moment|send_group_message|set_social_notifications|create_group_chat|invite_duel_game|respond_duel_invite|play_solo_game|digital_world_action","args":{}}]，每项必须有真实 tool 和 args 对象。
                 如对手机的真实postId点赞评论，必须提供 postId，评论还要 text；添加真实认识的人需 targetCharacterId，同意申请需实际收到的 requestId 和 decision=accept|decline。
                 每步可填写 requiresPreviousSuccess=true|false；true 仅在前一步有实际成功回执后才执行，false 为独立行动。首个附加步骤若选true，需原计划本轮已执行成功；改期、取消、等待不算原活动执行成功。每步可带原有 motiveId/concernId/experienceId，分别关联真实结果。
                 不能在附加步骤传 planId 或冒充执行原计划；对方未同意好友前不许称已添加成功。
@@ -2015,7 +2015,7 @@ internal object ResidentDailyDecision {
                  "post":"如果今天真的想发朋友圈，填自己的短文；否则留空",
                  "messageTo":"",
                  "message":"",
-                 "steps":[{"tool":"like_moment|comment_moment|send_friend_request|respond_friend_request|send_character_message|publish_moment|send_group_message|create_group_chat|invite_duel_game|respond_duel_invite|play_solo_game|digital_world_action|reschedule_personal_activity|cancel_personal_activity","args":{}}],
+                 "steps":[{"tool":"like_moment|comment_moment|send_friend_request|respond_friend_request|send_character_message|publish_moment|send_group_message|set_social_notifications|create_group_chat|invite_duel_game|respond_duel_invite|play_solo_game|digital_world_action|reschedule_personal_activity|cancel_personal_activity","args":{}}],
                  "innerLife":{"emotion":{"feeling":"确实发生变化时的情绪","cause":"本人真实经历的原因"},"social":{"targetId":"确实认识的对象ID","interpretation":"本人对其个人看法","reason":"双方实际来往的依据","dimensions":{"trust":"up|down|same","warmth":"up|down|same","ease":"up|down|same","friction":"up|down|same","boundarySafety":"up|down|same"}}}}}
                 新的即时私信只在 steps 选择一次 send_character_message，在同一个 args 中填 targetCharacterId 和本人亲自分好的 bubbles 数组；不要把每泡复制成独立步骤，更不要把同一段话同时放进顶层 message。顶层 message/messageTo 只留空供旧版存档兼容。
                 不能为了活跃指标强制发帖/发消息；不能凭空接触不在身边的人或替别人决定是否喜欢你。
@@ -2267,6 +2267,7 @@ internal object ResidentDailyDecision {
                 ?: return@withLock false
             if (!ResidentDailyPolicy.activityEnabled(app, characterId)) return@withLock false
             val groupNotice = GroupSocialOpportunity.witnessed(characterId, evidenceId)
+            val ownerGroup = GroupSocialOpportunity.ownerWitnessed(characterId, evidenceId)
             val momentRef = evidenceId.takeIf { it.startsWith("resident-moment:") }
                 ?.removePrefix("resident-moment:")
             val visiblePost = momentRef?.let { ref ->
@@ -2285,7 +2286,8 @@ internal object ResidentDailyDecision {
                         ((event.evidenceKind == EventEvidenceKind.Observation &&
                             event.source in setOf("character-message", "owner-on-behalf", "phone:friend")) ||
                             (groupNotice && event.source == "message" &&
-                                event.evidenceKind == EventEvidenceKind.CharacterStatement))
+                                event.evidenceKind == EventEvidenceKind.CharacterStatement) ||
+                            (ownerGroup && event.source == "message" && event.evidenceKind == EventEvidenceKind.UserStatement))
                     } ?: return@withLock false
             } else null
             // Native digital-to-digital phone messages are not user-device
@@ -2328,6 +2330,8 @@ internal object ResidentDailyDecision {
                 }
                 val explorationInput = residentEvidence(characterId, pending, now)
                 val facts = decisionFacts(native, now, pending, unread, explorationInput) +
+                    "\n" + CharacterPhoneInbox.notificationContext(app, characterId) +
+                    "\n【本人实际未读聊天】" + CompanionOnlineStore.unreadChatSnapshot(characterId).text +
                     "\n【本轮真实送达的社交通知】evidenceId=$evidenceId；" +
                     (stimulus?.let { "${it.occurredAt}；${it.content.take(400)}" }
                         ?: "本轮有一条可见的朋友圈更新，postId=${visiblePost?.id}，正文见本人未读。")
@@ -2346,7 +2350,7 @@ internal object ResidentDailyDecision {
                     social(targetId,interpretation,reason,dimensions)。只填写自己真实产生的感受，
                     social.targetId 必须是本轮确实见证的来信者或好友申请对方的ID；
                     没有变化时不必填写。不能替对方写心理或宣告双方关系升级。
-                    只输出JSON：{"steps":[{"tool":"send_character_message|send_friend_request|respond_friend_request|publish_moment|like_moment|comment_moment|send_group_message|create_group_chat|invite_duel_game|respond_duel_invite|digital_world_action|play_solo_game|reschedule_personal_activity|cancel_personal_activity","args":{},"requiresPreviousSuccess":false}]}
+                    只输出JSON：{"steps":[{"tool":"send_character_message|send_friend_request|respond_friend_request|publish_moment|like_moment|comment_moment|send_group_message|set_social_notifications|create_group_chat|invite_duel_game|respond_duel_invite|digital_world_action|play_solo_game|reschedule_personal_activity|cancel_personal_activity","args":{},"requiresPreviousSuccess":false}]}
                     可选同时附带 "innerLife":{"emotion":{"feeling":"本人感受","cause":"真实触发"},"social":{"targetId":"真实对方ID","interpretation":"自己的印象","reason":"亲眼见证的依据","dimensions":{"trust":"up|down|same","warmth":"up|down|same"}}}}。
                     没有要执行的动作时输出 {"steps":[]}；没有心理变化时省略 innerLife。工具参数按上方本人可用能力目录填写。
                     若有未出口的真实念头，可附 innerThought 和 innerThoughtBasis={focus:刚才的触发,change:新变化或unsaidWhy:缘由}；感受可另写 mood。
