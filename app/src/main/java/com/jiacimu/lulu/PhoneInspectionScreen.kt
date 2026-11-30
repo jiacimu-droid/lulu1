@@ -325,6 +325,7 @@ fun PhoneInspectionScreen(initialRoleId: String?, onBack: () -> Unit) {
                         "observations" -> "屏幕记录"
                         "browser" -> "浏览器"
                         "memos" -> "备忘录"
+                        "works" -> "创造工坊"
                         "wallet" -> "钱包"
                         "activity" -> "行动记录"
                         else -> "查手机"
@@ -405,6 +406,8 @@ fun PhoneInspectionScreen(initialRoleId: String?, onBack: () -> Unit) {
                 RolePhoneAlbum(actualRole, observationsOnly = true)
             } else if (phoneApp == "browser") {
                 RolePhoneBrowserHistory(actualRole)
+            } else if (phoneApp == "works") {
+                RoleWorkshopWorks(actualRole, publishedOnly = false)
             } else if (phoneApp == "memos") {
                 RolePhoneMemoScreen(actualRole)
             } else if (phoneApp == "activity") {
