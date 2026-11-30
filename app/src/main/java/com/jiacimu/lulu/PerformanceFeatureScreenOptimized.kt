@@ -297,7 +297,19 @@ private fun FastTokenSourceGroup(
             }
         }
         if (details) {
-            group.items.forEach { part -> FastTokenPartLine(part, null) }
+            val subgroups = com.jiacimu.lulu.data.TokenConsolePresentation.memorySubgroups(group)
+            if (subgroups.isEmpty()) {
+                group.items.forEach { part -> FastTokenPartLine(part, null) }
+            } else {
+                val split = com.jiacimu.lulu.data.TokenConsolePresentation.allocateSubgroups(allocated, subgroups)
+                Text("以下按实际发送的来源细分；同一文字只统计一次。Token 为粗估或比例分摊，不是接口逐段实测。",
+                    fontSize = 11.sp, color = FastPerformanceMuted)
+                subgroups.forEachIndexed { index, subgroup ->
+                    val share = if (group.chars > 0) 100.0 * subgroup.chars / group.chars else 0.0
+                    Text("占本组字符 %.1f%%".format(share), fontSize = 11.sp, color = FastPerformanceMuted)
+                    FastTokenSourceGroup(recordId, subgroup, split?.get(index))
+                }
+            }
         }
         HorizontalDivider(color = FastPerformanceBorder)
     }
