@@ -241,6 +241,21 @@ class GeminiToolDecisionTest {
         assertEquals(1, count)
     }
 
+    @Test fun duePlanDocumentationSurvivesLowScoresWithoutExceedingBudgetOrAuthorization() {
+        val scores = (1..12).associate { "normal_$it" to .9 } +
+            mapOf("read_book" to .01, "self_workshop" to .25, "sing_song" to .01)
+        val allowed = scores.keys - "sing_song"
+        val selected = ToolDecision.contextualShortlist(scores, allowed, mapOf("create" to .9),
+            protectedTools = linkedSetOf("read_book", "sing_song"))
+        assertEquals(10, selected.size)
+        assertTrue("read_book" in selected)
+        assertTrue("self_workshop" in selected)
+        assertFalse("sing_song" in selected)
+        val saturated = ToolDecision.contextualShortlist(scores, allowed, emptyMap(), allowed)
+        assertEquals(10, saturated.size)
+        assertTrue(saturated.all { it in allowed })
+    }
+
     private fun response(offered: Set<String>, chosen: Set<String>) = JSONObject()
         .put("answers", JSONObject().apply {
             offered.forEach { name ->
