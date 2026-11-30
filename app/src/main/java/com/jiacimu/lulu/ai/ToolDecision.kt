@@ -140,6 +140,10 @@ internal object ToolDecision {
             val pending = if (selected == null || !canExpand) "" else additionalIndex.split("；")
                 .filter { entry -> entry.substringBefore("=") in allowed && entry.substringBefore("=") !in selected }
                 .joinToString("；")
+            if ((cognitionScores["temporal_horizon"] ?: 0.0) >= 0.55 ||
+                (cognitionScores["model_update"] ?: 0.0) >= 0.55) {
+                appendLine("【直觉思维延展线索】眼前这件事似乎不止停在字面一问一答（可能牵动时间延展或刷新对人/对己/对事的认识）；具体有没有新念头、往哪想、要不要留进心底，全凭本人性格自然决定。")
+            }
             if (pending.isNotBlank()) {
                 appendLine("【其他本轮仍获准考虑的能力｜仅索引，不是调用参数】")
                 appendLine(pending)
@@ -251,6 +255,8 @@ internal object ToolDecision {
         "deep_memory" to "本轮是否值得深挖远期记忆、历史原话或原始时间线证据，还是近期对话与核心记忆已足够理解当下？",
         "affect_salience" to "眼前互动或现场是否触碰了本人在意的关系敏感点、旧情绪、未了心事或鲜明情绪波动？",
         "spontaneous_chat" to "当前是否属于熟人之间轻松直接的即时互动瞬间（用于低延迟场景识别，不削减私聊思考深度或完整能力）？",
+        "temporal_horizon" to "这件事是否自然把本人的注意力牵向过去某段经历，或牵向以后想做、想留心、想避开的轻念头（不只停在眼下字面）？",
+        "model_update" to "眼前互动或现场是否刷新了本人对对方、对自己或对某件事的认识，或引发了预期之外的反差、私心与新念头？",
     )
 
     internal fun cognitionQuestionsPayload(): Map<String, String> = cognitionQuestions.mapKeys { "cognition_${it.key}" }

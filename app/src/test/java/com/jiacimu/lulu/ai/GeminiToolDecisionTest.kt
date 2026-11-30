@@ -356,6 +356,21 @@ class GeminiToolDecisionTest {
         ).retrievalQuery()
         assertTrue(memoryQuery.contains("直觉联想线索："))
         assertTrue(memoryQuery.contains("想哄回刚才的小别扭"))
+
+        assertTrue("cognition_temporal_horizon" in questions)
+        assertTrue("cognition_model_update" in questions)
+        val divergentRoute = ToolDecision.Route(
+            emptySet(), emptySet(), emptySet(),
+            cognitionScores = mapOf("temporal_horizon" to 0.72, "model_update" to 0.40),
+        )
+        val divergentText = divergentRoute.motiveContext()
+        assertTrue(divergentText.contains("【直觉思维延展线索】"))
+        assertFalse(divergentText.contains("72"))
+        val quietRoute = ToolDecision.Route(
+            emptySet(), emptySet(), emptySet(),
+            cognitionScores = mapOf("temporal_horizon" to 0.20, "model_update" to 0.25),
+        )
+        assertFalse(quietRoute.motiveContext().contains("【直觉思维延展线索】"))
     }
 
     private fun response(offered: Set<String>, chosen: Set<String>) = JSONObject()

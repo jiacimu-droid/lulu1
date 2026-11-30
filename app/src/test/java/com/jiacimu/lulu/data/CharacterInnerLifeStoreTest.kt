@@ -1060,4 +1060,58 @@ class CharacterInnerLifeStoreTest {
         CharacterInnerLifeStore.clear(role)
     }
 
+    @Test fun prospectiveCueTriggeredThoughtResurfacesOlderHeldThoughtOnMatchingContextAndRespectsLifecycle() {
+        start()
+        val roleA = "prospective-thought-a"
+        val roleB = "prospective-thought-b"
+        CharacterInnerLifeStore.clear(roleA)
+        CharacterInnerLifeStore.clear(roleB)
+        val base = Instant.parse("2026-11-20T12:00:00Z")
+        // Older soft wish with an event-based prospective cue.
+        CharacterInnerLifeStore.observe(
+            roleA, "cue-source-0", "记下一件生活小念头",
+            JSONObject().put("thoughts", JSONArray().put(JSONObject()
+                .put("thought", "以后想自己学着做一碗辣味夜宵给她尝尝")
+                .put("impulse", "先记在心底，等合适时候再提")
+                .put("triggerWhen", "聊到晚饭、宵夜或吃辣时"))),
+            setOf("user"), base,
+        )
+        // Push 7 newer unrelated thoughts so the older one leaves the latest-6 window.
+        for (i in 1..7) {
+            CharacterInnerLifeStore.observe(
+                roleA, "newer-source-$i", "日常念头$i",
+                JSONObject().put("thoughts", JSONArray().put(JSONObject()
+                    .put("thought", "后来顺手想到的普通小事$i"))),
+                setOf("user"), base.plusSeconds(i * 3600L),
+            )
+        }
+        val checkAt = base.plusSeconds(10 * 3600L)
+        // Unrelated context stays quiet (no clutter).
+        assertFalse(CharacterInnerLifeStore.compactContext(roleA, checkAt, query = "明天几点开会")
+            .contains("以后想自己学着做一碗辣味夜宵"))
+        // Matching focal cue spontaneously resurfaces the older thought in BOTH compact & full contexts.
+        val matchingQuery = "今晚好想吃点辣的宵夜啊"
+        val compact = CharacterInnerLifeStore.compactContext(roleA, checkAt, query = matchingQuery)
+        val full = CharacterInnerLifeStore.context(roleA, checkAt, query = matchingQuery)
+        listOf(compact, full).forEach { rendered ->
+            assertTrue(rendered.contains("【被眼前情境自然勾起的旧念头"))
+            assertTrue(rendered.contains("以后想自己学着做一碗辣味夜宵给她尝尝"))
+            assertTrue(rendered.contains("触发情境=聊到晚饭、宵夜或吃辣时"))
+        }
+        // Strict role isolation.
+        assertFalse(CharacterInnerLifeStore.compactContext(roleB, checkAt, query = matchingQuery)
+            .contains("以后想自己学着做一碗辣味夜宵"))
+        // Resolving via thoughtUpdates retires it from future cue resurfacing.
+        CharacterInnerLifeStore.observe(
+            roleA, "cue-resolve-1", "已经兑现或放下",
+            JSONObject().put("thoughtUpdates", JSONArray().put(JSONObject()
+                .put("op", "resolve").put("thought", "以后想自己学着做一碗辣味夜宵给她尝尝"))),
+            setOf("user"), checkAt.plusSeconds(60),
+        )
+        assertFalse(CharacterInnerLifeStore.compactContext(roleA, checkAt.plusSeconds(120), query = matchingQuery)
+            .contains("以后想自己学着做一碗辣味夜宵"))
+        CharacterInnerLifeStore.clear(roleA)
+        CharacterInnerLifeStore.clear(roleB)
+    }
+
 }
