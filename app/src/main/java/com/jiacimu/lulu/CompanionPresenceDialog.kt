@@ -714,6 +714,8 @@ private fun CharacterVitalsPanel(characterId: String, now: Instant, revision: Lo
                     add(Triple("睡眠压力", body.sleepPressure, "sleepPressure"))
                     add(Triple("舒适", body.comfort, "comfort"))
                     add(Triple("单调感", body.boredom, "boredom"))
+                    add(Triple("食欲", body.foodWant, "foodWant"))
+                    add(Triple("饮水欲", body.drinkWant, "drinkWant"))
                 }
                 vitals.forEach { (label, value, key) ->
                     val old = before?.optDouble(key, Double.NaN) ?: Double.NaN
@@ -760,6 +762,40 @@ private fun CharacterVitalsPanel(characterId: String, now: Instant, revision: Lo
             }
             Text("分享冲动来自尚未分享的真实经历；想和谁说、现在说不说，由角色自己决定。",
                 fontSize = 10.sp, color = Color(0xFFA19AA1))
+            var showDrives by remember(characterId) { mutableStateOf(false) }
+            var drives by remember(characterId) { mutableStateOf<List<DriveReading>?>(null) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("内在驱动", Modifier.weight(1f), fontSize = 12.sp,
+                    color = Color(0xFF625E62), fontWeight = FontWeight.Medium)
+                TextButton(onClick = { showDrives = !showDrives }) {
+                    Text(if (showDrives) "收起" else "展开", fontSize = 12.sp)
+                }
+            }
+            if (showDrives) {
+                LaunchedEffect(characterId, revision, now) {
+                    drives = withContext(Dispatchers.IO) {
+                        DigitalLifeDriveContext.readings(characterId,
+                            MigratedDomainStores.characters.get(characterId).displayName, now)
+                    }
+                }
+                val currentDrives = drives
+                if (currentDrives == null) Text("正在读取本人生活记录…", fontSize = 11.sp)
+                else if (currentDrives.isEmpty()) Text("暂无数字生活驱动记录", fontSize = 11.sp)
+                else currentDrives.forEach { drive ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(drive.kind.label, Modifier.width(65.dp), fontSize = 12.sp, color = Color(0xFF625E62))
+                        LinearProgressIndicator(progress = { drive.value.toFloat().coerceIn(0f, 1f) },
+                            modifier = Modifier.weight(1f).height(5.dp),
+                            color = Color(0xFF9B91A6), trackColor = Color(0xFFEAE8E7))
+                        Text((drive.value * 100).toInt().toString(), Modifier.width(32.dp), fontSize = 12.sp,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                        Spacer(Modifier.width(39.dp))
+                    }
+                    Text(drive.basis, fontSize = 10.sp, color = Color(0xFF898189))
+                }
+                Text("读数来自本人生活节奏与真实记录，仅为参考，不等于已经决定做什么。",
+                    fontSize = 10.sp, color = Color(0xFFA19AA1))
+            }
             HorizontalDivider(color = Color(0xFFEAE6E5), thickness = 1.dp)
             Text("角色主观情绪 · 不是对你的情绪判定", fontSize = 11.sp, color = Color(0xFF9C969B))
             if (influence == null) {
