@@ -5972,6 +5972,12 @@
         "line": 181
       }
     ],
+    "rows": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/RoleWorkshopReview.kt",
+        "line": 55
+      }
+    ],
     "ScheduleFeatureScreen": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ScheduleFeatureScreen.kt",
@@ -33276,6 +33282,17 @@
         {
           "name": "recordVirtualScreenObservation",
           "line": 181
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/RoleWorkshopReview.kt",
+      "lines": 140,
+      "sha256": "bb1777640cd40603a4a140a705dca6130d6208e3165bc3c5f9c4f1851b79f4af",
+      "symbols": [
+        {
+          "name": "rows",
+          "line": 55
         }
       ]
     },
