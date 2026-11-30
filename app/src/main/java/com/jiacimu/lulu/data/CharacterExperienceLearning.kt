@@ -464,6 +464,21 @@ internal object CharacterExperienceLearning {
                 quote.isBlank() || !feedback.content.contains(quote)) return null
             evidence.put(feedback.id, feedback.revision)
         } else if (quote.isNotBlank()) return null
+        val previousId = proposal.optString("revisesEvidenceId").trim()
+        val revisionReason = proposal.optString("revisionReason").trim().take(220)
+        val counters = proposal.optJSONArray("counterIds")
+        if (proposal.has("counterIds") && counters == null) return null
+        if ((counters?.length() ?: 0) > 3 ||
+            (counters?.length() ?: 0) > 0 && (previousId.isBlank() || revisionReason.isBlank())) return null
+        val counterIds = JSONArray()
+        for (i in 0 until (counters?.length() ?: 0)) {
+            val counter = CharacterActionEvidence.resolve(characterId, counters?.optString(i).orEmpty()) ?: return null
+            if (counter.occurredAt.isAfter(now) ||
+                counter.evidenceKind !in setOf(EventEvidenceKind.UserStatement, EventEvidenceKind.Observation) &&
+                receipt(counter) == null) return null
+            evidence.put(counter.id, counter.revision)
+            counterIds.put(counter.id)
+        }
         return JSONObject().put("kind", "experience")
             .put("sourceEvidenceId", action.id).put("sourceRevision", action.revision)
             .put("methodImpression", impression).put("originId", situation?.id ?: cause?.id.orEmpty()).put("evidenceRevisions", evidence)
@@ -473,7 +488,9 @@ internal object CharacterExperienceLearning {
             .put("question", "").put("tool", result.tool).put("operation", result.operation)
             .put("executionStatus", result.status)
             .put("feedbackEvidenceId", feedbackId).put("feedbackQuote", quote)
-            .put("revisesEvidenceId", proposal.optString("revisesEvidenceId").trim()).put("at", now.toString())
+            .put("revisesEvidenceId", previousId)
+            .put("revisionReason", if (previousId.isEmpty()) "" else revisionReason)
+            .put("counterIds", counterIds).put("at", now.toString())
             .put("applications", JSONArray()).put("challenges", JSONArray())
     }
 

@@ -174,8 +174,11 @@ private val focusedGrowthReflectionInstruction = """
     {"disposition":"upsert|retire","slot":"稳定主题键",
     "kind":"Interest|Preference|Habit|UserPreference|UserHabit|UserFact|UserImpression|ExpressionHabit|Judgment|SituationalPattern|NarrativeMeaning|RelationshipRoutine|VerifiedMethod",
     "content":"可以被后来经历修订的具体认识","evidenceIds":["真实ID"],"counterIds":[]}
-    工具经验可用 kind=ToolExperience，带真实 situationEvidenceId、actionEvidenceId、
-    understanding、applicableWhen、avoidWhen、uncertainty，后来明确用户评价才可附 feedbackEvidenceId。
+    比对现行认识和新证据。区分可核实事实、本人推测、当时情绪、已变化的情境及主观偏好。
+    短暂情绪留在原经历；遇到矛盾具体说明哪一部分被反例推翻，哪一部分仍有条件成立。
+    工具经验可用 kind=ToolExperience，带 topic、真实 situationEvidenceId、actionEvidenceId、
+    understanding、applicableWhen、avoidWhen、uncertainty。后来明确用户评价才附 feedbackEvidenceId 和 feedbackQuote。
+    已有经验遇到反例时沿用 topic，在新尝试上填 revisesEvidenceId、revisionReason 和本轮可见 counterIds。
     普通认识属于记忆，不是人格。只有当你自己决定持久改变且用户已授权，才输出独立的人格字段修订：
     {"disposition":"revise_persona","field":"本轮开放字段键","content":"完整替换该字段的现行文字",
     "selfRevisionReason":"我自主选择改变的具体原因","evidenceIds":["真实ID"],"counterIds":[]}
@@ -436,12 +439,13 @@ object CharacterDevelopmentRuntime {
                     return (0 until a.length()).map { a.getString(it) }
                 }
                 if (item.optString("kind") == "ToolExperience") {
-                    val ids = listOf("situationEvidenceId", "actionEvidenceId", "feedbackEvidenceId")
-                        .map { item.optString(it) }.filter(String::isNotBlank)
+                    val sources = listOf("situationEvidenceId", "actionEvidenceId", "feedbackEvidenceId")
+                        .map { item.optString(it) }.filter(String::isNotBlank) + ids("counterIds")
+                    val offered = growthEvidence.associate { it.id to it.revision }
                     // Never let a stale model response bless revised/deleted evidence.
-                    if (ids.all { id -> events.any { it.id == id } } && ids.all { id ->
-                            val expected = events.first { it.id == id }
-                            SharedExperienceTimeline.eventsByIds(characterId, listOf(id)).firstOrNull()?.revision == expected.revision
+                    if (sources.isNotEmpty() && sources.all { id ->
+                            val revision = offered[id] ?: return@all false
+                            SharedExperienceTimeline.eventsByIds(characterId, listOf(id)).firstOrNull()?.revision == revision
                         } && CharacterRuntime.personaConstraintSnapshot(characterId) == persona &&
                         CharacterLearningLedger.recordExperience(characterId, item)) accepted++
                     continue

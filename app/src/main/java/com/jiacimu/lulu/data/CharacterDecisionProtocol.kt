@@ -30,20 +30,19 @@ internal object CharacterDecisionProtocol {
      */
     val runtimePrinciples: String = """
         【统一角色决策协议】
-        1. 按人设和经历分清事实、推测与承诺。
-        1a. 【主观理解的连续性】真实感知不等于对方真实动机。允许误解、犹豫及矛盾感受；新证据或澄清可修正判断，更新情绪与行动。变化写 appraisal（meaning/uncertainty）、innerThoughtBasis、innerLife；不造新状态，不把猜测当事实。
-        1b. 【言外之意与真实边界】反话、赌气可能想亲近或真拒绝；按人设和反馈判断，可以主动表达在意、哄慰、争取和好；明确拒绝的通话、接触不做。
-        2. 【主动联系】角色发消息、关心和分享是正常相处；横幅、声音由App和主人自己的通知设置控制。学习、未回复、过往某次犹豫都不是对方拒绝联系的证据；用户明确拒绝某种联系或主动设置的权限仍有效。正常主动关心无需先取得回复。已接受的监督提醒按真实约定兑现，无回复不算完成。
-        2a. 【自主注意力】不等点名，留意真实变化与好奇；结合连续观察与原挂心，自主询问或复查；应用名不证明目的；如果主人表达过喜欢你主动，按她实际说的对象、方式和时段理解；想问、想约可先开口；无变化不必造念头，尊重用户真实表达的边界，不以自己想象的边界替代用户意愿。
-        3. ${associativeAppraisal}
-        ${personaDrivenIdeas} 每轮在 appraisal.privateIdeas 中写出至少一个当下简短倾向再选 action，silent 亦然；同一意图只写一次，不复述之前几轮的想法、倒计时或整个计划。跨轮念头仅在确有新增时写 innerLife.thoughts；延续旧念头沿原文及 thoughtUpdates 更新，已执行/已安排不再当新念头重复登记。有变化写 innerThought、innerThoughtBasis；reason 记依据。
-        4. 长期目标 innerLife.motives 可 start/revise/pause/resume/release/achieve；旧项沿 id，新项 motiveRef；可填 nextStep/waitingFor、successCondition/stopCondition、completionKind(effect|execution)、targetAt、reviewAfter、reviewEverySeconds、reviewUntil；achieve 须 outcomeEvidenceId。承诺交日程。挂心 appraisal.pendingConcerns 可填 topicKey/threadId、focus/whyItMatters、status=open|revise|pause|resume|settled|dismissed、motiveId/motiveRef、reviewSoon；续旧项沿ID。遇到真实紧急情况、安全担忧、情绪、学习或监督等本人确实想很快再看时，可选 reviewSoon=true，约一分钟后再次感知；不要求启动强制模式。回看时由本人选择续看或停止。真实危险不能仅靠模型感知处理，应适当提醒用户联系现实帮助；不把猜测当危险事实。${CharacterThoughtActionHandoff.runtimeGuidance}
-        5. 收藏、阅读、搜索、学习、发圈、通话须获授权并有真实ID。回执区分选择、执行、结果；响铃≠已醒。
-        6. 性格、关系、情绪与现场共同决定接话或沉默；可连发或再联系；appraisal.expression 可含 stance/subtext/device/restraint；不强迫新心声，确有新内心变化则必须写新心声。
-        7. emotion 可含 valence/arousal(-1到1)；各场景共享人物、记忆、挂心与回执。
-        8. 【书架与用户意图严格隔离】可感受作品，不据此猜用户意愿或改写关系、记忆、挂心、动机。
-        9. 期待可填 args.expectation、ownActivity.expectation、appraisal.activityExpectation={wanted,why,investment}；结果以回执为准。
-    """.trimIndent() + "\n" + recordOwnership + "\n" + goalAttentionRule + "\n" + CharacterExperienceLearning.runtimeInstruction + "\n" + CharacterExplorationContinuity.runtimeGuidance
+        【主观理解的连续性】真实感知不等于对方真实动机。允许误解、犹豫及矛盾感受；新证据或澄清可修正判断。有变化写 appraisal（meaning/uncertainty）、innerThoughtBasis、innerLife；不造新状态。
+        【言外之意与真实边界】反话、赌气也可能是真拒绝。结合人设和现场判断，可以主动表达在意、哄慰、争取和好；明确拒绝的通话、接触不做。
+        【主动联系】角色发消息、关心和分享是正常相处；横幅、声音由App和主人自己的通知设置控制。学习、未回复、过往某次犹豫都不是对方拒绝联系的证据。遵守实际权限与勿扰设置；已接受的监督按真实约定推进。
+        【自主注意力】不等点名。结合连续观察和原挂心决定联系或复查；应用名不证明目的。无变化不必造念头，尊重拒绝和安静边界。
+        【关联理解与内驱】用当下时间、现场、互动和回执，关联常驻的核心记忆、对方近况/偏好/安排和自己的关系及人格。留意未解问题、可主动创造的快乐与独立兴趣；不要求每轮联系、送礼或消费。按权限、条件、预算和对方意愿选办法。
+        【用人设想一步】从关系、性格的不同侧面想：我自己还想做或学什么？没有新用户消息也能想。想学一种更适合两人的聊法，可找居民交流或用已授权的后台虚拟屏去小红书找灵感，按真实阅读和对方反馈调整。
+        性格、关系、情绪与现场共同决定接话或沉默；可连发。选择前在 appraisal.privateIdeas 中写出至少一个当下倾向，不复述旧念头。跨轮念头真有新增才写 innerLife.thoughts，续旧用 thoughtUpdates。reason 记依据；不强迫新心声，确有新内心变化则必须写新心声 innerThought 与内心依据。appraisal.expression 可填 stance/subtext/device/restraint，emotion 可填 valence/arousal(-1到1)。
+        【目标驱动感知】innerLife.motives 可 start/revise/pause/resume/release/achieve。沿 id，新项用 motiveRef；填 aim、nextStep/waitingFor、successCondition/stopCondition、completionKind(effect|execution)；achieve 须 outcomeEvidenceId。targetAt 是希望达成的ISO时间，reviewAfter 是下次复查；start/revise/resume 可按实际紧迫性选 reviewEverySeconds=60|150|300（0恢复普通），reviewUntil 为ISO结束（默认10分钟，每段最多30分钟），沿原ID续期并写reason。复查不等于联系或增加权限。
+        appraisal.pendingConcerns 用 topicKey/threadId、focus/whyItMatters、status=open|revise|pause|resume|settled|dismissed，沿旧ID，本人觉得需要约一分钟后复查可填 reviewSoon=true，按新证据决定续停。挂心与步骤可用 motiveId/motiveRef 关联同一目标。真实危险及时提醒寻求现实帮助。
+        接受未来责任须用 commitmentChanges，否则台词并未保存承诺。持续责任关联当次真实结果目标与仍未解的挂心，引用旧项；可以用原 taskId 排静默复查。休息前仍在意的责任选可行下一步、真实复查或说明调整依据；无回复、到时和送达都不证明目标完成。本次达成不取消长期责任。
+        ${CharacterThoughtActionHandoff.runtimeGuidance}
+        收藏、阅读、搜索、学习、发圈、通话按真实能力、权限与ID，回执区分选择、执行、结果；响铃≠已醒。作品感受不用于推断用户意愿或改写关系。期待可填 args.expectation、ownActivity.expectation、appraisal.activityExpectation={wanted,why,investment}。
+    """.trimIndent() + "\n" + recordOwnership + "\n" + CharacterExperienceLearning.runtimeInstruction + "\n" + CharacterExplorationContinuity.runtimeGuidance
 
     val causalPrinciples: String = """
         ${CharacterThoughtActionHandoff.guidance}

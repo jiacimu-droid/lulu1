@@ -514,10 +514,11 @@ private fun RememberedItemCard(row: CharacterRememberedItem, characterId: String
         }
         if (expanded) {
             val knowledgeRevision by CharacterLearningLedger.revisions.collectAsState()
-            val trail = remember(characterId, row.id, knowledgeRevision) {
+            val timelineRevision by SharedExperienceTimeline.revisions.collectAsState()
+            val trail = memoryRead(characterId, row.id, knowledgeRevision, timelineRevision) {
                 row.insight?.let { CharacterLearningLedger.growthTrace(characterId,
                     sourceEvidenceId = it.sourceEvidenceId).filter { it.label != "读后形成暂定理解" } }.orEmpty()
-            }
+            }.orEmpty()
             row.insight?.let { insight ->
                 if (insight.sourceExcerpt.isNotBlank()) {
                     Text("当时读到的原文", color = LuluColors.Muted, fontSize = 12.sp)
@@ -527,7 +528,7 @@ private fun RememberedItemCard(row: CharacterRememberedItem, characterId: String
                     "可能适用" to insight.applicableWhen, "不适用/停止条件" to insight.avoidWhen).filter { it.second.isNotBlank() }.forEach {
                     Text("${it.first}：${it.second}", fontSize = 13.sp)
                 }
-                if (trail.isNotEmpty()) Text("后来的尝试与反馈", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                if (trail.isNotEmpty()) Text("修订、尝试与反馈", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 trail.forEach { step ->
                     Text("${step.label} · ${recordTime(step.at)}", color = LuluColors.Muted, fontSize = 11.sp)
                     Text(step.detail, fontSize = 13.sp, lineHeight = 21.sp)

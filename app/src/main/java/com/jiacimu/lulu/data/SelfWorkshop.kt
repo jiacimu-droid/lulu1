@@ -289,8 +289,11 @@ internal object SelfWorkshop {
 
     private fun liveReceipt(event: SharedTimelineEvent): CharacterExperienceLearning.Receipt? {
         val receipt = CharacterExperienceLearning.receipt(event) ?: return null
-        val backing = receipt.backingEvidenceId
-        if (backing.isNotBlank() && backing !in CharacterPerceptionContext.liveEvidenceIds(event.characterId, listOf(backing))) return null
+        val dependencies = listOf(receipt.causeId, receipt.requestEvidenceId, receipt.backingEvidenceId)
+            .filter(String::isNotBlank).toSet()
+        if (!CharacterPerceptionContext.liveEvidenceIds(event.characterId, dependencies).containsAll(dependencies)) return null
+        if (receipt.causeRevision > 0 &&
+            CharacterActionEvidence.resolve(event.characterId, receipt.causeId)?.revision != receipt.causeRevision) return null
         return receipt
     }
 
@@ -355,10 +358,8 @@ internal object SelfWorkshop {
         val maxWindow = rules.maxOf { it.optInt("windowHours").coerceIn(0,24) }
         val newest = events.maxOf { it.first.occurredAt }
         val recent by lazy {
-            if (maxWindow == 0) emptyList() else SharedExperienceTimeline.eventsInRange(role,
-                newest.minusSeconds(maxWindow * 3600L),newest.plusMillis(1))
-                .asSequence().filter { it.source == "tool-router" && it.evidenceKind == EventEvidenceKind.ToolResult }
-                .sortedByDescending { it.occurredAt }.take(161).toList()
+            if (maxWindow == 0) emptyList() else SharedExperienceTimeline.recentExperienceReceiptEvents(
+                role, newest.minusSeconds(maxWindow * 3600L), newest, limit = 161)
         }
         val cues = rules.asReversed().asSequence().mapNotNull { rule ->
             val source = CharacterActionEvidence.resolve(role, rule.optString("source")) ?: return@mapNotNull null
@@ -492,12 +493,19 @@ internal object SelfWorkshop {
                         issues.put(JSONObject().put("kind","stale_rule").put("id",rule.optString("id")))
                     else {
                         val linked = rule.optString("learningEvidenceId")
-                        if (linked.isNotBlank() && CharacterLearningLedger.circuitInsight(role,linked)==null)
-                            issues.put(JSONObject().put("kind","stale_learning_reference").put("id",rule.optString("id"))
-                                .put("learningEvidenceId",linked))
-                        else if (linked.isBlank())
+                        if (linked.isBlank()) {
                             issues.put(JSONObject().put("kind","legacy_rule_needs_review").put("id",rule.optString("id"))
                                 .put("sourceEvidenceId",rule.optString("source")))
+                        } else {
+                            val review = CharacterLearningLedger.circuitReview(role, linked)
+                            val kind = when {
+                                review == null -> "stale_learning_reference"
+                                review.withheldReason.isNotBlank() -> "learning_feedback_needs_review"
+                                else -> null
+                            }
+                            if (kind != null) issues.put(JSONObject().put("kind", kind).put("id",rule.optString("id"))
+                                .put("learningEvidenceId", linked).put("reason", review?.withheldReason.orEmpty()))
+                        }
                     }
                 }
                 (rows(links) + rows(arr(root,"workshopLearnedLinks"))).forEach { link ->
