@@ -146,6 +146,42 @@ class GeminiToolDecisionTest {
         assertTrue(state.getString("scope").contains("绝不是本人决定"))
     }
 
+    @Test fun strongMotiveCanExposeRelatedRareToolButNeverAnUnpermittedOrUnrelatedOne() {
+        val scores = mapOf("read_book" to .80, "self_workshop" to .25, "get_battery" to .30,
+            "sing_song" to .24, "learn_topic" to .02)
+        val allowed = setOf("read_book", "self_workshop", "get_battery", "learn_topic")
+        assertEquals(setOf("read_book"), ToolDecision.contextualShortlist(scores, allowed, mapOf("create" to .2)))
+        assertEquals(setOf("read_book", "self_workshop"), ToolDecision.contextualShortlist(scores, allowed, mapOf("create" to .9)))
+        assertTrue(ToolDecision.contextualShortlist(mapOf("self_workshop" to .01), allowed, mapOf("create" to 1.0)).isEmpty())
+    }
+
+    @Test fun motiveSupplementRespectsTotalBudgetAndIsNotAnAction() {
+        val scores = (1..12).associate { "normal_$it" to .8 } + mapOf("self_workshop" to .28, "sing_song" to .26, "write_phone_memo" to .24)
+        val selected = ToolDecision.contextualShortlist(scores, scores.keys, mapOf("create" to .9))
+        assertEquals(10, selected.size)
+        assertTrue("self_workshop" in selected && "sing_song" in selected)
+        assertFalse("write_phone_memo" in selected)
+        val questions = ToolDecision.motiveQuestionsPayload()
+        assertEquals(ToolDecision.motiveQuestions.size, questions.size)
+        assertTrue(questions.keys.all { it.startsWith("motive_") })
+        val context = ToolDecision.Route(emptySet(), emptySet(), emptySet(),
+            motiveScores = mapOf("share" to .92), additionalIndex = "self_workshop=自创工具").motiveContext()
+        assertTrue(context.contains("分享与表达：92/100"))
+        assertTrue(context.contains("不是本人心声、决定或行动概率"))
+        assertTrue(context.contains("仅索引，不是调用参数"))
+    }
+
+    @Test fun physiologicalAndPsychologicalEvidenceAreSeparateFromModelJudgments() {
+        val state = ToolDecision.actorState("后台", "", "", emptyList(), "",
+            ToolDecision.actorPrior("爱阅读", emptyList(), ""), "", "", "", "", "", "",
+            lifeDesires = "单调感=88", psychologicalDrives = "好奇=80；依据=上次探索", shareEvidence = "分享欲=75；真实经历ID=fixture")
+        assertEquals("单调感=88", state.getString("lifeDesires"))
+        assertTrue(state.getString("psychologicalDrives").contains("依据"))
+        assertTrue(state.getString("shareEvidence").contains("fixture"))
+        assertFalse(state.has("action"))
+        assertFalse(state.has("motiveScores"))
+    }
+
     private fun response(offered: Set<String>, chosen: Set<String>) = JSONObject()
         .put("answers", JSONObject().apply {
             offered.forEach { name ->
