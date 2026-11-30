@@ -146,6 +146,12 @@ class CharacterExperienceLearningTest {
 
         val replacement = "确认播放器已切回可播放状态"
         saveRule(newerSource, replacement, rule)
+        // The old circuit AND its underlying insight must be superseded;
+        // otherwise ordinary recall/Decision still receive conflicting advice.
+        assertNull(CharacterLearningLedger.circuitInsight(role,original.id))
+        assertEquals(replacement,CharacterLearningLedger.circuitInsight(role,newerSource.id))
+        assertFalse(CharacterLearningLedger.listInsights(role).any { it.sourceEvidenceId == original.id })
+        assertFalse(CharacterLearningLedger.decisionMethodCues(role,setOf("control_music")).contains(hint))
         assertFalse(render(same).contains(hint))
         assertTrue(render(same).contains(replacement))
         SharedExperienceTimeline.deleteEvent(newerSource.id)

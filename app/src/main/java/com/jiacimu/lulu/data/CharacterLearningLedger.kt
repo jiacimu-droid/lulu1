@@ -274,6 +274,13 @@ internal object CharacterLearningLedger {
             .trim().take(300).takeIf(String::isNotBlank)
     }
 
+    /** Retain the topic identity when a new witnessed attempt explicitly revises
+     * an older circuit's experience, rather than create competing advice. */
+    @Synchronized internal fun circuitRevisionTopic(role: String, id: String): String? =
+        activeRecords(role).firstOrNull {
+            it.optString("sourceEvidenceId") == id && it.optString("kind") == "experience"
+        }?.optString("topic")?.takeIf(String::isNotBlank)
+
     @Synchronized internal fun hasStoredCircuitInsight(role: String, id: String): Boolean =
         records(role).any { it.optString("sourceEvidenceId") == id }
 
