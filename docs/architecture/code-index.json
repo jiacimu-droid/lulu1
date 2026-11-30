@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T12:42:31.312277+00:00",
-  "commit": "2bb6675039e3608892f82133b4fee145d9bfbc9d",
+  "generatedAt": "2026-11-30T12:47:35.812433+00:00",
+  "commit": "992c5a6319aeb3c982c16ac89f896f49f0bfa08c",
   "branch": "main",
-  "sourceFingerprint": "b1afa196629c81cba1aa96290fc0d654a1bf3d30d270873554d84de3a5d664dd",
+  "sourceFingerprint": "60760da3bf883bf761eaace5f4c9d5bd0ac986ce19d77ceea21a0e9cccb99a6a",
   "summary": {
     "files": 1573,
-    "lines": 342498,
+    "lines": 342566,
     "symbols": 5169
   },
   "symbolIndex": {
@@ -8919,7 +8919,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
-        "line": 73
+        "line": 95
       }
     ],
     "latestPending": [
@@ -15431,19 +15431,19 @@
     "ownerTurnSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3259
+        "line": 3277
       }
     ],
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3455
+        "line": 3473
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4259
+        "line": 4277
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -26655,7 +26655,7 @@
     "verifiedReplyCanBeFollowedByRealCallInTheSameOrderedDecision": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
-        "line": 562
+        "line": 584
       }
     ],
     "OnlineContinuationPolicyTest": [
@@ -41919,8 +41919,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactiveDecisionPrompt.kt",
-      "lines": 169,
-      "sha256": "15ad3c5c7980f8cf29200185036d1546cab8be722aa8ff8896f65c6533a5ff21",
+      "lines": 197,
+      "sha256": "e3c0efee0adecd0e8cde667b65af1c0db38091ca49dc86cc524d975bbde11051",
       "symbols": []
     },
     {
@@ -42080,8 +42080,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 4326,
-      "sha256": "50689c72306627ddc1ab907cb016e5751ff84b0ba5fc9a67fcc78c8532557a47",
+      "lines": 4344,
+      "sha256": "bb40604038616ea927e0ab71fd0b8088b7553a6c95b9faa66cb707a8f576351e",
       "symbols": [
         {
           "name": "ProactivePerceptionRuntime",
@@ -42125,15 +42125,15 @@
         },
         {
           "name": "ownerTurnSuperseded",
-          "line": 3259
+          "line": 3277
         },
         {
           "name": "awaitsReadReply",
-          "line": 3455
+          "line": 3473
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 4259
+          "line": 4277
         }
       ]
     },
@@ -56688,8 +56688,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
-      "lines": 1401,
-      "sha256": "8c448ca12267c29ce60927d1aceff4436e7ea13dcebc2153012512e05ba18516",
+      "lines": 1423,
+      "sha256": "025851183057752df1ca8dec44fc8c745f18dd5978979472cb9e76024b1a7eb0",
       "symbols": [
         {
           "name": "OnlineChatExperienceTest",
@@ -56697,11 +56697,11 @@
         },
         {
           "name": "eligible",
-          "line": 73
+          "line": 95
         },
         {
           "name": "verifiedReplyCanBeFollowedByRealCallInTheSameOrderedDecision",
-          "line": 562
+          "line": 584
         }
       ]
     },
