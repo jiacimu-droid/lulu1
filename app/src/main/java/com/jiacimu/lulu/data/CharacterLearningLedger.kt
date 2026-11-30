@@ -264,6 +264,19 @@ internal object CharacterLearningLedger {
             valid(characterId, previous, all, visited + id)
     }
 
+    /** The circuit indexes this authoritative insight instead of maintaining a
+     * separate copy of its text. Revised or challenged insights cannot trigger. */
+    @Synchronized internal fun circuitInsight(role: String, id: String): String? {
+        val row = activeRecords(role).firstOrNull {
+            it.optString("sourceEvidenceId") == id && (it.optJSONArray("challenges")?.length() ?: 0) == 0
+        } ?: return null
+        return row.optString("methodImpression").ifBlank { row.optString("understanding") }
+            .trim().take(300).takeIf(String::isNotBlank)
+    }
+
+    @Synchronized internal fun hasStoredCircuitInsight(role: String, id: String): Boolean =
+        records(role).any { it.optString("sourceEvidenceId") == id }
+
     @Synchronized fun hasInsight(role: String, id: String): Boolean {
         val all = records(role)
         return all.any { it.optString("sourceEvidenceId") == id && valid(role, it, all) }

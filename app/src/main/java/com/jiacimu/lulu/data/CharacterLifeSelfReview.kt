@@ -199,7 +199,7 @@ internal object CharacterLifeSelfReview {
                 }
                 appendLine("经历得出的临时认识可以随着新事实修正。若确实觉得某条个人学习形成的倾向已不适用，可决定调用retire_development_record指定developmentId、version和真实理由，原记录与证据仍保留；主人亲口告诉的事实与明确偏好不能由这一工具擅自撤销。也可保留等待新证据，不要求每天改成长。")
             }
-            if (!characterId.startsWith("resident:")) appendLine("若本人发现某类问题反复发生，普通反思不足以改变行为，可以选择 self_workshop 的 rule_create，依据真实工具回执 sourceEvidenceId 建立未来同一具体操作的提醒；可用 revisesRuleId 修订，有误或不再认同可 rule_retire。也可研发、测试或修订个人小工具。不是每天必须进化，不必重复旧认识。")
+            if (!characterId.startsWith("resident:")) appendLine("若本人发现某类问题反复发生，普通反思不足以改变行为，可以选择 self_workshop 的 rule_create，依据真实工具回执 sourceEvidenceId 建立未来同一具体操作的提醒；已有成长认识直接引用 learningEvidenceId，而不是再写一份经验；可用 revisesRuleId 修订，有误或不再认同可 rule_retire。也可研发、测试或修订个人小工具。不是每天必须进化，不必重复旧认识。")
             appendLine("【想法和执行如何真正联动】")
             appendLine("① 继续：沿用原ID修订，不要另开一个同义心事。放下已有持续意愿用innerLife.motives的release，恢复用resume；放下挂心用appraisal.pendingConcerns的dismissed，真有证据已解决才用settled，恢复用resume，均指定原threadId。学习事项可以在steps选learn_topic，args={op:pause|resume|drop,goalId:准确ID}；好奇可以用curiosity={threadId,topic,question,status:dropped}放下（topic和question须为原来的准确内容）。")
             appendLine("从前搁置的好奇如果现在重新想知道，可以用curiosity={threadId:原ID,topic:原主题,question:原问题,status:exploring,why:重新在意的原因}重新打开；必须绑定本轮真实观察，不能把过往推测伪造成新事实。仍不感兴趣就不操作。")
