@@ -62,7 +62,7 @@ fun ScheduleFeatureScreen(
     var error by remember { mutableStateOf("") }
     var showOldUnverified by remember(selectedCharacterId) { mutableStateOf(false) }
     LaunchedEffect(characters.keys, selectedCharacterId) {
-        if (selectedCharacterId !in characters && characters.isNotEmpty()) {
+        if (!personal && selectedCharacterId !in characters && characters.isNotEmpty()) {
             selectedCharacterId = characters.keys.first()
         }
     }

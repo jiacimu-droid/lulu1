@@ -78,13 +78,14 @@ fun LexiconFeatureScreenV2(
     personal: Boolean = false,
     onCharacterSelected: (String) -> Unit = {},
     pageTitle: String = "生活记录",
+    favoritesOnly: Boolean = false,
 ) {
     val characters by MigratedDomainStores.characters.settings.collectAsState()
     var characterId by rememberSaveable(initialCharacterId) {
         mutableStateOf(initialCharacterId ?: characters.keys.firstOrNull() ?: "lulu")
     }
-    val requested = remember(initialSectionName, initialDiaryTitle, initialFavoriteEntryId) {
-        when (CharacterRecordDestination.fromLegacy(initialSectionName, initialDiaryTitle, initialFavoriteEntryId)) {
+    val requested = remember(initialSectionName, initialDiaryTitle, initialFavoriteEntryId, favoritesOnly) {
+        if (favoritesOnly) 1 else when (CharacterRecordDestination.fromLegacy(initialSectionName, initialDiaryTitle, initialFavoriteEntryId)) {
             CharacterRecordDestination.Diary -> -1 // old diary deep-links open the safe life-record home
             CharacterRecordDestination.Favorites -> 1
             CharacterRecordDestination.LifeNotes -> 5
@@ -93,7 +94,7 @@ fun LexiconFeatureScreenV2(
             else -> -1
         }
     }
-    var sectionIndex by rememberSaveable(initialSectionName, initialDiaryTitle, initialFavoriteEntryId) { mutableIntStateOf(requested) }
+    var sectionIndex by rememberSaveable(initialCharacterId, initialSectionName, initialDiaryTitle, initialFavoriteEntryId, favoritesOnly) { mutableIntStateOf(requested) }
     val isHome = sectionIndex < 0
     val isLifeStory = sectionIndex == LIFE_STORY_INDEX
     val section = when (sectionIndex) {
@@ -114,9 +115,7 @@ fun LexiconFeatureScreenV2(
     val collectedEntries by LuluRepositories.lexicon.observeEntries(characterId, section).collectAsState(initial = emptyList())
     val collectedDiary by LuluRepositories.lexicon.observeEntries(characterId, LexiconSection.Diary).collectAsState(initial = emptyList())
     val collectedLife by LuluRepositories.lexicon.observeEntries(characterId, LexiconSection.Life).collectAsState(initial = emptyList())
-    val collectedFavorites by LuluRepositories.lexicon.observeEntries(characterId, LexiconSection.Favorite).collectAsState(initial = emptyList())
     val entries = collectedEntries.filter { it.characterId == characterId && it.section == section }
-    val favorites = collectedFavorites.filter { it.characterId == characterId }
     var visibleCount by rememberSaveable(characterId, section) { mutableIntStateOf(LEXICON_PAGE_SIZE) }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -131,8 +130,8 @@ fun LexiconFeatureScreenV2(
     var creating by remember { mutableStateOf(false) }
     var characterMenu by remember { mutableStateOf(false) }
     val title = when (sectionIndex) { 0 -> "日记"; 1 -> "收藏"; 2 -> "小剧场"; 3 -> "朋友圈"; 4 -> "心事"; 5 -> "生活近况"; else -> pageTitle }
-    val back = { if (isHome) onBack() else { sectionIndex = -1; Unit } }
-    androidx.activity.compose.BackHandler(enabled = !isHome) { sectionIndex = -1 }
+    val back = { if (isHome || favoritesOnly) onBack() else { sectionIndex = -1; Unit } }
+    androidx.activity.compose.BackHandler(enabled = !isHome) { back() }
     LaunchedEffect(characterId, section, entries, initialDiaryTitle, initialFavoriteEntryId) {
         val index = entries.indexOfFirst {
             (!initialDiaryTitle.isNullOrBlank() && it.title == initialDiaryTitle) ||
@@ -147,7 +146,7 @@ fun LexiconFeatureScreenV2(
             if (personal) Text(characters[characterId]?.displayName.orEmpty(), fontSize = 12.sp, color = LuluColors.Muted)
         } }, navigationIcon = { if (!embedded) IconButton(onClick = back) { Icon(Icons.Outlined.ArrowBack, "返回") } },
             actions = {
-                if (!personal) Box {
+                if (!personal && !favoritesOnly) Box {
                     TextButton(onClick = { characterMenu = true }) {
                         Text(characters[characterId]?.displayName ?: "选择角色")
                         Icon(Icons.Outlined.KeyboardArrowDown, null, Modifier.size(17.dp))
@@ -169,13 +168,13 @@ fun LexiconFeatureScreenV2(
                     // Life notes now live in Memory > 记住的事 > 生活近况.
                     // Legacy sectionIndex=5 remains readable for existing deep links.
                     items(listOf("心事" to 4, "日记" to 0,
-                        "收藏" to 1, "小剧场" to 2, "朋友圈" to 3), key = { it.second }) { (label, index) ->
+                        "小剧场" to 2, "朋友圈" to 3), key = { it.second }) { (label, index) ->
                         Surface(color = Color.White, shape = RoundedCornerShape(19.dp),
                             border = BorderStroke(1.dp, LuluColors.Border),
                             modifier = Modifier.fillMaxWidth().clickable { sectionIndex = index }) {
                             Row(Modifier.padding(horizontal = 21.dp, vertical = 25.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(label, fontSize = 20.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-                                val number = when (index) { 2 -> storyEntries.size; 0 -> collectedDiary.size; 5 -> collectedLife.size; 1 -> favorites.size; else -> null }
+                                val number = when (index) { 2 -> storyEntries.size; 0 -> collectedDiary.size; 5 -> collectedLife.size; else -> null }
                                 if (number != null) Text(number.toString(), fontSize = 12.sp, color = LuluColors.Muted)
                                 Spacer(Modifier.width(12.dp))
                                 Icon(Icons.Outlined.ChevronRight, "打开$label", tint = LuluColors.Muted)

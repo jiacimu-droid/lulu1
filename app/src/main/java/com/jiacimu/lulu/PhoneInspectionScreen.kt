@@ -25,7 +25,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import com.jiacimu.lulu.core.LexiconSection
 import com.jiacimu.lulu.design.LuluColors
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -128,6 +127,12 @@ private val InspectedDate = DateTimeFormatter.ofPattern("M/d HH:mm")
 private fun inspectedTime(time: Instant): String =
     InspectedDate.format(time.atZone(ZoneId.systemDefault()))
 
+/** A chat-scoped inspection never falls back to a different phone, even after deletion. */
+internal fun inspectedPhoneRole(initialRoleId: String?, selectedRoleId: String,
+                               availableRoleIds: List<String>): String =
+    if (initialRoleId != null) initialRoleId.takeIf { it in availableRoleIds }.orEmpty()
+    else selectedRoleId.takeIf { it in availableRoleIds } ?: availableRoleIds.firstOrNull().orEmpty()
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PhoneInspectionScreen(initialRoleId: String?, onBack: () -> Unit) {
@@ -144,8 +149,8 @@ fun PhoneInspectionScreen(initialRoleId: String?, onBack: () -> Unit) {
                 .thenBy(CharacterSettings::displayName)
         )
     }
-    var roleId by rememberSaveable { mutableStateOf(initialRoleId.orEmpty()) }
-    val actualRole = roleId.takeIf { it in people } ?: roleOptions.firstOrNull()?.characterId.orEmpty()
+    var roleId by rememberSaveable(initialRoleId) { mutableStateOf(initialRoleId.orEmpty()) }
+    val actualRole = inspectedPhoneRole(initialRoleId, roleId, roleOptions.map { it.characterId })
     val identity = people[actualRole]
     val ownPhoneLife = remember(actualRole, lifeStates) { CharacterLifeStore.state(actualRole) }
     val appearance = ownPhoneLife.optJSONObject("phoneAppearance")
@@ -154,9 +159,9 @@ fun PhoneInspectionScreen(initialRoleId: String?, onBack: () -> Unit) {
     val coverPhoto = if (coverPreset == "photo") posts.firstOrNull {
         it.id == coverPhotoPostId && it.authorCharacterId == actualRole
     }?.imageUri else null
-    var phoneApp by rememberSaveable { mutableStateOf("home") }
-    var phoneTab by rememberSaveable { mutableIntStateOf(0) }
-    var showMessageFavorites by rememberSaveable { mutableStateOf(false) }
+    var phoneApp by rememberSaveable(initialRoleId) { mutableStateOf("home") }
+    var phoneTab by rememberSaveable(initialRoleId) { mutableIntStateOf(0) }
+    var showMessageFavorites by rememberSaveable(initialRoleId) { mutableStateOf(false) }
     // Preserve state restored from the earlier desktop where QQ tabs were
     // mistakenly separate apps. Navigate to the same content inside chat.
     LaunchedEffect(phoneApp) {
@@ -170,7 +175,7 @@ fun PhoneInspectionScreen(initialRoleId: String?, onBack: () -> Unit) {
             "profile" -> { phoneTab = 3; phoneApp = "messages" }
         }
     }
-    var selectedThreadKey by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedThreadKey by rememberSaveable(initialRoleId) { mutableStateOf<String?>(null) }
     var rolesExpanded by remember { mutableStateOf(false) }
     var pinRevision by remember { mutableIntStateOf(0) }
     var menuThreadKey by remember { mutableStateOf<String?>(null) }
@@ -270,6 +275,28 @@ fun PhoneInspectionScreen(initialRoleId: String?, onBack: () -> Unit) {
     // for an extra model wake. Real messages, social actions, profile edits and
     // user-avatar changes retain their own authoritative event routes.
 
+    if (actualRole.isBlank()) {
+        LuluCssScaffold(
+            cssPage = "PhoneInspection",
+            topBar = { MigratedChatTopBar(title = "查手机", onBack = onBack) },
+        ) { padding ->
+            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+                Text("该角色的手机暂不可查看", color = QqMuted)
+            }
+        }
+        return
+    }
+
+    if (phoneApp == "messages" && showMessageFavorites) {
+        LexiconFeatureScreenV2(
+            onBack = { showMessageFavorites = false },
+            initialCharacterId = actualRole,
+            personal = true,
+            favoritesOnly = true,
+        )
+        return
+    }
+
     if (phoneApp == "screen") {
         RolePhoneLiveScreen(
             roleId = actualRole,
@@ -332,7 +359,7 @@ fun PhoneInspectionScreen(initialRoleId: String?, onBack: () -> Unit) {
                     },
                     onBack = ::goBack,
                     actions = {
-                        if (phoneApp == "home") Box {
+                        if (phoneApp == "home" && initialRoleId == null) Box {
                             TextButton(onClick = { rolesExpanded = true },
                                 enabled = roleOptions.isNotEmpty()) {
                                 Text(names[actualRole] ?: "选择手机", maxLines = 1)
@@ -416,8 +443,6 @@ fun PhoneInspectionScreen(initialRoleId: String?, onBack: () -> Unit) {
                     .padding(horizontal = 16.dp)) {
                     RolePhoneActivitySection(actualRole)
                 }
-            } else if (phoneApp == "messages" && showMessageFavorites) {
-                RolePhoneFavorites(actualRole)
             } else if (phoneApp == "messages" && selectedThread != null) {
                 if (selectedThread.conversationId != null) {
                     val original = allChats.firstOrNull { it.id == selectedThread.conversationId }
@@ -743,41 +768,6 @@ private fun RolePhoneMyPage(
             ChatHubV2Card {
                 Text("个人介绍", color = LuluColors.Muted, fontSize = 12.sp)
                 Text(bio)
-            }
-        }
-    }
-}
-
-@Composable
-private fun RolePhoneFavorites(roleId: String) {
-    // These are the original character-owned Favorite lexicon entries,
-    // not the real user's collection, and contain no synthesized copies.
-    val items = remember(roleId) {
-        LuluRepositories.lexicon.snapshot(roleId)
-            .filter { it.section == LexiconSection.Favorite }
-            .sortedByDescending { it.updatedAt }
-    }
-    if (items.isEmpty()) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            RolePhoneEmpty(Icons.Outlined.StarOutline, "还没有收藏", "角色收藏的真实消息会出现在这里。")
-        }
-        return
-    }
-    LazyColumn(Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { RolePhoneHeading("收藏夹", "${items.size} 条收藏") }
-        items(items, key = { it.id }) { entry ->
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            ) {
-                Column(Modifier.fillMaxWidth().padding(15.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(entry.title, fontSize = 18.sp, lineHeight = 25.sp, fontWeight = FontWeight.SemiBold)
-                    Text(entry.content, fontSize = 15.sp, lineHeight = 25.sp)
-                }
             }
         }
     }
