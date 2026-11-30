@@ -27447,17 +27447,17 @@
     "memory": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/SelfWorkshopTest.kt",
-        "line": 91
+        "line": 101
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/SelfWorkshopTest.kt",
-        "line": 132
+        "line": 142
       }
     ],
     "readPair": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/SelfWorkshopTest.kt",
-        "line": 95
+        "line": 105
       }
     ],
     "SemanticMemoryLongTurnRegressionTest": [
@@ -35493,7 +35493,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
       "lines": 466,
-      "sha256": "968034c6fa62ca742a8ae6d88184550adc68ffe60cc9c47911be99fb62c8e965",
+      "sha256": "7250e7a9c747195cfeef26741c3bbf1e9d5b74e9f60b3676fa106b90be158744",
       "symbols": [
         {
           "name": "Capability",
@@ -57972,8 +57972,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/SelfWorkshopTest.kt",
-      "lines": 152,
-      "sha256": "45196d57888eb172a7440df630bb47cc9af4be0ba2b28454f617191239750e1f",
+      "lines": 162,
+      "sha256": "50264bf3110a349896b1bf9433256341e0c23fcf4b58324d84ef0845c8368f57",
       "symbols": [
         {
           "name": "SelfWorkshopTest",
@@ -57981,15 +57981,15 @@
         },
         {
           "name": "memory",
-          "line": 91
+          "line": 101
         },
         {
           "name": "readPair",
-          "line": 95
+          "line": 105
         },
         {
           "name": "memory",
-          "line": 132
+          "line": 142
         }
       ]
     },
