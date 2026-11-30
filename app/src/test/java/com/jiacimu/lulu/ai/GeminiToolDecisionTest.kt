@@ -165,7 +165,8 @@ class GeminiToolDecisionTest {
         assertEquals(ToolDecision.motiveQuestions.size, questions.size)
         assertTrue(questions.keys.all { it.startsWith("motive_") })
         val context = ToolDecision.Route(emptySet(), emptySet(), emptySet(),
-            motiveScores = mapOf("share" to .92), additionalIndex = "self_workshop=自创工具").motiveContext()
+            motiveScores = mapOf("share" to .92), additionalIndex = "self_workshop=自创工具",
+            offeredTools = setOf("self_workshop")).motiveContext()
         assertTrue(context.contains("分享与表达：92/100"))
         assertTrue(context.contains("不是本人心声、决定或行动概率"))
         assertTrue(context.contains("仅索引，不是调用参数"))
@@ -253,6 +254,26 @@ class GeminiToolDecisionTest {
         }
         assertTrue(result.isSuccess)
         assertEquals(1, count)
+    }
+
+    @Test fun streamingUsesLiveCatalogueInOneCallAndFinalPassDoesNotAdvertiseStaleIndex() = runBlocking {
+        val route = ToolDecision.Route(setOf("read_book"), emptySet(), emptySet(),
+            additionalIndex = "self_workshop=创作；sing_song=唱歌",
+            offeredTools = setOf("read_book", "self_workshop", "sing_song"))
+        val allowed = setOf("read_book","self_workshop")
+        var calls = 0
+        val result = ToolDecision.withExpansion(route, false, { allowed }, { it: String -> it },
+            showAllWhenNoExpansion = true) { tools, instruction ->
+            calls++
+            assertEquals(allowed,tools)
+            assertTrue(instruction.isBlank())
+            Result.success("""{"action":"reply","text":"你好"}""")
+        }
+        assertTrue(result.isSuccess)
+        assertEquals(1,calls)
+        assertFalse(route.motiveContext(setOf("read_book"),allowed).contains("sing_song"))
+        assertFalse(route.motiveContext(allowed,allowed).contains("self_workshop"))
+        assertFalse(route.motiveContext(canExpand = false).contains("仅索引"))
     }
 
     @Test fun duePlanDocumentationSurvivesLowScoresWithoutExceedingBudgetOrAuthorization() {

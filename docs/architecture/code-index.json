@@ -11875,7 +11875,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-        "line": 230
+        "line": 231
       }
     ],
     "DigitalFurnitureKind": [
@@ -23927,7 +23927,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-        "line": 186
+        "line": 187
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/AutonomousActionTraceTest.kt",
@@ -54022,8 +54022,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-      "lines": 283,
-      "sha256": "811126a3b833863f69fcb184a603f56467ea23289b76bc550e99e7680dc556d4",
+      "lines": 304,
+      "sha256": "c7e0aab8d1886b0e214208bb7758600f07b2dd1fdb374cdc7316496f1c592fed",
       "symbols": [
         {
           "name": "GeminiToolDecisionTest",
@@ -54031,11 +54031,11 @@
         },
         {
           "name": "event",
-          "line": 186
+          "line": 187
         },
         {
           "name": "names",
-          "line": 230
+          "line": 231
         }
       ]
     },
