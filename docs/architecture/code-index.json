@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T10:56:18.039337+00:00",
-  "commit": "fbffcf745aa5c924f23f7682192aab00a6605099",
+  "generatedAt": "2026-11-30T11:02:28.022990+00:00",
+  "commit": "6ef276dfc678f1906abe31234dadd45780b59dc8",
   "branch": "main",
-  "sourceFingerprint": "b82891586ae42b2db0630cdb712d9d5bcc1c2752d7690476ca56e91c6b0c8c4b",
+  "sourceFingerprint": "1f97cf0ebf105326a8c95675a048e3b23bb2c5a52ef9f16869c68eb846c95d36",
   "summary": {
     "files": 1567,
-    "lines": 341156,
+    "lines": 341184,
     "symbols": 5156
   },
   "symbolIndex": {
@@ -25103,19 +25103,19 @@
     "edge": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
-        "line": 152
+        "line": 160
       }
     ],
     "args": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
-        "line": 327
+        "line": 335
       }
     ],
     "recorded": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
-        "line": 536
+        "line": 544
       }
     ],
     "CharacterExplorationContinuityTest": [
@@ -35167,7 +35167,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
       "lines": 466,
-      "sha256": "b49577b29748316305af14cf56ca216ee04512a9637d93cf38773ac747c27784",
+      "sha256": "b291f3d2019bded53a2fb151db997202d4b533bcf122993e6e91bd7ed62a4601",
       "symbols": [
         {
           "name": "Capability",
@@ -42957,8 +42957,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/SelfWorkshop.kt",
-      "lines": 582,
-      "sha256": "9736a0fdadc39e413eb17fafa9adaecca1b48fcaf7956ab7b6ce1a9e1ff381ff",
+      "lines": 602,
+      "sha256": "a8bbe8790ddbddc674b4c81a19808ea0e620ab7436dbf0ec4ef28c38b26d22b6",
       "symbols": [
         {
           "name": "push",
@@ -54458,8 +54458,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
-      "lines": 567,
-      "sha256": "b7b20937ffab70017d05e2254937d69e8dc726c0876efdce00866424d75767ce",
+      "lines": 575,
+      "sha256": "261f955fec3a6f69f3e02958552c065a2531f5726e07d319c2fd2b1ee0591cfa",
       "symbols": [
         {
           "name": "CharacterExperienceLearningTest",
@@ -54479,15 +54479,15 @@
         },
         {
           "name": "edge",
-          "line": 152
+          "line": 160
         },
         {
           "name": "args",
-          "line": 327
+          "line": 335
         },
         {
           "name": "recorded",
-          "line": 536
+          "line": 544
         }
       ]
     },
