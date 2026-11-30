@@ -1008,8 +1008,10 @@ object ProactivePerceptionRuntime {
         val perceptionArchiveId = com.jiacimu.lulu.ai.ScopedModelSelections
             .selectedCharacterChatArchiveId(characterId, library)
         if (perceptionArchiveId == null) {
-            CompanionPresenceStore.recordPerceptionAttempt(characterId, "感知暂停 · 没有可用的聊天模型", now)
-            return null
+            val message = "没有可用的聊天模型；本轮决定未执行，未读消息保留"
+            LuluRepositories.performance.recordError(
+                source = "感知", title = "模型配置不可用", message = "trace=$turnTraceId；$message")
+            throw IllegalStateException(message)
         }
         val connection = LuluAiServices.connectionStore.resolveConnection(perceptionArchiveId)
         val availableGroups = MigratedDomainStores.chat.conversations.value.filter {
@@ -1708,10 +1710,13 @@ object ProactivePerceptionRuntime {
             result.finishReason, result.text.length, result.outputTokens)
         var correctionFailure = ""
         var correctionMetadata = "未发起"
-        val recoveredDecision = if (needsCorrection &&
-            (onlineUnread.text.isNotBlank() || missingBuildFields.isNotEmpty() ||
-                missingPlanFields.isNotEmpty() || missingPhoneVerb)) {
-            val correction = LuluAiServices.gateway.generate(
+        val recoveredDecision = if (needsCorrection) {
+            // A malformed background decision is just as invalid as a chat
+            // decision. Repair once before falling back to the delayed worker.
+            // A new user bubble can interrupt this unexecuted repair too.
+            val correctionOutcome = OnlineChatBatchStore.untilNextUserBubble(
+                characterId, initialModelBubbleVersion,
+            ) { LuluAiServices.gateway.generate(
                 characterId = characterId,
                 facts = buildString {
                     if (onlineUnread.text.isNotBlank())
@@ -1749,9 +1754,11 @@ object ProactivePerceptionRuntime {
                 connectionOverride = connection,
                 // A syntax-only rescue must not reload the full autobiographical prompt.
                 // Semantic parameter repair still receives the existing character context.
-                contextMode = if (firstFailure == "JSON不完整" || firstFailure == "模型没有返回内容")
+                contextMode = if (firstFailure == "JSON不完整" && result.text.isNotBlank())
                     CompanionContextMode.Isolated else CompanionContextMode.CharacterAndScenario,
-            ).onFailure { failure ->
+            ) } ?: return deferSupersededDecision()
+            val correction = correctionOutcome.onFailure { failure ->
+                if (failure is kotlinx.coroutines.CancellationException) throw failure
                 correctionFailure = "补正请求失败：${failure::class.java.simpleName}"
                 correctionMetadata = "未获得有效响应"
             }.getOrNull()?.let { correctionReply ->
@@ -1855,7 +1862,14 @@ object ProactivePerceptionRuntime {
                 characterId, "补正期间消息已由其他回复处理，本次不重复发言", Instant.now())
             return null
         }
-        if (batchSuperseded()) return deferSupersededDecision()
+        if (batchSuperseded() ||
+            OnlineChatBatchStore.userBubbleVersion(characterId) != initialModelBubbleVersion)
+            return deferSupersededDecision()
+        if (needsCorrection && recoveredDecision != null) {
+            LuluRepositories.performance.recordTiming(
+                "感知格式补正", 0, "$firstFailure；首轮[$firstReplyMetadata]；补正[$correctionMetadata]",
+                traceId = turnTraceId)
+        }
         // An unrepaired personal schedule is still a real, explicit tool
         // choice. Let the ordinary ToolRouter persist its failed execution
         // receipt, while independent side steps continue. Rejecting the WHOLE
@@ -1865,8 +1879,17 @@ object ProactivePerceptionRuntime {
         var parsed = (recoveredDecision ?: initialDecision?.takeUnless {
             invalidTool || emptySpeech || missingBuildFields.isNotEmpty()
         }) ?: run {
-            // Invalid action output cannot execute, but never triggers a second
-            // private-reflection model call.
+            // HTTP success is not a valid decision. Persist the parsing failure
+            // in the real error log even when there is no unread chat to show a
+            // red bubble. Never store raw model output, prompts, or user text.
+            LuluRepositories.performance.recordError(
+                source = "感知",
+                title = if (onlineUnread.text.isNotBlank()) "消息感知决定无效" else "后台感知决定无效",
+                message = "trace=$turnTraceId；${firstFailure.ifBlank { "格式无效" }}；" +
+                    "首轮[$firstReplyMetadata]；补正[$correctionMetadata]；" +
+                    correctionFailure.ifBlank { "补正仍无效，决定未执行" },
+                durationMillis = (System.nanoTime() - modelStartedNanos) / 1_000_000L,
+            )
             CompanionPresenceStore.recordPerceptionAttempt(
                 characterId, "模型回复格式不完整 · API已返回但解析未通过，消息仍待处理", now,
             )
