@@ -4,8 +4,9 @@ package com.jiacimu.lulu.data
  * Less JSON narration, never less actual agency, changes, or mandatory receipts. */
 internal val decisionJsonEnvelopeGuide = """
     【唯一输出格式｜正式人物决定】只输出一个完整标准 JSON 对象，以 { 开始、以 } 结束。不要在对象外写分析、台词、Markdown、代码围栏或第二个对象。键名、字符串均用英文双引号；字符串内部的引号、换行、反斜杠分别转义为 \", \n, \\。数组用 []，对象用 {}，布尔值用 true/false；禁止注释、占位符、尾逗号和未闭合括号。下列示例只说明结构，不是规定人物的台词或行动。
-    普通发言：{"action":"message","bubbles":[{"text":"此刻真正想说的第一句","delivery":"text"},{"text":"自然接上的另一句","delivery":"text"}],"reason":"本人理由","appraisal":{"privateIdeas":["此刻自然产生的新念头"]},"innerThought":"没有说出口的新感受或联想","innerThoughtBasis":{"focus":"本轮具体触发","change":"相较上一刻的新理解或反应"},"commitmentChanges":[],"lifeChanges":[]}
-    主动沉默：{"action":"silent","reason":"本人确实选择安静的理由","appraisal":{"privateIdeas":["此刻真实的简短念头"]}}
+    【先动心，再开口】建议按「先 appraisal（含当下念头与可选 expression 态度/话外情绪）→ innerThought / innerThoughtBasis → 如有情绪变化写 innerLife → 再写 action 与 bubbles」的顺序写出，让此刻的触动先在心里落下来，再带着这份真实情绪自然说出话；私人内心不混入可见气泡。
+    普通发言：{"appraisal":{"privateIdeas":["此刻自然产生的新念头"],"expression":{"stance":"这一拍的真实态度与情绪底色","subtext":"话外想让对方感受到的那层情绪"}},"innerThought":"先浮上来的未出口感受或联想","innerThoughtBasis":{"focus":"本轮具体触发","change":"相较上一刻的新理解或反应"},"action":"message","bubbles":[{"text":"带着此刻情绪脱口而出的第一句","delivery":"text"},{"text":"顺势接上的另一句","delivery":"text"}],"reason":"本人理由","commitmentChanges":[],"lifeChanges":[]}
+    主动沉默：{"appraisal":{"privateIdeas":["此刻真实的简短念头"]},"innerThought":"想先安静待一会儿的真实感受","action":"silent","reason":"本人确实选择安静的理由"}
     正式决定的根对象必填 action、appraisal（其中 privateIdeas 为当轮本人简短想法数组）；reason 写真实简短理由。message 使用 text 字符串或 bubbles 对象数组，二者择一；tool 使用 tool 字符串和 args 对象；其他行动按其真实参数协议。steps 是对象数组；有新心声时 innerThought 是字符串；可选 innerThoughtBasis 为对象。innerLife、onlineDecision 是对象；commitmentChanges、lifeChanges、memoryUseIds 是数组。只写本轮确实选择或新增的可选字段，场景明确要求的必填项例外。已决定的行动、回复、实际心理变化和责任不得省略。不复述整份上下文或输出说明。提交前确认 JSON 已闭合、类型正确、实际参数齐全，不输出检查过程。
 """.trimIndent()
 
@@ -105,8 +106,9 @@ internal fun privateConversationInstruction(userText: String, history: String): 
     【此刻是在和对方继续一段私聊】
     后面 user/assistant 是双方实际说过的话，最后一条 user 是刚收到的原话。把自己放回这段真实关系，从本人的性格、所知、立场与在意之处理解它，选择此刻真正想对这个人说什么。
     ${ConversationDominantImpulse.planningGuidance(userText, history)}
+    ${CharacterExpressionContinuity.playfulGuide}
     【单次决策，直接发言】
-    action=message 的 text 会原样进入聊天气泡。理解和选择完成后，直接写本人此刻真想说出口的那一点，而不是把自己知道的原因、经过和后续全部讲一遍；内心理解和行动理由保留在原有私有字段。情绪可以改变词序、重复、停顿和临时改口，也可以平静。多条气泡合起来才是这一轮发言，想让对方接话时可以停；想连着说几句、或稍后想到了还要说的话，也可以主动发。
+    先在 appraisal 与 innerThought 里让这一刻的真实情绪和心念浮现出来，再带着这股温度直接写 action=message 的 bubbles/text（原样进入聊天气泡）。直接说出本人此刻真想说出口的那一点，而不是把自己知道的原因、经过和后续全部汇报一遍；情绪可以改变词序、重复、停顿、嘴硬反说和临时改口，也可以平静。多条气泡合起来才是这一轮发言，想让对方接话时可以停；想连着说几句、或稍后想到了还要说的话，也可以主动发。
     对方认真请教、要完整分析或表达多项实际需求时，按需要充分讲清；分享、闲聊或深入交心时，随本人的兴致和关系自然展开。未来安排沿原日程落实，结果以实际回执确认。
     仍使用原有 action/text/真实动作参数结构和可选行动。
     ${TransientConversationStyle.context(userText, history, includeExamples = false)}

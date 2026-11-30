@@ -1203,6 +1203,8 @@ object ProactivePerceptionRuntime {
             decisionAttention = decisionAttention,
             decisionMaterials = decisionMaterials,
             decisionTools = selectedTools,
+            decisionDeepMemory = decisionMotiveRoute?.wantsDeepMemory,
+            decisionMemoryHints = decisionMotiveRoute?.intuitiveMemoryHints().orEmpty(),
             facts = buildString {
                 decisionMotiveRoute?.motiveContext(selectedTools,
                     CapabilityRegistry.decisionCapabilities(appContext, characterId, toolUserText.isNotBlank())
@@ -1514,7 +1516,7 @@ object ProactivePerceptionRuntime {
                 } else "") +
                 (if (onlineExpiryAtMillis > 0L) onlineRenewalDecisionInstruction() + "\n" else "") +
                 (if (onlineUnread.text.isNotBlank())
-                    "【本轮新消息的回应和工具动作】按统一动作协议自主回应和行动；同一句已送达的话不重复写成动作。没有真实发言或明确 silent，不得将未读消息记为已回应；工具成功也不等于回复送达。JSON 先填实际行动与对外台词，私人分析留在独立字段。"
+                    "【本轮新消息的回应和工具动作】按统一动作协议自主回应和行动；同一句已送达的话不重复写成动作。没有真实发言或明确 silent，不得将未读消息记为已回应；工具成功也不等于回复送达。JSON 建议先写 appraisal、innerThought 与真实情绪变化，再带着此刻状态写实际行动与对外台词，私人内心不混入可见气泡。"
                 else "【此时没有新消息】这不是延迟私聊回复；继续按本人当前兴趣与已列出的真实能力选择 action/steps、实际登记未来安排，或决定 silent。行动是否完成以独立回执为准。") +
                 "\n" + perceptionOutputGuide(
                     hasUnreadMessages = onlineUnread.messageIds.isNotEmpty(),

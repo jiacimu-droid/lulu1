@@ -19,6 +19,8 @@ data class UnifiedMemoryRequest(
     val excludedEventIds: Set<String> = emptySet(),
     // Scoped visibility from the current conversation, independent of re-answer mode.
     val hiddenEventIds: Set<String> = emptySet(),
+    // Optional System-1 salience hints to guide associative retrieval without leaking scores.
+    val intuitiveHints: String = "",
 ) {
     val unavailableEventIds: Set<String> get() = excludedEventIds + hiddenEventIds
 
@@ -28,6 +30,7 @@ data class UnifiedMemoryRequest(
         if (recentContext.isNotBlank()) appendLine("近期上下文：${recentContext.trim()}")
         if (taskIntent.isNotBlank()) appendLine("任务意图：${taskIntent.trim()}")
         if (actionContext.isNotBlank()) appendLine("拟采取行动：${actionContext.trim().take(320)}")
+        if (intuitiveHints.isNotBlank()) appendLine("直觉联想线索：${intuitiveHints.trim().take(260)}")
     }.trim()
 
     companion object {

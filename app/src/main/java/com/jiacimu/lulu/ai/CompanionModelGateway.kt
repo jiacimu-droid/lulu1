@@ -628,6 +628,8 @@ class CompanionModelGateway(
         decisionAttention: Set<String>? = null,
         decisionMaterials: Set<String>? = null,
         decisionTools: Set<String>? = null,
+        decisionDeepMemory: Boolean? = null,
+        decisionMemoryHints: String = "",
     ): Result<ModelReply> = withContext(Dispatchers.IO) {
         val totalStartedAt = System.nanoTime()
         val performanceRequestId = java.util.UUID.randomUUID().toString()
@@ -704,9 +706,12 @@ class CompanionModelGateway(
             // and may re-inject timeline evidence that the same scene already
             // carries. Keep scene text out of retrievalQuery(), but use it for
             // source-exact de-duplication. No original event is deleted.
-            val request = if (source == "后台主动感知" && facts.isNotBlank())
+            val baseRequest = if (source == "后台主动感知" && facts.isNotBlank())
                 originalRequest.copy(alreadyPresentedEvidence = facts)
             else originalRequest
+            val request = if (decisionMemoryHints.isNotBlank() && baseRequest.intuitiveHints.isBlank())
+                baseRequest.copy(intuitiveHints = decisionMemoryHints)
+            else baseRequest
             val dialogueRequest = conversation.isNotEmpty() && contextMode in setOf(
                 CompanionContextMode.Full, CompanionContextMode.CharacterAndScenario,
             )
@@ -736,7 +741,8 @@ class CompanionModelGateway(
                 source, request, hasLiveConversation = dialogueRequest,
                 fullCharacterDecision = fullActorDecision,
             ).let { original ->
-                if (fullActorDecision && decisionMaterials?.contains("history") == true)
+                val wantsDeep = decisionMaterials?.contains("history") == true || decisionDeepMemory == true
+                if (fullActorDecision && wantsDeep)
                     original.copy(precise = true, evidenceCharacters = maxOf(original.evidenceCharacters, 9_000),
                         recallLimit = maxOf(original.recallLimit, 48))
                 else original

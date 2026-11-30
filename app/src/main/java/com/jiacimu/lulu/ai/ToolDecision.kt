@@ -92,11 +92,42 @@ internal object ToolDecision {
             }.toMap()
     }
 
+    internal enum class CognitiveMode(val label: String) {
+        SPONTANEOUS("轻快直觉"),
+        BALANCED("均衡"),
+        DEEP("深度权衡"),
+    }
+
     internal data class Route(val tools: Set<String>, val attention: Set<String>, val materials: Set<String>,
                               val focusedCues: List<CharacterUnfinishedActionContext.Cue> = emptyList(),
                               val motiveScores: Map<String, Double> = emptyMap(),
                               val additionalIndex: String = "",
-                              val offeredTools: Set<String> = emptySet()) {
+                              val offeredTools: Set<String> = emptySet(),
+                              val cognitionScores: Map<String, Double> = emptyMap(),
+                              val cognitiveMode: CognitiveMode = CognitiveMode.BALANCED) {
+        val wantsDeepMemory: Boolean
+            get() = "history" in materials ||
+                (cognitionScores["deep_memory"] ?: 0.0) >= MIN_PROBABILITY ||
+                (cognitionScores["affect_salience"] ?: 0.0) >= MOTIVE_ATTENTION
+
+        /** Fast-response framing is strictly reserved for explicit low-latency scenes (e.g. live
+         * games or real-time world encounters), never for private chat or deep conversation. */
+        val fastSceneCandidate: Boolean
+            get() = cognitiveMode == CognitiveMode.SPONTANEOUS && tools.isEmpty()
+
+        /** Plain-text semantic hints from System 1 salience to prime memory retrieval before System 2 deliberates.
+         * Numeric probabilities never leak into prompts. */
+        fun intuitiveMemoryHints(): String {
+            val parts = mutableListOf<String>()
+            focusedCues.take(3).mapNotNull { cue -> cue.title.trim().take(60).takeIf(String::isNotBlank) }
+                .takeIf { it.isNotEmpty() }?.let { parts += it.joinToString("；") }
+            val strongMotives = motiveQuestions.keys
+                .filter { (motiveScores[it] ?: 0.0) >= MOTIVE_ATTENTION }
+                .take(3).map { motiveQuestions.getValue(it).label }
+            if (strongMotives.isNotEmpty()) parts += strongMotives.joinToString("、")
+            return parts.joinToString("｜").take(260)
+        }
+
         fun motiveContext(selected: Set<String>? = tools, allowed: Set<String> = offeredTools,
             canExpand: Boolean = true): String = buildString {
             // Scores belong to routing/diagnostics, never to the actor's subjective prompt.
@@ -215,10 +246,36 @@ internal object ToolDecision {
         cues.mapIndexed { i, cue -> "attention_$i" to
             "本人此刻是否自然会重点关注或推进这一件事？类别=${cue.kind}；主题=${cue.title.take(160)}；已知进展=${cue.detail.take(260)}。只判断当前注意价值，未选不代表已解决、放弃或不再重要。" }.toMap()
 
+    internal val cognitionQuestions = linkedMapOf(
+        "deliberation" to "本轮是否涉及复杂问题、关系分歧、情绪修复、重要承诺、待核查的真实结果或需要多方权衡？（仅判断上下文深浅，不降低模型思考能力，不决定行动）",
+        "deep_memory" to "本轮是否值得深挖远期记忆、历史原话或原始时间线证据，还是近期对话与核心记忆已足够理解当下？",
+        "affect_salience" to "眼前互动或现场是否触碰了本人在意的关系敏感点、旧情绪、未了心事或鲜明情绪波动？",
+        "spontaneous_chat" to "当前是否属于熟人之间轻松直接的即时互动瞬间（用于低延迟场景识别，不削减私聊思考深度或完整能力）？",
+    )
+
+    internal fun cognitionQuestionsPayload(): Map<String, String> = cognitionQuestions.mapKeys { "cognition_${it.key}" }
+        .mapValues { (_, question) -> "$question 仅用于选择上下文浓度与记忆召回深度，不替本人决定说话或沉默。" }
+
+    internal fun resolveCognitiveMode(cognition: Map<String, Double>, selectedTools: Set<String>): CognitiveMode {
+        if (cognition.isEmpty()) return CognitiveMode.BALANCED
+        val deliberation = cognition["deliberation"] ?: 0.0
+        val affectSalience = cognition["affect_salience"] ?: 0.0
+        val spontaneous = cognition["spontaneous_chat"] ?: 0.0
+        return when {
+            deliberation >= 0.55 || affectSalience >= 0.60 -> CognitiveMode.DEEP
+            spontaneous >= 0.60 && deliberation < 0.35 && affectSalience < 0.45 && selectedTools.isEmpty() ->
+                CognitiveMode.SPONTANEOUS
+            else -> CognitiveMode.BALANCED
+        }
+    }
+
     internal fun routeFromScores(scores: Map<String, Double>, tools: Set<String>,
                                 cues: List<CharacterUnfinishedActionContext.Cue>, protectedTools: Set<String> = emptySet()): Route {
         val motives = motiveQuestions.keys.mapNotNull { key ->
             scores["motive_$key"]?.let { key to it }
+        }.toMap()
+        val cognition = cognitionQuestions.keys.mapNotNull { key ->
+            scores["cognition_$key"]?.let { key to it }
         }.toMap()
         val selectedTools = contextualShortlist(scores, tools, motives, protectedTools)
         val focus = cues.mapIndexed { i, cue -> cue to scores.getValue("attention_$i") }
@@ -230,7 +287,9 @@ internal object ToolDecision {
         val materials = materialQuestions.keys.filterTo(linkedSetOf()) {
             scores.getValue("material_$it") >= MIN_PROBABILITY
         }
-        return Route(selectedTools, attention, materials, CharacterUnfinishedActionContext.focused(cues, attention), motives)
+        val mode = resolveCognitiveMode(cognition, selectedTools)
+        return Route(selectedTools, attention, materials, CharacterUnfinishedActionContext.focused(cues, attention),
+            motives, cognitionScores = cognition, cognitiveMode = mode)
     }
 
     internal fun shortlist(result: JSONObject, offered: Set<String>): Set<String> =
@@ -312,11 +371,20 @@ internal object ToolDecision {
                 val safe = decisionText(event.content, 320)
                 "${event.occurredAt} [${event.channel}] ${if (event.evidenceKind == EventEvidenceKind.UserStatement) "用户" else "角色本人"}：$safe"
             }
-        val last = CompanionPresenceStore.current(characterId)
-        val presence = last?.let {
-            "记录时刻=${it.updatedAt}；心情=${it.mood.take(100)}；状态=${it.statusText.take(120)}；当时心声=${it.innerThought.take(380)}"
-        }.orEmpty()
         val mind = CharacterInnerLifeStore.snapshot(characterId)
+        val last = CompanionPresenceStore.current(characterId)
+        val liveEmotion = mind.optJSONObject("emotion")?.let { emo ->
+            CharacterInnerLifeStore.emotionInfluence(emo, now)?.let { influence ->
+                "此刻情绪=${emo.optString("feeling").take(60)}（影响=${influence.impact}；距今${influence.elapsedMinutes}分；由=${emo.optString("cause").take(90)}）" +
+                    emo.optString("restraint").trim().take(80).takeIf(String::isNotBlank)?.let { "；克制=$it" }.orEmpty()
+            }
+        }.orEmpty()
+        val presence = listOf(
+            last?.let {
+                "记录时刻=${it.updatedAt}；心情=${it.mood.take(100)}；状态=${it.statusText.take(120)}；当时心声=${it.innerThought.take(300)}"
+            }.orEmpty(),
+            liveEmotion,
+        ).filter(String::isNotBlank).joinToString("\n")
         val wishes = CharacterMotiveState.workingSet(mind.optJSONArray("motives"), now, 4, latestUserText)
             .joinToString("\n") { "${it.optString("aim").take(100)}；缘由=${it.optString("why").take(90)}；下一步=${it.optString("nextStep").take(70)}；实际进展=${it.optString("lastAttemptOutcome").take(50)}" }
         val concerns = CharacterOpenConcernRuntime.active(mind.optJSONArray("openConcerns"), now)
@@ -425,6 +493,9 @@ internal object ToolDecision {
             motiveQuestionsPayload().forEach { (key, question) ->
                 questions.put(key, JSONObject().put("type", "noul").put("instructions", question))
             }
+            cognitionQuestionsPayload().forEach { (key, question) ->
+                questions.put(key, JSONObject().put("type", "noul").put("instructions", question))
+            }
             val body = payload.toString()
             val questionChars = payload.getJSONObject("questions").toString().length
             val otherChars = body.length - questionChars
@@ -455,7 +526,7 @@ internal object ToolDecision {
                 availableConfigurations(LuluAiServices.connectionStore.library.value).contains(configuration)
             runCatching {
                 LuluRepositories.performance.recordGeneration(
-                    source = SOURCE, title = "$sceneLabel · 候选 ${selected.size}/${tools.size} · " +
+                    source = SOURCE, title = "$sceneLabel · 认知 ${route.cognitiveMode.label} · 候选 ${selected.size}/${tools.size} · " +
                         selected.joinToString("、") { name -> "$name:${(scores.getValue(name) * 100).toInt()}%" }.ifBlank { "无" } +
                         " · 注意 ${route.attention.size}/${cues.size} · 到期资料 ${dueTools.size} · 资料 ${route.materials.joinToString("、").ifBlank { "无" }}" +
                         " · 动机 " + route.motiveScores.entries.sortedByDescending { it.value }.take(3)

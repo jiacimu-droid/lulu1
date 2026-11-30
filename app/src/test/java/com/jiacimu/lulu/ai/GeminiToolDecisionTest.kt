@@ -302,6 +302,62 @@ class GeminiToolDecisionTest {
         assertTrue(saturated.all { it in allowed })
     }
 
+    @Test fun system1CognitiveGatingRoutesSpontaneousBalancedAndDeepModesAndPrimesRecallWithoutLeakingScores() {
+        val questions = ToolDecision.cognitionQuestionsPayload()
+        assertEquals(ToolDecision.cognitionQuestions.size, questions.size)
+        assertTrue(questions.keys.all { it.startsWith("cognition_") })
+
+        val now = java.time.Instant.EPOCH
+        val cues = listOf(
+            com.jiacimu.lulu.data.CharacterUnfinishedActionContext.Cue("挂心", "c1", "想哄回刚才的小别扭", "", now),
+        )
+        val baseMaterials = ToolDecision.materialQuestions.keys.associate { "material_$it" to 0.1 }
+
+        val spontaneousScores = baseMaterials + mapOf(
+            "read_book" to 0.1,
+            "attention_0" to 0.8,
+            "motive_affiliation" to 0.82,
+            "cognition_deliberation" to 0.15,
+            "cognition_deep_memory" to 0.10,
+            "cognition_affect_salience" to 0.20,
+            "cognition_spontaneous_chat" to 0.85,
+        )
+        val spontaneous = ToolDecision.routeFromScores(spontaneousScores, setOf("read_book"), cues)
+        assertEquals(ToolDecision.CognitiveMode.SPONTANEOUS, spontaneous.cognitiveMode)
+        assertTrue(spontaneous.fastSceneCandidate)
+        assertFalse(spontaneous.wantsDeepMemory)
+        val hints = spontaneous.intuitiveMemoryHints()
+        assertTrue(hints.contains("想哄回刚才的小别扭"))
+        assertTrue(hints.contains("亲近与共同生活"))
+        assertFalse(hints.contains("82"))
+        assertFalse(hints.contains("0.82"))
+
+        val withToolScores = spontaneousScores + mapOf("read_book" to 0.85)
+        val withTool = ToolDecision.routeFromScores(withToolScores, setOf("read_book"), cues)
+        assertEquals(ToolDecision.CognitiveMode.BALANCED, withTool.cognitiveMode)
+        assertFalse(withTool.fastSceneCandidate)
+
+        val deepScores = baseMaterials + mapOf(
+            "read_book" to 0.1,
+            "attention_0" to 0.8,
+            "cognition_deliberation" to 0.25,
+            "cognition_deep_memory" to 0.72,
+            "cognition_affect_salience" to 0.78,
+            "cognition_spontaneous_chat" to 0.80,
+        )
+        val deep = ToolDecision.routeFromScores(deepScores, setOf("read_book"), cues)
+        assertEquals(ToolDecision.CognitiveMode.DEEP, deep.cognitiveMode)
+        assertFalse(deep.fastSceneCandidate)
+        assertTrue(deep.wantsDeepMemory)
+
+        val memoryQuery = com.jiacimu.lulu.data.UnifiedMemoryRequest(
+            currentInput = "在干嘛呢",
+            intuitiveHints = hints,
+        ).retrievalQuery()
+        assertTrue(memoryQuery.contains("直觉联想线索："))
+        assertTrue(memoryQuery.contains("想哄回刚才的小别扭"))
+    }
+
     private fun response(offered: Set<String>, chosen: Set<String>) = JSONObject()
         .put("answers", JSONObject().apply {
             offered.forEach { name ->
