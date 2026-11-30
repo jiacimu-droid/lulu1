@@ -35,14 +35,36 @@ data class MemoryRecallResult(
  * A historical batch is too broad to establish the same-event relationship.
  */
 internal object MemoryAffectAttention {
-    fun bonus(memory: MemoryEntry, characterId: String, emotion: JSONObject?,
-        influence: CharacterInnerLifeStore.EmotionInfluence?): Double {
-        if (influence == null || emotion == null || memory.characterId != characterId) return 0.0
-        val source = emotion.optString("evidenceId").trim()
-        if (source.isBlank() || !memory.source.startsWith("timeline-events:") ||
-            source !in memory.sourceIds()) return 0.0
-        return 0.12 * (influence.remainingStrength /
-            influence.initialStrength.coerceAtLeast(1)).coerceIn(0.0, 1.0)
+    fun bonus(
+        memory: MemoryEntry,
+        characterId: String,
+        emotion: JSONObject?,
+        influence: CharacterInnerLifeStore.EmotionInfluence?,
+        moodValence: Double? = null,
+        valenceByEvidence: Map<String, Double> = emptyMap(),
+    ): Double {
+        if (memory.characterId != characterId || !memory.source.startsWith("timeline-events:")) return 0.0
+        val ids = memory.sourceIds()
+        if (influence != null && emotion != null) {
+            val source = emotion.optString("evidenceId").trim()
+            if (source.isNotBlank() && source in ids) {
+                return 0.12 * (influence.remainingStrength /
+                    influence.initialStrength.coerceAtLeast(1)).coerceIn(0.0, 1.0)
+            }
+        }
+        // Subtle mood-congruent tie-breaker ONLY among already-relevant, source-valid candidates.
+        val activeValence = influence?.valence ?: moodValence
+        if (activeValence != null && kotlin.math.abs(activeValence) >= 0.20 && valenceByEvidence.isNotEmpty()) {
+            val matched = ids.mapNotNull(valenceByEvidence::get)
+            if (matched.isNotEmpty()) {
+                val avgMemValence = matched.average()
+                val congruence = avgMemValence * activeValence
+                if (congruence >= 0.08) {
+                    return 0.06 * kotlin.math.min(1.0, congruence * 2.0)
+                }
+            }
+        }
+        return 0.0
     }
 }
 
@@ -249,8 +271,11 @@ object RelevantMemoryRecall {
         // No extra recall, no synthetic emotions and no permanent memory edits:
         // only same-event evidence already in the relevant working set gets
         // a modest preference while this role's recorded feeling is still active.
-        val currentEmotion = CharacterInnerLifeStore.snapshot(characterId).optJSONObject("emotion")
+        val innerMind = CharacterInnerLifeStore.snapshot(characterId)
+        val currentEmotion = innerMind.optJSONObject("emotion")
         val emotionInfluence = CharacterInnerLifeStore.emotionInfluence(currentEmotion, now)
+        val moodBaseline = CharacterInnerLifeStore.moodBaseline(characterId, innerMind, now)
+        val valenceByEvidence = CharacterInnerLifeStore.emotionValenceByEvidence(innerMind)
         val directRanks = candidates.withIndex().associate { it.value.id to it.index }
         val graphById = graph.associateBy { it.memory.id }
         val ranked = (candidates + graph.map { it.memory }).distinctBy(MemoryEntry::id)
@@ -260,12 +285,17 @@ object RelevantMemoryRecall {
                 MemoryAssociationPolicy.priority(memory,
                     if (directRank != null) 1.0 / (1.0 + directRank * 0.12) else 0.12,
                     if (hit != null) MemoryAssociationPolicy.associationWeight(hit) else 0.0, now) +
-                    MemoryAffectAttention.bonus(memory, characterId, currentEmotion, emotionInfluence) +
+                    MemoryAffectAttention.bonus(memory, characterId, currentEmotion, emotionInfluence,
+                        moodBaseline?.valence, valenceByEvidence) +
                     (if (memory.id in affectIds) 0.3 else if (hit?.viaId in affectIds) 0.2 else 0.0)
             }
         val reasons = ranked.associate { memory -> memory.id to buildString {
-            if (MemoryAffectAttention.bonus(memory, characterId, currentEmotion, emotionInfluence) > 0.0)
+            val affectBonus = MemoryAffectAttention.bonus(memory, characterId, currentEmotion, emotionInfluence,
+                moodBaseline?.valence, valenceByEvidence)
+            if (affectBonus >= 0.07)
                 append("与本角色当前情绪同源的真实经历，注意力略提高；")
+            else if (affectBonus > 0.0)
+                append("与本角色当前心境底色同向的真实经历，排序略靠前；")
             if (memory.id in affectIds) append("当时的情绪记录；")
             if (range != null) append("时间范围命中；")
             if (memory.id in lexicalPositiveIds) append("关键词/情境相关；")

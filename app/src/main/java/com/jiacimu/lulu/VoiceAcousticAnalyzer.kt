@@ -29,6 +29,10 @@ internal class VoiceAcousticAnalyzer {
     private var seenVoice = false
     private var quietFrames = 0
     private var internalPauses = 0
+    // In-session rolling EMA baseline (numeric statistics only; zero raw audio retained).
+    private var baselineSamples = 0
+    private var baselineLevelDb: Double? = null
+    private var baselinePitchHz: Double? = null
 
     @Synchronized
     fun consume(pcm: ByteArray) {
@@ -132,18 +136,39 @@ internal class VoiceAcousticAnalyzer {
     fun finish(): String? {
         val output = if (activeFrames >= 6) {
             val facts = mutableListOf<String>()
+            val meanDb = levelSum / activeFrames
             facts += "录音中有效声音约" + String.format(Locale.ROOT, "%.1f", activeFrames / 10.0) + "秒"
-            facts += "平均录音电平约" + String.format(Locale.ROOT, "%.0f", levelSum / activeFrames) + "dBFS"
+            facts += "平均录音电平约" + String.format(Locale.ROOT, "%.0f", meanDb) + "dBFS"
             if (activeFrames >= 10 && maxLevelDb - minLevelDb >= 7.0)
                 facts += "这段录音的声音强度有起伏"
-            if (pitchCount >= 5) {
-                val meanPitch = pitchSum / pitchCount
+            val meanPitch = if (pitchCount >= 5) pitchSum / pitchCount else null
+            if (meanPitch != null) {
                 facts += "部分有声帧可估计基频约" + meanPitch.toInt() + "Hz"
                 if (pitchCount >= 10 && (pitchMax - pitchMin) / meanPitch >= 0.28)
                     facts += "音高存在变化"
             }
             if (internalPauses > 0 && totalFrames >= 15)
                 facts += "中间检测到" + internalPauses + "处可能的短暂停顿"
+            if (baselineSamples >= 2) {
+                baselineLevelDb?.let { baseDb ->
+                    when {
+                        meanDb <= baseDb - 4.5 -> facts += "较本次通话前几句录音音量明显偏轻"
+                        meanDb >= baseDb + 4.5 -> facts += "较本次通话前几句录音音量明显偏响"
+                    }
+                }
+                if (meanPitch != null && baselinePitchHz != null && baselinePitchHz!! > 0.0) {
+                    val ratio = meanPitch / baselinePitchHz!!
+                    when {
+                        ratio >= 1.15 -> facts += "基频较前几句偏高"
+                        ratio <= 0.85 -> facts += "基频较前几句偏低"
+                    }
+                }
+            }
+            baselineSamples++
+            baselineLevelDb = baselineLevelDb?.let { it * 0.65 + meanDb * 0.35 } ?: meanDb
+            if (meanPitch != null) {
+                baselinePitchHz = baselinePitchHz?.let { it * 0.65 + meanPitch * 0.35 } ?: meanPitch
+            }
             "【本轮通话的声学观察，不是用户说的话】" +
                 facts.joinToString("；") +
                 "。这些只是麦克风录音线索，受噪声、音量增益和算法误差影响；" +
@@ -153,6 +178,13 @@ internal class VoiceAcousticAnalyzer {
         } else null
         clear()
         return output
+    }
+
+    @Synchronized
+    fun resetBaseline() {
+        baselineSamples = 0
+        baselineLevelDb = null
+        baselinePitchHz = null
     }
 
     @Synchronized

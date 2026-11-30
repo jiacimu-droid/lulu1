@@ -39,4 +39,28 @@ class CharacterActivityExpectationTest {
             JSONObject().put("wanted", "收到回复").put("why", "想她了"), now))
         assertEquals("", CharacterActivityExpectation.context(records, now.plusSeconds(4 * 86400)))
     }
+
+    @Test fun socialExpectationPairsOriginalBidWithLaterRealUserResponse() {
+        val bid = JSONObject()
+            .put("wanted", "希望她看到这份小礼物会笑")
+            .put("why", "专门按她喜欢的配色做的")
+            .put("investment", "花了不少心思")
+        val stored = CharacterActivityExpectation.beginSocial(null, "msg-gift-1", "message", bid, now)!!
+        assertTrue(CharacterActivityExpectation.context(stored, now.plusSeconds(60)).contains("尚无后续回应"))
+        // Earlier or same-timestamp event cannot resolve a social expectation.
+        assertFalse(CharacterActivityExpectation.resolveSocialResponse(stored, "user-early", "嗯", now))
+        assertFalse(CharacterActivityExpectation.resolveSocialResponse(stored, "user-late", "太久了", now.plusSeconds(50 * 3600)))
+
+        assertTrue(CharacterActivityExpectation.resolveSocialResponse(
+            stored, "user-reply-1", "天呐这也太用心了吧", now.plusSeconds(20 * 60)))
+        val rendered = CharacterActivityExpectation.context(stored, now.plusSeconds(25 * 60))
+        assertTrue(rendered.contains("互动期待"))
+        assertTrue(rendered.contains("希望她看到这份小礼物会笑"))
+        assertTrue(rendered.contains("天呐这也太用心了吧"))
+        assertTrue(rendered.contains("间隔约20分钟"))
+
+        val workshop = CharacterActivityExpectation.begin(null, "work-1", "self_workshop",
+            JSONObject().put("wanted", "做出一个干净的小页面").put("why", "想送她"), now)
+        assertNotNull(workshop)
+    }
 }

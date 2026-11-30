@@ -43,19 +43,52 @@ internal object AndroidEnvironmentPerception {
             CapabilityRegistry.allows(context, characterId, it, userRequested = false)
         } == true
 
+    internal data class SensorObservation(
+        val at: Instant,
+        val orientation: String,
+        val lightLux: Float?,
+        val moving: Boolean,
+    )
+
+    private val lastSensorByRole = java.util.concurrent.ConcurrentHashMap<String, SensorObservation>()
+
+    internal fun describeSensorDelta(previous: SensorObservation?, current: SensorObservation): String {
+        if (previous == null) return ""
+        val elapsedSeconds = java.time.Duration.between(previous.at, current.at).seconds
+        if (elapsedSeconds < 10L || elapsedSeconds > 4L * 3600L) return ""
+        val minutes = (elapsedSeconds / 60L).coerceAtLeast(1L)
+        val changes = mutableListOf<String>()
+        val prevLight = previous.lightLux?.takeIf { it.isFinite() && it >= 0f }
+        val curLight = current.lightLux?.takeIf { it.isFinite() && it >= 0f }
+        if (prevLight != null && curLight != null) {
+            when {
+                prevLight >= 80f && curLight <= 15f -> changes += "环境光较约${minutes}分钟前明显转暗"
+                prevLight <= 15f && curLight >= 80f -> changes += "环境光较约${minutes}分钟前明显变亮"
+            }
+        }
+        if (previous.orientation != current.orientation &&
+            !previous.orientation.contains("未知") && !current.orientation.contains("未知")) {
+            changes += "手机姿态由「${previous.orientation}」变为「${current.orientation}」"
+        }
+        if (previous.moving != current.moving) {
+            changes += if (current.moving) "设备由相对静止转为出现移动" else "设备由移动转为相对静止"
+        }
+        return if (changes.isEmpty()) "" else "较上次观测变化（仅客观设备变化）：" + changes.joinToString("；")
+    }
+
     /** Both normal perception and outcome review run off the main thread. */
     fun context(context: Context, characterId: String, now: Instant, compact: Boolean = false): String {
         if (!roleAllowed(context, characterId)) return ""
-        val result = observe(context, now, compact)
+        val result = observe(context, now, compact, characterId)
         return result.takeIf { roleAllowed(context, characterId) }.orEmpty()
     }
 
     fun ownerPreview(context: Context): String =
-        observe(context, Instant.now(), false).ifBlank { "尚未开启新的环境感知开关" }
+        observe(context, Instant.now(), false, "").ifBlank { "尚未开启新的环境感知开关" }
 
-    private fun observe(context: Context, now: Instant, compact: Boolean): String = buildList {
+    private fun observe(context: Context, now: Instant, compact: Boolean, characterId: String): String = buildList {
         if (enabled(context, SENSORS)) {
-            val sensor = runCatching { sensorContext(context) }.getOrDefault("设备传感器读取失败，状态未知")
+            val sensor = runCatching { sensorContext(context, characterId) }.getOrDefault("设备传感器读取失败，状态未知")
             if (enabled(context, SENSORS)) add(sensor)
         }
         if (enabled(context, SCHEDULE)) {
@@ -73,7 +106,7 @@ internal object AndroidEnvironmentPerception {
     private val sensorTypes = listOf(Sensor.TYPE_GRAVITY, Sensor.TYPE_ACCELEROMETER,
         Sensor.TYPE_GYROSCOPE, Sensor.TYPE_LIGHT, Sensor.TYPE_PROXIMITY, Sensor.TYPE_LINEAR_ACCELERATION)
 
-    private fun sensorContext(context: Context): String {
+    private fun sensorContext(context: Context, characterId: String = ""): String {
         val manager = context.getSystemService(SensorManager::class.java) ?: return "传感器服务不可用"
         val available = sensorTypes.mapNotNull { manager.getDefaultSensor(it) }
         if (available.isEmpty()) return "设备未提供所需传感器"
@@ -109,13 +142,21 @@ internal object AndroidEnvironmentPerception {
         val light = observed[Sensor.TYPE_LIGHT]?.lastOrNull()?.values?.firstOrNull()
         val proximity = observed[Sensor.TYPE_PROXIMITY]?.lastOrNull()?.values?.firstOrNull()
         val maxRange = available.firstOrNull { it.type == Sensor.TYPE_PROXIMITY }?.maximumRange
+        val orientationLabel = gravity?.let(::orientation) ?: "未知"
+        val moving = (gyro.maxOrNull() ?: 0f) >= 0.45f || (linear.maxOrNull() ?: 0f) >= 0.65f
+        val currentObs = SensorObservation(at, orientationLabel, light?.takeIf { it.isFinite() && it >= 0f }, moving)
+        val delta = if (characterId.isNotBlank()) {
+            val prev = lastSensorByRole.put(characterId, currentObs)
+            describeSensorDelta(prev, currentObs)
+        } else ""
         return buildString {
             append("手机传感器采样结束=$at（约0.65秒观测；非连续监测）")
-            append("；手机姿态=${gravity?.let(::orientation) ?: "未知"}")
+            append("；手机姿态=$orientationLabel")
             append("；陀螺仪=${motionLabel(gyro, "rad/s")}")
             append("；线性加速度=${motionLabel(linear, "m/s²")}")
             append("；环境光=${light?.takeIf { it >= 0 }?.let { "${decimal(it)} lux" } ?: "未知"}")
             append("；距离传感器=${proximityLabel(proximity, maxRange)}")
+            if (delta.isNotBlank()) append("；$delta")
             append("；只能描述手机，不能断言人正在躺着、运动或睡着；锁屏/后台/缺硬件可能无样本")
         }
     }

@@ -370,4 +370,16 @@ class EmbodiedBodyPhysicsTest {
         assertFalse(recovered.toJson().has("thirst"))
         assertNull(EmbodiedBodySnapshot.fromJson(org.json.JSONObject()))
     }
+
+    @Test fun meaningfulEmotionalInteractionCouplesMindAndBodyWithoutExceedingBounds() {
+        val before = advance(EmbodiedBodyPhysics.fresh(start), start.plusSeconds(3 * 3600))
+        val warm = EmbodiedBodyPhysics.afterMeaningfulInteraction(before, before.lastAt, intensity = 0.8, valence = 0.7)
+        assertTrue(warm.boredom < before.boredom)
+        assertTrue(warm.energy < before.energy)
+        assertTrue(warm.comfort > before.comfort)
+
+        val strained = EmbodiedBodyPhysics.afterMeaningfulInteraction(before, before.lastAt, intensity = 0.8, valence = -0.8)
+        assertTrue(strained.comfort < before.comfort)
+        assertEquals(before, EmbodiedBodyPhysics.afterMeaningfulInteraction(before, before.lastAt.minusSeconds(10), 0.8, 0.5))
+    }
 }

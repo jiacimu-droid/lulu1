@@ -39,4 +39,17 @@ class AndroidEnvironmentPerceptionTest {
         assertFalse(AndroidEnvironmentPerception.calendarTitle("default title", CalendarContract.Events.ACCESS_DEFAULT).contains("default title"))
         assertEquals("公开安排", AndroidEnvironmentPerception.calendarTitle("公开安排", CalendarContract.Events.ACCESS_PUBLIC))
     }
+
+    @Test fun sensorDeltaReportsObjectiveTransitionsAndIgnoresStaleOrInstantSamples() {
+        val t0 = java.time.Instant.parse("2026-11-30T22:00:00Z")
+        val prev = AndroidEnvironmentPerception.SensorObservation(t0, "近竖直，手机纵向", 220f, moving = true)
+        val curr = AndroidEnvironmentPerception.SensorObservation(t0.plusSeconds(600), "近水平，屏幕朝上", 6f, moving = false)
+        val delta = AndroidEnvironmentPerception.describeSensorDelta(prev, curr)
+        assertTrue(delta.contains("明显转暗"))
+        assertTrue(delta.contains("近竖直，手机纵向"))
+        assertTrue(delta.contains("近水平，屏幕朝上"))
+        assertTrue(delta.contains("转为相对静止"))
+        assertEquals("", AndroidEnvironmentPerception.describeSensorDelta(prev, curr.copy(at = t0.plusSeconds(5))))
+        assertEquals("", AndroidEnvironmentPerception.describeSensorDelta(prev, curr.copy(at = t0.plusSeconds(5 * 3600))))
+    }
 }

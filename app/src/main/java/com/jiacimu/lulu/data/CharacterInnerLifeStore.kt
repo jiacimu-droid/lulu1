@@ -414,6 +414,28 @@ object CharacterInnerLifeStore {
                 evidenceId, success, result, now)) save(characterId, root)
     }
 
+    @Synchronized internal fun beginSocialExpectation(characterId: String, anchorEvidenceId: String,
+        channel: String, proposal: JSONObject?, now: Instant = Instant.now()) {
+        if (prefs == null || anchorEvidenceId.isBlank() || proposal == null) return
+        val root = snapshot(characterId)
+        val next = CharacterActivityExpectation.beginSocial(
+            root.optJSONArray("activityExpectations"), anchorEvidenceId, channel, proposal, now) ?: return
+        root.put("activityExpectations", next)
+        save(characterId, root)
+    }
+
+    @Synchronized internal fun resolveSocialExpectation(characterId: String, userEvidenceId: String,
+        replyExcerpt: String, now: Instant = Instant.now()) {
+        if (prefs == null || userEvidenceId.isBlank() || replyExcerpt.isBlank()) return
+        val live = SharedExperienceTimeline.eventsByIds(characterId, listOf(userEvidenceId))
+            .firstOrNull { it.evidenceKind == EventEvidenceKind.UserStatement } ?: return
+        val root = snapshot(characterId)
+        if (CharacterActivityExpectation.resolveSocialResponse(
+                root.optJSONArray("activityExpectations"), live.id, replyExcerpt, now)) {
+            save(characterId, root)
+        }
+    }
+
     /** Legacy relational initiatives enter the one canonical motive collection. */
     @Synchronized fun integrateRelationalGoal(
         characterId: String, proposal: JSONObject, originId: String,
@@ -1885,6 +1907,123 @@ object CharacterInnerLifeStore {
             axis("valence"), axis("arousal"))
     }
 
+    /** Slow tonic mood baseline projected read-only from multiple recent live emotion records.
+     * Never a second emotion store, personality score, or automatic action trigger. */
+    internal data class MoodBaseline(
+        val valence: Double,
+        val arousal: Double,
+        val sampleCount: Int,
+        val recentFeelings: List<String>,
+        val evidenceIds: List<String>,
+    ) {
+        val summary: String get() {
+            val tone = when {
+                valence >= 0.35 -> "整体偏暖、较轻松明朗"
+                valence >= 0.18 -> "略偏舒展正向"
+                valence <= -0.35 -> "整体偏低落或有些沉重"
+                valence <= -0.18 -> "略带一点闷闷的余韵"
+                else -> "总体较平稳"
+            }
+            val energy = when {
+                arousal >= 0.35 -> "，情绪唤醒偏活跃"
+                arousal <= -0.35 -> "，整体偏安静收着"
+                else -> ""
+            }
+            return "$tone$energy"
+        }
+    }
+
+    internal fun moodBaseline(
+        characterId: String,
+        root: JSONObject,
+        now: Instant = Instant.now(),
+        windowHours: Long = 72L,
+    ): MoodBaseline? {
+        val raw = mutableListOf<JSONObject>()
+        val history = root.optJSONArray("emotionHistory")
+        if (history != null) {
+            for (i in maxOf(0, history.length() - 24) until history.length()) {
+                history.optJSONObject(i)?.let(raw::add)
+            }
+        }
+        root.optJSONObject("emotion")?.let(raw::add)
+        if (raw.size < 2) return null
+
+        val candidateIds = raw.map { it.optString("evidenceId").trim() }
+            .filter(String::isNotBlank).distinct()
+        if (candidateIds.size < 2) return null
+        val liveIds = SharedExperienceTimeline.eventsByIds(characterId, candidateIds)
+            .mapTo(hashSetOf()) { it.id }
+
+        val dedupedByEvidence = linkedMapOf<String, Pair<Double, JSONObject>>()
+        for (item in raw) {
+            val evId = item.optString("evidenceId").trim()
+            if (evId.isBlank() || evId !in liveIds) continue
+            val started = runCatching { Instant.parse(item.optString("startedAt")) }.getOrNull() ?: continue
+            val elapsedHours = Duration.between(started, now).toMinutes() / 60.0
+            if (elapsedHours < 0.0 || elapsedHours > windowHours.toDouble()) continue
+            val valence = item.optDouble("valence", Double.NaN).takeIf(Double::isFinite)?.coerceIn(-1.0, 1.0)
+                ?: continue
+            dedupedByEvidence[evId] = elapsedHours to item
+        }
+        if (dedupedByEvidence.size < 2) return null
+
+        var weightSum = 0.0
+        var valenceSum = 0.0
+        var arousalSum = 0.0
+        var arousalWeight = 0.0
+        val feelings = mutableListOf<String>()
+        val usedIds = mutableListOf<String>()
+        for ((evId, pair) in dedupedByEvidence) {
+            val (elapsedHours, item) = pair
+            val strength = item.optInt("strength", 2).coerceIn(1, 4).toDouble()
+            val w = strength * kotlin.math.exp(-elapsedHours / 36.0)
+            val v = item.optDouble("valence", 0.0).coerceIn(-1.0, 1.0)
+            weightSum += w
+            valenceSum += w * v
+            item.optDouble("arousal", Double.NaN).takeIf(Double::isFinite)?.coerceIn(-1.0, 1.0)?.let { a ->
+                arousalSum += w * a
+                arousalWeight += w
+            }
+            item.optString("feeling").trim().take(24).takeIf(String::isNotBlank)?.let { f ->
+                if (f !in feelings) feelings += f
+            }
+            usedIds += evId
+        }
+        if (weightSum <= 0.0) return null
+        val avgValence = (valenceSum / weightSum).coerceIn(-1.0, 1.0)
+        val avgArousal = if (arousalWeight > 0.0) (arousalSum / arousalWeight).coerceIn(-1.0, 1.0) else 0.0
+        if (kotlin.math.abs(avgValence) < 0.18 && kotlin.math.abs(avgArousal) < 0.22) return null
+        return MoodBaseline(avgValence, avgArousal, dedupedByEvidence.size, feelings.takeLast(3), usedIds)
+    }
+
+    internal fun moodBaselineContext(characterId: String, root: JSONObject, now: Instant = Instant.now()): String {
+        val baseline = moodBaseline(characterId, root, now) ?: return ""
+        val feelingsText = baseline.recentFeelings.takeIf { it.isNotEmpty() }
+            ?.joinToString("、")?.let { "；近几段真实感受=$it" }.orEmpty()
+        return "近期慢心境底色（近72小时由${baseline.sampleCount}条真实经历自然累积，非性格或关系分）：${baseline.summary}$feelingsText。瞬时情绪可叠在这层底色之上，新经历也能扭转它。"
+    }
+
+    /** Read-only map of live-recorded emotional valence per evidenceId for mood-congruent recall tie-breaking. */
+    internal fun emotionValenceByEvidence(root: JSONObject): Map<String, Double> {
+        val out = linkedMapOf<String, Double>()
+        val history = root.optJSONArray("emotionHistory")
+        if (history != null) {
+            for (i in 0 until history.length()) {
+                val item = history.optJSONObject(i) ?: continue
+                val id = item.optString("evidenceId").trim()
+                val v = item.optDouble("valence", Double.NaN)
+                if (id.isNotBlank() && v.isFinite()) out[id] = v.coerceIn(-1.0, 1.0)
+            }
+        }
+        root.optJSONObject("emotion")?.let { item ->
+            val id = item.optString("evidenceId").trim()
+            val v = item.optDouble("valence", Double.NaN)
+            if (id.isNotBlank() && v.isFinite()) out[id] = v.coerceIn(-1.0, 1.0)
+        }
+        return out
+    }
+
     /** Local diagnostic for a missing/attenuated emotional cue, without new LLM work. */
     internal fun emotionInfluenceTrace(characterId: String, now: Instant): String {
         val emotion = snapshot(characterId).optJSONObject("emotion")
@@ -2042,6 +2181,7 @@ object CharacterInnerLifeStore {
                 emotion?.optString("restraint")?.takeIf(String::isNotBlank)
                     ?.let { appendLine("此刻克制：${it.take(130)}") }
             }
+            moodBaselineContext(characterId, root, now).takeIf(String::isNotBlank)?.let(::appendLine)
             recentUnspokenTrace(characterId, root, now).takeIf(String::isNotBlank)?.let(::appendLine)
             val priorEmotions = root.optJSONArray("emotionHistory") ?: JSONArray()
             for (i in maxOf(0, priorEmotions.length() - 2) until priorEmotions.length()) {
@@ -2251,6 +2391,7 @@ object CharacterInnerLifeStore {
                 emotion?.optString("outwardCue")?.takeIf(String::isNotBlank)?.let { appendLine("可能被旁人察觉的变化：$it") }
                 appendLine("情绪会自然淡化、叠加或被新事实扭转，具体取舍由人物自己决定；数值不是联系或行动命令。")
             }
+            moodBaselineContext(characterId, root, now).takeIf(String::isNotBlank)?.let(::appendLine)
             recentUnspokenTrace(characterId, root, now).takeIf(String::isNotBlank)?.let(::appendLine)
             if (emotionHistory.length() > 0) {
                 appendLine("最近情绪变化的前因（避免无理由性格跳变）：")
