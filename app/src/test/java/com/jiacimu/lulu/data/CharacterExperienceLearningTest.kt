@@ -127,7 +127,15 @@ class CharacterExperienceLearningTest {
         val original = failedMusic("workshop-original", "play", -20)
         val newerSource = failedMusic("workshop-revised", "play", -10)
         val hint = "重试播放前先确认播放器"
-        val rule = saveRule(original, hint).getString("id")
+        val createdRule = saveRule(original, hint)
+        val rule = createdRule.getString("id")
+        assertEquals(original.id,createdRule.getString("learningEvidenceId"))
+        assertEquals(hint,CharacterLearningLedger.circuitInsight(role,original.id))
+        val storedRules = CharacterLifeStore.state(role).getJSONArray("workshopRules")
+        val storedRule = (0 until storedRules.length()).map { storedRules.getJSONObject(it) }
+            .first { it.optString("id")==rule }
+        assertFalse(storedRule.has("advice"))
+        assertEquals(original.id,storedRule.getString("learningEvidenceId"))
         val otherRole = MigratedDomainStores.characters.create("另一个角色").characterId
         val same = failedMusic("workshop-same", "play", 300)
         val wrongOp = failedMusic("workshop-pause", "pause", 300)

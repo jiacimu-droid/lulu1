@@ -458,7 +458,8 @@ internal object SelfWorkshop {
                     "原成长认识已失效、修订或存在反证；先在成长系统核实"
                 }
                 val advice = if (linked.isBlank()) args.optString("advice").trim() else ""
-                require((linked.isNotBlank() || advice.length in 1..240) && rules.length() < 32)
+                require((linked.isNotBlank() || advice.length in 5..240) && rules.length() < 32)
+                val canonicalId = linked.ifBlank { source.id }
                 val existing = rows(rules).filterNot { it.optBoolean("retired") }
                 val revisesId = args.optString("revisesRuleId").trim()
                 val revises = if (revisesId.isBlank()) null else {
@@ -473,8 +474,9 @@ internal object SelfWorkshop {
                     require(previousOperation.isBlank() || previousOperation == receipt.operation) { "修订须引用同一具体操作的回执" }
                 }
                 require(existing.none { it !== revises &&
-                    it.optString("source")==source.id && it.optString("advice")==advice &&
-                    it.optString("learningEvidenceId")==linked }) { "已有相同经验规则" }
+                    it.optString("source")==source.id &&
+                    (it.optString("learningEvidenceId")==canonicalId ||
+                        it.optString("learningEvidenceId").isBlank() && it.optString("advice")==advice) }) { "已有相同经验规则" }
                 val mode = args.optString("mode","all")
                 require(mode in setOf("all","any","sequence")) { "未知组合条件" }
                 val conditions = makeConditionRefs(role,args.optJSONArray("conditionEvidenceIds"))
@@ -482,12 +484,30 @@ internal object SelfWorkshop {
                 require(rows(conditions).none { it.optString("source")==source.id }) { "主回执不可重复作为附加条件" }
                 val positive = listOf(condition(receipt)) + rows(conditions).map { resolveCondition(role,it) ?: error("条件已失效") }
                 require(rows(inhibitors).none { resolveCondition(role,it) in positive }) { "抑制条件与正向条件冲突" }
+                // Validate the entire trigger first. New experience text belongs
+                // exclusively to the existing evidence-validated learning ledger.
+                // If the ledger write succeeds but the life-record write fails,
+                // the valid insight remains available; retry can reference it.
+                if (linked.isBlank()) {
+                    val proposal = JSONObject().put("actionEvidenceId",source.id)
+                        .put("topic",args.optString("topic").trim().take(90)
+                            .ifBlank { receipt.tool + " " + receipt.operation.take(60) })
+                        .put("understanding",advice).put("methodImpression",advice)
+                        .put("applicableWhen",args.optString("applicableWhen").trim().take(180)
+                            .ifBlank { "再次遇到同一实际操作的相应结果时，结合当时情境复核" })
+                        .put("avoidWhen",args.optString("avoidWhen").trim().take(180))
+                        .put("uncertainty","本人对真实回执的暂定认识，尚需实际应用及反馈检验")
+                    require(CharacterLearningLedger.recordExperience(role,proposal) &&
+                        CharacterLearningLedger.circuitInsight(role,canonicalId) != null) {
+                        "经验未通过原成长台账来源校验，未创建触发规则"
+                    }
+                }
                 val rule = JSONObject().put("id",java.util.UUID.randomUUID().toString())
                     .put("source",source.id).put("revision",source.revision)
                     .put("tool",receipt.tool).put("status",receipt.status)
                     .put("operation", receipt.operation)
                     .put("mode",mode).put("conditions",conditions).put("inhibitors",inhibitors)
-                    .put("advice",advice).put("learningEvidenceId",linked).put("createdAt",Instant.now().toString())
+                    .put("learningEvidenceId",canonicalId).put("createdAt",Instant.now().toString())
                 if (revises != null) {
                     revises.put("retired", true)
                     rule.put("revisesRuleId", revisesId)
@@ -495,7 +515,7 @@ internal object SelfWorkshop {
                 rules.put(rule)
                 root.put("workshopRules",rules)
                 return ok("已保存经验提醒：未来当前感知中的真实回执满足组合条件且无抑制时，才作为判断参考")
-                    .put("id",rule.getString("id")) to true
+                    .put("id",rule.getString("id")).put("learningEvidenceId",canonicalId) to true
             }
             "rule_retire" -> {
                 val rule = rows(rules).firstOrNull { it.optString("id")==id } ?: error("经验规则不存在")
