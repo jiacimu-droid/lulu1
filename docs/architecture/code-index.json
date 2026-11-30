@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T12:52:00.177626+00:00",
-  "commit": "f7627db2f120ccc2666443248dcefa38bbcc1fc9",
+  "generatedAt": "2026-11-30T13:36:10.217844+00:00",
+  "commit": "b2cc233fb71e4458cbe586b888df1055e12e3f99",
   "branch": "main",
-  "sourceFingerprint": "9f94f8ea36d75651edcc0da091c5d1c6874038e73bd622142a86a26db989e688",
+  "sourceFingerprint": "d9a60e4d1636704d65ac89812a4b398eba0d1b116a43cb79332798fa6db3f00e",
   "summary": {
     "files": 1573,
-    "lines": 342564,
+    "lines": 342621,
     "symbols": 5169
   },
   "symbolIndex": {
@@ -1377,7 +1377,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStore.kt",
-        "line": 693
+        "line": 694
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeProfileStore.kt",
@@ -9369,7 +9369,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStore.kt",
-        "line": 740
+        "line": 741
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionPresenceStore.kt",
@@ -11347,13 +11347,13 @@
     "claimAlarmExecution": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStore.kt",
-        "line": 362
+        "line": 360
       }
     ],
     "removeBySourceEvent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStore.kt",
-        "line": 729
+        "line": 730
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryExtractionJobStore.kt",
@@ -31441,7 +31441,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluOnboardingGuideScreen.kt",
       "lines": 856,
-      "sha256": "ad97fc556952b31828ef0fec1722067cb4feeec95783d4a0a73cd5743fb43d28",
+      "sha256": "acf7c74d3315a9180d3494d70f8f90daf5e86c762f6e7da0d7be395a9b1998ee",
       "symbols": []
     },
     {
@@ -37892,8 +37892,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStore.kt",
-      "lines": 757,
-      "sha256": "9fc2d76a6983eb262cfdc194cb29e2278ba6151adb76e1a37fc71ca34ba4c211",
+      "lines": 758,
+      "sha256": "2d99139c33de016f512739ea84309b045309062a50cb2df134930b938274f7e5",
       "symbols": [
         {
           "name": "CommitmentTaskStore",
@@ -37925,7 +37925,7 @@
         },
         {
           "name": "claimAlarmExecution",
-          "line": 362
+          "line": 360
         },
         {
           "name": "cancel",
@@ -37933,15 +37933,15 @@
         },
         {
           "name": "remove",
-          "line": 693
+          "line": 694
         },
         {
           "name": "removeBySourceEvent",
-          "line": 729
+          "line": 730
         },
         {
           "name": "clearCharacter",
-          "line": 740
+          "line": 741
         }
       ]
     },
@@ -38049,7 +38049,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
       "lines": 1274,
-      "sha256": "1f0ac557486901ee19b846a108fd4c3c0621e14e98658cd971407298a536c4e0",
+      "sha256": "c139ab8ded46bb76d4af34122292a41e2660b07cbdfa4edd9c11e1dcbce74752",
       "symbols": [
         {
           "name": "CompanionOnlineReason",
@@ -41775,7 +41775,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/PersonalPlace.kt",
       "lines": 95,
-      "sha256": "d09699be53e37953dce1763aa7e7e211241dd9a58307ae24f0cb0c573277600a",
+      "sha256": "6bdd6052e6f439b65de22fe931c06557bc6390dd7cd50a40b2f64459ceb95e56",
       "symbols": [
         {
           "name": "cleanAddress",
@@ -55407,8 +55407,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CommitmentAlarmRecoveryTest.kt",
-      "lines": 639,
-      "sha256": "09ef789d102eb1fa9a7c0dde1cb6978626afc35393990eb1a3024e22d21dba7d",
+      "lines": 663,
+      "sha256": "7cd1616118770017f958d4d6862c36b41d9082231506cf9529bfdadac71ac029",
       "symbols": [
         {
           "name": "CommitmentAlarmRecoveryTest",
@@ -56688,8 +56688,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
-      "lines": 1441,
-      "sha256": "e301e3cd88f4bf084127a6854c1cab542ec9dc62338115a74b5817fc2a004c6f",
+      "lines": 1473,
+      "sha256": "a20e09efb6b9a7f97faa10fe91e9963663b9dee3d3abfa495ff08c6f5483bacc",
       "symbols": [
         {
           "name": "OnlineChatExperienceTest",
