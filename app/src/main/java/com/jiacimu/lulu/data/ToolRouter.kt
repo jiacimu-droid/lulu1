@@ -521,8 +521,8 @@ object ToolRouter {
                 val durableResult = if (name == "self_workshop" && args.optString("op") in setOf("memory_search","memory_read")) {
                     JSONObject(confirmedResult).apply {
                         if (parsed.optBoolean("success")) put("memoryRefs",
-                            SelfWorkshop.memoryReceiptRefs(characterId,parsed,args.optString("op")))
-                        remove("content"); remove("memories"); remove("whenToRead")
+                            PersonalMemoryRecall.memoryReceiptRefs(characterId,parsed,args.optString("op")))
+                        remove("content"); remove("memories"); remove("whenToRead"); remove("recallContext")
                         if (parsed.optBoolean("success")) put("summary","记忆查询已执行；正文按原来源版本在感知时重新核实")
                     }.toString()
                 } else if (name == "self_workshop" && args.optString("op") == "work_read") {

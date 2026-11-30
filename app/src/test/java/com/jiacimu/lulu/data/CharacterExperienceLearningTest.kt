@@ -130,7 +130,7 @@ class CharacterExperienceLearningTest {
         val createdRule = saveRule(original, hint)
         val rule = createdRule.getString("id")
         assertEquals(original.id,createdRule.getString("learningEvidenceId"))
-        assertEquals(hint,CharacterLearningLedger.circuitInsight(role,original.id))
+        assertEquals(hint,CharacterLearningLedger.applicableExperienceInsight(role,original.id))
         val storedRules = CharacterLifeStore.state(role).getJSONArray("workshopRules")
         val storedRule = (0 until storedRules.length()).map { storedRules.getJSONObject(it) }
             .first { it.optString("id")==rule }
@@ -148,8 +148,8 @@ class CharacterExperienceLearningTest {
         saveRule(newerSource, replacement, rule)
         // The old circuit AND its underlying insight must be superseded;
         // otherwise ordinary recall/Decision still receive conflicting advice.
-        assertNull(CharacterLearningLedger.circuitInsight(role,original.id))
-        assertEquals(replacement,CharacterLearningLedger.circuitInsight(role,newerSource.id))
+        assertNull(CharacterLearningLedger.applicableExperienceInsight(role,original.id))
+        assertEquals(replacement,CharacterLearningLedger.applicableExperienceInsight(role,newerSource.id))
         assertFalse(CharacterLearningLedger.listInsights(role).any { it.sourceEvidenceId == original.id })
         assertFalse(CharacterLearningLedger.decisionMethodCues(role,setOf("control_music")).contains(hint))
         assertFalse(render(same).contains(hint))
@@ -481,13 +481,13 @@ class CharacterExperienceLearningTest {
         assertFalse(candidates().contains(impression))
         assertTrue(CharacterLearningLedger.selectedMethodContext(role, offered).contains("不适合"))
         assertFalse(CharacterLearningLedger.selectedMethodContext(role, offered, setOf("objection")).contains("不适合"))
-        assertNull(CharacterLearningLedger.circuitInsight(role, "music"))
+        assertNull(CharacterLearningLedger.applicableExperienceInsight(role, "music"))
         assertTrue(CharacterLearningLedger.growthTrace(role, sourceEvidenceId = "music").any {
             it.evidenceId == "objection" && it.detail.contains("角色理解为不适合")
         })
         user("objection", "这条反馈已改写", 35)
         assertTrue(candidates().contains("曾获明确认可"))
-        assertEquals(impression, CharacterLearningLedger.circuitInsight(role, "music"))
+        assertEquals(impression, CharacterLearningLedger.applicableExperienceInsight(role, "music"))
     }
 
     @Test fun aFailedApplicationIsVisibleWithoutCountingAsSuccessfulPractice() {

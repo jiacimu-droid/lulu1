@@ -58,27 +58,27 @@ class SelfWorkshopTest {
     }
 
     @Test fun compositeConditionsRequireEvidenceAndInhibitionWins() {
-        val a = SelfWorkshop.ReceiptCondition("capture_screen","","succeeded")
-        val b = SelfWorkshop.ReceiptCondition("background_phone","action=observe","failed")
-        val c = SelfWorkshop.ReceiptCondition("background_phone","action=observe","succeeded")
-        assertFalse(SelfWorkshop.matchConditions("all",listOf(a,b),emptyList(),listOf(a)))
-        assertTrue(SelfWorkshop.matchConditions("all",listOf(a,b),emptyList(),listOf(b,a)))
-        assertTrue(SelfWorkshop.matchConditions("any",listOf(a,b),emptyList(),listOf(b)))
-        assertFalse(SelfWorkshop.matchConditions("sequence",listOf(a,b),emptyList(),listOf(b,a)))
-        assertTrue(SelfWorkshop.matchConditions("sequence",listOf(a,b),emptyList(),listOf(a,b)))
-        assertFalse(SelfWorkshop.matchConditions("all",listOf(a,b),listOf(c),listOf(a,b,c)))
-        assertFalse(SelfWorkshop.matchConditions("sequence",listOf(a,a),emptyList(),listOf(a)))
-        assertFalse(SelfWorkshop.matchConditions("all",listOf(a,a),emptyList(),listOf(a)))
+        val a = ExperienceApplicationPolicy.ReceiptCondition("capture_screen","","succeeded")
+        val b = ExperienceApplicationPolicy.ReceiptCondition("background_phone","action=observe","failed")
+        val c = ExperienceApplicationPolicy.ReceiptCondition("background_phone","action=observe","succeeded")
+        assertFalse(ExperienceApplicationPolicy.matchConditions("all",listOf(a,b),emptyList(),listOf(a)))
+        assertTrue(ExperienceApplicationPolicy.matchConditions("all",listOf(a,b),emptyList(),listOf(b,a)))
+        assertTrue(ExperienceApplicationPolicy.matchConditions("any",listOf(a,b),emptyList(),listOf(b)))
+        assertFalse(ExperienceApplicationPolicy.matchConditions("sequence",listOf(a,b),emptyList(),listOf(b,a)))
+        assertTrue(ExperienceApplicationPolicy.matchConditions("sequence",listOf(a,b),emptyList(),listOf(a,b)))
+        assertFalse(ExperienceApplicationPolicy.matchConditions("all",listOf(a,b),listOf(c),listOf(a,b,c)))
+        assertFalse(ExperienceApplicationPolicy.matchConditions("sequence",listOf(a,a),emptyList(),listOf(a)))
+        assertFalse(ExperienceApplicationPolicy.matchConditions("all",listOf(a,a),emptyList(),listOf(a)))
     }
 
     @Test fun oldConditionsAloneCannotTriggerCrossFrameAdvice() {
-        val a = SelfWorkshop.ReceiptCondition("capture_screen","","succeeded")
-        val b = SelfWorkshop.ReceiptCondition("web_search","","succeeded")
-        val inhibit = SelfWorkshop.ReceiptCondition("capture_screen","","failed")
-        assertTrue(SelfWorkshop.windowMatches("sequence",listOf(a,b),emptyList(),listOf(b),listOf(a,b)))
-        assertFalse(SelfWorkshop.windowMatches("sequence",listOf(a,b),emptyList(),emptyList(),listOf(a,b)))
-        assertFalse(SelfWorkshop.windowMatches("sequence",listOf(a,b),emptyList(),listOf(b),listOf(b,a)))
-        assertFalse(SelfWorkshop.windowMatches("all",listOf(a,b),listOf(inhibit),listOf(b),listOf(a,b,inhibit)))
+        val a = ExperienceApplicationPolicy.ReceiptCondition("capture_screen","","succeeded")
+        val b = ExperienceApplicationPolicy.ReceiptCondition("web_search","","succeeded")
+        val inhibit = ExperienceApplicationPolicy.ReceiptCondition("capture_screen","","failed")
+        assertTrue(ExperienceApplicationPolicy.windowMatches("sequence",listOf(a,b),emptyList(),listOf(b),listOf(a,b)))
+        assertFalse(ExperienceApplicationPolicy.windowMatches("sequence",listOf(a,b),emptyList(),emptyList(),listOf(a,b)))
+        assertFalse(ExperienceApplicationPolicy.windowMatches("sequence",listOf(a,b),emptyList(),listOf(b),listOf(b,a)))
+        assertFalse(ExperienceApplicationPolicy.windowMatches("all",listOf(a,b),listOf(inhibit),listOf(b),listOf(a,b,inhibit)))
     }
 
     @Test fun contextualHintDoesNotResurrectDeletedMemory() {
@@ -86,14 +86,14 @@ class SelfWorkshopTest {
         val memory = MemoryEntry("a", "role", "old experience", MemoryKind.Timeline,
             "evidence:a", now, now, 3, false, true, sourceRevisions = mapOf("a" to 1L))
         val root = JSONObject()
-        SelfWorkshop.observeRead(root,memory,now)
+        PersonalMemoryRecall.observeRead(root,memory,now)
         val revision = root.getJSONObject("workshopLastRead").getString("revision")
         root.put("workshopMemoryCues",JSONArray().put(JSONObject().put("id","a")
             .put("revision",revision).put("when","preparing a birthday surprise")))
-        assertEquals(listOf("a"),SelfWorkshop.contextMatches(root,listOf(memory),"preparing a birthday surprise").map { it.id })
-        assertTrue(SelfWorkshop.contextMatches(root,emptyList(),"preparing a birthday surprise").isEmpty())
-        assertTrue(SelfWorkshop.contextMatches(root,listOf(memory.copy(sourceRevisions=mapOf("a" to 2L))),"preparing a birthday surprise").isEmpty())
-        assertTrue(SelfWorkshop.contextMatches(root,listOf(memory),"weather forecast").isEmpty())
+        assertEquals(listOf("a"),PersonalMemoryRecall.contextMatches(root,listOf(memory),"preparing a birthday surprise").map { it.id })
+        assertTrue(PersonalMemoryRecall.contextMatches(root,emptyList(),"preparing a birthday surprise").isEmpty())
+        assertTrue(PersonalMemoryRecall.contextMatches(root,listOf(memory.copy(sourceRevisions=mapOf("a" to 2L))),"preparing a birthday surprise").isEmpty())
+        assertTrue(PersonalMemoryRecall.contextMatches(root,listOf(memory),"weather forecast").isEmpty())
     }
 
     @Test fun withdrawnAssociationDoesNotRelearnUntilEvidenceChanges() {
@@ -103,25 +103,25 @@ class SelfWorkshopTest {
         val from = memory("a")
         val to = memory("b")
         fun readPair(root: JSONObject, target: MemoryEntry, offset: Long) {
-            SelfWorkshop.observeRead(root, from, now.plusSeconds(offset))
-            SelfWorkshop.observeRead(root, target, now.plusSeconds(offset + 1))
+            PersonalMemoryRecall.observeRead(root, from, now.plusSeconds(offset))
+            PersonalMemoryRecall.observeRead(root, target, now.plusSeconds(offset + 1))
         }
         val root = JSONObject()
         readPair(root, to, 0)
         readPair(root, to, 360)
-        assertEquals(listOf("b"), SelfWorkshop.associations(root, listOf(from, to), listOf(from),
+        assertEquals(listOf("b"), PersonalMemoryRecall.associations(root, listOf(from, to), listOf(from),
             now.plusSeconds(361)).map { it.memory.id })
-        assertTrue(SelfWorkshop.removeAssociation(root, "a", "b", listOf(from, to).associateBy { it.id }))
+        assertTrue(PersonalMemoryRecall.removeAssociation(root, "a", "b", listOf(from, to).associateBy { it.id }))
 
         val restored = JSONObject(root.toString())
         readPair(restored, to, 720)
         readPair(restored, to, 1080)
-        assertTrue(SelfWorkshop.associations(restored, listOf(from, to), listOf(from), now.plusSeconds(1081)).isEmpty())
+        assertTrue(PersonalMemoryRecall.associations(restored, listOf(from, to), listOf(from), now.plusSeconds(1081)).isEmpty())
 
         val revised = to.copy(sourceRevisions = mapOf("b" to 2L))
         readPair(restored, revised, 1440)
         readPair(restored, revised, 1800)
-        assertEquals(listOf("b"), SelfWorkshop.associations(restored, listOf(from, revised), listOf(from),
+        assertEquals(listOf("b"), PersonalMemoryRecall.associations(restored, listOf(from, revised), listOf(from),
             now.plusSeconds(1801)).map { it.memory.id })
     }
     @Test fun memoryReceiptReferencesCannotReturnRevisedOrMissingContent() {
@@ -129,12 +129,12 @@ class SelfWorkshopTest {
         val memory = MemoryEntry("a","role","private original",MemoryKind.Timeline,
             "evidence:a",now,now,3,false,true,sourceRevisions=mapOf("a" to 1L))
         val root = JSONObject()
-        SelfWorkshop.observeRead(root,memory,now)
+        PersonalMemoryRecall.observeRead(root,memory,now)
         val revision = root.getJSONObject("workshopLastRead").getString("revision")
         val refs = JSONArray().put(JSONObject().put("id","a").put("revision",revision))
-        assertTrue(SelfWorkshop.renderMemoryRefs(refs,listOf(memory)).contains("private original"))
-        assertFalse(SelfWorkshop.renderMemoryRefs(refs,emptyList()).contains("private original"))
-        assertFalse(SelfWorkshop.renderMemoryRefs(refs,listOf(memory.copy(sourceRevisions=mapOf("a" to 2L)))).contains("private original"))
+        assertTrue(PersonalMemoryRecall.renderMemoryRefs(refs,listOf(memory)).contains("private original"))
+        assertFalse(PersonalMemoryRecall.renderMemoryRefs(refs,emptyList()).contains("private original"))
+        assertFalse(PersonalMemoryRecall.renderMemoryRefs(refs,listOf(memory.copy(sourceRevisions=mapOf("a" to 2L)))).contains("private original"))
     }
 
     @Test fun jointUseRequiresExplicitDeliveredIdsAndRepeatedSeparatedObservations() {
@@ -144,18 +144,18 @@ class SelfWorkshopTest {
         val a = memory("a")
         val b = memory("b")
         val raw = JSONObject().put("memoryUseIds",JSONArray(listOf("a","b"))).toString()
-        assertEquals(listOf("a","b"),SelfWorkshop.reportedMemoryIds(raw,listOf("memory:a","memory:b")))
-        assertTrue(SelfWorkshop.reportedMemoryIds(raw,listOf("memory:a")).isEmpty())
-        assertTrue(SelfWorkshop.reportedMemoryIds("{}",listOf("memory:a","memory:b")).isEmpty())
+        assertEquals(listOf("a","b"),PersonalMemoryRecall.reportedMemoryIds(raw,listOf("memory:a","memory:b")))
+        assertTrue(PersonalMemoryRecall.reportedMemoryIds(raw,listOf("memory:a")).isEmpty())
+        assertTrue(PersonalMemoryRecall.reportedMemoryIds("{}",listOf("memory:a","memory:b")).isEmpty())
         val root = JSONObject()
-        assertTrue(SelfWorkshop.observeJointUse(root,listOf(a,b),now))
-        assertTrue(SelfWorkshop.associations(root,listOf(a,b),listOf(a),now).isEmpty())
-        assertFalse(SelfWorkshop.observeJointUse(root,listOf(a,b),now.plusSeconds(1)))
-        assertTrue(SelfWorkshop.observeJointUse(root,listOf(a,b),now.plusSeconds(360)))
-        assertEquals(listOf("b"),SelfWorkshop.associations(root,listOf(a,b),listOf(a),now.plusSeconds(361)).map { it.memory.id })
-        assertTrue(SelfWorkshop.removeAssociation(root,"a","b",listOf(a,b).associateBy { it.id }))
-        SelfWorkshop.observeJointUse(root,listOf(a,b),now.plusSeconds(720))
-        assertTrue(SelfWorkshop.associations(root,listOf(a,b),listOf(a),now.plusSeconds(721)).isEmpty())
+        assertTrue(PersonalMemoryRecall.observeJointUse(root,listOf(a,b),now))
+        assertTrue(PersonalMemoryRecall.associations(root,listOf(a,b),listOf(a),now).isEmpty())
+        assertFalse(PersonalMemoryRecall.observeJointUse(root,listOf(a,b),now.plusSeconds(1)))
+        assertTrue(PersonalMemoryRecall.observeJointUse(root,listOf(a,b),now.plusSeconds(360)))
+        assertEquals(listOf("b"),PersonalMemoryRecall.associations(root,listOf(a,b),listOf(a),now.plusSeconds(361)).map { it.memory.id })
+        assertTrue(PersonalMemoryRecall.removeAssociation(root,"a","b",listOf(a,b).associateBy { it.id }))
+        PersonalMemoryRecall.observeJointUse(root,listOf(a,b),now.plusSeconds(720))
+        assertTrue(PersonalMemoryRecall.associations(root,listOf(a,b),listOf(a),now.plusSeconds(721)).isEmpty())
     }
 
 }
