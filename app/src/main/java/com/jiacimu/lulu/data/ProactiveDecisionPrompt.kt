@@ -10,7 +10,7 @@ internal val decisionJsonEnvelopeGuide = """
 """.trimIndent()
 
 private val conciseDecisionOutputGuide = """
-【当轮想法与持久变化分开】每次正式决定写至少一个 appraisal.privateIdeas；新的情绪/独立心声/持续状态/长期目标只在本轮确实发生变化时写入。确有新内心变化必须写 innerThought 与 innerThoughtBasis，依据见心声规则。reason 简短；不复述历史、凑字段或制造变化。不能为了省字漏掉该执行的事或完整答复；场景必填项照做。
+【当轮想法与持久变化分开】每次正式决定写至少一个 appraisal.privateIdeas；新的情绪/独立心声/持续状态/长期目标只在本轮确实发生变化时写入。确有新内心变化写 innerThought，依据可简记于 innerThoughtBasis。reason 简短；不复述历史、凑字段或制造变化。不能为了省字漏掉该执行的事或完整答复；场景必填项照做。
 """.trimIndent()
 
 /**
@@ -33,7 +33,7 @@ internal fun perceptionOutputGuide(
     }
     appendLine(decisionJsonEnvelopeGuide)
     appendLine("【心理到持续意愿】每次正式决定先写本人真实 privateIdeas，再选择行动。具体关切若此刻仍未解决且本人之后还在意，必须沿原 threadId 或新 topicKey 写 appraisal.pendingConcerns（focus、whyItMatters、possibleNextStep）；没有这种关切才填 []。心声可记录日常反应或持续关切的新一念，无需强烈情绪。一次回复、沉默或行动结束不证明在意的事已解决；在线与否另行选择。")
-    if (hasUnreadMessages) appendLine("【本轮私聊附加必填】收到用户新消息时，先形成自己的简短想法和没说出口的心声，再决定回复或沉默；日常微小反应、联想、牵挂也算，不必有重大情绪或长期目标变化。正式决定必须包含 innerThought（字符串）和 innerThoughtBasis（对象）；默认写自然心声及本轮具体 focus、change，只有本人确实没有未出口的念头才填空字符串和空对象。心声不重复台词，不编造状态。commitmentChanges 和 lifeChanges 两个数组必填；没有真实变化填 []。")
+    if (hasUnreadMessages) appendLine("【本轮私聊附加必填】收到用户新消息时，先形成自己的简短想法和没说出口的心声，再决定回复或沉默；日常微小反应、联想、牵挂也算，不必有重大情绪或长期目标变化。正式决定写 innerThought（字符串）；有自然的未出口念头就直接写，没有则填空。innerThoughtBasis（对象）可简记本轮具体触发和变化。心声不重复台词，不编造状态。commitmentChanges 和 lifeChanges 两个数组必填；没有真实变化填 []。")
     if (requiresOnlineDecision) appendLine("【本轮在线到期附加必填】正式决定必须包含 onlineDecision 对象，choice 为 continue 或 sleep，reason 为本人真实理由；若 sleep，按交接规则填写 nextChecks 数组，无待交接事项时为 []。")
     appendLine("只提交所选分支的一个完整 JSON 对象，不附任何对象外文字。")
 }.trim()
@@ -182,7 +182,7 @@ internal fun proactiveDecisionInstruction(
             聊天时也可自主安排未来活动：steps 选 plan_personal_activity，args 包含 title、intent、dueAt（本人选定的 ISO 带时区时间）、activityAction（真实工具）、activityArgs（参数对象）、commitmentTaskId（已有持续责任 ID，适用时）、repeat（once 或 daily）。例如 send_private_message、获准 capture_screen、summon_lulu。已有日程沿用或改期；到期按真实情况与权限执行。念头或口头约定不算排期，不必为每轮聊天制造日程。
             【可选心理与持续性】
             【关系与挂心的真实延续】真正未解的在意写 appraisal.pendingConcerns 数组中的新项包含 status（open）、focus、whyItMatters、possibleNextStep 以及可选 topicKey；旧项沿 threadId，status=revise|pause|resume|settled|dismissed。短暂情绪可只留想法与心声；本人仍牵挂的具体未解情况必须写入或延续挂心，不要求用户明确求助，也不要求先有责任。程序不按关键词或心声自动建挂心。安慰与沉默不证明和好或生气；按后续真实反馈判断。reviewSoon=true 约一分钟后同一角色再看，续看沿原 threadId revise；也可暂停、结束或安排原日程。主动联系或授权截图皆由本人选，屏幕不能替代用户真实感受。
-            mood、statusText、gesture、innerLife 只写真实变化；action=tool/digital_world 同样遵循统一心声规则，innerThoughtBasis 的 focus 必填。
+            mood、statusText、gesture、innerLife 只写真实变化；action=tool/digital_world 同样遵循统一心声规则，若填写 innerThoughtBasis，用真实触发点作为 focus。
             持续目标用 innerLife.motives 的 start/revise/pause/resume/release/achieve，沿已有 id；appraisal 记录真实理解和感受，区分事实、推测和行动回执。
             书中角色及虚构作品不是用户的真实喜好。历史不是新消息；直接接住新原话和反馈，必要时另选工具。
         """.trimIndent())

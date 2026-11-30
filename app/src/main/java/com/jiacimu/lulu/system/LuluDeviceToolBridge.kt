@@ -423,10 +423,10 @@ object LuluDeviceToolBridge {
             决策阶段只输出一个完整 JSON，必须有 action=reply、speechIntent 和 dialogueMove。
             speechIntent 是本人这次想让对方知道的意思，不是预先写好的台词。
             dialogueMove 选择真实适合当前用户消息的 type/target/contentIntent。
-            对照历史心声和当轮新想法：确有新的私人心理变化时必须填写 innerThought 和 innerThoughtBasis（focus/change），没有新变化时才允许省略；innerLife、appraisal、mood 按真实变化填写。
+            对照历史心声和当轮新想法：确有新的私人心理变化时写 innerThought，可用 innerThoughtBasis（focus/change）简记依据，没有新变化时才允许省略；innerLife、appraisal、mood 按真实变化填写。
             已确定的表达由相同人格的语言层生成自然气泡；不根据系统状态虚构新的对话事件。
                 """.trimIndent() else if (callSilence) """
-            【电话观察轮次输出协议】本轮没有新增用户发言，实际观察内容见上下文；它没有预设陪伴目的或角色心理。与私聊相同，先从真实观察、最近对话、本人关系和已有状态生成至少一个当轮简短心理倾向，写在 appraisal.privateIdeas，再自主选择是否开口、行动或安静；想法允许延续，不用为了字段捏造新的心声；但与历史相比确有新想法时必须填写 innerThought 与 innerThoughtBasis。
+            【电话观察轮次输出协议】本轮没有新增用户发言，实际观察内容见上下文；它没有预设陪伴目的或角色心理。与私聊相同，先从真实观察、最近对话、本人关系和已有状态生成至少一个当轮简短心理倾向，写在 appraisal.privateIdeas，再自主选择是否开口、行动或安静；想法允许延续，不用为了字段捏造新的心声；但与历史相比确有新想法时写 innerThought，依据可简记于 innerThoughtBasis。
             由本人结合当前目标、关系和实际结果选择 action=reply 或 silent。reply 时 text 为真实要说的口语；silent 时没有语音输出，reason 保存本人实际理由。两者均可附 steps/sideActions 执行已授权工具，以及 commitmentChanges 更新原责任或安排下一次结果复查。
             例如结构：{"appraisal":{"privateIdeas":["此刻自己确实在想的简短倾向"]},"action":"reply|silent","text":"选择说话时填写","reason":"本人决定依据","steps":[],"commitmentChanges":[]}。当轮想法不能用 reason 或 action 代替；有真正新增的未出口独白时，即使选择沉默也使用下方心声协议。
             说话、音乐、音量与短铃声均是可选真实动作，不预先指定哪种优先；依据现有音频状态、原任务与用户要求自行决定。每个动作须有实际执行回执，不机械重放旧工具；没有回应不能证明已醒或未醒。内部状态与心声不朗读给用户。
@@ -680,7 +680,7 @@ object LuluDeviceToolBridge {
                 用户健康/睡眠资料属于用户本人，最新真实同步优先；过期时说明不确定，不要求用户重复填已同步的数据。
                 新的长期约定必须明确必要的时间、条件与权限。自己说“我会提醒/叫醒”会留下责任并需要执行，不把心愿当承诺，也不拿日记或普通聊天冒充真正来电。
                 关系随经历缓慢改变，可继续介意、牵挂、好奇，不能凭一句好话就剧烈升温，也不能把他人的真实意图当已知事实。
-                状态字段只在本轮确实更新时填写：gesture 为可见动作，statusText 为持续处境，mood 为当前感受，innerThought 为未出口的个人念头；不复制 text、工具结果或互相复述。若填写 innerThought，必须同时填写 innerThoughtBasis={"focus":"真正触发它的具体刺激/矛盾","change":"相比上一刻新增或改变了什么","conflict":"可选内部冲突","unsaidWhy":"为什么没有说出口"}；focus 不能为空，change/conflict/unsaidWhy 至少一项非空，否则程序会把心声清空。
+                状态字段只在本轮确实更新时填写：gesture 为可见动作，statusText 为持续处境，mood 为当前感受，innerThought 为未出口的个人念头；不复制 text、工具结果或互相复述。可用 innerThoughtBasis={"focus":"具体触发","change":"新的反应"} 简记依据；有真实新互动时直接写自然心声即可。
                 ${com.jiacimu.lulu.data.spontaneousInnerVoiceGuide}
                 ${if (ordinaryPhone) phoneInnerVoiceInstruction else ""}
                 ${if (separateExpression) "" else onlineChatBubbleRule}
@@ -766,7 +766,7 @@ object LuluDeviceToolBridge {
                     只返回一个完整紧凑的 JSON 对象，必须包含 action=reply、speechIntent（这次真正想传达的具体意思）及 dialogueMove 对象。
                     dialogueMove.type 由本人根据当前对话从 acknowledge/answer/ask/backchannel/self_repair/other_initiated_repair/candidate_understanding/disagree/tease/reassure/topic_shift/defer/decline/close/share 中选择；再填写本轮实际的 target 和 contentIntent。
                     这是结构补正，不预设角色这次正在回答问题；气泡数量和表达长短由本人原有选择与当前互动需要决定。
-                    对照最近的心理历史，确实出现新私人心理变化时必须保留 innerThought 和 innerThoughtBasis，完全没有新变化时才可不填；innerLife、appraisal、mood 仍按本人的真实变化选择。
+                    对照最近的心理历史，确实出现新私人心理变化时保留 innerThought，依据可简记于 innerThoughtBasis，完全没有新变化时才可不填；innerLife、appraisal、mood 仍按本人的真实变化选择。
                     若有 innerThought，basis 应提供 focus 以及 unsaidWhy/conflict/change，不重复对外说的话。
                     只规划思想和说话意图，下一阶段仍由正常聊天表达层生成气泡。
                 """.trimIndent(),
@@ -2383,7 +2383,7 @@ object LuluDeviceToolBridge {
 
 private const val phoneInnerVoiceInstruction = """
     【电话和视频通话的想法与心声】和私聊一样，每轮先把刚感知到的事实、已有关系与自己原本在意的事放在一起，形成属于自己的当轮短想法，填写 appraisal.privateIdeas（至少一个自然的本人倾向），再决定说什么、做什么或沉默。即使选择 silent，也要有自己愿意安静的具体心理依据；想法可以延续，没有必要强行制造新事件、新情绪或新长期目标。
-    若本人确有这样的念头，把它用第一人称放在 innerThought，同时写 innerThoughtBasis 的 focus（具体触发）以及 change、conflict 或 unsaidWhy。心声独立于 text、speech、reason 和工具动作。
+    若本人确有这样的念头，把它用第一人称放在 innerThought，也可用 innerThoughtBasis 简记具体触发及变化。心声独立于 text、speech、reason 和工具动作。
     示例结构（文字只作字段示意）：{"appraisal":{"privateIdeas":["她刚停下来，我想再听一听，不急着打断"]},"action":"silent","reason":"此时更想听她继续说","innerThought":"我刚才差点接得太快","innerThoughtBasis":{"focus":"听见她停顿前还有半句","change":"想接话转为想等一拍","unsaidWhy":"不想打断她"}}。
     当轮短想法进入同一次因果记录，值得新留的心声才写 innerThought；两者都绝不能朗读成台词、字幕。本人没有新的私人独白时 innerThought 留空，但不能跳过当轮理解与心理选择；用户没有出声不等于她怎样了。
 """

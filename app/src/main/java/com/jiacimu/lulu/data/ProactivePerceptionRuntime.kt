@@ -1366,11 +1366,7 @@ object ProactivePerceptionRuntime {
                 // here we supply live appointments and scene-specific IDs.
                 RoleDayScheduleStore.planningOpportunityContext(appContext, characterId, now)
                     .takeIf(String::isNotBlank)?.let(::appendLine)
-                val futurePlans = RoleDayScheduleStore.plannedContext(appContext, characterId, now)
-                if (futurePlans.isNotBlank()) {
-                    appendLine("【本人的未来日程｜来源是实际存档，可维持、改期、取消，不要重复建立】")
-                    appendLine(futurePlans)
-                }
+                // Full gateway already provides every active appointment in the protected responsibility section.
                 val duePlans = RoleDayScheduleStore.dueContext(appContext, characterId, now)
                 if (duePlans.isNotBlank()) {
                     appendLine("【自己先前真正安排、现在待处理的日程】")
