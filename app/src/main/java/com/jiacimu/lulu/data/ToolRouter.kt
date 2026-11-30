@@ -767,6 +767,13 @@ object ToolRouter {
                 remove("html")
                 put("workHtmlSha256",digest)
             }
+            if (name == "self_workshop" && optString("op") in setOf("work_create","work_revise") && has("text")) {
+                val digest = java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(optString("text").toByteArray(Charsets.UTF_8))
+                    .joinToString("") { "%02x".format(it.toInt() and 255) }
+                remove("text")
+                put("workTextSha256",digest)
+            }
         })}"
 
     /** Read old durable rows that included the pre-fix trace, without mutating history. */

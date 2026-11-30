@@ -87,6 +87,27 @@ class WorkshopHtmlWorksTest {
         assertEquals(fingerprint,ToolRouter.requestFingerprint("self_workshop",JSONObject(fingerprint.substringAfter(':'))))
         assertNotEquals(fingerprint,ToolRouter.requestFingerprint("self_workshop",create(html = "<p>别的作品</p>")))
     }
+    @Test fun plainTextCanBeCreatedAndPublishedInOneActionWithoutMarkupInjection() {
+        val root = JSONObject()
+        val args = JSONObject().put("op","work_create").put("title","给你")
+            .put("text","第一行\n第二行\n\n<script>不是脚本</script>").put("publish",true)
+        val result = SelfWorkshop.execute("owner",root,args).first
+        val ref = requireNotNull(WorkshopHtmlWorks.giftRef(result.getString("chatCard")))
+        val body = requireNotNull(WorkshopHtmlWorks.published(root,ref)).getString("html")
+        assertTrue(body.contains("第一行<br/>第二行"))
+        assertTrue(body.contains("&lt;script&gt;"))
+        assertFalse(body.contains("<script>"))
+        assertEquals(body, WorkshopHtmlWorks.sanitize(body))
+        val fingerprint = ToolRouter.requestFingerprint("self_workshop",args)
+        assertTrue(fingerprint.contains("workTextSha256"))
+        assertFalse(fingerprint.contains("第一行"))
+        assertNotEquals(fingerprint, ToolRouter.requestFingerprint("self_workshop",JSONObject(args.toString()).put("text","另一封信")))
+        assertEquals(fingerprint, ToolRouter.requestFingerprint("self_workshop",JSONObject(fingerprint.substringAfter(':'))))
+        assertTrue(SearchReceiptFeedback.requestsPrivateReply("self_workshop",args))
+        assertFalse(SearchReceiptFeedback.requestsPrivateReply("self_workshop",JSONObject(args.toString()).put("reportToUser",false)))
+        assertFalse(SearchReceiptFeedback.requestsPrivateReply("self_workshop",JSONObject(args.toString()).put("publish",false)))
+        assertTrue(runCatching { WorkshopHtmlWorks.artworkBody(JSONObject(args.toString()).put("html","<p>另一份</p>")) }.isFailure)
+    }
     @Test fun readFeedbackRequiresCurrentExactVersionAndProvidesOnlyRequestedPage() {
         val root = JSONObject()
         val html = "<p>" + "甲".repeat(2500) + "尾部</p>"

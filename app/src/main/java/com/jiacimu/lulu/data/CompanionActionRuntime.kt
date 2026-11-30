@@ -346,7 +346,7 @@ internal object CompanionActionRuntime {
         CharacterLearningAgenda.initialize(context)
         appendLine(com.jiacimu.lulu.ai.JevDirections.context())
         appendLine(AutonomousLearningRuntime.capabilityContext(context, characterId))
-        appendLine("- self_workshop：本人可按真实需要试算、创建、运行、修订自己的数值程序，主动整理联想或从真实工具回执建立经验提醒；op=list 查看已有工具和规则；不要为成长指标反复创建。详细参数见共享工具目录。" + WorkshopHtmlWorks.guide + "")
+        appendLine("- self_workshop：作品集实际创作与赠送、数值工具、记忆和经验维护；详细参数见共享工具目录。")
         appendLine(externalSearchContext(context, characterId))
         HealthRolePerception.initialize(context)
         appendLine("角色可执行的露露机内动作（前台聊天与后台主动感知共用同一个真实执行层）：")
@@ -1732,7 +1732,10 @@ internal object SearchReceiptFeedback {
     // false opts out of the immediate chat report; receipts still reach the role.
     fun requestsPrivateReply(args: JSONObject?): Boolean = args?.opt("reportToUser") != false
     fun requestsPrivateReply(tool: String, args: JSONObject?): Boolean =
-        if (tool in setOf("read_self_preface","self_workshop")) args?.opt("reportToUser") == true else requestsPrivateReply(args)
+        if (tool == "self_workshop" && args?.opt("reportToUser") != false &&
+            (args?.optString("op") == "work_publish" ||
+                (args?.optString("op") in setOf("work_create","work_revise") && args?.opt("publish") == true))) true
+        else if (tool in setOf("read_self_preface","self_workshop")) args?.opt("reportToUser") == true else requestsPrivateReply(args)
 
     /** One vocabulary for result-bearing reads, including optional model
      * references, across all scene adapters. No result selects a new action. */
@@ -2044,6 +2047,7 @@ internal object OrderedCharacterActions {
         val searchReceipts = mutableListOf<VerifiedSearchReceipt>()
         val deliveredMessageRefs = mutableListOf<DeliveredRoleMessageRef>()
         var previousCompleted = initialCompleted
+        var previousPublishedWorkCard: String? = null
         var anyAccepted = false
         var anyCompleted = false
         var completedCount = 0
@@ -2066,6 +2070,8 @@ internal object OrderedCharacterActions {
                 }
                 break
             }
+            val previousWorkCard = previousPublishedWorkCard
+            previousPublishedWorkCard = null
             val step = steps.optJSONObject(index)
             if (step == null) {
                 notes += "第${index + 1}步未执行：动作格式无效"
@@ -2124,6 +2130,18 @@ internal object OrderedCharacterActions {
                 continue
             }
             val args = JSONObject((normalized.optJSONObject("args") ?: JSONObject()).toString())
+            if (name == "send_private_message" && args.opt("workCardFromPrevious") == true) {
+                if (previousWorkCard == null || !previousCompleted || args.optString("text").isNotBlank()) {
+                    notes += "第${index + 1}步作品卡片未发送：缺少紧邻的真实发布回执，或同时提供了正文"
+                    previousCompleted = false
+                    previousTerminalFailure = true
+                    settledCount++
+                    terminalFailureCount++
+                    continue
+                }
+                args.remove("workCardFromPrevious")
+                args.put("text", previousWorkCard)
+            }
             if (name == "plan_personal_activity") {
                 for (link in listOf("motiveId", "concernId")) {
                     val id = normalized.optString(link)
@@ -2171,6 +2189,15 @@ internal object OrderedCharacterActions {
             val accepted = result.optBoolean("success")
             val status = result.optString("status")
             previousCompleted = ToolExecutionStatus.completed(result)
+            if (name == "self_workshop" && previousCompleted &&
+                (args.optString("op") == "work_publish" ||
+                    (args.optString("op") in setOf("work_create","work_revise") && args.opt("publish") == true))) {
+                previousPublishedWorkCard = result.optString("chatCard").takeIf { card ->
+                    WorkshopHtmlWorks.giftRef(card)?.let { ref ->
+                        WorkshopHtmlWorks.published(CharacterLifeStore.state(characterId), ref) != null
+                    } == true
+                }
+            }
             if (name == "send_character_message" && previousCompleted)
                 args.optString("targetCharacterId").takeIf(String::isNotBlank)
                     ?.let(completedMailTargets::add)
