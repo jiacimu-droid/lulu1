@@ -623,7 +623,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 2108
+        "line": 2117
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStore.kt",
@@ -2537,7 +2537,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DriveState.kt",
-        "line": 145
+        "line": 151
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEvidenceSelection.kt",
@@ -4182,6 +4182,10 @@
         "line": 159
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveDrive.kt",
+        "line": 21
+      },
+      {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ApocalypseChapterSummaryV5.kt",
         "line": 70
       },
@@ -5050,6 +5054,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/MeetingPhysicalStateReducer.kt",
         "line": 9
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveDrive.kt",
+        "line": 23
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldActivityStateStore.kt",
@@ -7829,7 +7837,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DriveState.kt",
-        "line": 98
+        "line": 104
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/InMemoryRepositories.kt",
@@ -8889,7 +8897,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1706
+        "line": 1715
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/SleepCallContinuationPolicyTest.kt",
@@ -9779,19 +9787,19 @@
     "interactionContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1021
+        "line": 1030
       }
     ],
     "groundingContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1184
+        "line": 1193
       }
     ],
     "completed": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1716
+        "line": 1725
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt",
@@ -9813,13 +9821,13 @@
     "axis": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1864
+        "line": 1873
       }
     ],
     "compactContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1916
+        "line": 1925
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
@@ -10134,6 +10142,30 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotivationOwnership.kt",
         "line": 41
+      }
+    ],
+    "invalidate": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveDrive.kt",
+        "line": 44
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterRelationshipPreferences.kt",
+        "line": 33
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandGameOpenMic.kt",
+        "line": 30
+      }
+    ],
+    "readings": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveDrive.kt",
+        "line": 50
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt",
+        "line": 106
       }
     ],
     "applyPlan": [
@@ -10532,16 +10564,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterRelationalInitiative.kt",
         "line": 161
-      }
-    ],
-    "invalidate": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterRelationshipPreferences.kt",
-        "line": 33
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandGameOpenMic.kt",
-        "line": 30
       }
     ],
     "CharacterDefinitionSnapshot": [
@@ -11869,7 +11891,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt",
-        "line": 134
+        "line": 136
       }
     ],
     "gapHours": [
@@ -11888,12 +11910,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt",
         "line": 69
-      }
-    ],
-    "readings": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt",
-        "line": 104
       }
     ],
     "CharacterLifeForm": [
@@ -12625,7 +12641,7 @@
     "strongest": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DriveState.kt",
-        "line": 140
+        "line": 146
       }
     ],
     "toJson": [
@@ -34874,8 +34890,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-      "lines": 459,
-      "sha256": "8c9f087bbe4185a3c016d6a07b2effef6acf8fd2c4cf5a2a9f0fd32b073f6347",
+      "lines": 464,
+      "sha256": "b4d3333b7978ca0d424051d15780de3262fe0d201e2a0dca8534ff22fbadb78a",
       "symbols": [
         {
           "name": "enabled",
@@ -36321,8 +36337,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-      "lines": 2295,
-      "sha256": "279ac67abb87c1d20ed07015c85c4238444b5c34bcb5121b47ff6aebe327fc00",
+      "lines": 2304,
+      "sha256": "87c720639945bddddb0651b2470be52dfe73b7807a5ea5d45c4573fa334168c1",
       "symbols": [
         {
           "name": "CharacterInnerLifeStore",
@@ -36346,31 +36362,31 @@
         },
         {
           "name": "interactionContext",
-          "line": 1021
+          "line": 1030
         },
         {
           "name": "groundingContext",
-          "line": 1184
+          "line": 1193
         },
         {
           "name": "eligible",
-          "line": 1706
+          "line": 1715
         },
         {
           "name": "completed",
-          "line": 1716
+          "line": 1725
         },
         {
           "name": "axis",
-          "line": 1864
+          "line": 1873
         },
         {
           "name": "compactContext",
-          "line": 1916
+          "line": 1925
         },
         {
           "name": "context",
-          "line": 2108
+          "line": 2117
         }
       ]
     },
@@ -36726,6 +36742,29 @@
         {
           "name": "context",
           "line": 8
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveDrive.kt",
+      "lines": 82,
+      "sha256": "ef2396509563c70185c014fffaee2c0f6f6dd5fdd388c3abcd8654adcd51c7c4",
+      "symbols": [
+        {
+          "name": "clear",
+          "line": 21
+        },
+        {
+          "name": "apply",
+          "line": 23
+        },
+        {
+          "name": "invalidate",
+          "line": 44
+        },
+        {
+          "name": "readings",
+          "line": 50
         }
       ]
     },
@@ -38634,8 +38673,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt",
-      "lines": 209,
-      "sha256": "1a5d4837cfd640649df4bb94926592d1dc20f374231e33fd98d1c38b6e5da021",
+      "lines": 212,
+      "sha256": "62f3aedd9c1f3cd10b2df93ee42bcc38ff8e88e4869dbc41ffde543616ed6f73",
       "symbols": [
         {
           "name": "promptSection",
@@ -38659,11 +38698,11 @@
         },
         {
           "name": "readings",
-          "line": 104
+          "line": 106
         },
         {
           "name": "lastOwn",
-          "line": 134
+          "line": 136
         }
       ]
     },
@@ -39385,20 +39424,20 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DriveState.kt",
-      "lines": 161,
-      "sha256": "8164fc52e592edc4f3cc9d44d101a82b574de5e6665d457ccdfe19f3ea2d89ad",
+      "lines": 167,
+      "sha256": "7f0b9321bf8039f9fadc14181b15fb805cdd5eb5405577e3a7eb4430a2990944",
       "symbols": [
         {
           "name": "snapshot",
-          "line": 98
+          "line": 104
         },
         {
           "name": "strongest",
-          "line": 140
+          "line": 146
         },
         {
           "name": "render",
-          "line": 145
+          "line": 151
         }
       ]
     },
