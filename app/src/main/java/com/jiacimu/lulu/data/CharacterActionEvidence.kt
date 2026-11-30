@@ -29,7 +29,7 @@ internal object CharacterActionEvidence {
         return successfulTool(e) !in setOf(
             "plan_personal_activity", "reschedule_personal_activity", "cancel_personal_activity",
             "schedule_commitment_review", "create_alarm", "cancel_alarm",
-            "retire_development_record", "set_user_remark", "set_self_nickname")
+            "retire_development_record", "set_user_remark", "set_self_nickname", "self_workshop")
     }
 
     fun supports(e: SharedTimelineEvent, action: String): Boolean {

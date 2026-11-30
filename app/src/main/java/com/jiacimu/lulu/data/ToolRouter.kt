@@ -187,7 +187,7 @@ object ToolRouter {
                         if (SharedExperienceTimeline.eventsByIds(characterId, listOf(receiptId)).isEmpty()) {
                             SharedExperienceTimeline.record(receiptId, characterId,
                                 "实际工具执行", "执行器", old.toString(),
-                                triggerExtraction = true, source = "tool-router", taskId = requestId,
+                                triggerExtraction = name != "self_workshop", source = "tool-router", taskId = requestId,
                                 evidenceKind = EventEvidenceKind.ToolResult)
                         }
                         val restored = SharedExperienceTimeline.eventsByIds(characterId,
@@ -518,8 +518,12 @@ object ToolRouter {
                     com.jiacimu.lulu.system.LuluBackgroundPhoneArgumentPolicy.verifiedPrivateBrowseLaunch(args, parsed)
                 if (privateBrowseObserved) execution.put("privateBrowseObserved", true)
                 val confirmedResult = parsed.toString()
+                val durableResult = if (name == "self_workshop" && args.optString("op") in setOf("memory_search","memory_read")) {
+                    JSONObject(confirmedResult).apply { remove("content"); remove("memories")
+                        put("summary","记忆查询已执行；为保护来源，正文不复制到持久回执，请重新查询以读取当前有效内容") }.toString()
+                } else confirmedResult
                 execution.put("status", parsed.optString("status").ifBlank { if (parsed.optBoolean("success")) "succeeded" else "failed" })
-                    .put("result", confirmedResult).put("finishedAt", Instant.now().toString())
+                    .put("result", durableResult).put("finishedAt", Instant.now().toString())
                 check(prefs.edit().putString(key, execution.toString()).commit())
                 // An evidence gate saying "not yet proven" is an expected
                 // domain outcome, not an API/parser/device failure. Still
@@ -573,7 +577,7 @@ object ToolRouter {
                     evidenceKind = EventEvidenceKind.ToolResult,
                     // Failures must inform the next perception, not increase
                     // the gauge for pleasant/share-worthy lived experiences.
-                    triggerExtraction = parsed.optBoolean("success"))
+                    triggerExtraction = parsed.optBoolean("success") && name != "self_workshop")
                 projectReceipt(context, characterId, receiptId, execution, intentionId)
                 // Group delivery is an actual persisted event, not a character
                 // saying it happened. Give peers a bounded independent choice
