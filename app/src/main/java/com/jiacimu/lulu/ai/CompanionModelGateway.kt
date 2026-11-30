@@ -1013,6 +1013,14 @@ class CompanionModelGateway(
             // currently witnessed social facts compete against older memories
             // inside the 33k retrieval working set. All Full scene adapters use
             // this same partition; only historic evidence/learning is ranked.
+            // Schedules, like responsibilities, are current facts rather than recall candidates.
+            // All Full entry points see the same role-owned plans, independent of Decision.
+            val activeResponsibilityContext = if (fullContext) listOf(
+                unifiedMemory.activeTaskContext,
+                com.jiacimu.lulu.data.RoleDayScheduleStore.plannedContext(
+                    connectionStore.appContext, characterId).takeIf(String::isNotBlank)
+                    ?.let { "【本人有效日程与近期执行记录｜到期仍未完成】\n$it" }.orEmpty(),
+            ).filter(String::isNotBlank).joinToString("\n") else unifiedMemory.activeTaskContext
             val liveActorSections = if (fullContext) listOf(
                 "当前状态" to presenceSection,
                 "近期自身行动连续性" to com.jiacimu.lulu.data.CharacterExperienceLearning.recentActionAwareness(
@@ -1055,7 +1063,7 @@ class CompanionModelGateway(
                 val fixed = listOf(sceneFacts, instruction, momentProtocol, baseRules,
                     com.jiacimu.lulu.data.CharacterDecisionProtocol.runtimePrinciples, identitySection, personaSection,
                     relationshipSection, userProfileSection, gameCapabilitySection, live2dCapabilitySection,
-                    deliveredCoreSection, unifiedMemory.activeTaskContext, currentWorld, liveSocialAuthority,
+                    deliveredCoreSection, activeResponsibilityContext, currentWorld, liveSocialAuthority,
                     speechIdentitySection) + liveActorSections.map { it.second } +
                     (topWorldBooks + middleWorldBooks + bottomWorldBooks).map { it.second } +
                     conversation.map { it.content }
@@ -1074,7 +1082,7 @@ class CompanionModelGateway(
                 dialogueEvidenceIds = dialogueEvidenceIds) else null
             val memorySections = if (working != null) listOf(
                 "核心记忆" to deliveredCoreSection,
-                "未完成责任" to unifiedMemory.activeTaskContext,
+                "未完成责任" to activeResponsibilityContext,
             ) + liveActorSections + working.sections.toList() else listOf(
                 "当前状态" to presenceSection, "成长与持续动机" to developmentSection,
                 "跨场景连续性锚点" to continuitySection, "已读材料与可修订的理解" to learningSection,
