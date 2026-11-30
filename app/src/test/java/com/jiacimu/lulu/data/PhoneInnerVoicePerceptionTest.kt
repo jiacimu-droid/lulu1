@@ -26,6 +26,23 @@ class PhoneInnerVoicePerceptionTest {
         ))
     }
 
+    @Test fun freshUtteranceKeepsAuthoredVoiceWithoutDuplicatedBasis() {
+        val voice = "刚才那句真让我想笑。"
+        val delta = PrivateStateDeltaEngine.evaluate(
+            JSONObject(), null, null, null, voice, hasFreshUserMessage = true,
+        )
+        assertEquals(voice, CharacterHeartVoicePolicy.keepOrBlank(
+            voice, outward = "哈哈。", delta = delta, hasFreshEvidence = true,
+        ))
+        assertEquals("", CharacterHeartVoicePolicy.keepOrBlank(
+            voice, outward = voice, delta = delta, hasFreshEvidence = true,
+        ))
+        val tick = PrivateStateDeltaEngine.evaluate(JSONObject(), null, null, null, voice)
+        assertEquals("", CharacterHeartVoicePolicy.keepOrBlank(
+            voice, delta = tick, hasFreshEvidence = false,
+        ))
+    }
+
     @Test fun sameTopicNewPrivateInterpretationMustSurviveVoiceFilter() {
         val earlier = JSONObject().put("causalTransitions", org.json.JSONArray().put(
             JSONObject().put("innerThoughtBasis", basis),
