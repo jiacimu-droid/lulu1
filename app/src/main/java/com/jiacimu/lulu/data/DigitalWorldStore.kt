@@ -297,6 +297,22 @@ object DigitalWorldStore {
      * same projection even when the scene/history budget is compact.
      * Own wallet is readable via the person's digital phone; other wallets are not.
      */
+    internal fun decisionEconomyContext(characterId: String, now: Instant): String {
+        if (!DigitalLifeProfileStore.isEnabled(characterId) || !::economy.isInitialized) return ""
+        DigitalWorldActivityStateStore.settleDueActivity(characterId, now)
+        val wallet = "role:$characterId"
+        val balance = economy.wallet(wallet, MigratedDomainStores.characters.get(characterId).displayName)
+        val day = now.atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+        val paid = economy.hasReceipt(wallet, "work-shift-$wallet-$day") || economy.hasReceipt(wallet, "community-$wallet-$day")
+        fun food(items: Map<String, Int>) = items.entries.filter { (DigitalWorldEconomy.byName(it.key)?.servings ?: 0) > 0 }
+            .joinToString("、") { "${it.key}×${it.value}" }.ifBlank { "无" }
+        val prices = DigitalWorldEconomy.products.filter { it.id in setOf("bento", "rice_ball", "milk") }
+            .joinToString("、") { "${it.name}${it.price}币" }
+        return "本人余额=${balance}币；随身食品=${food(economy.bagItems(wallet))}；家中食品=${food(economy.storedItems(wallet))}；今日兼职已结算=$paid；" +
+            DigitalWorldActivityStateStore.activeWorkContext(characterId) +
+            "；商店有$prices，咖啡角有免费温水和饼干。结合已有愿望、口味、储蓄和礼物计划取舍；不把游戏下注当收入。"
+    }
+
     internal fun personalEconomyContext(characterId: String, now: Instant = Instant.now()): String {
         if (!DigitalLifeProfileStore.isEnabled(characterId) || !::economy.isInitialized) return ""
         // Settle an already elapsed, valid shift before reading the balance.
@@ -336,7 +352,7 @@ object DigitalWorldStore {
             }
             val ownHome = itemsAtHome(characterId)
             appendLine("自己家的真实家具：" + ownHome.joinToString("、") { it.name }.ifBlank { "暂未添置家具" })
-            appendLine("可考虑这些实际条件与你的审美、兴趣、关系、舒适感或近期经历是否有关；如果想到具体想做的事，可以主动形成自己的想法和下一步，不必等待用户先提出。没有兴趣就略过，不制造必需消费或假需求。")
+            appendLine("可考虑这些实际条件与你的审美、兴趣、关系、舒适感或近期经历是否有关；如果想到具体想做的事，可以主动形成自己的想法和下一步，不必等待用户先提出。没有兴趣就略过；身体进食饮水倾向可独立于购物兴趣存在，先考虑真实库存与免费基础供应，不制造假需求。")
             when (location) {
                 DigitalWorldPublicPlaces.SHOP -> appendLine("眼前生活商店价签：" +
                     DigitalWorldEconomy.products.joinToString("、") { "${it.name}${it.price}币" })
@@ -354,7 +370,7 @@ object DigitalWorldStore {
                 "${it.name}（itemId=${it.id}，${it.position}）"
             } + if (visible.size > 16) "；还有${visible.size - 16}件，可通过完整场景取得清单。" else "。")
             appendLine("这是本人可查看的实际资源，不表示刚刚专门打开了手机或亲自逛过别处。别人的私有余额与库存不可见。")
-            appendLine("若本轮有自己真正想买、想送、想改善生活的具体愿望，结合已知价格、余额和个人开销判断是否值得储蓄、工作或延后；不足时可把具体愿望、所缺金额和后续安排保留到原有持续动机/挂心/日程，按实际工资到账更新。想现在兼职可先选 digital_world_action(worldAction=visit_public_place,locationCode=真实地点)，到达后选 digital_world_action(worldAction=use_location,activityId=真实兼职ID)；需要以后再去时，用 plan_personal_activity 保存本人选定的 dueAt、activityAction=digital_world_action 和真实 activityArgs，已有 motiveId 沿用。工作中不必为了刷新生活状态而离开，工资以结算回执为准。也可以不消费、不赚钱，不必每轮产生经济目标；不把游戏下注当成稳定收入。")
+            appendLine("若本轮有自己真正想买、想送、想改善生活的具体愿望，结合已知价格、余额和个人开销判断是否值得储蓄、工作或延后；不足时可把具体愿望、所缺金额和后续安排保留到原有持续动机/挂心/日程，按实际工资到账更新。想现在兼职可先选 digital_world_action(worldAction=visit_public_place,locationCode=真实地点)，到达后选 digital_world_action(worldAction=use_location,activityId=真实兼职ID)；需要以后再去时，用 plan_personal_activity 保存本人选定的 dueAt、activityAction=digital_world_action 和真实 activityArgs，已有 motiveId 沿用。工作中不必为了刷新生活状态而离开，工资以结算回执为准。三餐和饮水可以先用已有库存或免费基础供应，不必每轮购买或赚钱。物质欲、礼物、娱乐和储蓄须来自自己真实兴趣、关系与预算；形成具体长期愿望时沿原动机记录，不自动向用户索取，不把游戏下注当成稳定收入。")
         }.trim()
     }
 
