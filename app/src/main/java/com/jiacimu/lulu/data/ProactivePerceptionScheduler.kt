@@ -310,6 +310,7 @@ object ProactivePerceptionScheduler {
     fun scheduleGroupMessageReview(context: Context, senderId: String,
         groupId: String, messageId: String) {
         val app = context.applicationContext
+        if (com.jiacimu.lulu.GroupChatRoundCoordinator.pendingGroup(app, groupId)) return
         val group = MigratedDomainStores.chat.conversations.value.firstOrNull {
             it.id == groupId && it.groupChat?.members
                 ?.any { member -> member.characterId == senderId } == true
@@ -365,6 +366,7 @@ object ProactivePerceptionScheduler {
     }
 
     fun scheduleOwnerGroup(context: Context, groupId: String) {
+        if (!com.jiacimu.lulu.GroupChatRoundCoordinator.recordPending(context, groupId)) return
         val request = OneTimeWorkRequestBuilder<ProactivePerceptionWorker>()
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .setInitialDelay(2_000L, TimeUnit.MILLISECONDS)
