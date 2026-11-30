@@ -362,6 +362,9 @@ object ToolRouter {
                         // Role-owned local opportunity log. Actual browsing, client contact,
                         // delivery and money movements never happen in this executor.
                         GigWorkLedger.execute(context, characterId, args).toString()
+                    } else if (name == "self_workshop") {
+                        CharacterLifeStore.initialize(context)
+                        CharacterLifeStore.executeWorkshop(characterId, args).toString()
                     } else if (name == "write_phone_memo") {
                         CharacterLifeStore.executePhoneMemo(characterId, args).toString()
                     } else if (name == "capture_screen" || name == "read_screen") {

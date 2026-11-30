@@ -41,7 +41,7 @@ object CapabilityRegistry {
         Capability("cloud_task", "cloud", "cloud", "persistent task id; file success comes later", false),
     )
     val application = listOf("send_private_message", "send_group_message", "create_group_chat", "send_private_sticker", "send_group_sticker", "send_game_invite", "play_solo_game", "invite_duel_game", "respond_duel_invite",
-        "publish_moment", "set_phone_moments_cover", "like_moment", "comment_moment", "send_friend_request", "respond_friend_request", "send_character_message", "write_journal", "read_self_todo", "read_self_preface", "write_desktop_widget_note", "decorate_desktop_widget", "start_study_watch", "stop_study_watch", "strict_supervision", "verify_commitment", "schedule_commitment_review", "retire_development_record", "plan_personal_activity", "reschedule_personal_activity", "cancel_personal_activity", "go_offline", "start_call", "read_book", "send_world_invite", "digital_world_action", "set_user_remark", "set_self_nickname", "favorite_user_message", "learn_topic", "gig_work", "web_search", "image_search", "save_photo", "set_self_avatar", "inspect_profile_avatars", "write_phone_memo", "share_xiaohongshu")
+        "publish_moment", "set_phone_moments_cover", "like_moment", "comment_moment", "send_friend_request", "respond_friend_request", "send_character_message", "write_journal", "read_self_todo", "read_self_preface", "write_desktop_widget_note", "decorate_desktop_widget", "start_study_watch", "stop_study_watch", "strict_supervision", "verify_commitment", "schedule_commitment_review", "retire_development_record", "plan_personal_activity", "reschedule_personal_activity", "cancel_personal_activity", "go_offline", "start_call", "read_book", "send_world_invite", "digital_world_action", "set_user_remark", "set_self_nickname", "favorite_user_message", "learn_topic", "self_workshop", "gig_work", "web_search", "image_search", "save_photo", "set_self_avatar", "inspect_profile_avatars", "write_phone_memo", "share_xiaohongshu")
         .map { Capability(it, if (it == "digital_world_action") "world" else "app", "existing_app_policy", "existing executor persisted result", it in setOf("read_self_todo", "read_self_preface"), retired = it == "write_journal") }
     val external = listOf(
         Capability(com.jiacimu.lulu.ai.JevDirections.TOOL, "analysis", "jev", "native TypeSafe response, named probabilities and actual usage; no action chosen", false),
@@ -109,6 +109,7 @@ object CapabilityRegistry {
         "set_self_avatar" to "更换本人头像 set_self_avatar(messageId或photoId,crop=full|left|right|top|bottom)",
         "inspect_profile_avatars" to "查看头像 inspect_profile_avatars(whose=self|user|both)",
         "favorite_user_message" to "收藏用户原话 favorite_user_message(messageId,reason)",
+        "self_workshop" to "创造工坊 self_workshop(op=list|create|revise|read|run|rollback|retire|memory_search|link|unlink)；list 查本人真实工具ID；create(title,purpose,program,tests)，revise 同字段加 id；program 为逆波兰数组，例如 [a,b,+]（变量名和运算符为JSON字符串），只支持数字、变量、+ - * / min max abs；tests=[{inputs:{a:2,b:3},expected:5},另一个测试]，至少2个真实样例；run(id,inputs)，read(id)，rollback(id,version)，retire(id)。memory_search(query) 查有效记忆ID；link(from,to,why) 建立召回联想，unlink(from,to) 撤下。联想是建议而非事实；不得为增加工具数量重复研发。工具只计算显式数值，不访问手机、文件或网络。",
         "write_phone_memo" to "写本人备忘录 write_phone_memo(title,content)；查旧条目 op=list,query(可选),offset(可选)；读原文 op=read,memoId；改原条目 op=update,memoId,title/content/kind(仅修改字段)。用户更正同一事项时先找到本人真实ID再更新，不新建重复条目",
         "read_self_todo" to "查看今日/历史所行 read_self_todo(scope=today|all)",
         "read_self_preface" to "查看用户（主人）本人保存在「自序」的资料，不是角色自己的日记或心事：read_self_preface(area=thoughts|values|wishes|todo；所思是用户日记，选date=today|yesterday|latest|YYYY-MM-DD或op=dates；所重/所愿为用户全部记录，所行为用户今日待办；普通伴侣角色已可直接只读，无须额外屏幕授权；主人等本次结果须填reportToUser=true；只有实际工具回执才能说读到或失败，未经尝试不得说无权限)",
@@ -155,6 +156,7 @@ object CapabilityRegistry {
         "schedule_commitment_review" to "为尚未完成的责任安排下一次有依据的复查",
         "retire_development_record" to "修订或撤下不再认可的已有成长认识",
         "go_offline" to "选择结束当前在线窗口、休息或休眠",
+        "self_workshop" to "本人有真实需求时可研发、测试、运行、修订自己的数值工具，或主动管理记忆联想；不必每轮使用",
         "learn_topic" to "围绕自己的真实疑问与兴趣开展专题学习",
         "share_xiaohongshu" to "分享已实际获得且允许分享的小红书内容",
     )
@@ -183,7 +185,7 @@ object CapabilityRegistry {
                 "control_music", "sing_song", "play_saved_song", "stop_song"),
             "收藏与生活记录" to listOf("save_photo", "favorite_user_message",
                 "write_phone_memo", "read_self_todo", "read_self_preface", "write_desktop_widget_note",
-                "decorate_desktop_widget", "learn_topic"),
+                "decorate_desktop_widget", "learn_topic", "self_workshop"),
             "日程、责任与休息" to listOf("plan_personal_activity",
                 "reschedule_personal_activity", "cancel_personal_activity",
                 "verify_commitment", "schedule_commitment_review", "create_alarm",

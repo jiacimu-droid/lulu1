@@ -234,7 +234,12 @@ object RelevantMemoryRecall {
         }
 
         val graphSeeds = (affectRanked + candidates).distinctBy(MemoryEntry::id)
-        val graph = MemoryAssociationPolicy.expand(memories, graphSeeds, limit = 24)
+        val authored = if (range == null && affect == null) SelfWorkshop.associations(
+            CharacterLifeStore.state(characterId), memories,
+            graphSeeds.filter { it.id in lexicalPositiveIds || vectorRanked.any { ranked -> ranked.id == it.id } }, now)
+            else emptyList()
+        val graph = (MemoryAssociationPolicy.expand(memories, graphSeeds, limit = 24) + authored)
+            .distinctBy { it.memory.id }
         // No extra recall, no synthetic emotions and no permanent memory edits:
         // only same-event evidence already in the relevant working set gets
         // a modest preference while this role's recorded feeling is still active.
