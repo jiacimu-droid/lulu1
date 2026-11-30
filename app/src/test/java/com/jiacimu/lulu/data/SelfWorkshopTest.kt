@@ -57,6 +57,21 @@ class SelfWorkshopTest {
         assertEquals(7.0, SelfWorkshop.execute("role", root, run).first.getDouble("value"), 0.0)
     }
 
+    @Test fun contextualHintDoesNotResurrectDeletedMemory() {
+        val now = Instant.parse("2026-11-30T00:00:00Z")
+        val memory = MemoryEntry("a", "role", "old experience", MemoryKind.Timeline,
+            "evidence:a", now, now, 3, false, true, sourceRevisions = mapOf("a" to 1L))
+        val root = JSONObject()
+        SelfWorkshop.observeRead(root,memory,now)
+        val revision = root.getJSONObject("workshopLastRead").getString("revision")
+        root.put("workshopMemoryCues",JSONArray().put(JSONObject().put("id","a")
+            .put("revision",revision).put("when","preparing a birthday surprise")))
+        assertEquals(listOf("a"),SelfWorkshop.contextMatches(root,listOf(memory),"preparing a birthday surprise").map { it.id })
+        assertTrue(SelfWorkshop.contextMatches(root,emptyList(),"preparing a birthday surprise").isEmpty())
+        assertTrue(SelfWorkshop.contextMatches(root,listOf(memory.copy(sourceRevisions=mapOf("a" to 2L))),"preparing a birthday surprise").isEmpty())
+        assertTrue(SelfWorkshop.contextMatches(root,listOf(memory),"weather forecast").isEmpty())
+    }
+
     @Test fun withdrawnAssociationDoesNotRelearnUntilEvidenceChanges() {
         val now = Instant.parse("2026-11-30T00:00:00Z")
         fun memory(id: String) = MemoryEntry(id, "role", "memory $id", MemoryKind.Timeline,

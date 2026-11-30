@@ -619,7 +619,7 @@ object CharacterLifeStore {
         root.remove("afterglow")
         root.remove("embodiedBody") // Full history/origin reset also resets simulated body.
         root.remove("embodiedBodyChange")
-        listOf("workshopLinks","workshopLearnedLinks","workshopLastRead","workshopRules","workshopTools").forEach(root::remove)
+        listOf("workshopLinks","workshopLearnedLinks","workshopLastRead","workshopRejectedLinks","workshopRules","workshopTools","workshopMemoryCues").forEach(root::remove)
         save(characterId, root)
     }
 

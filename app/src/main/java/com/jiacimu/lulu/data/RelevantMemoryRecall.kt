@@ -164,7 +164,12 @@ object RelevantMemoryRecall {
             .map(MemoryEntry::id)
             .toSet()
 
+        val contextRanked = if (range == null && affect == null)
+            SelfWorkshop.contextMatches(CharacterLifeStore.state(characterId),memories,cleanQuery)
+            else emptyList()
+        val contextIds = contextRanked.mapTo(hashSetOf()) { it.id }
         val notes = mutableListOf<String>()
+        if (contextRanked.isNotEmpty()) notes += "命中本人设置的召回情境 " + contextRanked.size + " 条"
         val embeddingResult = if (!localOnly && paidRanking && MemoryModelRuntime.vectorEnabled()) {
             val connection = MemoryModelRuntime.embeddingConnection()
             if (connection == null) EmbeddingRankResult(notes = listOf("向量召回未配置连接，已使用本地检索")) else {
@@ -198,6 +203,7 @@ object RelevantMemoryRecall {
             memories = memories,
             rankings = listOf(
                 lexicalRanked to 3.2,
+                contextRanked to 2.8,
                 vectorRanked to 4.2,
                 recentRanked to (if (range == null) 1.15 else 3.2),
                 affectRanked to 7.0,
@@ -236,7 +242,7 @@ object RelevantMemoryRecall {
         val graphSeeds = (affectRanked + candidates).distinctBy(MemoryEntry::id)
         val authored = if (range == null && affect == null) SelfWorkshop.associations(
             CharacterLifeStore.state(characterId), memories,
-            graphSeeds.filter { it.id in lexicalPositiveIds || vectorRanked.any { ranked -> ranked.id == it.id } }, now)
+            graphSeeds.filter { it.id in lexicalPositiveIds || it.id in contextIds || vectorRanked.any { ranked -> ranked.id == it.id } }, now)
             else emptyList()
         val graph = (MemoryAssociationPolicy.expand(memories, graphSeeds, limit = 24) + authored)
             .distinctBy { it.memory.id }
@@ -263,6 +269,7 @@ object RelevantMemoryRecall {
             if (memory.id in affectIds) append("当时的情绪记录；")
             if (range != null) append("时间范围命中；")
             if (memory.id in lexicalPositiveIds) append("关键词/情境相关；")
+            if (memory.id in contextIds) append("本人设置的召回情境相关；")
             if (vectorRanked.any { it.id == memory.id }) append("语义相关；")
             graphById[memory.id]?.let { append("关联自=${it.viaId}，${it.reason}，${it.depth}跳；") }
             append("重要性=${memory.strength}；发生时间=${memory.occurredAt ?: memory.createdAt}")
