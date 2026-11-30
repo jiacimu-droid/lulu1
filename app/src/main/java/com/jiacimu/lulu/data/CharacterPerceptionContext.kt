@@ -184,6 +184,12 @@ internal object CharacterPerceptionContext {
         if (summary.isBlank()) return null
         if (tool == "read_self_preface")
             return SearchReceiptFeedback.from(tool, JSONObject(), result)?.details
+        if (tool in setOf("capture_screen", "read_screen") && result.optBoolean("success")) {
+            val description = result.optString("visibleDescription").take(1300)
+            if (description.isNotBlank()) return "本人实际查看主屏单帧；当时理由：" +
+                execution.optString("reason").take(300) + "；截图时间：" +
+                result.optString("capturedAt") + "；实际视觉模型描述：" + description
+        }
         if (execution.optString("tool") == com.jiacimu.lulu.ai.JevDirections.TOOL && result.optBoolean("success"))
             return "本人真实调用Jev取得模型参考（不是外界新事实）：${result}"
         return "本人实际尝试 ${execution.optString("tool")}；执行成功=${result.optBoolean("success")}；$summary"
@@ -218,7 +224,8 @@ internal object CharacterPerceptionContext {
                     event.source == "group-membership")
         }.takeLast(limit.coerceAtLeast(1))
 
-    fun pending(context: Context, characterId: String, now: Instant): List<SharedTimelineEvent> {
+    fun pending(context: Context, characterId: String, now: Instant,
+        requiredEvidenceId: String? = null): List<SharedTimelineEvent> {
         ResidentSocialMailbox.initialize(context)
         val letters = ResidentSocialMailbox.pendingIncoming(characterId)
         val incoming = SharedExperienceTimeline.eventsByIds(characterId,
@@ -249,7 +256,15 @@ internal object CharacterPerceptionContext {
         // Prioritize the latest still-authorized zone cue even if older
         // unrelated unprocessed observations fill the bounded batch.
         val zone = HomeLocationAwareness.latestPending(context, characterId)?.takeIf { isPerceptible(it, now) }
-        return (listOfNotNull(zone) + unhandled + incoming).distinctBy { it.id }.take(12)
+        val required = requiredEvidenceId?.takeIf(String::isNotBlank)?.let { id ->
+            withLiveOutcomeEvidence(characterId, SharedExperienceTimeline.eventsByIds(characterId, listOf(id)))
+                .firstOrNull { event -> event.characterId == characterId &&
+                    SearchReceiptFeedback.completedEvidence(event) && isPerceptible(event, now) &&
+                    !PerceptionStimulusLedger.hasSeen(context, characterId, event.id, event.revision) }
+        }
+        // A wake for a specific completed tool must actually supply that result,
+        // even when older world events already fill the bounded context.
+        return (listOfNotNull(required, zone) + unhandled + incoming).distinctBy { it.id }.take(12)
             .sortedWith(compareBy<SharedTimelineEvent> { it.occurredAt }.thenBy { it.id })
     }
 
