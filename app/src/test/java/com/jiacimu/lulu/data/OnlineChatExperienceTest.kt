@@ -56,6 +56,24 @@ class OnlineChatExperienceTest {
         assertEquals(1, (instructions + expanded).split("【唯一输出格式｜正式人物决定】").size - 1)
     }
 
+    @Test fun condensedSharedRulesRetainAgencyAndKeepPrivateVoiceSeparateFromActions() {
+        assertTrue(spontaneousInnerVoiceGuide.length < 1400)
+        assertTrue(continuingLifeDecisionGuide.length < 550)
+        assertTrue(sharedFullLifeDecisionGuide.length < 850)
+        assertTrue(CharacterSpontaneityGuide.autonomousPrinciples.length < 400)
+        for (direct in listOf(true, false)) {
+            val prompt = proactiveDecisionInstruction("compact-actor", direct)
+            for (field in listOf("appraisal.privateIdeas", "innerThoughtBasis", "innerLife.motives",
+                "plan_personal_activity", "dueAt", "capture_screen", "start_study_watch",
+                "requiresPreviousSuccess", "commitmentTaskId", "outcomeEvidenceId")) {
+                assertTrue("Missing contract: $field", prompt.contains(field))
+            }
+            assertEquals(1, prompt.split("【自己的念头与心声】").size - 1)
+            assertTrue(prompt.contains("模型没有选择的动作不可由程序按数值替做"))
+            assertTrue(prompt.contains("每次开启新的持续监督时段需取得该时段许可"))
+        }
+    }
+
     @Test fun actionFormatRepairCannotFlipChosenSleepOrLoseItsTaskHandoff() {
         val originalChecks = org.json.JSONArray()
             .put(JSONObject().put("taskId", "real-responsibility-id")
