@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`c87a147ce909e995dad09599134cdd1005c0f40e`
+- 基准提交：`e3cd511f833d610765b13a83ec558231ec53d1f9`
 - 分支：`main`
 - 已索引文件：1570
-- 已索引代码/文本行：341924
+- 已索引代码/文本行：341927
 - 已发现符号：5166
 
 | 文件 | 行数 | 符号数 |
@@ -476,7 +476,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/DeviceSituationHistory.kt` | 113 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalCafeMenu.kt` | 36 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalFurnitureCatalog.kt` | 231 | 6 |
-| `app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt` | 212 | 7 |
+| `app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt` | 215 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalLifeProfileStore.kt` | 290 | 17 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldActionId.kt` | 7 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldActivityCatalog.kt` | 275 | 5 |
