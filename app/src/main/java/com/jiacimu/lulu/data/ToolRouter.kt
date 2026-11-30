@@ -758,7 +758,16 @@ object ToolRouter {
 
     /** Only business parameters identify an effect; _turnTraceId is local telemetry. */
     internal fun requestFingerprint(name: String, args: JSONObject): String =
-        "$name:${canonical(JSONObject(args.toString()).apply { remove("_turnTraceId") })}"
+        "$name:${canonical(JSONObject(args.toString()).apply {
+            remove("_turnTraceId")
+            if (name == "self_workshop" && optString("op") in setOf("work_create","work_revise") && has("html")) {
+                val digest = java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(optString("html").toByteArray(Charsets.UTF_8))
+                    .joinToString("") { "%02x".format(it.toInt() and 255) }
+                remove("html")
+                put("workHtmlSha256",digest)
+            }
+        })}"
 
     /** Read old durable rows that included the pre-fix trace, without mutating history. */
     private fun normalizeStoredFingerprint(stored: String): String {
