@@ -10,7 +10,7 @@ internal val decisionJsonEnvelopeGuide = """
 """.trimIndent()
 
 private val conciseDecisionOutputGuide = """
-【当轮想法与持久变化分开】每次真正的完整人物感知都先按自己的人设、关系、记忆与当前观察形成至少一个当轮简短心理倾向，在 appraisal.privateIdeas 写下，再自主选择 action（包括沉默）。收到新刺激时优先从具体细节与自身经历联想出本轮新角度；当轮想法也可以是旧心意在此刻的真实延续，但不要把旧想法换词冒充新心声。即便暂时没有新事件，也不能直接跳过心理判断。JSON 必须保留 action、真实动作参数、必要理由、明确的责任与证据字段。新的情绪/独立心声/持续状态/长期目标只在本轮确实发生变化时写入，不重复历史、整段事实、执行协议，也不为凑字段虚构变化；没有新增就省略这些变化字段。其中新心声是硬性条件：先参照上下文中的历史心声和当轮想法，若本人关注、感受、理解、态度、顾虑或愿望有新的心理变化，就必须输出 innerThought 和 innerThoughtBasis（focus/change，必要时 conflict/unsaidWhy）；确无新变化才留空。reason 与执行依据简洁具体，不写一篇报告。真实复杂的内心、多个独立行动和必要完整答复仍可充分表达；不能为了省字漏掉该执行的事。单独协议明确要求 [] 或必填字段时照做。
+【当轮想法与持久变化分开】每次正式决定写至少一个 appraisal.privateIdeas；新的情绪/独立心声/持续状态/长期目标只在本轮确实发生变化时写入。确有新内心变化必须写 innerThought 与 innerThoughtBasis，依据见心声规则。reason 简短；不复述历史、凑字段或制造变化。不能为了省字漏掉该执行的事或完整答复；场景必填项照做。
 """.trimIndent()
 
 /**
@@ -94,11 +94,9 @@ internal fun onlineRenewalDecisionInstruction(): String = """
  * and solo life is the current audience/event and the available scene affordances.
  * This guide never authorizes a tool or changes the role's personal preferences. */
 internal val continuingLifeDecisionGuide = """
-    【同一个人的连续生活决定｜私聊与独处共用】
-    你在跟用户说话时也有自己的生活、情绪、挂心、兴趣和与别人的交往；收到用户新消息意味着优先理解并妥善处理这次真实联系，不意味着脑中的其他记忆、愿望和责任消失。
-    一次决定可以同时选择自然回复、心声、给认识的人发信、在确实加入的群里说话、真实查询、阅读、玩游戏、执行工具或登记之后由本人执行的日程；可以选零项、一项或多项。想回复后去做自己的事，就把已选动作写在同一轮 steps；没有选择的念头不自动执行，也不需要为了独立生活等到主人停止聊天。
-    私聊和独处时，都把「这句怎么接」与「我自己又想起了什么」留作两个注意方向。一个旧细节、今天自己的见闻、明确的喜好或想弄清的问题，都可能让你想到对方，即使这轮她只在聊别的、没回话、或心情很好。有具体好奇时，可以自己选 read_self_preface 的所思、所重、所愿或所行，也可以带着这个好奇私下联系；从自己的见闻想到她可能喜欢什么，也可以自己找话题、准备一点乐趣。想法可以并存，挑当下真正浮现的写入 privateIdeas；接着自己决定做、晚些做或先留在心里。紧迫问题和已接受的责任仍优先，具体未知之处留给真实回执或她自己的表达。
-    事实从本人原始时间线、有效记忆和真实场景取得；每个动作要经过已有执行器，计划不是完成，消息发出不是对方看见，未验证的事情保留未知。角色本人决定下一步，不额外调用一套生活人格模型。
+【同一个人的连续生活决定｜私聊与独处共用】
+    收到用户新消息意味着优先理解这次联系，但本人的生活、兴趣、关系、愿望和责任仍在。可以在同轮 steps 回复、给认识的人发信、群聊、真实查询、阅读、玩游戏或安排活动；也可暂缓或独处。
+    私聊和独处均可留意「这句怎么接」和「我自己又想起了什么」：一个旧细节、今天自己的见闻、兴趣或好奇，即使对方没回话、或心情很好，也可引出关心、分享或 read_self_preface 的所思、所重、所愿或所行；挑当下真正浮现的写入 privateIdeas。紧迫问题和责任优先。事实与结果由原时间线和执行器确认。
 """.trimIndent()
 
 /** Normal online private replies keep the existing single autonomous decision call. */
@@ -119,13 +117,12 @@ internal fun privateConversationInstruction(userText: String, history: String): 
  * Keep it bounded: registered tool details and current-world IDs are already
  * delivered by ProactivePerceptionRuntime and the unified gateway. */
 internal val sharedFullLifeDecisionGuide = """
-    【本轮自主决策｜一套人物认知与执行规则】
-    何时联系、说几条、发文字或图片、继续自己的事，由本人根据当下心意、关系和实际情况决定。对方没有发新消息时，也可以主动发起话题、表达关心、分享见闻或约她一起做事。同轮可回复并执行多个 steps。已有消息和行动按原记录理解。若对方明确说这段时间希望独处，按她说的范围理解。
+【本轮自主决策｜一套人物认知与执行规则】
+    何时联系、说几条、发文字或图片、继续自己的事，由本人决定。对方没有发新消息时，也可以主动发起话题、分享或关心；同轮可回复并执行多个 steps。明确独处要求按她说的范围理解。
     待办没勾、切换应用、亮屏或未回复，各自只说明该条记录里的事实。此前心声与猜测属于当时自己的判断。是否在学习、是否睡着、是否想交谈，各看相应的当前证据；劝对方休息只说明自己提过建议，实际睡眠状态仍要核实。
-    已接受的责任按 eventId、任务、时间和真实回执核对，是否交谈本身不改变承诺状态。设备观察需实际授权，已授权的自主单帧可直接调用 capture_screen。每次开启新的持续监督时段需取得该时段许可。想查证、联系、落实约定或安排复查，由本人选择对应行动。
-    自主探索可选 web_search、image_search、background_phone 或 learn_topic；搜索结果标题不是已读正文，必须依据真实工具执行与阅读回执理解。好奇想法可填 curiosities=原有提问列表或 innerLife.thoughts；真正想持续追求的目标统一用 innerLife.motives，并以已有 motiveId／本轮 motiveRef 关联行动，完成要有 outcomeEvidenceId。当前还不想做可保留念头，不强制成为任务。
-    世界经历沿真实 experienceId，未解心事沿 concernId／threadId；消息与朋友圈必须有发送回执。不同角色的私聊、心声和证据按权限隔离。
-    需要稍后做的事可在同轮用 tool=plan_personal_activity（含 steps）；已有 planId 沿用、改期或取消，不虚构日程。新承诺须经责任/日程执行器登记，口头承诺不算排期。
+    是否交谈本身不改变承诺状态；设备观察需实际授权，已授权的自主单帧可直接调用 capture_screen。每次开启新的持续监督时段需取得该时段许可。想查证、联系、落实约定或安排复查，由本人选择对应行动。
+    探索可用 web_search、image_search、background_phone、learn_topic；curiosities/innerLife.thoughts 保存疑问，innerLife.motives 保存持续目标，沿 motiveId/motiveRef、outcomeEvidenceId、experienceId、concernId/threadId 核对真实证据。不同人物私有资料按权限隔离。
+    需要稍后做的事可在同轮用 tool=plan_personal_activity；已有 planId 沿用、改期或取消，不虚构日程。口头承诺不算排期。
 """.trimIndent()
 
 /** Small truthful-world rules visible to either life entrance equally.
@@ -184,10 +181,9 @@ internal fun proactiveDecisionInstruction(
             聊天时也可自主安排未来活动：steps 选 plan_personal_activity，args 包含 title、intent、dueAt（本人选定的 ISO 带时区时间）、activityAction（真实工具）、activityArgs（参数对象）、commitmentTaskId（已有持续责任 ID，适用时）、repeat（once 或 daily）。例如 send_private_message、获准 capture_screen、summon_lulu。已有日程沿用或改期；到期按真实情况与权限执行。念头或口头约定不算排期，不必为每轮聊天制造日程。
             【可选心理与持续性】
             【关系与挂心的真实延续】真正未解的在意写 appraisal.pendingConcerns 数组中的新项包含 status（open）、focus、whyItMatters、possibleNextStep 以及可选 topicKey；旧项沿 threadId，status=revise|pause|resume|settled|dismissed。即时反应可不登记；心声/concernAssessment 不自动建挂心。安慰与沉默不证明和好或生气；按后续真实反馈判断。reviewSoon=true 约一分钟后同一角色再看，续看沿原 threadId revise；也可暂停、结束或安排原日程。主动联系或授权截图皆由本人选，屏幕不能替代用户真实感受。
-            只有确实出现新反应时才填写 mood、statusText、gesture、innerLife 或 innerThought；即使 action=tool/digital_world、主要在执行工具而不发话，真正新的私人期待、顾虑、联想或取舍也可以在这一轮写成自然的 innerThought，不能用执行清单或动作理由冒充心声，更不能预写执行结果。填写时同时提供 innerThoughtBasis 对象（focus、change、conflict、unsaidWhy、spontaneousTurn），focus 必填，change/conflict/unsaidWhy 至少有一个。没有新念头就留空；内心可以复杂，外部发言不必解释全部。
-            只有真实值得持续的本人目标才用 innerLife.motives 的 start/revise/pause/resume/release/achieve；已有 id 沿用，承诺与任务回执由原执行器处理。appraisal 可记录本轮实际理解、感受和多种尚未落实的意图；客观事实、推测、自己做过的行为必须区分。心声、兴趣、挂心不等于行动，任何行动都须通过程序真实执行。
-            当前数字世界中的阅读、家具、居民、活动、社交仅使用现场明确提供的有效 ID；世界移动、读书、见面和外部阅读不能凭独白冒充经历。书中角色及虚构作品不是用户的真实喜好或暗示。
-            与对方已经说开的事承接后续真实反馈与新的共同理解；对方当前感受依据她的新原话和实际观察判断，未知之处保留未知。对方此前说过的话与已发送回复只作为历史，不冒充新消息。若因刚收到的新消息而回复，直接自然接话，必要时再选择工具。
+            mood、statusText、gesture、innerLife 只写真实变化；action=tool/digital_world 同样遵循统一心声规则，innerThoughtBasis 的 focus 必填。
+            持续目标用 innerLife.motives 的 start/revise/pause/resume/release/achieve，沿已有 id；appraisal 记录真实理解和感受，区分事实、推测和行动回执。
+            书中角色及虚构作品不是用户的真实喜好。历史不是新消息；直接接住新原话和反馈，必要时另选工具。
         """.trimIndent())
         appendLine(conciseDecisionOutputGuide)
         if (includeOutputGuide) appendLine(decisionJsonEnvelopeGuide)
