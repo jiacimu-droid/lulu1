@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T15:19:02.399077+00:00",
-  "commit": "a9980d34ed9379169ce8b2a11c0e5927eeb20486",
+  "generatedAt": "2026-11-30T15:19:29.456884+00:00",
+  "commit": "fdfbed7a84550883ecb98ffa4620c0fac8b7bddf",
   "branch": "main",
-  "sourceFingerprint": "835ba18762ba15e9634892b67a0bc12d32c05b6053c352fc468dc90653901d29",
+  "sourceFingerprint": "b21e9ed4f70fc7ab84106ec915839b10b4bb62bf91b387aa6d6ea8db075bf7cd",
   "summary": {
     "files": 1573,
-    "lines": 342642,
+    "lines": 342654,
     "symbols": 5168
   },
   "symbolIndex": {
@@ -54801,8 +54801,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterLifeSelfReviewTest.kt",
-      "lines": 222,
-      "sha256": "21ebf0f78cc88ff72d692d8581ece5552f9a6415fe0f0d163248f13ee3cc3b31",
+      "lines": 234,
+      "sha256": "fe713fcb9da4af2d61860e80014e450a1689bfb42f5ab22f4227f62134a5d585",
       "symbols": [
         {
           "name": "CharacterLifeSelfReviewTest",
