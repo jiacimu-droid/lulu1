@@ -127,4 +127,25 @@ class SelfWorkshopTest {
         assertFalse(SelfWorkshop.renderMemoryRefs(refs,listOf(memory.copy(sourceRevisions=mapOf("a" to 2L)))).contains("private original"))
     }
 
+    @Test fun jointUseRequiresExplicitDeliveredIdsAndRepeatedSeparatedObservations() {
+        val now = Instant.parse("2026-11-30T00:00:00Z")
+        fun memory(id: String) = MemoryEntry(id,"role","memory " + id,MemoryKind.Timeline,
+            "evidence:" + id,now,now,3,false,true,sourceRevisions=mapOf(id to 1L))
+        val a = memory("a")
+        val b = memory("b")
+        val raw = JSONObject().put("memoryUseIds",JSONArray(listOf("a","b"))).toString()
+        assertEquals(listOf("a","b"),SelfWorkshop.reportedMemoryIds(raw,listOf("memory:a","memory:b")))
+        assertTrue(SelfWorkshop.reportedMemoryIds(raw,listOf("memory:a")).isEmpty())
+        assertTrue(SelfWorkshop.reportedMemoryIds("{}",listOf("memory:a","memory:b")).isEmpty())
+        val root = JSONObject()
+        assertTrue(SelfWorkshop.observeJointUse(root,listOf(a,b),now))
+        assertTrue(SelfWorkshop.associations(root,listOf(a,b),listOf(a),now).isEmpty())
+        assertFalse(SelfWorkshop.observeJointUse(root,listOf(a,b),now.plusSeconds(1)))
+        assertTrue(SelfWorkshop.observeJointUse(root,listOf(a,b),now.plusSeconds(360)))
+        assertEquals(listOf("b"),SelfWorkshop.associations(root,listOf(a,b),listOf(a),now.plusSeconds(361)).map { it.memory.id })
+        assertTrue(SelfWorkshop.removeAssociation(root,"a","b",listOf(a,b).associateBy { it.id }))
+        SelfWorkshop.observeJointUse(root,listOf(a,b),now.plusSeconds(720))
+        assertTrue(SelfWorkshop.associations(root,listOf(a,b),listOf(a),now.plusSeconds(721)).isEmpty())
+    }
+
 }

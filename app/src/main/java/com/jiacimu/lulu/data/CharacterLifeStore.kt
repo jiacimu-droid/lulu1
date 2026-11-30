@@ -132,6 +132,14 @@ object CharacterLifeStore {
     fun recentPhoneMemos(characterId: String): List<JSONObject> =
         phoneMemos(characterId).sortedByDescending { it.optString("updatedAt") }
 
+    @Synchronized internal fun recordReportedMemoryUse(characterId: String, raw: String,
+        injected: Collection<String>, presented: List<com.jiacimu.lulu.core.MemoryEntry>,
+        now: Instant = Instant.now()) {
+        if (prefs == null || characterId.isBlank() || characterId.startsWith("resident:")) return
+        val root = state(characterId)
+        if (SelfWorkshop.observeReportedUse(characterId,root,raw,injected,presented,now)) save(characterId,root)
+    }
+
     /** Own tools and associations share the existing per-role durable life record. */
     @Synchronized internal fun executeWorkshop(characterId: String, args: JSONObject): JSONObject {
         require(prefs != null && characterId.isNotBlank()) { "角色工坊尚未初始化" }
