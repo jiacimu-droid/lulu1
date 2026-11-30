@@ -17,11 +17,16 @@ internal data class EmbodiedBodySnapshot(
     val comfort: Double = 78.0,
     /** Simulated desire for novelty; not an emotional diagnosis or a command. */
     val boredom: Double = 14.0,
+    // Simulated appetites, not survival stats or automatic action commands.
+    val foodWant: Double = 32.0,
+    val drinkWant: Double = 28.0,
     val recoveryMode: String = "",
     val recoveryUntil: Instant? = null,
 ) {
     fun toJson(): JSONObject = JSONObject()
-        .put("schemaVersion", 3)
+        .put("schemaVersion", 4)
+        .put("foodWant", foodWant)
+        .put("drinkWant", drinkWant)
         .put("lastAt", lastAt.toString())
         .put("energy", energy)
         .put("sleepPressure", sleepPressure)
@@ -42,6 +47,8 @@ internal data class EmbodiedBodySnapshot(
                 sleepPressure = stat("sleepPressure", 22.0),
                 comfort = stat("comfort", 78.0),
                 boredom = stat("boredom", 14.0),
+                foodWant = stat("foodWant", 32.0),
+                drinkWant = stat("drinkWant", 28.0),
                 recoveryMode = value.optString("recoveryMode").takeIf { it in setOf("sleep", "nap", "rest", "offline_sleep") }.orEmpty(),
                 recoveryUntil = runCatching { Instant.parse(value.optString("recoveryUntil")) }.getOrNull(),
             )
@@ -136,6 +143,8 @@ internal object EmbodiedBodyPhysics {
                 (state.recoveryUntil == null || !state.recoveryUntil!!.isAfter(end))
             state = state.copy(lastAt = end, energy = bounded(energy), sleepPressure = bounded(pressure),
                 comfort = bounded(comfort),
+                foodWant = bounded(state.foodWant + hours * if (night || sleeping) 5.0 else 15.0),
+                drinkWant = bounded(state.drinkWant + hours * if (night || sleeping) 7.0 else 19.0),
                 boredom = bounded(boredom), recoveryMode = if (finished) "" else state.recoveryMode,
                 recoveryUntil = if (finished) null else state.recoveryUntil)
         }
@@ -175,14 +184,44 @@ internal object EmbodiedBodyPhysics {
         val experienced = if (noveltyRelief > 0.0)
             current.copy(boredom = bounded(current.boredom - noveltyRelief)) else current
         DigitalCafeMenu.byConsume(activityId)?.let { item ->
-            return experienced.copy(comfort = bounded(current.comfort + item.comfortGain))
+            return afterFood(experienced, item.name, 1.0, at).copy(comfort = bounded(current.comfort + item.comfortGain))
         }
         return when (activityId) {
             in DigitalWorldEconomy.workIds -> experienced.copy(energy=bounded(current.energy-3.0),comfort=bounded(current.comfort-1.0))
-            "slow_drink" -> experienced.copy(comfort = bounded(current.comfort + 3.0))
-            "have_snack" -> experienced.copy(comfort = bounded(current.comfort + 2.0))
+            in DigitalWorldEconomy.consumeActions -> afterFood(experienced, DigitalWorldEconomy.productFor(activityId).name, 1.0, at)
+            "slow_drink" -> afterFood(experienced, "温水", 1.0, at).copy(comfort = bounded(current.comfort + 3.0))
+            "have_snack" -> afterFood(experienced, "原味饼干", 1.0, at).copy(comfort = bounded(current.comfort + 2.0))
             else -> experienced
         }
+    }
+
+    /** Only a successfully consumed portion reduces appetite; buying/ordering is not eating. */
+    fun afterFood(before: EmbodiedBodySnapshot, sku: String, fraction: Double, at: Instant): EmbodiedBodySnapshot {
+        if (at.isBefore(before.lastAt) || !fraction.isFinite() || fraction <= 0.0) return before
+        val product = DigitalWorldEconomy.byName(sku) ?: return before
+        if (product.servings <= 0) return before
+        val current = advance(before, at)
+        val amount = fraction.coerceIn(0.0, 1.0)
+        val drink = product.id in setOf("tea", "milk_tea", "coffee", "hot_coffee", "flower_tea", "cocoa", "water", "milk")
+        val substantial = product.id in setOf("bread", "sandwich", "bento", "rice_ball")
+        return if (drink) current.copy(drinkWant = (current.drinkWant - 75.0 * amount).coerceAtLeast(0.0))
+        else current.copy(foodWant = (current.foodWant - (if (substantial) 78.0 else 30.0) * amount).coerceAtLeast(0.0))
+    }
+
+    fun appetitePrompt(snapshot: EmbodiedBodySnapshot, zone: ZoneId = ZoneId.systemDefault()): String {
+        val hour = snapshot.lastAt.atZone(zone).hour
+        val period = when (hour) {
+            in 6..10 -> "早餐时段"
+            in 11..14 -> "午餐时段"
+            in 17..20 -> "晚餐时段"
+            else -> "非正餐时段"
+        }
+        fun level(value: Double) = when {
+            value >= 75 -> "明显"
+            value >= 45 -> "渐强"
+            else -> "较低"
+        }
+        return "本人生活欲望：${period}，进食欲${level(snapshot.foodWant)}(${snapshot.foodWant.toInt()}/100)，饮水欲${level(snapshot.drinkWant)}(${snapshot.drinkWant.toInt()}/100)。三餐与喝水是自然生活倾向；结合口味、库存、预算、工作和当前责任自行选择吃喝、备餐、购买或改期。明显需求值得考虑具体安排，非强制执行，不因缺钱受伤，也不要求用户供养；已消费才缓解，点单/购买不是吃过。"
     }
 
     /** Only a confirmed, not pending, search/read/game receipt changes novelty. */
@@ -201,6 +240,7 @@ internal object EmbodiedBodyPhysics {
             appendLine("【数字身体模拟｜持续的身体线索，不是情绪、人格或真实传感器数据】")
             append("精力=${number(snapshot.energy)}；睡眠压力=${number(snapshot.sleepPressure)}；")
             appendLine("舒适度=${number(snapshot.comfort)}；单调感=${number(snapshot.boredom)}（0—100，均为数字世界内模拟值）。")
+            appendLine(appetitePrompt(snapshot))
             if (snapshot.recoveryMode == "offline_sleep") {
                 appendLine("当前离线休眠中；白天是浅休眠，仍有日间精力节律；夜间恢复更充分，不等于全天一直熟睡。")
             } else if (snapshot.recoveryMode.isNotBlank() && snapshot.recoveryUntil != null) {
@@ -221,7 +261,7 @@ internal object EmbodiedBodyPhysics {
 
 /** One adapter into the existing per-character life state and shared character context. */
 internal object EmbodiedBodyRuntime {
-    /** All role identities share the same non-food body projection; old saves are read compatibly. */
+    /** All role identities share the same simulated body projection; old saves are read compatibly. */
     fun storedOrFresh(
         characterId: String, at: Instant, saved: JSONObject? = CharacterLifeStore.bodyState(characterId),
     ): EmbodiedBodySnapshot {
@@ -309,6 +349,15 @@ internal object EmbodiedBodyRuntime {
         val location = DigitalWorldStore.locationOf(characterId)
         return EmbodiedBodyPhysics.prompt(next) + "\n" +
             environmentalSensation(location, digitalTemperature)
+    }
+
+    /** The direct inventory consumption tool has a separate confirmed receipt path. */
+    @Synchronized
+    fun onFoodConsumed(characterId: String, sku: String, fraction: Double, at: Instant) {
+        if (!DigitalLifeProfileStore.isEnabled(characterId) || !CharacterLifeStore.bodyStorageReady()) return
+        val before = storedOrFresh(characterId, at)
+        val next = EmbodiedBodyPhysics.afterFood(before, sku, fraction, at)
+        if (next != before) CharacterLifeStore.saveBodyState(characterId, next.toJson(), cause = "实际食用数字物品")
     }
 
     /** Successful external exploration is a real activity, not a plan or a thought. */
