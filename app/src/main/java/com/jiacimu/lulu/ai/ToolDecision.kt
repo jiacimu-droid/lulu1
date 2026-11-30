@@ -74,7 +74,7 @@ internal object ToolDecision {
         val questions = JSONObject()
         capabilities.forEach { tool ->
             questions.put(tool.name, JSONObject().put("type", "noul").put("instructions",
-                "以此人的性格、经历、当下现场判断：本轮具体情境是否有理由展开${CapabilityRegistry.decisionPurpose(tool)}（${tool.name}）的资料？不是问是否会执行。按 input 的共同标准，先看刚发生的行动与结果；同时考虑 lifeDesires、psychologicalDrives、shareEvidence 的真实依据以及罕用但相关的能力，不因欲望强就必选工具。"))
+                "以此人的性格、经历、当下现场判断：本轮具体情境是否有理由展开${CapabilityRegistry.decisionPurpose(tool)}（${tool.name}）的资料？不是问是否会执行。按 input 的共同标准，先看当前用户明确请求、到期责任与刚发生的行动和结果；即便本人可能拒绝或尚未决定执行，也要给与明确请求直接相关的能力资料充分的注意；同时考虑 lifeDesires、psychologicalDrives、shareEvidence 的真实依据以及罕用但相关的能力，不因欲望强就必选工具。"))
         }
         return JSONObject().put("model", MODEL).put("input", currentState).put("questions", questions)
     }
@@ -175,16 +175,18 @@ internal object ToolDecision {
         .mapValues { (_, value) -> value.question + " 仅判断当前注意价值，不替本人选择行动，不把分数当成欲望实测值。" }
 
     internal fun contextualShortlist(scores: Map<String, Double>, tools: Set<String>,
-                                    motives: Map<String, Double>): Set<String> {
-        val normal = shortlist(scores.filterKeys { it in tools })
+                                    motives: Map<String, Double>, protectedTools: Set<String> = emptySet()): Set<String> {
+        val protected = protectedTools.filter { it in tools }.take(MAX_CANDIDATES)
+        val remaining = MAX_CANDIDATES - protected.size
+        val normal = shortlist(scores.filterKeys { it in tools && it !in protected })
         val related = motives.filterValues { it >= MOTIVE_ATTENTION }.keys
             .flatMap { motiveQuestions[it]?.related.orEmpty() }.toSet()
         val extra = scores.entries.asSequence()
-            .filter { it.key in tools && it.key in related && it.key !in normal &&
+            .filter { it.key in tools && it.key in related && it.key !in normal && it.key !in protected &&
                 it.value >= RELATED_TOOL_FLOOR && it.value < MIN_PROBABILITY }
             .sortedWith(compareByDescending<Map.Entry<String, Double>> { it.value }.thenBy { it.key })
-            .take(MAX_EXTRA_CANDIDATES).map { it.key }.toList()
-        return (normal.take(MAX_CANDIDATES - extra.size) + extra).toCollection(linkedSetOf())
+            .take(minOf(MAX_EXTRA_CANDIDATES, remaining)).map { it.key }.toList()
+        return (protected + normal.take(remaining - extra.size) + extra).toCollection(linkedSetOf())
     }
 
     internal val materialQuestions = linkedMapOf(
@@ -200,11 +202,11 @@ internal object ToolDecision {
             "本人此刻是否自然会重点关注或推进这一件事？类别=${cue.kind}；主题=${cue.title.take(160)}；已知进展=${cue.detail.take(260)}。只判断当前注意价值，未选不代表已解决、放弃或不再重要。" }.toMap()
 
     internal fun routeFromScores(scores: Map<String, Double>, tools: Set<String>,
-                                cues: List<CharacterUnfinishedActionContext.Cue>): Route {
+                                cues: List<CharacterUnfinishedActionContext.Cue>, protectedTools: Set<String> = emptySet()): Route {
         val motives = motiveQuestions.keys.mapNotNull { key ->
             scores["motive_$key"]?.let { key to it }
         }.toMap()
-        val selectedTools = contextualShortlist(scores, tools, motives)
+        val selectedTools = contextualShortlist(scores, tools, motives, protectedTools)
         val focus = cues.mapIndexed { i, cue -> cue to scores.getValue("attention_$i") }
         val selected = focus.filter { it.second >= MIN_PROBABILITY }
             .sortedByDescending { it.second }.take(6).map { it.first }
@@ -397,7 +399,14 @@ internal object ToolDecision {
             val preparationMillis = (requestStarted - started) / 1_000_000
             val requestMillis = (received - requestStarted) / 1_000_000
             val scores = probabilities(result, questions.keys().asSequence().toSet())
-            val preliminary = routeFromScores(scores, offered, cues)
+            // Only actual persisted due plans identify exact tool names. This is
+            // documentation protection, not an instruction to execute the plan.
+            val now = Instant.now()
+            val dueTools = com.jiacimu.lulu.data.RoleDayScheduleStore.plans(context, characterId)
+                .filter { it.status in setOf("planned", "due") && !it.dueAt.isAfter(now) }
+                .map { CapabilityRegistry.scheduledActionName(it.activityAction) }
+                .filter { it in offered }.toCollection(linkedSetOf())
+            val preliminary = routeFromScores(scores, offered, cues, dueTools)
             val index = tools.filterNot { it.name in preliminary.tools }.joinToString("；") {
                 "${it.name}=${CapabilityRegistry.decisionPurpose(it).take(48)}"
             }
@@ -410,7 +419,9 @@ internal object ToolDecision {
                 LuluRepositories.performance.recordGeneration(
                     source = SOURCE, title = "$sceneLabel · 候选 ${selected.size}/${tools.size} · " +
                         selected.joinToString("、") { name -> "$name:${(scores.getValue(name) * 100).toInt()}%" }.ifBlank { "无" } +
-                        " · 注意 ${route.attention.size}/${cues.size} · 资料 ${route.materials.joinToString("、").ifBlank { "无" }}",
+                        " · 注意 ${route.attention.size}/${cues.size} · 到期资料 ${dueTools.size} · 资料 ${route.materials.joinToString("、").ifBlank { "无" }}" +
+                        " · 动机 " + route.motiveScores.entries.sortedByDescending { it.value }.take(3)
+                            .joinToString("、") { "${motiveQuestions.getValue(it.key).label}:${(it.value * 100).toInt()}" },
                     model = MODEL, provider = GOOGLE_HOST,
                     reportedInputTokens = usage?.optInt("total_input_tokens") ?: 0,
                     reportedOutputTokens = usage?.optInt("total_output_tokens") ?: 0,
