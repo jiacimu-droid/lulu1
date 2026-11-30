@@ -42,6 +42,34 @@ class RoleDayScheduleStoreTest {
         }
     }
 
+    @Test fun liveProjectionIncludesAllPendingAndOverduePlansWithoutHistoryQuota() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        val now = Instant.now()
+        val role = "all-live-plans"
+        // Use the persisted schema, without scheduling ten actual wake workers.
+        val prefs = app.getSharedPreferences("lulu_role_day_plans_v1", android.content.Context.MODE_PRIVATE)
+        val previous = prefs.getString("plans", null)
+        try {
+            val rows = JSONArray()
+            for (i in 0..10) {
+                rows.put(JSONObject().put("id", "full-plan-$i-end")
+                    .put("characterId", role).put("title", "独立日程$i")
+                    .put("dueAt", now.plusSeconds((i - 2) * 86400L).toString())
+                    .put("createdAt", now.minusSeconds(3 * 86400L).toString())
+                    .put("status", if (i < 3) "due" else "planned"))
+            }
+            rows.put(JSONObject().put("id", "other-private-plan").put("characterId", "other-role")
+                .put("title", "其他人的事").put("dueAt", now.toString()).put("createdAt", now.toString()))
+            prefs.edit().putString("plans", rows.toString()).commit()
+            val view = RoleDayScheduleStore.plannedContext(app, role, now)
+            for (i in 0..10) assertTrue(view, view.contains("full-plan-$i-end"))
+            assertFalse(view, view.contains("other-private-plan"))
+        } finally {
+            if (previous == null) prefs.edit().remove("plans").commit()
+            else prefs.edit().putString("plans", previous).commit()
+        }
+    }
+
     @Test fun yesterdayExecutedPlanReceiptDoesNotProveOwnerSlept() {
         val now = Instant.parse("2026-11-17T19:00:00Z") // 03:00 after 23:00
         val deliveredAt = Instant.parse("2026-11-17T15:00:00Z")
