@@ -286,7 +286,7 @@ internal object ToolDecision {
             it.key in setOf("typing", "dialogueExamples")
         }.map { it.label to profile.optString(it.key) }
         val prior = actorPrior(character.persona, fields, CharacterSocialRelationship.promptSection(characterId),
-            CharacterIdentityStore.get(characterId))
+            CharacterIdentityStore.identities.value[characterId].orEmpty())
         val recent = SharedExperienceTimeline.recentStatementEvents(characterId, now, 40)
             .filter { event ->
                 when (event.evidenceKind) {
