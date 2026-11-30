@@ -972,4 +972,44 @@ class CharacterInnerLifeStoreTest {
         CharacterInnerLifeStore.clear(role)
     }
 
+    @Test fun recentUnspokenTraceSurfacesLiveWarmthExpiresNaturallyAndRespectsDeletionAndIsolation() {
+        start()
+        val context = RuntimeEnvironment.getApplication() as Context
+        SharedExperienceTimeline.initialize(context)
+        val roleA = "unspoken-trace-a"
+        val roleB = "unspoken-trace-b"
+        CharacterInnerLifeStore.clear(roleA)
+        CharacterInnerLifeStore.clear(roleB)
+        val now = Instant.parse("2026-11-30T10:00:00Z")
+        val eventId = "unspoken-source-1"
+        SharedExperienceTimeline.record(
+            eventId, roleA, "私聊", "用户", "你刚刚是不是偷笑了",
+            now.minusSeconds(180), triggerExtraction = false, evidenceKind = EventEvidenceKind.UserStatement,
+        )
+        val appraisal = JSONObject()
+            .put("tension", "有点不好意思承认，但其实挺开心的")
+            .put("expression", JSONObject()
+                .put("restraint", "嘴硬没直接说其实一直在等她消息")
+                .put("subtext", "藏不住的小雀跃"))
+        CharacterInnerLifeStore.recordCausalTransition(
+            roleA, eventId, appraisal, null, null, "message", "先逗她一下", "哼才没有", now.minusSeconds(180),
+        )
+
+        val compact = CharacterInnerLifeStore.compactContext(roleA, now)
+        val full = CharacterInnerLifeStore.context(roleA, now)
+        listOf(compact, full).forEach { rendered ->
+            assertTrue(rendered.contains("【刚才心里还留着的一点余温"))
+            assertTrue(rendered.contains("嘴硬没直接说其实一直在等她消息"))
+            assertTrue(rendered.contains("藏不住的小雀跃"))
+            assertTrue(rendered.contains("有点不好意思承认，但其实挺开心的"))
+        }
+        assertFalse(CharacterInnerLifeStore.compactContext(roleB, now).contains("藏不住的小雀跃"))
+        assertFalse(CharacterInnerLifeStore.compactContext(roleA, now.plusSeconds(3600)).contains("藏不住的小雀跃"))
+
+        SharedExperienceTimeline.deleteEvent(eventId)
+        assertFalse(CharacterInnerLifeStore.compactContext(roleA, now).contains("藏不住的小雀跃"))
+        CharacterInnerLifeStore.clear(roleA)
+        CharacterInnerLifeStore.clear(roleB)
+    }
+
 }

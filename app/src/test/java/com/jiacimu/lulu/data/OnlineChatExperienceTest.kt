@@ -1501,6 +1501,29 @@ class OnlineChatExperienceTest {
         assertTrue(missing.deliveredMessageRefs.isEmpty())
     }
 
+    @Test fun flippedEmotionalCausalityAndVividExpressionKeepFullPrivateChatProtocol() {
+        val messageLine = decisionJsonEnvelopeGuide.lineSequence().map(String::trim)
+            .first { it.startsWith("普通发言：") }
+        val appraisalIndex = messageLine.indexOf("\"appraisal\"")
+        val thoughtIndex = messageLine.indexOf("\"innerThought\"")
+        val actionIndex = messageLine.indexOf("\"action\"")
+        val bubblesIndex = messageLine.indexOf("\"bubbles\"")
+        assertTrue(appraisalIndex in 0 until actionIndex)
+        assertTrue(thoughtIndex in 0 until actionIndex)
+        assertTrue(actionIndex in 0 until bubblesIndex)
+        assertTrue(decisionJsonEnvelopeGuide.contains("先动心，再开口"))
+
+        val privatePrompt = privateConversationInstruction("你刚才在笑什么", "")
+        assertTrue(privatePrompt.contains("情绪要进到表达里"))
+        assertTrue(CharacterExpressionGuide.subtextPrinciples.contains("情绪是活的"))
+
+        val full = proactiveDecisionInstruction("vivid-role", directPrivateChat = true)
+        assertTrue(full.contains("【私聊呈现】"))
+        assertTrue(full.contains("appraisal.pendingConcerns"))
+        assertTrue(full.contains("onlineDecision"))
+        assertTrue(full.contains("plan_personal_activity"))
+    }
+
     private fun initializeStores(context: Context) {
         // Each Robolectric test owns fresh preferences; the singleton must use this app's context.
         CompanionOnlineStore.javaClass.getDeclaredField("prefs").apply { isAccessible = true }.set(CompanionOnlineStore, null)

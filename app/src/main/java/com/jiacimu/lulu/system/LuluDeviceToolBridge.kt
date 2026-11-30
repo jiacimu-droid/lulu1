@@ -549,6 +549,8 @@ object LuluDeviceToolBridge {
             decisionAttention = attention,
             decisionMaterials = decisionRoute?.materials,
             decisionTools = selectedTools,
+            decisionDeepMemory = decisionRoute?.wantsDeepMemory,
+            decisionMemoryHints = decisionRoute?.intuitiveMemoryHints().orEmpty(),
             facts = buildString {
                 decisionRoute?.motiveContext(selectedTools,
                     com.jiacimu.lulu.data.CapabilityRegistry.decisionCapabilities(appContext, characterId, decisionInput.isNotBlank())

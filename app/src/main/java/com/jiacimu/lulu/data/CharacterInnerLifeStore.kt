@@ -1959,6 +1959,66 @@ object CharacterInnerLifeStore {
         }
     }
 
+    /**
+     * Short-term working-memory trace of recent unspoken expression warmth
+     * (restraint, subtext, tension) from the last ~35 minutes. Read-only
+     * projection over existing causalTransitions; deleted or foreign evidence
+     * vanishes automatically. Never creates a todo or forces disclosure.
+     */
+    internal fun recentUnspokenTrace(
+        characterId: String,
+        root: JSONObject,
+        now: Instant = Instant.now(),
+        windowMinutes: Long = 35L,
+    ): String {
+        val transitions = root.optJSONArray("causalTransitions") ?: return ""
+        if (transitions.length() == 0) return ""
+        val candidates = mutableListOf<Pair<Long, JSONObject>>()
+        for (i in maxOf(0, transitions.length() - 8) until transitions.length()) {
+            val entry = transitions.optJSONObject(i) ?: continue
+            val at = runCatching { Instant.parse(entry.optString("at")) }.getOrNull() ?: continue
+            val elapsed = Duration.between(at, now).toMinutes()
+            if (elapsed !in 0..windowMinutes) continue
+            val appraisal = entry.optJSONObject("appraisal") ?: continue
+            val expr = appraisal.optJSONObject("expression")
+            val restraint = expr?.optString("restraint")?.trim().orEmpty()
+            val subtext = expr?.optString("subtext")?.trim().orEmpty()
+            val tension = appraisal.optString("tension").trim()
+            if (restraint.isBlank() && subtext.isBlank() && tension.isBlank()) continue
+            candidates += elapsed to entry
+        }
+        if (candidates.isEmpty()) return ""
+        val liveIds = SharedExperienceTimeline.eventsByIds(
+            characterId,
+            candidates.map { it.second.optString("evidenceId") }.filter(String::isNotBlank).distinct(),
+        ).mapTo(hashSetOf()) { it.id }
+        val seen = hashSetOf<String>()
+        val lines = candidates.asReversed().mapNotNull { (elapsed, entry) ->
+            val evidenceId = entry.optString("evidenceId").trim()
+            if (evidenceId.isBlank() || evidenceId !in liveIds) return@mapNotNull null
+            val appraisal = entry.optJSONObject("appraisal") ?: return@mapNotNull null
+            val expr = appraisal.optJSONObject("expression")
+            val restraint = expr?.optString("restraint")?.trim().orEmpty().take(120)
+            val subtext = expr?.optString("subtext")?.trim().orEmpty().take(120)
+            val tension = appraisal.optString("tension").trim().take(120)
+            val key = "$restraint|$subtext|$tension"
+            if (!seen.add(key)) return@mapNotNull null
+            val parts = buildList {
+                if (restraint.isNotBlank()) add("有意留白/没说透=$restraint")
+                if (subtext.isNotBlank()) add("话外余味=$subtext")
+                if (tension.isNotBlank()) add("心里拉扯=$tension")
+            }
+            val age = if (elapsed <= 0L) "刚刚" else "约${elapsed}分钟前"
+            "- $age：${parts.joinToString("；")}"
+        }.take(2).asReversed()
+        if (lines.isEmpty()) return ""
+        return buildString {
+            appendLine("【刚才心里还留着的一点余温｜近几十分钟内，非必须补说】")
+            lines.forEach(::appendLine)
+            append("这些是刚过去没多久的未尽余味，可以自然延续到语气里、顺势吐露，也可以继续藏着或已淡去。")
+        }.trim()
+    }
+
     fun compactContext(characterId: String, now: Instant = Instant.now(), query: String = "",
                        attention: Set<String>? = null): String {
         val root = snapshot(characterId)
@@ -1982,6 +2042,7 @@ object CharacterInnerLifeStore {
                 emotion?.optString("restraint")?.takeIf(String::isNotBlank)
                     ?.let { appendLine("此刻克制：${it.take(130)}") }
             }
+            recentUnspokenTrace(characterId, root, now).takeIf(String::isNotBlank)?.let(::appendLine)
             val priorEmotions = root.optJSONArray("emotionHistory") ?: JSONArray()
             for (i in maxOf(0, priorEmotions.length() - 2) until priorEmotions.length()) {
                 val prior = priorEmotions.optJSONObject(i) ?: continue
@@ -2190,6 +2251,7 @@ object CharacterInnerLifeStore {
                 emotion?.optString("outwardCue")?.takeIf(String::isNotBlank)?.let { appendLine("可能被旁人察觉的变化：$it") }
                 appendLine("情绪会自然淡化、叠加或被新事实扭转，具体取舍由人物自己决定；数值不是联系或行动命令。")
             }
+            recentUnspokenTrace(characterId, root, now).takeIf(String::isNotBlank)?.let(::appendLine)
             if (emotionHistory.length() > 0) {
                 appendLine("最近情绪变化的前因（避免无理由性格跳变）：")
                 for (i in maxOf(0, emotionHistory.length() - 2) until emotionHistory.length()) {
