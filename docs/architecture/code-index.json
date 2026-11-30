@@ -43283,8 +43283,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/SelfWorkshop.kt",
-      "lines": 681,
-      "sha256": "2f224f89f70ebb53d96959f912e2f56ec1887509afbb061541d3ae3945074205",
+      "lines": 707,
+      "sha256": "9bd574cc2e1dd718efa8d655aba27357405bdd23a414366819341ea451826e56",
       "symbols": [
         {
           "name": "push",
