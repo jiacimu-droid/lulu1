@@ -301,6 +301,8 @@ internal object CharacterPerceptionContext {
                 val args = runCatching { JSONObject(execution.optString("fingerprint").substringAfter(':')) }.getOrNull()
                 if (result?.optBoolean("success") == true && args?.optString("op") in setOf("memory_search","memory_read"))
                     return (result.optString("summary") + "\n" + SelfWorkshop.memoryFeedback(event.characterId,result)).take(3600)
+                if (result?.optBoolean("success") == true && args?.optString("op") == "work_read")
+                    return result.optString("summary") + "\n" + WorkshopHtmlWorks.readFeedback(CharacterLifeStore.state(event.characterId),result)
             }
         }
         val directionReference = event.source == "tool-router" && runCatching {
