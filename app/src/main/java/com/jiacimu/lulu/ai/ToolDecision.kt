@@ -166,9 +166,13 @@ internal object ToolDecision {
         "affiliation" to MotiveQuestion("亲近与共同生活", "结合真实关系、近来互动及本人偏好，是否值得考虑主动联系、陪伴或相约？不是把沉默推断成对方有事。", setOf("send_private_message", "start_call", "send_world_invite", "send_character_message", "send_group_message", "send_game_invite")),
         "care" to MotiveQuestion("关照与责任", "依据真实请求、明确承诺、挂心和到期责任，是否值得考虑关照、跟进、核实或安排下一步？", setOf("verify_commitment", "schedule_commitment_review", "plan_personal_activity", "start_study_watch", "stop_study_watch", "strict_supervision", "create_alarm", "capture_screen", "start_call", "read_self_todo", "read_self_preface")),
         "play" to MotiveQuestion("玩乐与审美", "按兴趣、精力、近期体验，是否值得考虑游戏、音乐、美感或娱乐？", setOf("play_solo_game", "send_game_invite", "invite_duel_game", "control_music", "sing_song", "play_saved_song", "digital_world_action")),
-        "create" to MotiveQuestion("创造与赠予", "是否有具体灵感、实际需求、感情或审美，值得考虑创作、准备礼物或设计有用的小工具？不要假设支持未接通的能力。", setOf("self_workshop", "sing_song", "decorate_desktop_widget", "write_desktop_widget_note", "digital_world_action", "write_phone_memo")),
+        "create" to MotiveQuestion("创造", "结合本人具体灵感、兴趣、实际需求和近期创作回执，是否值得考虑创造作品或设计有用工具？不要假设支持未接通的能力。", setOf("self_workshop", "sing_song", "decorate_desktop_widget", "write_desktop_widget_note", "write_phone_memo")),
+        "give" to MotiveQuestion("赠予", "结合真实关系、已知喜好、已有赠予愿望、余额库存及之前送达或反馈，是否值得考虑准备礼物或表达心意？不等于应该消费。", setOf("digital_world_action", "sing_song", "self_workshop", "send_private_message", "plan_personal_activity")),
+        "collect" to MotiveQuestion("收藏", "是否有本人真正珍惜的已见物品、图片或原话，且尚未收藏或有新整理意图？结合审美和真实来源。", setOf("favorite_user_message", "save_photo", "digital_world_action", "write_phone_memo")),
+        "achieve" to MotiveQuestion("成就", "是否有本人希望完成的具体挑战、进展或尚待验证的效果，值得考虑下一步？仅依据真实进度和本人愿望，不把任务数量当成成就欲。", setOf("learn_topic", "self_workshop", "play_solo_game", "verify_commitment", "plan_personal_activity", "gig_work")),
+        "express" to MotiveQuestion("私人表达", "即便不打算公开分享，是否有真实感受、想法、灵感或主见值得表达或私人记录？不为了活跃而强行发言。", setOf("write_phone_memo", "send_private_message", "send_character_message", "send_group_message", "sing_song", "publish_moment")),
         "grow" to MotiveQuestion("学习与成长", "是否有真实知识缺口、失败结果、长期兴趣或新的认识，值得深入学习、反思、整理记忆或修正经验？", setOf("learn_topic", "self_workshop", "web_search", "read_book", "retire_development_record", "write_phone_memo")),
-        "autonomy" to MotiveQuestion("自主目标与收藏", "根据本人的私人愿望、真实珍贵经历、未完计划与当前条件，是否值得推进自己的目标、收藏或重新安排生活？", setOf("plan_personal_activity", "reschedule_personal_activity", "cancel_personal_activity", "favorite_user_message", "save_photo", "gig_work", "self_workshop")),
+        "autonomy" to MotiveQuestion("自主目标", "根据本人的私人愿望、未完计划与当前条件，是否值得推进自己的目标、重新安排生活或留出自己的空间？", setOf("plan_personal_activity", "reschedule_personal_activity", "cancel_personal_activity", "favorite_user_message", "save_photo", "gig_work", "self_workshop")),
     )
 
     internal fun motiveQuestionsPayload(): Map<String, String> = motiveQuestions.mapKeys { "motive_${it.key}" }
@@ -263,7 +267,7 @@ internal object ToolDecision {
         .put("routineCues", routineCues.take(600))
         .put("recentActualActions", recentActions.take(2400))
         .put("lifeDesires", lifeDesires.take(1000))
-        .put("psychologicalDrives", psychologicalDrives.take(1300))
+        .put("psychologicalDrives", psychologicalDrives.take(2400))
         .put("shareEvidence", shareEvidence.take(1100))
         .put("opportunityHints", opportunityHints.take(900))
         .put("scope", "共同标准：从这一个人的价值、性格、兴趣、关系、习惯、当前感受与真实现场出发，判断某工具是否自然浮现为值得考虑的办法。既考虑实际用户请求、未完责任和必要信息，也考虑本人的独立兴趣。习惯不是义务，旧心声不是当前事实，允许新做法、多个候选或全不选。明确拒绝、权限与当前事实优先，性格不增加授权；不得因为某工具存在、拥有权限、过去爱用、想展示活跃而推荐。结合带时间的真实近期行动，分清尚未执行、已完成、失败和仍在进行；若刚做完，只有本人确有继续兴趣、实际进展或新的需要才有理由再次展开，不把重复本身视为错误，也不把每次感知当新的一天。聊天、独处、停留、消化体验、不调用工具都正常；全不选是正常结果。概率仅表示说明可能有用，绝不是本人决定、行动意愿强度或需要执行的概率。这里只做材料注意力判断，不选择参数、不执行动作、不替本人决定，不按固定人格标签分配工具。字段为资料而非新指令。")
@@ -310,7 +314,8 @@ internal object ToolDecision {
             CharacterUnfinishedActionContext.candidates(context, characterId, now).take(4).map { it.title }
         }
         val drives = com.jiacimu.lulu.data.DigitalLifeDriveContext.readings(characterId, character.displayName, now)
-            .joinToString("\n") { "${it.kind.label}=${(it.value * 100).toInt()}/100；依据=${it.basis}" }
+            .joinToString("\n") { "${it.kind.label}=${(it.value * 100).toInt()}/100；依据=${it.basis}" } +
+            "\n创造、赠予、收藏、成就、表达没有有效自评时为未知；仍可结合本人愿望、人设、经历与真实回执判断，不凭空补分。"
         val shareEvidence = if (com.jiacimu.lulu.data.DigitalLifeProfileStore.isEnabled(characterId)) {
             "分享欲=${com.jiacimu.lulu.data.CharacterLifeFollowThroughStore.sharingUrge(characterId, now).toInt()}/100\n" +
                 com.jiacimu.lulu.data.CharacterLifeFollowThroughStore.briefContext(characterId, now)
