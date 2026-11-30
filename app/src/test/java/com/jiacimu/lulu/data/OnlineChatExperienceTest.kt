@@ -1464,6 +1464,43 @@ class OnlineChatExperienceTest {
         assertFalse(RoleDayScheduleStore.awaitingDueDecision(context, role, next.id, next.dueAt, next.dueAt))
     }
 
+    @Test
+    @Config(sdk = [28])
+    fun publishedWorkshopCardUsesActualPriorReceiptAndCannotBeGuessed() = runBlocking {
+        val context = RuntimeEnvironment.getApplication() as Context
+        initializeStores(context)
+        CharacterLifeStore.initialize(context)
+        val role = MigratedDomainStores.characters.create("作品集顺序交付测试").characterId
+        val chat = MigratedDomainStores.chat.ensureConversation(role, "作品集顺序交付测试")
+        fun create(publish: Boolean, title: String) = JSONObject().put("tool","self_workshop")
+            .put("args",JSONObject().put("op","work_create").put("title",title)
+                .put("text","实际作品").put("publish",publish).put("reportToUser",false))
+        fun card() = JSONObject().put("tool","send_private_message")
+            .put("args",JSONObject().put("workCardFromPrevious",true))
+            .put("requiresPreviousSuccess",true)
+        val steps = org.json.JSONArray().put(create(true,"正式作品")).put(card())
+        val request = "workshop-card-$role"
+        val report = OrderedCharacterActions.execute(context,role,steps,requestId=request)
+        assertEquals(report.notes.toString(),2,report.completedCount)
+        val delivered = report.deliveredMessageRefs.single()
+        val message = MigratedDomainStores.chat.messages(delivered.conversationId).value
+            .single { it.id == delivered.messageId }
+        val ref = requireNotNull(WorkshopHtmlWorks.giftRef(message.content))
+        assertEquals("正式作品", WorkshopHtmlWorks.published(CharacterLifeStore.state(role),ref)?.getString("title"))
+        assertEquals(chat.id,delivered.conversationId)
+        OrderedCharacterActions.execute(context,role,steps,requestId=request)
+        assertEquals(1,MigratedDomainStores.chat.messages(chat.id).value.count { it.content == message.content })
+        val blocked = OrderedCharacterActions.execute(context,role,
+            org.json.JSONArray().put(create(false,"私人草稿")).put(card()),
+            requestId="workshop-draft-$role")
+        assertEquals(1,blocked.completedCount)
+        assertTrue(blocked.deliveredMessageRefs.isEmpty())
+        val missing = OrderedCharacterActions.execute(context,role,
+            org.json.JSONArray().put(card()),requestId="workshop-missing-$role")
+        assertEquals(0,missing.completedCount)
+        assertTrue(missing.deliveredMessageRefs.isEmpty())
+    }
+
     private fun initializeStores(context: Context) {
         // Each Robolectric test owns fresh preferences; the singleton must use this app's context.
         CompanionOnlineStore.javaClass.getDeclaredField("prefs").apply { isAccessible = true }.set(CompanionOnlineStore, null)
