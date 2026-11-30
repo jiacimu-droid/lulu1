@@ -1019,7 +1019,11 @@ class CompanionModelGateway(
                 unifiedMemory.activeTaskContext,
                 com.jiacimu.lulu.data.RoleDayScheduleStore.plannedContext(
                     connectionStore.appContext, characterId).takeIf(String::isNotBlank)
-                    ?.let { "【本人有效日程与近期执行记录｜到期仍未完成】\n$it" }.orEmpty(),
+                    ?.let { "【本人有效日程与近期执行记录｜到期仍未完成】\n$it\n已安排的事保留原 planId；要改期或取消才选择原工具，等待或回复不等于已完成。" }.orEmpty(),
+                com.jiacimu.lulu.data.RoleDayScheduleStore.futureConcernChecks(
+                    connectionStore.appContext, characterId, java.time.Instant.now()).entries
+                    .joinToString("\n") { (id, due) -> "挂心 threadId=$id；已安排复查时间=$due" }
+                    .takeIf(String::isNotBlank)?.let { "【已登记的挂心复查】\n$it" }.orEmpty(),
             ).filter(String::isNotBlank).joinToString("\n") else unifiedMemory.activeTaskContext
             val liveActorSections = if (fullContext) listOf(
                 "当前状态" to presenceSection,
