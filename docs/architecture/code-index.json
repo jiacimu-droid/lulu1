@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T16:27:24.903480+00:00",
-  "commit": "cbf021aefc308919f25e579ff43237b4e1d108de",
+  "generatedAt": "2026-11-30T16:28:37.337531+00:00",
+  "commit": "f0d302e95d3bb3a0f1c0fb9321df7d137bb930cc",
   "branch": "main",
-  "sourceFingerprint": "83b7a1b62c8d8113ae2bdcb163a0250411bb4411952b52a51549c012da89fa11",
+  "sourceFingerprint": "aeeb45e24381fee0b7b7a39c4e03dc81590023c44ae22045999686e711f14486",
   "summary": {
     "files": 1573,
-    "lines": 343050,
-    "symbols": 5170
+    "lines": 343087,
+    "symbols": 5173
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -4598,6 +4598,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluSystemWidgetExtras.kt",
         "line": 52
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
+        "line": 1478
       }
     ],
     "roles": [
@@ -6334,6 +6338,10 @@
       {
         "path": "app/src/main/java/com/wangzan101/mika/core/adb/AdbIdentity.kt",
         "line": 286
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
+        "line": 1475
       }
     ],
     "rename": [
@@ -26658,6 +26666,12 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
         "line": 607
+      }
+    ],
+    "publishedWorkshopCardUsesActualPriorReceiptAndCannotBeGuessed": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
+        "line": 1469
       }
     ],
     "OnlineContinuationPolicyTest": [
@@ -56694,8 +56708,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
-      "lines": 1478,
-      "sha256": "4ae5d7933acc834d0f0c80b8f1787698c3908e6fafc41a0171dd66e2705a2f73",
+      "lines": 1515,
+      "sha256": "dcae963b60299874123df7be6f7f0d898320e6b5d67a7da874ad22a83078f48f",
       "symbols": [
         {
           "name": "OnlineChatExperienceTest",
@@ -56708,6 +56722,18 @@
         {
           "name": "verifiedReplyCanBeFollowedByRealCallInTheSameOrderedDecision",
           "line": 607
+        },
+        {
+          "name": "publishedWorkshopCardUsesActualPriorReceiptAndCannotBeGuessed",
+          "line": 1469
+        },
+        {
+          "name": "create",
+          "line": 1475
+        },
+        {
+          "name": "card",
+          "line": 1478
         }
       ]
     },

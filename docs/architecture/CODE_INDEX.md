@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`cbf021aefc308919f25e579ff43237b4e1d108de`
+- 基准提交：`f0d302e95d3bb3a0f1c0fb9321df7d137bb930cc`
 - 分支：`main`
 - 已索引文件：1573
-- 已索引代码/文本行：343050
-- 已发现符号：5170
+- 已索引代码/文本行：343087
+- 已发现符号：5173
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -1314,7 +1314,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/NarrativeMemoryRecallIntegrationTest.kt` | 162 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/data/NativeResidentLifeIntegrationTest.kt` | 384 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/OnlineChatBatchStoreTest.kt` | 323 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt` | 1478 | 3 |
+| `app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt` | 1515 | 6 |
 | `app/src/test/java/com/jiacimu/lulu/data/OnlineContinuationPolicyTest.kt` | 133 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/OnlineExpiryUnfinishedWorkTest.kt` | 151 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/OwnerGroupPerceptionTest.kt` | 59 | 1 |
