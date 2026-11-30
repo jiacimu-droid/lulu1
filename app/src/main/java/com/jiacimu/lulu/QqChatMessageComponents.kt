@@ -368,6 +368,7 @@ internal fun QqMessageRow(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun QqVoicePlaybackBar(messageId: String, mine: Boolean, onLongClick: () -> Unit) {
+    val context = LocalContext.current
     val duration = remember(messageId, mine) {
         if (!mine) null else ChatAutoVoicePlayback.cachedFile(messageId)?.let { file ->
             if (file.extension != "wav" || file.length() <= 44L) null
@@ -382,7 +383,19 @@ private fun QqVoicePlaybackBar(messageId: String, mine: Boolean, onLongClick: ()
             defaultBackground = if (mine) QqMine else QqOther,
             defaultBorder = BorderStroke(1.dp, if (mine) QqMine else QqBorder),
         ).width(148.dp).heightIn(min = 44.dp).combinedClickable(
-            onClick = { ChatAutoVoicePlayback.replayCached(messageId) }, onLongClick = onLongClick,
+            onClick = {
+                val cached = ChatAutoVoicePlayback.hasCached(messageId)
+                val accepted = ChatAutoVoicePlayback.replayCached(messageId)
+                val notice = when {
+                    !accepted && mine -> "这条录音无法播放，原声音频可能已丢失"
+                    !accepted -> "语音无法播放，请检查角色语音设置或重试"
+                    !cached -> "正在准备语音，生成后自动播放"
+                    else -> null
+                }
+                notice?.let {
+                    android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }, onLongClick = onLongClick,
         ),
         propagateMinConstraints = true,
     ) {
