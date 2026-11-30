@@ -1,0 +1,104 @@
+package com.jiacimu.lulu.data
+
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import java.util.UUID
+
+@RunWith(RobolectricTestRunner::class)
+@Config(manifest = Config.NONE, sdk = [28])
+class WorkshopHtmlWorksTest {
+    private fun create(title: String = "给你的一封信", html: String = "<article><h1>你好</h1><p style=\"color:#655080\">一封信<br/>第二行</p></article>", publish: Boolean = false) =
+        JSONObject().put("op","work_create").put("title",title).put("html",html).put("publish",publish)
+    private fun op(name: String, id: String, version: Int = 1) =
+        JSONObject().put("op",name).put("id",id).put("expectedVersion",version)
+    @Test fun staticArtworkRoundTripsAndRejectsHostAccess() {
+        val html = create().getString("html")
+        val clean = WorkshopHtmlWorks.sanitize(html)
+        assertEquals(clean, WorkshopHtmlWorks.sanitize(clean))
+        assertTrue(clean.contains("color:#655080"))
+        assertTrue(clean.contains("<br/>"))
+        assertTrue(WorkshopHtmlWorks.sanitize("<p>&lt;script&gt;文字</p>").contains("&lt;script&gt;"))
+        for (bad in listOf(
+            "<script>alert(1)</script><p>正文</p>",
+            "<p onclick=\"test()\">正文</p>",
+            "<iframe src=\"https://example.com\"/><p>正文</p>",
+            "<img src=\"file:///data/data/a\"/><p>正文</p>",
+            "<a href=\"intent://open\">正文</a>",
+            "<p style=\"background:url(https://example.com)\">正文</p>",
+            "<p style=\"background:&#117;rl(https://example.com)\">正文</p>",
+            "<!DOCTYPE html><p>正文</p>",
+            "<form><p>正文</p></form>",
+            "<p xmlns=\"http://example.com\">正文</p>",
+            "<p>未闭合",
+        )) assertTrue(bad,runCatching { WorkshopHtmlWorks.sanitize(bad) }.isFailure)
+    }
+    @Test fun draftAndGiftAreSeparateAndVersionCheckedAcrossReload() {
+        val root = JSONObject()
+        val draft = SelfWorkshop.execute("owner",root,create()).first
+        val id = draft.getString("id")
+        assertEquals(1, WorkshopHtmlWorks.visible(root,false).size)
+        assertTrue(WorkshopHtmlWorks.visible(root,true).isEmpty())
+        val published = SelfWorkshop.execute("owner",root,op("work_publish",id)).first
+        val ref = requireNotNull(WorkshopHtmlWorks.giftRef(published.getString("chatCard")))
+        assertEquals("给你的一封信",WorkshopHtmlWorks.published(root,ref)?.getString("title"))
+        assertNull(WorkshopHtmlWorks.published(JSONObject(),ref))
+        assertFalse(SelfWorkshop.execute("owner",root,op("work_publish",id)).second)
+        val revise = op("work_revise",id).put("title","第二版").put("html","<p>修订后的文字</p>")
+        val newVersion = SelfWorkshop.execute("owner",root,revise).first
+        assertEquals(2,newVersion.getInt("version"))
+        assertEquals(1,WorkshopHtmlWorks.visible(root,true).single().getInt("version"))
+        assertTrue(runCatching { SelfWorkshop.execute("owner",root,op("work_publish",id)) }.isFailure)
+        val restored = JSONObject(root.toString())
+        val newGift = SelfWorkshop.execute("owner",restored,op("work_publish",id,2)).first
+        val newRef = requireNotNull(WorkshopHtmlWorks.giftRef(newGift.getString("chatCard")))
+        assertNull(WorkshopHtmlWorks.published(restored,ref))
+        assertEquals("第二版",WorkshopHtmlWorks.published(restored,newRef)?.getString("title"))
+        SelfWorkshop.execute("owner",restored,op("work_unpublish",id))
+        assertNull(WorkshopHtmlWorks.published(restored,newRef))
+        assertEquals(1,WorkshopHtmlWorks.visible(restored,false).size)
+        SelfWorkshop.execute("owner",restored,op("work_retire",id))
+        assertTrue(WorkshopHtmlWorks.visible(restored,false).isEmpty())
+    }
+    @Test fun realLifeRecordPersistsAndOtherRolesCannotReadOrPublish() {
+        val context = RuntimeEnvironment.getApplication()
+        CharacterLifeStore.initialize(context)
+        val a = "work-a-${UUID.randomUUID()}"
+        val b = "work-b-${UUID.randomUUID()}"
+        val published = CharacterLifeStore.executeWorkshop(a,create(publish = true))
+        val id = published.getString("id")
+        val ref = requireNotNull(WorkshopHtmlWorks.giftRef(published.getString("chatCard")))
+        assertNotNull(WorkshopHtmlWorks.published(CharacterLifeStore.state(a),ref))
+        assertTrue(runCatching { CharacterLifeStore.executeWorkshop(b,op("work_read",id)) }.isFailure)
+        assertTrue(runCatching { CharacterLifeStore.executeWorkshop(b,op("work_publish",id)) }.isFailure)
+        CharacterLifeStore.javaClass.getDeclaredField("prefs").apply { isAccessible = true }.set(CharacterLifeStore,null)
+        CharacterLifeStore.initialize(context)
+        assertNotNull(WorkshopHtmlWorks.published(CharacterLifeStore.state(a),ref))
+    }
+    @Test fun receiptContainsExactContentIdentityWithoutCopyingTheFullHtml() {
+        val a = create()
+        val fingerprint = ToolRouter.requestFingerprint("self_workshop",a)
+        assertFalse(fingerprint.contains("一封信<br"))
+        assertTrue(fingerprint.contains("workHtmlSha256"))
+        assertEquals(fingerprint,ToolRouter.requestFingerprint("self_workshop",JSONObject(fingerprint.substringAfter(':'))))
+        assertNotEquals(fingerprint,ToolRouter.requestFingerprint("self_workshop",create(html = "<p>别的作品</p>")))
+    }
+    @Test fun readFeedbackRequiresCurrentExactVersionAndProvidesOnlyRequestedPage() {
+        val root = JSONObject()
+        val html = "<p>" + "甲".repeat(2500) + "尾部</p>"
+        val draft = SelfWorkshop.execute("owner",root,create(html = html)).first
+        val id = draft.getString("id")
+        val read = SelfWorkshop.execute("owner",root,op("work_read",id)).first
+        assertEquals(1800,read.getString("html").length)
+        val receipt = JSONObject(read.toString()).apply { remove("html") }
+        assertTrue(WorkshopHtmlWorks.readFeedback(root,receipt).contains("甲".repeat(100)))
+        val next = SelfWorkshop.execute("owner",root,op("work_read",id).put("offset",read.getInt("nextOffset"))).first
+        assertTrue(next.getString("html").contains("尾部"))
+        SelfWorkshop.execute("owner",root,op("work_revise",id).put("title","新").put("html","<p>新内容</p>"))
+        assertFalse(WorkshopHtmlWorks.readFeedback(root,receipt).contains("甲"))
+    }
+}
