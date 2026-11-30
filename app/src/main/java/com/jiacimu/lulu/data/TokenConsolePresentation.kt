@@ -140,6 +140,40 @@ internal object TokenConsolePresentation {
         }
     }
 
+    /** Stable subgroups for the existing memory bucket; every original item is counted once. */
+    fun memorySubgroups(group: TokenSourceGroup): List<TokenSourceGroup> {
+        if (group.title != "近期证据与回忆") return emptyList()
+        val buckets = group.items.groupBy { part ->
+            val label = part.label
+            when {
+                starts(label, "近期原始时间线", "近期时间线") -> "近期原始时间线（含原始互动）"
+                starts(label, "召回的原始依据", "召回原始证据") -> "历史原始证据与片段"
+                starts(label, "召回记忆摘要") -> "召回记忆摘要"
+                has(label, "【真实感知到的互动与世界事件") -> "近期互动与世界事件"
+                has(label, "【自己的近期行动过程") -> "近期行动与真实执行回执"
+                has(label, "【自己真实经历过、还未分享的生活") -> "未分享的生活经历"
+                has(label, "【相关经历的检索线索") -> "相关经历检索线索"
+                has(label, "【自主联想素材") -> "自主联想素材"
+                else -> "其他／旧版未细分证据"
+            }
+        }
+        return buckets.map { (title, items) -> TokenSourceGroup(title, items) }
+            .sortedByDescending { it.estimatedTokens }
+    }
+
+    /** Allocate only an already-labelled estimate, preserving its exact sum. */
+    fun allocateSubgroups(total: Long?, groups: List<TokenSourceGroup>): List<Long>? {
+        if (total == null || total < 0 || groups.isEmpty()) return null
+        val chars = groups.sumOf { it.chars }
+        if (chars <= 0) return null
+        var assigned = 0L
+        return groups.mapIndexed { index, group ->
+            if (index == groups.lastIndex) total - assigned
+            else (total.toDouble() * group.chars / chars).toLong()
+                .coerceIn(0L, total - assigned).also { assigned += it }
+        }
+    }
+
     /**
      * Reconcile a provider's one real total with the CLIENT-SIDE text inventory.
      * This is an explicitly proportional ALLOCATION, not provider-reported
