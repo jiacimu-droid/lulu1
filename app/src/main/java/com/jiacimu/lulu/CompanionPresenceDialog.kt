@@ -793,7 +793,12 @@ private fun CharacterVitalsPanel(characterId: String, now: Instant, revision: Lo
                     }
                     Text(drive.basis, fontSize = 10.sp, color = Color(0xFF898189))
                 }
-                Text("读数来自本人生活节奏与真实记录，仅为参考，不等于已经决定做什么。",
+                if (currentDrives != null && currentDrives.isNotEmpty()) {
+                    val missing = CharacterMotiveDrive.missingLabels(currentDrives)
+                    if (missing.isNotBlank()) Text("$missing：暂无有效本人自评", fontSize = 11.sp,
+                        color = Color(0xFF898189))
+                }
+                Text("生活节奏为估算；本人自评为上次记录，不是实时测量或行动决定。",
                     fontSize = 10.sp, color = Color(0xFFA19AA1))
             }
             HorizontalDivider(color = Color(0xFFEAE6E5), thickness = 1.dp)
