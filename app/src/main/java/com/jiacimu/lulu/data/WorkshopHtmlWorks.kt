@@ -1,0 +1,166 @@
+package com.jiacimu.lulu.data
+
+import org.json.JSONArray
+import org.json.JSONObject
+import org.xmlpull.v1.XmlPullParser
+import org.xmlpull.v1.XmlPullParserFactory
+import java.io.StringReader
+import java.time.Instant
+import java.util.UUID
+
+/** Static, role-owned HTML artwork inside the existing life record. Never executes code. */
+internal object WorkshopHtmlWorks {
+    private const val KEY = "workshopHtmlWorks"
+    private const val MAX_HTML = 16000
+    private const val MAX_WORKS = 40
+    private val tags = setOf("article","section","header","footer","main","div","span","p","h1","h2","h3","h4",
+        "b","strong","i","em","small","blockquote","ul","ol","li","hr","br","figure","figcaption",
+        "table","thead","tbody","tr","th","td","details","summary","pre","code")
+    private val voids = setOf("hr","br")
+    private val props = setOf("color","background","background-color","border","border-color","border-width",
+        "border-style","border-radius","padding","padding-top","padding-bottom","padding-left","padding-right",
+        "margin","margin-top","margin-bottom","margin-left","margin-right","font-size","font-weight","font-style",
+        "font-family","line-height","letter-spacing","text-align","text-decoration","white-space","overflow-wrap",
+        "display","flex-direction","align-items","justify-content","gap","width","max-width","min-height","height",
+        "box-shadow","opacity","grid-template-columns","list-style-type")
+    private val cssChars = Regex("[a-zA-Z0-9 #.,%()+_/'\\-]+")
+    private val functions = Regex("([A-Za-z-]+)\\s*\\(")
+    private val safeFunctions = setOf("rgb","rgba","hsl","hsla","linear-gradient","radial-gradient","min","max","clamp","repeat")
+    private fun escape(s: String) = s.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;")
+        .replace("\"","&quot;").replace("'","&#39;")
+    private fun style(raw: String): String {
+        require(raw.length <= 1600) { "样式过长" }
+        return raw.split(';').filter { it.isNotBlank() }.joinToString(";") { rule ->
+            val key = rule.substringBefore(':').trim().lowercase()
+            val value = rule.substringAfter(':',"").trim()
+            require(key in props && cssChars.matches(value) &&
+                functions.findAll(value).all { it.groupValues[1].lowercase() in safeFunctions }) { "不支持的静态CSS：$key" }
+            "$key:$value"
+        }
+    }
+
+    /** Parse a strict XHTML fragment, rebuild only allowed tags and attributes. No raw HTML pass-through. */
+    internal fun sanitize(raw: String): String {
+        require(raw.isNotBlank() && raw.length <= MAX_HTML) { "作品正文须为1至16000字" }
+        require(!raw.contains("<!") && !raw.contains("<?")) { "不支持声明、注释、DOCTYPE或处理指令" }
+        val parser = XmlPullParserFactory.newInstance().apply { isNamespaceAware = true }.newPullParser()
+        parser.setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL, false)
+        parser.setInput(StringReader("<work>$raw</work>"))
+        val output = StringBuilder()
+        var nodes = 0
+        var visible = false
+        while (true) {
+            when (parser.next()) {
+                XmlPullParser.END_DOCUMENT -> break
+                XmlPullParser.START_TAG -> {
+                    if (parser.depth == 1) continue
+                    val name = parser.name
+                    require(++nodes <= 500 && parser.depth <= 25 && name in tags &&
+                        parser.namespace.orEmpty().isEmpty() &&
+                        parser.getNamespaceCount(parser.depth) == parser.getNamespaceCount(parser.depth - 1)) { "不支持的标签或结构：$name" }
+                    output.append('<').append(name)
+                    for (i in 0 until parser.attributeCount) {
+                        require(parser.getAttributeNamespace(i).orEmpty().isEmpty()) { "不支持命名空间" }
+                        val attr = parser.getAttributeName(i)
+                        val value = parser.getAttributeValue(i)
+                        require(attr in setOf("style","title","lang","dir")) { "不支持的属性：$attr" }
+                        val clean = if (attr == "style") style(value) else value.take(200)
+                        output.append(' ').append(attr).append("=\"").append(escape(clean)).append('"')
+                    }
+                    output.append('>')
+                }
+                XmlPullParser.END_TAG -> if (parser.depth > 1 && parser.name !in voids)
+                    output.append("</").append(parser.name).append('>')
+                XmlPullParser.TEXT -> {
+                    if (parser.text.isNotBlank()) visible = true
+                    output.append(escape(parser.text))
+                }
+                else -> error("不支持的HTML结构")
+            }
+            require(output.length <= MAX_HTML * 3) { "作品渲染内容过长" }
+        }
+        require(visible && nodes > 0) { "作品必须有可见文字及HTML标签" }
+        return output.toString()
+    }
+
+    const val guide = "HTML作品（静态离线贺卡、信件、诗集、设计稿）：self_workshop(op=work_create,title,html)；html为合法XHTML片段，例如 <article><h1>标题</h1><p style=\"color:#655080\">正文</p></article>，闭合所有标签，br/hr用自闭合，最多16000字；仅常用文字/布局标签、有限行内CSS，不支持脚本、链接、外部图片、表单或宿主访问。work_list 列本人作品，work_read(id)读原稿，work_revise(id,title,html)修订草稿，work_publish(id)把当前版本正式赠送至用户可见作品集，work_unpublish(id)撤下赠送，work_retire(id)归档；赠送成功后可另用原私聊告诉用户在更多→作品集查看，不把保存草稿称为已赠送。"
+
+    private fun rows(root: JSONObject): List<JSONObject> {
+        val items = root.optJSONArray(KEY) ?: return emptyList()
+        return (0 until items.length()).mapNotNull(items::optJSONObject)
+    }
+    fun visible(root: JSONObject, publishedOnly: Boolean): List<JSONObject> =
+        rows(root).filterNot { it.optBoolean("retired") }.mapNotNull { item ->
+            val version = if (publishedOnly) item.optJSONObject("published") else item.optJSONObject("draft")
+            version?.let { JSONObject(it.toString()).put("id", item.optString("id"))
+                .put("published", item.optJSONObject("published")?.optInt("version") ?: 0) }
+        }.sortedByDescending { it.optString("updatedAt") }
+
+    fun context(root: JSONObject): String = visible(root,false).take(5).joinToString("；") {
+        "id=${it.optString("id")} ${it.optString("title").take(40)} v${it.optInt("version")} 已赠版本=${it.optInt("published")}"
+    }.take(900)
+
+    fun execute(root: JSONObject, args: JSONObject): Pair<JSONObject, Boolean> {
+        val op = args.getString("op")
+        val items = rows(root).toMutableList()
+        val id = args.optString("id")
+        val item = items.firstOrNull { it.optString("id") == id && !it.optBoolean("retired") }
+        fun ok(summary: String) = JSONObject().put("success",true).put("status","succeeded").put("summary",summary)
+        fun meta(target: JSONObject): JSONObject {
+            val draft = target.getJSONObject("draft")
+            return ok("").put("id",target.optString("id")).put("title",draft.optString("title"))
+                .put("version",draft.optInt("version")).put("publishedVersion",target.optJSONObject("published")?.optInt("version") ?: 0)
+        }
+        if (op == "work_list") return ok("已读取本人作品目录").put("works", JSONArray(visible(root,false).map {
+            JSONObject(it.toString()).apply { remove("html") }
+        })) to false
+        if (op == "work_read") {
+            requireNotNull(item) { "未找到本人有效作品" }
+            return meta(item).put("summary","已读取本人原稿").put("html",item.getJSONObject("draft").getString("html")) to false
+        }
+        val now = Instant.now().toString()
+        val target = when (op) {
+            "work_create","work_revise" -> {
+                val title = args.getString("title").trim()
+                require(title.isNotBlank() && title.length <= 80) { "标题须为1至80字" }
+                val html = sanitize(args.getString("html"))
+                if (op == "work_create") {
+                    require(items.count { !it.optBoolean("retired") } < MAX_WORKS && items.size < 200) { "作品容量已满，请先由用户清理归档" }
+                    require(items.none { !it.optBoolean("retired") && it.optJSONObject("draft")?.let { d ->
+                        d.optString("title") == title && d.optString("html") == html } == true }) { "相同作品已存在，请沿原ID" }
+                    JSONObject().put("id",UUID.randomUUID().toString()).also { items.add(it) }
+                } else requireNotNull(item) { "未找到本人有效作品" }
+            }
+            "work_publish","work_unpublish","work_retire" -> requireNotNull(item) { "未找到本人有效作品" }
+            else -> error("未知作品操作")
+        }
+        when (op) {
+            "work_create","work_revise" -> {
+                val old = target.optJSONObject("draft")
+                val html = sanitize(args.getString("html"))
+                val title = args.getString("title").trim()
+                if (old?.optString("html") == html && old.optString("title") == title)
+                    return meta(target).put("summary","草稿未变化") to false
+                target.put("draft",JSONObject().put("title",title).put("html",html)
+                    .put("version",(old?.optInt("version") ?: 0)+1).put("updatedAt",now))
+            }
+            "work_publish" -> {
+                val draft = target.getJSONObject("draft")
+                if (target.optJSONObject("published")?.optInt("version") == draft.optInt("version"))
+                    return meta(target).put("summary","当前版本已在用户作品集，不重复赠送") to false
+                target.put("published",JSONObject(draft.toString()).put("updatedAt",now))
+            }
+            "work_unpublish" -> target.remove("published")
+            "work_retire" -> { target.put("retired",true); target.remove("published") }
+        }
+        root.put(KEY,JSONArray(items))
+        val summary = when(op) {
+            "work_create" -> "已保存HTML作品草稿"
+            "work_revise" -> "已修订HTML作品草稿"
+            "work_publish" -> "已赠送当前版本至用户可见作品集；用户是否打开尚未知"
+            "work_unpublish" -> "已撤下用户作品集中的版本"
+            else -> "已归档作品并撤下赠送版本"
+        }
+        return meta(target).put("summary",summary) to true
+    }
+}
