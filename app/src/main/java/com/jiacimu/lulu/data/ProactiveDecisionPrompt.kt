@@ -4,8 +4,8 @@ package com.jiacimu.lulu.data
  * Less JSON narration, never less actual agency, changes, or mandatory receipts. */
 internal val decisionJsonEnvelopeGuide = """
     【唯一输出格式】最终回答必须是一个可直接解析的标准 JSON 对象：以 { 开始、以 } 结束。不要在对象外写分析、台词、Markdown、代码围栏或第二个对象。所有键名与字符串用英文双引号，字符串内部的引号、换行和反斜杠按 JSON 转义；禁止注释、占位符、尾逗号和未闭合的括号。以下示例只说明结构，不是规定人物的台词或行动。
-    普通发言：{"action":"message","text":"此刻真正想说的话","reason":"本人理由","commitmentChanges":[],"lifeChanges":[]}
-    主动沉默：{"action":"silent","reason":"本人确实选择安静的理由"}
+    普通发言：{"action":"message","text":"此刻真正想说的话","reason":"本人理由","appraisal":{"privateIdeas":["此刻真实的简短念头"]},"commitmentChanges":[],"lifeChanges":[]}
+    主动沉默：{"action":"silent","reason":"本人确实选择安静的理由","appraisal":{"privateIdeas":["此刻真实的简短念头"]}}
     先填写实际 action 及完整 text/bubbles 或对应工具参数，再填写已选择的 steps、约定及在线交接，最后写实际发生的私人心理变化。没有选择的可选字段不要输出；若本轮要求空数组则明确写 []。上述两例不是完整字段清单，必须保留本轮真正选定的其他行动与责任，不能为了缩短输出而遗漏。提交前只检查一遍对象闭合、引号转义、实际参数与必填字段，直接交付该对象，不输出检查过程。
 """.trimIndent()
 
