@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`2b3272f7332ebad128423837680f709227c7f6a2`
+- 基准提交：`4fa11aea2cc22c94ce9765bef272bebe2a4007b8`
 - 分支：`main`
 - 已索引文件：1570
-- 已索引代码/文本行：341967
+- 已索引代码/文本行：341977
 - 已发现符号：5166
 
 | 文件 | 行数 | 符号数 |
@@ -1372,7 +1372,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/ScreenVisionCapabilityContextTest.kt` | 180 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/SearchActionIntegrityTest.kt` | 53 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/SearchReceiptFeedbackTest.kt` | 282 | 3 |
-| `app/src/test/java/com/jiacimu/lulu/data/SelfWorkshopTest.kt` | 152 | 4 |
+| `app/src/test/java/com/jiacimu/lulu/data/SelfWorkshopTest.kt` | 162 | 4 |
 | `app/src/test/java/com/jiacimu/lulu/data/SemanticMemoryLongTurnRegressionTest.kt` | 231 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/SemanticMemoryTurnPipelineTest.kt` | 206 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/SemanticWorldActionTurnRegressionTest.kt` | 166 | 2 |
