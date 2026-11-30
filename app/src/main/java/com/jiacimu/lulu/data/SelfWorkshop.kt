@@ -564,14 +564,18 @@ internal object SelfWorkshop {
                 // If the ledger write succeeds but the life-record write fails,
                 // the valid insight remains available; retry can reference it.
                 if (linked.isBlank()) {
+                    val previousLearningId = revises?.optString("learningEvidenceId").orEmpty()
+                    val previousTopic = previousLearningId.takeIf { it.isNotBlank() && it != source.id }
+                        ?.let { CharacterLearningLedger.circuitRevisionTopic(role,it) }
                     val proposal = JSONObject().put("actionEvidenceId",source.id)
-                        .put("topic",args.optString("topic").trim().take(90)
+                        .put("topic",previousTopic ?: args.optString("topic").trim().take(90)
                             .ifBlank { receipt.tool + " " + receipt.operation.take(60) })
                         .put("understanding",advice).put("methodImpression",advice)
                         .put("applicableWhen",args.optString("applicableWhen").trim().take(180)
                             .ifBlank { "再次遇到同一实际操作的相应结果时，结合当时情境复核" })
                         .put("avoidWhen",args.optString("avoidWhen").trim().take(180))
                         .put("uncertainty","本人对真实回执的暂定认识，尚需实际应用及反馈检验")
+                    if (previousTopic != null) proposal.put("revisesEvidenceId",previousLearningId)
                     require(CharacterLearningLedger.recordExperience(role,proposal) &&
                         CharacterLearningLedger.circuitInsight(role,canonicalId) != null) {
                         "经验未通过原成长台账来源校验，未创建触发规则"
