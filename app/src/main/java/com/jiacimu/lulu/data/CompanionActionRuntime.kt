@@ -310,6 +310,7 @@ internal object CompanionActionRuntime {
             appendLine("- digital_world_action，args={\"worldAction\":\"go_home|visit_public_place|build_home_item|move_home_item|remove_home_item|use_home_item|use_location|observe_scene|interact_resident\",\"locationCode\":\"公共地点准确代码\",\"itemId\":\"真实家具或居民ID\",\"activityId\":\"真实活动ID\",\"itemType\":\"家具类型\",\"name\":\"自己起的家具名\",\"appearance\":\"明确外观\",\"position\":\"自己选择的固定摆放位置\"}：在真实地点移动、与实际在场居民交流，或回到自己的家后布置家具；改家具前必须在自己家，有空间和真实物品。")
             appendLine("- publish_moment，args={\"text\":\"自己确实想分享的内容\"}：发仅好友可见的朋友圈；不是全部居民可见，只有确认好友可以点赞或评论。别人可以选择不互动。")
             appendLine("- set_phone_moments_cover，args={\"preset\":\"night|sky|forest|rose|ocean|sunset\"}，或 args={\"postId\":\"本人发布且有真实配图的朋友圈postId\"}：依自己当下的审美和心情主动更换自己聊天软件的朋友圈封面。只会用已有预设或真实已上传图片，不会凭空生成照片；不需每次醒来都换。")
+            appendLine("- set_social_notifications，args={\"scope\":\"group|moments\",\"groupId\":\"自己加入的群ID（仅group需要）\",\"enabled\":true}：设置本人群聊或朋友圈通知。false为免打扰；主人发消息始终提醒。只修改本人设置。")
             appendLine(MomentFriendAccess.audienceContext(characterId))
             appendLine("- send_private_message，args={\"text\":\"直接对正在聊天的用户说的话\"}：仅在本人的真实私聊中交流。")
             appendLine("- send_group_message，args={\"groupId\":\"自己实际加入的群\",\"text\":\"实际要说的话\"}：数字人物的真实群聊。")
@@ -388,6 +389,7 @@ internal object CompanionActionRuntime {
         else appendLine("- play_solo_game，args={\"gameId\":\"memory_match\"}：也可选yacht_dice。选择游戏由本人决定，真实结算后再记经历。")
         appendLine("- publish_moment，args={\"text\":\"动态正文\"}：朋友圈是仅好友可见的生活分享（QQ空间式）；好友可看全部点赞、评论，不限共同好友。角色有好笑、惊讶、烦人、得意、失败、沉迷、值得吐槽或想让熟人看见的小事时，可以像真人一样随手发；朋友圈不是稀有动作，也不是定期打卡。")
         appendLine("- set_phone_moments_cover，args={\"preset\":\"night|sky|forest|rose|ocean|sunset\"}，或 args={\"postId\":\"本人发布且有真实配图的朋友圈postId\"}：依自己当下的审美和心情主动更换自己聊天软件的朋友圈封面。只会用已有预设或真实已上传图片，不会凭空生成照片；不需每次醒来都换。")
+            appendLine("- set_social_notifications，args={\"scope\":\"group|moments\",\"groupId\":\"自己加入的群ID（仅group需要）\",\"enabled\":true}：设置本人群聊或朋友圈通知。false为免打扰；主人发消息始终提醒。只修改本人设置。")
             appendLine(MomentFriendAccess.audienceContext(characterId))
         appendLine("【聊天与生活动作可以并行】如果此刻真的想把实际经历分享给自己的好友，可在回复的同一个JSON里加 steps=[{tool:publish_moment,args:{text:本人想发的正文}}]，不必等聊天结束或没有未读消息；也可同时继续研究、阅读等已列出的能力。是否公开由本人依关系、内容和隐私判断，不把用户私事擅自发圈，不强制发帖。已有明确分享欲时，可以直接选择发布并带上真实experienceId；不要只在心里重复想发布而不给出实际工具动作。每个steps项可独立附已有motiveId、concernId、experienceId、curiosity，只有这一步的真实回执才推进对应记录；与它无关的聊天送达不能代替。")
         appendLine("- start_call，args={\"text\":\"电话接通后的第一句原话\",\"mediaMode\":\"video\"}：由你根据当下真实请求和自己的选择明确区分语音电话 voice 与 Live2D 视频电话 video；不要把视频请求变成语音。video 会打开已选角色的 Live2D 模型，无法加载时由视频页面说明实际状况，不假装画面已经显示。省略 mediaMode 仅为旧版语音兼容。仅在角色已允许主动来电时发起真正的来电；text 在真实接通后作为本人第一句语音朗读并写入通话记录，接听前不朗读，拒接不算说过。请遵守同一来电开场契约：${com.jiacimu.lulu.CallOpeningTurn.incomingLineContract}")
@@ -583,7 +585,7 @@ internal object CompanionActionRuntime {
         }
         if (characterId.startsWith("resident:")) {
             require(normalizedAction in setOf(
-                "digital_world_action", "publish_moment", "set_phone_moments_cover", "like_moment", "comment_moment",
+                "digital_world_action", "publish_moment", "set_social_notifications", "set_phone_moments_cover", "like_moment", "comment_moment",
                 "send_friend_request", "respond_friend_request", "send_private_message",
                 "send_group_message", "create_group_chat", "send_character_message", "play_solo_game",
                 "invite_duel_game", "respond_duel_invite", "go_offline",
@@ -694,6 +696,16 @@ internal object CompanionActionRuntime {
                                 }.joinToString("\n"))
                     }
                 }
+            }
+            "set_social_notifications" -> {
+                val scope = args.optString("scope").trim()
+                val groupId = args.optString("groupId").trim()
+                require(args.opt("enabled") is Boolean) { "enabled 必须为 true 或 false" }
+                val enabled = args.getBoolean("enabled")
+                check(CharacterPhoneInbox.setNotifications(context, characterId, scope, groupId, enabled)) {
+                    "本人通知设置未保存"
+                }
+                CompanionActionResult(true, "已保存本人${if (scope == "group") "群聊" else "朋友圈"}通知：${if (enabled) "开启" else "免打扰"}")
             }
             "set_phone_moments_cover" -> {
                 val ownPost = args.optString("postId").trim()
