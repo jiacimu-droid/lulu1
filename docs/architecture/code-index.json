@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T10:17:02.763381+00:00",
-  "commit": "cd6508c76b2b35faacec349ca4b6c915e88c835d",
+  "generatedAt": "2026-11-30T10:17:40.099176+00:00",
+  "commit": "16a1d431715bfed1e0a82053fa9969f3a2b1c198",
   "branch": "main",
-  "sourceFingerprint": "9c021d3d14c2c4152fddfe046f1dc997eae24f590ded0b968a4ce639cb3eaf02",
+  "sourceFingerprint": "f33e81456310b7d8b4001419f241ac237dd7a4c533a389a8a19a0a9ac826bc74",
   "summary": {
     "files": 1566,
-    "lines": 340664,
+    "lines": 340675,
     "symbols": 5143
   },
   "symbolIndex": {
@@ -8789,7 +8789,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt",
-        "line": 15
+        "line": 16
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeProfileStore.kt",
@@ -11849,35 +11849,35 @@
     "lastOwn": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt",
-        "line": 24
+        "line": 25
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt",
-        "line": 121
+        "line": 131
       }
     ],
     "gapHours": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt",
-        "line": 47
+        "line": 48
       }
     ],
     "ageLabel": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt",
-        "line": 49
+        "line": 50
       }
     ],
     "addIfOld": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt",
-        "line": 63
+        "line": 64
       }
     ],
     "readings": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt",
-        "line": 99
+        "line": 100
       }
     ],
     "CharacterLifeForm": [
@@ -38346,36 +38346,36 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt",
-      "lines": 180,
-      "sha256": "5718ecfc01a086fd784a9254f7576b3010e3261e7fc500d910f844d9ed902241",
+      "lines": 191,
+      "sha256": "b4454f06bab2308d5cde6f2c7e48fb7f8044cb728d58a1576f9fb9616e354970",
       "symbols": [
         {
           "name": "promptSection",
-          "line": 15
+          "line": 16
         },
         {
           "name": "lastOwn",
-          "line": 24
+          "line": 25
         },
         {
           "name": "gapHours",
-          "line": 47
+          "line": 48
         },
         {
           "name": "ageLabel",
-          "line": 49
+          "line": 50
         },
         {
           "name": "addIfOld",
-          "line": 63
+          "line": 64
         },
         {
           "name": "readings",
-          "line": 99
+          "line": 100
         },
         {
           "name": "lastOwn",
-          "line": 121
+          "line": 131
         }
       ]
     },
