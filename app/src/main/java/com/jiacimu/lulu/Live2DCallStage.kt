@@ -762,7 +762,7 @@ private fun Live2DNativeFrameOverlay(
                 if (costMs > 115) {
                     slowFrames++
                     fastFrames = 0
-                } else if (costMs < 48) {
+                } else if (costMs < 28) {
                     fastFrames++
                     slowFrames = 0
                 } else {
@@ -775,7 +775,7 @@ private fun Live2DNativeFrameOverlay(
                     slowFrames = 0
                 } else if (fastFrames >= 18) {
                     maxEdge = (maxEdge + 100).coerceAtMost(
-                        if (lastQuality == "smooth") 1150 else 1450)
+                        if (lastQuality == "smooth") 1450 else 1600)
                     fastFrames = 0
                 }
             }
