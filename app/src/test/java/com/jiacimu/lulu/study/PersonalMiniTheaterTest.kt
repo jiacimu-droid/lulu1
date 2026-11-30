@@ -581,4 +581,33 @@ class PersonalMiniTheaterTest {
         }
     }
 
+
+    @Test fun requestedLengthOverridesDefaultForCustomAndContinuation() {
+        val idea = PersonalMiniTheater.customIdea("雨夜相遇，写五千字")
+        val item = MiniTheaterItem("length", idea.title, idea.premise, characterId = "role")
+        assertEquals(5000, PersonalMiniTheater.requestedLength(item))
+        assertEquals(16500, PersonalMiniTheater.outputBudget(item))
+        assertTrue(PersonalMiniTheater.request(item).instructions.contains("没有明确要求时才默认"))
+        val continued = item.copy(text = "他撑开了伞。", continuing = true,
+            continuationDirection = "这回写3000—4000字")
+        assertEquals(4000, PersonalMiniTheater.requestedLength(continued))
+        assertEquals(13500, PersonalMiniTheater.outputBudget(continued))
+        assertTrue(PersonalMiniTheater.continuationRequest(continued).instructions.contains("只计本轮新增正文"))
+        assertEquals(4500, PersonalMiniTheater.outputBudget(continued.copy(continuationDirection = "接着写")))
+        assertEquals(2000, PersonalMiniTheater.requestedLength(item.copy(sceneContext = "改为两千字")))
+    }
+
+    @Test fun quickDeleteRejectsOtherRoleAndLateGenerationResult() {
+        val library = MiniTheaterLibrary(context, emptyList())
+        val id = library.addPersonal(PersonalMiniTheater.Cast("delete-role", "角色", "温和"),
+            PersonalMiniTheater.ideas.first())
+        val other = library.addPersonal(PersonalMiniTheater.Cast("other-role", "另一位", "温和"),
+            PersonalMiniTheater.ideas.first())
+        val token = library.begin(id, "", rewrite = false)
+        assertFalse(library.deletePersonal(id, "other-role"))
+        assertTrue(library.deletePersonal(id, "delete-role"))
+        assertFalse(library.finish(id, token, "complete", text = "迟到的正文"))
+        assertEquals(listOf(other), library.items.value.map { it.id })
+        assertEquals(listOf(other), MiniTheaterLibrary(context, emptyList()).items.value.map { it.id })
+    }
 }
