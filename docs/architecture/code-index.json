@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T10:29:27.849963+00:00",
-  "commit": "a31215863d4b46a642d2322163c96b5605bdc0d6",
+  "generatedAt": "2026-11-30T10:31:45.247481+00:00",
+  "commit": "7343802711c9aeaf7a465f5d5db9a1fcf305582e",
   "branch": "main",
-  "sourceFingerprint": "3a27e8ca6f597048f435e4f8804a50d5681d6a29cf74b784e66ccf8b628ecd00",
+  "sourceFingerprint": "c1a842824066c4fbe95e012621601df0204f9738b1176598498131bfc680c54a",
   "summary": {
     "files": 1566,
-    "lines": 340748,
-    "symbols": 5144
+    "lines": 340814,
+    "symbols": 5147
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -2537,7 +2537,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DriveState.kt",
-        "line": 131
+        "line": 140
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEvidenceSelection.kt",
@@ -7817,7 +7817,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DriveState.kt",
-        "line": 87
+        "line": 93
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/InMemoryRepositories.kt",
@@ -11814,6 +11814,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalCafeMenu.kt",
         "line": 34
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
+        "line": 216
       }
     ],
     "DigitalFurnitureKind": [
@@ -11853,7 +11857,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt",
-        "line": 131
+        "line": 130
       }
     ],
     "gapHours": [
@@ -11877,7 +11881,7 @@
     "readings": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt",
-        "line": 100
+        "line": 99
       }
     ],
     "CharacterLifeForm": [
@@ -12609,7 +12613,7 @@
     "strongest": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DriveState.kt",
-        "line": 126
+        "line": 135
       }
     ],
     "toJson": [
@@ -26002,31 +26006,43 @@
         "line": 28
       }
     ],
-    "curiosityIsSatisfiedByToolsAndByLearningAboutTheUser": [
+    "independentExplorationAndUserInformationDoNotSatisfyEachOther": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
         "line": 39
       }
     ],
+    "directAndPeerContactHaveSeparateEvidence": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
+        "line": 50
+      }
+    ],
     "nightRestDominatesOtherDrives": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
-        "line": 64
+        "line": 58
       }
     ],
     "daytimeRestOnlyReflectsRecentLoad": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
-        "line": 79
+        "line": 73
       }
     ],
     "careGrowsWithOpenItemsAndCaps": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
-        "line": 93
+        "line": 87
       }
     ],
-    "autonomyGrowsWithUnspokenThoughts": [
+    "autonomyGrowsWithActivePersonalGoals": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
+        "line": 94
+      }
+    ],
+    "growthTracksActualQuestionsAndLearningGoals": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
         "line": 100
@@ -26035,7 +26051,7 @@
     "strongThresholdIsConservative": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
-        "line": 105
+        "line": 107
       }
     ],
     "EmbodiedBodyPhysicsTest": [
@@ -38350,8 +38366,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt",
-      "lines": 191,
-      "sha256": "b4454f06bab2308d5cde6f2c7e48fb7f8044cb728d58a1576f9fb9616e354970",
+      "lines": 199,
+      "sha256": "780cd0f136cec5fb38bbbe3be5180ed2d524030471f3438c56b19b0bde752ef1",
       "symbols": [
         {
           "name": "promptSection",
@@ -38375,11 +38391,11 @@
         },
         {
           "name": "readings",
-          "line": 100
+          "line": 99
         },
         {
           "name": "lastOwn",
-          "line": 131
+          "line": 130
         }
       ]
     },
@@ -39101,20 +39117,20 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DriveState.kt",
-      "lines": 147,
-      "sha256": "f2dc0b34df012223008c1a8ab4c98881fb536bc4ed74db18ee70b958049f9f29",
+      "lines": 156,
+      "sha256": "c7aab7f7112aa7732727bf6261dc79d130e2570a64b80db4b41033a0f25a2ceb",
       "symbols": [
         {
           "name": "snapshot",
-          "line": 87
+          "line": 93
         },
         {
           "name": "strongest",
-          "line": 126
+          "line": 135
         },
         {
           "name": "render",
-          "line": 131
+          "line": 140
         }
       ]
     },
@@ -53483,8 +53499,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-      "lines": 207,
-      "sha256": "fe27d71caf8e38c908b92957a343b0b3062f6fb818e1d5c421bd65571f5e6b28",
+      "lines": 254,
+      "sha256": "14ccb9a1bdeb136f055d36c69b589c2b664cc63c48cddba972048d670a712451",
       "symbols": [
         {
           "name": "GeminiToolDecisionTest",
@@ -53493,6 +53509,10 @@
         {
           "name": "event",
           "line": 186
+        },
+        {
+          "name": "names",
+          "line": 216
         }
       ]
     },
@@ -55677,8 +55697,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
-      "lines": 114,
-      "sha256": "477f5ae1d3db3f6470ccca2036db7f237351c206485a0f8f559274dd0e77afe4",
+      "lines": 116,
+      "sha256": "28c55398ca0d40beb9a7f5f41c83ac7ecd4c058a796bc46645431c521dd12460",
       "symbols": [
         {
           "name": "DriveStateTest",
@@ -55693,28 +55713,36 @@
           "line": 28
         },
         {
-          "name": "curiosityIsSatisfiedByToolsAndByLearningAboutTheUser",
+          "name": "independentExplorationAndUserInformationDoNotSatisfyEachOther",
           "line": 39
         },
         {
+          "name": "directAndPeerContactHaveSeparateEvidence",
+          "line": 50
+        },
+        {
           "name": "nightRestDominatesOtherDrives",
-          "line": 64
+          "line": 58
         },
         {
           "name": "daytimeRestOnlyReflectsRecentLoad",
-          "line": 79
+          "line": 73
         },
         {
           "name": "careGrowsWithOpenItemsAndCaps",
-          "line": 93
+          "line": 87
         },
         {
-          "name": "autonomyGrowsWithUnspokenThoughts",
+          "name": "autonomyGrowsWithActivePersonalGoals",
+          "line": 94
+        },
+        {
+          "name": "growthTracksActualQuestionsAndLearningGoals",
           "line": 100
         },
         {
           "name": "strongThresholdIsConservative",
-          "line": 105
+          "line": 107
         }
       ]
     },
