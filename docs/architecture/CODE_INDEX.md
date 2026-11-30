@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`4634d30e79ba59acd04c3e8ec3fcb3fd599555cb`
+- 基准提交：`3651249c0fd683fb5a0f47df771bcd6b10f5bd88`
 - 分支：`main`
 - 已索引文件：1566
-- 已索引代码/文本行：340628
+- 已索引代码/文本行：340664
 - 已发现符号：5143
 
 | 文件 | 行数 | 符号数 |
@@ -68,7 +68,7 @@
 | `app/src/main/java/com/jiacimu/lulu/ChatUnreadVisibilityEffect.kt` | 84 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ChatV2InterpolationCompat.kt` | 5 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/CloudConnectionSettings.kt` | 52 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/CompanionPresenceDialog.kt` | 792 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/CompanionPresenceDialog.kt` | 828 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ComposeFoundationCompat.kt` | 9 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ComposeSaveableCompat.kt` | 13 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/DesktopGridLayout.kt` | 192 | 4 |
