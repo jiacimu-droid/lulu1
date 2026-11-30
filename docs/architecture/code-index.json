@@ -2541,7 +2541,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DriveState.kt",
-        "line": 151
+        "line": 147
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEvidenceSelection.kt",
@@ -7855,7 +7855,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DriveState.kt",
-        "line": 104
+        "line": 99
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/InMemoryRepositories.kt",
@@ -9979,7 +9979,7 @@
     "recordAction": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStore.kt",
-        "line": 363
+        "line": 366
       }
     ],
     "localDay": [
@@ -11889,7 +11889,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-        "line": 231
+        "line": 232
       }
     ],
     "DigitalFurnitureKind": [
@@ -12679,7 +12679,7 @@
     "strongest": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DriveState.kt",
-        "line": 146
+        "line": 142
       }
     ],
     "toJson": [
@@ -15451,19 +15451,19 @@
     "ownerTurnSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3277
+        "line": 3284
       }
     ],
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3473
+        "line": 3480
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4277
+        "line": 4284
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -23941,7 +23941,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-        "line": 187
+        "line": 188
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/AutonomousActionTraceTest.kt",
@@ -26212,46 +26212,40 @@
         "line": 50
       }
     ],
-    "nightRestDominatesOtherDrives": [
+    "restUsesActualBodyInsteadOfClockOrConversationCount": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
         "line": 58
       }
     ],
-    "daytimeRestOnlyReflectsRecentLoad": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
-        "line": 73
-      }
-    ],
     "careGrowsWithOpenItemsAndCaps": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
-        "line": 87
+        "line": 67
       }
     ],
     "autonomyGrowsWithActivePersonalGoals": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
-        "line": 94
+        "line": 74
       }
     ],
     "growthTracksActualQuestionsAndLearningGoals": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
-        "line": 100
+        "line": 80
       }
     ],
     "missingRecentEvidenceDoesNotInventLastContactOrExploration": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
-        "line": 107
+        "line": 87
       }
     ],
     "strongThresholdIsConservative": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
-        "line": 118
+        "line": 98
       }
     ],
     "EmbodiedBodyPhysicsTest": [
@@ -29686,8 +29680,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CompanionPresenceDialog.kt",
-      "lines": 833,
-      "sha256": "fbf0441d889784d3e8188e85462e74b207d7efe43ff97a0527be69f8865418ee",
+      "lines": 835,
+      "sha256": "1988f80406772214f53ae37362d0335c2010d7e37179a0a382b4cbdcd0f5c5e0",
       "symbols": []
     },
     {
@@ -35002,7 +34996,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
       "lines": 479,
-      "sha256": "063f2fc1f41572b94c9c0cbb5a9f54b2e015632c47430f648aa6a3c318f02d14",
+      "sha256": "66b7111e722ae0ed6736961b190af72bc159ad6580233c8acc930e272a522f08",
       "symbols": [
         {
           "name": "enabled",
@@ -35892,7 +35886,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
       "lines": 217,
-      "sha256": "1c027e86f476fc0ad7b23c5b81e6169c008005993658d1712f7879a824ad7dcb",
+      "sha256": "3aaf28c5de2b56e0316393c1b796030b1fcd063241ce0fde79631ab2d8635a57",
       "symbols": [
         {
           "name": "hasAuthoredMomentaryIdea",
@@ -36595,8 +36589,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStore.kt",
-      "lines": 395,
-      "sha256": "0e91e4da99732ee81b01758ed416d9c0d500699ae31873d987631949496cac0e",
+      "lines": 398,
+      "sha256": "d70b1836ddd4f1a65d39fb710cdd139c4b06f90aee10085b98bb0fa4ac52f9a5",
       "symbols": [
         {
           "name": "initialize",
@@ -36648,7 +36642,7 @@
         },
         {
           "name": "recordAction",
-          "line": 363
+          "line": 366
         }
       ]
     },
@@ -37601,7 +37595,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterUnfinishedActionContext.kt",
       "lines": 169,
-      "sha256": "4ce6069f72cd25c5c2e9ba5f5406255bd29dd84887ef2017f5cfc0f463b2b398",
+      "sha256": "531b595c6ab5772ad90af59b2d676ff244270830f52b23b6a1c600fa9ab69825",
       "symbols": [
         {
           "name": "Cue",
@@ -38235,7 +38229,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
       "lines": 2290,
-      "sha256": "051a54228fb9921858796fab3d45949a4c63e2763449514ba983a5f60a729325",
+      "sha256": "cb5a59620a0efad051ec6c2f2ae71d9711353d51e8a71d20d8be3cbc0b2533cf",
       "symbols": [
         {
           "name": "asJson",
@@ -38578,8 +38572,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ConversationRuntime.kt",
-      "lines": 356,
-      "sha256": "0cae98e61db483b40c2e306fd96691346db7398546aa14640e19d94a60616091",
+      "lines": 360,
+      "sha256": "39c69406b4c8118677ef7ca42e70d408ff62a7df3b3a3f8ea007a6902ce635cf",
       "symbols": [
         {
           "name": "fromWire",
@@ -38796,8 +38790,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt",
-      "lines": 215,
-      "sha256": "5f7f9f4ef522c83e2330763d2325291c90259a3fc7460edc35dba7b349cdd881",
+      "lines": 217,
+      "sha256": "08919c21d383d27947fcc955f289573dcf5b802d116a346baaf0a91f442330ab",
       "symbols": [
         {
           "name": "promptSection",
@@ -39547,27 +39541,27 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DriveState.kt",
-      "lines": 167,
-      "sha256": "7c3e1391758dce9a621cba5826e6adf7bb7a6774fd83aacf79b53500d0623d2f",
+      "lines": 154,
+      "sha256": "8fbe31892ce966081c73625409d8d2376aaef00dc4c446bec327d8133c273c49",
       "symbols": [
         {
           "name": "snapshot",
-          "line": 104
+          "line": 99
         },
         {
           "name": "strongest",
-          "line": 146
+          "line": 142
         },
         {
           "name": "render",
-          "line": 151
+          "line": 147
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
       "lines": 391,
-      "sha256": "6a88bb7a4c0f922a80c6babe6e2ebb9475ff2f6f0ef2ac1b46e3d5278a196cd7",
+      "sha256": "9b831284ebc1fe701f91feb8952e1cf116b027913fa7cb27a734dfd35c6552c2",
       "symbols": [
         {
           "name": "toJson",
@@ -42187,8 +42181,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactiveDecisionPrompt.kt",
-      "lines": 193,
-      "sha256": "b85b8d9c30012256ecb0a55c4a15f067358d67d9955df49c312a7ce205f17459",
+      "lines": 194,
+      "sha256": "0461b7b6dcf2d87d1910dde01b135fded603fb2834b77c56abdf6e36b828872c",
       "symbols": []
     },
     {
@@ -42348,8 +42342,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 4344,
-      "sha256": "bb40604038616ea927e0ab71fd0b8088b7553a6c95b9faa66cb707a8f576351e",
+      "lines": 4351,
+      "sha256": "b187340c233b17b041e50b6b976943d2834f668d376c98165aca54bf7c95d80a",
       "symbols": [
         {
           "name": "ProactivePerceptionRuntime",
@@ -42393,15 +42387,15 @@
         },
         {
           "name": "ownerTurnSuperseded",
-          "line": 3277
+          "line": 3284
         },
         {
           "name": "awaitsReadReply",
-          "line": 3473
+          "line": 3480
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 4277
+          "line": 4284
         }
       ]
     },
@@ -54064,8 +54058,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-      "lines": 304,
-      "sha256": "c7e0aab8d1886b0e214208bb7758600f07b2dd1fdb374cdc7316496f1c592fed",
+      "lines": 305,
+      "sha256": "ee69553bcce6b4784a8b4c18d33cb9dfd8e7cfeb79deaf4df5bcbc01f2de3128",
       "symbols": [
         {
           "name": "GeminiToolDecisionTest",
@@ -54073,11 +54067,11 @@
         },
         {
           "name": "event",
-          "line": 187
+          "line": 188
         },
         {
           "name": "names",
-          "line": 231
+          "line": 232
         }
       ]
     },
@@ -54881,8 +54875,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterDecisionProtocolTest.kt",
-      "lines": 382,
-      "sha256": "91b4fd169ceef8ba9695fea81a23273503d7a933cbedce0a3bea8e2f7ba10449",
+      "lines": 394,
+      "sha256": "90291e7d3cb2d775e004d302a10b8ef2175b001d7cb2a80de10b678de6c196eb",
       "symbols": [
         {
           "name": "CharacterDecisionProtocolTest",
@@ -56274,8 +56268,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
-      "lines": 127,
-      "sha256": "0098e40bbfb795ec17047c8cf86af295fa800d8a1c90574447ee323819bd6018",
+      "lines": 108,
+      "sha256": "40bdc38aeaf6d795d4e787d54d8ba42ab63215f029af643ae1f1d05a34f62cc8",
       "symbols": [
         {
           "name": "DriveStateTest",
@@ -56298,39 +56292,35 @@
           "line": 50
         },
         {
-          "name": "nightRestDominatesOtherDrives",
+          "name": "restUsesActualBodyInsteadOfClockOrConversationCount",
           "line": 58
         },
         {
-          "name": "daytimeRestOnlyReflectsRecentLoad",
-          "line": 73
-        },
-        {
           "name": "careGrowsWithOpenItemsAndCaps",
-          "line": 87
+          "line": 67
         },
         {
           "name": "autonomyGrowsWithActivePersonalGoals",
-          "line": 94
+          "line": 74
         },
         {
           "name": "growthTracksActualQuestionsAndLearningGoals",
-          "line": 100
+          "line": 80
         },
         {
           "name": "missingRecentEvidenceDoesNotInventLastContactOrExploration",
-          "line": 107
+          "line": 87
         },
         {
           "name": "strongThresholdIsConservative",
-          "line": 118
+          "line": 98
         }
       ]
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/EmbodiedBodyPhysicsTest.kt",
-      "lines": 366,
-      "sha256": "a12395e6024184a4195fe2d93cce8b58bf467e23685a1138967b62fa74a46717",
+      "lines": 374,
+      "sha256": "312b68d87fdb12105364ee30297f672251f6d144e832e1b54ee170fee0ade0ac",
       "symbols": [
         {
           "name": "EmbodiedBodyPhysicsTest",

@@ -129,10 +129,10 @@ class GeminiToolDecisionTest {
                 "attention_1" to 0.8, "attention_2" to 0.1)
         val route = ToolDecision.routeFromScores(scores, setOf("read_book", "get_battery"), cues)
         assertEquals(setOf("read_book"), route.tools)
-        assertEquals(setOf("私人念头:high", "持续目标:due"), route.attention)
+        assertEquals(setOf("挂心:low", "私人念头:high", "持续目标:due"), route.attention)
         assertEquals(setOf("history"), route.materials)
         val focused = com.jiacimu.lulu.data.CharacterUnfinishedActionContext.focused(cues, route.attention)
-        assertEquals(setOf("high", "due"), focused.map { it.id }.toSet())
+        assertEquals(setOf("low", "high", "due"), focused.map { it.id }.toSet())
         assertEquals(cues, com.jiacimu.lulu.data.CharacterUnfinishedActionContext.focused(cues, null))
         assertFalse(com.jiacimu.lulu.data.CharacterUnfinishedActionContext.render(focused, routed = true).contains("本轮可独立回看的旧主题"))
     }
@@ -169,7 +169,8 @@ class GeminiToolDecisionTest {
             offeredTools = setOf("self_workshop")).motiveContext()
         assertTrue(context.contains("分享与表达"))
         assertFalse(context.contains("92/100"))
-        assertTrue(context.contains("不是本人心声、决定或行动概率"))
+        assertTrue(context.contains("不是本人已产生的欲望"))
+        assertTrue(context.contains("没有优先排名"))
         assertTrue(context.contains("仅索引，不是调用参数"))
     }
 

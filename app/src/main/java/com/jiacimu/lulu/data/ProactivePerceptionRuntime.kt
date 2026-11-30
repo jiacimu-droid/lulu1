@@ -1964,6 +1964,9 @@ object ProactivePerceptionRuntime {
                         appendLine("当轮本人想法与挂心：" + (parsed.appraisal?.toString()?.take(1800).orEmpty()))
                         appendLine("当轮心声：" + parsed.innerThought.take(600))
                         appendLine("当前新消息：" + onlineUnread.text.take(900))
+                        appendLine("既有真实未解挂心：" + CharacterOpenConcernRuntime.active(
+                            CharacterInnerLifeStore.snapshot(characterId).optJSONArray("openConcerns"), Instant.now(),
+                        ).take(6).joinToString("；") { c -> "threadId=${c.optString("id")}；在意=${c.optString("focus").take(120)}；下一步=${c.optString("possibleNextStep").take(120)}" })
                         appendLine("原始情境：" + trigger.take(160))
                         appendLine("此前真实经历：" + recentLifeContext.takeLast(900))
                     },

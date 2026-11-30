@@ -189,6 +189,7 @@ internal object DigitalLifeDriveContext {
             CharacterCuriosityRuntime.activeThreads(characterId))
             .distinctBy(CharacterCuriosityRuntime::identity).size
         val unclosedTaskCount = runCatching { CommitmentTaskStore.active(characterId).size }.getOrDefault(0)
+        val body = EmbodiedBodyRuntime.sensorySnapshot(characterId, now)
         return DriveInput(
             socialGapHours = gapHours(direct, birth, now),
             peerSocialGapHours = peer?.let { gapHours(it, birth, now) },
@@ -206,8 +207,8 @@ internal object DigitalLifeDriveContext {
             userInfoKnown = lastUserInfo != null,
             gameKnown = lastGame != null,
             recentInteractions = recentInteractions,
-            energy = EmbodiedBodyRuntime.sensorySnapshot(characterId, now)?.energy,
-            sleepPressure = EmbodiedBodyRuntime.sensorySnapshot(characterId, now)?.sleepPressure,
+            energy = body?.energy,
+            sleepPressure = body?.sleepPressure,
             shanghaiHour = now.atZone(java.time.ZoneId.of("Asia/Shanghai")).hour,
         )
     }

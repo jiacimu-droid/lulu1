@@ -222,7 +222,7 @@ internal object CharacterLifeFollowThroughStore {
                 val held = item.optString("shareStatus") == "held"
                 "真实生活经历 experienceId=$id：" + item.optString("fact").take(115) + "；" +
                     (if (held) "自己明确想分享却尚未发送：" +
-                        item.optString("shareWhy")
+                        listOf(item.optString("shareWhat"), item.optString("shareWhy")).filter(String::isNotBlank).joinToString("；")
                     else "目前分享冲动累积较强；这一件是可选的真实素材，不代表已经想好要讲") +
                     "；若现在真想说，直接选 message/moment/group_message 并带准确 experienceId；" +
                     "不想分享可选择安静或为该经历写 shareWish=released；尚无送达回执"
@@ -273,6 +273,7 @@ internal object CharacterLifeFollowThroughStore {
             appendLine("当前累计分享冲动≈$urge/100；这是多条真实经历形成的私人驱动力，不是发送配额。此刻真想分享某件事，可以在同轮回复之外选择实际 message/moment/group_message 或 steps，并关联 experienceId；想晚些做要选真实日程，不只是心声。没有合适对象或时机也可暂缓或放下，不能把数值本身当已发送结果。")
             pending.forEach { item ->
                 appendLine("- experienceId=${item.optString("id")}；[${item.optString("occurredAt")}] ${item.optString("fact").take(200)}")
+                item.optString("shareWhat").takeIf(String::isNotBlank)?.let { appendLine("  本人曾想分享的具体内容：$it") }
                 item.optString("shareWhy").takeIf(String::isNotBlank)?.let { appendLine("  当时想分享的理由：${it}") }
             }
             append("这些事发生在记录所示的时间。哪件事现在还想讲，可以自己开个话题，也可以接着眼下的聊天自然说起。")
@@ -303,6 +304,7 @@ internal object CharacterLifeFollowThroughStore {
                     "released" -> "已决定放下"
                     else -> "如果真感兴趣，可观察/处理持续事件、读实际书、玩实际游戏；必须执行才算做过"
                 }}")
+                item.optString("shareWhat").takeIf(String::isNotBlank)?.let { appendLine("  本人曾想分享的具体内容：$it") }
                 item.optString("shareWhy").takeIf(String::isNotBlank)?.let {
                     appendLine("  自己曾想分享的原因：${it}")
                 }
