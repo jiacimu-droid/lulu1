@@ -79,15 +79,15 @@ class CharacterUnfinishedActionContextTest {
         MemoryTestEnvironment.release()
     }
 
-    @Test fun lowDecisionAttentionFoldsButDoesNotEraseActiveConcerns() {
+    @Test fun lowDecisionAttentionNeverFoldsActiveConcerns() {
         val before = CharacterInnerLifeStore.snapshot(role).getJSONArray("openConcerns").toString()
         val compact = CharacterInnerLifeStore.compactContext(role, now, attention = emptySet())
         val full = CharacterInnerLifeStore.context(role, now, attention = emptySet())
         listOf(compact, full).forEach { view ->
-            assertTrue(view, view.contains("未展开的仍在挂心事项"))
+            assertTrue(view, view.contains("仍在持续关注的心事"))
             assertTrue(view, view.contains("threadId=$concernId"))
             assertTrue(view, view.contains("怎样用自己的话表达这个阅读发现"))
-            assertFalse(view, view.contains("想表达得更贴切"))
+            assertTrue(view, view.contains("想表达得更贴切"))
         }
         assertEquals(before, CharacterInnerLifeStore.snapshot(role).getJSONArray("openConcerns").toString())
     }
