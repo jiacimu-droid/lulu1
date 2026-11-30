@@ -146,7 +146,12 @@ internal object TokenConsolePresentation {
         val buckets = group.items.groupBy { part ->
             val label = part.label
             when {
-                starts(label, "近期原始时间线", "近期时间线") -> "近期原始时间线（含原始互动）"
+                starts(label, "近期原始时间线") && label.endsWith(" / 近期完整交流") -> "近期完整交流"
+                starts(label, "近期原始时间线") && label.endsWith(" / 近期完整经历与执行记录") -> "近期完整经历与执行记录"
+                starts(label, "近期原始时间线") && label.endsWith(" / 近期独立原始事实") -> "近期独立原始事实"
+                starts(label, "近期原始时间线") && label.endsWith(" / 已随对话发送的原文索引") -> "已发送原话的索引"
+                starts(label, "近期原始时间线") && label.endsWith(" / 时间线说明") -> "时间线说明"
+                starts(label, "近期原始时间线", "近期时间线") -> "近期原始时间线（旧版合计／未细分）"
                 starts(label, "召回的原始依据", "召回原始证据") -> "历史原始证据与片段"
                 starts(label, "召回记忆摘要") -> "召回记忆摘要"
                 has(label, "【真实感知到的互动与世界事件") -> "近期互动与世界事件"

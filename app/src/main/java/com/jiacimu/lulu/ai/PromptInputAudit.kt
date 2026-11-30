@@ -163,8 +163,31 @@ internal object PromptInputAudit {
         }.filter { it.second.isNotEmpty() }
     }
 
+    /** The recent transcript is protected outside recall budget. Audit its
+     * known renderer boundaries separately, without copying any private text. */
+    private fun splitRecentTimeline(label: String, content: String): List<Pair<String, String>> {
+        val markers = Regex("""(?m)^【(?:完整交流｜\d+条原始记录|同一经历｜\d+条原始记录；各项仍按证据类型判断|原始事实|私聊原话已随对话发送；以下仅为原文索引)】""")
+            .findAll(content).toList()
+        if (markers.isEmpty()) return listOf(label to content)
+        val result = mutableListOf<Pair<String, String>>()
+        val first = markers.first().range.first
+        if (first > 0) result += "$label / 时间线说明" to content.substring(0, first)
+        markers.forEachIndexed { index, marker ->
+            val title = when {
+                marker.value.startsWith("【完整交流") -> "近期完整交流"
+                marker.value.startsWith("【同一经历") -> "近期完整经历与执行记录"
+                marker.value.startsWith("【原始事实") -> "近期独立原始事实"
+                else -> "已随对话发送的原文索引"
+            }
+            val end = markers.getOrNull(index + 1)?.range?.first ?: content.length
+            result += "$label / $title" to content.substring(marker.range.first, end)
+        }
+        return result
+    }
+
     private fun detailed(label: String, content: String, instruction: String?): List<Pair<String, String>> {
         if (content.isBlank()) return emptyList()
+        if (label.startsWith("近期原始时间线")) return splitRecentTimeline(label, content)
         if (label == "本轮任务指令" && instruction != null &&
             content == "本次任务：" + instruction) {
             return listOf("本轮任务指令 / 前缀" to "本次任务：") +
