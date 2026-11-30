@@ -57,7 +57,20 @@ internal object GroupChatRoundCoordinator {
     internal fun orderedMembers(ids: List<String>): List<String> =
         ids.filter(String::isNotBlank).distinct()
 
-    suspend fun perceive(context: Context, conversationId: String) {
+    suspend fun perceive(
+        context: Context, conversationId: String,
+        perceiveMember: suspend (String, LuluChatMessage) -> Unit = { id, ownerMessage ->
+                if (id.startsWith("resident:")) {
+                    CompanionOnlineStore.openResidentWindow(context, id, java.time.Instant.now())
+                    ResidentDailyDecision.runSocialWake(context, id, "${ownerMessage.id}:group:$id")
+                } else {
+                    CompanionOnlineStore.wakeCharacter(id, CompanionOnlineReason.NewActivity,
+                        OWNER_TRIGGER, perceiveNow = false)
+                    ProactivePerceptionRuntime.runDueCycle(context, OWNER_TRIGGER,
+                        targetCharacterId = id, force = true, requiresUnread = true)
+                }
+        },
+    ) {
         val token = prefs(context).getString("pending:$conversationId", null) ?: return
         val room = MigratedDomainStores.chat.conversations.value.firstOrNull {
             it.id == conversationId
@@ -80,15 +93,7 @@ internal object GroupChatRoundCoordinator {
             if (!com.jiacimu.lulu.data.GroupSocialOpportunity.ownerWitnessed(id, "${pending.id}:group:$id") ||
                 !claimAttempt(context, conversationId, id, pending.id)) continue
             try {
-                if (id.startsWith("resident:")) {
-                    CompanionOnlineStore.openResidentWindow(context, id, java.time.Instant.now())
-                    ResidentDailyDecision.runSocialWake(context, id, "${pending.id}:group:$id")
-                } else {
-                    CompanionOnlineStore.wakeCharacter(id, CompanionOnlineReason.NewActivity,
-                        OWNER_TRIGGER, perceiveNow = false)
-                    ProactivePerceptionRuntime.runDueCycle(context, OWNER_TRIGGER,
-                        targetCharacterId = id, force = true, requiresUnread = true)
-                }
+                perceiveMember(id, pending)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
