@@ -97,6 +97,10 @@ internal fun QqMessageRow(
     }
 
     val mine = message.sender == LuluChatMessage.Sender.User
+    val giftRef = remember(message.content, mine, walletPeerId, message.authorCharacterId) {
+        if (!mine && walletPeerId != null && (message.authorCharacterId == null || message.authorCharacterId == walletPeerId))
+            com.jiacimu.lulu.data.WorkshopHtmlWorks.giftRef(message.content) else null
+    }
     val walletCard = remember(message.id, message.content, walletPeerId) {
         walletPeerId?.let { peer -> com.jiacimu.lulu.data.WorldEconomyChatReceipt.resolve(context, message.content,
             if (mine) "user" else "role:$peer", if (mine) "role:$peer" else "user") }
@@ -113,9 +117,9 @@ internal fun QqMessageRow(
     val worldInvite = remember(message.content, mine, forwardBundle) {
         if (mine || forwardBundle != null || xhsShare != null || shoppingLink != null) null else parseWorldInvite(message.content)
     }
-    val visibleContent = remember(message.content, gameInvite, worldInvite, forwardBundle, xhsShare, shoppingLink) {
+    val visibleContent = remember(message.content, gameInvite, worldInvite, forwardBundle, xhsShare, shoppingLink, giftRef) {
         when {
-            forwardBundle != null || xhsShare != null || shoppingLink != null -> ""
+            giftRef != null || forwardBundle != null || xhsShare != null || shoppingLink != null -> ""
             gameInvite != null -> gameInvite.message
             worldInvite != null -> worldInvite.message
             else -> stripCharacterReplyDirective(message.content)
@@ -244,6 +248,11 @@ internal fun QqMessageRow(
                         )
                     }
                     Spacer(Modifier.height(5.dp))
+                }
+                if (giftRef != null && walletPeerId != null) {
+                    MessageLineWithTime(mine, showTime, timeText) { bubbleModifier ->
+                        WorkshopGiftCard(walletPeerId, giftRef, bubbleModifier)
+                    }
                 }
                 if (walletCard != null) {
                     MessageLineWithTime(mine, showTime, timeText) { bubbleModifier ->
