@@ -83,6 +83,7 @@ internal object PersonalMemoryRecall {
             if (exp(-age / 45.0) < 0.2) return@mapNotNull null
             MemoryAssociationHit(to, from.id, when {
                 link.optString("kind") == "joint_use" -> "本人多次明确报告共同使用形成的联想（主观归因，非事实因果）"
+                link.optString("kind") == "dmn_consolidation" -> "闲时跨经历回顾形成的个人联想（非事实因果）"
                 link.has("count") -> "本人多次主动读取或报告使用形成的联想（非事实因果）"
                 else -> "本人主动建立的联想（非事实因果）"
             }, 1)
@@ -246,6 +247,41 @@ internal object PersonalMemoryRecall {
     internal fun memoryFeedback(role: String, result: JSONObject): String {
         val refs = result.optJSONArray("memoryRefs") ?: return "旧回执未保存有效引用；若仍需要可主动重新查询。"
         return renderMemoryRefs(refs,validMemories(role))
+    }
+
+    /** Persist a cross-episode association discovered during low-frequency idle/sleep consolidation.
+     * Reuses the canonical workshopLinks graph, version checks, and rejected-link guards. */
+    internal fun linkConsolidatedAssociation(
+        role: String,
+        root: JSONObject,
+        fromMemoryId: String,
+        toMemoryId: String,
+        why: String,
+        now: Instant = Instant.now(),
+        validOverride: List<MemoryEntry>? = null,
+    ): Boolean {
+        val from = fromMemoryId.trim()
+        val to = toMemoryId.trim()
+        val reason = why.trim()
+        if (role.isBlank() || from.isBlank() || to.isBlank() || from == to || reason.length !in 2..240) return false
+        val all = (validOverride ?: validMemories(role)).filter { it.characterId == role }.associateBy { it.id }
+        val a = all[from] ?: return false
+        val b = all[to] ?: return false
+        val av = associationVersion(a)
+        val bv = associationVersion(b)
+        val rejected = rows(arr(root, "workshopRejectedLinks"))
+        if (rejected.any { matchesPair(it, from, to) && it.optString("fromRevision") == av &&
+                it.optString("toRevision") == bv }) return false
+        val existing = rows(arr(root, "workshopLinks"))
+        val remaining = existing.filterNot { matchesPair(it, from, to) }
+        if (remaining.size >= 64) return false
+        val next = JSONObject()
+            .put("from", from).put("to", to).put("why", reason)
+            .put("kind", "dmn_consolidation")
+            .put("fromRevision", av).put("toRevision", bv)
+            .put("updatedAt", now.toString())
+        root.put("workshopLinks", JSONArray(remaining + next))
+        return true
     }
 
     internal fun audit(role: String, root: JSONObject, issues: JSONArray) {

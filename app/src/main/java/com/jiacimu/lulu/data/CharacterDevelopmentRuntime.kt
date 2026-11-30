@@ -154,6 +154,17 @@ internal object GrowthReflectionInput {
             .joinToString("\n") { (_, note) -> note }.take(1_800)
     }
 
+    /** Compact index of recent valid non-core memories for optional cross-episode DMN linking. */
+    fun memoryIndexForAssociation(characterId: String, limit: Int = 10): List<com.jiacimu.lulu.core.MemoryEntry> {
+        val all = LuluRepositories.memory.snapshot(characterId)
+        val valid = liveMemoryIds(all, characterId)
+        return all.asReversed().filter { m ->
+            m.characterId == characterId && m.id in valid && !m.isCoreMemory() &&
+                m.canRecallProactively && MemoryValidityStore.isActive(m.id) &&
+                DigitalLifeProfileStore.allowsTimestamp(characterId, m.occurredAt ?: m.createdAt)
+        }.take(limit)
+    }
+
     /** Existing dispositions are a *reference index*, not an invitation to
      * resend the character's whole inner life, responsibilities and world. */
     fun currentSlots(characterId: String): String =
@@ -201,7 +212,9 @@ private val focusedGrowthReflectionInstruction = """
     工具调用成功、发消息、用户沉默不等于对方已好转。新反例优先更新原 slot；
     retire 需真实 counterIds，不能凭一次不同表现撤销稳定倾向。
     用户身份、事实、更正与拒绝按来源验证；不得推断敏感个人特征或编造经历。
-    保持现在的角色本人性格，不强迫每个分类都产生结果。所有证据 ID 必须确实在输入中。
+    若在平静回顾中发现两条不同情境的已有有效记忆在个人感受或生活脉络上确有跨经历联想，可选附带一条（非必填，最多1条）：
+    {"disposition":"associate_memory","fromMemoryId":"下方索引中的真实memoryId","toMemoryId":"另一条真实memoryId","why":"简短个人联想缘由"}。
+    保持现在的角色本人性格，不强迫每个分类都产生结果。所有证据 ID 和 memoryId 必须确实在输入中。
 """.trimIndent()
 
 /** Incremental reflection is detached from real-time response and limited to one batch per hour. */
@@ -390,6 +403,8 @@ object CharacterDevelopmentRuntime {
             return
         }
         val growthEvidence = GrowthReflectionInput.select(events)
+        val memoryCandidates = GrowthReflectionInput.memoryIndexForAssociation(characterId)
+        val offeredMemoryIds = memoryCandidates.mapTo(hashSetOf()) { it.id }
         val currentProfile = CharacterDevelopmentStore.effectiveProfile(characterId)
         val editableFields = CharacterDevelopmentStore.revisableFields.filterValues {
             CharacterDevelopmentStore.personaEditingAllowed(characterId) &&
@@ -417,6 +432,12 @@ object CharacterDevelopmentRuntime {
                 appendLine(thoughts)
                 appendLine("如心声提出新做法（例如多一重闹钟），仅作为本人想过的策略；" +
                     "需与原始工具回执、用户真实反馈及后来实践核对，不能把当时猜测写成已验证方法。")
+            }
+            if (memoryCandidates.size >= 2) {
+                appendLine("【本人近期有效记忆索引（仅在确有跨经历个人联想时使用，非必填）】")
+                memoryCandidates.forEach { m ->
+                    appendLine("memoryId=${m.id} | ${m.content.take(100)}")
+                }
             }
         }
         LuluRepositories.performance.recordTiming("成长反思输入规划", 0,
@@ -446,12 +467,25 @@ object CharacterDevelopmentRuntime {
         runCatching {
             val array = decodeMemoryResponseArray(reply.text)
             var accepted = 0
-            val considered = minOf(array.length(), 3)
+            var associatedMemories = 0
+            val considered = minOf(array.length(), 4)
             for (i in 0 until considered) {
                 val item = array.getJSONObject(i)
                 fun ids(key: String): List<String> {
                     val a = item.optJSONArray(key) ?: return emptyList()
                     return (0 until a.length()).map { a.getString(it) }
+                }
+                if (item.optString("disposition", "").equals("associate_memory", ignoreCase = true)) {
+                    val fromId = item.optString("fromMemoryId").trim()
+                    val toId = item.optString("toMemoryId").trim()
+                    val why = item.optString("why").trim()
+                    if (associatedMemories < 1 && fromId in offeredMemoryIds && toId in offeredMemoryIds &&
+                        CharacterRuntime.personaConstraintSnapshot(characterId) == persona &&
+                        CharacterLifeStore.recordConsolidatedMemoryLink(characterId, fromId, toId, why)) {
+                        associatedMemories++
+                        accepted++
+                    }
+                    continue
                 }
                 if (item.optString("kind") == "ToolExperience") {
                     val sources = listOf("situationEvidenceId", "actionEvidenceId", "feedbackEvidenceId")

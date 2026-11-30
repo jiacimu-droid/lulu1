@@ -158,4 +158,26 @@ class SelfWorkshopTest {
         assertTrue(PersonalMemoryRecall.associations(root,listOf(a,b),listOf(a),now.plusSeconds(721)).isEmpty())
     }
 
+    @Test fun dmnConsolidatedAssociationLinksValidRoleMemoriesAndRespectsRejectionAndIsolation() {
+        val now = Instant.parse("2026-11-30T03:00:00Z")
+        fun memory(id: String, owner: String = "role-a") = MemoryEntry(id, owner, "memory " + id, MemoryKind.Timeline,
+            "evidence:" + id, now, now, 3, false, true, sourceRevisions = mapOf(id to 1L))
+        val a = memory("m1")
+        val b = memory("m2")
+        val foreign = memory("m3", owner = "role-b")
+        val root = JSONObject()
+
+        assertFalse(PersonalMemoryRecall.linkConsolidatedAssociation("role-a", root, "m1", "m1", "自己连自己", now, listOf(a, b)))
+        assertFalse(PersonalMemoryRecall.linkConsolidatedAssociation("role-a", root, "m1", "m3", "跨角色不可连", now, listOf(a, b, foreign)))
+        assertTrue(PersonalMemoryRecall.linkConsolidatedAssociation("role-a", root, "m1", "m2", "想起雨天读书和晚上的聊天有共鸣", now, listOf(a, b)))
+
+        val hits = PersonalMemoryRecall.associations(root, listOf(a, b), listOf(a), now.plusSeconds(60))
+        assertEquals(listOf("m2"), hits.map { it.memory.id })
+        assertTrue(hits.single().reason.contains("闲时跨经历回顾"))
+
+        // Rejected pair cannot be re-added on the same memory revisions.
+        assertTrue(PersonalMemoryRecall.removeAssociation(root, "m1", "m2", listOf(a, b).associateBy { it.id }))
+        assertFalse(PersonalMemoryRecall.linkConsolidatedAssociation("role-a", root, "m1", "m2", "再次尝试", now.plusSeconds(120), listOf(a, b)))
+    }
+
 }

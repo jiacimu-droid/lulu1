@@ -45,19 +45,58 @@ internal object VoicePerformance {
         标签只是表演指示，不是新增情节；不要用音效凭空新增打人、亲密接触或环境事件。声音方向只写在音频轨，正文不念标签和旁白。
     """.trimIndent()
 
-    fun phoneInstruction(context: Context, sleepMode: Boolean = false): String {
+    /** Read-only prosody coherence hint bridging current live emotion & slow mood baseline into voice delivery.
+     * Never fabricates emotions or prescribes fixed tags. */
+    internal fun affectDeliveryHint(
+        characterId: String,
+        now: java.time.Instant = java.time.Instant.now(),
+    ): String {
+        if (characterId.isBlank()) return ""
+        val mind = runCatching { com.jiacimu.lulu.data.CharacterInnerLifeStore.snapshot(characterId) }
+            .getOrNull() ?: return ""
+        val emo = mind.optJSONObject("emotion")
+        val influence = com.jiacimu.lulu.data.CharacterInnerLifeStore.emotionInfluence(emo, now)
+        val baseline = runCatching {
+            com.jiacimu.lulu.data.CharacterInnerLifeStore.moodBaseline(characterId, mind, now)
+        }.getOrNull()
+        val parts = mutableListOf<String>()
+        if (influence != null && emo != null) {
+            val feeling = emo.optString("feeling").trim().take(40)
+            val arousalHint = when {
+                (influence.arousal ?: 0.0) >= 0.35 -> "语速与气息可自然偏轻快或有起伏"
+                (influence.arousal ?: 0.0) <= -0.35 -> "语速与气息可自然偏缓偏轻"
+                else -> ""
+            }
+            val restraint = emo.optString("restraint").trim().take(60)
+            if (feeling.isNotBlank()) {
+                parts += listOfNotNull(
+                    "此刻感受=$feeling",
+                    arousalHint.takeIf(String::isNotBlank),
+                    restraint.takeIf(String::isNotBlank)?.let { "话里克制=$it" },
+                ).joinToString("，")
+            }
+        }
+        if (baseline != null) {
+            parts += "近期底色=${baseline.summary}"
+        }
+        if (parts.isEmpty()) return ""
+        return "【声音与当下心境一致】${parts.joinToString("；")}。仅让真实情绪自然落在气息、语速和停顿里，不朗读情绪名称，也允许随对方这一句立刻改变。"
+    }
+
+    fun phoneInstruction(context: Context, sleepMode: Boolean = false, characterId: String = ""): String {
         val facialExpression = """
             这是同一个角色的连续人格：电话、私聊、见面的关系称呼、稳定喜好、记忆、习惯和价值判断一致；电话只改变交流媒介（听觉、节奏、不能看见用户身体或当面接触），不重置性格。
             电话台词允许自然、偶尔使用颜文字（如 (´▽｀)），表达角色真实的开心、害羞或无奈；不要固定频率、不要每句硬塞。颜文字是字幕中的可见表达，不是要朗读的词；不要写“左括号”“笑脸”等口头解释，不能用它代替有内容的台词。
             保持真正人类口语：有时随口接话、改口、停顿、开玩笑、表达自己的判断和好奇心；不要每句像客服回答问题，或写成小说旁白。
         """.trimIndent()
+        val affectHint = if (sleepMode) "" else affectDeliveryHint(characterId)
         val regular = if (supportsTags(context)) """
             电话的 text 是这一整轮角色真实说出口的完整台词，随后会作为一段连贯文本送往语音服务；允许嵌入英文音频标签，这是 text 不放内部指令规则的唯一例外。
             请先确定这一轮完整发言的情绪弧线。保持完整情绪弧线；允许同一情绪中的细腻语气、音色、呼吸及节奏变化，也允许相容标签组合与适时重申；不要无缘无故让相邻语句的情绪冲突。
             $direction
             电话只能表现当前通话实际可听见的声音，不编造与用户同处一室或隔着电话触碰用户。
         """.trimIndent() else ""
-        if (!sleepMode) return listOf(facialExpression, regular).filter(String::isNotBlank).joinToString("\n")
+        if (!sleepMode) return listOf(facialExpression, affectHint, regular).filter(String::isNotBlank).joinToString("\n")
         val whisper = if (supportsTags(context)) """
             当前是哄睡通话：保留角色本人的音色，用贴近、轻柔的气声耳语和特别缓慢、松弛的节奏陪伴，句尾自然延长，不突然兴奋或喊叫，不机械地一个字一个字拖长。音频播放层从开头使用 [slowly] [whispers]，并在基本每个完整句子的交界处重新提示 [whispers]，让整段保持密集而连贯的气声；少量使用 [pause]、[long pause]，偶尔用 [drawn out] 拉长柔和尾音。模型只写自然台词，标签交给播放层，不用语气词填满时间。
             内容仍要真实、有情感和个性，不是单调机械地朗读指令。可以慢一点，给听者留出自然停顿。

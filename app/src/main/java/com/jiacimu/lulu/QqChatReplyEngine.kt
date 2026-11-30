@@ -286,11 +286,32 @@ internal fun roleTypingLeadDelayMillis(characterId: String): Long = 900L + roleP
  * Keep this display-only: no model call, no changes to authored boundaries.
  * Small replies appear quickly; longer upcoming replies take proportionally longer.
  * Bounded deterministic variation avoids identical pauses without test flakiness. */
+/** Subtle display-only pacing multiplier driven by live emotional arousal and restraint.
+ * Never alters authored bubble boundaries or makes a model call. */
+internal fun affectPacingMultiplier(arousal: Double?, hasRestraint: Boolean): Double {
+    val base = when {
+        hasRestraint -> 1.18
+        arousal == null || !arousal.isFinite() -> 1.0
+        arousal >= 0.35 -> (1.0 - arousal.coerceIn(0.35, 1.0) * 0.22).coerceIn(0.76, 0.92)
+        arousal <= -0.35 -> (1.0 + (-arousal).coerceIn(0.35, 1.0) * 0.24).coerceIn(1.08, 1.28)
+        else -> 1.0
+    }
+    return base
+}
+
 internal fun roleBubbleDelayMillis(characterId: String, nextBubble: String, index: Int): Long {
     val chars = nextBubble.codePointCount(0, nextBubble.length).coerceAtLeast(1)
     val seed = rolePacingSeed(characterId) + abs(nextBubble.hashCode().toLong()) + index.toLong() * 131L
     val jitter = seed % 181L - 90L
-    return (230L + chars * 42L + jitter).coerceIn(280L, 2_450L)
+    val multiplier = runCatching {
+        val now = java.time.Instant.now()
+        val mind = com.jiacimu.lulu.data.CharacterInnerLifeStore.snapshot(characterId)
+        val emo = mind.optJSONObject("emotion")
+        val influence = com.jiacimu.lulu.data.CharacterInnerLifeStore.emotionInfluence(emo, now)
+        val hasRestraint = influence != null && emo?.optString("restraint")?.isNotBlank() == true
+        affectPacingMultiplier(influence?.arousal, hasRestraint)
+    }.getOrDefault(1.0)
+    return ((230L + chars * 42L + jitter) * multiplier).toLong().coerceIn(280L, 2_450L)
 }
 private fun roleRecallDelayMillis(characterId: String): Long = 900L + rolePacingSeed(characterId) % 650L
 

@@ -105,6 +105,32 @@ internal object Live2DConversationPerformance {
         return "可选神态 feeling：${options(feelings)}；可选小动作 movement：${options(movements)}。"
     }
 
+    /**
+     * Gentle, bounded ambient resting face micro-pose projected from the role's
+     * real attenuated valence/arousal (e.g. slow mood baseline). Never overrides
+     * an explicit authored Motion3 or active speech beat; stays subtle (<= 0.30).
+     */
+    fun ambientMoodPose(valence: Double?, arousal: Double?): JSONObject? {
+        if (valence == null || !valence.isFinite()) return null
+        val v = valence.coerceIn(-1.0, 1.0)
+        val a = (arousal?.takeIf(Double::isFinite) ?: 0.0).coerceIn(-1.0, 1.0)
+        if (kotlin.math.abs(v) < 0.25) return null
+        val weight = ((kotlin.math.abs(v) - 0.25) / 0.75).coerceIn(0.0, 1.0)
+        val face = JSONObject()
+        if (v > 0.0) {
+            face.put("smile", 0.14 + 0.16 * weight)
+            face.put("eyeSmile", 0.08 + 0.14 * weight)
+            face.put("browY", 0.04 + 0.06 * weight)
+            if (a <= -0.35) face.put("eyeOpen", 0.88)
+        } else {
+            face.put("smile", -(0.12 + 0.14 * weight))
+            face.put("browAngle", -(0.10 + 0.12 * weight))
+            face.put("gazeY", -(0.06 + 0.08 * weight))
+            if (a <= -0.35) face.put("eyeOpen", 0.84)
+        }
+        return JSONObject().put("face", face)
+    }
+
     /** Explicit beats win; explicit numeric channels override generated values. */
     fun expand(request: JSONObject): JSONObject {
         val authored = request.optJSONArray("beats")

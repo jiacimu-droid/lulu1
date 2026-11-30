@@ -134,4 +134,18 @@ class Live2DConversationPerformanceTest {
         assertEquals(19,authored.getJSONArray("beats").getJSONObject(0)
             .getJSONObject("motion").getInt("index"))
     }
+
+    @Test fun ambientMoodPoseRemainsSubtleBoundedAndNeutralNearZero() {
+        assertNull(Live2DConversationPerformance.ambientMoodPose(null, null))
+        assertNull(Live2DConversationPerformance.ambientMoodPose(0.12, 0.0))
+
+        val warm = requireNotNull(Live2DConversationPerformance.ambientMoodPose(0.85, 0.2)).getJSONObject("face")
+        assertTrue(warm.getDouble("smile") in 0.14..0.31)
+        assertTrue(warm.getDouble("eyeSmile") in 0.08..0.23)
+
+        val low = requireNotNull(Live2DConversationPerformance.ambientMoodPose(-0.85, -0.5)).getJSONObject("face")
+        assertTrue(low.getDouble("smile") < 0.0)
+        assertTrue(low.getDouble("gazeY") < 0.0)
+        assertEquals(0.84, low.getDouble("eyeOpen"), 0.001)
+    }
 }

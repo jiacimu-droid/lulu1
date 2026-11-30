@@ -140,6 +140,21 @@ object CharacterLifeStore {
         if (PersonalMemoryRecall.observeReportedUse(characterId,root,raw,injected,presented,now)) save(characterId,root)
     }
 
+    @Synchronized internal fun recordConsolidatedMemoryLink(
+        characterId: String,
+        fromMemoryId: String,
+        toMemoryId: String,
+        why: String,
+        now: Instant = Instant.now(),
+    ): Boolean {
+        if (prefs == null || characterId.isBlank()) return false
+        val root = state(characterId)
+        val changed = PersonalMemoryRecall.linkConsolidatedAssociation(
+            characterId, root, fromMemoryId, toMemoryId, why, now)
+        if (changed) save(characterId, root)
+        return changed
+    }
+
     /** Own tools and associations share the existing per-role durable life record. */
     @Synchronized internal fun executeWorkshop(characterId: String, args: JSONObject): JSONObject {
         require(prefs != null && characterId.isNotBlank()) { "角色工坊尚未初始化" }
