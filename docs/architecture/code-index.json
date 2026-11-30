@@ -8381,7 +8381,19 @@
     "completedPrivateMessage": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousDecisionRecovery.kt",
-        "line": 41
+        "line": 42
+      }
+    ],
+    "whitespace": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousDecisionRecovery.kt",
+        "line": 94
+      }
+    ],
+    "stringEnd": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousDecisionRecovery.kt",
+        "line": 95
       }
     ],
     "parseChapters": [
@@ -34933,8 +34945,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousDecisionRecovery.kt",
-      "lines": 114,
-      "sha256": "50e1ae153a87bb72d0443eba318384f3851b078ca22756207f860c76961dd870",
+      "lines": 169,
+      "sha256": "f0b8e09414618f9930745c8fe6dd1154d6f7c70b4f26e23363f483cd50cfd925",
       "symbols": [
         {
           "name": "needsIndependentLifeReview",
@@ -34942,7 +34954,15 @@
         },
         {
           "name": "completedPrivateMessage",
-          "line": 41
+          "line": 42
+        },
+        {
+          "name": "whitespace",
+          "line": 94
+        },
+        {
+          "name": "stringEnd",
+          "line": 95
         }
       ]
     },
@@ -53795,8 +53815,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/AutonomousDecisionRecoveryTest.kt",
-      "lines": 109,
-      "sha256": "54cd94bc4a3c7731223d7f2432fed20d52def17a949ef5ffa2313626c75eb0e7",
+      "lines": 129,
+      "sha256": "90af272ab8b6ea2ebc34c7125d8fe502c741946c09cc9fb25aab8c0279872be7",
       "symbols": [
         {
           "name": "AutonomousDecisionRecoveryTest",
