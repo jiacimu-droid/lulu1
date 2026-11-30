@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`fd2ab5cb3f0f958e020033c1d0812a786ce1791b`
+- 基准提交：`0235d285aedbf2a77697a83d5a3a11dd0816153e`
 - 分支：`main`
 - 已索引文件：1566
-- 已索引代码/文本行：340048
-- 已发现符号：5131
+- 已索引代码/文本行：340078
+- 已发现符号：5132
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -1376,7 +1376,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/ShortVideoMobileReadingTest.kt` | 262 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/SoloGameSystemNoticeTest.kt` | 72 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/TimedContactCommitmentParserTest.kt` | 39 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/TimelineLedgerTest.kt` | 250 | 6 |
+| `app/src/test/java/com/jiacimu/lulu/data/TimelineLedgerTest.kt` | 280 | 7 |
 | `app/src/test/java/com/jiacimu/lulu/data/TimelinePrefixDeletionTest.kt` | 93 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/TimelineStatementOwnershipTest.kt` | 313 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/TokenConsolePresentationTest.kt` | 152 | 2 |

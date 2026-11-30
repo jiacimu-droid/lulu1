@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T08:45:15.036049+00:00",
-  "commit": "fd2ab5cb3f0f958e020033c1d0812a786ce1791b",
+  "generatedAt": "2026-11-30T08:45:45.303335+00:00",
+  "commit": "0235d285aedbf2a77697a83d5a3a11dd0816153e",
   "branch": "main",
-  "sourceFingerprint": "9e160cf9039d97ffca7f969b01e4049ee98585f4e9886c1f6e2c87a001b1f6f8",
+  "sourceFingerprint": "e6dadacd06030c61f956f5860c1246a784227d7b2efc0d381620bd194d5767e8",
   "summary": {
     "files": 1566,
-    "lines": 340048,
-    "symbols": 5131
+    "lines": 340078,
+    "symbols": 5132
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -801,7 +801,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/TimelineLedgerTest.kt",
-        "line": 152
+        "line": 182
       }
     ],
     "open": [
@@ -3319,7 +3319,11 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/TimelineLedgerTest.kt",
-        "line": 194
+        "line": 27
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/TimelineLedgerTest.kt",
+        "line": 224
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/WanxiangCharacterContinuityTest.kt",
@@ -9723,7 +9727,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/TimelineLedgerTest.kt",
-        "line": 82
+        "line": 112
       }
     ],
     "hasOlder": [
@@ -25297,7 +25301,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/TimelineLedgerTest.kt",
-        "line": 219
+        "line": 249
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/TimelineStatementOwnershipTest.kt",
@@ -27233,7 +27237,7 @@
     "say": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/TimelineLedgerTest.kt",
-        "line": 30
+        "line": 60
       }
     ],
     "TimelinePrefixDeletionTest": [
@@ -41849,7 +41853,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
       "lines": 1393,
-      "sha256": "0cc50fd69869fe91edde02cfdf4752f85f86fa78dc85a1eb288c86c6c084aecf",
+      "sha256": "138492020cf84b36dcc1ed9688f4004d21be82b608be596f1cc772f65255d5b4",
       "symbols": [
         {
           "name": "ProactivePerceptionScheduler",
@@ -57382,32 +57386,36 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/TimelineLedgerTest.kt",
-      "lines": 250,
-      "sha256": "aecf250c3186c56988054c29c97308067470f76df5c4158a7fd465db260b8e2b",
+      "lines": 280,
+      "sha256": "81c2d444b9ff1c57985ff7cbdf8037460084b291909303d90da78b6732565a1f",
       "symbols": [
         {
           "name": "TimelineLedgerTest",
           "line": 17
         },
         {
+          "name": "record",
+          "line": 27
+        },
+        {
           "name": "say",
-          "line": 30
+          "line": 60
         },
         {
           "name": "revise",
-          "line": 82
+          "line": 112
         },
         {
           "name": "write",
-          "line": 152
+          "line": 182
         },
         {
           "name": "record",
-          "line": 194
+          "line": 224
         },
         {
           "name": "propose",
-          "line": 219
+          "line": 249
         }
       ]
     },
