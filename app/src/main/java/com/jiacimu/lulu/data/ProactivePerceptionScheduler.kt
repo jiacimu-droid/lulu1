@@ -873,32 +873,31 @@ object ProactivePerceptionScheduler {
         val inWindow = from > 0L && now >= from && now - from < 5 * 60_000L
         val count = if (inWindow) store.getInt("count:$characterId", 0) else 0
         // Search-after-search may be personally chosen, but never an infinite paid loop.
-        if (count >= 3) {
-            // Do not discard evidence: hand overflow to the existing budgeted review.
-            val eligibleAt = from + 5 * 60_000L
-            scheduleCoalescedLifeReview(app, characterId,
-                (eligibleAt - now).coerceAtLeast(100L), onlineOnly = false,
-                eligibleAtMillis = eligibleAt)
-            return
-        }
-        if (!store.edit().putLong("window:$characterId", if (inWindow) from else now)
+        val overflow = count >= 3
+        val eligibleAt = if (overflow) from + 5 * 60_000L else now
+        // A completed observation is not an optional lifestyle tick. Keep the
+        // same receipt-specific wake after the budget window, even if the
+        // character has gone offline in the meantime.
+        if (!overflow && !store.edit().putLong("window:$characterId", if (inWindow) from else now)
                 .putInt("count:$characterId", count + 1).commit()) return
         val request = OneTimeWorkRequestBuilder<ProactivePerceptionWorker>()
-            .setInitialDelay(8_000L, TimeUnit.MILLISECONDS)
+            .setInitialDelay(if (overflow) (eligibleAt - now).coerceAtLeast(100L) else 1_000L,
+                TimeUnit.MILLISECONDS)
             .setConstraints(Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.CONNECTED).build())
             .setInputData(Data.Builder()
-                .putString("trigger", "本人真实搜索/阅读刚得到执行回执：重新感知资料和已有疑问，决定理解、继续查证、分享、暂缓或放下；不重复汇报旧搜索，也不把摘要当正文。")
+                .putString("trigger", "本人真实搜索/阅读刚得到执行回执：重新感知本人刚取得的屏幕观察或阅读资料、原行动理由和已有疑问；自主决定联系主人、继续行动、保持安静或结束；不重复执行旧工具，不把单帧当持续监看。")
                 .putString("characterId", characterId)
                 .putString("interactionEvidenceId", earliestPending.id)
                 .putBoolean("force", true).build())
             .build()
         WorkManager.getInstance(app).enqueueUniqueWork(
-            "lulu-tool-result-perception-$characterId",
-            // A worker draining its own remaining receipts must not cancel
-            // itself while its current causal commit is still finishing.
-            if (appendAfterCurrent) ExistingWorkPolicy.APPEND_OR_REPLACE
-            else ExistingWorkPolicy.REPLACE,
+            if (overflow) "lulu-tool-result-perception-$characterId-budget-$eligibleAt"
+            else "lulu-tool-result-perception-$characterId",
+            // A tool called from a result-perception worker must never
+            // REPLACE (cancel) its own still-running parent decision.
+            if (overflow && !appendAfterCurrent) ExistingWorkPolicy.KEEP
+            else ExistingWorkPolicy.APPEND_OR_REPLACE,
             request)
     }
     /**
@@ -1168,7 +1167,9 @@ class ProactivePerceptionWorker(
                 // The user's active conversation owns its response. Do not
                 // turn a search wake into an expensive duplicate chat reply.
                 // Unacknowledged evidence remains on the timeline.
-                return@runCatching if (runAttemptCount < 2) Result.retry() else Result.success()
+                // Keep this durable wake pending without a model call; a long
+                // conversation must not permanently consume an unseen result.
+                return@runCatching Result.retry()
             }
         } else if (characterId != null && interactionId.isNotBlank() &&
             trigger != GroupSocialOpportunity.WAKE_TRIGGER &&
@@ -1263,7 +1264,8 @@ class ProactivePerceptionWorker(
             onlineRevision = onlineRevision,
             requiresUnread = inputData.getBoolean("requiresUnread", false),
             preserveOffline = preserveOffline,
-            requiredInteractionEvidenceId = inputData.getString("interactionEvidenceId"),
+            requiredInteractionEvidenceId = if (isSearchWake) searchReceipt?.id
+                else inputData.getString("interactionEvidenceId"),
             onlineExpiryAtMillis = onlineExpiryAtMillis,
             immediateCommitmentId = immediateCommitmentId,
             recoverExpiredWindowMillis = failedExpiry,

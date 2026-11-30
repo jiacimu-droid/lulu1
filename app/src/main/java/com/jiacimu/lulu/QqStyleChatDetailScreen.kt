@@ -534,42 +534,13 @@ fun QqStyleChatDetailScreen(
             }
             return
         }
-        if (ChatReplyTaskManager.state(conversationId).running ||
-            ChatGenerationActivity.isRunning(conversationId)) return
-        if (includeDraft && inputState.value.isNotBlank()) appendDraft(QqComposerPayload(inputState.value))
-        val latestMessages = MigratedDomainStores.chat.messages(conversationId).value
-        val lastCharacterIndex = latestMessages.indexOfLast {
-            it.sender == LuluChatMessage.Sender.Character
+        // All ordinary group text uses the durable serial actor perception path.
+        // Persisting a new owner message already enqueues it.
+        if (includeDraft && inputState.value.isNotBlank()) {
+            appendDraft(QqComposerPayload(inputState.value))
+            return
         }
-        val pending = latestMessages.drop(lastCharacterIndex + 1).filter {
-            it.sender == LuluChatMessage.Sender.User ||
-                (it.sender == LuluChatMessage.Sender.System && it.content.startsWith("[戳一戳] 你戳了戳"))
-        }
-        if (pending.isEmpty()) return
-        val pendingText = pending.joinToString("\n") { message ->
-            if (message.sender == LuluChatMessage.Sender.System)
-                message.content.removePrefix("[戳一戳]").trim()
-            else qqForwardContextText(message.content)
-        }
-        val characterNamesSnapshot = characters.mapValues { it.value.displayName }
-        val history = buildBoundedHistory(
-            messages = latestMessages.filterNot { item -> pending.any { it.id == item.id } },
-            characterName = character.displayName,
-            characterNames = characterNamesSnapshot,
-        )
-        ChatReplyTaskManager.launch(conversationId) {
-            runGroupReplies(
-                conversationId = conversationId,
-                group = groupChat,
-                pendingText = pendingText,
-                initialHistory = history,
-                activeLabel = activeLabel,
-                archiveId = chatArchiveId,
-                characterNames = characterNamesSnapshot,
-                onError = { reportError(it) },
-                onSpeakerChange = { setTypingCharacter(it) },
-            )
-        }
+        GroupChatRoundCoordinator.schedule(conversationId)
     }
 
     fun regenerateLatestReply(message: LuluChatMessage) {
