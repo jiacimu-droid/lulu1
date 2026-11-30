@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T13:36:10.217844+00:00",
-  "commit": "b2cc233fb71e4458cbe586b888df1055e12e3f99",
+  "generatedAt": "2026-11-30T14:01:49.200347+00:00",
+  "commit": "ec4dcb6833f150125924d4543008bd6dcf2f216b",
   "branch": "main",
-  "sourceFingerprint": "d9a60e4d1636704d65ac89812a4b398eba0d1b116a43cb79332798fa6db3f00e",
+  "sourceFingerprint": "033a7413dc9b6fbf5180ba1d6e0e4ddda34c1e436877aee76b9dc10e1c846c94",
   "summary": {
     "files": 1573,
-    "lines": 342621,
+    "lines": 342626,
     "symbols": 5169
   },
   "symbolIndex": {
@@ -8919,7 +8919,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
-        "line": 113
+        "line": 118
       }
     ],
     "latestPending": [
@@ -26655,7 +26655,7 @@
     "verifiedReplyCanBeFollowedByRealCallInTheSameOrderedDecision": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
-        "line": 602
+        "line": 607
       }
     ],
     "OnlineContinuationPolicyTest": [
@@ -41920,7 +41920,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactiveDecisionPrompt.kt",
       "lines": 193,
-      "sha256": "ef6d38d1b5a7e0c8f1008ab5b527878f4901270dfa00e861e9a78366fb48950d",
+      "sha256": "b85b8d9c30012256ecb0a55c4a15f067358d67d9955df49c312a7ce205f17459",
       "symbols": []
     },
     {
@@ -56688,8 +56688,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
-      "lines": 1473,
-      "sha256": "a20e09efb6b9a7f97faa10fe91e9963663b9dee3d3abfa495ff08c6f5483bacc",
+      "lines": 1478,
+      "sha256": "6017aef38db45fad22c3b5d2e12d81ae9d41bfa50e16c0bce8d7aad881f7aebd",
       "symbols": [
         {
           "name": "OnlineChatExperienceTest",
@@ -56697,11 +56697,11 @@
         },
         {
           "name": "eligible",
-          "line": 113
+          "line": 118
         },
         {
           "name": "verifiedReplyCanBeFollowedByRealCallInTheSameOrderedDecision",
-          "line": 602
+          "line": 607
         }
       ]
     },
