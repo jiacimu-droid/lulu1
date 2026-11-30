@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T11:37:57.288891+00:00",
-  "commit": "8737a36185d23b938fc926a19519d66eaada8d11",
+  "generatedAt": "2026-11-30T11:38:40.206507+00:00",
+  "commit": "19bc0c8ce93ef0f6b625f0533acce1c2a14a1529",
   "branch": "main",
-  "sourceFingerprint": "bc15474e104bd15c2065db0a10feb3ced0dbd0261832930df8363c5c15fe7d2a",
+  "sourceFingerprint": "ec47ba4080d2b69c9b474af825624754fa8f1008ae0379fdd5e0c907d1f31115",
   "summary": {
-    "files": 1570,
-    "lines": 342016,
-    "symbols": 5166
+    "files": 1571,
+    "lines": 342156,
+    "symbols": 5167
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -5962,6 +5962,12 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/RolePhotoAlbumStore.kt",
         "line": 181
+      }
+    ],
+    "rows": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/RoleWorkshopReview.kt",
+        "line": 55
       }
     ],
     "ScheduleFeatureScreen": [
@@ -33008,6 +33014,17 @@
         {
           "name": "recordVirtualScreenObservation",
           "line": 181
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/RoleWorkshopReview.kt",
+      "lines": 140,
+      "sha256": "bb1777640cd40603a4a140a705dca6130d6208e3165bc3c5f9c4f1851b79f4af",
+      "symbols": [
+        {
+          "name": "rows",
+          "line": 55
         }
       ]
     },

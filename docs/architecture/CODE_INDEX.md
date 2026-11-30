@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`8737a36185d23b938fc926a19519d66eaada8d11`
+- 基准提交：`19bc0c8ce93ef0f6b625f0533acce1c2a14a1529`
 - 分支：`main`
-- 已索引文件：1570
-- 已索引代码/文本行：342016
-- 已发现符号：5166
+- 已索引文件：1571
+- 已索引代码/文本行：342156
+- 已发现符号：5167
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -261,6 +261,7 @@
 | `app/src/main/java/com/jiacimu/lulu/RolePhoneLiveScreen.kt` | 660 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/RolePhoneMemos.kt` | 170 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/RolePhotoAlbumStore.kt` | 216 | 5 |
+| `app/src/main/java/com/jiacimu/lulu/RoleWorkshopReview.kt` | 140 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/RoleWorkshopWorks.kt` | 200 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/SavedConfigurationModelPicker.kt` | 224 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ScheduleFeatureScreen.kt` | 420 | 1 |
