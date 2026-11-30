@@ -9361,7 +9361,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 1176
+        "line": 1192
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryExtractionJobStore.kt",
@@ -12009,7 +12009,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 408
+        "line": 424
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RealityWorldWindow.kt",
@@ -12464,146 +12464,152 @@
         "line": 283
       }
     ],
+    "food": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
+        "line": 307
+      }
+    ],
     "possessions": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 314
+        "line": 330
       }
     ],
     "itemsAtLocation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 375
+        "line": 391
       }
     ],
     "syncNativeResidentLocation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 386
+        "line": 402
       }
     ],
     "locationOf": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 404
+        "line": 420
       }
     ],
     "performAction": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 468
+        "line": 484
       }
     ],
     "startMeeting": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 671
+        "line": 687
       }
     ],
     "appendMeetingTurn": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 724
+        "line": 740
       }
     ],
     "commitResidentEncounter": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 742
+        "line": 758
       }
     ],
     "meetingLocationOptions": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 768
+        "line": 784
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 802
+        "line": 818
       }
     ],
     "invitationLocationOptions": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 795
+        "line": 811
       }
     ],
     "moveMeeting": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 805
+        "line": 821
       }
     ],
     "endMeeting": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 861
+        "line": 877
       }
     ],
     "deleteMeeting": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 886
+        "line": 902
       }
     ],
     "deleteMeetingExchange": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 913
+        "line": 929
       }
     ],
     "rewindMeetingExchanges": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 951
+        "line": 967
       }
     ],
     "pruneEmptyMeetings": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 1020
+        "line": 1036
       }
     ],
     "meetingInputEvidenceId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 1030
+        "line": 1046
       }
     ],
     "meetingExchangeEvidenceId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 1032
+        "line": 1048
       }
     ],
     "recordMeetingOriginalInput": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 1035
+        "line": 1051
       }
     ],
     "recordMeetingExchangeObservation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 1048
+        "line": 1064
       }
     ],
     "recordMeetingTimeline": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 1062
+        "line": 1078
       }
     ],
     "meetingContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 1092
+        "line": 1108
       }
     ],
     "retireResidentPresence": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-        "line": 1165
+        "line": 1181
       }
     ],
     "strongest": [
@@ -34836,8 +34842,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-      "lines": 320,
-      "sha256": "e10c6b585940c745633b6e9585883f66671833b36d82e59365f41bf9cec3586a",
+      "lines": 326,
+      "sha256": "2916ea93e62aafd9040be2760e3fd8e90bcd34524035ad21a2676c8c13b06ade",
       "symbols": [
         {
           "name": "enabled",
@@ -39144,8 +39150,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt",
-      "lines": 1465,
-      "sha256": "0f340aa8fded359da3740ec65c43bee4dd2c641dc8627088658216bfa1e0b0e3",
+      "lines": 1481,
+      "sha256": "72e5f454bcece0065639a086cc598c87c62c7b1e0357890055af2b5942da486f",
       "symbols": [
         {
           "name": "MeetingReality",
@@ -39232,108 +39238,112 @@
           "line": 283
         },
         {
+          "name": "food",
+          "line": 307
+        },
+        {
           "name": "possessions",
-          "line": 314
+          "line": 330
         },
         {
           "name": "itemsAtLocation",
-          "line": 375
+          "line": 391
         },
         {
           "name": "syncNativeResidentLocation",
-          "line": 386
+          "line": 402
         },
         {
           "name": "locationOf",
-          "line": 404
+          "line": 420
         },
         {
           "name": "contextFor",
-          "line": 408
+          "line": 424
         },
         {
           "name": "performAction",
-          "line": 468
+          "line": 484
         },
         {
           "name": "startMeeting",
-          "line": 671
+          "line": 687
         },
         {
           "name": "appendMeetingTurn",
-          "line": 724
+          "line": 740
         },
         {
           "name": "commitResidentEncounter",
-          "line": 742
+          "line": 758
         },
         {
           "name": "meetingLocationOptions",
-          "line": 768
+          "line": 784
         },
         {
           "name": "invitationLocationOptions",
-          "line": 795
+          "line": 811
         },
         {
           "name": "meetingLocationOptions",
-          "line": 802
+          "line": 818
         },
         {
           "name": "moveMeeting",
-          "line": 805
+          "line": 821
         },
         {
           "name": "endMeeting",
-          "line": 861
+          "line": 877
         },
         {
           "name": "deleteMeeting",
-          "line": 886
+          "line": 902
         },
         {
           "name": "deleteMeetingExchange",
-          "line": 913
+          "line": 929
         },
         {
           "name": "rewindMeetingExchanges",
-          "line": 951
+          "line": 967
         },
         {
           "name": "pruneEmptyMeetings",
-          "line": 1020
+          "line": 1036
         },
         {
           "name": "meetingInputEvidenceId",
-          "line": 1030
+          "line": 1046
         },
         {
           "name": "meetingExchangeEvidenceId",
-          "line": 1032
-        },
-        {
-          "name": "recordMeetingOriginalInput",
-          "line": 1035
-        },
-        {
-          "name": "recordMeetingExchangeObservation",
           "line": 1048
         },
         {
+          "name": "recordMeetingOriginalInput",
+          "line": 1051
+        },
+        {
+          "name": "recordMeetingExchangeObservation",
+          "line": 1064
+        },
+        {
           "name": "recordMeetingTimeline",
-          "line": 1062
+          "line": 1078
         },
         {
           "name": "meetingContext",
-          "line": 1092
+          "line": 1108
         },
         {
           "name": "retireResidentPresence",
-          "line": 1165
+          "line": 1181
         },
         {
           "name": "clearCharacter",
-          "line": 1176
+          "line": 1192
         }
       ]
     },
@@ -56037,8 +56047,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/EmbodiedBodyPhysicsTest.kt",
-      "lines": 347,
-      "sha256": "37e9355db5c01f13f8f5ff670f5cb61b9e708e05e08374e4aafba83980d08a76",
+      "lines": 366,
+      "sha256": "a12395e6024184a4195fe2d93cce8b58bf467e23685a1138967b62fa74a46717",
       "symbols": [
         {
           "name": "EmbodiedBodyPhysicsTest",
