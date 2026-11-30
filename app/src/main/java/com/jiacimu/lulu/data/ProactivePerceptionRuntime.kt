@@ -360,6 +360,11 @@ object ProactivePerceptionRuntime {
         val dispatchedAtMillis = System.currentTimeMillis()
         return cycleMutex.withLock(targetCharacterId) {
             currentCoroutineContext().ensureActive()
+            if (onlineRevision == null && trigger != com.jiacimu.lulu.GroupChatRoundCoordinator.OWNER_TRIGGER &&
+                !trigger.contains("用户手动唤醒") &&
+                com.jiacimu.lulu.GroupChatRoundCoordinator.pendingFor(context, targetCharacterId) &&
+                immediateCommitmentId.isBlank() && strictReviewSessionId.isBlank() &&
+                requiredDuePlanId.isBlank() && onlineExpiryAtMillis == 0L) return@withLock 0
             if (strictReviewSessionId.isNotBlank() &&
                 !com.jiacimu.lulu.system.LuluStrictMode.reviewAllowed(context, strictReviewSessionId, targetCharacterId))
                 return@withLock 0
