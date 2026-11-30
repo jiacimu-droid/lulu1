@@ -1510,7 +1510,8 @@ object ProactivePerceptionRuntime {
                 if (privateDialogue.isEmpty() && witnessedDialogue.isBlank() && recent.isNotBlank())
                     appendLine("【最近聊天与生活事件】\n$recent")
             },
-            instruction = proactiveDecisionInstruction(characterId, directPrivateChat = privateDialogue.isNotEmpty()) + "\n" +
+            instruction = proactiveDecisionInstruction(characterId,
+                directPrivateChat = privateDialogue.isNotEmpty(), includeOutputGuide = false) + "\n" +
                 (if (privateDialogue.isNotEmpty()) privateConversationInstruction(privateInput, recent) + "\n" else "") +
                 (if (onlineUnread.messageIds.isNotEmpty()) {
                     onlineTurnCommitmentInstruction() + "\n" + onlineTurnLifeInstruction() + "\n"
@@ -1519,7 +1520,11 @@ object ProactivePerceptionRuntime {
                 (if (onlineUnread.text.isNotBlank())
                     "【本轮新消息的回应和工具动作】按统一动作协议自主回应和行动；同一句已送达的话不重复写成动作。没有真实发言或明确 silent，不得将未读消息记为已回应；工具成功也不等于回复送达。JSON 先填实际行动与对外台词，私人分析留在独立字段。"
                 else "【此时没有新消息】这不是延迟私聊回复；继续按本人当前兴趣与已列出的真实能力选择 action/steps、实际登记未来安排，或决定 silent。行动是否完成以独立回执为准。") +
-                "\n最终只提交一个完整标准 JSON 对象，不要输出任何对象外文字；实际台词放在 text/bubbles 内。\n" + expansionInstruction,
+                "\n" + perceptionOutputGuide(
+                    hasUnreadMessages = onlineUnread.messageIds.isNotEmpty(),
+                    requiresOnlineDecision = onlineExpiryAtMillis > 0L,
+                    expansionInstruction = expansionInstruction,
+                ),
             source = "后台主动感知",
             // Usage diagnostics must identify the wake class without logging raw user text.
             title = "${character.displayName}的主动感知 · " + when {
@@ -1680,10 +1685,11 @@ object ProactivePerceptionRuntime {
         // an invalid execution contract, not a character's decision to give up.
         // Only inspect the actual structured JSON, never infer missing values
         // from narration, mood or a private thought.
-        val missingBuildFields = ModelStructuredOutput.objectOrNull(result.text)
+        val parsedEnvelope = ModelStructuredOutput.objectOrNull(result.text)
+        val missingBuildFields = parsedEnvelope
             ?.let(AutonomousActionWireProtocol::normalize)
             ?.let(AutonomousActionWireProtocol::missingWorldBuildFields).orEmpty()
-        val missingPlanFields = ModelStructuredOutput.objectOrNull(result.text)
+        val missingPlanFields = parsedEnvelope
             ?.let(AutonomousActionWireProtocol::normalize)
             ?.let { AutonomousActionWireProtocol.missingPersonalPlanFields(it, Instant.now()) }.orEmpty()
         val missingPhoneVerb = initialDecision?.let { choice ->
@@ -1702,12 +1708,24 @@ object ProactivePerceptionRuntime {
             missingPlanFields.isNotEmpty() -> "个人日程缺少或填错实际参数：" + missingPlanFields.joinToString("、")
             missingPhoneVerb -> "后台手机缺少有效 args.action，尚未操作手机"
             result.text.isBlank() -> "模型没有返回内容"
-            ModelStructuredOutput.objectOrNull(result.text) == null -> "JSON不完整"
+            parsedEnvelope == null -> "JSON不完整"
             initialDecision == null -> "action字段无法识别"
             else -> ""
         }
         val firstReplyMetadata = com.jiacimu.lulu.structuredReplyFailureMetadata(
             result.finishReason, result.text.length, result.outputTokens)
+        // Measure the first final-decision response BEFORE any repair. An
+        // exclusive capability expansion is handled earlier, not a decision.
+        // Record only format metadata, never the raw content.
+        LuluRepositories.performance.recordTiming(
+            "感知首次决定格式", 0,
+            "结果=" + (if (!needsCorrection && parsedEnvelope != null) "直接通过"
+                else if (!needsCorrection) "本地恢复" else "需要补正") +
+                "；对象可解析=" + (parsedEnvelope != null) +
+                "；" + firstFailure.ifBlank { "无格式错误" } +
+                "；首轮[$firstReplyMetadata]",
+            traceId = turnTraceId,
+        )
         var correctionFailure = ""
         var correctionMetadata = "未发起"
         val recoveredDecision = if (needsCorrection) {

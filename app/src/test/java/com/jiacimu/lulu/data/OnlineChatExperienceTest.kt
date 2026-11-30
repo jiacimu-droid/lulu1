@@ -34,6 +34,28 @@ class OnlineChatExperienceTest {
         assertTrue(decisionJsonEnvelopeGuide.contains("不要在对象外写分析"))
     }
 
+    @Test fun finalPerceptionContractSeparatesExpansionFromTheActorsRequiredFields() {
+        val plain = perceptionOutputGuide(false, false)
+        assertTrue(plain.contains("本轮只允许返回正式人物决定，不得输出 expandCapabilities"))
+        assertFalse(plain.contains("【本轮私聊附加必填】"))
+        assertFalse(plain.contains("【本轮在线到期附加必填】"))
+
+        val expanded = perceptionOutputGuide(true, true,
+            com.jiacimu.lulu.ai.ToolDecision.EXPANSION_INSTRUCTION)
+        assertTrue(expanded.contains("下面所有 action、想法、责任及在线交接必填项均不适用于展开请求"))
+        assertTrue(expanded.contains("【本轮私聊附加必填】"))
+        assertTrue(expanded.contains("【本轮在线到期附加必填】"))
+        assertEquals(1, expanded.split("【唯一输出格式｜正式人物决定】").size - 1)
+        val final = perceptionOutputGuide(true, false,
+            com.jiacimu.lulu.ai.ToolDecision.FINAL_EXPANSION_INSTRUCTION)
+        assertTrue(final.contains("本轮只允许返回正式人物决定，不得输出 expandCapabilities"))
+        assertFalse(final.contains("【本轮在线到期附加必填】"))
+
+        val instructions = proactiveDecisionInstruction("single-wire-contract", true, includeOutputGuide = false)
+        assertFalse(instructions.contains("【唯一输出格式｜正式人物决定】"))
+        assertEquals(1, (instructions + expanded).split("【唯一输出格式｜正式人物决定】").size - 1)
+    }
+
     @Test fun actionFormatRepairCannotFlipChosenSleepOrLoseItsTaskHandoff() {
         val originalChecks = org.json.JSONArray()
             .put(JSONObject().put("taskId", "real-responsibility-id")
