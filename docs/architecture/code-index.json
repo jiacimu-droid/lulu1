@@ -797,7 +797,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/TimelineLedgerTest.kt",
-        "line": 152
+        "line": 182
       }
     ],
     "open": [
@@ -3319,7 +3319,11 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/TimelineLedgerTest.kt",
-        "line": 194
+        "line": 27
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/TimelineLedgerTest.kt",
+        "line": 224
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/WanxiangCharacterContinuityTest.kt",
@@ -9735,7 +9739,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/TimelineLedgerTest.kt",
-        "line": 82
+        "line": 112
       }
     ],
     "hasOlder": [
@@ -25391,7 +25395,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/TimelineLedgerTest.kt",
-        "line": 219
+        "line": 249
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/TimelineStatementOwnershipTest.kt",
@@ -27327,7 +27331,7 @@
     "say": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/TimelineLedgerTest.kt",
-        "line": 30
+        "line": 60
       }
     ],
     "TimelinePrefixDeletionTest": [
@@ -42111,7 +42115,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
       "lines": 1393,
-      "sha256": "0cc50fd69869fe91edde02cfdf4752f85f86fa78dc85a1eb288c86c6c084aecf",
+      "sha256": "138492020cf84b36dcc1ed9688f4004d21be82b608be596f1cc772f65255d5b4",
       "symbols": [
         {
           "name": "ProactivePerceptionScheduler",
@@ -57727,32 +57731,36 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/TimelineLedgerTest.kt",
-      "lines": 250,
-      "sha256": "aecf250c3186c56988054c29c97308067470f76df5c4158a7fd465db260b8e2b",
+      "lines": 280,
+      "sha256": "81c2d444b9ff1c57985ff7cbdf8037460084b291909303d90da78b6732565a1f",
       "symbols": [
         {
           "name": "TimelineLedgerTest",
           "line": 17
         },
         {
+          "name": "record",
+          "line": 27
+        },
+        {
           "name": "say",
-          "line": 30
+          "line": 60
         },
         {
           "name": "revise",
-          "line": 82
+          "line": 112
         },
         {
           "name": "write",
-          "line": 152
+          "line": 182
         },
         {
           "name": "record",
-          "line": 194
+          "line": 224
         },
         {
           "name": "propose",
-          "line": 219
+          "line": 249
         }
       ]
     },
