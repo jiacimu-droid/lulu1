@@ -114,4 +114,17 @@ class SelfWorkshopTest {
         assertEquals(listOf("b"), SelfWorkshop.associations(restored, listOf(from, revised), listOf(from),
             now.plusSeconds(1801)).map { it.memory.id })
     }
+    @Test fun memoryReceiptReferencesCannotReturnRevisedOrMissingContent() {
+        val now = Instant.parse("2026-11-30T00:00:00Z")
+        val memory = MemoryEntry("a","role","private original",MemoryKind.Timeline,
+            "evidence:a",now,now,3,false,true,sourceRevisions=mapOf("a" to 1L))
+        val root = JSONObject()
+        SelfWorkshop.observeRead(root,memory,now)
+        val revision = root.getJSONObject("workshopLastRead").getString("revision")
+        val refs = JSONArray().put(JSONObject().put("id","a").put("revision",revision))
+        assertTrue(SelfWorkshop.renderMemoryRefs(refs,listOf(memory)).contains("private original"))
+        assertFalse(SelfWorkshop.renderMemoryRefs(refs,emptyList()).contains("private original"))
+        assertFalse(SelfWorkshop.renderMemoryRefs(refs,listOf(memory.copy(sourceRevisions=mapOf("a" to 2L)))).contains("private original"))
+    }
+
 }

@@ -519,8 +519,12 @@ object ToolRouter {
                 if (privateBrowseObserved) execution.put("privateBrowseObserved", true)
                 val confirmedResult = parsed.toString()
                 val durableResult = if (name == "self_workshop" && args.optString("op") in setOf("memory_search","memory_read")) {
-                    JSONObject(confirmedResult).apply { remove("content"); remove("memories")
-                        put("summary","记忆查询已执行；为保护来源，正文不复制到持久回执，请重新查询以读取当前有效内容") }.toString()
+                    JSONObject(confirmedResult).apply {
+                        if (parsed.optBoolean("success")) put("memoryRefs",
+                            SelfWorkshop.memoryReceiptRefs(characterId,parsed,args.optString("op")))
+                        remove("content"); remove("memories"); remove("whenToRead")
+                        if (parsed.optBoolean("success")) put("summary","记忆查询已执行；正文按原来源版本在感知时重新核实")
+                    }.toString()
                 } else confirmedResult
                 execution.put("status", parsed.optString("status").ifBlank { if (parsed.optBoolean("success")) "succeeded" else "failed" })
                     .put("result", durableResult).put("finishedAt", Instant.now().toString())

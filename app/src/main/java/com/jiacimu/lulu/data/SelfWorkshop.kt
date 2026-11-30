@@ -307,6 +307,40 @@ internal object SelfWorkshop {
         return if (cues.isEmpty()) "" else "【本人过去写下的经验｜供这次判断参考】\n" + cues.joinToString("\n")
     }
 
+    /** Keep only exact source references in persisted read receipts. Rendering
+     * them never observes another read or reruns the original tool. */
+    internal fun memoryReceiptRefs(role: String, result: JSONObject, op: String): JSONArray {
+        val ids = if (op == "memory_read") listOf(result.optString("id")) else
+            rows(arr(result,"memories")).map { it.optString("id") }
+        val byId = validMemories(role).associateBy { it.id }
+        return JSONArray(ids.distinct().take(8).mapNotNull { id ->
+            byId[id]?.let { JSONObject().put("id",id).put("revision",associationVersion(it)) }
+        })
+    }
+
+    internal fun renderMemoryRefs(refs: JSONArray, memories: List<MemoryEntry>): String {
+        val byId = memories.associateBy { it.id }
+        return rows(refs).take(8).mapNotNull { ref ->
+            val memory = byId[ref.optString("id")] ?: return@mapNotNull null
+            if (!matchesAssociationVersion(memory,ref.optString("revision"))) return@mapNotNull null
+            "id=" + memory.id + "；" + memory.content.take(if (refs.length()==1) 1000 else 350)
+        }.joinToString("\n").ifBlank { "原查询来源已失效或不可召回；没有可用正文。" }
+    }
+
+    internal fun memoryFeedback(role: String, result: JSONObject): String {
+        val refs = result.optJSONArray("memoryRefs") ?: return "旧回执未保存有效引用；若仍需要可主动重新查询。"
+        return renderMemoryRefs(refs,validMemories(role))
+    }
+
+    /** Cheap intuition catalogue: titles/purposes only, no programs or memories. */
+    internal fun decisionContext(root: JSONObject): String =
+        rows(arr(root,"workshopTools")).filterNot { it.optBoolean("retired") }
+            .takeLast(12).mapNotNull { item ->
+                val history = item.optJSONArray("versions") ?: return@mapNotNull null
+                val version = history.optJSONObject(history.length()-1) ?: return@mapNotNull null
+                version.optString("title").take(36) + "：" + version.optString("purpose").take(70)
+            }.joinToString("；").take(900)
+
     internal fun context(role: String, root: JSONObject): String {
         val tools = rows(arr(root,"workshopTools")).filterNot { it.optBoolean("retired") }.takeLast(4)
         if (tools.isEmpty()) return ""
