@@ -182,7 +182,7 @@ internal object CharacterPerceptionContext {
         }
         val summary = result.optString("summary").ifBlank { result.optString("error") }.trim()
         if (summary.isBlank()) return null
-        if (tool == "read_self_preface")
+        if (tool in setOf("read_self_preface","self_workshop"))
             return SearchReceiptFeedback.from(tool, JSONObject(), result)?.details
         if (tool in setOf("capture_screen", "read_screen") && result.optBoolean("success")) {
             val description = result.optString("visibleDescription").take(1300)
@@ -294,6 +294,15 @@ internal object CharacterPerceptionContext {
                 JSONObject(event.content).optString("tool") in SearchReceiptFeedback.resultTools
             }.getOrDefault(false)
         val personal = personalOutcome(event.source, event.content)
+        if (searchReceipt) {
+            val execution = runCatching { JSONObject(event.content) }.getOrNull()
+            if (execution?.optString("tool") == "self_workshop") {
+                val result = runCatching { JSONObject(execution.optString("result")) }.getOrNull()
+                val args = runCatching { JSONObject(execution.optString("fingerprint").substringAfter(':')) }.getOrNull()
+                if (result?.optBoolean("success") == true && args?.optString("op") in setOf("memory_search","memory_read"))
+                    return (result.optString("summary") + "\n" + SelfWorkshop.memoryFeedback(event.characterId,result)).take(3600)
+            }
+        }
         val directionReference = event.source == "tool-router" && runCatching {
             JSONObject(event.content).optString("tool") == com.jiacimu.lulu.ai.JevDirections.TOOL
         }.getOrDefault(false)

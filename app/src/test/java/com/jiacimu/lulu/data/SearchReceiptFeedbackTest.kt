@@ -259,4 +259,14 @@ class SearchReceiptFeedbackTest {
         assertNull(SearchReceiptFeedback.from("image_search",
             JSONObject().put("op", "search_send"), result))
     }
+    @Test fun workshopResultIncludesActualValueAndIsPrivateByDefault() {
+        val result = JSONObject().put("success",true).put("status","succeeded")
+            .put("summary","已计算").put("value",42.5)
+        val args = JSONObject().put("op","run")
+        val feedback = SearchReceiptFeedback.from("self_workshop",args,result)!!
+        assertTrue(feedback.details.contains("42.5"))
+        assertFalse(feedback.reportToUser)
+        assertTrue(SearchReceiptFeedback.from("self_workshop",args.put("reportToUser",true),result)!!.reportToUser)
+    }
+
 }

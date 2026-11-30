@@ -1728,13 +1728,13 @@ internal object SearchReceiptFeedback {
     // false opts out of the immediate chat report; receipts still reach the role.
     fun requestsPrivateReply(args: JSONObject?): Boolean = args?.opt("reportToUser") != false
     fun requestsPrivateReply(tool: String, args: JSONObject?): Boolean =
-        if (tool == "read_self_preface") args?.opt("reportToUser") == true else requestsPrivateReply(args)
+        if (tool in setOf("read_self_preface","self_workshop")) args?.opt("reportToUser") == true else requestsPrivateReply(args)
 
     /** One vocabulary for result-bearing reads, including optional model
      * references, across all scene adapters. No result selects a new action. */
     val resultTools = setOf("web_search", "image_search", "read_xiaohongshu",
         "inspect_profile_avatars",
-        "read_self_todo", "read_self_preface", "capture_screen", "read_screen", com.jiacimu.lulu.ai.JevDirections.TOOL)
+        "read_self_todo", "read_self_preface", "capture_screen", "read_screen", "self_workshop", com.jiacimu.lulu.ai.JevDirections.TOOL)
 
     /** Use the actual persisted receipt ID, including a pre-execution refusal.
      * A native result ID alone does not prove which request produced it.
@@ -1821,6 +1821,10 @@ internal object SearchReceiptFeedback {
             appendLine("待办：${result.optJSONArray("pending")?.toString().orEmpty()}")
             appendLine("今日勾选：${result.optJSONArray("completedToday")?.toString().orEmpty()}")
         }.trim()
+        else if (tool == "self_workshop") {
+            // Keep the numeric output, test failures, and IDs, not merely the summary.
+            result.toString().take(3600)
+        }
         else if (tool == com.jiacimu.lulu.ai.JevDirections.TOOL && success)
             result.toString()
         else result.optString("summary").ifBlank {
@@ -1851,7 +1855,7 @@ internal object SearchResultContinuation {
 
     private fun awaitsReply(tool: String, args: JSONObject?): Boolean =
         tool in SearchReceiptFeedback.resultTools &&
-            (tool != "read_self_preface" || SearchReceiptFeedback.requestsPrivateReply(tool, args))
+            (tool !in setOf("read_self_preface","self_workshop") || SearchReceiptFeedback.requestsPrivateReply(tool, args))
 
     suspend fun <T> finishAcceptedTurn(protect: Boolean, block: suspend () -> T): T =
         if (protect) withContext(NonCancellable) { block() } else block()

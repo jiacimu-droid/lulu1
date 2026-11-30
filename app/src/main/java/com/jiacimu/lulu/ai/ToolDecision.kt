@@ -323,7 +323,13 @@ internal object ToolDecision {
         return actorState(sceneLabel, latestUserText, duties, intentions, opportunityHints, prior, recent,
             presence, wishes, concerns, CharacterLearningLedger.decisionMethodCues(characterId, offered),
             UserRoutinePatterns.nearTimeContext(characterId, now),
-            com.jiacimu.lulu.data.CharacterExperienceLearning.recentActionAwareness(characterId, now, compactForDecision = true), lifeDesires, drives, shareEvidence)
+            com.jiacimu.lulu.data.CharacterExperienceLearning.recentActionAwareness(characterId, now, compactForDecision = true), lifeDesires, drives, shareEvidence).apply {
+            if ("self_workshop" in offered) {
+                val known = com.jiacimu.lulu.data.SelfWorkshop.decisionContext(
+                    com.jiacimu.lulu.data.CharacterLifeStore.state(characterId))
+                if (known.isNotBlank()) put("ownCreatedCapabilities", known)
+            }
+        }
     }
 
     internal suspend fun exchange(apiKey: String, body: String, endpoint: String = ENDPOINT): JSONObject =
