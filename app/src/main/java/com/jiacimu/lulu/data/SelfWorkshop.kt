@@ -464,6 +464,15 @@ internal object SelfWorkshop {
                     if (source == null || source.revision != rule.optLong("revision") || liveReceipt(source)==null ||
                         (rows(arr(rule,"conditions")) + rows(arr(rule,"inhibitors"))).any { resolveCondition(role,it)==null })
                         issues.put(JSONObject().put("kind","stale_rule").put("id",rule.optString("id")))
+                    else {
+                        val linked = rule.optString("learningEvidenceId")
+                        if (linked.isNotBlank() && CharacterLearningLedger.circuitInsight(role,linked)==null)
+                            issues.put(JSONObject().put("kind","stale_learning_reference").put("id",rule.optString("id"))
+                                .put("learningEvidenceId",linked))
+                        else if (linked.isBlank())
+                            issues.put(JSONObject().put("kind","legacy_rule_needs_review").put("id",rule.optString("id"))
+                                .put("sourceEvidenceId",rule.optString("source")))
+                    }
                 }
                 (rows(links) + rows(arr(root,"workshopLearnedLinks"))).forEach { link ->
                     val a = valid[link.optString("from")]

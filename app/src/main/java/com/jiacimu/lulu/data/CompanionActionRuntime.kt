@@ -1748,6 +1748,12 @@ internal object SearchReceiptFeedback {
                 }
             }.orEmpty()
 
+    /** Successful housekeeping keeps a receipt without another immediate paid perception. */
+    internal fun workshopNeedsImmediateFeedback(args: JSONObject?, success: Boolean): Boolean =
+        !success || args?.opt("reportToUser") == true ||
+            args?.optString("op") !in setOf("link","unlink","memory_cue_set","memory_cue_clear",
+                "rule_create","rule_retire","retire")
+
     fun completedEvidence(event: SharedTimelineEvent): Boolean {
         if (event.evidenceKind != EventEvidenceKind.ToolResult ||
             event.source != "tool-router") return false
@@ -1755,6 +1761,11 @@ internal object SearchReceiptFeedback {
         // status with a failed result, or an accepted-but-unverified request,
         // cannot awaken the companion as if search content was obtained.
         val receipt = CharacterExperienceLearning.receipt(event) ?: return false
+        if (receipt.tool == "self_workshop") {
+            val execution = runCatching { JSONObject(event.content) }.getOrNull()
+            val args = runCatching { JSONObject(execution?.optString("fingerprint").orEmpty().substringAfter(':')) }.getOrNull()
+            if (!workshopNeedsImmediateFeedback(args,receipt.success)) return false
+        }
         return receipt.tool in resultTools &&
             receipt.status in setOf("succeeded", "observed", "verified", "failed", "denied")
     }

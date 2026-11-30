@@ -171,7 +171,7 @@ internal object ToolDecision {
         "collect" to MotiveQuestion("收藏", "是否有本人真正珍惜的已见物品、图片或原话，且尚未收藏或有新整理意图？结合审美和真实来源。", setOf("favorite_user_message", "save_photo", "digital_world_action", "write_phone_memo")),
         "achieve" to MotiveQuestion("成就", "是否有本人希望完成的具体挑战、进展或尚待验证的效果，值得考虑下一步？仅依据真实进度和本人愿望，不把任务数量当成成就欲。", setOf("learn_topic", "self_workshop", "play_solo_game", "verify_commitment", "plan_personal_activity", "gig_work")),
         "express" to MotiveQuestion("私人表达", "即便不打算公开分享，是否有真实感受、想法、灵感或主见值得表达或私人记录？不为了活跃而强行发言。", setOf("write_phone_memo", "send_private_message", "send_character_message", "send_group_message", "sing_song", "publish_moment")),
-        "grow" to MotiveQuestion("学习与成长", "是否有真实知识缺口、失败结果、长期兴趣或新的认识，值得深入学习、反思、整理记忆或修正经验？", setOf("learn_topic", "self_workshop", "web_search", "read_book", "retire_development_record", "write_phone_memo")),
+        "grow" to MotiveQuestion("学习与成长", "是否有真实知识缺口、失败结果、长期兴趣或新的认识，值得深入学习、反思、整理记忆或修正经验？尤其辨别近期同一操作的实际结果是否反复不理想；已有方法足够就复用，不为进化而研发，不把失败次数当必须行动。", setOf("learn_topic", "self_workshop", "web_search", "read_book", "retire_development_record", "write_phone_memo")),
         "autonomy" to MotiveQuestion("自主目标", "根据本人的私人愿望、未完计划与当前条件，是否值得推进自己的目标、重新安排生活或留出自己的空间？", setOf("plan_personal_activity", "reschedule_personal_activity", "cancel_personal_activity", "favorite_user_message", "save_photo", "gig_work", "self_workshop")),
     )
 
