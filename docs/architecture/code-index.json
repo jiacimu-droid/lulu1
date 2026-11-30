@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T08:55:28.687693+00:00",
-  "commit": "743d27738634a31957f2612e0538fdf6643cd045",
+  "generatedAt": "2026-11-30T09:53:54.837070+00:00",
+  "commit": "a2d5e302f6b25ad70dc22015336a921afb77af71",
   "branch": "main",
-  "sourceFingerprint": "3ec194d0931e4d4b4d787bfaea46687a1ac9fa246fb34d4a646e747d064a2d7f",
+  "sourceFingerprint": "3bd653bb297dc0ada207d0b19efe434508032e2dc7688ea58aa07a8e273cc13a",
   "summary": {
     "files": 1566,
-    "lines": 340260,
-    "symbols": 5137
+    "lines": 340402,
+    "symbols": 5141
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -439,7 +439,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 197
+        "line": 236
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicObjectiveGuide.kt",
@@ -683,7 +683,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 300
+        "line": 340
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/HomeLocationAwareness.kt",
@@ -3835,11 +3835,11 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 91
+        "line": 98
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 151
+        "line": 160
       }
     ],
     "boundedBody": [
@@ -3895,7 +3895,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1777
+        "line": 1781
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
@@ -7271,7 +7271,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 71
+        "line": 78
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ApocalypseSurvivalApp.kt",
@@ -11327,53 +11327,53 @@
     "world": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1667
+        "line": 1671
       }
     ],
     "requestsPrivateReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1725
+        "line": 1729
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1726
+        "line": 1730
       }
     ],
     "recordedReceiptId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1739
+        "line": 1743
       }
     ],
     "completedEvidence": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1746
+        "line": 1750
       }
     ],
     "firstUnacknowledged": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1760
+        "line": 1764
       }
     ],
     "awaitsPrimaryConversation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1770
+        "line": 1774
       }
     ],
     "requiresCompletion": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 1841
+        "line": 1845
       }
     ],
     "availableContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-        "line": 2219
+        "line": 2223
       }
     ],
     "CompanionOnlineReason": [
@@ -12085,19 +12085,19 @@
     "byName": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldEconomy.kt",
-        "line": 63
+        "line": 66
       }
     ],
     "productFor": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldEconomy.kt",
-        "line": 65
+        "line": 68
       }
     ],
     "furniturePrice": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldEconomy.kt",
-        "line": 66
+        "line": 69
       }
     ],
     "maybeEvolve": [
@@ -12603,7 +12603,7 @@
     "toJson": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 23
+        "line": 26
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/BlockIslandRules.kt",
@@ -12629,7 +12629,7 @@
     "fromJson": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 34
+        "line": 39
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/BlockIslandRules.kt",
@@ -12655,79 +12655,103 @@
     "stat": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 37
+        "line": 42
       }
     ],
     "fresh": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 66
+        "line": 73
       }
     ],
     "approach": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 92
+        "line": 99
       }
     ],
     "applyWorldActivity": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 144
+        "line": 153
       }
     ],
-    "afterExploration": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 189
-      }
-    ],
-    "endWorldActivity": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 193
-      }
-    ],
-    "number": [
+    "afterFood": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
         "line": 199
       }
     ],
+    "appetitePrompt": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
+        "line": 210
+      }
+    ],
+    "level": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
+        "line": 219
+      }
+    ],
+    "afterExploration": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
+        "line": 228
+      }
+    ],
+    "endWorldActivity": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
+        "line": 232
+      }
+    ],
+    "number": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
+        "line": 238
+      }
+    ],
     "storedOrFresh": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 225
+        "line": 265
       }
     ],
     "sensorySnapshot": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 235
+        "line": 275
       }
     ],
     "onPresenceSleep": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 256
+        "line": 296
       }
     ],
     "onPresenceWake": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 267
+        "line": 307
+      }
+    ],
+    "onFoodConsumed": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
+        "line": 356
       }
     ],
     "onWorldActivity": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 324
+        "line": 373
       }
     ],
     "onWorldActivityEnded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-        "line": 334
+        "line": 383
       }
     ],
     "listProjects": [
@@ -15865,19 +15889,19 @@
     "sourceEvidenceEvents": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RelevantMemoryRecall.kt",
-        "line": 278
+        "line": 285
       }
     ],
     "sourceEvidenceForPrompt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RelevantMemoryRecall.kt",
-        "line": 314
+        "line": 321
       }
     ],
     "formatForPrompt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RelevantMemoryRecall.kt",
-        "line": 340
+        "line": 347
       }
     ],
     "characterId": [
@@ -16377,7 +16401,7 @@
     "associations": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SelfWorkshop.kt",
-        "line": 111
+        "line": 131
       }
     ],
     "SharedTimelineEvent": [
@@ -27205,13 +27229,13 @@
     "memory": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/SelfWorkshopTest.kt",
-        "line": 62
+        "line": 77
       }
     ],
     "readPair": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/SelfWorkshopTest.kt",
-        "line": 66
+        "line": 81
       }
     ],
     "SemanticMemoryLongTurnRegressionTest": [
@@ -35063,7 +35087,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
       "lines": 466,
-      "sha256": "9e6e60ab4636f22be48c9b70dcbf73e1c2b3c5d172674bcc1d6245b1322518ad",
+      "sha256": "fad2d9906e7e415e6846b18fb3e5da726b1437763b51afd21fcea83cbe8d3082",
       "symbols": [
         {
           "name": "Capability",
@@ -36215,7 +36239,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
       "lines": 775,
-      "sha256": "f2bb202b185f0b90355b63636ea6bd6d913db6a9bb5eabe9cdd1bfe361cde2d5",
+      "sha256": "472d82919c234d601be06cff9ac206a3c9667a31be253d4f002d092e68e09074",
       "symbols": [
         {
           "name": "CharacterLifeStore",
@@ -37744,8 +37768,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-      "lines": 2267,
-      "sha256": "4b2237e99447526d58f1006f0e664f919ddb1abc17119f0ef6ce2adaac59b090",
+      "lines": 2271,
+      "sha256": "6119ada1013f6b0482eec642508466472dfbb536a926529dce6eaa2fcac91ddf",
       "symbols": [
         {
           "name": "asJson",
@@ -37765,43 +37789,43 @@
         },
         {
           "name": "world",
-          "line": 1667
+          "line": 1671
         },
         {
           "name": "requestsPrivateReply",
-          "line": 1725
+          "line": 1729
         },
         {
           "name": "requestsPrivateReply",
-          "line": 1726
+          "line": 1730
         },
         {
           "name": "recordedReceiptId",
-          "line": 1739
+          "line": 1743
         },
         {
           "name": "completedEvidence",
-          "line": 1746
+          "line": 1750
         },
         {
           "name": "firstUnacknowledged",
-          "line": 1760
+          "line": 1764
         },
         {
           "name": "awaitsPrimaryConversation",
-          "line": 1770
+          "line": 1774
         },
         {
           "name": "from",
-          "line": 1777
+          "line": 1781
         },
         {
           "name": "requiresCompletion",
-          "line": 1841
+          "line": 1845
         },
         {
           "name": "availableContext",
-          "line": 2219
+          "line": 2223
         }
       ]
     },
@@ -38522,8 +38546,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldEconomy.kt",
-      "lines": 75,
-      "sha256": "ef03a670d75e826dbdd6987b723555f8dc679fd6ed37739978941a0ee9e28b52",
+      "lines": 78,
+      "sha256": "2ab369f76904917df35191f093b04bc322714e1352058debbd4ab5d5b00cc028",
       "symbols": [
         {
           "name": "Work",
@@ -38547,15 +38571,15 @@
         },
         {
           "name": "byName",
-          "line": 63
+          "line": 66
         },
         {
           "name": "productFor",
-          "line": 65
+          "line": 68
         },
         {
           "name": "furniturePrice",
-          "line": 66
+          "line": 69
         }
       ]
     },
@@ -39072,88 +39096,104 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
-      "lines": 342,
-      "sha256": "5d6ba10f98826bbbea7289a6d9fd7ae35e64db7277dbae7c5527615e0f2c16a2",
+      "lines": 391,
+      "sha256": "6a88bb7a4c0f922a80c6babe6e2ebb9475ff2f6f0ef2ac1b46e3d5278a196cd7",
       "symbols": [
         {
           "name": "toJson",
-          "line": 23
+          "line": 26
         },
         {
           "name": "fromJson",
-          "line": 34
+          "line": 39
         },
         {
           "name": "stat",
-          "line": 37
+          "line": 42
         },
         {
           "name": "fresh",
-          "line": 66
+          "line": 73
         },
         {
           "name": "advance",
-          "line": 71
+          "line": 78
         },
         {
           "name": "bounded",
-          "line": 91
+          "line": 98
         },
         {
           "name": "approach",
-          "line": 92
+          "line": 99
         },
         {
           "name": "applyWorldActivity",
-          "line": 144
+          "line": 153
         },
         {
           "name": "bounded",
-          "line": 151
+          "line": 160
         },
         {
-          "name": "afterExploration",
-          "line": 189
-        },
-        {
-          "name": "endWorldActivity",
-          "line": 193
-        },
-        {
-          "name": "prompt",
-          "line": 197
-        },
-        {
-          "name": "number",
+          "name": "afterFood",
           "line": 199
         },
         {
+          "name": "appetitePrompt",
+          "line": 210
+        },
+        {
+          "name": "level",
+          "line": 219
+        },
+        {
+          "name": "afterExploration",
+          "line": 228
+        },
+        {
+          "name": "endWorldActivity",
+          "line": 232
+        },
+        {
+          "name": "prompt",
+          "line": 236
+        },
+        {
+          "name": "number",
+          "line": 238
+        },
+        {
           "name": "storedOrFresh",
-          "line": 225
+          "line": 265
         },
         {
           "name": "sensorySnapshot",
-          "line": 235
+          "line": 275
         },
         {
           "name": "onPresenceSleep",
-          "line": 256
+          "line": 296
         },
         {
           "name": "onPresenceWake",
-          "line": 267
+          "line": 307
         },
         {
           "name": "context",
-          "line": 300
+          "line": 340
+        },
+        {
+          "name": "onFoodConsumed",
+          "line": 356
         },
         {
           "name": "onWorldActivity",
-          "line": 324
+          "line": 373
         },
         {
           "name": "onWorldActivityEnded",
-          "line": 334
+          "line": 383
         }
       ]
     },
@@ -42342,8 +42382,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/RelevantMemoryRecall.kt",
-      "lines": 663,
-      "sha256": "5d392387f945acc5e3d42842badb1ac57cf8df6e4514a6d25e3d565ec7d0c2d1",
+      "lines": 670,
+      "sha256": "35de0781befb150bf8c31725fd22a5348346b1225ba62493a7b20f5d514942b2",
       "symbols": [
         {
           "name": "MemoryRecallResult",
@@ -42359,15 +42399,15 @@
         },
         {
           "name": "sourceEvidenceEvents",
-          "line": 278
+          "line": 285
         },
         {
           "name": "sourceEvidenceForPrompt",
-          "line": 314
+          "line": 321
         },
         {
           "name": "formatForPrompt",
-          "line": 340
+          "line": 347
         }
       ]
     },
@@ -42802,8 +42842,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/SelfWorkshop.kt",
-      "lines": 411,
-      "sha256": "3d96f9b678ac07419f1b73c3a59e5fe29ca322d9dab446348680094c89e38df9",
+      "lines": 475,
+      "sha256": "ee70ee572dcb58df839ad0b5eb0917f5e2d77fb50b06d94d6aaea0becf999a5f",
       "symbols": [
         {
           "name": "push",
@@ -42815,7 +42855,7 @@
         },
         {
           "name": "associations",
-          "line": 111
+          "line": 131
         }
       ]
     },
@@ -57341,8 +57381,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/SelfWorkshopTest.kt",
-      "lines": 89,
-      "sha256": "b2a75f9555ac09c13f3ac9985fcadb172d81388120e0a0d54f8a9d7533961e1e",
+      "lines": 104,
+      "sha256": "68f6ec6f2373d36b1f9d0bacbeed2968f98f45f1c52938ed95eb46995d500e80",
       "symbols": [
         {
           "name": "SelfWorkshopTest",
@@ -57350,11 +57390,11 @@
         },
         {
           "name": "memory",
-          "line": 62
+          "line": 77
         },
         {
           "name": "readPair",
-          "line": 66
+          "line": 81
         }
       ]
     },
