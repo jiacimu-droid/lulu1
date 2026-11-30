@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T11:19:10.275196+00:00",
-  "commit": "b1eb8c10f5014e07f39c404f4dcf72451f63d2c5",
+  "generatedAt": "2026-11-30T11:20:44.559098+00:00",
+  "commit": "4e9cf6a33918e031d0d5cca95ffbef580738cdab",
   "branch": "main",
-  "sourceFingerprint": "601d84e168930b79b82a308d8106efbfa33d91676fbbb411fd6d7cbd2bbbf49d",
+  "sourceFingerprint": "498cdf16bc9301514e619293ffaa827281bdebfe5cae271c421e694e1431c915",
   "summary": {
     "files": 1570,
-    "lines": 341847,
+    "lines": 341866,
     "symbols": 5166
   },
   "symbolIndex": {
@@ -2645,7 +2645,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentDailyDecision.kt",
-        "line": 2534
+        "line": 2548
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/health/GadgetbridgeHealthStore.kt",
@@ -16099,19 +16099,19 @@
     "allowedLeisureLocation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentDailyDecision.kt",
-        "line": 1666
+        "line": 1678
       }
     ],
     "errorOf": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentDailyDecision.kt",
-        "line": 2378
+        "line": 2392
       }
     ],
     "refreshAfterActivityChange": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentDailyDecision.kt",
-        "line": 2528
+        "line": 2542
       }
     ],
     "maxResidents": [
@@ -34708,8 +34708,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-      "lines": 464,
-      "sha256": "2d556be3ba896e4577c2ae6087eaf9364c89d5a0a31a5a150edd21a87e27bbd9",
+      "lines": 469,
+      "sha256": "2006e3f78b5eaa1be4324dc7bceb83194c54198863a11c744945a61240abdbd6",
       "symbols": [
         {
           "name": "enabled",
@@ -42613,8 +42613,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentDailyDecision.kt",
-      "lines": 2600,
-      "sha256": "1dfb0f679c36da9b8b37f65b8a3ac97fb2fa530acfdef3baac02bd1d5105295f",
+      "lines": 2614,
+      "sha256": "c42c8b81882ac22257e08bd740480a2b5f75eb0533bd2384581785922d9386c8",
       "symbols": [
         {
           "name": "DayRecovery",
@@ -42686,19 +42686,19 @@
         },
         {
           "name": "allowedLeisureLocation",
-          "line": 1666
+          "line": 1678
         },
         {
           "name": "errorOf",
-          "line": 2378
+          "line": 2392
         },
         {
           "name": "refreshAfterActivityChange",
-          "line": 2528
+          "line": 2542
         },
         {
           "name": "schedule",
-          "line": 2534
+          "line": 2548
         }
       ]
     },
