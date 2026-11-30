@@ -1238,7 +1238,10 @@ object ProactivePerceptionRuntime {
                 // The authoritative id/goal/condition/status/last receipt list is
                 // supplied just below. Preserve attention-specific phases and
                 // previous attempts without billing the same goal/receipt twice.
-                ActiveCommitmentAttention.render(focusedCommitments, now, summaryAlreadyListed = true)
+                val activeMotivesForCommitments = CharacterMotiveState.active(
+                    CharacterInnerLifeStore.snapshot(characterId).optJSONArray("motives"))
+                ActiveCommitmentAttention.render(focusedCommitments, now, summaryAlreadyListed = true,
+                    activeMotives = activeMotivesForCommitments)
                     .takeIf(String::isNotBlank)?.let(::appendLine)
                 if (openCommitments.isNotEmpty()) {
                     appendLine("【当前已承担的目标与统一验收入口】")

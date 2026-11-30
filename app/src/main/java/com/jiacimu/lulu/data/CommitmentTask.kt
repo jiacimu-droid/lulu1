@@ -1,5 +1,6 @@
 package com.jiacimu.lulu.data
 
+import org.json.JSONObject
 import java.time.Instant
 import java.time.Duration
 import java.time.format.DateTimeFormatter
@@ -314,7 +315,12 @@ internal object PersistentResponsibilityAttention {
 }
 
 internal object ActiveCommitmentAttention {
-    fun render(tasks: List<CommitmentTask>, now: Instant, summaryAlreadyListed: Boolean = false): String {
+    fun render(
+        tasks: List<CommitmentTask>,
+        now: Instant,
+        summaryAlreadyListed: Boolean = false,
+        activeMotives: List<JSONObject>? = null,
+    ): String {
         val active = PersistentResponsibilityAttention.select(tasks, now)
         val needsAttention = active.filter { task ->
             task.status == CommitmentTaskStatus.WaitingForFeedback ||
@@ -328,13 +334,18 @@ internal object ActiveCommitmentAttention {
             appendLine("【已接受且尚待履行或核实的主人约定｜比普通关心的猜测更有依据】")
             needsAttention.take(12).forEach { task ->
                 val previous = task.recentDailyOutcomeContext(now)
+                val effectiveAttempts = maxOf(task.attemptCount, previous?.attemptCount ?: 0)
                 val phase = when {
                     task.status == CommitmentTaskStatus.Scheduled && previous != null ->
                         "下一次每日时刻已登记；上一轮动作与真实效果需分开判断"
                     task.startNow && task.status == CommitmentTaskStatus.WaitingForFeedback ->
-                        "当下责任仍未核实；查看已有回执，再采取可行下一步或核实结果"
+                        if (effectiveAttempts >= 2)
+                            "当下责任已以相近方式(${task.deliveryAction})尝试${effectiveAttempts}次，实际效果尚未证实"
+                        else "当下责任仍未核实；查看已有回执，再采取可行下一步或核实结果"
                     task.status == CommitmentTaskStatus.WaitingForFeedback ->
-                        "已尝试一步，实际效果尚未证实"
+                        if (effectiveAttempts >= 2)
+                            "已以相近方式(${task.deliveryAction})尝试${effectiveAttempts}次，实际效果尚未证实"
+                        else "已尝试一步，实际效果尚未证实"
                     task.status == CommitmentTaskStatus.Blocked ->
                         "执行受阻，仍需本人处理失败"
                     task.status == CommitmentTaskStatus.NeedsClarification ->
@@ -356,6 +367,22 @@ internal object ActiveCommitmentAttention {
                         " ${CommitmentClockFacts.render(task, now)}"
                 }
                 appendLine(line)
+                val linkedMotives = activeMotives?.let { CharacterMotiveProgress.linkedToCommitment(it, task.id) }.orEmpty()
+                if (activeMotives != null) {
+                    if (linkedMotives.isNotEmpty()) {
+                        linkedMotives.take(2).forEach { m ->
+                            val plan = CharacterMotiveProgress.brief(m, now)
+                            appendLine("  已落到当次结果目标 motiveId=${m.optString("id")}（目标=${m.optString("aim").take(120)}" +
+                                (if (plan.isNotBlank()) "；$plan" else "") + "）")
+                        }
+                    } else if (task.status != CommitmentTaskStatus.Running) {
+                        appendLine("  当次结果目标=尚未建立（目前仅停留在长期责任层；若本次真要促成实际结果，可用 innerLife.motives.start 并填 commitmentTaskId=${task.id}、明确本次 targetAt 截止时刻与 successCondition，便于按时效和效果推进；本次达标只结目标，不取消长期责任）")
+                    }
+                }
+                val motiveStagnated = linkedMotives.any { CharacterMotiveProgress.repeatedTacticSummary(it).isNotBlank() }
+                if ((effectiveAttempts >= 2 || motiveStagnated) && task.status != CommitmentTaskStatus.Completed) {
+                    appendLine("  策略停滞提示：已多次以相近方式尝试仍未证实结果；不要无限原地重复同一句提醒。结合已过去的时间、当次目标时效与对方真实反应，在当前已获授权的能力内由本人自主抉择：换一种更直接的互动/核实/督促手段、明确沟通调整边界，或尊重真实拒绝并暂停。")
+                }
                 if (previous != null) {
                     appendLine("  最近一次每日轮次=${previous.dueAt}; 记录状态=${previous.status}; 实际回执=${previous.result.take(140)}")
                     appendLine(if (previous.status == "Completed")
