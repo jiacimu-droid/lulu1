@@ -2485,7 +2485,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/QqChatReplyEngine.kt",
-        "line": 914
+        "line": 923
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CharacterClockAuthority.kt",
@@ -32797,8 +32797,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/QqChatReplyEngine.kt",
-      "lines": 940,
-      "sha256": "eb540b879d0c45d70bfcd92c5fbcd3c00e5369526e5ce5c9a083f5fd3af79425",
+      "lines": 949,
+      "sha256": "725de8a490d7cf01b6cdff0670a45451c16270af0234e1b0994daea69eecf499",
       "symbols": [
         {
           "name": "isAvailable",
@@ -32806,7 +32806,7 @@
         },
         {
           "name": "render",
-          "line": 914
+          "line": 923
         }
       ]
     },
