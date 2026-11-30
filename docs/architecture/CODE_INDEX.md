@@ -261,7 +261,7 @@
 | `app/src/main/java/com/jiacimu/lulu/RolePhoneLiveScreen.kt` | 660 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/RolePhoneMemos.kt` | 170 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/RolePhotoAlbumStore.kt` | 216 | 5 |
-| `app/src/main/java/com/jiacimu/lulu/RoleWorkshopWorks.kt` | 171 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/RoleWorkshopWorks.kt` | 200 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/SavedConfigurationModelPicker.kt` | 224 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ScheduleFeatureScreen.kt` | 420 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/ScheduledCommitmentCard.kt` | 241 | 0 |
@@ -634,7 +634,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/WakeGoalVerification.kt` | 34 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/WakeMusicCoordinator.kt` | 124 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/data/WebSearchProvider.kt` | 225 | 9 |
-| `app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt` | 209 | 8 |
+| `app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt` | 214 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorldBookJsonImporter.kt` | 139 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorldEconomyChatReceipt.kt` | 25 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorldFirstExplorationMemory.kt` | 154 | 9 |

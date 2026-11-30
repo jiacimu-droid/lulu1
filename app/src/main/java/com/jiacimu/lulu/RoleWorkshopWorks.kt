@@ -5,6 +5,11 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -31,13 +36,10 @@ import java.io.ByteArrayInputStream
 /** All markup is rebuilt by the static allowlist, with a second independent WebView barrier. */
 @Composable
 internal fun WorkshopHtmlPreview(html: String, modifier: Modifier = Modifier) {
-    val safe = remember(html) { runCatching { WorkshopHtmlWorks.sanitize(html) }.getOrNull() }
-    if (safe == null) {
+    val document = remember(html) { runCatching { WorkshopHtmlWorks.document(html) }.getOrNull() }
+    if (document == null) {
         Text("作品格式无效，未加载。", modifier = modifier.padding(16.dp))
         return
-    }
-    val document = remember(safe) {
-        """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'"><style>body{margin:0;padding:18px;overflow-wrap:anywhere;font-family:system-ui,sans-serif;color:#292929;background:#fff}*{box-sizing:border-box}table{max-width:100%;border-collapse:collapse}pre{white-space:pre-wrap}</style></head><body>$safe</body></html>"""
     }
     key(document) {
         AndroidView(
@@ -75,6 +77,20 @@ internal fun RoleWorkshopWorks(roleId: String, publishedOnly: Boolean, modifier:
     var removeId by rememberSaveable(roleId, publishedOnly) { mutableStateOf("") }
     var error by remember(roleId) { mutableStateOf("") }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    var pendingExport by rememberSaveable(roleId, publishedOnly) { mutableStateOf("") }
+    var exportDone by remember(roleId) { mutableStateOf(false) }
+    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/html")) { uri ->
+        val document = pendingExport
+        pendingExport = ""
+        if (uri != null && document.isNotBlank()) scope.launch {
+            val result = withContext(Dispatchers.IO) { runCatching {
+                requireNotNull(context.contentResolver.openOutputStream(uri, "w")) { "无法写入选定文件" }
+                    .use { it.write(document.toByteArray(Charsets.UTF_8)) }
+            } }
+            if (result.isSuccess) exportDone = true else error = result.exceptionOrNull()?.message ?: "保存失败"
+        }
+    }
     val focused = works.firstOrNull { it.optString("id") == openId }
     val removing = works.firstOrNull { it.optString("id") == removeId }
     BackHandler(enabled = focused != null) { openId = "" }
@@ -83,12 +99,19 @@ internal fun RoleWorkshopWorks(roleId: String, publishedOnly: Boolean, modifier:
             TextButton(onClick = { openId = "" }) { Text("全部作品") }
             Text(focused.optString("title"), fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
             Text(if (publishedOnly) "赠送版本 v${focused.optInt("version")}" else
-                "草稿 v${focused.optInt("version")} · 已赠 v${focused.optInt("published")}",
+                "草稿 v${focused.optInt("version")} · " + if (focused.optInt("published") > 0) "已赠 v${focused.optInt("published")}" else "未赠送",
                 fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(12.dp))
             WorkshopHtmlPreview(focused.optString("html"), Modifier.fillMaxWidth().weight(1f))
-            TextButton(onClick = { removeId = focused.optString("id") }) {
-                Text(if (publishedOnly) "撤下赠送版本" else "归档作品")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = {
+                    runCatching { WorkshopHtmlWorks.document(focused.optString("html")) }
+                        .onSuccess { document -> pendingExport = document; export.launch("作品-${focused.optString("id").take(8)}.html") }
+                        .onFailure { error = it.message ?: "作品不可导出" }
+                }) { Text("保存 HTML") }
+                TextButton(onClick = { removeId = focused.optString("id") }) {
+                    Text(if (publishedOnly) "撤下赠送版本" else "归档作品")
+                }
             }
         }
     } else {
@@ -134,17 +157,23 @@ internal fun RoleWorkshopWorks(roleId: String, publishedOnly: Boolean, modifier:
         }) { Text("确认") } },
         dismissButton = { TextButton(onClick = { removeId = "" }) { Text("取消") } },
     )
+    if (exportDone) AlertDialog(onDismissRequest = { exportDone = false },
+        title = { Text("HTML 已保存") }, text = { Text("已写入你刚才选定的文件。") },
+        confirmButton = { TextButton(onClick = { exportDone = false }) { Text("完成") } })
     if (error.isNotBlank()) AlertDialog(onDismissRequest = { error = "" },
         title = { Text("未完成") }, text = { Text(error) },
         confirmButton = { TextButton(onClick = { error = "" }) { Text("关闭") } })
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun WorkshopGiftCard(roleId: String, ref: WorkshopHtmlWorks.GiftRef, modifier: Modifier = Modifier) {
+internal fun WorkshopGiftCard(roleId: String, ref: WorkshopHtmlWorks.GiftRef, modifier: Modifier = Modifier,
+    onLongClick: () -> Unit = {}) {
     val states by CharacterLifeStore.states.collectAsState()
     val work = remember(roleId, ref, states) { WorkshopHtmlWorks.published(CharacterLifeStore.state(roleId), ref) }
     var opened by remember(roleId, ref) { mutableStateOf(false) }
-    Surface(onClick = { opened = true }, enabled = work != null, modifier = modifier.widthIn(max = 280.dp),
+    Surface(modifier = modifier.widthIn(max = 280.dp).combinedClickable(
+        onClick = { if (work != null) opened = true }, onLongClick = onLongClick),
         shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("给你的作品", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)

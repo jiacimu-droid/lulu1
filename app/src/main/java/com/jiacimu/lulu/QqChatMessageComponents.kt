@@ -251,7 +251,7 @@ internal fun QqMessageRow(
                 }
                 if (giftRef != null && walletPeerId != null) {
                     MessageLineWithTime(mine, showTime, timeText) { bubbleModifier ->
-                        WorkshopGiftCard(walletPeerId, giftRef, bubbleModifier)
+                        WorkshopGiftCard(walletPeerId, giftRef, bubbleModifier, onLongClick)
                     }
                 }
                 if (walletCard != null) {
