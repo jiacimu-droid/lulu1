@@ -137,7 +137,7 @@ object CharacterLifeStore {
         now: Instant = Instant.now()) {
         if (prefs == null || characterId.isBlank() || characterId.startsWith("resident:")) return
         val root = state(characterId)
-        if (SelfWorkshop.observeReportedUse(characterId,root,raw,injected,presented,now)) save(characterId,root)
+        if (PersonalMemoryRecall.observeReportedUse(characterId,root,raw,injected,presented,now)) save(characterId,root)
     }
 
     /** Own tools and associations share the existing per-role durable life record. */

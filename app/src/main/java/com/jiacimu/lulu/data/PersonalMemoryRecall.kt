@@ -1,0 +1,333 @@
+package com.jiacimu.lulu.data
+
+import com.jiacimu.lulu.LuluRepositories
+import com.jiacimu.lulu.core.MemoryEntry
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.Instant
+import java.time.Duration
+import kotlin.math.exp
+import kotlin.math.abs
+
+/** Role-owned retrieval preferences and associations, extending the normal memory ranking.
+ * Legacy workshop-prefixed keys are retained on disk to preserve existing installations.
+ * No independent memory body, model loop, or action authority.
+ */
+internal object PersonalMemoryRecall {
+    private fun ok(summary: String) = JSONObject().put("success", true)
+        .put("status", "succeeded").put("summary", summary)
+
+    private fun arr(root: JSONObject, key: String): JSONArray =
+        root.optJSONArray(key) ?: JSONArray()
+
+    private fun rows(array: JSONArray): List<JSONObject> =
+        (0 until array.length()).mapNotNull(array::optJSONObject)
+
+    private fun fingerprint(memory: MemoryEntry): String =
+        java.security.MessageDigest.getInstance("SHA-256")
+            .digest((memory.source + "\n" + memory.content).toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it.toInt() and 255) }
+
+    private fun associationVersion(memory: MemoryEntry): String = fingerprint(memory) + ":" +
+        memory.sourceRevisions.toSortedMap().entries.joinToString(",") { "${it.key.length}:${it.key}:${it.value}" }
+
+    private fun matchesPair(row: JSONObject, from: String, to: String): Boolean =
+        row.optString("from") == from && row.optString("to") == to
+
+    private fun validMemories(role: String): List<MemoryEntry> {
+        val all = LuluRepositories.memory.snapshot(role)
+        val valid = liveMemoryIds(all, role)
+        return all.filter { it.characterId == role && it.id in valid &&
+            it.canRecallProactively && !it.isCoreMemory() && MemoryValidityStore.isActive(it.id) &&
+            DigitalLifeProfileStore.allowsTimestamp(role, it.occurredAt ?: it.createdAt) }
+    }
+
+    /** Role-authored retrieval hints index existing memories, never create facts. */
+    internal fun contextMatches(root: JSONObject, memories: List<MemoryEntry>, query: String): List<MemoryEntry> {
+        val queryTerms = memorySearchTerms(query)
+        if (queryTerms.isEmpty()) return emptyList()
+        val byId = memories.associateBy { it.id }
+        val normalizedQuery = query.lowercase().filter(Char::isLetterOrDigit)
+        return rows(arr(root, "workshopMemoryCues")).mapNotNull { cue ->
+            val memory = byId[cue.optString("id")] ?: return@mapNotNull null
+            if (!matchesAssociationVersion(memory,cue.optString("revision"))) return@mapNotNull null
+            val description = cue.optString("when")
+            val normalized = description.lowercase().filter(Char::isLetterOrDigit)
+            if (normalized.length < 4) return@mapNotNull null
+            val terms = memorySearchTerms(description)
+            val overlap = queryTerms.intersect(terms).size
+            val exact = normalizedQuery.contains(normalized)
+            if (!exact && (overlap < 2 || overlap.toDouble() / terms.size.coerceAtLeast(1) < 0.45)) return@mapNotNull null
+            memory to (if (exact) 2.0 else overlap.toDouble() / terms.size.coerceAtLeast(1))
+        }.sortedByDescending { it.second }.map { it.first }.distinctBy { it.id }.take(4)
+    }
+
+    // Only currently valid candidates can be reached. An authored association is
+    // a recall suggestion, not proof of causation or an automatic action.
+    fun associations(root: JSONObject, memories: List<MemoryEntry>, seeds: List<MemoryEntry>,
+                     now: Instant): List<MemoryAssociationHit> {
+        val byId = memories.associateBy { it.id }
+        val seedIds = seeds.take(8).mapTo(hashSetOf()) { it.id }
+        val authored = rows(arr(root, "workshopLinks"))
+        val learned = rows(arr(root, "workshopLearnedLinks")).filter { it.optInt("count") >= 2 }
+        return (authored + learned).mapNotNull { link ->
+            val from = byId[link.optString("from")] ?: return@mapNotNull null
+            val to = byId[link.optString("to")] ?: return@mapNotNull null
+            if (from.id !in seedIds || to.id in seedIds ||
+                from.characterId != to.characterId ||
+                !matchesAssociationVersion(from, link.optString("fromRevision")) ||
+                !matchesAssociationVersion(to, link.optString("toRevision"))) return@mapNotNull null
+            val at = runCatching { Instant.parse(link.optString("updatedAt")) }.getOrNull()
+                ?: return@mapNotNull null
+            val age = Duration.between(at, now).toDays().coerceAtLeast(0)
+            if (exp(-age / 45.0) < 0.2) return@mapNotNull null
+            MemoryAssociationHit(to, from.id, when {
+                link.optString("kind") == "joint_use" -> "本人多次明确报告共同使用形成的联想（主观归因，非事实因果）"
+                link.has("count") -> "本人多次主动读取或报告使用形成的联想（非事实因果）"
+                else -> "本人主动建立的联想（非事实因果）"
+            }, 1)
+        }.distinctBy { it.memory.id }.take(4)
+    }
+
+    private fun matchesAssociationVersion(memory: MemoryEntry, recorded: String): Boolean =
+        if (':' in recorded) associationVersion(memory) == recorded else fingerprint(memory) == recorded
+
+    internal fun removeAssociation(root: JSONObject, from: String, to: String,
+        valid: Map<String, MemoryEntry>,
+    ): Boolean {
+        val links = rows(arr(root, "workshopLinks"))
+        val learned = rows(arr(root, "workshopLearnedLinks"))
+        val authoredRemaining = links.filterNot { matchesPair(it, from, to) }
+        val learnedRemaining = learned.filterNot { matchesPair(it, from, to) }
+        val fromMemory = valid[from]
+        val toMemory = valid[to]
+        var addedRejection = false
+        if (fromMemory != null && toMemory != null) {
+            val blocked = rows(arr(root, "workshopRejectedLinks")).filter { row ->
+                val a = valid[row.optString("from")] ?: return@filter false
+                val b = valid[row.optString("to")] ?: return@filter false
+                associationVersion(a) == row.optString("fromRevision") &&
+                    associationVersion(b) == row.optString("toRevision")
+            }
+            if (blocked.none { matchesPair(it, from, to) }) {
+                require(blocked.size < 160) { "已达有效撤下联想上限" }
+                root.put("workshopRejectedLinks", JSONArray(blocked + JSONObject()
+                    .put("from", from).put("to", to)
+                    .put("fromRevision", associationVersion(fromMemory))
+                    .put("toRevision", associationVersion(toMemory))))
+                addedRejection = true
+            }
+        }
+        if (!addedRejection && authoredRemaining.size == links.size && learnedRemaining.size == learned.size) return false
+        root.put("workshopLinks", JSONArray(authoredRemaining))
+        root.put("workshopLearnedLinks", JSONArray(learnedRemaining))
+        return true
+    }
+
+    /** A voluntary model attribution is subjective evidence of joint use, not
+     * proof of comprehension, successful action, or causation. Only IDs really
+     * delivered in this response are eligible; malformed/overlarge reports fail closed. */
+    internal fun reportedMemoryIds(raw: String, injected: Collection<String>): List<String> {
+        val clean = raw.trim()
+        val json = runCatching {
+            if (clean.startsWith("```json") && clean.endsWith("```"))
+                JSONObject(clean.removePrefix("```json").removeSuffix("```").trim())
+            else JSONObject(clean)
+        }.getOrNull() ?: return emptyList()
+        val ids = json.optJSONArray("memoryUseIds") ?: return emptyList()
+        if (ids.length() !in 2..3) return emptyList()
+        val allowed = injected.filter { it.startsWith("memory:") }.mapTo(hashSetOf()) { it.removePrefix("memory:") }
+        val requested = (0 until ids.length()).map {
+            (ids.opt(it) as? String)?.trim()?.takeIf { id -> id in allowed } ?: return emptyList()
+        }.distinct()
+        return requested.takeIf { it.size >= 2 }.orEmpty()
+    }
+
+    internal fun observeJointUse(root: JSONObject, memories: List<MemoryEntry>, now: Instant): Boolean {
+        val distinct = memories.distinctBy { it.id }
+        if (distinct.size !in 2..3 || distinct.map { it.characterId }.distinct().size != 1) return false
+        var changed = false
+        val edges = rows(arr(root,"workshopLearnedLinks")).toMutableList()
+        val rejected = rows(arr(root,"workshopRejectedLinks"))
+        for (a in distinct) for (b in distinct) {
+            if (a.id == b.id) continue
+            val av = associationVersion(a)
+            val bv = associationVersion(b)
+            if (rejected.any { matchesPair(it,a.id,b.id) && it.optString("fromRevision")==av &&
+                    it.optString("toRevision")==bv }) continue
+            val previous = edges.firstOrNull { matchesPair(it,a.id,b.id) }
+            val last = previous?.optString("updatedAt")?.let { runCatching { Instant.parse(it) }.getOrNull() }
+            if (last != null && Duration.between(last,now).seconds < 300) continue
+            val count = if (previous != null && last != null &&
+                previous.optString("fromRevision")==av && previous.optString("toRevision")==bv &&
+                Duration.between(last,now).toDays() <= 45) previous.optInt("count").coerceIn(0,19) else 0
+            edges.removeAll { matchesPair(it,a.id,b.id) }
+            edges.add(JSONObject().put("from",a.id).put("to",b.id)
+                .put("fromRevision",av).put("toRevision",bv).put("count",count+1)
+                .put("kind","joint_use").put("updatedAt",now.toString()))
+            changed = true
+        }
+        if (changed) root.put("workshopLearnedLinks",JSONArray(edges.takeLast(96)))
+        return changed
+    }
+
+    internal fun observeReportedUse(role: String, root: JSONObject, raw: String,
+        injected: Collection<String>, presented: List<MemoryEntry>, now: Instant): Boolean {
+        val ids = reportedMemoryIds(raw,injected)
+        if (ids.size < 2) return false
+        val supplied = presented.associateBy { it.id }
+        val live = validMemories(role).associateBy { it.id }
+        val memories = ids.map { id ->
+            val before = supplied[id] ?: return false
+            val current = live[id] ?: return false
+            if (before.characterId != role || associationVersion(before)!=associationVersion(current)) return false
+            current
+        }
+        return observeJointUse(root,memories,now)
+    }
+
+    // Explicit memory_read is an attention observation. Search hits,
+    // automatically injected memories and repeated delivery do not count.
+    internal fun observeRead(root: JSONObject, current: MemoryEntry, now: Instant) {
+        val previous = root.optJSONObject("workshopLastRead")
+        val previousId = previous?.optString("id").orEmpty()
+        val previousAt = previous?.optString("at")?.let { runCatching { Instant.parse(it) }.getOrNull() }
+        if (previousId == current.id && previousAt != null && Duration.between(previousAt, now).seconds in 0..1800) return
+        if (previousId.isNotBlank() && previousId != current.id && previousAt != null &&
+            Duration.between(previousAt, now).seconds in 1..1800) {
+            val fromRevision = previous?.optString("revision").orEmpty()
+            val toRevision = associationVersion(current)
+            val rejected = rows(arr(root, "workshopRejectedLinks")).any {
+                matchesPair(it, previousId, current.id) &&
+                    (if (':' in fromRevision) it.optString("fromRevision") == fromRevision
+                    else it.optString("fromRevision").substringBefore(':') == fromRevision) &&
+                    it.optString("toRevision") == toRevision
+            }
+            val prior = rows(arr(root, "workshopLearnedLinks"))
+            val existing = prior.firstOrNull { matchesPair(it, previousId, current.id) }
+            val last = existing?.optString("updatedAt")?.let { runCatching { Instant.parse(it) }.getOrNull() }
+            // At least five minutes between observations of the same edge:
+            // alternating calls in one agent loop cannot manufacture a strong link.
+            if (!rejected && (last == null || Duration.between(last, now).seconds >= 300)) {
+                val count = if (existing != null && existing.optString("fromRevision") == fromRevision &&
+                    existing.optString("toRevision") == toRevision && last != null &&
+                    Duration.between(last, now).toDays() <= 45) existing.optInt("count").coerceIn(0, 19) else 0
+                val next = JSONObject().put("from",previousId).put("to",current.id)
+                    .put("fromRevision",fromRevision).put("toRevision",toRevision)
+                    .put("count",count+1).put("updatedAt",now.toString())
+                val others = prior.filterNot { matchesPair(it, previousId, current.id) }
+                root.put("workshopLearnedLinks",JSONArray((others + next).takeLast(96)))
+            }
+        }
+        root.put("workshopLastRead",JSONObject().put("id",current.id)
+            .put("revision",associationVersion(current)).put("at",now.toString()))
+    }
+
+    /** Keep only exact source references in persisted read receipts. Rendering
+     * them never observes another read or reruns the original tool. */
+    internal fun memoryReceiptRefs(role: String, result: JSONObject, op: String): JSONArray {
+        val ids = if (op == "memory_read") listOf(result.optString("id")) else
+            rows(arr(result,"memories")).map { it.optString("id") }
+        val byId = validMemories(role).associateBy { it.id }
+        return JSONArray(ids.distinct().take(8).mapNotNull { id ->
+            byId[id]?.let { JSONObject().put("id",id).put("revision",associationVersion(it)) }
+        })
+    }
+
+    internal fun renderMemoryRefs(refs: JSONArray, memories: List<MemoryEntry>): String {
+        val byId = memories.associateBy { it.id }
+        return rows(refs).take(8).mapNotNull { ref ->
+            val memory = byId[ref.optString("id")] ?: return@mapNotNull null
+            if (!matchesAssociationVersion(memory,ref.optString("revision"))) return@mapNotNull null
+            "id=" + memory.id + "；" + memory.content.take(if (refs.length()==1) 1000 else 350)
+        }.joinToString("\n").ifBlank { "原查询来源已失效或不可召回；没有可用正文。" }
+    }
+
+    internal fun memoryFeedback(role: String, result: JSONObject): String {
+        val refs = result.optJSONArray("memoryRefs") ?: return "旧回执未保存有效引用；若仍需要可主动重新查询。"
+        return renderMemoryRefs(refs,validMemories(role))
+    }
+
+    internal fun audit(role: String, root: JSONObject, issues: JSONArray) {
+        val valid = validMemories(role).associateBy { it.id }
+        val links = arr(root, "workshopLinks")
+        val memoryCues = arr(root, "workshopMemoryCues")
+                rows(memoryCues).forEach { cue ->
+                    val memory = valid[cue.optString("id")]
+                    if (memory == null || !matchesAssociationVersion(memory,cue.optString("revision")))
+                        issues.put(JSONObject().put("kind","stale_memory_cue").put("id",cue.optString("id")))
+                }
+                (rows(links) + rows(arr(root,"workshopLearnedLinks"))).forEach { link ->
+                    val a = valid[link.optString("from")]
+                    val b = valid[link.optString("to")]
+                    if (a == null || b == null || !matchesAssociationVersion(a,link.optString("fromRevision")) ||
+                        !matchesAssociationVersion(b,link.optString("toRevision")))
+                        issues.put(JSONObject().put("kind","stale_link").put("from",link.optString("from")).put("to",link.optString("to")))
+                }
+    }
+
+    internal fun execute(role: String, root: JSONObject, args: JSONObject): Pair<JSONObject, Boolean> {
+        val op = args.getString("op")
+        val id = args.optString("id").trim()
+        val links = arr(root, "workshopLinks")
+        val memoryCues = arr(root, "workshopMemoryCues")
+        when (op) {
+            "memory_cue_set", "memory_cue_clear" -> {
+                require(id.isNotBlank())
+                val remaining = rows(memoryCues).filterNot { it.optString("id")==id }
+                if (op == "memory_cue_clear") {
+                    root.put("workshopMemoryCues",JSONArray(remaining))
+                    return ok("已撤下该召回情境，不改变记忆原文") to (remaining.size != memoryCues.length())
+                }
+                val memory = validMemories(role).firstOrNull { it.id==id } ?: error("不是本人有效记忆")
+                val recallContext = args.optString("recallContext", args.optString("whenToRead")).trim()
+                require(recallContext.length in 4..160 && remaining.size < 64)
+                root.put("workshopMemoryCues",JSONArray(remaining + JSONObject().put("id",id)
+                    .put("revision",associationVersion(memory)).put("when",recallContext)))
+                return ok("已设置召回情境，不改变原记忆") to true
+            }
+            "memory_search" -> {
+                val query = args.getString("query").trim()
+                require(query.length in 1..160)
+                val valid = validMemories(role)
+                val hits = (contextMatches(root,valid,query) + MemoryAssociationPolicy.localRelevant(valid,query,8))
+                    .distinctBy { it.id }.take(8)
+                val result = JSONArray()
+                hits.forEach { result.put(JSONObject().put("id",it.id).put("content",it.content.take(350))) }
+                return ok("已本地检索有效记忆").put("memories",result) to false
+            }
+            "memory_read" -> {
+                val memory = validMemories(role).firstOrNull { it.id == id } ?: error("不是本人有效记忆")
+                observeRead(root,memory,Instant.now())
+                return ok("已主动读取本人有效记忆").put("id",memory.id)
+                    .put("content",memory.content.take(1000))
+                    .put("recallContext", rows(memoryCues).firstOrNull {
+                        it.optString("id")==id && matchesAssociationVersion(memory,it.optString("revision"))
+                    }?.optString("when").orEmpty()) to true
+            }
+            "link", "unlink" -> {
+                val from = args.getString("from")
+                val to = args.getString("to")
+                require(from != to && from.isNotBlank() && to.isNotBlank())
+                val all = validMemories(role).associateBy { it.id }
+                if (op == "unlink") {
+                    val changed = removeAssociation(root, from, to, all)
+                    return ok("已撤下本人联想").put("changed",changed) to changed
+                }
+                val remaining = rows(links).filterNot { matchesPair(it, from, to) }
+                val a = all[from] ?: error("起点不是本角色有效记忆")
+                val b = all[to] ?: error("终点不是本角色有效记忆")
+                val why = args.getString("why").trim()
+                require(why.length in 1..240 && remaining.size < 64)
+                val next = JSONObject().put("from",from).put("to",to).put("why",why)
+                    .put("fromRevision",associationVersion(a)).put("toRevision",associationVersion(b))
+                    .put("updatedAt",Instant.now().toString())
+                root.put("workshopLinks",JSONArray(remaining + next))
+                if (root.has("workshopRejectedLinks")) root.put("workshopRejectedLinks", JSONArray(
+                    rows(arr(root, "workshopRejectedLinks")).filterNot { matchesPair(it, from, to) }))
+                return ok("已建立本人联想；相关起点被召回时可提供目标记忆，不会自动执行行动") to true
+            }
+            else -> error("未知记忆维护操作")
+        }
+    }
+}

@@ -308,10 +308,10 @@ internal object CharacterLearningLedger {
             valid(characterId, previous, all, visited + id)
     }
 
-    internal data class CircuitReview(val insight: String, val withheldReason: String)
+    internal data class ExperienceApplicationReview(val insight: String, val withheldReason: String)
 
     /** The circuit indexes this authoritative insight. A live counterexample pauses its projection. */
-    @Synchronized internal fun circuitReview(role: String, id: String): CircuitReview? {
+    @Synchronized internal fun experienceApplicationReview(role: String, id: String): ExperienceApplicationReview? {
         val row = activeRecords(role).firstOrNull {
             it.optString("sourceEvidenceId") == id
         } ?: return null
@@ -320,20 +320,20 @@ internal object CharacterLearningLedger {
         val challenged = openChallenges(role, row).isNotEmpty()
         val reviews = applicationReviews(role, row, emptySet())
         val reason = if (challenged || adverseFeedback(reviews)) methodOutcome(row, reviews, challenged) else ""
-        return CircuitReview(text, reason)
+        return ExperienceApplicationReview(text, reason)
     }
 
-    internal fun circuitInsight(role: String, id: String): String? =
-        circuitReview(role, id)?.takeIf { it.withheldReason.isEmpty() }?.insight
+    internal fun applicableExperienceInsight(role: String, id: String): String? =
+        experienceApplicationReview(role, id)?.takeIf { it.withheldReason.isEmpty() }?.insight
 
     /** Retain the topic identity when a new witnessed attempt explicitly revises
      * an older circuit's experience, rather than create competing advice. */
-    @Synchronized internal fun circuitRevisionTopic(role: String, id: String): String? =
+    @Synchronized internal fun experienceRevisionTopic(role: String, id: String): String? =
         activeRecords(role).firstOrNull {
             it.optString("sourceEvidenceId") == id && it.optString("kind") == "experience"
         }?.optString("topic")?.takeIf(String::isNotBlank)
 
-    @Synchronized internal fun hasStoredCircuitInsight(role: String, id: String): Boolean =
+    @Synchronized internal fun hasStoredExperienceInsight(role: String, id: String): Boolean =
         records(role).any { it.optString("sourceEvidenceId") == id }
 
     @Synchronized fun hasInsight(role: String, id: String): Boolean {

@@ -165,7 +165,7 @@ object RelevantMemoryRecall {
             .toSet()
 
         val contextRanked = if (range == null && affect == null)
-            SelfWorkshop.contextMatches(CharacterLifeStore.state(characterId),memories,cleanQuery)
+            PersonalMemoryRecall.contextMatches(CharacterLifeStore.state(characterId),memories,cleanQuery)
             else emptyList()
         val contextIds = contextRanked.mapTo(hashSetOf()) { it.id }
         val notes = mutableListOf<String>()
@@ -240,7 +240,7 @@ object RelevantMemoryRecall {
         }
 
         val graphSeeds = (affectRanked + candidates).distinctBy(MemoryEntry::id)
-        val authored = if (range == null && affect == null) SelfWorkshop.associations(
+        val authored = if (range == null && affect == null) PersonalMemoryRecall.associations(
             CharacterLifeStore.state(characterId), memories,
             graphSeeds.filter { it.id in lexicalPositiveIds || it.id in contextIds || vectorRanked.any { ranked -> ranked.id == it.id } }, now)
             else emptyList()

@@ -300,7 +300,7 @@ internal object CharacterPerceptionContext {
                 val result = runCatching { JSONObject(execution.optString("result")) }.getOrNull()
                 val args = runCatching { JSONObject(execution.optString("fingerprint").substringAfter(':')) }.getOrNull()
                 if (result?.optBoolean("success") == true && args?.optString("op") in setOf("memory_search","memory_read"))
-                    return (result.optString("summary") + "\n" + SelfWorkshop.memoryFeedback(event.characterId,result)).take(3600)
+                    return (result.optString("summary") + "\n" + PersonalMemoryRecall.memoryFeedback(event.characterId,result)).take(3600)
                 if (result?.optBoolean("success") == true && args?.optString("op") == "work_read")
                     return result.optString("summary") + "\n" + WorkshopHtmlWorks.readFeedback(CharacterLifeStore.state(event.characterId),result)
             }
@@ -375,7 +375,7 @@ internal object CharacterPerceptionContext {
         appendLine("【真实感知到的互动与世界事件｜按先后一起理解，不只盯着聊天】")
         owned.forEach { appendLine("- evidenceId=${it.id}；[${it.occurredAt}] ${visibleEvidence(it)}") }
         if (!characterId.startsWith("resident:")) {
-            SelfWorkshop.cueContext(characterId, CharacterLifeStore.state(characterId), owned)
+            ExperienceApplicationPolicy.cueContext(characterId, CharacterLifeStore.state(characterId), owned)
                 .takeIf(String::isNotBlank)?.let(::appendLine)
         }
         appendLine("本人的阅读、游戏、居民交流和处理事件也能影响自己的心情；结合做事前的期待及已有心愿理解结果，不把每次活动当作用户交办的任务。一次经历可有混合感受，分享是个人选择。")
