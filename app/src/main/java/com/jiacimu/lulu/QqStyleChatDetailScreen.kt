@@ -90,8 +90,9 @@ fun QqStyleChatDetailScreen(
     val context = LocalContext.current
     var showPhoneInspection by rememberSaveable(conversationId) { mutableStateOf(false) }
     var showPersonalTheater by rememberSaveable(conversationId) { mutableStateOf(false) }
-    DisposableEffect(conversationId, routeVisible, showPhoneInspection, showPersonalTheater) {
-        if (routeVisible && !showPhoneInspection && !showPersonalTheater) {
+    var showWorks by rememberSaveable(conversationId) { mutableStateOf(false) }
+    DisposableEffect(conversationId, routeVisible, showPhoneInspection, showPersonalTheater, showWorks) {
+        if (routeVisible && !showPhoneInspection && !showPersonalTheater && !showWorks) {
             ChatAutoVoicePlayback.setVisibleConversation(conversationId)
             UserInteractionPresenceStore.setConversation(conversationId)
         } else {
@@ -671,6 +672,11 @@ fun QqStyleChatDetailScreen(
         return
     }
 
+    if (showWorks && groupChat == null) {
+        PublishedWorkshopScreen(characterId, onBack = { showWorks = false })
+        return
+    }
+
     if (showPhoneInspection) {
         PhoneInspectionScreen(initialRoleId = characterId, onBack = { showPhoneInspection = false })
         return
@@ -792,6 +798,11 @@ fun QqStyleChatDetailScreen(
                                             focusManager.clearFocus()
                                             showPersonalTheater = true
                                         })
+                                    DropdownMenuItem(
+                                        text = { Text("作品集") },
+                                        leadingIcon = { Icon(Icons.Outlined.AutoStories, null) },
+                                        onClick = { moreExpanded = false; keyboardController?.hide(); focusManager.clearFocus(); showWorks = true },
+                                    )
                                     DropdownMenuItem(
                                         text = { Text("查手机") },
                                         leadingIcon = { Icon(Icons.Outlined.Smartphone, null) },
