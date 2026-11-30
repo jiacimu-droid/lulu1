@@ -34913,7 +34913,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
       "lines": 464,
-      "sha256": "de25a511020b9297cd76e450ec08b62a75cc87041d48d9f7061fdb2dd12253d8",
+      "sha256": "7d639842ba3f69bf1d9050fb10c085538e76c06eac4a2923a496868f459e0a61",
       "symbols": [
         {
           "name": "enabled",
@@ -36360,7 +36360,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
       "lines": 2304,
-      "sha256": "87c720639945bddddb0651b2470be52dfe73b7807a5ea5d45c4573fa334168c1",
+      "sha256": "256d3e75c86bdceb1f3faeb75d67ade509a34e08636bf600a3867ab9214e4c97",
       "symbols": [
         {
           "name": "CharacterInnerLifeStore",
@@ -36769,8 +36769,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveDrive.kt",
-      "lines": 91,
-      "sha256": "b782575b138b8f5fff126c605ee3893c8e83004d2cb3ea0f1fc06cda7de7cb9d",
+      "lines": 95,
+      "sha256": "1af99681af9595f0e4a2c2ac6ad4ad0de4f57d5f981ee854989d7819f1b26392",
       "symbols": [
         {
           "name": "missingLabels",
