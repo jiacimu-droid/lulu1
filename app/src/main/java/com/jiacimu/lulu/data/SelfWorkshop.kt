@@ -358,9 +358,7 @@ internal object SelfWorkshop {
             if (maxWindow == 0) emptyList() else SharedExperienceTimeline.eventsInRange(role,
                 newest.minusSeconds(maxWindow * 3600L),newest.plusMillis(1))
                 .asSequence().filter { it.source == "tool-router" && it.evidenceKind == EventEvidenceKind.ToolResult }
-                .sortedByDescending { it.occurredAt }.take(160).mapNotNull { event ->
-                    liveReceipt(event)?.let { event to it }
-                }.toList()
+                .sortedByDescending { it.occurredAt }.take(161).toList()
         }
         val cues = rules.asReversed().asSequence().mapNotNull { rule ->
             val source = CharacterActionEvidence.resolve(role, rule.optString("source")) ?: return@mapNotNull null
@@ -378,9 +376,14 @@ internal object SelfWorkshop {
             val mode = rule.optString("mode","all")
             val hours = rule.optInt("windowHours").coerceIn(0,24)
             val anchor = current.lastOrNull { condition(it.second) in required }?.first ?: return@mapNotNull null
-            val combined = if (hours == 0) current else (recent + current).filter { (event, _) ->
+            val since = newest.minusSeconds(hours * 3600L)
+            if (hours > 0 && (anchor.occurredAt.isBefore(since) ||
+                    recent.size > 160 && !recent.last().occurredAt.isBefore(since))) return@mapNotNull null
+            val historical = if (hours == 0) emptyList() else recent.filter { !it.occurredAt.isBefore(since) }
+                .mapNotNull { event -> liveReceipt(event)?.let { event to it } }
+            val combined = if (hours == 0) current else (historical + current).filter { (event, _) ->
                 event.id !in sourceIds && event.occurredAt.isAfter(created) &&
-                    !event.occurredAt.isBefore(anchor.occurredAt.minusSeconds(hours * 3600L)) &&
+                    !event.occurredAt.isBefore(since) &&
                     !event.occurredAt.isAfter(newest)
             }.distinctBy { it.first.id }.sortedBy { it.first.occurredAt }
             // A tie cannot establish a strict chronological sequence.
