@@ -97,7 +97,8 @@ internal object ToolDecision {
                               val motiveScores: Map<String, Double> = emptyMap(),
                               val additionalIndex: String = "",
                               val offeredTools: Set<String> = emptySet()) {
-        fun motiveContext(): String = buildString {
+        fun motiveContext(selected: Set<String>? = tools, allowed: Set<String> = offeredTools,
+            canExpand: Boolean = true): String = buildString {
             if (motiveScores.isNotEmpty()) {
                 appendLine("【Decision 本轮动机注意线索｜不是本人心声、决定或行动概率】")
                 motiveScores.entries.sortedByDescending { it.value }.forEach { (key, score) ->
@@ -105,10 +106,13 @@ internal object ToolDecision {
                 }
                 appendLine("按自己的性格、兴趣、经历、身体、承诺和现场理解；可以产生别的念头、选择不同方法或暂不行动。数值不能制造经历、目标、情绪或授权。")
             }
-            if (additionalIndex.isNotBlank()) {
-                appendLine("【其他已配置并获准考虑的能力｜仅索引，不是调用参数】")
-                appendLine(additionalIndex)
-                appendLine("若有具体新念头需要未展开的能力，可按本轮协议请求说明；若本轮未提供展开协议，可保留在本人已有念头/计划中。不猜参数或对象，也不为使用能力而创造任务。")
+            val pending = if (selected == null || !canExpand) "" else additionalIndex.split("；")
+                .filter { entry -> entry.substringBefore("=") in allowed && entry.substringBefore("=") !in selected }
+                .joinToString("；")
+            if (pending.isNotBlank()) {
+                appendLine("【其他本轮仍获准考虑的能力｜仅索引，不是调用参数】")
+                appendLine(pending)
+                appendLine("若有具体新念头需要未展开的能力，可按本轮协议请求说明。不猜参数或对象，也不为使用能力而创造任务。")
             }
         }.trim()
     }
@@ -137,16 +141,22 @@ internal object ToolDecision {
     internal suspend fun <T> withExpansion(
         route: Route?, allowExpansion: Boolean,
         currentTools: () -> Set<String>, raw: (T) -> String,
+        showAllWhenNoExpansion: Boolean = false,
         generate: suspend (Set<String>?, String) -> Result<T>,
     ): Result<T> {
-        val enabled = allowExpansion && route != null && (route.offeredTools - route.tools).isNotEmpty()
-        val first = generate(route?.tools, if (enabled) EXPANSION_INSTRUCTION else "")
+        val live = route?.let { currentTools().intersect(it.offeredTools) }
+        val initial = route?.tools?.intersect(live.orEmpty())
+        val enabled = allowExpansion && route != null && (live.orEmpty() - initial.orEmpty()).isNotEmpty()
+        // A live voice stream must not deliver a provisional expansion draft.
+        // Describe all currently permitted tools in that one call instead.
+        val firstTools = if (!allowExpansion && showAllWhenNoExpansion && route != null) live else initial
+        val first = generate(firstTools, if (enabled) EXPANSION_INSTRUCTION else "")
         val request = first.getOrNull()?.let { expansionRequest(raw(it)) } ?: return first
         if (!enabled || route == null)
             return Result.failure(IllegalStateException("当前场景没有能力说明展开机会"))
         val allowed = currentTools().intersect(route.offeredTools)
-        val extra = expansionNames(request, route.tools, route.offeredTools, allowed)
-        val selected = route.tools.intersect(allowed) + extra
+        val extra = expansionNames(request, initial.orEmpty(), route.offeredTools, allowed)
+        val selected = initial.orEmpty().intersect(allowed) + extra
         val note = if (extra.isEmpty()) "未展开：请求格式无效、能力已展开或当前不可用。不得据此执行该能力。"
             else "已经补充以下能力的真实说明：${extra.joinToString("、")}。说明不是执行回执；请结合真实对象与当前权限重新作决定。"
         val second = generate(selected, note + "\n" + FINAL_EXPANSION_INSTRUCTION)
