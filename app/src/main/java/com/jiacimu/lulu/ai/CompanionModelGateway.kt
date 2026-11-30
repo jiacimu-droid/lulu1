@@ -1097,8 +1097,11 @@ class CompanionModelGateway(
                 (fullContext || effectiveMode == CompanionContextMode.CharacterAndScenario))
                 com.jiacimu.lulu.data.CharacterDecisionProtocol.runtimePrinciples else ""
             val fixedSections = listOf(
-                "任务规则/工具协议" to listOf(baseRules, decisionRules)
-                    .filter(String::isNotBlank).joinToString("\n\n"),
+                "任务规则/工具协议" to (listOf(baseRules, decisionRules)
+                    .filter(String::isNotBlank).joinToString("\n\n") +
+                    if (fullActorDecision && unifiedMemory.ownedMemories.size >= 2)
+                        "\n若本轮确实共同使用两到三条已列出的 memoryId 形成理解或选择，可选在原JSON顶层写 memoryUseIds 字符串数组（仅原ID）；没有共同使用就省略，不把召回当使用，不改变正文或行动，也不为统计而调用工具。"
+                    else ""),
                 "角色身份" to identitySection,
                 "角色人设" to personaSection, "用户资料" to userProfileSection,
                 "当前人物关系" to relationshipSection,
@@ -1345,6 +1348,9 @@ class CompanionModelGateway(
                 runCatching {
                     com.jiacimu.lulu.data.MemoryRecallUsageStore.recordSuccessfulInjection(
                         characterId, injected,
+                    )
+                    if (fullActorDecision) com.jiacimu.lulu.data.CharacterLifeStore.recordReportedMemoryUse(
+                        characterId,reply.text,injected,unifiedMemory.ownedMemories,
                     )
                 }.onFailure { error ->
                     android.util.Log.w("CompanionModelGateway", "Recall usage not persisted", error)

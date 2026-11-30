@@ -145,9 +145,11 @@ internal object SelfWorkshop {
                 ?: return@mapNotNull null
             val age = Duration.between(at, now).toDays().coerceAtLeast(0)
             if (exp(-age / 45.0) < 0.2) return@mapNotNull null
-            MemoryAssociationHit(to, from.id, if (link.has("count"))
-                "本人多次主动依次读取形成的联想（非事实因果）"
-                else "本人主动建立的联想（非事实因果）", 1)
+            MemoryAssociationHit(to, from.id, when {
+                link.optString("kind") == "joint_use" -> "本人多次明确报告共同使用形成的联想（主观归因，非事实因果）"
+                link.has("count") -> "本人多次主动读取或报告使用形成的联想（非事实因果）"
+                else -> "本人主动建立的联想（非事实因果）"
+            }, 1)
         }.distinctBy { it.memory.id }.take(4)
     }
 
@@ -186,7 +188,69 @@ internal object SelfWorkshop {
         return true
     }
 
-    // Only an explicit memory_read is an attention observation. Search hits,
+    /** A voluntary model attribution is subjective evidence of joint use, not
+     * proof of comprehension, successful action, or causation. Only IDs really
+     * delivered in this response are eligible; malformed/overlarge reports fail closed. */
+    internal fun reportedMemoryIds(raw: String, injected: Collection<String>): List<String> {
+        val clean = raw.trim()
+        val json = runCatching {
+            if (clean.startsWith("```json") && clean.endsWith("```"))
+                JSONObject(clean.removePrefix("```json").removeSuffix("```").trim())
+            else JSONObject(clean)
+        }.getOrNull() ?: return emptyList()
+        val ids = json.optJSONArray("memoryUseIds") ?: return emptyList()
+        if (ids.length() !in 2..3) return emptyList()
+        val allowed = injected.filter { it.startsWith("memory:") }.mapTo(hashSetOf()) { it.removePrefix("memory:") }
+        val requested = (0 until ids.length()).map {
+            (ids.opt(it) as? String)?.trim()?.takeIf { id -> id in allowed } ?: return emptyList()
+        }.distinct()
+        return requested.takeIf { it.size >= 2 }.orEmpty()
+    }
+
+    internal fun observeJointUse(root: JSONObject, memories: List<MemoryEntry>, now: Instant): Boolean {
+        val distinct = memories.distinctBy { it.id }
+        if (distinct.size !in 2..3 || distinct.map { it.characterId }.distinct().size != 1) return false
+        var changed = false
+        val edges = rows(arr(root,"workshopLearnedLinks")).toMutableList()
+        val rejected = rows(arr(root,"workshopRejectedLinks"))
+        for (a in distinct) for (b in distinct) {
+            if (a.id == b.id) continue
+            val av = associationVersion(a)
+            val bv = associationVersion(b)
+            if (rejected.any { matchesPair(it,a.id,b.id) && it.optString("fromRevision")==av &&
+                    it.optString("toRevision")==bv }) continue
+            val previous = edges.firstOrNull { matchesPair(it,a.id,b.id) }
+            val last = previous?.optString("updatedAt")?.let { runCatching { Instant.parse(it) }.getOrNull() }
+            if (last != null && Duration.between(last,now).seconds < 300) continue
+            val count = if (previous != null && last != null &&
+                previous.optString("fromRevision")==av && previous.optString("toRevision")==bv &&
+                Duration.between(last,now).toDays() <= 45) previous.optInt("count").coerceIn(0,19) else 0
+            edges.removeAll { matchesPair(it,a.id,b.id) }
+            edges.add(JSONObject().put("from",a.id).put("to",b.id)
+                .put("fromRevision",av).put("toRevision",bv).put("count",count+1)
+                .put("kind","joint_use").put("updatedAt",now.toString()))
+            changed = true
+        }
+        if (changed) root.put("workshopLearnedLinks",JSONArray(edges.takeLast(96)))
+        return changed
+    }
+
+    internal fun observeReportedUse(role: String, root: JSONObject, raw: String,
+        injected: Collection<String>, presented: List<MemoryEntry>, now: Instant): Boolean {
+        val ids = reportedMemoryIds(raw,injected)
+        if (ids.size < 2) return false
+        val supplied = presented.associateBy { it.id }
+        val live = validMemories(role).associateBy { it.id }
+        val memories = ids.map { id ->
+            val before = supplied[id] ?: return false
+            val current = live[id] ?: return false
+            if (before.characterId != role || associationVersion(before)!=associationVersion(current)) return false
+            current
+        }
+        return observeJointUse(root,memories,now)
+    }
+
+    // Explicit memory_read is an attention observation. Search hits,
     // automatically injected memories and repeated delivery do not count.
     internal fun observeRead(root: JSONObject, current: MemoryEntry, now: Instant) {
         val previous = root.optJSONObject("workshopLastRead")
