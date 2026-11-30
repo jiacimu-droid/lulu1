@@ -1046,7 +1046,7 @@ class CharacterInnerLifeStoreTest {
         val valenceMap = CharacterInnerLifeStore.emotionValenceByEvidence(mind)
         val warmMemory = com.jiacimu.lulu.core.MemoryEntry(
             id = "m-warm", characterId = role, content = "一起约定看晚霞",
-            kind = com.jiacimu.lulu.core.MemoryKind.Episode, source = "timeline-events:$ev1",
+            kind = com.jiacimu.lulu.core.MemoryKind.Timeline, source = "timeline-events:$ev1",
             occurredAt = now.minusSeconds(3600 * 10), createdAt = now, strength = 3, pinned = false, canRecallProactively = true,
         )
         val foreignMemory = warmMemory.copy(id = "m-foreign", characterId = "other-role")
