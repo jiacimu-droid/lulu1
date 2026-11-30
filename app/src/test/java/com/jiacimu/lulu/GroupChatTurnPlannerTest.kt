@@ -10,6 +10,26 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [30])
 class GroupChatTurnPlannerTest {
+    @Test fun localRoutingIsBoundedAndExplicitMentionsGetFirstAccess() {
+        val eligible = listOf("a", "b", "c", "d")
+        assertEquals(listOf("a", "b"), GroupChatTurnPlanner.localOpportunities(emptyList(), eligible, 8))
+        assertEquals(listOf("b"), GroupChatTurnPlanner.localOpportunities(listOf("b"), eligible, 8))
+        assertEquals(listOf("c", "a"), GroupChatTurnPlanner.localOpportunities(
+            listOf("c", "missing", "a", "c"), eligible, 2))
+        assertEquals(listOf("a"), GroupChatTurnPlanner.localOpportunities(emptyList(), eligible, 1))
+        assertTrue(GroupChatTurnPlanner.localOpportunities(emptyList(), emptyList(), 8).isEmpty())
+        assertTrue(GroupChatTurnPlanner.localOpportunities(emptyList(), eligible, 0).isEmpty())
+    }
+
+    @Test fun deliveredMentionCanOfferAFormerSpeakerAnotherIndependentTurn() {
+        val names = linkedMapOf("a" to listOf("甲"), "b" to listOf("乙", "小乙"))
+        assertEquals("b", GroupChatTurnPlanner.addressedContinuation("@小乙 你觉得呢？", "a", names))
+        assertEquals("a", GroupChatTurnPlanner.addressedContinuation("@甲 我不同意哦", "b", names))
+        assertNull(GroupChatTurnPlanner.addressedContinuation("甲说得有道理", "b", names))
+        assertNull(GroupChatTurnPlanner.addressedContinuation("@甲 自己想想", "a", names))
+        assertNull(GroupChatTurnPlanner.addressedContinuation("@外人", "a", names))
+    }
+
     @Test fun unavailableDirectorNeverNominatesAnUnaddressedFirstSpeaker() {
         assertTrue(GroupChatTurnPlanner.fallbackForUnplannedTurn(
             emptyList(), listOf("first", "second"), 2).beats.isEmpty())
