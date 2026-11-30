@@ -677,10 +677,9 @@ internal suspend fun runGroupReplies(
         val name = member.groupNickname.ifBlank { characterNames[member.characterId].orEmpty() }
         name.isNotBlank() && turnText.contains("@$name", ignoreCase = true)
     }
-    // The director has already reasoned about these sources by the time its
-    // response arrives. Retain the same per-person evidence through delivery.
+    // Retain the same per-person source evidence through local dispatch and delivery.
     val expectedRoom = group.replyScene()
-    val directorSources = if (!isGroupPhone && pendingUsers.isNotEmpty()) {
+    val roundSources = if (!isGroupPhone && pendingUsers.isNotEmpty()) {
         val expectedContents = pendingUsers.associate { it.id to it.content }
         members.associate { member ->
             val source = captureReplySourceWatermark(conversationId, member.characterId, pendingUserIds)
@@ -693,51 +692,36 @@ internal suspend fun runGroupReplies(
     val random = Random(System.nanoTime())
     val remaining = members.filterNot { c -> mentioned.any { it.characterId == c.characterId } }
         .shuffled(random).sortedBy { it.characterId == lastSpeaker }
-    // Text groups get ONE room-only scheduling decision; the selected characters
-    // each independently choose their own real words or silence. The coordinator
-    // is deliberately not a shared narrator or a source of private knowledge.
-    val scenePlan = if (isGroupPhone) null else {
-        val publicContext = GroupChatTurnPlanner.publicContext(before, characterNames)
-        val newestUserText = before.lastOrNull {
-            it.sender == LuluChatMessage.Sender.User && it.status == LuluChatMessage.Status.Sent
-        }?.content.orEmpty()
-        val plan = GroupChatTurnPlanner.choose(group, members, publicContext, newestUserText, characterNames)
-        val currentRoom = MigratedDomainStores.chat.conversations.value
-            .firstOrNull { it.id == conversationId }?.groupChat?.replyScene()
-        val currentMessages = MigratedDomainStores.chat.messages(conversationId).value
-        if (currentRoom != expectedRoom ||
-            GroupChatTurnPlanner.publicContext(currentMessages, characterNames) != publicContext) {
-            onSpeakerChange(null)
-            return
-        }
-        plan
-    }
-    val speakingOrder = scenePlan?.beats?.map { it.speakerId }.orEmpty()
+    // Local dispatch offers opportunities only; the character owns all
+    // psychological judgments, actual speech, silence and tool decisions.
     val first = (mentioned.shuffled(random) + remaining).first()
+    val replyLimit = if (isGroupPhone || group.allowCharacterConversation)
+        group.maxAutoReplies.coerceIn(1, 8) else 1
+    val speakingOrder = GroupChatTurnPlanner.localOpportunities(
+        mentioned.map { it.characterId },
+        (mentioned + remaining).map { it.characterId }, replyLimit,
+    )
     val queue = (if (isGroupPhone) listOf(first) else
         speakingOrder.mapNotNull { id -> members.firstOrNull { it.characterId == id } }).toMutableList()
-    // Phone retains the existing live-conversation continuation policy.
-    // Text group turns have a finite, model-proposed opportunity list, not
-    // an automatic A->B->A sequence that consumes the owner's turn.
     val yetToConsider = if (isGroupPhone)
         (mentioned + remaining).distinctBy { it.characterId }
             .filterNot { it.characterId == first.characterId }.toMutableList()
         else mutableListOf()
-    val replyLimit = if (isGroupPhone) group.maxAutoReplies.coerceIn(1, 8) else queue.size
-    if (!isGroupPhone && queue.isEmpty() && scenePlan?.planningFailure != null) {
-        onError(scenePlan.planningFailure)
-        onSpeakerChange(null)
-        return
+    val eligibleNames = members.associate { member ->
+        member.characterId to listOf(member.groupNickname, characterNames[member.characterId].orEmpty())
     }
     var index = 0
-    var beatCursor = 0
 
     while (index < replyLimit && queue.isNotEmpty()) {
         val member = queue.removeAt(0)
-        val plannedBeat = if (isGroupPhone) null else scenePlan?.beats?.getOrNull(beatCursor++)
         if (!currentCoroutineContext().isActive) return
         if (!isAvailable(member.characterId)) continue
-        // The owner has already spoken again while a planning/previous role
+        if (!isGroupPhone && MigratedDomainStores.chat.conversations.value
+                .firstOrNull { it.id == conversationId }?.groupChat?.replyScene() != expectedRoom) {
+            onSpeakerChange(null)
+            return
+        }
+        // The owner has already spoken again while a previous role
         // request was running. Yield before starting another paid role turn.
         if (pendingUserIds.isNotEmpty() &&
             MigratedDomainStores.chat.messages(conversationId).value.lastOrNull {
@@ -749,7 +733,7 @@ internal suspend fun runGroupReplies(
         val sourceWatermark = when {
             pendingUserIds.isEmpty() -> null
             isGroupPhone -> captureReplySourceWatermark(conversationId, member.characterId, pendingUserIds)
-            else -> directorSources[member.characterId]
+            else -> roundSources[member.characterId]
         }
         if (pendingUserIds.isNotEmpty() &&
             (sourceWatermark == null || (!isGroupPhone && !isReplySourceWatermarkCurrent(sourceWatermark)))) {
@@ -780,13 +764,7 @@ internal suspend fun runGroupReplies(
             appendLine("[在线/看见消息≠必须说话。被@、话题与你有关、你真的有话想接时才参与；别人已说清、你没兴趣或没必要时可以继续潜水。绝不为了凑全员而轮班。]")
             appendLine("[" + groupPeerEvidenceContext(member.characterId, known, latest, characterNames) + "]")
             if (!isGroupPhone) {
-                // The only direction this character sees is their OWN; it is
-                // a suggestion, not a fact, instruction, or another's private mind.
-                plannedBeat?.let { scenePlan?.hintFor(it, characterNames) }
-                    ?.takeIf(String::isNotBlank)?.let { ownDirection ->
-                        appendLine("[本轮群聊导演提供的可选接话方向（非事实/非命令）：$ownDirection]")
-                    }
-                appendLine("[群聊里这一拍只需带来自己真正想增加的反应或新信息，不是重新完整回答整轮所有问题。一个字、简单附和、反问或不说话都可能是真实选择；重要分歧、复杂问题或想认真分享时也可以充分展开。不用每个人都对用户作总结，不解释笑点、群名或自己的设定。别把一篇分析分成许多气泡。导演方向不是命令，以本人的实际判断和最新已送达消息为准。]")
+                appendLine("[群聊里这一拍只需带来自己真正想增加的反应或新信息，不是重新完整回答整轮所有问题。一个字、简单附和、反问或不说话都可能是真实选择；重要分歧、复杂问题或想认真分享时也可以充分展开。不用每个人都对用户作总结，不解释笑点、群名或自己的设定。别把一篇分析分成许多气泡。以本人的实际判断和最新已送达消息为准。]")
                 if (replyOptions.isNotBlank()) {
                     appendLine("[近期真实送达的群消息（按时间先后，消息ID可供引用；你可以自己接其中任何一句，绝不只能回最后一条，也不必须回复用户）：\n$replyOptions]")
                     appendLine("[要明确引用其中一条可用 ⟪QUOTE:消息ID⟫；不需要引用也可以自然接话。只能引用实际在本群送达、你看得见的消息。]")
@@ -807,7 +785,7 @@ internal suspend fun runGroupReplies(
             // Earlier public speech remains available after new bubbles arrive.
             // Do not bias the actor to the single newest line.
             appendLine("[像真人即时通讯：一个表达动作一个气泡；气泡边界由系统结构化处理，不要输出 BUBBLE 或其他气泡控制串。撤回 ⟪RECALL:n⟫ 和戳用户 ⟪POKE_USER⟫ 都只能偶尔自然发生。]")
-            if (group.allowCharacterConversation) appendLine("[你无需替其他成员指定下一位发言者。程序会让其他真实在场者各自独立判断是否接话；你只负责自己的内容，沉默可直接选择 action=silent。]")
+            if (group.allowCharacterConversation) appendLine("[你无需替其他成员指定下一位发言者。若你真的想向某个群友提问，可以自然在实际气泡里@其群昵称；对方仍自行判断是否接话。你只负责自己的内容，沉默可直接选择 action=silent。]")
             if (index == 0) {
                 append("用户刚在群里说：$turnText")
             } else {
@@ -869,12 +847,21 @@ internal suspend fun runGroupReplies(
                         groupDeferredActionsMayRun(delivery, sourceCurrent)) {
                         LuluDeviceToolBridge.executeDeferredReplyActions(
                             member.characterId, reply.deferredActions,
-                            requestId = "group-${conversationId}-${member.characterId}-${pendingUserIds.firstOrNull() ?: index}",
+                            requestId = "group-${conversationId}-${member.characterId}-${pendingUserIds.firstOrNull() ?: index}-$index",
                             userEvidenceIds = roleUserEvidenceIds.toSet(), userText = turnText,
                             diagnosticTurnTraceId = reply.diagnosticTurnTraceId,
                         )
                     }
                     afterReply(member.characterId, delivery.text)
+                    if (!isGroupPhone && group.allowCharacterConversation && delivery.complete &&
+                        !delivery.superseded && index + 1 < replyLimit) {
+                        GroupChatTurnPlanner.addressedContinuation(delivery.text, member.characterId, eligibleNames)
+                            ?.let { nextId -> members.firstOrNull { it.characterId == nextId && isAvailable(nextId) } }
+                            ?.let { next ->
+                                queue.removeAll { it.characterId == next.characterId }
+                                queue.add(0, next)
+                            }
+                    }
                 }
             }
             // A correction during paced delivery also cancels the remaining
