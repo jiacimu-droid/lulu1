@@ -345,6 +345,16 @@ object ProactivePerceptionScheduler {
         }
     }
 
+    fun scheduleOwnerGroup(context: Context, groupId: String) {
+        val request = OneTimeWorkRequestBuilder<ProactivePerceptionWorker>()
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .setInitialDelay(2_000L, TimeUnit.MILLISECONDS)
+            .setInputData(Data.Builder().putString("ownerGroupId", groupId).build())
+            .build()
+        WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
+            "lulu-owner-group-$groupId", ExistingWorkPolicy.APPEND_OR_REPLACE, request)
+    }
+
     /** Legacy API kept only so old code can compile; it never creates an event-triggered model run. */
     fun scheduleSoon(context: Context, trigger: String) {
         scheduleNextDue(context.applicationContext)
@@ -976,6 +986,12 @@ class ProactivePerceptionWorker(
         AutonomousPerceptionAttempts.recoverInterrupted(applicationContext)
         if (inputData.getBoolean("restoreSchedule", false)) {
             ProactivePerceptionScheduler.schedule(applicationContext)
+            return@runCatching Result.success()
+        }
+        val ownerGroupId = inputData.getString("ownerGroupId").orEmpty()
+        if (ownerGroupId.isNotBlank()) {
+            com.jiacimu.lulu.GroupChatRoundCoordinator.perceive(applicationContext, ownerGroupId)
+            ProactivePerceptionScheduler.scheduleNextDue(applicationContext)
             return@runCatching Result.success()
         }
         val trigger = inputData.getString("trigger").orEmpty().ifBlank { "角色时间间隔" }
