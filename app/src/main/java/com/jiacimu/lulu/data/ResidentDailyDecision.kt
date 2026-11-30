@@ -965,7 +965,7 @@ internal object ResidentDailyDecision {
         // Native daily agendas and due choices retain their complete local catalogue.
         // Candidate scores are advisory, not authorization or a new action schema.
         return "\n【本人当前优先考虑的能力资料】" + route.tools.joinToString("、") + "\n" +
-            route.motiveContext()
+            route.motiveContext(canExpand = false)
     }
 
     /** Project the executable resident catalogue into BOTH regular and due decisions. */
