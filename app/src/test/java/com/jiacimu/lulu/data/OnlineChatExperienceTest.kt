@@ -745,8 +745,9 @@ class OnlineChatExperienceTest {
         OnlineChatBatchStore.cancel(context, role.characterId)
     }
 
-    @Test fun groupUserMessageWakesAllParticipantsIndependently() {
+    @Test fun groupUserMessageQueuesOneSerialRoundForAllParticipants() = runBlocking {
         val context = RuntimeEnvironment.getApplication() as Context
+        runCatching { androidx.work.WorkManager.initialize(context, androidx.work.Configuration.Builder().build()) }
         initializeStores(context)
         CompanionOnlineStore.initialize(context)
         val a = MigratedDomainStores.characters.create("群成员甲感知", "独立判断").characterId
@@ -758,14 +759,45 @@ class OnlineChatExperienceTest {
             assertFalse(CompanionOnlineStore.isOnline(id))
         }
         val incoming = MigratedDomainStores.chat.sendUserMessage(group.id, "你们都在吗？")
+        assertTrue(com.jiacimu.lulu.GroupChatRoundCoordinator.pendingGroup(context, group.id))
         for (id in listOf(a, b)) {
-            assertTrue(CompanionOnlineStore.isOnline(id))
-            assertEquals(CompanionOnlineReason.NewActivity,
-                CompanionOnlineStore.states.value.getValue(id).reason)
+            assertFalse(CompanionOnlineStore.isOnline(id))
             assertTrue(CompanionOnlineStore.unreadChatSnapshot(id).text.contains("你们都在吗"))
-            assertEquals(incoming.createdAt.toEpochMilli() + OnlineChatBatchStore.QUIET_MILLIS,
-                OnlineChatBatchStore.pendingDueAt(context, id))
-            OnlineChatBatchStore.cancel(context, id)
+            assertNull(OnlineChatBatchStore.pendingDueAt(context, id))
+        }
+        val observed = mutableListOf<String>()
+        com.jiacimu.lulu.GroupChatRoundCoordinator.perceive(context, group.id) { id, source ->
+            assertEquals(incoming.id, source.id)
+            observed.add(id)
+        }
+        assertEquals(listOf(a, b), observed)
+        assertFalse(com.jiacimu.lulu.GroupChatRoundCoordinator.pendingGroup(context, group.id))
+        com.jiacimu.lulu.GroupChatRoundCoordinator.perceive(context, group.id) { _, _ ->
+            fail("The same delivered owner bubble must not create a second round")
+        }
+    }
+
+    @Test fun privateCallWithOneMemberDoesNotDropTheOtherMembersGroupTurn() = runBlocking {
+        val context = RuntimeEnvironment.getApplication() as Context
+        runCatching { androidx.work.WorkManager.initialize(context, androidx.work.Configuration.Builder().build()) }
+        initializeStores(context)
+        CompanionOnlineStore.initialize(context)
+        val busy = MigratedDomainStores.characters.create("正通话的群成员").characterId
+        val available = MigratedDomainStores.characters.create("可感知的群成员").characterId
+        val group = MigratedDomainStores.chat.createGroupConversation("成员在另一通电话", listOf(busy, available))
+        CompanionPresenceStore.beginCall(busy)
+        try {
+            val incoming = MigratedDomainStores.chat.sendUserMessage(group.id, "看到请回我")
+            assertTrue(com.jiacimu.lulu.GroupChatRoundCoordinator.pendingGroup(context, group.id))
+            val observed = mutableListOf<String>()
+            com.jiacimu.lulu.GroupChatRoundCoordinator.perceive(context, group.id) { id, source ->
+                assertEquals(incoming.id, source.id)
+                observed.add(id)
+            }
+            assertEquals(listOf(available), observed)
+            assertTrue(incoming.id in CompanionOnlineStore.unreadChatSnapshot(busy).messageIds)
+        } finally {
+            CompanionPresenceStore.finishCall(busy)
         }
     }
 
