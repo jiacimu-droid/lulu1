@@ -80,11 +80,9 @@ internal object CharacterObservedMoment {
                 previous, proposal = innerLife, appraisal = appraisal, basis = basis, thought = thought,
                 hasFreshDirectObservation = true,
             )
-            val voice = if (CharacterHeartVoicePolicy.hasCausalBasis(basis)) {
-                CharacterHeartVoicePolicy.keepOrBlank(
-                    thought, outward, innerLife = innerLife, basis = basis, delta = delta, hasFreshEvidence = true,
-                )
-            } else ""
+            val voice = CharacterHeartVoicePolicy.keepOrBlank(
+                thought, outward, innerLife = innerLife, basis = basis, delta = delta, hasFreshEvidence = true,
+            )
             if (voice.isBlank() && mood == null && appraisal == null && innerLife == null) return@runCatching
             CharacterInnerLifeStore.observe(
                 role, event.id, CharacterPerceptionContext.stimulus(event).description, innerLife, now = now,
