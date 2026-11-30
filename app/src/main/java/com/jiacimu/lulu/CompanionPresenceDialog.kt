@@ -604,7 +604,7 @@ private fun loadPresenceLifeEntries(
                 if (what.isBlank()) "当时没有留下具体想说的话" else null).joinToString("\n"))
     }
     val unique = ideas.filter { it.title.isNotBlank() }
-        .distinctBy { item -> item.title.replace(Regex("\\s+"), "").take(80) }
+        .distinctBy { item -> if (item.section == "还想分享") item.section + ":" + item.title + ":" + item.detail else item.title.replace(Regex("\\s+"), "").take(80) }
     return unique
 }
 

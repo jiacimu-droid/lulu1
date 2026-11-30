@@ -105,9 +105,11 @@ class CharacterLifeFollowThroughStoreTest {
 
         CharacterLifeFollowThroughStore.recordShareWish(role, JSONObject()
             .put("experienceId", id).put("status", "held")
-            .put("why", "有点被吓到，又想让她知道这件趣事"))
+            .put("why", "有点被吓到，又想让她知道这件趣事")
+            .put("what", "刚才房间来了个不速之客，吓了我一跳。"))
         val wished = CharacterLifeFollowThroughStore.context(role, now)
         assertTrue(wished.contains("有点被吓到"))
+        assertTrue(wished.contains("刚才房间来了个不速之客，吓了我一跳。"))
         CharacterLifeFollowThroughStore.recordAction(role, id, "moment", false, "发布失败")
         assertTrue(CharacterLifeFollowThroughStore.context(role, now).contains("还没发出去"))
         SharedExperienceTimeline.initialize(context)
