@@ -45,7 +45,7 @@ internal fun RoleWorkshopReview(roleId: String, onBack: () -> Unit, modifier: Mo
             val text = (0 until (rules?.length() ?: 0)).mapNotNull { index ->
                 val rule = rules?.optJSONObject(index) ?: return@mapNotNull null
                 val id = rule.optString("learningEvidenceId")
-                val value = if (id.isNotBlank()) CharacterLearningLedger.circuitReview(roleId, id)?.let {
+                val value = if (id.isNotBlank()) CharacterLearningLedger.experienceApplicationReview(roleId, id)?.let {
                     if (it.withheldReason.isBlank()) it.insight else "已暂停提醒 · ${it.withheldReason}\n${it.insight}"
                 }
                     else rule.optString("advice").takeIf(String::isNotBlank)
