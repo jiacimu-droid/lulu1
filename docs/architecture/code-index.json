@@ -8931,7 +8931,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
-        "line": 95
+        "line": 113
       }
     ],
     "latestPending": [
@@ -26755,7 +26755,7 @@
     "verifiedReplyCanBeFollowedByRealCallInTheSameOrderedDecision": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
-        "line": 584
+        "line": 602
       }
     ],
     "OnlineContinuationPolicyTest": [
@@ -37493,8 +37493,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSpontaneityGuide.kt",
-      "lines": 23,
-      "sha256": "56b80bb77afb7c6813ccb1ea5c89ca577a827ea1ac77355e3a6627ad77362fe8",
+      "lines": 22,
+      "sha256": "9a34af3342bc899ccf18ffe0abcb187ae06f0ed1e0604c859fb5eaf43665047b",
       "symbols": []
     },
     {
@@ -42187,8 +42187,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactiveDecisionPrompt.kt",
-      "lines": 197,
-      "sha256": "e3c0efee0adecd0e8cde667b65af1c0db38091ca49dc86cc524d975bbde11051",
+      "lines": 193,
+      "sha256": "ef6d38d1b5a7e0c8f1008ab5b527878f4901270dfa00e861e9a78366fb48950d",
       "symbols": []
     },
     {
@@ -43522,8 +43522,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/SpontaneousInnerVoiceGuide.kt",
-      "lines": 30,
-      "sha256": "db29b8204f635584e4b8dc7ef275416b5cb4511be0a6f5f5578ca00c782aa17a",
+      "lines": 15,
+      "sha256": "71488c1adaffd65fff5b377247a76d68e5e5ea47a1f3cc34806b23ad41ad8cb9",
       "symbols": []
     },
     {
@@ -57039,8 +57039,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
-      "lines": 1423,
-      "sha256": "025851183057752df1ca8dec44fc8c745f18dd5978979472cb9e76024b1a7eb0",
+      "lines": 1441,
+      "sha256": "e301e3cd88f4bf084127a6854c1cab542ec9dc62338115a74b5817fc2a004c6f",
       "symbols": [
         {
           "name": "OnlineChatExperienceTest",
@@ -57048,11 +57048,11 @@
         },
         {
           "name": "eligible",
-          "line": 95
+          "line": 113
         },
         {
           "name": "verifiedReplyCanBeFollowedByRealCallInTheSameOrderedDecision",
-          "line": 584
+          "line": 602
         }
       ]
     },

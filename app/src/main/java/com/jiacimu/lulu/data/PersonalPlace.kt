@@ -64,7 +64,7 @@ internal data class PersonalPlace(
             Status.Outside -> "设备在已标记的常用地点范围外"
             Status.Uncertain -> candidateName?.let { "设备可能位于「$it」附近，定位误差较大，尚未确认" }
                 ?: "根据本次定位无法确认常用地点"
-            Status.NoFix -> "暂无新鲜定位，当前常用地点未知"
+            Status.NoFix -> "暂无新鲜定位，当前位置未知"
         }
 
         fun render(places: List<PersonalPlace>): String = buildString {

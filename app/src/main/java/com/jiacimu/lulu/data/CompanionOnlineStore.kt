@@ -520,7 +520,7 @@ object CompanionOnlineStore {
         // Only the owner's message opens the serial member perception job.
         if (conversation.groupChat != null) {
             if (message.sender == LuluChatMessage.Sender.User &&
-                conversation.groupChat.members.none { CompanionPresenceStore.isInCall(it.characterId) }) {
+                !com.jiacimu.lulu.LuluVoiceCallSession.isActiveForChat(conversation.id)) {
                 appContext?.let { ProactivePerceptionScheduler.scheduleOwnerGroup(it, conversation.id) }
             }
             return

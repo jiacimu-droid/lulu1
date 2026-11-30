@@ -222,11 +222,9 @@ object CommitmentTaskStore {
                         // (a just-due callback must still be claimable), then
                         // is handed back to the role as missed/unverified.
                         (task.nextCheckAt.isBefore(now.minusSeconds(120)) &&
-                            LuluAlarmSystem.list().none { alarm ->
-                                alarm.id == task.linkedAlarmId &&
-                                    alarm.characterId == task.characterId &&
-                                    alarm.commitmentTaskId == task.id
-                            })) -> {
+                            appContext?.let { LuluAlarmSystem.find(it, task.linkedAlarmId) }
+                                ?.let { alarm -> alarm.characterId == task.characterId &&
+                                    alarm.commitmentTaskId == task.id && alarm.triggerAt == task.nextCheckAt } != true)) -> {
                     // A missed RESULT check is also a missed time-bound
                     // responsibility, not an action to quietly forget. The
                     // original check must not be replayed or deemed successful.
@@ -269,7 +267,7 @@ object CommitmentTaskStore {
                         CommitmentTaskStatus.Expired) &&
                     (task.dailyNextAlarmId == null ||
                         task.dailyNextDueAt?.let { due -> CommitmentAlarmTiming.expired(due, now) } == true ||
-                        task.dailyNextAlarmId?.let { id -> LuluAlarmSystem.list().none { it.id == id } } == true ||
+                        task.dailyNextAlarmId?.let { id -> LuluAlarmSystem.find(it, id) == null } == true ||
                         task.status == CommitmentTaskStatus.Completed)
             }.forEach { task -> ensureNextDailyOccurrence(it, task.id, now) }
             // Unknown outcomes of one-time AND daily promises must survive
@@ -430,7 +428,9 @@ object CommitmentTaskStore {
         // Tomorrow is a distinct occurrence, even when yesterday's evidence
         // remains unknown or its explicitly selected review is still pending.
         val keepReview = isNewDaily && current.followUpKind == "verification" &&
-            current.linkedAlarmId != null && current.nextCheckAt?.isAfter(receivedAt) == true
+            current.linkedAlarmId != null && current.dueAt != null &&
+            current.nextCheckAt?.let { it.isAfter(receivedAt) &&
+                it.isBefore(current.dueAt.plusSeconds(24 * 60 * 60L)) } == true
         val past = if (isNewDaily && current.dueAt != null)
             DailyCommitmentAttempt(current.dueAt, current.status.name,
                 current.readableLastResult(), current.attemptCount,
@@ -478,12 +478,12 @@ object CommitmentTaskStore {
                 old.dailyAttempts.any { it.reviewAlarmId == alarmId }
         } ?: return null
         val past = task.dailyAttempts.firstOrNull { it.reviewAlarmId == alarmId } ?: return null
+        if (past.reviewAt != scheduledAt || scheduledAt.isAfter(receivedAt)) return null
         update(task.id) { current -> current.copy(dailyAttempts = current.dailyAttempts.map { old ->
             if (old.reviewAlarmId == alarmId) old.copy(reviewAlarmId = null,
                 reviewReceivedAt = receivedAt) else old
         }) }
         return if (receivedAt.isBefore(past.dueAt.plusSeconds(24 * 60 * 60L)) &&
-            past.reviewAt == scheduledAt &&
             CommitmentAlarmTiming.due(scheduledAt, receivedAt)) task to past else null
     }
 
@@ -544,9 +544,10 @@ object CommitmentTaskStore {
             return
 
         val existing = task.dailyNextAlarmId
-        if (existing != null && task.dailyNextDueAt?.let { !CommitmentAlarmTiming.expired(it, now) } == true &&
-            LuluAlarmSystem.list().any { it.id == existing && it.characterId == task.characterId &&
-                it.commitmentTaskId == task.id }) {
+        val registered = existing?.let { LuluAlarmSystem.find(context, it) }
+        if (registered != null && task.dailyNextDueAt == registered.triggerAt &&
+            !CommitmentAlarmTiming.expired(registered.triggerAt, now) &&
+            registered.characterId == task.characterId && registered.commitmentTaskId == task.id) {
             if (task.status in setOf(CommitmentTaskStatus.Completed, CommitmentTaskStatus.Expired)) {
                 update(taskId) { old -> old.copy(
                     status = CommitmentTaskStatus.Scheduled, dueAt = old.dailyNextDueAt,
@@ -595,9 +596,9 @@ object CommitmentTaskStore {
                 if (current.status in setOf(CommitmentTaskStatus.Completed, CommitmentTaskStatus.Expired))
                     current.copy(status = CommitmentTaskStatus.Scheduled,
                         dueAt = next, nextCheckAt = next, linkedAlarmId = alarm.id,
-                        dailyAttempts = current.dailyAttempts + DailyCommitmentAttempt(
+                        dailyAttempts = (current.dailyAttempts + DailyCommitmentAttempt(
                             current.dueAt!!, current.status.name,
-                            current.readableLastResult(), current.attemptCount),
+                            current.readableLastResult(), current.attemptCount)).sortedBy { it.dueAt },
                         executionToken = null, attemptCount = 0, followUpKind = "",
                         completionEvidenceIds = emptyList(), lastVerificationReason = "",
                         wakeAttemptHistory = emptyList(),
