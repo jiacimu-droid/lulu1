@@ -71,7 +71,6 @@ internal object DigitalLifeDriveContext {
                 add("自己一直沿用初始网名；如果某次经历激发了新的自我表达，也可以自然想换个网名，否则继续沿用就好。")
             addIfOld(lastGroup, 24, "和伙伴主动群聊已经有一阵没发生；如果她本来就会分享、吐槽、接话或想找同伴，可以主动开口，不必等用户先说。")
             addIfOld(lastMoment, 30, "朋友圈已经有一阵没出现；若她有公开分享习惯，小事、读后感、游戏结果、环境瞬间、吐槽或得意都可以成为真实分享，不需要等“大事件”。")
-            addIfOld(lastJournal, 48, "私人日记已经有一阵没写；若她有自我整理、记录或情绪消化习惯，可以写；若人设本来不爱写日记，就继续不写。")
             addIfOld(lastReading, 36, "阅读已经有一阵没发生；若她对阅读、故事或新知识有兴趣，可以从真实书目继续读。")
             addIfOld(lastGame, 36, "独自游戏已经有一阵没发生；若她爱玩、想挑战或只是想消遣，可以真的去玩一局。")
             addIfOld(lastRealityWindow, 30, "现实世界窗口已经有一阵没主动看；如果这个角色有求知欲、追番/游戏/新闻习惯、关心现实动态或单纯好奇，可以自己探索一个现实圈子；不需要为了显得活跃而硬看新闻。")
@@ -131,12 +130,18 @@ internal object DigitalLifeDriveContext {
         fun lastOwn(predicate: (SharedTimelineEvent) -> Boolean): Instant? = events.asReversed()
             .firstOrNull { event -> event.speaker == displayName && predicate(event) }
             ?.occurredAt
-        val lastPrivate = lastOwn { it.channel == "私聊" }
-        val lastCall = lastOwn { it.channel.contains("电话") }
-        val lastGroup = lastOwn { it.channel.startsWith("群聊") }
+        val direct = events.asReversed().firstOrNull { event ->
+            (event.channel == "私聊" || event.channel.contains("电话")) &&
+                TimelineStatementOwnership.involvesUser(event) &&
+                (event.evidenceKind == EventEvidenceKind.UserStatement ||
+                    TimelineStatementOwnership.isOwnCharacterStatement(event))
+        }?.occurredAt
+        val peer = events.asReversed().firstOrNull { event ->
+            (event.channel.startsWith("群聊") && TimelineStatementOwnership.isOwnCharacterStatement(event)) ||
+                (event.channel.contains("数字世界见面") && event.evidenceKind == EventEvidenceKind.Observation)
+        }?.occurredAt
         val lastReading = lastOwn { it.channel.startsWith("独自阅读") }
         val lastGame = lastOwn { it.channel.startsWith("独自游戏") }
-        val lastJournal = lastOwn { it.channel.contains("日记") }
         val lastWorldAction = lastOwn {
             it.channel == "数字世界" || it.channel.startsWith("数字世界·生活片段")
         }
@@ -166,21 +171,24 @@ internal object DigitalLifeDriveContext {
         val waitingFeedbackCount = (0 until (innerSnapshot?.optJSONArray("motives")?.length() ?: 0)).count { i ->
             innerSnapshot?.optJSONArray("motives")?.optJSONObject(i)?.optString("status") == "waiting_feedback"
         }
-        val unspokenThoughtCount = innerSnapshot?.optJSONArray("thoughts")?.length() ?: 0
+        val personalGoals = CharacterMotiveState.active(innerSnapshot?.optJSONArray("motives")).size
+        val learningGoals = CharacterLearningAgenda.goals(characterId, now)
+            .count { it.optString("status") in setOf("planned", "research", "running", "failed", "reflect", "practice") }
+        val openQuestions = (CharacterCuriosityRuntime.visibleQuestions(characterId) +
+            CharacterCuriosityRuntime.activeThreads(characterId))
+            .distinctBy(CharacterCuriosityRuntime::identity).size
         val unclosedTaskCount = runCatching { CommitmentTaskStore.active(characterId).size }.getOrDefault(0)
         return DriveInput(
-            socialGapHours = minOf(
-                gapHours(lastPrivate, birth, now),
-                gapHours(lastCall, birth, now),
-                gapHours(lastGroup, birth, now),
-            ),
+            socialGapHours = gapHours(direct, birth, now),
+            peerSocialGapHours = peer?.let { gapHours(it, birth, now) },
             explorationGapHours = gapHours(lastExploration, birth, now),
             explorationLabel = explorationLabel,
             userInfoGapHours = gapHours(lastUserInfo, birth, now),
             gameGapHours = gapHours(lastGame, birth, now),
-            journalGapHours = gapHours(lastJournal, birth, now),
+            learningGoals = learningGoals,
+            openQuestions = openQuestions,
             openItems = openConcernCount + waitingFeedbackCount + unclosedTaskCount,
-            unspokenThoughts = unspokenThoughtCount,
+            personalGoals = personalGoals,
             recentInteractions = recentInteractions,
             shanghaiHour = now.atZone(java.time.ZoneId.of("Asia/Shanghai")).hour,
         )

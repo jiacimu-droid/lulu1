@@ -18,7 +18,9 @@ import kotlin.math.min
 */
 internal enum class DriveKind(val label: String) {
 AFFILIATION("亲近"),
-CURIOSITY("好奇"),
+PEER_AFFILIATION("伙伴交往"),
+CURIOSITY("探索好奇"),
+USER_CURIOSITY("了解用户"),
 CARE("关照"),
 PLAY("玩心"),
 GROWTH("成长"),
@@ -28,8 +30,10 @@ AUTONOMY("自主"),
 
 /** Inputs to the pure drive computation. Gaps are hours since the last real event. */
 internal data class DriveInput(
-/** Hours since the most recent private chat, call, or group chat. */
+/** Hours since the most recent verified direct exchange with the user. */
 val socialGapHours: Long = 0,
+/** Independent peer/group contact gap, not a substitute for direct contact. */
+val peerSocialGapHours: Long? = null,
 /** Hours since the most recent exploration: reading, world action,
  * reality window, or any real tool use (web search, image search,
  * Xiaohongshu reading, and so on). Tools count as exploration. */
@@ -42,12 +46,14 @@ val explorationLabel: String = "探索",
 val userInfoGapHours: Long = 0,
 /** Hours since the most recent solo game. */
 val gameGapHours: Long = 0,
-/** Hours since the most recent journal entry. */
-val journalGapHours: Long = 0,
+/** Active self-authored learning goals; absence is not proof of no interest. */
+val learningGoals: Int = 0,
+/** Current own knowledge gaps with valid sources. */
+val openQuestions: Int = 0,
 /** Still-open concerns + waiting-feedback motives + unclosed tasks. */
 val openItems: Int = 0,
-/** Thoughts recorded but not yet spoken out loud. */
-val unspokenThoughts: Int = 0,
+/** Active personal motives, not the number of unspoken thoughts. */
+val personalGoals: Int = 0,
 /** Real interactions (private chat / call) in the last hour. */
 val recentInteractions: Int = 0,
 /** Current hour in Shanghai time, 0..23. */
@@ -85,21 +91,24 @@ else -> min(0.6, input.recentInteractions.toDouble() / 8.0)
 }
 }
 
-fun snapshot(input: DriveInput): List<DriveReading> = listOf(
+fun snapshot(input: DriveInput): List<DriveReading> = listOfNotNull(
 DriveReading(
 DriveKind.AFFILIATION,
 gapValue(input.socialGapHours, 72),
-"上次社交约${input.socialGapHours}小时前",
+"距上次本人和用户直接交流约${input.socialGapHours}小时；仅为相处节奏",
 ),
+input.peerSocialGapHours?.let {
+DriveReading(DriveKind.PEER_AFFILIATION, gapValue(it, 72), "距最近本人群聊或同伴交往约${it}小时；不代表必须社交")
+},
 DriveReading(
 DriveKind.CURIOSITY,
-// Curiosity is satisfied by EITHER exploring the world/tools OR
-// learning something new about the user, whichever was latest.
-gapValue(minOf(input.explorationGapHours, input.userInfoGapHours), 48),
-if (input.userInfoGapHours <= input.explorationGapHours)
-"上次满足好奇是了解你在干什么，约${input.userInfoGapHours}小时前"
-else
-"上次满足好奇是${input.explorationLabel}，约${input.explorationGapHours}小时前",
+gapValue(input.explorationGapHours, 48),
+"独立探索间隔约${input.explorationGapHours}小时；最近类型=${input.explorationLabel}",
+),
+DriveReading(
+DriveKind.USER_CURIOSITY,
+gapValue(input.userInfoGapHours, 48),
+"距最近用户可见原话约${input.userInfoGapHours}小时；不推断用户状态",
 ),
 DriveReading(
 DriveKind.CARE,
@@ -113,14 +122,14 @@ gapValue(input.gameGapHours, 48),
 ),
 DriveReading(
 DriveKind.GROWTH,
-gapValue(input.journalGapHours, 96),
-"上次写日记约${input.journalGapHours}小时前",
+countValue(input.learningGoals + input.openQuestions, 6),
+"当前学习目标${input.learningGoals}项、待解问题${input.openQuestions}项；仅表示已有记录的求知线索，不代表没有其他兴趣",
 ),
 DriveReading(DriveKind.REST, restValue(input), "上海时间${input.shanghaiHour}点"),
 DriveReading(
 DriveKind.AUTONOMY,
-countValue(input.unspokenThoughts, 6),
-"还没说出口的琢磨事共${input.unspokenThoughts}件",
+countValue(input.personalGoals, 6),
+"当前本人持续目标${input.personalGoals}项；非所有未说念头，不表示必须推进",
 ),
 )
 
