@@ -800,13 +800,17 @@ object CharacterInnerLifeStore {
                         }
                     }
                     existing.put("stimulusRevisions", retainedRevisions)
+                    val refreshedCue = item.optString("triggerWhen").replace(Regex("\\s+"), " ").trim().take(120)
+                    if (refreshedCue.isNotBlank()) existing.put("triggerWhen", refreshedCue)
                     existing.put("lastSeenAt", now.toString())
                     continue
                 }
+                val triggerWhen = item.optString("triggerWhen").replace(Regex("\\s+"), " ").trim().take(120)
                 updated += JSONObject()
                     .put("thought", thought)
                     .put("impulse", item.optString("impulse").trim().take(120))
                     .put("hesitation", item.optString("hesitation").trim().take(120))
+                    .apply { if (triggerWhen.isNotBlank()) put("triggerWhen", triggerWhen) }
                     .put("evidenceId", evidenceId).put("at", now.toString())
                     .put("evidenceRevision", observedRevision)
                     .put("stimulusRevisions", JSONObject().apply {
@@ -840,10 +844,13 @@ object CharacterInnerLifeStore {
                         target.put("status", "evolved")
                         val next = update.optString("newThought").replace(Regex("\\s+"), " ").trim().take(180)
                         if (next.isNotBlank() && updated.none { it.optString("thought") == next }) {
+                            val evolvedCue = update.optString("triggerWhen").replace(Regex("\\s+"), " ").trim().take(120)
+                                .ifBlank { target.optString("triggerWhen").trim().take(120) }
                             updated += JSONObject()
                                 .put("thought", next)
                                 .put("impulse", update.optString("impulse").trim().take(120))
                                 .put("hesitation", update.optString("hesitation").trim().take(120))
+                                .apply { if (evolvedCue.isNotBlank()) put("triggerWhen", evolvedCue) }
                                 .put("evidenceId", evidenceId).put("at", now.toString())
                                 .put("evidenceRevision", observedRevision)
                                 .put("stimulusRevisions", JSONObject().apply {
@@ -2053,6 +2060,67 @@ object CharacterInnerLifeStore {
                         ?.let { !it.isAfter(now) } == true
             }.takeLast(6)
 
+    /**
+     * Event-based spontaneous prospective retrieval (Einstein & McDaniel):
+     * scans ALL still-held thoughts (including older ones beyond the latest 6)
+     * whose self-authored `triggerWhen` cue matches the current context/query.
+     * Zero continuous monitoring cost; deleted source events are already removed.
+     */
+    internal fun cueTriggeredThoughts(
+        thoughts: JSONArray,
+        query: String,
+        now: Instant,
+        excludedTexts: Set<String> = emptySet(),
+        limit: Int = 3,
+    ): List<JSONObject> {
+        val trimmedQuery = query.trim()
+        if (trimmedQuery.isBlank() || limit <= 0) return emptyList()
+        val queryTerms = memorySearchTerms(trimmedQuery.take(3000))
+        val normalizedQuery = trimmedQuery.lowercase().filter(Char::isLetterOrDigit)
+        if (queryTerms.isEmpty() && normalizedQuery.length < 2) return emptyList()
+        val scored = mutableListOf<Pair<Double, JSONObject>>()
+        for (i in 0 until thoughts.length()) {
+            val item = thoughts.optJSONObject(i) ?: continue
+            if (item.optString("status").ifBlank { "held" } != "held") continue
+            val text = item.optString("thought").trim()
+            if (text.isBlank() || text in excludedTexts) continue
+            val at = runCatching { Instant.parse(item.optString("at")) }.getOrNull() ?: continue
+            if (at.isAfter(now)) continue
+            val cue = item.optString("triggerWhen").trim()
+            if (cue.length < 2) continue
+            val cueTerms = memorySearchTerms(cue)
+            val normalizedCue = cue.lowercase().filter(Char::isLetterOrDigit)
+            val exact = normalizedCue.length >= 2 && normalizedQuery.contains(normalizedCue)
+            val overlap = if (cueTerms.isEmpty() || queryTerms.isEmpty()) 0 else queryTerms.intersect(cueTerms).size
+            val ratio = if (cueTerms.isEmpty()) 0.0 else overlap.toDouble() / cueTerms.size.toDouble()
+            if (!exact && overlap < 2 && !(overlap >= 1 && ratio >= 0.45)) continue
+            val score = if (exact) 2.0 + ratio else ratio + overlap * 0.15
+            scored += score to item
+        }
+        return scored.sortedByDescending { it.first }.map { it.second }.take(limit)
+    }
+
+    private fun renderCueTriggeredThoughts(items: List<JSONObject>): String {
+        if (items.isEmpty()) return ""
+        return buildString {
+            appendLine("【被眼前情境自然勾起的旧念头｜前瞻记忆自发浮现，非强制任务】")
+            items.forEach { item ->
+                val cue = item.optString("triggerWhen").trim().take(80)
+                val absoluteText = runCatching { Instant.parse(item.optString("at")) }.getOrNull()?.let { at ->
+                    java.time.format.DateTimeFormatter.ofPattern("M月d日 H:mm")
+                        .format(at.atZone(java.time.ZoneId.of("Asia/Shanghai")))
+                }.orEmpty()
+                val impulse = item.optString("impulse").trim().take(90)
+                append("· （触发情境=$cue")
+                if (absoluteText.isNotBlank()) append("；留念于 $absoluteText")
+                append("）${item.optString("thought").take(170)}")
+                if (impulse.isNotBlank()) append("；当时冲动=$impulse")
+                appendLine()
+            }
+            append("这些是你以前自己留在心底、刚好被眼前这一幕勾起来的轻念头；可以顺势提起、心里一笑而过、推进，或沿 thoughtUpdates 演进/放下，全由本人决定。")
+        }.trim()
+    }
+
 
     /** Contacts for the network section: bond ids plus explicit-agreement
      * targets, minus the focal character and the user. Pair relations
@@ -2241,6 +2309,9 @@ object CharacterInnerLifeStore {
             val recentThoughts = openThoughts(thoughts, now).filter { item ->
                 attention == null || "私人念头:thought:${item.optString("at")}:${item.optString("thought").hashCode()}" in attention
             }
+            val cueHits = cueTriggeredThoughts(thoughts, query, now,
+                excludedTexts = recentThoughts.mapTo(hashSetOf()) { it.optString("thought").trim() })
+            renderCueTriggeredThoughts(cueHits).takeIf(String::isNotBlank)?.let(::appendLine)
             if (recentThoughts.isNotEmpty()) {
                 appendLine("【还没说出口的琢磨事｜没有时间限制：只要心里还没解决，不论多久以前都可以拿出来聊；自己找话题时先从这里挑一个最想说的，不要现编无关新话题，也不要把清单原样念出来；已经解决、已经放下或已经演变成别的想法的不会出现在这里；标注了上次说过的，自己判断要不要再提；若某个琢磨事已经想通、放下或演变成别的想法，可在本轮内心记录的 thoughtUpdates 里按原话标注（resolve/discard/spoken/evolve，evolve 可带 newThought），标注后它不再出现在这里；回答用户问题时不用硬找话题】")
                 appendLine("【想法要拆开、要落地】一个比较大的心愿（比如想把对方哄好）不要只留一条笼统的琢磨事：先按不同的原因拆成几条小的琢磨事，每条写清楚针对哪个原因、打算用什么办法；再往下想一步，每条小想法对应一件现在就能做的事（比如道歉、查资料、说一句、做一件小事），或者一件需要约到以后做的事（须本轮明确选择并走已有日程/约定执行器、拿到真实回执才算数）；办法先排自己能做的事，不要把‘让对方自己讲’当成办法，把责任推回给对方；想了但还没做的继续留着，不自动变成待办。")
@@ -2262,7 +2333,9 @@ object CharacterInnerLifeStore {
                             java.time.format.DateTimeFormatter.ofPattern("M月d日 H:mm")
                                 .format(at.atZone(java.time.ZoneId.of("Asia/Shanghai")))
                         }.orEmpty()
+                    val cueText = item.optString("triggerWhen").trim().take(80)
                     appendLine("· ${item.optString("thought").take(170)}；犹豫=${item.optString("hesitation").take(120)}" +
+                        (if (cueText.isNotBlank()) "；触发情境=$cueText" else "") +
                         (if (absoluteText.isNotBlank()) "；（$absoluteText）" else "") +
                         (if (ageText.isNotBlank()) "；$ageText" else "") +
                         (if (mentions > 1) "；被想起过${mentions}次" else "") +
@@ -2421,6 +2494,9 @@ object CharacterInnerLifeStore {
             val recentThoughts = openThoughts(thoughts, now).filter { item ->
                 attention == null || "私人念头:thought:${item.optString("at")}:${item.optString("thought").hashCode()}" in attention
             }
+            val cueHits = cueTriggeredThoughts(thoughts, query, now,
+                excludedTexts = recentThoughts.mapTo(hashSetOf()) { it.optString("thought").trim() })
+            renderCueTriggeredThoughts(cueHits).takeIf(String::isNotBlank)?.let(::appendLine)
             if (recentThoughts.isNotEmpty()) {
                 appendLine("【仍可能相互拉扯的多个念头｜主观设想，不是已执行的行动；没有时间限制：只要还没解决，不论多久以前都可以聊；自己找话题时先从这里挑一个最想说的，不要现编无关新话题，也不要把清单原样念出来；已经解决、放下或演变成别的想法的不会出现在这里；标注了上次说过的，自己判断要不要再提；若某个念头已经想通、放下或演变成别的想法，可在本轮内心记录的 thoughtUpdates 里按原话标注（resolve/discard/spoken/evolve，evolve 可带 newThought），标注后它不再出现在这里】")
                 appendLine("【想法要拆开、要落地】一个比较大的心愿（比如想把对方哄好）不要只留一条笼统的琢磨事：先按不同的原因拆成几条小的琢磨事，每条写清楚针对哪个原因、打算用什么办法；再往下想一步，每条小想法对应一件现在就能做的事（比如道歉、查资料、说一句、做一件小事），或者一件需要约到以后做的事（须本轮明确选择并走已有日程/约定执行器、拿到真实回执才算数）；办法先排自己能做的事，不要把‘让对方自己讲’当成办法，把责任推回给对方；想了但还没做的继续留着，不自动变成待办。")
@@ -2440,7 +2516,9 @@ object CharacterInnerLifeStore {
                             java.time.format.DateTimeFormatter.ofPattern("M月d日 H:mm")
                                 .format(at.atZone(java.time.ZoneId.of("Asia/Shanghai")))
                         }.orEmpty()
+                    val cueText = item.optString("triggerWhen").trim().take(80)
                     appendLine("· ${item.optString("thought")}；冲动：${item.optString("impulse")}；犹豫：${item.optString("hesitation")}" +
+                        (if (cueText.isNotBlank()) "；触发情境：$cueText" else "") +
                         (if (absoluteText.isNotBlank()) "；（$absoluteText）" else "") +
                         (if (ageText.isNotBlank()) "；$ageText" else "") +
                         (if (mentions > 1) "；被想起过${mentions}次" else "") +
