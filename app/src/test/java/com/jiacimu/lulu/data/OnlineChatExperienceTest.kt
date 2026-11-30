@@ -14,6 +14,24 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [33])
 class OnlineChatExperienceTest {
+    @Test fun decisionEnvelopeExamplesAreRealJsonAndKeepAuthoredAgency() {
+        val examples = decisionJsonEnvelopeGuide.lineSequence().map { it.trim() }
+            .filter { it.startsWith("普通发言：") || it.startsWith("主动沉默：") }
+            .map { JSONObject(it.substringAfter('：')) }.toList()
+        assertEquals(2, examples.size)
+        assertEquals("message", examples[0].getString("action"))
+        assertTrue(examples[0].getString("text").isNotBlank())
+        assertEquals(0, examples[0].getJSONArray("commitmentChanges").length())
+        assertEquals(0, examples[0].getJSONArray("lifeChanges").length())
+        assertEquals("silent", examples[1].getString("action"))
+        assertFalse(examples[1].has("text"))
+        examples.forEach { example ->
+            assertTrue(example.getJSONObject("appraisal").getJSONArray("privateIdeas")
+                .getString(0).isNotBlank())
+        }
+        assertTrue(decisionJsonEnvelopeGuide.contains("不要在对象外写分析"))
+    }
+
     @Test fun actionFormatRepairCannotFlipChosenSleepOrLoseItsTaskHandoff() {
         val originalChecks = org.json.JSONArray()
             .put(JSONObject().put("taskId", "real-responsibility-id")

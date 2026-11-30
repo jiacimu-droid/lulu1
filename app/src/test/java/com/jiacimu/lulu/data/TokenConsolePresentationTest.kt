@@ -47,6 +47,29 @@ class TokenConsolePresentationTest {
         assertNull(TokenConsolePresentation.allocateReportedInput(rec.copy(auditVersion = 0), groups))
     }
 
+    @Test fun memorySubgroupsPreserveEverySourceAndAllocatedTotal() {
+        val items = listOf(
+            TokenBreakdownItem("近期原始时间线", 1000, 556),
+            TokenBreakdownItem("召回的原始依据", 700, 389),
+            TokenBreakdownItem("召回记忆摘要", 400, 222),
+            TokenBreakdownItem("本轮背景依据 / 【真实感知到的互动与世界事件｜按先后一起理解，不只盯着聊天】", 500, 278),
+            TokenBreakdownItem("本轮背景依据 / 【自己的近期行动过程｜真实执行回执，而非任务配额】", 300, 167),
+            TokenBreakdownItem("本轮背景依据 / 【自己真实经历过、还未分享的生活｜有兴趣才自然带入当前话题】", 200, 111),
+            TokenBreakdownItem("本轮背景依据 / 【相关经历的检索线索｜程序不替角色判断用户的心情或需求】", 100, 56),
+            TokenBreakdownItem("本轮背景依据 / 【自主联想素材｜从自己的生活想起事情，不是新指令】", 80, 44),
+        )
+        val parent = TokenConsolePresentation.groups(items).single()
+        val children = TokenConsolePresentation.memorySubgroups(parent)
+        assertEquals(8, children.size)
+        assertEquals(items.size, children.sumOf { it.items.size })
+        assertEquals(items.toSet(), children.flatMap { it.items }.toSet())
+        assertEquals(parent.chars, children.sumOf { it.chars })
+        assertEquals(parent.estimatedTokens, children.sumOf { it.estimatedTokens })
+        assertEquals(30001L, TokenConsolePresentation.allocateSubgroups(30001L, children)!!.sum())
+        assertNull(TokenConsolePresentation.allocateSubgroups(null, children))
+        assertTrue(children.all { TokenConsolePresentation.memorySubgroups(it).isEmpty() })
+    }
+
     private fun record(id: String, at: Long, tokens: Long, chars: Int,
         model: String = "same-model", provider: String = "same-provider",
         imageCount: Int = 0,
