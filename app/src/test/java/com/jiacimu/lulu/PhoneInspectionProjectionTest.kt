@@ -30,6 +30,14 @@ class PhoneInspectionProjectionTest {
             "嗯", whenSent.plusSeconds(1), "character"),
     )
 
+    @Test fun privateChatPhoneCannotSwitchOrFallBackToAnotherRole() {
+        assertEquals("a", inspectedPhoneRole("a", "b", listOf("b", "a")))
+        assertEquals("", inspectedPhoneRole("a", "b", listOf("b")))
+        assertEquals("", inspectedPhoneRole("", "b", listOf("b")))
+        assertEquals("b", inspectedPhoneRole(null, "b", listOf("a", "b")))
+        assertEquals("a", inspectedPhoneRole(null, "missing", listOf("a", "b")))
+    }
+
     @Test fun roleOnlySeesItsOwnThreadsAndJoinedGroups() {
         val alice = inspectedThreads("a", chats, nativeMail, mapOf("resident:one" to "阿一"))
         assertEquals(setOf("chat:owner-a", "chat:group", "mail:resident:one"),
