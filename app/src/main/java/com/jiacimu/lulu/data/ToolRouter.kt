@@ -525,6 +525,8 @@ object ToolRouter {
                         remove("content"); remove("memories"); remove("whenToRead")
                         if (parsed.optBoolean("success")) put("summary","记忆查询已执行；正文按原来源版本在感知时重新核实")
                     }.toString()
+                } else if (name == "self_workshop" && args.optString("op") == "work_read") {
+                    JSONObject(confirmedResult).apply { remove("html") }.toString()
                 } else confirmedResult
                 execution.put("status", parsed.optString("status").ifBlank { if (parsed.optBoolean("success")) "succeeded" else "failed" })
                     .put("result", durableResult).put("finishedAt", Instant.now().toString())
