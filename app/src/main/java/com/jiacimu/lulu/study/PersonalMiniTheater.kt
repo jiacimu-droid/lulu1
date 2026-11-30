@@ -17,6 +17,50 @@ internal object PersonalMiniTheater {
     data class Cast(val characterId: String, val name: String, val material: String, val worldMode: String = "original")
     data class WritingRequest(val facts: String, val instructions: String)
 
+    /** Explicit numeric length in the user's current writing direction, not character lore.
+     * This is a budget hint; the prose model still interprets the natural-language request.
+     */
+    internal fun requestedLength(item: MiniTheaterItem): Int? {
+        val sources = if (item.continuing) listOf(item.continuationDirection)
+            else listOf(item.sceneContext, item.prompt.takeIf { item.title == it.lineSequence().first().take(24) }.orEmpty())
+        val pattern = Regex("""([0-9０-９,，]+|[一二两三四五六七八九十百千万零〇]+)\s*(?:[—–~～至到-]\s*([0-9０-９,，]+|[一二两三四五六七八九十百千万零〇]+))?\s*(?:个)?(?:汉)?字(?:数)?""")
+        fun number(raw: String): Int? {
+            raw.map { if (it in '０'..'９') '0' + (it - '０') else it }
+                .joinToString("").replace(",", "").replace("，", "").toIntOrNull()?.let { return it }
+            val digits = "零一二三四五六七八九"
+            var total = 0
+            var section = 0
+            var digit = 0
+            for (c in raw) {
+                val n = when (c) { '两' -> 2; '〇' -> 0; else -> digits.indexOf(c) }
+                if (n >= 0) digit = n
+                else if (c == '万') { total += (section + digit).coerceAtLeast(1) * 10000; section = 0; digit = 0 }
+                else {
+                    val unit = when (c) { '十' -> 10; '百' -> 100; '千' -> 1000; else -> return null }
+                    section += digit.coerceAtLeast(1) * unit
+                    digit = 0
+                }
+            }
+            return (total + section + digit).takeIf { it > 0 }
+        }
+        return sources.firstNotNullOfOrNull { source ->
+            pattern.findAll(source).mapNotNull { match ->
+                val first = number(match.groupValues[1]) ?: return@mapNotNull null
+                val second = number(match.groupValues[2])
+                maxOf(first, second ?: first).takeIf { it > 0 }
+            }.lastOrNull()
+        }
+    }
+
+    internal fun outputBudget(item: MiniTheaterItem): Int =
+        requestedLength(item)?.let { (it.toLong() * 3 + 1500).coerceIn(4500, 32000).toInt() } ?: 4500
+
+    private fun lengthInstruction(item: MiniTheaterItem): String =
+        if (item.continuing)
+            "字数以用户本次续写方向中的明确要求为准（只计本轮新增正文）。没有明确要求时默认约1000—1800字。按用户指定的上下限或目标安排情节，不要提前收尾；字数只计算正文，不含标题和结束标记。"
+        else
+            "字数以用户自写设定或补充中的明确要求为准，补充优先；没有明确要求时才默认约1000—1800字。按用户指定的上下限或目标安排情节，不要提前收尾；字数只计算正文，不含标题和结束标记。"
+
     // Public story prompts must not preassign a male companion or reader identity.
     val ideas = listOf(
         Idea("swap", "醒来竟然交换了身体", "用户与所选角色在清晨交换了身体。外貌、声音与视角随身体交换，思想和记忆身份仍属于各自。熟悉的动作变得陌生，双方都要决定如何应对这一天。"),
@@ -131,7 +175,7 @@ internal object PersonalMiniTheater {
                 一个完整场景或短篇，有环境、动作、对话与心理，情节大胆而因果连贯；不逐项展示人格标签，不写成解释性报告。
                 【手机阅读的叙事节奏】让段落跟随镜头、动作、人物反应与心理转折自然换气。通常一个旁白段落集中描写一个动作或一个连续感受，宜为手机上约1—3行（可参考约35—75个汉字），避免把多个动作、反应和心理推进挤成长篇整段；关键的一瞬可以独立成短段，必要的环境或高潮描写也允许更长。
                 角色直接说出的对白通常独立成段，用引号明确标示，再以独立短段承接动作和细微反应。不要在一段长旁白中反复夹入多次对话，更不要逐句都套上“他说/你说”。分段为阅读与情绪服务，而不是硬按字数、逗号或每个句号切行；不要碎成诗行、流水账或气泡聊天。
-                约1000—1800字，充分展开一件事并收束；不要写大纲、后续预告或强制未完待续。若前文已有正文，只补后文，不重演开头。
+                ${lengthInstruction(item)} 充分展开情节并收束；不要写大纲、后续预告或强制未完待续。若前文已有正文，只补后文，不重演开头。
                 第一行写《篇名》，正文用空行明确区分自然段与独立对白。末尾另起一行【小剧场已完】。只输出作品。
             """.trimIndent()
         )
@@ -159,7 +203,7 @@ internal object PersonalMiniTheater {
                 这可以是已有短篇结局之后自然发生的新一天、新事件或新的转折；尊重原有收束，但无需为了续写强行制造反转、误会、灾难或新人物。由人物已有性格、愿望、处境与当前因果推动下一段，能细腻、甜蜜、幽默、悬疑、冒险或克制，不走固定故事模板。
                 人物认知方式、表达与举止延续本篇已展现的个性，可以成长与转变，但必须有事件原因。不将原世界的人设、聊天记忆或真实关系塞入平行世界。该篇故事仍是独立虚构，不写回实际生活。
                 已提供的设定与人物材料是理解世界和性格的来源，不是应重复输出的知识点。续写方向仅引导本轮喜好，不能覆盖已保存的剧情。
-                采用适合手机阅读的自然短段落；独立对白与连贯动作交替，保持场景、情绪、心理和事件推进，不写成诗句、报告或机械流水账。约1000—1800字，把本轮发生的事件充分写出来，不必彻底终结整个故事。
+                采用适合手机阅读的自然短段落；独立对白与连贯动作交替，保持场景、情绪、心理和事件推进，不写成诗句、报告或机械流水账。${lengthInstruction(item)} 把本轮发生的事件充分写出来，不必彻底终结整个故事。
                 只输出本轮新增的故事正文，不要重复《篇名》、已保存的段落、前情摘要、章节安排、提示词解释或“下一集预告”。最后单独一行【小剧场已完】，仅作为这一次续写完整返回的标识，不代表整部故事再也不能续写。
             """.trimIndent(),
         )
