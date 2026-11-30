@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T14:31:40.013995+00:00",
-  "commit": "ba91e9725aba83649508398e79e7c5aad6a35d51",
+  "generatedAt": "2026-11-30T14:49:34.260931+00:00",
+  "commit": "c602173e1b7145ce380c80d3ed5a60eb70e4aa7c",
   "branch": "main",
-  "sourceFingerprint": "d4de677a3113d44cf2db8027f8db9c51bdd240c363a738339aa03570540fc467",
+  "sourceFingerprint": "4e90dc291fe98d9b53e59481de6973f177467b82557299652df120a24a2bcde7",
   "summary": {
     "files": 1573,
-    "lines": 342640,
+    "lines": 342624,
     "symbols": 5168
   },
   "symbolIndex": {
@@ -285,7 +285,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 619
+        "line": 618
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/IslandTravel.kt",
@@ -627,7 +627,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 2117
+        "line": 2090
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStore.kt",
@@ -1073,7 +1073,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2000
+        "line": 2008
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
@@ -1389,7 +1389,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 669
+        "line": 668
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/UserMessageFavorites.kt",
@@ -3031,7 +3031,7 @@
     "send": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DCallStage.kt",
-        "line": 217
+        "line": 219
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentSocialMailbox.kt",
@@ -3057,13 +3057,13 @@
     "angles": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DCallStage.kt",
-        "line": 461
+        "line": 463
       }
     ],
     "faceValues": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DCallStage.kt",
-        "line": 466
+        "line": 468
       }
     ],
     "Capture": [
@@ -7731,19 +7731,19 @@
     "publishVisibleProgress": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1712
+        "line": 1720
       }
     ],
     "consumeEvent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1724
+        "line": 1732
       }
     ],
     "LuluAiServices": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1990
+        "line": 1998
       }
     ],
     "addStreamingUsageWhenSupported": [
@@ -7909,7 +7909,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 481
+        "line": 480
       }
     ],
     "Snapshot": [
@@ -9401,7 +9401,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 1026
+        "line": 1025
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/ReadingBackgroundBridge.kt",
@@ -16359,43 +16359,43 @@
     "nextPlannedWakeAt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 406
+        "line": 405
       }
     ],
     "nextSelfDirectedWakeAt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 413
+        "line": 412
       }
     ],
     "restorePending": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 463
+        "line": 462
       }
     ],
     "cancelPendingLinkedCommitmentPlans": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 646
+        "line": 645
       }
     ],
     "removeLinkedCommitmentPlans": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 680
+        "line": 679
       }
     ],
     "mergeMatchingDailyCallPlans": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 699
+        "line": 698
       }
     ],
     "reschedule": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 718
+        "line": 717
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/health/HealthCycleStore.kt",
@@ -16405,37 +16405,37 @@
     "canBegin": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 820
+        "line": 819
       }
     ],
     "completeFromReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 838
+        "line": 837
       }
     ],
     "markDue": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 889
+        "line": 888
       }
     ],
     "dueContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 988
+        "line": 987
       }
     ],
     "RoleScheduleWakeWorker": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 1033
+        "line": 1032
       }
     ],
     "canResume": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 1049
+        "line": 1048
       }
     ],
     "locationGlobal": [
@@ -30481,20 +30481,20 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/Live2DCallStage.kt",
-      "lines": 990,
-      "sha256": "910c19fa1074153102c75659c237f6c2e78363d0a6e9a0efd25eed57c17e2f92",
+      "lines": 996,
+      "sha256": "38803aa4d1c0dbc0fcba466181e9957c8f33a3d0dc6e21eca25bcce458c4dd8a",
       "symbols": [
         {
           "name": "send",
-          "line": 217
+          "line": 219
         },
         {
           "name": "angles",
-          "line": 461
+          "line": 463
         },
         {
           "name": "faceValues",
-          "line": 466
+          "line": 468
         }
       ]
     },
@@ -34283,8 +34283,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-      "lines": 2008,
-      "sha256": "e306894be3efdc32c91b5f435da6b30b2ffa36ee41e02a7e5150c4265c2b468b",
+      "lines": 2016,
+      "sha256": "90448f5ad6468d9d811b5ad3e1827ef460851d0a52dfcf332b686ff7d8a41d87",
       "symbols": [
         {
           "name": "ApiConfiguration",
@@ -34400,19 +34400,19 @@
         },
         {
           "name": "publishVisibleProgress",
-          "line": 1712
+          "line": 1720
         },
         {
           "name": "consumeEvent",
-          "line": 1724
+          "line": 1732
         },
         {
           "name": "LuluAiServices",
-          "line": 1990
+          "line": 1998
         },
         {
           "name": "initialize",
-          "line": 2000
+          "line": 2008
         }
       ]
     },
@@ -36174,8 +36174,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-      "lines": 2304,
-      "sha256": "256d3e75c86bdceb1f3faeb75d67ade509a34e08636bf600a3867ab9214e4c97",
+      "lines": 2275,
+      "sha256": "26f6b4db1936eefc403b7844419e9020e961500f1600896b4ad39372d23369f5",
       "symbols": [
         {
           "name": "CharacterInnerLifeStore",
@@ -36223,7 +36223,7 @@
         },
         {
           "name": "context",
-          "line": 2117
+          "line": 2090
         }
       ]
     },
@@ -36760,7 +36760,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterOpenConcernRuntime.kt",
       "lines": 386,
-      "sha256": "a7a5575aaf8afb0c63cf42937df67338af2fdaf888eb735f86c9b5b941851f54",
+      "sha256": "93d8bed3028a81f917c1b45f66715819533194693dee0d1599ccaa58bfbb22d7",
       "symbols": [
         {
           "name": "proposals",
@@ -42907,8 +42907,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-      "lines": 1250,
-      "sha256": "43b022e1d28bca0810e1da46272e1fc8859fdc14f1a9cf3b655be28868f0613b",
+      "lines": 1249,
+      "sha256": "764cc377d7e911bae67ac70b3e26c3d074ce8dda1df2bf9efe1699b6aeb83582",
       "symbols": [
         {
           "name": "RoleDayPlan",
@@ -42936,71 +42936,71 @@
         },
         {
           "name": "nextPlannedWakeAt",
-          "line": 406
+          "line": 405
         },
         {
           "name": "nextSelfDirectedWakeAt",
-          "line": 413
+          "line": 412
         },
         {
           "name": "restorePending",
-          "line": 463
+          "line": 462
         },
         {
           "name": "arrange",
-          "line": 481
+          "line": 480
         },
         {
           "name": "cancel",
-          "line": 619
+          "line": 618
         },
         {
           "name": "cancelPendingLinkedCommitmentPlans",
-          "line": 646
+          "line": 645
         },
         {
           "name": "remove",
-          "line": 669
+          "line": 668
         },
         {
           "name": "removeLinkedCommitmentPlans",
-          "line": 680
+          "line": 679
         },
         {
           "name": "mergeMatchingDailyCallPlans",
-          "line": 699
+          "line": 698
         },
         {
           "name": "reschedule",
-          "line": 718
+          "line": 717
         },
         {
           "name": "canBegin",
-          "line": 820
+          "line": 819
         },
         {
           "name": "completeFromReceipt",
-          "line": 838
+          "line": 837
         },
         {
           "name": "markDue",
-          "line": 889
+          "line": 888
         },
         {
           "name": "dueContext",
-          "line": 988
+          "line": 987
         },
         {
           "name": "clearCharacter",
-          "line": 1026
+          "line": 1025
         },
         {
           "name": "RoleScheduleWakeWorker",
-          "line": 1033
+          "line": 1032
         },
         {
           "name": "canResume",
-          "line": 1049
+          "line": 1048
         }
       ]
     },
