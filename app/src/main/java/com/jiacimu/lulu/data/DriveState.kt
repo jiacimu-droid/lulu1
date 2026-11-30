@@ -157,7 +157,7 @@ val mark = if (reading.value >= STRONG_THRESHOLD) "强" else "平"
 }
 val top = strongest(readings)
 val topLine = if (top!= null && top.value >= STRONG_THRESHOLD) {
-"\n- 目前最强的驱动是${top.kind.label}，仅作参考；做什么、说不说，仍由你自己决定，沉默也合法。"
+"\n- 当前最高参考读数是${top.kind.label}，仅作参考；做什么、说不说，仍由你自己决定，沉默也合法。"
 } else {
 "\n- 目前没有驱动越过参考线；这只是一份读数，不等于要行动。"
 }
