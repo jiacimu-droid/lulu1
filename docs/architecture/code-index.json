@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T11:10:41.939725+00:00",
-  "commit": "032f7c8d1b890a908a8a223e94c9ca8cec57bbee",
+  "generatedAt": "2026-11-30T11:12:21.868564+00:00",
+  "commit": "72d589ec55868008b4abe0860e48ddc6f4979060",
   "branch": "main",
-  "sourceFingerprint": "12b3ca7d120f840694d153f3af7ed54c7df47a95e5f94234b5c6c140088b0d9c",
+  "sourceFingerprint": "75fef76ec2fc8ec0e3d64816f26d926b5fa922ec6f7046b247ec7fa7365a291a",
   "summary": {
-    "files": 1567,
-    "lines": 341283,
-    "symbols": 5157
+    "files": 1568,
+    "lines": 341454,
+    "symbols": 5162
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -696,6 +696,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/UserInteractionPresence.kt",
         "line": 43
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
+        "line": 98
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldSceneParticipantProfile.kt",
@@ -4942,6 +4946,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/GigWorkLedger.kt",
         "line": 52
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
+        "line": 102
       }
     ],
     "failure": [
@@ -7679,7 +7687,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt",
-        "line": 660
+        "line": 662
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluSharedWebLinks.kt",
@@ -16964,6 +16972,28 @@
         "line": 115
       }
     ],
+    "visible": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
+        "line": 92
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
+        "line": 171
+      }
+    ],
+    "ok": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
+        "line": 108
+      }
+    ],
+    "meta": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
+        "line": 109
+      }
+    ],
     "marker": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldEconomyChatReceipt.kt",
@@ -19182,12 +19212,6 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/games/IslandTargetActionTest.kt",
         "line": 16
-      }
-    ],
-    "visible": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 171
       }
     ],
     "log": [
@@ -35171,7 +35195,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
       "lines": 466,
-      "sha256": "b291f3d2019bded53a2fb151db997202d4b533bcf122993e6e91bd7ed62a4601",
+      "sha256": "968034c6fa62ca742a8ae6d88184550adc68ffe60cc9c47911be99fb62c8e965",
       "symbols": [
         {
           "name": "Capability",
@@ -37884,7 +37908,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
       "lines": 2275,
-      "sha256": "b36dcc712b54c962306d7dcdec8d080445fdb943a1c9a19214444f2786ee0b27",
+      "sha256": "0a6edd935f2dbe7eedb56ce458e841029608ee4d328de59c19262977b294a426",
       "symbols": [
         {
           "name": "asJson",
@@ -42961,8 +42985,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/SelfWorkshop.kt",
-      "lines": 666,
-      "sha256": "e77e36cb76a6f7a1dc76149a9fcb0c256d4047815bdd4ebbd1733ae689a6de2d",
+      "lines": 668,
+      "sha256": "693c58a3cefa78c492a98f675b644aa88844a436e53e2ea4e0b59f21a5da0174",
       "symbols": [
         {
           "name": "push",
@@ -43232,8 +43256,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt",
-      "lines": 779,
-      "sha256": "103a7fe269b9b17990dc152ebdfc5f3be20f70d3efebac47b4d8b551e46c4764",
+      "lines": 781,
+      "sha256": "3880050911699a6b30c5e92f5d90cfdb6a0e83f492ca46359abc59747651ef24",
       "symbols": [
         {
           "name": "completed",
@@ -43265,7 +43289,7 @@
         },
         {
           "name": "project",
-          "line": 660
+          "line": 662
         }
       ]
     },
@@ -43610,6 +43634,33 @@
         {
           "name": "search",
           "line": 169
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
+      "lines": 167,
+      "sha256": "e82337baf16b8f48544197a67f2f1537819a00d17949bd1cd50624fc27bbb5ce",
+      "symbols": [
+        {
+          "name": "visible",
+          "line": 92
+        },
+        {
+          "name": "context",
+          "line": 98
+        },
+        {
+          "name": "execute",
+          "line": 102
+        },
+        {
+          "name": "ok",
+          "line": 108
+        },
+        {
+          "name": "meta",
+          "line": 109
         }
       ]
     },
