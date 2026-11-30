@@ -1,3 +1,8 @@
+## 2026-11-30：Horon 召回情境与完整性维护（ORIGINAL，设计参考）
+
+- 参考 Horon 的 when_to_read 及 backend/integrity.py 的失效检查；Lulu1 独立 Kotlin 实现，复用本人生活状态、有效记忆及真实回执，不使用上游源码。
+- backend/evaluator.py 的组合、时序与抑制条件、backend/_db_snapshots.py 和 backend/content_scope_audit.py 的审核机制作为后续设计参考，不宣称已实现。
+
 ## 2026-11-30：Horon 自主进化机制（ORIGINAL，设计参考）
 
 - 参考 [Horon](https://github.com/Dataojitori/horon) 的概念联想、可执行经验和自建能力思想；本批为 Lulu1 独立 Kotlin 实现，未移植 Horon 源码、资源、数据库或 Python 插件。

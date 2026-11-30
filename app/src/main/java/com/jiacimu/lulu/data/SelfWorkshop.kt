@@ -106,6 +106,26 @@ internal object SelfWorkshop {
             DigitalLifeProfileStore.allowsTimestamp(role, it.occurredAt ?: it.createdAt) }
     }
 
+    /** Role-authored retrieval hints index existing memories, never create facts. */
+    internal fun contextMatches(root: JSONObject, memories: List<MemoryEntry>, query: String): List<MemoryEntry> {
+        val queryTerms = memorySearchTerms(query)
+        if (queryTerms.isEmpty()) return emptyList()
+        val byId = memories.associateBy { it.id }
+        val normalizedQuery = query.lowercase().filter(Char::isLetterOrDigit)
+        return rows(arr(root, "workshopMemoryCues")).mapNotNull { cue ->
+            val memory = byId[cue.optString("id")] ?: return@mapNotNull null
+            if (!matchesAssociationVersion(memory,cue.optString("revision"))) return@mapNotNull null
+            val description = cue.optString("when")
+            val normalized = description.lowercase().filter(Char::isLetterOrDigit)
+            if (normalized.length < 4) return@mapNotNull null
+            val terms = memorySearchTerms(description)
+            val overlap = queryTerms.intersect(terms).size
+            val exact = normalizedQuery.contains(normalized)
+            if (!exact && (overlap < 2 || overlap.toDouble() / terms.size.coerceAtLeast(1) < 0.45)) return@mapNotNull null
+            memory to (if (exact) 2.0 else overlap.toDouble() / terms.size.coerceAtLeast(1))
+        }.sortedByDescending { it.second }.map { it.first }.distinctBy { it.id }.take(4)
+    }
+
     // Only currently valid candidates can be reached. An authored association is
     // a recall suggestion, not proof of causation or an automatic action.
     fun associations(root: JSONObject, memories: List<MemoryEntry>, seeds: List<MemoryEntry>,
@@ -254,6 +274,7 @@ internal object SelfWorkshop {
         val tools = arr(root, "workshopTools")
         val links = arr(root, "workshopLinks")
         val rules = arr(root, "workshopRules")
+        val memoryCues = arr(root,"workshopMemoryCues")
         val id = args.optString("id").trim()
         val found = rows(tools).firstOrNull { it.optString("id") == id }
         val versions = found?.optJSONArray("versions")
@@ -270,12 +291,52 @@ internal object SelfWorkshop {
                 }
                 return ok("已读取本人研发工具目录").put("tools",list)
                     .put("links", JSONArray(rows(links).map { JSONObject().put("from", it.optString("from")).put("to", it.optString("to")) }))
-                    .put("rules", rules) to false
+                    .put("rules", rules)
+                    .put("memoryCueIds",JSONArray(rows(memoryCues).map { it.optString("id") })) to false
+            }
+            "audit" -> {
+                val valid = validMemories(role).associateBy { it.id }
+                val issues = JSONArray()
+                rows(memoryCues).forEach { cue ->
+                    val memory = valid[cue.optString("id")]
+                    if (memory == null || !matchesAssociationVersion(memory,cue.optString("revision")))
+                        issues.put(JSONObject().put("kind","stale_memory_cue").put("id",cue.optString("id")))
+                }
+                rows(rules).filterNot { it.optBoolean("retired") }.forEach { rule ->
+                    val source = CharacterActionEvidence.resolve(role,rule.optString("source"))
+                    if (source == null || source.revision != rule.optLong("revision") || liveReceipt(source)==null)
+                        issues.put(JSONObject().put("kind","stale_rule").put("id",rule.optString("id")))
+                }
+                (rows(links) + rows(arr(root,"workshopLearnedLinks"))).forEach { link ->
+                    val a = valid[link.optString("from")]
+                    val b = valid[link.optString("to")]
+                    if (a == null || b == null || !matchesAssociationVersion(a,link.optString("fromRevision")) ||
+                        !matchesAssociationVersion(b,link.optString("toRevision")))
+                        issues.put(JSONObject().put("kind","stale_link").put("from",link.optString("from")).put("to",link.optString("to")))
+                }
+                return ok("已检查来源完整性；仅列问题，不删除原始记录")
+                    .put("issueCount",issues.length()).put("issues",JSONArray(rows(issues).take(20))) to false
+            }
+            "memory_cue_set", "memory_cue_clear" -> {
+                require(id.isNotBlank())
+                val remaining = rows(memoryCues).filterNot { it.optString("id")==id }
+                if (op == "memory_cue_clear") {
+                    root.put("workshopMemoryCues",JSONArray(remaining))
+                    return ok("已撤下该召回情境，不改变记忆原文") to (remaining.size != memoryCues.length())
+                }
+                val memory = validMemories(role).firstOrNull { it.id==id } ?: error("不是本人有效记忆")
+                val whenToRead = args.getString("whenToRead").trim()
+                require(whenToRead.length in 4..160 && remaining.size < 64)
+                root.put("workshopMemoryCues",JSONArray(remaining + JSONObject().put("id",id)
+                    .put("revision",associationVersion(memory)).put("when",whenToRead)))
+                return ok("已设置召回情境，不改变原记忆") to true
             }
             "memory_search" -> {
                 val query = args.getString("query").trim()
                 require(query.length in 1..160)
-                val hits = MemoryAssociationPolicy.localRelevant(validMemories(role), query, 8)
+                val valid = validMemories(role)
+                val hits = (contextMatches(root,valid,query) + MemoryAssociationPolicy.localRelevant(valid,query,8))
+                    .distinctBy { it.id }.take(8)
                 val result = JSONArray()
                 hits.forEach { result.put(JSONObject().put("id",it.id).put("content",it.content.take(350))) }
                 return ok("已本地检索有效记忆").put("memories",result) to false
@@ -284,7 +345,10 @@ internal object SelfWorkshop {
                 val memory = validMemories(role).firstOrNull { it.id == id } ?: error("不是本人有效记忆")
                 observeRead(root,memory,Instant.now())
                 return ok("已主动读取本人有效记忆").put("id",memory.id)
-                    .put("content",memory.content.take(1000)) to true
+                    .put("content",memory.content.take(1000))
+                    .put("whenToRead", rows(memoryCues).firstOrNull {
+                        it.optString("id")==id && matchesAssociationVersion(memory,it.optString("revision"))
+                    }?.optString("when").orEmpty()) to true
             }
             "rule_create" -> {
                 val source = CharacterActionEvidence.resolve(role,args.getString("sourceEvidenceId"))
