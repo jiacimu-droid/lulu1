@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T08:44:37.746860+00:00",
-  "commit": "469dd551248f12674a24d423eba9ce3a38bae34a",
+  "generatedAt": "2026-11-30T08:45:15.036049+00:00",
+  "commit": "fd2ab5cb3f0f958e020033c1d0812a786ce1791b",
   "branch": "main",
-  "sourceFingerprint": "f35aba98381e7e48c3a2a3cb11f008b46543d86d870044e69d23f7d14d65c817",
+  "sourceFingerprint": "9e160cf9039d97ffca7f969b01e4049ee98585f4e9886c1f6e2c87a001b1f6f8",
   "summary": {
     "files": 1566,
-    "lines": 340045,
+    "lines": 340048,
     "symbols": 5131
   },
   "symbolIndex": {
@@ -15521,13 +15521,13 @@
     "ProactivePerceptionReceiver": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 1326
+        "line": 1329
       }
     ],
     "ProactivePerceptionBootReceiver": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 1334
+        "line": 1337
       }
     ],
     "ProactiveSendReceipt": [
@@ -41848,8 +41848,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-      "lines": 1390,
-      "sha256": "cea5ec933c009f76cef927f14b1d26113e95c7a81490fd87195dfd5771fe2e6f",
+      "lines": 1393,
+      "sha256": "0cc50fd69869fe91edde02cfdf4752f85f86fa78dc85a1eb288c86c6c084aecf",
       "symbols": [
         {
           "name": "ProactivePerceptionScheduler",
@@ -41981,11 +41981,11 @@
         },
         {
           "name": "ProactivePerceptionReceiver",
-          "line": 1326
+          "line": 1329
         },
         {
           "name": "ProactivePerceptionBootReceiver",
-          "line": 1334
+          "line": 1337
         }
       ]
     },
