@@ -619,7 +619,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 2091
+        "line": 2108
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStore.kt",
@@ -8835,7 +8835,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
-        "line": 71
+        "line": 73
       }
     ],
     "latestPending": [
@@ -26449,7 +26449,7 @@
     "verifiedReplyCanBeFollowedByRealCallInTheSameOrderedDecision": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
-        "line": 560
+        "line": 562
       }
     ],
     "OnlineContinuationPolicyTest": [
@@ -36052,8 +36052,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-      "lines": 2276,
-      "sha256": "9a97064b8bc127ba5f2ff8b9791f6f462f1088aaf71c8363316c056a09273d93",
+      "lines": 2295,
+      "sha256": "279ac67abb87c1d20ed07015c85c4238444b5c34bcb5121b47ff6aebe327fc00",
       "symbols": [
         {
           "name": "CharacterInnerLifeStore",
@@ -36101,7 +36101,7 @@
         },
         {
           "name": "context",
-          "line": 2091
+          "line": 2108
         }
       ]
     },
@@ -56418,8 +56418,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
-      "lines": 1399,
-      "sha256": "10f7e1e6c92976881f569186a189d570952427179a9dd5229d0b656caa710aff",
+      "lines": 1401,
+      "sha256": "8c448ca12267c29ce60927d1aceff4436e7ea13dcebc2153012512e05ba18516",
       "symbols": [
         {
           "name": "OnlineChatExperienceTest",
@@ -56427,11 +56427,11 @@
         },
         {
           "name": "eligible",
-          "line": 71
+          "line": 73
         },
         {
           "name": "verifiedReplyCanBeFollowedByRealCallInTheSameOrderedDecision",
-          "line": 560
+          "line": 562
         }
       ]
     },
