@@ -6174,6 +6174,10 @@
         "line": 44
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
+        "line": 850
+      },
+      {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterPerceptionContextTest.kt",
         "line": 656
       }
@@ -15309,49 +15313,49 @@
     "batchSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 959
+        "line": 972
       }
     ],
     "deferSupersededDecision": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 964
+        "line": 977
       }
     ],
     "groupSourcesCurrent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1012
+        "line": 1025
       }
     ],
     "affordances": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1135
+        "line": 1148
       }
     ],
     "addBackground": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1193
+        "line": 1206
       }
     ],
     "ownerTurnSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3211
+        "line": 3224
       }
     ],
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3407
+        "line": 3420
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4211
+        "line": 4224
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -15507,43 +15511,43 @@
     "scheduleActionFollowThrough": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 911
+        "line": 922
       }
     ],
     "scheduleInteractionReflection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 938
+        "line": 949
       }
     ],
     "scheduleInteractionRetry": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 965
+        "line": 976
       }
     ],
     "cancelOnline": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 982
+        "line": 993
       }
     ],
     "ProactivePerceptionWorker": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 996
+        "line": 1007
       }
     ],
     "ProactivePerceptionReceiver": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 1322
+        "line": 1326
       }
     ],
     "ProactivePerceptionBootReceiver": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 1330
+        "line": 1334
       }
     ],
     "ProactiveSendReceipt": [
@@ -42047,8 +42051,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 4278,
-      "sha256": "610dae5a32f1dc774f717233c44ecb5e04a7eff73cba018377cb6df310c78809",
+      "lines": 4291,
+      "sha256": "ad76d20ccf33a09f8991ec4927ee4ae7ab7d68daf0aca44a80b8ccc181f9dbc5",
       "symbols": [
         {
           "name": "ProactivePerceptionRuntime",
@@ -42072,42 +42076,42 @@
         },
         {
           "name": "batchSuperseded",
-          "line": 959
+          "line": 972
         },
         {
           "name": "deferSupersededDecision",
-          "line": 964
+          "line": 977
         },
         {
           "name": "groupSourcesCurrent",
-          "line": 1012
+          "line": 1025
         },
         {
           "name": "affordances",
-          "line": 1135
+          "line": 1148
         },
         {
           "name": "addBackground",
-          "line": 1193
+          "line": 1206
         },
         {
           "name": "ownerTurnSuperseded",
-          "line": 3211
+          "line": 3224
         },
         {
           "name": "awaitsReadReply",
-          "line": 3407
+          "line": 3420
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 4211
+          "line": 4224
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-      "lines": 1386,
-      "sha256": "44326cd393550fcdb2402054a90ca97ec63510cd6534a120cdb40e9192f89e32",
+      "lines": 1390,
+      "sha256": "cea5ec933c009f76cef927f14b1d26113e95c7a81490fd87195dfd5771fe2e6f",
       "symbols": [
         {
           "name": "ProactivePerceptionScheduler",
@@ -42214,32 +42218,36 @@
           "line": 790
         },
         {
+          "name": "pending",
+          "line": 850
+        },
+        {
           "name": "scheduleActionFollowThrough",
-          "line": 911
+          "line": 922
         },
         {
           "name": "scheduleInteractionReflection",
-          "line": 938
+          "line": 949
         },
         {
           "name": "scheduleInteractionRetry",
-          "line": 965
+          "line": 976
         },
         {
           "name": "cancelOnline",
-          "line": 982
+          "line": 993
         },
         {
           "name": "ProactivePerceptionWorker",
-          "line": 996
+          "line": 1007
         },
         {
           "name": "ProactivePerceptionReceiver",
-          "line": 1322
+          "line": 1326
         },
         {
           "name": "ProactivePerceptionBootReceiver",
-          "line": 1330
+          "line": 1334
         }
       ]
     },

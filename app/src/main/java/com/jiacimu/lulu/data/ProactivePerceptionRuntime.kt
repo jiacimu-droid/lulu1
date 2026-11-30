@@ -412,7 +412,18 @@ object ProactivePerceptionRuntime {
                     OnlineChatBatchStore.shouldDeferBackgroundWake(context, targetCharacterId) ||
                     CompanionPresenceStore.isInCall(targetCharacterId)) return@withLock 0
             }
-            if (targetCharacterId != null && !requiredInteractionEvidenceId.isNullOrBlank() &&
+            val requiredToolReceipt = if (!requiredInteractionEvidenceId.isNullOrBlank())
+                SharedExperienceTimeline.eventsByIds(targetCharacterId, listOf(requiredInteractionEvidenceId))
+                    .firstOrNull(SearchReceiptFeedback::completedEvidence) else null
+            if (requiredToolReceipt != null) {
+                // A queued receipt may already have been included by the preceding
+                // chat or tool-result turn while this coroutine waited for the lock.
+                if (PerceptionStimulusLedger.hasSeen(context, targetCharacterId,
+                        requiredToolReceipt.id, requiredToolReceipt.revision) ||
+                    requiredToolReceipt.id !in CharacterPerceptionContext.liveEvidenceIds(
+                        targetCharacterId, listOf(requiredToolReceipt.id)) ||
+                    OnlineChatBatchStore.shouldDeferBackgroundWake(context, targetCharacterId)) return@withLock 0
+            } else if (!requiredInteractionEvidenceId.isNullOrBlank() &&
                 CharacterCausalAppraisalStage.hasCompletedDecision(targetCharacterId, requiredInteractionEvidenceId)) {
                 return@withLock 0
             }
@@ -538,6 +549,7 @@ object ProactivePerceptionRuntime {
                     // alternative reply workers. Without this guard they could
                     // all pay for the same 30K-token recall while the user waits.
                     if (onlineRevision == null && !explicitUserWake &&
+                        requiredToolReceipt == null &&
                         CompanionOnlineStore.isOnline(characterId, now) &&
                         CompanionOnlineStore.hasUnreadPrivateOwnerMessage(characterId)) {
                         continue
@@ -621,7 +633,8 @@ object ProactivePerceptionRuntime {
                         ).isNotEmpty()
                     val effectiveTrigger = when {
                         onlineExpiryAtMillis > 0L || strictReviewSessionId.isNotBlank() || motiveReviewId.isNotBlank() -> trigger
-                        explicitUserWake || trigger == GroupSocialOpportunity.WAKE_TRIGGER || trigger == "朋友圈新动态提醒" -> trigger
+                        explicitUserWake || requiredToolReceipt != null ||
+                            trigger == GroupSocialOpportunity.WAKE_TRIGGER || trigger == "朋友圈新动态提醒" -> trigger
                         trigger.contains("挂心") || trigger.contains("承诺") -> trigger
                         pendingConcern -> "挂心/承诺待回看"
                         else -> trigger
