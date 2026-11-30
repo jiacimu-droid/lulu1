@@ -808,6 +808,8 @@ internal suspend fun runGroupReplies(
         // Keep the role's exact timeline evidence from planning through tools.
         // Raw chat IDs still own bubble delivery and the source watermark.
         val roleUserEvidenceIds = pendingUserIds.map { "${it}:group:${member.characterId}" }
+        val beforeRolePublic = if (isGroupPhone) emptyList() else
+            GroupChatTurnPlanner.publicContext(visibleAll, characterNames)
         val result = requestGroupRoleOnce(member.characterId, history, prompt, memberLabel,
             memberArchive, sceneContext,
             turnContext = "群聊ID=$conversationId；当前只代表角色${member.characterId}；后续成员使用已落库的新记录独立判断",
@@ -815,6 +817,13 @@ internal suspend fun runGroupReplies(
             recalledEventIds = if (isGroupPhone) emptySet() else
                 recalledNow.mapTo(mutableSetOf()) { "${it}:group:${member.characterId}" })
         if (!currentCoroutineContext().isActive) return
+        if (!isGroupPhone && (MigratedDomainStores.chat.conversations.value
+                .firstOrNull { it.id == conversationId }?.groupChat?.replyScene() != expectedRoom ||
+                GroupChatTurnPlanner.publicContext(MigratedDomainStores.chat.messages(conversationId).value
+                    .filter { DigitalLifeProfileStore.allowsTimestamp(member.characterId, it.createdAt) }, characterNames) != beforeRolePublic)) {
+            onSpeakerChange(null)
+            return
+        }
         if (sourceWatermark != null && !isReplySourceWatermarkCurrent(sourceWatermark)) {
             onSpeakerChange(null)
             return // The next user turn owns the correction; never send the old answer.
