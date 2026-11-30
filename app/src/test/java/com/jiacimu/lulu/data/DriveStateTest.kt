@@ -36,28 +36,22 @@ class DriveStateTest {
     }
 
     @Test
-    fun curiosityIsSatisfiedByToolsAndByLearningAboutTheUser() {
-        // Just searched the web: curiosity stays low even without reading.
-        val byTool = reading(
-            DriveInput(explorationGapHours = 2, explorationLabel = "用工具查/看", userInfoGapHours = 100),
-            DriveKind.CURIOSITY,
-        )
-        assertTrue(byTool.value < 0.1)
-        assertTrue(byTool.basis.contains("用工具查/看") || byTool.basis.contains("探索"))
-        // Just learned something new about the user: curiosity stays low
-        // even without any world exploration.
-        val byUser = reading(
-            DriveInput(explorationGapHours = 100, userInfoGapHours = 1),
-            DriveKind.CURIOSITY,
-        )
-        assertTrue(byUser.value < 0.1)
-        assertTrue(byUser.basis.contains("了解你在干什么"))
-        // Neither for a long time: curiosity saturates.
-        val stale = reading(
-            DriveInput(explorationGapHours = 100, userInfoGapHours = 100),
-            DriveKind.CURIOSITY,
-        )
-        assertEquals(1.0, stale.value, 0.0001)
+    fun independentExplorationAndUserInformationDoNotSatisfyEachOther() {
+        val byTool = DriveInput(explorationGapHours = 2, explorationLabel = "用工具查/看", userInfoGapHours = 100)
+        assertTrue(reading(byTool, DriveKind.CURIOSITY).value < 0.1)
+        assertTrue(reading(byTool, DriveKind.CURIOSITY).basis.contains("用工具查/看"))
+        assertEquals(1.0, reading(byTool, DriveKind.USER_CURIOSITY).value, 0.0001)
+        val byUser = DriveInput(explorationGapHours = 100, userInfoGapHours = 1)
+        assertEquals(1.0, reading(byUser, DriveKind.CURIOSITY).value, 0.0001)
+        assertTrue(reading(byUser, DriveKind.USER_CURIOSITY).value < 0.1)
+    }
+
+    @Test
+    fun directAndPeerContactHaveSeparateEvidence() {
+        val input = DriveInput(socialGapHours = 72, peerSocialGapHours = 1)
+        assertEquals(1.0, reading(input, DriveKind.AFFILIATION).value, 0.0001)
+        assertTrue(reading(input, DriveKind.PEER_AFFILIATION).value < 0.1)
+        assertTrue(DriveState.snapshot(DriveInput()).none { it.kind == DriveKind.PEER_AFFILIATION })
     }
 
     @Test
@@ -97,8 +91,16 @@ class DriveStateTest {
     }
 
     @Test
-    fun autonomyGrowsWithUnspokenThoughts() {
-        assertEquals(0.5, reading(DriveInput(unspokenThoughts = 3), DriveKind.AUTONOMY).value, 0.0001)
+    fun autonomyGrowsWithActivePersonalGoals() {
+        assertEquals(0.5, reading(DriveInput(personalGoals = 3), DriveKind.AUTONOMY).value, 0.0001)
+        assertEquals(0.0, reading(DriveInput(), DriveKind.AUTONOMY).value, 0.0001)
+    }
+
+    @Test
+    fun growthTracksActualQuestionsAndLearningGoals() {
+        assertEquals(0.5, reading(DriveInput(learningGoals = 1, openQuestions = 2), DriveKind.GROWTH).value, 0.0001)
+        assertEquals(0.0, reading(DriveInput(), DriveKind.GROWTH).value, 0.0001)
+        assertEquals(1.0, reading(DriveInput(openQuestions = 9), DriveKind.GROWTH).value, 0.0001)
     }
 
     @Test
