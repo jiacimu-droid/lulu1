@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T11:12:21.868564+00:00",
-  "commit": "72d589ec55868008b4abe0860e48ddc6f4979060",
+  "generatedAt": "2026-11-30T11:12:49.935050+00:00",
+  "commit": "433a783900dfa353032806f045895dafcf655285",
   "branch": "main",
-  "sourceFingerprint": "75fef76ec2fc8ec0e3d64816f26d926b5fa922ec6f7046b247ec7fa7365a291a",
+  "sourceFingerprint": "0b964b43c79ff4bc82ed4cd2b5d4525a2351e070e608ada6c2a4516f6a643bbc",
   "summary": {
     "files": 1568,
     "lines": 341454,
@@ -43640,7 +43640,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
       "lines": 167,
-      "sha256": "e82337baf16b8f48544197a67f2f1537819a00d17949bd1cd50624fc27bbb5ce",
+      "sha256": "a81128e321ebba910302046bb62d0a0671d43e2f9783924022056b0175b4800a",
       "symbols": [
         {
           "name": "visible",
