@@ -521,12 +521,17 @@ object LuluDeviceToolBridge {
             IllegalStateException("原工具回执已由角色的另一轮感知处理，本轮旧决定未提交"),
         )
         if (queuedReceiptAlreadyObserved()) return alreadyObservedPhoneTurn()
-        val decisionRoute = if (!rewriting && !bedtimePromptActive && !isGroupChat &&
+        // Only this member's actual decision uses the optional pass. Group directors,
+        // voice performance and receipt follow-ups remain on their existing paths.
+        val groupTextDecision = isGroupChat && !sceneContext.contains("电话")
+        val decisionInput = if (isGroupChat) "" else userText
+        val decisionRoute = if (!rewriting && !bedtimePromptActive && (!isGroupChat || groupTextDecision) &&
             externalCallResult == null) {
             com.jiacimu.lulu.ai.ToolDecision.route(
-                appContext, characterId, if (ordinaryPhone) "电话" else "前台私聊", userText,
-                turnTraceId, allowInCall = ordinaryPhone,
-                opportunityHints = "当前交互媒介=${if (ordinaryPhone) "电话" else "前台私聊"}；是否有真实世界事件=${inWorldMoment != null}",
+                appContext, characterId, if (groupTextDecision) "本人群聊" else if (ordinaryPhone) "电话" else "前台私聊", decisionInput,
+                turnTraceId, allowInCall = ordinaryPhone && !isGroupChat,
+                opportunityHints = if (groupTextDecision) "群聊共享现场（并非用户私聊指令）：${userText.takeLast(850)}"
+                    else "当前交互媒介=${if (ordinaryPhone) "电话" else "前台私聊"}；是否有真实世界事件=${inWorldMoment != null}",
             )
         } else null
         currentCoroutineContext().ensureActive()
@@ -538,7 +543,7 @@ object LuluDeviceToolBridge {
             CompanionActionRuntime.sharedDecisionCapabilities(appContext, characterId) +
                 "\n" + CompanionActionRuntime.capabilityContext(appContext, characterId, includeWorldContext = false) +
                 "\n" + com.jiacimu.lulu.data.CapabilityRegistry.context(appContext, characterId)
-        } else CompanionActionRuntime.routedDecisionContext(appContext, characterId, selectedTools, userText.isNotBlank())
+        } else CompanionActionRuntime.routedDecisionContext(appContext, characterId, selectedTools, decisionInput.isNotBlank())
         return LuluAiServices.gateway.generate(
             characterId = characterId,
             decisionAttention = attention,
@@ -720,8 +725,8 @@ object LuluDeviceToolBridge {
         val planner = com.jiacimu.lulu.ai.ToolDecision.withExpansion(
             decisionRoute, allowExpansion = separateExpression || onReplyStream == null,
             currentTools = {
-                com.jiacimu.lulu.data.CapabilityRegistry.decisionCapabilities(appContext, characterId, userText.isNotBlank())
-                    .filter { it.name != "ring_in_call_wake" || ordinaryPhone }.map { it.name }.toSet()
+                com.jiacimu.lulu.data.CapabilityRegistry.decisionCapabilities(appContext, characterId, decisionInput.isNotBlank())
+                    .filter { it.name != "ring_in_call_wake" || ordinaryPhone && !isGroupChat }.map { it.name }.toSet()
             }, raw = { it.text },
         ) { tools, expansion ->
             currentCoroutineContext().ensureActive()
