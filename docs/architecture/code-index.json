@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T14:01:49.200347+00:00",
-  "commit": "ec4dcb6833f150125924d4543008bd6dcf2f216b",
+  "generatedAt": "2026-11-30T14:13:42.513671+00:00",
+  "commit": "c27e4c239f570077ce50558abb44f5bc309b3744",
   "branch": "main",
-  "sourceFingerprint": "033a7413dc9b6fbf5180ba1d6e0e4ddda34c1e436877aee76b9dc10e1c846c94",
+  "sourceFingerprint": "45ea1509e155349ac32cd88d3f37350e28f64daa7f637336e1df45545312f0ba",
   "summary": {
     "files": 1573,
-    "lines": 342626,
+    "lines": 342623,
     "symbols": 5169
   },
   "symbolIndex": {
@@ -5387,13 +5387,13 @@
     "PhoneInspectionScreen": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PhoneInspectionScreen.kt",
-        "line": 133
+        "line": 138
       }
     ],
     "goBack": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PhoneInspectionScreen.kt",
-        "line": 246
+        "line": 251
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
@@ -30272,8 +30272,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LexiconFeatureScreenV2.kt",
-      "lines": 717,
-      "sha256": "2c2633f6d444ee1f8855ac922812efe521d301b9f7cc1c4ed90a1061e4824905",
+      "lines": 716,
+      "sha256": "07dfaa262b45a2a8420fed5e4e6dfe0b6caa88a8da3327245b347a8f5441064b",
       "symbols": [
         {
           "name": "LexiconFeatureScreenV2",
@@ -32405,16 +32405,16 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/PhoneInspectionScreen.kt",
-      "lines": 942,
-      "sha256": "65a71a91744bf75cd6e3ff630c40aff47680c5c71191824b4ecba9b10a60ab3f",
+      "lines": 932,
+      "sha256": "456e194905df32c0bc4572176363322173eda1066c10bcabc441e5f055e1580d",
       "symbols": [
         {
           "name": "PhoneInspectionScreen",
-          "line": 133
+          "line": 138
         },
         {
           "name": "goBack",
-          "line": 246
+          "line": 251
         }
       ]
     },
@@ -33051,7 +33051,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ScheduleFeatureScreen.kt",
       "lines": 420,
-      "sha256": "5e5f6cb54017787376813db201e12788c71d2678579f33c03c815e6eb850c1d3",
+      "sha256": "b6c0c8db7ed841963c944fd60390546e8cfa7f4729001c6d65709eccc6aaef27",
       "symbols": [
         {
           "name": "ScheduleFeatureScreen",
@@ -52932,8 +52932,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/PhoneInspectionProjectionTest.kt",
-      "lines": 140,
-      "sha256": "01eeeed8a73e4d600f9ca92d13431a258e61f71fe82e6194db02c2ae065f64f0",
+      "lines": 148,
+      "sha256": "683e722ac8da7286bebea1e86845592149a49d768a950889c08e3a3e47a9ee05",
       "symbols": [
         {
           "name": "PhoneInspectionProjectionTest",
