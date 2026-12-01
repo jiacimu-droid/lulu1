@@ -18,6 +18,17 @@ import org.robolectric.annotation.Config
 class ModelVisibleOutputTest {
     private val privateText = "PRIVATE_ANALYSIS_MUST_NEVER_BECOME_SPEECH"
 
+    @Test fun unavailableModelIsDistinguishedFromOtherRequestErrors() {
+        assertTrue(isUnavailableModelRejection(400, "Requested model is not available; refresh model list", ""))
+        assertTrue(isUnavailableModelRejection(404, "Not found", "model_not_found"))
+        assertTrue(isUnavailableModelRejection(400, "unknown provider for model", ""))
+        assertFalse(isUnavailableModelRejection(400, "Invalid messages", "invalid_request"))
+        assertFalse(isUnavailableModelRejection(429, "Requested model is not available", ""))
+        val rejected = ModelHttpException(400, "Requested model is not available; refresh model list")
+        assertTrue(isNonRetryableModelFailure(rejected))
+        assertFalse(shouldRetryWithoutStreaming(rejected))
+    }
+
     @Test fun callerShortOutputHintsNeverLimitActualWireBudget() = runBlocking {
         val app = RuntimeEnvironment.getApplication()
         LuluRepositories.initialize(app)
