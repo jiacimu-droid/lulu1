@@ -17,7 +17,12 @@ internal object PromptCacheSectionOrder {
     ): List<Pair<String, String>> {
         val core = memorySections.filter { it.first == "核心记忆" }
         val otherMemory = memorySections.filterNot { it.first == "核心记忆" }
-        return topWorldBooks + fixedSections + normalWorldBooks + core +
-            liveScene + otherMemory + dynamicTail + bottomWorldBooks
+        // The gateway's common rule block contains scene-specific expression guidance
+        // and conditional memory-use instructions. Relationship and game capability
+        // can change with current state/Decision. Keep these intact but after core.
+        val varyingLabels = setOf("任务规则/工具协议", "当前人物关系", "当前真实游戏能力")
+        val (stable, varying) = fixedSections.partition { it.first !in varyingLabels }
+        return topWorldBooks + stable + normalWorldBooks + core +
+            varying + liveScene + otherMemory + dynamicTail + bottomWorldBooks
     }
 }
