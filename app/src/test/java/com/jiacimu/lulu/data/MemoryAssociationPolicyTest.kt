@@ -101,6 +101,17 @@ class MemoryAssociationPolicyTest {
             replacements = links).map { it.memory.id })
     }
 
+    @Test fun historicalWindowUsesObservedTimesAndDoesNotInventMissingBoundaries() {
+        val old = memory("old-window", "喜欢茶").copy(occurredAt = now.minusSeconds(100))
+        val changed = memory("new-window", "改喝水").copy(occurredAt = now)
+        val between = now.minusSeconds(50) to now.minusSeconds(20)
+        assertTrue(observedRevisionOverlaps(old, changed, between))
+        assertFalse(observedRevisionOverlaps(old, changed, now to now.plusSeconds(10)))
+        assertFalse(observedRevisionOverlaps(old.copy(occurredAt = null), changed, between))
+        assertFalse(observedRevisionOverlaps(old, changed.copy(characterId = "other"), between))
+        assertFalse(observedRevisionOverlaps(changed, old, between))
+    }
+
     @Test fun onlyHistoricalQuestionsReopenOldRecordsNotCarriedContext() {
         assertTrue(historicalMemoryQuery("以前喜欢什么饮料？", now))
         assertTrue(historicalMemoryQuery("2026-09-01喜欢什么？", now))

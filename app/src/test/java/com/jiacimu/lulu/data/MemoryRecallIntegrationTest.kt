@@ -105,6 +105,43 @@ class MemoryRecallIntegrationTest {
         assertTrue(MemoryInspectionStore.snapshot("recall-integration")!!.injected.isEmpty())
     }
 
+    @Test fun supersededFactsReachUnifiedContextOnlyForHistoricalQuestions() = runBlocking {
+        initialize()
+        val role = "revision-integration-" + java.util.UUID.randomUUID()
+        val now = Instant.now()
+        val oldAt = now.minusSeconds(10 * 86_400L)
+        val newAt = now.minusSeconds(2 * 86_400L)
+        val old = memory("$role:old", "用户喜欢喝桂花乌龙茶").copy(
+            characterId = role, occurredAt = oldAt, createdAt = oldAt,
+            subject = "用户", slot = "饮料偏好")
+        val revised = memory("$role:new", "用户现在喜欢喝柠檬红茶").copy(
+            characterId = role, occurredAt = newAt, createdAt = newAt,
+            subject = "用户", slot = "饮料偏好")
+        LuluRepositories.memory.save(old)
+        LuluRepositories.memory.save(revised)
+        MemoryValidityStore.markSuperseded(old.id, revised.id)
+        try {
+            val current = UnifiedMemoryOrchestrator.assemble(role,
+                UnifiedMemoryRequest(currentInput = "现在喜欢喝什么茶？"), localOnly = true)
+            assertTrue(current.memories.any { it.id == revised.id })
+            assertFalse(current.memories.any { it.id == old.id })
+            val history = UnifiedMemoryOrchestrator.assemble(role,
+                UnifiedMemoryRequest(currentInput = "以前喜欢喝什么茶？"), localOnly = true)
+            assertTrue(history.memories.any { it.id == old.id })
+            assertTrue(PromptMemoryRenderer.render(history.memories, 4000)
+                .contains("旧记录，已更正/替代，非当前事实"))
+            val middle = now.minusSeconds(6 * 86_400L).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+            val date = UnifiedMemoryOrchestrator.assemble(role,
+                UnifiedMemoryRequest(currentInput = "${middle}喜欢喝什么茶？"), localOnly = true)
+            assertTrue(date.memories.any { it.id == old.id })
+            assertFalse(date.memories.any { it.id == revised.id })
+            assertFalse(MemoryValidityStore.isActive(old.id))
+        } finally {
+            MemoryValidityStore.removeMemory(old.id)
+            MemoryValidityStore.removeMemory(revised.id)
+        }
+    }
+
     @Test fun embeddingRecallNeverBuysAnExtraSemanticVerificationChatRequest() = runBlocking {
         initialize()
         val context = RuntimeEnvironment.getApplication() as Context

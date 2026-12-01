@@ -109,6 +109,10 @@ object RelevantMemoryRecall {
         val queryTerms = terms(if (range != null || affect != null) memoryTemporalQuery(cleanQuery) else cleanQuery)
         val allMemories = LuluRepositories.memory.snapshot(characterId)
         val validIds = liveMemoryIds(allMemories, characterId)
+        val replacements = if (historical) MemoryValidityStore.supersessionSnapshot() else emptyMap()
+        val byId = if (historical && range != null && replacements.isNotEmpty())
+            allMemories.associateBy(MemoryEntry::id) else emptyMap()
+        val periodOverview = range != null && isMemoryPeriodOverview(cleanQuery)
         val excluded = allMemories.mapNotNull { memory ->
             val reason = when {
                 memory.isCoreMemory() -> null // Core goes through its independent always-on channel.
@@ -132,7 +136,14 @@ object RelevantMemoryRecall {
             }
             .filter { memory ->
                 val at = memory.occurredAt ?: memory.createdAt
-                at <= now && (range == null || range.includes(at))
+                at <= now && (range == null || range.includes(at) ||
+                    (historical && !periodOverview && hasLexicalSignal(memory, queryTerms) &&
+                        replacements[memory.id]?.let(byId::get)?.let { successor ->
+                            successor.id in validIds && successor.sourceIds().none(excludedEvidence::contains) &&
+                                DigitalLifeProfileStore.allowsTimestamp(characterId, successor.occurredAt ?: successor.createdAt) &&
+                                (successor.occurredAt ?: successor.createdAt) <= now &&
+                                observedRevisionOverlaps(memory, successor, range)
+                        } == true))
             }
             .toList()
         val auxiliary = if (!localOnly && paidRanking && MemoryModelRuntime.vectorEnabled())
@@ -274,7 +285,7 @@ object RelevantMemoryRecall {
             }, now)
             else emptyList()
         val graph = (MemoryAssociationPolicy.expand(memories, graphSeeds, limit = 24,
-            replacements = if (historical) MemoryValidityStore.supersessionSnapshot() else emptyMap()) + authored)
+            replacements = replacements) + authored)
             .distinctBy { it.memory.id }
         // No extra recall, no synthetic emotions and no permanent memory edits:
         // only same-event evidence already in the relevant working set gets
@@ -305,7 +316,8 @@ object RelevantMemoryRecall {
             else if (affectBonus > 0.0)
                 append("与本角色当前心境底色同向的真实经历，排序略靠前；")
             if (memory.id in affectIds) append("当时的情绪记录；")
-            if (range != null) append("时间范围命中；")
+            if (range != null) append(if (range.includes(memory.occurredAt ?: memory.createdAt))
+                "时间范围命中；" else "历史修订的观测区间与查询日期相交（不保证旧说法当时为真）；")
             append(MemoryValidityStore.historicalLabel(memory.id))
             if (memory.id in lexicalPositiveIds) append("关键词/情境相关；")
             if (memory.id in contextIds) append("本人设置的召回情境相关；")
