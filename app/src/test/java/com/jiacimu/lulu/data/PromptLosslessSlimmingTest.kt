@@ -189,23 +189,35 @@ class PromptLosslessSlimmingTest {
         assertTrue(boundedObs.contains("evidenceId=obs-12"))
 
         CharacterInnerLifeStore.clear(role)
-        val motives = JSONArray()
-        for (i in 1..10) {
-            motives.put(JSONObject()
-                .put("op", "start")
-                .put("aim", "第${i}个持续目标标题与详情描述")
-                .put("why", "这是第${i}个目标非常详细的背景缘由说明文字".repeat(3))
-                .put("successCondition", "需要核实明确的完成依据与真实反馈条件".repeat(2))
-                .put("blocker", "当前存在的若干阻碍因素说明".repeat(2))
-                .put("strategyIfStalled", "效果不佳时可切换的备选策略说明".repeat(2))
-                .put("targetAt", now.plusSeconds(3600L * i).toString()))
+        val distinctAims = listOf(
+            "整理书架并把常看的散文放到顺手位置",
+            "学做焦糖布丁和低糖小点心",
+            "给阳台多肉换盆并记录浇水周期",
+            "写完周末短途散步路线清单",
+            "研究手冲咖啡水温与研磨度差别",
+            "挑一部口碑不错的老电影晚上看",
+            "画一张橘猫打盹的轻速写草图",
+            "查清楚明天降温幅度和通勤穿搭",
+        )
+        distinctAims.forEachIndexed { i, aim ->
+            CharacterInnerLifeStore.observe(
+                role, "ev-motive-$i", "测试独立目标$i",
+                JSONObject().put("motives", JSONArray().put(JSONObject()
+                    .put("op", "start")
+                    .put("aim", aim)
+                    .put("why", "这是关于「$aim」的详细背景缘由说明文字".repeat(3))
+                    .put("successCondition", "需要核实关于「$aim」的明确完成依据与真实反馈条件".repeat(2))
+                    .put("blocker", "当前推进「$aim」存在的若干阻碍因素说明".repeat(2))
+                    .put("strategyIfStalled", "推进「$aim」效果不佳时可切换的备选策略说明".repeat(2))
+                    .put("targetAt", now.plusSeconds(3600L * (i + 1)).toString()))),
+                now = now.plusSeconds(i.toLong()),
+            )
         }
-        CharacterInnerLifeStore.observe(role, "ev-motives", "测试多目标", JSONObject().put("motives", motives), now = now)
-        val fullInner = CharacterInnerLifeStore.context(role, now = now, attention = null)
-        val routedInner = CharacterInnerLifeStore.context(role, now = now, attention = emptySet())
+        val fullInner = CharacterInnerLifeStore.context(role, now = now.plusSeconds(20), attention = null)
+        val routedInner = CharacterInnerLifeStore.context(role, now = now.plusSeconds(20), attention = emptySet())
         assertTrue("Expected routed inner life (${routedInner.length}) significantly smaller than full (${fullInner.length})",
             routedInner.length < fullInner.length * 2 / 3)
-        assertTrue(routedInner.contains("第10个持续目标"))
+        assertTrue(routedInner.contains("查清楚明天降温幅度和通勤穿搭"))
     }
 
     @Test
