@@ -35800,7 +35800,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
       "lines": 468,
-      "sha256": "23792dd4eb167025d4f013fe986a30ecb11a84c65e410d514896746f391af59a",
+      "sha256": "7a8bf60f2f83b44c0914497908a1b6cddb6d5fdfe65dffc984719eb194cf028e",
       "symbols": [
         {
           "name": "Capability",
@@ -50092,8 +50092,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneContinuation.kt",
-      "lines": 1036,
-      "sha256": "5979ae25b830134ccfa1492b0273249920cc7b88a54c344e043cb354c1753f4c",
+      "lines": 1042,
+      "sha256": "e6db2226e171455de6a6c0a583e7e9fb7af76dfcc1475ad1a16a74d80714ce2a",
       "symbols": [
         {
           "name": "Outcome",
