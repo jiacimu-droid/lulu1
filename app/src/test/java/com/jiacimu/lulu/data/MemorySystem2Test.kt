@@ -124,6 +124,7 @@ class MemorySystem2Test {
             content = "昨晚一起吃了潮汕牛肉火锅，约定买新电风扇（尚未完成）",
             kind = MemoryKind.Timeline, source = "timeline-events:rm-ev-1",
             occurredAt = yesterday, createdAt = yesterday, strength = 8,
+            pinned = false, canRecallProactively = true,
             subject = "电风扇", slot = "未完成计划",
         )
         val mem2 = MemoryEntry(
@@ -131,6 +132,7 @@ class MemorySystem2Test {
             content = "卧室电风扇坏了导致闷热，打算周末逛家电",
             kind = MemoryKind.Fact, source = "timeline-events:rm-ev-2",
             occurredAt = yesterday.minusSeconds(3600), createdAt = yesterday.minusSeconds(3600), strength = 7,
+            pinned = false, canRecallProactively = true,
             subject = "电风扇", slot = "故障状态",
         )
         val previousMemories = LuluRepositories.memory.snapshot(roleA)
