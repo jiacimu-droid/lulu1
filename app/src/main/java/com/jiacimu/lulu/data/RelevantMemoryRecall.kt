@@ -103,6 +103,7 @@ object RelevantMemoryRecall {
         val cleanQuery = focusQuery(query)
         if (cleanQuery.isBlank()) return MemoryRecallResult()
         val range = memoryTimeRange(cleanQuery, now)
+        val historical = historicalMemoryQuery(cleanQuery, now)
         val recentCue = listOf("刚才", "刚刚", "最近").any(memoryTemporalQuery(cleanQuery)::contains)
         val affect = MemoryAffectCue.from(cleanQuery, range != null)
         val queryTerms = terms(if (range != null || affect != null) memoryTemporalQuery(cleanQuery) else cleanQuery)
@@ -112,7 +113,7 @@ object RelevantMemoryRecall {
             val reason = when {
                 memory.isCoreMemory() -> null // Core goes through its independent always-on channel.
                 !memory.canRecallProactively -> "已关闭普通召回"
-                !MemoryValidityStore.isActive(memory.id) -> "已被新事实替代/失效"
+                !MemoryValidityStore.isRecallable(memory.id, historical) -> "已被新事实替代/失效"
                 memory.id !in validIds -> "原始来源已删除/修订"
                 !DigitalLifeProfileStore.allowsTimestamp(characterId, memory.occurredAt ?: memory.createdAt) -> "角色经历时间边界之外"
                 else -> null
@@ -121,7 +122,7 @@ object RelevantMemoryRecall {
         }.toMap()
         val memories = allMemories
             .asSequence()
-            .filter { memory -> MemoryValidityStore.isActive(memory.id) && memory.canRecallProactively && !memory.isCoreMemory() && memory.id in validIds }
+            .filter { memory -> MemoryValidityStore.isRecallable(memory.id, historical) && memory.canRecallProactively && !memory.isCoreMemory() && memory.id in validIds }
             .filter { memory -> memory.sourceIds().none(excludedEvidence::contains) }
             .filter { memory ->
                 DigitalLifeProfileStore.allowsTimestamp(
@@ -196,7 +197,9 @@ object RelevantMemoryRecall {
             val connection = MemoryModelRuntime.embeddingConnection()
             if (connection == null) EmbeddingRankResult(notes = listOf("向量召回未配置连接，已使用本地检索")) else {
                 val auxiliaryLexical = auxiliary.filter { hasLexicalSignal(it, effectiveTerms) }.mapTo(hashSetOf()) { it.id }
-                rankByEmbedding(characterId, connection, cleanQuery, memories + auxiliary, lexicalPositiveIds + auxiliaryLexical)
+                rankByEmbedding(characterId, connection, cleanQuery,
+                    memories.filter { MemoryValidityStore.isActive(it.id) } + auxiliary,
+                    lexicalPositiveIds + auxiliaryLexical)
             }
         } else EmbeddingRankResult()
         notes += embeddingResult.notes
@@ -270,7 +273,8 @@ object RelevantMemoryRecall {
                     vectorRanked.any { ranked -> ranked.id == it.id }
             }, now)
             else emptyList()
-        val graph = (MemoryAssociationPolicy.expand(memories, graphSeeds, limit = 24) + authored)
+        val graph = (MemoryAssociationPolicy.expand(memories, graphSeeds, limit = 24,
+            replacements = if (historical) MemoryValidityStore.supersessionSnapshot() else emptyMap()) + authored)
             .distinctBy { it.memory.id }
         // No extra recall, no synthetic emotions and no permanent memory edits:
         // only same-event evidence already in the relevant working set gets
@@ -302,6 +306,7 @@ object RelevantMemoryRecall {
                 append("与本角色当前心境底色同向的真实经历，排序略靠前；")
             if (memory.id in affectIds) append("当时的情绪记录；")
             if (range != null) append("时间范围命中；")
+            append(MemoryValidityStore.historicalLabel(memory.id))
             if (memory.id in lexicalPositiveIds) append("关键词/情境相关；")
             if (memory.id in contextIds) append("本人设置的召回情境相关；")
             if (vectorRanked.any { it.id == memory.id }) append("语义相关；")
@@ -395,6 +400,7 @@ object RelevantMemoryRecall {
                 append(if (memory.occurredAt != null) "发生=" else "记录=")
                 append(memory.occurredAt ?: memory.createdAt)
                 append("] ")
+                append(MemoryValidityStore.historicalLabel(memory.id))
                 appendLine(memory.content.take(MAX_MEMORY_CHARS))
             }
         }.trim()

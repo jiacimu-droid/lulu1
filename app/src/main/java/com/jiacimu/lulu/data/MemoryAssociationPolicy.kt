@@ -25,16 +25,38 @@ internal object MemoryAssociationPolicy {
         if (scene.isNotBlank()) add("scene:$scene")
     }
 
-    fun expand(memories: List<MemoryEntry>, seeds: List<MemoryEntry>, limit: Int = 16): List<MemoryAssociationHit> {
+    fun expand(memories: List<MemoryEntry>, seeds: List<MemoryEntry>, limit: Int = 16,
+               replacements: Map<String, String> = emptyMap()): List<MemoryAssociationHit> {
         if (seeds.isEmpty() || limit <= 0) return emptyList()
         val index = mutableMapOf<String, MutableList<MemoryEntry>>()
         memories.forEach { memory -> keys(memory).forEach { index.getOrPut(it) { mutableListOf() }.add(memory) } }
+        // Only edges connecting authorized records in this exact working set survive.
+        // A replacement is evidence of revision, not proof that the old assertion was true.
+        val byId = memories.associateBy(MemoryEntry::id)
+        val revisions = mutableMapOf<String, MutableList<MemoryEntry>>()
+        replacements.forEach { (oldId, newId) ->
+            val old = byId[oldId]
+            val new = byId[newId]
+            if (old != null && new != null && oldId != newId && old.characterId == new.characterId) {
+                revisions.getOrPut(oldId) { mutableListOf() }.add(new)
+                revisions.getOrPut(newId) { mutableListOf() }.add(old)
+            }
+        }
         val seen = seeds.mapTo(mutableSetOf(), MemoryEntry::id)
         val hits = mutableListOf<MemoryAssociationHit>()
         var frontier = seeds.take(8)
         for (depth in 1..2) {
             val next = mutableListOf<MemoryEntry>()
             frontier.forEach { seed ->
+                revisions[seed.id].orEmpty()
+                    .filter { it.characterId == seed.characterId }
+                    .sortedByDescending { it.occurredAt ?: it.createdAt }
+                    .forEach { memory ->
+                        if (hits.size < limit && seen.add(memory.id)) {
+                            hits += MemoryAssociationHit(memory, seed.id, "同一事实的真实修订关系", depth)
+                            next += memory
+                        }
+                    }
                 keys(seed).forEach keyLoop@ { key ->
                     // Frequent broad slots are weak associations, not permission to flood context.
                     val linked = index[key].orEmpty()
@@ -62,6 +84,7 @@ internal object MemoryAssociationPolicy {
 
     /** Rank only provenance-backed edges; close evidence is stronger than a broad shared subject. */
     fun associationWeight(hit: MemoryAssociationHit): Double = (when (hit.reason) {
+        "同一事实的真实修订关系" -> 0.98
         "同一原始事件" -> 0.95
         "同一场景" -> 0.70
         "同一具体对象" -> 0.60

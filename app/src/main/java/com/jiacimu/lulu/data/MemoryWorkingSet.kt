@@ -89,7 +89,7 @@ internal object MemoryWorkingSet {
             context.ownedMemories.forEach { memory ->
                 val excerpt = context.matchedExcerpts[memory.id] ?: memory.content
                 add(MemoryPromptCandidate("memory:${memory.id}", SUMMARY,
-                    "- [${memoryLocalTime(memory.occurredAt ?: memory.createdAt)}] [${memory.perspective.label}；${CharacterAssociativeRecall.memoryLane(memory).label}] memoryId=${memory.id} $excerpt" +
+                    "- [${memoryLocalTime(memory.occurredAt ?: memory.createdAt)}] [${memory.perspective.label}；${CharacterAssociativeRecall.memoryLane(memory).label}] memoryId=${memory.id} ${MemoryValidityStore.historicalLabel(memory.id)}$excerpt" +
                         if (memory.perspective == com.jiacimu.lulu.core.MemoryPerspective.Subjective || memory.kind == com.jiacimu.lulu.core.MemoryKind.Emotion) "（历史主观/情绪）" else "",
                     650, payload = excerpt, sources = memory.sourceIds().toSet(),
                     derivedSummary = memory.kind != com.jiacimu.lulu.core.MemoryKind.Emotion &&

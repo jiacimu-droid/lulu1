@@ -87,6 +87,30 @@ class MemoryAssociationPolicyTest {
         assertEquals(listOf("method"), result.map { it.id })
     }
 
+    @Test fun explicitRevisionLinksConnectDifferentWordingWithoutGuessingCausality() {
+        val old = memory("old-revision", "早起读书")
+        val revised = memory("new-revision", "改为下午复习")
+        val stranger = memory("other-revision", "另一人的新计划").copy(characterId = "other-role")
+        val links = mapOf(old.id to revised.id, revised.id to stranger.id)
+        assertTrue(MemoryAssociationPolicy.expand(listOf(old, revised), listOf(old)).isEmpty())
+        val hits = MemoryAssociationPolicy.expand(listOf(old, revised, stranger), listOf(old), replacements = links)
+        assertEquals(listOf(revised.id), hits.map { it.memory.id })
+        assertEquals("同一事实的真实修订关系", hits.single().reason)
+        assertTrue(MemoryAssociationPolicy.expand(listOf(old, stranger), listOf(old), replacements = links).isEmpty())
+        assertEquals(listOf(old.id), MemoryAssociationPolicy.expand(listOf(old, revised), listOf(revised),
+            replacements = links).map { it.memory.id })
+    }
+
+    @Test fun onlyHistoricalQuestionsReopenOldRecordsNotCarriedContext() {
+        assertTrue(historicalMemoryQuery("以前喜欢什么饮料？", now))
+        assertTrue(historicalMemoryQuery("2026-09-01喜欢什么？", now))
+        assertTrue(historicalMemoryQuery("当前输入：以前喜欢什么？", now))
+        assertFalse(historicalMemoryQuery("现在喜欢什么饮料？", now))
+        assertFalse(historicalMemoryQuery("近期上下文：以前喜欢什么？\n当前输入：你好", now))
+        assertFalse(historicalMemoryQuery("近期上下文：以前喜欢什么？\n任务意图：问候", now))
+        assertFalse(historicalMemoryQuery("2027-09-01喜欢什么？", now))
+    }
+
     @Test fun manyRecordsWithTheSameBroadSlotCannotFloodTheGraph() {
         val records = (0..30).map { memory("$it", "日常记录$it", subject = "用户", slot = "饮食习惯") }
         assertTrue(MemoryAssociationPolicy.expand(records, listOf(records.first())).isEmpty())

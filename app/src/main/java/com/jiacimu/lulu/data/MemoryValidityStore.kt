@@ -35,6 +35,15 @@ internal object MemoryValidityStore {
     @Synchronized
     fun isActive(memoryId: String): Boolean = memoryId !in supersededBy && memoryId !in equivalentBy
 
+    /** Supersession is not equivalence. Old records may only re-enter a historical lookup. */
+    @Synchronized
+    fun isRecallable(memoryId: String, historical: Boolean): Boolean =
+        memoryId !in equivalentBy && (memoryId !in supersededBy || historical)
+
+    @Synchronized
+    fun historicalLabel(memoryId: String): String =
+        if (memoryId in supersededBy) "旧记录，已更正/替代，非当前事实；" else ""
+
     @Synchronized
     fun replacementId(memoryId: String): String? = supersededBy[memoryId]
 

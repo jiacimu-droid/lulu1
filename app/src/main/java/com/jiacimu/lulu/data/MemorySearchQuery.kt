@@ -29,6 +29,21 @@ internal fun memoryTemporalQuery(query: String): String = query.lineSequence().l
     Regex("^(当前输入|用户本轮|本轮用户|这一刻用户|用户刚刚)[：:]").containsMatchIn(it)
 }?.replaceFirst(Regex("^[^：:]+[：:]"), "") ?: query
 
+/** Retrieval intent only; never a claim that an old record was true or still applies.
+ * Inspect the literal current input rather than historical context carried in the prompt. */
+internal fun historicalMemoryQuery(query: String, now: Instant = Instant.now()): Boolean {
+    val literal = memoryTemporalQuery(query)
+    // Structured prompts without an actual user utterance cannot reopen old facts.
+    if (literal == query && query.lineSequence().any {
+            it.startsWith("当前场景：") || it.startsWith("近期上下文：") || it.startsWith("任务意图：")
+        }) return false
+    val period = memoryTimeRange(literal, now)
+    if (period != null && period.second <= now) return true
+    val retrospective = Regex("以前|之前|过去|曾经|最初|原先|那时|当时|上次|历来|变化|变迁|怎么变|如何变|改过")
+    val question = Regex("记得|回忆|回顾|什么|怎么|怎样|如何|哪|是否|吗|呢|[？?]|变化|变迁")
+    return retrospective.containsMatchIn(literal) && question.containsMatchIn(literal)
+}
+
 private val calendarDate = Regex("""(?:(\d{4})年)?(\d{1,2})月(\d{1,2})[日号]""")
 private val isoDate = Regex("""\d{4}-\d{2}-\d{2}""")
 private val daysAgo = Regex("""(\d{1,3})天前""")
