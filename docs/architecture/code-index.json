@@ -9181,31 +9181,31 @@
     "expressionContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
-        "line": 125
+        "line": 127
       }
     ],
     "usesSeparateExpression": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
-        "line": 186
+        "line": 188
       }
     ],
     "chatAction": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
-        "line": 188
+        "line": 190
       }
     ],
     "groupIsExplicitlySilent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
-        "line": 203
+        "line": 205
       }
     ],
     "speechIntent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
-        "line": 208
+        "line": 210
       }
     ],
     "conciseAppraisal": [
@@ -35207,8 +35207,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-      "lines": 570,
-      "sha256": "59226e893917a77e4a5c869bf288efe9d07ed5b66c517d19564978cf12236937",
+      "lines": 573,
+      "sha256": "fe06b7219fe923a05053d6c520c52d481c63275770b9911c9a0a0b61e6042559",
       "symbols": [
         {
           "name": "enabled",
@@ -35728,7 +35728,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
       "lines": 468,
-      "sha256": "abdf2ccb97d1f7507ac0ab1c0166ef4f54721f8dac4dc61a09cfe6d89694645a",
+      "sha256": "6198532bb99b9e64382fa0daa92aa8551620955c3a321d81256317451753f779",
       "symbols": [
         {
           "name": "Capability",
@@ -36109,8 +36109,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
-      "lines": 212,
-      "sha256": "998a6c81bfe1630453759d141821d31ebd665bac7a0cd320b0b6191f44327922",
+      "lines": 214,
+      "sha256": "f93c4f02e450afef0fcbe6519d3391826bcb9e1e2756742391dcd74cff4dc5ea",
       "symbols": [
         {
           "name": "hasAuthoredMomentaryIdea",
@@ -36118,23 +36118,23 @@
         },
         {
           "name": "expressionContext",
-          "line": 125
+          "line": 127
         },
         {
           "name": "usesSeparateExpression",
-          "line": 186
-        },
-        {
-          "name": "chatAction",
           "line": 188
         },
         {
+          "name": "chatAction",
+          "line": 190
+        },
+        {
           "name": "groupIsExplicitlySilent",
-          "line": 203
+          "line": 205
         },
         {
           "name": "speechIntent",
-          "line": 208
+          "line": 210
         }
       ]
     },
@@ -54343,8 +54343,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-      "lines": 391,
-      "sha256": "2f97ad34968c274c8ba1874afbeb4a2a396e2117dfd8ca1a4ff0b8c4a394f573",
+      "lines": 402,
+      "sha256": "0d26f49023e74c3834e70d0fe4507b13b130f57384ab5be9a31cee1149469411",
       "symbols": [
         {
           "name": "GeminiToolDecisionTest",
