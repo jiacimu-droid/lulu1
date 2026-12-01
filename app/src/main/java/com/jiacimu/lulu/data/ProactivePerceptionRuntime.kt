@@ -1376,7 +1376,7 @@ object ProactivePerceptionRuntime {
                 if (duePlans.isNotBlank()) {
                     appendLine("【自己先前真正安排、现在待处理的日程】")
                     appendLine(duePlans)
-                    appendLine("逐项看这些已经到期而尚未结案的原日程：①仍合适就实际执行并在 args.planId 传入准确 ID（需真实回执）；②仍需要但时机改变就用 reschedule_personal_activity 改原ID；③已过时或不再需要就用 cancel_personal_activity 取消原ID并说明真实原因。可在 steps 同轮处理多项，不用每项另起请求；暂缺证据时按真实情况选择复查。即使以前已唤醒过，只要仍待处理就应重新判断，不能以心声、沉默或唤醒代替执行，不把一次临时安排的取消当作长期责任完成。跨天失约是事实，不能当作刚到点自动重发。")
+                    appendLine("逐项看这些已经到期的原日程：①没有明确真实阻碍就直接执行并在 args.planId 传入准确 ID（顺嘴提一句、顺手办掉，不要因为脑补“怕扫兴/怕打扰”硬憋着或随手延后）；②确有眼前真实阻碍（如对方刚明说先别提、正遇急事）才用 reschedule_personal_activity 改原ID；③前提已失效或彻底不需要再用 cancel_personal_activity 取消原ID。可在 steps 同轮处理多项，不用每项另起请求；不能以心声、沉默或唤醒代替执行，跨天失约按事实处理，不自动重发。")
                 }
                 WorldLifeEpisodeStore.initialize(appContext)
                 // Music is a REAL device action, not an imagined soundtrack
@@ -2252,25 +2252,22 @@ object ProactivePerceptionRuntime {
                 bubbleSpeechTracks = emptyList(),
             )
         } else phoneReadyDecision
-        // Online unread private chats send the model's first wording directly,
-        // bypassing the foreground expression-quality pass. The naturalness
-        // gate is now a local diagnostic only: it must not trigger a second
-        // paid model rewrite, because the proactive decision prompt already
-        // says there is no second model to tidy the wording into natural
-        // dialogue, and a rewrite pass re-introduces a uniform second style.
-        // First-pass natural speech is carried by the shared expression
-        // guide; a flagged draft is logged, not replaced, and the model's
-        // own chosen action and wording stand.
+        // Route A+B unified expression hook:
+        // - When the user's PureExpressionChannel switch is OFF (Route A), sends the detoxed
+        //   single-pass bubbles directly with zero extra call and records live A/B telemetry.
+        // - When ON (Route A+B), runs the zero-bureaucracy Broca voice pass on spoken text
+        //   replies, guarded by preservesSurfaceIntent with transparent fallback on any failure.
         val onlineSpeech = if (privateDialogue.isNotEmpty() &&
             onlineUnread.text.isNotBlank() && speakableDecision.action == Action.MESSAGE) {
             val beforeBubbles = speakableDecision.text
                 .split(com.jiacimu.lulu.SemanticBubbleSeparator)
                 .map(String::trim).filter(String::isNotBlank)
+            val hasVoice = speakableDecision.voiceBubbleTexts.isNotEmpty() ||
+                speakableDecision.bubbleDeliveryModes.any { it.equals("voice", true) }
             val originalQuality = ConversationNaturalnessGate.onlinePrivateReview(
                 userText = privateInput.ifBlank { onlineUnread.text },
                 bubbles = beforeBubbles,
-                hasVoice = speakableDecision.voiceBubbleTexts.isNotEmpty() ||
-                    speakableDecision.bubbleDeliveryModes.any { it.equals("voice", true) },
+                hasVoice = hasVoice,
                 hasLinkedActions = (speakableDecision.sideActions?.length() ?: 0) > 0,
             )
             if (originalQuality != null) {
@@ -2280,7 +2277,43 @@ object ProactivePerceptionRuntime {
                         "reasons=${originalQuality.reasons}",
                 )
             }
-            speakableDecision
+            val traceNow = Instant.now()
+            val innerSnap = CharacterInnerLifeStore.snapshot(characterId)
+            val activeSignals = buildList {
+                if (CharacterInnerLifeStore.moodBaseline(characterId, innerSnap, traceNow) != null)
+                    add("72h慢心境底色")
+                if (CharacterInnerLifeStore.recentUnspokenTrace(characterId, innerSnap, traceNow).isNotBlank())
+                    add("35m未尽余温")
+                val cueHits = CharacterInnerLifeStore.cueTriggeredThoughts(
+                    innerSnap.optJSONArray("thoughts") ?: org.json.JSONArray(),
+                    privateInput.ifBlank { onlineUnread.text }, traceNow)
+                if (cueHits.isNotEmpty()) add("前瞻念头勾起(${cueHits.size})")
+                if (speakableDecision.appraisal?.optJSONObject("expression")?.let { it.length() > 0 } == true)
+                    add("情绪表达线索")
+                if (RoleDayScheduleStore.plans(appContext, characterId).any {
+                        it.rescheduleCount > 0 && it.status in setOf("planned", "due")
+                    }) add("日程推迟闭环")
+            }
+            val voiceOutcome = PureExpressionChannel.refineOnlinePrivateBubbles(
+                context = appContext,
+                characterId = characterId,
+                characterName = character.name,
+                userText = privateInput.ifBlank { onlineUnread.text },
+                draftBubbles = beforeBubbles,
+                hasVoice = hasVoice,
+                innerThought = speakableDecision.innerThought,
+                mood = speakableDecision.mood,
+                innerLife = speakableDecision.innerLife,
+                appraisal = speakableDecision.appraisal,
+                privateDialogue = privateDialogue,
+                activeSignals = activeSignals,
+                now = traceNow,
+            )
+            if (voiceOutcome.appliedBroca && voiceOutcome.bubbles.isNotEmpty()) {
+                speakableDecision.copy(
+                    text = voiceOutcome.bubbles.joinToString(com.jiacimu.lulu.SemanticBubbleSeparator),
+                )
+            } else speakableDecision
         } else speakableDecision
         // A newer private message or call may arrive during the optional repair.
         // Never deliver an obsolete batch just because its first model call was valid.

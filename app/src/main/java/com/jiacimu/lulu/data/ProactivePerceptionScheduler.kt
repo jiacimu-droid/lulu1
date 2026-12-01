@@ -426,7 +426,7 @@ object ProactivePerceptionScheduler {
         CompanionOnlineStore.wakeCharacter(
             characterId = characterId,
             reason = CompanionOnlineReason.BackgroundPerception,
-            trigger = "本人日程到点：${title.take(80)}；请自行决定真实执行、改期或放弃",
+            trigger = "本人日程到点：${title.take(80)}；已到约定时刻，无明确真实阻碍就直接顺势执行",
         )
     }
 

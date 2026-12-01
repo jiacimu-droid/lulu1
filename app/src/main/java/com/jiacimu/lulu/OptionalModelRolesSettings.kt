@@ -1,5 +1,8 @@
 package com.jiacimu.lulu
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -14,6 +17,7 @@ import com.jiacimu.lulu.ai.LuluAiServices
 import com.jiacimu.lulu.ai.ModelUsage
 import com.jiacimu.lulu.ai.ToolDecision
 import com.jiacimu.lulu.ai.archiveIdFor
+import com.jiacimu.lulu.data.PureExpressionChannel
 
 @Composable
 internal fun OptionalModelRolesSettings() {
@@ -38,6 +42,7 @@ internal fun OptionalModelRolesSettings() {
     }
 
     ToolDecisionSettings()
+    PureExpressionChannelSettings()
 
     if (choosing) {
         ModelArchivePickerSheet(
@@ -120,5 +125,125 @@ private fun ToolDecisionSettings() {
             }
         },
         confirmButton = { TextButton(onClick = { choosing = false }) { Text("关闭") } },
+    )
+}
+
+@Composable
+private fun PureExpressionChannelSettings() {
+    val context = LocalContext.current
+    val enabled by PureExpressionChannel.enabledState.collectAsState()
+    val traces by PureExpressionChannel.recentTraces.collectAsState()
+    var showInspector by remember { mutableStateOf(false) }
+    var copiedNotice by remember { mutableStateOf("") }
+    LaunchedEffect(context) {
+        PureExpressionChannel.isEnabled(context)
+        PureExpressionChannel.traces(context)
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        HorizontalDivider()
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("纯人话独立表达通道（A+B 架构）", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    if (enabled) "当前：路线 A+B（前额叶决策 + 零协议纯人话开口）"
+                    else "当前：路线 A（去官僚单次直出，零额外耗时与费用）",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(
+                checked = enabled,
+                onCheckedChange = { PureExpressionChannel.setEnabled(context, it) },
+            )
+        }
+        Text(
+            "关闭时使用已清理防御提示词的路线 A 单次直出；开启后，私聊文本回复会再经一次不含工具协议/JSON审计词的「纯人话表达层」脱掉伪人腔和端着的感觉（保留全部事实、数字与承诺，失败自动回退初稿）。可随时切换做 A/B 实感对比。",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { showInspector = true; copiedNotice = "" }) {
+                Text("查看 A/B 验收对照（${traces.size}）")
+            }
+            if (traces.isNotEmpty()) {
+                TextButton(onClick = {
+                    val report = PureExpressionChannel.exportReport(traces)
+                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                    clipboard?.setPrimaryClip(ClipData.newPlainText("Lulu A/B 验收对照", report))
+                    copiedNotice = "已复制最近 ${traces.size} 条对照日志"
+                }) { Text("复制对照") }
+            }
+        }
+        if (copiedNotice.isNotBlank()) {
+            Text(copiedNotice, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+        }
+    }
+
+    if (showInspector) AlertDialog(
+        onDismissRequest = { showInspector = false },
+        title = { Text("认知与表达 A/B 实况验收") },
+        text = {
+            Column(
+                Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                if (traces.isEmpty()) {
+                    Text(
+                        "还没有记录。保持开关关闭聊几句，再打开开关聊几句，这里会逐条显示「前额叶初稿 vs 纯人话最终发出」、耗时、自然度评分变化，以及本轮实际命中的认知架构信号。",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                } else {
+                    traces.asReversed().forEach { item ->
+                        Surface(
+                            tonalElevation = 1.dp,
+                            shape = MaterialTheme.shapes.small,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    "${item.characterName} · ${item.mode} · ${item.at}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                )
+                                Text(
+                                    "${item.note}｜人机分 ${item.naturalnessBefore}→${item.naturalnessAfter}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                if (item.activeSignals.isNotEmpty()) {
+                                    Text(
+                                        "命中信号：${item.activeSignals.joinToString(" · ")}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                                if (item.userExcerpt.isNotBlank()) {
+                                    Text("你：${item.userExcerpt}", style = MaterialTheme.typography.bodySmall)
+                                }
+                                Text(
+                                    "初稿：${item.draftBubbles.joinToString(" / ")}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                                if (item.appliedBroca) {
+                                    Text(
+                                        "纯人话：${item.finalBubbles.joinToString(" / ")}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.secondary,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        dismissButton = {
+            if (traces.isNotEmpty()) {
+                TextButton(onClick = { PureExpressionChannel.clearTraces(context) }) { Text("清空") }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { showInspector = false }) { Text("关闭") }
+        },
     )
 }
