@@ -342,7 +342,7 @@ object LuluScreenAwareness {
         characterId: String = "", requestId: String = "", approved: Boolean = false,
         sessionId: String = "", saveToAlbum: Boolean = false,
         handoffToRole: Boolean = false, sendToChat: Boolean = false,
-        chatCaption: String = ""): String {
+        chatCaption: String = "", handoffToPerception: Boolean = false): String {
         authorizationBlockReason(context, characterId, userRequested)?.let { reason ->
             return rejected(context, reason)
         }
@@ -456,14 +456,17 @@ object LuluScreenAwareness {
                 }
                 // A normal chat tool call can hand this real frame to the SAME
                 // character's immediate next model request, beside accessibility text.
-                // Proactive/study/saved captures keep their original observed receipts.
-                if (handoffToRole && requestId.startsWith("reply-") &&
+                // Unified perception can also consume this exact frame; study/saved captures retain their receipts.
+                if ((handoffToPerception || (handoffToRole && requestId.startsWith("reply-"))) &&
+                    requestId.isNotBlank() &&
                     characterId.isNotBlank() && sessionId.isBlank() && !saveToAlbum) {
                     val dataUrl = VisionModelService.screenFrameDataUrl(bitmap)
                     LuluScreenFrameHandoff.put(characterId, requestId, dataUrl)
                     report(context, "已取得截图；交给同一角色的下一轮模型直接理解")
                     return withScreenRecord(JSONObject().put("success", true).put("status", "observed")
-                        .put("summary", "真实截图已经交给角色本轮模型输入，尚未完成内容理解")
+                        .put("summary", "已取得真实单帧，等待同一角色直接理解；尚无视觉理解结论")
+                        .put("framePendingModel", true)
+                        .put("frameUserRequested", userRequested)
                         .put("packageName", verifiedPackage)
                         .put("capturedAt", capturedAt.toString())
                         .put("visibleText", fresh.visibleText.take(4500))

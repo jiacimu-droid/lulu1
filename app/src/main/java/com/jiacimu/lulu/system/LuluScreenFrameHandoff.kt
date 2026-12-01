@@ -51,6 +51,26 @@ internal object LuluScreenFrameHandoff {
             pending.remove(key(characterId, requestId))?.imageDataUrl
         }
 
+    /** Only the original persisted, same-role capture receipt can supply its transient pixels.
+     * A missing/expired/evicted frame is not visual knowledge and is never re-captured here. */
+    fun takeForReceipt(context: android.content.Context, characterId: String,
+        event: com.jiacimu.lulu.data.SharedTimelineEvent): String? {
+        if (event.characterId != characterId || event.source != "tool-router") return null
+        val prefix = "tool-$characterId-"
+        if (!event.id.startsWith(prefix)) return null
+        val requestId = event.id.removePrefix(prefix)
+        val execution = runCatching { org.json.JSONObject(event.content) }.getOrNull() ?: return null
+        if (execution.optString("tool") !in setOf("capture_screen", "read_screen")) return null
+        val result = runCatching { org.json.JSONObject(execution.optString("result")) }.getOrNull() ?: return null
+        if (!result.optBoolean("success") || !result.optBoolean("framePendingModel")) return null
+        val image = take(characterId, requestId) ?: return null
+        if (LuluScreenAwareness.authorizationBlockReason(context, characterId,
+                result.optBoolean("frameUserRequested")) != null ||
+            LuluScreenAwareness.isCaptureExcluded(context, result.optString("packageName")) ||
+            context.getSystemService(android.app.KeyguardManager::class.java)?.isDeviceLocked == true) return null
+        return image
+    }
+
     fun discard(characterId: String, requestId: String) {
         synchronized(guard) { pending.remove(key(characterId, requestId)) }
     }

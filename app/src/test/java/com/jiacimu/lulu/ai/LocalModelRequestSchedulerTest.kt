@@ -44,6 +44,22 @@ class LocalModelRequestSchedulerTest {
         assertEquals(listOf("active", "phone", "chat", "secondChat", "due", "background", "memory"), entered)
     }
 
+    @Test fun receiptContinuationAndScreenObservationBeatAmbientWorkAcrossScenes() {
+        val ambient = LocalModelRequestScheduler.priority("后台主动感知", "角色的主动感知 · 其他独立触发")
+        for ((source, title) in listOf(
+            "后台主动感知" to "角色的主动感知 · 工具结果续感知",
+            "屏幕视觉·单帧观察" to "屏幕单帧视觉理解",
+            "学习监督·屏幕截图" to "屏幕单帧视觉理解",
+            "主屏单帧观察回执" to "回应查看",
+            "自序所行真实读取回执" to "回应清单",
+            "真实联网工具结果回流" to "回应搜索")) {
+            assertTrue("$source should precede ambient work",
+                LocalModelRequestScheduler.priority(source, title) < ambient)
+        }
+        assertTrue(LocalModelRequestScheduler.priority("电话回复", "通话") <
+            LocalModelRequestScheduler.priority("后台主动感知", "角色的主动感知 · 工具结果续感知"))
+    }
+
     @Test fun cancelledWaiterDoesNotPostAndIndependentEndpointDoesNotWait() = runBlocking {
         val url = "http://127.0.0.1:18766/v1"
         val release = CompletableDeferred<Unit>()

@@ -887,14 +887,20 @@ object ProactivePerceptionScheduler {
         val from = store.getLong("window:$characterId", 0L)
         val inWindow = from > 0L && now >= from && now - from < 5 * 60_000L
         val count = if (inWindow) store.getInt("count:$characterId", 0) else 0
+        // Charge the bounded wake budget for distinct evidence revisions, not repeated
+        // scheduling of the very same durable receipt by multiple scene adapters.
+        val booked = if (inWindow) store.getStringSet("receipts:$characterId", emptySet()).orEmpty() else emptySet()
+        val receiptKey = "${earliestPending.id}:${earliestPending.revision}"
+        val alreadyBooked = receiptKey in booked
         // Search-after-search may be personally chosen, but never an infinite paid loop.
-        val overflow = count >= 3
+        val overflow = count >= 3 && !alreadyBooked
         val eligibleAt = if (overflow) from + 5 * 60_000L else now
         // A completed observation is not an optional lifestyle tick. Keep the
         // same receipt-specific wake after the budget window, even if the
         // character has gone offline in the meantime.
-        if (!overflow && !store.edit().putLong("window:$characterId", if (inWindow) from else now)
-                .putInt("count:$characterId", count + 1).commit()) return
+        if (!overflow && !alreadyBooked && !store.edit().putLong("window:$characterId", if (inWindow) from else now)
+                .putInt("count:$characterId", count + 1)
+                .putStringSet("receipts:$characterId", booked + receiptKey).commit()) return
         val request = OneTimeWorkRequestBuilder<ProactivePerceptionWorker>()
             .setInitialDelay(if (overflow) (eligibleAt - now).coerceAtLeast(100L) else 1_000L,
                 TimeUnit.MILLISECONDS)

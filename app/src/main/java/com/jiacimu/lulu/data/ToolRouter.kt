@@ -82,7 +82,8 @@ object ToolRouter {
         expectedPlanDueAt: Instant? = null,
         // A group-notice decision is a one-hop reply, not a fresh invitation
         // to recursively wake every group member again.
-        groupNoticeFollowUp: Boolean = false): String = requests.withLock("$characterId:$requestId") {
+        groupNoticeFollowUp: Boolean = false,
+        handoffScreenToPerception: Boolean = false): String = requests.withLock("$characterId:$requestId") {
         CharacterCuriosityRuntime.initialize(context)
         CharacterInnerLifeStore.initialize(context)
         CharacterLifeFollowThroughStore.initialize(context)
@@ -378,7 +379,8 @@ object ToolRouter {
                             saveToAlbum = args.optBoolean("saveToAlbum", false),
                             handoffToRole = args.optBoolean("_handoffToRole", false),
                             sendToChat = args.optBoolean("sendToChat", false),
-                            chatCaption = args.optString("caption"))
+                            chatCaption = args.optString("caption"),
+                             handoffToPerception = handoffScreenToPerception)
                     } else if (name == "phone_ui" &&
                         args.optString("action").trim().lowercase() == "inspect") {
                         // A role asked to INSPECT the real display: give it pixels,
