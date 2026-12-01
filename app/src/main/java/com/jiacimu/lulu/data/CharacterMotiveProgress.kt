@@ -152,6 +152,23 @@ internal object CharacterMotiveProgress {
         return time.isNotBlank() || motive.optString("waitingFor").isBlank()
     }
 
+    /**
+     * A new occurrence of a standing responsibility may have the same wording.
+     * Keep the old history and reject replays or duplicates of an open goal.
+     * Only an explicit later authored deadline for the same task distinguishes
+     * a subsequent occurrence; the clock never creates goals by itself.
+     */
+    fun blocksNewOccurrence(old: JSONObject, proposal: JSONObject, evidenceId: String, now: Instant): Boolean {
+        if (!sameCharacterMotive(old.optString("aim"), proposal.optString("aim"))) return false
+        val task = proposal.optString("commitmentTaskId").trim()
+        if (task.isBlank() || old.optString("commitmentTaskId") != task) return true
+        if (old.optString("status") != "achieved" || old.optString("evidenceId") == evidenceId) return true
+        val closedAt = runCatching { Instant.parse(old.optString("closedAt")) }.getOrNull() ?: return true
+        val priorTarget = runCatching { Instant.parse(old.optString("targetAt")) }.getOrNull() ?: return true
+        val target = runCatching { Instant.parse(proposal.optString("targetAt")) }.getOrNull() ?: return true
+        return now.isBefore(closedAt) || !target.isAfter(maxOf(priorTarget, closedAt, now))
+    }
+
     /** Read-only binding lookup: active session motives explicitly serving a standing commitment. */
     fun linkedToCommitment(motives: List<JSONObject>, taskId: String): List<JSONObject> {
         val cleanId = taskId.trim()

@@ -211,6 +211,32 @@ class CharacterMotiveContinuityTest {
         assertEquals("", CharacterInnerLifeStore.snapshot(other).optString("motives"))
     }
 
+    @Test fun completedResponsibilityGoalAllowsNewOccurrenceButNotReplay() {
+        val first = JSONObject().put("aim", "今晚早点睡")
+            .put("why", "长期作息责任").put("commitmentTaskId", "standing-care")
+            .put("targetAt", now.plusSeconds(300).toString())
+        change("start", now, first)
+        val firstId = goal().getString("id")
+        val proof = "first-night-feedback"
+        SharedExperienceTimeline.record(proof, role, "私聊", "用户", "这次已按计划休息",
+            now.plusSeconds(10), triggerExtraction = false, source = "message",
+            evidenceKind = EventEvidenceKind.UserStatement)
+        change("achieve", now.plusSeconds(20), JSONObject().put("outcomeEvidenceId", proof))
+        assertEquals("achieved", goal().getString("status"))
+        change("start", now.plusSeconds(30), first)
+        assertEquals(1, CharacterInnerLifeStore.snapshot(role).getJSONArray("motives").length())
+        val next = JSONObject(first.toString()).put("targetAt", now.plusSeconds(86700).toString())
+        change("start", now.plusSeconds(86400), next)
+        val rows = CharacterInnerLifeStore.snapshot(role).getJSONArray("motives")
+        assertEquals(2, rows.length())
+        assertEquals(firstId, rows.getJSONObject(0).getString("id"))
+        assertEquals("achieved", rows.getJSONObject(0).getString("status"))
+        assertEquals("standing-care", rows.getJSONObject(1).getString("commitmentTaskId"))
+        assertTrue(CharacterMotiveState.isActive(rows.getJSONObject(1)))
+        change("start", now.plusSeconds(86401), next)
+        assertEquals(2, CharacterInnerLifeStore.snapshot(role).getJSONArray("motives").length())
+    }
+
     @Test fun authoredWakeTimeSurvivesAnAttemptAndPauseStopsIt() {
         val wake = now.plusSeconds(600)
         start(wake)
