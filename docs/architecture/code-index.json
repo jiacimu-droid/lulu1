@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-01T05:00:45.100143+00:00",
-  "commit": "b191dcdc812bb853dd922de983c14203f887cbf5",
+  "generatedAt": "2026-12-01T05:02:18.500953+00:00",
+  "commit": "7c599a4798dbc308836779edb138cf89a5c4d3da",
   "branch": "main",
-  "sourceFingerprint": "227f962c436f00d4df5774c6fa77b0d445922aa17bfc36648c71906b432b8309",
+  "sourceFingerprint": "cb340b03b4e6b0d3ba46177095ece4557b5f8474b4a2acadaf13737d5cb853a3",
   "summary": {
     "files": 1576,
-    "lines": 345815,
+    "lines": 345846,
     "symbols": 5199
   },
   "symbolIndex": {
@@ -805,7 +805,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/TimelineLedgerTest.kt",
-        "line": 182
+        "line": 187
       }
     ],
     "open": [
@@ -3341,7 +3341,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/TimelineLedgerTest.kt",
-        "line": 224
+        "line": 229
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/WanxiangCharacterContinuityTest.kt",
@@ -9839,7 +9839,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/TimelineLedgerTest.kt",
-        "line": 112
+        "line": 117
       }
     ],
     "hasOlder": [
@@ -15543,7 +15543,7 @@
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4331
+        "line": 4341
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -15699,43 +15699,43 @@
     "scheduleActionFollowThrough": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 924
+        "line": 925
       }
     ],
     "scheduleInteractionReflection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 951
+        "line": 952
       }
     ],
     "scheduleInteractionRetry": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 978
+        "line": 979
       }
     ],
     "cancelOnline": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 995
+        "line": 996
       }
     ],
     "ProactivePerceptionWorker": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 1009
+        "line": 1010
       }
     ],
     "ProactivePerceptionReceiver": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 1334
+        "line": 1335
       }
     ],
     "ProactivePerceptionBootReceiver": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 1342
+        "line": 1343
       }
     ],
     "ProactiveSendReceipt": [
@@ -25561,7 +25561,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/TimelineLedgerTest.kt",
-        "line": 249
+        "line": 254
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/TimelineStatementOwnershipTest.kt",
@@ -27589,7 +27589,7 @@
     "say": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/TimelineLedgerTest.kt",
-        "line": 60
+        "line": 65
       }
     ],
     "TimelinePrefixDeletionTest": [
@@ -41950,8 +41950,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/PerceptionStimulusLedger.kt",
-      "lines": 170,
-      "sha256": "b31dfc3b3848fc36cc03ff07fe95e11eb1ebf3ea8e3e1575d5945b56cc69a186",
+      "lines": 185,
+      "sha256": "938f7d86fe5fd5974208594daa7eefea8520dfaac20e36b55d9ebab7062f88c9",
       "symbols": []
     },
     {
@@ -42301,8 +42301,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 4398,
-      "sha256": "e1606cc4dac62d1cbd35da55758f7f19582478e26d2582465414a9714774bf30",
+      "lines": 4408,
+      "sha256": "d6ca7519a482d772fbd256c4b4964cc3c8b1a9f001a50839877883fa363fe549",
       "symbols": [
         {
           "name": "ProactivePerceptionRuntime",
@@ -42354,14 +42354,14 @@
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 4331
+          "line": 4341
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-      "lines": 1398,
-      "sha256": "cfb85d51d013e8a00ef34338f0b1e7aa86db15f2de5ba6fefc6e939d1c426f66",
+      "lines": 1399,
+      "sha256": "9d5fd7b0711bd1617017f5c093e855eb1f01493491a9c614939a8b25aa1b850e",
       "symbols": [
         {
           "name": "ProactivePerceptionScheduler",
@@ -42473,31 +42473,31 @@
         },
         {
           "name": "scheduleActionFollowThrough",
-          "line": 924
+          "line": 925
         },
         {
           "name": "scheduleInteractionReflection",
-          "line": 951
+          "line": 952
         },
         {
           "name": "scheduleInteractionRetry",
-          "line": 978
+          "line": 979
         },
         {
           "name": "cancelOnline",
-          "line": 995
+          "line": 996
         },
         {
           "name": "ProactivePerceptionWorker",
-          "line": 1009
+          "line": 1010
         },
         {
           "name": "ProactivePerceptionReceiver",
-          "line": 1334
+          "line": 1335
         },
         {
           "name": "ProactivePerceptionBootReceiver",
-          "line": 1342
+          "line": 1343
         }
       ]
     },
@@ -58070,8 +58070,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/TimelineLedgerTest.kt",
-      "lines": 280,
-      "sha256": "81c2d444b9ff1c57985ff7cbdf8037460084b291909303d90da78b6732565a1f",
+      "lines": 285,
+      "sha256": "2f33ddcc6655b13b7f15db847bada2ed095ced247b410b1697cbbbeecac24bb7",
       "symbols": [
         {
           "name": "TimelineLedgerTest",
@@ -58083,23 +58083,23 @@
         },
         {
           "name": "say",
-          "line": 60
+          "line": 65
         },
         {
           "name": "revise",
-          "line": 112
+          "line": 117
         },
         {
           "name": "write",
-          "line": 182
+          "line": 187
         },
         {
           "name": "record",
-          "line": 224
+          "line": 229
         },
         {
           "name": "propose",
-          "line": 249
+          "line": 254
         }
       ]
     },
