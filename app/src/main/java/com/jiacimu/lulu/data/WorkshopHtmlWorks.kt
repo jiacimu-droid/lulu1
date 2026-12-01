@@ -18,12 +18,19 @@ internal object WorkshopHtmlWorks {
         "table","thead","tbody","tr","th","td","details","summary","pre","code")
     private val voids = setOf("hr","br")
     private val props = setOf("color","background","background-color","border","border-color","border-width",
-        "border-style","border-radius","padding","padding-top","padding-bottom","padding-left","padding-right",
+        "border-style","border-radius","border-top","border-right","border-bottom","border-left",
+        "border-top-color","border-right-color","border-bottom-color","border-left-color",
+        "border-top-width","border-right-width","border-bottom-width","border-left-width",
+        "border-top-style","border-right-style","border-bottom-style","border-left-style",
+        "border-top-left-radius","border-top-right-radius","border-bottom-left-radius","border-bottom-right-radius",
+        "padding","padding-top","padding-bottom","padding-left","padding-right",
         "margin","margin-top","margin-bottom","margin-left","margin-right","font-size","font-weight","font-style",
         "font-family","line-height","letter-spacing","text-align","text-decoration","white-space","overflow-wrap",
         "display","flex-direction","align-items","justify-content","gap","width","max-width","min-height","height",
         "box-shadow","opacity","grid-template-columns","list-style-type","flex-wrap","align-self",
-        "min-width","max-height","overflow","aspect-ratio","text-shadow","word-break","object-fit")
+        "min-width","max-height","overflow","aspect-ratio","text-shadow","word-break","object-fit",
+        "row-gap","column-gap","align-content","justify-items","justify-self","flex","flex-grow","flex-shrink","flex-basis",
+        "grid-template-rows","grid-column","grid-row","box-sizing","text-indent","vertical-align","border-collapse","border-spacing")
     private val cssChars = Regex("[a-zA-Z0-9 #.,%()+_/'\\-]+")
     private val functions = Regex("([A-Za-z-]+)\\s*\\(")
     private val safeFunctions = setOf("rgb","rgba","hsl","hsla","linear-gradient","radial-gradient","min","max","clamp","repeat")
@@ -103,7 +110,7 @@ internal object WorkshopHtmlWorks {
         return """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'"><style>body{margin:0;padding:18px;overflow-wrap:anywhere;font-family:system-ui,sans-serif;color:#292929;background:#fff}*{box-sizing:border-box}table{max-width:100%;border-collapse:collapse}pre{white-space:pre-wrap}</style></head><body>$safe</body></html>"""
     }
 
-    const val guide = "作品集创作与赠送：self_workshop(op=work_create,title,html或text,publish=true)。简单作品现在就可制作并发布，不必另约明天；text为纯文字，自动转成安全排版，html为闭合XHTML片段（如 <article><h1>标题</h1><p>正文</p><details><summary>打开惊喜</summary><p>内容</p></details></article>）；最多16000字，支持静态CSS、可展开内容，不支持脚本、网络、文件或表单。只想私人创作则 publish=false；修订 work_revise(id,expectedVersion,title,html或text,publish)，已有草稿赠送 work_publish(id,expectedVersion)，目录 work_list(offset)，原稿 work_read(id,offset)，撤下 work_unpublish(id)，归档 work_retire(id)。发布成功才进入用户作品集。若还想让用户立即打开，同一轮 steps 紧接 send_private_message(args={workCardFromPrevious:true},requiresPreviousSuccess:true)；执行器只使用前一步真实发布卡片，不猜ID。若尚未发送过，也可在回执后原样发送 chatCard；同一作品版本已在当前聊天送达时不要因工具回执、来电结果或后续感知再次发送。若同轮已选择发送卡片且无需额外汇报，发布时填 reportToUser=false；不影响真实回执进入本人感知。较大作品可先保存真实草稿并沿原目标/日程继续；只有实际回执才算已完成。"
+    const val guide = "作品集创作与赠送：self_workshop(op=work_create,title,html或text,publish=true)。简单作品现在就可制作并发布，不必另约明天；text为纯文字，自动转成安全排版，html为闭合XHTML片段（如 <article><h1>标题</h1><p>正文</p><details><summary>打开惊喜</summary><p>内容</p></details></article>）；最多16000字，支持静态CSS（含四边边框、圆角、颜色、渐变、排版、flex/grid）、可展开内容，不支持脚本、网络、文件或表单。若样式校验失败，保留原创作意图并按回执修正该属性后再提交，未成功不得宣称已发布。只想私人创作则 publish=false；修订 work_revise(id,expectedVersion,title,html或text,publish)，已有草稿赠送 work_publish(id,expectedVersion)，目录 work_list(offset)，原稿 work_read(id,offset)，撤下 work_unpublish(id)，归档 work_retire(id)。发布成功才进入用户作品集。若还想让用户立即打开，同一轮 steps 紧接 send_private_message(args={workCardFromPrevious:true},requiresPreviousSuccess:true)；执行器只使用前一步真实发布卡片，不猜ID。若尚未发送过，也可在回执后原样发送 chatCard；同一作品版本已在当前聊天送达时不要因工具回执、来电结果或后续感知再次发送。若同轮已选择发送卡片且无需额外汇报，发布时填 reportToUser=false；不影响真实回执进入本人感知。较大作品可先保存真实草稿并沿原目标/日程继续；只有实际回执才算已完成。"
 
     private fun rows(root: JSONObject): List<JSONObject> {
         val items = root.optJSONArray(KEY) ?: return emptyList()
