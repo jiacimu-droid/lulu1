@@ -913,6 +913,15 @@ object ProactivePerceptionRuntime {
         ProactivePerceptionPolicyStore.get(it.characterId).enabled
     }
 
+    // Scoped to one role execution lease. Never reuse routing across another
+    // user's message, another role, a later periodic wake or process restart.
+    private class ResultContinuation {
+        var route: com.jiacimu.lulu.ai.ToolDecision.Route? = null
+        var receipt: SharedTimelineEvent? = null
+        var traceId: String = ""
+        var resuming: Boolean = false
+    }
+
     private suspend fun evaluateCharacter(
         appContext: Context, conversation: LuluConversation, trigger: String,
         now: Instant, requiredInteractionEvidenceId: String? = null,
@@ -934,11 +943,43 @@ object ProactivePerceptionRuntime {
             awaitingModel = unread.text.isNotBlank(),
         ) { leaseId ->
             try {
-                evaluateCharacterWithActivity(
+                val continuation = ResultContinuation()
+                val first = evaluateCharacterWithActivity(
                     appContext, conversation, trigger, now, requiredInteractionEvidenceId, onlineExpiryAtMillis,
                     onlineRevision, generationActivityId = leaseId, userBubbleVersion = userBubbleVersion,
                     initialModelBubbleVersion = initialModelBubbleVersion,
+                    continuation = continuation,
                 )
+                // Finish one newly obtained result in the very same execution lease.
+                // The durable receipt worker remains the crash/interrupt fallback.
+                // No recursion, repeated polling, or automatic selection of actions.
+                val receipt = continuation.receipt
+                if (first != null && receipt != null &&
+                    onlineExpiryAtMillis == 0L &&
+                    OnlineChatBatchStore.userBubbleVersion(characterId) == initialModelBubbleVersion &&
+                    !CompanionPresenceStore.isInCall(characterId) &&
+                    !com.jiacimu.lulu.GroupChatRoundCoordinator.pendingFor(appContext, characterId) &&
+                    CompanionOnlineStore.unreadChatSnapshot(characterId).messageIds.isEmpty() &&
+                    ProactivePerceptionScheduler.inlineToolResultAllowed(appContext, characterId, receipt)) {
+                    continuation.resuming = true
+                    continuation.receipt = null
+                    try {
+                        evaluateCharacterWithActivity(
+                            appContext, conversation,
+                            "同轮工具真实结果：继续刚才本人的行动，理解新事实、原目标与阻碍，自主选择下一步或结束；不重复执行旧操作。",
+                            Instant.now(), requiredInteractionEvidenceId = receipt.id,
+                            generationActivityId = leaseId,
+                            userBubbleVersion = initialModelBubbleVersion,
+                            initialModelBubbleVersion = initialModelBubbleVersion,
+                            continuation = continuation,
+                        )
+                    } catch (error: Throwable) {
+                        currentCoroutineContext().ensureActive()
+                        if (error is kotlinx.coroutines.CancellationException) throw error
+                        android.util.Log.w("ProactivePerception", "Inline result continuation failed; durable receipt retained", error)
+                    }
+                }
+                first
             } catch (error: Throwable) {
                 currentCoroutineContext().ensureActive()
                 if (error is kotlinx.coroutines.CancellationException) throw error
@@ -970,12 +1011,14 @@ object ProactivePerceptionRuntime {
         generationActivityId: String? = null,
         userBubbleVersion: Long? = null,
         initialModelBubbleVersion: Long,
+        continuation: ResultContinuation,
     ): Action? {
         val preparationStartedNanos = System.nanoTime()
         val characterId = conversation.characterId.ifBlank { "lulu" }
-        val turnTraceId = onlineRevision?.let {
-            ChatTimingTrace.forOnlineBatch(characterId, it)
-        } ?: java.util.UUID.randomUUID().toString()
+        val turnTraceId = continuation.traceId.ifBlank {
+            onlineRevision?.let { ChatTimingTrace.forOnlineBatch(characterId, it) }
+                ?: java.util.UUID.randomUUID().toString()
+        }.also { continuation.traceId = it }
         val character = MigratedDomainStores.characters.get(characterId)
         // The generation may take seconds. Any NEW user bubble can open a newer
         // durable revision before this model completes; its older unsent choice
@@ -1221,6 +1264,7 @@ object ProactivePerceptionRuntime {
             decisionTools = selectedTools,
             decisionDeepMemory = decisionMotiveRoute?.wantsDeepMemory,
             decisionMemoryHints = decisionMotiveRoute?.intuitiveMemoryHints().orEmpty(),
+            receiptContinuation = continuation.resuming,
             facts = buildString {
                 decisionMotiveRoute?.motiveContext(selectedTools,
                     CapabilityRegistry.decisionCapabilities(appContext, characterId, toolUserText.isNotBlank())
@@ -1684,9 +1728,18 @@ object ProactivePerceptionRuntime {
             OnlineChatBatchStore.untilNextUserBubble(characterId, initialModelBubbleVersion) {
                 // Mixed-scene unread batches may contain other people's speech.
                 val canRoute = onlineUnread.text.isBlank() || privateDialogue.isNotEmpty()
-                val attentionPool = if (canRoute && com.jiacimu.lulu.ai.ToolDecision.enabled(appContext))
+                val attentionPool = if (!continuation.resuming && canRoute && com.jiacimu.lulu.ai.ToolDecision.enabled(appContext))
                     CharacterUnfinishedActionContext.candidates(appContext, characterId, now, limit = 18) else unfinishedChoices
-                val route = if (canRoute) {
+                val route = if (continuation.resuming) {
+                    // New result changes the actor's facts, not its identity. Reuse
+                    // the existing candidate index only while the live capability set
+                    // is unchanged; otherwise give the actor the current full directory.
+                    val allowed = CapabilityRegistry.decisionCapabilities(appContext, characterId, toolUserText.isNotBlank())
+                        .filter { it.name != "ring_in_call_wake" }.map { it.name }.toSet()
+                    continuation.route?.takeIf { canRoute &&
+                        com.jiacimu.lulu.ai.ToolDecision.enabled(appContext) &&
+                        allowed.all { name -> name in it.offeredTools } }
+                } else if (canRoute) {
                     com.jiacimu.lulu.ai.ToolDecision.route(
                         appContext, characterId,
                         if (toolUserText.isNotBlank()) "在线私聊" else "后台主动感知",
@@ -1703,6 +1756,7 @@ object ProactivePerceptionRuntime {
                 }
                 decisionMaterials = route?.materials
                 decisionMotiveRoute = route
+                continuation.route = route
                 focusedChoices = if (decisionAttention == null) unfinishedChoices
                     else route?.focusedCues.orEmpty()
                 com.jiacimu.lulu.ai.ToolDecision.withExpansion(
@@ -3345,6 +3399,20 @@ object ProactivePerceptionRuntime {
                     "本轮即时休眠选择未落实：需要完成责任交接或等待当前通话结束。",
                     Instant.now())
             }
+        }
+        // Only receipts generated by this exact primary/ordered action may
+        // join the immediate continuation. Historical/replayed results and
+        // already-delivered inline feedback cannot purchase another turn.
+        if (!continuation.resuming) {
+            val requestIds = listOf(shadowRequestId) +
+                (0 until (decision.sideActions?.length() ?: 0)).map { "$shadowRequestId:step:$it" }
+            val receiptIds = requestIds.flatMap { id ->
+                listOf("tool-$characterId-$id", "tool-rejected-$characterId-$id")
+            }
+            continuation.receipt = SharedExperienceTimeline.eventsByIds(characterId, receiptIds)
+                .filter { it.id !in priorEvidence && SearchReceiptFeedback.completedEvidence(it) }
+                .filter { ProactivePerceptionScheduler.inlineToolResultAllowed(appContext, characterId, it) }
+                .minByOrNull { it.occurredAt }
         }
         return effectiveAction
     }

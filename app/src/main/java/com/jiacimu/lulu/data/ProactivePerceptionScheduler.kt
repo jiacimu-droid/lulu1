@@ -864,6 +864,22 @@ object ProactivePerceptionScheduler {
             SharedExperienceTimeline.recentEvents(characterId, 160), now, limit = 160))
     }
 
+    /** Inline consumption shares the durable wake budget and exact evidence
+     * checkpoint; it does not grant a second budget or acknowledge a receipt. */
+    internal fun inlineToolResultAllowed(context: Context, characterId: String,
+        event: SharedTimelineEvent): Boolean {
+        if (event.characterId != characterId || !ProactivePerceptionPolicyStore.get(characterId).enabled ||
+            !SearchReceiptFeedback.completedEvidence(event) ||
+            PerceptionStimulusLedger.hasSeen(context, characterId, event.id, event.revision) ||
+            PerceptionStimulusLedger.hasInlineFeedbackDelivered(context, event)) return false
+        if (event.id !in CharacterPerceptionContext.liveEvidenceIds(characterId, listOf(event.id))) return false
+        val store = context.applicationContext.getSharedPreferences("lulu_search_result_reperception_v1", Context.MODE_PRIVATE)
+        val from = store.getLong("window:$characterId", 0L)
+        val now = System.currentTimeMillis()
+        return from > 0L && now >= from && now - from < 5 * 60_000L &&
+            "${event.id}:${event.revision}" in store.getStringSet("receipts:$characterId", emptySet()).orEmpty()
+    }
+
     /** Every completed result-bearing search re-enters the ONE ordinary character
      * perception/decision loop, irrespective of whether it began in chat, call or solo life.
      * The durable ToolRouter event is the input; this job is only a wake-up.

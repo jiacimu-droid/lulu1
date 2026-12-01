@@ -630,6 +630,10 @@ class CompanionModelGateway(
         decisionTools: Set<String>? = null,
         decisionDeepMemory: Boolean? = null,
         decisionMemoryHints: String = "",
+        // A result of an already accepted actor turn is not a new user query.
+        // Keep live context, source checks and core memories; do not buy a second
+        // remote semantic ranking just to understand the new tool receipt.
+        receiptContinuation: Boolean = false,
     ): Result<ModelReply> = withContext(Dispatchers.IO) {
         val totalStartedAt = System.nanoTime()
         val performanceRequestId = java.util.UUID.randomUUID().toString()
@@ -732,6 +736,7 @@ class CompanionModelGateway(
                 source.startsWith("聊天决策结构补全") ||
                 source.startsWith("电话口语·") ||
                 source.startsWith("角色本人·后台手机任务真实结果") ||
+                source == "主屏单帧观察回执" ||
                 source == "自序所行真实读取回执" ||
                 source == "自序四栏真实读取回执" ||
                 source == "真实联网工具结果回流" ||
@@ -789,7 +794,7 @@ class CompanionModelGateway(
                 com.jiacimu.lulu.data.CharacterRuntime.memory(characterId, request, budget,
                     // Resident/rapid game turns need source-grounded local recall,
                     // not extra billed ranking HTTP requests per action.
-                    paidRanking = !citizen && !source.startsWith("游戏 ·") &&
+                    paidRanking = !receiptContinuation && !citizen && !source.startsWith("游戏 ·") &&
                         com.jiacimu.lulu.data.PromptContextPolicy.paidRankingFor(source, request))
             } else if (leanExpression && request.actionContext.isNotBlank() && contextMode == CompanionContextMode.Full) {
                 com.jiacimu.lulu.data.CharacterRuntime.actionMemory(characterId, request)
