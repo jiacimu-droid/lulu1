@@ -1205,7 +1205,21 @@ class CompanionModelGateway(
                 liveScene = listOf("角色视频能力和通话实况" to live2dCapabilitySection,
                     "数字世界权威状态" to currentWorld,
                     "当前数字人物与QQ好友权威登记" to liveSocialAuthority),
-                dynamicTail = listOf("本轮表达证据" to speechIdentitySection) +
+                dynamicTail = listOf(
+                    "本轮表达证据" to speechIdentitySection,
+                    "尾部人格语感锚点" to run {
+                        val prof = com.jiacimu.lulu.data.CharacterDevelopmentStore.effectiveProfile(characterId)
+                        val habits = prof.optString("speechHabits").trim().take(180)
+                        val traits = prof.optString("traits").trim().take(160)
+                        val expr = prof.optString("expression").trim().take(160)
+                        val parts = listOfNotNull(
+                            traits.takeIf(String::isNotBlank)?.let { "性格棱角：$it" },
+                            habits.takeIf(String::isNotBlank)?.let { "口语习惯：$it" },
+                            expr.takeIf(String::isNotBlank)?.let { "表达偏好：$it" },
+                        )
+                        if (parts.isEmpty()) "" else "【开口前的本人语感锚点】${parts.joinToString("；")}。直接按这个人的鲜活口语写 bubbles，拒绝客服腔与汇报腔。"
+                    },
+                ) +
                     conversationMaterials +
                     listOf("本轮任务指令" to "本次任务：$instruction$momentProtocol",
                         "本轮头像观察说明" to ownerAvatar?.promptNote.orEmpty(),

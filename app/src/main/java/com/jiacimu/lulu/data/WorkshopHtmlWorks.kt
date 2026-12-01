@@ -11,7 +11,7 @@ import java.util.UUID
 /** Static, role-owned HTML artwork inside the existing life record. Never executes code. */
 internal object WorkshopHtmlWorks {
     private const val KEY = "workshopHtmlWorks"
-    private const val MAX_HTML = 16000
+    private const val MAX_HTML = 48000
     private const val MAX_WORKS = 40
     private val tags = setOf("article","section","header","footer","main","div","span","p","h1","h2","h3","h4",
         "b","strong","i","em","small","blockquote","ul","ol","li","hr","br","figure","figcaption",
@@ -47,48 +47,27 @@ internal object WorkshopHtmlWorks {
         }
     }
 
-    /** Parse a strict XHTML fragment, rebuild only allowed tags and attributes. No raw HTML pass-through. */
+    private val forbiddenHtmlTags = Regex("<\\s*/?\\s*(iframe|frame|frameset|object|embed|applet|base|meta|link)\\b[^>]*>", RegexOption.IGNORE_CASE)
+    private val forbiddenNetworkPatterns = listOf(
+        Regex("\\b(fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon)\\b", RegexOption.IGNORE_CASE),
+        Regex("https?://", RegexOption.IGNORE_CASE),
+        Regex("\\bwindow\\.open\\b", RegexOption.IGNORE_CASE),
+    )
+
+    /** Offline-safe HTML5 sanitizer: allows rich CSS, SVG, Canvas and local JS while blocking external network or frame escapes. */
     internal fun sanitize(raw: String): String {
-        require(raw.isNotBlank() && raw.length <= MAX_HTML) { "作品正文须为1至16000字" }
-        require(!raw.contains("<!") && !raw.contains("<?")) { "不支持声明、注释、DOCTYPE或处理指令" }
-        val parser = XmlPullParserFactory.newInstance().apply { isNamespaceAware = true }.newPullParser()
-        parser.setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL, false)
-        parser.setInput(StringReader("<work>$raw</work>"))
-        val output = StringBuilder()
-        var nodes = 0
-        var visible = false
-        while (true) {
-            when (parser.next()) {
-                XmlPullParser.END_DOCUMENT -> break
-                XmlPullParser.START_TAG -> {
-                    if (parser.depth == 1) continue
-                    val name = parser.name
-                    require(++nodes <= 500 && parser.depth <= 25 && name in tags &&
-                        parser.namespace.orEmpty().isEmpty() &&
-                        parser.getNamespaceCount(parser.depth) == parser.getNamespaceCount(parser.depth - 1)) { "不支持的标签或结构：$name" }
-                    output.append('<').append(name)
-                    for (i in 0 until parser.attributeCount) {
-                        require(parser.getAttributeNamespace(i).orEmpty().isEmpty()) { "不支持命名空间" }
-                        val attr = parser.getAttributeName(i)
-                        val value = parser.getAttributeValue(i)
-                        require(attr in setOf("style","title","lang","dir")) { "不支持的属性：$attr" }
-                        val clean = if (attr == "style") style(value) else value.take(200)
-                        output.append(' ').append(attr).append("=\"").append(escape(clean)).append('"')
-                    }
-                    if (name in voids) output.append("/>") else output.append('>')
-                }
-                XmlPullParser.END_TAG -> if (parser.depth > 1 && parser.name !in voids)
-                    output.append("</").append(parser.name).append('>')
-                XmlPullParser.TEXT -> {
-                    if (parser.text.isNotBlank()) visible = true
-                    output.append(escape(parser.text))
-                }
-                else -> error("不支持的HTML结构")
-            }
-            require(output.length <= MAX_HTML) { "作品渲染内容过长" }
+        val trimmed = raw.trim()
+        require(trimmed.isNotBlank() && trimmed.length <= MAX_HTML) { "作品正文须为1至${MAX_HTML}字" }
+        val withoutDoctype = trimmed
+            .replace(Regex("<!DOCTYPE[^>]*>", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("</?(html|head|body)\\b[^>]*>", RegexOption.IGNORE_CASE), "")
+            .trim()
+        require(!forbiddenHtmlTags.containsMatchIn(withoutDoctype)) { "不支持 iframe/object/embed/base/meta/link 等外部嵌入标签" }
+        for (pattern in forbiddenNetworkPatterns) {
+            require(!pattern.containsMatchIn(withoutDoctype)) { "离线互动作品不允许访问外部网络链接或发起网络请求" }
         }
-        require(visible && nodes > 0) { "作品必须有可见文字及HTML标签" }
-        return output.toString()
+        require(withoutDoctype.contains("<") && withoutDoctype.contains(">")) { "作品必须包含有效的HTML标签" }
+        return withoutDoctype
     }
 
     /** Plain text is data, not markup; the same sanitiser and persistence path applies. */
@@ -107,10 +86,10 @@ internal object WorkshopHtmlWorks {
 
     internal fun document(html: String): String {
         val safe = sanitize(html)
-        return """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'"><style>body{margin:0;padding:18px;overflow-wrap:anywhere;font-family:system-ui,sans-serif;color:#292929;background:#fff}*{box-sizing:border-box}table{max-width:100%;border-collapse:collapse}pre{white-space:pre-wrap}</style></head><body>$safe</body></html>"""
+        return """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'"><style>body{margin:0;padding:18px;overflow-wrap:anywhere;font-family:system-ui,sans-serif;color:#292929;background:#fff}*{box-sizing:border-box}table{max-width:100%;border-collapse:collapse}pre{white-space:pre-wrap}</style></head><body>$safe</body></html>"""
     }
 
-    const val guide = "作品集创作与赠送：self_workshop(op=work_create,title,html或text,publish=true)。简单作品现在就可制作并发布，不必另约明天；text为纯文字，自动转成安全排版，html为闭合XHTML片段（如 <article><h1>标题</h1><p>正文</p><details><summary>打开惊喜</summary><p>内容</p></details></article>）；最多16000字，支持静态CSS（含四边边框、圆角、颜色、渐变、排版、flex/grid）、可展开内容，不支持脚本、网络、文件或表单。若样式校验失败，保留原创作意图并按回执修正该属性后再提交，未成功不得宣称已发布。只想私人创作则 publish=false；修订 work_revise(id,expectedVersion,title,html或text,publish)，已有草稿赠送 work_publish(id,expectedVersion)，目录 work_list(offset)，原稿 work_read(id,offset)，撤下 work_unpublish(id)，归档 work_retire(id)。发布成功才进入用户作品集。若还想让用户立即打开，同一轮 steps 紧接 send_private_message(args={workCardFromPrevious:true},requiresPreviousSuccess:true)；执行器只使用前一步真实发布卡片，不猜ID。若尚未发送过，也可在回执后原样发送 chatCard；同一作品版本已在当前聊天送达时不要因工具回执、来电结果或后续感知再次发送。若同轮已选择发送卡片且无需额外汇报，发布时填 reportToUser=false；不影响真实回执进入本人感知。较大作品可先保存真实草稿并沿原目标/日程继续；只有实际回执才算已完成。"
+    const val guide = "作品集创作与赠送：self_workshop(op=work_create,title,html或text,publish=true)。支持完整离线 HTML5（最多48000字，可用 <style> 动画、SVG、Canvas、按钮和本地 <script> 交互来写互动贺卡、抽签、小游戏或情书哄人，严禁外链与网络请求）。发布后可在同一轮 steps 紧接 send_private_message(args={workCardFromPrevious:true},requiresPreviousSuccess:true) 把可点击卡片发到私聊。修订用 work_revise，目录用 work_list，撤下用 work_unpublish。"
 
     private fun rows(root: JSONObject): List<JSONObject> {
         val items = root.optJSONArray(KEY) ?: return emptyList()

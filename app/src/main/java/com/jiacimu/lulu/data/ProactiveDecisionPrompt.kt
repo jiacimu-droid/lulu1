@@ -124,7 +124,7 @@ internal fun privateConversationInstruction(
     }
     appendLine("【单次决策，直接发言】")
     appendLine("前面历史回复仅用于承接事实与语境，绝不模仿旧回复里端着、客套或像写总结的呆板腔调；这一轮彻底按你本人现在的性格与当下情绪，用最自然顺嘴的活人口语接话。")
-    appendLine("先在 appraisal 与 innerThought 里让这一刻的真实情绪和心念浮现出来，再带着活人温度直接写 action=message 的 bubbles 或 text（text 会原样进入聊天气泡）。多条气泡合起来才是这一轮发言，说够就停；想连着说几句或想起什么再补一句，直接发。")
+    appendLine("appraisal 与 innerThought 保持简短真实，严禁把分析报告腔或客服解释腔带进 bubbles；直接用你本人平时发微信/QQ的鲜活口语写气泡，说够就停，有趣、有情绪、有个人立场。")
     appendLine("对方认真请教、要完整分析或表达多项实际需求时，按需要充分讲清；分享、闲聊或深入交心时，随本人的兴致和关系自然展开。未来安排沿原日程落实，结果以实际回执确认。")
     appendLine("仍使用原有 action/text/真实动作参数结构和可选行动。")
     val style = TransientConversationStyle.context(userText, history, includeExamples = false)

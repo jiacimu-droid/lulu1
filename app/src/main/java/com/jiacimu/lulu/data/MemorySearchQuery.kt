@@ -327,9 +327,25 @@ internal object RawTimelineMemoryRecall {
             EventEvidenceKind.ToolResult -> 1
             else -> 0
         } }
-        // Historical clocks are often approximate. Try the immediate
-        // neighborhood only when a minute-specific search finds nothing.
-        return if (hits.isEmpty() && range != null && Duration.between(range.first, range.second).toMinutes() == 1L)
-            ranked(range.first.minusSeconds(900) to range.second.plusSeconds(900)) else hits
+        // Historical clocks are often approximate. Try the immediate neighborhood for minute-specific
+        // searches, or fall back to same-day temporal coverage (with ±3h midnight cushion) when a
+        // date query like "昨天吃的那个东西" has no literal lexical overlap.
+        if (hits.isEmpty() && range != null) {
+            if (Duration.between(range.first, range.second).toMinutes() == 1L) {
+                return ranked(range.first.minusSeconds(900) to range.second.plusSeconds(900))
+            }
+            val softRange = range.first.minusSeconds(3 * 3600L) to range.second.plusSeconds(3 * 3600L)
+            val fallbackEvents = eligible.filter { softRange.includes(it.occurredAt) }.toList()
+            if (fallbackEvents.isNotEmpty()) {
+                return memoryTemporalCoverage(
+                    fallbackEvents, softRange, limit, SharedTimelineEvent::occurredAt, SharedTimelineEvent::id,
+                ) { event -> when (event.evidenceKind) {
+                    EventEvidenceKind.UserStatement -> 2
+                    EventEvidenceKind.ToolResult -> 1
+                    else -> 0
+                } }
+            }
+        }
+        return hits
     }
 }

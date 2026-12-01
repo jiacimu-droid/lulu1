@@ -184,3 +184,102 @@ internal object SelfTodoRoleRead {
         return briefContext(tasks, now)
     }
 }
+
+/** Controlled writer allowing a trusted butler role to create/update/chain plans in 自序·所行. */
+internal object SelfTodoRoleManage {
+    private fun parseMinutes(raw: String?): Int? {
+        val text = raw?.trim().orEmpty()
+        if (text.isBlank()) return null
+        val match = Regex("^([01]?\\d|2[0-3]):([0-5]\\d)$").matchEntire(text) ?: return null
+        return match.groupValues[1].toInt() * 60 + match.groupValues[2].toInt()
+    }
+
+    private fun parseRepeat(raw: String?): TodoRepeat = when (raw?.trim()?.lowercase()) {
+        "daily" -> TodoRepeat.DAILY
+        "weekly" -> TodoRepeat.WEEKLY
+        else -> TodoRepeat.ONCE
+    }
+
+    fun execute(context: Context, args: JSONObject, now: Instant = Instant.now()): JSONObject {
+        val op = args.optString("op", "create").trim().lowercase()
+        val today = now.atZone(ZoneId.systemDefault()).toLocalDate()
+        return when (op) {
+            "create", "plan_chain" -> {
+                val rawItems = if (op == "plan_chain") {
+                    args.optJSONArray("items") ?: return JSONObject()
+                        .put("success", false).put("status", "invalid")
+                        .put("summary", "plan_chain 必须提供 items 数组（按时间顺序排列的计划块，如写作业→洗漱→睡觉）")
+                } else {
+                    JSONArray().put(args)
+                }
+                if (rawItems.length() == 0 || rawItems.length() > 12) {
+                    return JSONObject().put("success", false).put("status", "invalid")
+                        .put("summary", "单次规划事项数量须在 1 到 12 项之间")
+                }
+                val created = mutableListOf<TodoTask>()
+                val nowMs = now.toEpochMilli()
+                for (i in 0 until rawItems.length()) {
+                    val obj = rawItems.optJSONObject(i) ?: continue
+                    val title = obj.optString("title").trim()
+                    if (title.isBlank()) continue
+                    val note = obj.optString("note").trim().take(240)
+                    val dateStr = obj.optString("date").trim()
+                    val date = runCatching { if (dateStr.isNotBlank()) LocalDate.parse(dateStr) else today }.getOrDefault(today)
+                    val startMin = parseMinutes(obj.optString("startTime").ifBlank { obj.optString("time") })
+                    val endMin = parseMinutes(obj.optString("endTime"))
+                    val repeat = parseRepeat(obj.optString("repeat"))
+                    created += TodoTask(
+                        id = java.util.UUID.randomUUID().toString(),
+                        title = title.take(80),
+                        note = note,
+                        firstDate = date,
+                        minutes = startMin,
+                        repeat = repeat,
+                        createdAt = nowMs + i,
+                        dateSpecified = true,
+                        endMinutes = endMin,
+                    )
+                }
+                if (created.isEmpty()) {
+                    return JSONObject().put("success", false).put("status", "invalid")
+                        .put("summary", "没有有效的待办标题可写入")
+                }
+                val saved = SelfTodoStore.update(context) { existing -> existing + created }
+                    ?: return JSONObject().put("success", false).put("status", "failed")
+                        .put("summary", "写入自序·所行失败")
+                val ids = JSONArray()
+                val summaryLines = created.joinToString(" → ") { t ->
+                    val span = listOfNotNull(t.minutes?.let(::todoClockTime), t.endMinutes?.let(::todoClockTime)).joinToString("-")
+                    if (span.isNotBlank()) "${t.title}($span)" else t.title
+                }
+                created.forEach { ids.put(it.id) }
+                JSONObject().put("success", true).put("status", "succeeded")
+                    .put("op", op).put("createdCount", created.size)
+                    .put("taskIds", ids).put("totalTasks", saved.size)
+                    .put("summary", "已为主人写入自序·所行计划：$summaryLines")
+            }
+            "delete" -> {
+                val taskId = args.optString("taskId").trim()
+                if (taskId.isBlank()) {
+                    return JSONObject().put("success", false).put("status", "invalid")
+                        .put("summary", "delete 需要提供 taskId")
+                }
+                var removed = false
+                val saved = SelfTodoStore.update(context) { existing ->
+                    val next = existing.filterNot { it.id == taskId }
+                    removed = next.size < existing.size
+                    next
+                }
+                if (saved == null || !removed) {
+                    return JSONObject().put("success", false).put("status", "not_found")
+                        .put("summary", "未找到对应待办 taskId=$taskId")
+                }
+                JSONObject().put("success", true).put("status", "succeeded")
+                    .put("op", "delete").put("taskId", taskId)
+                    .put("summary", "已从自序·所行移除该待办")
+            }
+            else -> JSONObject().put("success", false).put("status", "invalid")
+                .put("summary", "manage_self_todo 仅支持 op=create|plan_chain|delete")
+        }
+    }
+}

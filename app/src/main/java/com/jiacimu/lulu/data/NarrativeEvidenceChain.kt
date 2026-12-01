@@ -82,11 +82,11 @@ internal object NarrativeEvidenceChain {
                 val related = sessionGroups[episodeAnchor.characterId to episodeAnchor.sessionId].orEmpty()
                     .filter {
                         it.source != "presence" &&
-                            Duration.between(episodeAnchor.occurredAt, it.occurredAt).abs().seconds <= 900
+                            Duration.between(episodeAnchor.occurredAt, it.occurredAt).abs().seconds <= 3600
                     }
                 val index = related.indexOfFirst { it.id == episodeAnchor.id }
                 if (index >= 0) {
-                    listOf(index - 1, index + 1, index - 2, index + 2)
+                    listOf(index - 1, index + 1, index - 2, index + 2, index - 3, index + 3)
                         .mapNotNull(related::getOrNull).forEach(::add)
                 }
             }

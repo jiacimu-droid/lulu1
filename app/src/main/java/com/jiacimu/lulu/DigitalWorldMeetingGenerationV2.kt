@@ -253,7 +253,9 @@ internal suspend fun meetingGenerateReplyV2(
     autonomous: Boolean = false,
 ): Result<MeetingV2Reply> = runCatching {
     val character = MigratedDomainStores.characters.get(characterId)
-    val connection = ScopedModelSelections.resolveConnection(ScopedModelSelections.MEETING)
+    val connection = ScopedModelSelections.selectedCharacterChatArchiveId(characterId)
+        ?.let { id -> runCatching { LuluAiServices.connectionStore.resolveConnection(id) }.getOrNull() }
+        ?: ScopedModelSelections.resolveConnection(ScopedModelSelections.MEETING)
     val writing = MeetingExperienceStore.writingPreferences()
     val sceneBefore = MeetingExperienceStore.sceneFor(session)
     val lengthInstruction = if (autonomous) {

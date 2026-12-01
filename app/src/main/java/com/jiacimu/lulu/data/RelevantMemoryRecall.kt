@@ -136,7 +136,8 @@ object RelevantMemoryRecall {
             }
             .filter { memory ->
                 val at = memory.occurredAt ?: memory.createdAt
-                at <= now && (range == null || range.includes(at) ||
+                val softRange = range?.let { it.first.minusSeconds(3 * 3600L) to it.second.plusSeconds(3 * 3600L) }
+                at <= now && (range == null || (softRange != null && softRange.includes(at)) ||
                     (historical && !periodOverview && hasLexicalSignal(memory, queryTerms) &&
                         replacements[memory.id]?.let(byId::get)?.let { successor ->
                             successor.id in validIds && successor.sourceIds().none(excludedEvidence::contains) &&
@@ -443,10 +444,12 @@ object RelevantMemoryRecall {
         if (!indexed) return EmbeddingRankResult(
             notes = listOf("向量索引尚未生成，本次使用本地关键词与来源召回"))
         val notes = mutableListOf<String>()
-        val queryKey = connection.baseUrl.trimEnd('/') + "|" + connection.model + "|" + cleanQuery
+        // Embed the user's focused current turn utterance when present so scene/history blocks do not dilute recall.
+        val embedQuery = memoryTemporalQuery(cleanQuery).trim().takeIf { it.length >= 2 } ?: cleanQuery
+        val queryKey = connection.baseUrl.trimEnd('/') + "|" + connection.model + "|" + embedQuery
         val cachedQuery = synchronized(queryEmbeddingCache) { queryEmbeddingCache[queryKey] }
         val queryResult = if (cachedQuery == null) {
-            com.jiacimu.lulu.ai.LuluAiServices.gateway.embed(connection, listOf(cleanQuery))
+            com.jiacimu.lulu.ai.LuluAiServices.gateway.embed(connection, listOf(embedQuery))
         } else null
         val queryVector = cachedQuery ?: queryResult?.getOrNull()?.singleOrNull()
             ?: return EmbeddingRankResult(notes = notes + listOf(
@@ -496,22 +499,16 @@ object RelevantMemoryRecall {
             connection,
             lexicalPositiveIds.mapNotNull(similarities::get),
         )
-        val calibratedFloor = MemoryVectorCalibrationStore.calibratedFloor(connection)
         val relativeFloor = querySeparationFloor(similarities.values)
-        val queryFloor = calibratedFloor?.let { maxOf(it, relativeFloor ?: it) }
+        val queryFloor = MemoryVectorCalibrationStore.effectiveFloor(connection, relativeFloor)
         // The embedding rank and a source-grounded, query-relative confidence
-        // threshold are sufficient to nominate related memories. The old code
-        // then purchased another isolated model call for "语义召回核验"
-        // on EVERY vector-only candidate set, even in one normal chat turn.
-        // Never accept uncalibrated, weak vector-only guesses as facts.
-        val vectorOnlyIds = queryFloor?.let { threshold ->
-            memories.asSequence()
-                .filter { it.id !in lexicalPositiveIds &&
-                    (similarities[it.id] ?: -1.0) >= threshold }
-                .sortedByDescending { similarities[it.id] ?: -1.0 }
-                .groupBy { MemoryAuxiliaryIndex.isAuxiliary(it.id) }.values
-                .flatMap { it.take(8) }.map(MemoryEntry::id).toSet()
-        }.orEmpty()
+        // threshold are sufficient to nominate related memories.
+        val vectorOnlyIds = memories.asSequence()
+            .filter { it.id !in lexicalPositiveIds &&
+                (similarities[it.id] ?: -1.0) >= queryFloor }
+            .sortedByDescending { similarities[it.id] ?: -1.0 }
+            .groupBy { MemoryAuxiliaryIndex.isAuxiliary(it.id) }.values
+            .flatMap { it.take(10) }.map(MemoryEntry::id).toSet()
 
         val ranked = memories
             .asSequence()

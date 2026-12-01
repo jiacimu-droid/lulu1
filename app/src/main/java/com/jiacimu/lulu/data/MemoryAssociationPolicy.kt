@@ -58,12 +58,15 @@ internal object MemoryAssociationPolicy {
                         }
                     }
                 keys(seed).forEach keyLoop@ { key ->
-                    // Frequent broad slots are weak associations, not permission to flood context.
+                    // Frequent broad slots are capped to top recent/strong entries instead of dropping all edges.
                     val linked = index[key].orEmpty()
-                    if (key.startsWith("subject:") && linked.size > 6) return@keyLoop
-                    if ((key.startsWith("slot:") || key.startsWith("scene:")) && linked.size > 12) return@keyLoop
+                    val maxPerKey = when {
+                        key.startsWith("evidence:") -> limit
+                        key.startsWith("subject:") -> 4
+                        else -> 6
+                    }
                     linked.filter { it.characterId == seed.characterId }.sortedWith(compareByDescending<MemoryEntry> { it.strength }
-                        .thenByDescending { it.occurredAt ?: it.createdAt }).forEach { memory ->
+                        .thenByDescending { it.occurredAt ?: it.createdAt }).take(maxPerKey).forEach { memory ->
                         if (hits.size < limit && seen.add(memory.id)) {
                             hits += MemoryAssociationHit(memory, seed.id,
                                 when {

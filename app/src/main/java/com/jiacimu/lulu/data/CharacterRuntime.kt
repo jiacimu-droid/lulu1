@@ -177,6 +177,10 @@ object CharacterRuntime {
             // proposed stable personality mutation and not an assumed apology.
             if (!freshAnswer) CharacterGrowthTrajectory.context(characterId)
                 .takeIf(String::isNotBlank)?.let(::appendLine)
+            if (!freshAnswer) CharacterDevelopmentStore.personaEvolutionContext(characterId)
+                .takeIf(String::isNotBlank)?.let(::appendLine)
+            if (!freshAnswer) CharacterBehaviorPolicyStore.context(characterId)
+                .takeIf(String::isNotBlank)?.let(::appendLine)
             appendLine(CharacterAccountabilityContext.prompt(characterId, includeActiveDetails = includeActiveCommitments))
             // Responsibility is weighed by the same role model, using live persona,
             // original agreements and actual receipts; never a lexical speech veto.

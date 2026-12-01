@@ -400,6 +400,12 @@ object ToolRouter {
                         }
                     } else if (name == "read_self_todo") {
                         com.jiacimu.lulu.SelfTodoRoleRead.execute(context, args).toString()
+                    } else if (name == "manage_self_todo") {
+                        com.jiacimu.lulu.SelfTodoRoleManage.execute(context, args).toString()
+                    } else if (name == "mcp_tool") {
+                        LuluExternalMcp.executeCustom(context, args, userRequested).toString()
+                    } else if (name == "evolve_behavior_policy") {
+                        CharacterBehaviorPolicyStore.evolve(context, characterId, args).toString()
                     } else if (name == "read_self_preface") {
                         com.jiacimu.lulu.SelfPrefaceRoleRead.execute(context, args).toString()
                     } else if (name == "write_desktop_widget_note" ||
@@ -629,9 +635,15 @@ object ToolRouter {
                     !SearchReceiptFeedback.requestsPrivateReply(args)
                 val privatePrefaceRead = name == "read_self_preface" &&
                     !SearchReceiptFeedback.requestsPrivateReply(name, args)
-                if (!quietTodoReview && !privatePrefaceRead && name in SearchReceiptFeedback.resultTools &&
+                val criticalActionFailed = !parsed.optBoolean("success") &&
+                    name in setOf(
+                        "strict_supervision", "create_alarm", "cancel_alarm",
+                        "self_workshop", "manage_self_todo", "control_music",
+                        "control_volume", "phone_ui", "background_phone", "start_call"
+                    )
+                if ((!quietTodoReview && !privatePrefaceRead && name in SearchReceiptFeedback.resultTools &&
                     SharedExperienceTimeline.eventsByIds(characterId, listOf(receiptId))
-                        .any(SearchReceiptFeedback::completedEvidence)) {
+                        .any(SearchReceiptFeedback::completedEvidence)) || criticalActionFailed) {
                     runCatching {
                         ProactivePerceptionScheduler.scheduleToolResultPerception(
                             context, characterId, receiptId)

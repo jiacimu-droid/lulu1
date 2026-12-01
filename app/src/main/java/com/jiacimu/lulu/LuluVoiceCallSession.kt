@@ -2079,7 +2079,10 @@ internal object LuluVoiceCallSession {
                         if (!verifiedWakeAudio) {
                             // Do not mark a real wake promise complete when the
                             // model chose silence but no actual cue was delivered.
-                            enqueueSpoken(listOf("宝宝，醒醒啦，我来叫你起床了。"))
+                            val wakeAddr = com.jiacimu.lulu.data.CharacterLifeStore.state(latest.characterId)
+                                .optJSONObject("socialNames")?.optString("preferredAddress").orEmpty()
+                            val wakeLine = if (wakeAddr.isNotBlank()) "${wakeAddr}，到时间了，该起床了。" else "到时间了，醒醒，该起床了。"
+                            enqueueSpoken(listOf(wakeLine))
                         }
                         mutableState.update { it.copy(thinking = false, opening = false,
                             statusMessage = if (verifiedWakeAudio)
@@ -2097,7 +2100,10 @@ internal object LuluVoiceCallSession {
                     stream.cancel()
                     speechQueue?.stop()
                     if (wakeOpening) {
-                        enqueueSpoken(listOf("宝宝，醒醒，该起来啦。"))
+                        val wakeAddr = com.jiacimu.lulu.data.CharacterLifeStore.state(latest.characterId)
+                            .optJSONObject("socialNames")?.optString("preferredAddress").orEmpty()
+                        val wakeLine = if (wakeAddr.isNotBlank()) "${wakeAddr}，醒醒，该起来了。" else "醒醒，该起来了。"
+                        enqueueSpoken(listOf(wakeLine))
                         mutableState.update { it.copy(thinking = false, opening = false,
                             statusMessage = "叫醒语音待播放 · 电话继续") }
                         return@onSuccess
