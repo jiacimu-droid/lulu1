@@ -137,7 +137,7 @@ internal object ToolDecision {
                 appendLine(directions.joinToString("、") { motiveQuestions.getValue(it).label })
                 appendLine("这些方向没有优先排名；从人格、关系、最新原话、真实状态和旧经历自行产生具体念头，也可想到未列方向。不必选工具或执行。若产生跨轮仍在意的具体问题，沿本人挂心保存；短暂念头留在当轮。")
             }
-            val pending = if (selected == null || !canExpand) "" else additionalIndex.split("；")
+            val pending = if (selected == null) "" else additionalIndex.split("；")
                 .filter { entry -> entry.substringBefore("=") in allowed && entry.substringBefore("=") !in selected }
                 .joinToString("；")
             if ((cognitionScores["temporal_horizon"] ?: 0.0) >= 0.55 ||
@@ -145,9 +145,9 @@ internal object ToolDecision {
                 appendLine("【直觉思维延展线索】眼前这件事似乎不止停在字面一问一答（可能牵动时间延展或刷新对人/对己/对事的认识）；具体有没有新念头、往哪想、要不要留进心底，全凭本人性格自然决定。")
             }
             if (pending.isNotBlank()) {
-                appendLine("【其他本轮仍获准考虑的能力｜仅索引，不是调用参数】")
+                appendLine(if (canExpand) "【其他本轮仍获准考虑的能力｜仅索引，不是调用参数】" else "【本人其他已知能力｜本轮未展开参数】")
                 appendLine(pending)
-                appendLine("若有具体新念头需要未展开的能力，可按本轮协议请求说明。不猜参数或对象，也不为使用能力而创造任务。")
+                appendLine(if (canExpand) "若有具体新念头需要未展开的能力，可按本轮协议请求说明。不猜参数或对象，也不为使用能力而创造任务。" else "本轮没有进一步展开机会；不猜参数或对象，也不要把未展开说成能力不存在或授权失效。")
             }
         }.trim()
     }
@@ -212,7 +212,7 @@ internal object ToolDecision {
         "care" to MotiveQuestion("关照与责任", "依据最新原话及互动、本人关系与人格、已知近况及未解事情，是否值得关注对方的感受、处境或后续需要？即使此前没有挂心、对方没有明确请求，也应考虑尚未形成的新关切；不要假定对方真实心情。是否联系、核实或安排由本人决定。", setOf("verify_commitment", "schedule_commitment_review", "plan_personal_activity", "start_study_watch", "stop_study_watch", "strict_supervision", "create_alarm", "capture_screen", "start_call", "read_self_todo", "read_self_preface")),
         "play" to MotiveQuestion("玩乐与审美", "按兴趣、精力、近期体验，是否值得考虑游戏、音乐、美感或娱乐？", setOf("play_solo_game", "send_game_invite", "invite_duel_game", "control_music", "sing_song", "play_saved_song", "digital_world_action")),
         "create" to MotiveQuestion("创造", "结合最新用户请求（包括把已有文字放入作品集、立即试做或送作品）、本人灵感、兴趣、实际需求和近期创作回执，是否值得展开作品创作/赠送或设计有用工具的能力？区分实际制作与口头承诺。", setOf("self_workshop", "sing_song", "decorate_desktop_widget", "write_desktop_widget_note", "write_phone_memo")),
-        "give" to MotiveQuestion("赠予", "结合真实关系、已知喜好、已有赠予愿望、余额库存及之前送达或反馈，是否值得考虑准备礼物或表达心意？不等于应该消费。", setOf("digital_world_action", "sing_song", "self_workshop", "send_private_message", "plan_personal_activity")),
+        "give" to MotiveQuestion("赠予", "结合真实关系、已知喜好、已有赠予愿望、余额库存及之前送达或反馈，是否值得考虑准备礼物、虚拟数字币转账或表达心意？结合最新请求，不等于应该消费。", setOf("digital_world_action", "sing_song", "self_workshop", "send_private_message", "plan_personal_activity")),
         "collect" to MotiveQuestion("收藏", "是否有本人真正珍惜的已见物品、图片或原话，且尚未收藏或有新整理意图？结合审美和真实来源。", setOf("favorite_user_message", "save_photo", "digital_world_action", "write_phone_memo")),
         "achieve" to MotiveQuestion("成就", "是否有本人希望完成的具体挑战、进展或尚待验证的效果，值得考虑下一步？仅依据真实进度和本人愿望，不把任务数量当成成就欲。", setOf("learn_topic", "self_workshop", "play_solo_game", "verify_commitment", "plan_personal_activity", "gig_work")),
         "express" to MotiveQuestion("私人表达", "即便不打算公开分享，是否有真实感受、想法、灵感或主见值得表达或私人记录？不为了活跃而强行发言。", setOf("write_phone_memo", "send_private_message", "send_character_message", "send_group_message", "sing_song", "publish_moment")),
@@ -242,7 +242,7 @@ internal object ToolDecision {
         "history" to "眼前是否需要更多旧事件原始证据、原话或过往经历细节来理解、查证或继续自己的想法？",
         "residents" to "是否值得展开具体居民交往、拜访或好友互动资料？",
         "home" to "是否值得展开家中家具、家居布置、物品交互的具体资料？",
-        "shop" to "结合生活欲望、真实库存、余额与既有愿望，是否值得展开饮食、购物、送礼、储蓄或兼职的具体资料？",
+        "shop" to "结合生活欲望、真实库存、余额与既有愿望，是否值得展开饮食、购物、送礼、数字币转账、储蓄或兼职的具体资料？",
         "places" to "是否值得展开当前地点活动、移动与公共地点的具体资料？",
     )
 

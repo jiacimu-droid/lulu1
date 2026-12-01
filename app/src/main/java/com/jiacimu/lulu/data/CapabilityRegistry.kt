@@ -131,7 +131,7 @@ object CapabilityRegistry {
     // Describe the full semantic purpose to the cheap attention model, not the
     // execution syntax. A broad action must not look like only its first example.
     private val decisionPurposes = mapOf(
-        "digital_world_action" to "在数字世界出门、移动、与在场居民交流、拜访熟人、购物送礼、整理或使用家居、工作及其他真实世界活动",
+        "digital_world_action" to "数字币转账、购物送礼、赠家具、换装饮食、收纳、出门移动、拜访熟人、与居民交流、布置家居、工作",
         "write_phone_memo" to "写、查、读取或修改自己已有备忘录",
         "read_self_preface" to "了解用户自序的所思、所重、所愿、所行等本人保存的资料",
         "gig_work" to "评估、查看或推进真实接单项目的本地记录",
@@ -216,7 +216,7 @@ object CapabilityRegistry {
                 appendLine("其他已接通：${remaining.joinToString("、")}")
                 shown.addAll(remaining)
             }
-            if (selected != null) appendLine("本轮只按相关性展开工具资料；候选是可查阅的说明，不代表本人产生了意图。" +
+            if (selected != null) appendLine("本轮只按相关性展开工具资料；未展开不代表工具不存在或未授权，不可仅凭资料省略宣称自己没有能力。候选是可查阅的说明，不代表本人产生了意图。" +
                 "本人可以一项不用，不必逐项判断、执行或解释为何不做；先看真实当前状态、刚做过什么和此刻自己的意愿。建议不等于授权、行动或回执。")
             appendLine("只列出此刻按既有授权可尝试的已注册工具，不等于执行成功；" +
                 "搜索API还须配置、手机操作还须真实屏幕与权限、社交需要有效对象ID。" +
@@ -246,6 +246,8 @@ object CapabilityRegistry {
                 !ImageSearchProvider.configured(context, "giphy"))
                 appendLine("image_search 目前缺少图像搜索配置，不能宣称已搜索或发送。")
             if ("digital_world_action" in shown && DigitalLifeProfileStore.isEnabled(characterId)) {
+                appendLine(AutonomousAffordanceContext.worldTransferGuide)
+                appendLine("数字世界经济其他真实子能力：赠家具、换装、饮食、收纳、身体外观；按实际库存、目录、地点和相应说明决定，不猜对象。")
                 appendLine("【把心意变成真实礼物】想给用户或认识的朋友惊喜、庆祝或分享自己的心意时，不用等对方索要。普通商品：未到店先用 digital_world_action(worldAction=visit_public_place,locationCode=${DigitalWorldPublicPlaces.SHOP})，核实到达后用 digital_world_action(worldAction=buy_world_item,sku=真实商品名称,targetCharacterId=user或已认识角色ID,transactionId=本次购买唯一编号)；重试沿用原编号。若已选定商品且到达是购买唯一未满足条件，可在同一轮按顺序写两步，购买依赖前步真实成功；若需新价签/余额等信息，先到店再依据回执决定。以本人真实余额、目录及送达回执为准；没有想送的理由就不消费。尚未完成的心意可沿原thought/motive保留商品、收礼人和下一步，不把到店当作送达。")
             }
             if ("strict_supervision" in shown) {
