@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-01T08:02:24.173906+00:00",
-  "commit": "e019ed9c5533f2f65fcba2034ddc97fb9f4dc8e0",
+  "generatedAt": "2026-12-01T08:16:21.097595+00:00",
+  "commit": "789f750e1f305ab5416679e3de0ee0dfe3c19acc",
   "branch": "main",
-  "sourceFingerprint": "6637451b1389dac0f03ea50d4d233096228629c5a03e9154346f71cab78337ac",
+  "sourceFingerprint": "78d16ba3def7d75089ee955e1b945b99764ad2128f44d3a2efd5f182361e2ea0",
   "summary": {
     "files": 1576,
-    "lines": 346597,
+    "lines": 346714,
     "symbols": 5213
   },
   "symbolIndex": {
@@ -1073,7 +1073,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2086
+        "line": 2091
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
@@ -7757,31 +7757,31 @@
     "worldBookSection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 939
+        "line": 944
       }
     ],
     "positionedBooks": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 945
+        "line": 950
       }
     ],
     "publishVisibleProgress": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1785
+        "line": 1790
       }
     ],
     "consumeEvent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1797
+        "line": 1802
       }
     ],
     "LuluAiServices": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2076
+        "line": 2081
       }
     ],
     "addStreamingUsageWhenSupported": [
@@ -14975,67 +14975,67 @@
     "stabilizeReplyBubbles": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ModelStructuredOutput.kt",
-        "line": 50
+        "line": 78
       }
     ],
     "smoothInlineBreaks": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ModelStructuredOutput.kt",
-        "line": 96
+        "line": 124
       }
     ],
     "readableReplyBubbles": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ModelStructuredOutput.kt",
-        "line": 108
+        "line": 136
       }
     ],
     "chatMessageBubbles": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ModelStructuredOutput.kt",
-        "line": 232
+        "line": 260
       }
     ],
     "bubbleDeliveryModes": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ModelStructuredOutput.kt",
-        "line": 237
+        "line": 265
       }
     ],
     "bubbleSpeechTracks": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ModelStructuredOutput.kt",
-        "line": 243
+        "line": 271
       }
     ],
     "voiceBubbleTexts": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ModelStructuredOutput.kt",
-        "line": 249
+        "line": 277
       }
     ],
     "authoredReplyBubbles": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ModelStructuredOutput.kt",
-        "line": 261
+        "line": 289
       }
     ],
     "completedReplyBubbles": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ModelStructuredOutput.kt",
-        "line": 273
+        "line": 301
       }
     ],
     "replyBubblesWithPartialState": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ModelStructuredOutput.kt",
-        "line": 298
+        "line": 326
       }
     ],
     "completedReplyText": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ModelStructuredOutput.kt",
-        "line": 338
+        "line": 366
       }
     ],
     "MomentFriendAccess": [
@@ -15547,49 +15547,49 @@
     "batchSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 983
+        "line": 1026
       }
     ],
     "deferSupersededDecision": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 988
+        "line": 1031
       }
     ],
     "groupSourcesCurrent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1038
+        "line": 1081
       }
     ],
     "affordances": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1162
+        "line": 1205
       }
     ],
     "addBackground": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1232
+        "line": 1276
       }
     ],
     "ownerTurnSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3371
+        "line": 3439
       }
     ],
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3574
+        "line": 3642
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4400
+        "line": 4468
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -15745,43 +15745,43 @@
     "scheduleActionFollowThrough": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 931
+        "line": 947
       }
     ],
     "scheduleInteractionReflection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 958
+        "line": 974
       }
     ],
     "scheduleInteractionRetry": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 985
+        "line": 1001
       }
     ],
     "cancelOnline": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 1002
+        "line": 1018
       }
     ],
     "ProactivePerceptionWorker": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 1016
+        "line": 1032
       }
     ],
     "ProactivePerceptionReceiver": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 1341
+        "line": 1357
       }
     ],
     "ProactivePerceptionBootReceiver": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-        "line": 1349
+        "line": 1365
       }
     ],
     "ProactiveSendReceipt": [
@@ -34545,8 +34545,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-      "lines": 2094,
-      "sha256": "0f1df1ffaf292201b02d0b51bf3aee6f64ecd0a8f995b5d1b7a4aaedee11de8e",
+      "lines": 2099,
+      "sha256": "c22c256aba61e975e2de22967d965a4d24b9ba769d938b569e4fbe1d457fe291",
       "symbols": [
         {
           "name": "ApiConfiguration",
@@ -34654,27 +34654,27 @@
         },
         {
           "name": "worldBookSection",
-          "line": 939
+          "line": 944
         },
         {
           "name": "positionedBooks",
-          "line": 945
+          "line": 950
         },
         {
           "name": "publishVisibleProgress",
-          "line": 1785
+          "line": 1790
         },
         {
           "name": "consumeEvent",
-          "line": 1797
+          "line": 1802
         },
         {
           "name": "LuluAiServices",
-          "line": 2076
+          "line": 2081
         },
         {
           "name": "initialize",
-          "line": 2086
+          "line": 2091
         }
       ]
     },
@@ -41758,8 +41758,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ModelStructuredOutput.kt",
-      "lines": 355,
-      "sha256": "f575eed11532cd9176e7c2582a056fc8d2c3505c48a0717424f83c18b6036989",
+      "lines": 383,
+      "sha256": "68d44623e6be51dda9683f8746e153dd9fff8f0a6b33483c3f985fd66b037ced",
       "symbols": [
         {
           "name": "objectOrNull",
@@ -41767,47 +41767,47 @@
         },
         {
           "name": "stabilizeReplyBubbles",
-          "line": 50
+          "line": 78
         },
         {
           "name": "smoothInlineBreaks",
-          "line": 96
+          "line": 124
         },
         {
           "name": "readableReplyBubbles",
-          "line": 108
+          "line": 136
         },
         {
           "name": "chatMessageBubbles",
-          "line": 232
+          "line": 260
         },
         {
           "name": "bubbleDeliveryModes",
-          "line": 237
+          "line": 265
         },
         {
           "name": "bubbleSpeechTracks",
-          "line": 243
+          "line": 271
         },
         {
           "name": "voiceBubbleTexts",
-          "line": 249
+          "line": 277
         },
         {
           "name": "authoredReplyBubbles",
-          "line": 261
+          "line": 289
         },
         {
           "name": "completedReplyBubbles",
-          "line": 273
+          "line": 301
         },
         {
           "name": "replyBubblesWithPartialState",
-          "line": 298
+          "line": 326
         },
         {
           "name": "completedReplyText",
-          "line": 338
+          "line": 366
         }
       ]
     },
@@ -42409,8 +42409,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 4467,
-      "sha256": "f375f73eff5e8334be6aff77bc5fbc3cabd74b0ff3609c15b0214b6f5ba94e84",
+      "lines": 4535,
+      "sha256": "c51d6d61b6e0f5464656eef8ab8bc530166740ff35149dc64709f970cb367b6b",
       "symbols": [
         {
           "name": "ProactivePerceptionRuntime",
@@ -42434,42 +42434,42 @@
         },
         {
           "name": "batchSuperseded",
-          "line": 983
+          "line": 1026
         },
         {
           "name": "deferSupersededDecision",
-          "line": 988
+          "line": 1031
         },
         {
           "name": "groupSourcesCurrent",
-          "line": 1038
+          "line": 1081
         },
         {
           "name": "affordances",
-          "line": 1162
+          "line": 1205
         },
         {
           "name": "addBackground",
-          "line": 1232
+          "line": 1276
         },
         {
           "name": "ownerTurnSuperseded",
-          "line": 3371
+          "line": 3439
         },
         {
           "name": "awaitsReadReply",
-          "line": 3574
+          "line": 3642
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 4400
+          "line": 4468
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt",
-      "lines": 1405,
-      "sha256": "9b76c65124abacb43ceea7c66069d64525fc1842f0c22acb7cb7825cf8926a91",
+      "lines": 1421,
+      "sha256": "6a00a392bf41432f2127f734bb3fe932a3eddc603307df50a453ded7f514bae9",
       "symbols": [
         {
           "name": "ProactivePerceptionScheduler",
@@ -42581,31 +42581,31 @@
         },
         {
           "name": "scheduleActionFollowThrough",
-          "line": 931
+          "line": 947
         },
         {
           "name": "scheduleInteractionReflection",
-          "line": 958
+          "line": 974
         },
         {
           "name": "scheduleInteractionRetry",
-          "line": 985
+          "line": 1001
         },
         {
           "name": "cancelOnline",
-          "line": 1002
+          "line": 1018
         },
         {
           "name": "ProactivePerceptionWorker",
-          "line": 1016
+          "line": 1032
         },
         {
           "name": "ProactivePerceptionReceiver",
-          "line": 1341
+          "line": 1357
         },
         {
           "name": "ProactivePerceptionBootReceiver",
-          "line": 1349
+          "line": 1365
         }
       ]
     },
