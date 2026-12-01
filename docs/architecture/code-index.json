@@ -38485,7 +38485,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
       "lines": 2321,
-      "sha256": "0f16e9ad3db323944218172705a9001f477788bbed4f746694945e662627e228",
+      "sha256": "45a9fb3e7639d5a559324151ad4ef21239101bc6be351898c63b0af2d8432036",
       "symbols": [
         {
           "name": "asJson",

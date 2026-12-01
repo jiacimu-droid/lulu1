@@ -145,11 +145,23 @@ internal object StickerLibraryStore {
         if (available.isEmpty()) return "角色支持图片表情包（与颜文字是两种不同功能），但本次真实可选图库暂时为空或内置素材仍在加载。此时不要捏造 stickerId、不要尝试发送不存在的图片；也不要说角色永远没有表情包功能。仍可用颜文字、emoji 和正常语言。"
         if (compact) return buildString {
             appendLine("【本轮可发送表情包候选｜只用下列真实 stickerId，未附图且无描述不猜画面】")
-            available.forEach { sticker ->
-                val desc = sticker.visualDescription.trim().take(90).ifBlank { "未识图" }
-                val usage = sticker.usageHint.trim().take(40).takeIf { it.isNotBlank() && it != sticker.name }
-                append("- stickerId=${sticker.id}｜${sticker.name}｜画面=$desc")
-                if (usage != null) append("｜语气=$usage")
+            // Reuse identical descriptions/hints across candidates instead of
+            // discarding their meaning to meet the compact prompt budget.
+            val descriptions = available.map { it.visualDescription.trim().take(90).ifBlank { "未识图" } }
+            val usages = available.map { sticker ->
+                sticker.usageHint.trim().take(40).takeIf { it.isNotBlank() && it != sticker.name }
+            }
+            val sharedDescriptions = descriptions.groupingBy { it }.eachCount()
+                .filterValues { it > 1 }.keys.withIndex().associate { it.value to "D${it.index + 1}" }
+            val sharedUsages = usages.filterNotNull().groupingBy { it }.eachCount()
+                .filterValues { it > 1 }.keys.withIndex().associate { it.value to "U${it.index + 1}" }
+            sharedDescriptions.forEach { (value, key) -> appendLine("画面$key=$value") }
+            sharedUsages.forEach { (value, key) -> appendLine("语气$key=$value") }
+            available.forEachIndexed { index, sticker ->
+                val desc = descriptions[index]
+                val usage = usages[index]
+                append("- stickerId=${sticker.id}｜${sticker.name}｜画面=${sharedDescriptions[desc] ?: desc}")
+                if (usage != null) append("｜语气=${sharedUsages[usage] ?: usage}")
                 if (sticker.favorite) append("｜收藏")
                 appendLine()
             }

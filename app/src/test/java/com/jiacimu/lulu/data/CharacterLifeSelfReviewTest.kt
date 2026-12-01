@@ -53,7 +53,7 @@ class CharacterLifeSelfReviewTest {
         val other = MigratedDomainStores.characters.create("邻居的独立日程").characterId
         val now = Instant.now()
         val completedPlan = RoleDayScheduleStore.arrange(
-            context, person, "已读今日进度", "继续关注学习计划", now.minusSeconds(3), now.minusSeconds(80),
+            context, person, "已读今日进度", "继续关注学习计划", now.minusSeconds(3), now.minusSeconds(180),
             activityAction = "read_self_todo", selfInitiated = true,
         )
         val upcoming = RoleDayScheduleStore.arrange(
@@ -61,11 +61,11 @@ class CharacterLifeSelfReviewTest {
             activityAction = "read_book", selfInitiated = true,
         )
         val overdueOne = RoleDayScheduleStore.arrange(
-            context, person, "旧学习复查", "核对学习进展", now.minusSeconds(20), now.minusSeconds(80),
+            context, person, "旧学习复查", "核对学习进展", now.minusSeconds(20), now.minusSeconds(180),
             activityAction = "read_self_todo", selfInitiated = true,
         )
         val overdueTwo = RoleDayScheduleStore.arrange(
-            context, person, "旧晚间提醒", "核对晚间安排", now.minusSeconds(10), now.minusSeconds(80),
+            context, person, "旧晚间提醒", "核对晚间安排", now.minusSeconds(10), now.minusSeconds(180),
             activityAction = "read_self_todo", selfInitiated = true,
         )
         RoleDayScheduleStore.arrange(
