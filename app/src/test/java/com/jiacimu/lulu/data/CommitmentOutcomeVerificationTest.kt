@@ -26,6 +26,23 @@ class CommitmentOutcomeVerificationTest {
             emptyList()).accepted)
     }
 
+    @Test fun dueWakeGoalCanUseCurrentUserReportButNotAnEarlierOrForeignOne() {
+        val wake = task.copy(goal = "上午十点叫醒我", completionCondition = "确认用户已经起床",
+            deliveryAction = "start_call", dueAt = at.minusSeconds(60))
+        val report = event("awake", EventEvidenceKind.UserStatement).copy(content = "我已经起床了")
+        assertTrue(CommitmentOutcomeVerification.eligibleEvidence(wake, report))
+        assertTrue(CommitmentOutcomeVerification.candidateContext(wake, listOf(report)).contains("id=awake"))
+        assertTrue(CommitmentOutcomeVerification.evaluate(wake, listOf("awake"),
+            "用户明确说明本次睡眠已经结束并起床", listOf(report)).accepted)
+        assertFalse(CommitmentOutcomeVerification.eligibleEvidence(wake,
+            report.copy(occurredAt = at.minusSeconds(61))))
+        assertFalse(CommitmentOutcomeVerification.eligibleEvidence(wake,
+            report.copy(characterId = "roleB")))
+        assertFalse(CommitmentOutcomeVerification.eligibleEvidence(wake,
+            report.copy(evidenceKind = EventEvidenceKind.CharacterStatement)))
+        assertFalse(CommitmentOutcomeVerification.eligibleEvidence(task, report))
+    }
+
     @Test fun passiveDeviceCueCannotProveExternalOutcome() {
         val cue = event("device", EventEvidenceKind.Observation, "commitment-follow-up")
         assertFalse(CommitmentOutcomeVerification.evaluate(task, listOf("device"),
