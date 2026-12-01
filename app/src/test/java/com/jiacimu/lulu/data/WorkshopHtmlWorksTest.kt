@@ -37,6 +37,18 @@ class WorkshopHtmlWorksTest {
             "<p>未闭合",
         )) assertTrue(bad,runCatching { WorkshopHtmlWorks.sanitize(bad) }.isFailure)
     }
+    @Test fun commonBorderAndLayoutStylesCanBePublishedWithoutRelaxingSecurity() {
+        val root = JSONObject()
+        val html = """<article style="display:flex;flex-direction:column;row-gap:12px"><h1 style="border-bottom:1px solid #dedede;padding-bottom:8px">标题</h1><p style="border-left:2px solid #655080;border-top-right-radius:8px">正文</p></article>"""
+        val result = SelfWorkshop.execute("owner",root,create(html = html, publish = true)).first
+        val ref = requireNotNull(WorkshopHtmlWorks.giftRef(result.getString("chatCard")))
+        val body = requireNotNull(WorkshopHtmlWorks.published(root,ref)).getString("html")
+        assertTrue(body.contains("border-bottom:1px solid #dedede"))
+        assertTrue(body.contains("border-left:2px solid #655080"))
+        assertEquals(body,WorkshopHtmlWorks.sanitize(body))
+        for (bad in listOf("border-bottom:url(https://example.com)", "border-left:expression(alert(1))", "position:fixed"))
+            assertTrue(bad,runCatching { WorkshopHtmlWorks.sanitize("""<p style="$bad">正文</p>""") }.isFailure)
+    }
     @Test fun draftAndGiftAreSeparateAndVersionCheckedAcrossReload() {
         val root = JSONObject()
         val draft = SelfWorkshop.execute("owner",root,create()).first
