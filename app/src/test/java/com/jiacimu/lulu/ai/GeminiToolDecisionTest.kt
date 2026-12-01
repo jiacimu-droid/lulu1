@@ -97,6 +97,7 @@ class GeminiToolDecisionTest {
     @Test fun cheapQuestionDescribesBroadWorldAndSupervisionTools() {
         val world = CapabilityRegistry.decisionPurpose(checkNotNull(CapabilityRegistry.find("digital_world_action")))
         assertTrue(world.contains("居民") && world.contains("购物") && world.contains("工作"))
+        assertTrue(world.take(48).contains("数字币转账") && world.contains("换装") && world.contains("赠家具"))
         val supervision = CapabilityRegistry.decisionPurpose(checkNotNull(CapabilityRegistry.find("strict_supervision")))
         assertTrue(supervision.contains("授权") && supervision.contains("结束"))
         val tools = (CapabilityRegistry.device + CapabilityRegistry.application)
@@ -285,6 +286,10 @@ class GeminiToolDecisionTest {
         assertFalse(route.motiveContext(setOf("read_book"),allowed).contains("sing_song"))
         assertFalse(route.motiveContext(allowed,allowed).contains("self_workshop"))
         assertFalse(route.motiveContext(canExpand = false).contains("仅索引"))
+        val finalIndex = route.motiveContext(setOf("read_book"), allowed, canExpand = false)
+        assertTrue(finalIndex.contains("self_workshop=创作"))
+        assertFalse(finalIndex.contains("sing_song"))
+        assertFalse(finalIndex.contains("可按本轮协议请求说明"))
     }
 
     @Test fun duePlanDocumentationSurvivesLowScoresWithoutExceedingBudgetOrAuthorization() {
