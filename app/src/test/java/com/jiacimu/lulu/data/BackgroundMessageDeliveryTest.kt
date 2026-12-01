@@ -99,7 +99,8 @@ class BackgroundMessageDeliveryTest {
         assertEquals(conversation.id, banner.conversationId)
         assertEquals(role.displayName, banner.title)
         assertEquals("吃饭啦，快看看我的消息", banner.text)
-        assertEquals(1, notifications().size)
+        assertTrue(notifications().isEmpty())
+        assertEquals(1, MigratedDomainStores.chat.conversations.value.first { it.id == conversation.id }.unreadCount)
 
         val newer = MigratedDomainStores.chat.appendCharacterMessage(
             conversation.id, "我又找到一个好玩的地方", role.characterId)
@@ -129,7 +130,13 @@ class BackgroundMessageDeliveryTest {
         assertNotNull(banner)
         assertEquals(uri, banner!!.avatarUri)
         assertEquals(role.displayName.take(2), banner.avatarText)
+        assertTrue(notifications().isEmpty())
+        UserInteractionPresenceStore.setAppVisible(false)
+        CharacterMessageNotifications.dismissInApp()
+        MigratedDomainStores.chat.appendCharacterMessage(
+            conversation.id, "用我的头像弹窗", role.characterId)
         val notification = notifications().single()
+        assertNull(CharacterMessageNotifications.inAppBanner.value)
         assertNotNull("Sender photo is the system large icon", notification.getLargeIcon())
         assertEquals(role.displayName, notification.extras.getString(Notification.EXTRA_TITLE))
         assertEquals("用我的头像弹窗", notification.extras.getString(Notification.EXTRA_TEXT))
@@ -138,11 +145,17 @@ class BackgroundMessageDeliveryTest {
         val other = MigratedDomainStores.characters.create("另一位角色")
         val group = MigratedDomainStores.chat.createGroupConversation(
             "头像测试群", listOf(role.characterId, other.characterId))
+        UserInteractionPresenceStore.setAppVisible(true)
         MigratedDomainStores.chat.appendCharacterMessage(group.id, "群里也是我", role.characterId)
         assertEquals(uri, CharacterMessageNotifications.inAppBanner.value?.avatarUri)
         assertEquals("后台测试角色 · 头像测试群",
             CharacterMessageNotifications.inAppBanner.value?.title)
+        assertEquals(1, notifications().size)
+        UserInteractionPresenceStore.setAppVisible(false)
+        CharacterMessageNotifications.dismissInApp()
+        MigratedDomainStores.chat.appendCharacterMessage(group.id, "群里也是我", role.characterId)
         assertNotNull(notifications().first { it.extras.getString(Notification.EXTRA_TITLE)?.contains("头像测试群") == true }.getLargeIcon())
+        assertNull(CharacterMessageNotifications.inAppBanner.value)
     }
 
     @Test fun backgroundAndMutedGroupNeverShowForegroundBanner() {
@@ -165,6 +178,26 @@ class BackgroundMessageDeliveryTest {
             group.id, "有人找你", role.characterId)
         assertEquals("${role.displayName} · 晚间聊天",
             CharacterMessageNotifications.inAppBanner.value?.title)
+    }
+
+    @Test fun switchingBetweenLuluAndOtherAppsRoutesOnlyNewMessages() {
+        UserInteractionPresenceStore.setAppVisible(true)
+        UserInteractionPresenceStore.setConversation(null)
+        MigratedDomainStores.chat.appendCharacterMessage(conversation.id, "前台消息", role.characterId)
+        assertNotNull(CharacterMessageNotifications.inAppBanner.value)
+        assertTrue(notifications().isEmpty())
+
+        UserInteractionPresenceStore.setAppVisible(false)
+        CharacterMessageNotifications.dismissInApp()
+        MigratedDomainStores.chat.appendCharacterMessage(conversation.id, "后台消息", role.characterId)
+        assertNull(CharacterMessageNotifications.inAppBanner.value)
+        assertEquals("后台消息", notifications().single().extras.getString(Notification.EXTRA_TEXT))
+
+        UserInteractionPresenceStore.setAppVisible(true)
+        MigratedDomainStores.chat.appendCharacterMessage(conversation.id, "回到前台", role.characterId)
+        assertEquals("回到前台", CharacterMessageNotifications.inAppBanner.value?.text)
+        assertEquals("后台消息", notifications().single().extras.getString(Notification.EXTRA_TEXT))
+        assertEquals(3, MigratedDomainStores.chat.messages(conversation.id).value.size)
     }
 
     @Test fun currentVisibleChatAndPhoneTranscriptsDoNotCreateMessagePopups() {
@@ -209,6 +242,11 @@ class BackgroundMessageDeliveryTest {
         UserInteractionPresenceStore.setConversation(null)
         MigratedDomainStores.chat.appendCharacterMessage(
             conversation.id, "静音渠道保留信息但不弹窗", role.characterId)
+        assertTrue(notifications().isEmpty())
+        assertNull(CharacterMessageNotifications.inAppBanner.value)
+        UserInteractionPresenceStore.setAppVisible(false)
+        MigratedDomainStores.chat.appendCharacterMessage(
+            conversation.id, "后台静音通知", role.characterId)
         assertEquals("lulu_proactive_messages", notifications().single().channelId)
         assertNull(CharacterMessageNotifications.inAppBanner.value)
     }
