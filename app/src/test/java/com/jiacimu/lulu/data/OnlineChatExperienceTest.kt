@@ -1522,8 +1522,8 @@ class OnlineChatExperienceTest {
         assertTrue(decisionJsonEnvelopeGuide.contains("先动心，再开口"))
 
         val privatePrompt = privateConversationInstruction("你刚才在笑什么", "")
-        assertTrue(privatePrompt.contains("情绪要进到表达里"))
-        assertTrue(CharacterExpressionGuide.subtextPrinciples.contains("情绪是活的"))
+        assertTrue(privatePrompt.contains("真实情绪和心念浮现出来"))
+        assertTrue(CharacterExpressionGuide.subtextPrinciples.contains("情绪直接长在选词、语序、停顿和语气里"))
 
         val full = proactiveDecisionInstruction("vivid-role", directPrivateChat = true)
         assertTrue(full.contains("【私聊呈现】"))

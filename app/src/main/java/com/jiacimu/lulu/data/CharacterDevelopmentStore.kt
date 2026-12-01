@@ -158,9 +158,19 @@ object CharacterDevelopmentStore {
     /** User edits win even when restoring the exact original baseline. No other fields or memories are retired. */
     @Synchronized
     internal fun retireFieldForOwnerEdit(characterId: String, field: String) {
-        if (records.any { it.characterId == characterId && it.personaField == field && it.active }) {
-            save(records.map { if (it.characterId == characterId && it.personaField == field)
-                it.copy(active = false) else it })
+        // The owner may also replace an older, unstructured tendency of the
+        // same kind. Leave unrelated learning and all original evidence intact.
+        val legacyKind = when (field) {
+            "speechHabits" -> DevelopmentKind.ExpressionHabit
+            "interests" -> DevelopmentKind.Interest
+            else -> null
+        }
+        fun superseded(record: DevelopmentRecord): Boolean =
+            record.characterId == characterId && record.active &&
+                (record.personaField == field ||
+                    (record.personaField.isEmpty() && record.kind == legacyKind))
+        if (records.any(::superseded)) {
+            save(records.map { if (superseded(it)) it.copy(active = false) else it })
         }
     }
 
@@ -353,9 +363,13 @@ object CharacterDevelopmentStore {
         if (revisionReason.isNotBlank() && (!evolutionAllowed(characterId, kind) ||
                 (effectivePrior == null && personaRevisions(characterId).size >= 12))) return false
         if (prior.any { it.kind.isOwnerKnowledge } && revisionReason.isNotBlank()) return false
-        if (prior.any { it.active && it.content == content && it.evidence == events.associate { event -> event.id to event.revision } }) return false
-        val next = DevelopmentRecord(UUID.randomUUID().toString(), characterId, slot, kind, content.trim(),
-            (0.35 + factual.size * 0.1 - counters.size * 0.05).coerceIn(0.35, 0.9), events.associate { it.id to it.revision },
+        val normalizedContent = content.trim()
+        val support = events.associate { it.id to it.revision }
+        // Replaying the exact supporting revisions cannot restore a withdrawn
+        // understanding. A new or revised source can support a fresh version.
+        if (prior.any { it.content == normalizedContent && it.evidence == support }) return false
+        val next = DevelopmentRecord(UUID.randomUUID().toString(), characterId, slot, kind, normalizedContent,
+            (0.35 + factual.size * 0.1 - counters.size * 0.05).coerceIn(0.35, 0.9), support,
             counters.associate { it.id to it.revision }, (prior.maxOfOrNull { it.version } ?: 0) + 1,
             Instant.now(), personaSnapshot = personaSnapshot,
             maturity = DevelopmentPolicy.maturity(kind, factual.size), selfRevisionReason = revisionReason)

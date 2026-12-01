@@ -47,20 +47,17 @@ class SoloGameSystemNoticeTest {
         val conversation = MigratedDomainStores.chat.conversations.value.first {
             it.characterId == id && it.groupChat == null
         }
-        val actual = MigratedDomainStores.chat.messages(conversation.id).value.filter {
-            it.sender == LuluChatMessage.Sender.System &&
-                it.content.startsWith("[游戏记录] [游戏事件|solo-game-${record.id}]")
-        }
-        assertEquals(1, actual.size)
-        assertTrue(actual.single().content.contains(record.summary))
-        assertFalse(actual.single().content.startsWith("[共同活动]"))
-        val again = MigratedDomainStores.chat.appendPrivateActivityNotice(
-            id, "[独自游戏] ${record.summary}", "solo-game-${record.id}")
-        assertEquals(actual.single().id, again.id)
-        assertEquals(1, MigratedDomainStores.chat.messages(conversation.id).value.count {
-            it.sender == LuluChatMessage.Sender.System &&
-                it.content.startsWith("[游戏记录] [游戏事件|solo-game-${record.id}]")
-        })
+        val receiptId = "life-game:${record.id}"
+        val receipt = MigratedDomainStores.chat.messages(conversation.id).value.single { it.id == receiptId }
+        assertEquals(LuluChatMessage.Sender.System, receipt.sender)
+        assertEquals("[共同活动] ${actor.displayName}独自玩了游戏", receipt.content)
+        val evidence = SharedExperienceTimeline.eventsByIds(id, listOf(result.evidenceId)).single()
+        assertEquals(EventEvidenceKind.ToolResult, evidence.evidenceKind)
+        assertTrue(evidence.content.contains(record.summary))
+        assertTrue(evidence.content.contains("得分：${record.score}"))
+        PrivateLifeChatReceipt.soloGame(app, id, record.id)
+        assertEquals(listOf(receipt), MigratedDomainStores.chat.messages(conversation.id).value
+            .filter { it.id == receiptId })
         if (LuluGameEdition.worldGamesEnabled) {
             val phase = JSONObject(record.detailsJson).getString("phase")
             if (phase != "SUCCESS") assertEquals(0, record.score)

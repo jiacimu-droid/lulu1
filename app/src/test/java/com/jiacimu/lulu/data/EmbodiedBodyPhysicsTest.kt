@@ -259,7 +259,8 @@ class EmbodiedBodyPhysicsTest {
 
     @Test fun twoHourlyFifteenMinuteWakesRetainADayRhythmInsteadOfAlwaysRefilling() {
         val morning = Instant.parse("2026-10-22T08:00:00Z")
-        var body = EmbodiedBodyPhysics.fresh(morning)
+        // Start a rested morning above the circadian standby level.
+        var body = EmbodiedBodyPhysics.fresh(morning).copy(energy = 90.0, sleepPressure = 8.0)
         val wakes = mutableListOf<EmbodiedBodySnapshot>()
         repeat(7) {
             body = advance(body, body.lastAt.plusSeconds(15 * 60))

@@ -72,9 +72,11 @@ object MomentsStore {
     private val socialScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val imageLocks = mutableMapOf<String, Mutex>()
 
+    @Synchronized
     fun initialize(context: Context) {
-        if (prefs != null) return
         val application = context.applicationContext
+        // Private chat receipts must use the same app instance as the feed.
+        if (prefs != null && appContext === application) return
         appContext = application
         MomentFriendAccess.initialize(application)
         prefs = application.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

@@ -50,8 +50,8 @@ class PositiveExpressionGuidanceTest {
                 prompt.contains("认真答疑、完整创作和连续故事"))
         }
         val oneCall = proactiveDecisionInstruction("native-longer-chat", directPrivateChat = true)
-        assertTrue(oneCall.contains("依次写每次会按发送的内容"))
-        assertTrue(oneCall.contains("其元素数量由这次真实表达决定"))
+        assertTrue(oneCall.contains("按本人真实打字停顿填写 bubbles"))
+        assertTrue(oneCall.contains("不按字数硬拆、无数量配额"))
         assertFalse("Bubble pacing is speech, not a private thought",
             spontaneousInnerVoiceGuide.contains("一轮的后半段也沿用这个节奏"))
     }
@@ -180,13 +180,11 @@ class PositiveExpressionGuidanceTest {
         assertTrue(expression.contains("对已选定的审慎回应"))
         assertTrue(directPrivate.contains("熟人说话可以脱口而出"))
         assertTrue(phone.contains("沿用本人的判断"))
-        assertTrue(protocol.contains("性格、关系、情绪与现场共同决定接话或沉默"))
-        assertTrue(protocol.contains("appraisal.privateIdeas 中写出至少一个"))
-        assertTrue(protocol.contains("不强迫新心声"))
-        assertTrue(protocol.contains("确有新内心变化则必须写新心声"))
-        assertTrue(privateLife.contains("只要本人关注点、感受、理解、立场、顾虑或愿望相较此前有了新变化"))
-        assertTrue(privateLife.contains("第一反应可以直接说出口"))
-        assertTrue(privateLife.contains("已经说出去的直觉不需要重复记录成心声"))
+        assertTrue(protocol.contains("性格、关系、情绪与现场决定接话或沉默"))
+        assertTrue(protocol.contains("在 appraisal.privateIdeas 写当下真实倾向"))
+        assertTrue(protocol.contains("有新内心变化写 innerThought"))
+        assertTrue(privateLife.contains("无新变化才留空"))
+        assertTrue(privateLife.contains("innerThought 不复制台词"))
         assertFalse(expression.contains("必须先写心声"))
         assertFalse(directPrivate.contains("每句话必须先思考"))
     }
@@ -206,9 +204,9 @@ class PositiveExpressionGuidanceTest {
 
     @Test fun onlineChatSchemaDoesNotTeachThreeBubblesOrOneDefaultReaction() {
         val prompt = proactiveDecisionInstruction("style-example-check", directPrivateChat = true)
-        assertTrue(prompt.contains("message 可直接用 text"))
-        assertTrue(prompt.contains("其元素数量由这次真实表达决定"))
-        assertTrue(prompt.contains("同一个意思可以先说半句、下一泡接着说"))
+        assertTrue(prompt.contains("message 用 text 或按本人真实打字停顿填写 bubbles"))
+        assertTrue(prompt.contains("气泡可是一声反应、半句或完整意思"))
+        assertTrue(prompt.contains("无数量配额"))
         assertFalse(prompt.contains("第三句"))
         assertFalse(prompt.contains("bubbles=[{\"text\":\"第一句\""))
         assertTrue(prompt.contains("复杂问题、多项需求"))

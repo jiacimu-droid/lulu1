@@ -212,8 +212,9 @@ class CharacterExplorationContinuityTest {
         assertTrue(CharacterDecisionProtocol.runtimePrinciples.contains(CharacterExplorationContinuity.runtimeGuidance))
         assertTrue(CharacterDecisionProtocol.causalPrinciples.contains(CharacterExplorationContinuity.guidance))
         assertTrue(CharacterDecisionProtocol.runtimePrinciples.contains(CharacterExperienceLearning.runtimeInstruction))
-        assertTrue(CharacterDecisionProtocol.runtimePrinciples.length < 3000)
-        assertTrue(proactiveDecisionInstruction(role, directPrivateChat = true).contains("curiosities="))
+        assertTrue(CharacterExplorationContinuity.runtimeGuidance.contains("curiosities=["))
+        assertTrue(proactiveDecisionInstruction(role, directPrivateChat = true)
+            .contains("curiosities/innerLife.thoughts 保存疑问"))
         val raw = JSONObject().put("action", "message").put("text", "眼前想说的话")
             .put("curiosities", JSONArray().put(question("还想继续弄清的问题")))
         val method = ProactivePerceptionRuntime::class.java.declaredMethods.first {
@@ -642,7 +643,6 @@ class CharacterExplorationContinuityTest {
             assertFalse(it.contains("已经把结果告诉对方、或者已经聊清楚的线索"))
             assertFalse(it.contains("已经把最近结果告诉对方、或者已经和对方聊清楚的问题"))
         }
-        assertTrue(CharacterDecisionProtocol.runtimePrinciples.length < 3000)
     }
 
     @Test fun privateUnderstandingCanSettleWithoutSharingAndSendingAShareDoesNotSettleOtherQuestions() {

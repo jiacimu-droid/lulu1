@@ -30,6 +30,7 @@ class CharacterRecordArchitectureTest {
         SharedExperienceTimeline.initialize(context)
         CharacterInnerLifeStore.initialize(context)
         CharacterInnerLifeStore.clear(role)
+        CharacterLifeStore.initialize(context)
         CharacterDevelopmentStore.initialize(context)
         CharacterDevelopmentStore.clearCharacter(role)
         CharacterLearningLedger.clearCharacter(role)

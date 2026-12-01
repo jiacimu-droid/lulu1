@@ -119,9 +119,14 @@ class NativeResidentLifeIntegrationTest {
             assertEquals(DigitalWorldStore.homeLocation(actor), DigitalWorldStore.locationOf(actor))
             assertEquals(DigitalWorldStore.homeLocation(actor),
                 DigitalWorldExpansionStore.residents().single { it.id == native.id }.currentLocationCode)
-            assertTrue(DigitalWorldBulletin.collect(
+            assertTrue(DigitalWorldStore.state.value.events.any {
+                it.characterId == actor && it.kind == "go_home" && it.summary == back.summary
+            })
+            val evidence = SharedExperienceTimeline.eventsByIds(actor, listOf(back.evidenceId)).single()
+            assertEquals(back.summary, evidence.content)
+            assertFalse(DigitalWorldBulletin.collect(
                 DigitalWorldStore.state.value, emptyList(), emptyList(), emptyList()
-            ).any { it.title.startsWith("世界行程") && it.detail.contains("回到了自己的空中家园") })
+            ).any { it.detail == back.summary })
         } finally {
             DigitalWorldExpansionStore.removeResident(native.id)
         }

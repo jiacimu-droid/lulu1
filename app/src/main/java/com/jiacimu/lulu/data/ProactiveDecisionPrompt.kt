@@ -150,7 +150,7 @@ internal val sharedFullLifeDecisionGuide = """
  * supplied in the scene facts; a stale global tutorial cannot authorize them. */
 internal val sharedDigitalLifeDecisionGuide = """
     【数字世界行动仅使用本轮真实现场】
-    digital_world 仅能选择当前授权/位置已列出的 worldAction 和有效 ID；世界场景没给出可执行 ID 时先获取权威现场，不凭想象编物品或居民。go_home、visit_public_place、visit_cloud_meadow 必须执行后才算到达；interact_resident 只对现场在场居民，无法隔空决定对方回答。use_home_item/use_location 需真实 itemId/activityId；build_home_item 必须在自己家，字段 itemType/name/appearance/position 齐全才尝试。真实发生而本人尚未留意的世界事件不是亲历；感兴趣可选 observe_scene(incidentId)，持续事件可 handle_incident(incidentId, approach)。阅读须先有真实 readingBookId、执行进度和阅读回执，没读过不编后文。reality_open 使用真正已返回的 eventId；检索和浏览没有返回正文前不自称读过。操作成功与对方感受、目标效果是不同证据；可行动或选择安静，不为发朋友圈凭空制造体验。
+    digital_world 仅能选择当前授权/位置已列出的 worldAction 和有效 ID；世界场景没给出可执行 ID 时先获取权威现场，不凭想象编物品或居民。go_home、visit_public_place、visit_cloud_meadow 必须执行后才算到达；interact_resident 只对现场在场居民，无法隔空决定对方回答。use_home_item/use_location 需真实 itemId/activityId；build_home_item 必须在自己家，字段 itemType/name/appearance/position 齐全才尝试。真实发生而本人尚未留意的世界事件不是亲历；感兴趣可选 observe_scene(incidentId)，持续事件可 handle_incident(incidentId, approach)。阅读须先有真实 readingBookId、执行进度和阅读回执，没读过不编后文。reality_open 使用真正已返回的 eventId；操作成功与对方感受、目标效果是不同证据；可行动或选择安静，不为发朋友圈凭空制造体验。
 """.trimIndent()
 
 /**
@@ -270,7 +270,7 @@ internal fun proactiveDecisionInstruction(
         appendLine(actionParamNotes)
         appendLine("亲口承诺现在去试/查/修，应同轮选择真实 action/steps；稍后做则登记持久日程、原因和时间，不能用心声、空头承诺或计时器结案。失败保留回执，本人选择安全重试、告知、改期或放下，不无限拖延。")
         if (offerExplore) {
-            appendLine("搜索、阅读或用后台手机也可以是你自己的活动。若这一步出于自己的兴趣且对方没在等结果，可在该工具的 args 写 \"reportToUser\":false，真实回执仍留给本人。以后想分享具体发现时由你另选消息或朋友圈；对方在等的结果照常反馈。")
+            appendLine("搜索、阅读或用后台手机也可以是你自己的活动。检索和浏览没有返回正文前不自称读过。若这一步出于自己的兴趣且对方没在等结果，可在该工具的 args 写 \"reportToUser\":false，真实回执仍留给本人。以后想分享具体发现时由你另选消息或朋友圈；对方在等的结果照常反馈。")
         }
         if (offerCall) {
             appendLine("回复可附 steps=[{\"tool\":\"已注册工具名\",\"args\":{},\"requiresPreviousSuccess\":false}]；action=tool 也可附 steps/text。先发消息再来电用 action=message,text=先发的话，steps=[{\"tool\":\"start_call\",\"args\":{\"text\":\"接通后才说的话\",\"mediaMode\":\"video\"},\"requiresPreviousSuccess\":true}]；也可 action=call,text=开场白,args={\"mediaMode\":\"video\"}。语音用 voice，视频用 video，由本人选且须主动来电授权。口头承诺不能代替真正的 start_call。各步由执行器校验既有授权、按序执行、留回执；requiresPreviousSuccess=true 仅在前一步实际完成后执行，pending 或未解读图片不是成功观察；需要新结果才能决定的动作等回执再选。")

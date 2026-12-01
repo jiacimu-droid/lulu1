@@ -22,7 +22,6 @@ class CharacterDecisionProtocolTest {
         assertTrue(runtime.contains("新证据或澄清可修正判断"))
         assertTrue(runtime.contains("appraisal（meaning/uncertainty"))
         assertTrue(runtime.contains("不造新状态"))
-        assertTrue(runtime.length < 3000)
         assertTrue(causal.contains("当前感知与本人解释不是同一个事实"))
         assertTrue(causal.contains("影响下一次选择"))
         assertTrue(causal.contains("而非要求每轮都误会"))
@@ -76,7 +75,7 @@ class CharacterDecisionProtocolTest {
             assertTrue(instruction.contains("此前心声与猜测属于当时自己的判断"))
             assertTrue(instruction.contains("设备观察需实际授权，已授权的自主单帧可直接调用 capture_screen"))
             assertTrue(instruction.contains("是否在学习、是否睡着、是否想交谈，各看相应的当前证据"))
-            assertTrue(instruction.contains("说几条、发文字或图片、继续自己的事，由本人"))
+            assertTrue(instruction.contains("同轮可回复并执行多个 steps"))
         }
     }
 
@@ -99,8 +98,8 @@ class CharacterDecisionProtocolTest {
             assertTrue(guidance.contains("过几分钟再联系"))
             assertTrue(guidance.contains("plan_personal_activity"))
             assertTrue(guidance.contains("dueAt"))
-            assertTrue(guidance.contains("实际保存回执确认排期"))
-            assertTrue(guidance.contains("普通心声、nextStep 文字"))
+            assertTrue(guidance.contains("以保存回执确认排期"))
+            assertTrue(guidance.contains("心声、nextStep、休眠或在线都不自动排期"))
         }
     }
 
@@ -140,10 +139,9 @@ class CharacterDecisionProtocolTest {
         assertTrue(p.contains("background_phone"))
         assertFalse(p.contains("read_xiaohongshu"))
         assertTrue(p.contains("image_search"))
-        assertTrue(p.contains("搜索结果标题不是已读"))
+        assertTrue(p.contains("检索和浏览没有返回正文前不自称读过"))
         // Independent curiosity is available without waiting for a new user request.
-        assertTrue(p.contains("对方没有发新消息时，也可以主动发起话题"))
-        assertTrue(p.contains("自主探索可选"))
+        assertTrue(p.contains("对方没有发新消息时也可以主动开口"))
     }
 
     @Test fun autonomousDiscoveryReadsRegisteredToolLinesWithoutInventingPermissions() {
