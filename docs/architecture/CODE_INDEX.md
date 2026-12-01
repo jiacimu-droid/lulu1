@@ -1306,7 +1306,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/MemoryRecallLifecycleTest.kt` | 145 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/MemorySemanticConsolidationTest.kt` | 201 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/MemorySupersessionRequestPolicyTest.kt` | 29 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/MemorySystem2Test.kt` | 183 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/MemorySystem2Test.kt` | 185 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/MemoryTestEnvironment.kt` | 30 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/MemoryWorkingSetPolicyTest.kt` | 253 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ModelStructuredOutputTest.kt` | 492 | 1 |
