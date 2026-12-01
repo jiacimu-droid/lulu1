@@ -170,28 +170,43 @@ object LuluUsageLock {
         val now = System.currentTimeMillis()
         val uptime = SystemClock.elapsedRealtime()
         val p = prefs(context)
-        if (now < pauseUntil(context) || foreground == home ||
+        if (now < pauseUntil(context)) {
+            if (p.contains(OBSERVED)) clearObservation(context)
+            return
+        }
+        // Brief switches to home/system/excluded apps (< 90s) pause rather than reset the usage window.
+        val isNeutralForeground = foreground == home ||
             foreground == context.packageName || foreground == "android" ||
             foreground.startsWith("com.android.") ||
-            LuluScreenAwareness.isExcluded(context, foreground)) {
-            if (p.contains(OBSERVED)) clearObservation(context)
+            LuluScreenAwareness.isExcluded(context, foreground)
+        if (isNeutralForeground) {
+            val lastWall = p.getLong(LAST_WALL, 0L)
+            if (p.contains(OBSERVED) && lastWall > 0L && (now - lastWall) > 90_000L) {
+                clearObservation(context)
+            }
             return
         }
 
         val lastWall = p.getLong(LAST_WALL, 0L)
         val elapsedWall = now - lastWall
         val elapsedUptime = uptime - p.getLong(LAST_ELAPSED, 0L)
-        val same = p.getString(OBSERVED, "") == foreground && lastWall > 0L &&
+        val sameApp = p.getString(OBSERVED, "") == foreground
+        val withinContinuous = lastWall > 0L &&
             elapsedWall in 0..120_000L && elapsedUptime in 0..120_000L &&
             abs(elapsedWall - elapsedUptime) <= 15_000L
-        if (!same) {
+        val withinBriefGrace = sameApp && lastWall > 0L &&
+            elapsedWall in 0..90_000L && elapsedUptime in 0..90_000L
+        if (!(sameApp && (withinContinuous || withinBriefGrace))) {
             p.edit().putString(OBSERVED, foreground).putString(SESSION_ID, UUID.randomUUID().toString())
-                .putLong(STARTED, now).putLong(LAST_WALL, now)
+                .putLong(STARTED, now).putLong("accumulated_ms", 0L).putLong(LAST_WALL, now)
                 .putLong(LAST_ELAPSED, uptime).putInt(STAGE, 0).commit()
             return
         }
-        p.edit().putLong(LAST_WALL, now).putLong(LAST_ELAPSED, uptime).apply()
-        val stage = LuluUsageReviewPolicy.stage(now - p.getLong(STARTED, now))
+        val prevAccumulated = p.getLong("accumulated_ms", (lastWall - p.getLong(STARTED, lastWall)).coerceAtLeast(0L))
+        val deltaMs = if (withinContinuous) elapsedWall.coerceAtLeast(0L) else 0L
+        val nextAccumulated = prevAccumulated + deltaMs
+        p.edit().putLong("accumulated_ms", nextAccumulated).putLong(LAST_WALL, now).putLong(LAST_ELAPSED, uptime).apply()
+        val stage = LuluUsageReviewPolicy.stage(nextAccumulated)
         val previous = p.getInt(STAGE, 0)
         if (stage == 0 || stage <= previous) return
         // Distinct stages are not hard-coded lock rules. They are limited

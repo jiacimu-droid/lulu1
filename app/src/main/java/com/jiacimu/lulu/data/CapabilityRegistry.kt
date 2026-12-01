@@ -41,7 +41,7 @@ object CapabilityRegistry {
         Capability("cloud_task", "cloud", "cloud", "persistent task id; file success comes later", false),
     )
     val application = listOf("send_private_message", "send_group_message", "create_group_chat", "send_private_sticker", "send_group_sticker", "send_game_invite", "play_solo_game", "invite_duel_game", "respond_duel_invite",
-        "publish_moment", "set_phone_moments_cover", "set_social_notifications", "like_moment", "comment_moment", "send_friend_request", "respond_friend_request", "send_character_message", "write_journal", "read_self_todo", "read_self_preface", "recall_memory", "write_desktop_widget_note", "decorate_desktop_widget", "start_study_watch", "stop_study_watch", "strict_supervision", "verify_commitment", "schedule_commitment_review", "retire_development_record", "plan_personal_activity", "reschedule_personal_activity", "cancel_personal_activity", "go_offline", "start_call", "read_book", "send_world_invite", "digital_world_action", "set_user_remark", "set_self_nickname", "favorite_user_message", "learn_topic", "self_workshop", "gig_work", "web_search", "image_search", "save_photo", "set_self_avatar", "inspect_profile_avatars", "write_phone_memo", "share_xiaohongshu")
+        "publish_moment", "set_phone_moments_cover", "set_social_notifications", "like_moment", "comment_moment", "send_friend_request", "respond_friend_request", "send_character_message", "write_journal", "read_self_todo", "manage_self_todo", "read_self_preface", "recall_memory", "write_desktop_widget_note", "decorate_desktop_widget", "start_study_watch", "stop_study_watch", "strict_supervision", "verify_commitment", "schedule_commitment_review", "retire_development_record", "evolve_behavior_policy", "plan_personal_activity", "reschedule_personal_activity", "cancel_personal_activity", "go_offline", "start_call", "read_book", "send_world_invite", "digital_world_action", "set_user_remark", "set_self_nickname", "favorite_user_message", "learn_topic", "self_workshop", "gig_work", "web_search", "image_search", "mcp_tool", "save_photo", "set_self_avatar", "inspect_profile_avatars", "write_phone_memo", "share_xiaohongshu")
         .map { Capability(it, if (it == "digital_world_action") "world" else "app", "existing_app_policy", "existing executor persisted result", it in setOf("read_self_todo", "read_self_preface"), retired = it in setOf("write_journal", "recall_memory")) }
     val external = listOf(
         Capability(com.jiacimu.lulu.ai.JevDirections.TOOL, "analysis", "jev", "native TypeSafe response, named probabilities and actual usage; no action chosen", false),
@@ -61,14 +61,15 @@ object CapabilityRegistry {
         (device + application + external).filter { capability ->
             !capability.retired &&
                 (allows(context, characterId, capability, false) ||
-                    (userRequested && capability.name == "capture_screen" &&
-                        allows(context, characterId, capability, true))) &&
+                    (userRequested && allows(context, characterId, capability, true))) &&
                 when (capability.name) {
                     "cloud_task" -> CloudTaskBridge.isConfigured()
                     "web_search" -> WebSearchProvider.isConfigured(context)
                     "image_search" -> ImageSearchProvider.configured(context, "serper") ||
                         ImageSearchProvider.configured(context, "giphy")
-                    "start_call" -> MigratedDomainStores.characters.get(characterId).contactPolicy.proactiveCallsEnabled
+                    "mcp_tool" -> LuluExternalMcp.hasCustomServers(context)
+                    "start_call" -> userRequested ||
+                        MigratedDomainStores.characters.get(characterId).contactPolicy.proactiveCallsEnabled
                     "read_screen" -> false // Canonical name is capture_screen.
                     com.jiacimu.lulu.ai.JevDirections.TOOL -> false // Do not route to another Decision.
                     else -> true
@@ -100,6 +101,9 @@ object CapabilityRegistry {
         "gig_work" to "接单项目簿 gig_work(op=list|evaluate|progress)：evaluate 须填 title、sourceUrl(真实HTTPS链接)、offeredCents(报价分)、hydrogenCalls/neonCalls/carbonCalls(预计次数)、otherCostCents、modelBudgetCents、requirements、可选sourceEvidenceId；progress 须填 projectId、state=researching|drafting|ready_for_review|paused|closed 及 note；这是本地记录，不替你投标或真实收款",
         "background_phone" to "后台虚拟屏/本机App background_phone(action=launch|observe|tap|type|search等,appName或packageName；点触用最新screenSnapshotId/控件ref)；自己浏览学习用 mode=independent_virtual_display、reportToUser=false，读到值得试的方法可保留为本人的成长心得",
         "capture_screen" to "看授权主屏 capture_screen()",
+        "manage_self_todo" to "为主人排日程/倒推计划 manage_self_todo(op=create|plan_chain|delete, items=[{title,startTime,endTime,date,repeat,note}])：如22:00睡觉可倒推写入写作业→洗漱→睡觉计划链到自序·所行",
+        "evolve_behavior_policy" to "自我演化管家与互动参数 evolve_behavior_policy(bedtimeLeadMinutes, wakeEscalationMinutes, proactiveCadence=quiet|balanced|lively, strictnessLevel=gentle|firm|strict, humorStyle, reason)",
+        "mcp_tool" to "调用已配置的通用 MCP 服务（如仓库/代码/自动化）mcp_tool(op=list_servers|list_tools|call, serverId, toolName, arguments)",
         "read_book" to "亲自阅读 read_book(readingBookId)",
         "play_solo_game" to "独自玩游戏 play_solo_game(gameId)",
         "send_game_invite" to "约用户玩游戏 send_game_invite(gameId,text)",

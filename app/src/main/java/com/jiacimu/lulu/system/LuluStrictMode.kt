@@ -278,7 +278,7 @@ internal object LuluStrictMode {
         if (mode !in setOf("observe", "return", "home", "lockdown", "allowlist"))
             return response(false, "invalid", "mode 仅支持 observe/return/home/lockdown/allowlist")
         if (mode != "observe" && !LuluScreenAwareness.directReturnAllowed(context))
-            return response(false, "denied", "主人未开启直接切回授权")
+            return response(false, "denied", "主人未开启「直接切回授权」，请到设置→屏幕与监督中开启后即可自动锁机/切回")
         // Without an authoritative launcher package we cannot make the HOME
         // exemption or verify success; fail closed instead of a lock/retry loop.
         if (mode != "observe" && LuluAccessibilityService.ownerHomePackage(context) == null)
@@ -648,6 +648,32 @@ internal object LuluStrictMode {
                 JSONObject().put("kind", "result").put("visitId", visitId)
                     .put("app", app).put("packageName", target).put("accepted", accepted)
                     .put("confirmed", confirmed).put("afterPackage", foreground), at.toEpochMilli())
+            // Escalate immediately if user repeatedly hits blocked apps (3+ times within 3 minutes).
+            if (confirmed) {
+                val p = prefs(context.applicationContext)
+                val nowMs = at.toEpochMilli()
+                val recentHits = runCatching {
+                    JSONArray(p.getString("rapid_hits_$id", "[]"))
+                }.getOrDefault(JSONArray())
+                val kept = JSONArray()
+                for (idx in 0 until recentHits.length()) {
+                    val ts = recentHits.optLong(idx, 0L)
+                    if (nowMs - ts in 0L..180_000L) kept.put(ts)
+                }
+                kept.put(nowMs)
+                val lastEscalate = p.getLong("rapid_escalate_$id", 0L)
+                val shouldEscalate = kept.length() >= 3 && (nowMs - lastEscalate) >= 180_000L
+                val editor = p.edit().putString("rapid_hits_$id", kept.toString())
+                if (shouldEscalate) editor.putLong("rapid_escalate_$id", nowMs)
+                editor.apply()
+                if (shouldEscalate) {
+                    runCatching {
+                        com.jiacimu.lulu.data.ProactivePerceptionScheduler.scheduleToolResultPerception(
+                            context.applicationContext, role, "app-lock-visit-$visitId"
+                        )
+                    }
+                }
+            }
         }
     }
 

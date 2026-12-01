@@ -171,30 +171,38 @@ internal object CharacterInitiativeRuntime {
         val topicMatches = when (toolName) {
             "get_battery" -> Regex("电量|电池|还有多少电").containsMatchIn(text)
             "get_location" -> Regex("位置|定位|我在哪|在哪里").containsMatchIn(text)
-            "get_current_app" -> Regex("当前.*(应用|app)|现在.*(应用|app)|打开.*什么").containsMatchIn(text)
-            "read_recent_notifications" -> Regex("通知|通知栏|最近.*消息").containsMatchIn(text)
-            "create_alarm" -> Regex("闹钟|叫我|提醒我|定时").containsMatchIn(text)
+            "search_nearby" -> Regex("附近|周边|旁边|哪有|找.*(店|吃|餐厅|咖啡|奶茶|超市|药店|医院)").containsMatchIn(text)
+            "walking_route" -> Regex("怎么走|路线|步行|导航|过去多久|离.*多远").containsMatchIn(text)
+            "get_current_app" -> Regex("当前.*(应用|app)|现在.*(应用|app)|打开.*什么|在刷什么|在看什么").containsMatchIn(text)
+            "read_recent_notifications" -> Regex("通知|通知栏|最近.*消息|谁给我发").containsMatchIn(text)
+            "create_alarm" -> Regex("闹钟|叫我|喊我|提醒我|定时|叫醒").containsMatchIn(text)
             "list_alarms" -> Regex("闹钟|提醒").containsMatchIn(text)
-            "cancel_alarm" -> Regex("取消.*(闹钟|提醒)|(闹钟|提醒).*(取消|删除|删掉)|删.*(闹钟|提醒)|不要.*(闹钟|提醒)").containsMatchIn(text)
+            "cancel_alarm" -> Regex("取消.*(闹钟|提醒)|(闹钟|提醒).*(取消|删除|删掉)|删.*(闹钟|提醒)|不要.*(闹钟|提醒)|别叫了").containsMatchIn(text)
+            "list_media_sessions" -> Regex("在听什么|在放什么|什么歌|音乐|播放").containsMatchIn(text)
+            "control_music" -> Regex("音乐|歌|播放|暂停|下一首|上一首|切歌|别放了|继续听").containsMatchIn(text)
+            "control_volume" -> Regex("音量|声音|调大|调小|静音|小声点|大声点|太吵|听不见").containsMatchIn(text)
+            "sing_song", "play_saved_song" -> Regex("唱歌|唱一首|唱首|放.*歌|听你唱|再唱").containsMatchIn(text)
+            "stop_song" -> Regex("停.*歌|别唱了|停止播放|关掉音乐").containsMatchIn(text)
             "ring_in_call_wake" -> Regex("铃声|响铃|闹铃|叫醒|喊醒").containsMatchIn(text)
             "read_screen" -> Regex("屏幕|屏幕上|看.*页面|读.*页面|看看.*显示").containsMatchIn(text)
             "capture_screen" -> Regex("看.*屏幕|看.*画面|截图|你看看|看看我.*(玩|做|看)").containsMatchIn(text)
-            "summon_lulu" -> Regex("叫我回来|叫我回去|让我回来|提醒我回来|唤起露露").containsMatchIn(text)
+            "summon_lulu", "bring_lulu_front" -> Regex("叫我回来|叫我回去|让我回来|提醒我回来|唤起露露|切回|拉回|回到露露").containsMatchIn(text)
             "click_text" -> Regex("点|点击|按.*按钮|帮我选").containsMatchIn(text)
-            "screen_action", "screen_sequence" -> Regex("返回|主页|桌面|最近任务|通知栏|快捷设置|点|点击|操作.*屏幕|帮我操作").containsMatchIn(text)
-            "background_phone" -> Regex("后台.*(手机|屏幕|app)|独立屏|帮我.*(操作手机|逛.*app|打开.*应用)|接管.*手机").containsMatchIn(text)
-            "cloud_task" -> Regex("研究|ppt|pptx|文档|docx|云端任务").containsMatchIn(text)
+            "screen_action", "screen_sequence", "phone_ui" -> Regex("返回|主页|桌面|最近任务|通知栏|快捷设置|点|点击|滑动|操作.*(屏幕|手机)|打开.*(app|应用|软件|微信|小红书|抖音|淘宝|拼多多|b站|bilibili|音乐)|帮我操作").containsMatchIn(text)
+            "background_phone" -> Regex("后台.*(手机|屏幕|app)|独立屏|操作手机|逛.*(app|小红书|抖音|淘宝|拼多多|b站|微信)|打开.*(应用|app|软件)|去.*(小红书|抖音|淘宝|拼多多|微信|b站)|接管.*手机").containsMatchIn(text)
+            "cloud_task" -> Regex("研究|ppt|pptx|文档|docx|云端任务|生成.*报告").containsMatchIn(text)
             else -> false
         }
         if (!topicMatches) return false
 
         if (toolName in setOf(
-                "get_battery", "get_location", "get_current_app",
-                "read_recent_notifications", "list_alarms", "read_screen", "capture_screen",
+                "get_battery", "get_location", "search_nearby", "walking_route", "get_current_app",
+                "read_recent_notifications", "list_alarms", "list_media_sessions", "read_screen",
+                "capture_screen", "control_volume", "control_music", "stop_song",
             )) return true
 
         return Regex(
-            "帮我|替我|给我|请|麻烦|能不能|可以.{0,6}吗|帮忙|设置|创建|定|取消|删除|打开|关闭|点|点击|返回|操作|做一份|做个"
+            "帮我|替我|给我|请|麻烦|能不能|可以.{0,6}吗|帮忙|设置|创建|定|取消|删除|打开|关闭|关掉|点|点击|返回|操作|做一份|做个|叫我|喊我|提醒|查一下|搜一下|去看看|逛一下|唱|放|切|暂停|播放|调大|调小|拉回|切回|别"
         ).containsMatchIn(text)
     }
 }

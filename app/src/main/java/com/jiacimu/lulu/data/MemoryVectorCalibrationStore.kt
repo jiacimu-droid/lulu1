@@ -49,6 +49,18 @@ internal object MemoryVectorCalibrationStore {
         return (q20 - (median - q20) * 0.20).coerceIn(-1.0, 1.0)
     }
 
+    /**
+     * Effective threshold for vector-only recall. Uses the learned calibrated floor once enough
+     * positive samples exist; during cold-start, falls back to the query-relative separation floor
+     * bounded by a conservative cosine baseline so pure semantic paraphrases still work from day 1.
+     */
+    @Synchronized
+    fun effectiveFloor(connection: ModelConnection, relativeFloor: Double?): Double {
+        val calibrated = calibratedFloor(connection)
+        if (calibrated != null) return maxOf(calibrated, relativeFloor ?: calibrated)
+        return maxOf(0.56, relativeFloor ?: 0.62)
+    }
+
     private fun sampleKey(connection: ModelConnection): String =
         "samples_${sha256(connection.baseUrl.trimEnd('/') + "|" + connection.model).take(24)}"
 

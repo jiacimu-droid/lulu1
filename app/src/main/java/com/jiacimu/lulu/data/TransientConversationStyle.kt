@@ -84,11 +84,6 @@ internal object TransientConversationStyle {
      * whether a full answer is wanted and how many bubbles to use.
      */
     fun context(userText: String, recentHistory: String = "", includeExamples: Boolean = true): String =
-        """
-        【本轮交流由角色模型自行理解】
-        阅读用户完整原话和之前真实对话，结合本人的性格、关系、立场与当前感受，自行选择回应方式、回复篇幅和语气。真实澄清与新信息可以改变理解。
-        想当场接话时可留白，认真讨论、详细分析或完整作品则按需要充分表达。每条消息的停顿、发出时机和内容多寡由本人结合现场决定，同一个意思也能分几泡说完。
-        已选行动与事实边界沿真实决定和回执保留，具体表达仍属于这个人。
-        """.trimIndent()
+        if (!includeExamples) "" else "结合本人性格与现场语境自然接话，篇幅、节奏和分泡由你自行决定。"
 
 }

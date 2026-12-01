@@ -46,7 +46,7 @@ internal fun WorkshopHtmlPreview(html: String, modifier: Modifier = Modifier) {
             modifier = modifier,
             factory = { context ->
                 WebView(context).apply {
-                    settings.javaScriptEnabled = false
+                    settings.javaScriptEnabled = true
                     settings.domStorageEnabled = false
                     settings.allowFileAccess = false
                     settings.allowContentAccess = false

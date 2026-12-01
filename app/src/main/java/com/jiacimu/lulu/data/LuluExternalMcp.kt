@@ -44,8 +44,115 @@ internal object LuluExternalMcp {
         (if (localLoopback(url)) url.openConnection(Proxy.NO_PROXY)
          else url.openConnection()) as HttpURLConnection
 
-    /** Old credentials remain for history but never make the retired health MCP active. */
-    fun configured(context: Context, service: String): Boolean = false
+    private const val CUSTOM_SERVERS_KEY = "custom_mcp_servers_v2"
+    private val retiredServices = setOf("xiaohongshu", "health")
+
+    /** Retired legacy XHS/Health MCP remain disabled; custom developer/automation MCP servers are supported. */
+    fun configured(context: Context, service: String): Boolean {
+        if (service in retiredServices) return false
+        return listCustomServers(context).any { it.optString("id") == service && it.optString("url").isNotBlank() }
+    }
+
+    fun hasCustomServers(context: Context): Boolean = listCustomServers(context).isNotEmpty()
+
+    fun listCustomServers(context: Context): List<JSONObject> {
+        val raw = prefs(context).getString(CUSTOM_SERVERS_KEY, "[]").orEmpty()
+        val arr = runCatching { JSONArray(raw) }.getOrDefault(JSONArray())
+        return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
+            .filter { it.optString("id").isNotBlank() && it.optString("id") !in retiredServices }
+    }
+
+    fun saveCustomServer(context: Context, id: String, url: String, token: String = "", allowWrite: Boolean = false): Boolean {
+        val cleanId = id.trim().lowercase()
+        require(cleanId.isNotBlank() && cleanId !in retiredServices) { "非法或已停用的 MCP 服务名：$cleanId" }
+        val cleanUrl = url.trim()
+        require(cleanUrl.startsWith("https://") || cleanUrl.startsWith("http://127.0.0.1") || cleanUrl.startsWith("http://localhost")) {
+            "MCP 地址仅支持 HTTPS 或本机回环 http://127.0.0.1 / http://localhost"
+        }
+        val next = JSONArray()
+        listCustomServers(context).filterNot { it.optString("id") == cleanId }.forEach(next::put)
+        next.put(JSONObject().put("id", cleanId).put("url", cleanUrl).put("token", token.trim()).put("allowWrite", allowWrite))
+        return prefs(context).edit().putString(CUSTOM_SERVERS_KEY, next.toString()).commit()
+    }
+
+    fun removeCustomServer(context: Context, id: String): Boolean {
+        val cleanId = id.trim().lowercase()
+        val next = JSONArray()
+        listCustomServers(context).filterNot { it.optString("id") == cleanId }.forEach(next::put)
+        return prefs(context).edit().putString(CUSTOM_SERVERS_KEY, next.toString()).commit()
+    }
+
+    /** Standards-compliant MCP JSON-RPC tools/list discovery for custom servers (e.g. Git/Filesystem/GitHub). */
+    suspend fun discoverTools(context: Context, serverId: String): JSONObject = withContext(Dispatchers.IO) {
+        val server = listCustomServers(context).firstOrNull { it.optString("id") == serverId.trim().lowercase() }
+            ?: return@withContext JSONObject().put("success", false).put("status", "not_found").put("summary", "未配置 MCP 服务：$serverId")
+        val url = server.optString("url")
+        val token = server.optString("token")
+        val init = send(url, token, null, JSONObject()
+            .put("jsonrpc", "2.0").put("id", 1).put("method", "initialize")
+            .put("params", JSONObject().put("protocolVersion", "2025-03-26")
+                .put("capabilities", JSONObject()).put("clientInfo", JSONObject().put("name", "lulu-android").put("version", "2.0"))),
+            timeoutMillis = 15_000)
+        val session = init.second
+        send(url, token, session, JSONObject().put("jsonrpc", "2.0").put("method", "notifications/initialized"),
+            expectResponse = false, timeoutMillis = 8_000)
+        val reply = send(url, token, session, JSONObject().put("jsonrpc", "2.0").put("id", 2).put("method", "tools/list"),
+            timeoutMillis = 20_000).first
+        val tools = reply.optJSONObject("result")?.optJSONArray("tools") ?: JSONArray()
+        JSONObject().put("success", true).put("status", "succeeded")
+            .put("serverId", serverId).put("tools", tools).put("count", tools.length())
+            .put("summary", "已发现 $serverId 的 ${tools.length()} 个 MCP 工具")
+    }
+
+    /** Execute a custom MCP tool with explicit write-permission gate. */
+    suspend fun executeCustom(context: Context, args: JSONObject, userRequested: Boolean): JSONObject = withContext(Dispatchers.IO) {
+        val op = args.optString("op", "call").trim().lowercase()
+        if (op == "list_servers") {
+            val servers = JSONArray()
+            listCustomServers(context).forEach { s ->
+                servers.put(JSONObject().put("id", s.optString("id")).put("url", s.optString("url")).put("allowWrite", s.optBoolean("allowWrite")))
+            }
+            return@withContext JSONObject().put("success", true).put("status", "succeeded")
+                .put("servers", servers).put("summary", "当前已配置 ${servers.length()} 个通用 MCP 服务")
+        }
+        val serverId = args.optString("serverId").trim().lowercase()
+        if (op == "list_tools") return@withContext discoverTools(context, serverId)
+        val server = listCustomServers(context).firstOrNull { it.optString("id") == serverId }
+            ?: return@withContext JSONObject().put("success", false).put("status", "not_found").put("summary", "未配置 MCP 服务：$serverId")
+        val toolName = args.optString("toolName").trim()
+        if (toolName.isBlank()) return@withContext JSONObject().put("success", false).put("status", "invalid").put("summary", "缺少 toolName")
+        val isWriteTool = Regex("write|edit|delete|remove|commit|push|create|update|apply|exec|run|shell", RegexOption.IGNORE_CASE).containsMatchIn(toolName)
+        if (isWriteTool && (!server.optBoolean("allowWrite") || !userRequested)) {
+            return@withContext JSONObject().put("success", false).put("status", "waiting_user")
+                .put("summary", "写操作 MCP 工具 $serverId::$toolName 需要开启写入授权并由主人明确确认")
+        }
+        val url = server.optString("url")
+        val token = server.optString("token")
+        val toolArgs = args.optJSONObject("arguments") ?: JSONObject()
+        val init = send(url, token, null, JSONObject()
+            .put("jsonrpc", "2.0").put("id", 1).put("method", "initialize")
+            .put("params", JSONObject().put("protocolVersion", "2025-03-26")
+                .put("capabilities", JSONObject()).put("clientInfo", JSONObject().put("name", "lulu-android").put("version", "2.0"))),
+            timeoutMillis = 15_000)
+        val session = init.second
+        send(url, token, session, JSONObject().put("jsonrpc", "2.0").put("method", "notifications/initialized"),
+            expectResponse = false, timeoutMillis = 8_000)
+        val reply = send(url, token, session, JSONObject()
+            .put("jsonrpc", "2.0").put("id", 2).put("method", "tools/call")
+            .put("params", JSONObject().put("name", toolName).put("arguments", toolArgs)),
+            timeoutMillis = 60_000).first
+        val rpcErr = reply.optJSONObject("error")
+        if (rpcErr != null) {
+            return@withContext JSONObject().put("success", false).put("status", "failed")
+                .put("summary", "MCP 调用失败：${rpcErr.optString("message")}")
+        }
+        val result = reply.optJSONObject("result") ?: JSONObject()
+        val contentArr = result.optJSONArray("content") ?: JSONArray()
+        val text = (0 until contentArr.length()).mapNotNull { contentArr.optJSONObject(it)?.optString("text") }.joinToString("\n").take(12_000)
+        JSONObject().put("success", !result.optBoolean("isError")).put("status", if (result.optBoolean("isError")) "failed" else "succeeded")
+            .put("serverId", serverId).put("toolName", toolName).put("content", text)
+            .put("summary", text.take(240).ifBlank { "MCP 工具 $serverId::$toolName 执行完成" })
+    }
 
     fun endpoint(context: Context, service: String): String =
         prefs(context).getString("$service:url", "").orEmpty()
