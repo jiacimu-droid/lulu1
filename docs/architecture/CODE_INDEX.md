@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`c9142f3918e3064f435d6b91d17b2d26d688bb36`
+- 基准提交：`b711c4d806e2e75e97df6b4184588379f38566b9`
 - 分支：`main`
 - 已索引文件：1576
-- 已索引代码/文本行：346957
-- 已发现符号：5214
+- 已索引代码/文本行：346983
+- 已发现符号：5215
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -336,7 +336,7 @@
 | `app/src/main/java/com/jiacimu/lulu/ai/ModelResponsePayload.kt` | 120 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/ai/MultimodalContent.kt` | 22 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/ai/MusicSignalSketch.kt` | 84 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/ai/PromptCacheSectionOrder.kt` | 24 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/ai/PromptCacheSectionOrder.kt` | 29 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/ai/PromptInputAudit.kt` | 284 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt` | 280 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt` | 210 | 22 |
@@ -1126,7 +1126,7 @@
 | `app/src/test/java/com/jiacimu/lulu/ai/ModelVisibleOutputTest.kt` | 572 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ai/MultimodalContentTest.kt` | 61 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ai/MusicSignalSketchTest.kt` | 64 | 4 |
-| `app/src/test/java/com/jiacimu/lulu/ai/PromptCacheSectionOrderTest.kt` | 48 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/ai/PromptCacheSectionOrderTest.kt` | 69 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/ai/PromptInputAuditTest.kt` | 205 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicyTest.kt` | 376 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/ai/VoiceCallModelSelectionTest.kt` | 105 | 1 |

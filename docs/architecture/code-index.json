@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-01T08:45:41.990077+00:00",
-  "commit": "c9142f3918e3064f435d6b91d17b2d26d688bb36",
+  "generatedAt": "2026-12-01T12:13:48.866694+00:00",
+  "commit": "b711c4d806e2e75e97df6b4184588379f38566b9",
   "branch": "main",
-  "sourceFingerprint": "23e48ce7f85beb147cd23faddcd79bb97a8a0ce83adaee3ee12705db8054fec2",
+  "sourceFingerprint": "4612b7f86f92879d237964f78c23a444316179db76404ea2b1ca3460d17d9f34",
   "summary": {
     "files": 1576,
-    "lines": 346957,
-    "symbols": 5214
+    "lines": 346983,
+    "symbols": 5215
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -20384,6 +20384,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PersonalMiniTheaterScreen.kt",
         "line": 592
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/ai/PromptCacheSectionOrderTest.kt",
+        "line": 48
       }
     ],
     "flushNarration": [
@@ -34831,8 +34835,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/PromptCacheSectionOrder.kt",
-      "lines": 24,
-      "sha256": "0e19fc333f729921c31b948faa2973de7bb7ba0487df48eb4e4bfa5f70d03fc4",
+      "lines": 29,
+      "sha256": "61a3a6810b72e55bd806c49f6c2145ec8aad28c53efff3cf3b4d7142a15b8758",
       "symbols": [
         {
           "name": "arrange",
@@ -54231,12 +54235,16 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/PromptCacheSectionOrderTest.kt",
-      "lines": 48,
-      "sha256": "e2348cf44dda68d133ee6af6684f717cc9a5b8abbb155e864be81a6c90e59ab4",
+      "lines": 69,
+      "sha256": "a7818d1e10a46557381ed533d5ce7f09aa936cc2600be2c5764da709bf125ee2",
       "symbols": [
         {
           "name": "PromptCacheSectionOrderTest",
           "line": 5
+        },
+        {
+          "name": "sections",
+          "line": 48
         }
       ]
     },
