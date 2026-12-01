@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-01T05:12:52.915374+00:00",
-  "commit": "b39970f6fbc66643b6fddc2ca8e36656f2aa3ed3",
+  "generatedAt": "2026-12-01T05:17:18.312574+00:00",
+  "commit": "4961512a086ba93cd301ad6ba3baff35f3248f2f",
   "branch": "main",
-  "sourceFingerprint": "8ead193eafe657c82a109f0c0da978a3f6e00a8b228daffdaaaabf6a4b83ba76",
+  "sourceFingerprint": "f8203c1db6ad27d3d1e63c036a4f3a0355e31818ecb63a14ddfd26200eda8141",
   "summary": {
     "files": 1576,
     "lines": 345998,
@@ -34922,7 +34922,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
       "lines": 570,
-      "sha256": "efefac44274d4c6fc3e71cf91c76616ac73b9d566e7bd24f38e73809a922ce1f",
+      "sha256": "59226e893917a77e4a5c869bf288efe9d07ed5b66c517d19564978cf12236937",
       "symbols": [
         {
           "name": "enabled",
@@ -35442,7 +35442,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
       "lines": 468,
-      "sha256": "7b17e7a8c17cca249e439033f6fd808c518b865a3dfb55fb3bb16f7fb3d6b59c",
+      "sha256": "abdf2ccb97d1f7507ac0ab1c0166ef4f54721f8dac4dc61a09cfe6d89694645a",
       "symbols": [
         {
           "name": "Capability",
@@ -42156,7 +42156,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactiveDecisionPrompt.kt",
       "lines": 281,
-      "sha256": "e30de8d56b72c7ef5282193294ab3438dd6bdd6bd091afad41efa2cc27c66446",
+      "sha256": "7be90f0a5e57741264a078bffaccda65b221cbf6e2bc6eb1d70bdb50fdf34fc4",
       "symbols": [
         {
           "name": "offered",
@@ -50456,7 +50456,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
       "lines": 763,
-      "sha256": "2dfc5eb481dd8c9938313a000b40786e89c65116d239d83516a96f3e2d16cdaf",
+      "sha256": "91649d8d370fa378bd740b9d519bce74985c13fc6f0d61dffe8aac11c4b2ba84",
       "symbols": [
         {
           "name": "ownerGranted",
