@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-01T05:11:17.413703+00:00",
-  "commit": "44449ef33cabda9c95bffb277b17749df36e55dc",
+  "generatedAt": "2026-12-01T05:12:52.915374+00:00",
+  "commit": "b39970f6fbc66643b6fddc2ca8e36656f2aa3ed3",
   "branch": "main",
-  "sourceFingerprint": "8e5e1fd319dd8e5c57095882673674dbc60e5d74f41b611c614c728a61e0f724",
+  "sourceFingerprint": "8ead193eafe657c82a109f0c0da978a3f6e00a8b228daffdaaaabf6a4b83ba76",
   "summary": {
     "files": 1576,
-    "lines": 345924,
+    "lines": 345998,
     "symbols": 5201
   },
   "symbolIndex": {
@@ -3923,7 +3923,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
-        "line": 207
+        "line": 221
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/XhsReadingReceipt.kt",
@@ -7001,11 +7001,11 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
-        "line": 171
+        "line": 185
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
-        "line": 182
+        "line": 196
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/StarWishDomain.kt",
@@ -8647,11 +8647,11 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
-        "line": 249
+        "line": 263
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
-        "line": 256
+        "line": 270
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeEpisodeStore.kt",
@@ -14583,13 +14583,13 @@
     "liveEvents": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
-        "line": 235
+        "line": 249
       }
     ],
     "ranked": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
-        "line": 275
+        "line": 289
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/OriginalEvidenceSpans.kt",
@@ -16083,19 +16083,19 @@
     "sourceEvidenceEvents": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RelevantMemoryRecall.kt",
-        "line": 324
+        "line": 336
       }
     ],
     "sourceEvidenceForPrompt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RelevantMemoryRecall.kt",
-        "line": 360
+        "line": 372
       }
     ],
     "formatForPrompt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RelevantMemoryRecall.kt",
-        "line": 386
+        "line": 398
       }
     ],
     "characterId": [
@@ -41271,36 +41271,36 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
-      "lines": 306,
-      "sha256": "1226341038e7bd115e901062dd72621dfc99ed848b34cde5631037a0de44ea79",
+      "lines": 320,
+      "sha256": "146bb24bb22d9210b9dfe277feb6738301e7a21933d16ee3a2f61bb8c77ede07",
       "symbols": [
         {
           "name": "matches",
-          "line": 171
+          "line": 185
         },
         {
           "name": "matches",
-          "line": 182
+          "line": 196
         },
         {
           "name": "from",
-          "line": 207
+          "line": 221
         },
         {
           "name": "liveEvents",
-          "line": 235
-        },
-        {
-          "name": "find",
           "line": 249
         },
         {
           "name": "find",
-          "line": 256
+          "line": 263
+        },
+        {
+          "name": "find",
+          "line": 270
         },
         {
           "name": "ranked",
-          "line": 275
+          "line": 289
         }
       ]
     },
@@ -42846,8 +42846,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/RelevantMemoryRecall.kt",
-      "lines": 724,
-      "sha256": "4c66b58a40412ce1d5f337ca73f206c95c4ef8723df5a0d310cbd6a03ff16fda",
+      "lines": 736,
+      "sha256": "6e12183eb781a1ed35617828855e309a5b968c7438ec497fce5c62b5c3dd2d24",
       "symbols": [
         {
           "name": "MemoryRecallResult",
@@ -42863,15 +42863,15 @@
         },
         {
           "name": "sourceEvidenceEvents",
-          "line": 324
+          "line": 336
         },
         {
           "name": "sourceEvidenceForPrompt",
-          "line": 360
+          "line": 372
         },
         {
           "name": "formatForPrompt",
-          "line": 386
+          "line": 398
         }
       ]
     },
@@ -43632,7 +43632,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/UnifiedMemoryOrchestrator.kt",
       "lines": 418,
-      "sha256": "6fb6a4552c23e802545602c7265d101f728bac360cfff3cf0235ad91acc25c4c",
+      "sha256": "3e20b03e75d649413672d19f84f04119e5ddd33e790d182951e8dfb692acf7b0",
       "symbols": [
         {
           "name": "UnifiedMemoryRequest",
@@ -56574,8 +56574,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/MemoryAssociationPolicyTest.kt",
-      "lines": 119,
-      "sha256": "429bfbda8b6674bf0ead06d9f3b6aef04650068f80bbde4270a9dfecbe12d142",
+      "lines": 130,
+      "sha256": "c38490bba846a4c8720234e2850d73c858605adf9b23bc9c87ec7c25b78b8c13",
       "symbols": [
         {
           "name": "MemoryAssociationPolicyTest",
@@ -56771,8 +56771,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/MemoryRecallIntegrationTest.kt",
-      "lines": 200,
-      "sha256": "688353f0d787bcb64351c312d89749d5ad53c630793d5f157dd3c9a3f2e484ad",
+      "lines": 237,
+      "sha256": "46be16e258f0191eca0ac9d2612cbb6f45d7580d05098f6e38ec3a5311b55923",
       "symbols": [
         {
           "name": "MemoryRecallIntegrationTest",
