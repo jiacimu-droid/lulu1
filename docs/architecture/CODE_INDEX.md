@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`local`
-- 分支：`local`
+- 基准提交：`16eda90dc1db6ef74d498f1987518560bf8c21e0`
+- 分支：`main`
 - 已索引文件：1576
-- 已索引代码/文本行：345860
+- 已索引代码/文本行：345862
 - 已发现符号：5198
 
 | 文件 | 行数 | 符号数 |
@@ -1305,7 +1305,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/MemoryRecallLifecycleTest.kt` | 145 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/MemorySemanticConsolidationTest.kt` | 201 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/MemorySupersessionRequestPolicyTest.kt` | 29 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/MemorySystem2Test.kt` | 183 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/MemorySystem2Test.kt` | 185 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/MemoryTestEnvironment.kt` | 30 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/MemoryWorkingSetPolicyTest.kt` | 253 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ModelStructuredOutputTest.kt` | 492 | 1 |

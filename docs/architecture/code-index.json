@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-01T03:58:26.178803+00:00",
-  "commit": "local",
-  "branch": "local",
-  "sourceFingerprint": "0ecff33659737b371b1afd81052c4a50c893973e19ad2be6b7b91bcaeef65487",
+  "generatedAt": "2026-12-01T03:57:22.351084+00:00",
+  "commit": "16eda90dc1db6ef74d498f1987518560bf8c21e0",
+  "branch": "main",
+  "sourceFingerprint": "e89b18524ddd89f8c979a03c8ce58556a56de76d7976a442c0450d92b7672ca4",
   "summary": {
     "files": 1576,
-    "lines": 345860,
+    "lines": 345862,
     "symbols": 5198
   },
   "symbolIndex": {
@@ -56821,8 +56821,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/MemorySystem2Test.kt",
-      "lines": 183,
-      "sha256": "2d211b83dbe499ccc54e3efc0cfe777c50ed3ca912682fdf19b04cd257b66922",
+      "lines": 185,
+      "sha256": "e949772a84590732af10f50b4595f29e41223c0e6187930d143536c4548aa80c",
       "symbols": [
         {
           "name": "MemorySystem2Test",
