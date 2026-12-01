@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`f901e31fac1be443ae9950f0645e9e1be1b78ac0`
+- 基准提交：`adfafe9be72be0620519e165ed4003db70cdbf09`
 - 分支：`main`
 - 已索引文件：1576
-- 已索引代码/文本行：346133
-- 已发现符号：5205
+- 已索引代码/文本行：346190
+- 已发现符号：5206
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -410,8 +410,8 @@
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveDeliberation.kt` | 51 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveDrive.kt` | 95 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveProgress.kt` | 295 | 10 |
-| `app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveReview.kt` | 210 | 11 |
-| `app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveState.kt` | 92 | 6 |
+| `app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveReview.kt` | 218 | 12 |
+| `app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveState.kt` | 98 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterObservedMoment.kt` | 148 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterOpenConcernRuntime.kt` | 386 | 17 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterPerceptionContext.kt` | 391 | 11 |
@@ -586,7 +586,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/ProactiveMessageGate.kt` | 125 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionPolicyStore.kt` | 174 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRecoveryPolicy.kt` | 39 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt` | 4408 | 13 |
+| `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt` | 4419 | 13 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt` | 1399 | 34 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactiveSendAttribution.kt` | 166 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/PromptContextPolicy.kt` | 212 | 7 |
@@ -1202,8 +1202,8 @@
 | `app/src/test/java/com/jiacimu/lulu/data/CharacterMotivationOwnershipTest.kt` | 62 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CharacterMotiveContinuityTest.kt` | 489 | 5 |
 | `app/src/test/java/com/jiacimu/lulu/data/CharacterMotiveDeliberationTest.kt` | 39 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/CharacterMotiveReviewTest.kt` | 190 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/CharacterMotiveStateTest.kt` | 144 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/CharacterMotiveReviewTest.kt` | 208 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/CharacterMotiveStateTest.kt` | 158 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CharacterObservedMomentTest.kt` | 77 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CharacterOpenConcernRuntimeTest.kt` | 416 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CharacterOriginResetTest.kt` | 219 | 2 |
