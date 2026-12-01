@@ -25,9 +25,8 @@ internal fun groupChatReceiptRuns(messages: List<LuluChatMessage>): List<ChatRec
         if (!seen.add(message.id)) continue
         val previous = grouped.lastOrNull()
         if (message.sender == LuluChatMessage.Sender.System &&
-            previous?.lastOrNull()?.let {
-                it.sender == LuluChatMessage.Sender.System && sameChatDate(it.createdAt, message.createdAt)
-            } == true) {
+            previous != null && previous.last().sender == LuluChatMessage.Sender.System &&
+            sameChatDate(previous.last().createdAt, message.createdAt)) {
             previous.add(message)
         } else grouped.add(mutableListOf(message))
     }
