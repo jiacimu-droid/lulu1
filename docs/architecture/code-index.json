@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-01T04:49:21.576795+00:00",
-  "commit": "759b9c8406fc455608ee8f0cbe4c83573983d764",
-  "branch": "main",
-  "sourceFingerprint": "d1ef5cf22ae085f2ef6189abda4899ea3bb1231f446b143e0211df6e021a50c1",
+  "generatedAt": "2026-12-01T04:51:42.972505+00:00",
+  "commit": "local",
+  "branch": "local",
+  "sourceFingerprint": "0384e208ee9183667997cf4ea116f6ffb8d83592fd2a4dd91add833ef4a21944",
   "summary": {
     "files": 1577,
-    "lines": 346373,
+    "lines": 346381,
     "symbols": 5208
   },
   "symbolIndex": {
@@ -1369,7 +1369,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StickerLibraryStore.kt",
-        "line": 199
+        "line": 207
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterStateHistory.kt",
@@ -6375,7 +6375,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StickerLibraryStore.kt",
-        "line": 178
+        "line": 186
       }
     ],
     "categoryId": [
@@ -6825,7 +6825,7 @@
     "toggleFavorite": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StickerLibraryStore.kt",
-        "line": 188
+        "line": 196
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
@@ -6835,7 +6835,7 @@
     "move": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StickerLibraryStore.kt",
-        "line": 192
+        "line": 200
       }
     ],
     "score": [
@@ -33810,8 +33810,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/StickerLibraryStore.kt",
-      "lines": 489,
-      "sha256": "6d6aa1a90ebeabe682a7803ab28c80e84ac40a056d47a3606e8b46ab3d1c42ff",
+      "lines": 497,
+      "sha256": "369286917f92b5ca2bf6a4dd78d12904c089091b184a39ed0824023eec0d1c28",
       "symbols": [
         {
           "name": "byId",
@@ -33835,19 +33835,19 @@
         },
         {
           "name": "rename",
-          "line": 178
+          "line": 186
         },
         {
           "name": "toggleFavorite",
-          "line": 188
+          "line": 196
         },
         {
           "name": "move",
-          "line": 192
+          "line": 200
         },
         {
           "name": "remove",
-          "line": 199
+          "line": 207
         }
       ]
     },
@@ -57476,7 +57476,7 @@
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/PromptLosslessSlimmingTest.kt",
       "lines": 154,
-      "sha256": "679f7cdf2e113da193d3c8a2eacd26a2b82a84c1c545e2c58d85bda28e1d62a2",
+      "sha256": "85d481eac9b0b6327f7d9d8540256cd01155f43a14aa58c96c719a2e8a4610ef",
       "symbols": [
         {
           "name": "PromptLosslessSlimmingTest",

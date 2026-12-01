@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`759b9c8406fc455608ee8f0cbe4c83573983d764`
-- 分支：`main`
+- 基准提交：`local`
+- 分支：`local`
 - 已索引文件：1577
-- 已索引代码/文本行：346373
+- 已索引代码/文本行：346381
 - 已发现符号：5208
 
 | 文件 | 行数 | 符号数 |
@@ -290,7 +290,7 @@
 | `app/src/main/java/com/jiacimu/lulu/StatefulCharacterPortrait.kt` | 24 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/StickerFlexibleTextImport.kt` | 200 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/StickerImportManifest.kt` | 129 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/StickerLibraryStore.kt` | 489 | 9 |
+| `app/src/main/java/com/jiacimu/lulu/StickerLibraryStore.kt` | 497 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/StickerPackArchive.kt` | 171 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/StickerPromptSelection.kt` | 121 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/StickerVisionRouting.kt` | 137 | 4 |
