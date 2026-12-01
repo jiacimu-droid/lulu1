@@ -1365,7 +1365,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StickerLibraryStore.kt",
-        "line": 207
+        "line": 199
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterStateHistory.kt",
@@ -6379,7 +6379,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StickerLibraryStore.kt",
-        "line": 186
+        "line": 178
       }
     ],
     "categoryId": [
@@ -6833,7 +6833,7 @@
     "toggleFavorite": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StickerLibraryStore.kt",
-        "line": 196
+        "line": 188
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
@@ -6843,7 +6843,7 @@
     "move": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StickerLibraryStore.kt",
-        "line": 200
+        "line": 192
       }
     ],
     "score": [
@@ -34032,8 +34032,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/StickerLibraryStore.kt",
-      "lines": 497,
-      "sha256": "369286917f92b5ca2bf6a4dd78d12904c089091b184a39ed0824023eec0d1c28",
+      "lines": 489,
+      "sha256": "6d6aa1a90ebeabe682a7803ab28c80e84ac40a056d47a3606e8b46ab3d1c42ff",
       "symbols": [
         {
           "name": "byId",
@@ -34057,19 +34057,19 @@
         },
         {
           "name": "rename",
-          "line": 186
+          "line": 178
         },
         {
           "name": "toggleFavorite",
-          "line": 196
+          "line": 188
         },
         {
           "name": "move",
-          "line": 200
+          "line": 192
         },
         {
           "name": "remove",
-          "line": 207
+          "line": 199
         }
       ]
     },
