@@ -6,6 +6,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
 import java.time.Duration
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlin.math.exp
 import kotlin.math.abs
 
@@ -247,6 +249,208 @@ internal object PersonalMemoryRecall {
     internal fun memoryFeedback(role: String, result: JSONObject): String {
         val refs = result.optJSONArray("memoryRefs") ?: return "旧回执未保存有效引用；若仍需要可主动重新查询。"
         return renderMemoryRefs(refs,validMemories(role))
+    }
+
+    /** Resolve an explicit or natural dateWindow for character-initiated active memory recall. */
+    internal fun resolveRecallDateRange(
+        rawDateRange: String,
+        query: String,
+        now: Instant,
+        zone: ZoneId = ZoneId.systemDefault(),
+    ): Pair<Instant, Instant>? {
+        val clean = rawDateRange.trim()
+        val today = now.atZone(zone).toLocalDate()
+        fun daySpan(date: LocalDate): Pair<Instant, Instant> =
+            date.atStartOfDay(zone).toInstant() to date.plusDays(1).atStartOfDay(zone).toInstant()
+        if (clean.isNotBlank()) {
+            when (clean.lowercase()) {
+                "today", "今天" -> return daySpan(today)
+                "yesterday", "昨天" -> return daySpan(today.minusDays(1))
+                "2_days_ago", "day_before_yesterday", "前天" -> return daySpan(today.minusDays(2))
+                "3_days_ago", "大前天" -> return daySpan(today.minusDays(3))
+                "recent_3_days", "近三天", "最近三天", "这三天" ->
+                    return today.minusDays(3).atStartOfDay(zone).toInstant() to today.plusDays(1).atStartOfDay(zone).toInstant()
+                "all", "全部" -> return null
+            }
+            runCatching { LocalDate.parse(clean) }.getOrNull()?.let { return daySpan(it) }
+            memoryTimeRange(clean, now, zone)?.let { return it }
+        }
+        if (query.isNotBlank()) {
+            memoryTimeRange(query, now, zone)?.let { return it }
+        }
+        return null
+    }
+
+    /**
+     * Character-initiated active recall over its own authoritative memory + raw timeline + graph.
+     * Zero shadow stores; strictly role-scoped and live-evidence-verified.
+     */
+    internal fun recallActive(
+        role: String,
+        root: JSONObject,
+        args: JSONObject,
+        now: Instant = Instant.now(),
+        zone: ZoneId = ZoneId.systemDefault(),
+    ): Pair<JSONObject, Boolean> {
+        val valid = validMemories(role)
+        val byId = valid.associateBy { it.id }
+        val targetId = args.optString("memoryId").ifBlank { args.optString("id") }.trim()
+        if (targetId.isNotBlank()) {
+            val memory = byId[targetId] ?: error("不是本人有效记忆")
+            observeRead(root, memory, now)
+            val graphNeighbors = (MemoryAssociationPolicy.expand(valid, listOf(memory), limit = 6) +
+                associations(root, valid, listOf(memory), now))
+                .distinctBy { it.memory.id }.take(6)
+            val sourceEvents = SharedExperienceTimeline.eventsByIds(role, memory.sourceIds())
+                .filter { LuluRepositories.memory.allowsRawRecall(it) && !it.occurredAt.isAfter(now) }
+                .take(6)
+            val neighborsArr = JSONArray().apply {
+                graphNeighbors.forEach { hit ->
+                    put(JSONObject().put("id", hit.memory.id)
+                        .put("reason", hit.reason)
+                        .put("content", hit.memory.content.take(260)))
+                }
+            }
+            val eventsArr = JSONArray().apply {
+                sourceEvents.forEach { ev ->
+                    put(JSONObject().put("eventId", ev.id).put("revision", ev.revision)
+                        .put("occurredAt", ev.occurredAt.toString())
+                        .put("speaker", ev.speaker)
+                        .put("excerpt", ev.content.take(280)))
+                }
+            }
+            return ok("已主动翻阅记忆及关联图谱")
+                .put("id", memory.id)
+                .put("occurredAt", (memory.occurredAt ?: memory.createdAt).toString())
+                .put("subject", memory.subject)
+                .put("slot", memory.slot)
+                .put("content", memory.content.take(1000))
+                .put("linkedMemories", neighborsArr)
+                .put("rawEvents", eventsArr) to true
+        }
+
+        val query = args.optString("query").trim().take(160)
+        val rawDate = args.optString("dateRange").ifBlank { args.optString("date") }.trim().take(60)
+        val includeRaw = args.optBoolean("includeRaw", true)
+        val explicitRange = resolveRecallDateRange(rawDate, query, now, zone)
+        // If the character asks broadly without specifying a date or query, default to recent 3 days.
+        val range = if (explicitRange == null && query.isBlank()) {
+            val today = now.atZone(zone).toLocalDate()
+            today.minusDays(3).atStartOfDay(zone).toInstant() to today.plusDays(1).atStartOfDay(zone).toInstant()
+        } else explicitRange
+
+        val datedMemories = if (range == null) valid else valid.filter {
+            val at = it.occurredAt ?: it.createdAt
+            !at.isAfter(now) && range.includes(at)
+        }
+        val directMemories = when {
+            query.isNotBlank() && range != null -> {
+                val matched = (contextMatches(root, datedMemories, query) +
+                    MemoryAssociationPolicy.localRelevant(datedMemories, query, 10, now))
+                    .distinctBy { it.id }
+                val coverage = memoryTemporalCoverage(
+                    datedMemories.sortedByDescending { it.strength },
+                    range, 10, { it.occurredAt ?: it.createdAt }, MemoryEntry::id,
+                )
+                (matched + coverage).distinctBy { it.id }.take(12)
+            }
+            query.isNotBlank() -> {
+                val matched = (contextMatches(root, valid, query) +
+                    MemoryAssociationPolicy.localRelevant(valid, query, 10, now))
+                    .distinctBy { it.id }
+                val graph = (MemoryAssociationPolicy.expand(valid, matched, limit = 6) +
+                    associations(root, valid, matched, now)).map { it.memory }
+                (matched + graph).distinctBy { it.id }.take(12)
+            }
+            range != null -> memoryTemporalCoverage(
+                datedMemories.sortedByDescending { it.strength },
+                range, 12, { it.occurredAt ?: it.createdAt }, MemoryEntry::id,
+            )
+            else -> emptyList()
+        }
+        val rawEvents = if (!includeRaw) emptyList() else {
+            val live = RawTimelineMemoryRecall.liveEvents(role, range = range)
+                .filter { !it.occurredAt.isAfter(now) &&
+                    it.source !in setOf("online-awareness", "background-awareness") }
+            when {
+                query.isNotBlank() -> {
+                    val found = RawTimelineMemoryRecall.find(query, live, limit = 16, now = now, zone = zone)
+                    if (found.isNotEmpty() || range == null) found
+                    else memoryTemporalCoverage(live, range, 14, SharedTimelineEvent::occurredAt, SharedTimelineEvent::id)
+                }
+                range != null -> memoryTemporalCoverage(
+                    live, range, 16, SharedTimelineEvent::occurredAt, SharedTimelineEvent::id,
+                ) { ev -> if (ev.evidenceKind == EventEvidenceKind.UserStatement) 2 else 1 }
+                else -> emptyList()
+            }
+        }
+        val memArr = JSONArray().apply {
+            directMemories.forEach { m ->
+                put(JSONObject().put("id", m.id)
+                    .put("occurredAt", (m.occurredAt ?: m.createdAt).toString())
+                    .put("subject", m.subject)
+                    .put("content", m.content.take(320)))
+            }
+        }
+        val evArr = JSONArray().apply {
+            rawEvents.forEach { ev ->
+                put(JSONObject().put("eventId", ev.id).put("revision", ev.revision)
+                    .put("occurredAt", ev.occurredAt.toString())
+                    .put("channel", ev.channel)
+                    .put("speaker", ev.speaker)
+                    .put("excerpt", ev.content.take(260)))
+            }
+        }
+        return ok("已翻看本人记忆（命中摘要${directMemories.size}条，原始记录${rawEvents.size}条）")
+            .put("dateWindow", range?.let { "${it.first}..${it.second}" }.orEmpty())
+            .put("memories", memArr)
+            .put("rawEvents", evArr) to false
+    }
+
+    /** Versioned provenance refs for recall_memory receipts so deleted/edited records never linger. */
+    internal fun recallReceiptRefs(role: String, result: JSONObject): Pair<JSONArray, JSONArray> {
+        val memIds = buildList {
+            result.optString("id").takeIf(String::isNotBlank)?.let(::add)
+            rows(arr(result, "memories")).forEach { it.optString("id").takeIf(String::isNotBlank)?.let(::add) }
+            rows(arr(result, "linkedMemories")).forEach { it.optString("id").takeIf(String::isNotBlank)?.let(::add) }
+        }.distinct().take(12)
+        val byId = validMemories(role).associateBy { it.id }
+        val memRefs = JSONArray(memIds.mapNotNull { id ->
+            byId[id]?.let { JSONObject().put("id", id).put("revision", associationVersion(it)) }
+        })
+        val evRefs = JSONArray(rows(arr(result, "rawEvents")).take(16).mapNotNull { row ->
+            val id = row.optString("eventId").trim()
+            if (id.isBlank()) null else JSONObject().put("eventId", id).put("revision", row.optLong("revision", 0L))
+        })
+        return memRefs to evRefs
+    }
+
+    internal fun recallFeedback(role: String, result: JSONObject): String {
+        val memRefs = result.optJSONArray("memoryRefs") ?: JSONArray()
+        val evRefs = result.optJSONArray("eventRefs") ?: JSONArray()
+        val parts = mutableListOf<String>()
+        if (memRefs.length() > 0) {
+            val rendered = renderMemoryRefs(memRefs, validMemories(role))
+            if (rendered.isNotBlank() && !rendered.startsWith("原查询来源已失效")) {
+                parts += "【翻出的本人有效记忆】\n$rendered"
+            }
+        }
+        if (evRefs.length() > 0) {
+            val wanted = rows(evRefs).associate { it.optString("eventId") to it.optLong("revision", 0L) }
+            val live = SharedExperienceTimeline.eventsByIds(role, wanted.keys.toList())
+                .filter { ev ->
+                    LuluRepositories.memory.allowsRawRecall(ev) &&
+                        (wanted[ev.id] == 0L || ev.revision == wanted[ev.id])
+                }
+                .sortedBy { it.occurredAt }
+            if (live.isNotEmpty()) {
+                parts += "【翻出的原始对话/时间线记录】\n" + live.joinToString("\n") { ev ->
+                    "- [${memoryLocalTime(ev.occurredAt)}] [${ev.channel}] ${ev.speaker}：${ev.content.take(240)}"
+                }
+            }
+        }
+        return if (parts.isEmpty()) "本次翻看未找到仍有效的对应记录，请如实保留未知、不要编造。"
+        else parts.joinToString("\n\n")
     }
 
     /** Persist a cross-episode association discovered during low-frequency idle/sleep consolidation.

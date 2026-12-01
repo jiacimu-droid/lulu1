@@ -61,6 +61,7 @@ internal fun memoryTimeRange(
         weekStart.minusDays(offset).plusDays(number.toLong())
     }
     val day = exact ?: weekday ?: when {
+        "大前天" in focused -> yesterday.minusDays(2)
         "前天" in focused -> yesterday.minusDays(1)
         listOf("昨天", "昨晚", "昨夜", "昨早").any(focused::contains) -> yesterday
         listOf("今天", "今早", "今晚").any(focused::contains) -> today
@@ -109,6 +110,8 @@ internal fun memoryTimeRange(
         "这个月" in focused || "本月" in focused -> month.atDay(1) to month.plusMonths(1).atDay(1)
         "上周" in focused || "上星期" in focused -> weekStart.minusDays(7) to weekStart
         "这周" in focused || "本周" in focused -> weekStart to weekStart.plusDays(7)
+        listOf("近三天", "最近三天", "这三天", "前几天", "这几天", "最近几天").any(focused::contains) ->
+            today.minusDays(3) to today.plusDays(1)
         else -> return null
     }
     return start.atStartOfDay(zone).toInstant() to end.atStartOfDay(zone).toInstant()
@@ -119,7 +122,7 @@ internal fun Pair<Instant, Instant>.includes(moment: Instant): Boolean =
 
 /** A broad historical question needs the entire requested period, not only its tail. */
 internal fun isMemoryPeriodOverview(query: String): Boolean =
-    Regex("做了?什么|聊了?什么|聊过什么|发生了?什么|有什么事|干了?什么|记得吗|还记得")
+    Regex("做了?什么|聊了?什么|聊过什么|发生了?什么|有什么事|干了?什么|记得吗|还记得|没完成|未完成|没做完|说过什么|答应")
         .containsMatchIn(memoryTemporalQuery(query))
 
 /** One deterministic time index projection, shared by summary and original-evidence retrieval. */
@@ -130,7 +133,7 @@ internal fun <T> memoryTemporalCoverage(
 ): List<T> {
     if (limit <= 0 || ranked.isEmpty()) return emptyList()
     if (ranked.size <= limit) return ranked.sortedBy(occurredAt)
-    val slices = minOf(limit, 6).coerceAtLeast(1)
+    val slices = minOf(limit, 12).coerceAtLeast(1)
     val minutes = Duration.between(range.first, range.second).toMinutes().coerceAtLeast(1)
     val groups = ranked.groupBy { item ->
         val offset = Duration.between(range.first, occurredAt(item)).toMinutes().coerceIn(0, minutes - 1)
@@ -208,7 +211,12 @@ internal class MemoryAffectCue private constructor(
 /** Searches evidence directly so a failed extractor cannot hide an older relevant event. */
 internal object RawTimelineMemoryRecall {
     private val timeQuestion = Regex("""^([\p{L}\p{N}]{2,16}?)(?:是)?(?:什么时候|什么时间|几点)[吗呢呀？?]*$""")
-    private val overview = Regex("做了?什么|聊了?什么|聊过什么|发生了?什么|有什么事|干了?什么|记得吗|还记得")
+    private val overview = Regex("做了?什么|聊了?什么|聊过什么|发生了?什么|有什么事|干了?什么|记得吗|还记得|没完成|未完成|没做完|说过什么|答应")
+    private val recallFillerTerms = setOf(
+        "你还", "还记", "记得", "得我", "们之", "之前", "以前", "那个", "那顿", "那天", "那次",
+        "有没有", "没有", "什么", "事情", "东西", "吗", "呢", "啊", "吧", "我们", "咱们",
+        "昨天", "前天", "大前", "前几", "这几", "最近", "完成", "没完", "未完",
+    )
 
     fun liveEvents(
         characterId: String, excluded: Set<String> = emptySet(),
@@ -248,16 +256,20 @@ internal object RawTimelineMemoryRecall {
                 event.source != "online-awareness" && event.source != "background-awareness"
         }
         val dateOverview = range != null && overview.containsMatchIn(currentInput) && affect == null
+        val distinctiveTerms = terms - recallFillerTerms
         fun ranked(window: Pair<Instant, Instant>?, allForOverview: Boolean = false) =
             eligible.filter { window == null || window.includes(it.occurredAt) }
             .mapNotNull { event ->
                 val exactTopic = timeTopic != null && event.content.contains(timeTopic, ignoreCase = true)
-                val overlap = terms.intersect(memorySearchTerms(event.content)).size
+                val eventTerms = memorySearchTerms(event.content)
+                val overlap = terms.intersect(eventTerms).size
+                val distinctiveOverlap = if (distinctiveTerms.isEmpty()) 0 else distinctiveTerms.intersect(eventTerms).size
                 val emotion = affect?.matches(event) == true
                 val relevant = emotion || exactTopic ||
                     (terms.isNotEmpty() && overlap >= minOf(2, terms.size)) ||
+                    (distinctiveOverlap >= 1 && distinctiveTerms.size <= 4) ||
                     (window != null && (terms.isEmpty() || overlap > 0))
-                if (!relevant) null else event to (overlap + if (emotion) 20 else 0)
+                if (!relevant) null else event to (overlap + distinctiveOverlap * 3 + if (emotion) 20 else 0)
             }.sortedWith(compareByDescending<Pair<SharedTimelineEvent, Int>> { it.second }
                 .thenByDescending { it.first.occurredAt })
             .take(if (allForOverview) Int.MAX_VALUE else limit.coerceAtMost(64))

@@ -221,7 +221,8 @@ object UnifiedMemoryOrchestrator {
                 range.first.minusSeconds(900) to range.second.plusSeconds(900) else range
         }
         val liveEvents = RawTimelineMemoryRecall.liveEvents(characterId, excluded, evidenceRange)
-        val rawMatches = RawTimelineMemoryRecall.find(query, liveEvents, limit = 16)
+        val rawLimit = if (dateRange != null) 32 else 16
+        val rawMatches = RawTimelineMemoryRecall.find(query, liveEvents, limit = rawLimit)
         val summarySources = RelevantMemoryRecall.sourceEvidenceEvents(
             characterId = characterId,
             query = query,
@@ -229,7 +230,7 @@ object UnifiedMemoryOrchestrator {
             limit = evidenceLimit,
         )
         val focusedRecall = dateRange != null || MemoryAffectCue.from(focus) != null
-        val directSourceEvents = (if (focusedRecall) rawMatches.take(8) + summarySources + rawMatches
+        val directSourceEvents = (if (focusedRecall) rawMatches.take(if (dateRange != null) 16 else 8) + summarySources + rawMatches
             else summarySources + rawMatches).distinctBy(SharedTimelineEvent::id)
             .filterNot { event -> event.id in seenIds || event.id in excluded }
         val sourceEvents = MemoryEvidenceSelection.expand(directSourceEvents, liveEvents, evidenceLimit)

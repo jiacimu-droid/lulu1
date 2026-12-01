@@ -303,6 +303,10 @@ internal object CharacterPerceptionContext {
                     return (result.optString("summary") + "\n" + PersonalMemoryRecall.memoryFeedback(event.characterId,result)).take(3600)
                 if (result?.optBoolean("success") == true && args?.optString("op") == "work_read")
                     return result.optString("summary") + "\n" + WorkshopHtmlWorks.readFeedback(CharacterLifeStore.state(event.characterId),result)
+            } else if (execution?.optString("tool") == "recall_memory") {
+                val result = runCatching { JSONObject(execution.optString("result")) }.getOrNull()
+                if (result?.optBoolean("success") == true)
+                    return (result.optString("summary") + "\n" + PersonalMemoryRecall.recallFeedback(event.characterId, result)).take(3600)
             }
         }
         val directionReference = event.source == "tool-router" && runCatching {
