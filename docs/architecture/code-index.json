@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-01T07:38:27.819302+00:00",
-  "commit": "23a57f9f3bd8a43a03ccffa097e82cea2f9eae57",
+  "generatedAt": "2026-12-01T07:48:41.530579+00:00",
+  "commit": "8716e0452e5d7d55270bc41d6b5a0f03975fd71f",
   "branch": "main",
-  "sourceFingerprint": "029f718e5f8b8e269159f9e3a4fa685e4477c5bcb8e04dd9fac722e28a53e2bb",
+  "sourceFingerprint": "38598c9b006b86dfbb4733b93860260e1bceb8d52b8efff2399631eafe6a5a26",
   "summary": {
     "files": 1576,
-    "lines": 346528,
+    "lines": 346530,
     "symbols": 5212
   },
   "symbolIndex": {
@@ -35442,8 +35442,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/BackgroundCompanionService.kt",
-      "lines": 235,
-      "sha256": "5e5742a671517eb3a9526aa3e3188cbccb4eecaa1e1c5f8330de5847f6dd7160",
+      "lines": 237,
+      "sha256": "f7984851e01bebfd9117ea2cad47d3f26b3bfcd3950d8315443ff696f996af9e",
       "symbols": [
         {
           "name": "BackgroundCompanionStatus",
