@@ -131,8 +131,27 @@ internal object CommitmentExecutor {
         // stream at the actual deadline before the (possibly slow) model/call
         // dispatch. The SAME commitment/alarm ID owns both attempts; a follow-up
         // review must never restart this first-deadline safety cue.
-        val firstLocalRing = shouldStartIndependentWakeAlarm(claimedTask, sameCall) &&
+        val firstLocalRequested = shouldStartIndependentWakeAlarm(claimedTask, sameCall)
+        val firstLocalRing = firstLocalRequested &&
             LuluAudibleWakeRinger.start(appContext, claimedTask.id)
+        // Preserve the actual first-deadline audio receipt before any model
+        // review or concurrent call response can replace lastActionResult.
+        if (firstLocalRequested) {
+            CommitmentTaskStore.update(claimedTask.id) { old ->
+                if (old.status != CommitmentTaskStatus.Running ||
+                    old.executionToken != claimedTask.executionToken) old else old.copy(
+                    wakeAttemptHistory = (old.wakeAttemptHistory +
+                        "到期本机独立闹钟：${if (firstLocalRing) "音频播放器已启动" else "未确认音频启动"}（$now）").takeLast(6),
+                )
+            }
+        }
+        val firstLocalNotification = claimedTask.deliveryAction == "alarm_only" &&
+            firstLocalRequested &&
+            androidx.core.app.NotificationManagerCompat.from(appContext).areNotificationsEnabled() &&
+            runCatching {
+                LuluAlarmSystem.showAlarmNotification(appContext, claimedTask.id,
+                    claimedTask.characterId, characterName, claimedTask.goal)
+            }.isSuccess
         val selected = if (wake)
             WakeActionPlanner.choose(appContext, claimedTask, sameCall, now)
         else WakeActionPlanner.Choice(WakeActionPlanner.Cue.RING)
@@ -219,9 +238,9 @@ internal object CommitmentExecutor {
                     com.jiacimu.lulu.LuluVoiceCallSession.exitSleepForWake(claimedTask.characterId, claimedTask.id)
                 }
             }
-            val localRing = if (!waiting && !playing && !sameCall)
-                (firstLocalRing || LuluAudibleWakeRinger.start(appContext, claimedTask.id)) else false
-            val notificationPosted = if (!waiting && !playing && !sameCall)
+            val localRing = firstLocalRing || (!waiting && !playing && !sameCall &&
+                LuluAudibleWakeRinger.start(appContext, claimedTask.id))
+            val notificationPosted = firstLocalNotification || if (!waiting && !playing && !sameCall)
                 androidx.core.app.NotificationManagerCompat.from(appContext).areNotificationsEnabled() &&
                     runCatching {
                         LuluAlarmSystem.showAlarmNotification(appContext, claimedTask.id,
@@ -251,12 +270,12 @@ internal object CommitmentExecutor {
                     attemptCount = attempt,
                     wakeAttemptHistory = if (!wake) old.wakeAttemptHistory else
                         (old.wakeAttemptHistory + "第$attempt 阶段：角色选择${selected.cue}；" +
-                            (if (playing) "播放器确认音乐开始" else if (localRing) "Android 闹钟音频已启动"
+                            (if (localRing) "Android 闹钟音频已启动" else if (playing) "播放器确认音乐开始"
                              else if (connectedWakeQueued) "已排入原电话待播放" else if (waiting) "角色明确选择等待"
                              else if (notificationPosted) "仅通知送达，未确认任何闹钟音频" else "声音及通知投递失败") +
                             "；${selectionEvidence()}").takeLast(6),
-                    lastActionResult = if (waiting)
-                        "角色选择暂时等待下一次复查；本轮没有发出声音；尚未确认已醒"
+                    lastActionResult = if (waiting && !localRing)
+                        "角色选择暂时等待下一次复查；本轮没有确认声音；尚未确认已醒"
                         else if (playing) "角色选择音乐叫醒，媒体会话已确认播放；未证明用户醒来"
                         else if (sameCall && connectedWakeQueued)
                             "在原电话排入自然说话/铃声，等待实际播放回执；尚未确认已醒"
