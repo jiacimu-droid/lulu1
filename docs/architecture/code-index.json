@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-01T06:28:57.260229+00:00",
-  "commit": "local",
-  "branch": "local",
+  "generatedAt": "2026-12-01T06:27:38.736263+00:00",
+  "commit": "e78eef6c15aa374af5aae4876a2f49c0a43e605d",
+  "branch": "main",
   "sourceFingerprint": "8debc31c1fc59927e3e1183a0da731c90ef7393988ea59a1569cbed8fb801cc9",
   "summary": {
     "files": 1576,
