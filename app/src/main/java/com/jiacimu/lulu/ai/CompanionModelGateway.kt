@@ -1967,7 +1967,10 @@ class CompanionModelGateway(
             details?.optJSONObject(index)?.takeIf { it.optString("@type") == "type.googleapis.com/google.rpc.ErrorInfo" }
                 ?.optString("reason")?.takeIf(String::isNotBlank)
         }.orEmpty()
-        return ModelHttpException(status, "模型请求失败（$status）：$message$codeNote", providerCode, providerReason)
+        val modelAdvice = if (isUnavailableModelRejection(status, message, providerCode))
+            "；当前渠道明确拒绝了所选模型，请在该 API 配置刷新模型列表，核对真实模型 ID；若仍未列出，请改用已授权且提供该模型的渠道。未自动切换模型或重发。"
+        else ""
+        return ModelHttpException(status, "模型请求失败（$status）：$message$codeNote$modelAdvice", providerCode, providerReason)
     }
 }
 
@@ -1988,6 +1991,16 @@ private fun elapsedMillis(startedAtNanos: Long): Long =
 internal fun isNonRetryableModelFailure(error: Throwable): Boolean =
     error is ModelHttpException &&
         (error.keyRotationExhausted || error.status in setOf(400, 401, 402, 403, 404, 413, 422))
+
+/** Model catalog rejection is not a malformed prompt or transient transport failure. */
+internal fun isUnavailableModelRejection(status: Int, message: String, providerCode: String): Boolean {
+    if (status !in setOf(400, 404, 422)) return false
+    if (providerCode.equals("model_not_found", ignoreCase = true)) return true
+    val lower = message.lowercase()
+    return "requested model is not available" in lower ||
+        "unknown provider for model" in lower ||
+        "model_not_found" in lower
+}
 
 /** A very narrow, provider-stated protocol negotiation case. A bare 400/422
  * or `prohibited_content` does not permit a second request for the same input. */
