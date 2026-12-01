@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-01T05:53:24.800629+00:00",
-  "commit": "64f97454012cc7044bcfc693bb8eedfa16db127f",
+  "generatedAt": "2026-12-01T06:00:07.956033+00:00",
+  "commit": "f901e31fac1be443ae9950f0645e9e1be1b78ac0",
   "branch": "main",
-  "sourceFingerprint": "a239b942f455a30b7b21218a843dfdee80a731c51fb5a6b72585b9aab4e2c58d",
+  "sourceFingerprint": "dfb6c94e576356e8406585199e3645d365e2d746f87672aa2a205d022709aa9e",
   "summary": {
     "files": 1576,
-    "lines": 346090,
-    "symbols": 5204
+    "lines": 346133,
+    "symbols": 5205
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -10286,22 +10286,28 @@
         "line": 94
       }
     ],
+    "blocksNewOccurrence": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveProgress.kt",
+        "line": 161
+      }
+    ],
     "linkedToCommitment": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveProgress.kt",
-        "line": 156
+        "line": 173
       }
     ],
     "repeatedTacticSummary": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveProgress.kt",
-        "line": 170
+        "line": 187
       }
     ],
     "brief": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveProgress.kt",
-        "line": 186
+        "line": 203
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/ReadingReactionPolicy.kt",
@@ -10311,25 +10317,25 @@
     "ensureFollowUp": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveProgress.kt",
-        "line": 219
+        "line": 236
       }
     ],
     "resolveMotiveId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveProgress.kt",
-        "line": 230
+        "line": 247
       }
     ],
     "bindStepMotive": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveProgress.kt",
-        "line": 248
+        "line": 265
       }
     ],
     "invalidatePlanIfSourceDeleted": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveProgress.kt",
-        "line": 266
+        "line": 283
       }
     ],
     "attentionEligible": [
@@ -25479,13 +25485,13 @@
     "assertComplete": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMotiveContinuityTest.kt",
-        "line": 269
+        "line": 295
       }
     ],
     "motive": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMotiveContinuityTest.kt",
-        "line": 429
+        "line": 455
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterThoughtActionHandoffTest.kt",
@@ -34940,7 +34946,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
       "lines": 573,
-      "sha256": "94919aac74c72443a6b8881e3755bc56d0283aaf5b81c3bdf67121b539338a33",
+      "sha256": "ebe082d81662fe9da151b3c866d8d80888af73cfe88f2047692258c6ef0644c7",
       "symbols": [
         {
           "name": "enabled",
@@ -35842,7 +35848,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
       "lines": 214,
-      "sha256": "1f0825cdeca6cec982a8390312bc6055268173c880c8b0d189e62c5d6d0baa5a",
+      "sha256": "be04914a0db5a550a050bfd423b9743dd1c85147c6bac80d568b1c3d3885c153",
       "symbols": [
         {
           "name": "hasAuthoredMomentaryIdea",
@@ -36407,7 +36413,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
       "lines": 2605,
-      "sha256": "547f7d34f44c6bee354a069889f70b2a8e3c8348abc89214ad2e26177280c1d1",
+      "sha256": "08d446c959955428103028627639ae962f76e506bdc0dd629bd1638945745099",
       "symbols": [
         {
           "name": "CharacterInnerLifeStore",
@@ -36863,8 +36869,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveProgress.kt",
-      "lines": 278,
-      "sha256": "abc1b38201920e209afe56ff20ca3a086b3b5e918af1650721858217a6c5fbca",
+      "lines": 295,
+      "sha256": "ed216ace311cba47c5851a9f3c7a37fcd60029f5ecf11f618f927799ffd4522f",
       "symbols": [
         {
           "name": "applyPlan",
@@ -36875,32 +36881,36 @@
           "line": 141
         },
         {
+          "name": "blocksNewOccurrence",
+          "line": 161
+        },
+        {
           "name": "linkedToCommitment",
-          "line": 156
+          "line": 173
         },
         {
           "name": "repeatedTacticSummary",
-          "line": 170
+          "line": 187
         },
         {
           "name": "brief",
-          "line": 186
+          "line": 203
         },
         {
           "name": "ensureFollowUp",
-          "line": 219
+          "line": 236
         },
         {
           "name": "resolveMotiveId",
-          "line": 230
+          "line": 247
         },
         {
           "name": "bindStepMotive",
-          "line": 248
+          "line": 265
         },
         {
           "name": "invalidatePlanIfSourceDeleted",
-          "line": 266
+          "line": 283
         }
       ]
     },
@@ -43530,7 +43540,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/SpontaneousInnerVoiceGuide.kt",
       "lines": 16,
-      "sha256": "ad7bfadb696200e255221d7298344f401ea8d5f7d798de05f0550c0789220bb5",
+      "sha256": "a2b6d064712622b2bab7f51de0f2148b07b4d12ff77f509886c3ff0627e1df42",
       "symbols": []
     },
     {
@@ -55173,8 +55183,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMotiveContinuityTest.kt",
-      "lines": 463,
-      "sha256": "2f82e17ca1a73cb7ef1efe15545e4b233e55537454931478b537b22297f5d40b",
+      "lines": 489,
+      "sha256": "681aeeb6f291c2c57fe17df76d36addf4d65e21030b2af37a012807875c2b51a",
       "symbols": [
         {
           "name": "CharacterMotiveContinuityTest",
@@ -55190,11 +55200,11 @@
         },
         {
           "name": "assertComplete",
-          "line": 269
+          "line": 295
         },
         {
           "name": "motive",
-          "line": 429
+          "line": 455
         }
       ]
     },
