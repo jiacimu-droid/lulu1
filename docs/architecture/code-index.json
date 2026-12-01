@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-01T03:20:45.181690+00:00",
-  "commit": "9917cb2b8a21f6a981207689210f42b4854ae90b",
+  "generatedAt": "2026-12-01T03:26:05.742846+00:00",
+  "commit": "e530af7f9cc6dff0a68128c1ba72c144c313b00f",
   "branch": "main",
-  "sourceFingerprint": "b8d02eeb1adedc8e464d9fdb577682ed251273b6a8da2467ed6d6df2c9dbea25",
+  "sourceFingerprint": "a869a3322ba0085c9dac2062cf37e1ba0386976f98d4351568d965c11d0987b9",
   "summary": {
     "files": 1575,
-    "lines": 345234,
+    "lines": 345276,
     "symbols": 5196
   },
   "symbolIndex": {
@@ -277,7 +277,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMessageNotifications.kt",
-        "line": 176
+        "line": 180
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStore.kt",
@@ -10181,7 +10181,7 @@
     "sendHeadsUpTest": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMessageNotifications.kt",
-        "line": 144
+        "line": 148
       }
     ],
     "reflection": [
@@ -36678,8 +36678,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMessageNotifications.kt",
-      "lines": 184,
-      "sha256": "6adf9a17bc0e3193ed2459c779ce6b57fd12b2261b6bec1a465db4887b5e3f39",
+      "lines": 188,
+      "sha256": "07b58607ac0fee41e157b116af80815ad4593132dcac69c18e611828173fdce1",
       "symbols": [
         {
           "name": "dismissInApp",
@@ -36695,11 +36695,11 @@
         },
         {
           "name": "sendHeadsUpTest",
-          "line": 144
+          "line": 148
         },
         {
           "name": "cancel",
-          "line": 176
+          "line": 180
         }
       ]
     },
@@ -54404,8 +54404,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/BackgroundMessageDeliveryTest.kt",
-      "lines": 257,
-      "sha256": "9611cea156eb3b22da248f7f0b20d21ff4eb2d94dbe92a78a3e0f0dcde0d70c3",
+      "lines": 295,
+      "sha256": "8bac225bf23f8df99a405b6b8c33223cbc6c4418a5b2a30ffee4688aa2044322",
       "symbols": [
         {
           "name": "BackgroundMessageDeliveryTest",
