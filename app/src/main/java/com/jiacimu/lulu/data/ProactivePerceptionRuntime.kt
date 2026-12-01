@@ -3354,6 +3354,13 @@ object ProactivePerceptionRuntime {
             put("incidentId", decision.incidentId)
             put("approach", decision.approach)
         }
+        if (decision.action == Action.DIGITAL_WORLD) {
+            // Explicit virtual economy arguments must survive the same primary path as steps.
+            // Never invent the amount, recipient or unique transaction ID.
+            AutonomousActionWireProtocol.worldEconomyArgumentKeys.forEach { key ->
+                if (decision.toolArgs.has(key)) args.put(key, decision.toolArgs.opt(key))
+            }
+        }
         if (decision.action == Action.CALL) {
             // Direct action=call keeps the model's explicit medium; it is not inferred from text.
             decision.toolArgs.optString("mediaMode").takeIf(String::isNotBlank)
