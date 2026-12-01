@@ -405,7 +405,7 @@ object ToolRouter {
                         com.jiacimu.lulu.LuluWidgetRoleActions.execute(
                             context, characterId, name, args).toString()
                     } else if (name == "strict_supervision") {
-                        com.jiacimu.lulu.system.LuluStrictMode.command(context, characterId, args)
+                        com.jiacimu.lulu.system.LuluStrictMode.command(context, characterId, args, reason)
                     } else if (name == "start_study_watch") {
                         com.jiacimu.lulu.system.LuluStudyWatch.request(
                             context, characterId, args.optInt("minutes", 45))
