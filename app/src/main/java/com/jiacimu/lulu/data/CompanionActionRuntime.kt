@@ -1744,7 +1744,7 @@ internal object SearchReceiptFeedback {
      * references, across all scene adapters. No result selects a new action. */
     val resultTools = setOf("web_search", "image_search", "read_xiaohongshu",
         "inspect_profile_avatars",
-        "read_self_todo", "read_self_preface", "capture_screen", "read_screen", "self_workshop", com.jiacimu.lulu.ai.JevDirections.TOOL)
+        "read_self_todo", "read_self_preface", "recall_memory", "capture_screen", "read_screen", "self_workshop", com.jiacimu.lulu.ai.JevDirections.TOOL)
 
     /** Use the actual persisted receipt ID, including a pre-execution refusal.
      * A native result ID alone does not prove which request produced it.

@@ -44,6 +44,8 @@ internal object PromptContextPolicy {
         "答应", "承诺", "失约", "约定", "提醒", "叫醒", "闹钟", "兑现",
         "核实", "确认有没有", "删除记录", "时间点", "具体时间", "那天", "哪天",
         "什么时候说", "记错", "没做到", "做到了吗", "是否执行", "执行记录",
+        "还记得", "记得吗", "没完成", "未完成", "没做完", "之前那", "那顿", "那个",
+        "昨天", "前天", "大前天", "近三天", "这几天", "前几天",
     )
     private val worldSignals = listOf(
         "数字世界", "见面", "家里", "你家", "我家", "房间", "家具", "物品",
@@ -81,7 +83,8 @@ internal object PromptContextPolicy {
         val scene = request.sceneContext.take(240)
         val intent = request.taskIntent.take(180)
         val precise = evidenceSignals.any(current::contains) ||
-            evidenceSignals.any(intent::contains)
+            evidenceSignals.any(intent::contains) ||
+            memoryTimeRange(current) != null
         val world = source.contains("见面") || source.contains("数字世界") ||
             source.contains("世界事件") || worldSignals.any(current::contains) ||
             worldSignals.any(scene::contains)

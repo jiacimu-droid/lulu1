@@ -164,6 +164,15 @@ object CharacterLifeStore {
         return result
     }
 
+    /** First-class active recall over the role's own memories, raw timeline and graph links. */
+    @Synchronized internal fun executeRecallMemory(characterId: String, args: JSONObject): JSONObject {
+        require(prefs != null && characterId.isNotBlank()) { "角色记忆尚未初始化" }
+        val root = state(characterId)
+        val (result, changed) = PersonalMemoryRecall.recallActive(characterId, root, args)
+        if (changed) save(characterId, root)
+        return result
+    }
+
     /** Same store and role ownership for create, read and in-place partial edits. */
     @Synchronized fun executePhoneMemo(characterId: String, args: JSONObject): JSONObject {
         require(prefs != null && characterId.isNotBlank()) { "角色备忘录尚未初始化" }

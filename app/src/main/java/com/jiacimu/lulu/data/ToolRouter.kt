@@ -365,6 +365,9 @@ object ToolRouter {
                     } else if (name == "self_workshop") {
                         CharacterLifeStore.initialize(context)
                         CharacterLifeStore.executeWorkshop(characterId, args).toString()
+                    } else if (name == "recall_memory") {
+                        CharacterLifeStore.initialize(context)
+                        CharacterLifeStore.executeRecallMemory(characterId, args).toString()
                     } else if (name == "write_phone_memo") {
                         CharacterLifeStore.executePhoneMemo(characterId, args).toString()
                     } else if (name == "capture_screen" || name == "read_screen") {
@@ -525,6 +528,17 @@ object ToolRouter {
                         remove("content"); remove("memories"); remove("whenToRead"); remove("recallContext")
                         if (parsed.optBoolean("success")) put("summary","记忆查询已执行；正文按原来源版本在感知时重新核实")
                     }.toString()
+                } else if (name == "recall_memory") {
+                    JSONObject(confirmedResult).apply {
+                        if (parsed.optBoolean("success")) {
+                            val (memRefs, evRefs) = PersonalMemoryRecall.recallReceiptRefs(characterId, parsed)
+                            put("memoryRefs", memRefs)
+                            put("eventRefs", evRefs)
+                        }
+                        remove("content"); remove("memories"); remove("linkedMemories"); remove("rawEvents")
+                        if (parsed.optBoolean("success")) put("summary",
+                            parsed.optString("summary").ifBlank { "已主动翻看本人记忆；正文按原来源版本在感知时重新核实" })
+                    }.toString()
                 } else if (name == "self_workshop" && args.optString("op") == "work_read") {
                     JSONObject(confirmedResult).apply { remove("html") }.toString()
                 } else confirmedResult
@@ -583,7 +597,7 @@ object ToolRouter {
                     evidenceKind = EventEvidenceKind.ToolResult,
                     // Failures must inform the next perception, not increase
                     // the gauge for pleasant/share-worthy lived experiences.
-                    triggerExtraction = parsed.optBoolean("success") && name != "self_workshop")
+                    triggerExtraction = parsed.optBoolean("success") && name !in setOf("self_workshop", "recall_memory"))
                 projectReceipt(context, characterId, receiptId, execution, intentionId)
                 // Group delivery is an actual persisted event, not a character
                 // saying it happened. Give peers a bounded independent choice

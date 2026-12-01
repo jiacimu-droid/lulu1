@@ -210,15 +210,16 @@ object RelevantMemoryRecall {
         // Recency is not an independent excuse to inject unrelated memories. It participates only
         // when the user is explicitly referring to recent time, in which case date proximity itself
         // is semantic evidence.
+        val recentLimit = if (range != null) DATE_RECENT_CANDIDATES else RECENT_CANDIDATES
         val recentRanked = if (range != null || recentCue) {
             val relevantPeriod = memories
                 .filter { range != null || Duration.between(it.occurredAt ?: it.createdAt, now) <= Duration.ofDays(3) }
                 .sortedWith(compareByDescending<MemoryEntry> { lexicalScores[it.id] ?: 0.0 }
                     .thenByDescending { it.occurredAt ?: it.createdAt })
             if (range != null && isMemoryPeriodOverview(cleanQuery)) memoryTemporalCoverage(
-                relevantPeriod, range, RECENT_CANDIDATES, { it.occurredAt ?: it.createdAt },
+                relevantPeriod, range, recentLimit, { it.occurredAt ?: it.createdAt },
                 MemoryEntry::id,
-            ) else relevantPeriod.take(RECENT_CANDIDATES)
+            ) else relevantPeriod.take(recentLimit)
         } else emptyList()
 
         var candidates = fuseRankings(
@@ -262,9 +263,12 @@ object RelevantMemoryRecall {
         }
 
         val graphSeeds = (affectRanked + candidates).distinctBy(MemoryEntry::id)
-        val authored = if (range == null && affect == null) PersonalMemoryRecall.associations(
+        val authored = if (affect == null) PersonalMemoryRecall.associations(
             CharacterLifeStore.state(characterId), memories,
-            graphSeeds.filter { it.id in lexicalPositiveIds || it.id in contextIds || vectorRanked.any { ranked -> ranked.id == it.id } }, now)
+            graphSeeds.filter {
+                range != null || it.id in lexicalPositiveIds || it.id in contextIds ||
+                    vectorRanked.any { ranked -> ranked.id == it.id }
+            }, now)
             else emptyList()
         val graph = (MemoryAssociationPolicy.expand(memories, graphSeeds, limit = 24) + authored)
             .distinctBy { it.memory.id }
@@ -578,11 +582,24 @@ object RelevantMemoryRecall {
         val exactBoost = queryTerms.count { term ->
             term.length >= 2 && text.contains(term, ignoreCase = true)
         }.coerceAtMost(5) * 0.72
+        val anchorText = listOf(memory.subject, memory.slot, memory.sceneKey)
+            .filter(String::isNotBlank).joinToString(" ")
+        val entityAnchorBoost = if (anchorText.isBlank()) 0.0 else {
+            val anchorHits = queryTerms.count { term ->
+                term.length >= 2 && anchorText.contains(term, ignoreCase = true)
+            }.coerceAtMost(2)
+            anchorHits * 1.1
+        }
         val strengthBoost = memory.strength.coerceIn(1, 10) / 10.0
         val ageDays = Duration.between(memory.occurredAt ?: memory.createdAt, now)
             .toDays()
             .coerceAtLeast(0)
-        val recencyBoost = 1.0 / (1.0 + ln(2.0 + ageDays.toDouble()))
+        val recencyBoost = 1.0 / (1.0 + ln(2.0 + ageDays.toDouble())) + when (ageDays) {
+            0L, 1L -> 0.30
+            2L -> 0.20
+            3L -> 0.10
+            else -> 0.0
+        }
         val temporalIntentBoost = if (recentCue) {
             when (ageDays) {
                 0L -> 1.25
@@ -598,7 +615,7 @@ object RelevantMemoryRecall {
         // Actual past use is a slight tiebreaker, not an excuse to suppress
         // never-recalled memories or override an explicit date/topic query.
         val useBoost = (ln(1.0 + successfulInjections.coerceAtLeast(0)) / 5.0).coerceIn(0.0, 1.0) * 0.25
-        return overlap * 8.5 + exactBoost + strengthBoost + recencyBoost +
+        return overlap * 8.5 + exactBoost + entityAnchorBoost + strengthBoost + recencyBoost +
             temporalIntentBoost + pinnedBoost + useBoost
     }
 
@@ -689,6 +706,7 @@ object RelevantMemoryRecall {
     private const val LEXICAL_CANDIDATES = 128
     private const val VECTOR_CANDIDATES = 128
     private const val RECENT_CANDIDATES = 24
+    private const val DATE_RECENT_CANDIDATES = 40
     private const val RERANK_POOL = 128
     private const val EMBEDDING_BATCH_SIZE = 24
     private const val MAX_QUERY_CHARS = 1800
