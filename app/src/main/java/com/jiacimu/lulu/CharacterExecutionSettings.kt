@@ -270,7 +270,7 @@ internal fun CharacterLearningSettings(characterId: String, showControls: Boolea
                 "planned" -> "准备了解"
                 "running" -> "正在学习"
                 "research" -> "已读，待理解"
-                "practice" -> "已理解，可练习"
+                "practice" -> CharacterLearningAgenda.understandingLabel(goal)
                 "failed" -> "上次失败"
                 "paused" -> "暂缓"
                 else -> "待继续"
