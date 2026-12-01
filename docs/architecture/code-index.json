@@ -27323,19 +27323,19 @@
     "compactStickerPromptPreservesIdsAndMeaningWhileCuttingVerboseOverhead": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/PromptLosslessSlimmingTest.kt",
-        "line": 212
+        "line": 224
       }
     ],
     "compactWorldAndSocialAuthorityStayLeanAndTruthful": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/PromptLosslessSlimmingTest.kt",
-        "line": 237
+        "line": 249
       }
     ],
     "elasticRecallBudgetContractsOnCasualTurnsAndExpandsToFullOnDeepMemory": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/PromptLosslessSlimmingTest.kt",
-        "line": 261
+        "line": 273
       }
     ],
     "PromptRuleAssemblyPolicyTest": [
@@ -57831,8 +57831,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/PromptLosslessSlimmingTest.kt",
-      "lines": 274,
-      "sha256": "6adc1a95d7b90a0a63be340704b89e22394f0413c37fd25038a688e87bb9c47f",
+      "lines": 286,
+      "sha256": "5d273b0423ad3cf75076b0fb6eb4ada486d10e08050687c31f0cdc40d2cbcafa",
       "symbols": [
         {
           "name": "PromptLosslessSlimmingTest",
@@ -57868,15 +57868,15 @@
         },
         {
           "name": "compactStickerPromptPreservesIdsAndMeaningWhileCuttingVerboseOverhead",
-          "line": 212
+          "line": 224
         },
         {
           "name": "compactWorldAndSocialAuthorityStayLeanAndTruthful",
-          "line": 237
+          "line": 249
         },
         {
           "name": "elasticRecallBudgetContractsOnCasualTurnsAndExpandsToFullOnDeepMemory",
-          "line": 261
+          "line": 273
         }
       ]
     },
