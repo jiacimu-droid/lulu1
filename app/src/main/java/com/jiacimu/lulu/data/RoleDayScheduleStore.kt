@@ -63,13 +63,36 @@ private val quickConcernInterval = Duration.ofMinutes(1)
 private val quickConcernWindow = Duration.ofMinutes(10)
 private val quickConcernDeliveryGrace = Duration.ofMinutes(3)
 
-private fun RoleDayPlan.concernStillOpen(now: Instant): Boolean {
+internal fun RoleDayPlan.concernStillOpen(now: Instant): Boolean {
     if (!isConcernCheck()) return true
     if (quickConcernCheck && now.isAfter(dueAt.plus(quickConcernDeliveryGrace))) return false
     return CharacterOpenConcernRuntime.active(
         CharacterInnerLifeStore.snapshot(characterId).optJSONArray("openConcerns"), now,
     ).any { it.optString("id") == concernId }
 }
+
+/** Use device-local calendar dates for context, but retain the exact instant for tool revision guards. */
+internal fun RoleDayPlan.localDueTime(zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): String =
+    dueAt.atZone(zone).format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm XXX"))
+
+internal fun RoleDayPlan.overdueLabel(now: Instant,
+    zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): String {
+    if (!dueAt.isBefore(now)) return ""
+    val elapsed = Duration.between(dueAt, now)
+    val hours = elapsed.toHours()
+    val age = if (hours > 0) "${hours}小时" else if (elapsed.toMinutes() > 0)
+        "${elapsed.toMinutes()}分钟" else "不足1分钟"
+    val days = java.time.temporal.ChronoUnit.DAYS.between(
+        dueAt.atZone(zone).toLocalDate(), now.atZone(zone).toLocalDate())
+    return when {
+        days == 1L -> "【已过期$age｜昨日旧日程】"
+        days > 1L -> "【已过期$age｜${days}天前旧日程】"
+        else -> "【已过原定时间$age】"
+    }
+}
+
+internal const val STALE_PLAN_REVIEW_GUIDANCE =
+    "像真人回看旧备忘录一样，看到已经过时（如昨天的买午饭、场景已过的回看）、已经办完或不再需要的旧日程，请在本轮 steps 中顺手调用 cancel_personal_activity(planId,expectedDueAt,reason) 清理，或用 reschedule_personal_activity(planId,expectedDueAt,dueAt,reason) 改到新的合理时间；不要一直堆在待处理里。仍有意义的事由本人决定继续，不能把取消、改期或时间流逝当成已执行，也不能因此取消独立的长期责任。"
 
 /**
  * An executed personal plan has a durable action receipt, not a verdict on
@@ -78,7 +101,7 @@ private fun RoleDayPlan.concernStillOpen(now: Instant): Boolean {
  */
 internal fun RoleDayPlan.recentExecutionReceiptContext(now: Instant): String {
     val at = resolvedAt ?: return ""
-    if (resultEvidenceId.isBlank() || at.isAfter(now) ||
+    if (status == "expired" || resultEvidenceId.isBlank() || at.isAfter(now) ||
         Duration.between(at, now) > Duration.ofHours(16)) return ""
     return "上一次已执行的日程动作=${at}；真实动作证据ID=${resultEvidenceId}；" +
         "动作回执=${resultSummary.take(160)}。这只证明该日程指定动作已执行；" +
@@ -95,8 +118,63 @@ object RoleDayScheduleStore {
     private fun store(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    fun plans(context: Context, characterId: String): List<RoleDayPlan> =
+    @Synchronized
+    fun plans(context: Context, characterId: String, now: Instant = Instant.now()): List<RoleDayPlan> {
+        archiveStalePlans(context, characterId, now)
+        return storedPlans(context, characterId)
+    }
+
+    // Only the cold worker's preliminary lookup may read before runtime initialization.
+    internal fun storedPlans(context: Context, characterId: String): List<RoleDayPlan> =
         all(context).filter { it.characterId == characterId }.sortedBy { it.dueAt }
+
+    internal fun staleDuePlans(records: List<RoleDayPlan>, now: Instant): List<RoleDayPlan> =
+        records.filter { it.status == "due" && Duration.between(it.dueAt, now) > Duration.ofHours(2) }
+            .sortedBy { it.dueAt }
+
+    /** Hygiene only: retain the original record and never claim execution or settle a commitment. */
+    @Synchronized
+    fun archiveStalePlans(context: Context, characterId: String, now: Instant = Instant.now()) {
+        val previous = all(context)
+        val active = previous.filter { it.characterId == characterId && it.status in setOf("planned", "due") }
+        if (active.isEmpty()) return
+        // A cold read must not interpret an uninitialized concern store as an empty mind.
+        if (active.any { it.isConcernCheck() }) CharacterInnerLifeStore.initialize(context)
+        val changes = active.mapNotNull { plan ->
+            val age = Duration.between(plan.dueAt, now)
+            val revised = when {
+                plan.isConcernCheck() && !plan.concernStillOpen(now) ->
+                    plan.copy(status = "expired", resolvedAt = now,
+                        resultSummary = "原挂心已结束或超时，自动归档")
+                plan.repeat == "daily" && age > Duration.ofHours(12) ->
+                    // Preserve the preceding real receipt (if any); rolling a missed
+                    // occurrence is not a new execution and must not create one.
+                    plan.copy(dueAt = nextDailyDue(plan.dueAt, now), status = "planned",
+                        lastWakeHandoffAt = null)
+                plan.repeat == "once" && plan.status == "due" &&
+                    plan.lastWakeHandoffAt != null && age > Duration.ofHours(24) ->
+                    plan.copy(status = "expired", resolvedAt = now,
+                        resultSummary = "已过期超过24小时，自动归档以免堆积")
+                else -> null
+            }
+            revised?.let { plan.id to it }
+        }.toMap()
+        if (changes.isEmpty()) return
+        persist(context, previous.map { if (it.characterId == characterId) changes[it.id] ?: it else it })
+        changes.values.forEach { plan ->
+            runCatching {
+                if (plan.status == "expired") {
+                    WorkManager.getInstance(context.applicationContext)
+                        .cancelUniqueWork("role-own-plan-${plan.id}")
+                } else {
+                    // REPLACE invalidates the obsolete slot; the worker also checks dueAt.
+                    scheduleWake(context, plan, now)
+                }
+            }.onFailure { android.util.Log.w("LuluSchedule", "Stale plan wake refresh failed", it) }
+        }
+        // Scheduling failure leaves the durable new slot eligible for restorePending.
+        refreshAutonomousWake(context)
+    }
 
     private fun all(context: Context): List<RoleDayPlan> = runCatching {
         val raw = JSONArray(store(context).getString(KEY, "[]"))
@@ -222,7 +300,7 @@ object RoleDayScheduleStore {
      */
     fun planningOpportunityContext(context: Context, characterId: String, now: Instant = Instant.now()): String {
         val tasks = undatedCommitmentsToPlan(context, characterId)
-        val pendingPlans = plans(context, characterId).filter {
+        val pendingPlans = plans(context, characterId, now).filter {
             !it.isConcernCheck() && it.status in setOf("planned", "due")
         }
         val linkedPlans = pendingPlans.filter { it.commitmentTaskId.isNotBlank() }
@@ -269,7 +347,7 @@ object RoleDayScheduleStore {
     }
 
     fun plannedContext(context: Context, characterId: String, now: Instant = Instant.now()): String {
-        val records = plans(context, characterId)
+        val records = plans(context, characterId, now)
         // Real completed actions are shown briefly, whether this was a
         // one-shot plan or an already-rolled daily plan. No second planner,
         // wake-up or inferred sleep result is created here.
@@ -283,7 +361,7 @@ object RoleDayScheduleStore {
             buildList {
                 add("planId=${plan.id}")
                 add(plan.title)
-                add(plan.dueAt.toString())
+                add("原定本地时间=${plan.localDueTime()}${plan.overdueLabel(now)}")
                 plan.intent.takeIf(String::isNotBlank)?.let { add("动机=$it") }
                 if (plan.repeat != "once") add("重复=${plan.repeat}")
                 add("状态=${plan.status}")
@@ -326,7 +404,7 @@ object RoleDayScheduleStore {
 
         val decisionEvent = SharedExperienceTimeline.eventsByIds(characterId, listOf(decisionEvidenceId))
             .singleOrNull() ?: return
-        val existing = plans(context, characterId).filter(RoleDayPlan::quickConcernCheck)
+        val existing = plans(context, characterId, now).filter(RoleDayPlan::quickConcernCheck)
         if (existing.any {
                 (it.originEvidenceId == decisionEvent.id && it.originEvidenceRevision == decisionEvent.revision) ||
                     (it.status == "planned" && it.dueAt.isAfter(observedAt) && it.concernStillOpen(now))
@@ -363,7 +441,7 @@ object RoleDayScheduleStore {
     internal fun ensureConcernSleepHandoff(context: Context, characterId: String, now: Instant) {
         val state = CharacterInnerLifeStore.snapshot(characterId)
         val active = CharacterOpenConcernRuntime.active(state.optJSONArray("openConcerns"), now)
-        val existing = plans(context, characterId)
+        val existing = plans(context, characterId, now)
         for (concern in active) {
             val id = concern.optString("id")
             if (id.isBlank() || existing.any { it.concernId == id && it.status in setOf("planned", "due") &&
@@ -389,7 +467,7 @@ object RoleDayScheduleStore {
     }
 
     internal fun hasImminentQuickConcernCheck(context: Context, characterId: String,
-        now: Instant, horizonMillis: Long): Boolean = plans(context, characterId).any {
+        now: Instant, horizonMillis: Long): Boolean = plans(context, characterId, now).any {
         it.quickConcernCheck && it.status in setOf("planned", "due") &&
             it.lastWakeHandoffAt == null && it.concernStillOpen(now) &&
             !it.dueAt.isAfter(now.plusMillis(horizonMillis)) &&
@@ -397,7 +475,7 @@ object RoleDayScheduleStore {
     }
 
     internal fun futureConcernChecks(context: Context, characterId: String, now: Instant): Map<String, Instant> =
-        plans(context, characterId).filter {
+        plans(context, characterId, now).filter {
             it.concernId.isNotBlank() && it.status == "planned" && it.dueAt.isAfter(now)
         }.groupBy(RoleDayPlan::concernId).mapValues { (_, plans) -> plans.minOf(RoleDayPlan::dueAt) }
 
@@ -411,14 +489,14 @@ object RoleDayScheduleStore {
     /** Already persisted personal commitments outrank a generic periodic sleep timer.
      * Overdue plans are owned by their existing worker; don't replay them every sweep. */
     fun nextPlannedWakeAt(context: Context, characterId: String, now: Instant): Instant? =
-        plans(context, characterId).asSequence()
+        plans(context, characterId, now).asSequence()
             .filter { it.status == "planned" && it.dueAt.isAfter(now) }
             .minOfOrNull { it.dueAt }
 
     /** A self-chosen ACTIVITY is an independent wake owner, not a user reminder.
      * An isolated far-future plan cannot indefinitely disable everyday awareness. */
     fun nextSelfDirectedWakeAt(context: Context, characterId: String, now: Instant): Instant? =
-        plans(context, characterId).asSequence()
+        plans(context, characterId, now).asSequence()
             .filter { it.selfInitiated && it.commitmentTaskId.isBlank() &&
                 // Only executable intentions can replace fallback attention;
                 // a vague calendar note alone cannot account for the day.
@@ -469,6 +547,9 @@ object RoleDayScheduleStore {
         }
 
     fun restorePending(context: Context, now: Instant = Instant.now()) {
+        all(context).map(RoleDayPlan::characterId).distinct().forEach {
+            archiveStalePlans(context, it, now)
+        }
         all(context).filter { plan ->
             needsWakeRestoration(plan, now) ||
                 (plan.characterId.startsWith("resident:") &&
@@ -779,7 +860,7 @@ object RoleDayScheduleStore {
     internal fun screenObservationPlanId(context: Context, characterId: String, planId: String,
         args: JSONObject, now: Instant = Instant.now()): String {
         if (planId.isBlank() || args.optBoolean("sendToChat") || args.optBoolean("saveToAlbum")) return planId
-        val wake = plans(context, characterId).firstOrNull { it.id == planId } ?: return planId
+        val wake = plans(context, characterId, now).firstOrNull { it.id == planId } ?: return planId
         return if (wake.isConcernCheck() && wake.status in setOf("planned", "due") &&
             !wake.dueAt.isAfter(now) && wake.concernStillOpen(now)) "" else planId
     }
@@ -827,7 +908,7 @@ object RoleDayScheduleStore {
     fun canBegin(context: Context, characterId: String, planId: String, action: String,
         args: JSONObject, now: Instant = Instant.now(),
         expectedDueAt: Instant? = null): Boolean {
-        val plan = plans(context, characterId).firstOrNull { it.id == planId } ?: return false
+        val plan = plans(context, characterId, now).firstOrNull { it.id == planId } ?: return false
         if (expectedDueAt != null && plan.dueAt != expectedDueAt) return false
         if (!canComplete(plan, characterId, action, "pending-action", now, args) ||
             !matchesEncounterVenue(plan, action, args, now = now)) return false
@@ -957,7 +1038,7 @@ object RoleDayScheduleStore {
     internal fun awaitingDueDecision(
         context: Context, characterId: String, planId: String,
         expectedDueAt: Instant, now: Instant = Instant.now(),
-    ): Boolean = plans(context, characterId).any { plan ->
+    ): Boolean = plans(context, characterId, now).any { plan ->
         plan.id == planId && plan.dueAt == expectedDueAt &&
             plan.status in setOf("planned", "due") &&
             !plan.dueAt.isAfter(now) && plan.lastWakeHandoffAt == null && plan.concernStillOpen(now)
@@ -969,7 +1050,7 @@ object RoleDayScheduleStore {
     @Synchronized
     internal fun acknowledgeDueDecisions(context: Context, characterId: String,
         at: Instant = Instant.now(), observedAt: Instant = at) {
-        plans(context, characterId).filter {
+        plans(context, characterId, at).filter {
             it.status in setOf("planned", "due") &&
                 !it.dueAt.isAfter(observedAt) && !it.createdAt.isAfter(observedAt) &&
                 it.lastWakeHandoffAt == null && it.concernStillOpen(at)
@@ -993,16 +1074,16 @@ object RoleDayScheduleStore {
 
     /** A due plan is not a completed activity. Only wake the original role's decision loop. */
     fun dueContext(context: Context, characterId: String, now: Instant = Instant.now()): String =
-        plans(context, characterId).filter { it.concernStillOpen(now) &&
+        plans(context, characterId, now).filter { it.concernStillOpen(now) &&
             (it.status == "due" || it.status == "planned" && !it.dueAt.isAfter(now)) }
             .joinToString("\n") {
                 if (it.isConcernCheck()) {
                     val focus = it.title.substringAfter(" · ")
-                    return@joinToString "到点回看挂心 threadId=${it.concernId}；在意的是：$focus。" +
+                    return@joinToString "到点回看挂心 threadId=${it.concernId}；planId=${it.id}；expectedDueAt=${it.dueAt}；原定本地时间=${it.localDueTime()}${it.overdueLabel(now)}；在意的是：$focus。" +
                         "根据当前事实决定是否继续关注；想先看一眼主屏可按授权调用 capture_screen(args={})。" +
-                        "若选择的动作是为了跟进这份挂心，用 concernId 引用上面的 threadId。"
+                        "若选择的动作是为了跟进这份挂心，用 concernId 引用上面的 threadId。" + STALE_PLAN_REVIEW_GUIDANCE
                 }
-                "待处理的本人日程 planId=${it.id}；原定活动：${it.title}；本人缘由：${it.intent}；时间：${it.dueAt}；" +
+                "待处理的本人日程 planId=${it.id}；原定活动：${it.title}；本人缘由：${it.intent}；原定本地时间：${it.localDueTime()}${it.overdueLabel(now)}；expectedDueAt=${it.dueAt}；" +
                     "关联意愿：${it.motiveId.ifBlank { "独立日程" }}；关联挂心：${it.concernId.ifBlank { "无" }}；" +
                     "关联约定：${it.commitmentTaskId.ifBlank { "无" }}；" +
                     "相关人物：${it.targetCharacterId.ifBlank { it.targetResidentId.ifBlank { "无" } }}；" +
@@ -1018,7 +1099,7 @@ object RoleDayScheduleStore {
                         "【拖延记录】本项此前已被自己推迟${it.rescheduleCount}次（上次理由=${it.resultSummary.ifBlank { "未说明" }}）；不要再靠脑补顾虑继续往后拖。"
                     else "") +
                     "唤醒交接：${it.lastWakeHandoffAt?.let { at -> "已于$at 请求本人决策；尚不代表实际执行" } ?: "尚无成功交接回执"}。" +
-                    "这是你自己定下且此刻已到点的事——没有明确真实阻碍就直接顺势执行（顺嘴提一句、顺手办掉即可），参数可按当下自然调整。" +
+                    "这是你自己定下且此刻已到点的事——若现在仍有意义、没有明确真实阻碍，就直接顺势执行（顺嘴提一句、顺手办掉即可），参数可按当下自然调整。" +
                     (if (it.activityAction == "digital_world_action")
                         "原参数明确给出的 worldAction/activityId/incidentId/itemId/targetCharacterId 标识本项活动，" +
                             "不能用打招呼或另一件事的回执完成它。若决定换活动，取消原项并另行安排；" +
@@ -1027,7 +1108,8 @@ object RoleDayScheduleStore {
                         "与居民当面交流须先在约定地点；回执按真实会面地点核验，不能以参数声称到场。若决定换地点，取消原项并另行安排。" else "") +
                     "仅执行原日程的最终动作时，在动作 args 填入该 planId；只有成功回执才算完成。" +
                     "为判断下一步临时查证时使用独立工具参数，例如获准后单独调用 capture_screen(args={}) 获取当前主屏。" +
-                    "主动消息是正常沟通；横幅和提示音由用户的通知设置控制。学习、忙碌、未回复本身不表示拒绝联系，也不自动取消已接受的监督提醒；不要靠脑补“怕扫兴/怕打扰/破坏气氛”就硬憋着或随手延后。只有眼前有明确真实阻碍（对方刚明说现在别提、正在经历急事或原前提失效）才改期（reschedule_personal_activity）或取消（cancel_personal_activity）。" +
+                    "主动消息是正常沟通；横幅和提示音由用户的通知设置控制。学习、忙碌、未回复本身不表示拒绝联系，也不自动取消已接受的监督提醒；不要靠脑补“怕扫兴/怕打扰/破坏气氛”就硬憋着或随手延后。真实阻碍、原场景已过、已经办完或不再需要都是复议原日程的依据。" +
+                    STALE_PLAN_REVIEW_GUIDANCE +
                     "仅想一想、聊天、失败、没有证据都不能冒充完成。"
             }
 
@@ -1053,7 +1135,7 @@ class RoleScheduleWakeWorker(context: Context, params: WorkerParameters) :
             runCatching { Instant.parse(it) }.getOrNull()
         }
         if (encodedDueAt.isNotBlank() && expectedDueAt == null) return Result.failure()
-        val current = RoleDayScheduleStore.plans(applicationContext, role).firstOrNull { it.id == planId }
+        val current = RoleDayScheduleStore.storedPlans(applicationContext, role).firstOrNull { it.id == planId }
             ?: return Result.success()
         fun canResume(p: RoleDayPlan): Boolean =
             p.status in setOf("planned", "due") ||
@@ -1082,9 +1164,7 @@ class RoleScheduleWakeWorker(context: Context, params: WorkerParameters) :
             return Result.success()
         }
         if (!latest.concernStillOpen(Instant.now())) {
-            RoleDayScheduleStore.cancel(applicationContext, role, planId,
-                "已错过短时回看，或原挂心已暂停、结束或撤回",
-                retainRunningWake = true, expectedDueAt = latest.dueAt)
+            RoleDayScheduleStore.archiveStalePlans(applicationContext, role)
             return Result.success()
         }
         val covered = CommitmentTaskStore.snapshot(role).any {
@@ -1138,7 +1218,7 @@ class RoleScheduleWakeWorker(context: Context, params: WorkerParameters) :
             "本人主动关心到点：回看挂心 threadId=${plan.concernId}，结合对方原话、真实关系和上一轮反馈，再决定是否主动联系、观察或稍后回来。"
         else if (plan.isConcernCheck())
             "到了回看挂心的时候 threadId=${plan.concernId}；看新的原话、状态与行动回执，自己选择是否继续"
-        else "本人日程到点：${plan.title.take(80)}；已到约定时刻，无明确真实阻碍就直接顺势执行"
+        else "本人日程到点：${plan.title.take(80)}；已到约定时刻，仍有意义且无真实阻碍就执行，过时则复议原日程"
         return try {
             // A user chat/call already owns this role's next decision. Check
             // BEFORE entering the model pipeline: testing only after it returns

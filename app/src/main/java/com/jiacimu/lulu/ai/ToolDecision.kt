@@ -531,10 +531,16 @@ internal object ToolDecision {
             // Only actual persisted due plans identify exact tool names. This is
             // documentation protection, not an instruction to execute the plan.
             val now = Instant.now()
-            val dueTools = com.jiacimu.lulu.data.RoleDayScheduleStore.plans(context, characterId)
+            val duePlans = com.jiacimu.lulu.data.RoleDayScheduleStore.plans(context, characterId, now)
                 .filter { it.status in setOf("planned", "due") && !it.dueAt.isAfter(now) }
+            val dueTools = duePlans
                 .map { CapabilityRegistry.scheduledActionName(it.activityAction) }
                 .filter { it in offered }.toCollection(linkedSetOf())
+            // Stale-plan housekeeping is a real option, not an automatic model choice.
+            // Keep both existing permitted controls visible even when Decision scores are low.
+            if (com.jiacimu.lulu.data.RoleDayScheduleStore.staleDuePlans(duePlans, now).isNotEmpty()) {
+                dueTools.addAll(setOf("cancel_personal_activity", "reschedule_personal_activity").intersect(offered))
+            }
             val preliminary = routeFromScores(scores, offered, cues, dueTools)
             val index = tools.filterNot { it.name in preliminary.tools }.joinToString("；") {
                 "${it.name}=${CapabilityRegistry.decisionPurpose(it).take(22)}"
