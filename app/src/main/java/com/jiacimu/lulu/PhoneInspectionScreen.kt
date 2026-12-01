@@ -850,7 +850,8 @@ private fun InspectedNativeChat(
 private fun InspectedChatRows(rows: List<InspectedChatRow>, showNames: Boolean) {
     val walletContext = androidx.compose.ui.platform.LocalContext.current
     val preferences by LuluAppPreferencesStore.state.collectAsState()
-    if (rows.isEmpty()) {
+    val visibleRows = remember(rows) { rows.filterNot { isPrivateWorldObservationNotice(it.message) } }
+    if (visibleRows.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text("暂无消息", color = QqMuted)
         }
@@ -863,11 +864,14 @@ private fun InspectedChatRows(rows: List<InspectedChatRow>, showNames: Boolean) 
             contentPadding = PaddingValues(12.dp),
             verticalArrangement = Arrangement.spacedBy(5.dp),
         ) {
-            itemsIndexed(rows.asReversed(), key = { _, row -> row.message.id }) { index, row ->
+            itemsIndexed(visibleRows.asReversed(), key = { _, row -> row.message.id }) { index, row ->
                 val message = row.message
-                val originalIndex = rows.lastIndex - index
-                val previous = rows.getOrNull(originalIndex - 1)?.message
-                val next = rows.getOrNull(originalIndex + 1)?.message
+                val originalIndex = visibleRows.lastIndex - index
+                val previous = visibleRows.getOrNull(originalIndex - 1)?.message
+                val next = visibleRows.getOrNull(originalIndex + 1)?.message
+                if (previous == null || !sameChatDate(previous.createdAt, message.createdAt)) {
+                    QqChatDateDivider(message.createdAt)
+                }
                 val groupStart = previous == null || !sameQqMessageGroup(previous, message)
                 val groupEnd = next == null || !sameQqMessageGroup(message, next)
                 val mine = message.sender == LuluChatMessage.Sender.User
