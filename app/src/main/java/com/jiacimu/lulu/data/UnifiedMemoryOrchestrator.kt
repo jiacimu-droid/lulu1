@@ -167,6 +167,32 @@ data class UnifiedMemoryContext(
     }
 }
 
+/** One ephemeral role-turn history snapshot, not another memory store.
+ * Core, recent dialogue, responsibilities and live state are always fresh. */
+class ActorRecallSession : kotlin.coroutines.AbstractCoroutineContextElement(Key) {
+    companion object Key : kotlin.coroutines.CoroutineContext.Key<ActorRecallSession>
+    private data class Seed(val role: String, val unavailable: Set<String>,
+        val createdAt: Long, val context: UnifiedMemoryContext)
+    private var seed: Seed? = null
+
+    internal fun reusable(role: String, unavailable: Set<String>): UnifiedMemoryContext? {
+        val saved = seed ?: return null
+        val age = android.os.SystemClock.elapsedRealtime() - saved.createdAt
+        if (saved.role != role || saved.unavailable != unavailable || age !in 0..180_000L) return null
+        val original = saved.context
+        val current = LuluRepositories.memory.snapshot(role).associateBy { it.id }
+        if (!original.memories.all { memory ->
+                memory.characterId == role && current[memory.id] == memory &&
+                    memory.sourceIds().none(unavailable::contains) && memoryHasLiveSources(memory, role)
+            } || !RawTimelineMemoryRecall.matchesLiveSnapshot(role, original.sourceEvents, unavailable)) return null
+        return original
+    }
+
+    internal fun remember(role: String, unavailable: Set<String>, context: UnifiedMemoryContext) {
+        seed = Seed(role, unavailable.toSet(), android.os.SystemClock.elapsedRealtime(), context)
+    }
+}
+
 object UnifiedMemoryOrchestrator {
     fun empty(): UnifiedMemoryContext = UnifiedMemoryContext()
 
@@ -180,6 +206,7 @@ object UnifiedMemoryOrchestrator {
         memoryCharacterBudget: Int = 9_000,
         localOnly: Boolean = false,
         paidRanking: Boolean = true,
+        recallSession: ActorRecallSession? = null,
     ): UnifiedMemoryContext {
         if (characterId.isBlank()) return empty()
         val excluded = request.unavailableEventIds
@@ -202,7 +229,12 @@ object UnifiedMemoryOrchestrator {
             shouldExcludeReplyDerivedMemory(memory.source, excluded)
         }
         val coreIds = core.mapTo(mutableSetOf(), MemoryEntry::id)
-        val recall = RelevantMemoryRecall.recallDetailed(characterId, query, recallLimit, localOnly = localOnly, paidRanking = paidRanking, excludedEvidence = excluded)
+        val prior = if (localOnly) null else recallSession?.reusable(characterId, excluded)
+        val recall = prior?.let {
+            MemoryRecallResult(memories = it.memories, candidates = it.memories,
+                notes = listOf("同一角色本轮历史召回复用；当前事实与有效来源已复核"),
+                matchedExcerpts = it.matchedExcerpts, auxiliaryHits = it.auxiliaryHits)
+        } ?: RelevantMemoryRecall.recallDetailed(characterId, query, recallLimit, localOnly = localOnly, paidRanking = paidRanking, excludedEvidence = excluded)
         val historical = historicalMemoryQuery(RelevantMemoryRecall.focusQuery(query))
         val recalled = recall.memories
             .filter { memory -> MemoryValidityStore.isRecallable(memory.id, historical) }
@@ -221,21 +253,21 @@ object UnifiedMemoryOrchestrator {
             if (java.time.Duration.between(range.first, range.second).toMinutes() == 1L)
                 range.first.minusSeconds(900) to range.second.plusSeconds(900) else range
         }
-        val liveEvents = RawTimelineMemoryRecall.liveEvents(characterId, excluded, evidenceRange)
-        val rawLimit = if (dateRange != null) 32 else 16
-        val rawMatches = RawTimelineMemoryRecall.find(query, liveEvents, limit = rawLimit)
-        val summarySources = RelevantMemoryRecall.sourceEvidenceEvents(
-            characterId = characterId,
-            query = query,
-            memories = memories,
-            limit = evidenceLimit,
-        )
-        val focusedRecall = dateRange != null || MemoryAffectCue.from(focus) != null
-        val directSourceEvents = (if (focusedRecall) rawMatches.take(if (dateRange != null) 16 else 8) + summarySources + rawMatches
-            else summarySources + rawMatches).distinctBy(SharedTimelineEvent::id)
-            .filterNot { event -> event.id in seenIds || event.id in excluded }
-        val sourceEvents = MemoryEvidenceSelection.expand(directSourceEvents, liveEvents, evidenceLimit)
-            .filterNot { it.id in seenIds || it.id in excluded }
+        val sourceEvents = if (prior != null) {
+            prior.sourceEvents.take(evidenceLimit.coerceAtLeast(0))
+        } else {
+            val liveEvents = RawTimelineMemoryRecall.liveEvents(characterId, excluded, evidenceRange)
+            val rawLimit = if (dateRange != null) 32 else 16
+            val rawMatches = RawTimelineMemoryRecall.find(query, liveEvents, limit = rawLimit)
+            val summarySources = RelevantMemoryRecall.sourceEvidenceEvents(
+                characterId = characterId, query = query, memories = memories, limit = evidenceLimit)
+            val focusedRecall = dateRange != null || MemoryAffectCue.from(focus) != null
+            val directSourceEvents = (if (focusedRecall) rawMatches.take(if (dateRange != null) 16 else 8) + summarySources + rawMatches
+                else summarySources + rawMatches).distinctBy(SharedTimelineEvent::id)
+                .filterNot { event -> event.id in seenIds || event.id in excluded }
+            MemoryEvidenceSelection.expand(directSourceEvents, liveEvents, evidenceLimit)
+                .filterNot { it.id in seenIds || it.id in excluded }
+        }
         val activeTasks = if (localOnly) "" else renderActiveCommitmentTasks(characterId)
         val retained = memories.mapTo(mutableSetOf(), MemoryEntry::id)
         val eligibleIds = recalled.mapTo(mutableSetOf(), MemoryEntry::id)
@@ -250,7 +282,7 @@ object UnifiedMemoryOrchestrator {
         // Preserve all authorized recent source turns in the character's
         // model context, even when separately presented dialogue happens to
         // quote some of the same words. Excluded/revoked IDs stay excluded.
-        return UnifiedMemoryContext(
+        val assembled = UnifiedMemoryContext(
             memories = memories,
             coreMemories = core,
             sourceEvents = sourceEvents,
@@ -267,6 +299,8 @@ object UnifiedMemoryOrchestrator {
             understandingContext = CharacterLearningLedger.context(characterId, query,
                 compact = memoryCharacterBudget < 6_000, excludedEvidence = excluded, semanticIds = recall.auxiliaryHits),
         )
+        if (prior == null && !localOnly) recallSession?.remember(characterId, excluded, assembled)
+        return assembled
     }
 
     suspend fun assemble(

@@ -178,6 +178,9 @@ internal object ToolDecision {
         showAllWhenNoExpansion: Boolean = false,
         generate: suspend (Set<String>?, String) -> Result<T>,
     ): Result<T> {
+        val session = kotlinx.coroutines.currentCoroutineContext()[com.jiacimu.lulu.data.ActorRecallSession]
+            ?: com.jiacimu.lulu.data.ActorRecallSession()
+        return kotlinx.coroutines.withContext(session) {
         val live = route?.let { currentTools().intersect(it.offeredTools) }
         val initial = route?.tools?.intersect(live.orEmpty())
         val enabled = allowExpansion && route != null && (live.orEmpty() - initial.orEmpty()).isNotEmpty()
@@ -185,9 +188,9 @@ internal object ToolDecision {
         // Describe all currently permitted tools in that one call instead.
         val firstTools = if (!allowExpansion && showAllWhenNoExpansion && route != null) live else initial
         val first = generate(firstTools, if (enabled) EXPANSION_INSTRUCTION else "")
-        val request = first.getOrNull()?.let { expansionRequest(raw(it)) } ?: return first
+        val request = first.getOrNull()?.let { expansionRequest(raw(it)) } ?: return@withContext first
         if (!enabled || route == null)
-            return Result.failure(IllegalStateException("当前场景没有能力说明展开机会"))
+            return@withContext Result.failure(IllegalStateException("当前场景没有能力说明展开机会"))
         val allowed = currentTools().intersect(route.offeredTools)
         val extra = expansionNames(request, initial.orEmpty(), route.offeredTools, allowed)
         val selected = initial.orEmpty().intersect(allowed) + extra
@@ -195,8 +198,9 @@ internal object ToolDecision {
             else "已经补充以下能力的真实说明：${extra.joinToString("、")}。说明不是执行回执；请结合真实对象与当前权限重新作决定。"
         val second = generate(selected, note + "\n" + FINAL_EXPANSION_INSTRUCTION)
         if (second.getOrNull()?.let { expansionRequest(raw(it)) } != null)
-            return Result.failure(IllegalStateException("同一轮不能重复请求能力说明"))
-        return second
+            return@withContext Result.failure(IllegalStateException("同一轮不能重复请求能力说明"))
+        second
+        }
     }
 
     internal data class MotiveQuestion(val label: String, val question: String, val related: Set<String>)

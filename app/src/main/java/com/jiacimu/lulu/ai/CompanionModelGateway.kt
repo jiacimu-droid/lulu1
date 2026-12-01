@@ -634,6 +634,7 @@ class CompanionModelGateway(
         // Keep live context, source checks and core memories; do not buy a second
         // remote semantic ranking just to understand the new tool receipt.
         receiptContinuation: Boolean = false,
+        recallSession: com.jiacimu.lulu.data.ActorRecallSession? = null,
     ): Result<ModelReply> = withContext(Dispatchers.IO) {
         val totalStartedAt = System.nanoTime()
         val performanceRequestId = java.util.UUID.randomUUID().toString()
@@ -795,7 +796,8 @@ class CompanionModelGateway(
                     // Resident/rapid game turns need source-grounded local recall,
                     // not extra billed ranking HTTP requests per action.
                     paidRanking = !receiptContinuation && !citizen && !source.startsWith("游戏 ·") &&
-                        com.jiacimu.lulu.data.PromptContextPolicy.paidRankingFor(source, request))
+                        com.jiacimu.lulu.data.PromptContextPolicy.paidRankingFor(source, request),
+                    recallSession = recallSession ?: kotlinx.coroutines.currentCoroutineContext()[com.jiacimu.lulu.data.ActorRecallSession])
             } else if (leanExpression && request.actionContext.isNotBlank() && contextMode == CompanionContextMode.Full) {
                 com.jiacimu.lulu.data.CharacterRuntime.actionMemory(characterId, request)
             } else {
