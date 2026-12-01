@@ -81,6 +81,22 @@ class ResidentDailyContinuityTest {
         assertNotNull(ResidentMessageBubbles.contractError(args))
     }
 
+    @Test fun nativePrivateMailAcceptsOnlyUnambiguousTypedBubbleAliases() {
+        val args = JSONObject().put("bubbles", JSONArray()
+            .put(JSONObject().put("type", "text").put("text", "第一泡"))
+            .put(JSONObject().put("text", "第二泡"))
+            .put(JSONObject().put("type", "sticker").put("stickerId", "real-sticker")))
+        assertNull(ResidentMessageBubbles.contractError(args))
+        assertEquals(listOf("第一泡", "第二泡", "[stickerId:real-sticker]"),
+            ResidentMessageBubbles.texts(args))
+        args.put("bubbles", JSONArray().put(JSONObject().put("type", "text")
+            .put("text", "矛盾").put("stickerId", "real-sticker")))
+        assertNotNull(ResidentMessageBubbles.contractError(args))
+        args.put("bubbles", JSONArray().put(JSONObject().put("type", "sticker")
+            .put("stickerId", "real-sticker").put("uri", "file:///forged")))
+        assertNotNull(ResidentMessageBubbles.contractError(args))
+    }
+
     @Test fun residentExchangeStepsRequireRealInteractionTypeBeforeDispatch() {
         val now = java.time.LocalDate.now().plusDays(1).atTime(8, 5)
             .atZone(java.time.ZoneId.systemDefault()).toInstant()

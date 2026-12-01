@@ -488,8 +488,12 @@ internal object AutonomousSocialRuntime {
             AutonomousEncounterDirector.Cue(it, 1, "")
         }
         val selectedBeats = mutableListOf<AutonomousEncounterScript.Beat>()
+        // A broken response is not voluntary silence. Do not keep purchasing
+        // more turns for that same failed participant in this encounter.
+        val failedSpeakers = hashSetOf<String>()
         for (cue in cues) {
             val speakerId = cue.speakerId
+            if (speakerId in failedSpeakers) continue
             val peers = participantIds.filterNot { it == speakerId }
             val previous = AutonomousEncounterDirector.publicContext(
                 if (directed) selectedBeats else AutonomousEncounterScript.order(participantIds, proposals),
@@ -552,7 +556,8 @@ internal object AutonomousSocialRuntime {
             val sceneInstruction = """
                     你是${characters.getValue(speakerId).displayName}本人，绝不是替几个人编台词的导演。
                     自己选择是否与眼前的人交流、做个小动作，或者安静；别人也有自己的意愿。
-                    只返回 JSON：
+                    只返回一个完整 JSON 对象，不要输出 Markdown、分析过程或多个对象。先保证 choice、reason 和当前必要字段闭合；没有内容的可选字段直接省略。
+                    下面是字段形状示例，其中 | 表示候选值，实际填写一个值，不要照抄候选串。文字字段保持简洁，所有字符串正确转义。
                     $sceneOutputShape
                     ${if (directed) "本轮只返回当前阶段${cue.phase}的一个 beat，或直接返回本轮 segments。先读懂前面人物本人已选定的公开言行，再决定你的回应；不要提前替后面几轮编台词。若选择不参与，可返回 quiet；由本人决定如何理解当前真实处境及可选互动机会，不必服从建议的态度和结果。" else "这是一场完整的生活戏。可在 beats 中提出阶段1到5的本人公开言语或动作；没有想说的阶段可省略，不强凑，也不假装知道别人后来的回应。"}
                     phase 只能是1至5整数且每个编号最多一次；每阶段 segments 为1至8项，每项 text 为1至900字符；各段是你自己愿意实施的动作。
@@ -577,7 +582,7 @@ internal object AutonomousSocialRuntime {
                     不必每次生成所有 innerLife 字段；本轮的公开事实记录完毕后，才能保存本人的反应。
                     ${com.jiacimu.lulu.VoicePerformance.direction}
                 """.trimIndent()
-            val raw = LuluAiServices.gateway.generate(
+            val firstReply = LuluAiServices.gateway.generate(
                 characterId = speakerId, facts = sceneFacts, instruction = sceneInstruction,
                 source = "数字世界·人物独立相遇", title = "${characters.getValue(speakerId).displayName}在$location",
                 maxTokens = 2100,
@@ -585,14 +590,15 @@ internal object AutonomousSocialRuntime {
                 // Gateway keeps native-world residents scoped to their available facts.
                 contextMode = com.jiacimu.lulu.ai.CompanionContextMode.Full,
                 connectionOverride = roleModel,
-            ).getOrNull()?.text.orEmpty()
-            // No automatic retry of an empty/unknown network response: it may
-            // already have been charged. Only actual returned contract violations
-            // get one same-role correction with the exact original scene.
+            ).getOrNull()
+            val raw = firstReply?.text.orEmpty()
+            var correctionReply: com.jiacimu.lulu.ai.ModelReply? = null
+            // Only complete authored objects with a contract error may receive
+            // one correction. Empty or incomplete replies are not repurchased.
             val outcome = if (raw.isBlank()) AutonomousEncounterDecision.Outcome(
                 null, raw, null, "模型未返回决定，未视为本人选择安静")
             else AutonomousEncounterDecision.resolve(raw, expectedPhase = cue.phase.takeIf { directed }) { error ->
-                LuluAiServices.gateway.generate(
+                correctionReply = LuluAiServices.gateway.generate(
                     characterId = speakerId, facts = sceneFacts,
                     instruction = sceneInstruction + "\n【仅补正本次结构错误】$error\n" +
                         "保留你自己的真实意愿；不要因格式错误改成安静。原输出：\n$raw",
@@ -602,10 +608,12 @@ internal object AutonomousSocialRuntime {
                     // Structural repair belongs to the SAME character with the SAME recall.
                     contextMode = com.jiacimu.lulu.ai.CompanionContextMode.Full,
                     connectionOverride = roleModel,
-                ).getOrNull()?.text.orEmpty()
+                ).getOrNull()
+                correctionReply?.text.orEmpty()
             }
             val decision = outcome.decision
             if (decision == null) {
+                failedSpeakers.add(speakerId)
                 val evidence = "meeting-${session.id}-autonomous-start-viewer-$speakerId"
                 CharacterInnerLifeStore.recordDecision(
                     characterId = speakerId, decisionId = "encounter-invalid:${session.id}:$speakerId:${selectedBeats.size}:${cue.phase}",
@@ -616,8 +624,14 @@ internal object AutonomousSocialRuntime {
                     outcome = "未执行：${outcome.error}；未替人物选择沉默", succeeded = false,
                     now = now, causalEvidenceId = evidence)
                 com.jiacimu.lulu.LuluRepositories.performance.recordError(
-                    source = "数字世界·相遇结构补正", title = "本人决定未能执行",
-                    message = outcome.error.orEmpty())
+                    source = if (outcome.corrected == null) "数字世界·人物相遇" else "数字世界·相遇结构补正",
+                    title = "本人决定未能执行",
+                    message = outcome.error.orEmpty() + "；" +
+                        com.jiacimu.lulu.structuredReplyFailureMetadata(
+                            (correctionReply ?: firstReply)?.finishReason,
+                            (outcome.corrected ?: raw).length,
+                            (correctionReply ?: firstReply)?.outputTokens ?: 0) +
+                        "；补正=${if (outcome.corrected == null) "未调用" else "已调用一次"}")
                 continue
             }
             if (decision.optString("choice") == "quiet") {

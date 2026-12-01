@@ -67,6 +67,17 @@ class AutonomousEncounterDecisionTest {
         assertNotNull(result.error)
     }
 
+    @Test fun incompleteResponseNeverBuysARepairOrInventsSilence() = runBlocking {
+        val raw = engage().toString().dropLast(1)
+        var calls = 0
+        val result = AutonomousEncounterDecision.resolve(raw) { calls++; engage().toString() }
+        assertEquals(0, calls)
+        assertEquals(raw, result.original)
+        assertNull(result.decision)
+        assertNull(result.corrected)
+        assertNotNull(result.error)
+    }
+
     @Test fun validQuietCanKeepPrivateFeelingsAndIndependentSocialSteps() {
         val quiet = JSONObject().put("choice", "quiet").put("reason", "想安静")
             .put("innerThought", "今天能碰见他就很好")

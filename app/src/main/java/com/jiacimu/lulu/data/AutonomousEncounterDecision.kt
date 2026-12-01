@@ -10,6 +10,9 @@ internal object AutonomousEncounterDecision {
     suspend fun resolve(raw: String, expectedPhase: Int? = null, repair: suspend (String) -> String): Outcome {
         val first = ModelStructuredOutput.objectOrNull(raw)
         val error = contractError(first, expectedPhase) ?: return Outcome(first, raw, null, null)
+        // No complete object means there is no reliable authored decision to repair.
+        // Do not repurchase an unknown/truncated response or fabricate intent.
+        if (first == null) return Outcome(null, raw, null, error)
         val corrected = repair(error)
         val second = ModelStructuredOutput.objectOrNull(corrected)
         val remaining = contractError(second, expectedPhase)
