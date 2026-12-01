@@ -13,62 +13,7 @@ import java.time.Instant
 
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [28])
-class PureExpressionChannelTest {
-
-    @Test fun togglePersistsAndGatingRespectsVoiceTokensAndShortReactions() {
-        val context = RuntimeEnvironment.getApplication() as Context
-        PureExpressionChannel.setEnabled(context, false)
-        assertFalse(PureExpressionChannel.isEnabled(context))
-        assertFalse(PureExpressionChannel.shouldRunBroca(false, listOf("到点了顺嘴跟你说一声记得喝水"), false).first)
-
-        PureExpressionChannel.setEnabled(context, true)
-        assertTrue(PureExpressionChannel.isEnabled(context))
-        assertTrue(PureExpressionChannel.shouldRunBroca(true, listOf("到点了顺嘴跟你说一声记得喝水"), false).first)
-        assertFalse(PureExpressionChannel.shouldRunBroca(true, listOf("哈哈"), false).first)
-        assertFalse(PureExpressionChannel.shouldRunBroca(true, listOf("到点了记得喝水"), hasVoice = true).first)
-        assertFalse(PureExpressionChannel.shouldRunBroca(true, listOf("⟪QUOTE:m1⟫ 好的收到啦"), false).first)
-
-        PureExpressionChannel.setEnabled(context, false)
-    }
-
-    @Test fun parsesStructuredAndStringBubblesAndExportsABReport() {
-        val context = RuntimeEnvironment.getApplication() as Context
-        PureExpressionChannel.clearTraces(context)
-        assertEquals(
-            listOf("到点了哈", "别又忘啦"),
-            PureExpressionChannel.parseBubbles("""{"bubbles":["到点了哈","别又忘啦"]}"""),
-        )
-        assertEquals(
-            listOf("快去睡", "真不准再刷了"),
-            PureExpressionChannel.parseBubbles("""{"bubbles":[{"text":"快去睡"},{"text":"真不准再刷了"}]}"""),
-        )
-        assertNull(PureExpressionChannel.parseBubbles("not json at all"))
-
-        PureExpressionChannel.recordTrace(
-            context,
-            PureExpressionChannel.TurnTrace(
-                at = "12-01 11:00:00",
-                characterName = "测试角色",
-                mode = "A+B",
-                appliedBroca = true,
-                note = "纯人话通道生效（420ms）",
-                elapsedMillis = 420L,
-                userExcerpt = "今天好累",
-                draftBubbles = listOf("我理解你今天辛苦了，建议你早点休息"),
-                finalBubbles = listOf("累坏了吧", "赶紧躺下歇会儿"),
-                activeSignals = listOf("72h慢心境底色", "情绪表达线索"),
-                naturalnessBefore = 2,
-                naturalnessAfter = 0,
-                naturalnessReasonsBefore = listOf("连续使用服务式建议/许可措辞"),
-            ),
-        )
-        val report = PureExpressionChannel.exportReport(PureExpressionChannel.traces(context))
-        assertTrue(report.contains("模式=A+B"))
-        assertTrue(report.contains("72h慢心境底色"))
-        assertTrue(report.contains("前额叶初稿：我理解你今天辛苦了"))
-        assertTrue(report.contains("纯人话发出：累坏了吧 | 赶紧躺下歇会儿"))
-        PureExpressionChannel.clearTraces(context)
-    }
+class RuntimeInitiativeRegressionTest {
 
     @Test fun duePlanContextSurfacesPriorDeferralsAndRejectsImaginedDisruptionExcuse() {
         val context = RuntimeEnvironment.getApplication() as Context
@@ -116,6 +61,6 @@ class PureExpressionChannelTest {
         assertTrue("Expected < 3000, was ${policy.length}", policy.length < 3000)
         assertTrue(policy.contains("活人主动性：想说就说，想做就做"))
         assertTrue(policy.contains("会扫兴/怕打扰/太黏人"))
-        assertTrue(CharacterExpressionGuide.isExpressionOnly(PureExpressionChannel.SOURCE_PURE_VOICE))
+        assertFalse(CharacterExpressionGuide.isExpressionOnly("纯人话独立表达"))
     }
 }

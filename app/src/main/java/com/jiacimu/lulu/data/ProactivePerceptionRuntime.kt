@@ -2310,71 +2310,8 @@ object ProactivePerceptionRuntime {
                 bubbleSpeechTracks = emptyList(),
             )
         } else phoneReadyDecision
-        // Route A+B unified expression hook:
-        // - When the user's PureExpressionChannel switch is OFF (Route A), sends the detoxed
-        //   single-pass bubbles directly with zero extra call and records live A/B telemetry.
-        // - When ON (Route A+B), runs the zero-bureaucracy Broca voice pass on spoken text
-        //   replies, guarded by preservesSurfaceIntent with transparent fallback on any failure.
-        val onlineSpeech = if (privateDialogue.isNotEmpty() &&
-            onlineUnread.text.isNotBlank() && speakableDecision.action == Action.MESSAGE) {
-            val beforeBubbles = speakableDecision.text
-                .split(com.jiacimu.lulu.SemanticBubbleSeparator)
-                .map(String::trim).filter(String::isNotBlank)
-            val hasVoice = speakableDecision.voiceBubbleTexts.isNotEmpty() ||
-                speakableDecision.bubbleDeliveryModes.any { it.equals("voice", true) }
-            val originalQuality = ConversationNaturalnessGate.onlinePrivateReview(
-                userText = privateInput.ifBlank { onlineUnread.text },
-                bubbles = beforeBubbles,
-                hasVoice = hasVoice,
-                hasLinkedActions = (speakableDecision.sideActions?.length() ?: 0) > 0,
-            )
-            if (originalQuality != null) {
-                android.util.Log.d(
-                    "ConversationNaturalness",
-                    "flaggedFirstDraft characterId=$characterId " +
-                        "reasons=${originalQuality.reasons}",
-                )
-            }
-            val traceNow = Instant.now()
-            val innerSnap = CharacterInnerLifeStore.snapshot(characterId)
-            val activeSignals = buildList {
-                if (CharacterInnerLifeStore.moodBaseline(characterId, innerSnap, traceNow) != null)
-                    add("72h慢心境底色")
-                if (CharacterInnerLifeStore.recentUnspokenTrace(characterId, innerSnap, traceNow).isNotBlank())
-                    add("35m未尽余温")
-                val cueHits = CharacterInnerLifeStore.cueTriggeredThoughts(
-                    innerSnap.optJSONArray("thoughts") ?: org.json.JSONArray(),
-                    privateInput.ifBlank { onlineUnread.text }, traceNow)
-                if (cueHits.isNotEmpty()) add("前瞻念头勾起(${cueHits.size})")
-                if (speakableDecision.appraisal?.optJSONObject("expression")?.let { it.length() > 0 } == true)
-                    add("情绪表达线索")
-                if (RoleDayScheduleStore.plans(appContext, characterId).any {
-                        it.rescheduleCount > 0 && it.status in setOf("planned", "due")
-                    }) add("日程推迟闭环")
-            }
-            val voiceOutcome = PureExpressionChannel.refineOnlinePrivateBubbles(
-                context = appContext,
-                characterId = characterId,
-                characterName = character.displayName,
-                userText = privateInput.ifBlank { onlineUnread.text },
-                draftBubbles = beforeBubbles,
-                hasVoice = hasVoice,
-                innerThought = speakableDecision.innerThought,
-                mood = speakableDecision.mood,
-                innerLife = speakableDecision.innerLife,
-                appraisal = speakableDecision.appraisal,
-                privateDialogue = privateDialogue,
-                activeSignals = activeSignals,
-                now = traceNow,
-            )
-            if (voiceOutcome.appliedBroca && voiceOutcome.bubbles.isNotEmpty()) {
-                speakableDecision.copy(
-                    text = voiceOutcome.bubbles.joinToString(com.jiacimu.lulu.SemanticBubbleSeparator),
-                )
-            } else speakableDecision
-        } else speakableDecision
-        // A newer private message or call may arrive during the optional repair.
-        // Never deliver an obsolete batch just because its first model call was valid.
+        // Keep the original role-authored decision; no experimental second voice pass.
+        // Recheck cancellation and unread ownership before delivery.
         currentCoroutineContext().ensureActive()
         if (batchSuperseded()) return deferSupersededDecision()
         if (!groupSourcesCurrent()) return null
@@ -2406,7 +2343,7 @@ object ProactivePerceptionRuntime {
         }
         // Keep the same role-authored private thought. Responsibility review
         // now belongs to the shared model context, not a keyword-based veto.
-        val decision = onlineSpeech.let { chosen ->
+        val decision = speakableDecision.let { chosen ->
                 // There is one private conversational reply, which may contain
                 // multiple model-authored bubbles. Do not let steps/nextAction
                 // become a second private-message sender for this same input.
