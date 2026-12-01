@@ -3,6 +3,7 @@ package com.jiacimu.lulu.data
 import com.jiacimu.lulu.LuluRepositories
 import com.jiacimu.lulu.core.MemoryEntry
 import java.time.Instant
+import kotlinx.coroutines.async
 
 data class UnifiedMemoryRequest(
     val currentInput: String = "",
@@ -174,6 +175,47 @@ class ActorRecallSession : kotlin.coroutines.AbstractCoroutineContextElement(Key
     private data class Seed(val role: String, val unavailable: Set<String>,
         val createdAt: Long, val context: UnifiedMemoryContext)
     private var seed: Seed? = null
+    private data class RankedSeed(val role: String, val query: String, val unavailable: Set<String>,
+        val paid: Boolean, val result: MemoryRecallResult)
+    private var rankedSeed: RankedSeed? = null
+
+    /**
+     * Start the ordinary semantic recall while the optional tool router works.
+     * The same request and visibility scope are used by the gateway; only the
+     * ranked candidates are precomputed, not the final evidence or core context.
+     */
+    internal suspend fun <T> alongsideRouting(role: String, request: UnifiedMemoryRequest,
+        source: String, route: suspend () -> T): T = kotlinx.coroutines.coroutineScope {
+        val paid = !role.startsWith("resident:") && PromptContextPolicy.paidRankingFor(source, request)
+        val limit = maxOf(PromptContextPolicy.forRequest(source, request, fullCharacterDecision = true).recallLimit, 48)
+        val recall = async(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                RelevantMemoryRecall.recallDetailed(role, request.retrievalQuery(), limit,
+                    paidRanking = paid, excludedEvidence = request.unavailableEventIds)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null // The existing gateway can still perform normal recall.
+            }
+        }
+        val result = route()
+        recall.await()?.let {
+            rankedSeed = RankedSeed(role, request.retrievalQuery(), request.unavailableEventIds.toSet(), paid, it)
+        }
+        result
+    }
+
+    internal fun takeRanked(role: String, request: UnifiedMemoryRequest, paid: Boolean,
+        limit: Int): MemoryRecallResult? {
+        val saved = rankedSeed ?: return null
+        rankedSeed = null
+        if (saved.role != role || saved.query != request.retrievalQuery() ||
+            saved.unavailable != request.unavailableEventIds || saved.paid != paid) return null
+        val current = LuluRepositories.memory.snapshot(role).associateBy { it.id }
+        val valid = saved.result.memories.filter { current[it.id] == it }
+        return saved.result.copy(memories = valid.take(limit.coerceIn(1, 128)),
+            notes = saved.result.notes + "工具路由并行召回；最终来源与预算在感知前复核")
+    }
 
     internal fun reusable(role: String, unavailable: Set<String>): UnifiedMemoryContext? {
         val saved = seed ?: return null
@@ -234,7 +276,8 @@ object UnifiedMemoryOrchestrator {
             MemoryRecallResult(memories = it.memories, candidates = it.memories,
                 notes = listOf("同一角色本轮历史召回复用；当前事实与有效来源已复核"),
                 matchedExcerpts = it.matchedExcerpts, auxiliaryHits = it.auxiliaryHits)
-        } ?: RelevantMemoryRecall.recallDetailed(characterId, query, recallLimit, localOnly = localOnly, paidRanking = paidRanking, excludedEvidence = excluded)
+        } ?: (if (localOnly) null else recallSession?.takeRanked(characterId, request, paidRanking, recallLimit))
+            ?: RelevantMemoryRecall.recallDetailed(characterId, query, recallLimit, localOnly = localOnly, paidRanking = paidRanking, excludedEvidence = excluded)
         val historical = historicalMemoryQuery(RelevantMemoryRecall.focusQuery(query))
         val recalled = recall.memories
             .filter { memory -> MemoryValidityStore.isRecallable(memory.id, historical) }

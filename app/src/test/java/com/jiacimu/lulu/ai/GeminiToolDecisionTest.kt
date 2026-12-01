@@ -147,6 +147,23 @@ class GeminiToolDecisionTest {
         assertFalse(com.jiacimu.lulu.data.CharacterUnfinishedActionContext.render(focused, routed = true).contains("本轮可独立回看的旧主题"))
     }
 
+    @Test fun activeGoalsAndConcernsNeverNeedProbabilityAnswers() {
+        val now = java.time.Instant.EPOCH
+        val cues = listOf(
+            com.jiacimu.lulu.data.CharacterUnfinishedActionContext.Cue("挂心", "c", "关心", "", now),
+            com.jiacimu.lulu.data.CharacterUnfinishedActionContext.Cue("持续目标", "g", "未到期目标", "", now),
+            com.jiacimu.lulu.data.CharacterUnfinishedActionContext.Cue("长期责任", "r", "责任", "", now),
+            com.jiacimu.lulu.data.CharacterUnfinishedActionContext.Cue("私人念头", "t", "念头", "", now),
+        )
+        assertEquals(setOf("attention_3"), ToolDecision.attentionQuestions(cues).keys)
+        val scores = ToolDecision.materialQuestions.keys.associate { "material_$it" to 0.1 } +
+            mapOf("attention_3" to 0.1)
+        val routed = ToolDecision.routeFromScores(scores, emptySet(), cues)
+        assertEquals(setOf("挂心:c", "持续目标:g", "长期责任:r"), routed.attention)
+        assertEquals(cues.take(3), routed.focusedCues)
+        assertEquals(8, ToolDecision.attentionQuestions(List(18) { i -> cues.last().copy(id = "$i") }).size)
+    }
+
     @Test fun recentActionsAreContextNotAnInstructionToAct() {
         val state = ToolDecision.actorState("私聊", "", "", emptyList(), "",
             ToolDecision.actorPrior("", emptyList(), ""), "", "", "", "", "", "",
@@ -373,8 +390,9 @@ class GeminiToolDecisionTest {
         assertTrue(memoryQuery.contains("直觉联想线索："))
         assertTrue(memoryQuery.contains("想哄回刚才的小别扭"))
 
-        assertTrue("cognition_temporal_horizon" in questions)
-        assertTrue("cognition_model_update" in questions)
+        assertFalse("cognition_temporal_horizon" in questions)
+        assertFalse("cognition_model_update" in questions)
+        assertFalse("cognition_deep_memory" in questions)
         val divergentRoute = ToolDecision.Route(
             emptySet(), emptySet(), emptySet(),
             cognitionScores = mapOf("temporal_horizon" to 0.72, "model_update" to 0.40),
