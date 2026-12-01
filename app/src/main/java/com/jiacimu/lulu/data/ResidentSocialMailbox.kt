@@ -44,11 +44,25 @@ internal object ResidentMessageBubbles {
                     require(it.isNotBlank() && !it.contains("⟪CHAT_IMAGE:")) { "bubbles[$index] 文字无效，图片须使用 stickerId" }
                 }
                 is JSONObject -> {
+                    // Accept only unambiguous wire aliases, not arbitrary image
+                    // objects or a guessed sticker. Preserve the authored bubble.
+                    val kind = raw.opt("type")
+                    val body = raw.opt("text")
                     val id = raw.opt("stickerId")
-                    require(raw.length() == 1 && id is String && id.isNotBlank()) {
-                        "bubbles[$index] 表情包须仅提供真实 stickerId"
+                    if (body is String && !raw.has("stickerId") &&
+                        ((raw.length() == 1 && !raw.has("type")) ||
+                            (raw.length() == 2 && kind == "text"))) {
+                        body.trim().also {
+                            require(it.isNotBlank() && !it.contains("⟪CHAT_IMAGE:")) { "bubbles[$index] 文字无效，图片须使用 stickerId" }
+                        }
+                    } else {
+                        require(id is String && id.isNotBlank() &&
+                            ((raw.length() == 1 && !raw.has("type")) ||
+                                (raw.length() == 2 && kind == "sticker"))) {
+                            "bubbles[$index] 须为文字字符串、明确 text 对象或仅含真实 stickerId 的表情包对象"
+                        }
+                        resolveSticker(id.trim())
                     }
-                    resolveSticker(id.trim())
                 }
                 else -> error("bubbles[$index] 必须是非空文字或 stickerId 对象")
             }
