@@ -1365,7 +1365,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StickerLibraryStore.kt",
-        "line": 187
+        "line": 207
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterStateHistory.kt",
@@ -6383,7 +6383,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StickerLibraryStore.kt",
-        "line": 166
+        "line": 186
       }
     ],
     "categoryId": [
@@ -6837,7 +6837,7 @@
     "toggleFavorite": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StickerLibraryStore.kt",
-        "line": 176
+        "line": 196
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
@@ -6847,7 +6847,7 @@
     "move": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StickerLibraryStore.kt",
-        "line": 180
+        "line": 200
       }
     ],
     "score": [
@@ -23921,7 +23921,7 @@
     "ChatReceiptRunsTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ChatReceiptRunsTest.kt",
-        "line": 6
+        "line": 8
       }
     ],
     "ChatReplyTurnActionsTest": [
@@ -27309,13 +27309,13 @@
     "compactWorldAndSocialAuthorityStayLeanAndTruthful": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/PromptLosslessSlimmingTest.kt",
-        "line": 110
+        "line": 117
       }
     ],
     "elasticRecallBudgetContractsOnCasualTurnsAndExpandsToFullOnDeepMemory": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/PromptLosslessSlimmingTest.kt",
-        "line": 134
+        "line": 141
       }
     ],
     "PromptRuleAssemblyPolicyTest": [
@@ -29812,8 +29812,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ChatReceiptRuns.kt",
-      "lines": 49,
-      "sha256": "198ddc1312299cbb75779d670c829093efddc29958db9b05b57bd5608b7bf3b0",
+      "lines": 57,
+      "sha256": "a82cdde593e9b9e647f743d7e87f4d273eecc659b5a65b9899f5a6da5a636fe4",
       "symbols": []
     },
     {
@@ -32891,8 +32891,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/PhoneInspectionScreen.kt",
-      "lines": 932,
-      "sha256": "456e194905df32c0bc4572176363322173eda1066c10bcabc441e5f055e1580d",
+      "lines": 936,
+      "sha256": "557d6f3730fe028f4e9b78affa933127829a42c903a0348f2eb4406824bf515d",
       "symbols": [
         {
           "name": "PhoneInspectionScreen",
@@ -33291,8 +33291,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/QqMessageGrouping.kt",
-      "lines": 15,
-      "sha256": "7c760b5f85367f4947c99ebf97f8837925f9415ea995bb18744f9ef30dbe3fe4",
+      "lines": 32,
+      "sha256": "402a627398d9bcf3cea28c304d63310679f483530e359bedbf9c27bf7ba2480e",
       "symbols": []
     },
     {
@@ -33341,8 +33341,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/QqStyleChatDetailScreen.kt",
-      "lines": 1297,
-      "sha256": "8f108eea887c801033e4fbbf8d59c911dab5eb223d0738f0285d05f0027c6f62",
+      "lines": 1302,
+      "sha256": "07971283031baec51ed977d3156224cabb34f0095ae2377244fbf25e6477a7b8",
       "symbols": [
         {
           "name": "QqStyleChatDetailScreen",
@@ -34078,8 +34078,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/StickerLibraryStore.kt",
-      "lines": 477,
-      "sha256": "41b41100af5515fb000098d2a00a2b0d3d0c3a787009f54b19ae9e6e304c31c6",
+      "lines": 497,
+      "sha256": "369286917f92b5ca2bf6a4dd78d12904c089091b184a39ed0824023eec0d1c28",
       "symbols": [
         {
           "name": "byId",
@@ -34103,19 +34103,19 @@
         },
         {
           "name": "rename",
-          "line": 166
+          "line": 186
         },
         {
           "name": "toggleFavorite",
-          "line": 176
+          "line": 196
         },
         {
           "name": "move",
-          "line": 180
+          "line": 200
         },
         {
           "name": "remove",
-          "line": 187
+          "line": 207
         }
       ]
     },
@@ -52892,12 +52892,12 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ChatReceiptRunsTest.kt",
-      "lines": 35,
-      "sha256": "b4e527d7b05f77109289d9ed4f74523dbcd2b1843557300786a337f2e48d1038",
+      "lines": 57,
+      "sha256": "1c594b5bfd9f6fa53368d627b1a10316ccc427e8a44114d3e3196d4ada6a491c",
       "symbols": [
         {
           "name": "ChatReceiptRunsTest",
-          "line": 6
+          "line": 8
         }
       ]
     },
@@ -55485,7 +55485,7 @@
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterLifeSelfReviewTest.kt",
       "lines": 234,
-      "sha256": "fe713fcb9da4af2d61860e80014e450a1689bfb42f5ab22f4227f62134a5d585",
+      "sha256": "292fc80a251343e5146ce03249123f5ad82bfc46217bdbd1b9cbb9cc7d1babef",
       "symbols": [
         {
           "name": "CharacterLifeSelfReviewTest",
@@ -57826,8 +57826,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/PromptLosslessSlimmingTest.kt",
-      "lines": 147,
-      "sha256": "3f154ac9c65a5182d80ce63bdaba448eb22c4a7a2ca91a9fa410161ace73aeff",
+      "lines": 154,
+      "sha256": "85d481eac9b0b6327f7d9d8540256cd01155f43a14aa58c96c719a2e8a4610ef",
       "symbols": [
         {
           "name": "PromptLosslessSlimmingTest",
@@ -57851,11 +57851,11 @@
         },
         {
           "name": "compactWorldAndSocialAuthorityStayLeanAndTruthful",
-          "line": 110
+          "line": 117
         },
         {
           "name": "elasticRecallBudgetContractsOnCasualTurnsAndExpandsToFullOnDeepMemory",
-          "line": 134
+          "line": 141
         }
       ]
     },

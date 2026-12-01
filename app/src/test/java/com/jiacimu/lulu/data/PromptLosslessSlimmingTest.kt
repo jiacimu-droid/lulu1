@@ -90,8 +90,8 @@ class PromptLosslessSlimmingTest {
                 name = "开心小猫$idx",
                 favorite = idx == 1,
                 pack = "默认表情",
-                visualDescription = "一只圆滚滚的橘猫举着爪子开心转圈圈，周围飘着小星星和爱心特效".repeat(3),
-                usageHint = "表示特别开心、撒娇或者顺嘴夸对方的时候使用",
+                visualDescription = "一只圆滚滚的橘猫举着爪子开心转圈圈，周围飘着小星星和爱心特效，画面线条干净柔和、背景是浅米色暖光，表情带一点得意又有点想求夸夸的感觉。".repeat(3),
+                usageHint = "表示特别开心、撒娇或者顺嘴夸对方的时候使用，适合轻松接梗和互动场景",
             )
         }
         val verbose = StickerLibraryStore.prompt(stickers, compact = false)

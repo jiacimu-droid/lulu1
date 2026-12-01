@@ -145,6 +145,7 @@ internal object StickerLibraryStore {
         if (available.isEmpty()) return "角色支持图片表情包（与颜文字是两种不同功能），但本次真实可选图库暂时为空或内置素材仍在加载。此时不要捏造 stickerId、不要尝试发送不存在的图片；也不要说角色永远没有表情包功能。仍可用颜文字、emoji 和正常语言。"
         if (compact) return buildString {
             appendLine("【本轮可发送表情包候选｜只用下列真实 stickerId，未附图且无描述不猜画面】")
+<<<<<<< Updated upstream
             // Reuse identical descriptions/hints across candidates instead of
             // discarding their meaning to meet the compact prompt budget.
             val descriptions = available.map { it.visualDescription.trim().take(90).ifBlank { "未识图" } }
@@ -162,6 +163,13 @@ internal object StickerLibraryStore {
                 val usage = usages[index]
                 append("- stickerId=${sticker.id}｜${sticker.name}｜画面=${sharedDescriptions[desc] ?: desc}")
                 if (usage != null) append("｜语气=${sharedUsages[usage] ?: usage}")
+=======
+            available.forEach { sticker ->
+                val desc = sticker.visualDescription.trim().take(72).ifBlank { "未识图" }
+                val usage = sticker.usageHint.trim().take(30).takeIf { it.isNotBlank() && it != sticker.name }
+                append("- stickerId=${sticker.id}｜${sticker.name}｜画面=$desc")
+                if (usage != null) append("｜语气=$usage")
+>>>>>>> Stashed changes
                 if (sticker.favorite) append("｜收藏")
                 appendLine()
             }
