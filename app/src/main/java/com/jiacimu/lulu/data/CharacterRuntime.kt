@@ -88,8 +88,9 @@ object CharacterRuntime {
         request: UnifiedMemoryRequest,
         budget: PromptContextBudget? = null,
         paidRanking: Boolean = true,
+        recallSession: ActorRecallSession? = null,
     ): UnifiedMemoryContext = if (budget == null) {
-        UnifiedMemoryOrchestrator.assemble(characterId, request, paidRanking = paidRanking)
+        UnifiedMemoryOrchestrator.assemble(characterId, request, paidRanking = paidRanking, recallSession = recallSession)
     } else {
         UnifiedMemoryOrchestrator.assemble(
             characterId, request,
@@ -102,6 +103,7 @@ object CharacterRuntime {
             // space; pre-cutting the candidate pool to 12k would defeat that.
             memoryCharacterBudget = budget.workingSetCharacters,
             paidRanking = paidRanking,
+            recallSession = recallSession,
         )
     }
 

@@ -204,6 +204,7 @@ object LuluDeviceToolBridge {
         onPhonePresence: ((CompanionPresenceState) -> Unit)? = null,
     ): Result<ModelReply> {
         val turnTraceId = diagnosticTurnTraceId.ifBlank { java.util.UUID.randomUUID().toString() }
+        val actorRecall = com.jiacimu.lulu.data.ActorRecallSession()
         val preparationStartedNanos = System.nanoTime()
         val callSilence = silenceObservationId.isNotBlank() && sceneContext.contains("电话")
         // Mode is a live call fact, never inferred from words in task or silence context.
@@ -707,6 +708,7 @@ object LuluDeviceToolBridge {
                 $characterHangupRule
             """.trimIndent() + "\n" + expansionInstruction,
             source = if (sceneContext.contains("电话")) "电话回复" else "聊天工具规划",
+            recallSession = actorRecall,
             title = title,
             turnTraceId = turnTraceId,
             // Phone speech should be a natural turn, not an essay. Keep enough
@@ -1849,6 +1851,8 @@ object LuluDeviceToolBridge {
                 $live2dDecisionContext
             """.trimIndent(),
             source = "聊天工具结果",
+            receiptContinuation = true,
+            recallSession = actorRecall,
             title = title,
             turnTraceId = turnTraceId,
             maxTokens = if (sceneContext.contains("电话")) 1_800 else 1_200,

@@ -920,6 +920,7 @@ object ProactivePerceptionRuntime {
         var receipt: SharedTimelineEvent? = null
         var traceId: String = ""
         var resuming: Boolean = false
+        val recall = ActorRecallSession()
     }
 
     private suspend fun evaluateCharacter(
@@ -1265,6 +1266,7 @@ object ProactivePerceptionRuntime {
             decisionDeepMemory = decisionMotiveRoute?.wantsDeepMemory,
             decisionMemoryHints = decisionMotiveRoute?.intuitiveMemoryHints().orEmpty(),
             receiptContinuation = continuation.resuming,
+            recallSession = continuation.recall,
             facts = buildString {
                 decisionMotiveRoute?.motiveContext(selectedTools,
                     CapabilityRegistry.decisionCapabilities(appContext, characterId, toolUserText.isNotBlank())

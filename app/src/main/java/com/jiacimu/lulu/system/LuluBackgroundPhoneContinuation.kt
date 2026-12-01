@@ -371,6 +371,7 @@ internal object LuluBackgroundPhoneContinuation {
         }
         rememberCompletionReceipt(initialArgs, firstReceipt, requestId)
         linkDeliveryCompletion(0)?.let { return it }
+        val actorRecall = com.jiacimu.lulu.data.ActorRecallSession()
         var prematureFinish = false
         var count = 0
         var screenAttemptId = requestId
@@ -590,6 +591,8 @@ internal object LuluBackgroundPhoneContinuation {
                     目标已完成、无法判断或用户停止时可以直接结束。
                 """.trimIndent(),
                 source = "角色本人·手机任务下一步",
+                receiptContinuation = true,
+                recallSession = actorRecall,
                 capturePrivateMoment = true,
                 title = title,
                 // A thinking model must have room for a real structured action;

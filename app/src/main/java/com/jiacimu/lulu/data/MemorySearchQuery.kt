@@ -261,6 +261,22 @@ internal object RawTimelineMemoryRecall {
         return live.filter { event -> event.presenceParentEventId()?.let(liveIds::contains) != false }
     }
 
+    /** Exact revalidation of already selected sources without a lifetime scan. */
+    internal fun matchesLiveSnapshot(characterId: String, events: List<SharedTimelineEvent>,
+        excluded: Set<String>): Boolean {
+        if (events.isEmpty()) return true
+        val ids = events.map { it.id } + events.mapNotNull { it.presenceParentEventId() }
+        val candidates = SharedExperienceTimeline.eventsByIds(characterId, ids.distinct())
+        val live = LuluRepositories.memory.filterRawRecall(
+            SharedExperienceTimeline.withoutRecalledGroupSpeech(candidates).filter {
+                it.id !in excluded && DigitalLifeProfileStore.allowsTimestamp(characterId, it.occurredAt)
+            }).associateBy { it.id }
+        return events.all { event ->
+            event.characterId == characterId && live[event.id] == event &&
+                event.presenceParentEventId()?.let { it in live } != false
+        }
+    }
+
     fun find(characterId: String, query: String, limit: Int = 16): List<SharedTimelineEvent> =
         find(query, liveEvents(characterId,
             range = memoryTimeRange(RelevantMemoryRecall.focusQuery(query))?.let { range ->
