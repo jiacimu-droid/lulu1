@@ -1,6 +1,10 @@
 package com.jiacimu.lulu.data
 
 import android.Manifest
+import android.app.Activity
+import android.app.Application
+import android.os.Bundle
+import android.view.Display
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -42,8 +46,63 @@ internal object CharacterMessageNotifications {
     private const val CHANNEL = "lulu_companion_messages_v2"
     private const val PREFS = "lulu_character_message_notifications"
 
+    // Message routing is based on visible owner windows, not model presence or
+    // resumed-only state (permission sheets and internal Activity transitions pause it).
+    @Volatile private var ownerWindowVisible: Boolean? = null
+    private var trackingInstalled = false
+
+    @Synchronized fun install(application: Application) {
+        if (trackingInstalled) return
+        trackingInstalled = true
+        ownerWindowVisible = false
+        val started = mutableSetOf<Activity>()
+        application.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
+            override fun onActivityCreated(activity: Activity, state: Bundle?) = Unit
+            override fun onActivityStarted(activity: Activity) {
+                @Suppress("DEPRECATION")
+                val display = activity.window.decorView.display?.displayId
+                    ?: activity.windowManager.defaultDisplay.displayId
+                if (display == Display.DEFAULT_DISPLAY) {
+                    started.add(activity)
+                    onOwnerVisibilityChanged(application, true)
+                }
+            }
+            override fun onActivityResumed(activity: Activity) = Unit
+            override fun onActivityPaused(activity: Activity) = Unit
+            override fun onActivityStopped(activity: Activity) {
+                if (started.remove(activity)) onOwnerVisibilityChanged(application, started.isNotEmpty())
+            }
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+            override fun onActivityDestroyed(activity: Activity) {
+                if (started.remove(activity)) onOwnerVisibilityChanged(application, started.isNotEmpty())
+            }
+        })
+    }
+
+    // Serialize window transitions with onSaved/notify. If a background
+    // delivery wins the race, retract its system banner on entering Lulu.
+    @Synchronized internal fun onOwnerVisibilityChanged(context: Context, visible: Boolean?) {
+        val previous = ownerWindowVisible
+        ownerWindowVisible = visible
+        if (visible == true && previous != true) {
+            runCatching {
+                val manager = context.getSystemService(NotificationManager::class.java)
+                manager.activeNotifications.filter {
+                    it.id != TEST_ID && it.notification.channelId in setOf(CHANNEL, LEGACY_CHANNEL)
+                }.forEach { manager.cancel(it.tag, it.id) }
+            }.onFailure {
+                android.util.Log.w("LuluMessages", "Could not retract background message banners", it)
+            }
+        } else if (visible == false) {
+            dismissInApp()
+        }
+    }
+
+    private fun appVisible(): Boolean = ownerWindowVisible
+        ?: (UserInteractionPresenceStore.state.value.appVisible == true)
+
     fun visibleConversation(conversationId: String): Boolean = UserInteractionPresenceStore.state.value.let {
-        it.appVisible == true && it.conversationId == conversationId
+        appVisible() && it.appVisible == true && it.conversationId == conversationId
     }
 
     fun channelId(context: Context): String {
@@ -102,7 +161,7 @@ internal object CharacterMessageNotifications {
             .replace(Regex("^\\[(?:游戏邀约|见面邀约)\\|[^]]+]\\s*"), "").take(600)
         // Foreground and Android notifications are mutually exclusive.
         // Re-read the live presence at delivery, not the page at model request time.
-        if (UserInteractionPresenceStore.state.value.appVisible == true) {
+        if (appVisible()) {
             if (!visibleConversation(conversation.id) &&
                 importance >= NotificationManager.IMPORTANCE_DEFAULT) {
                 mutableInAppBanner.value = CharacterMessageBanner(

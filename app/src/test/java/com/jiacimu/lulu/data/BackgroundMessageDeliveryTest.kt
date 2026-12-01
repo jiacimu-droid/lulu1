@@ -43,6 +43,7 @@ class BackgroundMessageDeliveryTest {
     }
 
     @After fun after() {
+        CharacterMessageNotifications.onOwnerVisibilityChanged(context, null)
         CharacterMessageNotifications.dismissInApp()
         reset()
     }
@@ -197,6 +198,32 @@ class BackgroundMessageDeliveryTest {
         MigratedDomainStores.chat.appendCharacterMessage(conversation.id, "回到前台", role.characterId)
         assertEquals("回到前台", CharacterMessageNotifications.inAppBanner.value?.text)
         assertEquals("后台消息", notifications().single().extras.getString(Notification.EXTRA_TEXT))
+        assertEquals(3, MigratedDomainStores.chat.messages(conversation.id).value.size)
+    }
+
+    @Test fun actualOwnerWindowOverridesPausedOrStalePresenceAndRetractsOnlyMessageNotifications() {
+        UserInteractionPresenceStore.setAppVisible(true)
+        UserInteractionPresenceStore.setConversation(conversation.id)
+        CharacterMessageNotifications.onOwnerVisibilityChanged(context, false)
+        MigratedDomainStores.chat.appendCharacterMessage(conversation.id, "真实后台", role.characterId)
+        assertEquals("真实后台", notifications().single().extras.getString(Notification.EXTRA_TEXT))
+
+        manager.createNotificationChannel(NotificationChannel("unrelated_call", "来电", NotificationManager.IMPORTANCE_HIGH))
+        manager.notify(12345, Notification.Builder(context, "unrelated_call")
+            .setSmallIcon(android.R.drawable.ic_dialog_info).setCategory(Notification.CATEGORY_CALL).build())
+        CharacterMessageNotifications.onOwnerVisibilityChanged(context, true)
+        assertTrue(notifications().isEmpty())
+        assertTrue(shadowOf(manager).allNotifications.any { it.category == Notification.CATEGORY_CALL })
+
+        UserInteractionPresenceStore.setAppVisible(false)
+        MigratedDomainStores.chat.appendCharacterMessage(conversation.id, "仍在露露机页面", role.characterId)
+        assertEquals("仍在露露机页面", CharacterMessageNotifications.inAppBanner.value?.text)
+        assertTrue(notifications().isEmpty())
+
+        CharacterMessageNotifications.onOwnerVisibilityChanged(context, false)
+        assertNull(CharacterMessageNotifications.inAppBanner.value)
+        MigratedDomainStores.chat.appendCharacterMessage(conversation.id, "切到别的应用", role.characterId)
+        assertEquals("切到别的应用", notifications().single().extras.getString(Notification.EXTRA_TEXT))
         assertEquals(3, MigratedDomainStores.chat.messages(conversation.id).value.size)
     }
 
