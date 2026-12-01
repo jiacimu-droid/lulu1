@@ -11,6 +11,11 @@ internal object ModelStructuredOutput {
         val clean = raw.trim().removePrefix("\uFEFF")
         if (clean.isBlank()) return null
         runCatching { JSONObject(clean) }.getOrNull()?.let { return it }
+        // A complete object with a redundant trailing comma is a syntax issue,
+        // not a new choice. Never insert missing values, keys, quotes or braces.
+        val withoutTrailingCommas = removeTrailingCommas(clean)
+        if (withoutTrailingCommas != clean)
+            runCatching { JSONObject(withoutTrailingCommas) }.getOrNull()?.let { return it }
         var start = -1
         var depth = 0
         var inString = false
@@ -31,7 +36,9 @@ internal object ModelStructuredOutput {
                 '}' -> if (depth > 0) {
                     depth--
                     if (depth == 0 && start >= 0) {
-                        val json = runCatching { JSONObject(clean.substring(start, i + 1)) }.getOrNull()
+                        val complete = clean.substring(start, i + 1)
+                        val json = runCatching { JSONObject(complete) }.getOrNull()
+                            ?: runCatching { JSONObject(removeTrailingCommas(complete)) }.getOrNull()
                         if (json != null) return json
                         start = -1
                     }
@@ -39,6 +46,27 @@ internal object ModelStructuredOutput {
             }
         }
         return null
+    }
+
+    internal fun removeTrailingCommas(raw: String): String = buildString {
+        var quoted = false
+        var escaped = false
+        for (index in raw.indices) {
+            val c = raw[index]
+            if (quoted) {
+                append(c)
+                if (escaped) escaped = false
+                else if (c == '\\') escaped = true
+                else if (c == '"') quoted = false
+            } else if (c == '"') {
+                quoted = true
+                append(c)
+            } else if (c == ',') {
+                var next = index + 1
+                while (next < raw.length && raw[next].isWhitespace()) next++
+                if (next >= raw.length || raw[next] !in charArrayOf('}', ']')) append(c)
+            } else append(c)
+        }
     }
 
     /**
