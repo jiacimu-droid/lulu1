@@ -92,6 +92,10 @@ internal object AutonomousActionWireProtocol {
         "replyToCommentId", "groupName", "memberIds",
     )
 
+    // Only these explicitly authored economy fields may be copied to world actions.
+    internal val worldEconomyArgumentKeys = setOf("amount", "note", "transactionId", "sku", "count",
+        "mode", "finish", "receiptId", "styleId", "hairStyle", "hairColor", "skinTone", "faceStyle", "targetCharacterId")
+
     // These are existing digital-world executor verbs, not independent ToolRouter
     // tools. A model may use the public direct-action spelling in a nested step.
     private val worldVerbs = setOf(
@@ -101,6 +105,9 @@ internal object AutonomousActionWireProtocol {
         "use_home_item", "use_location", "handle_incident", "observe_scene",
         "visit_character_home", "visit_resident_home",
         "leave_resident_episode", "interact_resident",
+        "transfer_world_coins", "buy_world_item", "gift_home_furniture", "wear_world_item",
+        "consume_world_item", "place_world_item", "store_world_item", "store_world_inventory",
+        "retrieve_world_inventory", "customize_world_body",
     )
 
     /**
@@ -150,6 +157,11 @@ internal object AutonomousActionWireProtocol {
                 if (candidate == "write_journal" &&
                     key in setOf("journalTitle", "journalContent")) return@forEach
                 if (!args.has(key) && step.has(key)) args.put(key, step.opt(key))
+            }
+            if (candidate == "digital_world_action") {
+                worldEconomyArgumentKeys.forEach { key ->
+                    if (!args.has(key) && step.has(key)) args.put(key, step.opt(key))
+                }
             }
             if (candidate == "background_phone") {
                 // A secondary step may explicitly say:
@@ -467,10 +479,9 @@ internal object AutonomousActionWireProtocol {
         // The direct-action path consumes top-level keys, but Action.TOOL sends
         // args verbatim: mirror *authored* parameters rather than dropping them.
         // Nested args retain precedence; never synthesize item names/looks.
-        if ((specified == "tool" && toolName == "digital_world_action") ||
-            specified == "digital_world_action") {
+        if (result.optString("action") == "digital_world") {
             val toolArgs = result.optJSONObject("args")?.let { JSONObject(it.toString()) } ?: JSONObject()
-            argumentKeys.forEach { key ->
+            (argumentKeys + worldEconomyArgumentKeys).forEach { key ->
                 if (!toolArgs.has(key) && result.has(key)) toolArgs.put(key, result.opt(key))
             }
             if (toolArgs.optString("name").isBlank() && result.optString("itemName").isNotBlank())
