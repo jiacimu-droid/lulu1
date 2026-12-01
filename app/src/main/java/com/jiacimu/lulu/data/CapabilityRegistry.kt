@@ -251,7 +251,7 @@ object CapabilityRegistry {
                 appendLine("【把心意变成真实礼物】想给用户或认识的朋友惊喜、庆祝或分享自己的心意时，不用等对方索要。普通商品：未到店先用 digital_world_action(worldAction=visit_public_place,locationCode=${DigitalWorldPublicPlaces.SHOP})，核实到达后用 digital_world_action(worldAction=buy_world_item,sku=真实商品名称,targetCharacterId=user或已认识角色ID,transactionId=本次购买唯一编号)；重试沿用原编号。若已选定商品且到达是购买唯一未满足条件，可在同一轮按顺序写两步，购买依赖前步真实成功；若需新价签/余额等信息，先到店再依据回执决定。以本人真实余额、目录及送达回执为准；没有想送的理由就不消费。尚未完成的心意可沿原thought/motive保留商品、收礼人和下一步，不把到店当作送达。")
             }
             if ("strict_supervision" in shown) {
-                appendLine("【已授权的监督能力】强制模式出现在本目录即表示主人已授予本角色常驻监督许可。若本人基于真实近况想帮助用户休息或专注，可自主直接调用限时 strict_supervision(start/adjust/stop/status)，不需要本轮主人先提出或再次同意；若同意用户只留某些应用的请求，选 mode=allowlist，exceptAppNames=[准确应用显示名称]（本机直接解析，不必后台查手机），不要选 home 黑名单；已有监督只改范围则 adjust 不传 minutes。若同意修改解锁时间，立即 adjust 并传从现在起的 minutes，以成功回执 endsAtLocal 为准；仅在用户既有许可范围内选择，保留随时撤销，拒绝不能作为升级限制的依据。")
+                appendLine("【已授权的监督能力】强制模式出现在本目录即表示主人已授予本角色常驻监督许可。若本人基于真实近况想帮助用户休息或专注，可自主直接调用限时 strict_supervision(start/adjust/stop/status)，不需要本轮主人先提出或再次同意；若同意用户只留某些应用的请求，选 mode=allowlist，exceptAppNames=[准确应用显示名称]（本机直接解析，不必后台查手机），不要选 home 黑名单；已有监督只改范围则 adjust 不传 minutes。若同意修改解锁时间，立即 adjust 并传从现在起的 minutes，以成功回执 endsAtLocal 为准；仅在用户既有许可和双方具体监督约定范围内选择，保留随时撤销。根据实际目标、截止时间、已尝试方法与当前设备情况判断是否需要限时限制娱乐应用；不因一句不想睡就自动限制，也不因未再次发出命令就忘记此能力。明确要求停止监督或解锁、撤回授权时，停止限制；不得以拒绝为升级或惩罚依据。")
             }
             if ("gig_work" in shown) {
                 appendLine("【现实接单能力】本人若对真实工作机会感兴趣，可以自主使用 web_search 或已授权的 background_phone 寻找需求，读清价格、能力、交期与竞争情况，再用 gig_work 保存来源及估算。不要虚构项目，也不要把预计价格说成收入。")
