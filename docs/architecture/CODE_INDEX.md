@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`b0f47b96887cbefa11bad20798def6fd59f2fc73`
+- 基准提交：`beaf6a03b1620daf4717836a51a5fc33e852825e`
 - 分支：`main`
 - 已索引文件：1576
-- 已索引代码/文本行：346781
+- 已索引代码/文本行：346791
 - 已发现符号：5214
 
 | 文件 | 行数 | 符号数 |
@@ -1307,7 +1307,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/MemorySystem2Test.kt` | 187 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/MemoryTestEnvironment.kt` | 30 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/MemoryWorkingSetPolicyTest.kt` | 253 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/ModelStructuredOutputTest.kt` | 492 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/ModelStructuredOutputTest.kt` | 502 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/MomentConversationContinuationTest.kt` | 433 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/MomentFriendAccessTest.kt` | 60 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/MomentOwnerUnreadTest.kt` | 72 | 1 |

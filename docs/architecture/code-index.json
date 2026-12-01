@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-01T08:21:55.738195+00:00",
-  "commit": "b0f47b96887cbefa11bad20798def6fd59f2fc73",
+  "generatedAt": "2026-12-01T08:22:34.323649+00:00",
+  "commit": "beaf6a03b1620daf4717836a51a5fc33e852825e",
   "branch": "main",
-  "sourceFingerprint": "f4f2044e420ae7dd3333d75b9682c99cdda2fefe9c687841622f4e1106ecc9d9",
+  "sourceFingerprint": "4fe92dab8366eb114bea33ee9eec0198944c30ffbd83604445aa00109f519bf4",
   "summary": {
     "files": 1576,
-    "lines": 346781,
+    "lines": 346791,
     "symbols": 5214
   },
   "symbolIndex": {
@@ -56958,8 +56958,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/ModelStructuredOutputTest.kt",
-      "lines": 492,
-      "sha256": "11d547c0303f1da82396b654cbf73a9c24c779c236e7f1cafc020c47f0bf1011",
+      "lines": 502,
+      "sha256": "89d6aa486d5db9822e3853bfb5c1f30c953f02f69209ccb320e152fc97bdf8bf",
       "symbols": [
         {
           "name": "ModelStructuredOutputTest",
