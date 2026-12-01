@@ -21,7 +21,8 @@ on:
         default: false
 
 env:
-  FULL_TESTS: ${{ github.event_name == 'schedule' || inputs.full_tests == true }}
+  # Allow a source push to request the same full checks as a manual dispatch.
+  FULL_TESTS: ${{ github.event_name == 'schedule' || inputs.full_tests == true || (github.event_name == 'push' && contains(github.event.head_commit.message, '[full regression]')) }}
 
 permissions:
   contents: write
