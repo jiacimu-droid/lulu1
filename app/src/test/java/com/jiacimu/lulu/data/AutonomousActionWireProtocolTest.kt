@@ -10,6 +10,30 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [28])
 class AutonomousActionWireProtocolTest {
+    @Test fun transferArgumentsSurviveExplicitFlatAndNestedWorldChoices() {
+        val flat = JSONObject().put("action", "transfer_world_coins").put("targetCharacterId", "user")
+            .put("amount", 3000).put("transactionId", "transfer-once").put("note", "gift")
+        val step = AutonomousActionWireProtocol.normalizeStep(flat)
+        assertEquals("digital_world_action", step.optString("tool"))
+        val args = step.getJSONObject("args")
+        assertEquals("transfer_world_coins", args.optString("worldAction"))
+        assertEquals(3000L, args.optLong("amount"))
+        assertEquals("user", args.optString("targetCharacterId"))
+        assertEquals("transfer-once", args.optString("transactionId"))
+        assertEquals("gift", args.optString("note"))
+        val primary = AutonomousActionWireProtocol.normalize(JSONObject().put("action", "digital_world")
+            .put("worldAction", "transfer_world_coins").put("amount", 3000)
+            .put("targetCharacterId", "user").put("transactionId", "transfer-once"))
+        assertEquals(3000L, primary.getJSONObject("args").optLong("amount"))
+        assertEquals("transfer-once", primary.getJSONObject("args").optString("transactionId"))
+        val nested = AutonomousActionWireProtocol.normalizeStep(JSONObject(flat.toString())
+            .put("args", JSONObject().put("amount", 42)))
+        assertEquals(42L, nested.getJSONObject("args").optLong("amount"))
+        val missing = AutonomousActionWireProtocol.normalizeStep(JSONObject().put("action", "transfer_world_coins"))
+        assertFalse(missing.getJSONObject("args").has("transactionId"))
+        assertFalse(missing.getJSONObject("args").has("amount"))
+    }
+
 
     @Test fun stickerOnlyReplyUsesTheActualStickerToolAndHasNoSpokenText() {
         val original = AutonomousActionWireProtocol.normalize(JSONObject("""
