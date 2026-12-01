@@ -23,14 +23,17 @@ import kotlinx.coroutines.launch
 internal object LuluAudibleWakeRinger {
     private const val MAX_RING_MS = 30_000L
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private var activeTask: String? = null
-    private var deadlineElapsed: Long = 0L
+    // Concurrent call and alarm commitments share the audio stream, not ownership.
+    private val deadlines = mutableMapOf<String, Long>()
     private var ringtone: Ringtone? = null
 
     @Synchronized
     fun start(context: Context, taskId: String): Boolean {
         if (taskId.isBlank()) return false
-        if (activeTask == taskId && ringtone?.isPlaying == true) return true
+        if (ringtone?.isPlaying == true) {
+            if (taskId !in deadlines) registerOwner(taskId)
+            return true
+        }
         stop()
         val audio = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
         if (audio?.getStreamVolume(AudioManager.STREAM_ALARM) == 0) return false
@@ -50,28 +53,38 @@ internal object LuluAudibleWakeRinger {
             runCatching { alarm?.stop() }
             return false
         }
-        activeTask = taskId
-        deadlineElapsed = SystemClock.elapsedRealtime() + MAX_RING_MS
         ringtone = alarm
+        registerOwner(taskId)
+        return true
+    }
+
+    private fun registerOwner(taskId: String) {
+        val deadline = SystemClock.elapsedRealtime() + MAX_RING_MS
+        deadlines[taskId] = deadline
         scope.launch {
             delay(MAX_RING_MS)
-            stop(taskId)
+            expire(taskId, deadline)
         }
-        return true
+    }
+
+    @Synchronized
+    private fun expire(taskId: String, deadline: Long) {
+        // An old timer must not stop a later alarm using the same task ID.
+        if (deadlines[taskId] == deadline) stop(taskId)
     }
 
     @Synchronized
     fun remainingMs(taskId: String): Long =
-        if (activeTask == taskId && ringtone?.isPlaying == true)
-            (deadlineElapsed - SystemClock.elapsedRealtime()).coerceAtLeast(0L)
+        if (ringtone?.isPlaying == true)
+            ((deadlines[taskId] ?: 0L) - SystemClock.elapsedRealtime()).coerceAtLeast(0L)
         else 0L
 
     @Synchronized
     fun stop(taskId: String? = null) {
-        if (taskId != null && taskId != activeTask) return
+        if (taskId != null) {
+            if (deadlines.remove(taskId) == null || deadlines.isNotEmpty()) return
+        } else deadlines.clear()
         runCatching { ringtone?.stop() }
         ringtone = null
-        activeTask = null
-        deadlineElapsed = 0L
     }
 }
