@@ -2396,23 +2396,36 @@ object CharacterInnerLifeStore {
         }.trim()
     }
 
-    private fun StringBuilder.appendOtherActiveMotives(active: List<JSONObject>, focused: List<JSONObject>) {
+    private fun StringBuilder.appendOtherActiveMotives(
+        active: List<JSONObject>,
+        focused: List<JSONObject>,
+        compactIndex: Boolean = false,
+    ) {
         val focusedIds = focused.mapTo(mutableSetOf()) { it.optString("id") }
         val otherActive = active.filterNot { it.optString("id") in focusedIds }
         if (otherActive.isEmpty()) return
         appendLine("【其余仍有效的本人动机｜完整状态索引，非本轮强制行动清单】")
         otherActive.forEach { motive ->
-            append("· 持续动机 id=${motive.optString("id")}；状态=${motive.optString("status")}" +
-                "；优先级=${motive.optInt("priority")}；目标=${motive.optString("aim")}" +
-                "；缘由=${motive.optString("why")}")
-            for (field in listOf("commitmentTaskId", "successCondition", "stopCondition", "completionKind", "targetAt",
-                "waitingFor", "nextStep", "blocker", "strategyIfStalled", "targetTimeBasis", "lastAttemptOutcome", "reviewAfter")) {
-                motive.optString(field).takeIf(String::isNotBlank)?.let { value ->
-                    append("；$field=$value")
+            if (compactIndex) {
+                append("· 持续动机 id=${motive.optString("id")}；状态=${motive.optString("status")}" +
+                    "；目标=${motive.optString("aim").take(70)}")
+                motive.optString("commitmentTaskId").takeIf(String::isNotBlank)?.let { append("；taskId=$it") }
+                motive.optString("targetAt").takeIf(String::isNotBlank)?.let { append("；targetAt=$it") }
+                if (motive.optString("status") == "waiting_feedback") append("；待核实效果")
+                appendLine()
+            } else {
+                append("· 持续动机 id=${motive.optString("id")}；状态=${motive.optString("status")}" +
+                    "；优先级=${motive.optInt("priority")}；目标=${motive.optString("aim")}" +
+                    "；缘由=${motive.optString("why")}")
+                for (field in listOf("commitmentTaskId", "successCondition", "stopCondition", "completionKind", "targetAt",
+                    "waitingFor", "nextStep", "blocker", "strategyIfStalled", "targetTimeBasis", "lastAttemptOutcome", "reviewAfter")) {
+                    motive.optString(field).takeIf(String::isNotBlank)?.let { value ->
+                        append("；$field=$value")
+                    }
                 }
+                if (motive.optString("status") == "waiting_feedback") append("；目标仍待真实效果确认")
+                appendLine()
             }
-            if (motive.optString("status") == "waiting_feedback") append("；目标仍待真实效果确认")
-            appendLine()
         }
     }
 
@@ -2435,10 +2448,12 @@ object CharacterInnerLifeStore {
             "持续目标:${it.optString("id")}" in attention ||
                 CharacterMotiveReview.from(it)?.dueAt?.isAfter(now) == false
         }
+        val routedFocus = attention != null
         return buildString {
             appendLine("【角色持续内在生活｜主观状态而非客观事实】")
-            appendLine(USER_GUESS_EVIDENCE_BOUNDARY)
-            appendLine(CharacterActivityExpectation.context(root.optJSONArray("activityExpectations"), now))
+            if (!routedFocus) appendLine(USER_GUESS_EVIDENCE_BOUNDARY)
+            CharacterActivityExpectation.context(root.optJSONArray("activityExpectations"), now)
+                .takeIf(String::isNotBlank)?.let(::appendLine)
             val active = CharacterMotiveState.active(motives)
             val paused = CharacterMotiveState.paused(motives)
             if (active.size > 1 && (attention == null || visibleMotives.isNotEmpty())) {
@@ -2447,9 +2462,11 @@ object CharacterInnerLifeStore {
                 appendLine("当下可权衡的心愿：${contrasting.joinToString("／") { it.optString("aim") }}。")
             }
             if (paused.isNotEmpty()) appendLine("另外有${paused.size}件事被暂时搁置，若没有新的理由不要硬恢复。")
-            appendLine("连续人格链：真实记忆与现有信念 → 多种同时存在的感受 → 内在愿望和实际限制 → 本轮可以执行/克制的选择 → 言语和动作 → 真实后果 → 下轮反思。")
-            appendLine("不要把心理状态列表念给用户；它应暗中影响自然的停顿、措辞、话题偏爱、行动选择、相处边界和对失败的态度。")
-            appendLine("可以有私心、好奇、无聊、得意、嘴硬或反悔，必须对应个人设定与实际触发。不同性格的人反应方式不同，不要统一撒娇或每轮强烈心动。")
+            if (!routedFocus) {
+                appendLine("连续人格链：真实记忆与现有信念 → 多种同时存在的感受 → 内在愿望和实际限制 → 本轮可以执行/克制的选择 → 言语和动作 → 真实后果 → 下轮反思。")
+                appendLine("不要把心理状态列表念给用户；它应暗中影响自然的停顿、措辞、话题偏爱、行动选择、相处边界和对失败的态度。")
+                appendLine("可以有私心、好奇、无聊、得意、嘴硬或反悔，必须对应个人设定与实际触发。不同性格的人反应方式不同，不要统一撒娇或每轮强烈心动。")
+            }
             if (active.isEmpty()) appendLine("当前没有需要推进的长期小目标，不能为了填满生活编造。")
             // Finished and released goals remain archived, but may not consume
             // the character's limited present-tense deliberation context.
@@ -2471,9 +2488,9 @@ object CharacterInnerLifeStore {
             // A six-goal rotating focus is useful for detailed attention,
             // but it must never erase the existence, real status or next
             // conditions of OTHER still-active intentions from the model's
-            // present-tense awareness. All live motives get an unbounded
-            // identity/goal/condition index; only deep outcome narration rotates.
-            appendOtherActiveMotives(active, visibleMotives)
+            // present-tense awareness. Routed turns use a lean one-line index
+            // for unfocused background motives so inactive goals don't bloat chat.
+            appendOtherActiveMotives(active, visibleMotives, compactIndex = routedFocus)
             emotionInfluence(emotion, now)?.let { influence ->
                 appendLine("当前情绪：${emotion?.optString("feeling")}；另一层感受：${emotion?.optString("otherFeeling")}；触发原因：${emotion?.optString("cause")}；已经过去${influence.elapsedMinutes}分钟；当前影响=${influence.impact}。")
                 influence.dimensionContext.takeIf(String::isNotBlank)?.let {

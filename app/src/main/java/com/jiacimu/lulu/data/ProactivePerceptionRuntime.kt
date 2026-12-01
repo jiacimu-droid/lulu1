@@ -1258,7 +1258,13 @@ object ProactivePerceptionRuntime {
                 ActiveCommitmentAttention.render(focusedCommitments, now, summaryAlreadyListed = true,
                     activeMotives = activeMotivesForCommitments)
                     .takeIf(String::isNotBlank)?.let(::appendLine)
-                if (openCommitments.isNotEmpty()) {
+                val hasDueCommitment = focusedCommitments.any { task ->
+                    task.dueAt?.let { !it.isAfter(now) } == true
+                }
+                val needsCommitmentVerification = selectedTools == null ||
+                    hasDueCommitment ||
+                    selectedTools.any { it in setOf("verify_commitment", "schedule_commitment_review") }
+                if (openCommitments.isNotEmpty() && needsCommitmentVerification) {
                     appendLine("【当前已承担的目标与统一验收入口】")
                     // The Full gateway renders ALL authoritative task fields, including
                     // repeat and clock progress. Keep the focus identity and extra
@@ -1272,6 +1278,8 @@ object ProactivePerceptionRuntime {
                     appendLine(CommitmentOutcomeVerification.sharedCandidateContext(
                         focusedCommitments, recentCommitmentEvidence))
                     appendLine("若最新事实显示目标仍有现实需要，比较等待代价与当前可行行动；不能仅因无回复、猜测对方在忙或其他个人计划而搁置。可选择此刻行动、观察或有实际依据的复查。选择 tool=schedule_commitment_review,args={taskId:原任务ID,at:本人选定的未来带时区ISO时间,reason:还缺什么证据、为什么此刻等待而非行动、这段等待会不会挤压原目标} 时，依据真实行动/结果时效与届时可获得的新事实来选时间，别默认半小时或仅为了显得在关心而安排一次无变化的检查。复查只唤醒同一角色重新判断，不会自动重拨电话或替代真正达标。")
+                } else if (openCommitments.isNotEmpty()) {
+                    appendLine("【当前已承担的目标与统一验收入口】共有${openCommitments.size}项进行中责任（完整内容见未完成责任栏）；若本轮需要核实达标或安排复查，可展开 verify_commitment / schedule_commitment_review。")
                 }
                 if (decisionAttention == null || selfReviewDue)
                     lifeAttention.takeIf(String::isNotBlank)?.let(::appendLine)
@@ -1379,7 +1387,10 @@ object ProactivePerceptionRuntime {
                 }
                 com.jiacimu.lulu.system.LuluStudyWatch.context(appContext, characterId, now)
                     .takeIf(String::isNotBlank)?.let(::appendLine)
-                appendLine(CharacterPerceptionContext.render(characterId, observedWorld))
+                appendLine(CharacterPerceptionContext.render(
+                    characterId, observedWorld,
+                    maxTotalCharacters = if (privateDialogue.isNotEmpty() && selectedTools != null) 2_400 else Int.MAX_VALUE,
+                ))
                 CharacterExperienceLearning.reviewContext(toolMethodsOffered)
                     .takeIf(String::isNotBlank)?.let(::appendLine)
                 runCatching { com.jiacimu.lulu.games.LuluGames.store.activeGameContext(characterId) }
@@ -1564,25 +1575,45 @@ object ProactivePerceptionRuntime {
                 if (privateDialogue.isEmpty() && witnessedDialogue.isBlank() && recent.isNotBlank())
                     appendLine("【最近聊天与生活事件】\n$recent")
             },
-            instruction = proactiveDecisionInstruction(characterId,
-                directPrivateChat = privateDialogue.isNotEmpty(),
-                includeOutputGuide = false,
-                selectedTools = selectedTools,
-                supportsAudioTags = com.jiacimu.lulu.VoicePerformance.supportsTags(appContext)) + "\n" +
-                (if (privateDialogue.isNotEmpty()) privateConversationInstruction(
-                    privateInput, recent, gatewayExpressionIncluded = true) + "\n" else "") +
-                (if (onlineUnread.messageIds.isNotEmpty()) {
-                    onlineTurnCommitmentInstruction() + "\n" + onlineTurnLifeInstruction() + "\n"
-                } else "") +
-                (if (onlineExpiryAtMillis > 0L) onlineRenewalDecisionInstruction() + "\n" else "") +
-                (if (onlineUnread.text.isNotBlank())
+            instruction = buildString {
+                val activeTasksNow = CommitmentTaskStore.active(characterId)
+                val hasDueTaskNow = activeTasksNow.any { task -> task.dueAt?.let { !it.isAfter(now) } == true }
+                val hasSupervisionOrGoalTool = selectedTools == null || selectedTools.any {
+                    it in setOf(
+                        "verify_commitment", "schedule_commitment_review", "create_alarm",
+                        "start_call", "start_study_watch", "stop_study_watch", "strict_supervision",
+                        "plan_personal_activity", "reschedule_personal_activity",
+                    )
+                }
+                val compactCommitmentGuide = selectedTools != null && privateDialogue.isNotEmpty() &&
+                    !hasDueTaskNow && !hasSupervisionOrGoalTool
+                val includeGoalStrategy = hasSupervisionOrGoalTool || hasDueTaskNow ||
+                    trigger.contains("目标") || trigger.contains("复查") ||
+                    (privateDialogue.isEmpty() && activeTasksNow.isNotEmpty())
+                appendLine(proactiveDecisionInstruction(characterId,
+                    directPrivateChat = privateDialogue.isNotEmpty(),
+                    includeOutputGuide = false,
+                    selectedTools = selectedTools,
+                    supportsAudioTags = com.jiacimu.lulu.VoicePerformance.supportsTags(appContext)))
+                if (includeGoalStrategy) appendLine(CharacterDecisionProtocol.goalStrategyRule)
+                if (privateDialogue.isNotEmpty()) {
+                    appendLine(privateConversationInstruction(
+                        privateInput, recent, gatewayExpressionIncluded = true))
+                }
+                if (onlineUnread.messageIds.isNotEmpty()) {
+                    appendLine(onlineTurnCommitmentInstruction(compact = compactCommitmentGuide))
+                    appendLine(onlineTurnLifeInstruction(compact = compactCommitmentGuide))
+                }
+                if (onlineExpiryAtMillis > 0L) appendLine(onlineRenewalDecisionInstruction())
+                appendLine(if (onlineUnread.text.isNotBlank())
                     "【本轮新消息的回应和工具动作】按统一动作协议自主回应和行动；同一句已送达的话不重复写成动作。没有真实发言或明确 silent，不得将未读消息记为已回应；工具成功也不等于回复送达。JSON 建议先写 appraisal、innerThought 与真实情绪变化，再带着此刻状态写实际行动与对外台词，私人内心不混入可见气泡。"
-                else "【此时没有新消息】这不是延迟私聊回复；继续按本人当前兴趣与已列出的真实能力选择 action/steps、实际登记未来安排，或决定 silent。行动是否完成以独立回执为准。") +
-                "\n" + perceptionOutputGuide(
+                else "【此时没有新消息】这不是延迟私聊回复；继续按本人当前兴趣与已列出的真实能力选择 action/steps、实际登记未来安排，或决定 silent。行动是否完成以独立回执为准。")
+                append(perceptionOutputGuide(
                     hasUnreadMessages = onlineUnread.messageIds.isNotEmpty(),
                     requiresOnlineDecision = onlineExpiryAtMillis > 0L,
                     expansionInstruction = expansionInstruction,
-                ),
+                ))
+            },
             source = "后台主动感知",
             // Usage diagnostics must identify the wake class without logging raw user text.
             title = "${character.displayName}的主动感知 · " + when {
