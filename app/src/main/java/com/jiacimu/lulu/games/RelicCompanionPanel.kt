@@ -45,6 +45,8 @@ internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = fals
     onTeamPulse: (String) -> RelicRun? = { null },
     openRequest: Int = 0,
     inlineControls: Boolean = false,
+    externalCue: Pair<Int, String>? = null,
+    onCompanionSpoke: (String, String) -> Unit = { _, _ -> },
     onChoice: (String, IslandActorChoice) -> Boolean) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -106,6 +108,11 @@ internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = fals
     val latestPulse by rememberUpdatedState(onTeamPulse)
     val latestInbox by rememberUpdatedState(inbox)
     val latestSpeech by rememberUpdatedState(speechVersion)
+    val latestSpoke by rememberUpdatedState(onCompanionSpoke)
+    LaunchedEffect(externalCue?.first) {
+        val text = externalCue?.second?.trim().orEmpty()
+        if (text.isNotBlank()) send(text, fromSpeech = false)
+    }
     val members = run.allies.map { it.id }
     val livePhases = setOf(RelicPhase.EXPLORE, RelicPhase.EXTRACT, RelicPhase.DOWNED)
     LaunchedEffect(voice) { speaker.setEnabled(voice) }
@@ -320,6 +327,7 @@ internal fun RelicCompanionPanel(run: RelicRun, continuousTravel: Boolean = fals
                 if (spoken.speech.isNotBlank()) {
                     val name = MigratedDomainStores.characters.get(id).displayName
                     line = name + "：" + spoken.speech
+                    latestSpoke(id, spoken.speech)
                     GameTeamConversationTimeline.recordCompanion(
                         context, "relic_escape", scene.id, members, id, spoken.speech,
                     )

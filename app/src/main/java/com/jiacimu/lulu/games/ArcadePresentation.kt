@@ -116,9 +116,32 @@ internal fun arcadeRelicView(s: RelicRun, selected: Pair<Int, Int>?, facing: Pai
                 .put("shellGrade", it.visibleGrade.coerceAtLeast(2))
                 .put("glowGrade", RelicEscapeRules.openingGlowGrade(s, it).coerceAtLeast(2))
         }))
-        put("mobs", JSONArray(s.mobs.filter { it.hp > 0 && s.visible(it.x, it.y) }.map { it.json() }))
+        put("mobs", JSONArray(s.mobs.filter { it.hp > 0 && s.visible(it.x, it.y) }.map {
+            it.json().put("maxHp", RelicExpedition.mobMaxHp(it.kind, s.difficulty, s.level, s.newExpedition))
+        }))
         put("sites", JSONArray(s.sites.filter { s.visible(it.x, it.y) }.map { it.json() }))
         put("drops", JSONArray(s.drops.filter { s.visible(it.x, it.y) }.map { it.json() }))
+        put("dodgeCd", (s.dodgeReadyTurn - s.turns).coerceAtLeast(0))
+        put("weaponSkillCd", (s.sweepReadyTurn - s.turns).coerceAtLeast(0))
+        put("professionCd", (s.professionReadyTurn - s.turns).coerceAtLeast(0))
+        put("guarding", s.guarding)
+        put("allyPlans", JSONObject().apply {
+            s.allies.forEach { ally ->
+                val plan = s.coopPlans[ally.id]?.kind.orEmpty()
+                put(ally.id, JSONObject()
+                    .put("plan", plan)
+                    .put("guarding", s.guardedBy == ally.id)
+                    .put("escaped", ally.id in s.escapedAllies)
+                    .put("load", ally.load)
+                    .put("capacity", RelicEscapeRules.CAPACITY))
+            }
+        })
+        s.hero.bag.minByOrNull { it.value }?.let { cheapest ->
+            put("cheapestBag", cheapest.json())
+        }
+        s.events.lastOrNull { it.action == "speech" && s.allies.any { a -> a.id == it.who } && s.turns - it.turn <= 4 }?.let { talk ->
+            put("latestSpeech", JSONObject().put("who", talk.who).put("text", talk.text).put("turn", talk.turn))
+        }
         if (!s.visible(s.exitX, s.exitY)) {
             put("exitX", -1)
             put("exitY", -1)
@@ -152,6 +175,7 @@ internal data class ArcadeInput(
     val action: String, val item: String, val actor: String,
     val timedExtraction: Boolean = false,
     val travel: Pair<Int,Int>? = null,
+    val realtime: Boolean = false,
 ) {
     companion object {
         fun read(q: JSONObject, defaultActor: String = "") = ArcadeInput(
@@ -159,6 +183,7 @@ internal data class ArcadeInput(
             q.optInt("dx") to q.optInt("dy"), q.optString("build"), q.optString("action"),
             q.optString("id"), q.optString("actor", defaultActor), q.optBoolean("timedExtraction"),
             if(q.has("mx") && q.has("my")) q.optInt("mx") to q.optInt("my") else null,
+            q.optBoolean("realtime", false),
         )
     }
 }
@@ -206,18 +231,20 @@ internal fun arcadeRelicAct(current: RelicRun, input: ArcadeInput, allies: Set<S
     val before = if (current.impacts.isEmpty()) current else current.copy(impacts = emptyList())
     val (selected, facing, _, action, id, actor) = input
     val (x, y) = selected ?: (before.hero.x to before.hero.y)
-    fun play(action: String, x: Int = before.hero.x, y: Int = before.hero.y, item: String = "") =
+    fun play(action: String, x: Int = before.hero.x, y: Int = before.hero.y, item: String = "", skipEnemy: Boolean = false) =
         RelicEscapeRules.act(before, action, x, y, item, allies,
-            advanceExtraction = !input.timedExtraction || input.action == "extract_tick")
+            advanceExtraction = !input.timedExtraction || input.action == "extract_tick",
+            skipEnemyTurn = skipEnemy)
     var loot: JSONObject? = null
     var interrupted = false
     val result = when (action) {
         "move" -> {
-            if(before.newExpedition && input.travel!=null) RelicExpedition.travel(before,input.travel,allies)
+            if(before.newExpedition && input.travel!=null) RelicExpedition.travel(before,input.travel,allies,realtime=input.realtime)
             else relicDirectionAction(before, facing.first, facing.second)?.let {
-                play(it.action, it.x, it.y)
+                play(it.action, it.x, it.y, skipEnemy = input.realtime)
             } ?: before
         }
+        "realtime_tick" -> play("realtime_tick", skipEnemy = false)
         "partner" -> RelicActorPlay.apply(before, actor, IslandActorChoice(id, ""))
             ?: error("队友现在无法执行这个动作。")
         "open", "cinematic_step" -> {
@@ -242,12 +269,15 @@ internal fun arcadeRelicAct(current: RelicRun, input: ArcadeInput, allies: Set<S
             if (box != null) before.copy(chestProgress=before.chestProgress-box.id)
                 .log("player","chest_cancelled","已松开箱盖，可以立刻移动。") else before
         }
-        "attack", "weapon_skill", "sneak", "disarm", "invoke", "silence", "resupply", "fountain",
-        "observe_lens", "unseal", "traverse", "breach", "dodge" -> play(action, x, y, id)
+        "attack", "weapon_skill", "dodge" -> play(action, x, y, id, skipEnemy = input.realtime)
+        "sneak", "disarm", "invoke", "silence", "resupply", "fountain",
+        "observe_lens", "unseal", "traverse", "breach" -> play(action, x, y, id, skipEnemy = input.realtime)
         "companion_tick" -> RelicEscapeRules.act(before, action,
             autonomousIds = GameCoopPacing.relicTickActors(before))
         "extract_tick" -> if (before.phase == RelicPhase.EXTRACT) play("wait") else before
-        "wait", "defend", "heal", "extract", "equip", "revive", "pickup", "profession_skill", "relic_power" -> play(action, item = id)
+        "swap_loot" -> play("swap_loot", item = id, skipEnemy = input.realtime)
+        "wait", "defend", "heal", "extract", "equip", "revive", "pickup", "drop", "profession_skill", "relic_power" ->
+            play(action, item = id, skipEnemy = input.realtime && action != "wait")
         else -> error("未知操作")
     }
     return ArcadeRelicStep(result, loot, interrupted)

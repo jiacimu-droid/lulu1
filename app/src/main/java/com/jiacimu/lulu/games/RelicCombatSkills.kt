@@ -6,9 +6,9 @@ package com.jiacimu.lulu.games
  * Nothing here mutates the world or spends a model/API call.
  */
 internal enum class RelicProfession(val label:String,val skill:String,val detail:String) {
-    GUARDIAN("守护者","坚守","恢复2生命并抵挡一次敌人攻击"),
-    SCOUT("探路者","远眺","探明周围五格迷雾，声音较轻"),
-    MEDIC("医师","急救","不耗药剂恢复4生命"),
+    GUARDIAN("守护者","铁壁反震","回2血+格挡，震退并打断身边蓄力守卫"),
+    SCOUT("探路者","星脉冲探","探明6格迷雾并标记范围内敌人（下击+2伤）"),
+    MEDIC("医师","战地共振","回4血，并治疗3格内队友+3血/拉起倒地队友"),
 }
 
 internal object RelicCombatSkills {
@@ -86,19 +86,24 @@ internal object RelicCombatSkills {
 
     fun professionAvailable(s:RelicRun):Boolean {
         if(s.phase !in setOf(RelicPhase.EXPLORE,RelicPhase.EXTRACT) ||
-            s.professionCharges<=0 || s.turns<s.professionReadyTurn)return false
+            (!s.newExpedition && s.professionCharges<=0) || s.turns<s.professionReadyTurn)return false
         return when(s.profession) {
             RelicProfession.GUARDIAN->true
-            RelicProfession.MEDIC->s.hero.hp<10
-            RelicProfession.SCOUT->RelicEscapeRules.canSurvey(s)
+            RelicProfession.MEDIC->s.hero.hp<10 || (s.newExpedition && s.allies.any {
+                it.hp<10 && RelicEscapeRules.distance(s.hero.x,s.hero.y,it.x,it.y)<=3
+            })
+            RelicProfession.SCOUT->RelicEscapeRules.canSurvey(s) || (s.newExpedition && s.mobs.any {
+                it.hp>0 && s.visible(it.x,it.y) && !it.marked &&
+                    RelicEscapeRules.distance(s.hero.x,s.hero.y,it.x,it.y)<=6
+            })
         }
     }
 
     fun professionHint(s:RelicRun):String=when {
-        s.professionCharges<=0->"本局职业技能次数已用完"
-        s.turns<s.professionReadyTurn->"职业技能冷却 ${s.professionReadyTurn-s.turns} 回合"
-        s.profession==RelicProfession.MEDIC->"满血时无需急救"
-        s.profession==RelicProfession.SCOUT->"附近迷雾都已探明"
+        !s.newExpedition && s.professionCharges<=0->"本局职业技能次数已用完"
+        s.turns<s.professionReadyTurn->"职业技能冷却 ${s.professionReadyTurn-s.turns} 拍"
+        s.profession==RelicProfession.MEDIC->"全队满血时无需战地共振"
+        s.profession==RelicProfession.SCOUT->"附近迷雾已探明且无未标记敌人"
         else->"当前不能使用职业技能"
     }
 }

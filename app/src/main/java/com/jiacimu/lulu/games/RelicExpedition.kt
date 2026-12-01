@@ -75,6 +75,20 @@ internal object RelicExpedition {
             else quality.minimum + random.nextInt(quality.spread), grade)
     }
 
+    fun mobMaxHp(kind: Int, difficulty: RelicDifficulty, level: Int = 1, newExpedition: Boolean = true): Int =
+        if (newExpedition) {
+            (4 + kind * 2 + when (difficulty) {
+                RelicDifficulty.EASY -> -2
+                RelicDifficulty.BASIC -> -1
+                RelicDifficulty.NORMAL -> 0
+                RelicDifficulty.HARD -> 1
+                RelicDifficulty.NIGHTMARE -> 2
+                RelicDifficulty.HELL -> 4
+            }).coerceAtLeast(3)
+        } else {
+            ((if (kind == 3) 12 + level * 2 else 7 + kind * 3 + level) + difficulty.monsterHp).coerceAtLeast(3)
+        }
+
     fun create(base: RelicRun): RelicRun {
         val room = layouts.getValue(base.difficulty)
         val width = 23
@@ -93,6 +107,7 @@ internal object RelicExpedition {
         fun site(x: Int, y: Int, kind: String) { sites += RelicSite(sites.size,x,y,kind) }
         for (floor in 0 until room.floors) {
             val offset = floor * floorHeight
+            val variant = ((base.seed xor (floor * 31 + 17)) and Int.MAX_VALUE) % 3
             carve(1,2,6,6,offset)
             carve(3,6,4,13,offset)
             carve(4,11,11,13,offset)
@@ -100,6 +115,30 @@ internal object RelicExpedition {
             carve(10,2,15,7,offset)
             carve(14,6,21,8,offset)
             carve(17,3,21,12,offset)
+            // Seeded architectural variations keep routes fresh while guaranteeing connectivity.
+            when (variant) {
+                0 -> {
+                    // Grand central sanctuary pillar hall + side colonnade
+                    carve(6,6,9,10,offset)
+                    tiles[(8+offset)*width+7] = 1
+                    tiles[(8+offset)*width+8] = 1
+                    carve(13,9,16,10,offset)
+                }
+                1 -> {
+                    // Twin vault galleries + northern flank corridor
+                    carve(7,2,10,3,offset)
+                    carve(15,2,20,3,offset)
+                    carve(5,8,8,10,offset)
+                    carve(13,7,14,11,offset)
+                }
+                else -> {
+                    // Crypt cross-bridge + southern side alcove
+                    carve(6,7,11,8,offset)
+                    carve(7,8,8,12,offset)
+                    carve(16,9,20,10,offset)
+                    tiles[(5+offset)*width+19] = 1
+                }
+            }
             if (floor > 0 || base.difficulty != RelicDifficulty.EASY) {
                 carve(10,9,15,13,offset)
                 carve(11,7,12,9,offset)
@@ -159,7 +198,7 @@ internal object RelicExpedition {
             val (x,y)=position
             if (guards.any { abs(it.x-x)+abs(it.y-y) < 3 }) continue
             val kind = if (guards.size==room.guards-1 && room.guards>=6) 3 else guards.size%3
-            guards += RelicMob(guards.size,x,y, (4+kind*2+when(base.difficulty){RelicDifficulty.EASY->-2;RelicDifficulty.BASIC->-1;RelicDifficulty.NORMAL->0;RelicDifficulty.HARD->1;RelicDifficulty.NIGHTMARE->2;RelicDifficulty.HELL->4}).coerceAtLeast(3),kind)
+            guards += RelicMob(guards.size,x,y, mobMaxHp(kind, base.difficulty, base.level, true), kind)
         }
         return RelicEscapeRules.reveal(base.copy(
             w=width,h=height,tiles=tiles,hero=base.hero.copy(x=entry.first,y=entry.second),
@@ -169,14 +208,15 @@ internal object RelicExpedition {
     }
 
     /** Keep the fractional player pose in the save; spend a turn only after crossing floor space. */
-    fun travel(run:RelicRun, direction:Pair<Int,Int>, allies:Set<String>):RelicRun {
+    fun travel(run:RelicRun, direction:Pair<Int,Int>, allies:Set<String>, realtime:Boolean = false):RelicRun {
         if(run.phase !in setOf(RelicPhase.EXPLORE,RelicPhase.EXTRACT))return run
         val (rawX,rawY)=direction
         val dx=rawX.coerceIn(-100,100)
         val dy=rawY.coerceIn(-100,100)
         val magnitude=hypot(dx.toDouble(),dy.toDouble()).coerceAtLeast(100.0)
-        val sx=run.offsetX+(dx*28/magnitude).roundToInt()
-        val sy=run.offsetY+(dy*28/magnitude).roundToInt()
+        val stepScale = if (realtime) 40 else 28
+        val sx=run.offsetX+(dx*stepScale/magnitude).roundToInt()
+        val sy=run.offsetY+(dy*stepScale/magnitude).roundToInt()
         fun crossing(offset:Int)=when { offset>=50 -> 1; offset<=-50 -> -1; else -> 0 }
         val cx=crossing(sx); val cy=crossing(sy)
         if(cx==0 && cy==0)return run.copy(offsetX=sx,offsetY=sy)
@@ -187,9 +227,10 @@ internal object RelicExpedition {
             pass(x+cx,y+cy) -> cx to cy
             cx!=0 && pass(x+cx,y) -> cx to 0
             cy!=0 && pass(x,y+cy) -> 0 to cy
-            else -> return run.copy(offsetX=sx.coerceIn(-34,34),offsetY=sy.coerceIn(-34,34))
+            else -> return run.copy(offsetX=sx.coerceIn(-34,34),offsetY=sy.coerceAtLeast(-34).coerceAtMost(34))
         }
-        val next=RelicEscapeRules.act(run,"move",x+tx,y+ty,autonomousIds=allies,advanceExtraction=false)
+        val next=RelicEscapeRules.act(run,"move",x+tx,y+ty,autonomousIds=allies,
+            advanceExtraction=false, skipEnemyTurn=realtime)
         return next.copy(offsetX=(sx-tx*100).coerceIn(-49,49),offsetY=(sy-ty*100).coerceIn(-49,49))
     }
 

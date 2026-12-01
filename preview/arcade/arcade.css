@@ -235,7 +235,177 @@ dialog[open]{display:grid;place-items:center}
 }
 
 /* Single WebView navigation row: no native overlay on the relic exit controls. */
-.game[data-kind=relic] .map-nav{max-width:none;flex-wrap:nowrap;gap:6px}
+.game[data-kind=relic] .map-nav{max-width:none;flex-wrap:nowrap;gap:5px}
 .game[data-kind=relic] #interrupt-run{color:#ffd5bd;border-color:#b9816c88}
 .game[data-kind=relic][data-spectating=yes] .pad,.game[data-kind=relic][data-complete=yes] .pad{visibility:hidden}
 .game[data-kind=relic][data-complete=yes] #primary{min-width:100px}
+
+/* === Unified Dark-Fantasy Gilded Relic Redesign === */
+.launch-page[data-kind=relic] .launch-card{
+  background:linear-gradient(160deg,#1a1724f2,#121721f5);
+  border:1px solid #e6c48752;
+  box-shadow:0 18px 56px #05070cc4, inset 0 1px 0 #ffe8ba26;
+}
+.launch-page[data-kind=relic] .launch-card .selection-detail{
+  display:block;margin:6px 0 2px;padding:5px 8px;border-radius:7px;
+  background:#282234b8;border-left:2px solid #e7c27d;color:#ebd8b7;font-size:11px;line-height:1.35;
+}
+.lobby-coins{
+  justify-self:end;padding:4px 10px;border-radius:99px;
+  background:linear-gradient(135deg,#2b2319e6,#1a1c26e6);
+  border:1px solid #ecc67d66;color:#ffd992;font-size:12px;font-weight:800;letter-spacing:.04em;
+}
+.camp-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.camp-actions button{
+  width:100%!important;margin-top:0!important;min-height:38px;padding:0 6px;font-size:12px;font-weight:700;
+  background:linear-gradient(180deg,#262436,#1b1c28);border:1px solid #d9bc844d;color:#f3e3c6;
+}
+.camp-actions button:hover{border-color:#f2d297;background:#312d42}
+.choices-stack{flex-direction:column;gap:5px}
+.choices-stack label{min-height:36px;padding:4px 8px;font-size:12px}
+
+/* Relic In-Game Sleek HUD: replace verbose boxes with compact gilded pills */
+.game[data-kind=relic] .goal{display:none}
+.game[data-kind=relic] .commands .focus,.game[data-kind=relic] .commands .buttons{display:none}
+.game[data-kind=relic][data-complete=yes] .commands .buttons{display:flex}
+.relic-vitals{
+  pointer-events:none;display:grid;gap:4px;min-width:176px;max-width:34vw;
+  padding:6px 10px;border-radius:12px;
+  background:linear-gradient(145deg,#121822e8,#191826dc);
+  border:1px solid #e5c3844d;box-shadow:0 8px 24px #06090fb0;
+}
+.rv-top{display:flex;align-items:center;gap:5px;font-size:11px}
+.rv-pill{padding:1px 6px;border-radius:6px;background:#24303e;color:#d8e3e6;font-weight:700;font-size:10px}
+.rv-weapon{background:#342a22;color:#f6d596;border:1px solid #d8b27245}
+.rv-value{margin-left:auto;color:#ffd98e;font-weight:850;font-size:12px;font-variant-numeric:tabular-nums;text-shadow:0 0 8px #ffb94b45}
+.rv-bars{display:grid;grid-template-columns:1.25fr 1fr;gap:6px;align-items:center}
+.rv-bar-wrap{display:flex;align-items:center;gap:4px;font-size:10px;color:#edf2f0}
+.rv-ico{font-style:normal;font-size:10px}
+.rv-bar{flex:1;height:6px;border-radius:99px;background:#232b36;overflow:hidden;border:1px solid #ffffff1a}
+.rv-bar span{display:block;height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,#d85a68,#ff8f85);transition:width .22s ease}
+.rv-bag-bar span{background:linear-gradient(90deg,#c7984f,#ffe096)}
+.rv-bar-wrap b{font-size:10px;font-variant-numeric:tabular-nums;color:#e7ebe8}
+.rv-bar-wrap em{font-style:normal;font-size:11px}
+.rv-obj{font-size:10px;color:#b9d4cd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.hud-right{display:flex;align-items:center;gap:6px;pointer-events:none}
+.relic-squad{display:flex;gap:5px;pointer-events:auto}
+.squad-pill{
+  display:flex;align-items:center;gap:5px;padding:4px 8px;min-height:36px;border-radius:10px;
+  background:linear-gradient(145deg,#15202be8,#1d1e2de6);
+  border:1px solid #89d1c259;color:#eef6f3;font-size:11px;cursor:pointer;
+}
+.squad-pill[data-guarding=yes]{border-color:#ffd78a;box-shadow:0 0 10px #ffd78a3d}
+.squad-pill[data-down=yes]{border-color:#ff7d88;background:#351921e8}
+.squad-avatar{
+  width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:11px;
+  background:linear-gradient(135deg,#4f8f96,#2c4c5d);color:#fff7e2;border:1px solid #a7e4d888;flex:none;
+}
+.squad-meta{display:grid;text-align:left;line-height:1.15}
+.squad-meta b{font-size:11px;color:#fff6e5}
+.squad-meta small{font-size:9px;color:#9ed4c8}
+
+.quick-signals{
+  position:absolute;top:max(56px,calc(env(safe-area-inset-top) + 46px));right:max(14px,env(safe-area-inset-right));
+  z-index:7;display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:7px;border-radius:12px;
+  background:#121a24f2;border:1px solid #e6c28066;box-shadow:0 12px 32px #05080ec8;
+}
+.quick-signals button{
+  min-height:36px;padding:4px 9px;border-radius:8px;font-size:11px;font-weight:700;
+  background:#222c3b;border:1px solid #d5b98245;color:#f6ebd5;white-space:nowrap;
+}
+.quick-signals button:active{background:#3a3228;border-color:#ffd78a}
+
+/* Action Arc Layout */
+.game[data-kind=relic] .relic-skills{
+  display:grid;gap:6px;justify-items:end;margin-top:0;pointer-events:none;
+}
+.relic-mini-bar{display:flex;gap:5px;pointer-events:auto}
+.relic-mini-bar .mini-btn{
+  display:flex;align-items:center;gap:3px;min-height:32px;padding:0 8px;border-radius:99px;
+  background:#151d29e8;border:1px solid #d8bb8252;color:#f3e5c7;font-size:11px;font-weight:700;
+  width:auto!important;
+}
+.relic-mini-bar .mini-btn small{font-size:10px}
+.relic-mini-bar .mini-btn:disabled{opacity:.42}
+.relic-arc{
+  --key:clamp(46px,13vh,54px);
+  display:grid;grid-template-columns:repeat(3,var(--key));gap:6px;align-items:end;justify-items:center;pointer-events:auto;
+}
+.relic-arc button{
+  position:relative;display:grid;align-content:center;justify-items:center;
+  width:var(--key);height:var(--key);min-height:var(--key);padding:1px;border-radius:50%;
+  background:radial-gradient(circle at 35% 28%,#293346,#141b27);
+  border:1.5px solid #bfa47a8c;color:#f9ecd3;box-shadow:0 6px 16px #060910a8;
+  transition:transform .08s ease, border-color .15s ease;
+}
+.relic-arc button:active:not(:disabled){transform:scale(.92)}
+.relic-arc button i{font:normal 19px/1 system-ui}
+.relic-arc button small{font-size:9px;line-height:1.1;margin-top:1px}
+.relic-arc #relic-attack{
+  grid-column:3;grid-row:1 / 3;width:calc(var(--key) + 12px);height:calc(var(--key) + 12px);min-height:calc(var(--key) + 12px);
+  background:radial-gradient(circle at 35% 25%,#ffe6b3,#d7a65c 72%,#8f642c);
+  color:#23160c;border:2px solid #fff0cc;box-shadow:0 0 18px #f5bd6255, 0 8px 20px #06080dc4;
+}
+.relic-arc #relic-interact{
+  grid-column:1;grid-row:1;
+  background:radial-gradient(circle at 35% 25%,#9bf3d8,#46a38d 78%);
+  color:#0e241f;border:1.5px solid #d5fff1;box-shadow:0 0 14px #64e8c455;
+}
+.relic-arc #relic-profession{grid-column:2;grid-row:1;border-color:#84d8cc9c}
+.relic-arc #relic-dodge{grid-column:1;grid-row:2;border-color:#93c4ee99}
+.relic-arc #relic-weapon{grid-column:2;grid-row:2;border-color:#f0c376a8}
+.cd-badge{
+  position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:99px;
+  background:#151822;border:1px solid #ffd88d;color:#ffd88d;font-style:normal;font-size:10px;font-weight:800;
+  display:grid;place-items:center;
+}
+
+/* Upgraded 3-Beat Chest Ceremony Polish */
+.chest-upgrade-banner{
+  position:absolute;top:15%;left:50%;transform:translateX(-50%);z-index:12;pointer-events:none;
+  padding:5px 16px;border-radius:99px;font-size:14px;font-weight:900;letter-spacing:.12em;
+  background:linear-gradient(90deg,#1a1426ee,var(--gem),#1a1426ee);color:#fffaf0;
+  border:1px solid #fff3cf;text-shadow:0 2px 8px #0a0812;
+  box-shadow:0 0 26px var(--gem);animation:upgrade-pop .95s cubic-bezier(.18,.88,.25,1) both;
+}
+@keyframes upgrade-pop{
+  0%{opacity:0;transform:translate(-50%,10px) scale(.65)}
+  20%{opacity:1;transform:translate(-50%,0) scale(1.12)}
+  82%{opacity:1;transform:translate(-50%,-2px) scale(1)}
+  100%{opacity:0;transform:translate(-50%,-10px) scale(.96)}
+}
+.chest-ally-reaction{
+  position:absolute;top:12%;right:max(14px,env(safe-area-inset-right));z-index:11;max-width:min(32vw,240px);
+  padding:8px 12px;border-radius:12px;pointer-events:none;
+  background:linear-gradient(145deg,#192331f2,#241c2bf0);
+  border:1px solid var(--gem);box-shadow:0 10px 28px #05070cc4;
+  animation:chest-scrim-in .28s ease both;
+}
+.chest-ally-reaction small{display:block;font-size:10px;font-weight:800;color:var(--gem);letter-spacing:.06em;margin-bottom:2px}
+.chest-ally-reaction p{font-size:12px;line-height:1.4;color:#fff6e6}
+.chest-reward-actions{
+  position:absolute;bottom:max(12px,env(safe-area-inset-bottom));right:max(12px,env(safe-area-inset-right));
+  display:flex;gap:8px;pointer-events:auto;
+}
+.chest-reward-actions button{position:static!important}
+.chest-scene[data-phase=reward] .chest-message{
+  border:1px solid color-mix(in srgb,var(--gem) 55%,transparent);
+  box-shadow:0 0 28px color-mix(in srgb,var(--gem) 24%,transparent), 0 12px 30px #060910c8;
+}
+.shop-row{
+  display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;
+  background:#1f2936;border:1px solid #d9be8938;
+}
+.shop-row>div{flex:1;min-width:0}
+.shop-row b{display:block;font-size:13px;color:#fff4df}
+.shop-row small{display:block;font-size:11px;color:#b8c7c9;margin-top:2px}
+.shop-row button{
+  min-height:36px;padding:0 12px;border-radius:8px;font-size:12px;font-weight:800;white-space:nowrap;
+  background:linear-gradient(135deg,#f0d39a,#cfa55c);color:#22180e;border:0;
+}
+.shop-row button:disabled{background:#2d3744;color:#8e9ca6}
+.vault-sell-btn{
+  min-height:32px!important;padding:0 9px!important;font-size:11px!important;
+  background:#342623!important;border:1px solid #e4a98866!important;color:#ffd5bc!important;
+}

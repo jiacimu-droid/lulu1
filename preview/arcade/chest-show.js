@@ -1,23 +1,32 @@
 const lookup = id => document.getElementById(id);
 const asset = name => new URL('./art/' + name, import.meta.url).href;
 export const chestFrames = Array.from({length:9}, (_,i) => asset(`chest-${i}.webp`));
+export const chestTierFrames = {
+  2: asset('chest-tier-2.webp'),
+  3: asset('chest-tier-3.webp'),
+  4: asset('chest-tier-4.webp'),
+  5: asset('chest-tier-5.webp'),
+  6: asset('chest-tier-5.webp'),
+};
+export const chestOpenFrame = asset('chest-open.webp');
 export const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const clamp = (n,a=0,b=1) => Math.max(a,Math.min(b,n));
 const mix = (a,b,t) => a+(b-a)*t;
 const ease = t => t*t*(3-2*t);
+const easeOutCubic = t => 1 - (1 - t) ** 3;
 const appraisal = new Intl.NumberFormat('zh-CN');
 export const lootValue = item => appraisal.format(item.value);
 export const prismRank = item => gradeOf(item)!==6||!Number.isFinite(item.value)?'':item.value>=800000?'永恒幻彩':item.value>=450000?'无瑕幻彩':item.value>=280000?'璀璨幻彩':'寻常幻彩';
 
 // Rank changes both the colour and the shape of the light.
 const grades = [
-  {name:'普通', light:['#d7caba'], beams:0, sparks:5, halo:0, height:.19},
-  {name:'精良', light:['#9de5b5'], beams:1, sparks:8, halo:0, height:.27},
-  {name:'稀有', light:['#82cfff','#b6e2ff'], beams:2, sparks:12, halo:1, height:.35},
-  {name:'珍贵', light:['#c2a0ff','#ecbdff'], beams:3, sparks:16, halo:1, height:.51},
-  {name:'史诗', light:['#ffce72','#fff0ba'], beams:5, sparks:22, halo:2, height:.59},
-  {name:'传说', light:['#ff7a77','#ffc597'], beams:5, sparks:29, halo:2, height:.68},
-  {name:'传世秘宝', light:['#ffd8ff','#8ef3e6','#adbcff','#fff0b2','#ffa8d5'], beams:7, sparks:36, halo:3, height:.75}
+  {name:'普通', light:['#d7caba'], beams:0, sparks:6, halo:0, height:.22},
+  {name:'精良', light:['#9de5b5'], beams:2, sparks:10, halo:0, height:.30},
+  {name:'稀有', light:['#72ccff','#b6e6ff'], beams:3, sparks:14, halo:1, height:.40},
+  {name:'珍贵', light:['#c79eff','#f0c5ff'], beams:4, sparks:20, halo:1, height:.54},
+  {name:'史诗', light:['#ffd16b','#fff2be'], beams:6, sparks:28, halo:2, height:.64},
+  {name:'传说', light:['#ff5e66','#ffbe85'], beams:8, sparks:38, halo:3, height:.74},
+  {name:'传世秘宝', light:['#ffd8ff','#8ef3e6','#adbcff','#fff0b2','#ffa8d5'], beams:10, sparks:48, halo:4, height:.82}
 ];
 const palette = grade => grades[clamp(Number(grade)||0,0,6)];
 export function gradeOf(item) {
@@ -59,9 +68,8 @@ export function playHarp() {
 }
 
 export function playImpact(hit) {
-  if(audio?.state!=='running' || audio.currentTime-lastImpact<.075)return;
+  if(audio?.state!=='running' || audio.currentTime-lastImpact<.07)return;
   lastImpact=audio.currentTime;
-  // Low body, a short band-pass crack, and a higher sweep, rendered into one voice.
   if(!strikeBuffer){
     const rate=audio.sampleRate;
     strikeBuffer=audio.createBuffer(1,Math.ceil(rate*.24),rate);
@@ -81,11 +89,13 @@ export function playImpact(hit) {
   }
   const source=audio.createBufferSource(), gain=audio.createGain();
   source.buffer=strikeBuffer;
-  source.playbackRate.value=({block:1.72,bow:1.32,enemy:.78,sweep:.91,spear:1.09,chest:.94})[hit.style]||1;
-  gain.gain.value=hit.style==='block'?.25:hit.style==='chest'?.43:hit.defeated||hit.target==='player'?.47:.36;
+  source.playbackRate.value=({block:1.72,bow:1.32,enemy:.78,sweep:.91,spear:1.09,chest:.94,combo:1.18,crit:1.25})[hit.style]||1;
+  gain.gain.value=hit.style==='block'?.26:hit.style==='chest'?.45:hit.style==='combo'?.52:hit.defeated||hit.target==='player'?.48:.36;
   source.connect(gain).connect(audio.destination);
   source.start();
   if(hit.style==='block')note(980,0,.11,.07,'triangle');
+  if(hit.style==='combo'){note(587,0,.16,.09,'triangle');note(880,.05,.22,.085,'triangle');}
+  if(hit.style==='crit')note(740,0,.14,.075,'triangle');
 }
 
 const treasureSilhouettes = {
@@ -99,11 +109,14 @@ const treasureSilhouettes = {
   '铜制罗盘':'orbit','旧日怀表':'orbit',
 };
 const artCache=new Map();
-const illustrated=['铜制罗盘','月银胸针','冰魄竖琴','星穹冠冕','晨星之核','石雕徽记'];
-const collectionImage=new Image();
+const illustrated1=['铜制罗盘','月银胸针','冰魄竖琴','星穹冠冕','晨星之核','石雕徽记'];
+const illustrated2=['黄金天球仪','王室密匣','遗迹王印','星河沙漏','永夜结晶','黎明权杖'];
+const collectionImage1=new Image();
+const collectionImage2=new Image();
 export function prepareTreasureArt(){
-  if(!collectionImage.getAttribute('src'))collectionImage.src=asset('relic-treasures.webp');
-  return collectionImage.decode().catch(()=>{});
+  if(!collectionImage1.getAttribute('src'))collectionImage1.src=asset('relic-treasures.webp');
+  if(!collectionImage2.getAttribute('src'))collectionImage2.src=asset('relic-treasures-2.webp');
+  return Promise.allSettled([collectionImage1.decode(),collectionImage2.decode()]);
 }
 export function lootAsset(item) {
   const grade=gradeOf(item), tier=prismRank(item), key=item.name+':'+grade+':'+tier;
@@ -111,10 +124,13 @@ export function lootAsset(item) {
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=256;
   const c=canvas.getContext('2d');
-  const plate=illustrated.indexOf(item.name);
-  if(plate>=0&&collectionImage.naturalWidth>0){
-    const w=collectionImage.naturalWidth/3,h=collectionImage.naturalHeight/2;
-    c.drawImage(collectionImage,plate%3*w,Math.floor(plate/3)*h,w,h,0,0,256,256);
+  const plate1=illustrated1.indexOf(item.name);
+  const plate2=illustrated2.indexOf(item.name);
+  const img=plate1>=0?collectionImage1:plate2>=0?collectionImage2:null;
+  const plate=plate1>=0?plate1:plate2;
+  if(img&&plate>=0&&img.naturalWidth>0){
+    const w=img.naturalWidth/3,h=img.naturalHeight/2;
+    c.drawImage(img,plate%3*w,Math.floor(plate/3)*h,w,h,0,0,256,256);
     if(tier&&tier!=='寻常幻彩'){
       const count=tier==='永恒幻彩'?3:tier==='无瑕幻彩'?2:1;
       c.save();c.translate(128,128);c.globalCompositeOperation='screen';
@@ -241,39 +257,67 @@ export function chestShow() {
   const model=lookup('chest-model'), nextModel=lookup('chest-model-next'), loot=lookup('chest-loot');
   const meter=lookup('chest-meter'), stage=lookup('chest-stage'), threat=lookup('chest-threat');
   const quality=lookup('chest-quality'), visual=model.closest('.chest-visual'), map=lookup('map-2d');
-  const holdButton=lookup('chest-hold'), message=lookup('chest-message'), next=lookup('chest-continue');
+  const holdButton=lookup('chest-hold'), message=lookup('chest-message');
+  const rewardActions=lookup('chest-reward-actions'), swapBtn=lookup('chest-swap');
+  const banner=lookup('chest-upgrade-banner'), allyBox=lookup('chest-ally-reaction');
+  const valueEl=lookup('chest-value');
   const fx=lookup('chest-fx'), ctx=fx.getContext('2d');
-  const frames=chestFrames.map(src=>{const img=new Image();img.src=src;return img;});
-  const prepared=Promise.allSettled([...frames.map(img=>img.decode()),prepareTreasureArt()]);
-  let animation=0, motion, saved=0, shown=0, rank=0, reward, began=0;
-  let promotion=null, shellGrade=0, revealStart=0, revealFrom=0;
-  const promotionMs=1120;
-  const revealDuration=()=>reducedMotion.matches?180:rank===6?2700:rank>=4?2140:1740;
+  const tierImgs={};
+  for(const [g,src] of Object.entries(chestTierFrames)){const img=new Image();img.src=src;tierImgs[g]=img;}
+  const openImg=new Image();openImg.src=chestOpenFrame;
+  const prepared=Promise.allSettled([...Object.values(tierImgs).map(i=>i.decode()),openImg.decode(),prepareTreasureArt()]);
+  let animation=0, motion, saved=0, shown=0, rank=2, reward, began=0;
+  let promotion=null, shellGrade=2, revealStart=0, revealFrom=0, bannerTimer=0;
+  const promotionMs=1200;
+  const revealDuration=()=>reducedMotion.matches?220:rank===6?2850:rank>=4?2250:1780;
+  const tierSrc=g=>chestTierFrames[clamp(g,2,5)]||chestTierFrames[2];
+
+  function flashBanner(text){
+    if(!banner)return;
+    clearTimeout(bannerTimer);
+    banner.hidden=true;
+    void banner.offsetWidth;
+    banner.textContent=text;
+    banner.hidden=false;
+    bannerTimer=setTimeout(()=>{banner.hidden=true;},1050);
+  }
 
   function colour(grade,confirmed=false) {
-    grade=clamp(Number(grade)||0,0,6);
+    grade=clamp(Number(grade)||2,2,6);
     const previous=rank;
     rank=grade;
     scene.style.setProperty('--gem',palette(rank).light[0]);
-    quality.textContent=palette(rank).name+(rank>shellGrade?'辉光':'宝箱');
+    quality.textContent=palette(rank).name+(rank>shellGrade?' · 升阶异光！':'宝箱');
     if(confirmed&&grade>previous){
-      promotion={from:previous,at:performance.now(),lid:shown*2.7};
+      promotion={from:previous,at:performance.now(),lid:shown};
       playImpact({style:'chest'});
+      const tag=grade===6?'✦ 传世幻彩苏醒！ ✦':grade===5?'✦ 升阶出红 · 传说降临！ ✦':`✦ 鉴宝升阶 · ${palette(previous).name} → ${palette(grade).name} ✦`;
+      flashBanner(tag);
       const root=262*2**(rank/6);
-      note(88,.0,.28,.11,'sine');
-      [1,1.25,1.5,2].slice(0,rank>=5?4:3).forEach((r,i)=>note(root*r,.06+i*.095,.42,.09-i*.011,'triangle'));
-      if(rank===6)[2.5,3,4].forEach((r,i)=>note(root*r,.48+i*.09,.7,.055));
+      note(88,.0,.32,.12,'sine');
+      [1,1.25,1.5,2].slice(0,rank>=5?4:3).forEach((r,i)=>note(root*r,.05+i*.085,.45,.10-i*.012,'triangle'));
+      if(rank===6)[2.5,3,4].forEach((r,i)=>note(root*r,.44+i*.08,.75,.065));
     }
   }
 
-  function drawFrames(position){
-    const lower=Math.floor(position), upper=Math.min(lower+1,8);
-    if(frames[lower].naturalWidth&&model.src!==chestFrames[lower])model.src=chestFrames[lower];
-    if(frames[upper].naturalWidth&&nextModel.src!==chestFrames[upper])nextModel.src=chestFrames[upper];
-    nextModel.style.opacity=frames[upper].naturalWidth?String(position-lower):'0';
+  function drawChests(openBlend, shakeScale){
+    const closedSrc=tierSrc(rank);
+    if(model.src!==closedSrc)model.src=closedSrc;
+    if(nextModel.src!==chestOpenFrame)nextModel.src=chestOpenFrame;
+    if(openBlend<=0.02){
+      model.style.opacity='1';
+      nextModel.style.opacity='0';
+      model.style.transform=`scale(${1 + shakeScale * 0.045})`;
+    } else {
+      const openOp=clamp(openBlend,0,1);
+      model.style.opacity=String(clamp(1 - openOp * 1.25, 0, 1));
+      nextModel.style.opacity=String(openOp);
+      const pop=Math.sin(Math.min(1,openOp)*Math.PI)*0.06;
+      nextModel.style.transform=`scale(${1 + pop})`;
+    }
   }
 
-  function drawLight(lid,seconds,release,pulse,age){
+  function drawLight(openAmt,seconds,release,pulse,age){
     if(!ctx)return;
     const w=fx.clientWidth,h=fx.clientHeight;
     if(!w||!h)return;
@@ -281,48 +325,50 @@ export function chestShow() {
     if(fx.width!==width||fx.height!==height){fx.width=width;fx.height=height;}
     ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
     const profile=palette(rank), [primary]=profile.light;
-    const x=w*.49, y=h*(.621-lid*.040);
-    const seam=clamp(.04+shown*.68+release*.38+pulse*.38);
-    const radius=Math.min(w,h)*(.22+shown*.13+release*.12+pulse*.21);
+    const x=w*.50, y=h*(.58-openAmt*.06);
+    const seam=clamp(.08+shown*.72+release*.42+pulse*.44);
+    const radius=Math.min(w,h)*(.26+shown*.16+release*.16+pulse*.24);
     const glow=ctx.createRadialGradient(x,y,0,x,y,radius);
-    glow.addColorStop(0,primary+'c4');glow.addColorStop(.40,primary+'53');glow.addColorStop(1,primary+'00');
-    ctx.globalAlpha=seam*.9;
+    glow.addColorStop(0,primary+'d8');glow.addColorStop(.42,primary+'58');glow.addColorStop(1,primary+'00');
+    ctx.globalAlpha=seam*.95;
     ctx.fillStyle=glow;ctx.fillRect(x-radius,y-radius,radius*2,radius*2);
-    const slit=ctx.createLinearGradient(x-w*.16,y,x+w*.14,y);
+
+    // Glowing lock fissure along the chest lid seam
+    const slit=ctx.createLinearGradient(x-w*.18,y,x+w*.18,y);
     slit.addColorStop(0,primary+'00');
-    slit.addColorStop(.46,pulse>.72?'#fff7e7':primary);
+    slit.addColorStop(.48,pulse>.65||openAmt>.2?'#fffaf0':primary);
     slit.addColorStop(1,primary+'00');
-    ctx.globalAlpha=seam*.63;ctx.strokeStyle=slit;
-    ctx.beginPath();ctx.moveTo(x-w*.16,y-h*.027);ctx.lineTo(x+w*.14,y+h*.036);
-    ctx.lineWidth=2+seam*8+pulse*6;ctx.stroke();
-    ctx.globalAlpha=seam;ctx.lineWidth=.7+release*1.6;ctx.stroke();
+    ctx.globalAlpha=seam*.76;ctx.strokeStyle=slit;
+    ctx.beginPath();ctx.moveTo(x-w*.18,y-h*.02);ctx.lineTo(x+w*.18,y+h*.03);
+    ctx.lineWidth=2.5+seam*9+pulse*8;ctx.stroke();
+
     if(reducedMotion.matches){ctx.globalAlpha=1;return;}
     ctx.globalCompositeOperation='screen';
     for(let i=0;i<profile.beams;i++){
       const color=profile.light[i%profile.light.length];
-      const spread=(i-(profile.beams-1)/2)*.075, height=profile.height*(.55+i%3*.18);
-      const endX=x+w*spread*(.64+release*.53+pulse*.43),endY=y-h*height*(1+pulse*.44);
+      const spread=(i-(profile.beams-1)/2)*.075, height=profile.height*(.58+i%3*.20);
+      const endX=x+w*spread*(.68+release*.58+pulse*.46),endY=y-h*height*(1+pulse*.48);
       const beam=ctx.createLinearGradient(x,y,endX,endY);
-      beam.addColorStop(0,color+'bc');beam.addColorStop(.30,color+'53');beam.addColorStop(1,color+'00');
-      ctx.fillStyle=beam;ctx.globalAlpha=seam*(.39+release*.44+pulse*.35);
-      ctx.beginPath();ctx.moveTo(x+w*spread*.30-w*.015,y);
-      ctx.lineTo(endX-w*.025,endY);ctx.lineTo(endX+w*.032,endY);
-      ctx.lineTo(x+w*spread*.30+w*.017,y);ctx.fill();
+      beam.addColorStop(0,color+'cc');beam.addColorStop(.32,color+'58');beam.addColorStop(1,color+'00');
+      ctx.fillStyle=beam;ctx.globalAlpha=seam*(.42+release*.48+pulse*.36);
+      ctx.beginPath();ctx.moveTo(x+w*spread*.28-w*.016,y);
+      ctx.lineTo(endX-w*.028,endY);ctx.lineTo(endX+w*.034,endY);
+      ctx.lineTo(x+w*spread*.28+w*.018,y);ctx.fill();
     }
     for(let i=0;i<profile.sparks;i++){
-      const t=(seconds*(.38+(i%5)*.08)+i*.618034)%1;
-      const dx=Math.sin(i*2.9)*(.07+t*.29)*w,dy=t*h*profile.height;
-      const r=1+(i%4)*.41;
-      ctx.globalAlpha=Math.sin(t*Math.PI)*seam*(.50+release*.50);
+      const t=(seconds*(.42+(i%5)*.09)+i*.618034)%1;
+      const dx=Math.sin(i*2.9+seconds)*(.06+t*.32)*w,dy=t*h*profile.height;
+      const r=1.2+(i%4)*.48;
+      ctx.globalAlpha=Math.sin(t*Math.PI)*seam*(.56+release*.48);
       ctx.fillStyle=profile.light[i%profile.light.length];
-      ctx.save();ctx.translate(x+dx,y-dy);ctx.rotate(i*.55+t*1.4);
-      ctx.fillRect(-r*.6,-r,r*1.2,r*2);ctx.restore();
+      ctx.save();ctx.translate(x+dx,y-dy);ctx.rotate(i*.55+t*1.8);
+      ctx.fillRect(-r*.6,-r,r*1.2,r*2.2);ctx.restore();
     }
     for(let i=0;i<profile.halo;i++){
-      const rx=w*(.08+i*.032+release*.035),ry=rx*.39;
-      ctx.globalAlpha=release*(.50-i*.10);
-      ctx.strokeStyle=profile.light[i%profile.light.length];ctx.lineWidth=1;
-      ctx.beginPath();ctx.ellipse(x,y-h*.14,rx,ry,-.23+i*.2,0,Math.PI*2);ctx.stroke();
+      const rx=w*(.10+i*.035+release*.045),ry=rx*.39;
+      ctx.globalAlpha=release*(.56-i*.10);
+      ctx.strokeStyle=profile.light[i%profile.light.length];ctx.lineWidth=1.4;
+      ctx.beginPath();ctx.ellipse(x,y-h*.15,rx,ry,-.22+i*.22+seconds*.18,0,Math.PI*2);ctx.stroke();
     }
     if(age<1)drawPromotion(x,y,w,h,profile,age);
     ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
@@ -330,36 +376,32 @@ export function chestShow() {
 
   function drawPromotion(x,y,w,h,profile,age){
     const travel=1-(1-age)**2.8;
-    const fade=(1-age)**2, scale=Math.min(w,h);
-    const rays=rank===6?36:rank===5?26:rank>=3?18:9;
+    const fade=(1-age)**1.8, scale=Math.min(w,h);
+    const rays=rank===6?40:rank===5?30:rank>=4?22:14;
     ctx.lineCap='round';
     for(let i=0;i<rays;i++){
-      const angle=-Math.PI*(.07+.88*i/(rays-1));
-      const distance=scale*(.07+travel*(.29+i%4*.065));
+      const angle=-Math.PI*(.05+.90*i/(rays-1));
+      const distance=scale*(.07+travel*(.33+i%4*.07));
       const dx=Math.cos(angle),dy=Math.sin(angle);
-      const px=x+dx*distance,py=y+dy*distance+scale*.12*age*age;
+      const px=x+dx*distance,py=y+dy*distance+scale*.10*age*age;
       ctx.beginPath();
       ctx.moveTo(px,py);
-      ctx.lineTo(px+dx*scale*.058*(1-age),py+dy*scale*.058*(1-age));
-      ctx.strokeStyle=i%4===0?'#fff4db':profile.light[i%profile.light.length];
-      ctx.globalAlpha=fade*(.66+i%3*.14);
-      ctx.lineWidth=1.3+i%3*.65;
+      ctx.lineTo(px+dx*scale*.065*(1-age),py+dy*scale*.065*(1-age));
+      ctx.strokeStyle=i%4===0?'#fff7e0':profile.light[i%profile.light.length];
+      ctx.globalAlpha=fade*(.72+i%3*.12);
+      ctx.lineWidth=1.5+i%3*.7;
       ctx.stroke();
     }
-    const rx=scale*(.16+travel*.29), ry=rx*.27;
-    ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);
-    ctx.strokeStyle=profile.light[0];ctx.lineWidth=2.2;
-    ctx.globalAlpha=fade*.75;ctx.stroke();
+    for(let i=0;i<(rank>=5?3:2);i++){
+      const rr=scale*(.09+travel*(.35+i*.09));
+      ctx.globalAlpha=fade*(.9-i*.16);
+      ctx.strokeStyle=profile.light[i%profile.light.length];ctx.lineWidth=3-i*.4;
+      ctx.beginPath();ctx.arc(x,y,rr,0,Math.PI*2);ctx.stroke();
+    }
     if(rank>=4){
-      for(let i=0;i<(rank===6?4:2);i++){
-        const rr=scale*(.09+travel*(.32+i*.085));
-        ctx.globalAlpha=fade*(.9-i*.14);
-        ctx.strokeStyle=profile.light[i%profile.light.length];ctx.lineWidth=2.8-i*.4;
-        ctx.beginPath();ctx.arc(x,y,rr,0,Math.PI*2);ctx.stroke();
-      }
-      const flash=ctx.createRadialGradient(x,y,0,x,y,scale*.55);
-      flash.addColorStop(0,'#fff9e9');flash.addColorStop(1,'#ffffff00');
-      ctx.globalAlpha=Math.max(0,1-age*4)*.78;ctx.fillStyle=flash;
+      const flash=ctx.createRadialGradient(x,y,0,x,y,scale*.62);
+      flash.addColorStop(0,'#fffaf0');flash.addColorStop(1,'#ffffff00');
+      ctx.globalAlpha=Math.max(0,1-age*3.6)*.86;ctx.fillStyle=flash;
       ctx.fillRect(0,0,w,h);
     }
     ctx.lineCap='butt';
@@ -369,44 +411,50 @@ export function chestShow() {
     animation=0;
     const elapsed=promotion?Math.max(0,now-promotion.at):promotionMs;
     const age=clamp(elapsed/promotionMs);
-    const pulse=reducedMotion.matches?0:(1-clamp(elapsed/285))**2;
+    const pulse=reducedMotion.matches?0:(1-clamp(elapsed/320))**2;
     if(age===1)promotion=null;
-    let lid, release=0;
+    let openBlend=0, release=0;
     if(reward){
-      const quick=reducedMotion.matches;
       const p=clamp((now-revealStart)/revealDuration());
-      shown=mix(revealFrom,1,ease(clamp(p/.20)));
-      lid=mix(2.7*revealFrom,8,ease(clamp((p-.09)/.64)));
-      release=Math.sin(Math.PI*clamp((p-.07)/.93));
-      const visible=ease(clamp((p-.45)/.46));
+      shown=mix(revealFrom,1,ease(clamp(p/.18)));
+      openBlend=ease(clamp((p-.08)/.36));
+      release=Math.sin(Math.PI*clamp((p-.08)/.92));
+      const visible=ease(clamp((p-.38)/.42));
       loot.hidden=visible===0;
       loot.style.opacity=String(visible);
-      loot.style.transform=`translateY(${(1-visible)*31}px) scale(${.53+visible*.62})`;
-      message.hidden=p<.65;next.hidden=p<.97;
-      model.parentElement.style.opacity=String(1-.66*visible);
-      model.parentElement.style.transform=`translateY(${visible*10}%) scale(${1-visible*.12})`;
-      stage.textContent=p<.22?'锁扣松开':p<.62?'箱盖开启':'鉴定完成';
+      loot.style.transform=`translateY(${(1-visible)*36}px) scale(${.50+visible*.66})`;
+      message.hidden=p<.48;
+      if(rewardActions)rewardActions.hidden=p<.78;
+      // Rolling appraisal value count-up for dopamine hit!
+      if(valueEl&&p>=.48){
+        const roll=easeOutCubic(clamp((p-.48)/.44));
+        valueEl.textContent='◇ '+appraisal.format(Math.round(reward.value*roll));
+      }
+      model.parentElement.style.opacity=String(1-.52*visible);
+      model.parentElement.style.transform=`translateY(${visible*11}%) scale(${1-visible*.10})`;
+      stage.textContent=p<.18?'封印崩裂！':p<.52?'珍宝现世':'鉴定完成';
     } else {
       if(motion){
         const p=clamp((now-motion.start)/motion.duration);
         shown=p===1?motion.to:mix(motion.from,motion.to,motion.linear?p:ease(p));
         if(p===1)motion=null;
       }
-      lid=promotion&&elapsed<43&&!reducedMotion.matches?promotion.lid:shown*2.7;
-      stage.textContent=promotion?`${palette(promotion.from).name} → ${palette(rank).name}`:
-        shown<.06?'铜锁未开':shown<.43?'锁舌松动':shown<.72?'封条剥落':'箱缝透光';
+      stage.textContent=promotion?`${palette(promotion.from).name} → ${palette(rank).name}！`:
+        shown<.08?'按住施加撬力':shown<.45?'第一道锁舌崩开':shown<.75?'封印松动 · 异光渗出':'即将开启！';
     }
     meter.value=shown;
     const fill=`${shown*100}%`;
     holdButton.style.setProperty('--hold',fill);
     scene.style.setProperty('--chest-fill',fill);
-    scene.style.setProperty('--chest-spark',String(Math.min(1,pulse*1.45)));
-    const kick=rank>=5?9:rank>=3?7:5;
-    const x=Math.cos(elapsed*.075)*pulse*kick, y=Math.sin(elapsed*.104)*pulse*kick*.57;
-    visual.style.translate=pulse?`${x}px ${y}px`:'';
-    map.style.translate=pulse?`${x*.56}px ${y*.56}px`:'';
-    drawFrames(lid);
-    drawLight(lid/8,Math.min((now-began)/1000,reward?8:12),release,pulse,age);
+    scene.style.setProperty('--chest-spark',String(Math.min(1,pulse*1.55)));
+    const kick=rank>=5?11:rank>=4?8:5;
+    const holdBuzz=!reward&&motion&&!reducedMotion.matches?shown*1.8:0;
+    const x=Math.cos(elapsed*.085)*pulse*kick + Math.sin(now*.045)*holdBuzz;
+    const y=Math.sin(elapsed*.115)*pulse*kick*.6 + Math.cos(now*.055)*holdBuzz*.5;
+    visual.style.translate=(pulse||holdBuzz)?`${x}px ${y}px`:'';
+    map.style.translate=pulse?`${x*.55}px ${y*.55}px`:'';
+    drawChests(openBlend, pulse + holdBuzz * 0.15);
+    drawLight(openBlend,Math.min((now-began)/1000,reward?8:12),release,pulse,age);
     if ((reward&&now-revealStart<revealDuration()) ||
         (!reward&&motion)||promotion) {
       animation=requestAnimationFrame(paint);
@@ -418,7 +466,7 @@ export function chestShow() {
   }
 
   function settle(){
-    motion={start:performance.now(),from:shown,to:saved,duration:140};
+    motion={start:performance.now(),from:shown,to:saved,duration:130};
     redraw();
   }
 
@@ -432,25 +480,28 @@ export function chestShow() {
       model.parentElement.style.opacity='1';
       model.parentElement.style.transform='';
       scene.hidden=false;game.dataset.chest='yes';scene.dataset.phase='opening';
-      message.hidden=next.hidden=loot.hidden=true;
+      message.hidden=loot.hidden=true;
+      if(rewardActions)rewardActions.hidden=true;
+      if(swapBtn)swapBtn.hidden=true;
+      if(banner)banner.hidden=true;
+      if(allyBox)allyBox.hidden=true;
       lookup('chest-stop').hidden=holdButton.hidden=false;
       holdButton.textContent='按住撬锁';
-      shellGrade=box.shellGrade??box.grade;
+      shellGrade=clamp(box.shellGrade??box.grade??2,2,5);
+      rank=shellGrade;
       colour(box.glowGrade??shellGrade);
       threat.textContent=warning;lookup('chest-cover').hidden=!guard;
       redraw();
-      note(212,0,.13,.063,'triangle');
+      note(212,0,.13,.068,'triangle');
     },
     hold(active,warning) {
-      holdButton.textContent=active?'正在撬锁':'按住撬锁';
+      holdButton.textContent=active?'正在破锁…':'按住撬锁';
       if(!active){
         if(!reward)threat.textContent=warning;
         settle();
       }
     },
     charge(nextFraction,duration) {
-      // Leave a small gap until Kotlin confirms this turn. Releasing rolls the
-      // unfinished part of the gesture back to the last actual checkpoint.
       motion={start:performance.now(),from:shown,to:mix(saved,nextFraction,.975),duration,linear:true};
       redraw();
     },
@@ -464,12 +515,12 @@ export function chestShow() {
       if(advanced){
         settle();
         if(!upgraded){
-          note(235+saved*230,0,.12,.068,'triangle');
-          note(810+saved*340,.028,.09,.037);
+          note(245+saved*250,0,.12,.072,'triangle');
+          note(840+saved*360,.025,.09,.042);
         }
       }
     },
-    reveal(receipt) {
+    reveal(receipt, swapOffer=null, onSwap=null) {
       motion=null;reward=receipt;revealStart=performance.now();revealFrom=shown;
       colour(gradeOf(receipt),true);
       scene.dataset.phase='reward';
@@ -477,20 +528,39 @@ export function chestShow() {
       threat.textContent='带着宝物安全撤离';
       lookup('chest-rank').textContent=prismRank(receipt)||palette(rank).name;
       lookup('chest-name').textContent=receipt.name;
-      lookup('chest-value').textContent='◇ '+lootValue(receipt);
+      if(valueEl)valueEl.textContent='◇ 0';
       lookup('chest-effect').textContent=receipt.power||'';
-      lookup('chest-location').textContent=receipt.inBag?'已放入背包':'背包已满 · 宝物落在箱旁';
+      lookup('chest-location').textContent=receipt.inBag?'✓ 已装入行囊 · 成功撤离即永久收藏':'⚠ 行囊已满 · 宝物落在箱旁';
+      if(swapBtn){
+        if(!receipt.inBag && swapOffer && onSwap){
+          swapBtn.hidden=false;
+          swapBtn.textContent=`丢弃「${swapOffer.name} ◇${appraisal.format(swapOffer.value)}」换入`;
+          swapBtn.onclick=()=>onSwap(receipt.id, swapOffer.id);
+        } else {
+          swapBtn.hidden=true;
+          swapBtn.onclick=null;
+        }
+      }
       loot.src=lootAsset(receipt);loot.alt=receipt.name;
       redraw();
       const notes=rank===6?[262,392,523,659,784,1047,1319,1568]:rank>=4?[330,494,659,880,1047]:[294,440,587];
-      if(rank>=4)note(65,.1,.62,.1);
-      notes.forEach((f,i)=>note(f,.18+i*(rank===6?.19:.13),rank===6?.65:.43,Math.max(.025,.088-i*.007),'triangle'));
-      if(prismRank(receipt)==='永恒幻彩') [784,1047,1319,1568].forEach(f=>note(f,1.75,.82,.045));
+      if(rank>=4)note(65,.08,.68,.12);
+      notes.forEach((f,i)=>note(f,.16+i*(rank===6?.17:.12),rank===6?.68:.44,Math.max(.028,.092-i*.007),'triangle'));
+      if(prismRank(receipt)==='永恒幻彩') [784,1047,1319,1568].forEach(f=>note(f,1.65,.85,.05));
+    },
+    showAllyReaction(name, text) {
+      if(!allyBox || scene.hidden || !text)return;
+      lookup('chest-ally-name').textContent='✦ '+name;
+      lookup('chest-ally-line').textContent=text;
+      allyBox.hidden=false;
     },
     close() {
       if(animation)cancelAnimationFrame(animation);
+      clearTimeout(bannerTimer);
       animation=0;motion=reward=promotion=null;
       visual.style.translate=map.style.translate='';
+      if(banner)banner.hidden=true;
+      if(allyBox)allyBox.hidden=true;
       scene.hidden=true;delete game.dataset.chest;
     }
   };

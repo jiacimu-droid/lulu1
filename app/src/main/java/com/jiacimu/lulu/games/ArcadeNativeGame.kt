@@ -106,8 +106,25 @@ internal class ArcadeNativeGame(
             .put("lockedParty", if (kind == "island") islandVisits.active() != null
                 else run?.phase in listOf(RelicPhase.EXPLORE, RelicPhase.EXTRACT, RelicPhase.DOWNED))
             .put("weapons", JSONArray(weapons.sorted()))
-            .apply { if (snapshot != null) put("collection", relicCollection(snapshot)) }
+            .apply {
+                if (snapshot != null) {
+                    put("collection", relicCollection(snapshot))
+                    put("shop", relicShop(snapshot))
+                }
+            }
     }
+
+    private fun relicShop(snapshot: RelicSnapshot): JSONObject = JSONObject()
+        .put("coins", snapshot.coins)
+        .put("kits", snapshot.kits)
+        .put("weapon", snapshot.weapon)
+        .put("satchelLevel", snapshot.satchelLevel)
+        .put("satchelCapacity", RelicEscapeRules.CAPACITY + snapshot.satchelLevel * 2)
+        .put("satchelCost", RelicCampUpgrades.satchelCost(snapshot.satchelLevel) ?: JSONObject.NULL)
+        .put("purchasedWeapons", JSONArray(snapshot.purchasedWeapons.sorted()))
+        .put("kitPrice", 70)
+        .put("weaponUpgradePrice", 350)
+        .put("bowPrice", 650)
 
     private fun relicCollection(snapshot: RelicSnapshot): JSONObject = JSONObject()
         .put("owned", JSONArray(snapshot.vault.map { it.json().put("displayGrade", RelicCollectibles.displayGrade(it).coerceAtLeast(2)) }))
@@ -158,7 +175,17 @@ internal class ArcadeNativeGame(
         if (verb == "lobby") return bootstrap()
         if (kind == "relic" && verb in setOf("feature", "redeem_star")) {
             val updated=if(verb=="feature") ledger.featureLoot(q.optString("id")) else ledger.redeemStar()
-            return relicCollection(updated)
+            return relicCollection(updated).put("shop", relicShop(updated))
+        }
+        if (kind == "relic" && verb in setOf("buy_kit", "upgrade_weapon", "buy_bow", "upgrade_satchel", "sell_loot")) {
+            val updated = when (verb) {
+                "buy_kit" -> ledger.buyKit()
+                "upgrade_weapon" -> ledger.upgradeWeapon()
+                "buy_bow" -> ledger.buyBow()
+                "upgrade_satchel" -> ledger.upgradeSatchel()
+                else -> ledger.sellLoot(q.optString("id"))
+            }
+            return bootstrap().put("collection", relicCollection(updated)).put("shop", relicShop(updated))
         }
         if (verb == "remove") {
             check(if (kind == "island") islandVisits.active() == null
@@ -221,7 +248,9 @@ internal class ArcadeNativeGame(
                         ?: RelicProfession.SCOUT
                     val selectedPower = before.vault.firstOrNull { it.id==q.optString("relic") }?.name
                         ?.takeIf { it in RelicExpedition.powers }.orEmpty()
-                    val started = ledger.begin(ids, minOf(1, before.kits), difficulty,
+                    val requestedKits = if (q.has("kits")) q.optInt("kits", 1).coerceIn(0, minOf(3, before.kits))
+                        else minOf(1, before.kits)
+                    val started = ledger.begin(ids, requestedKits, difficulty,
                         q.optString("weapon", "blade"), RelicContract.FIRST_HAUL, profession) {
                         when(q.optString("map")) {
                             "cloister" -> ArcadeMaps.cloister(it,false)

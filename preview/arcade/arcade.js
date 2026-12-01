@@ -39,12 +39,18 @@ let paused=false, worldRefreshPending=false;
 const names = { island:'方块小岛', relic:'迷雾摸金' };
 const counters = {EASY:'轻松',BASIC:'简单',NORMAL:'普通',HARD:'困难',NIGHTMARE:'噩梦',HELL:'地狱'};
 const difficultyDetail = {
-  EASY:'5 箱 · 1 名守卫 · 短撤离路线', BASIC:'7 箱 · 2 名守卫 · 拉闸近路',
-  NORMAL:'10 箱 · 4 名守卫 · 地下侧室', HARD:'14 箱 · 6 名守卫 · 裂墙近路',
-  NIGHTMARE:'17 箱 · 9 名守卫 · 密室与传送', HELL:'20 箱 · 12 名守卫 · 三层幻彩宝库',
+  EASY:'1层外廊 · 5箱 · 1守卫 · 最高出紫 · 新手热身',
+  BASIC:'1层双路 · 7箱 · 2守卫 · 拉闸捷径 · 有机会出金',
+  NORMAL:'2层侧室 · 10箱 · 4守卫 · 双向楼梯 · 稳步出金',
+  HARD:'2层宝库 · 14箱 · 6守卫 · 裂墙+守墓精英 · 出红 & 0.5%幻彩',
+  NIGHTMARE:'2层密室 · 17箱 · 9守卫 · 传送阵+精英 · 出红 & 2%幻彩',
+  HELL:'3层禁地 · 20箱 · 12守卫 · 全机关+传说宝库 · 8%高概率幻彩',
 };
+const realtimeInterval = { EASY:1150, BASIC:1050, NORMAL:900, HARD:800, NIGHTMARE:700, HELL:640 };
 const gradeNames=['蓝','紫','金','红','幻彩'];
-let relicCollection=null, vaultFilter=2;
+let relicCollection=null, relicShop=null, vaultFilter=2;
+let realtimeTimer=null;
+const allySpeeches={};
 const gamePreferences={island:[],relic:[]};
 const terminal = new Set(['SUCCESS','FAILURE','SETTLEMENT']);
 let kind = '', state, selected = null, facing = [0,1], recipe = '';
@@ -122,6 +128,7 @@ function orient() {
   }
   if(!gated)draw();
   syncExtraction();
+  syncRealtimeLoop();
 }
 function showCrew() {
   if(!landscape.matches)return;
@@ -220,9 +227,11 @@ async function loadNativeLobby(){
     drawParty();
     $('resume').hidden=!nativeSession;
     if(lobby.collection) setRelicCollection(lobby.collection);
+    if(lobby.shop) setRelicShop(lobby.shop);
     $('start').hidden=lobby.activeRun;
     if(kind==='relic'){
-      for(const input of equipmentDialog.querySelectorAll('[name="weapon"]'))input.disabled=!lobby.weapons.includes(input.value);
+      const owned=lobby.shop?.purchasedWeapons || lobby.weapons || ['blade'];
+      for(const input of equipmentDialog.querySelectorAll('[name="weapon"]'))input.disabled=!owned.includes(input.value);
     }
   }catch(error){
     $('launch-status').textContent=error.message;
@@ -298,9 +307,11 @@ async function enter(resume) {
   }
 }
 function leave() {
+  clearRealtimeLoop();
   finishOpening();
   closeGather();
   clearExtraction();
+  $('quick-signals').hidden=true;
   ++epoch;
   busy=false;
   $('start').disabled=false;
@@ -358,6 +369,26 @@ async function update(verb, payload, selectionAfter) {
     }
   }
 }
+function clearRealtimeLoop(){
+  if(realtimeTimer){clearTimeout(realtimeTimer);realtimeTimer=null;}
+}
+function syncRealtimeLoop(){
+  if(kind!=='relic'||!state?.newExpedition||game.hidden||paused||document.hidden||!landscape.matches||
+     options.open||chestSession||state.playerEscaped||!['EXPLORE','EXTRACT','DOWNED'].includes(state.phase)){
+    clearRealtimeLoop();return;
+  }
+  if(realtimeTimer)return;
+  const period=realtimeInterval[state.difficulty]||900;
+  async function beat(){
+    realtimeTimer=null;
+    if(kind!=='relic'||!state?.newExpedition||game.hidden||paused||document.hidden||!landscape.matches||
+       options.open||chestSession||state.playerEscaped||!['EXPLORE','EXTRACT','DOWNED'].includes(state.phase))return;
+    if(busy){realtimeTimer=setTimeout(beat,110);return;}
+    await update('act',{action:'realtime_tick',realtime:true});
+    syncRealtimeLoop();
+  }
+  realtimeTimer=setTimeout(beat,period);
+}
 function move(dx,dy) {
   if(!state || state.playerEscaped || busy || options.open || chestSession || !landscape.matches || (kind==='relic' && terminal.has(state.phase)))return;
   if(gather)closeGather();
@@ -367,7 +398,7 @@ function move(dx,dy) {
     if(overview)toggleOverview();
   } else if(state.newExpedition){
     facing=Math.abs(dx)>=Math.abs(dy)?[Math.sign(dx),0]:[0,Math.sign(dy)];
-    return update('act',{action:'move',dx:facing[0],dy:facing[1],mx:Math.round(dx*100),my:Math.round(dy*100)},null);
+    return update('act',{action:'move',dx:facing[0],dy:facing[1],mx:Math.round(dx*100),my:Math.round(dy*100),realtime:true},null);
   } else facing=[dx,dy];
   return update('act',{action:'move',dx:facing[0],dy:facing[1]},null);
 }
@@ -391,13 +422,19 @@ function perform(item) {
   if(item.action==='move'){
     const {x,y}=state.hero;
     facing=[item.x-x,item.y-y];
-    update('act',{action:'move',dx:facing[0],dy:facing[1]},null);
+    update('act',{action:'move',dx:facing[0],dy:facing[1],realtime:kind==='relic'&&!!state.newExpedition},null);
     return;
   }
-  update('act',{action:item.action,id:item.id,x:item.x,y:item.y,actor:item.actor});
+  update('act',{action:item.action,id:item.id,x:item.x,y:item.y,actor:item.actor,realtime:kind==='relic'&&!!state.newExpedition});
 }
 function draw(){
-  if(state && !game.hidden && landscape.matches) renderer.paint(state,selected,camera,overview,chestSession?.box);
+  if(state && !game.hidden && landscape.matches){
+    const allyNames=Object.fromEntries((state.allies||[]).map(a=>[a.id,roleName(a.id)]));
+    if(state.latestSpeech?.who && state.latestSpeech?.text && !allySpeeches[state.latestSpeech.who]){
+      allySpeeches[state.latestSpeech.who]={text:state.latestSpeech.text,at:performance.now()};
+    }
+    renderer.paint(state,selected,camera,overview,chestSession?.box,{allyNames,speeches:allySpeeches});
+  }
 }
 function render() {
   if(!state) return;
@@ -434,27 +471,93 @@ function render() {
   $('primary').onclick=complete?showResult:()=>perform(active);
   $('fight').hidden=!island||!fight||complete;
   $('fight').onclick=()=>perform(fight);
+  $('relic-vitals').hidden=island;
+  $('relic-squad').hidden=island||!s.allies?.length||complete;
+  if(!island){
+    const weaponNames={blade:'短剑',spear:'长矛',bow:'弩弓'};
+    $('rv-floor').textContent=`${counters[s.difficulty]||'普通'} · ${s.floor||1}/${s.floors||1}层`;
+    $('rv-weapon').textContent=(weaponNames[s.equipped]||'短剑')+(s.equipped==='bow'?` ${s.bolts}`:'');
+    $('rv-value').textContent='◇ '+lootValue({value:s.value||0});
+    $('rv-hp-num').textContent=`${s.hero.hp}/10`;
+    $('rv-hp-fill').style.width=`${Math.max(0,Math.min(100,s.hero.hp*10))}%`;
+    $('rv-shield').hidden=!(s.guarding||s.guardedBy);
+    $('rv-bag-num').textContent=`${s.load}/${s.capacity}`;
+    $('rv-bag-fill').style.width=`${Math.max(0,Math.min(100,(s.load/Math.max(1,s.capacity))*100))}%`;
+    $('rv-objective').textContent=complete?(s.phase==='SUCCESS'?'✦ 撤离成功！点击查看战利品':'撤离失败'):spectating?`已撤离 · 观战队友 (${(s.escapedAllies||[]).length}/${s.allies.length})`:withdrawing?'撤离倒计时 · 守住出口':s.objective;
+    // Render live teammate pills on top-right
+    const squad=$('relic-squad');
+    squad.replaceChildren();
+    const planNames={cover:'掩护中',support:'支援中',chest:'搜箱中',deliver:'送宝中',rescue:'救援中',regroup:'集合中',exit:'奔赴出口'};
+    for(const ally of (s.allies||[])){
+      const meta=s.allyPlans?.[ally.id]||{};
+      const name=roleName(ally.id);
+      const pill=document.createElement('button');
+      pill.type='button';pill.className='squad-pill';
+      if(meta.guarding)pill.dataset.guarding='yes';
+      if(ally.hp<=0)pill.dataset.down='yes';
+      const st=ally.hp<=0?'倒地！':meta.escaped?'已撤离':meta.guarding?'🛡 护卫中':(planNames[meta.plan]||`❤${ally.hp} · ${meta.load||0}/${meta.capacity||8}`);
+      pill.innerHTML=`<span class="squad-avatar">${name.slice(0,1)}</span><span class="squad-meta"><b>${name}</b><small>${st}</small></span>`;
+      pill.onclick=()=>{ $('quick-signals').hidden=!$('quick-signals').hidden; };
+      squad.append(pill);
+    }
+  }
   $('relic-skills').hidden=island||complete||spectating;
   if(!island&&!complete){
-    const bind=(id,action)=>{
+    const bind=(id,action,cdVal=0)=>{
       const item=s.actions.find(a=>a.action===action&&a.section==='combat');
       const button=$(id);
       if(item)button.querySelector('small').textContent=item.label;
       const label=item?.hint||item?.label||button.querySelector('small').textContent;
       button.title=label;button.setAttribute('aria-label',label);
       button.disabled=!item?.enabled;
+      const badge=button.querySelector('.cd-badge');
+      if(badge){badge.hidden=!(cdVal>0);badge.textContent=String(cdVal);}
       button.onclick=()=>perform(item);
     };
-    bind('relic-attack','attack');
-    bind('relic-dodge',s.newExpedition?'dodge':'defend');
-    bind('relic-weapon','weapon_skill');
-    bind('relic-profession','profession_skill');
+    bind('relic-attack','attack',0);
+    bind('relic-dodge',s.newExpedition?'dodge':'defend',s.dodgeCd||0);
+    bind('relic-weapon','weapon_skill',s.weaponSkillCd||0);
+    bind('relic-profession','profession_skill',s.professionCd||0);
+    // Contextual Interact button in the arc (chest/extract/stairs/pickup)
+    const interBtn=$('relic-interact');
+    const showInter=active&&active.action!=='attack'&&active.action!=='move'&&active.enabled;
+    interBtn.hidden=!showInter;
+    if(showInter){
+      interBtn.querySelector('small').textContent=active.action==='open'?'开箱':active.action==='extract'?'撤离':active.action==='traverse'?'通道':active.label.slice(0,4);
+      interBtn.onclick=()=>perform(active);
+    }
+    // Mini utility bar: weapon switch, heal, relic power, bag, quick signals
+    const gearActions=s.actions.filter(a=>a.section==='gear'&&a.action==='equip');
+    const switchBtn=$('relic-switch');
+    switchBtn.disabled=gearActions.filter(a=>a.enabled).length===0;
+    switchBtn.onclick=()=>{
+      const nextWeapon=gearActions.find(a=>a.enabled);
+      if(nextWeapon)perform(nextWeapon);
+    };
+    const healAction=s.actions.find(a=>a.action==='heal'&&a.section==='combat');
+    const healBtn=$('relic-heal');
+    healBtn.disabled=!healAction?.enabled;
+    healBtn.querySelector('small').textContent=`药 ${s.hero.kits}`;
+    healBtn.onclick=()=>perform(healAction);
+    const powerAction=s.actions.find(a=>a.action==='relic_power'&&a.section==='combat');
+    const powerBtn=$('relic-power');
+    powerBtn.hidden=!powerAction;
+    if(powerAction){
+      powerBtn.disabled=!powerAction.enabled;
+      powerBtn.querySelector('small').textContent=powerAction.label.slice(0,3);
+      powerBtn.onclick=()=>perform(powerAction);
+    }
+    $('relic-bag-btn').onclick=()=>showTools();
+    const pingBtn=$('relic-ping-btn');
+    pingBtn.hidden=!(s.allies?.length);
+    pingBtn.onclick=()=>{ $('quick-signals').hidden=!$('quick-signals').hidden; };
   }
-  $('tools').hidden=complete||spectating;
+  $('tools').hidden=complete||spectating||!island;
   $('tools').textContent=island?'建造 / 行囊':'战术';
-  $('partner').hidden=complete || !(island?w.friends.length:s.allies.length);
+  $('partner').hidden=complete || !island || !w.friends.length;
   updateHotbar(island);
   syncExtraction();
+  syncRealtimeLoop();
   draw();
 }
 const quickRecipes=[
@@ -545,6 +648,7 @@ function finishOpening(){
   chestSession=null;
   releaseChestHold();
   ceremony?.close();
+  syncRealtimeLoop();
   draw();
   if(worldRefreshPending&&!busy){
     worldRefreshPending=false;
@@ -579,10 +683,10 @@ function beginOpening(item){
   ceremony.begin(box,opening.step/opening.max,chestWarning(state),!!guardOrder());
   draw();
 }
-const pryDuration=580;
+const pryDuration=420;
 function chestHaptic(effect) {
   if(nativeMode)request('chest_haptic',{effect}).catch(()=>{});
-  else navigator.vibrate?.(effect==='upgrade'?[20,32,34]:effect==='open'?35:10);
+  else navigator.vibrate?.(effect==='upgrade'?[22,30,36]:effect==='open'?40:12);
 }
 function startPry(opening){
   ceremony.charge((opening.step+1)/opening.max,pryDuration);
@@ -609,7 +713,21 @@ async function pry(opening){
     opening.committed=true;
     releaseChestHold();
     chestHaptic('open');
-    ceremony.reveal(result.receipt);
+    const swapOffer=!result.receipt.inBag ? result.cheapestBag : null;
+    ceremony.reveal(result.receipt, swapOffer, async (pickId, dropId)=>{
+      const swapped=await update('act',{action:'swap_loot',id:`${pickId}|${dropId}`,realtime:true});
+      if(swapped){
+        $('chest-location').textContent='✓ 已换装入包 · 成功撤离即永久收藏';
+        $('chest-swap').hidden=true;
+      }
+    });
+    const g=gradeOf(result.receipt);
+    if(nativeMode && g>=4 && result.allies?.length){
+      const rankLabel=prismRank(result.receipt)||gradeNames[Math.max(0,g-2)]||'珍贵';
+      request('chest_celebration',{
+        text:`我刚从宝箱里开出了${rankLabel}珍宝「${result.receipt.name}」（估值◇${lootValue(result.receipt)}）！`,
+      }).catch(()=>{});
+    }
     return;
   }
   if(opening.cancelled){await cancelOpening();return;}
@@ -825,6 +943,46 @@ function lootRow(list,item){
   row.append(model,name,value);
   list.append(row);
 }
+function setRelicShop(shop){
+  relicShop=shop;
+  const coinsEl=$('lobby-coins');
+  if(coinsEl){coinsEl.hidden=kind!=='relic';coinsEl.textContent='◇ '+lootValue({value:shop.coins||0});}
+  const shopBtn=$('relic-shop');
+  if(shopBtn)shopBtn.hidden=!nativeMode||kind!=='relic';
+}
+async function buyShopItem(verb, payload={}){
+  if(!nativeMode||busy)return;
+  try{
+    const updated=await request(verb, payload);
+    if(updated.collection)setRelicCollection(updated.collection);
+    if(updated.shop)setRelicShop(updated.shop);
+    const owned=updated.shop?.purchasedWeapons || updated.weapons || ['blade'];
+    for(const input of equipmentDialog.querySelectorAll('[name="weapon"]'))input.disabled=!owned.includes(input.value);
+    if(verb==='sell_loot')renderVault(); else showShop();
+  }catch(error){$('options-desc').textContent=error.message;}
+}
+function showShop(){
+  if(!nativeMode||!relicShop)return;
+  const s=relicShop;
+  const list=dialogPage('前哨营地','营地商店',`当前铜币 ◇ ${lootValue({value:s.coins||0})} · 库存药剂 ${s.kits} 瓶 · 背包 ${s.satchelCapacity} 格`);
+  const addOffer=(title,desc,price,disabled,statusText,verb)=>{
+    const row=document.createElement('div');row.className='shop-row';
+    const info=document.createElement('div');
+    const b=document.createElement('b');b.textContent=title;
+    const sm=document.createElement('small');sm.textContent=desc;
+    info.append(b,sm);
+    const btn=document.createElement('button');btn.type='button';
+    btn.disabled=disabled;
+    btn.textContent=statusText||(price==null?'已满级':`◇ ${price}`);
+    btn.onclick=()=>buyShopItem(verb);
+    row.append(info,btn);list.append(row);
+  };
+  addOffer('战地治疗药剂',`出征携带，恢复大量生命（库存 ${s.kits} 瓶）`,s.kitPrice,s.coins<s.kitPrice,'','buy_kit');
+  addOffer('锻刃强化 · 解锁长矛','短剑全面增强，永久解锁2格破甲长矛',s.weaponUpgradePrice,s.weapon>=2||s.coins<s.weaponUpgradePrice,s.weapon>=2?'已拥有':'','upgrade_weapon');
+  addOffer('遗迹弩弓','4格直线远程狙杀，击杀返箭，穿云标弱点',s.bowPrice,(s.purchasedWeapons||[]).includes('bow')||s.coins<s.bowPrice,(s.purchasedWeapons||[]).includes('bow')?'已拥有':'','buy_bow');
+  addOffer('探险背包扩容',`永久提升携带上限（当前 ${s.satchelCapacity} 格 → ${s.satchelCapacity+2} 格）`,s.satchelCost,s.satchelCost==null||s.coins<s.satchelCost,s.satchelCost==null?'已满级':'','upgrade_satchel');
+  option($('option-footer'),'去藏宝馆卖重复藏品换铜币','',true,()=>showVault());
+}
 function setRelicCollection(data){
   relicCollection=data;
   const featured=data.owned.find(item=>item.id===data.featured);
@@ -886,6 +1044,10 @@ function renderVault(){
         catch(error){$('options-desc').textContent=error.message;}
       };
       row.append(display);
+      const sell=document.createElement('button');sell.type='button';sell.className='vault-sell-btn';
+      sell.textContent='卖出 ◇'+lootValue(owned);
+      sell.onclick=()=>buyShopItem('sell_loot',{id:owned.id});
+      row.append(sell);
       row.querySelector('img').onclick=()=>{
         row.classList.toggle('treasure-inspected');
         if(item.name==='冰魄竖琴')playHarp();
@@ -978,9 +1140,9 @@ function switchDirection(next){
   function repeat(){
     if(directionHeld!==next)return;
     move(...next);
-    heldTimer=setTimeout(repeat,kind==='island'?(state.swimming?270:185):state.newExpedition?110:405);
+    heldTimer=setTimeout(repeat,kind==='island'?(state.swimming?270:185):state.newExpedition?85:405);
   }
-  heldTimer=setTimeout(repeat,kind==='island'?(state.swimming?270:185):state.newExpedition?110:405);
+  heldTimer=setTimeout(repeat,kind==='island'?(state.swimming?270:185):state.newExpedition?85:405);
 }
 function padDirection(e){
   const point=pointerPoint(e,pad);
@@ -1005,8 +1167,25 @@ $('resume').onclick=()=>enter(true);
 $('lobby-back').onclick=closeLobby;
 $('orientation-back').onclick=()=>{ if(!game.hidden)leave();else closeLobby(); };
 $('equipment').onclick=()=>equipmentDialog.showModal();
+$('relic-shop').onclick=showShop;
 $('relic-vault').hidden=!nativeMode;
 $('relic-vault').onclick=showVault;
+document.querySelectorAll('#quick-signals [data-signal]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const text=btn.dataset.signal;
+    $('quick-signals').hidden=true;
+    $('feedback').textContent='📣 已向队友呼喊：'+btn.textContent.trim();
+    if(nativeMode)request('quick_signal',{text}).catch(()=>{});
+  });
+});
+window.addEventListener('lulu:companion_speech',e=>{
+  const {actor,text}=e.detail||{};
+  if(!actor||!text)return;
+  allySpeeches[actor]={text,at:performance.now()};
+  const name=roleName(actor);
+  if(chestSession)ceremony?.showAllyReaction(name,text);
+  draw();
+});
 landscape.addEventListener('change',orient);
 $('leave').onclick=leave;
 $('interrupt-run').onclick=()=>request('interrupt_match').catch(error=>{$('feedback').textContent=error.message;});
@@ -1081,8 +1260,9 @@ window.addEventListener('resize',()=>{
 });
 document.addEventListener('visibilitychange',()=>{
   paused=document.hidden;
-  if(paused){stopHold();closeGather();if(chestSession)cancelOpening();}
+  if(paused){stopHold();closeGather();if(chestSession)cancelOpening();clearRealtimeLoop();}
   syncExtraction();
+  syncRealtimeLoop();
 });
 
 if(nativeMode){
@@ -1109,8 +1289,9 @@ if(nativeMode){
     else update('view');
   });
   window.addEventListener('lulu:pause',()=>{
-    paused=true;stopHold();closeGather();if(chestSession)cancelOpening();syncExtraction();
+    paused=true;stopHold();closeGather();if(chestSession)cancelOpening();clearRealtimeLoop();syncExtraction();
   });
-  window.addEventListener('lulu:resume',()=>{paused=false;syncExtraction();});
+  window.addEventListener('lulu:resume',()=>{paused=false;syncExtraction();syncRealtimeLoop();});
+  options.addEventListener('close',()=>{syncRealtimeLoop();});
   setup(new URLSearchParams(location.search).get('scene')==='relic'?'relic':'island');
 }

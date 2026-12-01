@@ -43,9 +43,30 @@
     <canvas id="map-2d" aria-label="迷雾摸金地图，点选目标"></canvas>
     <div class="hud">
       <div class="goal"><small id="map-name"></small><strong id="objective"></strong><span id="stats"></span></div>
-      <nav class="map-nav" aria-label="地图控制">
-        <button id="overview" hidden>地图</button><button id="leave">返回</button><button id="interrupt-run" hidden>放弃本局</button>
-      </nav>
+      <div id="relic-vitals" class="relic-vitals" hidden>
+        <div class="rv-top">
+          <span id="rv-floor" class="rv-pill">1/2层</span>
+          <span id="rv-weapon" class="rv-pill rv-weapon">短剑</span>
+          <span id="rv-value" class="rv-value">◇ 0</span>
+        </div>
+        <div class="rv-bars">
+          <div class="rv-bar-wrap"><i class="rv-ico">❤</i><div class="rv-bar"><span id="rv-hp-fill"></span></div><b id="rv-hp-num">10/10</b><em id="rv-shield" hidden>🛡</em></div>
+          <div class="rv-bar-wrap rv-bag-wrap"><i class="rv-ico">🎒</i><div class="rv-bar rv-bag-bar"><span id="rv-bag-fill"></span></div><b id="rv-bag-num">0/8</b></div>
+        </div>
+        <small id="rv-objective" class="rv-obj"></small>
+      </div>
+      <div class="hud-right">
+        <div id="relic-squad" class="relic-squad" hidden></div>
+        <nav class="map-nav" aria-label="地图控制">
+          <button id="overview" hidden>地图</button><button id="leave">返回</button><button id="interrupt-run" hidden>放弃</button>
+        </nav>
+      </div>
+    </div>
+    <div id="quick-signals" class="quick-signals" hidden>
+      <button type="button" data-signal="帮我掩护一下，我要开这个箱子！">🛡 掩护开箱</button>
+      <button type="button" data-signal="集火打前面这只守卫，一起合击！">⚔ 集火合击</button>
+      <button type="button" data-signal="跟紧我一起走，注意周围陷阱。">🏃 跟我同行</button>
+      <button type="button" data-signal="东西够了，往撤离门汇合准备撤！">🚪 汇合撤离</button>
     </div>
     <span id="crosshair" hidden aria-hidden="true"></span>
     <div id="feedback" class="feedback" role="status"></div>
@@ -55,12 +76,16 @@
     </aside>
     <section id="chest-scene" class="chest-scene" aria-label="开箱演出" hidden>
       <div class="chest-telemetry"><small id="chest-quality"></small><strong id="chest-stage"></strong><p id="chest-threat"></p><div class="chest-meter-track"><progress id="chest-meter" max="1" value="0" aria-label="开箱进度"></progress></div></div>
+      <div id="chest-upgrade-banner" class="chest-upgrade-banner" hidden></div>
+      <aside id="chest-ally-reaction" class="chest-ally-reaction" hidden><small id="chest-ally-name"></small><p id="chest-ally-line"></p></aside>
       <div class="chest-visual">
-        <div class="chest-shell"><img id="chest-model" src="./art/chest-0.webp" alt="雕花铜边木宝箱"><img id="chest-model-next" alt="" aria-hidden="true"></div>
+        <div class="chest-shell"><img id="chest-model" src="./art/chest-tier-2.webp" alt="遗迹宝箱"><img id="chest-model-next" alt="" aria-hidden="true"></div>
         <canvas id="chest-fx" aria-hidden="true"></canvas><img id="chest-loot" alt="" hidden>
       </div>
       <div class="chest-message" id="chest-message" aria-live="polite" hidden><small id="chest-rank"></small><strong id="chest-name"></strong><span id="chest-value"></span><span id="chest-location"></span><span id="chest-effect"></span></div>
-      <button id="chest-cover" class="soft" hidden>队友掩护</button><div class="chest-actions"><button id="chest-stop" class="soft">停手</button><button id="chest-hold" class="accent">按住撬锁</button></div><button id="chest-continue" class="accent" hidden>继续探索</button>
+      <button id="chest-cover" class="soft" hidden>🛡 队友掩护</button>
+      <div class="chest-actions"><button id="chest-stop" class="soft">松手离开</button><button id="chest-hold" class="accent">按住撬锁</button></div>
+      <div class="chest-reward-actions" id="chest-reward-actions" hidden><button id="chest-swap" class="soft" hidden>换包带走</button><button id="chest-continue" class="accent">收起继续</button></div>
     </section>
     <aside id="gather-panel" aria-label="徒手伐木" hidden>
       <p>按住剥开树皮，再折下木材。木斧可以直接砍伐。</p>
@@ -83,23 +108,33 @@
           <button id="fight" hidden>攻击</button><button id="primary">互动</button>
         </div>
         <div id="relic-skills" class="relic-skills" role="group" aria-label="战斗技能" hidden>
-          <button type="button" id="relic-dodge"><i aria-hidden="true">➤</i><small>闪避</small></button>
-          <button type="button" id="relic-weapon"><i aria-hidden="true">⟲</i><small>武器技</small></button>
-          <button type="button" id="relic-profession"><i aria-hidden="true">✚</i><small>职业技</small></button>
-          <button type="button" id="relic-attack"><i aria-hidden="true">⚔</i><small>攻击</small></button>
+          <div class="relic-mini-bar">
+            <button type="button" id="relic-switch" class="mini-btn" title="切换武器">🗡<small>切武器</small></button>
+            <button type="button" id="relic-heal" class="mini-btn" title="使用药剂">🧪<small>用药</small></button>
+            <button type="button" id="relic-power" class="mini-btn" title="藏品能力" hidden>✧<small>藏品</small></button>
+            <button type="button" id="relic-bag-btn" class="mini-btn" title="行囊与战术">🎒<small>行囊</small></button>
+            <button type="button" id="relic-ping-btn" class="mini-btn" title="队友战术信号" hidden>📣<small>呼喊</small></button>
+          </div>
+          <div class="relic-arc">
+            <button type="button" id="relic-dodge"><i aria-hidden="true">➤</i><small>闪避</small><em class="cd-badge" hidden></em></button>
+            <button type="button" id="relic-weapon"><i aria-hidden="true">⟲</i><small>武器技</small><em class="cd-badge" hidden></em></button>
+            <button type="button" id="relic-profession"><i aria-hidden="true">✦</i><small>职业技</small><em class="cd-badge" hidden></em></button>
+            <button type="button" id="relic-interact" hidden><i aria-hidden="true">✧</i><small>互动</small></button>
+            <button type="button" id="relic-attack"><i aria-hidden="true">⚔</i><small>攻击</small></button>
+          </div>
         </div>
       </div>
     </div>
   </main>
   <main id="launch" class="launch-page" aria-labelledby="launch-title" hidden>
-    <header class="launch-header"><button type="button" id="lobby-back">← 游戏馆</button><span id="lobby-location"></span><span id="lobby-preview">横屏试玩</span></header>
+    <header class="launch-header"><button type="button" id="lobby-back">← 游戏馆</button><span id="lobby-location"></span><span id="lobby-coins" class="lobby-coins" hidden>◇ 0</span><span id="lobby-preview">横屏试玩</span></header>
     <form id="setup" class="lobby-setup">
       <div class="launch-story"><small id="launch-kicker"></small><h1 id="launch-title"></h1><p id="launch-copy"></p><div id="lobby-landmarks"></div><button type="button" id="relic-exhibit" hidden><img alt=""><span></span></button></div>
       <section class="launch-card" aria-label="小队与出发准备">
-      <header class="launch-card-title"><div><small>出发准备</small><h2>组队</h2></div><span id="crew-count">1 / 3</span></header>
+      <header class="launch-card-title"><div><small>出发准备</small><h2>小队整备</h2></div><span id="crew-count">1 / 3</span></header>
       <div class="party" id="lobby-party"></div>
       <div id="relic-config">
-        <fieldset><legend>难度</legend><div class="choices">
+        <fieldset><legend>遗迹难度</legend><div class="choices">
           <label><input type="radio" name="difficulty" value="EASY" checked>轻松</label>
           <label><input type="radio" name="difficulty" value="BASIC">简单</label>
           <label><input type="radio" name="difficulty" value="NORMAL">普通</label>
@@ -108,11 +143,10 @@
           <label><input type="radio" name="difficulty" value="HELL">地狱</label>
         </div><p id="difficulty-detail" class="selection-detail"></p></fieldset>
         <div class="camp-actions">
-          <button type="button" id="equipment">武器与职业</button>
-          <button type="button" id="relic-vault">藏宝馆</button>
+          <button type="button" id="equipment">⚔ 装备职业</button>
+          <button type="button" id="relic-shop" hidden>🪙 营地商店</button>
+          <button type="button" id="relic-vault">🏛 藏宝馆</button>
         </div>
-      </div></fieldset>
-        <button type="button" id="equipment">武器与职业</button>
       </div>
 
       <p id="launch-status" role="status"></p>
@@ -135,14 +169,14 @@
     <section class="dialog-panel">
       <div class="dialog-top"><h2 id="equipment-title">武器与职业</h2><button type="button" data-dismiss aria-label="关闭">×</button></div>
         <fieldset><legend>起始武器</legend><div class="choices">
-          <label><input form="setup" type="radio" name="weapon" value="blade" checked>短剑</label>
-          <label><input form="setup" type="radio" name="weapon" value="spear">长矛</label>
-          <label><input form="setup" type="radio" name="weapon" value="bow">弩弓</label>
+          <label><input form="setup" type="radio" name="weapon" value="blade" checked>短剑 · 回旋斩击杀刷闪避</label>
+          <label><input form="setup" type="radio" name="weapon" value="spear">长矛 · 贯刺撞墙眩晕</label>
+          <label><input form="setup" type="radio" name="weapon" value="bow">弩弓 · 穿云标弱点返箭</label>
         </div></fieldset>
-        <fieldset><legend>职业</legend><div class="choices">
-          <label><input form="setup" type="radio" name="profession" value="SCOUT" checked>探路者 · 探雾，走路更轻</label>
-          <label><input form="setup" type="radio" name="profession" value="GUARDIAN">守护者 · 恢复生命，格挡更强</label>
-          <label><input form="setup" type="radio" name="profession" value="MEDIC">医师 · 免费急救，救起队友时多回复</label>
+        <fieldset><legend>职业（冷却触发，不再限3次）</legend><div class="choices choices-stack">
+          <label><input form="setup" type="radio" name="profession" value="SCOUT" checked>探路者 · 视野+1，星脉冲探标记全敌弱点</label>
+          <label><input form="setup" type="radio" name="profession" value="GUARDIAN">守护者 · 铁壁反震，回血格挡并震退蓄力怪</label>
+          <label><input form="setup" type="radio" name="profession" value="MEDIC">医师 · 战地共振，群奶队友并隔空拉起倒地</label>
         </div></fieldset>
       <label class="relic-power-field">随身藏品<select form="setup" id="relic-loadout" name="relic"><option value="">空手出发</option></select></label>
       <footer class="dialog-footer"><button type="button" class="accent" data-dismiss>完成</button></footer>

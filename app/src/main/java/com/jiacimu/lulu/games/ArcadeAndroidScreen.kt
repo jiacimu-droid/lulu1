@@ -67,6 +67,7 @@ internal fun ArcadeAndroidScreen(
     var matchVisible by remember { mutableStateOf(false) }
     var traveling by remember { mutableStateOf(false) }
     var teamRequest by remember { mutableIntStateOf(0) }
+    var companionCue by remember { mutableStateOf<Pair<Int, String>?>(null) }
     var interruptError by remember { mutableStateOf("") }
 
     fun refresh() {
@@ -212,6 +213,13 @@ internal fun ArcadeAndroidScreen(
                                     if(kind=="island")teamOpen=island?.world?.friends?.isNotEmpty()==true
                                     JSONObject()
                                 }
+                                "quick_signal", "chest_celebration" -> {
+                                    val msg = input.optString("text").trim()
+                                    if (kind == "relic" && msg.isNotBlank() && relic?.allies?.isNotEmpty() == true) {
+                                        companionCue = ((companionCue?.first ?: 0) + 1) to msg
+                                    }
+                                    JSONObject().put("ok", true)
+                                }
                                 "invite" -> game.invite(input.optString("actor"))
                                 else -> withContext(Dispatchers.IO) { game.request(input) }
                             }
@@ -250,6 +258,14 @@ internal fun ArcadeAndroidScreen(
         }?.let { current ->
             RelicCompanionPanel(current,continuousTravel=traveling,readRun={game.relic() ?: current},
                 openRequest=teamRequest, inlineControls=true,
+                externalCue=companionCue,
+                onCompanionSpoke={ actorId, speech ->
+                    val payload = JSONObject().put("actor", actorId).put("text", speech).toString()
+                    web?.evaluateJavascript(
+                        "window.dispatchEvent(new CustomEvent('lulu:companion_speech',{detail:$payload}))",
+                        null
+                    )
+                },
                 onTeamPulse={runId -> game.pulseRelic(runId)?.also { relic=it; refresh() }},
                 onChoice={id,choice ->
                     game.relicCompanion(current.id,id,choice).also { saved ->

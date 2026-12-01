@@ -303,17 +303,26 @@ internal object RelicActorPlay {
                 val enemy=s.mobs.firstOrNull { it.hp>0 && it.x==option.x && it.y==option.y }
                     ?:return null
                 if(option.kind=="interrupt" && !enemy.windup)return null
-                val damage=if(option.kind=="interrupt")1 else 2
+                val nearHero=s.newExpedition && s.hero.hp>0 &&
+                    RelicEscapeRules.distance(s.hero.x,s.hero.y,enemy.x,enemy.y)<=2
+                val baseDmg=if(option.kind=="interrupt") (if(s.newExpedition) 2 else 1)
+                    else if(s.newExpedition) (3 + if(s.weapon>=2) 1 else 0) else 2
+                val comboBonus=if(nearHero) 2 else 0
+                val markBonus=if(s.newExpedition && enemy.marked) 2 else 0
+                val damage=baseDmg+comboBonus+markBonus
                 val defeated=enemy.hp<=damage
+                val interrupts=option.kind=="interrupt" || (nearHero && enemy.windup && enemy.kind<3)
                 next=s.copy(
-                    impacts=s.impacts+RelicImpact.onMob(a, enemy, damage, "blade"),
+                    impacts=s.impacts+RelicImpact.onMob(a, enemy, damage, if(nearHero)"combo" else "blade"),
                     mobs=s.mobs.map { if(it.id==enemy.id)
                         it.copy(hp=(it.hp-damage).coerceAtLeast(0),
-                            windup=if(option.kind=="interrupt")false else it.windup) else it },
+                            windup=if(interrupts)false else it.windup,
+                            staggered=it.staggered || interrupts,
+                            marked=false) else it },
                     drops=if(defeated) s.drops+RelicDrop(enemy.x,enemy.y,
                         RelicArsenal.monsterDrop(s,enemy)) else s.drops,
                 )
-                (if(option.kind=="interrupt")"牵制打断蓄力" else "攻击守卫")+
+                (if(nearHero)"✦ 与玩家触发双人合击" else if(option.kind=="interrupt")"牵制打断蓄力" else "攻击守卫")+
                     "，造成"+damage+"点伤害"+
                     if(defeated)"，敌人倒下，真实掉落一件战利品" else ""
             }

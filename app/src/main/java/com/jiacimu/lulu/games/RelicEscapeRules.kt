@@ -100,12 +100,12 @@ internal data class RelicChest(val id:Int,val x:Int,val y:Int,val tier:RelicTier
         j.optInt("grade",-1).takeIf{it in 0..6} ?: -1) }
 }
 internal data class RelicMob(val id:Int,val x:Int,val y:Int,val hp:Int,val kind:Int,
-    val alert:Int=0,val windup:Boolean=false,val staggered:Boolean=false) {
+    val alert:Int=0,val windup:Boolean=false,val staggered:Boolean=false,val marked:Boolean=false) {
     fun json()=JSONObject().put("id",id).put("x",x).put("y",y).put("hp",hp).put("kind",kind)
-        .put("alert",alert).put("windup",windup).put("staggered",staggered)
+        .put("alert",alert).put("windup",windup).put("staggered",staggered).put("marked",marked)
     companion object { fun read(j:JSONObject)=RelicMob(j.getInt("id"),j.getInt("x"),j.getInt("y"),
         j.getInt("hp"),j.getInt("kind"),j.getInt("alert"),j.getBoolean("windup"),
-        j.optBoolean("staggered",false)) }
+        j.optBoolean("staggered",false),j.optBoolean("marked",false)) }
 }
 internal data class RelicDrop(val x:Int,val y:Int,val loot:RelicLoot) {
     fun json()=JSONObject().put("x",x).put("y",y).put("loot",loot.json())
@@ -371,8 +371,10 @@ internal object RelicEscapeRules {
         ally.hp > 0 && distance(ally.x, ally.y, s.exitX, s.exitY) <= ALLY_EXIT_RADIUS
     fun reveal(s:RelicRun):RelicRun {
         val seen=s.seen.toMutableSet()
-        for(dy in -3..3)for(dx in -3..3)if(abs(dx)+abs(dy)<=3 && s.bounds(s.hero.x+dx,s.hero.y+dy))
-            seen+=s.index(s.hero.x+dx,s.hero.y+dy)
+        val radius=if(s.newExpedition && s.profession==RelicProfession.SCOUT)4 else 3
+        for(dy in -radius..radius)for(dx in -radius..radius)
+            if(abs(dx)+abs(dy)<=radius && s.bounds(s.hero.x+dx,s.hero.y+dy))
+                seen+=s.index(s.hero.x+dx,s.hero.y+dy)
         if(s.flareTurns>0)for(dy in -6..6)for(dx in -6..6)
             if(abs(dx)+abs(dy)<=6 && s.bounds(s.flareX+dx,s.flareY+dy))
                 seen+=s.index(s.flareX+dx,s.flareY+dy)
@@ -440,17 +442,18 @@ internal object RelicEscapeRules {
         return RelicLoot(s.id+":chest:"+c.id,name,c.tier,value)
     }
     fun act(s:RelicRun,action:String,x:Int=s.hero.x,y:Int=s.hero.y,lootId:String="", autonomousIds:Set<String> = emptySet(),
-        advanceExtraction: Boolean = true):RelicRun {
+        advanceExtraction: Boolean = true, skipEnemyTurn: Boolean = false):RelicRun {
         if (s.impacts.isNotEmpty())
-            return act(s.copy(impacts = emptyList()), action, x, y, lootId, autonomousIds, advanceExtraction)
+            return act(s.copy(impacts = emptyList()), action, x, y, lootId, autonomousIds, advanceExtraction, skipEnemyTurn)
         // A settled expedition is immutable. Late UI/role callbacks must not
         // overwrite a completed extraction or a saved terminal result.
         if (s.phase !in listOf(RelicPhase.EXPLORE, RelicPhase.EXTRACT, RelicPhase.DOWNED))
             return s
         if(s.playerEscaped && action!="companion_tick")return s
-        if(s.phase==RelicPhase.DOWNED && action!="wait" && action!="companion_tick")return s.copy(notice="倒地了，等待同伴救援")
+        if(s.phase==RelicPhase.DOWNED && action!="wait" && action!="companion_tick" && action!="realtime_tick")
+            return s.copy(notice="倒地了，等待同伴救援")
         if(action=="weapon_skill" && s.equipped=="blade")
-            return act(s,"sweep",autonomousIds=autonomousIds,advanceExtraction=advanceExtraction)
+            return act(s,"sweep",autonomousIds=autonomousIds,advanceExtraction=advanceExtraction,skipEnemyTurn=skipEnemyTurn)
         if(action=="equip") {
             if(lootId !in s.weapons || lootId !in RelicArsenal.weapons)
                 return s.copy(notice="尚未获得这把武器")
@@ -692,26 +695,57 @@ internal object RelicEscapeRules {
                 next=s.copy(hero=hero.copy(bag=hero.bag.filterIndexed{index, _ -> index!=hero.bag.indexOf(item)}),
                     drops=s.drops+RelicDrop(hero.x,hero.y,item)).log("player","drop","丢下 "+item.name)
             }
+            "swap_loot"->{
+                // One-tap swap: drop an existing bag item and pick up a nearby ground treasure atomically.
+                val parts=lootId.split("|")
+                if(parts.size!=2)return s.copy(notice="无法替换该物品")
+                val (pickId, dropId)=parts
+                val drop=s.drops.firstOrNull{it.loot.id==pickId && near(hero,it.x,it.y)}
+                    ?:return s.copy(notice="地上没有这件宝物")
+                val bagIdx=hero.bag.indexOfFirst{it.id==dropId}
+                if(bagIdx<0)return s.copy(notice="背包里找不到要替换的物品")
+                val removed=hero.bag[bagIdx]
+                val newBag=hero.bag.filterIndexed{i,_ -> i!=bagIdx}+drop.loot
+                if(newBag.sumOf{it.weight}>heroCapacity(s))return s.copy(notice="替换后仍超过负重上限")
+                val dropIdx=s.drops.indexOf(drop)
+                val newDrops=s.drops.filterIndexed{i,_ -> i!=dropIdx}+RelicDrop(hero.x,hero.y,removed)
+                return reveal(s.copy(hero=hero.copy(bag=newBag),drops=newDrops)
+                    .log("player","pickup","换装入包：丢下${removed.name}，装入${drop.loot.name}"))
+            }
             "attack"->{
                 if(mob==null || !RelicArsenal.canHit(s,x,y))
                     return s.copy(notice="目标不在"+RelicArsenal.label(s.equipped)+"的有效射程，或被阻挡")
-                val damage=RelicArsenal.damage(s,mob)
+                val baseDamage=RelicArsenal.damage(s,mob)
+                val markedBonus=if(s.newExpedition && mob.marked) 2 else 0
+                val stealthBonus=if(s.newExpedition && (mob.alert==0 || mob.staggered)) 1 else 0
+                val comboAlly=if(s.newExpedition) s.allies.firstOrNull { ally ->
+                    ally.hp>0 && distance(ally.x,ally.y,mob.x,mob.y)<=2
+                } else null
+                val comboBonus=if(comboAlly!=null) 2 else 0
+                val damage=baseDamage+markedBonus+stealthBonus+comboBonus
                 val defeated=mob.hp<=damage
-                // An unarmored wanderer can be staggered ONCE by a short blade.
-                // Repeated cheap attacks must not permanently cancel the same windup.
-                val interrupted=mob.windup && s.equipped=="blade" &&
-                    mob.kind==0 && !mob.staggered && !defeated
-                next=s.copy(impacts=listOf(RelicImpact.onMob(hero, mob, damage, s.equipped)),
+                // An unarmored wanderer can be staggered ONCE by a short blade; dual-strike combos also interrupt.
+                val interrupted=(mob.windup && s.equipped=="blade" && mob.kind==0 && !mob.staggered && !defeated) ||
+                    (comboAlly!=null && mob.windup && mob.kind<3 && !defeated)
+                val style=when {
+                    comboAlly!=null -> "combo"
+                    markedBonus>0 || stealthBonus>0 -> "crit"
+                    else -> s.equipped
+                }
+                val boltDelta=if(s.equipped=="bow") (if(s.newExpedition && defeated) 0 else -1) else 0
+                next=s.copy(impacts=listOf(RelicImpact.onMob(hero, mob, damage, style)),
                     mobs=s.mobs.map{if(it.id==mob.id)it.copy(
                     hp=(it.hp-damage).coerceAtLeast(0),
                     windup=if(interrupted)false else it.windup,
-                    staggered=it.staggered || interrupted) else it},
-                    bolts=if(s.equipped=="bow")s.bolts-1 else s.bolts,
+                    staggered=it.staggered || interrupted,
+                    marked=false) else it},
+                    bolts=(s.bolts+boltDelta).coerceIn(0,12),
                     drops=if(defeated)s.drops+RelicDrop(x,y,RelicArsenal.monsterDrop(s,mob)) else s.drops)
                     .log("player","attack",
+                        (if(comboAlly!=null)"✦ 双人合击！" else if(markedBonus>0)"✦ 弱点暴击！" else if(stealthBonus>0)"✦ 突袭暴击！" else "")+
                         RelicArsenal.label(s.equipped)+"造成"+damage+"伤害"+
                         if(defeated)" · 击败"+RelicArsenal.monsterName(mob.kind)+"，掉落战利品！"
-                        else if(interrupted)" · 打断一次蓄力！" else if(mob.windup)" · 对手仍会反击！" else "")
+                        else if(interrupted)" · 打断蓄力！" else if(mob.windup)" · 对手仍会反击！" else "")
                 noise=if(s.equipped=="bow")3 else 2
             }
             "sweep"->{
@@ -721,10 +755,10 @@ internal object RelicEscapeRules {
                 if(s.equipped!="blade")
                     return s.copy(notice="回旋斩仅适用于短剑")
                 if(s.turns<s.sweepReadyTurn)
-                    return s.copy(notice="回旋斩还需冷却${s.sweepReadyTurn-s.turns}回合")
+                    return s.copy(notice="回旋斩还需冷却${s.sweepReadyTurn-s.turns}拍")
                 if(targets.isEmpty() || !s.newExpedition && targets.size<2)
                     return s.copy(notice="需要附近有守卫才能回旋斩")
-                val damageById=targets.associate { it.id to RelicArsenal.sweepDamage(s,it) }
+                val damageById=targets.associate { it.id to (RelicArsenal.sweepDamage(s,it) + if(s.newExpedition && it.marked) 2 else 0) }
                 val killed=targets.filter { it.hp<=damageById.getValue(it.id) }
                 next=s.copy(
                     impacts=targets.map { RelicImpact.onMob(hero, it, damageById.getValue(it.id), "sweep") },
@@ -740,78 +774,149 @@ internal object RelicEscapeRules {
                                 s.mobs.none{it.hp>0 && it.x==px && it.y==py}
                             enemy.copy(hp=hp,x=if(pushed)px else enemy.x,y=if(pushed)py else enemy.y,
                                 windup=if(s.newExpedition && enemy.kind<3)false else enemy.windup,
-                                staggered=enemy.staggered || s.newExpedition && enemy.windup && enemy.kind<3)
+                                staggered=enemy.staggered || s.newExpedition && enemy.windup && enemy.kind<3,
+                                marked=false)
                         }
                     },
                     drops=s.drops+killed.map { enemy ->
                         RelicDrop(enemy.x,enemy.y,RelicArsenal.monsterDrop(s,enemy))
                     },
                     sweepReadyTurn=s.turns+3,
+                    dodgeReadyTurn=if(s.newExpedition && killed.isNotEmpty()) s.turns else s.dodgeReadyTurn,
                     // A surrounded swordsman receives one guarded incoming strike
                     // during the same world turn, not a permanent shield.
                     guarding=true,
                 ).log("player","sweep",
-                    "短剑回旋斩击中${targets.size}名守卫（伤害 ${damageById.values.joinToString("/")}）"+
-                    " · 击败${killed.size}名 · 本回合格挡一次 · 两个行动回合后可再次使用")
+                    "影步回旋斩击中${targets.size}名守卫（伤害 ${damageById.values.joinToString("/")}）"+
+                    (if(killed.isNotEmpty())" · 击败${killed.size}名并刷新闪避！" else " · 击退并格挡一次"))
                 noise=3
             }
             "weapon_skill"->{
                 // x/y carry facing direction (-1,0) etc, never a tapped map target.
                 val direction=x to y
                 if(s.newExpedition && s.equipped=="blade" && RelicCombatSkills.canWeaponSkill(s,direction))
-                    return act(s,"sweep",advanceExtraction=advanceExtraction,autonomousIds=autonomousIds)
+                    return act(s,"sweep",advanceExtraction=advanceExtraction,autonomousIds=autonomousIds,skipEnemyTurn=skipEnemyTurn)
                 if(!RelicCombatSkills.canWeaponSkill(s,direction))
                     return s.copy(notice=RelicCombatSkills.weaponSkillHint(s,direction))
                 val targets=RelicCombatSkills.weaponSkillTargets(s,direction)
-                val damage=targets.associate { it.id to RelicArsenal.damage(s,it) }
+                val wallSlamIds=mutableSetOf<Int>()
+                val damage=targets.associate { enemy ->
+                    var dmg=RelicArsenal.damage(s,enemy) + (if(s.newExpedition) 1 else 0) + (if(s.newExpedition && enemy.marked) 2 else 0)
+                    if(s.newExpedition && s.equipped=="spear" && enemy.kind<3) {
+                        val px=enemy.x+direction.first; val py=enemy.y+direction.second
+                        if(!s.walk(px,py)) { dmg+=2; wallSlamIds+=enemy.id }
+                    }
+                    enemy.id to dmg
+                }
                 val defeated=targets.filter{it.hp<=damage.getValue(it.id)}
+                val boltCost=if(s.equipped=="bow") (if(s.newExpedition && defeated.isNotEmpty()) 1 else 2) else 0
                 next=s.copy(
-                    impacts=targets.map { RelicImpact.onMob(hero, it, damage.getValue(it.id), s.equipped) },
+                    impacts=targets.map { RelicImpact.onMob(hero, it, damage.getValue(it.id), if(it.id in wallSlamIds)"crit" else s.equipped) },
                     mobs=s.mobs.map { enemy ->
                         val hit=damage[enemy.id] ?: 0
-                        if(hit>0)enemy.copy(hp=(enemy.hp-hit).coerceAtLeast(0)) else enemy
+                        if(hit<=0) enemy else {
+                            val hp=(enemy.hp-hit).coerceAtLeast(0)
+                            val shove=s.newExpedition && s.equipped=="spear" && enemy.kind<3 && hp>0
+                            val px=enemy.x+direction.first; val py=enemy.y+direction.second
+                            val pushed=shove && s.walk(px,py) &&
+                                s.allies.none{it.hp>0 && it.x==px && it.y==py} &&
+                                s.mobs.none{it.hp>0 && it.x==px && it.y==py}
+                            val stunned=s.newExpedition && (enemy.id in wallSlamIds || s.equipped=="bow")
+                            enemy.copy(hp=hp,
+                                x=if(pushed)px else enemy.x, y=if(pushed)py else enemy.y,
+                                windup=if(stunned && enemy.kind<3) false else enemy.windup,
+                                staggered=enemy.staggered || stunned,
+                                marked=if(s.newExpedition && s.equipped=="bow" && hp>0) true else false)
+                        }
                     },
-                    bolts=if(s.equipped=="bow")s.bolts-2 else s.bolts,
+                    bolts=(s.bolts-boltCost).coerceIn(0,12),
                     drops=s.drops+defeated.map { RelicDrop(it.x,it.y,RelicArsenal.monsterDrop(s,it)) },
                     sweepReadyTurn=s.turns+3,
                 ).log("player","weapon_skill",
                     RelicCombatSkills.weaponSkillName(s)+"命中${targets.size}名敌人"+
-                    " · 击败${defeated.size}名"+
-                    if(s.equipped=="bow")" · 弩箭-2" else "")
+                    (if(wallSlamIds.isNotEmpty())" · 撞墙重击眩晕！" else "")+
+                    (if(defeated.isNotEmpty())" · 击败${defeated.size}名" else "")+
+                    (if(s.equipped=="bow" && s.newExpedition && defeated.isNotEmpty())" · 击杀返还1箭" else if(s.equipped=="bow")" · 弩箭-2" else ""))
                 noise=if(s.equipped=="bow")3 else 2
             }
             "profession_skill"->{
                 if(!RelicCombatSkills.professionAvailable(s))
                     return s.copy(notice=RelicCombatSkills.professionHint(s))
                 next=when(s.profession) {
-                    RelicProfession.GUARDIAN->s.copy(
-                        hero=hero.copy(hp=(hero.hp+2).coerceAtMost(10)),guarding=true,
-                    ).log("player","profession_skill","守护者坚守：恢复2生命，并抵挡本回合一次攻击")
-                    RelicProfession.MEDIC->s.copy(
-                        hero=hero.copy(hp=(hero.hp+4).coerceAtMost(10)),
-                    ).log("player","profession_skill","医师急救：恢复4生命，不消耗药剂")
+                    RelicProfession.GUARDIAN->{
+                        val adjacent=if(s.newExpedition) s.mobs.filter { it.hp>0 && distance(hero.x,hero.y,it.x,it.y)<=2 } else emptyList()
+                        val shocked=if(s.newExpedition) s.mobs.map { enemy ->
+                            if(enemy.hp>0 && distance(hero.x,hero.y,enemy.x,enemy.y)<=2) {
+                                val hp=(enemy.hp-1).coerceAtLeast(0)
+                                val dx=(enemy.x-hero.x).compareTo(0); val dy=(enemy.y-hero.y).compareTo(0)
+                                val px=enemy.x+dx; val py=enemy.y+dy
+                                val pushed=hp>0 && enemy.kind<3 && s.walk(px,py) &&
+                                    s.allies.none{it.hp>0 && it.x==px && it.y==py} &&
+                                    s.mobs.none{it.hp>0 && it.x==px && it.y==py}
+                                enemy.copy(hp=hp,x=if(pushed)px else enemy.x,y=if(pushed)py else enemy.y,
+                                    windup=false,staggered=true)
+                            } else enemy
+                        } else s.mobs
+                        s.copy(
+                            hero=hero.copy(hp=(hero.hp+2).coerceAtMost(10)),
+                            guarding=true,
+                            mobs=shocked,
+                            impacts=adjacent.map { RelicImpact.onMob(hero, it, 1, "block") },
+                        ).log("player","profession_skill",
+                            if(adjacent.isNotEmpty())"守护者铁壁反震：回2血+格挡，震退打断${adjacent.size}名守卫！"
+                            else "守护者铁壁反震：恢复2生命，并抵挡一次攻击")
+                    }
+                    RelicProfession.MEDIC->{
+                        val healedAllies=if(s.newExpedition) s.allies.map { ally ->
+                            val d=distance(hero.x,hero.y,ally.x,ally.y)
+                            when {
+                                ally.hp<=0 && d<=2 -> ally.copy(hp=5)
+                                ally.hp>0 && d<=3 -> ally.copy(hp=(ally.hp+3).coerceAtMost(10))
+                                else -> ally
+                            }
+                        } else s.allies
+                        s.copy(
+                            hero=hero.copy(hp=(hero.hp+4).coerceAtMost(10)),
+                            allies=healedAllies,
+                        ).log("player","profession_skill",
+                            if(s.newExpedition && s.allies.isNotEmpty())"医师战地共振：自身+4血，附近队友同步治疗/救起！"
+                            else "医师急救：恢复4生命，不消耗药剂")
+                    }
                     RelicProfession.SCOUT->{
+                        val radius=if(s.newExpedition) 6 else 5
                         val explored=s.seen.toMutableSet()
-                        for(dy in -5..5)for(dx in -5..5) {
+                        for(dy in -radius..radius)for(dx in -radius..radius) {
                             val px=hero.x+dx
                             val py=hero.y+dy
-                            if(abs(dx)+abs(dy)<=5 && s.bounds(px,py))explored+=s.index(px,py)
+                            if(abs(dx)+abs(dy)<=radius && s.bounds(px,py))explored+=s.index(px,py)
                         }
-                        s.copy(seen=explored).log("player","profession_skill",
-                            "探路者远眺：探明${explored.size-s.seen.size}格未知地形")
+                        var markedCount=0
+                        val markedMobs=if(s.newExpedition) s.mobs.map { enemy ->
+                            if(enemy.hp>0 && distance(hero.x,hero.y,enemy.x,enemy.y)<=radius) {
+                                markedCount++
+                                enemy.copy(marked=true)
+                            } else enemy
+                        } else s.mobs
+                        s.copy(seen=explored,mobs=markedMobs).log("player","profession_skill",
+                            "探路者星脉冲探：揭开${explored.size-s.seen.size}格迷雾"+
+                            if(markedCount>0)" · 标记${markedCount}名敌人弱点（下击+2伤）！" else "")
                     }
                 }.copy(professionReadyTurn=s.turns+4,
-                    professionCharges=s.professionCharges-1)
+                    professionCharges=if(s.newExpedition) s.professionCharges.coerceAtLeast(1) else s.professionCharges-1)
                 noise=if(s.profession==RelicProfession.SCOUT)1 else 0
             }
             "defend"->{
-                next=s.copy(guarding=true).log("player","defend","举盾防御，抵消本回合一次来自守卫的伤害")
+                next=s.copy(guarding=true).log("player","defend","举盾防御，抵消一次来自守卫的伤害")
                 noise=0
             }
             "heal"->{
                 if(hero.kits<=0 || hero.hp>=10)return s.copy(notice="没有可用的药剂，或生命已满")
-                next=s.copy(hero=hero.copy(hp=(hero.hp+5).coerceAtMost(10),kits=hero.kits-1))
-                    .log("player","heal","使用药剂，恢复生命")
+                val healAmt=if(s.newExpedition && s.profession==RelicProfession.MEDIC) 7 else 5
+                val alliesAfter=if(s.newExpedition && s.profession==RelicProfession.MEDIC) s.allies.map { ally ->
+                    if(ally.hp>0 && distance(hero.x,hero.y,ally.x,ally.y)<=2) ally.copy(hp=(ally.hp+3).coerceAtMost(10)) else ally
+                } else s.allies
+                next=s.copy(hero=hero.copy(hp=(hero.hp+healAmt).coerceAtMost(10),kits=hero.kits-1),allies=alliesAfter)
+                    .log("player","heal",if(s.newExpedition && s.profession==RelicProfession.MEDIC)"使用药剂，回复自身与身旁队友生命" else "使用药剂，恢复生命")
             }
             "revive"->{
                 val ally=s.allies.firstOrNull{it.id==lootId && it.hp<=0 && near(hero,it.x,it.y)}
@@ -841,6 +946,10 @@ internal object RelicEscapeRules {
                 val advanced = RelicCoopTravel.advance(tick, autonomousIds, companionOnly=true)
                     .takeUnless { it == tick } ?: s
                 return if(s.playerEscaped && advanced!=s) advanceAfterPlayerEscape(advanced) else advanced
+            }
+            "realtime_tick" -> {
+                next=s
+                noise=0
             }
             "traverse" -> {
                 if(!near(hero,x,y))return s.copy(notice="先靠近通道")
@@ -872,12 +981,38 @@ internal object RelicEscapeRules {
                 val tx=hero.x+dx; val ty=hero.y+dy
                 if(abs(dx)+abs(dy)!=1 || !s.walk(tx,ty) ||
                     s.mobs.any{it.hp>0 && it.x==tx && it.y==ty})return s.copy(notice="身前没有闪避空间")
-                next=act(s.copy(guarding=true,dodgeReadyTurn=s.turns+3),"move",tx,ty,
+                // Real-time dash can cover 2 clear tiles for crisp dodging out of telegraph zones.
+                val tx2=tx+dx; val ty2=ty+dy
+                val canTwo=s.newExpedition && s.walk(tx2,ty2) && s.tile(tx,ty)!=2 &&
+                    s.mobs.none{it.hp>0 && it.x==tx2 && it.y==ty2} &&
+                    s.sites.none{!it.spent && it.kind=="trap" && it.x==tx && it.y==ty}
+                val (destX,destY)=if(canTwo) tx2 to ty2 else tx to ty
+                val cd=if(s.newExpedition) 2 else 3
+                val dashed=s.copy(
+                    hero=hero.copy(x=destX,y=destY), offsetX=0, offsetY=0,
+                    guarding=true, dodgeReadyTurn=s.turns+cd,
+                ).log("player","dodge",if(canTwo)"疾步闪避！" else "侧身闪避！")
+                if(skipEnemyTurn) return reveal(dashed)
+                return act(s.copy(guarding=true,dodgeReadyTurn=s.turns+cd),"move",tx,ty,
                     autonomousIds=autonomousIds,advanceExtraction=advanceExtraction)
-                return next
             }
             "wait"->next=s.log("player","wait",if(s.phase==RelicPhase.DOWNED)"倒地等待救援" else "原地观察")
             else->return s.copy(notice="无效行动")
+        }
+        if(skipEnemyTurn) {
+            // Real-time action mode: player movement/attacks resolve immediately while enemyTurn ticks on realtime_tick.
+            var immediate=reveal(next)
+            if(noise>=3) {
+                immediate=immediate.copy(mobs=immediate.mobs.map { m ->
+                    if(m.hp>0 && distance(m.x,m.y,immediate.hero.x,immediate.hero.y)<=4+noise) m.copy(alert=4) else m
+                })
+            }
+            if(immediate.hero.hp<=0 && immediate.phase!=RelicPhase.DOWNED) {
+                immediate=immediate.copy(phase=RelicPhase.DOWNED,extraction=0,downTurns=0,
+                    hero=immediate.hero.copy(downs=immediate.hero.downs+1))
+                    .log("player","down","玩家倒地！等待队友救援")
+            }
+            return immediate
         }
         next=reveal(next.copy(turns=s.turns+1))
         next=alliesTurn(next,autonomousIds)
@@ -894,7 +1029,8 @@ internal object RelicEscapeRules {
                 .log("player","revived","队友救援成功")
             else {
                 next=next.copy(downTurns=next.downTurns+1)
-                if(next.downTurns>=4)return fail(next,"救援超时")
+                val maxDown=if(next.newExpedition) 6 else 4
+                if(next.downTurns>=maxDown)return fail(next,"救援超时")
             }
         }
         if(advanceExtraction && next.phase==RelicPhase.EXTRACT && next.hero.hp>0 && action!="extract") {
@@ -996,9 +1132,11 @@ internal object RelicEscapeRules {
                     s=s.copy(impacts=s.impacts+RelicImpact.onActor(m, target, damage) +
                         listOfNotNull(protector?.let { RelicImpact.onActor(m, it, 1) }))
                         .log(target.id,if(damage==0)"block" else "hurt",
-                        if(protector!=null)protector.id+"挡在玩家前面，自己受伤1点，玩家受到"+damage+"点伤害"
+                        if(protector!=null)protector.id+"挡在玩家前面反震守卫，自己受伤1点，玩家受到"+damage+"点伤害"
                         else if(damage==0)"成功格挡"+RelicArsenal.monsterName(m.kind)+"的攻击"
                         else "敌人击中 "+target.id+"，伤害"+damage)
+                    alive+=m.copy(windup=false,alert=3,staggered=m.staggered || (s.newExpedition && protector!=null))
+                    continue
                 }
                 alive+=m.copy(windup=false,alert=3)
                 continue
@@ -1014,12 +1152,16 @@ internal object RelicEscapeRules {
                 alive+=m.copy(alert=4,windup=true)
                 s=s.log("world","warning",RelicArsenal.monsterName(m.kind)+
                     "正在蓄力！"+(if(enemyThreatRange(m)==2)"直线两格内危险；" else "")+
-                    "下一回合会攻击，可闪避或格挡")
+                    "快闪避或格挡")
             } else if(alert>0) {
                 val step=path(s,m.x,m.y,target.x,target.y)
-                alive+=if(step!=null && (step.first!=target.x || step.second!=target.y) &&
-                    alive.none{it.hp>0 && it.x==step.first && it.y==step.second})
-                    m.copy(x=step.first,y=step.second,alert=alert) else m.copy(alert=alert)
+                if(step!=null && (step.first!=target.x || step.second!=target.y) &&
+                    alive.none{it.hp>0 && it.x==step.first && it.y==step.second}) {
+                    // Kind 0 (Cave Stalker) lunges and readies a quick pounce immediately when closing in.
+                    val movedMob=m.copy(x=step.first,y=step.second,alert=alert)
+                    val lungeWindup=s.newExpedition && m.kind==0 && !decoy && canEnemyStrike(s,movedMob,target)
+                    alive+=if(lungeWindup) movedMob.copy(windup=true) else movedMob
+                } else alive+=m.copy(alert=alert)
             } else alive+=m
         }
         return s.copy(mobs=alive)
