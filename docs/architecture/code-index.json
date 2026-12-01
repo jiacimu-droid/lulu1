@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-01T04:50:18.734331+00:00",
-  "commit": "cd283b76d643b7be51b98c19c4be34baeb7c37cc",
+  "generatedAt": "2026-12-01T04:51:15.068919+00:00",
+  "commit": "a6b44353cf5a1fabffc7d3ed4910563073fef0ad",
   "branch": "main",
-  "sourceFingerprint": "0384e208ee9183667997cf4ea116f6ffb8d83592fd2a4dd91add833ef4a21944",
+  "sourceFingerprint": "72c883a1918f02933e0de042278f16f2a4ac15aa601f21236beba4c5943feedb",
   "summary": {
-    "files": 1577,
-    "lines": 346381,
-    "symbols": 5208
+    "files": 1576,
+    "lines": 345819,
+    "symbols": 5199
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -1073,7 +1073,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2091
+        "line": 2086
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
@@ -2016,10 +2016,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldMeetingGenerationV2.kt",
         "line": 159
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/PureExpressionChannel.kt",
-        "line": 67
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ApocalypseChapterSummaryV5.kt",
@@ -7761,31 +7757,31 @@
     "worldBookSection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 944
+        "line": 939
       }
     ],
     "positionedBooks": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 950
+        "line": 945
       }
     ],
     "publishVisibleProgress": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1790
+        "line": 1785
       }
     ],
     "consumeEvent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1802
+        "line": 1797
       }
     ],
     "LuluAiServices": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2081
+        "line": 2076
       }
     ],
     "addStreamingUsageWhenSupported": [
@@ -10990,10 +10986,6 @@
         "line": 1407
       },
       {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/PureExpressionChannel.kt",
-        "line": 111
-      },
-      {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluShoppingAssistPolicy.kt",
         "line": 9
       },
@@ -12768,10 +12760,6 @@
         "line": 26
       },
       {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/PureExpressionChannel.kt",
-        "line": 50
-      },
-      {
         "path": "app/src/main/java/com/jiacimu/lulu/games/BlockIslandRules.kt",
         "line": 46
       },
@@ -12796,10 +12784,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
         "line": 39
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/PureExpressionChannel.kt",
-        "line": 66
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/BlockIslandRules.kt",
@@ -15547,19 +15531,19 @@
     "ownerTurnSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3379
+        "line": 3316
       }
     ],
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3582
+        "line": 3519
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4389
+        "line": 4326
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -15862,36 +15846,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/PromptRuleAssemblyPolicy.kt",
         "line": 11
-      }
-    ],
-    "PureExpressionChannel": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/PureExpressionChannel.kt",
-        "line": 28
-      }
-    ],
-    "TurnTrace": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/PureExpressionChannel.kt",
-        "line": 34
-      }
-    ],
-    "RenderOutcome": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/PureExpressionChannel.kt",
-        "line": 89
-      }
-    ],
-    "traces": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/PureExpressionChannel.kt",
-        "line": 123
-      }
-    ],
-    "exportReport": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/PureExpressionChannel.kt",
-        "line": 303
       }
     ],
     "Preview": [
@@ -27224,12 +27178,6 @@
         "line": 5
       }
     ],
-    "PureExpressionChannelTest": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/PureExpressionChannelTest.kt",
-        "line": 16
-      }
-    ],
     "ReadingChatReceiptFormatterTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ReadingChatReceiptFormatterTest.kt",
@@ -27526,6 +27474,12 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/RoleDeviceGrantsTest.kt",
         "line": 14
+      }
+    ],
+    "RuntimeInitiativeRegressionTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/RuntimeInitiativeRegressionTest.kt",
+        "line": 16
       }
     ],
     "ScheduledReminderDeliveryTest": [
@@ -32530,8 +32484,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/OptionalModelRolesSettings.kt",
-      "lines": 250,
-      "sha256": "b168bfbf03ab0745e4a8b6c810cf17ec68fb4205384795ddd7d748e243962258",
+      "lines": 138,
+      "sha256": "f096db40beef54002aaf01f85cd4a2e662bad6e086f2e3c660b538901b0a06b9",
       "symbols": []
     },
     {
@@ -34511,8 +34465,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-      "lines": 2099,
-      "sha256": "c8aeb2bbfddcaaac30423aeff2e2f5307422d63630e92f6f2c02d18aafa14a40",
+      "lines": 2094,
+      "sha256": "0f1df1ffaf292201b02d0b51bf3aee6f64ecd0a8f995b5d1b7a4aaedee11de8e",
       "symbols": [
         {
           "name": "ApiConfiguration",
@@ -34620,27 +34574,27 @@
         },
         {
           "name": "worldBookSection",
-          "line": 944
+          "line": 939
         },
         {
           "name": "positionedBooks",
-          "line": 950
+          "line": 945
         },
         {
           "name": "publishVisibleProgress",
-          "line": 1790
+          "line": 1785
         },
         {
           "name": "consumeEvent",
-          "line": 1802
+          "line": 1797
         },
         {
           "name": "LuluAiServices",
-          "line": 2081
+          "line": 2076
         },
         {
           "name": "initialize",
-          "line": 2091
+          "line": 2086
         }
       ]
     },
@@ -36244,7 +36198,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExpressionGuide.kt",
       "lines": 101,
-      "sha256": "69570dfa8a9161d5d80cb812392805a8b14dfc9147ac81d97d529ded9061ec38",
+      "sha256": "0f3325bb3579d7b87539b9e62c91f64d0d4b48dc312aa3e058b1766d2b294f32",
       "symbols": [
         {
           "name": "isExpressionOnly",
@@ -42347,8 +42301,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 4456,
-      "sha256": "6a48b81a1ef9249ae6a9325f2515ab7b8c8522ae42cfc26c37464b2dd438be0b",
+      "lines": 4393,
+      "sha256": "9635a3872e211111940dfdbd1aed814954a1d4cb1a138e68a5d9e849407d5100",
       "symbols": [
         {
           "name": "ProactivePerceptionRuntime",
@@ -42392,15 +42346,15 @@
         },
         {
           "name": "ownerTurnSuperseded",
-          "line": 3379
+          "line": 3316
         },
         {
           "name": "awaitsReadReply",
-          "line": 3582
+          "line": 3519
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 4389
+          "line": 4326
         }
       ]
     },
@@ -42640,49 +42594,6 @@
         {
           "name": "assemble",
           "line": 12
-        }
-      ]
-    },
-    {
-      "path": "app/src/main/java/com/jiacimu/lulu/data/PureExpressionChannel.kt",
-      "lines": 327,
-      "sha256": "fc4476119f5d280afec97009bc37fdc9eea238a1b10fb05c49594bb545d8762e",
-      "symbols": [
-        {
-          "name": "PureExpressionChannel",
-          "line": 28
-        },
-        {
-          "name": "TurnTrace",
-          "line": 34
-        },
-        {
-          "name": "toJson",
-          "line": 50
-        },
-        {
-          "name": "fromJson",
-          "line": 66
-        },
-        {
-          "name": "list",
-          "line": 67
-        },
-        {
-          "name": "RenderOutcome",
-          "line": 89
-        },
-        {
-          "name": "isEnabled",
-          "line": 111
-        },
-        {
-          "name": "traces",
-          "line": 123
-        },
-        {
-          "name": "exportReport",
-          "line": 303
         }
       ]
     },
@@ -57520,17 +57431,6 @@
       ]
     },
     {
-      "path": "app/src/test/java/com/jiacimu/lulu/data/PureExpressionChannelTest.kt",
-      "lines": 122,
-      "sha256": "78810642e480cb2374c2a695381bb77a9506278cfe4a967d05c2139e282d1f94",
-      "symbols": [
-        {
-          "name": "PureExpressionChannelTest",
-          "line": 16
-        }
-      ]
-    },
-    {
       "path": "app/src/test/java/com/jiacimu/lulu/data/ReadingChatReceiptFormatterTest.kt",
       "lines": 49,
       "sha256": "398a91a9f03c22ff2b730cb01617b77def82b61eb283c70393c57233ae66218d",
@@ -57990,6 +57890,17 @@
         {
           "name": "RoleDeviceGrantsTest",
           "line": 14
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/RuntimeInitiativeRegressionTest.kt",
+      "lines": 67,
+      "sha256": "baa840f4e6b3ecd7367561c0214f4ca30bc75784e87c0556eb0c959cc19f9d6f",
+      "symbols": [
+        {
+          "name": "RuntimeInitiativeRegressionTest",
+          "line": 16
         }
       ]
     },
