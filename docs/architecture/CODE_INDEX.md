@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`e78eef6c15aa374af5aae4876a2f49c0a43e605d`
+- 基准提交：`be92c34648c3206bcc3c28b1c331a222a139dc4e`
 - 分支：`main`
 - 已索引文件：1576
-- 已索引代码/文本行：346448
+- 已索引代码/文本行：346460
 - 已发现符号：5210
 
 | 文件 | 行数 | 符号数 |
@@ -1341,7 +1341,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/ProactiveSendAttributionTest.kt` | 327 | 11 |
 | `app/src/test/java/com/jiacimu/lulu/data/PromptContextPolicyTest.kt` | 269 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/PromptContextRegressionTest.kt` | 162 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/PromptLosslessSlimmingTest.kt` | 274 | 11 |
+| `app/src/test/java/com/jiacimu/lulu/data/PromptLosslessSlimmingTest.kt` | 286 | 11 |
 | `app/src/test/java/com/jiacimu/lulu/data/PromptRuleAssemblyPolicyTest.kt` | 45 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ReadingChatReceiptFormatterTest.kt` | 49 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ReadingReactionIntegrationTest.kt` | 108 | 1 |

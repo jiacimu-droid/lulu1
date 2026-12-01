@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-01T06:27:38.736263+00:00",
-  "commit": "e78eef6c15aa374af5aae4876a2f49c0a43e605d",
+  "generatedAt": "2026-12-01T06:46:12.448772+00:00",
+  "commit": "be92c34648c3206bcc3c28b1c331a222a139dc4e",
   "branch": "main",
-  "sourceFingerprint": "8debc31c1fc59927e3e1183a0da731c90ef7393988ea59a1569cbed8fb801cc9",
+  "sourceFingerprint": "6570cea5f1ae852c78ba0381e7764cefb94526df06ce6689ca3b2b045d48bfe1",
   "summary": {
     "files": 1576,
-    "lines": 346448,
+    "lines": 346460,
     "symbols": 5210
   },
   "symbolIndex": {
@@ -27223,19 +27223,19 @@
     "compactStickerPromptPreservesIdsAndMeaningWhileCuttingVerboseOverhead": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/PromptLosslessSlimmingTest.kt",
-        "line": 212
+        "line": 224
       }
     ],
     "compactWorldAndSocialAuthorityStayLeanAndTruthful": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/PromptLosslessSlimmingTest.kt",
-        "line": 237
+        "line": 249
       }
     ],
     "elasticRecallBudgetContractsOnCasualTurnsAndExpandsToFullOnDeepMemory": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/PromptLosslessSlimmingTest.kt",
-        "line": 261
+        "line": 273
       }
     ],
     "PromptRuleAssemblyPolicyTest": [
@@ -57480,8 +57480,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/PromptLosslessSlimmingTest.kt",
-      "lines": 274,
-      "sha256": "6adc1a95d7b90a0a63be340704b89e22394f0413c37fd25038a688e87bb9c47f",
+      "lines": 286,
+      "sha256": "5d273b0423ad3cf75076b0fb6eb4ada486d10e08050687c31f0cdc40d2cbcafa",
       "symbols": [
         {
           "name": "PromptLosslessSlimmingTest",
@@ -57517,15 +57517,15 @@
         },
         {
           "name": "compactStickerPromptPreservesIdsAndMeaningWhileCuttingVerboseOverhead",
-          "line": 212
+          "line": 224
         },
         {
           "name": "compactWorldAndSocialAuthorityStayLeanAndTruthful",
-          "line": 237
+          "line": 249
         },
         {
           "name": "elasticRecallBudgetContractsOnCasualTurnsAndExpandsToFullOnDeepMemory",
-          "line": 261
+          "line": 273
         }
       ]
     },
