@@ -884,7 +884,7 @@ object CharacterInnerLifeStore {
                             (userJustConfirmedSettlement &&
                                 RelationshipRepairContinuity.isRepairGoal(aim)) ||
                             sameCharacterMotive(legacyAim, aim) ||
-                            records.any { sameCharacterMotive(it.optString("aim"), aim) }) continue
+                            records.any { CharacterMotiveProgress.blocksNewOccurrence(it, change, evidenceId, now) }) continue
                         records += JSONObject().put("id", UUID.randomUUID().toString())
                             .put("aim", aim).put("why", why)
                             .put("priority", change.optInt("priority", 2).coerceIn(1, 3))

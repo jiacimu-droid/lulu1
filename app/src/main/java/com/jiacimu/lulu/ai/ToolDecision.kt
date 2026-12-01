@@ -135,7 +135,7 @@ internal object ToolDecision {
             if (directions.isNotEmpty()) {
                 appendLine("【本轮可考虑的心理方向｜只是注意线索，不是本人已产生的欲望】")
                 appendLine(directions.joinToString("、") { motiveQuestions.getValue(it).label })
-                appendLine("这些方向没有优先排名；从人格、关系、最新原话、真实状态和旧经历自行产生具体念头，也可想到未列方向。不必选工具或执行。若产生跨轮仍在意的具体问题，沿本人挂心保存；短暂念头留在当轮。")
+                appendLine("这些方向没有优先排名；从人格、关系、最新原话、真实状态和旧经历自行产生具体念头，也可想到未列方向。关照方向可以自然生出关心的念头；仍惦记才保存挂心，确实接受跨日义务才登记长期责任，确实想推进一个具体结果才建立当次目标。各层可独立存在，不要求逐层升级或选工具。旧责任与已建立目标不因本轮注意分数低而失效。")
             }
             val pending = if (selected == null) "" else additionalIndex.split("；")
                 .filter { entry -> entry.substringBefore("=") in allowed && entry.substringBefore("=") !in selected }
@@ -209,7 +209,7 @@ internal object ToolDecision {
         "explore" to MotiveQuestion("探索与好奇", "按单调感、已有兴趣、未解问题与最近真实活动，是否值得尝试新体验或进一步了解某事？", setOf("web_search", "image_search", "read_book", "background_phone", "digital_world_action", "learn_topic")),
         "share" to MotiveQuestion("分享与表达", "是否有真实未分享经历、具体感受或观点，结合性格和可见关系，值得考虑表达、分享或私人整理？", setOf("publish_moment", "send_private_message", "send_character_message", "send_group_message", "share_xiaohongshu", "write_phone_memo")),
         "affiliation" to MotiveQuestion("亲近与共同生活", "结合真实关系、近来互动及本人偏好，是否值得考虑主动联系、陪伴或相约？不是把沉默推断成对方有事。", setOf("send_private_message", "start_call", "send_world_invite", "send_character_message", "send_group_message", "send_game_invite")),
-        "care" to MotiveQuestion("关照与责任", "依据最新原话及互动、本人关系与人格、已知近况及未解事情，是否值得关注对方的感受、处境或后续需要？即使此前没有挂心、对方没有明确请求，也应考虑尚未形成的新关切；不要假定对方真实心情。若已有约定结果目标，比较剩余时间、真实尝试与效果，考虑其他已授权的可逆监督办法及结束/调整现有监督的需要；单纯发言不等于目标达成。是否联系、核实或安排由本人决定。", setOf("verify_commitment", "schedule_commitment_review", "plan_personal_activity", "start_study_watch", "stop_study_watch", "strict_supervision", "create_alarm", "capture_screen", "start_call", "read_self_todo", "read_self_preface")),
+        "care" to MotiveQuestion("关照与责任", "依据最新原话及互动、本人关系与人格、已知近况及未解事情，是否值得关注对方的感受、处境或后续需要？即使此前没有挂心、对方没有明确请求，也应考虑尚未形成的新关切、本人是否会想到后续需要；区分关照的注意方向、已接受的长期义务与当前想实现的结果；不要假定对方真实心情。若已有约定结果目标，比较剩余时间、真实尝试与效果，考虑其他已授权的可逆监督办法及结束/调整现有监督的需要；单纯发言不等于目标达成。是否联系、核实或安排由本人决定。", setOf("verify_commitment", "schedule_commitment_review", "plan_personal_activity", "start_study_watch", "stop_study_watch", "strict_supervision", "create_alarm", "capture_screen", "start_call", "read_self_todo", "read_self_preface")),
         "play" to MotiveQuestion("玩乐与审美", "按兴趣、精力、近期体验，是否值得考虑游戏、音乐、美感或娱乐？", setOf("play_solo_game", "send_game_invite", "invite_duel_game", "control_music", "sing_song", "play_saved_song", "digital_world_action")),
         "create" to MotiveQuestion("创造", "结合最新用户请求（包括把已有文字放入作品集、立即试做或送作品）、本人灵感、兴趣、实际需求和近期创作回执，是否值得展开作品创作/赠送或设计有用工具的能力？区分实际制作与口头承诺。", setOf("self_workshop", "sing_song", "decorate_desktop_widget", "write_desktop_widget_note", "write_phone_memo")),
         "give" to MotiveQuestion("赠予", "结合真实关系、已知喜好、已有赠予愿望、余额库存及之前送达或反馈，是否值得考虑准备礼物、虚拟数字币转账或表达心意？结合最新请求，不等于应该消费。", setOf("digital_world_action", "sing_song", "self_workshop", "send_private_message", "plan_personal_activity")),
