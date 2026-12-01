@@ -33,6 +33,21 @@ class AutonomousAffordanceContextTest {
         assertTrue(duel.contains("yacht_dice="))
     }
 
+    @Test fun walletTransferDoesNotDependOnShopOrHomeMaterials() {
+        fun render(digital: Boolean, tools: Set<String>, materials: Set<String>) =
+            AutonomousAffordanceContext.render(digital = digital, location = DigitalWorldPublicPlaces.CAFE,
+                books = emptyList(), groups = emptyList(), selectedTools = tools, selectedMaterials = materials)
+        val world = setOf("digital_world_action")
+        val text = render(true, world, emptySet())
+        assertTrue(text.contains("transfer_world_coins"))
+        assertTrue(text.contains("targetCharacterId:user"))
+        assertTrue(text.contains("transactionId"))
+        assertTrue(text.contains("无须去商店"))
+        assertFalse(text.contains("生活商店实际购买"))
+        assertFalse(render(false, world, emptySet()).contains("transfer_world_coins"))
+        assertFalse(render(true, setOf("send_world_invite"), setOf("shop")).contains("transfer_world_coins"))
+    }
+
     @Test fun independentBrowsingIsAnOptionalActionWithRealAppExamples() {
         val example = "抖音（com.ss.android.ugc.aweme）"
         val available = AutonomousAffordanceContext.render(
