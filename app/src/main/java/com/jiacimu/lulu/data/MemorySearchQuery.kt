@@ -135,6 +135,20 @@ internal fun memoryTimeRange(
 internal fun Pair<Instant, Instant>.includes(moment: Instant): Boolean =
     moment >= first && moment < second
 
+/**
+ * Observed revision interval, NOT a claimed real-world validity interval.
+ * No boundary is invented for undated imports or backdated/corrected assertions.
+ */
+internal fun observedRevisionOverlaps(
+    old: MemoryEntry, replacement: MemoryEntry, period: Pair<Instant, Instant>,
+): Boolean {
+    val from = old.occurredAt ?: return false
+    val to = replacement.occurredAt ?: return false
+    return old.id != replacement.id && old.characterId == replacement.characterId &&
+        old.kind == MemoryKind.Fact && replacement.kind == MemoryKind.Fact &&
+        from < to && from < period.second && to > period.first
+}
+
 /** A broad historical question needs the entire requested period, not only its tail. */
 internal fun isMemoryPeriodOverview(query: String): Boolean =
     Regex("做了?什么|聊了?什么|聊过什么|发生了?什么|有什么事|干了?什么|记得吗|还记得|没完成|未完成|没做完|说过什么|答应")
