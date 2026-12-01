@@ -72,10 +72,22 @@ internal object CharacterLifeSelfReview {
             }
         }
 
+    internal fun staleScheduleReview(plans: List<RoleDayPlan>, now: Instant): String {
+        val stale = RoleDayScheduleStore.staleDuePlans(plans, now)
+        if (stale.isEmpty()) return ""
+        return buildString {
+            appendLine("【待顺手整理的过时日程】")
+            stale.forEach { plan ->
+                appendLine("- planId=${plan.id}；expectedDueAt=${plan.dueAt}；${plan.title}；原定本地时间=${plan.localDueTime()}${plan.overdueLabel(now)}；重复=${plan.repeat}；本人缘由=${plan.intent.take(120)}")
+            }
+            append(STALE_PLAN_REVIEW_GUIDANCE)
+        }
+    }
+
     private fun completedToday(plans: List<RoleDayPlan>, role: String, now: Instant): List<RoleDayPlan> {
         val today = localDay(now)
         val candidates = plans.filter { plan ->
-            plan.resultEvidenceId.isNotBlank() && plan.resolvedAt?.let {
+            plan.status != "expired" && plan.resultEvidenceId.isNotBlank() && plan.resolvedAt?.let {
                 !it.isAfter(now) && localDay(it) == today
             } == true
         }.sortedByDescending { it.resolvedAt }
@@ -91,7 +103,8 @@ internal object CharacterLifeSelfReview {
 
     fun context(context: Context, characterId: String, now: Instant = Instant.now(),
         detailed: Boolean = true, dailyReview: Boolean = detailed): String {
-        val plans = RoleDayScheduleStore.plans(context, characterId)
+        val plans = RoleDayScheduleStore.plans(context, characterId, now)
+        val staleReview = staleScheduleReview(plans, now)
         val current = CharacterLifeVisibility.matters(
             characterId, now, plans = plans, commitments = CommitmentTaskStore.snapshot(characterId),
         )
@@ -109,6 +122,7 @@ internal object CharacterLifeSelfReview {
                 appendLine("- 还在想：${it.optString("thought").take(110)}")
             }
             recentResults(verified).takeIf(String::isNotBlank)?.let(::appendLine)
+            staleReview.takeIf(String::isNotBlank)?.let(::appendLine)
             append("先回应眼前需要。到期日程不是已完成的事：在本轮按原ID判断仍可执行、需要改期、取消过时安排或等待真实证据；不能只写心声就算处理。心事沿原ID修订。随手记可用本人手机备忘录，真正的安排用日程。")
         }.trim()
         // Learned, evidence-backed traits are not immutable persona text.
@@ -134,7 +148,7 @@ internal object CharacterLifeSelfReview {
 
         if (current.isEmpty() && pausedMotives.isEmpty() && heldThoughts.isEmpty() &&
             pausedConcerns.isEmpty() && pausedLearning.isEmpty() && pastCuriosity.isEmpty() &&
-            learned.isEmpty() && verified.isEmpty()) return buildString {
+            learned.isEmpty() && verified.isEmpty() && staleReview.isBlank()) return buildString {
             appendLine(HEADING)
             appendLine(attentionGuidance)
             appendLine("可以回想今日真实交流和亲历过的事，看看哪里值得继续、哪里下次想改一个做法。")
@@ -145,6 +159,7 @@ internal object CharacterLifeSelfReview {
             appendLine(HEADING)
             appendLine(attentionGuidance)
             recentResults(verified).takeIf(String::isNotBlank)?.let(::appendLine)
+            staleReview.takeIf(String::isNotBlank)?.let(::appendLine)
             appendLine("先对照今日真实回执、未做的事与计划：有无重复、有没有哪次自己做得不合适、下次想具体改哪一点。若想到值得改善的地方，可以当场试一个办法，或沿已有意愿选时间继续。")
             appendLine("此刻本地日期=${localDay(now)}。请真正回顾下列已存档的心事与具体日程，以自己目前的兴趣、责任、情绪、经历、已有真实尝试和时间精力判断：哪些想继续、哪些可以放下、哪些突然想起来值得今天或以后做。可以不安排，也可以在同一轮安排几件不同的事，数量和日期由你选择；不是每日打卡或给用户交作业。")
             appendLine(dailyAcknowledgement)
@@ -204,7 +219,7 @@ internal object CharacterLifeSelfReview {
             appendLine("① 继续：沿用原ID修订，不要另开一个同义心事。放下已有持续意愿用innerLife.motives的release，恢复用resume；放下挂心用appraisal.pendingConcerns的dismissed，真有证据已解决才用settled，恢复用resume，均指定原threadId。学习事项可以在steps选learn_topic，args={op:pause|resume|drop,goalId:准确ID}；好奇可以用curiosity={threadId,topic,question,status:dropped}放下（topic和question须为原来的准确内容）。")
             appendLine("从前搁置的好奇如果现在重新想知道，可以用curiosity={threadId:原ID,topic:原主题,question:原问题,status:exploring,why:重新在意的原因}重新打开；必须绑定本轮真实观察，不能把过往推测伪造成新事实。仍不感兴趣就不操作。")
             appendLine("② 想做：立刻做就在action/steps选择已授权的实际工具；稍后做就在同一次steps中选择一个或多个plan_personal_activity，分别填写title、intent、未来dueAt(含时区)、activityAction、activityArgs。学习要沿用goalId放在activityArgs里，持续意愿可用已有motiveId，原挂心应传已有concernId；这几种关联都不另建一份目标。不是只写‘明天去做’或nextStep文字就算排好了。")
-            appendLine("③ 已有日程：优先认原planId，不重复创建；仍想做就保留，时间不合适用reschedule_personal_activity，确实放下用cancel_personal_activity。若放下的目标已有关联未来安排，考虑是否同轮取消，别留下僵尸闹钟。")
+            appendLine("③ 已有日程：优先认原planId，不重复创建；仍想做就保留，时间不合适用reschedule_personal_activity，确实放下用cancel_personal_activity。若放下的目标已有关联未来安排，考虑是否同轮取消，别留下僵尸闹钟。" + STALE_PLAN_REVIEW_GUIDANCE)
             appendLine("【责任与日程整理｜让本人作判断，不是假删记录】长期督睡、叫起床、督学的目标可以跨天继续，但前天或昨天的一次性电话、临时推迟半小时、结果复查不能因此天天变成新闹钟。仔细对照原 taskId、repeat、dueAt、dailyBase、真实结果和最近对话，分清每日固定约定与某一天的临时动作。旧一次性动作即使未确认达成也属于原日期：保留证据，选择复查、改期或有依据地取消，不要悄悄重建相同内容。若本轮确认确有旧约定重复或不再有效，使用 commitmentChanges.cancel 指定真实 targetTaskId 清理多余的未来执行；仍应执行的日常责任则修改原 ID，不能将全部叫醒/哄睡责任一并删除。不要仅因时间过去而把主人是否睡着/醒来判定为已完成，也不能未经判断把临时推迟改为新的每日固定时间。")
             appendLine("④ 到期仍回到你的同一自主感知，由原执行器逐项核权限与回执；排好日程不等于已行动、查过不等于已读懂、发出消息不等于对方满意。整理进度留在自己的记录里；整理时若想起某个人，可以按你们的关系决定是否联系。")
         }.trim()

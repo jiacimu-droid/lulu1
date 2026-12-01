@@ -21,6 +21,119 @@ class RoleDayScheduleStoreTest {
         activityAction = "read_book",
     )
 
+    private fun withStoredPlans(rows: JSONArray, block: (android.content.Context) -> Unit) {
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        val prefs = app.getSharedPreferences("lulu_role_day_plans_v1", android.content.Context.MODE_PRIVATE)
+        val previous = prefs.getString("plans", null)
+        try {
+            prefs.edit().putString("plans", rows.toString()).commit()
+            block(app)
+        } finally {
+            if (previous == null) prefs.edit().remove("plans").commit()
+            else prefs.edit().putString("plans", previous).commit()
+        }
+    }
+
+    private fun row(id: String, role: String, time: Instant, status: String = "due"): JSONObject =
+        JSONObject().put("id", id).put("characterId", role).put("title", "买午饭")
+            .put("intent", "原来想吃午饭").put("dueAt", time.toString())
+            .put("createdAt", time.minusSeconds(3600).toString()).put("status", status)
+
+    @Test fun overdueContextsShowLocalAgeAndReviewOffersRealCleanup() {
+        val now = Instant.parse("2026-11-17T17:00:00Z")
+        val role = "stale-review-context"
+        val oldZone = java.util.TimeZone.getDefault()
+        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Asia/Shanghai"))
+        try {
+            val yesterday = now.minusSeconds(13 * 3600)
+            val sameDayNow = now.plusSeconds(4 * 3600)
+            val rows = JSONArray().put(row("old-lunch", role, yesterday)
+                .put("lastWakeHandoffAt", yesterday.plusSeconds(30).toString()))
+                .put(row("recent", role, sameDayNow.minusSeconds(2 * 3600)))
+            withStoredPlans(rows) { app ->
+                val planned = RoleDayScheduleStore.plannedContext(app, role, now)
+                val dueText = RoleDayScheduleStore.dueContext(app, role, now)
+                for (view in listOf(planned, dueText)) {
+                    assertTrue(view, view.contains("【已过期13小时｜昨日旧日程】"))
+                    assertTrue(view, view.contains("2026-11-17 12:00 +08:00"))
+                    assertTrue(view, view.contains("expectedDueAt=$yesterday"))
+                }
+                assertTrue(dueText, dueText.contains("cancel_personal_activity"))
+                assertTrue(dueText, dueText.contains("reschedule_personal_activity"))
+                assertTrue(RoleDayScheduleStore.plannedContext(app, role, sameDayNow)
+                    .contains("【已过原定时间2小时】"))
+                val review = CharacterLifeSelfReview.staleScheduleReview(
+                    RoleDayScheduleStore.plans(app, role, now), now)
+                assertTrue(review, review.contains("待顺手整理的过时日程"))
+                assertTrue(review, review.contains("planId=old-lunch"))
+                assertFalse(review, review.contains("planId=recent"))
+            }
+        } finally {
+            java.util.TimeZone.setDefault(oldZone)
+        }
+    }
+
+    @Test fun expiredConcernAndHandedOffOneShotAreRetainedButHiddenFromActiveMatters() {
+        val now = Instant.now()
+        val role = "stale-archive-role"
+        val old = now.minusSeconds(25 * 3600)
+        val rows = JSONArray()
+            .put(row("expired-concern", role, now.minusSeconds(3600))
+                .put("concernId", "absent-original-concern").put("selfInitiated", true))
+            .put(row("expired-once", role, old).put("lastWakeHandoffAt", old.plusSeconds(10).toString()))
+            .put(row("unhanded-once", role, old))
+            .put(row("boundary-once", role, now.minusSeconds(24 * 3600))
+                .put("lastWakeHandoffAt", now.minusSeconds(24 * 3600 - 1).toString()))
+            .put(row("other-role", "unrelated-role", old).put("lastWakeHandoffAt", old.toString()))
+        withStoredPlans(rows) { app ->
+            val raw = RoleDayScheduleStore.storedPlans(app, role)
+            assertFalse(CharacterLifeVisibility.scheduledMatters(role, raw, now)
+                .any { it.sourceId == "expired-concern" })
+            RoleDayScheduleStore.archiveStalePlans(app, role, now)
+            val records = RoleDayScheduleStore.plans(app, role, now)
+            assertEquals(4, records.size)
+            val archived = records.filter { it.status == "expired" }
+            assertEquals(setOf("expired-concern", "expired-once"), archived.map { it.id }.toSet())
+            assertTrue(archived.all { it.resolvedAt == now && it.resultEvidenceId.isBlank() })
+            assertEquals("原挂心已结束或超时，自动归档",
+                archived.first { it.id == "expired-concern" }.resultSummary)
+            assertEquals("已过期超过24小时，自动归档以免堆积",
+                archived.first { it.id == "expired-once" }.resultSummary)
+            assertEquals(setOf("unhanded-once", "boundary-once"),
+                CharacterLifeVisibility.scheduledMatters(role, records, now).map { it.sourceId }.toSet())
+            assertEquals("due", RoleDayScheduleStore.storedPlans(app, "unrelated-role").single().status)
+            assertFalse(RoleDayScheduleStore.dueContext(app, role, now).contains("expired-once"))
+            assertEquals(records, RoleDayScheduleStore.plans(app, role, now))
+        }
+    }
+
+    @Test fun missedDailyOccurrenceRollsForwardWithoutInventingOrOverwritingReceipt() {
+        val now = Instant.now()
+        val role = "stale-daily-role"
+        val missed = now.minusSeconds(13 * 3600)
+        val receiptAt = missed.minusSeconds(86400)
+        val rows = JSONArray().put(row("daily", role, missed).put("repeat", "daily")
+            .put("lastWakeHandoffAt", missed.plusSeconds(30).toString())
+            .put("resolvedAt", receiptAt.toString()).put("resultEvidenceId", "previous-day-receipt")
+            .put("resultSummary", "上一次真实动作"))
+            .put(row("daily-boundary", role, now.minusSeconds(12 * 3600)).put("repeat", "daily"))
+        withStoredPlans(rows) { app ->
+            RoleDayScheduleStore.archiveStalePlans(app, role, now)
+            val plans = RoleDayScheduleStore.plans(app, role, now)
+            val rolled = plans.first { it.id == "daily" }
+            assertEquals(RoleDayScheduleStore.nextDailyDue(missed, now), rolled.dueAt)
+            assertEquals(missed.plusSeconds(86400), rolled.dueAt)
+            assertEquals("planned", rolled.status)
+            assertNull(rolled.lastWakeHandoffAt)
+            assertEquals(receiptAt, rolled.resolvedAt)
+            assertEquals("previous-day-receipt", rolled.resultEvidenceId)
+            assertEquals("上一次真实动作", rolled.resultSummary)
+            assertTrue(RoleDayScheduleStore.needsWakeRestoration(rolled, now))
+            assertEquals("due", plans.first { it.id == "daily-boundary" }.status)
+            assertEquals(plans, RoleDayScheduleStore.plans(app, role, now))
+        }
+    }
+
     @Test fun dueReminderTreatsOrdinaryMessagesAsContactRatherThanPresumedInterruption() {
         val app = org.robolectric.RuntimeEnvironment.getApplication()
         val role = "scheduled-contact-not-interruption"

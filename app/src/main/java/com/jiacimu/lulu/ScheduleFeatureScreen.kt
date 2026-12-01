@@ -104,7 +104,7 @@ fun ScheduleFeatureScreen(
             task.scheduleOccurrenceAt(selectedDate, zone) ?: task.dueAt ?: Instant.MAX,
             task = task) })
         .sortedBy { it.time }
-    val pending = plans.count { it.status !in setOf("completed", "cancelled") } +
+    val pending = plans.count { it.status in setOf("planned", "due") } +
         tasks.count { it.status.isActive() } +
         undatedResponsibilities.size +
         legacyPromises.count { it.status == LexiconStatus.Active }
@@ -353,11 +353,12 @@ private fun PersonalDayPlanCard(
 ) {
     var menu by remember(plan.id) { mutableStateOf(false) }
     var details by remember(plan.id) { mutableStateOf(false) }
-    val finished = plan.status in setOf("completed", "cancelled")
+    val finished = plan.status !in setOf("planned", "due")
     val due = plan.status == "due" || (!finished && plan.dueAt.isBefore(Instant.now()))
     val label = when {
         plan.status == "completed" -> "已完成"
         plan.status == "cancelled" -> "已取消"
+        plan.status == "expired" -> "已过期归档"
         due -> "待处理"
         else -> "已安排"
     }
@@ -373,7 +374,7 @@ private fun PersonalDayPlanCard(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(plan.title, fontSize = 15.sp, lineHeight = 22.sp,
                     fontWeight = FontWeight.Medium, color = Color(0xFF262629))
-                ScheduleStatusChip(label, warning = due, complete = finished)
+                ScheduleStatusChip(label, warning = due, complete = finished && plan.status != "expired")
                 if (plan.intent.isNotBlank())
                     Text(plan.intent, fontSize = 13.sp, lineHeight = 20.sp, color = Color(0xFF737379))
                 val where = listOfNotNull(

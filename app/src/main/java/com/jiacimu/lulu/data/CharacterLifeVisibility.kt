@@ -249,7 +249,8 @@ internal object CharacterLifeVisibility {
     /** The original schedule is authoritative; future slots are intentionally visible. */
     internal fun scheduledMatters(role: String, plans: List<RoleDayPlan>,
         now: Instant): List<CharacterLifeVisible> = plans.filter {
-        it.characterId == role && it.status in setOf("planned", "due") && !it.createdAt.isAfter(now)
+        it.characterId == role && it.status in setOf("planned", "due") &&
+            !it.createdAt.isAfter(now) && it.concernStillOpen(now)
     }.sortedBy { it.dueAt }.map { plan ->
         val time = plan.dueAt.atZone(java.time.ZoneId.systemDefault())
             .format(java.time.format.DateTimeFormatter.ofPattern("yyyy年MM月dd日 HH:mm"))
@@ -260,7 +261,7 @@ internal object CharacterLifeVisibility {
             runCatching { JSONObject(plan.activityArgs).optString("goalId") }.getOrDefault("") else ""
         CharacterLifeVisible(plan.dueAt, "日程", plan.title,
             listOf(if (plan.status == "due" || !plan.dueAt.isAfter(now)) "到期待处理" else "已安排",
-                "时间：$time", plan.intent,
+                "时间：$time${plan.overdueLabel(now)}", plan.intent,
                 plan.lastWakeHandoffAt?.let { "已进入角色决策，仍未取得结案回执" }.orEmpty(),
                 plan.concernId.takeIf(String::isNotBlank)?.let {
                     "关联挂心：" + (concern?.optString("focus")?.takeIf(String::isNotBlank) ?: "原挂心已不在当前列表")
