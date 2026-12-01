@@ -52,7 +52,12 @@ internal object CommitmentOutcomeVerification {
                 isObservedOutcome(e)
             "delivery" -> executedResult(e) != null
             "link_delivery" -> executedResult(e)?.optBoolean("linkSent") == true
-            else -> isObservedOutcome(e)
+            else -> isObservedOutcome(e) ||
+                // A current first-person wake report is a valid candidate for
+                // a wake goal, unlike a claim of having fallen asleep. The
+                // model still decides meaning and relevance to this exact task.
+                (task.isWakeResponsibility() && e.evidenceKind == EventEvidenceKind.UserStatement &&
+                    task.dueAt?.let { !e.occurredAt.isBefore(it) } != false)
         }
     }
 
