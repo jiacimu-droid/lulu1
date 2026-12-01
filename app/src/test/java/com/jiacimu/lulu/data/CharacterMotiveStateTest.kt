@@ -70,6 +70,20 @@ class CharacterMotiveStateTest {
     }
 
 
+    @Test fun nearestFutureGoalRemainsVisibleWhileOtherWishesRotate() {
+        val now = Instant.parse("2026-10-26T12:00:00Z")
+        val motives = JSONArray()
+        repeat(20) { index -> motives.put(JSONObject().put("id", "wish-$index")
+            .put("aim", "普通愿望$index")) }
+        motives.put(JSONObject().put("id", "deadline").put("aim", "按时完成作品")
+            .put("targetAt", now.plusSeconds(300).toString()))
+        repeat(4) { i ->
+            val selected = CharacterMotiveState.workingSet(motives, now.plusSeconds(i * 60L), query = "普通愿望")
+            assertEquals(6, selected.size)
+            assertTrue(selected.any { it.optString("id") == "deadline" })
+        }
+    }
+
     @Test fun savedWishesRotateAcrossAwakeWindowsInsteadOfStallingUntilTomorrow() {
         val start = Instant.parse("2026-10-26T10:00:00Z")
         val motives = JSONArray()
