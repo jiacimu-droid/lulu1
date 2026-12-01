@@ -104,6 +104,13 @@ class PromptLosslessSlimmingTest {
             assertTrue(compact.contains(sticker.name))
         }
         assertTrue(compact.contains("收藏"))
+        assertTrue(compact.contains("画面D1=" + stickers.first().visualDescription.take(90)))
+        assertTrue(compact.contains("语气U1=" + stickers.first().usageHint))
+        assertEquals(5, compact.lineSequence().count { it.contains("｜画面=D1｜语气=U1") })
+        val distinct = stickers.last().copy(visualDescription = "蓝猫安静趴在窗边", usageHint = "安静陪伴")
+        val mixed = StickerLibraryStore.prompt(stickers.dropLast(1) + distinct, compact = true)
+        assertTrue(mixed.contains("stickerId=${distinct.id}｜${distinct.name}｜画面=蓝猫安静趴在窗边｜语气=安静陪伴"))
+
     }
 
     @Test
