@@ -292,6 +292,17 @@ class GeminiToolDecisionTest {
         assertFalse(finalIndex.contains("可按本轮协议请求说明"))
     }
 
+    @Test fun grantedSupervisionControlsRemainVisibleEvenWhenDecisionScoresThemLow() {
+        val scores = (1..12).associate { "other_$it" to .9 } + ("strict_supervision" to .01)
+        val allowed = scores.keys
+        val selected = ToolDecision.contextualShortlist(scores, allowed, emptyMap())
+        assertEquals(10, selected.size)
+        assertTrue("strict_supervision" in selected)
+        val revoked = ToolDecision.contextualShortlist(scores, allowed - "strict_supervision", emptyMap())
+        assertFalse("strict_supervision" in revoked)
+        assertEquals(10, revoked.size)
+    }
+
     @Test fun duePlanDocumentationSurvivesLowScoresWithoutExceedingBudgetOrAuthorization() {
         val scores = (1..12).associate { "normal_$it" to .9 } +
             mapOf("read_book" to .01, "self_workshop" to .25, "sing_song" to .01)
