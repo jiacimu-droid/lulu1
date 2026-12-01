@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-01T08:44:13.837447+00:00",
-  "commit": "afdd532b8fba829eab45bafe88002ac937683226",
+  "generatedAt": "2026-12-01T08:45:41.990077+00:00",
+  "commit": "c9142f3918e3064f435d6b91d17b2d26d688bb36",
   "branch": "main",
-  "sourceFingerprint": "a44cda6c5a462a8b22adee98a9bd6535aa6658abccca2867a45763d63d17eea0",
+  "sourceFingerprint": "23e48ce7f85beb147cd23faddcd79bb97a8a0ce83adaee3ee12705db8054fec2",
   "summary": {
     "files": 1576,
-    "lines": 346924,
+    "lines": 346957,
     "symbols": 5214
   },
   "symbolIndex": {
@@ -7405,7 +7405,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/UnifiedMemoryOrchestrator.kt",
-        "line": 239
+        "line": 244
       }
     ],
     "restore": [
@@ -11995,7 +11995,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-        "line": 260
+        "line": 288
       }
     ],
     "DigitalFurnitureKind": [
@@ -16951,7 +16951,7 @@
     "UnifiedMemoryOrchestrator": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/UnifiedMemoryOrchestrator.kt",
-        "line": 237
+        "line": 242
       }
     ],
     "hasPrivateReplyReceipt": [
@@ -24005,7 +24005,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-        "line": 216
+        "line": 244
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/AutonomousActionTraceTest.kt",
@@ -43725,8 +43725,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/UnifiedMemoryOrchestrator.kt",
-      "lines": 495,
-      "sha256": "b9ecd040c8a5be4f8d4218670374380339d9e290b0958ef471be75267d10045e",
+      "lines": 500,
+      "sha256": "a6e2cd353da89bbc4b0f1b7dc623ac4239256c1907961d3eb338ee24956677cb",
       "symbols": [
         {
           "name": "UnifiedMemoryRequest",
@@ -43754,11 +43754,11 @@
         },
         {
           "name": "UnifiedMemoryOrchestrator",
-          "line": 237
+          "line": 242
         },
         {
           "name": "empty",
-          "line": 239
+          "line": 244
         }
       ]
     },
@@ -54064,8 +54064,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-      "lines": 420,
-      "sha256": "20d11e43915d8a37140b233ce43726c93745ea98330841c771d3742b35c28d75",
+      "lines": 448,
+      "sha256": "dc76728a49e76122fe60e53e18c221d43b49a9a31ad4b3b0bc9539767217c0e3",
       "symbols": [
         {
           "name": "GeminiToolDecisionTest",
@@ -54073,11 +54073,11 @@
         },
         {
           "name": "event",
-          "line": 216
+          "line": 244
         },
         {
           "name": "names",
-          "line": 260
+          "line": 288
         }
       ]
     },
