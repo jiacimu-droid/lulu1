@@ -3891,6 +3891,10 @@ object ProactivePerceptionRuntime {
         requestId: String,
         userEvidenceIds: Set<String>,
     ): Boolean {
+        // Capture exact persisted versions before the model receives this result.
+        val feedbackEvidence = SharedExperienceTimeline.eventsByIds(character.characterId,
+            receipts.map { it.receiptEvidenceId }.filter(String::isNotBlank).distinct())
+            .filter(SearchReceiptFeedback::completedEvidence)
         val evidence = receipts.joinToString("\n\n") { entry ->
             val outcome = if (entry.success) "成功" else "失败"
             // The real observation owns note body, loaded comments, and image
@@ -4035,7 +4039,13 @@ object ProactivePerceptionRuntime {
         }.getOrNull()
         val delivered = result?.optBoolean("success") == true &&
             result.optString("conversationId") == conversationId
-        if (!delivered) {
+        if (delivered) {
+            // Only a real delivery of model-authored feedback suppresses another
+            // receipt-specific wake. Never mark a private appraisal as completed.
+            feedbackEvidence.forEach { event ->
+                PerceptionStimulusLedger.markInlineFeedbackDelivered(context, event)
+            }
+        } else {
             com.jiacimu.lulu.ChatReplyTaskManager.TaskContext(conversationId)
                 .reportError((if (isTodoRead) "所行读取完成" else "搜索完成") + "，但最终消息发送失败：" + result?.optString("error").orEmpty().take(150))
         }

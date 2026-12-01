@@ -43,6 +43,11 @@ class TimelineLedgerTest {
         assertNull(ProactivePerceptionScheduler.pendingToolResult(context, role, waiting))
         assertNull(ProactivePerceptionScheduler.pendingToolResult(context, other, id))
         val event = requireNotNull(actual)
+        PerceptionStimulusLedger.markInlineFeedbackDelivered(context, event)
+        assertTrue(PerceptionStimulusLedger.hasInlineFeedbackDelivered(context, event))
+        assertFalse(PerceptionStimulusLedger.hasSeen(context, role, event.id, event.revision))
+        assertFalse(PerceptionStimulusLedger.hasInlineFeedbackDelivered(context, event.copy(revision = event.revision + 1)))
+        assertNull(ProactivePerceptionScheduler.pendingToolResult(context, role, id))
         PerceptionStimulusLedger.claim(context, role, CharacterPerceptionContext.stimulus(event))
         assertNull(ProactivePerceptionScheduler.pendingToolResult(context, role, id))
     }

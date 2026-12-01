@@ -852,7 +852,8 @@ object ProactivePerceptionScheduler {
         fun pending(events: List<SharedTimelineEvent>): SharedTimelineEvent? {
             val candidates = events.filter { it.characterId == characterId &&
                 !it.occurredAt.isAfter(now) && SearchReceiptFeedback.completedEvidence(it) &&
-                !PerceptionStimulusLedger.hasSeen(context, characterId, it.id, it.revision) }
+                !PerceptionStimulusLedger.hasSeen(context, characterId, it.id, it.revision) &&
+                !PerceptionStimulusLedger.hasInlineFeedbackDelivered(context, it) }
             val live = CharacterPerceptionContext.liveEvidenceIds(characterId, candidates.map { it.id })
             return candidates.filter { it.id in live }.minByOrNull { it.occurredAt }
         }

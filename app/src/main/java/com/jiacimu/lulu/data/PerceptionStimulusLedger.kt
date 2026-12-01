@@ -67,6 +67,21 @@ internal object PerceptionStimulusLedger {
     // Seeing an outcome in a conversation and considering the usefulness of
     // the method are independent. Both checkpoints belong to the same receipt revision.
     private fun methodKey(evidenceId: String) = "method-review:$evidenceId"
+    private fun inlineFeedbackKey(evidenceId: String) = "inline-feedback:$evidenceId"
+
+    /** The role has delivered a result-based reply. Do not buy another immediate
+     * full perception just to report it; ordinary cognition and method review
+     * retain their own independent checkpoints and the original receipt. */
+    @Synchronized fun markInlineFeedbackDelivered(context: Context, event: SharedTimelineEvent) {
+        if (!SearchReceiptFeedback.completedEvidence(event)) return
+        initialize(context)
+        insert(event.characterId, inlineFeedbackKey(event.id), event.revision)
+    }
+
+    @Synchronized fun hasInlineFeedbackDelivered(context: Context, event: SharedTimelineEvent): Boolean {
+        initialize(context)
+        return contains(event.characterId, inlineFeedbackKey(event.id), event.revision)
+    }
 
     /** One indexed read for a page, including the exact receipt revisions. */
     @Synchronized fun methodsNotReviewed(
@@ -100,7 +115,7 @@ internal object PerceptionStimulusLedger {
         val ids = setOf(eventId, eventId.substringBefore(":group:"))
         helper?.writableDatabase?.let { db ->
             ids.forEach { id ->
-                db.delete("observed_stimuli", "evidence_id IN (?,?)", arrayOf(id, methodKey(id)))
+                db.delete("observed_stimuli", "evidence_id IN (?,?,?)", arrayOf(id, methodKey(id), inlineFeedbackKey(id)))
             }
         }
         // Clear the old hashed entries too; deleting a source must not let the
