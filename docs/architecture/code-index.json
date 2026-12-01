@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-01T12:48:14.483331+00:00",
-  "commit": "3ec2c9cc3c92b2da4337f0b5f46f2f14fcbdefd1",
+  "generatedAt": "2026-12-01T13:57:42.190834+00:00",
+  "commit": "69eab0a2d353b7df84808d71a0e178006bf86b90",
   "branch": "main",
-  "sourceFingerprint": "40dc0874813717502491f9415eada282ae8ae558a20f6b4f85197937df4821ab",
+  "sourceFingerprint": "d86155ff6c8a77952e60676e2ee1d51d41b37b7259d58d1e520c8fca4055816a",
   "summary": {
     "files": 1576,
-    "lines": 346986,
+    "lines": 346992,
     "symbols": 5217
   },
   "symbolIndex": {
@@ -35532,7 +35532,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
       "lines": 468,
-      "sha256": "23792dd4eb167025d4f013fe986a30ecb11a84c65e410d514896746f391af59a",
+      "sha256": "7a8bf60f2f83b44c0914497908a1b6cddb6d5fdfe65dffc984719eb194cf028e",
       "symbols": [
         {
           "name": "Capability",
@@ -49741,8 +49741,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneContinuation.kt",
-      "lines": 1036,
-      "sha256": "5979ae25b830134ccfa1492b0273249920cc7b88a54c344e043cb354c1753f4c",
+      "lines": 1042,
+      "sha256": "e6db2226e171455de6a6c0a583e7e9fb7af76dfcc1475ad1a16a74d80714ce2a",
       "symbols": [
         {
           "name": "Outcome",
