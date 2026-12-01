@@ -49,12 +49,13 @@ internal object CharacterUnfinishedActionContext {
             .filter { it.optString("status") !in setOf("paused", "dropped", "running") }.forEach { g ->
                 val retry = runCatching { Instant.parse(g.optString("retryAt")) }.getOrNull()
                 val available = LearningCyclePolicy.available(g.optString("status"), retry, now) &&
-                    CharacterLearningAgenda.budget(role, now).remaining > 0
+                    CharacterLearningAgenda.budget(role, now).remaining > 0 &&
+                    CharacterLearningAgenda.canSuggestNext(role, g, now)
                 val args = JSONObject().put("op", CharacterLearningAgenda.nextOperation(role, g, now))
                     .put("goalId", g.optString("id"))
                 cues += Cue("正在琢磨", g.optString("id"), g.optString("topic"),
-                    "问题=${g.optString("question")}；本人缘由=${g.optString("why")}；阶段=${g.optString("status")}；" +
-                        "上次失败=${g.optString("error")}；曾考虑=${g.optString("nextStep")}；" +
+                    "问题=${g.optString("question")}；本人缘由=${g.optString("why")}；阶段=${if (g.optString("status") == "practice") CharacterLearningAgenda.understandingLabel(g) else g.optString("status")}；" +
+                        "上次失败=${g.optString("error")}；曾考虑（未确认能力的设想）=${g.optString("nextStep")}；" +
                         if (available) "如本人仍想继续，可实际选择learn_topic，args=$args；也可在plan_personal_activity中选择activityAction=learn_topic、activityArgs=$args，保留原goalId稍后继续；失败不等于已经探索完" else
                             "本轮研究步骤不可执行，重试时间=${g.optString("retryAt")}；预算=${CharacterLearningAgenda.budget(role, now).remaining}；不要盲重试",
                     at(g, "failedAt", "startedAt", "createdAt"))
