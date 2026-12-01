@@ -2406,7 +2406,7 @@ object CharacterInnerLifeStore {
                 "；优先级=${motive.optInt("priority")}；目标=${motive.optString("aim")}" +
                 "；缘由=${motive.optString("why")}")
             for (field in listOf("commitmentTaskId", "successCondition", "stopCondition", "completionKind", "targetAt",
-                "waitingFor", "nextStep", "lastAttemptOutcome", "reviewAfter")) {
+                "waitingFor", "nextStep", "blocker", "strategyIfStalled", "targetTimeBasis", "lastAttemptOutcome", "reviewAfter")) {
                 motive.optString(field).takeIf(String::isNotBlank)?.let { value ->
                     append("；$field=$value")
                 }

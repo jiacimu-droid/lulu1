@@ -7751,7 +7751,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMotiveContinuityTest.kt",
-        "line": 117
+        "line": 135
       }
     ],
     "asUserMessages": [
@@ -10323,25 +10323,25 @@
     "ensureFollowUp": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveProgress.kt",
-        "line": 216
+        "line": 219
       }
     ],
     "resolveMotiveId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveProgress.kt",
-        "line": 227
+        "line": 230
       }
     ],
     "bindStepMotive": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveProgress.kt",
-        "line": 245
+        "line": 248
       }
     ],
     "invalidatePlanIfSourceDeleted": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveProgress.kt",
-        "line": 263
+        "line": 266
       }
     ],
     "attentionEligible": [
@@ -25573,19 +25573,19 @@
     "reading": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMotiveContinuityTest.kt",
-        "line": 84
+        "line": 102
       }
     ],
     "assertComplete": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMotiveContinuityTest.kt",
-        "line": 251
+        "line": 269
       }
     ],
     "motive": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMotiveContinuityTest.kt",
-        "line": 411
+        "line": 429
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterThoughtActionHandoffTest.kt",
@@ -35208,7 +35208,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
       "lines": 573,
-      "sha256": "fe06b7219fe923a05053d6c520c52d481c63275770b9911c9a0a0b61e6042559",
+      "sha256": "94919aac74c72443a6b8881e3755bc56d0283aaf5b81c3bdf67121b539338a33",
       "symbols": [
         {
           "name": "enabled",
@@ -36110,7 +36110,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
       "lines": 214,
-      "sha256": "f93c4f02e450afef0fcbe6519d3391826bcb9e1e2756742391dcd74cff4dc5ea",
+      "sha256": "1f0825cdeca6cec982a8390312bc6055268173c880c8b0d189e62c5d6d0baa5a",
       "symbols": [
         {
           "name": "hasAuthoredMomentaryIdea",
@@ -36675,7 +36675,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
       "lines": 2605,
-      "sha256": "0971e3facd44d9d3f7eb9d11d77c4aef3bc48db0b38f6be935851ee1d5617be0",
+      "sha256": "547f7d34f44c6bee354a069889f70b2a8e3c8348abc89214ad2e26177280c1d1",
       "symbols": [
         {
           "name": "CharacterInnerLifeStore",
@@ -37131,8 +37131,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveProgress.kt",
-      "lines": 275,
-      "sha256": "fd25aed0af9e03061152943816c938c137e0e7704c1902987a2bfd1685ccc330",
+      "lines": 278,
+      "sha256": "abc1b38201920e209afe56ff20ca3a086b3b5e918af1650721858217a6c5fbca",
       "symbols": [
         {
           "name": "applyPlan",
@@ -37156,19 +37156,19 @@
         },
         {
           "name": "ensureFollowUp",
-          "line": 216
+          "line": 219
         },
         {
           "name": "resolveMotiveId",
-          "line": 227
+          "line": 230
         },
         {
           "name": "bindStepMotive",
-          "line": 245
+          "line": 248
         },
         {
           "name": "invalidatePlanIfSourceDeleted",
-          "line": 263
+          "line": 266
         }
       ]
     },
@@ -38235,7 +38235,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentDecisionProtocol.kt",
       "lines": 93,
-      "sha256": "9b5e0a30cc0c2c6febae86cb083c8bd2b7fa1628f63a896f3367b76327823109",
+      "sha256": "f233cb178c78674d641f7c0690726c3fdc2d3bd4431d793d68c4e7c6f9aaaddb",
       "symbols": [
         {
           "name": "context",
@@ -43798,7 +43798,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/SpontaneousInnerVoiceGuide.kt",
       "lines": 16,
-      "sha256": "089e89f7f0d62b00054e16f0d03dbce8ab5548c0ade2bd3289f89f939a06b6e1",
+      "sha256": "ad7bfadb696200e255221d7298344f401ea8d5f7d798de05f0550c0789220bb5",
       "symbols": []
     },
     {
@@ -55524,8 +55524,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMotiveContinuityTest.kt",
-      "lines": 445,
-      "sha256": "14fc7c0569dacfb73895c0c6f76c186194988938fdaa3f29daadc1b428020c52",
+      "lines": 463,
+      "sha256": "2f82e17ca1a73cb7ef1efe15545e4b233e55537454931478b537b22297f5d40b",
       "symbols": [
         {
           "name": "CharacterMotiveContinuityTest",
@@ -55533,19 +55533,19 @@
         },
         {
           "name": "reading",
-          "line": 84
+          "line": 102
         },
         {
           "name": "project",
-          "line": 117
+          "line": 135
         },
         {
           "name": "assertComplete",
-          "line": 251
+          "line": 269
         },
         {
           "name": "motive",
-          "line": 411
+          "line": 429
         }
       ]
     },
