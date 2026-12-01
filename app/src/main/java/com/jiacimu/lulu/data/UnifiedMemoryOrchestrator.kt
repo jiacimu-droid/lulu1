@@ -203,8 +203,9 @@ object UnifiedMemoryOrchestrator {
         }
         val coreIds = core.mapTo(mutableSetOf(), MemoryEntry::id)
         val recall = RelevantMemoryRecall.recallDetailed(characterId, query, recallLimit, localOnly = localOnly, paidRanking = paidRanking, excludedEvidence = excluded)
+        val historical = historicalMemoryQuery(RelevantMemoryRecall.focusQuery(query))
         val recalled = recall.memories
-            .filter { memory -> MemoryValidityStore.isActive(memory.id) }
+            .filter { memory -> MemoryValidityStore.isRecallable(memory.id, historical) }
             .filter { memory -> memoryHasLiveSources(memory, characterId) }
             .filterNot { memory -> shouldExcludeReplyDerivedMemory(memory.source, excluded) }
         val memories = selectMemoryWithinBudget(recalled.filterNot { it.id in coreIds }.filter { memory ->
@@ -372,7 +373,7 @@ private fun renderMemorySummaries(memories: List<MemoryEntry>, characterBudget: 
     var used = header.length + 1
     memories.forEach { memory ->
         val memoryTime = memory.occurredAt ?: memory.createdAt
-        val line = "- [$memoryTime] ${memory.content.trim().replace("\n", " ")}"
+        val line = "- [$memoryTime] ${MemoryValidityStore.historicalLabel(memory.id)}${memory.content.trim().replace("\n", " ")}"
         if (used + line.length + 1 <= characterBudget) {
             lines += line
             used += line.length + 1

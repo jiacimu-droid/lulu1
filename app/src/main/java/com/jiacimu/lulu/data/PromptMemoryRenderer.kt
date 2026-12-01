@@ -22,7 +22,7 @@ internal object PromptMemoryRenderer {
             // reads 8 hours off local time in Shanghai and misleads exactly
             // the night-to-morning reasoning. Render local readable time.
             val at = memoryLocalTime(memory.occurredAt ?: memory.createdAt)
-            val prefix = "- （$at）[${memory.perspective.label}] "
+            val prefix = "- （$at）[${memory.perspective.label}] " + MemoryValidityStore.historicalLabel(memory.id)
             val space = (remaining - prefix.length - 1).coerceAtLeast(0)
             if (space < 65) break
             val clean = (matchedExcerpts[memory.id] ?: memory.content).trim().replace(Regex("\\s+"), " ")
