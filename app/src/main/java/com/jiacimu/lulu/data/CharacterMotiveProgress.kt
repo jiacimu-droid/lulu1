@@ -7,7 +7,7 @@ import java.time.Instant
 
 /** One read-only view of a motive plan; authoritative state remains in innerLife.motives. */
 internal object CharacterMotiveProgress {
-    private val planFields = listOf("nextStep", "waitingFor", "reviewAfter", "targetAt", "successCondition", "stopCondition", "completionKind", "commitmentTaskId")
+    private val planFields = listOf("nextStep", "waitingFor", "reviewAfter", "targetAt", "successCondition", "stopCondition", "completionKind", "commitmentTaskId", "blocker", "strategyIfStalled", "targetTimeBasis")
     internal const val DEFAULT_ATTENTION_LEASE_SECONDS = 600L
     internal const val MAX_ATTENTION_LEASE_SECONDS = 1800L
 
@@ -188,6 +188,9 @@ internal object CharacterMotiveProgress {
         motive.optString("commitmentTaskId").trim().takeIf(String::isNotBlank)?.let { add("承接长期责任taskId=$it") }
         motive.optString("successCondition").trim().takeIf(String::isNotBlank)?.let { add("完成依据：$it") }
         motive.optString("stopCondition").trim().takeIf(String::isNotBlank)?.let { add("停止/暂缓条件：$it") }
+        motive.optString("blocker").trim().takeIf(String::isNotBlank)?.let { add("本人判断的当前阻碍（可修正）：$it") }
+        motive.optString("strategyIfStalled").trim().takeIf(String::isNotBlank)?.let { add("效果不佳或到达时限时的备选办法（须重新判断）：$it") }
+        motive.optString("targetTimeBasis").trim().takeIf(String::isNotBlank)?.let { add("目标时间依据：$it") }
         motive.optString("nextStep").trim().takeIf(String::isNotBlank)?.let { add("拟议下一步：$it") }
         motive.optString("waitingFor").trim().takeIf(String::isNotBlank)?.let { add("正在等待：$it") }
         motive.optString("targetAt").trim().takeIf(String::isNotBlank)?.let { rawTarget ->

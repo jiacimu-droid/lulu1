@@ -74,7 +74,7 @@ internal object ToolDecision {
         val questions = JSONObject()
         capabilities.forEach { tool ->
             questions.put(tool.name, JSONObject().put("type", "noul").put("instructions",
-                "以此人的性格、经历、当下现场判断：本轮具体情境是否有理由展开${CapabilityRegistry.decisionPurpose(tool)}（${tool.name}）的资料？不是问是否会执行。按 input 的共同标准，先看当前用户明确请求、到期责任与刚发生的行动和结果；即便本人可能拒绝或尚未决定执行，也要给与明确请求直接相关的能力资料充分的注意；同时考虑 lifeDesires、psychologicalDrives、shareEvidence 的真实依据以及罕用但相关的能力，不因欲望强就必选工具。"))
+                "以此人的性格、经历、当下现场判断：本轮具体情境是否有理由展开${CapabilityRegistry.decisionPurpose(tool)}（${tool.name}）的资料？不是问是否会执行。按 input 的共同标准，先看当前用户明确请求、到期责任、当次目标的时限/阻碍/备选策略与刚发生的行动和结果；即便本人可能拒绝或尚未决定执行，也要给与明确请求直接相关的能力资料充分的注意；同时考虑 lifeDesires、psychologicalDrives、shareEvidence 的真实依据以及罕用但相关的能力，不因欲望强就必选工具。"))
         }
         return JSONObject().put("model", MODEL).put("input", currentState).put("questions", questions)
     }
@@ -396,12 +396,12 @@ internal object ToolDecision {
             liveEmotion,
         ).filter(String::isNotBlank).joinToString("\n")
         val wishes = CharacterMotiveState.workingSet(mind.optJSONArray("motives"), now, 4, latestUserText)
-            .joinToString("\n") { "${it.optString("aim").take(100)}；目标时间=${it.optString("targetAt")}；复查=${it.optString("reviewAfter")}；成功条件=${it.optString("successCondition").take(80)}；下一步=${it.optString("nextStep").take(70)}；实际进展=${it.optString("lastAttemptOutcome").take(100)}" }
+            .joinToString("\n") { "${it.optString("aim").take(100)}；目标时间=${it.optString("targetAt")}；复查=${it.optString("reviewAfter")}；成功条件=${it.optString("successCondition").take(80)}；下一步=${it.optString("nextStep").take(70)}；当前阻碍=${it.optString("blocker").take(120)}；备选策略=${it.optString("strategyIfStalled").take(120)}；时间依据=${it.optString("targetTimeBasis").take(80)}；实际进展=${it.optString("lastAttemptOutcome").take(100)}；${com.jiacimu.lulu.data.CharacterMotiveProgress.repeatedTacticSummary(it)}" }
         val concerns = CharacterOpenConcernRuntime.active(mind.optJSONArray("openConcerns"), now)
             .sortedByDescending { it.optInt("priority", 2) }.take(4)
             .joinToString("\n") { "${it.optString("focus").take(140)}；${it.optString("possibleNextStep").take(80)}" }
-        val duties = CommitmentTaskStore.active(characterId).take(4)
-            .joinToString("\n") { "- ${it.goal.take(140)}（${it.status}）；执行时刻=${it.dueAt}；复查=${it.nextCheckAt}；完成条件=${it.completionCondition.take(100)}" }
+        val duties = CommitmentTaskStore.active(characterId)
+            .joinToString("\n") { "- ${it.goal.take(140)}（${it.status}）；执行时刻=${it.dueAt}；复查=${it.nextCheckAt}；完成条件=${it.completionCondition.take(100)}；已尝试=${it.attemptCount}；最近结果=${it.lastActionResult.take(120)}" }
         val intentions = pendingIntentions.ifEmpty {
             CharacterUnfinishedActionContext.candidates(context, characterId, now).take(4).map { it.title }
         }

@@ -72,6 +72,24 @@ class CharacterMotiveContinuityTest {
             "message", true, "实际发送了一段故事", at)
     }
 
+    @Test fun goalStrategyPersistsAndRevisesWithoutCreatingAnotherGoal() {
+        start()
+        val id = goal().getString("id")
+        change("revise", now.plusSeconds(1), JSONObject()
+            .put("blocker", "仍在玩手机")
+            .put("strategyIfStalled", "重新评估已授权的限时应用限制")
+            .put("targetTimeBasis", "本人根据作息暂定"))
+        assertEquals(id, goal().getString("id"))
+        assertEquals("仍在玩手机", goal().getString("blocker"))
+        assertTrue(CharacterMotiveProgress.brief(goal()).contains("限时应用限制"))
+        assertTrue(CharacterMotiveProgress.brief(goal()).contains("根据作息暂定"))
+        change("revise", now.plusSeconds(2), JSONObject().put("blocker", "已经放下手机，是否入睡未知"))
+        assertEquals(id, goal().getString("id"))
+        assertEquals("已经放下手机，是否入睡未知", goal().getString("blocker"))
+        assertTrue(CharacterMotiveState.isActive(goal()))
+        assertEquals(1, CharacterInnerLifeStore.snapshot(role).getJSONArray("motives").length())
+    }
+
     @Test fun authoredDriveFollowsOriginalMotiveAndVerifiedFeedbackLifecycle() {
         val source = "motive-drive-origin"
         SharedExperienceTimeline.record(source, role, "生活", "执行器", "观察到可以制作礼物的真实材料",
