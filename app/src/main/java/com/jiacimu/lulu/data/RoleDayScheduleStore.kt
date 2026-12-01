@@ -1006,8 +1006,11 @@ object RoleDayScheduleStore {
                         "关联意愿已暂停或放下：先重新考虑是否执行、改期或取消；" else "") +
                     "对应动作：${it.activityAction.ifBlank { "按具体活动选择真实执行工具" }}；" +
                     "上次选定的参数：${it.activityArgs.ifBlank { "{}" }.take(1200)}。" +
+                    (if (it.rescheduleCount > 0)
+                        "【拖延记录】本项此前已被自己推迟${it.rescheduleCount}次（上次理由=${it.resultSummary.ifBlank { "未说明" }}）；不要再靠脑补顾虑继续往后拖。"
+                    else "") +
                     "唤醒交接：${it.lastWakeHandoffAt?.let { at -> "已于$at 请求本人决策；尚不代表实际执行" } ?: "尚无成功交接回执"}。" +
-                    "重新核实场景与用户意愿，可按原参数执行，也可适当调整；不自动调用。" +
+                    "这是你自己定下且此刻已到点的事——没有明确真实阻碍就直接顺势执行（顺嘴提一句、顺手办掉即可），参数可按当下自然调整。" +
                     (if (it.activityAction == "digital_world_action")
                         "原参数明确给出的 worldAction/activityId/incidentId/itemId/targetCharacterId 标识本项活动，" +
                             "不能用打招呼或另一件事的回执完成它。若决定换活动，取消原项并另行安排；" +
@@ -1016,8 +1019,7 @@ object RoleDayScheduleStore {
                         "与居民当面交流须先在约定地点；回执按真实会面地点核验，不能以参数声称到场。若决定换地点，取消原项并另行安排。" else "") +
                     "仅执行原日程的最终动作时，在动作 args 填入该 planId；只有成功回执才算完成。" +
                     "为判断下一步临时查证时使用独立工具参数，例如获准后单独调用 capture_screen(args={}) 获取当前主屏。" +
-                    "主动消息是正常沟通；横幅和提示音由用户的通知设置控制。学习、忙碌、未回复本身不表示拒绝联系，也不自动取消已接受的监督提醒；依据原计划、明确调整或拒绝、实际权限和新事实决定执行、改期或取消，不机械打卡。" +
-                    "改期调用 reschedule_personal_activity，放弃调用 cancel_personal_activity；" +
+                    "主动消息是正常沟通；横幅和提示音由用户的通知设置控制。学习、忙碌、未回复本身不表示拒绝联系，也不自动取消已接受的监督提醒；不要靠脑补“怕扫兴/怕打扰/破坏气氛”就硬憋着或随手延后。只有眼前有明确真实阻碍（对方刚明说现在别提、正在经历急事或原前提失效）才改期（reschedule_personal_activity）或取消（cancel_personal_activity）。" +
                     "仅想一想、聊天、失败、没有证据都不能冒充完成。"
             }
 
@@ -1128,7 +1130,7 @@ class RoleScheduleWakeWorker(context: Context, params: WorkerParameters) :
             "本人主动关心到点：回看挂心 threadId=${plan.concernId}，结合对方原话、真实关系和上一轮反馈，再决定是否主动联系、观察或稍后回来。"
         else if (plan.isConcernCheck())
             "到了回看挂心的时候 threadId=${plan.concernId}；看新的原话、状态与行动回执，自己选择是否继续"
-        else "本人日程到点：${plan.title.take(80)}；请自行决定真实执行、改期或放弃"
+        else "本人日程到点：${plan.title.take(80)}；已到约定时刻，无明确真实阻碍就直接顺势执行"
         return try {
             // A user chat/call already owns this role's next decision. Check
             // BEFORE entering the model pipeline: testing only after it returns
