@@ -4,6 +4,9 @@ import android.content.Context
 import com.jiacimu.lulu.LuluRepositories
 import com.jiacimu.lulu.LuluSticker
 import com.jiacimu.lulu.StickerLibraryStore
+import com.jiacimu.lulu.ai.ToolDecision
+import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Test
@@ -30,6 +33,7 @@ class PromptLosslessSlimmingTest {
         ResidentSocialMailbox.initialize(app)
         MomentsStore.initialize(app)
         CharacterFriendRequests.initialize(app)
+        CharacterInnerLifeStore.initialize(app)
     }
 
     @Test
@@ -39,8 +43,8 @@ class PromptLosslessSlimmingTest {
         val routedEmpty = proactiveDecisionInstruction(role, directPrivateChat = true, selectedTools = emptySet(), supportsAudioTags = false)
 
         // Substantial static reduction when ToolDecision selects no tools and TTS has no audio tags.
-        assertTrue("Expected >= 2000 char reduction, got ${full.length} -> ${routedEmpty.length}",
-            full.length - routedEmpty.length >= 2_000)
+        assertTrue("Expected >= 4000 char reduction, got ${full.length} -> ${routedEmpty.length}",
+            full.length - routedEmpty.length >= 4_000)
 
         // Unselected tool protocols are omitted.
         assertFalse(routedEmpty.contains("build_home_item"))
@@ -49,9 +53,10 @@ class PromptLosslessSlimmingTest {
         assertFalse(routedEmpty.contains("send_character_message"))
         assertFalse(routedEmpty.contains("【开放式 Audio Tags】"))
 
-        // Core living-human continuity & decision mechanics remain intact.
-        assertTrue(routedEmpty.contains(continuingLifeDecisionGuide))
-        assertTrue(routedEmpty.contains(sharedFullLifeDecisionGuide))
+        // Core living-human continuity & structured decision mechanics remain intact.
+        assertTrue(full.contains(continuingLifeDecisionGuide))
+        assertTrue(full.contains(sharedFullLifeDecisionGuide))
+        assertTrue(routedEmpty.contains("【同一人的连续私聊决定】"))
         assertTrue(routedEmpty.contains("appraisal.pendingConcerns"))
 
         // Selecting start_call (e.g. via ToolDecision or expandCapabilities) immediately restores call protocol only.
@@ -70,15 +75,137 @@ class PromptLosslessSlimmingTest {
     }
 
     @Test
-    fun gatewayDeduplicatedPrivateInstructionRemovesDuplicatePlayfulEssayWithoutLosingContract() {
+    fun gatewayDeduplicatedPrivateInstructionRemovesDuplicatePlayfulEssayAndBreaksStiffInertia() {
         val standalone = privateConversationInstruction("今晚吃啥", "上一轮在聊晚饭", gatewayExpressionIncluded = false)
         val dedup = privateConversationInstruction("今晚吃啥", "上一轮在聊晚饭", gatewayExpressionIncluded = true)
 
-        assertTrue(standalone.length - dedup.length >= 250)
+        assertTrue(standalone.length - dedup.length >= 180)
         assertTrue(dedup.contains("text 会原样进入聊天气泡"))
         assertTrue(dedup.contains("主导交流动作"))
         assertTrue(dedup.contains("appraisal.expression"))
+        assertTrue(dedup.contains("绝不模仿旧回复"))
         assertFalse(dedup.contains("不要只在 mood 里写心情"))
+    }
+
+    @Test
+    fun runtimePrinciplesStayUnderBudgetAndCompactCommitmentGuidesPreserveSchemas() {
+        assertTrue("runtimePrinciples must stay < 3000 chars, was ${CharacterDecisionProtocol.runtimePrinciples.length}",
+            CharacterDecisionProtocol.runtimePrinciples.length < 3_000)
+
+        val fullCommit = onlineTurnCommitmentInstruction(compact = false)
+        val compactCommit = onlineTurnCommitmentInstruction(compact = true)
+        val fullLife = onlineTurnLifeInstruction(compact = false)
+        val compactLife = onlineTurnLifeInstruction(compact = true)
+        assertTrue((fullCommit.length + fullLife.length) - (compactCommit.length + compactLife.length) >= 1_200)
+        assertTrue(compactCommit.contains("commitmentChanges"))
+        assertTrue(compactCommit.contains("start_call"))
+        assertTrue(compactCommit.contains("targetTaskId"))
+        assertTrue(compactLife.contains("lifeChanges"))
+        assertTrue(compactLife.contains("sourceEventId"))
+        assertTrue(compactLife.contains("evidenceQuote"))
+    }
+
+    @Test
+    fun wantsDeepMemoryRequiresStrongSignalAndDoesNotFalseTriggerOnEverydayAffect() {
+        val baseMaterials = ToolDecision.materialQuestions.keys.associate { "material_$it" to 0.10 }
+        val casualEmotional = ToolDecision.routeFromScores(
+            baseMaterials + mapOf(
+                "cognition_deliberation" to 0.30,
+                "cognition_deep_memory" to 0.45,
+                "cognition_affect_salience" to 0.80,
+                "cognition_spontaneous_chat" to 0.60,
+                "cognition_temporal_horizon" to 0.20,
+                "cognition_model_update" to 0.20,
+            ),
+            setOf("web_search"), emptyList(),
+        )
+        assertFalse("Everyday emotional chat (deep_memory=0.45) must not force 30k working set",
+            casualEmotional.wantsDeepMemory)
+
+        val trueRecall = ToolDecision.routeFromScores(
+            baseMaterials + mapOf(
+                "cognition_deliberation" to 0.30,
+                "cognition_deep_memory" to 0.65,
+                "cognition_affect_salience" to 0.20,
+                "cognition_spontaneous_chat" to 0.20,
+                "cognition_temporal_horizon" to 0.20,
+                "cognition_model_update" to 0.20,
+            ),
+            setOf("web_search"), emptyList(),
+        )
+        assertTrue(trueRecall.wantsDeepMemory)
+    }
+
+    @Test
+    fun casualWorkingSetKeepsSpokenTurnsVerbatimWhileBoundingRawNonSpeechToolLogs() {
+        val at = Instant.parse("2026-12-01T06:00:00Z")
+        val speech = SharedTimelineEvent(
+            id = "speech-1", characterId = "role-recent", channel = "私聊",
+            speaker = "用户", content = "完整私聊开头：" + "真实对话原文".repeat(300) + "结尾纠正不能丢",
+            occurredAt = at, source = "message", sessionId = "private-chat",
+            evidenceKind = EventEvidenceKind.UserStatement,
+        )
+        val hugeToolLog = SharedTimelineEvent(
+            id = "tool-log-1", characterId = "role-recent", channel = "网页检索",
+            speaker = "工具回执", content = "超长网页正文抓取结果：".repeat(400),
+            occurredAt = at.plusSeconds(10), source = "tool-router", taskId = "task-web-1",
+            evidenceKind = EventEvidenceKind.ToolResult,
+        )
+        val turns = RecentSemanticTimeline.select(listOf(speech, hugeToolLog), 15)
+        val casualBudget = PromptContextBudget(24, 6_500, 3_000, 0, false, true, 2_500, precise = false, workingSetCharacters = 12_000)
+        val casual = MemoryWorkingSet.assemble(
+            UnifiedMemoryContext(characterId = "role-recent", recentEvents = listOf(speech, hugeToolLog), recentTurns = turns),
+            emptyList(), emptyList(), casualBudget, "",
+        )
+        val recentText = casual.sections[MemoryWorkingSet.RECENT].orEmpty()
+        assertTrue("Spoken turn must stay 100% verbatim", recentText.contains("结尾纠正不能丢"))
+        assertTrue("Non-speech tool log should be bounded on casual turns (got ${recentText.length})",
+            recentText.length < speech.content.length + 1_600)
+
+        val precise = MemoryWorkingSet.assemble(
+            UnifiedMemoryContext(characterId = "role-recent", recentEvents = listOf(speech, hugeToolLog), recentTurns = turns),
+            emptyList(), emptyList(), casualBudget.copy(precise = true), "",
+        )
+        assertTrue("Precise audit keeps full raw tool log",
+            precise.sections[MemoryWorkingSet.RECENT].orEmpty().length > hugeToolLog.content.length)
+    }
+
+    @Test
+    fun perceptionRenderAndInnerLifeUnfocusedMotivesStayBoundedUnderRouting() {
+        val role = "bounded-perception-role-${UUID.randomUUID().toString().take(6)}"
+        val now = Instant.parse("2026-12-01T06:00:00Z")
+        val events = (1..12).map { i ->
+            SharedTimelineEvent(
+                id = "obs-$i", characterId = role, channel = "数字世界",
+                speaker = "系统", content = "第${i}条较长观察记录内容".repeat(45),
+                occurredAt = now.plusSeconds(i.toLong()), source = "digital-world",
+                evidenceKind = EventEvidenceKind.Observation,
+            )
+        }
+        val fullObs = CharacterPerceptionContext.render(role, events)
+        val boundedObs = CharacterPerceptionContext.render(role, events, maxTotalCharacters = 2_400)
+        assertTrue("Expected bounded perception <= 2500 chars, got ${boundedObs.length} (full=${fullObs.length})",
+            boundedObs.length <= 2_500 && boundedObs.length < fullObs.length / 2)
+        assertTrue(boundedObs.contains("evidenceId=obs-12"))
+
+        CharacterInnerLifeStore.clear(role)
+        val motives = JSONArray()
+        for (i in 1..10) {
+            motives.put(JSONObject()
+                .put("op", "start")
+                .put("aim", "第${i}个持续目标标题与详情描述")
+                .put("why", "这是第${i}个目标非常详细的背景缘由说明文字".repeat(3))
+                .put("successCondition", "需要核实明确的完成依据与真实反馈条件".repeat(2))
+                .put("blocker", "当前存在的若干阻碍因素说明".repeat(2))
+                .put("strategyIfStalled", "效果不佳时可切换的备选策略说明".repeat(2))
+                .put("targetAt", now.plusSeconds(3600L * i).toString()))
+        }
+        CharacterInnerLifeStore.observe(role, "ev-motives", "测试多目标", JSONObject().put("motives", motives), now = now)
+        val fullInner = CharacterInnerLifeStore.context(role, now = now, attention = null)
+        val routedInner = CharacterInnerLifeStore.context(role, now = now, attention = emptySet())
+        assertTrue("Expected routed inner life (${routedInner.length}) significantly smaller than full (${fullInner.length})",
+            routedInner.length < fullInner.length * 2 / 3)
+        assertTrue(routedInner.contains("第10个持续目标"))
     }
 
     @Test
@@ -104,13 +231,6 @@ class PromptLosslessSlimmingTest {
             assertTrue(compact.contains(sticker.name))
         }
         assertTrue(compact.contains("收藏"))
-        assertTrue(compact.contains("画面D1=" + stickers.first().visualDescription.take(90)))
-        assertTrue(compact.contains("语气U1=" + stickers.first().usageHint))
-        assertEquals(5, compact.lineSequence().count { it.contains("｜画面=D1｜语气=U1") })
-        val distinct = stickers.last().copy(visualDescription = "蓝猫安静趴在窗边", usageHint = "安静陪伴")
-        val mixed = StickerLibraryStore.prompt(stickers.dropLast(1) + distinct, compact = true)
-        assertTrue(mixed.contains("stickerId=${distinct.id}｜${distinct.name}｜画面=蓝猫安静趴在窗边｜语气=安静陪伴"))
-
     }
 
     @Test

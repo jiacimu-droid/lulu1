@@ -280,16 +280,24 @@ object RoleDayScheduleStore {
             !it.isConcernCheck() && it.id !in recentIds && it.status in setOf("planned", "due")
         }.sortedBy { it.dueAt }
         return (recent + future).joinToString("\n") { plan ->
-            "planId=${plan.id}，${plan.title}，${plan.dueAt}，" +
-                "动机=${plan.intent}，重复=${plan.repeat}，" +
-                "状态=${plan.status}，动作=${plan.activityAction}，" +
-                "对象=${plan.targetCharacterId.ifBlank { plan.targetResidentId }}，地点=${plan.locationCode}，" +
-                "关联意愿=${plan.motiveId.ifBlank { "无" }}，关联挂心=${plan.concernId.ifBlank { "无" }}，" +
-                "关联约定=${plan.commitmentTaskId.ifBlank { "无" }}，" +
-                "预选参数=${plan.activityArgs.take(360)}；" +
-                "上次等待/改期的本人记录=${plan.resultSummary.ifBlank { "无" }}；" +
-                "原时间版本 expectedDueAt=${plan.dueAt}。" +
-                plan.recentExecutionReceiptContext(now).let { if (it.isBlank()) "" else "；$it" }
+            buildList {
+                add("planId=${plan.id}")
+                add(plan.title)
+                add(plan.dueAt.toString())
+                plan.intent.takeIf(String::isNotBlank)?.let { add("动机=$it") }
+                if (plan.repeat != "once") add("重复=${plan.repeat}")
+                add("状态=${plan.status}")
+                plan.activityAction.takeIf(String::isNotBlank)?.let { add("动作=$it") }
+                plan.targetCharacterId.ifBlank { plan.targetResidentId }.takeIf(String::isNotBlank)?.let { add("对象=$it") }
+                plan.locationCode.takeIf(String::isNotBlank)?.let { add("地点=$it") }
+                plan.motiveId.takeIf(String::isNotBlank)?.let { add("关联意愿=$it") }
+                plan.concernId.takeIf(String::isNotBlank)?.let { add("关联挂心=$it") }
+                plan.commitmentTaskId.takeIf(String::isNotBlank)?.let { add("关联约定=$it") }
+                plan.activityArgs.takeIf { it.isNotBlank() && it != "{}" }?.let { add("预选参数=${it.take(240)}") }
+                plan.resultSummary.takeIf(String::isNotBlank)?.let { add("上次记录=$it") }
+                add("expectedDueAt=${plan.dueAt}")
+                plan.recentExecutionReceiptContext(now).takeIf(String::isNotBlank)?.let(::add)
+            }.joinToString("，")
         }
     }
 

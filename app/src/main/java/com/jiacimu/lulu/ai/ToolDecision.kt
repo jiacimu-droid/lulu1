@@ -107,8 +107,7 @@ internal object ToolDecision {
                               val cognitiveMode: CognitiveMode = CognitiveMode.BALANCED) {
         val wantsDeepMemory: Boolean
             get() = "history" in materials ||
-                (cognitionScores["deep_memory"] ?: 0.0) >= MIN_PROBABILITY ||
-                (cognitionScores["affect_salience"] ?: 0.0) >= MOTIVE_ATTENTION
+                (cognitionScores["deep_memory"] ?: 0.0) >= 0.60
 
         /** Fast-response framing is strictly reserved for explicit low-latency scenes (e.g. live
          * games or real-time world encounters), never for private chat or deep conversation. */
@@ -528,7 +527,7 @@ internal object ToolDecision {
                 .filter { it in offered }.toCollection(linkedSetOf())
             val preliminary = routeFromScores(scores, offered, cues, dueTools)
             val index = tools.filterNot { it.name in preliminary.tools }.joinToString("；") {
-                "${it.name}=${CapabilityRegistry.decisionPurpose(it).take(48)}"
+                "${it.name}=${CapabilityRegistry.decisionPurpose(it).take(22)}"
             }
             val route = preliminary.copy(additionalIndex = index, offeredTools = offered)
             val selected = route.tools

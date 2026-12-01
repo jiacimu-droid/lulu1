@@ -573,7 +573,11 @@ object LuluDeviceToolBridge {
                     appendLine("这是真实发生的环境或身体事件；普通光影和气息不等于你已经专门留意，若有真实现场 incidentId 可自行选择 observe_scene。你可以有自己的感觉、继续活动、留意或不留意，更不必因此发朋友圈。")
                 }
                 appendLine("【用户现实设备与状态｜属于用户，缺失数据不得猜测】\n$deviceContext")
-                appendLine(com.jiacimu.lulu.data.CharacterPerceptionContext.render(characterId, observedWorld))
+                val routedPrivateText = selectedTools != null && !sceneContext.contains("电话") && !isGroupChat
+                appendLine(com.jiacimu.lulu.data.CharacterPerceptionContext.render(
+                    characterId, observedWorld,
+                    maxTotalCharacters = if (routedPrivateText) 2_400 else Int.MAX_VALUE,
+                ))
                 runCatching { com.jiacimu.lulu.games.LuluGames.store.activeGameContext(characterId) }
                     .getOrDefault("").takeIf(String::isNotBlank)?.let(::appendLine)
                 appendLine(com.jiacimu.lulu.data.CharacterLifeFollowThroughStore.briefContext(characterId, now))
@@ -589,13 +593,23 @@ object LuluDeviceToolBridge {
                 // once in Full mode; do not duplicate the same motives and feelings.
                 if (groundingContext.isNotBlank()) appendLine(groundingContext)
                 if (initiativeContext.isNotBlank()) appendLine(initiativeContext)
-                if (!sceneContext.contains("电话") && !rewriting)
-                    appendLine(com.jiacimu.lulu.data.CharacterExpressionContinuity.guide(characterId))
-                if (!sceneContext.contains("电话")) appendLine(com.jiacimu.lulu.StickerLibraryStore.prompt(appContext,
-                    cues = userText,
-                    recentConversation = history,
-                    actorMood = previousPresence?.mood.orEmpty(),
-                ))
+                if (!sceneContext.contains("电话") && !rewriting) {
+                    if (!routedPrivateText) {
+                        appendLine(com.jiacimu.lulu.data.CharacterExpressionContinuity.guide(characterId))
+                    } else if (com.jiacimu.lulu.data.CharacterExpressionPreferences.selected(characterId, "kaomoji") == "expressive") {
+                        appendLine("颜文字示例（不是强制模板）：${com.jiacimu.lulu.data.CharacterExpressionContinuity.kaomoji.joinToString("、") { "${it.first} ${it.second}" }}。")
+                    }
+                }
+                if (!sceneContext.contains("电话")) {
+                    val candidates = com.jiacimu.lulu.StickerLibraryStore.promptCandidates(
+                        appContext,
+                        cues = userText,
+                        recentConversation = history,
+                        actorMood = previousPresence?.mood.orEmpty(),
+                        limit = if (routedPrivateText) 5 else 8,
+                    )
+                    appendLine(com.jiacimu.lulu.StickerLibraryStore.prompt(candidates, compact = routedPrivateText))
+                }
                 if (turnContext.isNotBlank()) {
                     appendLine("【系统提供的本轮交互元信息｜不是用户说的话，不得归因给用户】")
                     appendLine(turnContext.take(4_000))

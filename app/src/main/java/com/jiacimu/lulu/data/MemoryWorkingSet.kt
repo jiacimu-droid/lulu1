@@ -35,7 +35,15 @@ internal object MemoryWorkingSet {
             if (remainingEvents.isEmpty()) return@mapNotNull null
             val turn = if (remainingEvents.size == original.events.size) original
                 else original.copy(events = remainingEvents)
-            val rendered = RecentSemanticTimeline.renderComplete(turn)
+            val rendered = if (turn.kind == RecentSemanticTimeline.Kind.SPEECH || budget.precise) {
+                RecentSemanticTimeline.renderComplete(turn)
+            } else {
+                // Keep all owner-configured spoken turns 100% verbatim; for non-speech
+                // tool/world/background experience logs on casual turns, use the bounded
+                // semantic renderer so raw tool/web payloads don't flood casual chat.
+                // Full raw events remain intact in SQLite and expand verbatim when precise=true.
+                RecentSemanticTimeline.render(turn, budget = 700, focus = context.retrievalFocus)
+            }
             rendered.takeIf(String::isNotBlank)?.let {
                 (if (turn.events.size == 1) "recent:${turn.events.single().id}"
                 else "recent-turn:${turn.key}") to it

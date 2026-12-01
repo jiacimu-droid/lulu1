@@ -44,7 +44,9 @@ internal fun perceptionOutputGuide(
  * decision, rather than another commitment-extraction request afterwards. */
 /** An optional factual handoff, not a second planner or a new memory
  * engine. The main turn sees source IDs and the actual user's words already. */
-internal fun onlineTurnLifeInstruction(): String = """
+internal fun onlineTurnLifeInstruction(compact: Boolean = false): String = if (compact) """
+    【生活近况同轮登记】lifeChanges 无真实新进展写 []；有则填 {"section":"life","title":"主题","content":"用户近况","sourceEventId":"真实消息ID","evidenceQuote":"逐字片段","existingId":"","status":"Active|Resolved"}（严禁虚构消息ID或引用；仅用户明说结束才 Resolved）。
+""".trimIndent() else """
     【生活近况同轮登记】本轮 JSON 同时可写 lifeChanges 数组；没有值得保存或更新的
     近期用户生活状态/作息/学习安排就写 []。只整理当前用户的真实生活，
     不是你的私人心事、正式承诺、心理分析或用户的永久人格资料。
@@ -58,7 +60,9 @@ internal fun onlineTurnLifeInstruction(): String = """
     这只是已有主决策的可选字段，不需要也不许可为每条聊天另发 API。
 """.trimIndent()
 
-internal fun onlineTurnCommitmentInstruction(): String = """
+internal fun onlineTurnCommitmentInstruction(compact: Boolean = false): String = if (compact) """
+    【本轮约定同轮保存】commitmentChanges 无新增/修改/取消/核实写 []；确有接受的新责任填 {"action":"create","goal":"完整义务","promiseKind":"promise|responsibility|reminder|long_term_supervision","dueAt":"带时区ISO或空","repeat":"once|daily","deliveryAction":"send_private_message|start_call|alarm_only","completionCondition":"验证条件","verificationMode":"outcome|delivery|subjective_report","needsClarification":false}（睡眠委托叫醒必选 start_call）；改旧用 action=reschedule|cancel|complete|review+targetTaskId（complete 须真实 completionEvidenceIds）。口头确认须与 dueAt 一致，不猜时间。
+""".trimIndent() else """
     【本轮约定同轮保存】你自己理解用户这一轮全部消息及旧任务，而不是程序按关键词判断。
     请在同一个 JSON 中加 commitmentChanges 数组；没有实际新增、修改、取消或核实的约定就返回 []。
     只有你确实接受的责任、本人选择承担的长期义务或用户明确更正，才填任务。
@@ -119,6 +123,7 @@ internal fun privateConversationInstruction(
         appendLine("有明确表达倾向时可选 appraisal.expression={\"stance\":\"此刻态度与情绪张力\",\"device\":\"plain|kaomoji|emoji|sticker|meme|spoken\",\"restraint\":\"没说透的那一点\"}；不需要就省略。")
     }
     appendLine("【单次决策，直接发言】")
+    appendLine("前面历史回复仅用于承接事实与语境，绝不模仿旧回复里端着、客套或像写总结的呆板腔调；这一轮彻底按你本人现在的性格与当下情绪，用最自然顺嘴的活人口语接话。")
     appendLine("先在 appraisal 与 innerThought 里让这一刻的真实情绪和心念浮现出来，再带着活人温度直接写 action=message 的 bubbles 或 text（text 会原样进入聊天气泡）。多条气泡合起来才是这一轮发言，说够就停；想连着说几句或想起什么再补一句，直接发。")
     appendLine("对方认真请教、要完整分析或表达多项实际需求时，按需要充分讲清；分享、闲聊或深入交心时，随本人的兴致和关系自然展开。未来安排沿原日程落实，结果以实际回执确认。")
     appendLine("仍使用原有 action/text/真实动作参数结构和可选行动。")
@@ -212,17 +217,27 @@ internal fun proactiveDecisionInstruction(
         if (selectedTools.isNotEmpty()) add("tool 用真实能力名与 args")
         add("所有执行结果以执行器回执为准，不预写成功")
     }.joinToString("；") + "。"
+    val leanRoutedPrivateChat = directPrivateChat && selectedTools != null
     return buildString {
-        // Shared static modules have stable ownership; do not inject the same rule twice.
-        appendLine(PromptRuleAssemblyPolicy.assemble(listOf(
-            PromptRuleAssemblyPolicy.Rule("scene-channel", CharacterExpressionGuide.channelNote(
-                if (directPrivateChat) CharacterSpeechChannel.PRIVATE_CHAT
-                else CharacterSpeechChannel.AUTONOMOUS)),
-            PromptRuleAssemblyPolicy.Rule("inner-voice", spontaneousInnerVoiceGuide),
-            PromptRuleAssemblyPolicy.Rule("spontaneity", CharacterSpontaneityGuide.autonomousPrinciples),
-        )))
-        appendLine(continuingLifeDecisionGuide)
-        appendLine(sharedFullLifeDecisionGuide)
+        if (leanRoutedPrivateChat) {
+            // Gateway baseRules + runtimePrinciples already deliver the full expression,
+            // four-layer mind, and living-initiative contract. Avoid reprinting ~2,700 chars
+            // of redundant guidance on routed everyday private chats while preserving every
+            // structured decision field and agency guarantee.
+            appendLine(CharacterExpressionGuide.channelNote(CharacterSpeechChannel.PRIVATE_CHAT))
+            appendLine("【同一人的连续私聊决定】优先理解末尾 user 刚说的话，同时你自己的生活、记忆、兴趣、目标与责任仍在；可在同轮回复并附 steps，或主动沉默。思维可沿时间、视角与反差自然发散，心里丰盈但嘴上说够就停；实际结果以回执为准。")
+        } else {
+            // Shared static modules have stable ownership; do not inject the same rule twice.
+            appendLine(PromptRuleAssemblyPolicy.assemble(listOf(
+                PromptRuleAssemblyPolicy.Rule("scene-channel", CharacterExpressionGuide.channelNote(
+                    if (directPrivateChat) CharacterSpeechChannel.PRIVATE_CHAT
+                    else CharacterSpeechChannel.AUTONOMOUS)),
+                PromptRuleAssemblyPolicy.Rule("inner-voice", spontaneousInnerVoiceGuide),
+                PromptRuleAssemblyPolicy.Rule("spontaneity", CharacterSpontaneityGuide.autonomousPrinciples),
+            )))
+            appendLine(continuingLifeDecisionGuide)
+            appendLine(sharedFullLifeDecisionGuide)
+        }
         if (offerWorld) appendLine(sharedDigitalLifeDecisionGuide)
         if (offerGame) {
             appendLine("【可执行的共同游戏邀请】" + CompanionActionRuntime.gameInvitationCapabilityGuide +
@@ -268,12 +283,16 @@ internal fun proactiveDecisionInstruction(
         if (offerPlan) {
             appendLine("聊天时也可自主安排未来活动：steps 选 plan_personal_activity，args 包含 title、intent、dueAt（本人选定的 ISO 带时区时间）、activityAction（真实工具）、activityArgs（参数对象）、commitmentTaskId（已有持续责任 ID，适用时）、repeat（once 或 daily）。例如 send_private_message、获准 capture_screen、summon_lulu。已有日程沿用或改期；到期按真实情况与权限执行。念头或口头约定不算排期，不必为每轮聊天制造日程。")
         }
-        appendLine("【可选心理与持续性】")
-        appendLine("【关系与挂心的真实延续】真正未解的在意写 appraisal.pendingConcerns 数组中的新项包含 status（open）、focus、whyItMatters、possibleNextStep 以及可选 topicKey；旧项沿 threadId，status=revise|pause|resume|settled|dismissed。短暂情绪可只留想法与心声；本人仍牵挂的具体未解情况必须写入或延续挂心，不要求用户明确求助，也不要求先有责任。程序不按关键词或心声自动建挂心。安慰与沉默不证明和好或生气；按后续真实反馈判断。reviewSoon=true 约一分钟后同一角色再看，续看沿原 threadId revise；也可暂停、结束或安排原日程。主动联系或授权截图皆由本人选，屏幕不能替代用户真实感受。")
-        appendLine("mood、statusText、gesture、innerLife 只写真实变化；action=tool/digital_world 同样遵循统一心声规则，若填写 innerThoughtBasis，用真实触发点作为 focus。")
-        appendLine("持续目标用 innerLife.motives 的 start/revise/pause/resume/release/achieve，沿已有 id；appraisal 记录真实理解和感受，区分事实、推测和行动回执。")
-        appendLine("书中角色及虚构作品不是用户的真实喜好。历史不是新消息；直接接住新原话和反馈，必要时另选工具。")
-        appendLine(conciseDecisionOutputGuide)
+        if (leanRoutedPrivateChat) {
+            appendLine("【可选心理与持续性】未解关切写 appraisal.pendingConcerns（新项 status=open+focus+whyItMatters+possibleNextStep+可选 topicKey；旧项沿 threadId 选 revise|pause|resume|settled|dismissed，reviewSoon=true 约1分钟后复看）；具体期待可选 appraisal.socialExpectation={wanted,why,investment}；mood/statusText/gesture/innerLife 只写真实变化。历史不是新消息，虚构作品不是用户真实喜好。")
+        } else {
+            appendLine("【可选心理与持续性】")
+            appendLine("【关系与挂心的真实延续】真正未解的在意写 appraisal.pendingConcerns 数组中的新项包含 status（open）、focus、whyItMatters、possibleNextStep 以及可选 topicKey；旧项沿 threadId，status=revise|pause|resume|settled|dismissed。短暂情绪可只留想法与心声；本人仍牵挂的具体未解情况必须写入或延续挂心，不要求用户明确求助，也不要求先有责任。程序不按关键词或心声自动建挂心。安慰与沉默不证明和好或生气；按后续真实反馈判断。reviewSoon=true 约一分钟后同一角色再看，续看沿原 threadId revise；也可暂停、结束或安排原日程。主动联系或授权截图皆由本人选，屏幕不能替代用户真实感受。")
+            appendLine("mood、statusText、gesture、innerLife 只写真实变化；action=tool/digital_world 同样遵循统一心声规则，若填写 innerThoughtBasis，用真实触发点作为 focus。")
+            appendLine("持续目标用 innerLife.motives 的 start/revise/pause/resume/release/achieve，沿已有 id；appraisal 记录真实理解和感受，区分事实、推测和行动回执。")
+            appendLine("书中角色及虚构作品不是用户的真实喜好。历史不是新消息；直接接住新原话和反馈，必要时另选工具。")
+            appendLine(conciseDecisionOutputGuide)
+        }
         if (includeOutputGuide) appendLine(decisionJsonEnvelopeGuide)
     }.trim()
 
