@@ -35710,8 +35710,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/BackgroundCompanionService.kt",
-      "lines": 235,
-      "sha256": "5e5742a671517eb3a9526aa3e3188cbccb4eecaa1e1c5f8330de5847f6dd7160",
+      "lines": 237,
+      "sha256": "f7984851e01bebfd9117ea2cad47d3f26b3bfcd3950d8315443ff696f996af9e",
       "symbols": [
         {
           "name": "BackgroundCompanionStatus",
