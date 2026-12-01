@@ -347,6 +347,7 @@ internal object CompanionActionRuntime {
         appendLine(com.jiacimu.lulu.ai.JevDirections.context())
         appendLine(AutonomousLearningRuntime.capabilityContext(context, characterId))
         appendLine("- self_workshop：作品集实际创作与赠送、数值工具、记忆和经验维护；详细参数见共享工具目录。")
+        appendLine("- recall_memory，args={\"query\":\"可选关键词或具体物件\",\"dateRange\":\"可选today|yesterday|2_days_ago|3_days_ago|recent_3_days|YYYY-MM-DD或中文日期\",\"memoryId\":\"可选精读单条记忆及其关联图谱\",\"includeRaw\":true}：本人自由翻看自己的记忆摘要、关联图谱与原始对话时间线。记不清某天（含口语/方言所指日期，由本人换算成具体日期或recent_3_days）或某件具体旧事时，随时主动调用翻看再答，不硬猜。")
         appendLine(externalSearchContext(context, characterId))
         HealthRolePerception.initialize(context)
         appendLine("角色可执行的露露机内动作（前台聊天与后台主动感知共用同一个真实执行层）：")

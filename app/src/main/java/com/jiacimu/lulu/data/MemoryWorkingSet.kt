@@ -161,7 +161,7 @@ internal object MemoryWorkingSet {
             // Targets reserve variety first; spare room then accommodates the
             // most relevant remaining original evidence or lived memories.
             borrowUnusedSectionBudget = true,
-            nonBorrowableSections = if (budget.precise) emptySet() else setOf(EVIDENCE))
+            nonBorrowableSections = emptySet())
         // This separate protected transcript is on top of the bounded memory
         // family. Do not mark any excerpt as delivered unless the final HTTP
         // system sections actually contained the complete turn.

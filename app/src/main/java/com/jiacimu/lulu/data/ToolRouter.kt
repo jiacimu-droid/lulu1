@@ -187,7 +187,7 @@ object ToolRouter {
                         if (SharedExperienceTimeline.eventsByIds(characterId, listOf(receiptId)).isEmpty()) {
                             SharedExperienceTimeline.record(receiptId, characterId,
                                 "实际工具执行", "执行器", old.toString(),
-                                triggerExtraction = name != "self_workshop", source = "tool-router", taskId = requestId,
+                                triggerExtraction = name !in setOf("self_workshop", "recall_memory"), source = "tool-router", taskId = requestId,
                                 evidenceKind = EventEvidenceKind.ToolResult)
                         }
                         val restored = SharedExperienceTimeline.eventsByIds(characterId,
