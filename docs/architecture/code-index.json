@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-01T03:15:47.132456+00:00",
-  "commit": "a7369e4a5c98b82c1744563dc5fa046f6e2e379d",
+  "generatedAt": "2026-12-01T03:19:43.449422+00:00",
+  "commit": "d09837eee437c694f1709245b21ca0147af6cfe5",
   "branch": "main",
-  "sourceFingerprint": "4a7fadf8c429eae4c0262beaf8e426453e0c758069e35733a5934c19450f3e58",
+  "sourceFingerprint": "baa3d92a0760f7c59a0835fb3c646b429f360b05cdf3ce998b4cacc60ddb8119",
   "summary": {
     "files": 1575,
-    "lines": 345178,
+    "lines": 345232,
     "symbols": 5196
   },
   "symbolIndex": {
@@ -157,7 +157,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAudibleWakeRinger.kt",
-        "line": 70
+        "line": 83
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
@@ -11359,13 +11359,13 @@
     "wakeSpeechContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentExecutor.kt",
-        "line": 143
+        "line": 162
       }
     ],
     "selectionEvidence": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentExecutor.kt",
-        "line": 156
+        "line": 175
       }
     ],
     "CommitmentLexiconSync": [
@@ -21493,7 +21493,7 @@
     "remainingMs": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAudibleWakeRinger.kt",
-        "line": 64
+        "line": 77
       }
     ],
     "usesMainScreen": [
@@ -37922,16 +37922,16 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentExecutor.kt",
-      "lines": 557,
-      "sha256": "206a85e817f0a791e255e2c7331e3d198872f2436aa06bd26c1a3d41c46bfcba",
+      "lines": 576,
+      "sha256": "2ce801a7e9d3dae832bb1b5a71d93eba7d4227bc450122d44ad7daabd4c70a23",
       "symbols": [
         {
           "name": "wakeSpeechContext",
-          "line": 143
+          "line": 162
         },
         {
           "name": "selectionEvidence",
-          "line": 156
+          "line": 175
         }
       ]
     },
@@ -37952,8 +37952,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentOutcomeVerification.kt",
-      "lines": 145,
-      "sha256": "62809049f920c79f71daac5e6cfb85abd55c2a6cb12f3180b71228df95b5d8e6",
+      "lines": 150,
+      "sha256": "5f20218ea8a9826f18e431a6e0aeaf647ac099abad4f899faafdc36ad43458e2",
       "symbols": [
         {
           "name": "Result",
@@ -49547,8 +49547,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAudibleWakeRinger.kt",
-      "lines": 78,
-      "sha256": "0d4012e93c2c9cba45ea81a02435cfe85e35e6a1f1c30d99df7ab9ee158aff52",
+      "lines": 91,
+      "sha256": "c0689967d2182c3bc3e1c4791ed0b43b689d1ab37ce4d7ed9fc65d89522dd945",
       "symbols": [
         {
           "name": "start",
@@ -49556,11 +49556,11 @@
         },
         {
           "name": "remainingMs",
-          "line": 64
+          "line": 77
         },
         {
           "name": "stop",
-          "line": 70
+          "line": 83
         }
       ]
     },
@@ -55679,8 +55679,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CommitmentOutcomeVerificationTest.kt",
-      "lines": 192,
-      "sha256": "10b59340147d88ac6b8c8968fca9c640ef78e397d735ac2b64726a74d8cf60de",
+      "lines": 209,
+      "sha256": "b19025647fe5fc935f52b9535977af8792c2e339249bee3316d0f3d27dd8dd6a",
       "symbols": [
         {
           "name": "CommitmentOutcomeVerificationTest",
