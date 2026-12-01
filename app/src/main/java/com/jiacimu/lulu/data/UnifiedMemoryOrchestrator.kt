@@ -176,7 +176,7 @@ class ActorRecallSession : kotlin.coroutines.AbstractCoroutineContextElement(Key
         val createdAt: Long, val context: UnifiedMemoryContext)
     private var seed: Seed? = null
     private data class RankedSeed(val role: String, val query: String, val unavailable: Set<String>,
-        val paid: Boolean, val result: MemoryRecallResult)
+        val paid: Boolean, val limit: Int, val result: MemoryRecallResult)
     private var rankedSeed: RankedSeed? = null
 
     /**
@@ -185,13 +185,17 @@ class ActorRecallSession : kotlin.coroutines.AbstractCoroutineContextElement(Key
      * ranked candidates are precomputed, not the final evidence or core context.
      */
     internal suspend fun <T> alongsideRouting(role: String, request: UnifiedMemoryRequest,
-        source: String, route: suspend () -> T): T = kotlinx.coroutines.coroutineScope {
+        source: String,
+        rank: suspend (Int, Boolean) -> MemoryRecallResult = { limit, paid ->
+            RelevantMemoryRecall.recallDetailed(role, request.retrievalQuery(), limit,
+                paidRanking = paid, excludedEvidence = request.unavailableEventIds)
+        },
+        route: suspend () -> T): T = kotlinx.coroutines.coroutineScope {
         val paid = !role.startsWith("resident:") && PromptContextPolicy.paidRankingFor(source, request)
         val limit = maxOf(PromptContextPolicy.forRequest(source, request, fullCharacterDecision = true).recallLimit, 48)
         val recall = async(kotlinx.coroutines.Dispatchers.IO) {
             try {
-                RelevantMemoryRecall.recallDetailed(role, request.retrievalQuery(), limit,
-                    paidRanking = paid, excludedEvidence = request.unavailableEventIds)
+                rank(limit, paid)
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -200,7 +204,7 @@ class ActorRecallSession : kotlin.coroutines.AbstractCoroutineContextElement(Key
         }
         val result = route()
         recall.await()?.let {
-            rankedSeed = RankedSeed(role, request.retrievalQuery(), request.unavailableEventIds.toSet(), paid, it)
+            rankedSeed = RankedSeed(role, request.retrievalQuery(), request.unavailableEventIds.toSet(), paid, limit, it)
         }
         result
     }
@@ -210,8 +214,9 @@ class ActorRecallSession : kotlin.coroutines.AbstractCoroutineContextElement(Key
         val saved = rankedSeed ?: return null
         rankedSeed = null
         if (saved.role != role || saved.query != request.retrievalQuery() ||
-            saved.unavailable != request.unavailableEventIds || saved.paid != paid) return null
-        val current = LuluRepositories.memory.snapshot(role).associateBy { it.id }
+            saved.unavailable != request.unavailableEventIds || saved.paid != paid || limit > saved.limit) return null
+        val current = if (saved.result.memories.isEmpty()) emptyMap() else
+            LuluRepositories.memory.snapshot(role).associateBy { it.id }
         val valid = saved.result.memories.filter { current[it.id] == it }
         return saved.result.copy(memories = valid.take(limit.coerceIn(1, 128)),
             notes = saved.result.notes + "工具路由并行召回；最终来源与预算在感知前复核")

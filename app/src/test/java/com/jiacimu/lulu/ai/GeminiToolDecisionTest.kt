@@ -164,6 +164,34 @@ class GeminiToolDecisionTest {
         assertEquals(8, ToolDecision.attentionQuestions(List(18) { i -> cues.last().copy(id = "$i") }).size)
     }
 
+    @Test fun recallRunsConcurrentlyAndOnlyReusesExactQueryAndVisibility() = runBlocking {
+        val session = com.jiacimu.lulu.data.ActorRecallSession()
+        val request = com.jiacimu.lulu.data.UnifiedMemoryRequest(currentInput = "测试", hiddenEventIds = setOf("hidden"))
+        val started = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val release = kotlinx.coroutines.CompletableDeferred<Unit>()
+        var calls = 0
+        val route = kotlinx.coroutines.withTimeout(5_000L) {
+            session.alongsideRouting("role", request, "聊天工具规划", rank = { _, _ ->
+                calls++
+                started.complete(Unit)
+                release.await()
+                com.jiacimu.lulu.data.MemoryRecallResult()
+            }) {
+                started.await()
+                release.complete(Unit)
+                "route"
+            }
+        }
+        assertEquals("route", route)
+        assertEquals(1, calls)
+        assertNotNull(session.takeRanked("role", request, true, 40))
+        assertNull(session.takeRanked("role", request, true, 40))
+        session.alongsideRouting("role", request, "聊天工具规划", rank = { _, _ ->
+            com.jiacimu.lulu.data.MemoryRecallResult()
+        }) { Unit }
+        assertNull(session.takeRanked("role", request.copy(hiddenEventIds = emptySet()), true, 40))
+    }
+
     @Test fun recentActionsAreContextNotAnInstructionToAct() {
         val state = ToolDecision.actorState("私聊", "", "", emptyList(), "",
             ToolDecision.actorPrior("", emptyList(), ""), "", "", "", "", "", "",
@@ -337,7 +365,7 @@ class GeminiToolDecisionTest {
 
     @Test fun system1CognitiveGatingRoutesSpontaneousBalancedAndDeepModesAndPrimesRecallWithoutLeakingScores() {
         val questions = ToolDecision.cognitionQuestionsPayload()
-        assertEquals(ToolDecision.cognitionQuestions.size, questions.size)
+        assertEquals(setOf("cognition_deliberation", "cognition_affect_salience", "cognition_spontaneous_chat"), questions.keys)
         assertTrue(questions.keys.all { it.startsWith("cognition_") })
 
         val now = java.time.Instant.EPOCH
