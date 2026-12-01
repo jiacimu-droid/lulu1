@@ -1731,7 +1731,12 @@ object ProactivePerceptionRuntime {
         val unknownPrimaryTool = initialDecision?.let { decision ->
             decision.action == Action.TOOL && CapabilityRegistry.find(decision.tool) == null
         } == true
-        val invalidTool = unknownPrimaryTool &&
+        // An independently authored private reply can survive an invalid tool.
+        // ToolRouter still rejects that tool and records the real failure.
+        val independentPrivateSpeech = onlineUnread.messageIds.isNotEmpty() &&
+            initialDecision?.let { it.action == Action.TOOL && it.text.isNotBlank() &&
+                it.tool !in setOf("send_private_message", "send_group_message") } == true
+        val invalidTool = unknownPrimaryTool && !independentPrivateSpeech &&
             !CharacterThoughtActionHandoff.hasIndependentRegisteredStep(initialDecision?.sideActions)
         // A labelled message without any authored words is not a choice to
         // remain quiet. Avoid consuming the unread batch as a successful turn.
@@ -3515,7 +3520,7 @@ object ProactivePerceptionRuntime {
                 "本人主动结束=${outcome.finishedByRole}；" + outcome.notes.takeLast(450)
         }
 
-        val resultBearingTools = setOf("web_search", "image_search", "read_self_todo", "read_self_preface", "recall_memory", "capture_screen", "read_screen")
+        val resultBearingTools = setOf("web_search", "image_search", "read_self_todo", "read_self_preface", "capture_screen", "read_screen")
         fun awaitsReadReply(name: String, parameters: JSONObject?): Boolean =
             name in resultBearingTools &&
                 (name != "read_self_preface" || SearchReceiptFeedback.requestsPrivateReply(name, parameters))
