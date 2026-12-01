@@ -212,22 +212,44 @@ internal object LuluStrictMode {
 
     /** Resolve only the apps explicitly chosen by the role; never guess or
      * partially apply a whitelist when one name cannot be resolved. */
-    internal fun resolveExceptionNames(args: JSONObject, resolve: (String) -> String): JSONArray {
-        require(!args.has("exceptPackages")) { "exceptAppNames 与 exceptPackages 二选一" }
-        val names = args.optJSONArray("exceptAppNames")
-            ?: error("exceptAppNames 需要应用显示名称数组")
-        require(names.length() in 1..32) { "白名单应用名称需要1至32个" }
+    internal fun resolveExceptionNames(args: JSONObject, resolve: (String) -> String): JSONArray =
+        resolveAppNames(args, "exceptAppNames", "exceptPackages", resolve)
+
+    internal fun resolveBlockedNames(args: JSONObject, resolve: (String) -> String): JSONArray =
+        resolveAppNames(args, "blockedAppNames", "blockedPackages", resolve)
+
+    private fun resolveAppNames(args: JSONObject, namesKey: String, packagesKey: String,
+        resolve: (String) -> String): JSONArray {
+        require(!args.has(packagesKey)) { "$namesKey 与 $packagesKey 二选一" }
+        val names = args.optJSONArray(namesKey)
+            ?: error("$namesKey 需要应用显示名称数组")
+        require(names.length() in 1..32) { "$namesKey 需要1至32个应用名称" }
         val packages = (0 until names.length()).map { index ->
-            val name = names.opt(index) as? String ?: error("白名单应用名称必须是文字")
+            val name = names.opt(index) as? String ?: error("应用名称必须是文字")
             require(name.isNotBlank() && name.length <= 80) { "请提供准确应用显示名称" }
             resolve(name)
         }.distinct()
         return JSONArray(packages)
     }
 
+    // Reuse only an explicitly authored reason or a deliberately selected, role-owned goal.
+    // Never pick a goal based on keywords or silently change an existing session's purpose.
+    internal fun supervisionGoal(args: JSONObject, previous: JSONObject?, reason: String,
+        lookupGoal: (String) -> String?): String? {
+        val taskId = args.optString("goalTaskId").trim()
+        val explicit = args.optString("goal").trim()
+        if (taskId.isNotEmpty()) {
+            if (explicit.isNotEmpty()) return null
+            return lookupGoal(taskId)?.trim()?.takeIf { it.isNotEmpty() && it.length <= 160 }
+        }
+        val chosen = if (args.has("goal")) explicit
+            else previous?.optString("goal").orEmpty().trim().ifBlank { reason.trim() }
+        return chosen.takeIf { it.isNotEmpty() && it.length <= 160 }
+    }
+
     /** start/adjust/stop/status is a genuine role tool, not an automatic bedtime rule. */
     @Synchronized
-    fun command(context: Context, role: String, args: JSONObject): String {
+    fun command(context: Context, role: String, args: JSONObject, reason: String = ""): String {
         if (role.isBlank() || role.startsWith("resident:"))
             return response(false, "denied", "居民不能控制主人的手机")
         val action = args.optString("action", "status").lowercase()
@@ -264,9 +286,12 @@ internal object LuluStrictMode {
         if (args.has("highFrequency") && args.opt("highFrequency") !is Boolean)
             return response(false, "invalid", "highFrequency 必须为 true 或 false")
         val requestedFrequency = if (args.has("highFrequency")) args.optBoolean("highFrequency") else null
-        val goal = args.optString("goal", previous?.optString("goal").orEmpty()).trim()
-        if (goal.isBlank() || goal.length > 160)
-            return response(false, "invalid", "请由角色提供本次具体监督目标（1至160字）")
+        val goal = supervisionGoal(args, previous, reason) { taskId ->
+            com.jiacimu.lulu.data.CommitmentTaskStore.initialize(context)
+            com.jiacimu.lulu.data.CommitmentTaskStore.active(role)
+                .firstOrNull { it.id == taskId }?.goal
+        } ?: return response(false, "invalid",
+            "本次未启动或修改监督。请提供具体 goal（1至160字）或本人当前有效约定 goalTaskId（二选一）；也可复用本次已明确写出的行动理由。修正后可重新调用。")
         // The lease is a safety backstop, never evidence of goal completion.
         val retainDeadline = previous != null && !args.has("minutes")
         val duration = if (args.has("minutes")) args.optInt("minutes", -1)
@@ -300,8 +325,17 @@ internal object LuluStrictMode {
             return response(false, "invalid", "白名单模式至少需要一个允许使用的应用；全面封锁请用 lockdown")
         val blocked = mutableSetOf<String>()
         val ownerLauncher = LuluAccessibilityService.ownerHomePackage(context)
+        if (args.has("blockedAppNames") && mode !in setOf("home", "return"))
+            return response(false, "invalid", "blockedAppNames 仅用于指定应用模式 home/return；本次未修改监督")
         val blockedArray = if (isBlanketMode(mode)) JSONArray()
-        else if (args.has("blockedPackages")) {
+        else if (args.has("blockedAppNames")) {
+            runCatching {
+                resolveBlockedNames(args) { LuluInstalledAppResolver.resolve(context, it) }
+            }.getOrElse {
+                return response(false, "app_resolution_failed",
+                    it.message ?: "未能核实全部禁止应用；原监督保持不变")
+            }
+        } else if (args.has("blockedPackages")) {
             args.optJSONArray("blockedPackages")
                 ?: return response(false, "invalid", "blockedPackages 需要应用包名数组")
         } else previous?.optJSONArray("blockedPackages") ?: JSONArray()
@@ -316,7 +350,7 @@ internal object LuluStrictMode {
         }
         // home is a blocklist; lockdown and allowlist are distinct blanket modes.
         if (mode == "home" && blocked.isEmpty())
-            return response(false, "invalid", "指定应用切回桌面模式至少要选择一个应用；全应用限制请用 lockdown")
+            return response(false, "invalid", "指定应用锁定 home 必须提供 blockedAppNames（准确显示名称数组）或 blockedPackages；全应用限制请明确选 lockdown；本次未修改监督")
         val now = System.currentTimeMillis()
         val startedAt = previous?.optLong("startedAt") ?: now
         val endsAt = if (retainDeadline) previous!!.optLong("endsAt") else
@@ -706,13 +740,13 @@ internal object LuluStrictMode {
                 ?.let { "\n【本段真实应用操作记录】\n" + recentObservationContext(context, it.optString("id")) }
                 .orEmpty()) +
             "\n一次拦截尝试和后续结果有同一 visitId，不要误算成两次打开；已尝试不等于使用成功。可按本人判断主动发私聊、提醒或继续观察，不机械发送。\n" +
-            "strict_supervision 支持 start/adjust/stop/status；主人授权=true 时，已获得常驻限时监督许可，可依本人对当前真实情况的判断直接 start/adjust，无需先问主人能不能开启或等本轮再次同意；若要限制应用，仍须具备直接切回授权。主人明确停止或撤权必须尊重。start 必须提供真实具体 goal，" +
+            "strict_supervision 支持 start/adjust/stop/status；主人授权=true 时，已获得常驻限时监督许可，可依本人对当前真实情况的判断直接 start/adjust，无需先问主人能不能开启或等本轮再次同意；若要限制应用，仍须具备直接切回授权。主人明确停止或撤权必须尊重。start 需要真实具体 goal（或明确选择本人当前约定 goalTaskId，或复用本步具体 reason）；不要重复填写同一原因。" +
             "mode=observe 只观察；mode=return 切回露露机；mode=home 限时锁定指定普通 App，重复打开会先返回并显示解锁时间，仍停在该 App 才回桌面；" +
             "mode=lockdown 是单独的全面限制模式：当你认为主人现在不该使用其他普通 App 时，" +
             "例如可根据当下真实督睡目标调用 strict_supervision，args={\"action\":\"start\",\"goal\":\"按约定结束刷手机并开始休息\",\"mode\":\"lockdown\",\"minutes\":30}；" +
             "任何非露露机、非桌面、非系统保护的普通 App 都立即尝试切回手机桌面，" +
             "忽略 blockedPackages 与 exceptPackages，不能当作真正的系统级 App 锁。" +
-            "mode=allowlist 是全面限制加白名单：仅指定的普通应用放行，其余普通应用立即切回桌面，忽略 blockedPackages。若用户要求只留某个/某几个App、其他全锁，且你同意执行，必须选 allowlist，不能改成只锁几个常用App的 home 黑名单。可直接传 exceptAppNames（本机按准确显示名称查询并解析真实包名，无须打开应用或后台查手机），或者已核实的 exceptPackages（二选一）。首次进入必须提供非空名单；任何名称不明或同名会返回失败、原监督不变，不猜包名或退化成黑名单。已有监督且只改范围时调用 adjust，显式传 mode=allowlist 和名单，不传 minutes 即保留原截止时间。mode=home 仅用于指定禁止哪些应用，必须给出非空 blockedPackages；新建 home/lockdown/allowlist 必须明确 minutes（5至120）。mode=return 可以按名单或全部切回露露机。" +
+            "mode=allowlist 是全面限制加白名单：仅指定的普通应用放行，其余普通应用立即切回桌面，忽略 blockedPackages。若用户要求只留某个/某几个App、其他全锁，且你同意执行，必须选 allowlist，不能改成只锁几个常用App的 home 黑名单。可直接传 exceptAppNames（本机按准确显示名称查询并解析真实包名，无须打开应用或后台查手机），或者已核实的 exceptPackages（二选一）。首次进入必须提供非空名单；任何名称不明或同名会返回失败、原监督不变，不猜包名或退化成黑名单。已有监督且只改范围时调用 adjust，显式传 mode=allowlist 和名单，不传 minutes 即保留原截止时间。mode=home 仅用于指定禁止哪些应用，必须给出非空 blockedAppNames（本机按应用显示名称解析）或 blockedPackages（二选一）；例如锁微信：mode=home,blockedAppNames=[微信]；新建 home/lockdown/allowlist 必须明确 minutes（5至120）。mode=return 可以按名单或全部切回露露机。" +
             "minutes 是从本次调用时刻起的剩余分钟数，不是原始总时长。若你同意十分钟后解锁，现在就调用 strict_supervision，args={\"action\":\"adjust\",\"minutes\":10}；无需等十分钟后再联系或请主人重复请求。未提供 mode/goal/名单时保留原值；未提供 minutes 则保留原截止时间；立即解除用 stop。你可自主同意或不同意请求，不要把承诺当成执行。goal 只写监督目的，不写解锁时间。回复承诺以成功回执 endsAtLocal（手机本地时间，含时区）为准，失败不宣称已修改；到期本机自动放行，无需模型再次感知。若超过本段120分钟安全上限，调用会拒绝并返回最晚时间。" +
             "exceptPackages 适用于 allowlist、home 和 return；exceptAppNames 仅用于 allowlist；纯 lockdown 不使用白名单。须由你基于实际承诺、原因与新鲜证据选择，" +
             "不能仅因提示词示例就默认全面限制，也不可无目标永久开启。" +

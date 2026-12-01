@@ -186,6 +186,40 @@ class LuluStrictModeTest {
         }.isFailure)
     }
 
+    @Test fun blockedNamesResolveWithoutGuessingAndRejectConflictingInputs() {
+        val apps = listOf(
+            LuluInstalledAppResolver.LaunchableApp("微信", "com.tencent.mm"),
+            LuluInstalledAppResolver.LaunchableApp("同名", "example.one"),
+            LuluInstalledAppResolver.LaunchableApp("同名", "example.two"))
+        fun resolve(args: JSONObject) = LuluStrictMode.resolveBlockedNames(args) {
+            LuluInstalledAppResolver.exactPackage(it, apps)
+        }
+        val names = JSONObject().put("blockedAppNames", org.json.JSONArray().put("微信"))
+        val blocked = resolve(names)
+        assertEquals("com.tencent.mm", blocked.getString(0))
+        assertTrue(LuluStrictMode.shouldReturn("home", "com.tencent.mm", "app.lulu",
+            emptySet(), false, setOf(blocked.getString(0))))
+        assertTrue(runCatching { resolve(JSONObject().put("blockedAppNames",
+            org.json.JSONArray().put("微信").put("同名"))) }.isFailure)
+        assertTrue(runCatching { resolve(JSONObject(names.toString()).put("blockedPackages",
+            org.json.JSONArray().put("example.one"))) }.isFailure)
+    }
+
+    @Test fun supervisionGoalReusesExplicitReasonOrSelectedOwnedGoalWithoutGuessing() {
+        val previous = JSONObject().put("goal", "原监督目标")
+        fun goal(args: JSONObject, old: JSONObject? = null, reason: String = "") =
+            LuluStrictMode.supervisionGoal(args, old, reason) { id ->
+                if (id == "owned") "既有约定" else null
+            }
+        assertEquals("专心复习", goal(JSONObject(), reason = "专心复习"))
+        assertEquals("原监督目标", goal(JSONObject(), previous, "新理由"))
+        assertEquals("既有约定", goal(JSONObject().put("goalTaskId", "owned")))
+        assertEquals(null, goal(JSONObject().put("goalTaskId", "unknown"), reason = "不能替换"))
+        assertEquals(null, goal(JSONObject().put("goal", "").put("goalTaskId", "unknown")))
+        assertEquals(null, goal(JSONObject()))
+        assertEquals("明确目标", goal(JSONObject().put("goal", "明确目标"), previous))
+    }
+
     @Test fun fullLockdownBlocksAllOrdinaryAppsButNotLuluOrProtectedSystem() {
         val lulu = "com.jiacimu.lulu"
         val ordinaryVideo = "com.ss.android.ugc.aweme"
