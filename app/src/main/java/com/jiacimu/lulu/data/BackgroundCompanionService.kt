@@ -119,9 +119,7 @@ class BackgroundCompanionService : Service() {
                             // Foreground location type is permission/readiness, not a request to keep GPS hot.
                             // Actual role perception and explicit tools obtain their own fresh fix on demand.
                             // Only the separately opted-in home-zone monitor needs periodic sampling.
-                            if (locationForeground && HomeLocationAwareness.shouldMonitor(applicationContext)) {
-                                HomeLocationAwareness.sampleWhenDue(applicationContext)
-                            }
+                            HomeLocationAwareness.sampleWhenDue(applicationContext)
                         }
                         catch (cancelled: CancellationException) { throw cancelled }
                         catch (_: Exception) { /* keep local monitoring alive */ }
