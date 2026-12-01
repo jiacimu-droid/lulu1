@@ -526,14 +526,25 @@ object LuluDeviceToolBridge {
         // voice performance and receipt follow-ups remain on their existing paths.
         val groupTextDecision = isGroupChat && !sceneContext.contains("电话")
         val decisionInput = if (isGroupChat) "" else userText
+        val plannerMemoryRequest = UnifiedMemoryRequest(
+                currentInput = userText,
+                sceneContext = sceneContext,
+                recentContext = history,
+                taskIntent = if (rewriting) "以本人身份回应当前用户消息；此语言生成入口不会发起新工具操作" else "判断是直接回复还是执行一个真实手机工具",
+                excludedEventIds = regenerationExcludedEventIds,
+                hiddenEventIds = recalledGroupEventIds,
+            )
         val decisionRoute = if (!rewriting && !bedtimePromptActive && (!isGroupChat || groupTextDecision) &&
-            externalCallResult == null) {
+            externalCallResult == null && com.jiacimu.lulu.ai.ToolDecision.enabled(appContext)) {
+            actorRecall.alongsideRouting(characterId, plannerMemoryRequest,
+                if (sceneContext.contains("电话")) "电话回复" else "聊天工具规划") {
             com.jiacimu.lulu.ai.ToolDecision.route(
                 appContext, characterId, if (groupTextDecision) "本人群聊" else if (ordinaryPhone) "电话" else "前台私聊", decisionInput,
                 turnTraceId, allowInCall = ordinaryPhone && !isGroupChat,
                 opportunityHints = if (groupTextDecision) "群聊共享现场（并非用户私聊指令）：${userText.takeLast(850)}"
                     else "当前交互媒介=${if (ordinaryPhone) "电话" else "前台私聊"}；是否有真实世界事件=${inWorldMoment != null}",
             )
+            }
         } else null
         currentCoroutineContext().ensureActive()
         if (phoneDecisionInvalidated()) return stalePhoneTurn()
@@ -551,7 +562,6 @@ object LuluDeviceToolBridge {
             decisionMaterials = decisionRoute?.materials,
             decisionTools = selectedTools,
             decisionDeepMemory = decisionRoute?.wantsDeepMemory,
-            decisionMemoryHints = decisionRoute?.intuitiveMemoryHints().orEmpty(),
             facts = buildString {
                 decisionRoute?.motiveContext(selectedTools,
                     com.jiacimu.lulu.data.CapabilityRegistry.decisionCapabilities(appContext, characterId, decisionInput.isNotBlank())
@@ -734,14 +744,7 @@ object LuluDeviceToolBridge {
             onStreamText = if (separateExpression) null else onReplyStream,
             imageDataUrls = chatPhotos.urls + stickerVisuals.urls,
             connectionOverride = connection,
-            memoryRequest = UnifiedMemoryRequest(
-                currentInput = userText,
-                sceneContext = sceneContext,
-                recentContext = history,
-                taskIntent = if (rewriting) "以本人身份回应当前用户消息；此语言生成入口不会发起新工具操作" else "判断是直接回复还是执行一个真实手机工具",
-                excludedEventIds = regenerationExcludedEventIds,
-                hiddenEventIds = recalledGroupEventIds,
-            ),
+            memoryRequest = plannerMemoryRequest,
         )
         }
         val planner = com.jiacimu.lulu.ai.ToolDecision.withExpansion(

@@ -1257,6 +1257,14 @@ object ProactivePerceptionRuntime {
             appContext, characterId, now, detailed = detailedLifeReview, dailyReview = selfReviewDue,
         )
         val toolUserText = privateInput.ifBlank { onlineUnread.text }
+        val perceptionMemoryRequest = UnifiedMemoryRequest(
+                currentInput = listOf(privateInput.ifBlank { onlineUnread.text }, peerMailInput, salientInteraction?.content.orEmpty())
+                    .filter(String::isNotBlank).joinToString("\n"),
+                sceneContext = "后台主动感知 · $trigger",
+                recentContext = listOf(recent, recentLifeContext, pendingUserContext, peerMailThread)
+                    .filter(String::isNotBlank).joinToString("\n"),
+                taskIntent = "只依据程序已记录的真实状态选择可执行动作；可对本轮权威事件产生反应，但不得生成新的事实",
+            )
         suspend fun generateDecision(selectedTools: Set<String>?, expansionInstruction: String = "") = LuluAiServices.gateway.generate(
             characterId = characterId,
             turnTraceId = turnTraceId,
@@ -1264,7 +1272,6 @@ object ProactivePerceptionRuntime {
             decisionMaterials = decisionMaterials,
             decisionTools = selectedTools,
             decisionDeepMemory = decisionMotiveRoute?.wantsDeepMemory,
-            decisionMemoryHints = decisionMotiveRoute?.intuitiveMemoryHints().orEmpty(),
             receiptContinuation = continuation.resuming,
             recallSession = continuation.recall,
             facts = buildString {
@@ -1697,14 +1704,7 @@ object ProactivePerceptionRuntime {
                 onlineUnread.messageIds.isNotEmpty() || onlineRevision != null && privateDialogue.isNotEmpty()),
             streamResponse = true,
             conversation = privateDialogue,
-            memoryRequest = UnifiedMemoryRequest(
-                currentInput = listOf(privateInput.ifBlank { onlineUnread.text }, peerMailInput, salientInteraction?.content.orEmpty())
-                    .filter(String::isNotBlank).joinToString("\n"),
-                sceneContext = "后台主动感知 · $trigger",
-                recentContext = listOf(recent, recentLifeContext, pendingUserContext, peerMailThread)
-                    .filter(String::isNotBlank).joinToString("\n"),
-                taskIntent = "只依据程序已记录的真实状态选择可执行动作；可对本轮权威事件产生反应，但不得生成新的事实",
-            ),
+            memoryRequest = perceptionMemoryRequest,
             imageDataUrls = unreadPhotos.urls + stickerVisuals.urls + screenFrames.map { it.second },
             unmatchedHistoricalDialogue = if (privateDialogue.isEmpty()) witnessedDialogueRows else emptyList(),
             observedSocialContext = if (digital && (
@@ -1741,7 +1741,8 @@ object ProactivePerceptionRuntime {
                     continuation.route?.takeIf { canRoute &&
                         com.jiacimu.lulu.ai.ToolDecision.enabled(appContext) &&
                         allowed.all { name -> name in it.offeredTools } }
-                } else if (canRoute) {
+                } else if (canRoute && com.jiacimu.lulu.ai.ToolDecision.enabled(appContext)) {
+                    continuation.recall.alongsideRouting(characterId, perceptionMemoryRequest, "后台主动感知") {
                     com.jiacimu.lulu.ai.ToolDecision.route(
                         appContext, characterId,
                         if (toolUserText.isNotBlank()) "在线私聊" else "后台主动感知",
@@ -1750,6 +1751,7 @@ object ProactivePerceptionRuntime {
                         attentionCandidates = attentionPool,
                         opportunityHints = "数字世界地点=$currentLocation；在场互动=${salientInteraction != null}；待收私信=${pendingMail.size}；可读章节=${readingBooks.size}；已加入群聊=${availableGroups.size}；近期自主行动=${recentAutonomousActions.takeLast(3).joinToString("、")}；待回顾工具=${toolMethodsOffered.mapNotNull { CharacterExperienceLearning.receipt(it)?.tool }.distinct().joinToString("、")}",
                     )
+                    }
                 } else null
                 currentCoroutineContext().ensureActive()
                 // Real scheduled reviews and the daily full reflection are not discretionary attention.

@@ -124,8 +124,11 @@ internal object CharacterUnfinishedActionContext {
             priority = { it.attentionPriority })
     }
 
+    internal fun isProtected(cue: Cue): Boolean =
+        cue.attentionPriority >= 100 || cue.kind in setOf("挂心", "持续目标", "责任", "长期责任", "当次目标")
+
     fun focused(cues: List<Cue>, attention: Set<String>?): List<Cue> =
-        if (attention == null) cues else cues.filter { "${it.kind}:${it.id}" in attention || it.attentionPriority >= 100 || it.kind == "挂心" }
+        if (attention == null) cues else cues.filter { "${it.kind}:${it.id}" in attention || isProtected(it) }
 
     fun render(cues: List<Cue>, routed: Boolean = false): String = if (cues.isEmpty()) "" else buildString {
         appendLine("【本人已有的未竟事 → 本轮可选行动】")
