@@ -1396,7 +1396,7 @@ internal object CompanionActionRuntime {
                     // "walked/stood/looked" notification every few minutes.
                     val leisureActions = setOf(
                         "visit_public_place", "visit_cloud_meadow", "go_home",
-                        "use_location", "use_home_item",
+                        "use_location", "use_home_item", "observe_scene",
                     )
                     val locationAfter = DigitalWorldStore.locationOf(characterId)
                     WorldLifeEpisodeStore.initialize(context)
