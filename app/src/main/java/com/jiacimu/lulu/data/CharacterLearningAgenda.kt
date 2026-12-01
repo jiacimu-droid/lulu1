@@ -84,7 +84,7 @@ internal object CharacterLearningAgenda {
         if (materialId.isNotBlank() && (material == null ||
             material.revision != goal.optLong("materialRevision", material.revision))) {
             goal.remove("materialId"); goal.remove("reviewAt")
-            goal.remove("materialRevision"); goal.remove("nextStep"); goal.remove("lastReceiptId")
+            goal.remove("practiceMode"); goal.remove("materialRevision"); goal.remove("nextStep"); goal.remove("lastReceiptId")
             if (goal.optString("status") !in setOf("paused", "dropped")) goal.put("status", "planned")
             save(role, all)
         }
@@ -117,6 +117,7 @@ internal object CharacterLearningAgenda {
             if (goal.optString("materialId") in materialIds &&
                 goal.optString("status") !in setOf("running", "dropped")) {
                 goal.put("status", "research")
+                goal.remove("practiceMode")
                 goal.remove("reviewAt")
                 goal.remove("nextStep")
                 changed = true
@@ -164,6 +165,19 @@ internal object CharacterLearningAgenda {
         }
     }
 
+    /** Understanding is not evidence of an executable skill. Legacy goals are unknown. */
+    fun canPractice(goal: JSONObject): Boolean = goal.optString("practiceMode") == "text"
+
+    fun understandingLabel(goal: JSONObject): String = when (goal.optString("practiceMode")) {
+        "text" -> "已理解，可做文字练习"
+        "knowledge" -> "知识储备，暂不具备实践条件"
+        else -> "已有暂定理解，实践条件待确认"
+    }
+
+    fun canSuggestNext(role: String, goal: JSONObject, now: Instant): Boolean =
+        nextOperation(role, goal, now) != "review" ||
+            instant(goal, "reviewAt")?.let { !it.isAfter(now) } == true
+
     /** Shared stage resolution for automatic consideration and an explicit user's retry. */
     fun nextOperation(role: String, goal: JSONObject, now: Instant = Instant.now()): String {
         val material = goal.optString("materialId")
@@ -171,7 +185,8 @@ internal object CharacterLearningAgenda {
             material.isBlank() -> "study"
             !CharacterLearningLedger.hasInsight(role, material) -> "understand"
             instant(goal, "reviewAt")?.let { !it.isAfter(now) } == true -> "review"
-            else -> "practice"
+            canPractice(goal) -> "practice"
+            else -> "review"
         }
     }
 
@@ -187,7 +202,7 @@ internal object CharacterLearningAgenda {
         val material = goal.optString("materialId")
         val canReuse = oldOp in setOf("search", "study") ||
             (material.isNotBlank() && (oldOp == "understand" ||
-                oldOp in setOf("practice", "review") && CharacterLearningLedger.hasInsight(role, material)))
+                (oldOp == "review" || oldOp == "practice" && canPractice(goal)) && CharacterLearningLedger.hasInsight(role, material)))
         val args = if (canReuse) JSONObject(saved.toString()) else JSONObject()
         val op = if (oldOp == "study" && material.isNotBlank() &&
             !CharacterLearningLedger.hasInsight(role, material)) "understand"
@@ -217,10 +232,10 @@ internal object CharacterLearningAgenda {
                 val material = g.optString("materialId")
                 val next = nextOperation(role, g, now)
                 appendLine("- goalId=${g.optString("id")}；${g.optString("topic")}：${g.optString("question")}；" +
-                    "本人缘由=${g.optString("why").take(120)}；阶段=${g.optString("status")}；材料证据=$material；" +
+                    "本人缘由=${g.optString("why").take(120)}；阶段=${if (g.optString("status") == "practice") understandingLabel(g) else g.optString("status")}；材料证据=$material；" +
                     "同一课题真实材料数=${g.optJSONArray("sourceIds")?.length() ?: 0}；" +
-                    "本人上次打算=${g.optString("nextStep").take(150)}；${g.optString("error").take(100)}")
-                if (available && budget.remaining > 0) appendLine("  仅当本人真的想继续，才可选一步：tool=learn_topic，args=" +
+                    "本人上次打算（设想不是已具备能力）=${g.optString("nextStep").take(150)}；${g.optString("error").take(100)}")
+                if (available && budget.remaining > 0 && canSuggestNext(role, g, now)) appendLine("  仅当本人真的想继续，才可选一步：tool=learn_topic，args=" +
                     JSONObject().put("op", next).put("goalId", g.optString("id")) +
                     "；也可重新研究、暂缓、放下或自然应用/分享；候选不是必须执行的命令。")
                 else appendLine("  当前暂不执行学习步骤；重试时间=${g.optString("retryAt")}；复习时间=${g.optString("reviewAt")}")
@@ -259,7 +274,7 @@ internal object CharacterLearningAgenda {
                 }
                 if (goal.optString("materialId") == id) {
                     goal.remove("materialId"); goal.remove("reviewAt")
-                    goal.remove("materialRevision")
+                    goal.remove("materialRevision"); goal.remove("practiceMode"); goal.remove("nextStep")
                     if (goal.optString("status") !in setOf("paused", "dropped")) goal.put("status", "planned")
                 }
                 if (goal.optString("lastSearchId") == id) {
