@@ -47,7 +47,7 @@ internal object CharacterExpressionGuide {
     """.trimIndent()
 
     fun isExpressionOnly(source: String): Boolean = source in setOf(
-        "聊天表达渲染", "聊天表达自然度修复", "工具结果·聊天自然表达修复", "纯人话独立表达",
+        "聊天表达渲染", "聊天表达自然度修复", "工具结果·聊天自然表达修复",
     )
 
     /** One shared voice guide per gateway request. Scene callers own schema only. */

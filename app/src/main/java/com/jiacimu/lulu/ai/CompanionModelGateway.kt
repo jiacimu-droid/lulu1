@@ -909,27 +909,22 @@ class CompanionModelGateway(
                     }
                 }
                 if (effectiveMode != CompanionContextMode.Isolated) {
-                    if (source == "纯人话独立表达") {
-                        appendLine("此刻只负责把你刚才心里定好的意思，完全用你自己平时给这个人发微信的活人口气说出来。")
-                        appendLine("不端着、不说教、不做客服总结、不给情绪和提醒加免责铺垫；保留原草稿里的真实事实、数字、链接与明确承诺，其余彻底说人话。")
+                    // Scene instructions may already contain the shared turn-taking guide.
+                    // Deduplicate authored static rules only, never user events or evidence.
+                    appendLine(com.jiacimu.lulu.data.CharacterExpressionGuide.forGeneration(
+                        source, includeTurnTaking = !instruction.contains(
+                            com.jiacimu.lulu.data.CharacterExpressionGuide.casualChatRhythm),
+                    ))
+                    // Object-specific relationship authority is rendered once below from
+                    // CharacterRuntime. A title keyword must never add a second role script.
+                    if (effectiveMode == CompanionContextMode.Ensemble) {
+                        appendLine("多人编排由本轮逐成员的准确角色ID决定语言与立场；当前发言者ID只是路由信息，不是其他成员共用的人格。")
                     } else {
-                        // Scene instructions may already contain the shared turn-taking guide.
-                        // Deduplicate authored static rules only, never user events or evidence.
-                        appendLine(com.jiacimu.lulu.data.CharacterExpressionGuide.forGeneration(
-                            source, includeTurnTaking = !instruction.contains(
-                                com.jiacimu.lulu.data.CharacterExpressionGuide.casualChatRhythm),
-                        ))
-                        // Object-specific relationship authority is rendered once below from
-                        // CharacterRuntime. A title keyword must never add a second role script.
-                        if (effectiveMode == CompanionContextMode.Ensemble) {
-                            appendLine("多人编排由本轮逐成员的准确角色ID决定语言与立场；当前发言者ID只是路由信息，不是其他成员共用的人格。")
-                        } else {
-                            appendLine("当前角色设定与人格行为字段是本次读取的最新用户设定；旧台词、记忆摘要和成长记录不能覆盖或补回旧设定。")
-                        }
-                        appendLine("关系和称呼来自当前设定或现场事实；个人所知来自本人见证或有来源的转述。其他角色私聊里知道的事不自动等于你知道。")
-                        appendLine("新原话和真实回执优先于旧摘要、自述及推测；程序给出的局势和结果是事实。")
-                        appendLine("身份、关系和语言习惯自然体现在说话里，无须例行自我介绍或汇报人设。")
+                        appendLine("当前角色设定与人格行为字段是本次读取的最新用户设定；旧台词、记忆摘要和成长记录不能覆盖或补回旧设定。")
                     }
+                    appendLine("关系和称呼来自当前设定或现场事实；个人所知来自本人见证或有来源的转述。其他角色私聊里知道的事不自动等于你知道。")
+                    appendLine("新原话和真实回执优先于旧摘要、自述及推测；程序给出的局势和结果是事实。")
+                    appendLine("身份、关系和语言习惯自然体现在说话里，无须例行自我介绍或汇报人设。")
                 }
             }.trim()
             val identitySection = definition?.identity?.takeIf(String::isNotBlank)
