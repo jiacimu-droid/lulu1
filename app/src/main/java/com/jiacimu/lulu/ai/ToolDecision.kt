@@ -209,7 +209,7 @@ internal object ToolDecision {
         "explore" to MotiveQuestion("探索与好奇", "按单调感、已有兴趣、未解问题与最近真实活动，是否值得尝试新体验或进一步了解某事？", setOf("web_search", "image_search", "read_book", "background_phone", "digital_world_action", "learn_topic")),
         "share" to MotiveQuestion("分享与表达", "是否有真实未分享经历、具体感受或观点，结合性格和可见关系，值得考虑表达、分享或私人整理？", setOf("publish_moment", "send_private_message", "send_character_message", "send_group_message", "share_xiaohongshu", "write_phone_memo")),
         "affiliation" to MotiveQuestion("亲近与共同生活", "结合真实关系、近来互动及本人偏好，是否值得考虑主动联系、陪伴或相约？不是把沉默推断成对方有事。", setOf("send_private_message", "start_call", "send_world_invite", "send_character_message", "send_group_message", "send_game_invite")),
-        "care" to MotiveQuestion("关照与责任", "依据最新原话及互动、本人关系与人格、已知近况及未解事情，是否值得关注对方的感受、处境或后续需要？即使此前没有挂心、对方没有明确请求，也应考虑尚未形成的新关切；不要假定对方真实心情。是否联系、核实或安排由本人决定。", setOf("verify_commitment", "schedule_commitment_review", "plan_personal_activity", "start_study_watch", "stop_study_watch", "strict_supervision", "create_alarm", "capture_screen", "start_call", "read_self_todo", "read_self_preface")),
+        "care" to MotiveQuestion("关照与责任", "依据最新原话及互动、本人关系与人格、已知近况及未解事情，是否值得关注对方的感受、处境或后续需要？即使此前没有挂心、对方没有明确请求，也应考虑尚未形成的新关切；不要假定对方真实心情。若已有约定结果目标，比较剩余时间、真实尝试与效果，考虑其他已授权的可逆监督办法及结束/调整现有监督的需要；单纯发言不等于目标达成。是否联系、核实或安排由本人决定。", setOf("verify_commitment", "schedule_commitment_review", "plan_personal_activity", "start_study_watch", "stop_study_watch", "strict_supervision", "create_alarm", "capture_screen", "start_call", "read_self_todo", "read_self_preface")),
         "play" to MotiveQuestion("玩乐与审美", "按兴趣、精力、近期体验，是否值得考虑游戏、音乐、美感或娱乐？", setOf("play_solo_game", "send_game_invite", "invite_duel_game", "control_music", "sing_song", "play_saved_song", "digital_world_action")),
         "create" to MotiveQuestion("创造", "结合最新用户请求（包括把已有文字放入作品集、立即试做或送作品）、本人灵感、兴趣、实际需求和近期创作回执，是否值得展开作品创作/赠送或设计有用工具的能力？区分实际制作与口头承诺。", setOf("self_workshop", "sing_song", "decorate_desktop_widget", "write_desktop_widget_note", "write_phone_memo")),
         "give" to MotiveQuestion("赠予", "结合真实关系、已知喜好、已有赠予愿望、余额库存及之前送达或反馈，是否值得考虑准备礼物、虚拟数字币转账或表达心意？结合最新请求，不等于应该消费。", setOf("digital_world_action", "sing_song", "self_workshop", "send_private_message", "plan_personal_activity")),
@@ -225,7 +225,9 @@ internal object ToolDecision {
 
     internal fun contextualShortlist(scores: Map<String, Double>, tools: Set<String>,
                                     motives: Map<String, Double>, protectedTools: Set<String> = emptySet()): Set<String> {
-        val protected = protectedTools.filter { it in tools }.take(MAX_CANDIDATES)
+        // Keep granted controls discoverable, including stop/adjust; never select an action.
+        val protected = (protectedTools + setOf("strict_supervision"))
+            .filter { it in tools }.take(MAX_CANDIDATES)
         val remaining = MAX_CANDIDATES - protected.size
         val normal = shortlist(scores.filterKeys { it in tools && it !in protected })
         val related = motives.filterValues { it >= MOTIVE_ATTENTION }.keys
@@ -338,7 +340,7 @@ internal object ToolDecision {
         .put("latestUserText", decisionText(latestUserText, 1600))
         .put("lastRecordedPresence", presence.take(750))
         .put("openResponsibilities", duties)
-        .put("activeWishes", activeWishes.take(1000))
+        .put("activeWishes", activeWishes.take(1800))
         .put("openConcerns", concerns.take(800))
         .put("pendingIntentions", pendingIntentions.take(4).joinToString("\n") { it.take(160) })
         .put("familiarMethods", familiarMethods.take(1100))
@@ -394,12 +396,12 @@ internal object ToolDecision {
             liveEmotion,
         ).filter(String::isNotBlank).joinToString("\n")
         val wishes = CharacterMotiveState.workingSet(mind.optJSONArray("motives"), now, 4, latestUserText)
-            .joinToString("\n") { "${it.optString("aim").take(100)}；缘由=${it.optString("why").take(90)}；下一步=${it.optString("nextStep").take(70)}；实际进展=${it.optString("lastAttemptOutcome").take(50)}" }
+            .joinToString("\n") { "${it.optString("aim").take(100)}；目标时间=${it.optString("targetAt")}；复查=${it.optString("reviewAfter")}；成功条件=${it.optString("successCondition").take(80)}；下一步=${it.optString("nextStep").take(70)}；实际进展=${it.optString("lastAttemptOutcome").take(100)}" }
         val concerns = CharacterOpenConcernRuntime.active(mind.optJSONArray("openConcerns"), now)
             .sortedByDescending { it.optInt("priority", 2) }.take(4)
             .joinToString("\n") { "${it.optString("focus").take(140)}；${it.optString("possibleNextStep").take(80)}" }
         val duties = CommitmentTaskStore.active(characterId).take(4)
-            .joinToString("\n") { "- ${it.goal.take(140)}（${it.status}）" }
+            .joinToString("\n") { "- ${it.goal.take(140)}（${it.status}）；执行时刻=${it.dueAt}；复查=${it.nextCheckAt}；完成条件=${it.completionCondition.take(100)}" }
         val intentions = pendingIntentions.ifEmpty {
             CharacterUnfinishedActionContext.candidates(context, characterId, now).take(4).map { it.title }
         }
@@ -430,6 +432,7 @@ internal object ToolDecision {
             presence, wishes, concerns, CharacterLearningLedger.decisionMethodCues(characterId, offered),
             if (resident) "" else UserRoutinePatterns.nearTimeContext(characterId, now),
             com.jiacimu.lulu.data.CharacterExperienceLearning.recentActionAwareness(characterId, now, compactForDecision = true), lifeDesires, drives, shareEvidence, growthCues).apply {
+            put("currentLocalTime", now.atZone(java.time.ZoneId.systemDefault()).toString())
             if ("self_workshop" in offered) {
                 val known = com.jiacimu.lulu.data.SelfWorkshop.decisionContext(
                     com.jiacimu.lulu.data.CharacterLifeStore.state(characterId))
