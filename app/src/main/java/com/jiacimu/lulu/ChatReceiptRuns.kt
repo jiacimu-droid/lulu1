@@ -25,11 +25,20 @@ internal fun groupChatReceiptRuns(messages: List<LuluChatMessage>): List<ChatRec
         if (!seen.add(message.id)) continue
         val previous = grouped.lastOrNull()
         if (message.sender == LuluChatMessage.Sender.System &&
-            previous?.firstOrNull()?.sender == LuluChatMessage.Sender.System) {
+            previous?.lastOrNull()?.let {
+                it.sender == LuluChatMessage.Sender.System && sameChatDate(it.createdAt, message.createdAt)
+            } == true) {
             previous.add(message)
         } else grouped.add(mutableListOf(message))
     }
     return grouped.map { ChatReceiptRun(it.toList()) }
+}
+
+@Composable
+internal fun QqChatDateDivider(at: java.time.Instant) {
+    Box(Modifier.fillMaxWidth().padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
+        Text(chatDateLabel(at), color = QqMuted, fontSize = 12.sp)
+    }
 }
 
 @Composable

@@ -114,7 +114,7 @@ fun QqStyleChatDetailScreen(
     val messages by MigratedDomainStores.chat.messages(conversationId).collectAsState()
     val visibleMessages = remember(messages) {
         val recalledIds = recalledMessageIds(messages)
-        messages.filterNot { it.id in recalledIds }
+        messages.filterNot { it.id in recalledIds || isPrivateWorldObservationNotice(it) }
     }
     val displayRuns = remember(visibleMessages) { groupChatReceiptRuns(visibleMessages) }
     // Quote previews are evaluated for each visible lazy row. Index messages once
@@ -1008,6 +1008,11 @@ fun QqStyleChatDetailScreen(
                     else "chat-message"
                 },
             ) { index, run ->
+                val first = run.messages.first()
+                val previousDateAnchor = windowedRuns.getOrNull(index - 1)?.messages?.lastOrNull()
+                if (previousDateAnchor == null || !sameChatDate(previousDateAnchor.createdAt, first.createdAt)) {
+                    QqChatDateDivider(first.createdAt)
+                }
                 if (run.messages.size > 1) {
                     QqSystemReceiptGroup(run)
                     return@itemsIndexed
