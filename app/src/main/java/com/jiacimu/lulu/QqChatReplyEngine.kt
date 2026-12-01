@@ -384,6 +384,7 @@ internal data class RoleReplyDeliveryReceipt(
     val messageIds: List<String> = emptyList(),
     val complete: Boolean = false,
     val superseded: Boolean = false,
+    val alreadyDeliveredWorkCards: Int = 0,
 )
 
 /** Group quotes may refer to any actually delivered public turn, not only the
@@ -454,6 +455,7 @@ internal suspend fun appendRoleReplyWithPacingReceipt(
     if (replyGroup != null || actionableUserMessageIds.isNullOrEmpty())
         delay(roleTypingLeadDelayMillis(characterId))
     var stale = false
+    var alreadyDeliveredWorkCards = 0
     bubbles.forEachIndexed { index, bubble ->
         if (stale || !currentCoroutineContext().isActive) return@forEachIndexed
         if (watermark != null && !isReplySourceWatermarkCurrent(watermark)) {
@@ -466,13 +468,21 @@ internal suspend fun appendRoleReplyWithPacingReceipt(
         // Revalidate while holding the chat store's own mutation lock. The
         // earlier pacing check is only an optimization: a user correction can
         // otherwise land in the gap before the actual persisted send.
+        var existingWorkCard = false
         val created = MigratedDomainStores.chat.appendCharacterMessageIfSourceCurrent(
             conversationId, visibleBubble, characterId, quoteId.takeIf { index == 0 }, replyBatchId,
             voiceNote = sendVoiceNote,
             voiceSpeechText = if (sendVoiceNote) plannedBubbles[index].speechText else "",
+            onExistingWorkCard = { existingWorkCard = true },
             sourceStillCurrent = { watermark == null || isReplySourceWatermarkCurrent(watermark) },
         ) ?: run {
             stale = true
+            return@forEachIndexed
+        }
+        if (existingWorkCard) {
+            alreadyDeliveredWorkCards++
+            // Prior delivery is not a new bubble; never rebind, acknowledge,
+            // retract or replay it under this new perception turn.
             return@forEachIndexed
         }
         if (spoken.isEmpty()) {
@@ -537,12 +547,13 @@ internal suspend fun appendRoleReplyWithPacingReceipt(
             "P08a发送结局", 0, "trace=$diagnosticTurnTraceId;batch=$replyBatchId;" +
                 "delivered=${spoken.size};planned=${bubbles.size};status=superseded")
         return RoleReplyDeliveryReceipt(messageIds = spoken.map(LuluChatMessage::id),
-            superseded = true)
+            superseded = true, alreadyDeliveredWorkCards = alreadyDeliveredWorkCards)
     }
     if (diagnosticTurnTraceId.isNotBlank()) LuluRepositories.performance.recordTiming(
         "P08a发送结局", 0, "trace=$diagnosticTurnTraceId;batch=$replyBatchId;" +
             "delivered=${spoken.size};planned=${bubbles.size};" +
-            "status=${if (spoken.size == bubbles.size) "complete" else "partial"}")
+            "alreadyDeliveredWorkCards=$alreadyDeliveredWorkCards;" +
+            "status=${if (spoken.size + alreadyDeliveredWorkCards == bubbles.size) "complete" else "partial"}")
     if (spoken.size == bubbles.size) spoken.lastOrNull()?.let { last ->
         com.jiacimu.lulu.data.CharacterConversationAgency.delivered(characterId, interactionReceipt,
             last.id, spoken.joinToString("\n", transform = LuluChatMessage::content))
@@ -567,7 +578,9 @@ internal suspend fun appendRoleReplyWithPacingReceipt(
     return RoleReplyDeliveryReceipt(
         text = spoken.joinToString("\n", transform = LuluChatMessage::content),
         messageIds = spoken.map(LuluChatMessage::id),
-        complete = turnDelivered,
+        complete = turnDelivered || (alreadyDeliveredWorkCards > 0 &&
+            spoken.size + alreadyDeliveredWorkCards == bubbles.size),
+        alreadyDeliveredWorkCards = alreadyDeliveredWorkCards,
     )
 }
 

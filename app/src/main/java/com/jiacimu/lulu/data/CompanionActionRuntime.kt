@@ -960,7 +960,10 @@ internal object CompanionActionRuntime {
                 // history, but NOT a completed whole-turn delivery receipt.
                 val complete = delivery.complete
                 CompanionActionResult(complete,
-                    if (complete) "已在私聊中发送消息"
+                    if (complete && delivery.alreadyDeliveredWorkCards > 0)
+                        if (deliveredId.isNotBlank()) "新消息已送达；相同版本作品卡片此前已送达，未重复发送"
+                        else "相同版本作品卡片此前已送达；本次没有新增消息"
+                    else if (complete) "已在私聊中发送消息"
                     else if (deliveredId.isNotBlank() && delivery.superseded)
                         "部分气泡已送达，后续因用户消息变化而停止"
                     else if (deliveredId.isNotBlank()) "部分气泡已送达，但整轮尚未完成"
