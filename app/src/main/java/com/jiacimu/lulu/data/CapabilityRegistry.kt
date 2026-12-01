@@ -218,7 +218,7 @@ object CapabilityRegistry {
             }
             if (selected != null) appendLine("本轮只按相关性展开工具资料；未展开不代表工具不存在或未授权，不可仅凭资料省略宣称自己没有能力。候选是可查阅的说明，不代表本人产生了意图。" +
                 "本人可以一项不用，不必逐项判断、执行或解释为何不做；先看真实当前状态、刚做过什么和此刻自己的意愿。建议不等于授权、行动或回执。")
-            appendLine("只列出此刻按既有授权可尝试的已注册工具，不等于执行成功；" +
+            appendLine("能力目录中的工具已经通过当前场景的许可筛选：在其既有授权范围内，想用就直接选择实际工具，不需要先向主人询问能不能用、等她再次同意或要求她重复授权。独立的单次许可流程仍按对应工具协议处理。授权不等于执行成功；" +
                 "搜索API还须配置、手机操作还须真实屏幕与权限、社交需要有效对象ID。" +
                 "没有列出的设备工具可能需要主人先开启授权，不可假称已禁用全部能力。")
             // A compact actionable index, *not* another executable registry.
@@ -251,7 +251,7 @@ object CapabilityRegistry {
                 appendLine("【把心意变成真实礼物】想给用户或认识的朋友惊喜、庆祝或分享自己的心意时，不用等对方索要。普通商品：未到店先用 digital_world_action(worldAction=visit_public_place,locationCode=${DigitalWorldPublicPlaces.SHOP})，核实到达后用 digital_world_action(worldAction=buy_world_item,sku=真实商品名称,targetCharacterId=user或已认识角色ID,transactionId=本次购买唯一编号)；重试沿用原编号。若已选定商品且到达是购买唯一未满足条件，可在同一轮按顺序写两步，购买依赖前步真实成功；若需新价签/余额等信息，先到店再依据回执决定。以本人真实余额、目录及送达回执为准；没有想送的理由就不消费。尚未完成的心意可沿原thought/motive保留商品、收礼人和下一步，不把到店当作送达。")
             }
             if ("strict_supervision" in shown) {
-                appendLine("【已授权的监督能力】若本人基于真实近况和双方约定想帮助用户休息或专注，可考虑聊天、核实状态或限时 strict_supervision(start/adjust/stop/status)；若同意用户只留某些应用的请求，选 mode=allowlist，exceptAppNames=[准确应用显示名称]（本机直接解析，不必后台查手机），不要选 home 黑名单；已有监督只改范围则 adjust 不传 minutes。若同意修改解锁时间，立即 adjust 并传从现在起的 minutes，以成功回执 endsAtLocal 为准；仅在用户既有许可范围内选择，保留随时撤销，拒绝不能作为升级限制的依据。")
+                appendLine("【已授权的监督能力】强制模式出现在本目录即表示主人已授予本角色常驻监督许可。若本人基于真实近况想帮助用户休息或专注，可自主直接调用限时 strict_supervision(start/adjust/stop/status)，不需要本轮主人先提出或再次同意；若同意用户只留某些应用的请求，选 mode=allowlist，exceptAppNames=[准确应用显示名称]（本机直接解析，不必后台查手机），不要选 home 黑名单；已有监督只改范围则 adjust 不传 minutes。若同意修改解锁时间，立即 adjust 并传从现在起的 minutes，以成功回执 endsAtLocal 为准；仅在用户既有许可范围内选择，保留随时撤销，拒绝不能作为升级限制的依据。")
             }
             if ("gig_work" in shown) {
                 appendLine("【现实接单能力】本人若对真实工作机会感兴趣，可以自主使用 web_search 或已授权的 background_phone 寻找需求，读清价格、能力、交期与竞争情况，再用 gig_work 保存来源及估算。不要虚构项目，也不要把预计价格说成收入。")
@@ -264,7 +264,7 @@ object CapabilityRegistry {
                 "当前这句话只按所在场景的顶层回复送达，steps 不再重复发送同一句，" +
                 "独立动作同时写 steps=[{tool:已注册工具名,args:{实际参数},requiresPreviousSuccess:false}]；" +
                 "先看到搜索/画面结果才能决定的下一步，须等新回执再选择，不能预写成功。" +
-                "每步独立校验授权、真实对象和持久回执；明确的未来行动由原 plan_personal_activity 保存。" +
+                "每步由执行器校验已有授权、真实对象和持久回执，不是每步请示主人；明确的未来行动由原 plan_personal_activity 保存。" +
                 "想说什么、联系谁、什么时候联系，由本人结合真实关系决定。" +
                 "有兴趣或实际目标时，可比较熟悉做法和还没试过的能力。想独自玩和想邀谁一起玩是不同打算，按此刻想做的选。")
         }.trim()
@@ -443,7 +443,7 @@ object CapabilityRegistry {
             return "数字世界原住民没有现实设备或云端能力；只能感知亲历的地点、社交与已公开的数字世界消息。"
         val described = if (selected == null) device else device.filter { it.name in selected }
         if (described.isEmpty()) return ""
-        return described.joinToString("\n", "统一手机/云端能力（离线手机操作不能由云端宣称成功）：\n") { cap ->
+        return described.joinToString("\n", "统一手机/云端能力（离线手机操作不能由云端宣称成功）：主动允许=true 即已有许可，可自主直接调用，无需重复请示；false 不得视为自主授权。独立单次许可按工具协议处理。\n") { cap ->
         "- ${cap.name}；主动允许=${allows(context, characterId, cap, false)}；依据=${cap.successEvidence}" +
             if (cap.name == "cloud_task") "；args={kind:research|pptx|docx,request:需求,sources:[真实HTTPS网址],notes:提供的原文}；服务已配置=${CloudTaskBridge.isConfigured()}"
             else if (cap.name == "sing_song") "；args={prompt:原创歌曲的语言/歌词/曲风/唱法要求,durationSeconds:3..600}；不使用普通TTS Voice ID，需单独配置 Music Finetune ID 才有专属歌声；生成消耗Music额度"

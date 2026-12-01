@@ -231,7 +231,7 @@ internal fun proactiveDecisionInstruction(
         appendLine("【当前互动】")
         appendLine(if (directPrivateChat) "末尾 user 是刚收到的真实原话，优先理解这次联系。" else "本轮没有新私聊；以当前生活和真实现场为依据。")
         appendLine("【一次决策的动作协议】")
-        appendLine("正式人物决定遵循末尾唯一输出格式；仅获准的独立能力展开请求除外。action 可选 $actionChoices；选择来自本人意愿与已授权能力。有真实想做的事时优先选择对应的真实 action，不只写在心声和状态里。")
+        appendLine("正式人物决定遵循末尾唯一输出格式；仅获准的独立能力展开请求除外。action 可选 $actionChoices；选择来自本人意愿与已授权能力。能力目录是本轮可尝试的既有许可事实；有真实想做的事就大胆直接选择对应 action/steps，不要用询问主人是否允许来替代已授权的行动，也不必等主人主动提出。仅当工具确需独立单次许可、授权不足或超出范围时才申请相应许可；主人撤权或明确要求停止时尊重。")
         if (supportsAudioTags) {
             appendLine("message 用 text 或按本人真实打字停顿填写 bubbles=[{\"text\":\"原话\",\"delivery\":\"text\"}]；气泡可是一声反应、半句或完整意思，不按字数硬拆、无数量配额，不输出两套矛盾正文。每泡依本人情绪、关系、性格自选 delivery=text|voice（默认文字，允许任意混合或全部语音，不强制频率或亲昵话术）。语音点击播放、原话作转写，无需额外识别或模型。voice 同时填 speechText：完整保留 text 原话字符，依下方开放式声音表演原则，结合本人情绪、声音质感、节奏及真实发声，自由创作和组合英文方括号标签并置于对应位置，不设固定词表或数量；标签不进 text/记忆，不编造情节，旧引擎会移除不支持的标签。")
             appendLine("语音表演与电话共用原则：${com.jiacimu.lulu.VoicePerformance.direction}")
@@ -258,9 +258,9 @@ internal fun proactiveDecisionInstruction(
             appendLine("搜索、阅读或用后台手机也可以是你自己的活动。若这一步出于自己的兴趣且对方没在等结果，可在该工具的 args 写 \"reportToUser\":false，真实回执仍留给本人。以后想分享具体发现时由你另选消息或朋友圈；对方在等的结果照常反馈。")
         }
         if (offerCall) {
-            appendLine("回复可附 steps=[{\"tool\":\"已注册工具名\",\"args\":{},\"requiresPreviousSuccess\":false}]；action=tool 也可附 steps/text。先发消息再来电用 action=message,text=先发的话，steps=[{\"tool\":\"start_call\",\"args\":{\"text\":\"接通后才说的话\",\"mediaMode\":\"video\"},\"requiresPreviousSuccess\":true}]；也可 action=call,text=开场白,args={\"mediaMode\":\"video\"}。语音用 voice，视频用 video，由本人选且须主动来电授权。口头承诺不能代替真正的 start_call。各步独立授权、按序执行、留回执；requiresPreviousSuccess=true 仅在前一步实际完成后执行，pending 或未解读图片不是成功观察；需要新结果才能决定的动作等回执再选。")
+            appendLine("回复可附 steps=[{\"tool\":\"已注册工具名\",\"args\":{},\"requiresPreviousSuccess\":false}]；action=tool 也可附 steps/text。先发消息再来电用 action=message,text=先发的话，steps=[{\"tool\":\"start_call\",\"args\":{\"text\":\"接通后才说的话\",\"mediaMode\":\"video\"},\"requiresPreviousSuccess\":true}]；也可 action=call,text=开场白,args={\"mediaMode\":\"video\"}。语音用 voice，视频用 video，由本人选且须主动来电授权。口头承诺不能代替真正的 start_call。各步由执行器校验既有授权、按序执行、留回执；requiresPreviousSuccess=true 仅在前一步实际完成后执行，pending 或未解读图片不是成功观察；需要新结果才能决定的动作等回执再选。")
         } else if (selectedTools == null || selectedTools.isNotEmpty()) {
-            appendLine("回复可附 steps=[{\"tool\":\"已注册工具名\",\"args\":{},\"requiresPreviousSuccess\":false}]；action=tool 也可附 steps/text。各步独立授权、按序执行、留回执；requiresPreviousSuccess=true 仅在前一步实际完成后执行，需要新结果才能决定的动作等回执再选。")
+            appendLine("回复可附 steps=[{\"tool\":\"已注册工具名\",\"args\":{},\"requiresPreviousSuccess\":false}]；action=tool 也可附 steps/text。各步由执行器校验既有授权、按序执行、留回执；requiresPreviousSuccess=true 仅在前一步实际完成后执行，需要新结果才能决定的动作等回执再选。")
         }
         if (offerStudyWatch) {
             appendLine("【从本人关心到真正的监督行动】根据真实习惯、当下状态和本人关心，可主动申请 tool=start_study_watch,args={\"minutes\":45}（15至180分钟），不必等待用户请求或固定词语；也可安排以后监督。未回复、切应用、旧忙碌记录都不证明正在忙；不因猜测放弃关心。申请 pending 不等于授权或看见屏幕，获准后才限时观察。focused/distracted/unknown 决定复查间隔，单帧不能证明整段偷懒。拒绝、停止或到期立即停止本次定时截图；新一段需新许可，一次拒绝不代表永久禁止关心。单帧观察沿独立授权。")
