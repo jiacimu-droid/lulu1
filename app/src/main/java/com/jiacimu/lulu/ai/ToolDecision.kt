@@ -283,7 +283,9 @@ internal object ToolDecision {
         val cognition = cognitionQuestions.keys.mapNotNull { key ->
             scores["cognition_$key"]?.let { key to it }
         }.toMap()
-        val selectedTools = contextualShortlist(scores, tools, motives, protectedTools)
+        val deepMemoryProtected = if ((cognition["deep_memory"] ?: 0.0) >= 0.55 && "recall_memory" in tools)
+            protectedTools + "recall_memory" else protectedTools
+        val selectedTools = contextualShortlist(scores, tools, motives, deepMemoryProtected)
         val focus = cues.mapIndexed { i, cue -> cue to scores.getValue("attention_$i") }
         val selected = focus.filter { it.second >= MIN_PROBABILITY }
             .sortedByDescending { it.second }.take(6).map { it.first }

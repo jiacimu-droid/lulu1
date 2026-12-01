@@ -46,12 +46,22 @@ class MemorySystem2Test {
             fullCharacterDecision = true,
         )
         assertTrue(budgetYesterday.precise)
-        val budgetFan = PromptContextPolicy.forRequest(
-            "后台主动感知",
-            UnifiedMemoryRequest(currentInput = "你还记得之前那个电风扇吗？"),
-            fullCharacterDecision = true,
+        // Universal System-1 deep_memory signal automatically includes recall_memory without keyword matching.
+        val scores = com.jiacimu.lulu.ai.ToolDecision.materialQuestions.keys.associate { "material_$it" to 0.10 } + mapOf(
+            "cognition_deliberation" to 0.30,
+            "cognition_deep_memory" to 0.72,
+            "cognition_affect_salience" to 0.25,
+            "cognition_spontaneous_chat" to 0.20,
+            "cognition_temporal_horizon" to 0.20,
+            "cognition_model_update" to 0.20,
+            "recall_memory" to 0.10,
+            "web_search" to 0.10,
         )
-        assertTrue(budgetFan.precise)
+        val routed = com.jiacimu.lulu.ai.ToolDecision.routeFromScores(
+            scores, setOf("recall_memory", "web_search"), emptyList(),
+        )
+        assertTrue("recall_memory" in routed.tools)
+        assertTrue(routed.wantsDeepMemory)
     }
 
     @Test fun rawTimelineRecallFindsConcreteObjectsAndCoversFullYesterday() {
@@ -131,6 +141,7 @@ class MemorySystem2Test {
             assertNotNull(cap)
             assertTrue(CapabilityRegistry.allows(context, roleA, cap!!, false))
             assertTrue("recall_memory" in SearchReceiptFeedback.resultTools)
+            assertTrue(CompanionActionRuntime.capabilityContext(context, roleA).contains("- recall_memory"))
 
             val rootA = JSONObject()
             // 1. Date browse ("yesterday") returns both memory summary & raw timeline event.
