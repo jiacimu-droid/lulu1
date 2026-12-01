@@ -45,8 +45,9 @@ internal object LocalModelRequestScheduler {
         source.startsWith("电话") || source.startsWith("视频") -> 0
         source.startsWith("聊天") || source.startsWith("群聊") ||
             (source == "后台主动感知" && title.endsWith(" · 新消息")) -> 1
-        source == "后台主动感知" && title.endsWith(" · 计划到期复查") -> 2
-        source == "屏幕视觉" || source.contains("工具结果") ||
+        source == "后台主动感知" && (title.endsWith(" · 计划到期复查") || title.endsWith(" · 工具结果续感知")) -> 2
+        source.startsWith("屏幕视觉") || source.startsWith("学习监督·屏幕") ||
+            source == "主屏单帧观察回执" || source.contains("工具结果") || source.contains("真实读取回执") ||
             source == "当下承诺第一步补正" -> 2
         source.startsWith("记忆维护") || source.startsWith("增量成长反思") ||
             source.contains("复盘") -> 5
