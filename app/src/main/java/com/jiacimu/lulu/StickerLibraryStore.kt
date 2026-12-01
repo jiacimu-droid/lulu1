@@ -129,9 +129,10 @@ internal object StickerLibraryStore {
 
     fun promptCandidates(
         context: Context, cues: String = "", recentConversation: String = "", actorMood: String = "",
+        limit: Int = 8,
     ): List<LuluSticker> {
         initialize(context)
-        return selectPromptStickers(items.value, 8, StickerRetrievalContext(
+        return selectPromptStickers(items.value, limit.coerceIn(1, 8), StickerRetrievalContext(
             userMessage = cues, recentConversation = recentConversation, actorMood = actorMood,
         )) { canActuallySend(context, it) }
     }
@@ -140,8 +141,19 @@ internal object StickerLibraryStore {
         context: Context, cues: String = "", recentConversation: String = "", actorMood: String = "",
     ): String = prompt(promptCandidates(context, cues, recentConversation, actorMood))
 
-    fun prompt(available: List<LuluSticker>): String {
-        if (available.isEmpty()) return "角色支持图片表情包（与颜文字是两种不同功能），但本次真实可选图库暂时为空或内置素材仍在加载。此时不要捏造 stickerId、不要尝试发送不存在的图片；也不要说角色永远没有表情包功能。仍可用颜文字、emoji 和正常语言。" 
+    fun prompt(available: List<LuluSticker>, compact: Boolean = false): String {
+        if (available.isEmpty()) return "角色支持图片表情包（与颜文字是两种不同功能），但本次真实可选图库暂时为空或内置素材仍在加载。此时不要捏造 stickerId、不要尝试发送不存在的图片；也不要说角色永远没有表情包功能。仍可用颜文字、emoji 和正常语言。"
+        if (compact) return buildString {
+            appendLine("【本轮可发送表情包候选｜只用下列真实 stickerId，未附图且无描述不猜画面】")
+            available.forEach { sticker ->
+                val desc = sticker.visualDescription.trim().take(90).ifBlank { "未识图" }
+                val usage = sticker.usageHint.trim().take(40).takeIf { it.isNotBlank() && it != sticker.name }
+                append("- stickerId=${sticker.id}｜${sticker.name}｜画面=$desc")
+                if (usage != null) append("｜语气=$usage")
+                if (sticker.favorite) append("｜收藏")
+                appendLine()
+            }
+        }
         return buildString {
             appendLine("【本轮社交语境检索的真实可发送表情包候选】")
             appendLine("这里的「实际画面」是已存的文字说明；若同一轮另附了候选原图，你可依据实际可见像素判断对应图片，未附图且无描述的表情不可猜画面。可能用法只是社交语气建议，不代表图片里真的有这些动作。")

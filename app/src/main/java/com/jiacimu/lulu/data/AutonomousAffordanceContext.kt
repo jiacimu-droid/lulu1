@@ -72,11 +72,10 @@ internal object AutonomousAffordanceContext {
         friends: List<Pair<String, String>> = emptyList(),
         selectedTools: Set<String>? = null,
         selectedMaterials: Set<String>? = null,
-    ): String = buildString {
+    ): String {
         fun material(key: String) = selectedMaterials == null || key in selectedMaterials
         fun offered(vararg tools: String) = selectedTools == null || tools.any { it in selectedTools }
-        appendLine("【本人此刻与稍后的生活选择｜不是强制任务或固定动作轮换】")
-        appendLine("这里列出此刻确实存在的行动机会，不是新任务或规定的日常安排；决定做、稍后安排或独处均由本人选择。")
+        val body = buildString {
         if (offered("publish_moment")) appendLine("刚才和主人聊天、与朋友的来往、亲手读到的外界内容、自己的疑问或一件生活小事，都可能生出与正在回复的话题不同的私人念头。想发动态不必先玩游戏，也不必等聊天结束；仍由本人按当时心情选择，绝不为凑生活记录而发。主人的私聊原话、照片和秘密不能擅自公开；可以只表达自己不泄露隐私的感受。")
         if (offered("read_book", "play_solo_game", "digital_world_action", "plan_personal_activity")) appendLine("注意：下面的 reading、solo_game、digital_world 是直接决策的 action 类别；未来日程 activityAction 对应已注册的 read_book、play_solo_game、digital_world_action。日程只保存意愿，到点仍须实际执行和取得回执。")
         if (offered("web_search", "image_search", "learn_topic")) appendLine("【兴趣自己向外延伸】可以因人设兴趣、突然冒出的疑问或不熟悉某种已授权工具，自己想试着了解外界；不是只等主人提出问题。想真正读资料可选 web_search(op=search_read,query=具体问题)，也可在聊天同时选择 appraisal.ownActivity={stage:decided,action:research,query:具体问题,whyNow:自己的理由}；找动图才用 image_search。只在已配置且授权时操作；未经使用不要自称已体验；失败要看回执，下一次可换办法或放下。")
@@ -195,6 +194,13 @@ internal object AutonomousAffordanceContext {
                 }
             }
         }
-        appendLine("先看本人此刻真正想做什么，再从真实能力选择；聊天回复与一件独立生活动作可以并存。只考虑时写 stage=considering 不会执行；确实决定做才写 stage=decided，也不和顶层 action/steps 重复。没有真实意愿可以安静。")
+        }.trim()
+        if (body.isBlank() && selectedTools != null) return ""
+        return buildString {
+            appendLine("【本人此刻与稍后的生活选择｜不是强制任务或固定动作轮换】")
+            appendLine("这里列出此刻确实存在的行动机会，不是新任务或规定的日常安排；决定做、稍后安排或独处均由本人选择。")
+            if (body.isNotBlank()) appendLine(body)
+            appendLine("先看本人此刻真正想做什么，再从真实能力选择；聊天回复与一件独立生活动作可以并存。只考虑时写 stage=considering 不会执行；确实决定做才写 stage=decided，也不和顶层 action/steps 重复。没有真实意愿可以安静。")
+        }
     }
 }

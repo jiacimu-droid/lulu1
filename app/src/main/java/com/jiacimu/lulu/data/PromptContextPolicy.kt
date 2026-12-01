@@ -23,11 +23,24 @@ internal object PromptContextPolicy {
     fun budgetedActorSource(source: String): Boolean =
         source in setOf("后台主动感知", "聊天工具规划", "电话回复")
 
-    fun actorRecallBudget(budget: PromptContextBudget, fixedCharacters: Long): PromptContextBudget {
-        val preferred = if (budget.precise) 24_000 else 18_000
+    fun actorRecallBudget(
+        budget: PromptContextBudget,
+        fixedCharacters: Long,
+        deepMemorySignal: Boolean? = null,
+    ): PromptContextBudget {
+        val preferred = when {
+            budget.precise && deepMemorySignal == true -> 30_000
+            budget.precise -> 24_000
+            deepMemorySignal == false -> 12_000
+            else -> 18_000
+        }
         // Preserve a small room for checking exact promises or facts even
         // with unusually large protected recent turns or world-book material.
-        val minimum = if (budget.precise) 16_000 else 10_000
+        val minimum = when {
+            budget.precise -> 16_000
+            deepMemorySignal == false -> 8_000
+            else -> 10_000
+        }
         val remaining = (ACTOR_INPUT_TARGET_CHARACTERS - fixedCharacters)
             .coerceIn(minimum.toLong(), preferred.toLong()).toInt()
         return budget.copy(workingSetCharacters = minOf(budget.workingSetCharacters, remaining))
@@ -172,5 +185,27 @@ internal object PromptContextPolicy {
             DigitalWorldLiveScene.context(characterId).takeIf(String::isNotBlank)?.let { append("\n").append(it) }
             if (activeEvents.isNotBlank()) append("\n").append(activeEvents)
         }
+    }
+
+    /** Lean truthful world anchor for everyday private chats when no digital-world
+     * action/material was selected. Preserves verified location, present residents,
+     * and any active world incident without repeating economy/environment prose. */
+    fun briefWorld(characterId: String): String {
+        val location = DigitalWorldStore.locationOf(characterId)
+        val activeEvents = DigitalWorldLifeEventStore.contextFor(characterId)
+            .takeUnless { it.startsWith("当前位置没有") }.orEmpty()
+        val label = when (location) {
+            DigitalWorldStore.ARRIVAL -> "世界入口"
+            DigitalWorldStore.CLOUD_MEADOW -> "云眠原"
+            else -> DigitalWorldPublicPlaces.label(location)
+                ?: if (location.startsWith("home:")) "家中" else location
+        }
+        val presentResidents = DigitalWorldExpansionStore.residentsAt(location)
+        val residentText = if (presentResidents.isEmpty()) "无"
+        else presentResidents.joinToString("、") { "${it.name}(resident:${it.id})" }
+        return buildString {
+            append("【数字世界现况】当前位于$label；此地登记在场居民：$residentText。如需操作地点、物品或居民，先展开 digital_world_action 获取真实ID，不编造物品或碰面。")
+            if (activeEvents.isNotBlank()) append("\n").append(activeEvents)
+        }.trim()
     }
 }
