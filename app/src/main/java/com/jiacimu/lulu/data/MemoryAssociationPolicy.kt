@@ -65,7 +65,7 @@ internal object MemoryAssociationPolicy {
                         key.startsWith("subject:") -> 4
                         else -> 6
                     }
-                    linked.filter { it.characterId == seed.characterId }.sortedWith(compareByDescending<MemoryEntry> { it.strength }
+                    linked.filter { it.characterId == seed.characterId && (!key.startsWith("evidence:") || it.id !in seen) }.sortedWith(compareByDescending<MemoryEntry> { it.strength }
                         .thenByDescending { it.occurredAt ?: it.createdAt }).take(maxPerKey).forEach { memory ->
                         if (hits.size < limit && seen.add(memory.id)) {
                             hits += MemoryAssociationHit(memory, seed.id,
