@@ -21,7 +21,7 @@ class PromptContextPolicyTest {
 
     @Test fun normalChatKeepsASmallBoundedEvidenceWindowWithoutBecomingHeavyweight() {
         val b = PromptContextPolicy.forRequest("聊天工具规划",
-            UnifiedMemoryRequest(currentInput = "今天看见小猫啦", sceneContext = "私聊"))
+            UnifiedMemoryRequest(currentInput = "你看，这只小猫真可爱", sceneContext = "私聊"))
         assertEquals(2_000, b.evidenceCharacters)
         assertTrue(b.memoryCharacters >= 6_000)
         assertTrue(b.workingSetCharacters >= 18_000)
@@ -79,7 +79,7 @@ class PromptContextPolicyTest {
     }
     @Test fun privateAndSoloLivesShareOneRichMemoryTierAndPrioritizeOwnerDialogue() {
         val input = UnifiedMemoryRequest(
-            currentInput = "我想再聊聊今天做的事",
+            currentInput = "我想再聊聊刚才做的事",
             sceneContext = "普通生活中的当前聊天与自主选择",
         )
         val independent = PromptContextPolicy.forRequest("后台主动感知", input)

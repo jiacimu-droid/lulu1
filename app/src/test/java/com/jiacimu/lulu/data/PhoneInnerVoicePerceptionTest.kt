@@ -110,7 +110,7 @@ class PhoneInnerVoicePerceptionTest {
 
     @Test fun sharedDecisionContractNeverTreatsSilenceAsAbsenceOfMentalChoice() {
         assertTrue(CharacterDecisionProtocol.runtimePrinciples.contains(
-            "appraisal.privateIdeas 中写出至少一个"))
+            "在 appraisal.privateIdeas 写当下真实倾向"))
         assertTrue(CharacterDecisionProtocol.causalPrinciples.contains(
             "想法是每轮自主选择的心理前提"))
         assertFalse(CharacterDecisionProtocol.causalPrinciples.contains(

@@ -85,10 +85,13 @@ class DigitalWorldActivityTransitionTest {
         assertTrue(options.contains(sceneId))
         assertTrue(options.contains("尚非本人亲眼留意"))
         assertFalse(SharedExperienceTimeline.all(role).any { it.content.contains(sceneDescription) })
+        val evidenceId = "world-observe-$role-$sceneId"
+        assertFalse(CharacterLifeFollowThroughStore.auditSnapshot(role)
+            .any { it.optString("id") == evidenceId })
         val chosen = DigitalWorldStore.performAction(role, "observe_scene",
             JSONObject().put("incidentId", sceneId), at.plusSeconds(2))
         assertTrue(chosen.summary, chosen.success)
-        assertEquals("world-observe-$role-$sceneId", chosen.evidenceId)
+        assertEquals(evidenceId, chosen.evidenceId)
         assertTrue(chosen.summary.contains(sceneDescription))
         val receipt = SharedExperienceTimeline.eventsByIds(role, listOf(chosen.evidenceId)).single()
         assertEquals(EventEvidenceKind.Observation, receipt.evidenceKind)
@@ -98,8 +101,8 @@ class DigitalWorldActivityTransitionTest {
         assertFalse(DigitalWorldStore.performAction(role, "observe_scene",
             JSONObject().put("incidentId", sceneId), at.plusSeconds(5)).success)
         assertFalse(DigitalWorldLifeEventStore.contextFor(role, at.plusSeconds(6)).contains(sceneId))
-        assertFalse(CharacterLifeFollowThroughStore.auditSnapshot(role)
-            .any { it.optString("id") == chosen.evidenceId })
+        assertEquals(1, CharacterLifeFollowThroughStore.auditSnapshot(role)
+            .count { it.optString("id") == chosen.evidenceId })
     }
 
     @Test fun offsiteAndStaleSceneCannotBecomeSomeoneElsesFirsthandStory() {

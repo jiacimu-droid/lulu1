@@ -322,8 +322,8 @@ class ProactiveQuietDecisionTest {
             assertTrue(prompt.contains("appraisal.pendingConcerns"))
             assertTrue(prompt.contains("whyItMatters"))
             assertTrue(prompt.contains("threadId"))
-            assertTrue(prompt.contains("不需另开 API"))
-            assertTrue(prompt.contains("不得凭模板制造忧虑"))
+            assertTrue(prompt.contains("短暂情绪可只留想法与心声"))
+            assertTrue(prompt.contains("程序不按关键词或心声自动建挂心"))
             assertTrue(prompt.contains("plan_personal_activity"))
         }
     }
@@ -347,7 +347,7 @@ class ProactiveQuietDecisionTest {
         assertTrue("The online lease prompt should remain legible instead of repeating whole actor rules",
             renewal.length < 1_600)
         for (required in listOf(
-            "onlineDecision", "continue|sleep", "choice 和 reason 均为必填",
+            "onlineDecision", "\"continue\" 或 \"sleep\"", "choice 和 reason 均为必填",
             "nextChecks 写 taskId", "带时区偏移", "动作完成不等于目标达成",
             "提醒已送达不代表她已入睡", "不能因有挂心就被迫续时",
             "不能把时间到了当作所有挂心自动完成",
@@ -363,7 +363,7 @@ class ProactiveQuietDecisionTest {
             "web_search", "background_phone", "learn_topic",
             "action=tool", "silent", "真实", "innerLife.motives",
         )) assertTrue("Missing autonomous capability: $required", prompt.contains(required))
-        assertTrue(prompt.contains("对方没有发新消息时，也可以主动发起话题"))
+        assertTrue(prompt.contains("对方没有发新消息时也可以主动开口"))
     }
 
     @Test fun compiledAutonomousPromptKeepsUniqueActionContractsAfterRuleConsolidation() {
@@ -405,7 +405,7 @@ class ProactiveQuietDecisionTest {
             assertTrue(prompt.contains("想查证、联系、落实约定或安排复查，由本人选择对应行动"))
         }
         assertTrue(privateChat.contains("start_study_watch"))
-        assertTrue(privateChat.contains("不能把一次拒绝推断成未来长期禁止"))
+        assertTrue(privateChat.contains("一次拒绝不代表永久禁止关心"))
         assertTrue(privateChat.contains("每次开启新的持续监督时段需取得该时段许可"))
     }
 
@@ -430,7 +430,7 @@ class ProactiveQuietDecisionTest {
         assertTrue(cue.contains("弹窗"))
         assertTrue("Review is not a free delay", cue.contains("等待代价"))
         assertTrue("The model should consider acting now, without a forced interval",
-            cue.contains("现在做与以后再做"))
+            cue.contains("现在可以做的事"))
         assertTrue("A stored alarm cannot unconditionally silence an independent decision",
             cue.contains("闹钟当成停止判断的理由"))
         // Only a future one-shot reminder is not a demand for another immediate

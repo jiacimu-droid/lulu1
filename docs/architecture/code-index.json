@@ -20484,6 +20484,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PersonalMiniTheaterScreen.kt",
         "line": 592
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/ai/PromptCacheSectionOrderTest.kt",
+        "line": 48
       }
     ],
     "flushNarration": [
@@ -35099,8 +35103,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/PromptCacheSectionOrder.kt",
-      "lines": 24,
-      "sha256": "0e19fc333f729921c31b948faa2973de7bb7ba0487df48eb4e4bfa5f70d03fc4",
+      "lines": 29,
+      "sha256": "61a3a6810b72e55bd806c49f6c2145ec8aad28c53efff3cf3b4d7142a15b8758",
       "symbols": [
         {
           "name": "arrange",
@@ -54582,12 +54586,16 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/PromptCacheSectionOrderTest.kt",
-      "lines": 48,
-      "sha256": "e2348cf44dda68d133ee6af6684f717cc9a5b8abbb155e864be81a6c90e59ab4",
+      "lines": 69,
+      "sha256": "a7818d1e10a46557381ed533d5ce7f09aa936cc2600be2c5764da709bf125ee2",
       "symbols": [
         {
           "name": "PromptCacheSectionOrderTest",
           "line": 5
+        },
+        {
+          "name": "sections",
+          "line": 48
         }
       ]
     },

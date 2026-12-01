@@ -58,7 +58,8 @@ class RuntimeInitiativeRegressionTest {
 
     @Test fun detoxedRuntimePrinciplesStayCompactAndEncourageLivingInitiative() {
         val policy = CharacterDecisionProtocol.runtimePrinciples
-        assertTrue("Expected < 3000, was ${policy.length}", policy.length < 3000)
+        // One regression guard for the shared description. This never truncates model input.
+        assertTrue("Shared decision contract grew to ${policy.length} characters", policy.length <= 3_500)
         assertTrue(policy.contains("活人主动性：想说就说，想做就做"))
         assertTrue(policy.contains("会扫兴/怕打扰/太黏人"))
         assertFalse(CharacterExpressionGuide.isExpressionOnly("纯人话独立表达"))

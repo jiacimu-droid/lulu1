@@ -24,8 +24,11 @@ object MomentFriendAccess {
     val revisions = changed.asStateFlow()
 
     @Synchronized fun initialize(context: Context) {
-        if (prefs == null) prefs = context.applicationContext
-            .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val current = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (prefs !== current) {
+            prefs = current
+            changed.value += 1
+        }
     }
 
     private fun pair(a: String, b: String): String =

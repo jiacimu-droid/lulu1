@@ -134,8 +134,9 @@ class MemoryContinuityTest {
         val historicalSet = MemoryWorkingSet.assemble(UnifiedMemoryContext(), legacy, emptyList(),
             PromptContextBudget(18, 1000, 1000, 1000, false, false, 1500, false,
                 workingSetCharacters = 4000), "")
-        assertTrue(historicalSet.sections[MemoryWorkingSet.LEXICON]
-            .orEmpty().contains("旧版关心笔记/仅供历史参考"))
+        val historicalNotes = historicalSet.sections[MemoryWorkingSet.LEXICON].orEmpty()
+        assertTrue(historicalNotes.contains("旧版关心笔记/历史参考"))
+        assertTrue(historicalNotes.contains("考试结果还没出来"))
         SharedExperienceTimeline.initialize(context)
         SharedExperienceTimeline.record("event", "role", "私聊", "用户", "考试结果出来了", now,
             triggerExtraction = false, evidenceKind = EventEvidenceKind.UserStatement)

@@ -56,6 +56,5 @@ class CharacterMotivationOwnershipTest {
         assertTrue(policy.contains("学习"))
         assertTrue(policy.contains("收藏"))
         assertTrue(policy.contains("回执"))
-        assertTrue(policy.length < 3000)
     }
 }

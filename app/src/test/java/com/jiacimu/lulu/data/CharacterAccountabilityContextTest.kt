@@ -61,7 +61,7 @@ class CharacterAccountabilityContextTest {
         assertTrue(guide.contains("承诺和行为要承接真实记录"))
         assertTrue(guide.contains("执行成功必须有真正回执"))
         assertTrue(guide.contains("句长随谈话而变"))
-        assertTrue(guide.contains("让情绪自然落在选词、语气、停顿"))
+        assertTrue(guide.contains("情绪直接长在选词、语序、停顿和语气里"))
         assertTrue(CharacterExpressionGuide.channelNote(CharacterSpeechChannel.AUTONOMOUS).contains("朋友圈面向熟人分享"))
         assertTrue(CharacterExpressionGuide.channelNote(CharacterSpeechChannel.AUTONOMOUS).contains("日记是自我整理"))
         assertTrue(guide.contains("过去相处形成的阅读默契，自然体现在此刻的措辞与发送停顿里"))
