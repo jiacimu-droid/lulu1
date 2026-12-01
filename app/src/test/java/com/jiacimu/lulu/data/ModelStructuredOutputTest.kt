@@ -178,6 +178,16 @@ class ModelStructuredOutputTest {
         assertEquals("他说\"别走\"，还比了个{心}", ModelStructuredOutput.objectOrNull(raw)!!.getString("text"))
     }
 
+    @Test fun trailingCommaRecoveryPreservesLiteralTextAndDoesNotInventToolFields() {
+        val raw = """{"action":"tool","tool":"capture_screen","args":{"note":"literal,} and ,]",},"steps":[],}"""
+        val normalized = ModelStructuredOutput.removeTrailingCommas(raw)
+        assertEquals("""{"action":"tool","tool":"capture_screen","args":{"note":"literal,} and ,]"},"steps":[]}""", normalized)
+        val parsed = ModelStructuredOutput.objectOrNull(normalized)!!
+        assertEquals("capture_screen", parsed.getString("tool"))
+        assertEquals("literal,} and ,]", parsed.getJSONObject("args").getString("note"))
+        assertNull(ModelStructuredOutput.objectOrNull("""{"action":"tool","tool":"capture_screen","args":{"note":"unfinished"""))
+    }
+
     @Test fun rejectsTruncatedToolCommandsAndOnlySalvagesCompletedSpeech() {
         assertNull(ModelStructuredOutput.objectOrNull("""{"action":"tool","tool":"create_alarm","args":{"triggerAt":"2026"""))
         assertEquals("明天见", ModelStructuredOutput.completedReplyText("""{"action":"reply","text":"明天见","innerLife":{"emotion":"""))
