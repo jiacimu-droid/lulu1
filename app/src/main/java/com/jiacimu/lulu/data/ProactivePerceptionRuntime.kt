@@ -2297,7 +2297,7 @@ object ProactivePerceptionRuntime {
             val voiceOutcome = PureExpressionChannel.refineOnlinePrivateBubbles(
                 context = appContext,
                 characterId = characterId,
-                characterName = character.name,
+                characterName = character.displayName,
                 userText = privateInput.ifBlank { onlineUnread.text },
                 draftBubbles = beforeBubbles,
                 hasVoice = hasVoice,

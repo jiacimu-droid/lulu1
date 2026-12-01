@@ -359,8 +359,10 @@ private suspend fun updateCommitmentTask(
             else -> current
         }.let { it.copy(sourceEventIds = (it.sourceEventIds + sourceEventIds).distinct()) }
     }
-    if (complete && next?.status == CommitmentTaskStatus.Completed)
+    if (complete && next?.status == CommitmentTaskStatus.Completed) {
         target.linkedAlarmId?.let(LuluAlarmSystem::cancel)
+        com.jiacimu.lulu.system.LuluAudibleWakeRinger.stop(target.id)
+    }
     // Parent update centrally invalidates obsolete future child actions.
     // Failed verification changes only its receipt and keeps them scheduled.
     // Only an actual reschedule may register a new alarm. A rejected
