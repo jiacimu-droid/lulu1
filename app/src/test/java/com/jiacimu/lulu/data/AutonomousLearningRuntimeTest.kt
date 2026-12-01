@@ -45,7 +45,7 @@ class AutonomousLearningRuntimeTest {
     private fun args(id: String, op: String) = JSONObject().put("goalId", id).put("op", op)
     private fun material() = LearningMaterial("幽默方法", "https://example.org/material",
         "这是真实传输层提供的测试材料，讨论铺垫、反转与人物语境。".repeat(12), "测试来源正文")
-    private val note = """{"learning":{"topic":"幽默表达","understanding":"用短铺垫建立预期，再在真实语境中反转","uncertainty":"实际是否好笑仍需检验","applicableWhen":"适合讲笑话时"},"nextStep":"试写一个短笑话"}"""
+    private val note = """{"learning":{"topic":"幽默表达","understanding":"用短铺垫建立预期，再在真实语境中反转","uncertainty":"实际是否好笑仍需检验","applicableWhen":"适合讲笑话时"},"practiceMode":"text","nextStep":"试写一个短笑话"}"""
 
     @Test fun failedQuestionAppearsInLifeRecordsAndManualRetryContinuesTheSameGoal() = runBlocking {
         val id = goal().getString("id")
@@ -274,6 +274,35 @@ class AutonomousLearningRuntimeTest {
         SharedExperienceTimeline.deleteEvent(result.evidenceId)
         assertFalse(CharacterLearningLedger.context(role, "幽默").contains("今天的练习笑话草稿"))
     }
+    @Test fun knowledgeWithoutPhysicalCapabilityCannotBecomePractice() = runBlocking {
+        val id = CharacterLearningAgenda.start(role, JSONObject()
+            .put("topic", "机器人叠衣").put("question", "机械臂怎样操控柔性衣物")
+            .put("sourceEvidenceId", "learning-origin"), now).getString("id")
+        val result = AutonomousLearningRuntime.execute(context, role, args(id, "study"),
+            materialLoader = { _, _ -> material() }, understand = { facts, instruction ->
+                assertTrue(facts.contains("没有现实身体"))
+                assertTrue(instruction.contains("practiceMode"))
+                JSONObject(note).put("practiceMode", "knowledge").toString()
+            })
+        assertTrue(result.summary, result.success)
+        val stored = CharacterLearningAgenda.get(role, id)!!
+        assertEquals("knowledge", stored.optString("practiceMode"))
+        assertFalse(CharacterLearningAgenda.canPractice(stored))
+        assertEquals("review", CharacterLearningAgenda.nextOperation(role, stored))
+        assertFalse(CharacterLearningAgenda.canSuggestNext(role, stored, Instant.now()))
+        assertTrue(CharacterLearningAgenda.understandingLabel(stored).contains("暂不具备实践条件"))
+        val used = CharacterLearningAgenda.budget(role).used
+        val refused = AutonomousLearningRuntime.execute(context, role, args(id, "practice"),
+            understand = { _, _ -> error("不可执行的练习不应调用模型") })
+        assertFalse(refused.success)
+        assertEquals(used, CharacterLearningAgenda.budget(role).used)
+        CharacterLearningAgenda.update(role, id) { it.remove("practiceMode") }
+        val legacy = CharacterLearningAgenda.get(role, id)!!
+        assertFalse(CharacterLearningAgenda.canPractice(legacy))
+        assertEquals("review", CharacterLearningAgenda.nextOperation(role, legacy))
+        assertTrue(CharacterLearningAgenda.understandingLabel(legacy).contains("待确认"))
+    }
+
     @Test fun materialDeletedWhileModelWorksWithdrawsLateResult() = runBlocking {
         val id = goal().getString("id")
         val result = AutonomousLearningRuntime.execute(context, role, args(id, "study"),
