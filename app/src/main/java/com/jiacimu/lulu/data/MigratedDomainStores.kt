@@ -611,7 +611,8 @@ class InMemoryLuluChatStore : LuluChatStore {
             onBehalfByOwner = onBehalfByOwner,
         ).also { message ->
             val visible = CharacterMessageNotifications.visibleConversation(conversationId)
-            append(conversationId, message, incrementUnread = !visible, durable = !visible)
+            append(conversationId, message, incrementUnread = !visible,
+                durable = !visible || WorkshopHtmlWorks.giftRef(message.content) != null)
             if (!onBehalfByOwner) {
                 // Freeze the exact decision's authored heart voice as soon as
                 // this bubble is real. Tool-first turns can keep operating for
@@ -669,9 +670,29 @@ class InMemoryLuluChatStore : LuluChatStore {
         replyBatchId: String,
         voiceNote: Boolean,
         voiceSpeechText: String,
+        onExistingWorkCard: () -> Unit = {},
         sourceStillCurrent: () -> Boolean,
     ): LuluChatMessage? = synchronized(lock) {
         if (!sourceStillCurrent()) return@synchronized null
+        // Different receipt/perception request IDs can still represent the
+        // same published gift. Check persisted chat under the insertion lock.
+        val room = conversationState.value.firstOrNull { it.id == conversationId }
+        val gift = WorkshopHtmlWorks.giftRef(content)
+        if (gift != null && room != null && room.groupChat == null && room.characterId == authorCharacterId) {
+            val history = messageStates[conversationId]?.value.orEmpty()
+            val newestUser = history.indexOfLast {
+                it.sender == LuluChatMessage.Sender.User && it.status == LuluChatMessage.Status.Sent
+            }
+            history.asSequence().drop(newestUser + 1).firstOrNull {
+                it.sender == LuluChatMessage.Sender.Character &&
+                    it.status == LuluChatMessage.Status.Sent &&
+                    (it.authorCharacterId ?: room.characterId) == authorCharacterId &&
+                    WorkshopHtmlWorks.giftRef(it.content) == gift
+            }?.let {
+                onExistingWorkCard()
+                return@synchronized it
+            }
+        }
         appendCharacterMessage(
             conversationId, content, authorCharacterId, replyToMessageId,
             replyBatchId, voiceNote, voiceSpeechText,

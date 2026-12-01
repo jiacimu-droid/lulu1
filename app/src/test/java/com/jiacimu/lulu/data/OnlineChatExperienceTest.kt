@@ -1490,6 +1490,14 @@ class OnlineChatExperienceTest {
         assertEquals(chat.id,delivered.conversationId)
         OrderedCharacterActions.execute(context,role,steps,requestId=request)
         assertEquals(1,MigratedDomainStores.chat.messages(chat.id).value.count { it.content == message.content })
+        // A later perception has a NEW request ID, e.g. after declined call.
+        val repeated = OrderedCharacterActions.execute(context,role,
+            org.json.JSONArray().put(JSONObject().put("tool","send_private_message")
+                .put("args",JSONObject().put("text",message.content))),
+            requestId="workshop-new-perception-$role")
+        assertEquals(repeated.notes.toString(),1,repeated.completedCount)
+        assertTrue(repeated.deliveredMessageRefs.isEmpty())
+        assertEquals(1,MigratedDomainStores.chat.messages(chat.id).value.count { it.content == message.content })
         val blocked = OrderedCharacterActions.execute(context,role,
             org.json.JSONArray().put(create(false,"私人草稿")).put(card()),
             requestId="workshop-draft-$role")
