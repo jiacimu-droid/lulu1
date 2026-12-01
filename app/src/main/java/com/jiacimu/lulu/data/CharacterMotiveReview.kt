@@ -79,6 +79,10 @@ internal data class CharacterMotiveReview(val id: String, val dueAt: Instant, va
         fun pending(state: JSONObject): List<CharacterMotiveReview> =
             CharacterMotiveState.active(state.optJSONArray("motives")).mapNotNull(::from).sortedBy { it.dueAt }
 
+        /** Same pending slot for native wake and WorkManager; ordinary fallback is not a new alarm. */
+        fun nativeCandidate(state: JSONObject, now: Instant): CharacterMotiveReview? =
+            pending(state).firstOrNull { !it.fallback && it.attentionEligible(state, now) }
+
         /** Quiet hours move a review opportunity, without authorizing a social action. */
         fun eligibleAt(due: Instant, policy: ProactivePerceptionPolicy, zone: ZoneId): Instant {
             if (!policy.quietHoursEnabled) return due
@@ -108,9 +112,8 @@ internal object CharacterMotiveReviewScheduler {
         val policy = ProactivePerceptionPolicyStore.get(role)
         val now = Instant.now()
         val pending = CharacterMotiveReview.pending(state)
-        val attention = pending.firstOrNull { it.attention && it.attentionEligible(state, now) }
-            ?.takeIf { policy.enabled }
-        val nativeSignature = attention?.let { it.token + ":" +
+        val native = CharacterMotiveReview.nativeCandidate(state, now).takeIf { policy.enabled }
+        val nativeSignature = native?.let { it.token + ":" +
             CharacterMotiveReview.eligibleAt(it.dueAt, policy, ZoneId.systemDefault()).toEpochMilli() }
         val previousNative = if (nativeSignature == null) nativeAttention.remove(role)
             else nativeAttention.put(role, nativeSignature)
@@ -137,8 +140,13 @@ internal object CharacterMotiveReviewScheduler {
         submitted[role] = signature
     }
 
-    /** Use the existing native/foreground wake clock as another delivery
-     * route for the same persisted slot. The runtime still arbitrates claims. */
+    /** Native/foreground clock delivers deadlines, explicit reviews and attention
+     * slots through the same persisted identity as the WorkManager worker. */
+    internal fun nextDedicated(role: String, now: Instant): CharacterMotiveReview? {
+        if (!ProactivePerceptionPolicyStore.get(role).enabled) return null
+        return CharacterMotiveReview.nativeCandidate(CharacterInnerLifeStore.snapshot(role), now)
+    }
+
     internal fun nextAttention(role: String, now: Instant): CharacterMotiveReview? {
         val policy = ProactivePerceptionPolicyStore.get(role)
         if (!policy.enabled) return null

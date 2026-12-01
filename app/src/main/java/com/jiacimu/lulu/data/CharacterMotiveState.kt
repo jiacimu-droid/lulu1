@@ -55,8 +55,14 @@ internal object CharacterMotiveState {
         val important = all.maxOfOrNull { it.optInt("priority", 2) }?.takeIf { it > 2 }
             ?.let { p -> rotate(all.filter { it.optInt("priority", 2) == p }).firstOrNull() }
         val earliestDue = urgent.minByOrNull { CharacterMotiveReview.from(it)!!.dueAt }
+        // Reserve attention for the next authored time even before it falls due.
+        // A currently due plan still takes precedence; this does not schedule actions.
+        val nextPlanned = if (earliestDue == null) all.mapNotNull { motive ->
+            CharacterMotiveReview.from(motive)?.takeIf { !it.fallback && it.dueAt.isAfter(now) }
+                ?.let { motive to it.dueAt }
+        }.minByOrNull { it.second }?.first else null
         fun focus(items: List<JSONObject>): List<JSONObject> =
-            (listOfNotNull(earliestDue, important) + items).distinctBy { it.optString("id") }.take(limit)
+            (listOfNotNull(earliestDue, nextPlanned, important) + items).distinctBy { it.optString("id") }.take(limit)
         val baseline = when {
             ordinary.isEmpty() -> focus(rotate(urgent))
             urgent.isEmpty() -> focus(rotate(ordinary))
@@ -73,7 +79,7 @@ internal object CharacterMotiveState {
         // that the condition is satisfied or permission to perform the action.
         val terms = memorySearchTerms(memoryTemporalQuery(RelevantMemoryRecall.focusQuery(query)))
         val related = if (terms.isEmpty()) emptyList() else all.mapNotNull { motive ->
-            val cue = listOf("waitingFor", "nextStep", "aim", "why")
+            val cue = listOf("waitingFor", "nextStep", "aim", "why", "blocker", "strategyIfStalled")
                 .joinToString(" ") { motive.optString(it) }
             val overlap = terms.intersect(memorySearchTerms(cue)).size
             if (overlap == 0) null else motive to overlap
@@ -82,7 +88,7 @@ internal object CharacterMotiveState {
         if (related.isEmpty()) return baseline
         // The ordinary perception owner acknowledges due plans from this same
         // baseline. Context cues must not displace a plan it will acknowledge.
-        return (baseline.filter { it in urgent } + listOfNotNull(important) + related + baseline)
+        return (baseline.filter { it in urgent } + listOfNotNull(nextPlanned, important) + related + baseline)
             .distinctBy { it.optString("id") }.take(limit)
     }
 

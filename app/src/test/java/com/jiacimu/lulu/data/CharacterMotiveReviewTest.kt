@@ -55,6 +55,24 @@ class CharacterMotiveReviewTest {
         assertNull(CharacterMotiveReview.from(m))
     }
 
+    @Test fun nativeWakeUsesEarliestAuthoredReviewAndTracksRevisionWithoutFallbackAlarms() {
+        val now = Instant.parse("2026-10-18T15:00:00Z")
+        val goal = motive().apply { remove("reviewAfter"); put("targetAt", now.plusSeconds(900).toString()) }
+        val fallback = motive().apply {
+            put("id", "fallback"); remove("reviewAfter"); put("fallbackReviewAt", now.plusSeconds(30).toString())
+        }
+        val state = JSONObject().put("motives", JSONArray().put(fallback).put(goal))
+        val deadline = CharacterMotiveReview.nativeCandidate(state, now)!!
+        assertEquals(now.plusSeconds(900), deadline.dueAt)
+        CharacterMotiveProgress.applyPlan(goal, JSONObject().put("reviewAfter", now.plusSeconds(120).toString()),
+            "new-plan", now)
+        val revised = CharacterMotiveReview.nativeCandidate(state, now)!!
+        assertEquals(now.plusSeconds(120), revised.dueAt)
+        assertNotEquals(deadline.token, revised.token)
+        goal.put("status", "paused")
+        assertNull(CharacterMotiveReview.nativeCandidate(state, now))
+    }
+
     @Test fun currentNewMotivesHaveAStableOrderedSchedulingProjection() {
         val first = motive()
         val second = motive().put("id", "later").put("reviewAfter", "2026-10-18T17:00:00Z")

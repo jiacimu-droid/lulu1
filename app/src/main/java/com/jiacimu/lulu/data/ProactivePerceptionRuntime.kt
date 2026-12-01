@@ -275,14 +275,14 @@ object ProactivePerceptionRuntime {
             // erase this character's *next* autonomous wake from WorkManager.
             // Re-evaluate after the promised alarm has had time to execute.
             val ordinaryDue = dueAtFor(context, conversation, policy, prefs, now)
-            val attention = CharacterMotiveReviewScheduler.nextAttention(characterId, now)
+            val attention = CharacterMotiveReviewScheduler.nextDedicated(characterId, now)
             val attentionDue = attention?.let {
                 val eligible = CharacterMotiveReview.eligibleAt(it.dueAt, policy, ZoneId.systemDefault())
                 val last = prefs.getLong("last_evaluation_$characterId", 0L)
                 // A due slot may have lost its first opportunity to real chat,
                 // quiet hours, a competing review or an upstream failure.
                 // Reuse existing clock and back off rather than arm a past alarm in a tight loop.
-                val pacing = if (last > 0L) Instant.ofEpochMilli(last).plusSeconds(60) else eligible
+                val pacing = if (it.attention && last > 0L) Instant.ofEpochMilli(last).plusSeconds(60) else eligible
                 val busy = OnlineChatBatchStore.shouldDeferBackgroundWake(context, characterId) ||
                     CompanionOnlineStore.unreadChatSnapshot(characterId).text.isNotBlank() ||
                     RoleDayScheduleStore.hasImminentQuickConcernCheck(context, characterId, now, 10_000L)
@@ -337,15 +337,21 @@ object ProactivePerceptionRuntime {
             var total = 0
             for (id in latestPrivateConversations().map { it.characterId }.distinct()) {
                 // The existing native wake / foreground service clock may deliver
-                // a high-frequency goal slot before its WorkManager job.
+                // a goal deadline or planned review before its WorkManager job.
                 if (!force && trigger == "角色时间间隔") {
-                    val attention = CharacterMotiveReviewScheduler.nextAttention(id, now)
+                    val attention = CharacterMotiveReviewScheduler.nextDedicated(id, now)
                     val policy = ProactivePerceptionPolicyStore.get(id)
                     if (attention != null && !CharacterMotiveReview.eligibleAt(
                             attention.dueAt, policy, ZoneId.systemDefault()).isAfter(now)) {
+                        val eligible = CharacterMotiveReview.eligibleAt(attention.dueAt, policy, ZoneId.systemDefault())
+                        if (CharacterMotiveReview.tooLateForDedicatedReview(eligible, now)) {
+                            CharacterInnerLifeStore.deferStaleMotiveReview(id, attention.id, attention.token, now)
+                            continue
+                        }
                         total += runDueCycle(context,
-                            "目标高频感知：依据当前目标、时间、实际反馈和回执自主调整行动及感知节律",
-                            targetCharacterId = id, force = true, now = now, preserveOffline = true,
+                            "目标计划复查：依据当前目标、时限、阻碍、实际反馈和回执自主调整下一步及复查时间",
+                            targetCharacterId = id, force = true, now = now,
+                            preserveOffline = attention.attention || attention.sleepRecovery,
                             motiveReviewId = attention.id, motiveReviewToken = attention.token)
                         continue
                     }
@@ -647,7 +653,12 @@ object ProactivePerceptionRuntime {
                             it.id == motiveReviewId && it.token == motiveReviewToken
                         } ?: continue
                         val wallNow = Instant.now()
-                        if (review.dueAt.isAfter(wallNow)) continue
+                        val eligible = CharacterMotiveReview.eligibleAt(review.dueAt, policy, ZoneId.systemDefault())
+                        if (eligible.isAfter(wallNow)) continue
+                        if (CharacterMotiveReview.tooLateForDedicatedReview(eligible, wallNow)) {
+                            CharacterInnerLifeStore.deferStaleMotiveReview(characterId, review.id, review.token, wallNow)
+                            continue
+                        }
                         if (review.attention) {
                             if (!review.attentionEligible(currentState, wallNow)) {
                                 CharacterInnerLifeStore.deferStaleMotiveReview(
