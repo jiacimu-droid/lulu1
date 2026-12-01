@@ -131,6 +131,45 @@ internal object CharacterEverydaySocialContext {
     }
 
     /**
+     * Compact anti-hallucination friend authority for ordinary private chat turns
+     * when System-1 ToolDecision did not select peer-social tools or resident materials
+     * and there is no incoming peer mail. Preserves exact confirmed friends and pending
+     * requests without injecting multi-kilobyte group/moment transcripts.
+     */
+    fun compactSocialAuthority(characterId: String): String {
+        if (!DigitalLifeProfileStore.isEnabled(characterId)) return ""
+        val residentIds = DigitalWorldExpansionStore.residents().mapTo(hashSetOf()) {
+            ResidentCharacterBridge.characterId(it.id)
+        }
+        val peers = MigratedDomainStores.characters.settings.value.values.filter {
+            it.characterId != characterId &&
+                DigitalLifeProfileStore.isEnabled(it.characterId) &&
+                (!it.characterId.startsWith("resident:") || it.characterId in residentIds)
+        }
+        val requestHistory = CharacterFriendRequests.historyFor(characterId)
+        val requestPeerIds = requestHistory.mapTo(hashSetOf()) {
+            if (it.fromId == characterId) it.toId else it.fromId
+        }
+        val personalContacts = peers.filter {
+            it.characterId in requestPeerIds ||
+                CharacterSocialRelationship.knowsEachOther(characterId, it.characterId)
+        }
+        val friends = personalContacts.filter {
+            MomentFriendAccess.areFriends(characterId, it.characterId)
+        }
+        val pendingReceived = requestHistory.count {
+            it.status == "pending" && it.toId == characterId &&
+                MomentFriendAccess.isActiveCharacter(it.fromId)
+        }
+        val friendNames = friends.joinToString("、") { "${it.displayName}(${it.characterId})" }.ifBlank { "暂无" }
+        return buildString {
+            append("【本人当前确认QQ好友】$friendNames。")
+            if (pendingReceived > 0) append("待处理好友申请=${pendingReceived}条。")
+            append("未列出人物不自称好友，未知社交动态不编造；需要查细则时展开对应社交能力。")
+        }.trim()
+    }
+
+    /**
      * Game turns do not need the full resident activity inventory. The gateway
      * already includes currentSocialAuthority(), including actually read
      * Moments, friends, pending applications and delivered mail. Keep only

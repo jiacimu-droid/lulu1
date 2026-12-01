@@ -1211,7 +1211,7 @@ object ProactivePerceptionRuntime {
                         .filter { it.name != "ring_in_call_wake" }.map { it.name }.toSet(),
                     canExpand = expansionInstruction == com.jiacimu.lulu.ai.ToolDecision.EXPANSION_INSTRUCTION)
                     ?.takeIf(String::isNotBlank)?.let(::appendLine)
-                var optionalCharacters = 8_500
+                var optionalCharacters = if (privateDialogue.isNotEmpty() && decisionAttention != null) 3_500 else 8_500
                 var deferredBackground = false
                 fun addBackground(text: String) {
                     if (text.isBlank()) return
@@ -1221,7 +1221,11 @@ object ProactivePerceptionRuntime {
                     } else deferredBackground = true
                 }
                 if (unreadPhotos.promptNote.isNotBlank()) appendLine(unreadPhotos.promptNote)
-                appendLine(com.jiacimu.lulu.StickerLibraryStore.prompt(stickerCandidates))
+                val compactStickers = privateDialogue.isNotEmpty() && selectedTools != null
+                appendLine(com.jiacimu.lulu.StickerLibraryStore.prompt(
+                    if (compactStickers) stickerCandidates.take(5) else stickerCandidates,
+                    compact = compactStickers,
+                ))
                 if (stickerVisuals.explanation.isNotBlank()) appendLine(stickerVisuals.explanation)
                 // Persona is already supplied once by the gateway.
                 appendLine("\n【用户现实设备与用户状态感知层】")
@@ -1261,12 +1265,24 @@ object ProactivePerceptionRuntime {
                 if (decisionAttention == null || selfReviewDue)
                     lifeAttention.takeIf(String::isNotBlank)?.let(::appendLine)
                 else appendLine("本轮只展开自然浮现的事项，不需要逐项检查、解释暂不行动或向用户汇报私人清单；真实新消息、承诺及回执仍优先。")
-                appendLine("【你自己的数字手机 · 不是用户的Android设备】")
-                appendLine(CharacterPhoneInbox.notificationContext(appContext, characterId))
-                appendLine(CharacterPhoneInbox.modelContext(characterId, phoneUnread))
-                appendLine(CharacterPhoneInbox.requestContext(characterId))
-                if (peerMailThread.isNotBlank()) appendLine(peerMailThread)
-                appendLine("如果真想跟好友互动，可选 steps 中的 like_moment/comment_moment；想申请或回应好友，选 send_friend_request/respond_friend_request。每一步需要真实postId或requestId，只有你的实际工具回执才证明发出。手机有红点并不强迫你回复，也不影响本人原计划。")
+                val needPhoneNotif = selectedTools == null || "set_social_notifications" in selectedTools
+                val needPhoneMoments = phoneUnread.isNotEmpty() || selectedTools == null ||
+                    selectedTools.any { it in setOf("like_moment", "comment_moment", "publish_moment") }
+                val hasPendingFriendRequests = CharacterFriendRequests.historyFor(characterId).any {
+                    it.status == "pending" && (it.toId == characterId || it.fromId == characterId)
+                }
+                val needPhoneRequests = hasPendingFriendRequests || selectedTools == null ||
+                    selectedTools.any { it in setOf("send_friend_request", "respond_friend_request") }
+                if (needPhoneNotif || needPhoneMoments || needPhoneRequests || peerMailThread.isNotBlank()) {
+                    appendLine("【你自己的数字手机 · 不是用户的Android设备】")
+                    if (needPhoneNotif) appendLine(CharacterPhoneInbox.notificationContext(appContext, characterId))
+                    if (needPhoneMoments) appendLine(CharacterPhoneInbox.modelContext(characterId, phoneUnread))
+                    if (needPhoneRequests) appendLine(CharacterPhoneInbox.requestContext(characterId))
+                    if (peerMailThread.isNotBlank()) appendLine(peerMailThread)
+                    if (needPhoneMoments || needPhoneRequests) {
+                        appendLine("如果真想跟好友互动，可选 steps 中的 like_moment/comment_moment；想申请或回应好友，选 send_friend_request/respond_friend_request。每一步需要真实postId或requestId，只有你的实际工具回执才证明发出。手机有红点并不强迫你回复，也不影响本人原计划。")
+                    }
+                }
                 if (onlineExpiryAtMillis > 0L) {
                     appendLine("【在线窗口到期｜现场状态】原定五分钟在线窗口刚结束。续醒/休眠与本轮发言或工具动作分别由本人选择。")
                     // The ordinary attention working set rotates interests and may
@@ -1330,12 +1346,26 @@ object ProactivePerceptionRuntime {
                 // Read current owner todo facts cheaply in this existing decision.
                 // Only the role chooses if further checking/contact is warranted.
                 appendLine(com.jiacimu.lulu.SelfTodoRoleRead.opportunity(appContext, now))
-                com.jiacimu.lulu.LuluWidgetRoleActions.characterContext(appContext, characterId)
-                    .takeIf(String::isNotBlank)?.let(::appendLine)
-                appendLine(com.jiacimu.lulu.SelfTodoRoleRead.followThroughGuidance)
-                appendLine(com.jiacimu.lulu.ai.JevDirections.context())
-                com.jiacimu.lulu.system.LuluStudyWatch.proactiveOpportunity(appContext, characterId, now.toEpochMilli())
-                    .takeIf(String::isNotBlank)?.let(::appendLine)
+                if (selectedTools == null || selectedTools.any {
+                        it in setOf("write_desktop_widget_note", "decorate_desktop_widget")
+                    }) {
+                    com.jiacimu.lulu.LuluWidgetRoleActions.characterContext(appContext, characterId)
+                        .takeIf(String::isNotBlank)?.let(::appendLine)
+                }
+                if (selectedTools == null || selectedTools.any {
+                        it in setOf("read_self_todo", "plan_personal_activity", "start_study_watch")
+                    }) {
+                    appendLine(com.jiacimu.lulu.SelfTodoRoleRead.followThroughGuidance)
+                }
+                if (selectedTools == null || com.jiacimu.lulu.ai.JevDirections.TOOL in selectedTools) {
+                    com.jiacimu.lulu.ai.JevDirections.context().takeIf(String::isNotBlank)?.let(::appendLine)
+                }
+                if (selectedTools == null || selectedTools.any {
+                        it in setOf("start_study_watch", "stop_study_watch", "capture_screen")
+                    }) {
+                    com.jiacimu.lulu.system.LuluStudyWatch.proactiveOpportunity(appContext, characterId, now.toEpochMilli())
+                        .takeIf(String::isNotBlank)?.let(::appendLine)
+                }
                 com.jiacimu.lulu.system.LuluStudyWatch.context(appContext, characterId, now)
                     .takeIf(String::isNotBlank)?.let(::appendLine)
                 appendLine(CharacterPerceptionContext.render(characterId, observedWorld))
@@ -1368,9 +1398,14 @@ object ProactivePerceptionRuntime {
                     appendLine("寻找新朋友可以先亲自到公共场所；只有当前场景确实见到的居民、自己收到的消息和已知联系人，才是本人当前可确认的社会线索。")
                 }
                 // The common tool directory was already included earlier;
-                // here we supply live appointments and scene-specific IDs.
-                RoleDayScheduleStore.planningOpportunityContext(appContext, characterId, now)
-                    .takeIf(String::isNotBlank)?.let(::appendLine)
+                // Gateway already supplies active plans/commitments/motives, so only attach
+                // the long planning opportunity essay during autonomous wakes or when planning tools are offered.
+                if (privateDialogue.isEmpty() || selectedTools == null || selectedTools.any {
+                        it in setOf("plan_personal_activity", "reschedule_personal_activity", "cancel_personal_activity")
+                    }) {
+                    RoleDayScheduleStore.planningOpportunityContext(appContext, characterId, now)
+                        .takeIf(String::isNotBlank)?.let(::appendLine)
+                }
                 // Full gateway already provides every active appointment in the protected responsibility section.
                 val duePlans = RoleDayScheduleStore.dueContext(appContext, characterId, now)
                 if (duePlans.isNotBlank()) {
@@ -1462,8 +1497,13 @@ object ProactivePerceptionRuntime {
                 appendLine("\n【长期上下文层】")
                 // The same expression habits belong to this person both when
                 // replying to a real message and when deciding autonomously.
-                // CharacterContinuityRuntime itself still comes from the gateway.
-                appendLine(CharacterExpressionContinuity.guide(characterId))
+                // Gateway baseRules already deliver the full expression guide during private chat;
+                // keep only the optional kaomoji exemplar line if expressive is selected.
+                if (privateDialogue.isEmpty() || selectedTools == null) {
+                    appendLine(CharacterExpressionContinuity.guide(characterId))
+                } else if (CharacterExpressionPreferences.selected(characterId, "kaomoji") == "expressive") {
+                    appendLine("颜文字示例（不是强制模板）：${CharacterExpressionContinuity.kaomoji.joinToString("、") { "${it.first} ${it.second}" }}。")
+                }
                 // The same persistent concerns that private chat and calls use:
                 // a chosen quiet interval must not wipe an unfinished thought.
                 appendLine(CharacterUnfinishedActionContext.renderWithBody(focusedChoices, characterId, now, routed = decisionAttention != null))
@@ -1473,11 +1513,13 @@ object ProactivePerceptionRuntime {
                 addBackground(CharacterAssociativeRecall.render(characterId, now,
                     includePersonaLenses = false, includeOwnerKnowledge = false, sharedLiveState = true,
                     attention = decisionAttention))
-                // The gateway already includes the shared personality runtime,
-                // including relational initiatives; avoid inserting the same evidence twice.
-                addBackground(AutonomousActionTrace.render(
-                    CharacterInnerLifeStore.snapshot(characterId).optJSONArray("decisions"), now,
-                ))
+                // The gateway already includes recentActionAwareness in liveActorSections;
+                // skip repeating AutonomousActionTrace on tool-free private chat turns.
+                if (privateDialogue.isEmpty() || selectedTools == null || selectedTools.isNotEmpty()) {
+                    addBackground(AutonomousActionTrace.render(
+                        CharacterInnerLifeStore.snapshot(characterId).optJSONArray("decisions"), now,
+                    ))
+                }
                 if (decisionAttention == null || focusedChoices.any { it.kind in setOf("好奇", "正在琢磨") })
                     addBackground(CharacterCuriosityRuntime.promptSection(
                         characterId, character.displayName, recentAutonomousActions, now,
@@ -1512,8 +1554,12 @@ object ProactivePerceptionRuntime {
                     appendLine("【最近聊天与生活事件】\n$recent")
             },
             instruction = proactiveDecisionInstruction(characterId,
-                directPrivateChat = privateDialogue.isNotEmpty(), includeOutputGuide = false) + "\n" +
-                (if (privateDialogue.isNotEmpty()) privateConversationInstruction(privateInput, recent) + "\n" else "") +
+                directPrivateChat = privateDialogue.isNotEmpty(),
+                includeOutputGuide = false,
+                selectedTools = selectedTools,
+                supportsAudioTags = com.jiacimu.lulu.VoicePerformance.supportsTags(appContext)) + "\n" +
+                (if (privateDialogue.isNotEmpty()) privateConversationInstruction(
+                    privateInput, recent, gatewayExpressionIncluded = true) + "\n" else "") +
                 (if (onlineUnread.messageIds.isNotEmpty()) {
                     onlineTurnCommitmentInstruction() + "\n" + onlineTurnLifeInstruction() + "\n"
                 } else "") +
@@ -1565,8 +1611,20 @@ object ProactivePerceptionRuntime {
             ),
             imageDataUrls = unreadPhotos.urls + stickerVisuals.urls,
             unmatchedHistoricalDialogue = if (privateDialogue.isEmpty()) witnessedDialogueRows else emptyList(),
-            observedSocialContext = if (digital)
-                CharacterEverydaySocialContext.render(characterId, now, pendingMail) else null,
+            observedSocialContext = if (digital && (
+                privateDialogue.isEmpty() ||
+                pendingMail.isNotEmpty() ||
+                selectedTools == null ||
+                decisionMaterials?.contains("residents") == true ||
+                selectedTools.any {
+                    it in setOf(
+                        "send_character_message", "send_group_message", "create_group_chat",
+                        "send_friend_request", "respond_friend_request",
+                        "like_moment", "comment_moment", "publish_moment",
+                        "send_world_invite", "invite_duel_game", "respond_duel_invite",
+                    )
+                }
+            )) CharacterEverydaySocialContext.render(characterId, now, pendingMail) else null,
         )
         val modelStartedNanos = System.nanoTime()
         val modelOutcome = try {

@@ -411,11 +411,11 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StickerLibraryStore.kt",
-        "line": 138
+        "line": 139
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StickerLibraryStore.kt",
-        "line": 142
+        "line": 143
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterAccountabilityContext.kt",
@@ -1069,7 +1069,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2037
+        "line": 2091
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
@@ -1365,7 +1365,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StickerLibraryStore.kt",
-        "line": 175
+        "line": 187
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterStateHistory.kt",
@@ -2513,7 +2513,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterEverydaySocialContext.kt",
-        "line": 204
+        "line": 243
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterPerceptionContext.kt",
@@ -6383,7 +6383,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StickerLibraryStore.kt",
-        "line": 154
+        "line": 166
       }
     ],
     "categoryId": [
@@ -6837,7 +6837,7 @@
     "toggleFavorite": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StickerLibraryStore.kt",
-        "line": 164
+        "line": 176
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
@@ -6847,7 +6847,7 @@
     "move": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StickerLibraryStore.kt",
-        "line": 168
+        "line": 180
       }
     ],
     "score": [
@@ -7773,31 +7773,31 @@
     "worldBookSection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 901
+        "line": 944
       }
     ],
     "positionedBooks": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 907
+        "line": 950
       }
     ],
     "publishVisibleProgress": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1736
+        "line": 1790
       }
     ],
     "consumeEvent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1748
+        "line": 1802
       }
     ],
     "LuluAiServices": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2027
+        "line": 2081
       }
     ],
     "addStreamingUsageWhenSupported": [
@@ -8498,6 +8498,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSocialActionOpportunities.kt",
         "line": 17
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/ProactiveDecisionPrompt.kt",
+        "line": 166
       }
     ],
     "needsIndependentLifeReview": [
@@ -9518,16 +9522,22 @@
         "line": 16
       }
     ],
+    "compactSocialAuthority": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterEverydaySocialContext.kt",
+        "line": 139
+      }
+    ],
     "gameUpdates": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterEverydaySocialContext.kt",
-        "line": 140
+        "line": 179
       }
     ],
     "friendshipThreads": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterEverydaySocialContext.kt",
-        "line": 179
+        "line": 218
       }
     ],
     "Receipt": [
@@ -15557,19 +15567,19 @@
     "ownerTurnSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3321
+        "line": 3379
       }
     ],
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3524
+        "line": 3582
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4331
+        "line": 4389
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -15841,19 +15851,25 @@
     "paidRankingFor": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/PromptContextPolicy.kt",
-        "line": 40
+        "line": 53
       }
     ],
     "forRequest": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/PromptContextPolicy.kt",
-        "line": 61
+        "line": 74
       }
     ],
     "compactWorld": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/PromptContextPolicy.kt",
-        "line": 143
+        "line": 156
+      }
+    ],
+    "briefWorld": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/PromptContextPolicy.kt",
+        "line": 193
       }
     ],
     "renderWithTrace": [
@@ -27260,6 +27276,48 @@
         "line": 12
       }
     ],
+    "PromptLosslessSlimmingTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/PromptLosslessSlimmingTest.kt",
+        "line": 19
+      }
+    ],
+    "init": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/PromptLosslessSlimmingTest.kt",
+        "line": 23
+      }
+    ],
+    "onDemandDecisionInstructionDropsUnselectedToolProtocolsAndRestoresSelectedOnes": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/PromptLosslessSlimmingTest.kt",
+        "line": 36
+      }
+    ],
+    "gatewayDeduplicatedPrivateInstructionRemovesDuplicatePlayfulEssayWithoutLosingContract": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/PromptLosslessSlimmingTest.kt",
+        "line": 73
+      }
+    ],
+    "compactStickerPromptPreservesIdsAndMeaningWhileCuttingVerboseOverhead": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/PromptLosslessSlimmingTest.kt",
+        "line": 85
+      }
+    ],
+    "compactWorldAndSocialAuthorityStayLeanAndTruthful": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/PromptLosslessSlimmingTest.kt",
+        "line": 110
+      }
+    ],
+    "elasticRecallBudgetContractsOnCasualTurnsAndExpandsToFullOnDeepMemory": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/PromptLosslessSlimmingTest.kt",
+        "line": 134
+      }
+    ],
     "PromptRuleAssemblyPolicyTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/PromptRuleAssemblyPolicyTest.kt",
@@ -34020,8 +34078,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/StickerLibraryStore.kt",
-      "lines": 465,
-      "sha256": "be24772ba105b1d64b1ff19844a50b198a98ff54be938ff7a66adb72fc7bf6b0",
+      "lines": 477,
+      "sha256": "41b41100af5515fb000098d2a00a2b0d3d0c3a787009f54b19ae9e6e304c31c6",
       "symbols": [
         {
           "name": "byId",
@@ -34037,27 +34095,27 @@
         },
         {
           "name": "prompt",
-          "line": 138
+          "line": 139
         },
         {
           "name": "prompt",
-          "line": 142
+          "line": 143
         },
         {
           "name": "rename",
-          "line": 154
+          "line": 166
         },
         {
           "name": "toggleFavorite",
-          "line": 164
+          "line": 176
         },
         {
           "name": "move",
-          "line": 168
+          "line": 180
         },
         {
           "name": "remove",
-          "line": 175
+          "line": 187
         }
       ]
     },
@@ -34721,8 +34779,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-      "lines": 2045,
-      "sha256": "c2a64653e9b74d9aa9cef388e405a39cc0fa04c14d83bf4b473b18d5ae08e6af",
+      "lines": 2099,
+      "sha256": "c8aeb2bbfddcaaac30423aeff2e2f5307422d63630e92f6f2c02d18aafa14a40",
       "symbols": [
         {
           "name": "ApiConfiguration",
@@ -34830,27 +34888,27 @@
         },
         {
           "name": "worldBookSection",
-          "line": 901
+          "line": 944
         },
         {
           "name": "positionedBooks",
-          "line": 907
+          "line": 950
         },
         {
           "name": "publishVisibleProgress",
-          "line": 1736
+          "line": 1790
         },
         {
           "name": "consumeEvent",
-          "line": 1748
+          "line": 1802
         },
         {
           "name": "LuluAiServices",
-          "line": 2027
+          "line": 2081
         },
         {
           "name": "initialize",
-          "line": 2037
+          "line": 2091
         }
       ]
     },
@@ -35462,8 +35520,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousAffordanceContext.kt",
-      "lines": 201,
-      "sha256": "4b289f9d947e9672c52bf8991adc21e9ca5b971ad51be290de4cfb78232b6753",
+      "lines": 207,
+      "sha256": "309631e6258b71b423eaf59e9dd4104f34d326f7fe8bca67d186cd04a6c5cffa",
       "symbols": [
         {
           "name": "recentSoloGames",
@@ -36301,8 +36359,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterEverydaySocialContext.kt",
-      "lines": 487,
-      "sha256": "a110e6fa46a41419800197c1cd18f29a3deef80fd0751d44fb947867bab2b09a",
+      "lines": 526,
+      "sha256": "030cefce9df0f889bed3d03df14fb0252e5c4229be8be3725e2f68ee63fe524d",
       "symbols": [
         {
           "name": "currentSocialAuthority",
@@ -36313,16 +36371,20 @@
           "line": 75
         },
         {
-          "name": "gameUpdates",
-          "line": 140
+          "name": "compactSocialAuthority",
+          "line": 139
         },
         {
-          "name": "friendshipThreads",
+          "name": "gameUpdates",
           "line": 179
         },
         {
+          "name": "friendshipThreads",
+          "line": 218
+        },
+        {
           "name": "render",
-          "line": 204
+          "line": 243
         }
       ]
     },
@@ -42387,9 +42449,14 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactiveDecisionPrompt.kt",
-      "lines": 196,
-      "sha256": "f38ef8793a67861510b57ef5addf6bee86a21d6612f5b9122eda77ef2f70b207",
-      "symbols": []
+      "lines": 281,
+      "sha256": "e30de8d56b72c7ef5282193294ab3438dd6bdd6bd091afad41efa2cc27c66446",
+      "symbols": [
+        {
+          "name": "offered",
+          "line": 166
+        }
+      ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactiveIncomingCallStore.kt",
@@ -42548,8 +42615,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 4398,
-      "sha256": "f82adcaad507b76c6df7ec11be7c69bc56829fa050ea5f940df462aaf74af691",
+      "lines": 4456,
+      "sha256": "6a48b81a1ef9249ae6a9325f2515ab7b8c8522ae42cfc26c37464b2dd438be0b",
       "symbols": [
         {
           "name": "ProactivePerceptionRuntime",
@@ -42593,15 +42660,15 @@
         },
         {
           "name": "ownerTurnSuperseded",
-          "line": 3321
+          "line": 3379
         },
         {
           "name": "awaitsReadReply",
-          "line": 3524
+          "line": 3582
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 4331
+          "line": 4389
         }
       ]
     },
@@ -42781,8 +42848,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/PromptContextPolicy.kt",
-      "lines": 177,
-      "sha256": "c3a580864f8ab432dc0164b70601fb9fd6d40b08eca44452a9c06db00a55b4e7",
+      "lines": 212,
+      "sha256": "f6f93398f76178af007e892571ecdf7e2f4e77df16c0a3d4ec3e6aea141e50eb",
       "symbols": [
         {
           "name": "PromptContextBudget",
@@ -42798,15 +42865,19 @@
         },
         {
           "name": "paidRankingFor",
-          "line": 40
+          "line": 53
         },
         {
           "name": "forRequest",
-          "line": 61
+          "line": 74
         },
         {
           "name": "compactWorld",
-          "line": 143
+          "line": 156
+        },
+        {
+          "name": "briefWorld",
+          "line": 193
         }
       ]
     },
@@ -57750,6 +57821,41 @@
         {
           "name": "PromptContextRegressionTest",
           "line": 12
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/PromptLosslessSlimmingTest.kt",
+      "lines": 147,
+      "sha256": "3f154ac9c65a5182d80ce63bdaba448eb22c4a7a2ca91a9fa410161ace73aeff",
+      "symbols": [
+        {
+          "name": "PromptLosslessSlimmingTest",
+          "line": 19
+        },
+        {
+          "name": "init",
+          "line": 23
+        },
+        {
+          "name": "onDemandDecisionInstructionDropsUnselectedToolProtocolsAndRestoresSelectedOnes",
+          "line": 36
+        },
+        {
+          "name": "gatewayDeduplicatedPrivateInstructionRemovesDuplicatePlayfulEssayWithoutLosingContract",
+          "line": 73
+        },
+        {
+          "name": "compactStickerPromptPreservesIdsAndMeaningWhileCuttingVerboseOverhead",
+          "line": 85
+        },
+        {
+          "name": "compactWorldAndSocialAuthorityStayLeanAndTruthful",
+          "line": 110
+        },
+        {
+          "name": "elasticRecallBudgetContractsOnCasualTurnsAndExpandsToFullOnDeepMemory",
+          "line": 134
         }
       ]
     },

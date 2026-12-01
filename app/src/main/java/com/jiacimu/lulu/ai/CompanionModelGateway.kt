@@ -737,15 +737,30 @@ class CompanionModelGateway(
                 source == "真实联网工具结果回流" ||
                 instruction.trimStart().startsWith("【通话哄睡：单次完整长篇语音】")
             val fullActorDecision = contextMode == CompanionContextMode.Full && !repairOrRendering
-            val budget = com.jiacimu.lulu.data.PromptContextPolicy.forRequest(
+            val baseBudget = com.jiacimu.lulu.data.PromptContextPolicy.forRequest(
                 source, request, hasLiveConversation = dialogueRequest,
                 fullCharacterDecision = fullActorDecision,
-            ).let { original ->
-                val wantsDeep = decisionMaterials?.contains("history") == true || decisionDeepMemory == true
-                if (fullActorDecision && wantsDeep)
-                    original.copy(precise = true, evidenceCharacters = maxOf(original.evidenceCharacters, 9_000),
-                        recallLimit = maxOf(original.recallLimit, 48))
-                else original
+            )
+            val wantsDeep = decisionMaterials?.contains("history") == true || decisionDeepMemory == true
+            val elasticLightHistory = fullActorDecision &&
+                decisionDeepMemory == false &&
+                decisionMaterials?.contains("history") != true &&
+                !baseBudget.precise
+            val budget = when {
+                fullActorDecision && wantsDeep -> baseBudget.copy(
+                    precise = true,
+                    evidenceCharacters = maxOf(baseBudget.evidenceCharacters, 9_000),
+                    recallLimit = maxOf(baseBudget.recallLimit, 48),
+                    workingSetCharacters = maxOf(baseBudget.workingSetCharacters, 30_000),
+                )
+                elasticLightHistory -> baseBudget.copy(
+                    recallLimit = minOf(baseBudget.recallLimit, 24),
+                    memoryCharacters = minOf(baseBudget.memoryCharacters, 6_500),
+                    evidenceCharacters = minOf(baseBudget.evidenceCharacters, 3_000),
+                    lexiconCharacters = minOf(baseBudget.lexiconCharacters, 2_500),
+                    workingSetCharacters = minOf(baseBudget.workingSetCharacters, 12_000),
+                )
+                else -> baseBudget
             }
             if (dialogueRequest) require(conversation.last().role == ModelConversationMessage.Role.USER) {
                 "聊天必须从当前用户消息接话"
@@ -806,8 +821,36 @@ class CompanionModelGateway(
             val recentSharedTimeline by lazy(LazyThreadSafetyMode.NONE) { unifiedMemory.recentTimeline }
             val recallMillis = elapsedMillis(memoryStartedAt)
             val actorContextStartedAt = System.nanoTime()
+            val routedByDecision = fullActorDecision && decisionTools != null
+            val needsGameCatalog = !routedByDecision ||
+                source == "游戏" || source.startsWith("游戏 ·") ||
+                decisionTools.orEmpty().any {
+                    it in setOf("send_game_invite", "play_solo_game", "invite_duel_game", "respond_duel_invite")
+                }
+            val activeVoiceCall = com.jiacimu.lulu.LuluVoiceCallSession.state.value.let {
+                it.connected && it.characterId == characterId
+            }
+            val needsLive2dCatalog = !routedByDecision ||
+                activeVoiceCall ||
+                source.contains("电话") || source.contains("通话") ||
+                "start_call" in decisionTools.orEmpty()
+            val needsWorldDetail = !routedByDecision ||
+                budget.worldDetails ||
+                decisionMaterials?.any { it in setOf("home", "shop", "places", "residents") } == true ||
+                decisionTools.orEmpty().any { it in setOf("digital_world_action", "send_world_invite") }
+            val needsPeerSocial = !routedByDecision ||
+                decisionMaterials?.contains("residents") == true ||
+                decisionTools.orEmpty().any {
+                    it in setOf(
+                        "send_character_message", "send_group_message", "create_group_chat",
+                        "send_friend_request", "respond_friend_request",
+                        "like_moment", "comment_moment", "publish_moment",
+                        "send_world_invite", "invite_duel_game", "respond_duel_invite",
+                    )
+                } ||
+                com.jiacimu.lulu.data.ResidentSocialMailbox.pendingIncoming(characterId).isNotEmpty()
             val userProfileSection = if (fullContext && !citizen) UserProfileContext.promptSection() else ""
-            val live2dCapabilitySection = if (!citizen && (fullContext ||
+            val live2dCapabilitySection = if (!citizen && needsLive2dCatalog && (fullContext ||
                 effectiveMode == CompanionContextMode.CharacterAndScenario))
                 UserProfileContext.live2dCallContext(characterId) else ""
             val lexicon = if (fullContext) com.jiacimu.lulu.data.LexiconMemoryContext.select(characterId, request.retrievalQuery()) else emptyList()
@@ -895,7 +938,7 @@ class CompanionModelGateway(
             val relationshipSection = definition?.relationshipPromptSection().orEmpty()
             // Ship-time catalogue is factual context for every normal role call,
             // not part of any individual's editable interests or persona.
-            val gameCapabilitySection = definition?.gameCapabilityPromptSection().orEmpty()
+            val gameCapabilitySection = if (needsGameCatalog) definition?.gameCapabilityPromptSection().orEmpty() else ""
             // One persisted source of truth; placement changes only where active
             // entries appear inside the actual system message, not their scope or order.
             fun worldBookSection(
@@ -956,9 +999,12 @@ class CompanionModelGateway(
                 }.trim()
             }
             val currentWorld = if (fullContext && DigitalLifeProfileStore.isEnabled(characterId)) {
-                if (budget.worldDetails) DigitalWorldStore.contextFor(characterId) + "\n" +
-                    DigitalWorldLifeEventStore.contextFor(characterId)
-                else com.jiacimu.lulu.data.PromptContextPolicy.compactWorld(characterId)
+                when {
+                    budget.worldDetails -> DigitalWorldStore.contextFor(characterId) + "\n" +
+                        DigitalWorldLifeEventStore.contextFor(characterId)
+                    needsWorldDetail -> com.jiacimu.lulu.data.PromptContextPolicy.compactWorld(characterId)
+                    else -> com.jiacimu.lulu.data.PromptContextPolicy.briefWorld(characterId)
+                }
             } else if ((leanExpression && contextMode == CompanionContextMode.Full ||
                 effectiveMode == CompanionContextMode.CharacterAndScenario) &&
                 DigitalLifeProfileStore.isEnabled(characterId)) {
@@ -982,22 +1028,24 @@ class CompanionModelGateway(
             // Workers that already handed off this exact observed view do not
             // need a duplicate.
             val socialAwarenessSection = if (fullContext &&
-                com.jiacimu.lulu.data.DigitalLifeProfileStore.isEnabled(characterId))
-                observedSocialContext ?: if (source == "游戏" || source.startsWith("游戏 ·")) {
+                com.jiacimu.lulu.data.DigitalLifeProfileStore.isEnabled(characterId)) {
+                if (!needsPeerSocial && dialogueRequest) ""
+                else observedSocialContext ?: if (source == "游戏" || source.startsWith("游戏 ·")) {
                     // Digital-life identity/world ontology is protected above in
                     // identitySection. Only this live social *detail* is compact.
                     if (budget.precise) com.jiacimu.lulu.data.CharacterEverydaySocialContext.render(characterId)
                     else com.jiacimu.lulu.data.CharacterEverydaySocialContext.gameUpdates(characterId)
                 } else com.jiacimu.lulu.data.CharacterEverydaySocialContext.render(characterId)
-            else ""
+            } else ""
             // A small untrimmed authority register guards against old episodes
             // and unused NPC templates being mistaken for currently living
             // people or confirmed QQ friendships. Shared by ALL Full scenes;
             // never a separate decision, memory ledger, or paid model request.
             val liveSocialAuthority = if (fullContext &&
-                com.jiacimu.lulu.data.DigitalLifeProfileStore.isEnabled(characterId))
-                com.jiacimu.lulu.data.CharacterEverydaySocialContext.currentSocialAuthority(characterId)
-            else ""
+                com.jiacimu.lulu.data.DigitalLifeProfileStore.isEnabled(characterId)) {
+                if (needsPeerSocial) com.jiacimu.lulu.data.CharacterEverydaySocialContext.currentSocialAuthority(characterId)
+                else com.jiacimu.lulu.data.CharacterEverydaySocialContext.compactSocialAuthority(characterId)
+            } else ""
             val developmentSection = when {
                 fullContext -> com.jiacimu.lulu.data.CharacterRuntime.developmentContext(
                     characterId, compact = !budget.richInnerLife,
@@ -1055,7 +1103,7 @@ class CompanionModelGateway(
                     com.jiacimu.lulu.data.CharacterDeliberationContext.summary(
                         com.jiacimu.lulu.data.CharacterInnerLifeStore.snapshot(characterId).optJSONArray("causalTransitions"),
                         maxEntries = 3, skipNewest = 1))
-                if (fullContext) add("近期工具尝试" to
+                if (fullContext && (!routedByDecision || decisionTools.orEmpty().isNotEmpty())) add("近期工具尝试" to
                     com.jiacimu.lulu.data.CharacterExperienceLearning.recentContext(characterId,
                         request.unavailableEventIds, decisionTools))
             }
@@ -1086,8 +1134,14 @@ class CompanionModelGateway(
                     .filterNot { it.source == "message" && it.channel == "私聊" && it.id in dialogueEvidenceIds }
                     .sumOf { it.evidenceContent.length.toLong() + 100L }
             } else null
+            val deepMemorySignal = when {
+                wantsDeep -> true
+                elasticLightHistory -> false
+                else -> null
+            }
             val recallBudget = if (fixedInputCharacters == null) budget
-                else com.jiacimu.lulu.data.PromptContextPolicy.actorRecallBudget(budget, fixedInputCharacters)
+                else com.jiacimu.lulu.data.PromptContextPolicy.actorRecallBudget(
+                    budget, fixedInputCharacters, deepMemorySignal = deepMemorySignal)
             val working = if (fullContext) com.jiacimu.lulu.data.MemoryWorkingSet.assemble(
                 unifiedMemory, lexicon, recalledAuxiliary, recallBudget, deliveredCoreSection,
                 ownerKnowledge = com.jiacimu.lulu.data.CharacterDevelopmentRecall.select(ownerRecords, recallQuery, 12,

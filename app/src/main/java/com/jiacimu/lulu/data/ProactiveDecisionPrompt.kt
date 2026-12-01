@@ -101,18 +101,30 @@ internal val continuingLifeDecisionGuide = """
     私聊和独处均可留意「这句怎么接」和「我自己又想起了什么」：一个旧细节、今天自己的见闻、兴趣或好奇，即使对方没回话、或心情很好，也可引出关心、分享或 read_self_preface 的所思、所重、所愿或所行；挑当下真正浮现的写入 privateIdeas。紧迫问题和责任优先。事实与结果由原时间线和执行器确认。
 """.trimIndent()
 
-/** Normal online private replies keep the existing single autonomous decision call. */
-internal fun privateConversationInstruction(userText: String, history: String): String = """
-    【此刻是在和对方继续一段私聊】
-    后面 user/assistant 是双方实际说过的话，最后一条 user 是刚收到的原话。把自己放回这段真实关系，从本人的性格、所知、立场与在意之处理解它，选择此刻真正想对这个人说什么。
-    ${ConversationDominantImpulse.planningGuidance(userText, history)}
-    ${CharacterExpressionContinuity.playfulGuide}
-    【单次决策，直接发言】
-    先在 appraisal 与 innerThought 里让这一刻的真实情绪和心念浮现出来，再带着这股活人温度直接写 action=message 的 bubbles/text（原样进入聊天气泡）。像真人发微信一样顺嘴把此刻最想说的话说出来：可以直给、吐槽、跑偏、插一句想提醒的事、嘴硬反说或突然变软，不要端着、不要像心理咨询师那样面面俱到、不要先给自己的情绪或提醒铺垫“怕扫兴/怕打扰”。多条气泡合起来才是这一轮发言，说够就停；想连着说几句或想起什么再补一句，直接发。
-    对方认真请教、要完整分析或表达多项实际需求时，按需要充分讲清；分享、闲聊或深入交心时，随本人的兴致和关系自然展开。未来安排沿原日程落实，结果以实际回执确认。
-    仍使用原有 action/text/真实动作参数结构和可选行动。
-    ${TransientConversationStyle.context(userText, history, includeExamples = false)}
-""".trimIndent()
+/** Normal online private replies keep the existing single autonomous decision call.
+ * When [gatewayExpressionIncluded] is true, the gateway's baseRules already supply
+ * [CharacterExpressionGuide.subtextPrinciples] and [CharacterExpressionGuide.livingLanguagePrinciples],
+ * so we skip the duplicate playful-speech essay while keeping full turn-taking guidance. */
+internal fun privateConversationInstruction(
+    userText: String,
+    history: String,
+    gatewayExpressionIncluded: Boolean = false,
+): String = buildString {
+    appendLine("【此刻是在和对方继续一段私聊】")
+    appendLine("后面 user/assistant 是双方实际说过的话，最后一条 user 是刚收到的原话。把自己放回这段真实关系，从本人的性格、所知、立场与在意之处理解它，选择此刻真正想对这个人说什么。")
+    appendLine(ConversationDominantImpulse.planningGuidance(userText, history))
+    if (!gatewayExpressionIncluded) {
+        appendLine(CharacterExpressionContinuity.playfulGuide)
+    } else {
+        appendLine("有明确表达倾向时可选 appraisal.expression={\"stance\":\"此刻态度与情绪张力\",\"device\":\"plain|kaomoji|emoji|sticker|meme|spoken\",\"restraint\":\"没说透的那一点\"}；不需要就省略。")
+    }
+    appendLine("【单次决策，直接发言】")
+    appendLine("先在 appraisal 与 innerThought 里让这一刻的真实情绪和心念浮现出来，再带着活人温度直接写 action=message 的 bubbles 或 text（text 会原样进入聊天气泡）。多条气泡合起来才是这一轮发言，说够就停；想连着说几句或想起什么再补一句，直接发。")
+    appendLine("对方认真请教、要完整分析或表达多项实际需求时，按需要充分讲清；分享、闲聊或深入交心时，随本人的兴致和关系自然展开。未来安排沿原日程落实，结果以实际回执确认。")
+    appendLine("仍使用原有 action/text/真实动作参数结构和可选行动。")
+    val style = TransientConversationStyle.context(userText, history, includeExamples = false)
+    if (style.isNotBlank()) appendLine(style)
+}.trim()
 
 /** The SAME current-life agency is present whether the owner sent a new
  * message or the character woke for their own interests. Scene-specific
@@ -138,16 +150,68 @@ internal val sharedDigitalLifeDecisionGuide = """
 
 /**
  * Model picks one subjective intention or a validated action; the program confirms every result.
- * Keep the common decision protocol short and attach detailed world rules only to digital lives.
+ * Keep the common decision protocol short and attach detailed tool/world rules only when
+ * the relevant tools are offered (or when ToolDecision is disabled, i.e. [selectedTools] == null).
  */
 internal fun proactiveDecisionInstruction(
     characterId: String,
     directPrivateChat: Boolean = false,
     includeOutputGuide: Boolean = true,
+    selectedTools: Set<String>? = null,
+    supportsAudioTags: Boolean = true,
 ): String {
     // The two old branches did NOT have the same psyche, tools, or cost.
     // One real shared contract now drives both incoming messages and solo
     // life; only the current audience, message evidence and scene change.
+    fun offered(vararg tools: String): Boolean = selectedTools == null || tools.any { it in selectedTools }
+    val digitalEnabled = DigitalLifeProfileStore.isEnabled(characterId)
+    val offerWorld = digitalEnabled && offered("digital_world_action", "send_world_invite")
+    val offerGame = offered("send_game_invite", "invite_duel_game", "play_solo_game", "respond_duel_invite")
+    val offerPeerChat = offered("send_character_message", "send_group_message", "create_group_chat")
+    val offerCall = offered("start_call")
+    val offerStudyWatch = offered("start_study_watch", "stop_study_watch", "strict_supervision")
+    val offerPlan = offered("plan_personal_activity", "reschedule_personal_activity", "cancel_personal_activity")
+    val offerExplore = offered("web_search", "image_search", "read_book", "background_phone", "learn_topic")
+    val actionChoices = if (selectedTools == null) {
+        "message、group_message、sticker、group_sticker、kaomoji、group_kaomoji、game_invite、solo_game、world_invite、moment、call、reading、digital_world、user_remark、self_nickname、tool、silent"
+    } else buildList {
+        add("message")
+        if ("send_group_message" in selectedTools) add("group_message")
+        add("sticker")
+        if ("send_group_sticker" in selectedTools) add("group_sticker")
+        add("kaomoji")
+        if ("send_group_message" in selectedTools) add("group_kaomoji")
+        if ("send_game_invite" in selectedTools) add("game_invite")
+        if ("play_solo_game" in selectedTools) add("solo_game")
+        if ("send_world_invite" in selectedTools) add("world_invite")
+        if ("publish_moment" in selectedTools) add("moment")
+        if ("start_call" in selectedTools) add("call")
+        if ("read_book" in selectedTools) add("reading")
+        if ("digital_world_action" in selectedTools) add("digital_world")
+        if ("update_user_remark" in selectedTools) add("user_remark")
+        if ("update_self_nickname" in selectedTools) add("self_nickname")
+        if (selectedTools.isNotEmpty()) add("tool")
+        add("silent")
+    }.joinToString("、")
+    val actionParamNotes = if (selectedTools == null) {
+        "moment 用 text；call 的 text 遵守来电开场契约：${com.jiacimu.lulu.CallOpeningTurn.incomingLineContract} group_message 用真实 groupId+text；sticker/group_sticker 用真实 stickerId，群动作还需 groupId；私聊只想发图用 action=sticker，文字配一张图用 action=message 并填 stickerId，想让图片出现在指定的动作顺序里，可以在 steps 中明确选择 send_private_sticker(stickerId)；kaomoji/group_kaomoji 用 text；game_invite/solo_game 用有效 gameId；reading 用真实 readingBookId；world_invite 用有效 location；digital_world 用已授权 worldAction 及有效地点、物品或居民 ID；user_remark/self_nickname 用 nickname；tool 用真实能力名与 args。所有执行结果以执行器回执为准，不预写成功。游戏分数由程序结算。"
+    } else buildList {
+        add("私聊只发图用 action=sticker(stickerId)，文字配图用 action=message 并填 stickerId；kaomoji 用 text")
+        if ("publish_moment" in selectedTools) add("moment 用 text")
+        if (offerCall) add("call 的 text 遵守来电开场契约：${com.jiacimu.lulu.CallOpeningTurn.incomingLineContract}")
+        if ("send_group_message" in selectedTools || "send_group_sticker" in selectedTools) {
+            add("group_message/group_kaomoji 用真实 groupId+text；group_sticker 用真实 groupId+stickerId")
+        }
+        if ("send_game_invite" in selectedTools || "play_solo_game" in selectedTools) {
+            add("game_invite/solo_game 用有效 gameId；游戏分数由程序结算")
+        }
+        if ("read_book" in selectedTools) add("reading 用真实 readingBookId")
+        if ("send_world_invite" in selectedTools) add("world_invite 用有效 location")
+        if ("digital_world_action" in selectedTools) add("digital_world 用已授权 worldAction 及有效地点、物品或居民 ID")
+        if ("update_user_remark" in selectedTools || "update_self_nickname" in selectedTools) add("user_remark/self_nickname 用 nickname")
+        if (selectedTools.isNotEmpty()) add("tool 用真实能力名与 args")
+        add("所有执行结果以执行器回执为准，不预写成功")
+    }.joinToString("；") + "。"
     return buildString {
         // Shared static modules have stable ownership; do not inject the same rule twice.
         appendLine(PromptRuleAssemblyPolicy.assemble(listOf(
@@ -159,35 +223,56 @@ internal fun proactiveDecisionInstruction(
         )))
         appendLine(continuingLifeDecisionGuide)
         appendLine(sharedFullLifeDecisionGuide)
-        if (DigitalLifeProfileStore.isEnabled(characterId))
-            appendLine(sharedDigitalLifeDecisionGuide)
-        appendLine("【可执行的共同游戏邀请】" + CompanionActionRuntime.gameInvitationCapabilityGuide +
-            " 想邀请时可选 action=game_invite，填写有效 gameId 和本人实际想说的 text；也可以一边正常回复，一边在 steps 里选 send_game_invite。是否邀请与邀请语由本人决定；不能把纯文字陪玩或尚未发送的打算说成已经发出邀请。")
-        appendLine("""
-            【当前互动】
-            ${if (directPrivateChat) "末尾 user 是刚收到的真实原话，优先理解这次联系。" else "本轮没有新私聊；以当前生活和真实现场为依据。"}
-            【一次决策的动作协议】
-            正式人物决定遵循末尾唯一输出格式；仅获准的独立能力展开请求除外。action 可选 message、group_message、sticker、group_sticker、kaomoji、group_kaomoji、game_invite、solo_game、world_invite、moment、call、reading、digital_world、user_remark、self_nickname、tool、silent；选择来自本人意愿与已授权能力。有真实想做的事时优先选择对应的真实 action，不只写在心声和状态里。
-            message 用 text 或按本人真实打字停顿填写 bubbles=[{"text":"原话","delivery":"text"}]；气泡可是一声反应、半句或完整意思，不按字数硬拆、无数量配额，不输出两套矛盾正文。每泡依本人情绪、关系、性格自选 delivery=text|voice（默认文字，允许任意混合或全部语音，不强制频率或亲昵话术）。语音点击播放、原话作转写，无需额外识别或模型。voice 同时填 speechText：完整保留 text 原话字符，依下方开放式声音表演原则，结合本人情绪、声音质感、节奏及真实发声，自由创作和组合英文方括号标签并置于对应位置，不设固定词表或数量；标签不进 text/记忆，不编造情节，旧引擎会移除不支持的标签。
-            语音表演与电话共用原则：${com.jiacimu.lulu.VoicePerformance.direction}
-            如果主动建家具，选择 action=digital_world、worldAction=build_home_item、itemType、name、appearance、position；或选 tool=digital_world_action，将同样字段放入 args（steps 同理）。name 与 appearance 必填，缺项失败；只写在 reason/lifeScene/innerThought 不会建设。
-            【本轮即时休眠｜不必等到五分钟结束】
-            先判断是否还有本人在意且需要及时继续的事、正在等待的有意义反馈或个人活动；若确实没有在线理由，或对方真实意愿适合结束联系，可立即下线。若仍想跟进，选择继续在线或明确保存后续复查；不能把已发送回复当作关切的终点。本人确实决定现在休眠时，同轮填 onlineDecision={"choice":"sleep","reason":"本人真实理由","nextChecks":[]}。待交接的定时责任、此刻仍需跟进的未定时责任或挂心的 nextChecks 填 taskId/threadId（新挂心用 topicKey）、未来 at（ISO带时区）和 reason；沿用已有有效计划。实际回复送达且动作结算后立即下线；发送失败不算回复，新消息不能被旧轮休眠覆盖。
-            或选最后一步 {"tool":"go_offline","args":{"nextChecks":[]},"requiresPreviousSuccess":true}，二者择一。未决定休眠不填 sleep，不由关键词强制下线，也不需额外模型请求。
-            【跨联系人真正发送｜不得先口头宣称完成】
-            给其他联系人发信不是给用户的 text：steps 选 send_character_message(targetCharacterId,bubbles)、send_group_message(groupId,text) 或 create_group_chat(groupName,memberIds)，ID须真实。${CharacterExpressionGuide.residentPrivateChatDelivery} 送达前只说准备做；失败或关系条件不满足不能报成功。先发送再告知时，用依赖真实成功的后继步骤；核对结果看本人手机原件和 ToolRouter 回执。是否联系由本人决定。
-            moment 用 text；call 的 text 遵守来电开场契约：${com.jiacimu.lulu.CallOpeningTurn.incomingLineContract} group_message 用真实 groupId+text；sticker/group_sticker 用真实 stickerId，群动作还需 groupId；私聊只想发图用 action=sticker，文字配一张图用 action=message 并填 stickerId，想让图片出现在指定的动作顺序里，可以在 steps 中明确选择 send_private_sticker(stickerId)；kaomoji/group_kaomoji 用 text；game_invite/solo_game 用有效 gameId；reading 用真实 readingBookId；world_invite 用有效 location；digital_world 用已授权 worldAction 及有效地点、物品或居民 ID；user_remark/self_nickname 用 nickname；tool 用真实能力名与 args。所有执行结果以执行器回执为准，不预写成功。游戏分数由程序结算。
-            亲口承诺现在去试/查/修，应同轮选择真实 action/steps；稍后做则登记持久日程、原因和时间，不能用心声、空头承诺或计时器结案。失败保留回执，本人选择安全重试、告知、改期或放下，不无限拖延。
-            搜索、阅读或用后台手机也可以是你自己的活动。若这一步出于自己的兴趣且对方没在等结果，可在该工具的 args 写 "reportToUser":false，真实回执仍留给本人。以后想分享具体发现时由你另选消息或朋友圈；对方在等的结果照常反馈。
-            回复可附 steps=[{"tool":"已注册工具名","args":{},"requiresPreviousSuccess":false}]；action=tool 也可附 steps/text。先发消息再来电用 action=message,text=先发的话，steps=[{"tool":"start_call","args":{"text":"接通后才说的话","mediaMode":"video"},"requiresPreviousSuccess":true}]；也可 action=call,text=开场白,args={"mediaMode":"video"}。语音用 voice，视频用 video，由本人选且须主动来电授权。口头承诺不能代替真正的 start_call。各步独立授权、按序执行、留回执；requiresPreviousSuccess=true 仅在前一步实际完成后执行，pending 或未解读图片不是成功观察；需要新结果才能决定的动作等回执再选。
-            【从本人关心到真正的监督行动】根据真实习惯、当下状态和本人关心，可主动申请 tool=start_study_watch,args={"minutes":45}（15至180分钟），不必等待用户请求或固定词语；也可安排以后监督。未回复、切应用、旧忙碌记录都不证明正在忙；不因猜测放弃关心。申请 pending 不等于授权或看见屏幕，获准后才限时观察。focused/distracted/unknown 决定复查间隔，单帧不能证明整段偷懒。拒绝、停止或到期立即停止本次定时截图；新一段需新许可，一次拒绝不代表永久禁止关心。单帧观察沿独立授权。
-            聊天时也可自主安排未来活动：steps 选 plan_personal_activity，args 包含 title、intent、dueAt（本人选定的 ISO 带时区时间）、activityAction（真实工具）、activityArgs（参数对象）、commitmentTaskId（已有持续责任 ID，适用时）、repeat（once 或 daily）。例如 send_private_message、获准 capture_screen、summon_lulu。已有日程沿用或改期；到期按真实情况与权限执行。念头或口头约定不算排期，不必为每轮聊天制造日程。
-            【可选心理与持续性】
-            【关系与挂心的真实延续】真正未解的在意写 appraisal.pendingConcerns 数组中的新项包含 status（open）、focus、whyItMatters、possibleNextStep 以及可选 topicKey；旧项沿 threadId，status=revise|pause|resume|settled|dismissed。短暂情绪可只留想法与心声；本人仍牵挂的具体未解情况必须写入或延续挂心，不要求用户明确求助，也不要求先有责任。程序不按关键词或心声自动建挂心。安慰与沉默不证明和好或生气；按后续真实反馈判断。reviewSoon=true 约一分钟后同一角色再看，续看沿原 threadId revise；也可暂停、结束或安排原日程。主动联系或授权截图皆由本人选，屏幕不能替代用户真实感受。
-            mood、statusText、gesture、innerLife 只写真实变化；action=tool/digital_world 同样遵循统一心声规则，若填写 innerThoughtBasis，用真实触发点作为 focus。
-            持续目标用 innerLife.motives 的 start/revise/pause/resume/release/achieve，沿已有 id；appraisal 记录真实理解和感受，区分事实、推测和行动回执。
-            书中角色及虚构作品不是用户的真实喜好。历史不是新消息；直接接住新原话和反馈，必要时另选工具。
-        """.trimIndent())
+        if (offerWorld) appendLine(sharedDigitalLifeDecisionGuide)
+        if (offerGame) {
+            appendLine("【可执行的共同游戏邀请】" + CompanionActionRuntime.gameInvitationCapabilityGuide +
+                " 想邀请时可选 action=game_invite，填写有效 gameId 和本人实际想说的 text；也可以一边正常回复，一边在 steps 里选 send_game_invite。是否邀请与邀请语由本人决定；不能把纯文字陪玩或尚未发送的打算说成已经发出邀请。")
+        }
+        appendLine("【当前互动】")
+        appendLine(if (directPrivateChat) "末尾 user 是刚收到的真实原话，优先理解这次联系。" else "本轮没有新私聊；以当前生活和真实现场为依据。")
+        appendLine("【一次决策的动作协议】")
+        appendLine("正式人物决定遵循末尾唯一输出格式；仅获准的独立能力展开请求除外。action 可选 $actionChoices；选择来自本人意愿与已授权能力。有真实想做的事时优先选择对应的真实 action，不只写在心声和状态里。")
+        if (supportsAudioTags) {
+            appendLine("message 用 text 或按本人真实打字停顿填写 bubbles=[{\"text\":\"原话\",\"delivery\":\"text\"}]；气泡可是一声反应、半句或完整意思，不按字数硬拆、无数量配额，不输出两套矛盾正文。每泡依本人情绪、关系、性格自选 delivery=text|voice（默认文字，允许任意混合或全部语音，不强制频率或亲昵话术）。语音点击播放、原话作转写，无需额外识别或模型。voice 同时填 speechText：完整保留 text 原话字符，依下方开放式声音表演原则，结合本人情绪、声音质感、节奏及真实发声，自由创作和组合英文方括号标签并置于对应位置，不设固定词表或数量；标签不进 text/记忆，不编造情节，旧引擎会移除不支持的标签。")
+            appendLine("语音表演与电话共用原则：${com.jiacimu.lulu.VoicePerformance.direction}")
+        } else {
+            appendLine("message 用 text 或按本人真实打字停顿填写 bubbles=[{\"text\":\"原话\",\"delivery\":\"text\"}]；气泡可是一声反应、半句或完整意思，不按字数硬拆、无数量配额，不输出两套矛盾正文。每泡依本人情绪、关系、性格自选 delivery=text|voice（默认文字，允许任意混合或全部语音）；语音气泡点击播放、原话作转写。")
+        }
+        if (offered("digital_world_action")) {
+            appendLine("如果主动建家具，选择 action=digital_world、worldAction=build_home_item、itemType、name、appearance、position；或选 tool=digital_world_action，将同样字段放入 args（steps 同理）。name 与 appearance 必填，缺项失败；只写在 reason/lifeScene/innerThought 不会建设。")
+        }
+        if (directPrivateChat && selectedTools != null && "go_offline" !in selectedTools) {
+            appendLine("【本轮即时休眠】确已无事可续且对方意愿适合结束时，可同轮填 onlineDecision={\"choice\":\"sleep\",\"reason\":\"本人真实理由\",\"nextChecks\":[]} 立即下线；否则省略。")
+        } else {
+            appendLine("【本轮即时休眠｜不必等到五分钟结束】")
+            appendLine("先判断是否还有本人在意且需要及时继续的事、正在等待的有意义反馈或个人活动；若确实没有在线理由，或对方真实意愿适合结束联系，可立即下线。若仍想跟进，选择继续在线或明确保存后续复查；不能把已发送回复当作关切的终点。本人确实决定现在休眠时，同轮填 onlineDecision={\"choice\":\"sleep\",\"reason\":\"本人真实理由\",\"nextChecks\":[]}。待交接的定时责任、此刻仍需跟进的未定时责任或挂心的 nextChecks 填 taskId/threadId（新挂心用 topicKey）、未来 at（ISO带时区）和 reason；沿用已有有效计划。实际回复送达且动作结算后立即下线；发送失败不算回复，新消息不能被旧轮休眠覆盖。")
+            appendLine("或选最后一步 {\"tool\":\"go_offline\",\"args\":{\"nextChecks\":[]},\"requiresPreviousSuccess\":true}，二者择一。未决定休眠不填 sleep，不由关键词强制下线，也不需额外模型请求。")
+        }
+        if (offerPeerChat) {
+            appendLine("【跨联系人真正发送｜不得先口头宣称完成】")
+            appendLine("给其他联系人发信不是给用户的 text：steps 选 send_character_message(targetCharacterId,bubbles)、send_group_message(groupId,text) 或 create_group_chat(groupName,memberIds)，ID须真实。${CharacterExpressionGuide.residentPrivateChatDelivery} 送达前只说准备做；失败或关系条件不满足不能报成功。先发送再告知时，用依赖真实成功的后继步骤；核对结果看本人手机原件和 ToolRouter 回执。是否联系由本人决定。")
+        }
+        appendLine(actionParamNotes)
+        appendLine("亲口承诺现在去试/查/修，应同轮选择真实 action/steps；稍后做则登记持久日程、原因和时间，不能用心声、空头承诺或计时器结案。失败保留回执，本人选择安全重试、告知、改期或放下，不无限拖延。")
+        if (offerExplore) {
+            appendLine("搜索、阅读或用后台手机也可以是你自己的活动。若这一步出于自己的兴趣且对方没在等结果，可在该工具的 args 写 \"reportToUser\":false，真实回执仍留给本人。以后想分享具体发现时由你另选消息或朋友圈；对方在等的结果照常反馈。")
+        }
+        if (offerCall) {
+            appendLine("回复可附 steps=[{\"tool\":\"已注册工具名\",\"args\":{},\"requiresPreviousSuccess\":false}]；action=tool 也可附 steps/text。先发消息再来电用 action=message,text=先发的话，steps=[{\"tool\":\"start_call\",\"args\":{\"text\":\"接通后才说的话\",\"mediaMode\":\"video\"},\"requiresPreviousSuccess\":true}]；也可 action=call,text=开场白,args={\"mediaMode\":\"video\"}。语音用 voice，视频用 video，由本人选且须主动来电授权。口头承诺不能代替真正的 start_call。各步独立授权、按序执行、留回执；requiresPreviousSuccess=true 仅在前一步实际完成后执行，pending 或未解读图片不是成功观察；需要新结果才能决定的动作等回执再选。")
+        } else if (selectedTools == null || selectedTools.isNotEmpty()) {
+            appendLine("回复可附 steps=[{\"tool\":\"已注册工具名\",\"args\":{},\"requiresPreviousSuccess\":false}]；action=tool 也可附 steps/text。各步独立授权、按序执行、留回执；requiresPreviousSuccess=true 仅在前一步实际完成后执行，需要新结果才能决定的动作等回执再选。")
+        }
+        if (offerStudyWatch) {
+            appendLine("【从本人关心到真正的监督行动】根据真实习惯、当下状态和本人关心，可主动申请 tool=start_study_watch,args={\"minutes\":45}（15至180分钟），不必等待用户请求或固定词语；也可安排以后监督。未回复、切应用、旧忙碌记录都不证明正在忙；不因猜测放弃关心。申请 pending 不等于授权或看见屏幕，获准后才限时观察。focused/distracted/unknown 决定复查间隔，单帧不能证明整段偷懒。拒绝、停止或到期立即停止本次定时截图；新一段需新许可，一次拒绝不代表永久禁止关心。单帧观察沿独立授权。")
+        }
+        if (offerPlan) {
+            appendLine("聊天时也可自主安排未来活动：steps 选 plan_personal_activity，args 包含 title、intent、dueAt（本人选定的 ISO 带时区时间）、activityAction（真实工具）、activityArgs（参数对象）、commitmentTaskId（已有持续责任 ID，适用时）、repeat（once 或 daily）。例如 send_private_message、获准 capture_screen、summon_lulu。已有日程沿用或改期；到期按真实情况与权限执行。念头或口头约定不算排期，不必为每轮聊天制造日程。")
+        }
+        appendLine("【可选心理与持续性】")
+        appendLine("【关系与挂心的真实延续】真正未解的在意写 appraisal.pendingConcerns 数组中的新项包含 status（open）、focus、whyItMatters、possibleNextStep 以及可选 topicKey；旧项沿 threadId，status=revise|pause|resume|settled|dismissed。短暂情绪可只留想法与心声；本人仍牵挂的具体未解情况必须写入或延续挂心，不要求用户明确求助，也不要求先有责任。程序不按关键词或心声自动建挂心。安慰与沉默不证明和好或生气；按后续真实反馈判断。reviewSoon=true 约一分钟后同一角色再看，续看沿原 threadId revise；也可暂停、结束或安排原日程。主动联系或授权截图皆由本人选，屏幕不能替代用户真实感受。")
+        appendLine("mood、statusText、gesture、innerLife 只写真实变化；action=tool/digital_world 同样遵循统一心声规则，若填写 innerThoughtBasis，用真实触发点作为 focus。")
+        appendLine("持续目标用 innerLife.motives 的 start/revise/pause/resume/release/achieve，沿已有 id；appraisal 记录真实理解和感受，区分事实、推测和行动回执。")
+        appendLine("书中角色及虚构作品不是用户的真实喜好。历史不是新消息；直接接住新原话和反馈，必要时另选工具。")
         appendLine(conciseDecisionOutputGuide)
         if (includeOutputGuide) appendLine(decisionJsonEnvelopeGuide)
     }.trim()
