@@ -100,14 +100,18 @@ internal object CharacterMessageNotifications {
         val title = conversation.groupChat?.name?.let { "$actor · $it" } ?: actor
         val text = qqForwardContextText(message.content)
             .replace(Regex("^\\[(?:游戏邀约|见面邀约)\\|[^]]+]\\s*"), "").take(600)
-        // When another Lulu page is open, show a compact in-app preview too:
-        // OEMs can suppress system heads-up banners even for HIGH channels.
-        // Keep the normal system notification for the shade, tone and lockscreen.
-        if (UserInteractionPresenceStore.state.value.appVisible == true &&
-            importance >= NotificationManager.IMPORTANCE_DEFAULT) {
-            mutableInAppBanner.value = CharacterMessageBanner(
-                message.id, conversation.id, title, text.take(180),
-                avatarUri = sender.avatarUri, avatarText = actor.take(2))
+        // Foreground and Android notifications are mutually exclusive.
+        // Re-read the live presence at delivery, not the page at model request time.
+        if (UserInteractionPresenceStore.state.value.appVisible == true) {
+            if (!visibleConversation(conversation.id) &&
+                importance >= NotificationManager.IMPORTANCE_DEFAULT) {
+                mutableInAppBanner.value = CharacterMessageBanner(
+                    message.id, conversation.id, title, text.take(180),
+                    avatarUri = sender.avatarUri, avatarText = actor.take(2))
+            }
+            // Never post a system notification while any Lulu page is visible,
+            // including when the user explicitly chose a quiet channel.
+            return
         }
         val open = PendingIntent.getActivity(context, conversation.id.hashCode(),
             Intent(context, MigrationActivity::class.java)
