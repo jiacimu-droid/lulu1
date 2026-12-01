@@ -3813,7 +3813,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskApplier.kt",
-        "line": 491
+        "line": 493
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
@@ -7301,7 +7301,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskApplier.kt",
-        "line": 477
+        "line": 479
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/XhsImageLoader.kt",
@@ -38165,7 +38165,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentDecisionProtocol.kt",
       "lines": 93,
-      "sha256": "a76032309a6ff8b30b663f5a6d55bc498e87069d546bb9e130a5c042a23baa18",
+      "sha256": "9b5e0a30cc0c2c6febae86cb083c8bd2b7fa1628f63a896f3367b76327823109",
       "symbols": [
         {
           "name": "context",
@@ -38281,16 +38281,16 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskApplier.kt",
-      "lines": 576,
-      "sha256": "adfe888a78b2ba3c911e091478630b8244875362894f6b18b28373620e6bcc87",
+      "lines": 578,
+      "sha256": "4dbb2b5ccffb22080b12fa4218edcdb5e9a0fb8eb554b06d93fbc6ca0f4a338b",
       "symbols": [
         {
           "name": "normalize",
-          "line": 477
+          "line": 479
         },
         {
           "name": "normalized",
-          "line": 491
+          "line": 493
         }
       ]
     },
@@ -42533,7 +42533,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
       "lines": 4395,
-      "sha256": "aaca6aca89b3efaab1ff66863cb1b6a01af88cec3ad237e62c5d1cbe4453bba4",
+      "sha256": "28ac78243e06999bd5cc03f18fc0e2040d3fc00091b9c9a9e9fc77c5e1274796",
       "symbols": [
         {
           "name": "ProactivePerceptionRuntime",
