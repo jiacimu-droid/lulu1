@@ -13,8 +13,8 @@ internal object CharacterExperienceLearning {
     // for example field descriptions and can breach the 3000-char shared
     // character-decision budget even when the caller source appears short.
     val runtimeInstruction = """
-        【资源与相处经验】从现有能力挑适合好奇或目标的办法，也可初试。回执后想想这种做法带来了什么、何时还想用或换一种。
-        可选 experienceLearning={topic,situationEvidenceId,actionEvidenceId,understanding,methodImpression,applicableWhen,avoidWhen,uncertainty,feedbackEvidenceId,feedbackQuote,revisesEvidenceId}；引用真实回执。收到明确相处反馈或发现自己遗漏时，值得复用的教训用同一字段（experienceType=interaction,feedbackEvidenceId,feedbackQuote,topic,understanding,applicableWhen,avoidWhen,uncertainty），引用真实用户原话，不声称已执行。
+        【资源与相处经验】按目标选办法；从真实结果或反馈学习。
+        可选 experienceLearning={topic,situationEvidenceId,actionEvidenceId,understanding,methodImpression,applicableWhen,avoidWhen,uncertainty,feedbackEvidenceId,feedbackQuote,revisesEvidenceId}；工具经验引用回执；相处反思加 experienceType=interaction，只引真实反馈原话ID与逐字引用，不填前两个证据ID。
         复用时在对应步骤填 learningApplication={sourceEvidenceId,action,howApplied}；有用户逐字反馈才填 learningFeedback={sourceEvidenceId,actionEvidenceId,evaluation,quote,why}；反例用 learningChallenge={sourceEvidenceId,issue}。按回执归因，尊重最新拒绝。
     """.trimIndent()
     val reflectionInstruction = """
