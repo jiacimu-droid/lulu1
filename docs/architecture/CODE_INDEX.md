@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`4ee85ef21706467883a607b9162672f399aa7cfc`
+- 基准提交：`dfb6f4ac9c1621fb97e1dcd8116e0b940fadbe19`
 - 分支：`main`
 - 已索引文件：1580
-- 已索引代码/文本行：349466
+- 已索引代码/文本行：349473
 - 已发现符号：5271
 
 | 文件 | 行数 | 符号数 |
@@ -461,7 +461,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStatus.kt` | 13 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStore.kt` | 762 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentTurnAutomation.kt` | 495 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt` | 2341 | 15 |
+| `app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt` | 2348 | 15 |
 | `app/src/main/java/com/jiacimu/lulu/data/CompanionContactClock.kt` | 65 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt` | 1337 | 24 |
 | `app/src/main/java/com/jiacimu/lulu/data/CompanionPresenceMood.kt` | 24 | 1 |
