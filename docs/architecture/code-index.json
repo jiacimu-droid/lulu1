@@ -2345,7 +2345,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeStoryCommit.kt",
-        "line": 82
+        "line": 100
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
@@ -6737,7 +6737,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeStoryCommit.kt",
-        "line": 26
+        "line": 29
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/XhsExplicitReadRequest.kt",
@@ -10973,31 +10973,31 @@
     "perspective": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSocialRelationship.kt",
-        "line": 188
+        "line": 189
       }
     ],
     "perspectivesFor": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSocialRelationship.kt",
-        "line": 241
+        "line": 242
       }
     ],
     "knowsEachOther": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSocialRelationship.kt",
-        "line": 267
+        "line": 273
       }
     ],
     "networkContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSocialRelationship.kt",
-        "line": 365
+        "line": 371
       }
     ],
     "contextForGroup": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSocialRelationship.kt",
-        "line": 391
+        "line": 397
       }
     ],
     "recentEntries": [
@@ -16579,7 +16579,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeStoryCommit.kt",
-        "line": 75
+        "line": 93
       }
     ],
     "canContact": [
@@ -17460,16 +17460,28 @@
         "line": 30
       }
     ],
-    "Plot": [
+    "PublicRelationship": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeStoryCommit.kt",
         "line": 11
       }
     ],
+    "Plot": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeStoryCommit.kt",
+        "line": 12
+      }
+    ],
+    "currentRelationship": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeStoryCommit.kt",
+        "line": 153
+      }
+    ],
     "sharedContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeStoryCommit.kt",
-        "line": 117
+        "line": 171
       }
     ],
     "Profile": [
@@ -37992,8 +38004,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSocialRelationship.kt",
-      "lines": 433,
-      "sha256": "420465976055fd965207fd92a3c24da9974abe4e2d267544f084a079a0ba18c8",
+      "lines": 439,
+      "sha256": "f586727483a3f3ffb619ba29acc2bcb9150b135399129dd9e2c3e8e8bacc4628",
       "symbols": [
         {
           "name": "CharacterSocialRelationshipSnapshot",
@@ -38037,23 +38049,23 @@
         },
         {
           "name": "perspective",
-          "line": 188
+          "line": 189
         },
         {
           "name": "perspectivesFor",
-          "line": 241
+          "line": 242
         },
         {
           "name": "knowsEachOther",
-          "line": 267
+          "line": 273
         },
         {
           "name": "networkContext",
-          "line": 365
+          "line": 371
         },
         {
           "name": "contextForGroup",
-          "line": 391
+          "line": 397
         }
       ]
     },
@@ -43983,7 +43995,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
       "lines": 1125,
-      "sha256": "654ab3a79048ba0d96cc5ac00da8972ec4280b80b9b0995d8857e2d1723f85b2",
+      "sha256": "b963696f313d17d9e94ca0cb7e62f314044cbd4b72a7db525437ade5b1014583",
       "symbols": [
         {
           "name": "SharedTimelineEvent",
@@ -44177,8 +44189,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/TimelineEvidence.kt",
-      "lines": 26,
-      "sha256": "0d3105665575ae61b71c56a79cef6e026b4f7bfe441a65817827c7ffe4f8289c",
+      "lines": 27,
+      "sha256": "9b9711b9577645abd9fc4540c219d048af5e9e53c3ef7bb4df7de7ae1275c718",
       "symbols": [
         {
           "name": "EventEvidenceKind",
@@ -44812,32 +44824,40 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeStoryCommit.kt",
-      "lines": 125,
-      "sha256": "90ea260c9d3965c63a85dff1ed326a6271fbe5c6357c5152b289cada9b8c506c",
+      "lines": 179,
+      "sha256": "004f2eb2e779c3ca917ffc6e81e3d15f78e5b1bdfde42ca2d4659db190b0cb2a",
       "symbols": [
         {
           "name": "Role",
           "line": 10
         },
         {
-          "name": "Plot",
+          "name": "PublicRelationship",
           "line": 11
         },
         {
+          "name": "Plot",
+          "line": 12
+        },
+        {
           "name": "parse",
-          "line": 26
+          "line": 29
         },
         {
           "name": "evidenceId",
-          "line": 75
+          "line": 93
         },
         {
           "name": "commit",
-          "line": 82
+          "line": 100
+        },
+        {
+          "name": "currentRelationship",
+          "line": 153
         },
         {
           "name": "sharedContext",
-          "line": 117
+          "line": 171
         }
       ]
     },
