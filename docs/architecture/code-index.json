@@ -12235,7 +12235,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-        "line": 295
+        "line": 297
       }
     ],
     "DigitalFurnitureKind": [
@@ -24425,7 +24425,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-        "line": 251
+        "line": 253
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/AutonomousActionTraceTest.kt",
@@ -26677,67 +26677,61 @@
     "DriveStateTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
-        "line": 12
+        "line": 13
       }
     ],
     "valuesAreClampedToZeroAndOne": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
-        "line": 18
+        "line": 19
       }
     ],
     "affiliationUsesMostRecentSocialContact": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
-        "line": 28
+        "line": 29
       }
     ],
-    "independentExplorationAndUserInformationDoNotSatisfyEachOther": [
+    "curiosityUsesRealExplorationAndOpenQuestions": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
-        "line": 39
+        "line": 40
       }
     ],
     "directAndPeerContactHaveSeparateEvidence": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
-        "line": 50
+        "line": 49
       }
     ],
-    "restUsesActualBodyInsteadOfClockOrConversationCount": [
+    "bodilyAndSharingReadingsRequireTheirOwnInputs": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
-        "line": 58
+        "line": 59
       }
     ],
     "careGrowsWithOpenItemsAndCaps": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
-        "line": 67
+        "line": 70
       }
     ],
-    "autonomyGrowsWithActivePersonalGoals": [
+    "sharedSnapshotContainsTheEightCurrentDriveDimensions": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
-        "line": 74
-      }
-    ],
-    "growthTracksActualQuestionsAndLearningGoals": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
-        "line": 80
+        "line": 77
       }
     ],
     "missingRecentEvidenceDoesNotInventLastContactOrExploration": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
-        "line": 87
+        "line": 85
       }
     ],
     "strongThresholdIsConservative": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
-        "line": 98
+        "line": 94
       }
     ],
     "EmbodiedBodyPhysicsTest": [
@@ -35708,8 +35702,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-      "lines": 615,
-      "sha256": "dcabcb91ac1b009f46bcc66d8cba7fe77d08993208ca7c1320d03ccda855ce58",
+      "lines": 620,
+      "sha256": "36e5e220d486861e4e2b85df5d576350a796dbe2e10aa3e4923bf5bb61e43957",
       "symbols": [
         {
           "name": "enabled",
@@ -54998,8 +54992,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-      "lines": 455,
-      "sha256": "c38fc074fcfc5312311760c5229cc1ecda277eb3e8e85c1f6c34e4a94b082cd5",
+      "lines": 458,
+      "sha256": "10bcc8bb501dcc8d0ea9abad8b641303579e9712c1fa8db3db047004abe12877",
       "symbols": [
         {
           "name": "GeminiToolDecisionTest",
@@ -55007,11 +55001,11 @@
         },
         {
           "name": "event",
-          "line": 251
+          "line": 253
         },
         {
           "name": "names",
-          "line": 295
+          "line": 297
         }
       ]
     },
@@ -56139,7 +56133,7 @@
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterLifeVisibilityTest.kt",
       "lines": 252,
-      "sha256": "56fe43ed9dec87d93cf62565d0e97e32fa33678e5fcbea7fc0e92ca8d8f03ad2",
+      "sha256": "046d087a14781d1a400bcea47891eb27c39513f45f8d01d0c84d4c6d3c4b097b",
       "symbols": [
         {
           "name": "CharacterLifeVisibilityTest",
@@ -57224,52 +57218,48 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
-      "lines": 108,
-      "sha256": "40bdc38aeaf6d795d4e787d54d8ba42ab63215f029af643ae1f1d05a34f62cc8",
+      "lines": 103,
+      "sha256": "01172d4ec778a1746685e8ca8ae75a55c736e5f8c341f0f044bf7c918676fc51",
       "symbols": [
         {
           "name": "DriveStateTest",
-          "line": 12
+          "line": 13
         },
         {
           "name": "valuesAreClampedToZeroAndOne",
-          "line": 18
+          "line": 19
         },
         {
           "name": "affiliationUsesMostRecentSocialContact",
-          "line": 28
+          "line": 29
         },
         {
-          "name": "independentExplorationAndUserInformationDoNotSatisfyEachOther",
-          "line": 39
+          "name": "curiosityUsesRealExplorationAndOpenQuestions",
+          "line": 40
         },
         {
           "name": "directAndPeerContactHaveSeparateEvidence",
-          "line": 50
+          "line": 49
         },
         {
-          "name": "restUsesActualBodyInsteadOfClockOrConversationCount",
-          "line": 58
+          "name": "bodilyAndSharingReadingsRequireTheirOwnInputs",
+          "line": 59
         },
         {
           "name": "careGrowsWithOpenItemsAndCaps",
-          "line": 67
+          "line": 70
         },
         {
-          "name": "autonomyGrowsWithActivePersonalGoals",
-          "line": 74
-        },
-        {
-          "name": "growthTracksActualQuestionsAndLearningGoals",
-          "line": 80
+          "name": "sharedSnapshotContainsTheEightCurrentDriveDimensions",
+          "line": 77
         },
         {
           "name": "missingRecentEvidenceDoesNotInventLastContactOrExploration",
-          "line": 87
+          "line": 85
         },
         {
           "name": "strongThresholdIsConservative",
-          "line": 98
+          "line": 94
         }
       ]
     },
