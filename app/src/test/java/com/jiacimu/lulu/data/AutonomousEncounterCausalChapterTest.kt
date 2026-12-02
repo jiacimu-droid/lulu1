@@ -43,9 +43,11 @@ class AutonomousEncounterCausalChapterTest {
         assertFalse(text.contains("未来才做的选择"))
     }
 
-    @Test fun noMindEvidenceNeverBecomesInventedMotivation() {
+    @Test fun newThoughtsCannotBePresentedAsExistingPrivateEvidence() {
         val prose = AutonomousEncounterChapters.roleEvidence(
             JSONObject(), setOf("meeting-a"), start, end)
-        assertTrue(prose.contains("不要补造"))
+        assertTrue(prose.contains("没有与本场证据相关的旧私人心理"))
+        assertTrue(prose.contains("不能冒充既有心声"))
+        assertFalse(prose.contains("本人当时真正记录的心声："))
     }
 }

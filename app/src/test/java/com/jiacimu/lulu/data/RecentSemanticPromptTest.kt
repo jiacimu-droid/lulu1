@@ -11,7 +11,7 @@ class RecentSemanticPromptTest {
         occurredAt = Instant.parse("2026-11-17T00:00:00Z").plusSeconds(second),
         source = "game-relic", evidenceKind = EventEvidenceKind.ToolResult)
 
-    @Test fun longGameExperienceKeepsEveryReceiptInConfiguredRecentTurn() {
+    @Test fun compactGamePreviewKeepsBoundariesAndSeparatelyDeliversRecalledMiddleEvidence() {
         val events = (0 until 75).map { i ->
             gameEvent("relic:run:my-role:$i", i.toLong(), if (i == 38)
                 "主人要求我在宝库先拉开左侧机关，机关已触发"
@@ -30,12 +30,11 @@ class RecentSemanticPromptTest {
         val recent = working.sections[MemoryWorkingSet.RECENT].orEmpty()
         val recalled = working.sections[MemoryWorkingSet.EVIDENCE].orEmpty()
         assertEquals(1, working.selected.count { it.startsWith("recent-turn:game:relic_escape:run") })
-        // All 75 events are now in the single complete semantic experience.
-        // The recalled copy is redundant, not a missing middle-game witness.
-        assertTrue(recent.contains("左侧机关"))
-        assertTrue(recent.contains("eventId=${middle.id}@${middle.revision}"))
-        events.forEach { assertTrue("Missing ${it.id}", recent.contains("eventId=${it.id}@")) }
-        assertFalse(recalled.contains("左侧机关"))
+        assertTrue(recent.contains("eventId=${events.first().id}@"))
+        assertTrue(recent.contains("eventId=${events.last().id}@"))
+        assertFalse(recent.contains("eventId=${middle.id}@"))
+        assertTrue(recalled.contains("左侧机关"))
+        assertTrue(recalled.contains("eventId=${middle.id}@${middle.revision}"))
         assertFalse(working.omitted.containsKey("event:${middle.id}"))
         assertTrue(recent.contains("同一经历"))
         assertTrue(working.usedCharacters <= budget.workingSetCharacters)

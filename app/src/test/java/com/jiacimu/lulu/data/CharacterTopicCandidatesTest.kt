@@ -80,7 +80,7 @@ class CharacterTopicCandidatesTest {
         assertTrue(full.contains("三十天前的旧琢磨事"))
         assertTrue(full.contains("约30天前"))
         assertFalse(full.contains("已经删掉的琢磨事"))
-        assertTrue(full.contains("没有时间限制"))
+        assertTrue(full.contains("轻留念｜主观念头，非已执行行动"))
 
         CharacterInnerLifeStore.clear(role)
     }

@@ -33,11 +33,13 @@ class PresenceGoalPresentationTest {
             dueAt = now.minusSeconds(86400), nextCheckAt = now.plusSeconds(60))
         val tasks = listOf(template, template.copy(id = "done",
             status = com.jiacimu.lulu.data.CommitmentTaskStatus.Completed),
-            template.copy(id = "recent", dueAt = now.minusSeconds(3600)),
+            template.copy(id = "recent", dueAt = now.minusSeconds(25 * 60)),
+            template.copy(id = "expired-wake", dueAt = now.minusSeconds(30 * 60)),
             template.copy(id = "ongoing", dueAt = null),
             template.copy(id = "future", dueAt = now.plusSeconds(3600)))
         val view = PresenceGoalPresentation.read(JSONObject(), null, now, tasks = tasks)
         assertEquals(setOf("recent", "ongoing", "future"), view.responsibilities.map { it.id }.toSet())
+        assertEquals("已过期 · 未确认完成", view.responsibilityHistory.single { it.id == "expired-wake" }.status)
         assertEquals("已确认完成", view.responsibilityHistory.single { it.id == "done" }.status)
         assertEquals("已过期 · 未确认完成", view.responsibilityHistory.single { it.id == "old" }.status)
     }

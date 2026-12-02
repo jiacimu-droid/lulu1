@@ -166,8 +166,12 @@ class PromptLosslessSlimmingTest {
             UnifiedMemoryContext(characterId = "role-recent", recentEvents = listOf(speech, hugeToolLog), recentTurns = turns),
             emptyList(), emptyList(), casualBudget.copy(precise = true), "",
         )
-        assertTrue("Precise audit keeps full raw tool log",
-            precise.sections[MemoryWorkingSet.RECENT].orEmpty().length > hugeToolLog.content.length)
+        val preciseText = precise.sections[MemoryWorkingSet.RECENT].orEmpty()
+        assertTrue(preciseText.contains("结尾纠正不能丢"))
+        assertTrue(preciseText.contains("eventId=${hugeToolLog.id}@${hugeToolLog.revision}"))
+        assertTrue(preciseText.contains("超长网页正文抓取结果"))
+        assertTrue("Raw tool payload stays out of the fixed recent preview",
+            !preciseText.contains(hugeToolLog.content))
     }
 
     @Test

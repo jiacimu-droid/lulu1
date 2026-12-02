@@ -81,13 +81,16 @@ class WakeActionPlannerTest {
         }
     }
 
-    @Test fun eachFollowUpKeepsModelsContactChoiceAndRequestedReviewTime() {
+    @Test fun eachFollowUpKeepsModelsContactChoiceWithinWakeResultWindow() {
         val model = WakeActionPlanner.parseChoice(
             """{"cue":"wait","contact":"wait","reviewAfterSeconds":420,"reason":"再观察一下"}""",
             true, false)
         assertEquals(WakeActionPlanner.Cue.WAIT, model.cue)
         assertEquals(WakeActionPlanner.Contact.WAIT, model.contact)
-        assertEquals(420L, model.reviewAfterSeconds)
+        assertEquals(300L, model.reviewAfterSeconds)
+        val sooner = WakeActionPlanner.parseChoice(
+            """{"cue":"wait","contact":"wait","reviewAfterSeconds":240}""", true, false)
+        assertEquals(240L, sooner.reviewAfterSeconds)
         assertFalse(model.systemFallback)
         val call = WakeActionPlanner.parseChoice(
             """{"cue":"ring","contact":"call","reviewAfterSeconds":1400}""",
