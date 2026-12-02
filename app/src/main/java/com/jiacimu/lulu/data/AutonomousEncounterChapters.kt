@@ -185,8 +185,12 @@ internal object AutonomousEncounterChapters {
                 ?: candidates.firstOrNull { it.id.startsWith("meeting-${meeting.id}-resident-turn-") }
             if (anchor == null) emptyList() else (listOf(anchor) + candidates.filter { it.source != WorldLifeStoryCommit.source }).distinctBy { it.id }
         }
-        if (sourceSnapshots.values.any { it.isEmpty() }) return
-        if (sourceSnapshots.all { (id, events) -> WorldLifeEpisodeStore.episodes(id).any { it.evidenceId == events.first().id } }) return
+        if (sourceSnapshots.any { (id, events) -> events.isEmpty() || !WorldLifeEpisodeStore.canPublishStory(id, events.first().id) }) return
+        val journalKey = "meeting:${meeting.id}"
+        val pending = WorldLifeEpisodeStore.pendingStory(journalKey, sourceSnapshots)
+        val existing = sourceSnapshots.filter { (id, events) -> WorldLifeEpisodeStore.episodes(id).any { it.evidenceId == events.first().id } }
+        if (existing.size == ids.size) { WorldLifeEpisodeStore.finishStory(journalKey); return }
+        if (existing.isNotEmpty() && pending == null) return // never promote historical literary-only chapters
         val names = ids.associateWith { characters.getValue(it).displayName }
         // Public actions remain shared. Arrival notifications and source-linked
         // private thoughts are tagged by their actual owner for the matching POV
@@ -242,6 +246,7 @@ internal object AutonomousEncounterChapters {
                 if (turn.dialogue.isNotBlank()) appendLine("  确实说过：${turn.dialogue}")
             }
         }
+        val raw = pending?.raw ?: run {
         ScopedModelSelections.initialize(context.applicationContext)
         val connection = runCatching {
             ScopedModelSelections.worldLifeConnection(ids.first())
@@ -288,7 +293,8 @@ internal object AutonomousEncounterChapters {
                     "；公共事实已保存，未自动重发付费请求")
             return
         }
-        val raw = reply.text
+        reply.text
+        }
         if (WorldLifeNarrativeGuide.skipReason(raw) != null) return
         val chapters = parseChapters(raw, ids)
         val root = ModelStructuredOutput.objectOrNull(raw)
@@ -296,14 +302,14 @@ internal object AutonomousEncounterChapters {
         if (chapters.size != ids.size || plot == null) {
             com.jiacimu.lulu.LuluRepositories.performance.recordError(
                 source = "生活小剧场", title = "合场文学格式不可用",
-                message = "模型返回 " + raw.length + " 字；结束原因=" +
-                    (reply.finishReason ?: "未提供") +
-                    "；未找到完整有效的角色章节，公共事实已保存")
+                message = "模型返回 " + raw.length + " 字；缺少完整剧情或全部角色章节；原始经历已保存")
             return
         }
-        val committed = WorldLifeStoryCommit.commit(plot, sourceSnapshots, meeting.id, Instant.now())
+        val prepared = WorldLifeEpisodeStore.prepareStory(journalKey, sourceSnapshots, raw, Instant.now()) ?: return
+        val committed = WorldLifeStoryCommit.commit(plot, sourceSnapshots, meeting.id, prepared.at)
             ?: return
         ids.forEach { id ->
+            if (id in existing) return@forEach
             val draft = chapters.getValue(id)
             val verified = sourceSnapshots.getValue(id)
             val source = verified.first()
@@ -322,6 +328,8 @@ internal object AutonomousEncounterChapters {
                     id, "[独处片段|${episode.id}] ${characters.getValue(id).displayName}的《${episode.title}》 · 查看生活小剧场")
             }
         }
+        if (sourceSnapshots.all { (id, events) -> WorldLifeEpisodeStore.episodes(id).any { it.evidenceId == events.first().id } })
+            WorldLifeEpisodeStore.finishStory(journalKey)
     }
 }
 
@@ -357,9 +365,11 @@ class AutonomousEncounterChaptersWorker(
                         inputData.getLong("tickOccurredAt", meeting.startedAt.toEpochMilli())),
                 )
             }
-            AutonomousEncounterChapters.composeAndRecord(
-                applicationContext, meeting, characters, location, tick,
-                meeting.endedAt ?: return Result.success())
+            WorldLifeStoryCommit.writer.withLock("canonical-world-story") {
+                AutonomousEncounterChapters.composeAndRecord(
+                    applicationContext, meeting, characters, location, tick,
+                    meeting.endedAt ?: return@withLock)
+            }
             return Result.success()
         } catch (cancel: CancellationException) {
             throw cancel
@@ -367,7 +377,7 @@ class AutonomousEncounterChaptersWorker(
             com.jiacimu.lulu.LuluRepositories.performance.recordError(
                 source = "生活小剧场", title = "合场文学任务失败",
                 message = error.message.orEmpty().take(160))
-            return Result.success()
+            return if (runAttemptCount < 2) Result.retry() else Result.failure()
         }
     }
 }

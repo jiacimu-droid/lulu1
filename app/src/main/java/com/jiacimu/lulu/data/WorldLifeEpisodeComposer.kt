@@ -20,6 +20,7 @@ internal data class WorldLifeComposeOutcome(
     val retryable: Boolean = true,
     val skippedReason: String = "",
     val plot: WorldLifeStoryCommit.Plot? = null,
+    val canonicalRaw: String = "",
 )
 
 internal object WorldLifeEpisodeComposer {
@@ -125,12 +126,12 @@ internal object WorldLifeEpisodeComposer {
         return parseModelScene(raw, suppliedTitle)?.let { WorldLifeComposeOutcome(draft = it) }
     }
 
-    private fun parseCanonicalComposition(raw: String, suppliedTitle: String, characterId: String, name: String): WorldLifeComposeOutcome? {
+    internal fun parseCanonicalComposition(raw: String, suppliedTitle: String, characterId: String, name: String): WorldLifeComposeOutcome? {
         val result = parseComposition(raw, suppliedTitle) ?: return null
         if (result.skippedReason.isNotBlank()) return result
         val root = ModelStructuredOutput.objectOrNull(raw) ?: return null
         val plot = WorldLifeStoryCommit.parse(root, listOf(characterId), mapOf(characterId to name)) ?: return null
-        return result.copy(plot = plot)
+        return result.copy(plot = plot, canonicalRaw = raw)
     }
 
     private fun genericHeading(title: String): Boolean =
