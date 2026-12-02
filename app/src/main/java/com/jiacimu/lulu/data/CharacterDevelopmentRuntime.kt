@@ -189,7 +189,7 @@ private val focusedGrowthReflectionInstruction = """
     短暂情绪留在原经历；遇到矛盾具体说明哪一部分被反例推翻，哪一部分仍有条件成立。
     工具经验可用 kind=ToolExperience，带 topic、真实 situationEvidenceId、actionEvidenceId、
     understanding、applicableWhen、avoidWhen、uncertainty。后来明确用户评价才附 feedbackEvidenceId 和 feedbackQuote。
-    已有经验遇到反例时沿用 topic，在新尝试上填 revisesEvidenceId、revisionReason 和本轮可见 counterIds。
+    无工具回执但有明确用户反馈的相处教训用 kind=InteractionExperience、experienceType=interaction、feedbackEvidenceId、feedbackQuote（逐字原话）、topic、understanding、applicableWhen、avoidWhen、uncertainty；不虚构已执行。已有经验遇到反例时沿用 topic，在新尝试上填 revisesEvidenceId、revisionReason 和本轮可见 counterIds。
     普通认识属于记忆，不是人格。只有当你自己决定持久改变且用户已授权，才输出独立的人格字段修订：
     {"disposition":"revise_persona","field":"本轮开放字段键","content":"完整替换该字段的现行文字",
     "selfRevisionReason":"我自主选择改变的具体原因","evidenceIds":["真实ID"],"counterIds":[]}
@@ -487,7 +487,8 @@ object CharacterDevelopmentRuntime {
                     }
                     continue
                 }
-                if (item.optString("kind") == "ToolExperience") {
+                if (item.optString("kind") in setOf("ToolExperience", "InteractionExperience")) {
+                    if (item.optString("kind") == "InteractionExperience") item.put("experienceType", "interaction")
                     val sources = listOf("situationEvidenceId", "actionEvidenceId", "feedbackEvidenceId")
                         .map { item.optString(it) }.filter(String::isNotBlank) + ids("counterIds")
                     val offered = growthEvidence.associate { it.id to it.revision }

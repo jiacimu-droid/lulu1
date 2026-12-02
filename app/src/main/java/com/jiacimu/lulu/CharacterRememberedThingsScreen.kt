@@ -576,7 +576,7 @@ private fun RememberedItemCard(row: CharacterRememberedItem, characterId: String
     var expanded by rememberSaveable(row.id) { mutableStateOf(false) }
     CharacterRecordCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(if (row.insight != null) "${if (row.insight.fromExperience) "相处与工具经验" else "知识与理解"} · ${row.title}" else row.title,
+            Text(if (row.insight != null) "${if (row.insight.interactionReflection) "相处反思经验" else if (row.insight.fromExperience) "相处与工具经验" else "知识与理解"} · ${row.title}" else row.title,
                 color = LuluColors.Muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
             if (row.memory?.isCoreMemory() == true) Icon(Icons.Outlined.PushPin, "置顶记忆", Modifier.size(16.dp))
         }
@@ -597,7 +597,7 @@ private fun RememberedItemCard(row: CharacterRememberedItem, characterId: String
             }.orEmpty()
             row.insight?.let { insight ->
                 if (insight.sourceExcerpt.isNotBlank()) {
-                    Text("当时读到的原文", color = LuluColors.Muted, fontSize = 12.sp)
+                    Text(if (insight.interactionReflection) "当时的用户反馈" else "当时读到的原文", color = LuluColors.Muted, fontSize = 12.sp)
                     Text(insight.sourceExcerpt, fontSize = 13.sp, lineHeight = 21.sp)
                 }
                 listOf("仍不确定" to insight.uncertainty, "还想弄清" to insight.question,

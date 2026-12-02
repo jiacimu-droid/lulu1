@@ -435,7 +435,8 @@ internal object ToolDecision {
             .joinToString("\n") { "${it.kind.label}：${it.content.take(200)}" }
         val growthCues = listOf(
             CharacterInnerLifeStore.correctionContext(characterId, mind, growthQuery, now, limit = 2),
-            learned
+            learned,
+            CharacterLearningLedger.decisionInteractionCues(characterId, growthQuery + "\n" + duties)
         ).filter(String::isNotBlank).joinToString("\n")
         return actorState(sceneLabel, latestUserText, duties, intentions, opportunityHints, prior, recent,
             presence, wishes, concerns, CharacterLearningLedger.decisionMethodCues(characterId, offered),

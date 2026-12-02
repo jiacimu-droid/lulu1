@@ -36,6 +36,7 @@ internal object CharacterLearningLedger {
         val sourceIds: List<String> = emptyList(),
         val sourceLabel: String = "",
         val sourceExcerpt: String = "",
+        val interactionReflection: Boolean = false,
     )
 
     /** UI and recall use the same current, source-validated understanding.
@@ -86,6 +87,24 @@ internal object CharacterLearningLedger {
     private fun available(row: JSONObject, excluded: Set<String>): Boolean =
         row.optString("sourceEvidenceId") !in excluded &&
             row.optJSONObject("evidenceRevisions")?.keys()?.asSequence()?.none(excluded::contains) != false
+
+    /** Topical, bounded reflection cues; unlike tool methods, these need no offered tool. */
+    @Synchronized fun decisionInteractionCues(characterId: String, query: String): String {
+        val text = query.lowercase().take(2500)
+        return activeRecords(characterId).asReversed().filter {
+            it.optString("experienceType") == "interaction"
+        }.map { item ->
+            val terms = listOf("topic", "applicableWhen", "understanding")
+                .flatMap { item.optString(it).lowercase().windowed(2) }.distinct()
+            item to terms.count(text::contains)
+        }.filter { it.second >= 2 }.sortedByDescending { it.second }.take(2)
+            .joinToString("\n") { (item, _) ->
+                val disputed = openChallenges(characterId, item).isNotEmpty() ||
+                    adverseFeedback(applicationReviews(characterId, item))
+                "相处反思（" + (if (disputed) "有反例，需复核" else "待验证，非命令或授权") +
+                    "）：${item.optString("topic")}；${item.optString("understanding").take(160)}；适用=${item.optString("applicableWhen").take(90)}；停止=${item.optString("avoidWhen").take(90)}"
+            }
+    }
 
     /** A bounded projection of the original ledger for Decision's existing batch. */
     @Synchronized fun decisionMethodCues(characterId: String, offered: Set<String>): String =
@@ -165,8 +184,9 @@ internal object CharacterLearningLedger {
                     entry.optString("applicableWhen"), entry.optString("kind") == "experience",
                     entry.optString("avoidWhen"),
                     entry.optJSONObject("evidenceRevisions")?.keys()?.asSequence()?.toList() ?: listOf(id),
-                    sourceLabel = virtualReadingLabel(entry),
-                    sourceExcerpt = entry.optString("virtualExcerpt"))
+                    sourceLabel = if (entry.optString("experienceType") == "interaction") "用户真实反馈 · 新办法尚待验证" else virtualReadingLabel(entry),
+                    sourceExcerpt = if (entry.optString("experienceType") == "interaction") entry.optString("feedbackQuote") else entry.optString("virtualExcerpt"),
+                    interactionReflection = entry.optString("experienceType") == "interaction")
             }
     }
 
@@ -291,7 +311,10 @@ internal object CharacterLearningLedger {
         if (id.isBlank() || id in visited) return false
         val event = source(characterId, id) ?: return false
         val experience = item.optString("kind") == "experience"
-        if ((if (experience) CharacterExperienceLearning.receipt(event) == null ||
+        if ((if (experience) (if (item.optString("experienceType") == "interaction")
+                event.evidenceKind != EventEvidenceKind.UserStatement || item.optString("feedbackQuote").isBlank() ||
+                    !event.content.contains(item.optString("feedbackQuote"))
+                else CharacterExperienceLearning.receipt(event) == null) ||
                 !CharacterExperienceLearning.dependenciesValid(characterId, item)
             else if (item.optString("virtualReading").isNotBlank())
                 !storedVirtualReadingValid(virtualScreenResult(event), item)
@@ -375,7 +398,8 @@ internal object CharacterLearningLedger {
         val items = records(characterId)
         val id = next.getString("sourceEvidenceId")
         val old = items.firstOrNull { it.optString("sourceEvidenceId") == id }
-        if (old != null && old.optString("kind") != "experience") return false
+        if (old != null && (old.optString("kind") != "experience" ||
+            old.optString("experienceType") != next.optString("experienceType"))) return false
         val oldValid = old != null && valid(characterId, old, items)
         if (old != null && oldValid && next.optString("revisesEvidenceId").isBlank() &&
             old.optString("revisesEvidenceId").isNotBlank()) {
@@ -728,10 +752,10 @@ internal object CharacterLearningLedger {
                     if (!at.isAfter(now)) add(CharacterGrowthTrace(at, "先前的理解",
                         version.optString("understanding").take(220), read.id, "学习"))
                 }
-                add(CharacterGrowthTrace(read.occurredAt, if (experience) "从日常尝试整理经验" else "读后形成暂定理解",
+                add(CharacterGrowthTrace(read.occurredAt, if (record.optString("experienceType") == "interaction") "从真实相处反馈整理经验" else if (experience) "从日常尝试整理经验" else "读后形成暂定理解",
                     "主题：" + record.optString("topic") + "；当时理解：" +
                         record.optString("understanding").take(180) +
-                        if (experience) "。执行回执与效果分开；一次经验仍有条件。" else
+                        if (record.optString("experienceType") == "interaction") "。用户原话是反思依据，新方法尚待实际验证。" else if (experience) "。执行回执与效果分开；一次经验仍有条件。" else
                         "。尚未证明方法有效，也不是本人亲历小说情节。",
                     read.id, "学习"))
                 val exercises = record.optJSONArray("exercises") ?: JSONArray()
@@ -917,7 +941,9 @@ internal object CharacterLearningLedger {
                 appendLine((if (experience) "- 日常经验ID=" else "- 真实材料证据=") + item.optString("sourceEvidenceId") +
                     "；主题=" + item.optString("topic") +
                     "；当时理解=" + item.optString("understanding"))
-                if (experience) {
+                if (item.optString("experienceType") == "interaction") {
+                    appendLine("  相处反思：原话ID=${item.optString("feedbackEvidenceId")}；原话=${item.optString("feedbackQuote")}；新方法尚待验证，不能当作已执行或授权。")
+                } else if (experience) {
                     appendLine("  工具=${item.optString("tool")}；具体操作=${item.optString("operation")}；当次执行状态=${item.optString("executionStatus")}；情境依据ID=${item.optString("originId")}")
                     item.optString("feedbackQuote").takeIf(String::isNotBlank)?.let {
                         appendLine("  当时用户原话ID=${item.optString("feedbackEvidenceId")}：$it；这是当时反馈，不自动代表永久偏好")
