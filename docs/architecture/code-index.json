@@ -36726,7 +36726,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
       "lines": 535,
-      "sha256": "979d2d602435405c9fead797f8ef3a8135d2f4f015ff145ccb9e39b08d053b4c",
+      "sha256": "f5ed31c035ae5b2adf106e295277c2c9adfac9ba65028c1018f2f9dbde9fe800",
       "symbols": [
         {
           "name": "Receipt",
@@ -37135,7 +37135,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
       "lines": 1039,
-      "sha256": "6573e0f1db8574b55692b45fb961658a0a37798d4a6e19324220ca5e5965e89e",
+      "sha256": "8e665530b34c565c554b4b13803f58b1e74b29644d3ecec8487b59071279bea3",
       "symbols": [
         {
           "name": "InsightRow",
