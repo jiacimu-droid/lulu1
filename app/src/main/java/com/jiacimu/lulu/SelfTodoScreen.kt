@@ -61,16 +61,31 @@ internal data class TodoTask(
     // Old saved scheduled items remain scheduled; legacy undated imports opt out.
     val dateSpecified: Boolean = true,
     val endMinutes: Int? = null,
+    val endDate: LocalDate? = null,
 ) {
     val isDailyRoutine: Boolean get() = repeat == TodoRepeat.DAILY && minutes != null
     val endsNextDay: Boolean get() = repeat == TodoRepeat.DAILY && minutes != null &&
         endMinutes != null && endMinutes < minutes
+    val isDateSpan: Boolean get() = repeat == TodoRepeat.ONCE && dateSpecified &&
+        endDate != null && endDate.isAfter(firstDate)
 
     fun timeLabel(): String? {
         val start = minutes ?: return null
         val end = endMinutes.takeIf { isDailyRoutine } ?: return todoClockTime(start)
         val endLabel = if (endsNextDay) "次日 " else ""
         return todoClockTime(start) + "–" + endLabel + todoClockTime(end)
+    }
+
+    fun dateSpanLabel(today: LocalDate? = null): String? {
+        val end = endDate?.takeIf { isDateSpan } ?: return null
+        val totalDays = ChronoUnit.DAYS.between(firstDate, end).toInt() + 1
+        val fmt = java.time.format.DateTimeFormatter.ofPattern("M月d日", Locale.SIMPLIFIED_CHINESE)
+        val base = "${firstDate.format(fmt)}–${end.format(fmt)}（共${totalDays}天）"
+        if (today != null && !today.isBefore(firstDate) && !today.isAfter(end)) {
+            val dayIndex = ChronoUnit.DAYS.between(firstDate, today).toInt() + 1
+            return "$base · 第${dayIndex}/${totalDays}天"
+        }
+        return base
     }
 }
 
@@ -100,7 +115,18 @@ internal object SelfTodoCalendar {
 
     private fun dueDate(task: TodoTask, today: LocalDate): LocalDate =
         when (task.repeat) {
-            TodoRepeat.ONCE -> if (task.dateSpecified) task.firstDate else today
+            TodoRepeat.ONCE -> when {
+                !task.dateSpecified -> today
+                task.isDateSpan -> {
+                    val end = task.endDate!!
+                    when {
+                        today.isBefore(task.firstDate) -> task.firstDate
+                        today.isAfter(end) -> end
+                        else -> today
+                    }
+                }
+                else -> task.firstDate
+            }
             TodoRepeat.DAILY -> if (today.isBefore(task.firstDate)) task.firstDate else today
             TodoRepeat.WEEKLY -> {
                 if (today.isBefore(task.firstDate)) task.firstDate
@@ -202,6 +228,9 @@ internal object SelfTodoStore {
                 }.toSet(),
                 dateSpecified = item.optBoolean("dateSpecified", true),
                 endMinutes = item.optInt("endMinutes", -1).takeIf { it in 0..1439 },
+                endDate = item.optString("endDate").takeIf(String::isNotBlank)
+                    ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+                    ?.takeIf { it.isAfter(firstDate) },
             )
         }
     }.getOrNull()
@@ -222,6 +251,7 @@ internal object SelfTodoStore {
                     .put("endMinutes", item.endMinutes ?: JSONObject.NULL)
                     .put("repeat", item.repeat.name).put("createdAt", item.createdAt)
                     .put("dateSpecified", item.dateSpecified)
+                    .put("endDate", item.endDate?.toString() ?: JSONObject.NULL)
                     .put("completions", logs).put("reopened", reopened),
             )
         }
@@ -565,7 +595,7 @@ internal fun SelfTodoScreen(
                 showEditor = false
                 toDelete = target
             },
-            onSave = { title, note, firstDate, minute, endMinute, repeat, dateSpecified ->
+            onSave = { title, note, firstDate, endDate, minute, endMinute, repeat, dateSpecified ->
                 val id = original?.id ?: UUID.randomUUID().toString()
                 val saved = save { current ->
                     val existing = current.find { it.id == id }
@@ -577,6 +607,7 @@ internal fun SelfTodoScreen(
                         completions = existing?.completions.orEmpty(),
                         reopened = existing?.reopened.orEmpty(),
                         dateSpecified = dateSpecified, endMinutes = endMinute,
+                        endDate = endDate?.takeIf { repeat == TodoRepeat.ONCE && dateSpecified && it.isAfter(firstDate) },
                     )
                     if (existing == null) current + updated else current.map { if (it.id == id) updated else it }
                 }

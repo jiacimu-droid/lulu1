@@ -11,6 +11,29 @@ import java.time.ZoneId
 internal object SelfTodoRoleRead {
     // Historical/all-scope requests can grow without bound; keep them paged.
     private const val ALL_SCOPE_PAGE_SIZE = 30
+    private const val POLICY_PREFS = "lulu_execution_policy"
+    internal const val WATCH_KEY = "self_todo_watch"
+
+    fun isContinuousWatchEnabled(context: Context, characterId: String): Boolean {
+        if (characterId.isBlank() || characterId.startsWith("resident:")) return false
+        return context.applicationContext
+            .getSharedPreferences(POLICY_PREFS, Context.MODE_PRIVATE)
+            .getBoolean("$characterId:$WATCH_KEY", true)
+    }
+
+    fun setContinuousWatchEnabled(context: Context, characterId: String, enabled: Boolean): Boolean {
+        if (characterId.isBlank() || characterId.startsWith("resident:")) return false
+        return context.applicationContext
+            .getSharedPreferences(POLICY_PREFS, Context.MODE_PRIVATE)
+            .edit().putBoolean("$characterId:$WATCH_KEY", enabled).commit()
+    }
+
+    fun opportunityForCharacter(context: Context, characterId: String, now: Instant = Instant.now()): String {
+        if (!isContinuousWatchEnabled(context, characterId)) {
+            return "【主人自序·所行】主人已关闭本角色的每轮自动跟进开关；如需查看或写入待办/每日时间表，可在主人提起或需要时按需调用 read_self_todo 或 manage_self_todo。"
+        }
+        return opportunity(context, now)
+    }
 
     const val followThroughGuidance = """【从持续关心到看进度】若备考、督学或陪她做完计划是你仍想坚持的意愿或已接受的责任，主动用本轮新读的所行看今日完成比例、已经做的事和还没做的具体一项；没有新消息也能跟进。依据任务时刻与最近谈话，选择认可进展、提醒下一项、帮她拆小一步，或留到合适的时刻。已看过同一进度就承接之前的行动。未勾选只代表所行尚未勾选。
     想持续回看且没有现成日程，就在同轮调用 plan_personal_activity，填真实未来 dueAt、原 motiveId 或未定时责任的 commitmentTaskId、activityAction=read_self_todo、activityArgs={scope:today,reportToUser:false}；想每天查看可选 repeat=daily。沿已有 planId 维护、改期或取消。到期看设备当天的新清单，用 steps 实际读 read_self_todo(scope=today,planId=原ID,reportToUser=false)；同时可按本轮真实进度选择实际私聊或安静。一次读取的回执只完成本次回看，督学意愿可继续。"""
@@ -107,6 +130,9 @@ internal object SelfTodoRoleRead {
                 .put("title", task.title).put("note", task.note.take(240))
                 .put("dueDate", if (task.repeat == TodoRepeat.ONCE && !task.dateSpecified)
                     JSONObject.NULL else occurrence.date.toString())
+                .put("startDate", if (task.isDateSpan) task.firstDate.toString() else JSONObject.NULL)
+                .put("endDate", task.endDate?.takeIf { task.isDateSpan }?.toString() ?: JSONObject.NULL)
+                .put("dateSpan", task.dateSpanLabel(today) ?: JSONObject.NULL)
                 .put("time", task.minutes?.let(::todoClockTime) ?: JSONObject.NULL)
                 .put("kind", if (task.isDailyRoutine) "daily_routine" else "todo")
                 .put("endTime", task.endMinutes.takeIf { task.isDailyRoutine }?.let(::todoClockTime)
@@ -171,9 +197,10 @@ internal object SelfTodoRoleRead {
         }
         if (todos.isNotEmpty()) {
             appendLine("今天的待办：")
-            todos.forEach { (task) ->
-                val time = task.timeLabel()
-                appendLine(if (time == null) "- ${task.title}" else "- ${task.title}（$time）")
+            todos.forEach { occurrence ->
+                val task = occurrence.task
+                val meta = listOfNotNull(task.dateSpanLabel(occurrence.date), task.timeLabel()).joinToString("，")
+                appendLine(if (meta.isBlank()) "- ${task.title}" else "- ${task.title}（$meta）")
             }
         }
     }
@@ -254,11 +281,15 @@ internal object SelfTodoRoleManage {
                     val title = obj.optString("title").trim()
                     if (title.isBlank()) continue
                     val note = obj.optString("note").trim().take(240)
-                    val dateStr = obj.optString("date").trim()
+                    val dateStr = obj.optString("date").ifBlank { obj.optString("startDate") }.trim()
                     val date = runCatching { if (dateStr.isNotBlank()) LocalDate.parse(dateStr) else today }.getOrDefault(today)
+                    val endDateStr = obj.optString("endDate").trim()
+                    val repeat = parseRepeat(obj.optString("repeat"))
+                    val spanEnd = if (repeat == TodoRepeat.ONCE && endDateStr.isNotBlank()) {
+                        runCatching { LocalDate.parse(endDateStr) }.getOrNull()?.takeIf { it.isAfter(date) }
+                    } else null
                     val startMin = parseMinutes(obj.optString("startTime").ifBlank { obj.optString("time") })
                     val endMin = parseMinutes(obj.optString("endTime"))
-                    val repeat = parseRepeat(obj.optString("repeat"))
                     created += TodoTask(
                         id = java.util.UUID.randomUUID().toString(),
                         title = title.take(80),
@@ -269,6 +300,7 @@ internal object SelfTodoRoleManage {
                         createdAt = nowMs + i,
                         dateSpecified = true,
                         endMinutes = endMin,
+                        endDate = spanEnd,
                     )
                 }
                 if (created.isEmpty()) {
@@ -280,8 +312,9 @@ internal object SelfTodoRoleManage {
                         .put("summary", "写入自序·所行失败")
                 val ids = JSONArray()
                 val summaryLines = created.joinToString(" → ") { t ->
-                    val span = listOfNotNull(t.minutes?.let(::todoClockTime), t.endMinutes?.let(::todoClockTime)).joinToString("-")
-                    if (span.isNotBlank()) "${t.title}($span)" else t.title
+                    val clock = listOfNotNull(t.minutes?.let(::todoClockTime), t.endMinutes?.let(::todoClockTime)).joinToString("-")
+                    val meta = listOfNotNull(t.dateSpanLabel(), clock.takeIf(String::isNotBlank)).joinToString(" ")
+                    if (meta.isNotBlank()) "${t.title}($meta)" else t.title
                 }
                 created.forEach { ids.put(it.id) }
                 JSONObject().put("success", true).put("status", "succeeded")

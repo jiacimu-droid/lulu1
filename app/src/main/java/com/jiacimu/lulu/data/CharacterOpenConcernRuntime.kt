@@ -369,6 +369,7 @@ internal object CharacterOpenConcernRuntime {
                     }
                 }
                 appendLine("这些心事可能已经变化：可以联系对方、自己采取行动、继续思考或放下；联系与否由真实关系和当下心意决定，不是为了清空心事列表而机械发送消息。")
+                appendLine("【挂心整理】若其中某条挂心已经解决、时过境迁或与长期责任重复，请在本轮 pendingConcerns 中明确用 status=settled 或 status=dismissed（填原 threadId）主动清理归档，保持心事列表清爽，不让过时旧挂心越积越多。")
             }
             if (dormant.isNotEmpty()) {
                 appendLine("【暂停关注的旧心路】共${dormant.size}件；仅供在新证据出现时回看。" +

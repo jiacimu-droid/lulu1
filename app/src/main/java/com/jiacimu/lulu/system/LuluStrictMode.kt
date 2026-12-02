@@ -303,8 +303,9 @@ internal object LuluStrictMode {
         val retainDeadline = previous != null && !args.has("minutes")
         val duration = if (args.has("minutes")) args.optInt("minutes", -1)
             else if (usesFastEnforcer(mode)) 0 else MAX_LEASE_MINUTES
-        if (!retainDeadline && duration !in 5..MAX_LEASE_MINUTES)
-            return response(false, "invalid", "请明确提供从现在起剩余 5 至 120 分钟的监督时长；立即解锁请用 stop")
+        val minMinutes = if (action == "adjust") 1 else 5
+        if (!retainDeadline && duration !in minMinutes..MAX_LEASE_MINUTES)
+            return response(false, "invalid", "请明确提供从现在起剩余 $minMinutes 至 120 分钟的监督时长；立即解锁请用 stop")
         val exceptions = mutableSetOf<String>()
         val chosen: JSONArray = if (mode != "allowlist") JSONArray()
         else if (args.has("exceptAppNames")) {

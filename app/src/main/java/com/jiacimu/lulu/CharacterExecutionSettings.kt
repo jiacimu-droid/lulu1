@@ -42,6 +42,9 @@ internal fun CharacterExecutionSettings(characterId: String) {
             "自主接单" to listOf(
                 "gig_work" to "自主接单",
             ),
+            "日程与所行" to listOf(
+                SelfTodoRoleRead.WATCH_KEY to "持续关注自序·所行与每日时间表",
+            ),
             "其他能力" to listOf(
                 "health_read" to "读取健康数据",
                 "cloud" to "提交云端任务",
@@ -55,8 +58,11 @@ internal fun CharacterExecutionSettings(characterId: String) {
                 modifier = Modifier.padding(top = 5.dp, bottom = 2.dp))
             permissions.forEach { (key, title) ->
                 var allowed by remember(characterId, key) {
-                    mutableStateOf(if (key in setOf("location", "strict_mode")) com.jiacimu.lulu.data.RoleDeviceGrants.allowed(context, characterId, key)
-                        else prefs.getBoolean("$characterId:$key", false))
+                    mutableStateOf(when (key) {
+                        "location", "strict_mode" -> com.jiacimu.lulu.data.RoleDeviceGrants.allowed(context, characterId, key)
+                        SelfTodoRoleRead.WATCH_KEY -> SelfTodoRoleRead.isContinuousWatchEnabled(context, characterId)
+                        else -> prefs.getBoolean("$characterId:$key", false)
+                    })
                 }
                 Row(Modifier.fillMaxWidth().heightIn(min = 52.dp),
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -78,6 +84,8 @@ internal fun CharacterExecutionSettings(characterId: String) {
                     })
                 }
                 if (key == "camera_look") Text("仅授权当前角色。允许角色主动查看单帧，或拍摄照片发送到与你的私聊；仍需 Android 相机权限。露露机前台自动取景，使用其他 App 时需点击相机邀请。关闭即撤回。",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (key == SelfTodoRoleRead.WATCH_KEY) Text("开启后，角色每轮都会自动看到你今天的每日时间表与自序·所行进度，持续督促和关心；关闭后不再每轮注入，只在需要时按需查看或写入。",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

@@ -1061,7 +1061,7 @@ class CompanionModelGateway(
             ) else emptyList()
             val liveActorSections = if (fullContext) listOf(
                 "主人今日计划与时间约束" to (if (!citizen && fullActorDecision && !repairOrRendering)
-                    com.jiacimu.lulu.SelfTodoRoleRead.opportunity(connectionStore.appContext)
+                    com.jiacimu.lulu.SelfTodoRoleRead.opportunityForCharacter(connectionStore.appContext, characterId)
                     else ""),
                 "当前状态" to presenceSection,
                 "近期自身行动连续性" to com.jiacimu.lulu.data.CharacterExperienceLearning.recentActionAwareness(
