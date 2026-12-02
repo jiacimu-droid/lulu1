@@ -200,6 +200,22 @@ class LuluStudyWatchTest {
         assertTrue(LuluStudyWatch.mayCheckAt(session, start + 300_000L))
     }
 
+    @Test fun chosenWakeCanBeEarlierThanTheDefaultAndDoesNotDriftAfterAnotherPerception() {
+        val start = 1_800_000_000_000L
+        val choice = start + 137_000L
+        val session = JSONObject().put("startedAt", start).put("endsAt", start + 45 * 60_000L)
+            .put("nextCheckAt", choice)
+        assertEquals(choice, LuluStudyWatch.nextCheckMillis(session, start + 60_000L))
+        assertFalse(LuluStudyWatch.mayCheckAt(session, choice - 1L))
+        assertTrue(LuluStudyWatch.mayCheckAt(session, choice))
+
+        session.remove("nextCheckAt")
+        session.put("lastCheckStartedAt", choice)
+        assertEquals(choice + 300_000L, LuluStudyWatch.nextCheckMillis(session))
+        assertEquals(choice + 420_000L, LuluStudyWatch.nextCheckMillis(session, choice + 120_000L))
+        assertNull(LuluStudyWatch.nextCheckMillis(session, start + 44 * 60_000L))
+    }
+
     @Test fun aChosenLaterTimeSuppressesEarlierOpportunisticFrames() {
         val start = 1_800_000_000_000L
         val session = JSONObject().put("startedAt", start).put("endsAt", start + 45 * 60_000L)
@@ -226,7 +242,7 @@ class LuluStudyWatchTest {
         assertNull(LuluStudyWatch.requestSlotBlocker(context, now))
     }
 
-    @Test fun theLastClaimedFrameResetsTheMinimumGap() {
+    @Test fun theLastClaimedFrameResetsTheDefaultGap() {
         val start = 1_800_000_000_000L
         val session = JSONObject().put("startedAt", start).put("endsAt", start + 45 * 60_000L)
             .put("lastCheckStartedAt", start + 7 * 60_000L)
