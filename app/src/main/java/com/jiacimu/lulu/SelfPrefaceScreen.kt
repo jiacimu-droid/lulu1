@@ -421,7 +421,7 @@ fun SelfPrefaceScreen(
             val focusLabel = if (focusSeconds >= 3600L) "今日 ${focusSeconds / 3600}小时${focusSeconds / 60 % 60}分"
                 else "今日 ${focusSeconds / 60}分钟"
             BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
-            // Reserve space for the original date cover, section heading and bottom tools.
+            // Reserve space for the original date cover, daily tools and section heading.
             // Small screens scroll; tall screens share their extra space between both chapter rows.
             val coverHeight = ((maxHeight - 398.dp) / 2).coerceIn(136.dp, 240.dp)
             Column(
@@ -436,6 +436,26 @@ fun SelfPrefaceScreen(
                     modifier = Modifier.padding(vertical = 9.dp),
                 )
                 SelfPrefaceHomeHero()
+                // Keep daily tools above the four chapters, using the same live summaries.
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    SelfPrefaceHomeShortcut(
+                        title = DAILY_TIMETABLE_TITLE,
+                        subtitle = nextArrangement.replace(" + ", " · "),
+                        icon = Icons.Outlined.EventRepeat,
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        onClick = { area = DAILY_TIMETABLE_TITLE; overview = false },
+                    )
+                    SelfPrefaceHomeShortcut(
+                        title = "专注计时",
+                        subtitle = focusLabel,
+                        icon = Icons.Outlined.Timer,
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        onClick = { pomodoroOpen = true },
+                    )
+                }
                 Row(
                     Modifier.fillMaxWidth().padding(start = 2.dp, end = 2.dp, bottom = 3.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -466,26 +486,6 @@ fun SelfPrefaceScreen(
                         Modifier.weight(1f).fillMaxHeight(), coverHeight) { area = "所愿"; overview = false }
                     SelfPrefaceCategory("所行", "待办 · 目标 · 行动", Icons.Outlined.CheckCircleOutline,
                         Modifier.weight(1f).fillMaxHeight(), coverHeight) { area = "所行"; overview = false }
-                }
-                // Keep daily tools below the four chapters, using the same live summaries.
-                Row(
-                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    SelfPrefaceHomeShortcut(
-                        title = DAILY_TIMETABLE_TITLE,
-                        subtitle = nextArrangement.replace(" + ", " · "),
-                        icon = Icons.Outlined.EventRepeat,
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                        onClick = { area = DAILY_TIMETABLE_TITLE; overview = false },
-                    )
-                    SelfPrefaceHomeShortcut(
-                        title = "专注计时",
-                        subtitle = focusLabel,
-                        icon = Icons.Outlined.Timer,
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                        onClick = { pomodoroOpen = true },
-                    )
                 }
 
             }
