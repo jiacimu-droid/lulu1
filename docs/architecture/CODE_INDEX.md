@@ -646,6 +646,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/WorldLifeEpisodeStore.kt` | 232 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorldLifeEpisodeWorker.kt` | 144 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorldLifeNarrativeGuide.kt` | 35 | 4 |
+| `app/src/main/java/com/jiacimu/lulu/data/WorldLifeStoryCommit.kt` | 122 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorldSceneParticipantProfile.kt` | 31 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorldVisitorSceneContext.kt` | 50 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/XhsExplicitReadRequest.kt` | 31 | 1 |

@@ -2344,6 +2344,10 @@
         "line": 88
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeStoryCommit.kt",
+        "line": 80
+      },
+      {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
         "line": 100
       },
@@ -6728,6 +6732,10 @@
         "line": 25
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeStoryCommit.kt",
+        "line": 24
+      },
+      {
         "path": "app/src/main/java/com/jiacimu/lulu/data/XhsExplicitReadRequest.kt",
         "line": 18
       },
@@ -7887,6 +7895,10 @@
     "Role": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ModelConversationMessage.kt",
+        "line": 10
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeStoryCommit.kt",
         "line": 10
       },
       {
@@ -16560,6 +16572,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentSocialMailbox.kt",
         "line": 164
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeStoryCommit.kt",
+        "line": 73
       }
     ],
     "canContact": [
@@ -17432,6 +17448,18 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeNarrativeGuide.kt",
         "line": 29
+      }
+    ],
+    "Plot": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeStoryCommit.kt",
+        "line": 11
+      }
+    ],
+    "sharedContext": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeStoryCommit.kt",
+        "line": 114
       }
     ],
     "Profile": [
@@ -44765,6 +44793,37 @@
         {
           "name": "sourceFacts",
           "line": 29
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeStoryCommit.kt",
+      "lines": 122,
+      "sha256": "4dd9812c9ceab4b2a81798b0cbf82884a663eea971dd8a6e011d078637a9e3a3",
+      "symbols": [
+        {
+          "name": "Role",
+          "line": 10
+        },
+        {
+          "name": "Plot",
+          "line": 11
+        },
+        {
+          "name": "parse",
+          "line": 24
+        },
+        {
+          "name": "evidenceId",
+          "line": 73
+        },
+        {
+          "name": "commit",
+          "line": 80
+        },
+        {
+          "name": "sharedContext",
+          "line": 114
         }
       ]
     },

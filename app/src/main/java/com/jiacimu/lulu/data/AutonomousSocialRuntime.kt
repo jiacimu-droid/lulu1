@@ -382,6 +382,8 @@ internal object AutonomousSocialRuntime {
             appendLine("【所有在场人物确实共同见证过的会面｜仅已说出口的话与现场动作】")
             shared.forEach { meeting ->
                 appendLine("- 共同会面 id=${meeting.id}，地点=${meeting.location}，结束=${meeting.endedAt}")
+                val continuation = WorldLifeStoryCommit.sharedContext(meeting.id, everyone)
+                if (continuation.isNotBlank()) appendLine("  已正式提交的后续剧情：$continuation")
                 meeting.turns.takeLast(6).forEach { turn ->
                     val spoken = turn.dialogue.trim()
                     val visible = turn.sceneText.trim()
