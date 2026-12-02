@@ -352,7 +352,7 @@ class CharacterExpressionGuideTest {
     @Test fun situationalPlayfulnessIsAChoiceNotAFlirtingTemplate() {
         val expression = CharacterExpressionGuide.promptSection()
         val initiative = proactiveDecisionInstruction("ordinary-role-without-life")
-        assertTrue(expression.contains("个性贯穿关注点、立场、主动性、措辞与节奏"))
+        assertTrue(expression.contains("从自己的性格、脾气、兴趣和真实关系出发"))
         assertTrue(expression.contains("表情包、颜文字和语音按本人习惯"))
         assertTrue(initiative.contains("想说话、想分享、想提醒或想做自己的事"))
         assertTrue(initiative.contains("直接选择对应 action/steps"))
