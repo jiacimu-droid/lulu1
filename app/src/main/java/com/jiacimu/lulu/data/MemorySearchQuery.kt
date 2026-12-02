@@ -10,19 +10,25 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 
+private val memoryFieldPrefix = Regex("(?m)^(当前输入|当前场景|近期上下文|拟采取行动|任务意图|用户本轮|本轮用户)[：:]")
+private val memoryNonWord = Regex("[^\\p{L}\\p{N}]+")
+private val memoryWordSeparator = Regex("\\s+")
+private val memoryStopWords = setOf("当前", "输入", "用户", "角色", "场景", "上下", "下文", "近期", "记忆", "记得", "之前", "上个", "个月", "什么", "这个", "那个", "我们", "事情", "时候", "知道", "可以", "需要", "一下", "今天", "昨天", "以前", "现在", "你说", "的话")
+
 internal fun memorySearchTerms(text: String): Set<String> {
     val normalized = text.lowercase()
-        .replace(Regex("(?m)^(当前输入|当前场景|近期上下文|拟采取行动|任务意图|用户本轮|本轮用户)[：:]"), "")
-        .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
+        .replace(memoryFieldPrefix, "")
+        .replace(memoryNonWord, " ")
     return buildSet {
-        normalized.split(Regex("\\s+")).filter { it.length >= 2 }.forEach { token ->
+        normalized.splitToSequence(memoryWordSeparator).filter { it.length >= 2 }.forEach { token ->
             add(token)
             if (token.any { it.code > 127 }) {
-                token.windowed(2).forEach(::add)
-                token.windowed(3).forEach(::add)
+                for (start in 0 until token.length - 1) add(token.substring(start, start + 2))
+                for (start in 0 until token.length - 2) add(token.substring(start, start + 3))
             }
         }
-    } - setOf("当前", "输入", "用户", "角色", "场景", "上下", "下文", "近期", "记忆", "记得", "之前", "上个", "个月", "什么", "这个", "那个", "我们", "事情", "时候", "知道", "可以", "需要", "一下", "今天", "昨天", "以前", "现在", "你说", "的话")
+        removeAll(memoryStopWords)
+    }
 }
 
 internal fun memoryTemporalQuery(query: String): String = query.lineSequence().lastOrNull {
@@ -306,9 +312,9 @@ internal object RawTimelineMemoryRecall {
             eligible.filter { window == null || window.includes(it.occurredAt) }
             .mapNotNull { event ->
                 val exactTopic = timeTopic != null && event.content.contains(timeTopic, ignoreCase = true)
-                val eventTerms = memorySearchTerms(event.content)
-                val overlap = terms.intersect(eventTerms).size
-                val distinctiveOverlap = if (distinctiveTerms.isEmpty()) 0 else distinctiveTerms.intersect(eventTerms).size
+                val eventTerms = if (terms.isEmpty()) emptySet() else memorySearchTerms(event.content)
+                val overlap = terms.count(eventTerms::contains)
+                val distinctiveOverlap = distinctiveTerms.count(eventTerms::contains)
                 val emotion = affect?.matches(event) == true
                 val relevant = emotion || exactTopic ||
                     (terms.isNotEmpty() && overlap >= minOf(2, terms.size)) ||

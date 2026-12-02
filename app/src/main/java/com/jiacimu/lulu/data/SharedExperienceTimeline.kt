@@ -493,6 +493,11 @@ object SharedExperienceTimeline {
             "source = ? AND id LIKE ? ESCAPE '\\'", arrayOf("persona-feedback", escapedPrefix("persona-feedback:$eventId:")),
             null, null, null).use { cursor -> buildList { while (cursor.moveToNext()) add(cursor.getString(0)) } }
         ratings.filterNot { it == eventId }.forEach(::deleteEvent)
+        // Committed digital-world plots are derived from a precise original anchor.
+        val stories = database.query("timeline_events", arrayOf("id"),
+            "source = ? AND task_id = ?", arrayOf(WorldLifeStoryCommit.source, eventId),
+            null, null, null).use { cursor -> buildList { while (cursor.moveToNext()) add(cursor.getString(0)) } }
+        stories.filterNot { it == eventId }.forEach(::deleteEvent)
         val rawMessageId = eventId.substringBefore(":group:")
         val dependents = database.query("timeline_events", arrayOf("id", "content"),
             "source = ? AND (content LIKE ? OR content LIKE ?)",

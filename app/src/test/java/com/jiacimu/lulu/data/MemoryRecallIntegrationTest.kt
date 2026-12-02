@@ -38,6 +38,38 @@ class MemoryRecallIntegrationTest {
     private fun memory(id: String, text: String) = MemoryEntry(id, "recall-integration", text,
         MemoryKind.Fact, "manual", null, Instant.now(), 5, false, true)
 
+    @Test fun batchSourceReadsKeepOrderAndRejectRevisedOrForeignEvidence() {
+        initialize()
+        val role = "recall-batch-${java.util.UUID.randomUUID()}"
+        val foreign = "$role-foreign"
+        val shared = "$role-shared"
+        val revised = "$role-revised"
+        val now = Instant.now()
+        fun record(id: String, owner: String, text: String, at: Instant) {
+            SharedExperienceTimeline.record(id, owner, "私聊", "用户", text,
+                occurredAt = at, triggerExtraction = false, evidenceKind = EventEvidenceKind.UserStatement)
+        }
+        record(shared, role, "约好一起看橘猫", now.minusSeconds(2))
+        record(revised, role, "周二去看橘猫", now.minusSeconds(1))
+        record(foreign, "$role-other", "另一个角色的橘猫", now)
+        val revision = SharedExperienceTimeline.eventsByIds(role, listOf(revised)).single().revision
+        val original = memory("$role-original", "约好一起看橘猫").copy(
+            characterId = role, source = "timeline-events:$shared|$revised",
+            sourceRevisions = mapOf(revised to revision),
+        )
+        val duplicate = original.copy(id = "$role-duplicate", source = "timeline-events:$shared",
+            sourceRevisions = emptyMap())
+        val other = duplicate.copy(id = "$role-other-memory", source = "timeline-events:$foreign")
+        assertEquals(listOf(original, duplicate), memoriesWithLiveSources(listOf(original, duplicate, other), role))
+        assertEquals(listOf(shared, revised), RelevantMemoryRecall.sourceEvidenceEvents(
+            role, "橘猫", listOf(original, duplicate, other)).map { it.id })
+
+        record(revised, role, "改成周三去看橘猫", now.minusSeconds(1))
+        assertEquals(listOf(duplicate), memoriesWithLiveSources(listOf(duplicate, original, other), role))
+        SharedExperienceTimeline.deleteEvent(shared)
+        assertTrue(memoriesWithLiveSources(listOf(duplicate, original, other), role).isEmpty())
+    }
+
     @Test fun smallUnSummarizedLifeEventsCanBeRecalledByAShortSpecificCue() = runBlocking {
         initialize()
         SharedExperienceTimeline.record("orange-cat", "recall-integration", "私聊", "用户",

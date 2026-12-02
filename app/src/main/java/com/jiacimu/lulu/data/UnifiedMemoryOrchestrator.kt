@@ -230,8 +230,9 @@ class ActorRecallSession : kotlin.coroutines.AbstractCoroutineContextElement(Key
         val current = LuluRepositories.memory.snapshot(role).associateBy { it.id }
         if (!original.memories.all { memory ->
                 memory.characterId == role && current[memory.id] == memory &&
-                    memory.sourceIds().none(unavailable::contains) && memoryHasLiveSources(memory, role)
-            } || !RawTimelineMemoryRecall.matchesLiveSnapshot(role, original.sourceEvents, unavailable)) return null
+                    memory.sourceIds().none(unavailable::contains)
+            } || memoriesWithLiveSources(original.memories, role).size != original.memories.size ||
+            !RawTimelineMemoryRecall.matchesLiveSnapshot(role, original.sourceEvents, unavailable)) return null
         return original
     }
 
@@ -284,9 +285,10 @@ object UnifiedMemoryOrchestrator {
         } ?: (if (localOnly) null else recallSession?.takeRanked(characterId, request, paidRanking, recallLimit))
             ?: RelevantMemoryRecall.recallDetailed(characterId, query, recallLimit, localOnly = localOnly, paidRanking = paidRanking, excludedEvidence = excluded)
         val historical = historicalMemoryQuery(RelevantMemoryRecall.focusQuery(query))
-        val recalled = recall.memories
-            .filter { memory -> MemoryValidityStore.isRecallable(memory.id, historical) }
-            .filter { memory -> memoryHasLiveSources(memory, characterId) }
+        val recalled = memoriesWithLiveSources(
+            recall.memories.filter { memory -> MemoryValidityStore.isRecallable(memory.id, historical) },
+            characterId,
+        )
             .filterNot { memory -> shouldExcludeReplyDerivedMemory(memory.source, excluded) }
         val memories = selectMemoryWithinBudget(recalled.filterNot { it.id in coreIds }.filter { memory ->
             val sourceIds = memory.sourceEventIds()

@@ -10,9 +10,11 @@ import java.time.Instant
 /** Role-world permanent memory is a separate, evidence-checked prompt channel. */
 internal object CoreMemoryDelivery {
     fun active(characterId: String): List<MemoryEntry> =
-        if (characterId.isBlank()) emptyList() else LuluRepositories.memory.snapshot(characterId)
-            .filter { it.isCoreMemory() && MemoryValidityStore.isActive(it.id) &&
-                memoryHasLiveSources(it, characterId) }
+        if (characterId.isBlank()) emptyList() else memoriesWithLiveSources(
+            LuluRepositories.memory.snapshot(characterId)
+                .filter { it.isCoreMemory() && MemoryValidityStore.isActive(it.id) },
+            characterId,
+        )
 
     fun render(memories: List<MemoryEntry>): String =
         if (memories.isEmpty()) "" else buildString {

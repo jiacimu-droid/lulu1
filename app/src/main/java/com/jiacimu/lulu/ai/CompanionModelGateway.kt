@@ -11,13 +11,16 @@ import com.jiacimu.lulu.data.DigitalWorldLifeEventStore
 import com.jiacimu.lulu.data.CharacterIdentityStore
 import com.jiacimu.lulu.data.MigratedDomainStores
 import com.jiacimu.lulu.data.CompanionPresenceStore
+import com.jiacimu.lulu.data.UnifiedMemoryContext
 import com.jiacimu.lulu.data.UnifiedMemoryOrchestrator
 import com.jiacimu.lulu.data.UnifiedMemoryRequest
 import com.jiacimu.lulu.data.TokenBreakdownItem
 import com.jiacimu.lulu.data.UserProfileContext
 import com.jiacimu.lulu.data.evidenceContent
 import com.jiacimu.lulu.data.sourceIds
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,6 +31,12 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.UUID
+
+private data class ActorMemoryPreparation(
+    val memory: UnifiedMemoryContext,
+    val startedAt: Long,
+    val finishedAt: Long,
+)
 
 /** Shared request output headroom: small per-scene hints must not starve hidden reasoning. */
 internal const val MODEL_OUTPUT_HEADROOM_TOKENS = 60_000
@@ -648,6 +657,7 @@ class CompanionModelGateway(
         // world books, image contents or credentials.
         var failedRequestShape = ""
         var failedRequestBytes = 0L
+        var memoryPreparation: Deferred<Result<ActorMemoryPreparation>>? = null
         runCatching {
             val promptStartedAt = System.nanoTime()
             val collectMoment = capturePrivateMoment && onStreamText == null &&
@@ -789,46 +799,30 @@ class CompanionModelGateway(
             // Re-answer works as an alternative FIRST reply; suppress the
             // transient presence from the replaced response without mutating it.
             val scenePrepareMillis = elapsedMillis(promptStartedAt)
-            val memoryStartedAt = System.nanoTime()
+            // These live reads are independent. Keep both on the same turn and
+            // join them before prompt assembly so the model gets both in full.
+            val assembleMemory = fullContext ||
+                (leanExpression && request.actionContext.isNotBlank() && contextMode == CompanionContextMode.Full)
+            val pendingMemory = if (assembleMemory) async {
+                runCatching {
+                    val memoryStartedAt = System.nanoTime()
+                    val unifiedMemory = if (fullContext) {
+                        com.jiacimu.lulu.data.CharacterRuntime.memory(characterId, request, budget,
+                            // Resident/rapid game turns need source-grounded local recall,
+                            // not extra billed ranking HTTP requests per action.
+                            paidRanking = !receiptContinuation && !citizen && !source.startsWith("游戏 ·") &&
+                                com.jiacimu.lulu.data.PromptContextPolicy.paidRankingFor(source, request),
+                            recallSession = recallSession ?: kotlinx.coroutines.currentCoroutineContext()[com.jiacimu.lulu.data.ActorRecallSession])
+                    } else {
+                        com.jiacimu.lulu.data.CharacterRuntime.actionMemory(characterId, request)
+                    }
+                    ActorMemoryPreparation(unifiedMemory, memoryStartedAt, System.nanoTime())
+                }
+            } else null
+            memoryPreparation = pendingMemory
+            val actorContextStartedAt = System.nanoTime()
             val presence = if (fullContext && request.excludedEventIds.isEmpty())
                 CompanionPresenceStore.current(characterId) else null
-            val unifiedMemory = if (fullContext) {
-                com.jiacimu.lulu.data.CharacterRuntime.memory(characterId, request, budget,
-                    // Resident/rapid game turns need source-grounded local recall,
-                    // not extra billed ranking HTTP requests per action.
-                    paidRanking = !receiptContinuation && !citizen && !source.startsWith("游戏 ·") &&
-                        com.jiacimu.lulu.data.PromptContextPolicy.paidRankingFor(source, request),
-                    recallSession = recallSession ?: kotlinx.coroutines.currentCoroutineContext()[com.jiacimu.lulu.data.ActorRecallSession])
-            } else if (leanExpression && request.actionContext.isNotBlank() && contextMode == CompanionContextMode.Full) {
-                com.jiacimu.lulu.data.CharacterRuntime.actionMemory(characterId, request)
-            } else {
-                UnifiedMemoryOrchestrator.empty()
-            }
-            // Every character-owned call in the real world carries the SAME core channel.
-            // Isolated tooling and cross-world roleplay deliberately inherit no private facts.
-            val deliveredCore = when (effectiveMode) {
-                CompanionContextMode.Full -> unifiedMemory.coreMemories
-                CompanionContextMode.CharacterAndScenario ->
-                    com.jiacimu.lulu.data.CoreMemoryDelivery.active(characterId)
-                        .filterNot { memory -> memory.sourceIds().any { it in request.hiddenEventIds } }
-                else -> emptyList()
-            }
-            val sceneFacts = if (fullContext && unmatchedHistoricalDialogue.isNotEmpty()) {
-                val existingIds = unifiedMemory.ownedRecentTurns.flatMap { it.events }.asSequence()
-                    .filter { it.source == "message" && it.channel == "私聊" }
-                    .map { it.id }.toSet()
-                val supplemental = unmatchedHistoricalDialogue.filterNot { it.first in existingIds }
-                if (supplemental.isEmpty()) facts else facts +
-                    "\n\n【紧接上一轮的双方实际言语｜旧→新，已发出就是已发出】\n" +
-                    supplemental.joinToString("\n") { it.second } +
-                    "\n这些是已送达的历史话语摘录，按当时语境理解。"
-            } else facts
-            val deliveredCoreSection = com.jiacimu.lulu.data.CoreMemoryDelivery.render(deliveredCore)
-            val memories = unifiedMemory.memories
-            val recalledRawTimeline by lazy(LazyThreadSafetyMode.NONE) { unifiedMemory.sourceEvidence }
-            val recentSharedTimeline by lazy(LazyThreadSafetyMode.NONE) { unifiedMemory.recentTimeline }
-            val recallMillis = elapsedMillis(memoryStartedAt)
-            val actorContextStartedAt = System.nanoTime()
             val routedByDecision = fullActorDecision && decisionTools != null
             val needsGameCatalog = !routedByDecision ||
                 source == "游戏" || source.startsWith("游戏 ·") ||
@@ -961,21 +955,6 @@ class CompanionModelGateway(
             val bottomWorldBooks = positionedBooks(com.jiacimu.lulu.core.WorldBookPromptPosition.BOTTOM)
             // Full decisions use MemoryWorkingSet below. Do not render the
             // legacy fallback memory text unless that path is actually selected.
-            val renderedMemories by lazy(LazyThreadSafetyMode.NONE) {
-                com.jiacimu.lulu.data.PromptMemoryRenderer.renderWithTrace(
-                    memories, if (leanExpression) 1_600 else budget.memoryCharacters
-                )
-            }
-            val memorySection by lazy(LazyThreadSafetyMode.NONE) {
-                listOf(unifiedMemory.recallUseGuidance, renderedMemories.text)
-                    .filter(String::isNotBlank).joinToString("\n")
-            }
-            val memoryEvidenceSection by lazy(LazyThreadSafetyMode.NONE) { recalledRawTimeline }
-            val timelineSection by lazy(LazyThreadSafetyMode.NONE) {
-                recentSharedTimeline.takeIf(String::isNotBlank)?.let {
-                    "最近共同时间线（按证据类型理解，表达内容不自动等于客观经历）：\n$it"
-                }.orEmpty()
-            }
             val presenceSection = presence?.let { state ->
                 buildString {
                     appendLine("角色上次记录的私密状态（记录时间：${state.updatedAt}）。用来承接本人变化；里面对用户的推测和当时的决定仍是过去的主观记录。")
@@ -1063,13 +1042,6 @@ class CompanionModelGateway(
                         request.retrievalQuery(), freshAnswer = request.excludedEventIds.isNotEmpty())
                 else -> ""
             }
-            val learningSection = if (fullContext)
-                listOf(unifiedMemory.understandingContext,
-                    com.jiacimu.lulu.data.CharacterLearningAgenda.prompt(characterId,
-                        query = request.retrievalQuery())).filter(String::isNotBlank).joinToString("\n")
-            else if (leanExpression && contextMode == CompanionContextMode.Full && request.actionContext.isNotBlank())
-                com.jiacimu.lulu.data.CharacterLearningLedger.context(characterId, request.actionContext, compact = true)
-            else ""
             // Authoritative present-tense character state is NOT historical recall.
             // Never make the current private state, continuity, live motives or
             // currently witnessed social facts compete against older memories
@@ -1077,8 +1049,7 @@ class CompanionModelGateway(
             // this same partition; only historic evidence/learning is ranked.
             // Schedules, like responsibilities, are current facts rather than recall candidates.
             // All Full entry points see the same role-owned plans, independent of Decision.
-            val activeResponsibilityContext = if (fullContext) listOf(
-                unifiedMemory.activeTaskContext,
+            val scheduledResponsibilities = if (fullContext) listOf(
                 com.jiacimu.lulu.data.RoleDayScheduleStore.plannedContext(
                     connectionStore.appContext, characterId).takeIf(String::isNotBlank)
                     ?.let { "【本人有效日程与近期执行记录｜到期仍未完成】\n$it\n已安排的事保留原 planId；要改期或取消才选择原工具，等待或回复不等于已完成。" }.orEmpty(),
@@ -1086,7 +1057,7 @@ class CompanionModelGateway(
                     connectionStore.appContext, characterId, java.time.Instant.now()).entries
                     .joinToString("\n") { (id, due) -> "挂心 threadId=$id；已安排复查时间=$due" }
                     .takeIf(String::isNotBlank)?.let { "【已登记的挂心复查】\n$it" }.orEmpty(),
-            ).filter(String::isNotBlank).joinToString("\n") else unifiedMemory.activeTaskContext
+            ) else emptyList()
             val liveActorSections = if (fullContext) listOf(
                 "主人今日计划与时间约束" to (if (!citizen && fullActorDecision && !repairOrRendering)
                     com.jiacimu.lulu.SelfTodoRoleRead.opportunity(connectionStore.appContext)
@@ -1101,6 +1072,63 @@ class CompanionModelGateway(
                 }.orEmpty()),
                 "本人可见的社交与数字世界现场" to socialAwarenessSection,
             ) else emptyList()
+            val actorContextFinishedAt = System.nanoTime()
+            val preparedMemory = pendingMemory?.await()?.getOrThrow()
+            val unifiedMemory = preparedMemory?.memory ?: UnifiedMemoryOrchestrator.empty()
+            val recallMillis = preparedMemory?.let { (it.finishedAt - it.startedAt) / 1_000_000L } ?: 0L
+            val actorContextMillis = (actorContextFinishedAt - actorContextStartedAt) / 1_000_000L
+            val concurrentPreparationMillis = preparedMemory?.let {
+                (minOf(it.finishedAt, actorContextFinishedAt) - maxOf(it.startedAt, actorContextStartedAt))
+                    .coerceAtLeast(0L) / 1_000_000L
+            } ?: 0L
+            val promptAssemblyStartedAt = System.nanoTime()
+            // Every character-owned call in the real world carries the SAME core channel.
+            // Isolated tooling and cross-world roleplay deliberately inherit no private facts.
+            val deliveredCore = when (effectiveMode) {
+                CompanionContextMode.Full -> unifiedMemory.coreMemories
+                CompanionContextMode.CharacterAndScenario ->
+                    com.jiacimu.lulu.data.CoreMemoryDelivery.active(characterId)
+                        .filterNot { memory -> memory.sourceIds().any { it in request.hiddenEventIds } }
+                else -> emptyList()
+            }
+            val sceneFacts = if (fullContext && unmatchedHistoricalDialogue.isNotEmpty()) {
+                val existingIds = unifiedMemory.ownedRecentTurns.flatMap { it.events }.asSequence()
+                    .filter { it.source == "message" && it.channel == "私聊" }
+                    .map { it.id }.toSet()
+                val supplemental = unmatchedHistoricalDialogue.filterNot { it.first in existingIds }
+                if (supplemental.isEmpty()) facts else facts +
+                    "\n\n【紧接上一轮的双方实际言语｜旧→新，已发出就是已发出】\n" +
+                    supplemental.joinToString("\n") { it.second } +
+                    "\n这些是已送达的历史话语摘录，按当时语境理解。"
+            } else facts
+            val deliveredCoreSection = com.jiacimu.lulu.data.CoreMemoryDelivery.render(deliveredCore)
+            val memories = unifiedMemory.memories
+            val recalledRawTimeline by lazy(LazyThreadSafetyMode.NONE) { unifiedMemory.sourceEvidence }
+            val recentSharedTimeline by lazy(LazyThreadSafetyMode.NONE) { unifiedMemory.recentTimeline }
+            val renderedMemories by lazy(LazyThreadSafetyMode.NONE) {
+                com.jiacimu.lulu.data.PromptMemoryRenderer.renderWithTrace(
+                    memories, if (leanExpression) 1_600 else budget.memoryCharacters
+                )
+            }
+            val memorySection by lazy(LazyThreadSafetyMode.NONE) {
+                listOf(unifiedMemory.recallUseGuidance, renderedMemories.text)
+                    .filter(String::isNotBlank).joinToString("\n")
+            }
+            val memoryEvidenceSection by lazy(LazyThreadSafetyMode.NONE) { recalledRawTimeline }
+            val timelineSection by lazy(LazyThreadSafetyMode.NONE) {
+                recentSharedTimeline.takeIf(String::isNotBlank)?.let {
+                    "最近共同时间线（按证据类型理解，表达内容不自动等于客观经历）：\n$it"
+                }.orEmpty()
+            }
+            val learningSection = if (fullContext)
+                listOf(unifiedMemory.understandingContext,
+                    com.jiacimu.lulu.data.CharacterLearningAgenda.prompt(characterId,
+                        query = request.retrievalQuery())).filter(String::isNotBlank).joinToString("\n")
+            else if (leanExpression && contextMode == CompanionContextMode.Full && request.actionContext.isNotBlank())
+                com.jiacimu.lulu.data.CharacterLearningLedger.context(characterId, request.actionContext, compact = true)
+            else ""
+            val activeResponsibilityContext = (listOf(unifiedMemory.activeTaskContext) + scheduledResponsibilities)
+                .filter(String::isNotBlank).joinToString("\n")
             val recalledAuxiliary = buildList {
                 add("已读材料与可修订的理解" to learningSection)
                 if (fullContext && request.unavailableEventIds.isEmpty())
@@ -1113,8 +1141,6 @@ class CompanionModelGateway(
                     com.jiacimu.lulu.data.CharacterExperienceLearning.recentContext(characterId,
                         request.unavailableEventIds, decisionTools))
             }
-            val actorContextMillis = elapsedMillis(actorContextStartedAt)
-            val promptAssemblyStartedAt = System.nanoTime()
             // Owner preferences/facts belong in historical recall, NOT the always-on
             // self-growth block. The source-valid growth store remains untouched;
             // the memory working set decides what fits this turn\'s budget.
@@ -1261,10 +1287,11 @@ class CompanionModelGateway(
             // Build the compact projection from the very same assembled facts
             // and single-character decision. No second semantic planner, no
             // new role identity, no fake reply or action is introduced.
-            val originalBytes = RelayRequestPressurePolicy.payloadBytes(
-                systemPrompt, userPrompt, wireHistory, imagesForThisTurn)
             val localAcp = RelayRequestPressurePolicy.isLocalAcp(connection.baseUrl, connection.model)
             val originalTextBytes = RelayRequestPressurePolicy.localAcpTextBytes(systemPrompt, userPrompt, wireHistory)
+            val imageBytes = imagesForThisTurn.sumOf { it.toByteArray(Charsets.UTF_8).size.toLong() }
+            val originalBytes = (originalTextBytes.toLong() + imageBytes)
+                .coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
             val largestSections = (systemOnlySections + listOf("世界书资料消息" to worldBookReference)).asSequence()
                 .map { (label, content) -> label to content.toByteArray(Charsets.UTF_8).size }
                 .filter { it.second > 0 }.sortedByDescending { it.second }
@@ -1277,7 +1304,9 @@ class CompanionModelGateway(
                 "maxTokens=${outputLimit ?: "unset"};contextMode=${effectiveMode.name};" +
                 "largestSectionsUtf8Bytes=$largestSections;textUtf8Bytes=$originalTextBytes"
             val localAcpGuard = RelayRequestPressurePolicy.shouldGuardLocalAcp(localAcp, originalTextBytes)
-            val reducedHistory = if (RelayRequestPressurePolicy.canRecover(source) || localAcpGuard) {
+            // The healthy path never needs the spare projection. Build it only
+            // for the local guard or after an explicit relay allocation rejection.
+            val reducedHistory by lazy(LazyThreadSafetyMode.NONE) {
                 val reducedSceneFacts = if (fullContext)
                     RelayRequestPressurePolicy.compactActorSceneFacts(sceneFacts) else ""
                 // Timeline copies of these real turns were intentionally removed.
@@ -1287,30 +1316,33 @@ class CompanionModelGateway(
                 if (fullContext) ActorSceneWirePolicy.history(
                     worldBookMessages, reducedSceneFacts, reducedDialogue)
                 else worldBookMessages + reducedDialogue
-            } else wireHistory
-            val reducedSections = when {
-                localAcpGuard -> {
+            }
+            val reducedSections by lazy(LazyThreadSafetyMode.NONE) {
+                if (localAcpGuard) {
                     val otherBytes = RelayRequestPressurePolicy.localAcpTextBytes("", userPrompt, reducedHistory)
                     RelayRequestPressurePolicy.compactForLocalAcp(systemOnlySections, otherBytes)
-                }
-                RelayRequestPressurePolicy.canRecover(source) ->
-                    RelayRequestPressurePolicy.compactSectionPairs(systemOnlySections)
-                else -> emptyList()
+                } else RelayRequestPressurePolicy.compactSectionPairs(systemOnlySections)
             }
-            val reducedSystem = reducedSections.map { it.second }.filter(String::isNotBlank).joinToString("\n\n")
-            val reducedBytes = if (reducedSystem.isNotBlank())
-                RelayRequestPressurePolicy.payloadBytes(
-                    reducedSystem, userPrompt, reducedHistory, imagesForThisTurn) else originalBytes
-            val reducedTextBytes = if (reducedSystem.isNotBlank())
-                RelayRequestPressurePolicy.localAcpTextBytes(reducedSystem, userPrompt, reducedHistory) else originalTextBytes
-            val reductionAvailable = RelayRequestPressurePolicy.savesEnough(originalBytes, reducedBytes)
-            var sentReduced = reductionAvailable &&
-                (localAcpGuard || RelayRequestPressurePolicy.shouldCompactBeforeSend(source, originalBytes))
+            val reducedSystem by lazy(LazyThreadSafetyMode.NONE) {
+                reducedSections.map { it.second }.filter(String::isNotBlank).joinToString("\n\n")
+            }
+            val reducedTextBytes by lazy(LazyThreadSafetyMode.NONE) {
+                if (reducedSystem.isNotBlank())
+                    RelayRequestPressurePolicy.localAcpTextBytes(reducedSystem, userPrompt, reducedHistory)
+                else originalTextBytes
+            }
+            val reducedBytes by lazy(LazyThreadSafetyMode.NONE) {
+                (reducedTextBytes.toLong() + imageBytes).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+            }
+            val compactBeforeSend = localAcpGuard || RelayRequestPressurePolicy.shouldCompactBeforeSend(source, originalBytes)
+            var sentReduced = compactBeforeSend && RelayRequestPressurePolicy.savesEnough(originalBytes, reducedBytes)
             // The diagnostic must describe the attempted wire projection,
             // not just the bigger draft prompt. Never persist prompt content.
-            failedRequestShape += ";preflightBytes=$originalBytes;" +
-                "reductionAvailable=$reductionAvailable;projectedBytes=$reducedBytes;" +
-                "precompact=$sentReduced;localAcp=$localAcp;localAcpGuard=$localAcpGuard;projectedTextUtf8Bytes=$reducedTextBytes"
+            failedRequestShape += ";preflightBytes=$originalBytes;precompact=$sentReduced;" +
+                "localAcp=$localAcp;localAcpGuard=$localAcpGuard"
+            if (compactBeforeSend) {
+                failedRequestShape += ";projectedBytes=$reducedBytes;projectedTextUtf8Bytes=$reducedTextBytes"
+            }
             var sentRequestBodyBytes = 0L
             // Include payload preflight and admission checks in local preparation,
             // not in upstream model latency. Preserve existing stage keys for history.
@@ -1322,6 +1354,9 @@ class CompanionModelGateway(
                 "APK·人物与世界资料" to actorContextMillis,
                 "APK·拼装与审计" to promptAssemblyMillis,
             ))
+            if (concurrentPreparationMillis > 0L) {
+                networkStages.add("APK·资料读取与召回重叠" to concurrentPreparationMillis)
+            }
             var modelStartedAt = 0L
             val reply = LocalModelRequestScheduler.withPermit(connection.baseUrl, source, title) { waitMillis ->
                 if (LocalModelRequestScheduler.laneKey(connection.baseUrl) != null) {
@@ -1369,10 +1404,11 @@ class CompanionModelGateway(
                         throw ModelHttpException(413, error.message.orEmpty() +
                             measured + "；含${imagesForThisTurn.size}张输入图片")
                     }
-                    if (sentReduced || !reductionAvailable ||
-                        !RelayRequestPressurePolicy.canRecover(source) ||
+                    if (sentReduced || !RelayRequestPressurePolicy.canRecover(source) ||
                         !RelayRequestPressurePolicy.isMemoryGuard(error.status, error.message.orEmpty()))
                         throw error
+                    if (!RelayRequestPressurePolicy.savesEnough(originalBytes, reducedBytes)) throw error
+                    failedRequestShape += ";retryProjectedBytes=$reducedBytes;retryProjectedTextUtf8Bytes=$reducedTextBytes"
                     // The relay explicitly rejected body allocation: the provider
                     // did not create a model reply, so ONE smaller transport retry
                     // is safe. No tool execution has happened at this boundary.
@@ -1535,6 +1571,7 @@ class CompanionModelGateway(
             )
             if (collectMoment) com.jiacimu.lulu.data.CharacterObservedMoment.detach(characterId, reply) else reply
         }.onFailure { error ->
+            memoryPreparation?.cancel()
             // Cancellation is control flow (newer chat turn, screen transition
             // or an explicit Stop), not an HTTP/model error. Propagating it is
             // essential: callers must not interpret a cancelled extraction
@@ -1668,7 +1705,9 @@ class CompanionModelGateway(
         }
         return withModelKey(connection, onAdditionalHttpAttempt) { key ->
             onRequestBodyBytes?.invoke(body.toString().toByteArray(Charsets.UTF_8).size.toLong())
-            val headers = bearerHeader(key)
+            val headers = bearerHeader(key).let {
+                if (localAcpTransport) it + ("X-Lulu-Cancel-On-Disconnect" to "1") else it
+            }
             val jsonBody = if (streamResponse) {
                 try {
                     return@withModelKey requestPostStreamingReply(

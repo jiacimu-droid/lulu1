@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lulu local ACP bridge v2.4, experimental. Python stdlib only.
+"""Lulu local ACP bridge v2.5, experimental. Python stdlib only.
 
 Consumer Antigravity plans do not support third-party application wrapping.
 Use only with an authentication arrangement that permits this integration.
@@ -15,8 +15,10 @@ import os
 import queue
 import re
 import secrets
+import select
 import shutil
 import signal
+import socket
 import subprocess
 import threading
 import time
@@ -33,7 +35,8 @@ QUEUE_TIMEOUT = 45
 MAX_PENDING = 4
 MAX_SESSIONS_PER_PROCESS = 8
 MAX_IDLE_SECONDS = 300
-VERSION = "2.4"
+DISCONNECT_POLL_SECONDS = 0.25
+VERSION = "2.5"
 AGENT = """---
 name: lulu-response
 description: Respond to the supplied conversation without using tools.
@@ -195,6 +198,30 @@ def blocks_for(body):
     return coalesce_text_blocks(raw_blocks)
 
 
+def client_disconnected(connection):
+    """Check an opted-in client's socket without reading request or pipeline bytes."""
+    try:
+        readable, _, _ = select.select([connection], [], [], 0)
+        return bool(readable) and connection.recv(1, socket.MSG_PEEK | socket.MSG_DONTWAIT) == b""
+    except BlockingIOError:
+        return False
+    except OSError:
+        return True
+
+
+def acquire_request_lane(lock, disconnected=None):
+    if disconnected is None:
+        return lock.acquire(timeout=QUEUE_TIMEOUT)
+    deadline = time.monotonic() + QUEUE_TIMEOUT
+    while not disconnected():
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return False
+        if lock.acquire(timeout=min(remaining, DISCONNECT_POLL_SECONDS)):
+            return True
+    raise ConnectionResetError("client disconnected while waiting for local ACP")
+
+
 class ACP:
     def __init__(self, cli, cwd):
         self.process = subprocess.Popen(
@@ -212,7 +239,8 @@ class ACP:
         self.chunks = []
         self.usage = None
         self.model = None
-        self.on_chunk = None
+        self.disconnected = None
+        self.prompt_started = None
         self.timing = {}
 
         def reader():
@@ -251,17 +279,22 @@ class ACP:
         self.process.stdin.flush()
 
     def call(self, method, params):
+        if self.disconnected and self.disconnected():
+            raise ConnectionResetError("client disconnected before ACP request")
         self.seq += 1
         request_id = self.seq
         self.send(dict(id=request_id, method=method, params=params))
         while True:
+            if self.disconnected and self.disconnected():
+                raise ConnectionResetError("client disconnected during ACP request")
             remaining = self.deadline - time.monotonic()
             if remaining <= 0:
                 raise Failure(504, "ACP timed out; no retry")
             try:
-                line = self.inbox.get(timeout=remaining)
+                line = self.inbox.get(timeout=min(remaining, DISCONNECT_POLL_SECONDS)
+                                      if self.disconnected else remaining)
             except queue.Empty:
-                raise Failure(504, "ACP timed out; no retry")
+                continue
             if line is None:
                 raise Failure(502, "ACP exited; test agy directly")
             try:
@@ -289,8 +322,8 @@ class ACP:
                     content = upd.get("content", {})
                     if content.get("type") == "text" and isinstance(content.get("text"), str):
                         self.chunks.append(content["text"])
-                        if self.on_chunk and content["text"]:
-                            self.on_chunk(content["text"])
+                        if self.prompt_started is not None and content["text"] and "first_token_ms" not in self.timing:
+                            self.timing["first_token_ms"] = round((time.monotonic() - self.prompt_started) * 1000)
                 continue
             if packet.get("id") == request_id:
                 if "error" in packet:
@@ -385,17 +418,20 @@ class ACP:
                 raise Failure(400, "Requested thinking level is not advertised")
             self.set_option(session, option, matches[0])
 
-    def run(self, blocks, cwd, model=MODEL, effort=None, on_chunk=None):
+    def run(self, blocks, cwd, model=MODEL, effort=None, disconnected=None):
         self.session = None
         self.chunks = []
         self.model = None
-        # Hold the response until validation; never send a diagnostic as role speech.
-        self.on_chunk = None
+        self.disconnected = disconnected
         caps, session = self.open_session(cwd)
         if any(b["type"] == "image" for b in blocks) and caps.get("image") is not True:
             raise Failure(400, "Installed ACP agent did not advertise image support")
+        configure_started = time.monotonic()
         self.configure(session, model, effort)
+        self.prompt_started = time.monotonic()
+        self.timing["configure_ms"] = round((self.prompt_started - configure_started) * 1000)
         result = self.call("session/prompt", {"sessionId": self.session, "prompt": blocks})
+        self.timing["prompt_ms"] = round((time.monotonic() - self.prompt_started) * 1000)
         reason = result.get("stopReason")
         if reason not in ("end_turn", "max_tokens"):
             raise classify_acp_error(result) or Failure(502, "ACP stopped without a completed reply")
@@ -403,8 +439,7 @@ class ACP:
         if not answer.strip():
             raise Failure(502, "ACP returned no answer")
         reject_truncated_reply(answer)
-        if on_chunk:
-            on_chunk(answer)
+        # Hold the response until validation; never send a diagnostic as role speech.
         return answer, "length" if reason == "max_tokens" else "stop", self.model, reported_usage(result), self.timing
 
 
@@ -446,17 +481,18 @@ class Server(ThreadingHTTPServer):
             self.agent = ACP(self.cli, self.cwd)
         return self.agent
 
-    def invoke(self, blocks, model=MODEL, effort=None, on_chunk=None):
+    def invoke(self, blocks, model=MODEL, effort=None, disconnected=None):
         a = self._ready_agent()
         try:
-            result = a.run(blocks, self.cwd, model, effort, on_chunk)
+            result = a.run(blocks, self.cwd, model, effort, disconnected)
             a.last_used = time.monotonic()
             return result
         except BaseException:
             self.discard_agent()
             raise
         finally:
-            a.on_chunk = None
+            a.disconnected = None
+            a.prompt_started = None
             a.chunks = []
             a.session = None
 
@@ -559,10 +595,12 @@ class Handler(BaseHTTPRequestHandler):
                 raise Failure(429, "Local ACP queue full")
             queued = time.monotonic()
             common = {"id": "chatcmpl-" + uuid.uuid4().hex, "created": int(time.time()), "model": model}
-            first = None
+            disconnected = None
+            if self.headers.get("X-Lulu-Cancel-On-Disconnect") == "1":
+                disconnected = lambda: client_disconnected(self.connection)
 
             def send_chunk(delta, finish=None, usage=None):
-                nonlocal stream_started, first
+                nonlocal stream_started
                 if not stream_started:
                     self.send_response(200)
                     self.send_header("Content-Type", "text/event-stream")
@@ -570,38 +608,38 @@ class Handler(BaseHTTPRequestHandler):
                     self.send_header("Connection", "close")
                     self.end_headers()
                     stream_started = True
-                if first is None:
-                    first = time.monotonic()
                 item = dict(common, object="chat.completion.chunk", choices=[{"index": 0, "delta": delta, "finish_reason": finish}])
                 if usage is not None:
                     item["usage"] = usage
                 self.wfile.write(("data: " + json.dumps(item, ensure_ascii=False) + "\n\n").encode())
                 self.wfile.flush()
 
-            def on_chunk(text):
-                if not stream_started:
-                    send_chunk({"role": "assistant"})
-                send_chunk({"content": text})
-
             try:
-                if not self.server.busy.acquire(timeout=QUEUE_TIMEOUT):
+                if not acquire_request_lane(self.server.busy, disconnected):
                     raise Failure(429, "Local ACP queue wait exceeded; retry later")
                 try:
+                    if disconnected and disconnected():
+                        raise ConnectionResetError("client disconnected before local ACP started")
                     started = time.monotonic()
                     answer, reason, actual_model, usage, timing = self.server.invoke(
-                        blocks, model, effort, on_chunk if body.get("stream") else None
+                        blocks, model, effort, disconnected
                     )
                 finally:
                     self.server.busy.release()
             finally:
                 self.server.pending.release()
             print(
-                "ACP finished in %.2fs; queue=%.2fs; reused_proc=%s; first_chunk=%s; images=%d; model=%s"
+                "ACP finished in %.2fs; queue=%.2fs; reused_proc=%s; init_ms=%s; "
+                "session_ms=%s; config_ms=%s; first_token_ms=%s; prompt_ms=%s; images=%d; model=%s"
                 % (
                     time.monotonic() - started,
                     started - queued,
                     timing.get("reused_process", False),
-                    "%.2fs" % (first - started) if first else "not measured",
+                    timing.get("initialize_ms", 0),
+                    timing.get("session_new_ms", "not reported"),
+                    timing.get("configure_ms", "not reported"),
+                    timing.get("first_token_ms", "not reported"),
+                    timing.get("prompt_ms", "not reported"),
                     img_count,
                     actual_model or "not reported",
                 ),
@@ -612,6 +650,8 @@ class Handler(BaseHTTPRequestHandler):
             comp_t = (usage or {}).get("completion_tokens", "not reported")
             print("ACP usage: prompt=%s; cached=%s; completion=%s" % (prompt_t, cached_t, comp_t), flush=True)
             if body.get("stream"):
+                send_chunk({"role": "assistant"})
+                send_chunk({"content": answer})
                 send_chunk({}, reason, usage)
                 self.wfile.write(b"data: [DONE]\n\n")
                 self.wfile.flush()
@@ -641,6 +681,20 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def self_test():
+    endpoint, peer = socket.socketpair()
+    with endpoint, peer:
+        assert not client_disconnected(endpoint)
+        peer.sendall(b"a")
+        assert not client_disconnected(endpoint) and endpoint.recv(1) == b"a"
+        peer.close()
+        assert client_disconnected(endpoint)
+        lock = threading.Lock()
+        try:
+            acquire_request_lane(lock, lambda: client_disconnected(endpoint))
+        except ConnectionResetError:
+            assert not lock.locked()
+        else:
+            raise AssertionError("disconnected request acquired the local ACP lane")
     assert text_bytes([{"type": "text", "text": "汉字a"}]) == 7
     # Regression: contiguous text coalescing preserves exact content & reduces framing blocks.
     long_input = "汉" * 90_000
@@ -681,7 +735,7 @@ def self_test():
             pass
         else:
             raise AssertionError("invalid image accepted")
-    print("V2.4 SELF TEST: PASS (coalescing, process-reuse ready, quota classify, truncation, cache, image)")
+    print("V" + VERSION + " SELF TEST: PASS (disconnect, coalescing, quota classification, truncation, cache, image)")
 
 
 def main():
