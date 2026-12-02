@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-02T17:33:34.988191+00:00",
-  "commit": "9a1be005ced0493565893cc0140d64249c30ad9c",
+  "generatedAt": "2026-12-02T17:55:22.314443+00:00",
+  "commit": "8ece60a67bc0edf65795114fc6e352d920abf206",
   "branch": "main",
-  "sourceFingerprint": "9f8fca273ec5d0b51028bee19443646857567d3833fe379736bd4ba2ceecd145",
+  "sourceFingerprint": "bad119565d0c94ead8e60d05148a3c3897c3b8b939dc970a25a336e09b9324f3",
   "summary": {
     "files": 1580,
-    "lines": 350138,
+    "lines": 350146,
     "symbols": 5276
   },
   "symbolIndex": {
@@ -26901,7 +26901,7 @@
     "MemoryEvidenceSelectionTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/MemoryEvidenceSelectionTest.kt",
-        "line": 6
+        "line": 12
       }
     ],
     "MemoryExtractionCheckpointTest": [
@@ -36368,7 +36368,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
       "lines": 214,
-      "sha256": "9684e04885053e92c844797f4fcbdb23b5ac3df3212f4440da5166d740825a65",
+      "sha256": "b43e9ae76753e1ce9d42714f8b32d1a36cda4098fcafc62fcf0850eaf577b9f0",
       "symbols": [
         {
           "name": "hasAuthoredMomentaryIdea",
@@ -42760,7 +42760,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactiveDecisionPrompt.kt",
       "lines": 300,
-      "sha256": "8646436ec3bed27b8b94bb596ee026cfe789dc36221e05960ece7e48e90605fd",
+      "sha256": "f8ce0c880cf42da5d768232ec0f3844da89c1018f604f97b4f172f1e397610be",
       "symbols": [
         {
           "name": "offered",
@@ -55466,8 +55466,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterDecisionProtocolTest.kt",
-      "lines": 387,
-      "sha256": "c6390dd61670d759303d584bb2849366224c0e1c6045f60021f3ad1005ce0f2a",
+      "lines": 390,
+      "sha256": "0336e61b23ff6f95886a22deeb8c6a3d34eb59b2ea60da74fd450ef0f0e97190",
       "symbols": [
         {
           "name": "CharacterDecisionProtocolTest",
@@ -57316,12 +57316,12 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/MemoryEvidenceSelectionTest.kt",
-      "lines": 245,
-      "sha256": "e5713e5c56651e257cb40970382c4ebbf80cef4a27a88bda900b43122dab3e49",
+      "lines": 250,
+      "sha256": "6ab79e4472254fb1c2255c7bb3b8d3187184c3c35956f3c7aaaa96990467d636",
       "symbols": [
         {
           "name": "MemoryEvidenceSelectionTest",
-          "line": 6
+          "line": 12
         }
       ]
     },
