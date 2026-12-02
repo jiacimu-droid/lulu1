@@ -96,4 +96,16 @@ class AutonomousEncounterDecisionTest {
         duplicate.getJSONArray("beats").put(duplicate.getJSONArray("beats").getJSONObject(0))
         assertTrue(AutonomousEncounterDecision.contractError(duplicate)!!.contains("phase"))
     }
+    @Test fun onlyExplicitCompletionEndsFurtherConversationOpportunities() {
+        val quiet = JSONObject().put("choice", "quiet").put("reason", "暂时听对方说")
+        assertFalse(AutonomousEncounterDecision.conversationComplete(quiet))
+        assertNull(AutonomousEncounterDecision.contractError(quiet))
+        val farewell = engage().put("conversationComplete", true)
+        assertTrue(AutonomousEncounterDecision.conversationComplete(farewell))
+        assertNull(AutonomousEncounterDecision.contractError(farewell, expectedPhase = 1))
+        farewell.put("conversationComplete", "true")
+        assertFalse(AutonomousEncounterDecision.conversationComplete(farewell))
+        assertNotNull(AutonomousEncounterDecision.contractError(farewell))
+    }
+
 }

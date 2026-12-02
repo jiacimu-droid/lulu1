@@ -481,22 +481,22 @@ internal object AutonomousSocialRuntime {
         } else null
         val currentTick = directedMoment ?: worldTick
         val sceneIdea = scenePlan.idea
-        val proposals = linkedMapOf<String, List<AutonomousEncounterScript.Beat>>()
         val privateReactions = mutableMapOf<String, MutableList<JSONObject>>()
-        val directed = scenePlan.turns.isNotEmpty()
-        val cues = if (directed) scenePlan.turns else participantIds.map {
-            AutonomousEncounterDirector.Cue(it, 1, "")
-        }
+        // Even when the director is unavailable, each actor responds only to the current scene.
+        val cues = scenePlan.turns.ifEmpty { participantIds.map {
+            AutonomousEncounterDirector.Cue(it, 1, "根据眼前实际言行决定是否回应")
+        } }
         val selectedBeats = mutableListOf<AutonomousEncounterScript.Beat>()
         // A broken response is not voluntary silence. Do not keep purchasing
         // more turns for that same failed participant in this encounter.
         val failedSpeakers = hashSetOf<String>()
+        val completedSpeakers = hashSetOf<String>()
         for (cue in cues) {
             val speakerId = cue.speakerId
-            if (speakerId in failedSpeakers) continue
+            if (speakerId in failedSpeakers || speakerId in completedSpeakers) continue
             val peers = participantIds.filterNot { it == speakerId }
             val previous = AutonomousEncounterDirector.publicContext(
-                if (directed) selectedBeats else AutonomousEncounterScript.order(participantIds, proposals),
+                selectedBeats,
                 participantIds.associateWith { characters.getValue(it).displayName })
             val selectedModel = runCatching { ScopedModelSelections.worldSocialConnection(speakerId) }
             if (selectedModel.isFailure) {
@@ -539,7 +539,7 @@ internal object AutonomousSocialRuntime {
                     if (scenePlan.moment != null && directedMoment == null)
                         appendLine("导演选定的追加小插曲没有执行成功，不是已发生事实；只依据上面的真实现场事件回应。")
                     if (sceneIdea.isNotBlank()) appendLine("【本场具体情境安排，并非已发生的结果】$sceneIdea")
-                    if (directed) {
+                    run {
                         appendLine("【当前出场机会｜阶段${cue.phase}】${cue.direction}")
                         appendLine("你只决定现在这一段；后续人物会看到你实际选定的公开回应再接话，不需提前编完余下全场。")
                         privateReactions[speakerId]?.lastOrNull()?.let { own ->
@@ -551,18 +551,17 @@ internal object AutonomousSocialRuntime {
                     appendLine("你本人的当下心理与持续目标，仅供你自己选择如何回应：")
                     appendLine(CharacterInnerLifeStore.compactContext(speakerId, Instant.now()).take(1300))
                 }
-            val sceneOutputShape = if (directed) """{"choice":"engage|quiet","reason":"本人为何这样回应","segments":[{"type":"dialogue|action","text":"现在本人选择的公开言语或可见小动作"}],"steps":[],"innerThought":"本人未出口的念头，可省略","innerLife":{}}"""
-                else """{"choice":"engage|quiet","reason":"本人为何参与","beats":[{"phase":1,"segments":[{"type":"dialogue|action","text":"开场阶段本人真正愿意说的台词或可见小动作"}]},{"phase":2,"segments":[{"type":"dialogue|action","text":"第二阶段本人想说或做的事"}]}],"steps":[{"tool":"send_friend_request|send_character_message|create_group_chat|send_group_message|plan_personal_activity","args":{"targetCharacterId":"已认识对象ID","text":"本人真实想发送的内容"},"requiresPreviousSuccess":false}],"innerThought":"本人未出口的念头","innerLife":{"emotion":{"feeling":"真实感受","cause":"已有依据"},"social":{"targetId":"在场人物ID","interpretation":"个人理解","reason":"已有证据"},"motives":[{"op":"start","aim":"未来想做的事","why":"缘由","reason":"依据"}]}}"""
+            val sceneOutputShape = """{"choice":"engage|quiet","reason":"本人为何这样回应","segments":[{"type":"dialogue|action","text":"现在本人选择的公开言语或可见小动作"}],"conversationComplete":false,"steps":[],"innerThought":"本人未出口的念头，可省略","innerLife":{}}"""
             val sceneInstruction = """
                     你是${characters.getValue(speakerId).displayName}本人，绝不是替几个人编台词的导演。
                     自己选择是否与眼前的人交流、做个小动作，或者安静；别人也有自己的意愿。
                     只返回一个完整 JSON 对象，不要输出 Markdown、分析过程或多个对象。先保证 choice、reason 和当前必要字段闭合；没有内容的可选字段直接省略。
                     下面是字段形状示例，其中 | 表示候选值，实际填写一个值，不要照抄候选串。文字字段保持简洁，所有字符串正确转义。
                     $sceneOutputShape
-                    ${if (directed) "本轮只返回当前阶段${cue.phase}的一个 beat，或直接返回本轮 segments。先读懂前面人物本人已选定的公开言行，再决定你的回应；不要提前替后面几轮编台词。若选择不参与，可返回 quiet；由本人决定如何理解当前真实处境及可选互动机会，不必服从建议的态度和结果。" else "这是一场完整的生活戏。可在 beats 中提出阶段1到5的本人公开言语或动作；没有想说的阶段可省略，不强凑，也不假装知道别人后来的回应。"}
-                    phase 只能是1至5整数且每个编号最多一次；每阶段 segments 为1至8项，每项 text 为1至900字符；各段是你自己愿意实施的动作。
-                    你看得见前面参与者已经提议的公开阶段台词，可在这一段对这些已由本人选择的台词作回应，也可打趣、婉拒或安静。你并不知道后续尚未选择的人会说什么，不能提前声称他们答应或替他们表态。
-                    ${if (directed) "只选择眼前这一段的真实回应，不演出尚未执行的共同活动和结果。" else "未来阶段只写即使他人没有按预想发言也能独立成立的本人行为，不演出尚未执行的共同活动和结果。"}
+                    本轮只决定当前阶段${cue.phase}的言行。先读懂前面人物已选择的公开言行，再决定自己的回应；不要提前写余下全场。
+                    当前阶段 segments 为1至8项，每项 text 为1至900字符。可回应、打趣、改变话题、婉拒、安静或自然结束，不要为了导演的安排重复追问或无视对方刚才的回应。
+                    如果本人认为本次交流已自然结束、想继续自己的事情，不需要再获得出场机会，可设 conversationComplete=true（不代表已经离开地图或完成任何额外行动）。若只是暂时安静、仍愿意听对方说话，不设置该字段。
+                    只选择眼前这一段的真实回应，不演出尚未执行的共同活动和结果。
                     choice=quiet 时 beats 为空；若想开口或做动作，choice=engage，reason 不为空。
                     允许说话、小玩笑、观念不同、邀请、婉拒、主动帮忙、关心、紧张和不喜欢；
                     不要求每轮发生大事，更不强制每个人成为朋友。根据真实关系和个人性格自然选择。
@@ -597,7 +596,7 @@ internal object AutonomousSocialRuntime {
             // one correction. Empty or incomplete replies are not repurchased.
             val outcome = if (raw.isBlank()) AutonomousEncounterDecision.Outcome(
                 null, raw, null, "模型未返回决定，未视为本人选择安静")
-            else AutonomousEncounterDecision.resolve(raw, expectedPhase = cue.phase.takeIf { directed }) { error ->
+            else AutonomousEncounterDecision.resolve(raw, expectedPhase = cue.phase) { error ->
                 correctionReply = LuluAiServices.gateway.generate(
                     characterId = speakerId, facts = sceneFacts,
                     instruction = sceneInstruction + "\n【仅补正本次结构错误】$error\n" +
@@ -634,8 +633,9 @@ internal object AutonomousSocialRuntime {
                         "；补正=${if (outcome.corrected == null) "未调用" else "已调用一次"}")
                 continue
             }
+            if (AutonomousEncounterDecision.conversationComplete(decision)) completedSpeakers.add(speakerId)
             if (decision.optString("choice") == "quiet") {
-                if (directed) decision.put("_encounterEvidenceTurnIndex", selectedBeats.lastIndex)
+                decision.put("_encounterEvidenceTurnIndex", selectedBeats.lastIndex)
                 privateReactions.getOrPut(speakerId) { mutableListOf() }.add(decision)
                 continue
             }
@@ -645,15 +645,13 @@ internal object AutonomousSocialRuntime {
                         listOf(speakerId)).turns.isNotEmpty()
                 }
             if (verified.isEmpty()) continue
-            val currentBeats = if (directed) verified.map { it.copy(phase = cue.phase) } else verified
+            val currentBeats = verified.map { it.copy(phase = cue.phase) }
             selectedBeats += currentBeats
-            proposals[speakerId] = proposals[speakerId].orEmpty() + currentBeats
-            if (directed) decision.put("_encounterEvidenceTurnIndex", selectedBeats.lastIndex)
+            decision.put("_encounterEvidenceTurnIndex", selectedBeats.lastIndex)
             privateReactions.getOrPut(speakerId) { mutableListOf() }.add(decision)
         }
-        // Directed turns retain their actual decision order. The legacy adviser
-        // path alone uses the earlier interleaving format for compatibility.
-        val turns = (if (directed) selectedBeats else AutonomousEncounterScript.order(participantIds, proposals))
+        // Keep actual decision order in both directed and fallback encounters.
+        val turns = selectedBeats
             .mapNotNull { beat ->
                 parseEncounter(JSONObject().put("turns", JSONArray().put(beat.turn)).toString(),
                     listOf(beat.speakerId)).turns.firstOrNull()
@@ -712,7 +710,7 @@ internal object AutonomousSocialRuntime {
                 已有世界事件若确实发生，可以围绕它编排交流；没有新事件，也完全可以凭双方真实兴趣、关系和正在做的事形成完整互动。创意策划不能制造实际事故、拍照、物品或对方行为。
                 优先承接人物这次移动的原有目的及主人到访／离场记录：有人为找主人而来时，不要硬改写成互不相干的闲聊；可安排询问、寻找或等待的互动机会，但不能宣称已经见到主人。再从各人完整稳定人设、实际关系与现场用途里选一件这几个人碰在一起才有趣的事：具体的兴趣差异、想试探又拿不准的邀请、已有话题上的不同意见，或你选择的小插曲。给出场面与行动机会，不能只写“开场、推进、余味”标签；不套统一客气、温柔或尴尬模板。
                 只返回 JSON：{"angle":"这几个人为什么会在此事上产生有趣反应","options":["具体互动机会"],"turns":[{"speakerId":"本轮出场者真实ID","phase":1,"direction":"他此刻面对的具体话题或处境，不代写台词、情绪和选择"},{"speakerId":"另一位真实ID","phase":1,"direction":"读到前一人本人选择的言行后回应"},{"speakerId":"第一人真实ID","phase":2,"direction":"根据刚收到的回应继续或调整"}]}。
-                turns 是真实执行顺序：每项会调用该角色自己的模型，读取前面已由本人选择的公开内容后再决定这一段。按情节需要选择出场者和段数，通常4至8段足以展开一件小事；阶段为1至5且按顺序前进，同一人同一阶段最多一段，整场最多20段。没有必要的轮次不要排，人物仍可选择不参与。
+                turns 是真实执行顺序：每项会调用该角色自己的模型，读取前面已由本人选择的公开内容后再决定这一段。按情节需要选择出场者和段数，按实际情境安排，人物可以主动结束，短交流也足够；阶段为1至5且按顺序前进，同一人同一阶段最多一段，整场最多20段。没有必要的轮次不要排，人物仍可选择不参与。
                 导演安排的只是角色会面对什么，不能强迫其接受邀请、说指定台词、产生指定心情或完成一项未执行的活动。避免提前把后面的结局塞给前面的人；稳定人设只用于策划，个人没有公开过的设定不可成为别人的知识。
                 请只给出可供当事人自己回应的真实话题与行动机会，不输出 moment。不要套用拍照意外入镜、脚下一滑、擦肩而过或固定破冰小事故；也不要依靠咖啡馆作为社交发生的必要条件。世界事件只有真实世界系统记录后才可能被人物看见。
                 turns.direction 给出具体处境与交流机会，不代替人物发言、强迫情绪或宣布活动结果。
