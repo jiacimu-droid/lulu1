@@ -442,34 +442,33 @@ object ProactivePerceptionRuntime {
                 !OnlineChatBatchStore.isCurrent(context, targetCharacterId, onlineRevision)) return@withLock 0
             if (onlineRevision != null && targetCharacterId != null &&
                 !OnlineChatBatchStore.claim(context, targetCharacterId, onlineRevision)) return@withLock 0
-            val timingTraceId = onlineRevision?.let {
-                ChatTimingTrace.forOnlineBatch(targetCharacterId, it)
-            }.orEmpty()
+            val timingTraceId = ChatTimingTrace.newPerceptionAttempt()
             val dueAtMillis = onlineRevision?.let {
                 OnlineChatBatchStore.dueAt(context, targetCharacterId, it)
             }
-            LuluRepositories.performance.recordTiming("角色执行队列",
-                (System.nanoTime() - queuedAtNanos) / 1_000_000L,
-                "批次=" + (onlineRevision?.toString() ?: "自主"), traceId = timingTraceId)
-            if (dueAtMillis != null) {
-                val unreadIds = CompanionOnlineStore.unreadChatSnapshot(targetCharacterId).messageIds.toSet()
-                val latestUserAt = MigratedDomainStores.chat.conversations.value.asSequence()
-                    .filter { it.characterId == targetCharacterId && it.groupChat == null }
-                    .flatMap { conversation ->
-                        MigratedDomainStores.chat.messages(conversation.id).value.takeLast(40).asSequence()
+            val queueMillis = (System.nanoTime() - queuedAtNanos) / 1_000_000L
+            val metrics = buildList {
+                add(PerformanceTimingRecord(stage = "角色执行队列", durationMillis = queueMillis,
+                    detail = "批次=" + (onlineRevision?.toString() ?: "自主"), traceId = timingTraceId))
+                if (dueAtMillis != null) {
+                    val unreadIds = CompanionOnlineStore.unreadChatSnapshot(targetCharacterId).messageIds.toSet()
+                    val latestUserAt = MigratedDomainStores.chat.conversations.value.asSequence()
+                        .filter { it.characterId == targetCharacterId && it.groupChat == null }
+                        .flatMap { conversation ->
+                            MigratedDomainStores.chat.messages(conversation.id).value.takeLast(40).asSequence()
+                        }
+                        .filter { it.id in unreadIds && it.sender == LuluChatMessage.Sender.User }
+                        .maxOfOrNull { it.createdAt.toEpochMilli() }
+                    if (latestUserAt != null && dueAtMillis >= latestUserAt) {
+                        add(PerformanceTimingRecord(stage = "消息合并与编辑等待", durationMillis = dueAtMillis - latestUserAt,
+                            detail = "最后用户消息至批次静默截止", traceId = timingTraceId))
                     }
-                    .filter { it.id in unreadIds && it.sender == LuluChatMessage.Sender.User }
-                    .maxOfOrNull { it.createdAt.toEpochMilli() }
-                if (latestUserAt != null && dueAtMillis >= latestUserAt) {
-                    LuluRepositories.performance.recordTiming("消息合并与编辑等待",
-                        dueAtMillis - latestUserAt, "最后用户消息至批次静默截止",
-                        traceId = timingTraceId)
+                    add(PerformanceTimingRecord(stage = "调度启动延迟",
+                        durationMillis = (dispatchedAtMillis - dueAtMillis).coerceAtLeast(0L),
+                        detail = "静默截止至任务开始；不含角色互斥队列", traceId = timingTraceId))
                 }
-                LuluRepositories.performance.recordTiming("调度启动延迟",
-                    (dispatchedAtMillis - dueAtMillis).coerceAtLeast(0L),
-                    "静默截止至任务开始；不含角色互斥队列",
-                    traceId = timingTraceId)
             }
+            LuluRepositories.performance.recordTimings(metrics)
             var chatBatchError: Throwable? = null
             try {
                 if (requiresUnread && targetCharacterId != null && CompanionOnlineStore.unreadChatSnapshot(targetCharacterId).text.isBlank()) return@withLock 0
@@ -714,6 +713,7 @@ object ProactivePerceptionRuntime {
                     val result = runCatching {
                         evaluateCharacter(appContext, conversation, effectiveTrigger, now,
                             requiredInteractionEvidenceId, onlineExpiryAtMillis, onlineRevision,
+                            attemptTraceId = timingTraceId,
                             includeStudyObservation = policy.enabled && !explicitUserWake &&
                                 requiredInteractionEvidenceId.isNullOrBlank() && onlineRevision == null &&
                                 (trigger == "角色时间间隔" || trigger.startsWith("在线持续感知") || onlineExpiryAtMillis > 0L),
@@ -957,7 +957,6 @@ object ProactivePerceptionRuntime {
     private class ResultContinuation {
         var route: com.jiacimu.lulu.ai.ToolDecision.Route? = null
         var receipt: SharedTimelineEvent? = null
-        var traceId: String = ""
         var resuming: Boolean = false
         val recall = ActorRecallSession()
     }
@@ -967,6 +966,7 @@ object ProactivePerceptionRuntime {
         now: Instant, requiredInteractionEvidenceId: String? = null,
         onlineExpiryAtMillis: Long = 0L,
         onlineRevision: Long? = null,
+        attemptTraceId: String,
         deferToNewUserBubble: Boolean = false,
         includeStudyObservation: Boolean = false,
     ): Action? {
@@ -989,7 +989,8 @@ object ProactivePerceptionRuntime {
                     appContext, conversation, trigger, now, requiredInteractionEvidenceId, onlineExpiryAtMillis,
                     onlineRevision, generationActivityId = leaseId, userBubbleVersion = userBubbleVersion,
                     initialModelBubbleVersion = initialModelBubbleVersion,
-                    continuation = continuation, includeStudyObservation = includeStudyObservation,
+                    continuation = continuation, turnTraceId = attemptTraceId,
+                    includeStudyObservation = includeStudyObservation,
                 )
                 // Finish one newly obtained result in the very same execution lease.
                 // The durable receipt worker remains the crash/interrupt fallback.
@@ -1013,6 +1014,7 @@ object ProactivePerceptionRuntime {
                             userBubbleVersion = initialModelBubbleVersion,
                             initialModelBubbleVersion = initialModelBubbleVersion,
                             continuation = continuation,
+                            turnTraceId = ChatTimingTrace.perceptionToolResult(attemptTraceId),
                         )
                     } catch (error: Throwable) {
                         currentCoroutineContext().ensureActive()
@@ -1053,14 +1055,11 @@ object ProactivePerceptionRuntime {
         userBubbleVersion: Long? = null,
         initialModelBubbleVersion: Long,
         continuation: ResultContinuation,
+        turnTraceId: String,
         includeStudyObservation: Boolean = false,
     ): Action? {
         val preparationStartedNanos = System.nanoTime()
         val characterId = conversation.characterId.ifBlank { "lulu" }
-        val turnTraceId = continuation.traceId.ifBlank {
-            onlineRevision?.let { ChatTimingTrace.forOnlineBatch(characterId, it) }
-                ?: java.util.UUID.randomUUID().toString()
-        }.also { continuation.traceId = it }
         val character = MigratedDomainStores.characters.get(characterId)
         // The generation may take seconds. Any NEW user bubble can open a newer
         // durable revision before this model completes; its older unsent choice
@@ -1194,11 +1193,14 @@ object ProactivePerceptionRuntime {
             hasCommitment = CommitmentTaskStore.active(characterId).isNotEmpty(),
             now = now,
         )
-        val freshStudyFrame = if (includeStudyObservation && onlineUnread.messageIds.isEmpty() &&
+        val observeStudy = includeStudyObservation && onlineUnread.messageIds.isEmpty() &&
             !CompanionPresenceStore.isInCall(characterId) &&
-            !OnlineChatBatchStore.shouldDeferBackgroundWake(appContext, characterId))
+            !OnlineChatBatchStore.shouldDeferBackgroundWake(appContext, characterId)
+        val studyStartedNanos = System.nanoTime()
+        val freshStudyFrame = if (observeStudy)
             com.jiacimu.lulu.system.LuluStudyWatch.observeInPerception(appContext, characterId, now)
         else null
+        val studyMillis = (System.nanoTime() - studyStartedNanos) / 1_000_000L
         if (batchSuperseded()) {
             freshStudyFrame?.let { com.jiacimu.lulu.system.LuluScreenFrameHandoff.discard(characterId, it.id) }
             return deferSupersededDecision()
@@ -1273,6 +1275,7 @@ object ProactivePerceptionRuntime {
         // User photos were already posted to chat. Let the role's normal
         // perception model see their pixels in this SAME decision call.
         // Direct sensory input from the exact tool receipt, not a second vision agent.
+        val mediaStartedNanos = System.nanoTime()
         val screenFrames = observedWorld.mapNotNull { event ->
             com.jiacimu.lulu.system.LuluScreenFrameHandoff.takeForReceipt(appContext, characterId, event)
                 ?.let { event.id to it }
@@ -1297,9 +1300,17 @@ object ProactivePerceptionRuntime {
                 appContext, stickerCues, witnessedDialogue, unreadPhotos.urls.size,
                 characterId = characterId, candidates = stickerCandidates,
             ) else com.jiacimu.lulu.StickerVisionRouting.PreparedImages(emptyList(), "")
-        LuluRepositories.performance.recordTiming("感知现场准备",
-            (System.nanoTime() - preparationStartedNanos) / 1_000_000L,
-            "批次=" + (onlineRevision?.toString() ?: "自主"), traceId = turnTraceId)
+        val sceneReadyNanos = System.nanoTime()
+        LuluRepositories.performance.recordTimings(buildList {
+            add(PerformanceTimingRecord(stage = "感知现场准备",
+                durationMillis = (sceneReadyNanos - preparationStartedNanos) / 1_000_000L,
+                detail = "批次=" + (onlineRevision?.toString() ?: "自主"), traceId = turnTraceId))
+            if (observeStudy) add(PerformanceTimingRecord(stage = "感知·学习现场观察",
+                durationMillis = studyMillis, detail = "已尝试本轮观察", traceId = turnTraceId))
+            add(PerformanceTimingRecord(stage = "感知·视觉素材准备",
+                durationMillis = (sceneReadyNanos - mediaStartedNanos) / 1_000_000L,
+                detail = "本轮屏幕、照片和表情素材", traceId = turnTraceId))
+        })
         val detailedLifeReview = selfReviewDue && onlineUnread.text.isBlank() &&
             privateDialogue.isEmpty() && pendingUserContext.isBlank()
         val lifeAttention = CharacterLifeSelfReview.context(
@@ -1792,45 +1803,52 @@ object ProactivePerceptionRuntime {
             OnlineChatBatchStore.untilNextUserBubble(characterId, initialModelBubbleVersion) {
                 // Mixed-scene unread batches may contain other people's speech.
                 val canRoute = studyFrame == null && (onlineUnread.text.isBlank() || privateDialogue.isNotEmpty())
-                val attentionPool = if (!continuation.resuming && canRoute && com.jiacimu.lulu.ai.ToolDecision.enabled(appContext))
-                    CharacterUnfinishedActionContext.candidates(appContext, characterId, now, limit = 18) else unfinishedChoices
-                val route = if (continuation.resuming) {
-                    // New result changes the actor's facts, not its identity. Reuse
-                    // the existing candidate index only while the live capability set
-                    // is unchanged; otherwise give the actor the current full directory.
-                    val allowed = CapabilityRegistry.decisionCapabilities(appContext, characterId, toolUserText.isNotBlank())
-                        .filter { it.name != "ring_in_call_wake" }.map { it.name }.toSet()
-                    continuation.route?.takeIf { canRoute &&
-                        com.jiacimu.lulu.ai.ToolDecision.enabled(appContext) &&
-                        allowed.all { name -> name in it.offeredTools } }
-                } else if (canRoute && com.jiacimu.lulu.ai.ToolDecision.enabled(appContext)) {
-                    continuation.recall.alongsideRouting(characterId, perceptionMemoryRequest, "后台主动感知") {
-                    com.jiacimu.lulu.ai.ToolDecision.route(
-                        appContext, characterId,
-                        if (toolUserText.isNotBlank()) "在线私聊" else "后台主动感知",
-                        toolUserText, turnTraceId,
-                        pendingIntentions = unfinishedChoices.take(4).map { it.title },
-                        attentionCandidates = attentionPool,
-                        opportunityHints = "数字世界地点=$currentLocation；在场互动=${salientInteraction != null}；待收私信=${pendingMail.size}；可读章节=${readingBooks.size}；已加入群聊=${availableGroups.size}；近期自主行动=${recentAutonomousActions.takeLast(3).joinToString("、")}；待回顾工具=${toolMethodsOffered.mapNotNull { CharacterExperienceLearning.receipt(it)?.tool }.distinct().joinToString("、")}",
-                    )
+                val shouldRoute = !continuation.resuming && canRoute &&
+                    com.jiacimu.lulu.ai.ToolDecision.enabled(appContext)
+                suspend fun routeAndGenerate(): Result<com.jiacimu.lulu.ai.ModelReply> {
+                    val attentionPool = if (shouldRoute)
+                        CharacterUnfinishedActionContext.candidates(appContext, characterId, now, limit = 18) else unfinishedChoices
+                    val route = if (continuation.resuming) {
+                        // New result changes the actor's facts, not its identity. Reuse
+                        // the existing candidate index only while the live capability set
+                        // is unchanged; otherwise give the actor the current full directory.
+                        val allowed = CapabilityRegistry.decisionCapabilities(appContext, characterId, toolUserText.isNotBlank())
+                            .filter { it.name != "ring_in_call_wake" }.map { it.name }.toSet()
+                        continuation.route?.takeIf { canRoute &&
+                            com.jiacimu.lulu.ai.ToolDecision.enabled(appContext) &&
+                            allowed.all { name -> name in it.offeredTools } }
+                    } else if (shouldRoute) {
+                        com.jiacimu.lulu.ai.ToolDecision.route(
+                            appContext, characterId,
+                            if (toolUserText.isNotBlank()) "在线私聊" else "后台主动感知",
+                            toolUserText, turnTraceId,
+                            pendingIntentions = unfinishedChoices.take(4).map { it.title },
+                            attentionCandidates = attentionPool,
+                            opportunityHints = "数字世界地点=$currentLocation；在场互动=${salientInteraction != null}；待收私信=${pendingMail.size}；可读章节=${readingBooks.size}；已加入群聊=${availableGroups.size}；近期自主行动=${recentAutonomousActions.takeLast(3).joinToString("、")}；待回顾工具=${toolMethodsOffered.mapNotNull { CharacterExperienceLearning.receipt(it)?.tool }.distinct().joinToString("、")}",
+                        )
+                    } else null
+                    currentCoroutineContext().ensureActive()
+                    // Real scheduled reviews and the daily full reflection are not discretionary attention.
+                    decisionAttention = route?.attention?.takeUnless {
+                        selfReviewDue || !requiredInteractionEvidenceId.isNullOrBlank() || trigger.contains("复查") || trigger.contains("到期")
                     }
-                } else null
-                currentCoroutineContext().ensureActive()
-                // Real scheduled reviews and the daily full reflection are not discretionary attention.
-                decisionAttention = route?.attention?.takeUnless {
-                    selfReviewDue || !requiredInteractionEvidenceId.isNullOrBlank() || trigger.contains("复查") || trigger.contains("到期")
+                    decisionMaterials = route?.materials
+                    decisionMotiveRoute = route
+                    continuation.route = route
+                    focusedChoices = if (decisionAttention == null) unfinishedChoices
+                        else route?.focusedCues.orEmpty()
+                    return com.jiacimu.lulu.ai.ToolDecision.withExpansion(
+                        route, allowExpansion = true,
+                        currentTools = { CapabilityRegistry.decisionCapabilities(appContext, characterId, toolUserText.isNotBlank())
+                            .filter { it.name != "ring_in_call_wake" }.map { it.name }.toSet() },
+                        raw = { it.text },
+                    ) { tools, expansion -> generateDecision(tools, expansion) }
                 }
-                decisionMaterials = route?.materials
-                decisionMotiveRoute = route
-                continuation.route = route
-                focusedChoices = if (decisionAttention == null) unfinishedChoices
-                    else route?.focusedCues.orEmpty()
-                com.jiacimu.lulu.ai.ToolDecision.withExpansion(
-                    route, allowExpansion = true,
-                    currentTools = { CapabilityRegistry.decisionCapabilities(appContext, characterId, toolUserText.isNotBlank())
-                        .filter { it.name != "ring_in_call_wake" }.map { it.name }.toSet() },
-                    raw = { it.text },
-                ) { tools, expansion -> generateDecision(tools, expansion) }
+                if (shouldRoute) {
+                    continuation.recall.withPrefetchedRanking(characterId, perceptionMemoryRequest, "后台主动感知") {
+                        routeAndGenerate()
+                    }
+                } else routeAndGenerate()
             } ?: return deferSupersededDecision()
         } finally {
             // This inclusive duration survives a failed/timeout request.

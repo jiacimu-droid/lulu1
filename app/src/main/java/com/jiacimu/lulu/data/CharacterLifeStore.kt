@@ -684,12 +684,15 @@ object CharacterLifeStore {
         }
     }
 
-    fun profileContext(characterId: String, unavailable: Set<String> = emptySet()): String {
-        val profile = CharacterDevelopmentStore.effectiveProfile(characterId, unavailable)
+    fun profileContext(characterId: String, unavailable: Set<String> = emptySet()): String =
+        profileContext(characterId, unavailable, state(characterId))
+
+    internal fun profileContext(characterId: String, unavailable: Set<String>, lifeState: JSONObject): String {
+        val profile = CharacterDevelopmentStore.effectiveProfile(characterId, unavailable, lifeState.optJSONObject("profile"))
         // Jiang Du v16: stable motivations first, then judgments, relationships,
         // and optional interests/expression. Keep other roles' authored order intact.
         val orderedGroups = CharacterProfileSchema.groupedFields().let { groups ->
-            if (state(characterId).optInt("jiangDuPresetVersion") >= 16) {
+            if (lifeState.optInt("jiangDuPresetVersion") >= 16) {
                 val order = listOf("人物内核", "认知结构", "行事方式", "亲密与社交", "呈现与表达")
                 groups.sortedBy { (group, _) -> order.indexOf(group).takeIf { it >= 0 } ?: order.size }
             } else groups
@@ -756,7 +759,8 @@ object CharacterLifeStore {
     fun context(characterId: String, includeProfile: Boolean = true): String {
         val root = state(characterId)
         return buildString {
-            if (includeProfile) profileContext(characterId).takeIf(String::isNotBlank)?.let(::appendLine)
+            if (includeProfile) profileContext(characterId, emptySet(), root)
+                .takeIf(String::isNotBlank)?.let(::appendLine)
             root.optJSONObject("socialNames")?.let { names ->
                 val remark = names.optString("userRemark")
                 val nickname = names.optString("selfNickname")

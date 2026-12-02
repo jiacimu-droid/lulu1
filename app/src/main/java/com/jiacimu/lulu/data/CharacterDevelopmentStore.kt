@@ -152,8 +152,11 @@ object CharacterDevelopmentStore {
         "motives" to DevelopmentKind.Judgment, "cognitiveStyle" to DevelopmentKind.Judgment,
     )
 
-    internal fun currentFieldRevisions(characterId: String, unavailable: Set<String> = emptySet()): Map<String, DevelopmentRecord> {
-        val profile = CharacterLifeStore.state(characterId).optJSONObject("profile")
+    internal fun currentFieldRevisions(
+        characterId: String,
+        unavailable: Set<String> = emptySet(),
+        profile: JSONObject? = CharacterLifeStore.state(characterId).optJSONObject("profile"),
+    ): Map<String, DevelopmentRecord> {
         val candidates = history(characterId).filter { row ->
             row.active && row.personaField in revisableFields &&
                 profile?.optString(row.personaField).orEmpty() == row.fieldBase
@@ -162,11 +165,17 @@ object CharacterDevelopmentStore {
             .groupBy { it.personaField }.mapValues { (_, rows) -> rows.maxByOrNull { it.version }!! }
     }
 
-    internal fun effectiveProfile(characterId: String, unavailable: Set<String> = emptySet()): JSONObject {
-        val raw = CharacterLifeStore.state(characterId).optJSONObject("profile") ?: JSONObject()
-        return raw.also { result ->
-            currentFieldRevisions(characterId, unavailable).forEach { (field, row) -> result.put(field, row.content) }
-        }
+    internal fun effectiveProfile(
+        characterId: String,
+        unavailable: Set<String> = emptySet(),
+        profile: JSONObject? = CharacterLifeStore.state(characterId).optJSONObject("profile"),
+    ): JSONObject {
+        val revisions = currentFieldRevisions(characterId, unavailable, profile)
+        if (revisions.isEmpty()) return profile ?: JSONObject()
+        val result = JSONObject()
+        profile?.let { raw -> raw.keys().forEach { key -> result.put(key, raw.opt(key)) } }
+        revisions.forEach { (field, row) -> result.put(field, row.content) }
+        return result
     }
 
     /** User edits win even when restoring the exact original baseline. No other fields or memories are retired. */

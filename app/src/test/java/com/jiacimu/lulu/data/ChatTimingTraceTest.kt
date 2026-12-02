@@ -8,15 +8,23 @@ class ChatTimingTraceTest {
         PerformanceTimingRecord(stage = stage, durationMillis = ms, recordedAtMillis = ms,
             traceId = trace, detail = note)
 
-    @Test fun sameStagesAcrossDifferentTurnsStaySeparate() {
-        val a = ChatTimingTrace.forOnlineBatch("role", 724L)
-        val b = ChatTimingTrace.forOnlineBatch("role", 725L)
+    @Test fun retriesAndToolContinuationKeepTheirOwnTimings() {
+        val first = ChatTimingTrace.newPerceptionAttempt()
+        val retry = ChatTimingTrace.newPerceptionAttempt()
+        val toolResult = ChatTimingTrace.perceptionToolResult(retry)
         val groups = ChatTimingTrace.group(listOf(
-            timing("Prompt", 6913, a), timing("消息到首条回复入库", 214779, a),
-            timing("Prompt", 19, b)))
-        assertEquals(2, groups.size)
-        assertEquals(214779L, groups.single { it.id == a }.firstBubbleMillis)
-        assertNull(groups.single { it.id == b }.firstBubbleMillis)
+            timing("感知现场准备", 54_900, first, "批次=724"),
+            timing("感知现场准备", 1_000, retry, "批次=724"),
+            timing("感知现场准备", 200, toolResult),
+            timing("消息到首条回复入库", 60_600, retry),
+        )).associateBy { it.id }
+        assertEquals(3, groups.size)
+        assertEquals(54_900L, groups.getValue(first).records.single().durationMillis)
+        assertEquals(200L, groups.getValue(toolResult).records.single().durationMillis)
+        assertEquals(60_600L, groups.getValue(retry).firstBubbleMillis)
+        assertNull(groups.getValue(first).firstBubbleMillis)
+        assertFalse(ChatTimingTrace.isLegacyOnlineBatch(retry))
+        assertTrue(ChatTimingTrace.isLegacyOnlineBatch("chat-legacy-batch"))
     }
 
     @Test fun oldUnlinkedRecordsCannotBeInferredByTimestamp() {

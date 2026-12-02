@@ -139,13 +139,19 @@ private fun MemoryEntry.matchesSourceRevisions(ids: List<String>, live: Map<Stri
  * speech use the same checks as the single-entry path. */
 internal fun liveMemoryIds(memories: List<MemoryEntry>, characterId: String): Set<String> {
     val owned = memories.filter { it.characterId == characterId }
-    val sources = memorySourceRows(characterId, owned.flatMap(MemoryEntry::sourceIds))
-    val visible = LuluRepositories.memory.filterRawRecall(sources.values.toList()).mapTo(hashSetOf()) { it.id }
-    return owned.filter { memory ->
-        val ids = memory.sourceIds()
-        (!memory.slot.startsWith("周期归纳:") || ids.all(visible::contains)) &&
-            memory.matchesSourceRevisions(ids, sources)
-    }.mapTo(hashSetOf(), MemoryEntry::id)
+    val sourceIds = owned.map(MemoryEntry::sourceIds)
+    val sources = memorySourceRows(characterId, sourceIds.flatten())
+    val periodicSources = owned.indices.asSequence().filter { owned[it].slot.startsWith("周期归纳:") }
+        .flatMap { sourceIds[it].asSequence() }
+        .distinct().mapNotNull(sources::get).toList()
+    val visible = LuluRepositories.memory.filterRawRecall(periodicSources).mapTo(hashSetOf()) { it.id }
+    return buildSet {
+        owned.forEachIndexed { index, memory ->
+            val ids = sourceIds[index]
+            if ((!memory.slot.startsWith("周期归纳:") || ids.all(visible::contains)) &&
+                memory.matchesSourceRevisions(ids, sources)) add(memory.id)
+        }
+    }
 }
 
 internal fun memoryLocalTime(at: Instant, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): String =

@@ -104,39 +104,35 @@ object RelevantMemoryRecall {
         if (cleanQuery.isBlank()) return MemoryRecallResult()
         val range = memoryTimeRange(cleanQuery, now)
         val historical = historicalMemoryQuery(cleanQuery, now)
-        val recentCue = listOf("刚才", "刚刚", "最近").any(memoryTemporalQuery(cleanQuery)::contains)
+        val temporalQuery = memoryTemporalQuery(cleanQuery)
+        val recentCue = listOf("刚才", "刚刚", "最近").any(temporalQuery::contains)
         val affect = MemoryAffectCue.from(cleanQuery, range != null)
-        val queryTerms = terms(if (range != null || affect != null) memoryTemporalQuery(cleanQuery) else cleanQuery)
+        val queryTerms = terms(if (range != null || affect != null) temporalQuery else cleanQuery)
         val allMemories = LuluRepositories.memory.snapshot(characterId)
         val validIds = liveMemoryIds(allMemories, characterId)
         val replacements = if (historical) MemoryValidityStore.supersessionSnapshot() else emptyMap()
         val byId = if (historical && range != null && replacements.isNotEmpty())
             allMemories.associateBy(MemoryEntry::id) else emptyMap()
         val periodOverview = range != null && isMemoryPeriodOverview(cleanQuery)
-        val excluded = allMemories.mapNotNull { memory ->
-            val reason = when {
-                memory.isCoreMemory() -> null // Core goes through its independent always-on channel.
-                !memory.canRecallProactively -> "已关闭普通召回"
-                !MemoryValidityStore.isRecallable(memory.id, historical) -> "已被新事实替代/失效"
-                memory.id !in validIds -> "原始来源已删除/修订"
-                !DigitalLifeProfileStore.allowsTimestamp(characterId, memory.occurredAt ?: memory.createdAt) -> "角色经历时间边界之外"
-                else -> null
-            }
-            reason?.let { memory.id to it }
-        }.toMap()
+        val excluded = mutableMapOf<String, String>()
+        val softRange = range?.let { it.first.minusSeconds(3 * 3600L) to it.second.plusSeconds(3 * 3600L) }
         val memories = allMemories
             .asSequence()
-            .filter { memory -> MemoryValidityStore.isRecallable(memory.id, historical) && memory.canRecallProactively && !memory.isCoreMemory() && memory.id in validIds }
-            .filter { memory -> memory.sourceIds().none(excludedEvidence::contains) }
             .filter { memory ->
-                DigitalLifeProfileStore.allowsTimestamp(
-                    characterId,
-                    memory.occurredAt ?: memory.createdAt,
-                )
+                if (memory.isCoreMemory()) return@filter false // Always delivered through the core channel.
+                val reason = when {
+                    !memory.canRecallProactively -> "已关闭普通召回"
+                    !MemoryValidityStore.isRecallable(memory.id, historical) -> "已被新事实替代/失效"
+                    memory.id !in validIds -> "原始来源已删除/修订"
+                    !DigitalLifeProfileStore.allowsTimestamp(characterId, memory.occurredAt ?: memory.createdAt) -> "角色经历时间边界之外"
+                    else -> null
+                }
+                if (reason != null) excluded[memory.id] = reason
+                reason == null
             }
+            .filter { memory -> excludedEvidence.isEmpty() || memory.sourceIds().none(excludedEvidence::contains) }
             .filter { memory ->
                 val at = memory.occurredAt ?: memory.createdAt
-                val softRange = range?.let { it.first.minusSeconds(3 * 3600L) to it.second.plusSeconds(3 * 3600L) }
                 at <= now && (range == null || (softRange != null && softRange.includes(at)) ||
                     (historical && !periodOverview && hasLexicalSignal(memory, queryTerms) &&
                         replacements[memory.id]?.let(byId::get)?.let { successor ->
