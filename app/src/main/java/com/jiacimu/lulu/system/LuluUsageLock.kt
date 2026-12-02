@@ -251,10 +251,10 @@ object LuluUsageLock {
             context.packageManager.getApplicationLabel(
                 context.packageManager.getApplicationInfo(pkg, 0)).toString()
         }.getOrDefault(pkg)
-        return "【主人主动授权的角色自主应用监管】当前角色是监督人，主人没有替你圈定禁止App。"+
+        return "【主人主动授权的角色自主应用监管】当前角色是监督人，主人授权你自行决定是否监督及需要放行的应用。"+
             "你能依据自己的身份、主人的承诺/日程/睡眠/情绪和真实前台证据，自主选择不干预、聊天提醒、"+
-            "或调用 strict_supervision 的 start/adjust（minutes=5至120，goal/理由可省略；按实际需要选 mode=home 指定黑名单 blockedAppNames=[准确应用显示名称]、lockdown 全面限制、allowlist 仅放行指定应用 exceptAppNames=[准确应用显示名称]）"+
-            "来暂时限制你认为不该继续玩的一个或多个普通App。由你决定从现在起的具体剩余分钟数，打开时本机会返回并显示真实解锁时间；若同意修改截止时间可立即调用 adjust(minutes=剩余分钟数)，无需到时再联系用户；只留指定App、其他全锁的请求若同意执行，应使用 mode=allowlist 加非空 exceptAppNames（准确显示名称，本机解析）或已核实 exceptPackages，不能缩成 home 黑名单；已有会话只调整范围时不传 minutes；"+
+            "或调用 strict_supervision 的 start/adjust（minutes=5至120，goal/理由可省略；锁定范围仅有 mode=lockdown 全面限制、allowlist 仅放行指定应用 exceptAppNames=[准确应用显示名称]；无需锁定时可仅观察）"+
+            "来暂时限制普通App，保留确有需要的应用。由你决定从现在起的具体剩余分钟数，打开时本机会返回并显示真实解锁时间；若同意修改截止时间可立即调用 adjust(minutes=剩余分钟数)，无需到时再联系用户；只留指定App、其他全锁的请求若同意执行，应使用 mode=allowlist 加非空 exceptAppNames（准确显示名称，本机解析）或已核实 exceptPackages，旧指定应用锁定已停用；已有会话只调整范围时不传 minutes；"+
             "不得仅因为达到观察节点就强制锁机。最近主屏连续前台=" +
             (if (pkg.isBlank()) "尚未核实" else name + "(" + pkg + ")") +
             "；本次连续约" + observedMinutes(context) + "分钟。20/40分钟仅是邀请你复议的证据节点，不是自动锁定门槛。"+

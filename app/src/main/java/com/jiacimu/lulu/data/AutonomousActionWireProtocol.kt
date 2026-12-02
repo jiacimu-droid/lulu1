@@ -433,13 +433,15 @@ internal object AutonomousActionWireProtocol {
         if (action !in setOf("start", "adjust")) return "action 无效"
         val mode = args.optString("mode")
         if (action == "start" && mode.isBlank()) return "start 缺少 mode"
-        if (mode.isNotBlank() && mode !in setOf("observe", "return", "home", "lockdown", "allowlist"))
-            return "mode 无效"
+        // Use the same scope rules as the executor. For adjust without mode,
+        // an existing session supplies the scope; never guess it here.
+        val scope = if (mode.isNotBlank()) mode else if (
+            args.has("exceptAppNames") || args.has("exceptPackages")) "allowlist" else "observe"
+        com.jiacimu.lulu.system.LuluStrictMode.newScopeIssue(scope, args)?.let { return it }
         if (action == "start" && args.optInt("minutes", -1) !in 5..120 ||
             args.has("minutes") && args.optInt("minutes", -1) !in 5..120) return "minutes 必须为5至120"
-        val blocked = listOf("blockedAppNames", "blockedPackages")
         val except = listOf("exceptAppNames", "exceptPackages")
-        for (keys in listOf(blocked, except)) {
+        for (keys in listOf(except)) {
             if (keys.all(args::has)) return "应用名称与包名名单只能二选一"
             for (key in keys.filter(args::has)) {
                 val list = args.optJSONArray(key) ?: return "$key 必须为数组"
@@ -447,14 +449,8 @@ internal object AutonomousActionWireProtocol {
                     return "$key 必须为非空字符串数组"
             }
         }
-        if (mode == "home" && action == "start" &&
-            blocked.none { (args.optJSONArray(it)?.length() ?: 0) > 0 }) return "home 缺少禁止名单"
         if (mode == "allowlist" && action == "start" &&
             except.none { (args.optJSONArray(it)?.length() ?: 0) > 0 }) return "allowlist 缺少放行名单"
-        if (mode == "home" && args.has("exceptAppNames")) return "只放行指定应用应选择 allowlist"
-        if (mode in setOf("allowlist", "lockdown") && blocked.any(args::has))
-            return "全面限制模式不能附禁止名单"
-        if (mode == "lockdown" && except.any(args::has)) return "有放行名单应选择 allowlist"
         return null
     }
 
@@ -462,6 +458,9 @@ internal object AutonomousActionWireProtocol {
      * blanket lock, duration extension, replacement of valid app lists or action. */
     internal fun repairSupervisionArgs(original: JSONObject, patch: JSONObject): JSONObject? {
         if (supervisionIssue(original) == null) return null
+        // An explicit retired blacklist is a different scope, not a typo.
+        // Do not reinterpret it as a stronger restriction during repair.
+        if (original.has("blockedAppNames") || original.has("blockedPackages")) return null
         val fixed = JSONObject(original.toString())
         val action = original.optString("action")
         if (action in setOf("stop", "status")) return null

@@ -16,6 +16,20 @@ import org.robolectric.annotation.Config
 class LuluStrictModeTest {
     private val app get() = RuntimeEnvironment.getApplication() as Context
 
+    @Test fun newLockScopeAllowsOnlyBlanketOrAllowlistAndNeverReinterpretsLegacyLists() {
+        val empty = JSONObject()
+        assertNull(LuluStrictMode.newScopeIssue("observe", empty))
+        assertNull(LuluStrictMode.newScopeIssue("lockdown", empty))
+        assertNull(LuluStrictMode.newScopeIssue("allowlist", JSONObject().put("exceptAppNames",
+            org.json.JSONArray().put("抖音"))))
+        assertNotNull(LuluStrictMode.newScopeIssue("home", empty))
+        assertNotNull(LuluStrictMode.newScopeIssue("return", empty))
+        assertNotNull(LuluStrictMode.newScopeIssue("lockdown", JSONObject().put("blockedPackages",
+            org.json.JSONArray().put("game.app"))))
+        assertNotNull(LuluStrictMode.newScopeIssue("lockdown", JSONObject().put("exceptPackages",
+            org.json.JSONArray().put("game.app"))))
+    }
+
     @Test fun modeIsRegisteredButNotAutomaticallyGranted() {
         val context = app
         val settings = LuluScreenAwareness.preferences(context)

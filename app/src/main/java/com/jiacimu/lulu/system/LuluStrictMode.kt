@@ -66,6 +66,18 @@ internal object LuluStrictMode {
 
     internal fun isBlanketMode(mode: String) = mode == "lockdown" || mode == "allowlist"
 
+    // Legacy home/return sessions remain readable and can finish or be stopped,
+    // but new or adjusted supervision can no longer create selective blacklists.
+    internal fun newScopeIssue(mode: String, args: JSONObject): String? {
+        if (mode !in setOf("observe", "lockdown", "allowlist"))
+            return "旧指定应用锁定/切回模式已停用；仅观察用 observe，锁定请选择 lockdown 或 allowlist；本次未修改监督"
+        if (args.has("blockedAppNames") || args.has("blockedPackages"))
+            return "黑名单参数已停用；不能把禁止名单自动变成放行名单或全面封锁；本次未修改监督"
+        if (mode != "allowlist" && (args.has("exceptAppNames") || args.has("exceptPackages")))
+            return "放行名单只能用于 allowlist；本次未修改监督"
+        return null
+    }
+
     internal fun highFrequency(session: JSONObject): Boolean =
         session.optBoolean("highFrequency", true)
 
@@ -169,7 +181,7 @@ internal object LuluStrictMode {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val label = when (value.optString("mode")) {
             "return" -> "即时切回露露机"
-            "home" -> "指定应用锁定"
+            "home" -> "旧版指定应用锁定（已停用新建）"
             "lockdown" -> "全面限制普通应用"
             "allowlist" -> "全面限制 · 白名单放行"
             else -> "高频观察应用"
@@ -272,8 +284,7 @@ internal object LuluStrictMode {
         if (action == "adjust" && previous == null)
             return response(false, "inactive", "没有可以调整的监督会话")
         val mode = args.optString("mode", previous?.optString("mode") ?: "observe")
-        if (mode !in setOf("observe", "return", "home", "lockdown", "allowlist"))
-            return response(false, "invalid", "mode 仅支持 observe/return/home/lockdown/allowlist")
+        newScopeIssue(mode, args)?.let { return response(false, "invalid", it) }
         if (mode != "observe" && !LuluScreenAwareness.directReturnAllowed(context))
             return response(false, "denied", "主人未开启「直接切回授权」，请到设置→屏幕与监督中开启后即可自动锁机/切回")
         // Without an authoritative launcher package we cannot make the HOME
@@ -295,9 +306,8 @@ internal object LuluStrictMode {
         if (!retainDeadline && duration !in 5..MAX_LEASE_MINUTES)
             return response(false, "invalid", "请明确提供从现在起剩余 5 至 120 分钟的监督时长；立即解锁请用 stop")
         val exceptions = mutableSetOf<String>()
-        if (args.has("exceptAppNames") && mode != "allowlist")
-            return response(false, "invalid", "按应用名称设置白名单必须使用 mode=allowlist；不要改用指定应用黑名单")
-        val chosen: JSONArray = if (args.has("exceptAppNames")) {
+        val chosen: JSONArray = if (mode != "allowlist") JSONArray()
+        else if (args.has("exceptAppNames")) {
             val resolved = runCatching {
                 resolveExceptionNames(args) { LuluInstalledAppResolver.resolve(context, it) }
             }
@@ -319,34 +329,7 @@ internal object LuluStrictMode {
         }
         if (mode == "allowlist" && exceptions.isEmpty())
             return response(false, "invalid", "白名单模式至少需要一个允许使用的应用；全面封锁请用 lockdown")
-        val blocked = mutableSetOf<String>()
-        val ownerLauncher = LuluAccessibilityService.ownerHomePackage(context)
-        if (args.has("blockedAppNames") && mode !in setOf("home", "return"))
-            return response(false, "invalid", "blockedAppNames 仅用于指定应用模式 home/return；本次未修改监督")
-        val blockedArray = if (isBlanketMode(mode)) JSONArray()
-        else if (args.has("blockedAppNames")) {
-            runCatching {
-                resolveBlockedNames(args) { LuluInstalledAppResolver.resolve(context, it) }
-            }.getOrElse {
-                return response(false, "app_resolution_failed",
-                    it.message ?: "未能核实全部禁止应用；原监督保持不变")
-            }
-        } else if (args.has("blockedPackages")) {
-            args.optJSONArray("blockedPackages")
-                ?: return response(false, "invalid", "blockedPackages 需要应用包名数组")
-        } else previous?.optJSONArray("blockedPackages") ?: JSONArray()
-        if (blockedArray.length() > 32) return response(false, "invalid", "禁止应用不能超过32个")
-        for (index in 0 until blockedArray.length()) {
-            val pkg = blockedArray.optString(index)
-            if (!pkg.matches(Regex("[a-zA-Z0-9_]+(\\.[a-zA-Z0-9_]+)+")))
-                return response(false, "invalid", "禁止应用必须是真实包名")
-            if (LuluScreenAwareness.isExcluded(context, pkg) || isOwnPackage(pkg, context.packageName) || pkg == ownerLauncher)
-                return response(false, "denied", "系统、隐私或露露机自身不能加入禁止应用")
-            blocked.add(pkg)
-        }
-        // home is a blocklist; lockdown and allowlist are distinct blanket modes.
-        if (mode == "home" && blocked.isEmpty())
-            return response(false, "invalid", "指定应用锁定 home 必须提供 blockedAppNames（准确显示名称数组）或 blockedPackages；全应用限制请明确选 lockdown；本次未修改监督")
+        val blocked = emptySet<String>() // New scopes never carry a blacklist.
         val now = System.currentTimeMillis()
         val startedAt = previous?.optLong("startedAt") ?: now
         val endsAt = if (retainDeadline) previous!!.optLong("endsAt") else
@@ -763,18 +746,18 @@ internal object LuluStrictMode {
                 .orEmpty()) +
             "\n一次拦截尝试和后续结果有同一 visitId，不要误算成两次打开；已尝试不等于使用成功。可按本人判断主动发私聊、提醒或继续观察，不机械发送。\n" +
             "strict_supervision 支持 start/adjust/stop/status；主人授权=true 时，已获得常驻限时监督许可，可依本人对当前真实情况的判断直接 start/adjust，无需先问主人能不能开启或等本轮再次同意；若要限制应用，仍须具备直接切回授权。主人明确停止或撤权必须尊重。goal、本人有效约定 goalTaskId 和 reason 都是可选记录，不填写理由也可以直接执行；无需为了调用而新建目标或补写理由。" +
-            "mode=observe 只观察；mode=return 切回露露机；mode=home 限时锁定指定普通 App，重复打开会先返回并显示解锁时间，仍停在该 App 才回桌面；" +
+            "mode=observe 只观察，不锁应用。锁定只有以下两种范围；旧定向锁已停用，不可新建或延长。" +
             "mode=lockdown 是单独的全面限制模式：当你认为主人现在不该使用其他普通 App 时，" +
             "例如可根据当下真实督睡目标调用 strict_supervision，args={\"action\":\"start\",\"mode\":\"lockdown\",\"minutes\":30}；" +
             "任何非露露机、非桌面、非系统保护的普通 App 都立即尝试切回手机桌面，" +
-            "忽略 blockedPackages 与 exceptPackages，不能当作真正的系统级 App 锁。" +
-            "mode=allowlist 是全面限制加白名单：仅指定的普通应用放行，其余普通应用立即切回桌面，忽略 blockedPackages。若用户要求只留某个/某几个App、其他全锁，且你同意执行，必须选 allowlist，不能改成只锁几个常用App的 home 黑名单。可直接传 exceptAppNames（本机按准确显示名称查询并解析真实包名，无须打开应用或后台查手机），或者已核实的 exceptPackages（二选一）。首次进入必须提供非空名单；任何名称不明或同名会返回失败、原监督不变，不猜包名或退化成黑名单。已有监督且只改范围时调用 adjust，显式传 mode=allowlist 和名单，不传 minutes 即保留原截止时间。mode=home 仅用于指定禁止哪些应用，必须给出非空 blockedAppNames（本机按应用显示名称解析）或 blockedPackages（二选一）；例如锁微信：mode=home,blockedAppNames=[微信]；新建 home/lockdown/allowlist 必须明确 minutes（5至120）。mode=return 可以按名单或全部切回露露机。" +
+            "不传任何名单，不能当作真正的系统级 App 锁。" +
+            "mode=allowlist 是全面限制加白名单：仅指定的普通应用放行，其余普通应用立即切回桌面。直接传非空 exceptAppNames（本机按准确显示名称解析真实包名，无须打开应用或后台查手机），或已核实的 exceptPackages（二选一）。名称不明或同名则失败、原监督不变；不猜包名。已有监督仅改范围用 adjust，显式传 mode=allowlist 和名单，不传 minutes 保留原截止时间。新建锁定必须明确 minutes（5至120）。" +
             "minutes 是从本次调用时刻起的剩余分钟数，不是原始总时长。若你同意十分钟后解锁，现在就调用 strict_supervision，args={\"action\":\"adjust\",\"minutes\":10}；无需等十分钟后再联系或请主人重复请求。未提供 mode/goal/名单时保留原值；未提供 minutes 则保留原截止时间；立即解除用 stop。你可自主同意或不同意请求，不要把承诺当成执行。goal 只写监督目的，不写解锁时间。回复承诺以成功回执 endsAtLocal（手机本地时间，含时区）为准，失败不宣称已修改；到期本机自动放行，无需模型再次感知。若超过本段120分钟安全上限，调用会拒绝并返回最晚时间。" +
-            "exceptPackages 适用于 allowlist、home 和 return；exceptAppNames 仅用于 allowlist；纯 lockdown 不使用白名单。由你基于当下实际情况自主选择，" +
+            "exceptPackages 和 exceptAppNames 仅用于 allowlist；纯 lockdown 不传名单。由你基于当下实际情况自主选择，" +
             "不能仅因提示词示例就默认全面限制，限时授权和随时停止始终有效。" +
             "你可决定何时停止或重新启动；安全租约默认最多120分钟，并不代表任务完成。" +
             "目标确证达成后主动 stop，未证实可继续或安排稍后复查。" +
-            "home/lockdown/allowlist 通过主屏窗口事件和约180毫秒本地补查执行；其他观察模式约10秒检查前台；新启监督、切换到新的限制档位或扩大指定锁定范围时，自动先进入约一分钟一次的高频感知。首分钟后，你根据真实应用记录、用户原话及当前情况自主决定何时 adjust highFrequency=false（只恢复普通感知，锁定与原截止时间保持）或继续高频；没有固定结束时长，不因无回复自动判断目标达成。后续情况变化时可 adjust highFrequency=true 再次加密感知；停止整个监督始终可用。角色也可在无强制监督时通过 appraisal.pendingConcerns.reviewSoon=true 选择一分钟关心回看；聊天/电话优先，系统休眠可能延迟，" +
+            "lockdown/allowlist 通过主屏窗口事件和约180毫秒本地补查执行；仅观察约10秒检查前台；新启监督或切换限制档位时，自动先进入约一分钟一次的高频感知。首分钟后，你根据真实应用记录、用户原话及当前情况自主决定何时 adjust highFrequency=false（只恢复普通感知，锁定与原截止时间保持）或继续高频；没有固定结束时长，不因无回复自动判断目标达成。后续情况变化时可 adjust highFrequency=true 再次加密感知；停止整个监督始终可用。角色也可在无强制监督时通过 appraisal.pendingConcerns.reviewSoon=true 选择一分钟关心回看；聊天/电话优先，系统休眠可能延迟，" +
             "不是每10秒截图或付费；锁屏、无回复并不能证明睡着。" +
             "这里只能切换前台，不能真正强停或系统级锁死第三方 App；" +
             "系统/支付/通话/隐私应用受保护，主人可从设置或通知随时关闭并撤销未来重启权。" +

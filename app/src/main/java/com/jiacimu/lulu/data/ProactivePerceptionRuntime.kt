@@ -2430,7 +2430,7 @@ object ProactivePerceptionRuntime {
                     instruction = """
                         只补正本人原本已选择的 strict_supervision 参数，不重写发言、心理、独立步骤或行动顺序。
                         只放行指定应用用 mode=allowlist,exceptAppNames=[准确名称]；
-                        只禁止指定应用用 mode=home,blockedAppNames=[准确名称]。
+                        全部封锁用 mode=lockdown，不传名单；旧指定应用锁定已停用，不得把已选禁止名单改成更强限制。
                         不扩大原先想限制的范围、不延长已有有效分钟数、不猜包名；全部限制无例外的既有选择才用 lockdown。
                         action=start|adjust，start 需明确 mode 和 minutes(5至120)，adjust 仅改范围可不传 minutes。
                         只返回 JSON：{"primaryArgs":{"action":"start","mode":"allowlist","minutes":20,"exceptAppNames":["实际选择的应用"]},"repairs":[{"index":0,"args":{"mode":"allowlist","exceptAppNames":["实际选择的应用"]}}]}。

@@ -10,6 +10,17 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [28])
 class AutonomousActionWireProtocolTest {
+    @Test fun retiredExplicitBlocklistCannotBeRepairedIntoBroaderLock() {
+        val old = JSONObject("""{"action":"start","mode":"home","minutes":20,"blockedAppNames":["微信"]}""")
+        assertNotNull(AutonomousActionWireProtocol.supervisionIssue(old))
+        assertNull(AutonomousActionWireProtocol.repairSupervisionArgs(old,
+            JSONObject("""{"mode":"allowlist","exceptAppNames":["抖音"]}""")))
+        assertNull(AutonomousActionWireProtocol.repairSupervisionArgs(old,
+            JSONObject("""{"mode":"lockdown"}""")))
+        assertNull(AutonomousActionWireProtocol.supervisionIssue(JSONObject(
+            """{"action":"start","mode":"lockdown","minutes":20}""")))
+    }
+
     @Test fun supervisionFlatParametersSurviveBothPrimaryAndSideWireForms() {
         val raw = JSONObject("""{"tool":"strict_supervision","action":"start","mode":"allowlist","minutes":20,"exceptAppNames":["抖音"]}""")
         val side = AutonomousActionWireProtocol.normalizeStep(raw).getJSONObject("args")
