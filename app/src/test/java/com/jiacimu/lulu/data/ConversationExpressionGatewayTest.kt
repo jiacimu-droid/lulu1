@@ -385,7 +385,7 @@ class ConversationExpressionGatewayTest {
                     assertFalse(system.contains("【表达起点】"))
                 }
                 assertTrue(system.contains(CharacterExpressionGuide.subtextPrinciples))
-                assertTrue(system.contains("认真答疑、完整创作和连续故事可充分展开"))
+                assertTrue(system.contains("认真答疑、创作和故事充分展开"))
             }
             assertEquals(sources.size, server.requestCount)
         } finally { server.shutdown() }
