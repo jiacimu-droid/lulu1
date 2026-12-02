@@ -34,6 +34,14 @@ class WorldLifeEpisodeWorker(context: Context, params: WorkerParameters) : Corou
             val verified = SharedExperienceTimeline.eventsByIds(role, sourceIds)
             if (verified.size != sourceIds.size) return@withLock Result.success()
             if (source.revision != inputData.getLong("revision", -1L)) return@withLock Result.success()
+            if (category == "encounter") {
+                val meeting = DigitalWorldStore.state.value.meetings.firstOrNull {
+                    it.id == source.sessionId && it.endedAt != null && role in it.participantIds &&
+                        it.reality == MeetingReality.DIGITAL_WORLD && "user" !in it.participantIds
+                } ?: return@withLock Result.success()
+                AutonomousEncounterChapters.enqueue(applicationContext, meeting, location, null)
+                return@withLock Result.success()
+            }
             if (WorldLifeEpisodeStore.episodes(role).any { it.evidenceId == id } ||
                 (category == "outing" &&
                     WorldLifeEpisodeStore.nearbyAt(role, location, source.occurredAt) != null))
@@ -73,10 +81,14 @@ class WorldLifeEpisodeWorker(context: Context, params: WorkerParameters) : Corou
                 return@withLock Result.success()
             }
             val draft = composition.draft
+            val plot = composition.plot ?: return@withLock Result.failure()
+            val orderedSources = listOf(source) + verified.filterNot { it.id == id }
+            val committed = WorldLifeStoryCommit.commit(plot, mapOf(role to orderedSources), "", java.time.Instant.now())
+                ?: return@withLock Result.failure()
             val episode = try {
                 WorldLifeEpisodeStore.record(role, location, draft.title, draft.scene,
-                    source.content, id, source.occurredAt, draft.unresolvedThread,
-                    expectedSource = source, sourceEvidenceIds = sourceIds, category = category)
+                    plot.publicText, id, source.occurredAt, draft.unresolvedThread,
+                    expectedSource = source, sourceEvidenceIds = (listOf(id, committed.getValue(role)) + sourceIds).distinct(), category = category)
             } catch (error: Exception) {
                 com.jiacimu.lulu.LuluRepositories.performance.recordError(
                     source = "生活小剧场", title = "生活片段持久化失败",

@@ -19,6 +19,7 @@ internal data class WorldLifeComposeOutcome(
     val failureReason: String = "",
     val retryable: Boolean = true,
     val skippedReason: String = "",
+    val plot: WorldLifeStoryCommit.Plot? = null,
 )
 
 internal object WorldLifeEpisodeComposer {
@@ -124,6 +125,14 @@ internal object WorldLifeEpisodeComposer {
         return parseModelScene(raw, suppliedTitle)?.let { WorldLifeComposeOutcome(draft = it) }
     }
 
+    private fun parseCanonicalComposition(raw: String, suppliedTitle: String, characterId: String, name: String): WorldLifeComposeOutcome? {
+        val result = parseComposition(raw, suppliedTitle) ?: return null
+        if (result.skippedReason.isNotBlank()) return result
+        val root = ModelStructuredOutput.objectOrNull(raw) ?: return null
+        val plot = WorldLifeStoryCommit.parse(root, listOf(characterId), mapOf(characterId to name)) ?: return null
+        return result.copy(plot = plot)
+    }
+
     private fun genericHeading(title: String): Boolean =
         title.isBlank() || Regex("^(?:一段独处时光|一个人的片刻|独处小剧场|独处片段|生活片段|无题|独处故事|独处)$")
             .matches(title.trim()) || title.contains("独处小剧场")
@@ -204,6 +213,7 @@ internal object WorldLifeEpisodeComposer {
                     facts = buildString {
                         appendLine(participantProfiles)
                         appendLine(WorldSceneParticipantProfile.instruction)
+                        appendLine("【当前本人状态，承接已发生剧情】" + CharacterInnerLifeStore.compactContext(characterId))
                         appendLine("【本篇已执行的世界行动与交往结果】$confirmedAction")
                         if (sourceFacts.isNotBlank()) appendLine("【已保存的原始事件与实际发言｜创作灵感，非必须逐句复述】\n$sourceFacts")
                         if (actualSocialContext.isNotBlank())
@@ -227,7 +237,8 @@ internal object WorldLifeEpisodeComposer {
                         以这段真实经历为灵感，创作独立的第三人称生活小说。
                         $sceneScope
                         ${WorldLifeNarrativeGuide.instruction}
-                        选择成篇时第一行写《篇名》，空一行后写自然小说正文；无需标签或 JSON 包装。
+                        ${WorldLifeStoryCommit.protocol}
+                        选择成篇时输出完整 JSON：{"title":"篇名","scene":"小说正文","plot":{"events":[],"outcome":"","roles":[]}}。本入口只允许主角本人新增言行和心理；多人会面由多人剧情入口负责。
                     """.trimIndent(),
                     source = "数字世界·生活小剧场",
                     title = "${character.displayName}的生活小剧场",
@@ -250,7 +261,7 @@ internal object WorldLifeEpisodeComposer {
             firstPermanent = permanentFailure(error)
             null
         }
-        parseComposition(model.orEmpty(), suppliedTitle)?.let { return it }
+        parseCanonicalComposition(model.orEmpty(), suppliedTitle, characterId, character.displayName)?.let { return it }
         if (firstPermanent) return WorldLifeComposeOutcome(
             failureReason = firstFailure, retryable = false)
 
@@ -266,6 +277,7 @@ internal object WorldLifeEpisodeComposer {
                     facts = buildString {
                         appendLine(participantProfiles)
                         appendLine(WorldSceneParticipantProfile.instruction)
+                        appendLine("【当前本人状态，承接已发生剧情】" + CharacterInnerLifeStore.compactContext(characterId))
                         appendLine("已执行世界动作：$confirmedAction")
                         if (sourceFacts.isNotBlank()) appendLine("真实事件与双向台词：\n$sourceFacts")
                         if (actualSocialContext.isNotBlank()) appendLine("已知关系：${actualSocialContext.take(600)}")
@@ -279,7 +291,8 @@ internal object WorldLifeEpisodeComposer {
                     instruction = """
                         $sceneScope
                         ${WorldLifeNarrativeGuide.instruction}
-                        选择成篇时第一行《篇名》，空一行后写自然小说正文；无需标签或 JSON 包装。
+                        ${WorldLifeStoryCommit.protocol}
+                        选择成篇时输出完整 JSON：{"title":"篇名","scene":"小说正文","plot":{"events":[],"outcome":"","roles":[]}}。本入口只允许主角本人新增言行和心理。
                     """.trimIndent(),
                     source = "数字世界·生活小剧场补写",
                     title = "${character.displayName}的生活片段补写",
@@ -300,7 +313,7 @@ internal object WorldLifeEpisodeComposer {
             retryPermanent = permanentFailure(error)
             null
         }
-        parseComposition(retry.orEmpty(), suppliedTitle)?.let { return it }
+        parseCanonicalComposition(retry.orEmpty(), suppliedTitle, characterId, character.displayName)?.let { return it }
         return WorldLifeComposeOutcome(retryable = !retryPermanent, failureReason = when {
             model.isNullOrBlank() && retry.isNullOrBlank() && firstFailure.isBlank() && retryFailure.isBlank() -> "两次请求超时或空响应"
             retryFailure.isNotBlank() -> "补写请求失败：$retryFailure"
