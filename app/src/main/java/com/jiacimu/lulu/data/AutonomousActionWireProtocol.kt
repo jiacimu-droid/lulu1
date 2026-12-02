@@ -412,6 +412,16 @@ internal object AutonomousActionWireProtocol {
 
     fun normalize(original: JSONObject): JSONObject {
         val result = JSONObject(original.toString())
+        // Canonicalize the same explicit choice even when it is nested in action.
+        val wrapped = result.optJSONObject("action")
+        if (wrapped != null && !result.has("tool") && !result.has("args") &&
+            wrapped.keys().asSequence().all { it == "tool" || it == "args" } &&
+            wrapped.opt("tool") is String && wrapped.optString("tool").isNotBlank() &&
+            wrapped.optJSONObject("args") != null) {
+            result.put("action", "tool")
+            result.put("tool", wrapped.getString("tool"))
+            result.put("args", wrapped.getJSONObject("args"))
+        }
         val specified = result.optString("action").trim().lowercase()
         val toolName = if (specified == "tool" || specified.isBlank())
             result.optString("tool").trim().lowercase() else specified

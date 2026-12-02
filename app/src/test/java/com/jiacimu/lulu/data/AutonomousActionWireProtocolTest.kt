@@ -10,6 +10,17 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [28])
 class AutonomousActionWireProtocolTest {
+    @Test fun wrappedPrimaryToolPreservesChoiceAndDoesNotResolveConflictsLocally() {
+        val wrapped = JSONObject("""{"action":{"tool":"web_search","args":{"op":"search","query":"钟楼"}}}""")
+        val normalized = AutonomousActionWireProtocol.normalize(wrapped)
+        assertEquals("tool", normalized.getString("action"))
+        assertEquals("web_search", normalized.getString("tool"))
+        assertEquals("钟楼", normalized.getJSONObject("args").getString("query"))
+
+        wrapped.put("tool", "image_search")
+        assertNotNull(AutonomousActionWireProtocol.normalize(wrapped).optJSONObject("action"))
+    }
+
     @Test fun transferArgumentsSurviveExplicitFlatAndNestedWorldChoices() {
         val flat = JSONObject().put("action", "transfer_world_coins").put("targetCharacterId", "user")
             .put("amount", 3000).put("transactionId", "transfer-once").put("note", "gift")

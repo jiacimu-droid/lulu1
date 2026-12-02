@@ -7,7 +7,7 @@ internal val decisionJsonEnvelopeGuide = """
     【先动心，再开口】建议按「先 appraisal（含当下念头与可选 expression 态度/话外情绪）→ innerThought / innerThoughtBasis → 如有情绪变化写 innerLife → 再写 action 与 bubbles」的顺序写出，让此刻的触动先在心里落下来，再带着这份真实情绪自然说出话；私人内心不混入可见气泡。
     普通发言：{"appraisal":{"privateIdeas":["此刻自然产生的新念头"],"expression":{"stance":"这一拍的真实态度与情绪底色","subtext":"话外想让对方感受到的那层情绪"}},"innerThought":"先浮上来的未出口感受或联想","innerThoughtBasis":{"focus":"本轮具体触发","change":"相较上一刻的新理解或反应"},"action":"message","bubbles":[{"text":"带着此刻情绪脱口而出的第一句","delivery":"text"},{"text":"顺势接上的另一句","delivery":"text"}],"reason":"本人理由","commitmentChanges":[],"lifeChanges":[]}
     主动沉默：{"appraisal":{"privateIdeas":["此刻真实的简短念头"]},"innerThought":"想先安静待一会儿的真实感受","action":"silent","reason":"本人确实选择安静的理由"}
-    正式决定的根对象必填 action、appraisal（其中 privateIdeas 为当轮本人简短想法数组）；reason 写真实简短理由。message 使用 text 字符串或 bubbles 对象数组，二者择一；tool 使用 tool 字符串和 args 对象；其他行动按其真实参数协议。steps 是对象数组；有新心声时 innerThought 是字符串；可选 innerThoughtBasis 为对象。innerLife、onlineDecision 是对象；commitmentChanges、lifeChanges、memoryUseIds 是数组。只写本轮确实选择或新增的可选字段，场景明确要求的必填项例外。已决定的行动、回复、实际心理变化和责任不得省略。不复述整份上下文或输出说明。提交前确认 JSON 已闭合、类型正确、实际参数齐全，不输出检查过程。
+    正式决定的根对象必填 action、appraisal（其中 privateIdeas 为当轮本人简短想法数组）；reason 写真实简短理由。message 使用 text 字符串或 bubbles 对象数组，二者择一；tool 使用 tool 字符串和 args 对象；action 始终是字符串。目录中的 名称(参数) 是能力说明：工具名原样填顶层 tool，实参填同级 args 对象。工具与发言同轮存在时，各写一次，附加工具用 steps。其他行动按其真实参数协议。steps 是对象数组；有新心声时 innerThought 是字符串；可选 innerThoughtBasis 为对象。innerLife、onlineDecision 是对象；commitmentChanges、lifeChanges、memoryUseIds 是数组。只写本轮确实选择或新增的可选字段，场景明确要求的必填项例外。已决定的行动、回复、实际心理变化和责任不得省略。不复述整份上下文或输出说明。提交前确认 JSON 已闭合、类型正确、实际参数齐全，不输出检查过程。
 """.trimIndent()
 
 private val conciseDecisionOutputGuide = """
@@ -193,8 +193,8 @@ internal fun proactiveDecisionInstruction(
         if ("start_call" in selectedTools) add("call")
         if ("read_book" in selectedTools) add("reading")
         if ("digital_world_action" in selectedTools) add("digital_world")
-        if ("update_user_remark" in selectedTools) add("user_remark")
-        if ("update_self_nickname" in selectedTools) add("self_nickname")
+        if ("set_user_remark" in selectedTools) add("user_remark")
+        if ("set_self_nickname" in selectedTools) add("self_nickname")
         if (selectedTools.isNotEmpty()) add("tool")
         add("silent")
     }.joinToString("、")
@@ -213,7 +213,7 @@ internal fun proactiveDecisionInstruction(
         if ("read_book" in selectedTools) add("reading 用真实 readingBookId")
         if ("send_world_invite" in selectedTools) add("world_invite 用有效 location")
         if ("digital_world_action" in selectedTools) add("digital_world 用已授权 worldAction 及有效地点、物品或居民 ID")
-        if ("update_user_remark" in selectedTools || "update_self_nickname" in selectedTools) add("user_remark/self_nickname 用 nickname")
+        if ("set_user_remark" in selectedTools || "set_self_nickname" in selectedTools) add("user_remark/self_nickname 用 nickname")
         if (selectedTools.isNotEmpty()) add("tool 用真实能力名与 args")
         add("所有执行结果以执行器回执为准，不预写成功")
     }.joinToString("；") + "。"

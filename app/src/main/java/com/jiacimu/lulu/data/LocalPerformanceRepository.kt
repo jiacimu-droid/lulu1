@@ -39,6 +39,7 @@ data class ApiUsageRecord(
     val completionTokens: Long,
     val cachedTokens: Long,
     val estimated: Boolean,
+    val cacheReported: Boolean = cachedTokens > 0L,
 )
 
 data class ApiDailyRequestCount(
@@ -97,6 +98,7 @@ data class TokenConsoleRecord(
     val streamedRequest: Boolean = false,
     /** Opaque per-turn link to planner/expression/delivery. No private message content. */
     val turnTraceId: String = "",
+    val cacheReported: Boolean = cachedTokens > 0L,
 )
 
 data class PerformanceTimingRecord(
@@ -248,6 +250,7 @@ class LocalPerformanceRepository(context: Context) : PerformanceRepository {
     suspend fun recordFailedGeneration(
         source: String, title: String, model: String, provider: String,
         durationMillis: Long, requestId: String, traceId: String,
+        cacheReported: Boolean = cachedTokens > 0,
         networkStages: List<Pair<String, Long>> = emptyList(),
         failureStatus: String = "失败",
         requestBodyBytes: Long = 0L,
@@ -330,6 +333,7 @@ class LocalPerformanceRepository(context: Context) : PerformanceRepository {
             promptTokens = effectiveInput.toLong(),
             completionTokens = effectiveOutput.toLong(),
             cachedTokens = cachedTokens.coerceAtLeast(0).toLong(),
+            cacheReported = cacheReported,
             estimated = reportedInputTokens <= 0 || reportedOutputTokens <= 0,
         )
         val console = TokenConsoleRecord(
@@ -345,6 +349,7 @@ class LocalPerformanceRepository(context: Context) : PerformanceRepository {
             effectiveInputTokens = effectiveInput.toLong(),
             effectiveOutputTokens = effectiveOutput.toLong(),
             cachedTokens = cachedTokens.coerceAtLeast(0).toLong(),
+            cacheReported = cacheReported,
             breakdown = breakdown,
             auditVersion = auditVersion,
             textCharacters = textCharacters,
@@ -517,6 +522,7 @@ class LocalPerformanceRepository(context: Context) : PerformanceRepository {
         .put("promptTokens", value.promptTokens)
         .put("completionTokens", value.completionTokens)
         .put("cachedTokens", value.cachedTokens)
+        .put("cacheReported", value.cacheReported)
         .put("estimated", value.estimated)
 
     private fun decodeUsage(item: JSONObject): ApiUsageRecord = ApiUsageRecord(
@@ -530,6 +536,7 @@ class LocalPerformanceRepository(context: Context) : PerformanceRepository {
         promptTokens = item.optLong("promptTokens").coerceAtLeast(0L),
         completionTokens = item.optLong("completionTokens").coerceAtLeast(0L),
         cachedTokens = item.optLong("cachedTokens").coerceAtLeast(0L),
+        cacheReported = item.optBoolean("cacheReported", item.optLong("cachedTokens") > 0L),
         estimated = item.optBoolean("estimated"),
     )
 
@@ -546,6 +553,7 @@ class LocalPerformanceRepository(context: Context) : PerformanceRepository {
         .put("effectiveInputTokens", value.effectiveInputTokens)
         .put("effectiveOutputTokens", value.effectiveOutputTokens)
         .put("cachedTokens", value.cachedTokens)
+        .put("cacheReported", value.cacheReported)
         .put("auditVersion", value.auditVersion)
         .put("textCharacters", value.textCharacters)
         .put("coveredTextCharacters", value.coveredTextCharacters)
@@ -589,6 +597,7 @@ class LocalPerformanceRepository(context: Context) : PerformanceRepository {
         effectiveInputTokens = item.optLong("effectiveInputTokens").coerceAtLeast(0L),
         effectiveOutputTokens = item.optLong("effectiveOutputTokens").coerceAtLeast(0L),
         cachedTokens = item.optLong("cachedTokens").coerceAtLeast(0L),
+        cacheReported = item.optBoolean("cacheReported", item.optLong("cachedTokens") > 0L),
         auditVersion = item.optInt("auditVersion"),
         textCharacters = item.optInt("textCharacters").coerceAtLeast(0),
         coveredTextCharacters = item.optLong("coveredTextCharacters").coerceAtLeast(0L),
