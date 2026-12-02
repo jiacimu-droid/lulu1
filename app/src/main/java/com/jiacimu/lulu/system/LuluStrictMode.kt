@@ -232,19 +232,16 @@ internal object LuluStrictMode {
         return JSONArray(packages)
     }
 
-    // Reuse only an explicitly authored reason or a deliberately selected, role-owned goal.
-    // Never pick a goal based on keywords or silently change an existing session's purpose.
+    // Optional display metadata, not an execution prerequisite or a new goal.
+    // Never invent a reason or select another person's goal.
     internal fun supervisionGoal(args: JSONObject, previous: JSONObject?, reason: String,
-        lookupGoal: (String) -> String?): String? {
-        val taskId = args.optString("goalTaskId").trim()
+        lookupGoal: (String) -> String?): String {
         val explicit = args.optString("goal").trim()
-        if (taskId.isNotEmpty()) {
-            if (explicit.isNotEmpty()) return null
-            return lookupGoal(taskId)?.trim()?.takeIf { it.isNotEmpty() && it.length <= 160 }
-        }
-        val chosen = if (args.has("goal")) explicit
-            else previous?.optString("goal").orEmpty().trim().ifBlank { reason.trim() }
-        return chosen.takeIf { it.isNotEmpty() && it.length <= 160 }
+        if (explicit.isNotEmpty()) return explicit.take(160)
+        val taskId = args.optString("goalTaskId").trim()
+        val selected = if (taskId.isNotEmpty()) lookupGoal(taskId).orEmpty().trim() else ""
+        return selected.ifBlank { previous?.optString("goal").orEmpty().trim() }
+            .ifBlank { reason.trim() }.take(160)
     }
 
     /** start/adjust/stop/status is a genuine role tool, not an automatic bedtime rule. */
@@ -290,8 +287,7 @@ internal object LuluStrictMode {
             com.jiacimu.lulu.data.CommitmentTaskStore.initialize(context)
             com.jiacimu.lulu.data.CommitmentTaskStore.active(role)
                 .firstOrNull { it.id == taskId }?.goal
-        } ?: return response(false, "invalid",
-            "本次未启动或修改监督。请提供具体 goal（1至160字）或本人当前有效约定 goalTaskId（二选一）；也可复用本次已明确写出的行动理由。修正后可重新调用。")
+        }
         // The lease is a safety backstop, never evidence of goal completion.
         val retainDeadline = previous != null && !args.has("minutes")
         val duration = if (args.has("minutes")) args.optInt("minutes", -1)
@@ -766,16 +762,16 @@ internal object LuluStrictMode {
                 ?.let { "\n【本段真实应用操作记录】\n" + recentObservationContext(context, it.optString("id")) }
                 .orEmpty()) +
             "\n一次拦截尝试和后续结果有同一 visitId，不要误算成两次打开；已尝试不等于使用成功。可按本人判断主动发私聊、提醒或继续观察，不机械发送。\n" +
-            "strict_supervision 支持 start/adjust/stop/status；主人授权=true 时，已获得常驻限时监督许可，可依本人对当前真实情况的判断直接 start/adjust，无需先问主人能不能开启或等本轮再次同意；若要限制应用，仍须具备直接切回授权。主人明确停止或撤权必须尊重。start 需要真实具体 goal（或明确选择本人当前约定 goalTaskId，或复用本步具体 reason）；不要重复填写同一原因。" +
+            "strict_supervision 支持 start/adjust/stop/status；主人授权=true 时，已获得常驻限时监督许可，可依本人对当前真实情况的判断直接 start/adjust，无需先问主人能不能开启或等本轮再次同意；若要限制应用，仍须具备直接切回授权。主人明确停止或撤权必须尊重。goal、本人有效约定 goalTaskId 和 reason 都是可选记录，不填写理由也可以直接执行；无需为了调用而新建目标或补写理由。" +
             "mode=observe 只观察；mode=return 切回露露机；mode=home 限时锁定指定普通 App，重复打开会先返回并显示解锁时间，仍停在该 App 才回桌面；" +
             "mode=lockdown 是单独的全面限制模式：当你认为主人现在不该使用其他普通 App 时，" +
-            "例如可根据当下真实督睡目标调用 strict_supervision，args={\"action\":\"start\",\"goal\":\"按约定结束刷手机并开始休息\",\"mode\":\"lockdown\",\"minutes\":30}；" +
+            "例如可根据当下真实督睡目标调用 strict_supervision，args={\"action\":\"start\",\"mode\":\"lockdown\",\"minutes\":30}；" +
             "任何非露露机、非桌面、非系统保护的普通 App 都立即尝试切回手机桌面，" +
             "忽略 blockedPackages 与 exceptPackages，不能当作真正的系统级 App 锁。" +
             "mode=allowlist 是全面限制加白名单：仅指定的普通应用放行，其余普通应用立即切回桌面，忽略 blockedPackages。若用户要求只留某个/某几个App、其他全锁，且你同意执行，必须选 allowlist，不能改成只锁几个常用App的 home 黑名单。可直接传 exceptAppNames（本机按准确显示名称查询并解析真实包名，无须打开应用或后台查手机），或者已核实的 exceptPackages（二选一）。首次进入必须提供非空名单；任何名称不明或同名会返回失败、原监督不变，不猜包名或退化成黑名单。已有监督且只改范围时调用 adjust，显式传 mode=allowlist 和名单，不传 minutes 即保留原截止时间。mode=home 仅用于指定禁止哪些应用，必须给出非空 blockedAppNames（本机按应用显示名称解析）或 blockedPackages（二选一）；例如锁微信：mode=home,blockedAppNames=[微信]；新建 home/lockdown/allowlist 必须明确 minutes（5至120）。mode=return 可以按名单或全部切回露露机。" +
             "minutes 是从本次调用时刻起的剩余分钟数，不是原始总时长。若你同意十分钟后解锁，现在就调用 strict_supervision，args={\"action\":\"adjust\",\"minutes\":10}；无需等十分钟后再联系或请主人重复请求。未提供 mode/goal/名单时保留原值；未提供 minutes 则保留原截止时间；立即解除用 stop。你可自主同意或不同意请求，不要把承诺当成执行。goal 只写监督目的，不写解锁时间。回复承诺以成功回执 endsAtLocal（手机本地时间，含时区）为准，失败不宣称已修改；到期本机自动放行，无需模型再次感知。若超过本段120分钟安全上限，调用会拒绝并返回最晚时间。" +
-            "exceptPackages 适用于 allowlist、home 和 return；exceptAppNames 仅用于 allowlist；纯 lockdown 不使用白名单。须由你基于实际承诺、原因与新鲜证据选择，" +
-            "不能仅因提示词示例就默认全面限制，也不可无目标永久开启。" +
+            "exceptPackages 适用于 allowlist、home 和 return；exceptAppNames 仅用于 allowlist；纯 lockdown 不使用白名单。由你基于当下实际情况自主选择，" +
+            "不能仅因提示词示例就默认全面限制，限时授权和随时停止始终有效。" +
             "你可决定何时停止或重新启动；安全租约默认最多120分钟，并不代表任务完成。" +
             "目标确证达成后主动 stop，未证实可继续或安排稍后复查。" +
             "home/lockdown/allowlist 通过主屏窗口事件和约180毫秒本地补查执行；其他观察模式约10秒检查前台；新启监督、切换到新的限制档位或扩大指定锁定范围时，自动先进入约一分钟一次的高频感知。首分钟后，你根据真实应用记录、用户原话及当前情况自主决定何时 adjust highFrequency=false（只恢复普通感知，锁定与原截止时间保持）或继续高频；没有固定结束时长，不因无回复自动判断目标达成。后续情况变化时可 adjust highFrequency=true 再次加密感知；停止整个监督始终可用。角色也可在无强制监督时通过 appraisal.pendingConcerns.reviewSoon=true 选择一分钟关心回看；聊天/电话优先，系统休眠可能延迟，" +
