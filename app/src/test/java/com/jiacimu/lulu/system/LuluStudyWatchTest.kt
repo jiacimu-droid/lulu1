@@ -192,33 +192,22 @@ class LuluStudyWatchTest {
         assertNull(LuluStudyWatch.active(context, "role-a", now - 1))
     }
 
-    @Test fun checksAreVariedAndNeverMoreFrequentThanTheScreenVisionCooldown() {
-        val delays = (0..18).map { LuluStudyWatch.nextGapMillis("test-session", it) }
-        assertTrue(delays.all { it in 6L * 60_000L..12L * 60_000L })
-        assertTrue(delays.distinct().size > 1)
-        assertEquals(delays[5], LuluStudyWatch.nextGapMillis("test-session", 5))
+    @Test fun firstFrameWaitsFiveMinutesAndCanUseTheNormalPerceptionAtTheBoundary() {
+        val start = 1_800_000_000_000L
+        val session = JSONObject().put("startedAt", start).put("endsAt", start + 45 * 60_000L)
+        assertFalse(LuluStudyWatch.mayCheckAt(session, start + 60_000L))
+        assertFalse(LuluStudyWatch.mayCheckAt(session, start + 299_999L))
+        assertTrue(LuluStudyWatch.mayCheckAt(session, start + 300_000L))
     }
 
-    @Test fun firstApprovedCheckDoesNotWaitForTheLongFollowUpInterval() {
-        val session = JSONObject().put("id", "session-a").put("ordinal", 0)
-        assertEquals(25_000L, LuluStudyWatch.checkGapMillis(session))
-        session.put("ordinal", 1).put("lastFocus", "focused")
-        assertTrue(LuluStudyWatch.checkGapMillis(session) >= 11 * 60_000L)
-        session.put("lastFocus", "distracted")
-        assertTrue(LuluStudyWatch.checkGapMillis(session) <= 7 * 60_000L)
-    }
-
-    @Test fun staleScheduledCheckCannotRunTwiceOrConsumeAnotherFrame() {
-        val now = System.currentTimeMillis()
-        val session = JSONObject().put("id", "seq").put("characterId", "role-a")
-            .put("startedAt", now - 30_000L).put("endsAt", now + 1_800_000L)
-            .put("ordinal", 0)
-        prefs.edit().putString("study_watch_active", session.toString()).commit()
-        assertNull(LuluStudyWatch.claim(context, "seq", now, expectedOrdinal = 2))
-        assertEquals(1, LuluStudyWatch.claim(context, "seq", now,
-            expectedOrdinal = 1)?.optInt("ordinal"))
-        assertNull(LuluStudyWatch.claim(context, "seq", now, expectedOrdinal = 1))
-        assertEquals(1, JSONObject(prefs.getString("study_watch_active", "{}")).optInt("ordinal"))
+    @Test fun aChosenLaterTimeSuppressesEarlierOpportunisticFrames() {
+        val start = 1_800_000_000_000L
+        val session = JSONObject().put("startedAt", start).put("endsAt", start + 45 * 60_000L)
+            .put("lastCheckStartedAt", start + 5 * 60_000L)
+            .put("nextCheckAt", start + 30 * 60_000L)
+        assertFalse(LuluStudyWatch.mayCheckAt(session, start + 10 * 60_000L))
+        assertTrue(LuluStudyWatch.mayCheckAt(session, start + 30 * 60_000L))
+        assertFalse(LuluStudyWatch.mayCheckAt(session, start + 45 * 60_000L))
     }
 
     @Test fun aFinishedFocusTimerInvalidatesItsLinkedScreenSession() {
@@ -237,17 +226,12 @@ class LuluStudyWatchTest {
         assertNull(LuluStudyWatch.requestSlotBlocker(context, now))
     }
 
-    @Test fun observedDistractionGetsEarlierCheckThanFocusedStudy() {
-        val distraction = (0..30).map { LuluStudyWatch.nextGapMillis("one", it, "distracted") }
-        val focused = (0..30).map { LuluStudyWatch.nextGapMillis("one", it, "focused") }
-        val unknown = (0..30).map { LuluStudyWatch.nextGapMillis("one", it, "unknown") }
-        assertTrue(distraction.all { it in 5L * 60_000L..7L * 60_000L })
-        assertTrue(focused.all { it in 11L * 60_000L..15L * 60_000L })
-        assertTrue(unknown.all { it in 8L * 60_000L..12L * 60_000L })
-        assertTrue(distraction.maxOrNull()!! < focused.minOrNull()!!)
-        // This opt-in study-watch cadence is independent of the character's
-        // owner-authorized, one-frame autonomous screen observation. No global
-        // five-minute capture lockout is imposed by this supervision test.
+    @Test fun theLastClaimedFrameResetsTheMinimumGap() {
+        val start = 1_800_000_000_000L
+        val session = JSONObject().put("startedAt", start).put("endsAt", start + 45 * 60_000L)
+            .put("lastCheckStartedAt", start + 7 * 60_000L)
+        assertFalse(LuluStudyWatch.mayCheckAt(session, start + 11 * 60_000L))
+        assertTrue(LuluStudyWatch.mayCheckAt(session, start + 12 * 60_000L))
     }
 
     @Test fun visionEvidenceIsStrictAndNeverAssumesUnknownAppIsDistraction() {

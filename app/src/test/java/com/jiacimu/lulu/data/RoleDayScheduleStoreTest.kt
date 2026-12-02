@@ -39,6 +39,28 @@ class RoleDayScheduleStoreTest {
             .put("intent", "原来想吃午饭").put("dueAt", time.toString())
             .put("createdAt", time.minusSeconds(3600).toString()).put("status", status)
 
+    @Test fun terminalSchedulesAcknowledgeCancelWithoutChangingHistoryOrAnotherRole() {
+        val role = "expired-cancel-test"
+        val rows = JSONArray().put(row("archived", role, due, "expired"))
+            .put(row("cancelled", role, due, "cancelled"))
+            .put(row("changed", role, due.plusSeconds(120), "planned"))
+            .put(row("private", "another-role", due, "expired"))
+        withStoredPlans(rows) { app ->
+            val before = RoleDayScheduleStore.storedPlans(app, role)
+            assertTrue(RoleDayScheduleStore.cancelFromDecision(app, role, "archived", "已过时", after, due)
+                .contains("已过期归档"))
+            assertTrue(RoleDayScheduleStore.cancelFromDecision(app, role, "cancelled", "重复请求", after, due)
+                .contains("已取消"))
+            assertTrue(runCatching {
+                RoleDayScheduleStore.cancelFromDecision(app, role, "changed", "旧决定", after, due)
+            }.exceptionOrNull()?.message.orEmpty().contains("时间已变更"))
+            assertTrue(runCatching {
+                RoleDayScheduleStore.cancelFromDecision(app, role, "private", "另一角色", after, due)
+            }.isFailure)
+            assertEquals(before, RoleDayScheduleStore.storedPlans(app, role))
+        }
+    }
+
     @Test fun overdueContextsShowLocalAgeAndReviewOffersRealCleanup() {
         val now = Instant.parse("2026-11-17T17:00:00Z")
         val role = "stale-review-context"

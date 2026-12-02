@@ -89,6 +89,16 @@ internal object LuluCameraLook {
         context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) &&
             (AutomaticVoiceForeground.ownerActivityVisible() || notificationsAvailable(context))
 
+    internal fun blockReason(context: Context, role: String): String? = when {
+        role.isBlank() || role.startsWith("resident:") -> "当前角色不能使用设备摄像头"
+        !context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) -> "当前设备没有可用的摄像头"
+        !granted(context, role) -> "当前角色未获独立摄像头授权，请在角色操作授权中开启"
+        !systemGranted(context) -> "Android 相机权限尚未开启，请在系统应用权限中授权"
+        com.jiacimu.lulu.data.CompanionPresenceStore.isInCall(role) -> "当前正在通话，角色的单次拍摄需等通话结束"
+        !available(context) -> "露露机在后台，且相机邀请通知不可用；请打开露露机"
+        else -> null
+    }
+
     @Synchronized
     fun request(context: Context, role: String, lens: String, mode: String = "look", caption: String = ""): String {
         fun failure(reason: String) = JSONObject().put("success", false).put("status", "waiting_user")
@@ -96,10 +106,7 @@ internal object LuluCameraLook {
 
         if (lens !in setOf("front", "back")) return failure("请选择 front 或 back")
         if (!validMode(mode)) return failure("请选择 mode=look（只看）、send（只发图）或 both（看并发图）")
-        if (!granted(context, role)) return failure("当前角色未获独立摄像头授权，请在角色操作授权中开启")
-        if (!systemGranted(context)) return failure("Android 相机权限尚未开启，请在系统应用权限中授权")
-        if (role.isBlank() || role.startsWith("resident:") || !available(context))
-            return failure("当前设备无法发出相机预览邀请")
+        blockReason(context, role)?.let { return failure(it) }
         if (mode != "send" && !VisionModelService.canDescribeCamera(context, role))
             return failure("当前角色需要可接收图片的聊天模型")
         val now = System.currentTimeMillis()

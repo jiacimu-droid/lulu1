@@ -362,6 +362,7 @@ object RoleDayScheduleStore {
                 add("planId=${plan.id}")
                 add(plan.title)
                 add("原定本地时间=${plan.localDueTime()}${plan.overdueLabel(now)}")
+                if (plan.status in setOf("planned", "due")) add("expectedDueAt=${plan.dueAt}")
                 plan.intent.takeIf(String::isNotBlank)?.let { add("动机=$it") }
                 if (plan.repeat != "once") add("重复=${plan.repeat}")
                 add("状态=${plan.status}")
@@ -726,6 +727,29 @@ object RoleDayScheduleStore {
         }
         refreshAutonomousWake(context)
         return true
+    }
+
+    /** Resolve a role's exact request under the same lock as expiry and schedule edits. */
+    @Synchronized
+    internal fun cancelFromDecision(context: Context, characterId: String, planId: String,
+        reason: String, now: Instant, expectedDueAt: Instant?): String {
+        require(planId.isNotBlank()) { "取消日程缺少 planId，请使用本人日程栏中的原 ID" }
+        val current = storedPlans(context, characterId).firstOrNull { it.id == planId }
+            ?: error("当前角色没有这条本人日程，未改动。请核对本轮本人日程中的 planId")
+        return when (current.status) {
+            "cancelled" -> "「${current.title}」已取消，原记录保留"
+            "expired" -> "「${current.title}」已过期归档，原记录保留"
+            "completed" -> "「${current.title}」已结束并有原执行记录，无需再取消"
+            else -> {
+                require(expectedDueAt == null || current.dueAt == expectedDueAt) {
+                    "「${current.title}」的时间已变更（expectedDueAt=${current.dueAt}），本次未取消，请重新决定"
+                }
+                check(cancel(context, characterId, planId, reason, now, expectedDueAt = expectedDueAt)) {
+                    "本人日程当前状态为 ${current.status}，未执行取消"
+                }
+                "已取消「${current.title}」：${reason.take(100)}"
+            }
+        }
     }
 
     /** Revoke unfulfilled child plans when their parent responsibility is
