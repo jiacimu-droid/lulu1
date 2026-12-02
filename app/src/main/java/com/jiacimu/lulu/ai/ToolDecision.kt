@@ -39,10 +39,15 @@ internal object ToolDecision {
     private const val ENDPOINT = "https://$GOOGLE_HOST/v1beta/decisions"
     private const val SOURCE = "工具 Decision"
     private const val MAX_CANDIDATES = 10
-    private const val MIN_PROBABILITY = 0.35
-    private const val MOTIVE_ATTENTION = 0.65
-    private const val RELATED_TOOL_FLOOR = 0.18
-    private const val MAX_EXTRA_CANDIDATES = 2
+    private const val MIN_PROBABILITY = 0.25
+    private const val MOTIVE_ATTENTION = 0.60
+    private const val RELATED_TOOL_FLOOR = 0.15
+    private const val MAX_EXTRA_CANDIDATES = 3
+    /** Only multi-subcommand heavy tools need on-demand manual routing; all other granted tools stay always-visible with 1-line signatures. */
+    internal val HEAVY_MANUAL_TOOLS = setOf(
+        "digital_world_action", "background_phone", "manage_self_todo",
+        "gig_work", "read_self_preface", "evolve_behavior_policy",
+    )
     private const val TIMEOUT_MILLIS = 6_000L
 
     fun enabled(context: Context): Boolean =
@@ -144,9 +149,9 @@ internal object ToolDecision {
                 appendLine("【直觉思维延展线索】眼前这件事似乎不止停在字面一问一答（可能牵动时间延展或刷新对人/对己/对事的认识）；具体有没有新念头、往哪想、要不要留进心底，全凭本人性格自然决定。")
             }
             if (pending.isNotBlank()) {
-                appendLine(if (canExpand) "【其他本轮仍获准考虑的能力｜仅索引，不是调用参数】" else "【本人其他已知能力｜本轮未展开参数】")
+                appendLine("【其他本轮已获准的可用能力｜不受初筛限制，需要时可直接调用】")
                 appendLine(pending)
-                appendLine(if (canExpand) "若有具体新念头需要未展开的能力，可按本轮协议请求说明，这是向系统取参数，不是向主人重新申请许可。不猜参数或对象，也不为使用能力而创造任务。" else "本轮没有进一步展开机会；不猜参数或对象，也不要把未展开说成能力不存在或授权失效。")
+                appendLine(if (canExpand) "以上能力本轮同样已获授权，初筛只是帮你省篇幅，不是能力上限；若你需要其中任意一项（如无参或已熟知参数的能力），可直接在本轮 action=tool 或 steps 中调用，无需等初筛选中；仅在参数复杂不确定时才需要用 expandCapabilities 查看详细参数。" else "以上能力本轮同样已获授权，初筛不是能力上限；已熟知参数的能力可直接调用，不要把未展开说成能力不存在或授权失效。")
             }
         }.trim()
     }
@@ -229,8 +234,7 @@ internal object ToolDecision {
     internal fun contextualShortlist(scores: Map<String, Double>, tools: Set<String>,
                                     motives: Map<String, Double>, protectedTools: Set<String> = emptySet()): Set<String> {
         // Keep granted controls discoverable, including stop/adjust; never select an action.
-        val protected = (protectedTools + setOf("strict_supervision"))
-            .filter { it in tools }.take(MAX_CANDIDATES)
+        val protected = protectedTools.filter { it in tools }.take(MAX_CANDIDATES)
         val remaining = MAX_CANDIDATES - protected.size
         val normal = shortlist(scores.filterKeys { it in tools && it !in protected })
         val related = motives.filterValues { it >= MOTIVE_ATTENTION }.keys
@@ -503,7 +507,9 @@ internal object ToolDecision {
             val cues = attentionCandidates ?: CharacterUnfinishedActionContext.candidates(context, characterId, limit = 18)
             val state = buildActorState(context, characterId, sceneLabel, latestUserText,
                 pendingIntentions.ifEmpty { cues.take(4).map { it.title } }, opportunityHints, offered)
-            val payload = batch(state.toString(), tools)
+            // All lightweight granted tools stay always-visible; Decision only routes heavy multi-subcommand manuals & heavy context materials.
+            val heavyTools = tools.filter { it.name in HEAVY_MANUAL_TOOLS }
+            val payload = batch(state.toString(), heavyTools)
             val questions = payload.getJSONObject("questions")
             attentionQuestions(cues).forEach { (key, question) ->
                 questions.put(key, JSONObject().put("type", "noul").put("instructions", question))
@@ -544,15 +550,15 @@ internal object ToolDecision {
             if (com.jiacimu.lulu.data.RoleDayScheduleStore.staleDuePlans(duePlans, now).isNotEmpty()) {
                 dueTools.addAll(setOf("cancel_personal_activity", "reschedule_personal_activity").intersect(offered))
             }
-            // Keep the independently authorized camera discoverable in the role's own
-            // conversation. This reserves documentation only; the role decides whether to use it.
-            val protectedTools = if (sceneLabel in setOf("前台私聊", "在线私聊", "后台主动感知"))
-                setOf("look_camera", "manage_self_todo") + dueTools else dueTools
-            val preliminary = routeFromScores(scores, offered, cues, protectedTools)
-            val index = tools.filterNot { it.name in preliminary.tools }.joinToString("；") {
+            val heavyOffered = heavyTools.mapTo(hashSetOf()) { it.name }
+            val alwaysVisible = (offered - heavyOffered).toCollection(linkedSetOf())
+            val dueHeavy = dueTools.intersect(heavyOffered)
+            val preliminary = routeFromScores(scores, heavyOffered, cues, dueHeavy)
+            val expandedTools = (alwaysVisible + preliminary.tools).toCollection(linkedSetOf())
+            val index = tools.filterNot { it.name in expandedTools }.joinToString("；") {
                 "${it.name}=${CapabilityRegistry.decisionPurpose(it).replace('；', '，')}"
             }
-            val route = preliminary.copy(additionalIndex = index, offeredTools = offered)
+            val route = preliminary.copy(tools = expandedTools, additionalIndex = index, offeredTools = offered)
             val selected = route.tools
             val stillEnabled = enabled(context) &&
                 configurationId(context) == configuration.id &&

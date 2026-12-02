@@ -213,9 +213,6 @@ internal fun CompanionPresenceDialog(
                                 }
                             }
                         }
-                        if (messageAnchor == null) item(key = "goals") {
-                            PresenceGoalsPanel(characterId, now)
-                        }
                         if (messageAnchor == null) item(key = "vitals") {
                             CharacterVitalsPanel(characterId, now, mindRevision)
                         }
@@ -448,7 +445,7 @@ private fun PresenceStateContent(
                 }
             }
         }
-        if (reflection.isNotBlank()) {
+        if (voice.isBlank() && reflection.isNotBlank()) {
             Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Text("想法", color = Color(0xFF928D92), fontSize = 11.sp)
                 reflection.lines().filter(String::isNotBlank).forEach { thought ->
