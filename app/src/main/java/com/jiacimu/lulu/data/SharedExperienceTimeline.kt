@@ -495,7 +495,7 @@ object SharedExperienceTimeline {
         ratings.filterNot { it == eventId }.forEach(::deleteEvent)
         // Committed digital-world plots are derived from a precise original anchor.
         val stories = database.query("timeline_events", arrayOf("id"),
-            "source = ? AND task_id = ?", arrayOf(WorldLifeStoryCommit.source, eventId),
+            "source IN (?, ?) AND task_id = ?", arrayOf(WorldLifeStoryCommit.source, WorldLifeStoryCommit.relationshipSource, eventId),
             null, null, null).use { cursor -> buildList { while (cursor.moveToNext()) add(cursor.getString(0)) } }
         stories.filterNot { it == eventId }.forEach(::deleteEvent)
         val rawMessageId = eventId.substringBefore(":group:")

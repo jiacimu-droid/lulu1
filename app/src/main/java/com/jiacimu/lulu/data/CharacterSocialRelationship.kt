@@ -161,6 +161,7 @@ object CharacterSocialRelationship {
         // person has posted to a group or exchanged their first private message.
         val confirmedFriendship = MomentFriendAccess.areFriends(first, second)
 
+        val canonicalRelationship = WorldLifeStoryCommit.currentRelationship(first, second, meetings.map { it.id })
         val stage = when {
             confirmedFriendship -> "双方已确认QQ好友"
             meetingCount > 0 && commonGroups.isNotEmpty() -> "共同群聊认识且真实见过面"
@@ -175,7 +176,7 @@ object CharacterSocialRelationship {
             commonGroupNames = commonGroups,
             sharedMeetingCount = meetingCount,
             lastMetAt = lastMetAt,
-            stage = stage,
+            stage = if (canonicalRelationship.isBlank()) stage else "$stage；数字世界关系：$canonicalRelationship",
             hasDirectContact = directContact,
             hasConfirmedFriendship = confirmedFriendship,
         )
@@ -242,7 +243,10 @@ object CharacterSocialRelationship {
     fun perspectivesFor(characterId: String, otherIds: Collection<String>): String =
         otherIds.asSequence().filter { it != characterId }.distinct().take(12)
             .mapNotNull { target ->
-                perspective(characterId, target)?.let { view ->
+                val mutual = if (target == "user") "" else WorldLifeStoryCommit.currentRelationship(characterId, target,
+                    DigitalWorldStore.state.value.meetings.filter { it.endedAt != null && characterId in it.participantIds && target in it.participantIds }.map { it.id })
+                val view = perspective(characterId, target)
+                if (view == null && mutual.isBlank()) null else {
                     val name = when {
                         target == "user" -> "用户"
                         target.startsWith("resident:") ->
@@ -252,6 +256,8 @@ object CharacterSocialRelationship {
                             .getOrDefault("另一位角色")
                     }
                     buildString {
+                        if (mutual.isNotBlank()) append("- 我与$name 已公开确认的数字世界关系：$mutual\n")
+                        if (view == null) return@buildString
                         append("- 我对$name：${view.impression}")
                         if (view.reason.isNotBlank()) append("；具体依据=${view.reason}")
                         append("；证据边界=${evidenceBoundary(characterId, view.evidenceId)}")
