@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-02T13:56:29.132680+00:00",
-  "commit": "eef4ef2b6b81aacace9a73760f32c5382fece886",
+  "generatedAt": "2026-12-02T14:30:49.847402+00:00",
+  "commit": "33e51013576ee8e3014814c82de6f0bcee6264fc",
   "branch": "main",
-  "sourceFingerprint": "86556754e13a3827aac5e0f69c1542ab3c43f56e72992c442dab346ef03cd8b5",
+  "sourceFingerprint": "96a1fbb579f2452605f6ae8008976d50fc59323d884a0063f5dd9693a149df7b",
   "summary": {
     "files": 1580,
-    "lines": 349900,
+    "lines": 349914,
     "symbols": 5275
   },
   "symbolIndex": {
@@ -31810,8 +31810,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-      "lines": 364,
-      "sha256": "05c75cb17307a63e56213a36e050415697543da246c8c797cce1f2f05ce45f00",
+      "lines": 375,
+      "sha256": "3af3c1ce1089aec4694cfba084ed983968e00a75975f76e576314fc5eb90e3c2",
       "symbols": [
         {
           "name": "Request",
@@ -33334,8 +33334,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/QqChatImageRow.kt",
-      "lines": 170,
-      "sha256": "4b94ec7ae9dfa365c4b7f1057070c13b362b622c957057aeb90963bf98b92798",
+      "lines": 173,
+      "sha256": "33cef6f820e21fc0be9b58fe4db08b5235dd5a989609c7c22747d07807f9c27d",
       "symbols": []
     },
     {
@@ -35953,7 +35953,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
       "lines": 485,
-      "sha256": "e71e8de1706a6fb092e74b8acecbf64f2ba75041438f27b1d7503005ac09ce6c",
+      "sha256": "a31444d86c352a10aa469a5663f76fa3bc97b384a5cfd3e01a0135c6248a6b86",
       "symbols": [
         {
           "name": "Capability",
@@ -56046,7 +56046,7 @@
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterScreenShareTest.kt",
       "lines": 174,
-      "sha256": "c8a3ad45281775793165e349dcaf4ec5c21bc1939cc864bac16bc4cfe89df805",
+      "sha256": "d95ba81b7d297deafe575385e3f27a1e00bc5b71fbefddfb10c8396cc0603aa7",
       "symbols": [
         {
           "name": "CharacterScreenShareTest",
