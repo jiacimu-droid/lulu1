@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-02T05:37:40.730756+00:00",
-  "commit": "ac2b70357bb8dad32201634ff486cf7672a3653e",
+  "generatedAt": "2026-12-02T05:59:37.453821+00:00",
+  "commit": "28634e8e2af05a96e94f6f8c240118779d64ebe6",
   "branch": "main",
-  "sourceFingerprint": "797fddb11cc1fdc31419a2768afa53416410f66c78347e1817072d65a7fed1d7",
+  "sourceFingerprint": "24642f68b383af8e62175463fa652a475539185dc0f77ac7074f31042e843f20",
   "summary": {
     "files": 1577,
-    "lines": 347838,
+    "lines": 347889,
     "symbols": 5237
   },
   "symbolIndex": {
@@ -1083,7 +1083,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2148
+        "line": 2151
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
@@ -4979,11 +4979,11 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt",
-        "line": 38
+        "line": 68
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt",
-        "line": 202
+        "line": 233
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/GigWorkLedger.kt",
@@ -6185,7 +6185,7 @@
     "summary": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt",
-        "line": 20
+        "line": 50
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/VoiceUsageAudit.kt",
@@ -6211,7 +6211,7 @@
     "opportunity": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt",
-        "line": 181
+        "line": 212
       }
     ],
     "timeLabel": [
@@ -7791,19 +7791,19 @@
     "publishVisibleProgress": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1827
+        "line": 1830
       }
     ],
     "consumeEvent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1839
+        "line": 1842
       }
     ],
     "LuluAiServices": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2138
+        "line": 2141
       }
     ],
     "cachedInput": [
@@ -15687,19 +15687,19 @@
     "ownerTurnSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3463
+        "line": 3462
       }
     ],
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3666
+        "line": 3665
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4492
+        "line": 4491
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -24685,17 +24685,17 @@
     "task": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/SelfTodoRoleReadTest.kt",
-        "line": 47
+        "line": 65
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/SelfTodoRoleReadTest.kt",
-        "line": 280
+        "line": 298
       }
     ],
     "item": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/SelfTodoRoleReadTest.kt",
-        "line": 253
+        "line": 271
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStoreTest.kt",
@@ -33603,24 +33603,24 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt",
-      "lines": 286,
-      "sha256": "57d27a8b45e75604e74f12467f17ae06e36ae59023d873380492291087dd9199",
+      "lines": 317,
+      "sha256": "d9b6693f214b087ab4b05c34f23f2c10bbb907cb32caeb5b022c6b519442db4d",
       "symbols": [
         {
           "name": "summary",
-          "line": 20
+          "line": 50
         },
         {
           "name": "execute",
-          "line": 38
+          "line": 68
         },
         {
           "name": "opportunity",
-          "line": 181
+          "line": 212
         },
         {
           "name": "execute",
-          "line": 202
+          "line": 233
         }
       ]
     },
@@ -34683,8 +34683,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-      "lines": 2156,
-      "sha256": "415fd0d199bec4a42d7c40253b6ae255c3fbb4b5537ff0c68a2a2c24ca19b86c",
+      "lines": 2159,
+      "sha256": "78402d322ea17c04b00dbe87cebc5848820f40352d5ac4c0ca93849d24260820",
       "symbols": [
         {
           "name": "ApiConfiguration",
@@ -34800,19 +34800,19 @@
         },
         {
           "name": "publishVisibleProgress",
-          "line": 1827
+          "line": 1830
         },
         {
           "name": "consumeEvent",
-          "line": 1839
+          "line": 1842
         },
         {
           "name": "LuluAiServices",
-          "line": 2138
+          "line": 2141
         },
         {
           "name": "initialize",
-          "line": 2148
+          "line": 2151
         }
       ]
     },
@@ -42622,8 +42622,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 4559,
-      "sha256": "5b25dcaada424a291081ea9f5e194bb818c18fffd09ccb135e5b343fbf192cad",
+      "lines": 4558,
+      "sha256": "65fd2117c982447842c069cccf30f1e233322b0fa4bac237e18330eb42ee2298",
       "symbols": [
         {
           "name": "ProactivePerceptionRuntime",
@@ -42667,15 +42667,15 @@
         },
         {
           "name": "ownerTurnSuperseded",
-          "line": 3463
+          "line": 3462
         },
         {
           "name": "awaitsReadReply",
-          "line": 3666
+          "line": 3665
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 4492
+          "line": 4491
         }
       ]
     },
@@ -53904,8 +53904,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/SelfTodoRoleReadTest.kt",
-      "lines": 488,
-      "sha256": "6ad03726a0b60e043948a15f025280da26d23bf4dad4104746e45ca204ea3d01",
+      "lines": 506,
+      "sha256": "68fac9521dbaf3743747fee79e13135bca6d282eed3e6c18c1f39ce7b05db1e9",
       "symbols": [
         {
           "name": "SelfTodoRoleReadTest",
@@ -53913,15 +53913,15 @@
         },
         {
           "name": "task",
-          "line": 47
+          "line": 65
         },
         {
           "name": "item",
-          "line": 253
+          "line": 271
         },
         {
           "name": "task",
-          "line": 280
+          "line": 298
         }
       ]
     },
