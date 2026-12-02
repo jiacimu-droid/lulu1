@@ -63,14 +63,7 @@ internal object LuluScreenFrameHandoff {
             }
         }
         if (event.source == "study-watch") {
-            val result = runCatching { org.json.JSONObject(event.content) }.getOrNull() ?: return null
-            if (!result.optBoolean("framePendingModel")) return null
-            val image = take(characterId, event.id) ?: return null
-            return image.takeIf {
-                LuluStudyWatch.canObserve(context, characterId, event.sessionId) &&
-                    !LuluScreenAwareness.isCaptureExcluded(context, result.optString("packageName")) &&
-                    context.getSystemService(android.app.KeyguardManager::class.java)?.isDeviceLocked != true
-            }
+            return take(characterId, event.id)?.takeIf { studyFrameAllowed(context, characterId, event) }
         }
         if (event.source != "tool-router") return null
         val prefix = "tool-$characterId-"
@@ -86,6 +79,17 @@ internal object LuluScreenFrameHandoff {
             LuluScreenAwareness.isCaptureExcluded(context, result.optString("packageName")) ||
             context.getSystemService(android.app.KeyguardManager::class.java)?.isDeviceLocked == true) return null
         return image
+    }
+
+    fun studyFrameAllowed(context: android.content.Context, characterId: String,
+        event: com.jiacimu.lulu.data.SharedTimelineEvent): Boolean {
+        if (event.characterId != characterId || event.source != "study-watch") return false
+        val result = runCatching { org.json.JSONObject(event.content) }.getOrNull() ?: return false
+        val packageName = result.optString("packageName")
+        return result.optBoolean("framePendingModel") && packageName.isNotBlank() &&
+            LuluStudyWatch.canObserve(context, characterId, event.sessionId) &&
+            !LuluScreenAwareness.isCaptureExcluded(context, packageName) &&
+            context.getSystemService(android.app.KeyguardManager::class.java)?.isDeviceLocked != true
     }
 
     fun discard(characterId: String, requestId: String) {

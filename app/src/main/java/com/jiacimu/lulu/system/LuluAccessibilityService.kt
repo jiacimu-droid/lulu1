@@ -2080,12 +2080,6 @@ class LuluAccessibilityService : AccessibilityService() {
         private fun focusedVirtualEditor(
             service: LuluAccessibilityService, displayId: Int, packageName: String,
         ): AccessibilityNodeInfo? {
-            if (packageName != LuluVirtualChatSendPolicy.WECHAT) return ownedVirtualRoots(service, displayId, packageName)
-                .mapNotNull { it.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) }
-                .filter(::safeEditable)
-                .distinctBy(::composerBounds)
-                .singleOrNull()
-                ?.takeIf { it.refresh() && it.isFocused && safeEditable(it) }
             val window = topVirtualAppWindow(service, displayId, packageName) ?: return null
             val root = window.root ?: return null
             val height = virtualDimensions(service, displayId)?.second ?: return null
@@ -2105,9 +2099,14 @@ class LuluAccessibilityService : AccessibilityService() {
             root: AccessibilityNodeInfo, packageName: String, height: Int,
         ): AccessibilityNodeInfo? {
             val focus = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
-            if (packageName != LuluVirtualChatSendPolicy.WECHAT ||
-                (focus != null && (focus.isEditable || protectedEditor(focus) ||
-                    focus.actionList.any { it.id == AccessibilityNodeInfo.ACTION_SET_TEXT }))) return focus
+            if (focus != null && (protectedEditor(focus) ||
+                    (focus.refresh() && focus.isFocused && safeEditable(focus)))) return focus
+            if (packageName != LuluVirtualChatSendPolicy.WECHAT) {
+                return visibleEditors(root).asSequence()
+                    .filter { it.windowId == root.windowId && it.packageName?.toString() == packageName }
+                    .filter { it.refresh() && it.isFocused && safeEditable(it) && !protectedEditor(it) }
+                    .distinct().toList().singleOrNull()
+            }
             val composers = chatComposerEditors(root, packageName, height)
                 .filter { it.isFocused && virtualChatEditor(it, packageName, height) && !protectedEditor(it) }
                 .distinctBy(::composerBounds)
@@ -2478,8 +2477,8 @@ class LuluAccessibilityService : AccessibilityService() {
          * does not submit a form, send a message, or invent a focus target.
          * For custom WebViews/ROMs with no accessible editor, the session may
          * switch to the same display's visual input + targeted shell route. */
-        fun typeFocusedVirtualEditor(
-            displayId: Int, packageName: String, text: String,
+        suspend fun typeFocusedVirtualEditor(
+            displayId: Int, packageName: String, text: String, authorized: () -> Boolean,
         ): JSONObject {
             fun result(accepted: Boolean, verified: Boolean, code: String) =
                 JSONObject().put("accepted", accepted)
@@ -2496,20 +2495,28 @@ class LuluAccessibilityService : AccessibilityService() {
             val field = focusedVirtualEditor(service, displayId, packageName)
                 ?: return result(false, false, "virtual_input_focused_editor_missing")
                     .put("verification", "当前未看到已聚焦的输入框。请按新画面点进文字框，或用该输入框的坐标执行type。")
-            if (packageName == LuluVirtualChatSendPolicy.WECHAT &&
-                field.actionList.none { it.id == AccessibilityNodeInfo.ACTION_SET_TEXT })
+            if (field.actionList.none { it.id == AccessibilityNodeInfo.ACTION_SET_TEXT })
                 return result(false, false, "virtual_input_set_text_unavailable")
-                    .put("verification", "微信报告了已聚焦的输入框，但该控件未开放无障碍写入。")
+                    .put("verification", "当前聚焦的输入框未开放无障碍写入，可重新观察后用同屏输入。")
             val arguments = Bundle().apply {
                 putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
             }
+            if (!authorized() || focusedVirtualEditor(service, displayId, packageName) != field)
+                return result(false, false, "virtual_input_target_unverified")
             if (!field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments))
                 return result(false, false, "virtual_input_set_text_rejected").put("inputAttempted", true)
             // The platform dispatch acknowledgement is weaker than reading
             // the exact text back from the same currently focused field.
-            val exact = field.refresh() && field.isFocused &&
-                field.text?.toString() == text &&
-                virtualWindowStatus(displayId, packageName).optString("kind") == "target"
+            fun exactDraft() = authorized() &&
+                focusedVirtualEditor(service, displayId, packageName) == field &&
+                !field.isShowingHintText && field.refresh() && field.text?.toString() == text
+            var exact = exactDraft()
+            if (!exact) {
+                // WebViews and IMEs can acknowledge dispatch before publishing
+                // updated editor text. Re-read once, without repeating input.
+                kotlinx.coroutines.delay(110L)
+                exact = exactDraft()
+            }
             return result(true, exact, if (exact) "" else "virtual_input_readback_unverified")
                 .put("inputAttempted", true).put("inputDispatched", true)
         }
