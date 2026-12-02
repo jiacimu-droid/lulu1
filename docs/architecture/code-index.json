@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-02T07:16:55.028893+00:00",
-  "commit": "3070892b958578cbe4cd81573f285755eccce853",
+  "generatedAt": "2026-12-02T07:17:37.706879+00:00",
+  "commit": "d403e8cd70284e2839254e4d7647d68597f36108",
   "branch": "main",
-  "sourceFingerprint": "90a84bb394f8ed9b75f43e24d68c55b0e0476573c40cc87ed778e9408e40979e",
+  "sourceFingerprint": "99af56b56c7063333f68263def46ba6945a561a5c60fd26be762bb29523b28e6",
   "summary": {
-    "files": 1578,
-    "lines": 348681,
-    "symbols": 5252
+    "files": 1579,
+    "lines": 348787,
+    "symbols": 5254
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -17455,13 +17455,13 @@
     "currentRelationship": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeStoryCommit.kt",
-        "line": 153
+        "line": 154
       }
     ],
     "sharedContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeStoryCommit.kt",
-        "line": 171
+        "line": 172
       }
     ],
     "Profile": [
@@ -28038,6 +28038,18 @@
         "line": 9
       }
     ],
+    "WorldLifeStoryCommitTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/WorldLifeStoryCommitTest.kt",
+        "line": 16
+      }
+    ],
+    "anchors": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/WorldLifeStoryCommitTest.kt",
+        "line": 64
+      }
+    ],
     "WorldSceneParticipantProfileGenderTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/WorldSceneParticipantProfileGenderTest.kt",
@@ -35587,7 +35599,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousEncounterChapters.kt",
       "lines": 396,
-      "sha256": "a2485b6cf7d58f9501d0af0c93101446c801aa27b286d5b65d5e321c9c415af3",
+      "sha256": "82f46ff58366f5547ce64027112a67d2f9d835082bbc735f83ac9dbe57d66e76",
       "symbols": [
         {
           "name": "enqueue",
@@ -44556,8 +44568,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeStoryCommit.kt",
-      "lines": 179,
-      "sha256": "004f2eb2e779c3ca917ffc6e81e3d15f78e5b1bdfde42ca2d4659db190b0cb2a",
+      "lines": 180,
+      "sha256": "0bae944dc2bd3ea75f0243b1d98762eec72389b0e63b54710204bba85c3d612c",
       "symbols": [
         {
           "name": "Role",
@@ -44585,11 +44597,11 @@
         },
         {
           "name": "currentRelationship",
-          "line": 153
+          "line": 154
         },
         {
           "name": "sharedContext",
-          "line": 171
+          "line": 172
         }
       ]
     },
@@ -58916,6 +58928,21 @@
         {
           "name": "WorldLifeNarrativeGuideTest",
           "line": 9
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/WorldLifeStoryCommitTest.kt",
+      "lines": 105,
+      "sha256": "05075cc3244273ece8ab6dd32cf5feb1558363e45a87187e4855a7113baf0183",
+      "symbols": [
+        {
+          "name": "WorldLifeStoryCommitTest",
+          "line": 16
+        },
+        {
+          "name": "anchors",
+          "line": 64
         }
       ]
     },

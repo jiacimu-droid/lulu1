@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`3070892b958578cbe4cd81573f285755eccce853`
+- 基准提交：`d403e8cd70284e2839254e4d7647d68597f36108`
 - 分支：`main`
-- 已索引文件：1578
-- 已索引代码/文本行：348681
-- 已发现符号：5252
+- 已索引文件：1579
+- 已索引代码/文本行：348787
+- 已发现符号：5254
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -646,7 +646,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/WorldLifeEpisodeStore.kt` | 293 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorldLifeEpisodeWorker.kt` | 165 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorldLifeNarrativeGuide.kt` | 36 | 4 |
-| `app/src/main/java/com/jiacimu/lulu/data/WorldLifeStoryCommit.kt` | 179 | 8 |
+| `app/src/main/java/com/jiacimu/lulu/data/WorldLifeStoryCommit.kt` | 180 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorldSceneParticipantProfile.kt` | 31 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorldVisitorSceneContext.kt` | 50 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/XhsExplicitReadRequest.kt` | 31 | 1 |
@@ -1412,6 +1412,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/WorldLifeEpisodeStoreTest.kt` | 231 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/WorldLifeEpisodeTemporalContextTest.kt` | 42 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/WorldLifeNarrativeGuideTest.kt` | 59 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/WorldLifeStoryCommitTest.kt` | 105 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/WorldSceneParticipantProfileGenderTest.kt` | 39 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/WorldVisitorSceneContextTest.kt` | 51 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/XhsAutonomousReadingTest.kt` | 128 | 1 |
