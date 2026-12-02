@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-02T12:07:34.819934+00:00",
-  "commit": "6a323241b66f6ca50fae8dda82b12cccb56ab454",
+  "generatedAt": "2026-12-02T12:14:57.192916+00:00",
+  "commit": "ef2259acf3df08ba22ee24c5e234445148238bb6",
   "branch": "main",
-  "sourceFingerprint": "8d41c9bfac4203fbb9e3ed11342e2ad65fcd307bc29a5db97f8cadeeaff44e34",
+  "sourceFingerprint": "5c2b6577f672b911a84fde5cb4fa47c9274da2b05b44f247ea497ee9fbe2fad9",
   "summary": {
     "files": 1580,
-    "lines": 349581,
+    "lines": 349627,
     "symbols": 5271
   },
   "symbolIndex": {
@@ -7977,13 +7977,13 @@
     "stages": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ModelPostTransport.kt",
-        "line": 54
+        "line": 55
       }
     ],
     "snapshot": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ModelPostTransport.kt",
-        "line": 111
+        "line": 133
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterContinuityRuntime.kt",
@@ -8057,7 +8057,7 @@
     "between": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ModelPostTransport.kt",
-        "line": 113
+        "line": 135
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluMikaInterfaceUpdate.kt",
@@ -32969,8 +32969,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreenOptimized.kt",
-      "lines": 612,
-      "sha256": "e6d49669e93dcd4541eb59c1f3446a4b2ba7d15642cb374906194ae5ddb2f97f",
+      "lines": 635,
+      "sha256": "84d9dfb5593b69b6a9627e3149421147fd017a9ecc080dfb8b4bf87374aa3cdb",
       "symbols": [
         {
           "name": "OptimizedPerformanceFeatureScreen",
@@ -35146,20 +35146,20 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ModelPostTransport.kt",
-      "lines": 272,
-      "sha256": "9058b0c6a86920f6030d33395c3a6556520e3682e0f9594e42f9456db19cca1b",
+      "lines": 295,
+      "sha256": "c2320bc78b5e21ee6befdb1f9ffd94afbe65b57a8b39f18b1d7c92725321d487",
       "symbols": [
         {
           "name": "stages",
-          "line": 54
+          "line": 55
         },
         {
           "name": "snapshot",
-          "line": 111
+          "line": 133
         },
         {
           "name": "between",
-          "line": 113
+          "line": 135
         }
       ]
     },
