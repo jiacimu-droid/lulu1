@@ -45,4 +45,13 @@ class WorldLifeNarrativeGuideTest {
         assertTrue(facts.indexOf("证据=first") < facts.indexOf("证据=turn-1"))
         assertTrue(facts.indexOf("证据=turn-18") < facts.indexOf("证据=last"))
     }
+    @Test fun sharedWritingContractAllowsInventionButNeverTreatsProseAsEvidence() {
+        val prompt = WorldLifeNarrativeGuide.instruction
+        assertTrue(prompt.contains("允许虚构和补写"))
+        assertTrue(prompt.contains("不强制冲突、反转"))
+        assertTrue(prompt.contains("不代表真实发生"))
+        assertTrue(prompt.contains("真实记录始终另存"))
+        assertTrue(prompt.contains("publication"))
+    }
+
 }

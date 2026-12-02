@@ -228,6 +228,8 @@ internal fun WorldLifeEpisodeFullPage(
             Text("$name  /  " + episode.occurredAt.atZone(ZoneId.systemDefault())
                 .format(DateTimeFormatter.ofPattern("yyyy年M月d日 · HH:mm")),
                 fontSize = 12.sp, color = StoryMuted)
+            Spacer(Modifier.height(8.dp))
+            Text("取材于真实经历 · 文学演绎", fontSize = 11.sp, color = StoryMuted)
             Spacer(Modifier.height(24.dp))
             Box(Modifier.width(38.dp).height(2.dp).background(StoryAccent))
             Spacer(Modifier.height(33.dp))
