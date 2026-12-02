@@ -17475,13 +17475,13 @@
     "currentRelationship": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeStoryCommit.kt",
-        "line": 153
+        "line": 154
       }
     ],
     "sharedContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeStoryCommit.kt",
-        "line": 171
+        "line": 172
       }
     ],
     "Profile": [
@@ -28138,6 +28138,18 @@
         "line": 9
       }
     ],
+    "WorldLifeStoryCommitTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/WorldLifeStoryCommitTest.kt",
+        "line": 16
+      }
+    ],
+    "anchors": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/WorldLifeStoryCommitTest.kt",
+        "line": 64
+      }
+    ],
     "WorldSceneParticipantProfileGenderTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/WorldSceneParticipantProfileGenderTest.kt",
@@ -35855,7 +35867,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousEncounterChapters.kt",
       "lines": 396,
-      "sha256": "a2485b6cf7d58f9501d0af0c93101446c801aa27b286d5b65d5e321c9c415af3",
+      "sha256": "82f46ff58366f5547ce64027112a67d2f9d835082bbc735f83ac9dbe57d66e76",
       "symbols": [
         {
           "name": "enqueue",
@@ -44824,8 +44836,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeStoryCommit.kt",
-      "lines": 179,
-      "sha256": "004f2eb2e779c3ca917ffc6e81e3d15f78e5b1bdfde42ca2d4659db190b0cb2a",
+      "lines": 180,
+      "sha256": "0bae944dc2bd3ea75f0243b1d98762eec72389b0e63b54710204bba85c3d612c",
       "symbols": [
         {
           "name": "Role",
@@ -44853,11 +44865,11 @@
         },
         {
           "name": "currentRelationship",
-          "line": 153
+          "line": 154
         },
         {
           "name": "sharedContext",
-          "line": 171
+          "line": 172
         }
       ]
     },
@@ -59267,6 +59279,21 @@
         {
           "name": "WorldLifeNarrativeGuideTest",
           "line": 9
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/WorldLifeStoryCommitTest.kt",
+      "lines": 105,
+      "sha256": "05075cc3244273ece8ab6dd32cf5feb1558363e45a87187e4855a7113baf0183",
+      "symbols": [
+        {
+          "name": "WorldLifeStoryCommitTest",
+          "line": 16
+        },
+        {
+          "name": "anchors",
+          "line": 64
         }
       ]
     },
