@@ -1147,7 +1147,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 278
+        "line": 320
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionPresenceStore.kt",
@@ -4639,7 +4639,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
-        "line": 1478
+        "line": 1508
       }
     ],
     "roles": [
@@ -5853,7 +5853,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 1079
+        "line": 1142
       }
     ],
     "importManifest": [
@@ -6387,7 +6387,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
-        "line": 1475
+        "line": 1505
       }
     ],
     "rename": [
@@ -9063,7 +9063,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
-        "line": 118
+        "line": 148
       }
     ],
     "latestPending": [
@@ -11665,7 +11665,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 307
+        "line": 349
       }
     ],
     "CompanionUnreadSnapshot": [
@@ -11677,55 +11677,55 @@
     "CompanionOnlineStore": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 68
+        "line": 70
       }
     ],
     "wakeCharacter": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 362
+        "line": 404
       }
     ],
     "goOfflineByChoice": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 390
+        "line": 432
       }
     ],
     "recordActivity": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 427
+        "line": 469
       }
     ],
     "wakeGroup": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 448
+        "line": 490
       }
     ],
     "onConversationMessage": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 504
+        "line": 546
       }
     ],
     "unreadChatSnapshot": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 684
+        "line": 726
       }
     ],
     "hasUnreadPrivateOwnerMessage": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 751
+        "line": 803
       }
     ],
     "markSeen": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 762
+        "line": 814
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/UnifiedReplyAndActionPolicy.kt",
@@ -11735,49 +11735,49 @@
     "resetCharacter": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 776
+        "line": 838
       }
     ],
     "schedulePersistedConcernReview": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 806
+        "line": 869
       }
     ],
     "claimOnlineExpiry": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 823
+        "line": 886
       }
     ],
     "finishOnlineExpiryReview": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 859
+        "line": 922
       }
     ],
     "extendByOwnChoice": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 892
+        "line": 955
       }
     ],
     "uncovered": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 1080
+        "line": 1143
       }
     ],
     "proposalIssue": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 1144
+        "line": 1207
       }
     ],
     "ensure": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-        "line": 1158
+        "line": 1221
       }
     ],
     "repeatsConfirmedAction": [
@@ -15671,49 +15671,49 @@
     "batchSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1027
+        "line": 1033
       }
     ],
     "deferSupersededDecision": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1032
+        "line": 1038
       }
     ],
     "groupSourcesCurrent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1082
+        "line": 1088
       }
     ],
     "affordances": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1206
+        "line": 1212
       }
     ],
     "addBackground": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1285
+        "line": 1291
       }
     ],
     "ownerTurnSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3443
+        "line": 3463
       }
     ],
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3646
+        "line": 3666
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4472
+        "line": 4492
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -27031,13 +27031,13 @@
     "verifiedReplyCanBeFollowedByRealCallInTheSameOrderedDecision": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
-        "line": 607
+        "line": 637
       }
     ],
     "publishedWorkshopCardUsesActualPriorReceiptAndCannotBeGuessed": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
-        "line": 1469
+        "line": 1499
       }
     ],
     "OnlineContinuationPolicyTest": [
@@ -38799,8 +38799,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt",
-      "lines": 1274,
-      "sha256": "c139ab8ded46bb76d4af34122292a41e2660b07cbdfa4edd9c11e1dcbce74752",
+      "lines": 1337,
+      "sha256": "7b96a566eb1fd2359076e05300d34e93971fe8775c91645b394a70d97c6e397f",
       "symbols": [
         {
           "name": "CompanionOnlineReason",
@@ -38820,83 +38820,83 @@
         },
         {
           "name": "CompanionOnlineStore",
-          "line": 68
+          "line": 70
         },
         {
           "name": "initialize",
-          "line": 278
+          "line": 320
         },
         {
           "name": "isOnline",
-          "line": 307
+          "line": 349
         },
         {
           "name": "wakeCharacter",
-          "line": 362
+          "line": 404
         },
         {
           "name": "goOfflineByChoice",
-          "line": 390
+          "line": 432
         },
         {
           "name": "recordActivity",
-          "line": 427
+          "line": 469
         },
         {
           "name": "wakeGroup",
-          "line": 448
+          "line": 490
         },
         {
           "name": "onConversationMessage",
-          "line": 504
+          "line": 546
         },
         {
           "name": "unreadChatSnapshot",
-          "line": 684
+          "line": 726
         },
         {
           "name": "hasUnreadPrivateOwnerMessage",
-          "line": 751
+          "line": 803
         },
         {
           "name": "markSeen",
-          "line": 762
+          "line": 814
         },
         {
           "name": "resetCharacter",
-          "line": 776
+          "line": 838
         },
         {
           "name": "schedulePersistedConcernReview",
-          "line": 806
+          "line": 869
         },
         {
           "name": "claimOnlineExpiry",
-          "line": 823
+          "line": 886
         },
         {
           "name": "finishOnlineExpiryReview",
-          "line": 859
+          "line": 922
         },
         {
           "name": "extendByOwnChoice",
-          "line": 892
+          "line": 955
         },
         {
           "name": "Result",
-          "line": 1079
+          "line": 1142
         },
         {
           "name": "uncovered",
-          "line": 1080
+          "line": 1143
         },
         {
           "name": "proposalIssue",
-          "line": 1144
+          "line": 1207
         },
         {
           "name": "ensure",
-          "line": 1158
+          "line": 1221
         }
       ]
     },
@@ -42876,8 +42876,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 4539,
-      "sha256": "caeece1977607d5359c8be9d5ace05f9e43f732c5b55ea46cfdf5d4ca68576a3",
+      "lines": 4559,
+      "sha256": "5b25dcaada424a291081ea9f5e194bb818c18fffd09ccb135e5b343fbf192cad",
       "symbols": [
         {
           "name": "ProactivePerceptionRuntime",
@@ -42901,35 +42901,35 @@
         },
         {
           "name": "batchSuperseded",
-          "line": 1027
+          "line": 1033
         },
         {
           "name": "deferSupersededDecision",
-          "line": 1032
+          "line": 1038
         },
         {
           "name": "groupSourcesCurrent",
-          "line": 1082
+          "line": 1088
         },
         {
           "name": "affordances",
-          "line": 1206
+          "line": 1212
         },
         {
           "name": "addBackground",
-          "line": 1285
+          "line": 1291
         },
         {
           "name": "ownerTurnSuperseded",
-          "line": 3443
+          "line": 3463
         },
         {
           "name": "awaitsReadReply",
-          "line": 3646
+          "line": 3666
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 4472
+          "line": 4492
         }
       ]
     },
@@ -44229,8 +44229,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/UnifiedReplyAndActionPolicy.kt",
-      "lines": 49,
-      "sha256": "82cb89af48d9e27e47ed1a896e6a9d4c716523df375e939d7fc78184d3294f6d",
+      "lines": 50,
+      "sha256": "79a0ba0642c8b59bf1392acd39db606745fade8478445bc799a12da34328a4ca",
       "symbols": [
         {
           "name": "hasPrivateReplyReceipt",
@@ -57606,8 +57606,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
-      "lines": 1546,
-      "sha256": "b2d9b6d009d330114c63dbe0ee15862e1758651825e795c82aa00615aa6d985c",
+      "lines": 1576,
+      "sha256": "ece6ca0eb3c8f7623970bba2b812a1b9ce512a83ce4eec4909df4d913d412c8a",
       "symbols": [
         {
           "name": "OnlineChatExperienceTest",
@@ -57615,23 +57615,23 @@
         },
         {
           "name": "eligible",
-          "line": 118
+          "line": 148
         },
         {
           "name": "verifiedReplyCanBeFollowedByRealCallInTheSameOrderedDecision",
-          "line": 607
+          "line": 637
         },
         {
           "name": "publishedWorkshopCardUsesActualPriorReceiptAndCannotBeGuessed",
-          "line": 1469
+          "line": 1499
         },
         {
           "name": "create",
-          "line": 1475
+          "line": 1505
         },
         {
           "name": "card",
-          "line": 1478
+          "line": 1508
         }
       ]
     },
@@ -58862,8 +58862,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/UnifiedReplyAndActionPolicyTest.kt",
-      "lines": 80,
-      "sha256": "c8b13812d6f9d1cd3249ee657395acad9ff5732cbaff7597b552ef0c3b871be7",
+      "lines": 93,
+      "sha256": "713f85a8cbc9023c218b4e4129b50a4e9b74cdbb9024d84702118b12ee41e9cd",
       "symbols": [
         {
           "name": "UnifiedReplyAndActionPolicyTest",
