@@ -90,6 +90,57 @@ class CharacterScreenShareTest {
         }
     }
 
+    @Test fun realCameraPhotoIsPrivateDurableAndNotMislabelledAsScreenshot() = runBlocking {
+        val context = initializedContext()
+        val role = MigratedDomainStores.characters.create(
+            "相机分享甲-" + UUID.randomUUID(), "测试相机照片")
+        val other = MigratedDomainStores.characters.create(
+            "相机分享乙-" + UUID.randomUUID(), "另一位角色")
+        val otherChat = MigratedDomainStores.chat.ensureConversation(other.characterId, other.displayName)
+        val frame = Bitmap.createBitmap(16, 10, Bitmap.Config.ARGB_8888)
+        try {
+            for ((source, lens) in listOf("camera-front" to "前置", "camera-back" to "后置")) {
+                val result = CompanionActionRuntime.sendCapturedScreenshot(
+                    context, role.characterId, frame, "照片", "", sourceDisplay = source)
+                assertTrue(result.success)
+                assertEquals(1, result.deliveredMessageIds.size)
+                val message = MigratedDomainStores.chat.messages(requireNotNull(result.conversationId))
+                    .value.single { it.id == result.evidenceId }
+                assertEquals(role.characterId, message.authorCharacterId)
+                val photo = requireNotNull(decodeQqChatImage(message.content))
+                assertTrue(photo.imageDescription.contains("真实"+lens+"摄像头"))
+                assertFalse(photo.imageDescription.contains("截图"))
+                assertTrue(File(requireNotNull(Uri.parse(photo.imageUri).path)).length() > 0)
+                assertTrue(MigratedDomainStores.chat.messages(otherChat.id).value.none { it.id == message.id })
+                QqChatPhotoAttachmentStore.deleteIfOwned(context, photo.imageUri)
+            }
+            val chat = MigratedDomainStores.chat.ensureConversation(role.characterId, role.displayName)
+            val count = MigratedDomainStores.chat.messages(chat.id).value.size
+            var checks = 0
+            val rejected = runCatching {
+                CompanionActionRuntime.sendCapturedScreenshot(
+                    context, role.characterId, frame, "", "", sourceDisplay = "camera-front",
+                    beforeDelivery = { check(++checks == 1) { "授权已撤回" } })
+            }
+            assertTrue(rejected.isFailure)
+            assertEquals(count, MigratedDomainStores.chat.messages(chat.id).value.size)
+        } finally {
+            frame.recycle()
+        }
+    }
+
+    @Test fun cameraModesOnlySendWhenExplicitlySelected() {
+        val camera = com.jiacimu.lulu.LuluCameraLook
+        fun request(mode: String) = com.jiacimu.lulu.LuluCameraLook.Request(
+            "id", "role", "name", true, 0L, mode)
+        assertTrue(request("look").observe)
+        assertFalse(request("look").sendToChat)
+        assertTrue(request("send").sendToChat)
+        assertFalse(request("send").observe)
+        assertTrue(request("both").sendToChat && request("both").observe)
+        assertFalse(camera.validMode("unknown"))
+    }
+
     @Test fun noOwnerConsentDoesNotSendScreenshotEvenWhenModelRequestsShare() = runBlocking {
         val context = initializedContext()
         val role = MigratedDomainStores.characters.create(
