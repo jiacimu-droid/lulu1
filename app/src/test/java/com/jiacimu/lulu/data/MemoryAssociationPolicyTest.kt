@@ -64,11 +64,17 @@ class MemoryAssociationPolicyTest {
         assertEquals("同一具体对象", hits.single().reason)
     }
 
-    @Test fun oversizedGenericNamedSubjectDoesNotConnectUnrelatedEpisodes() {
-        val broad = (1..9).map { i ->
+    @Test fun crowdedNamedSubjectSelectsStrongRecentOwnedRecordsWithoutFlooding() {
+        val seed = memory("seed", "一次咖啡馆经历", subject = "咖啡馆", slot = "起点")
+        val broad = (1..12).map { i ->
             memory("m$i", "不同经历$i", subject = "咖啡馆", slot = "细节$i")
+                .copy(strength = if (i == 1) 10 else 5, occurredAt = now.plusSeconds(i.toLong()))
         }
-        assertTrue(MemoryAssociationPolicy.expand(broad, listOf(broad.first())).isEmpty())
+        val other = broad.last().copy(id = "other", characterId = "other-role", strength = 10)
+        val hits = MemoryAssociationPolicy.expand(listOf(seed, other) + broad, listOf(seed))
+        assertEquals(listOf("m1", "m12", "m11", "m10"), hits.map { it.memory.id })
+        assertTrue(hits.all { it.depth == 1 && it.reason == "同一具体对象" })
+        assertEquals(hits.take(2), MemoryAssociationPolicy.expand(listOf(seed, other) + broad, listOf(seed), limit = 2))
     }
 
     @Test fun deletingABridgeRemovesItsAssociationsAndExpansionHonorsTheLimit() {
@@ -123,7 +129,19 @@ class MemoryAssociationPolicyTest {
     }
 
     @Test fun manyRecordsWithTheSameBroadSlotCannotFloodTheGraph() {
-        val records = (0..30).map { memory("$it", "日常记录$it", subject = "用户", slot = "饮食习惯") }
-        assertTrue(MemoryAssociationPolicy.expand(records, listOf(records.first())).isEmpty())
+        val records = (0..30).map {
+            memory("$it", "日常记录$it", subject = "用户", slot = "饮食习惯")
+                .copy(occurredAt = now.plusSeconds(it.toLong()))
+        }
+        val hits = MemoryAssociationPolicy.expand(records, listOf(records.first()))
+        assertEquals((30 downTo 25).map { it.toString() }, hits.map { it.memory.id })
+        assertTrue(hits.all { it.depth == 1 && it.reason == "同一对象的具体事实槽位" })
+        // Exact evidence survives a crowded weak key and the seed never consumes a candidate slot.
+        val seed = records.first().copy(source = "timeline-events:shared")
+        val evidence = records[1].copy(source = "timeline-events:shared", strength = 1)
+        val withEvidence = MemoryAssociationPolicy.expand(listOf(seed, evidence) + records.drop(2), listOf(seed), limit = 3)
+        assertEquals(listOf("1", "30", "29"), withEvidence.map { it.memory.id })
+        assertEquals("同一原始事件", withEvidence.first().reason)
+        assertEquals(31, records.size)
     }
 }

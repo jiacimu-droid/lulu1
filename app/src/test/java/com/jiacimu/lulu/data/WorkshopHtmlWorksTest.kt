@@ -39,6 +39,25 @@ class WorkshopHtmlWorksTest {
             "<p>正文</p><script>fetch('/asset')</script>",
         )) assertTrue(blocked, runCatching { WorkshopHtmlWorks.sanitize(blocked) }.isFailure)
     }
+    @Test fun interactiveCanvasAndButtonSurvivePublishingAndReloadWithOfflineBoundaries() {
+        val root = JSONObject()
+        val html = """<style>button{color:#835}</style><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"/></svg><canvas id="art" width="20" height="20"></canvas><button onclick="draw()">画画</button><script>function draw(){document.getElementById('art').getContext('2d').fillRect(1,1,8,8)}</script>"""
+        val result = SelfWorkshop.execute("owner", root, create(html = html, publish = true)).first
+        val ref = requireNotNull(WorkshopHtmlWorks.giftRef(result.getString("chatCard")))
+        val saved = requireNotNull(WorkshopHtmlWorks.published(JSONObject(root.toString()), ref)).getString("html")
+        assertEquals(html, saved)
+        val preview = WorkshopHtmlWorks.document(saved)
+        assertTrue(preview.contains(html))
+        assertTrue(preview.contains("script-src 'unsafe-inline'"))
+        assertTrue(preview.contains("default-src 'none'"))
+        assertTrue(preview.contains("connect-src 'none'"))
+        val exported = WorkshopHtmlWorks.exportDocument(saved)
+        assertTrue(exported.contains("sandbox=\"allow-scripts\""))
+        assertTrue(exported.contains("&lt;canvas"))
+        assertTrue(exported.contains("&lt;script&gt;"))
+        assertFalse(exported.contains("allow-same-origin"))
+        assertNull(WorkshopHtmlWorks.published(JSONObject(), ref))
+    }
     @Test fun commonBorderAndLayoutStylesCanBePublished() {
         val root = JSONObject()
         val html = """<article style="display:flex;flex-direction:column;row-gap:12px"><h1 style="border-bottom:1px solid #dedede;padding-bottom:8px">标题</h1><p style="border-left:2px solid #655080;border-top-right-radius:8px">正文</p></article>"""

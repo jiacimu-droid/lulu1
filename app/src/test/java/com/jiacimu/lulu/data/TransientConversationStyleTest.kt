@@ -8,20 +8,20 @@ class TransientConversationStyleTest {
         val style = TransientConversationStyle.analyze("好累啊")
         assertEquals(TransientConversationStyle.Pace.BRIEF, style.pace)
         assertEquals(TransientConversationStyle.TonePressure.LIGHT, style.tonePressure)
-        assertTrue(TransientConversationStyle.context("好累啊").contains("角色模型自行理解"))
+        assertTrue(TransientConversationStyle.context("好累啊").contains("篇幅、节奏和分泡由你自行决定"))
     }
 
     @Test fun explicitMisunderstandingBecomesRepairPressure() {
         val style = TransientConversationStyle.analyze("你没有get到我什么意思")
         assertEquals(TransientConversationStyle.TonePressure.REPAIR, style.tonePressure)
-        assertTrue(TransientConversationStyle.context("你没有get到我什么意思").contains("真实澄清与新信息可以改变理解"))
+        assertTrue(TransientConversationStyle.context("你没有get到我什么意思").contains("理解随真实澄清修正"))
     }
 
     @Test fun multiPartInputCanAllowBurstButNotSentenceFragments() {
         val style = TransientConversationStyle.analyze("我学累了\n脑子都转不动了\n想歇一下")
         assertTrue(style.prefersShortBurst)
         val context = TransientConversationStyle.context("我学累了\n脑子都转不动了\n想歇一下")
-        assertTrue(context.contains("每条消息的停顿、发出时机和内容多寡由本人结合现场决定"))
+        assertTrue(context.contains("篇幅、节奏和分泡由你自行决定"))
         assertFalse(context.contains("必须分成完整气泡"))
     }
 
@@ -51,7 +51,7 @@ class TransientConversationStyleTest {
         listOf("讲个长一点的故事哄我睡", "接着讲", "继续", "认真展开聊聊你的想法").forEach { input ->
             assertEquals(input, TransientConversationStyle.Pace.EXPANSIVE,
                 TransientConversationStyle.analyze(input).pace)
-            assertTrue(TransientConversationStyle.context(input).contains("完整作品"))
+            assertEquals(TransientConversationStyle.context("普通闲聊"), TransientConversationStyle.context(input))
         }
         assertFalse(TransientConversationStyle.allowsExpansion("今天不想听故事"))
     }
@@ -60,7 +60,7 @@ class TransientConversationStyleTest {
         val text = "我不想你每次都写小作文，把名字的字义和我们之间的感情都解释一遍。" +
             "我想你说得简洁一点，也有自己的看法和情绪，给我接话的空间。"
         assertEquals(TransientConversationStyle.Pace.BRIEF, TransientConversationStyle.analyze(text).pace)
-        assertTrue(TransientConversationStyle.context(text).contains("角色模型自行理解"))
+        assertTrue(TransientConversationStyle.context(text).contains("篇幅、节奏和分泡由你自行决定"))
         // The shared gateway already supplies expression guidance; do not duplicate it.
         assertEquals("", TransientConversationStyle.context(text, includeExamples = false))
         assertEquals(TransientConversationStyle.context("普通闲聊"), TransientConversationStyle.context(text))
@@ -75,12 +75,12 @@ class TransientConversationStyleTest {
 
     @Test fun everydayLengthGuidanceAppliesToTheWholeTurnAndExemptsDetailedTasks() {
         val brief = TransientConversationStyle.context("不读书就没钱，")
-        assertTrue(brief.contains("回复篇幅"))
-        assertTrue(brief.contains("真实对话"))
-        assertTrue(brief.contains("具体表达仍属于这个人"))
+        assertTrue(brief.contains("篇幅、节奏和分泡由你自行决定"))
+        assertTrue(brief.contains("结合本人性格与现场语境"))
+        assertTrue(brief.length <= 65)
         val normal = TransientConversationStyle.context("我今天走了好远的路，还去逛了昨天跟你说的那家店")
-        assertTrue(normal.contains("同一个意思也能分几泡说完"))
-        assertTrue(normal.contains("结合现场决定"))
+        assertEquals(brief, normal)
+        assertTrue(CharacterExpressionGuide.livingLanguagePrinciples.contains("认真答疑、创作和故事充分展开"))
         listOf("帮我分析学习计划怎么调整", "继续讲故事哄我睡", "详细解释原因").forEach { input ->
             assertEquals(input, brief, TransientConversationStyle.context(input))
         }
