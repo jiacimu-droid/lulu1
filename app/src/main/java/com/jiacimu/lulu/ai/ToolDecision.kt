@@ -233,7 +233,7 @@ internal object ToolDecision {
 
     internal fun contextualShortlist(scores: Map<String, Double>, tools: Set<String>,
                                     motives: Map<String, Double>, protectedTools: Set<String> = emptySet()): Set<String> {
-        // Keep granted controls discoverable, including stop/adjust; never select an action.
+        // Keep manuals for actual due plans available, even with low scores.
         val protected = protectedTools.filter { it in tools }.take(MAX_CANDIDATES)
         val remaining = MAX_CANDIDATES - protected.size
         val normal = shortlist(scores.filterKeys { it in tools && it !in protected })
@@ -245,6 +245,16 @@ internal object ToolDecision {
             .sortedWith(compareByDescending<Map.Entry<String, Double>> { it.value }.thenBy { it.key })
             .take(minOf(MAX_EXTRA_CANDIDATES, remaining)).map { it.key }.toList()
         return (protected + normal.take(remaining - extra.size) + extra).toCollection(linkedSetOf())
+    }
+
+    internal fun withGrantedTools(route: Route, grantedTools: List<Capability>): Route {
+        val offered = grantedTools.mapTo(linkedSetOf()) { it.name }
+        val visible = offered.filterNotTo(linkedSetOf()) { it in HEAVY_MANUAL_TOOLS }
+        visible.addAll(route.tools.filter { it in offered })
+        val index = grantedTools.filterNot { it.name in visible }.joinToString("；") {
+            "${it.name}=${CapabilityRegistry.decisionPurpose(it).replace('；', '，')}"
+        }
+        return route.copy(tools = visible, additionalIndex = index, offeredTools = offered)
     }
 
     internal val materialQuestions = linkedMapOf(
@@ -551,14 +561,9 @@ internal object ToolDecision {
                 dueTools.addAll(setOf("cancel_personal_activity", "reschedule_personal_activity").intersect(offered))
             }
             val heavyOffered = heavyTools.mapTo(hashSetOf()) { it.name }
-            val alwaysVisible = (offered - heavyOffered).toCollection(linkedSetOf())
             val dueHeavy = dueTools.intersect(heavyOffered)
             val preliminary = routeFromScores(scores, heavyOffered, cues, dueHeavy)
-            val expandedTools = (alwaysVisible + preliminary.tools).toCollection(linkedSetOf())
-            val index = tools.filterNot { it.name in expandedTools }.joinToString("；") {
-                "${it.name}=${CapabilityRegistry.decisionPurpose(it).replace('；', '，')}"
-            }
-            val route = preliminary.copy(tools = expandedTools, additionalIndex = index, offeredTools = offered)
+            val route = withGrantedTools(preliminary, tools)
             val selected = route.tools
             val stillEnabled = enabled(context) &&
                 configurationId(context) == configuration.id &&
