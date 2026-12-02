@@ -10,6 +10,43 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [28])
 class AutonomousActionWireProtocolTest {
+    @Test fun supervisionFlatParametersSurviveBothPrimaryAndSideWireForms() {
+        val raw = JSONObject("""{"tool":"strict_supervision","action":"start","mode":"allowlist","minutes":20,"exceptAppNames":["抖音"]}""")
+        val side = AutonomousActionWireProtocol.normalizeStep(raw).getJSONObject("args")
+        assertEquals("start", side.getString("action"))
+        assertEquals("allowlist", side.getString("mode"))
+        assertEquals(20, side.getInt("minutes"))
+        assertEquals("抖音", side.getJSONArray("exceptAppNames").getString(0))
+        assertNull(AutonomousActionWireProtocol.supervisionIssue(side))
+        val primary = AutonomousActionWireProtocol.normalize(JSONObject(raw.toString())
+            .put("action", "tool").put("supervisionAction", "start")).getJSONObject("args")
+        assertEquals("抖音", primary.getJSONArray("exceptAppNames").getString(0))
+        assertEquals("start", primary.getString("action"))
+        val nested = AutonomousActionWireProtocol.normalizeStep(JSONObject(raw.toString())
+            .put("args", JSONObject().put("minutes", 10))).getJSONObject("args")
+        assertEquals(10, nested.getInt("minutes"))
+    }
+
+    @Test fun supervisionRepairPreservesDurationAndDoesNotBlanketLockOrTouchOtherSteps() {
+        val broken = JSONObject("""{"action":"start","mode":"home","minutes":20}""")
+        assertNotNull(AutonomousActionWireProtocol.supervisionIssue(broken))
+        val patch = JSONObject("""{"mode":"allowlist","minutes":60,"exceptAppNames":["抖音"]}""")
+        val fixed = requireNotNull(AutonomousActionWireProtocol.repairSupervisionArgs(broken, patch))
+        assertEquals("allowlist", fixed.getString("mode"))
+        assertEquals(20, fixed.getInt("minutes"))
+        assertEquals("抖音", fixed.getJSONArray("exceptAppNames").getString(0))
+        assertNull(AutonomousActionWireProtocol.supervisionIssue(fixed))
+        assertNull(AutonomousActionWireProtocol.repairSupervisionArgs(broken, JSONObject().put("mode", "lockdown")))
+        val steps = org.json.JSONArray().put(JSONObject().put("tool", "create_alarm").put("args", JSONObject().put("title", "午休")))
+            .put(JSONObject().put("tool", "strict_supervision").put("args", broken))
+        val repaired = requireNotNull(AutonomousActionWireProtocol.repairSupervisionSteps(steps,
+            JSONObject().put("repairs", org.json.JSONArray().put(JSONObject().put("index", 1).put("args", patch)))))
+        assertEquals(steps.getJSONObject(0).toString(), repaired.getJSONObject(0).toString())
+        assertTrue(AutonomousActionWireProtocol.supervisionStepIssues(repaired).isEmpty())
+        assertEquals("home", broken.getString("mode"))
+        assertNull(AutonomousActionWireProtocol.supervisionIssue(JSONObject("""{"action":"adjust","mode":"allowlist","exceptAppNames":["抖音"]}""")))
+    }
+
     @Test fun wrappedPrimaryToolPreservesChoiceAndDoesNotResolveConflictsLocally() {
         val wrapped = JSONObject("""{"action":{"tool":"web_search","args":{"op":"search","query":"钟楼"}}}""")
         val normalized = AutonomousActionWireProtocol.normalize(wrapped)

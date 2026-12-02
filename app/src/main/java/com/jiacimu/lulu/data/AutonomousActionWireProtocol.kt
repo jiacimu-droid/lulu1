@@ -163,6 +163,17 @@ internal object AutonomousActionWireProtocol {
                     if (!args.has(key) && step.has(key)) args.put(key, step.opt(key))
                 }
             }
+            if (candidate == "strict_supervision") {
+                // Preserve explicitly authored flat scope and timing, including nested steps.
+                supervisionKeys.forEach { key ->
+                    if (!args.has(key) && step.has(key)) args.put(key, step.opt(key))
+                }
+                if (!args.has("action")) {
+                    val explicit = step.optString("supervisionAction").ifBlank { step.optString("operation") }
+                        .ifBlank { action.takeIf { it in setOf("start", "adjust", "stop", "status") }.orEmpty() }
+                    if (explicit.isNotBlank()) args.put("action", explicit)
+                }
+            }
             if (candidate == "background_phone") {
                 // A secondary step may explicitly say:
                 // {tool:background_phone,action:launch,appName:微信}.
@@ -408,6 +419,101 @@ internal object AutonomousActionWireProtocol {
             copied.put(index, step)
         }
         return copied.takeIf { missingPersonalPlanStepFields(it, now).isEmpty() }
+    }
+
+    private val supervisionKeys = setOf("mode", "minutes", "blockedAppNames", "blockedPackages",
+        "exceptAppNames", "exceptPackages", "goal", "goalTaskId", "highFrequency")
+
+    /** Preflight only the explicit wire contract; current permission, installed apps
+     * and existing lease are still validated by the executor. */
+    internal fun supervisionIssue(args: JSONObject): String? {
+        val action = args.optString("action")
+        if (action.isBlank() && supervisionKeys.any(args::has)) return "缺少 args.action"
+        if (action.isBlank() || action in setOf("stop", "status")) return null
+        if (action !in setOf("start", "adjust")) return "action 无效"
+        val mode = args.optString("mode")
+        if (action == "start" && mode.isBlank()) return "start 缺少 mode"
+        if (mode.isNotBlank() && mode !in setOf("observe", "return", "home", "lockdown", "allowlist"))
+            return "mode 无效"
+        if (action == "start" && args.optInt("minutes", -1) !in 5..120 ||
+            args.has("minutes") && args.optInt("minutes", -1) !in 5..120) return "minutes 必须为5至120"
+        val blocked = listOf("blockedAppNames", "blockedPackages")
+        val except = listOf("exceptAppNames", "exceptPackages")
+        for (keys in listOf(blocked, except)) {
+            if (keys.all(args::has)) return "应用名称与包名名单只能二选一"
+            for (key in keys.filter(args::has)) {
+                val list = args.optJSONArray(key) ?: return "$key 必须为数组"
+                if ((0 until list.length()).any { list.opt(it) !is String || list.optString(it).isBlank() })
+                    return "$key 必须为非空字符串数组"
+            }
+        }
+        if (mode == "home" && action == "start" &&
+            blocked.none { (args.optJSONArray(it)?.length() ?: 0) > 0 }) return "home 缺少禁止名单"
+        if (mode == "allowlist" && action == "start" &&
+            except.none { (args.optJSONArray(it)?.length() ?: 0) > 0 }) return "allowlist 缺少放行名单"
+        if (mode == "home" && args.has("exceptAppNames")) return "只放行指定应用应选择 allowlist"
+        if (mode in setOf("allowlist", "lockdown") && blocked.any(args::has))
+            return "全面限制模式不能附禁止名单"
+        if (mode == "lockdown" && except.any(args::has)) return "有放行名单应选择 allowlist"
+        return null
+    }
+
+    /** Accept only the same actor's explicit correction; no executor-inferred
+     * blanket lock, duration extension, replacement of valid app lists or action. */
+    internal fun repairSupervisionArgs(original: JSONObject, patch: JSONObject): JSONObject? {
+        if (supervisionIssue(original) == null) return null
+        val fixed = JSONObject(original.toString())
+        val action = original.optString("action")
+        if (action in setOf("stop", "status")) return null
+        if (action !in setOf("start", "adjust") && patch.optString("action") in setOf("start", "adjust"))
+            fixed.put("action", patch.optString("action"))
+        val oldMode = original.optString("mode")
+        val newMode = patch.optString("mode")
+        val hasAuthoredList = listOf("blockedAppNames", "blockedPackages", "exceptAppNames", "exceptPackages")
+            .any { (original.optJSONArray(it)?.length() ?: 0) > 0 }
+        if (newMode.isNotBlank() && newMode != oldMode) {
+            // The role may clarify a missing/wrong scope, but never turn a
+            // targeted or unknown request into an unconditional blanket lock.
+            if (newMode == "lockdown" || hasAuthoredList &&
+                !(newMode == "allowlist" && original.has("exceptAppNames") &&
+                    !original.has("blockedAppNames") && !original.has("blockedPackages"))) return null
+            fixed.put("mode", newMode)
+        }
+        for (key in supervisionKeys - "mode") {
+            if (!patch.has(key)) continue
+            val existing = original.optJSONArray(key)
+            val listKey = key in setOf("blockedAppNames", "blockedPackages", "exceptAppNames", "exceptPackages")
+            if (!original.has(key) || key == "minutes" && original.optInt(key, -1) !in 5..120 ||
+                listKey && (existing == null || existing.length() == 0))
+                fixed.put(key, patch.opt(key))
+        }
+        return fixed.takeIf { supervisionIssue(it) == null &&
+            it.optString("action") in setOf("start", "adjust") }
+    }
+
+    internal fun supervisionStepIssues(steps: JSONArray?): List<String> = buildList {
+        for (index in 0 until (steps?.length() ?: 0)) {
+            val step = steps?.optJSONObject(index)?.let(::normalizeStep) ?: continue
+            if (step.optString("tool") == "strict_supervision")
+                supervisionIssue(step.optJSONObject("args") ?: JSONObject())?.let { add("steps[$index]: $it") }
+        }
+    }
+
+    internal fun repairSupervisionSteps(steps: JSONArray?, correction: JSONObject): JSONArray? {
+        if (steps == null) return null
+        val patches = correction.optJSONArray("repairs") ?: return null
+        val copied = JSONArray(steps.toString())
+        for (i in 0 until patches.length()) {
+            val patch = patches.optJSONObject(i) ?: continue
+            val index = patch.optInt("index", -1)
+            if (index !in 0 until copied.length()) continue
+            val step = copied.optJSONObject(index)?.let(::normalizeStep) ?: continue
+            if (step.optString("tool") != "strict_supervision") continue
+            val fixed = repairSupervisionArgs(step.optJSONObject("args") ?: JSONObject(),
+                patch.optJSONObject("args") ?: continue) ?: continue
+            copied.put(index, step.put("args", fixed))
+        }
+        return copied
     }
 
     fun normalize(original: JSONObject): JSONObject {

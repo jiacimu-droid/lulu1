@@ -595,7 +595,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 444
+        "line": 445
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterActivityExpectation.kt",
@@ -7319,7 +7319,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousActionWireProtocol.kt",
-        "line": 412
+        "line": 518
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterStateHistory.kt",
@@ -8793,25 +8793,25 @@
     "scheduledActionName": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 283
+        "line": 284
       }
     ],
     "allows": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 295
+        "line": 296
       }
     ],
     "screenVisionContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 339
+        "line": 340
       }
     ],
     "phoneOperationContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-        "line": 395
+        "line": 396
       }
     ],
     "reflectionGuidance": [
@@ -15743,19 +15743,19 @@
     "ownerTurnSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3462
+        "line": 3510
       }
     ],
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3665
+        "line": 3713
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4491
+        "line": 4539
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -34907,7 +34907,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/WorldLifeEpisodeReader.kt",
       "lines": 276,
-      "sha256": "c2cbfffa81dd311731c355a10994c2e045290dc060eda6b37c64892bdf5c1910",
+      "sha256": "d21e55f2f2a147fc0e3f25a3fcf6e67ea590bcc4ada3f73a4fab6b1bc84030e1",
       "symbols": []
     },
     {
@@ -35759,8 +35759,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousActionWireProtocol.kt",
-      "lines": 530,
-      "sha256": "42d894bbd476da6e4675ecb15d36e5b0b4e22928f0912675c8af77c101dc659a",
+      "lines": 636,
+      "sha256": "be6311b46cbe105d6f532571fcff927a88be9dd11829881ccada7cef3a056914",
       "symbols": [
         {
           "name": "normalizePrivateStickerReply",
@@ -35776,7 +35776,7 @@
         },
         {
           "name": "normalize",
-          "line": 412
+          "line": 518
         }
       ]
     },
@@ -36009,8 +36009,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-      "lines": 472,
-      "sha256": "a76d3e3497dacccda3deab7896bf9bccf48cd352c16945a58ca321a4c98709dc",
+      "lines": 473,
+      "sha256": "54a33419f4ecebb80520717506b63919a9704cef0f4711727731c0c2821180b4",
       "symbols": [
         {
           "name": "Capability",
@@ -36034,23 +36034,23 @@
         },
         {
           "name": "scheduledActionName",
-          "line": 283
+          "line": 284
         },
         {
           "name": "allows",
-          "line": 295
+          "line": 296
         },
         {
           "name": "screenVisionContext",
-          "line": 339
+          "line": 340
         },
         {
           "name": "phoneOperationContext",
-          "line": 395
+          "line": 396
         },
         {
           "name": "context",
-          "line": 444
+          "line": 445
         }
       ]
     },
@@ -39913,8 +39913,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldResidentInteractionRuntime.kt",
-      "lines": 278,
-      "sha256": "073e8611191679adb9c339957f068a9d3525ee18d247cc53b07fee14569abf64",
+      "lines": 273,
+      "sha256": "420e80fd8226378bce76941723bedcac2ea6ff8c9c91042cfe13d48df80bab8a",
       "symbols": []
     },
     {
@@ -42964,8 +42964,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 4558,
-      "sha256": "65fd2117c982447842c069cccf30f1e233322b0fa4bac237e18330eb42ee2298",
+      "lines": 4606,
+      "sha256": "4a1ab3d191f77e2b09f6a18448ba6cd6bf24012f9aabfddbe9b5e5cd854e8134",
       "symbols": [
         {
           "name": "ProactivePerceptionRuntime",
@@ -43009,15 +43009,15 @@
         },
         {
           "name": "ownerTurnSuperseded",
-          "line": 3462
+          "line": 3510
         },
         {
           "name": "awaitsReadReply",
-          "line": 3665
+          "line": 3713
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 4491
+          "line": 4539
         }
       ]
     },
@@ -44727,8 +44727,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeEpisodeComposer.kt",
-      "lines": 312,
-      "sha256": "9fe9d64c6f404a4c81a3fa803f2210f25fd3d964e1e54192c47f383c92a37f43",
+      "lines": 325,
+      "sha256": "7d557b228db9e0ab62e4f902682497ff2403f5ddcc3ad95d4bfd7d998b212466",
       "symbols": []
     },
     {
@@ -44764,8 +44764,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeEpisodeWorker.kt",
-      "lines": 144,
-      "sha256": "0dbb2594ca7ab90991d21639e031a2cfa6a468292d408c7846a95325d40fa9d5",
+      "lines": 156,
+      "sha256": "1c7d59ee8eb3571c576b9aa81c3a0ebc5b1672cadd53b6d4d32d2d3339c06132",
       "symbols": [
         {
           "name": "WorldLifeEpisodeWorker",
@@ -55021,8 +55021,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/AutonomousActionWireProtocolTest.kt",
-      "lines": 566,
-      "sha256": "2357c1bc4c1c710fcfcf8300487b408b49a86b048993b3279c3be0930647ae11",
+      "lines": 603,
+      "sha256": "61b14a31835007c07d0720489549bc3d84bbf858804287061855fab5136cab16",
       "symbols": [
         {
           "name": "AutonomousActionWireProtocolTest",
