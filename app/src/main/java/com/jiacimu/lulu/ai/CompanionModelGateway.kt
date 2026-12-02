@@ -1831,6 +1831,13 @@ class CompanionModelGateway(
                 }
                 val chunk = runCatching { JSONObject(payload) }.getOrNull() ?: return false
                 parsedFrames++
+                // A terminal choice already completed this paid response. A late relay
+                // error during the optional usage/cache trailer must not invalidate it.
+                // Errors before a terminal marker still propagate normally.
+                if (sawTerminalMarker && (chunk.has("error") || chunk.optString("type") == "error")) {
+                    streamFinished = true
+                    return true
+                }
                 val usageEnvelope = when (chunk.optString("type")) {
                     "message_start" -> chunk.optJSONObject("message")
                     "response.completed" -> chunk.optJSONObject("response")
