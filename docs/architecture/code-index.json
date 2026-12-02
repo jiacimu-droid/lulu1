@@ -6723,7 +6723,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualTextInputPolicy.kt",
-        "line": 97
+        "line": 117
       }
     ],
     "ready": [
@@ -7336,6 +7336,10 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/system/LuluVirtualTextInputPolicyTest.kt",
         "line": 16
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/system/LuluVirtualTextInputPolicyTest.kt",
+        "line": 32
       }
     ],
     "phrase": [
@@ -21453,7 +21457,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 1219
+        "line": 1251
       }
     ],
     "safeVirtualTapTarget": [
@@ -22053,19 +22057,19 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 1348
+        "line": 1380
       }
     ],
     "stillAuthorized": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 1908
+        "line": 1940
       }
     ],
     "ownedFrame": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-        "line": 2003
+        "line": 2035
       }
     ],
     "LuluDeviceToolBridge": [
@@ -23284,52 +23288,64 @@
         "line": 36
       }
     ],
-    "safeConnectionTextType": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualTextInputPolicy.kt",
-        "line": 45
-      }
-    ],
-    "connectionContainsExactText": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualTextInputPolicy.kt",
-        "line": 47
-      }
-    ],
-    "inputPointSafe": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualTextInputPolicy.kt",
-        "line": 50
-      }
-    ],
-    "weChatSearchPoint": [
+    "mayWaitForOriginalInputWindow": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualTextInputPolicy.kt",
         "line": 54
       }
     ],
+    "mayRetryComposerConnection": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualTextInputPolicy.kt",
+        "line": 59
+      }
+    ],
+    "safeConnectionTextType": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualTextInputPolicy.kt",
+        "line": 65
+      }
+    ],
+    "connectionContainsExactText": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualTextInputPolicy.kt",
+        "line": 67
+      }
+    ],
+    "inputPointSafe": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualTextInputPolicy.kt",
+        "line": 70
+      }
+    ],
+    "weChatSearchPoint": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualTextInputPolicy.kt",
+        "line": 74
+      }
+    ],
     "focusedFieldContainsSelectedPoint": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualTextInputPolicy.kt",
-        "line": 60
+        "line": 80
       }
     ],
     "requiresVisualSnapshot": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualTextInputPolicy.kt",
-        "line": 73
+        "line": 93
       }
     ],
     "VisualInputRoute": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualTextInputPolicy.kt",
-        "line": 75
+        "line": 95
       }
     ],
     "visualInputRoute": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualTextInputPolicy.kt",
-        "line": 80
+        "line": 100
       }
     ],
     "TextLine": [
@@ -29113,7 +29129,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/system/LuluVirtualTextInputPolicyTest.kt",
-        "line": 150
+        "line": 181
       }
     ],
     "LuluVirtualChatTitleOcrTest": [
@@ -29179,7 +29195,7 @@
     "unavailable": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/system/LuluVirtualTextInputPolicyTest.kt",
-        "line": 43
+        "line": 74
       }
     ],
     "LuluVirtualUiPolicyTest": [
@@ -50651,8 +50667,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
-      "lines": 3221,
-      "sha256": "971a41f02dd889315bbeab43aab40483384b7fa126de7612074e543736f1222e",
+      "lines": 3253,
+      "sha256": "fe559843a914f72509a1d19dccb3292e47839f846be1c3400a160ef21cea8a33",
       "symbols": [
         {
           "name": "resumeByOwner",
@@ -50704,23 +50720,23 @@
         },
         {
           "name": "JSONObject",
-          "line": 942
+          "line": 955
         },
         {
           "name": "denied",
-          "line": 1219
+          "line": 1251
         },
         {
           "name": "stopped",
-          "line": 1348
+          "line": 1380
         },
         {
           "name": "stillAuthorized",
-          "line": 1908
+          "line": 1940
         },
         {
           "name": "ownedFrame",
-          "line": 2003
+          "line": 2035
         }
       ]
     },
@@ -52005,8 +52021,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualTextInputPolicy.kt",
-      "lines": 104,
-      "sha256": "61769bb204068e5dfed532bb15b48d6b0a42cfb189c2fe5b9c100eb040f9f19a",
+      "lines": 124,
+      "sha256": "cc05b66705e955afa60141a8e717a260dcb639bc1c24a20c24b5bfc22e20c749",
       "symbols": [
         {
           "name": "mayReopenWechatForIme",
@@ -52021,40 +52037,48 @@
           "line": 36
         },
         {
-          "name": "safeConnectionTextType",
-          "line": 45
-        },
-        {
-          "name": "connectionContainsExactText",
-          "line": 47
-        },
-        {
-          "name": "inputPointSafe",
-          "line": 50
-        },
-        {
-          "name": "weChatSearchPoint",
+          "name": "mayWaitForOriginalInputWindow",
           "line": 54
         },
         {
+          "name": "mayRetryComposerConnection",
+          "line": 59
+        },
+        {
+          "name": "safeConnectionTextType",
+          "line": 65
+        },
+        {
+          "name": "connectionContainsExactText",
+          "line": 67
+        },
+        {
+          "name": "inputPointSafe",
+          "line": 70
+        },
+        {
+          "name": "weChatSearchPoint",
+          "line": 74
+        },
+        {
           "name": "focusedFieldContainsSelectedPoint",
-          "line": 60
-        },
-        {
-          "name": "requiresVisualSnapshot",
-          "line": 73
-        },
-        {
-          "name": "VisualInputRoute",
-          "line": 75
-        },
-        {
-          "name": "visualInputRoute",
           "line": 80
         },
         {
+          "name": "requiresVisualSnapshot",
+          "line": 93
+        },
+        {
+          "name": "VisualInputRoute",
+          "line": 95
+        },
+        {
+          "name": "visualInputRoute",
+          "line": 100
+        },
+        {
           "name": "stage",
-          "line": 97
+          "line": 117
         }
       ]
     },
@@ -61094,8 +61118,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/system/LuluVirtualTextInputPolicyTest.kt",
-      "lines": 235,
-      "sha256": "2d5f24aabc552af3e82e31bc6970fc5e099608bc2ee8c19f7d2ca1771cf8c821",
+      "lines": 266,
+      "sha256": "6c9a9dc373e59dc6b500a29c92707ae2dc5eacf5155d778d33b98135dc148784",
       "symbols": [
         {
           "name": "LuluVirtualTextInputPolicyTest",
@@ -61106,12 +61130,16 @@
           "line": 16
         },
         {
+          "name": "allowed",
+          "line": 32
+        },
+        {
           "name": "unavailable",
-          "line": 43
+          "line": 74
         },
         {
           "name": "route",
-          "line": 150
+          "line": 181
         }
       ]
     },

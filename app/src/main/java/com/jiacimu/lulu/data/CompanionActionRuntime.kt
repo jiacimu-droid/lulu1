@@ -482,33 +482,40 @@ internal object CompanionActionRuntime {
     }.trim()
 
     /**
-     * The screen capture executor, not model-supplied file paths, is the sole caller.
+     * Real screen/camera capture executors, not model-supplied file paths, are the sole callers.
      * Store the actual pixels in chat-owned durable media before appending the
      * role-authored image bubble; failures remove only the unused owned file.
      */
     internal suspend fun sendCapturedScreenshot(
         context: Context, characterId: String, bitmap: android.graphics.Bitmap,
         caption: String, packageName: String, sourceDisplay: String = "main",
+        beforeDelivery: () -> Unit = {},
     ): CompanionActionResult {
         require(characterId.isNotBlank() && !characterId.startsWith("resident:")) {
             "没有可发送手机屏幕截图的真实角色"
         }
+        val cameraLens = when (sourceDisplay) { "camera-front" -> "前置"; "camera-back" -> "后置"; else -> null }
+        beforeDelivery()
         val role = MigratedDomainStores.characters.get(characterId)
         val imageUri = com.jiacimu.lulu.QqChatPhotoAttachmentStore.saveRoleCapture(context, bitmap)
         return try {
             val conversation = privateConversation(characterId, role.displayName)
             val payload = com.jiacimu.lulu.encodeQqChatImage(
                 imageUri, caption = caption.trim().take(300),
-                imageDescription = if (sourceDisplay == "virtual")
+                imageDescription = if (cameraLens != null)
+                    "主人已授权的真实${cameraLens}摄像头单张照片；未额外推断画面内容"
+                    else if (sourceDisplay == "virtual")
                     "已授权的角色后台虚拟屏幕截图；后台目标应用=$packageName；不是主人当前主屏；未额外推断画面内容"
                     else "主人已授权的真实手机主屏截图；当前应用=$packageName；未额外推断画面内容",
             )
             val delivered = ChatGenerationActivity.during(characterId, setOf(conversation.id)) {
+                beforeDelivery()
                 MigratedDomainStores.chat.appendCharacterMessage(
                     conversation.id, payload, characterId)
             }
             CompanionActionResult(true,
-                if (sourceDisplay == "virtual") "真实后台虚拟屏截图已作为图片消息发到主人私聊"
+                if (cameraLens != null) "真实${cameraLens}摄像头照片已作为图片消息发到主人私聊"
+                else if (sourceDisplay == "virtual") "真实后台虚拟屏截图已作为图片消息发到主人私聊"
                 else "真实手机主屏截图已作为图片消息发到主人私聊",
                 conversation.id, delivered.id, deliveredMessageIds = listOf(delivered.id))
         } catch (error: Exception) {
