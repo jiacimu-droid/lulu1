@@ -1258,8 +1258,12 @@ class CompanionModelGateway(
             // new role identity, no fake reply or action is introduced.
             val originalBytes = RelayRequestPressurePolicy.payloadBytes(
                 systemPrompt, userPrompt, wireHistory, imagesForThisTurn)
+            val localAcp = RelayRequestPressurePolicy.isLocalAcp(connection.baseUrl, connection.model)
+            val originalTextBytes = RelayRequestPressurePolicy.localAcpTextBytes(systemPrompt, userPrompt, wireHistory)
+            val localAcpExcess = if (localAcp)
+                (originalTextBytes - RelayRequestPressurePolicy.LOCAL_ACP_TEXT_LIMIT).coerceAtLeast(0) else 0
             val largestSections = (systemOnlySections + listOf("世界书资料消息" to worldBookReference)).asSequence()
-                .map { (label, content) -> label to content.length }
+                .map { (label, content) -> label to content.toByteArray(Charsets.UTF_8).size }
                 .filter { it.second > 0 }.sortedByDescending { it.second }
                 .take(3).joinToString(",") { (label, count) -> "$label:$count" }
             failedRequestShape =
@@ -1268,11 +1272,14 @@ class CompanionModelGateway(
                 "historyMessages=${dialogueHistory.size};images=${imagesForThisTurn.size};" +
                 "transport=${if (streamResponse) "sse" else "json"};" +
                 "maxTokens=${outputLimit ?: "unset"};contextMode=${effectiveMode.name};" +
-                "largestSections=$largestSections"
-            val reducedSections = if (RelayRequestPressurePolicy.canRecover(source))
-                RelayRequestPressurePolicy.compactSectionPairs(systemOnlySections) else emptyList()
-            val reducedSystem = reducedSections.joinToString("\n\n") { it.second }
-            val reducedHistory = if (RelayRequestPressurePolicy.canRecover(source)) {
+                "largestSectionsUtf8Bytes=$largestSections;textUtf8Bytes=$originalTextBytes"
+            val reducedSections = when {
+                localAcp -> RelayRequestPressurePolicy.compactLocalAcpSections(systemOnlySections, localAcpExcess)
+                RelayRequestPressurePolicy.canRecover(source) -> RelayRequestPressurePolicy.compactSectionPairs(systemOnlySections)
+                else -> emptyList()
+            }
+            val reducedSystem = reducedSections.map { it.second }.filter(String::isNotBlank).joinToString("\n\n")
+            val reducedHistory = if (!localAcp && RelayRequestPressurePolicy.canRecover(source)) {
                 val reducedSceneFacts = if (fullContext)
                     RelayRequestPressurePolicy.compactActorSceneFacts(sceneFacts) else ""
                 // Timeline copies of these real turns were intentionally removed.
@@ -1286,14 +1293,25 @@ class CompanionModelGateway(
             val reducedBytes = if (reducedSystem.isNotBlank())
                 RelayRequestPressurePolicy.payloadBytes(
                     reducedSystem, userPrompt, reducedHistory, imagesForThisTurn) else originalBytes
-            val reductionAvailable = RelayRequestPressurePolicy.savesEnough(originalBytes, reducedBytes)
-            var sentReduced = reductionAvailable &&
-                RelayRequestPressurePolicy.shouldCompactBeforeSend(source, originalBytes)
+            val reducedTextBytes = if (reducedSystem.isNotBlank())
+                RelayRequestPressurePolicy.localAcpTextBytes(reducedSystem, userPrompt, reducedHistory) else originalTextBytes
+            val reductionAvailable = if (localAcp) reducedTextBytes < originalTextBytes
+                else RelayRequestPressurePolicy.savesEnough(originalBytes, reducedBytes)
+            var sentReduced = reductionAvailable && if (localAcp) localAcpExcess > 0
+                else RelayRequestPressurePolicy.shouldCompactBeforeSend(source, originalBytes)
             // The diagnostic must describe the attempted wire projection,
             // not just the bigger draft prompt. Never persist prompt content.
             failedRequestShape += ";preflightBytes=$originalBytes;" +
                 "reductionAvailable=$reductionAvailable;projectedBytes=$reducedBytes;" +
-                "precompact=$sentReduced"
+                "precompact=$sentReduced;localAcp=$localAcp;projectedTextUtf8Bytes=$reducedTextBytes"
+            if (localAcp) {
+                val plannedTextBytes = if (sentReduced) reducedTextBytes else originalTextBytes
+                if (plannedTextBytes > RelayRequestPressurePolicy.LOCAL_ACP_TEXT_LIMIT) {
+                    throw ModelHttpException(413,
+                        "本地 CLI 文本超过暂定传输保护上限：${plannedTextBytes} 字节；" +
+                            "已保留完整当前请求、人格、核心记忆和工具；本次未发送，建议使用支持更长输入的 API")
+                }
+            }
             var sentRequestBodyBytes = 0L
             // Include payload preflight and admission checks in local preparation,
             // not in upstream model latency. Preserve existing stage keys for history.
@@ -1398,7 +1416,8 @@ class CompanionModelGateway(
             if (sentReduced) {
                 // Size-only diagnostic: never log plaintext memories, photos or keys.
                 CompanionPresenceStore.recordPerceptionAttempt(characterId,
-                    "Relay 请求负载保护 · 已使用精简上下文成功完成模型请求（约" +
+                    (if (localAcp) "本地 CLI 传输保护 · 仅缩减可选历史召回（约" 
+                        else "Relay 请求负载保护 · 已使用精简上下文成功完成模型请求（约") +
                         "${originalBytes / 1024}KB → ${reducedBytes / 1024}KB）")
             }
             if (ownerAvatar != null) {
@@ -1644,6 +1663,7 @@ class CompanionModelGateway(
         body.put("max_tokens", maxOf(MODEL_OUTPUT_HEADROOM_TOKENS, maxTokens ?: 0))
         connection.reasoningEffort?.let { body.put("reasoning_effort", it) }
         val url = "${connection.baseUrl}/chat/completions"
+        val localAcpTransport = RelayRequestPressurePolicy.isLocalAcp(connection.baseUrl, connection.model)
         if (streamResponse) {
             body.put("stream", true)
             GeminiUsageRequestPolicy.addStreamingUsageWhenSupported(connection.baseUrl, body)
@@ -1654,8 +1674,14 @@ class CompanionModelGateway(
             val jsonBody = if (streamResponse) {
                 try {
                     return@withModelKey requestPostStreamingReply(
-                        url, headers, body, readTimeoutMillis, onStreamText, onRequestTiming,
-                    )
+                        url, headers, body, readTimeoutMillis,
+                        if (localAcpTransport) null else onStreamText, onRequestTiming,
+                    ).also { reply ->
+                        if (localAcpTransport) {
+                            RelayRequestPressurePolicy.rejectLocalAcpDiagnostic(reply.text)
+                            onStreamText?.invoke(reply.text)
+                        }
+                    }
                 } catch (error: ModelHttpException) {
                     // Only an explicit stream-option rejection warrants a plain JSON retry.
                     if (!shouldRetryWithoutStreaming(error)) throw error
@@ -1669,7 +1695,10 @@ class CompanionModelGateway(
                 }
             } else body
             val json = requestPostJson(url, headers, jsonBody, readTimeoutMillis, onRequestTiming)
-            modelReplyFromJson(json).also { reply -> onStreamText?.invoke(reply.text) }
+            modelReplyFromJson(json).also { reply ->
+                if (localAcpTransport) RelayRequestPressurePolicy.rejectLocalAcpDiagnostic(reply.text)
+                onStreamText?.invoke(reply.text)
+            }
         }
     }
 
