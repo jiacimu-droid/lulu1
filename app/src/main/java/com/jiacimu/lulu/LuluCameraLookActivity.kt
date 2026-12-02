@@ -59,6 +59,21 @@ internal object LuluCameraLook {
 
     private var waiting: Request? = null
 
+    fun granted(context: Context, role: String): Boolean =
+        role.isNotBlank() && !role.startsWith("resident:") &&
+            context.getSharedPreferences("lulu_execution_policy", Context.MODE_PRIVATE)
+                .getBoolean("$role:camera_look", false)
+
+    fun systemGranted(context: Context): Boolean = ContextCompat.checkSelfPermission(
+        context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+
+    @Synchronized
+    fun revoke(context: Context, role: String) {
+        if (waiting?.role != role) return
+        waiting = null
+        context.getSystemService(NotificationManager::class.java).cancel(NOTICE)
+    }
+
     fun available(context: Context): Boolean =
         (context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) &&
             NotificationManagerCompat.from(context).areNotificationsEnabled() &&
@@ -71,6 +86,8 @@ internal object LuluCameraLook {
             .put("error", reason).toString()
 
         if (lens !in setOf("front", "back")) return failure("请选择 front 或 back")
+        if (!granted(context, role)) return failure("当前角色未获独立摄像头授权，请在角色操作授权中开启")
+        if (!systemGranted(context)) return failure("Android 相机权限尚未开启，请在系统应用权限中授权")
         if (role.isBlank() || role.startsWith("resident:") || !available(context))
             return failure("当前设备无法发出相机预览邀请")
         if (!VisionModelService.canDescribeCamera(context, role))
@@ -85,18 +102,28 @@ internal object LuluCameraLook {
         manager.createNotificationChannel(channel)
         if (manager.getNotificationChannel(CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE)
             return failure("角色相机邀请的通知已关闭")
+        val intent = Intent(context, LuluCameraLookActivity::class.java).putExtra(EXTRA_ID, entry.id)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val open = PendingIntent.getActivity(context, entry.id.hashCode(),
-            Intent(context, LuluCameraLookActivity::class.java).putExtra(EXTRA_ID, entry.id),
+            intent,
             PendingIntent.FLAG_IMMUTABLE)
         waiting = entry
         manager.notify(NOTICE, Notification.Builder(context, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_menu_camera)
             .setContentTitle("${entry.name}想看一眼${entry.lens}摄像头")
-            .setContentText("点这里预览并选择是否拍一张")
+            .setContentText("点这里打开可见取景并自动拍摄一张")
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setAutoCancel(true).setTimeoutAfter(REQUEST_LIFETIME).setContentIntent(open).build())
+        val app = context.applicationContext
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            if (pending(entry.id) != null && granted(app, role) && systemGranted(app) &&
+                AutomaticVoiceForeground.ownerActivityVisible() &&
+                app.getSystemService(KeyguardManager::class.java)?.isDeviceLocked != true) {
+                runCatching { app.startActivity(intent) }
+            }
+        }
         return JSONObject().put("success", true).put("status", "pending")
-            .put("summary", "已发出${entry.lens}相机邀请，等待主人预览并拍摄；尚未取得画面")
+            .put("summary", "已请求${entry.lens}单帧；露露机在前台时自动打开可见取景，后台需点通知；尚未取得画面")
             .toString()
     }
 
@@ -112,25 +139,27 @@ internal object LuluCameraLook {
 
     @Synchronized
     fun deliver(context: Context, request: Request, jpeg: String): Boolean {
-        if (pending(request.id) != request ||
+        if (!granted(context, request.role) || !systemGranted(context) || pending(request.id) != request ||
             context.getSystemService(KeyguardManager::class.java)?.isDeviceLocked == true) return false
         clear(request.id)
+        context.getSystemService(NotificationManager::class.java).cancel(NOTICE)
         val app = context.applicationContext
         val eventId = "$SOURCE-${request.id}"
         work.launch {
             initializeBackgroundRuntime(app)
+            if (!granted(app, request.role) || !systemGranted(app)) return@launch
             LuluScreenFrameHandoff.put(request.role, eventId, jpeg)
             SharedExperienceTimeline.record(eventId, request.role, "相机单张照片", "手机",
-                "主人亲自从${request.lens}摄像头拍了一张并交给你。画面只有本轮实际附图可见。",
+                "在主人对本角色的授权下，从${request.lens}摄像头取得一张新照片。画面只有本轮实际附图可见。",
                 source = SOURCE, evidenceKind = EventEvidenceKind.Observation, triggerExtraction = false)
-            ProactivePerceptionRuntime.runDueCycle(app, "主人拍了一张相机照片交给你，请直接感知附图",
+            ProactivePerceptionRuntime.runDueCycle(app, "已取得你请求的授权相机单帧，请直接感知附图",
                 targetCharacterId = request.role, force = true, requiredInteractionEvidenceId = eventId)
         }
         return true
     }
 }
 
-/** A visible, owner-driven CameraX capture. Receiving an invitation never opens the camera. */
+/** A visible, separately authorized one-shot CameraX capture. No background camera bypass. */
 class LuluCameraLookActivity : ComponentActivity() {
     private lateinit var request: LuluCameraLook.Request
     private lateinit var previewView: PreviewView
@@ -139,6 +168,20 @@ class LuluCameraLookActivity : ComponentActivity() {
     private var provider: ProcessCameraProvider? = null
     private var preview: Preview? = null
     private var capture: ImageCapture? = null
+    private var autoAttempted = false
+
+    private fun autoCaptureWhenReady() {
+        if (autoAttempted || capture == null || lifecycle.currentState != Lifecycle.State.RESUMED) return
+        if (!LuluCameraLook.granted(this, request.role) || !LuluCameraLook.systemGranted(this)) { finish(); return }
+        autoAttempted = true
+        status.text = "${request.name}正在查看${request.lens}摄像头（单帧）"
+        takePhoto()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::request.isInitialized) autoCaptureWhenReady()
+    }
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) openPreview() else status.text = "相机权限未开启"
     }
@@ -146,11 +189,12 @@ class LuluCameraLookActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val entry = LuluCameraLook.pending(intent.getStringExtra(LuluCameraLook.EXTRA_ID).orEmpty())
-        if (entry == null) {
+        if (entry == null || !LuluCameraLook.granted(this, entry.role)) {
             finish()
             return
         }
         request = entry
+        getSystemService(NotificationManager::class.java).cancel(42071)
         status = TextView(this).apply { text = "${entry.name}想看一眼${entry.lens}摄像头" }
         previewView = PreviewView(this)
         shutter = Button(this).apply {
@@ -179,7 +223,8 @@ class LuluCameraLookActivity : ComponentActivity() {
     private fun openPreview() {
         val future = ProcessCameraProvider.getInstance(this)
         future.addListener({
-            if (isFinishing || isDestroyed || LuluCameraLook.pending(request.id) == null) return@addListener
+            if (isFinishing || isDestroyed || LuluCameraLook.pending(request.id) == null ||
+                !LuluCameraLook.granted(this, request.role) || !LuluCameraLook.systemGranted(this)) return@addListener
             runCatching {
                 val camera = future.get()
                 val lens = if (request.front) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
@@ -192,6 +237,7 @@ class LuluCameraLookActivity : ComponentActivity() {
                 preview = view
                 capture = photo
                 shutter.isEnabled = true
+                autoCaptureWhenReady()
             }.onFailure { status.text = it.message ?: "无法打开${request.lens}摄像头" }
         }, ContextCompat.getMainExecutor(this))
     }
@@ -199,7 +245,8 @@ class LuluCameraLookActivity : ComponentActivity() {
     private fun takePhoto() {
         val photo = capture ?: return
         if (lifecycle.currentState != Lifecycle.State.RESUMED) return
-        if (LuluCameraLook.pending(request.id) == null) {
+        if (!LuluCameraLook.granted(this, request.role) || !LuluCameraLook.systemGranted(this) ||
+            LuluCameraLook.pending(request.id) == null) {
             status.text = "这次相机邀请已过期"
             return
         }

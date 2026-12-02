@@ -30,6 +30,7 @@ internal fun CharacterExecutionSettings(characterId: String) {
             ),
             "设备能力" to listOf(
                 "device_read" to "读取设备状态",
+                "camera_look" to "允许主动查看前置与后置摄像头",
                 "location" to "位置感知",
                 "strict_mode" to "强制模式",
                 "alarm" to "设置闹钟",
@@ -64,10 +65,13 @@ internal fun CharacterExecutionSettings(characterId: String) {
                             else prefs.edit().putBoolean("$characterId:$key", next).commit()
                         if (saved) {
                             allowed = next
+                            if (key == "camera_look" && !next) LuluCameraLook.revoke(context, characterId)
                             if (key == "gig_work") gigRefresh++
                         }
                     })
                 }
+                if (key == "camera_look") Text("仅授权当前角色。允许角色主动拍摄单帧并交给其聊天模型；仍需 Android 相机权限，前台会显示取景，后台需点通知。关闭即撤回。",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
