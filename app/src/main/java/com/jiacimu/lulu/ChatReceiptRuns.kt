@@ -33,6 +33,32 @@ internal fun groupChatReceiptRuns(messages: List<LuluChatMessage>): List<ChatRec
     return grouped.map { ChatReceiptRun(it.toList()) }
 }
 
+/** Display-only summary: the full original receipt remains available on tap.
+ * Never turn a pending or failed operation into a successful one. */
+internal fun compactSystemReceiptText(content: String): String {
+    val normalized = content.replace(Regex("\\s+"), " ").trim()
+    val summary = when {
+        normalized.startsWith("角色来电已登记") ->
+            "角色来电已登记" + if (normalized.contains("可能延迟")) " · 可能延迟" else ""
+        normalized.startsWith("本机响铃已登记") ->
+            "本机响铃已登记" + if (normalized.contains("可能延迟")) " · 可能延迟" else ""
+        normalized.startsWith("叫醒尚未真正登记") -> "叫醒尚未登记"
+        normalized.startsWith("叫醒还未登记") -> "叫醒尚未登记"
+        normalized.startsWith("叫醒到点执行异常") -> "叫醒执行异常"
+        normalized.startsWith("叫醒登记失败") -> "叫醒登记失败"
+        normalized.startsWith("此前叫醒登记异常已恢复") -> "叫醒登记已恢复"
+        normalized.startsWith("系统工具回执（不是角色发言）：后台手机操作尚未确认完成") ->
+            "手机操作尚未确认完成"
+        normalized.startsWith("主屏查看及工具回执") -> "主屏查看回执"
+        normalized.startsWith("自序所行读取回执") -> "自序读取回执"
+        normalized.startsWith("联网搜索回执") -> "联网搜索回执"
+        normalized.contains("来电") && normalized.contains("未接通") -> "来电未接通"
+        normalized.contains("来电") && normalized.contains("已拒接") -> "来电已拒接"
+        else -> normalized
+    }
+    return if (summary.length > 34) summary.take(34) + "…" else summary
+}
+
 @Composable
 internal fun QqChatDateDivider(at: java.time.Instant) {
     Box(Modifier.fillMaxWidth().padding(vertical = 6.dp), contentAlignment = Alignment.Center) {

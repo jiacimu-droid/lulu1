@@ -664,9 +664,7 @@ private fun parseSystemActivityNotice(content: String): SystemActivityNotice {
     }
     // Activity receipts are never a second transcript or a pasted executor log.
     // Keep historical raw messages intact; limit only their chat presentation.
-    val succinct = visible.replace(Regex("\\s+"), " ").trim()
-    return SystemActivityNotice(succinct.take(75) +
-        if (succinct.length > 75) "…" else "")
+    return SystemActivityNotice(compactSystemReceiptText(visible))
 }
 
 private fun openSystemActivity(context: Context, message: LuluChatMessage, link: SystemActivityLink) {
@@ -965,9 +963,24 @@ internal fun QqSystemReceiptRow(message: LuluChatMessage) {
             Regex("\\[世界事件\\|([A-Za-z0-9-]+)\\]").find(message.content)?.groupValues?.get(1)
         }
         var showEventHistory by remember(message.id) { mutableStateOf(false) }
+        var showReceiptDetails by remember(message.id) { mutableStateOf(false) }
         var selectedLifeEpisodeId by remember(message.id) { mutableStateOf<String?>(null) }
         var episodeUnavailable by remember(message.id) { mutableStateOf(false) }
         val notice = remember(message.content) { parseSystemActivityNotice(message.content) }
+        val hasDetails = notice.link == null && incidentId == null &&
+            notice.visibleText != message.content.trim().removePrefix("[共同活动]").trim()
+        if (showReceiptDetails) {
+            AlertDialog(
+                onDismissRequest = { showReceiptDetails = false },
+                title = { Text("执行详情") },
+                text = {
+                    Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                        Text(message.content, fontSize = 13.sp, lineHeight = 20.sp)
+                    }
+                },
+                confirmButton = { TextButton(onClick = { showReceiptDetails = false }) { Text("关闭") } },
+            )
+        }
 
         fun openReceiptLink(link: SystemActivityLink) {
             if (link.type == SystemActivityType.LifeEpisode) {
@@ -1030,6 +1043,7 @@ internal fun QqSystemReceiptRow(message: LuluChatMessage) {
                     when {
                         notice.link != null -> Modifier.clickable { openReceiptLink(notice.link) }
                         incidentId != null -> Modifier.clickable { showEventHistory = true }
+                        hasDetails -> Modifier.clickable { showReceiptDetails = true }
                         else -> Modifier
                     }
                 ),
@@ -1054,12 +1068,13 @@ internal fun QqSystemReceiptRow(message: LuluChatMessage) {
                         Text(
                             notice.visibleText + if (incidentId != null) "  · 查看经过" else "",
                             modifier = Modifier.weight(1f),
-                            maxLines = 3,
+                            maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             color = Color(0xFF3F3F3F),
                             fontSize = 10.5.sp,
                             lineHeight = 15.sp,
                         )
+                        if (hasDetails) Text("›", fontSize = 12.sp, color = QqMuted)
                     } else {
                         val annotated = remember(notice) {
                             buildAnnotatedString {
