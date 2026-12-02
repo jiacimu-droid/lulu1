@@ -97,8 +97,8 @@ class NativeResidentLifeIntegrationTest {
             currentLocationCode = DigitalWorldPublicPlaces.GAME_HALL,
         ))
         val actor = ResidentCharacterBridge.characterId(native.id)
-        // The timeline accepts lived evidence only at or after this citizen's birth.
-        val at = requireNotNull(DigitalLifeProfileStore.birthAt(actor))
+        // ResidentDailyRoutine sync registers the digital life at native.createdAt.
+        val at = native.createdAt
             .atZone(java.time.ZoneId.systemDefault()).plusDays(1)
             .toLocalDate().atTime(22, 0).atZone(java.time.ZoneId.systemDefault()).toInstant()
         try {
