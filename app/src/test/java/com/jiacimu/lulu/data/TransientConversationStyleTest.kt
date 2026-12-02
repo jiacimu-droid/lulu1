@@ -61,8 +61,9 @@ class TransientConversationStyleTest {
             "我想你说得简洁一点，也有自己的看法和情绪，给我接话的空间。"
         assertEquals(TransientConversationStyle.Pace.BRIEF, TransientConversationStyle.analyze(text).pace)
         assertTrue(TransientConversationStyle.context(text).contains("角色模型自行理解"))
-        assertEquals(TransientConversationStyle.context(text),
-            TransientConversationStyle.context(text, includeExamples = false))
+        // The shared gateway already supplies expression guidance; do not duplicate it.
+        assertEquals("", TransientConversationStyle.context(text, includeExamples = false))
+        assertEquals(TransientConversationStyle.context("普通闲聊"), TransientConversationStyle.context(text))
     }
 
     @Test fun requestedWritingAndListsAreCompleteTasksRatherThanCasualReactions() {

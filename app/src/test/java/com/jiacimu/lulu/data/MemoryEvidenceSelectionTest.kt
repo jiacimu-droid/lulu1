@@ -172,7 +172,8 @@ class MemoryEvidenceSelectionTest {
     }
 
     @Test fun manyEventsBoundOnlyTheSelectedPromptAndNeverTruncateTheTimeline() {
-        val seed = event("seed").copy(taskId = "five-year-task")
+        // Isolate task adjacency here; shared-session neighbors have separate tests.
+        val seed = event("seed", session = "").copy(taskId = "five-year-task")
         val archive = (0 until 1500).map { n ->
             seed.copy(id = "related-$n", occurredAt = at.plusSeconds((n + 1L) * 20),
                 evidenceKind = EventEvidenceKind.CharacterStatement)
