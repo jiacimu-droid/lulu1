@@ -21,6 +21,46 @@ class LuluStudyWatchTest {
     @Before fun before() { prefs.edit().clear().commit() }
     @After fun after() { prefs.edit().clear().commit() }
 
+    @Test fun cameraGrantIsIndependentPerRoleAndDefaultsOff() {
+        val camera = com.jiacimu.lulu.LuluCameraLook
+        val grants = context.getSharedPreferences("lulu_execution_policy", Context.MODE_PRIVATE)
+        val key = "test-camera-a:camera_look"
+        val other = "test-camera-b:camera_look"
+        grants.edit().remove(key).remove(other).commit()
+        try {
+            assertFalse(camera.granted(context, "test-camera-a"))
+            grants.edit().putBoolean(key, true).commit()
+            assertTrue(camera.granted(context, "test-camera-a"))
+            assertFalse(camera.granted(context, "test-camera-b"))
+            assertFalse(camera.granted(context, "resident:local"))
+            grants.edit().putBoolean(key, false).commit()
+            camera.revoke(context, "test-camera-a")
+            assertFalse(camera.granted(context, "test-camera-a"))
+        } finally {
+            grants.edit().remove(key).remove(other).commit()
+        }
+    }
+
+    @Test fun explicitRoleDurationIsUsedWithoutDefaultOrSilentClamping() {
+        val timers = com.jiacimu.lulu.study.PomodoroCompanionSessions
+        timers.initialize(context)
+        timers.clearSession()
+        try {
+            for (minutes in listOf(0, 14, 181)) {
+                assertFalse(JSONObject(LuluStudyWatch.request(context, "duration-role", minutes)).optBoolean("success"))
+            }
+            for (minutes in listOf(25, 70)) {
+                val result = JSONObject(LuluStudyWatch.request(context, "duration-role", minutes))
+                assertTrue(result.optBoolean("success"))
+                assertEquals(minutes, result.optInt("minutes"))
+                assertEquals(minutes * 60, timers.store.state.value.countdownRemainingSeconds)
+                timers.clearSession()
+            }
+        } finally {
+            timers.clearSession()
+        }
+    }
+
     @Test fun fortyFiveMinuteFocusStartsWithoutImplicitScreenshotConsent() {
         val timers = com.jiacimu.lulu.study.PomodoroCompanionSessions
         timers.initialize(context)
