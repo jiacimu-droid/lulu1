@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-02T08:12:47.283165+00:00",
-  "commit": "ed20171c985d7521b6cc18fc1e88b20ab439fe68",
+  "generatedAt": "2026-12-02T08:13:21.849912+00:00",
+  "commit": "aaccbac73baed31e80107605698ededd141a6c10",
   "branch": "main",
-  "sourceFingerprint": "c354500a5bf2422af61cc0716fb2ba6d107022781e0c82438a161e1a6c6e706c",
+  "sourceFingerprint": "06e921d32fe424b8a6a837918302ee3cd77bf3431d951fed73efc51ff1e5c7c1",
   "summary": {
     "files": 1579,
     "lines": 348932,
@@ -36458,7 +36458,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
       "lines": 535,
-      "sha256": "979d2d602435405c9fead797f8ef3a8135d2f4f015ff145ccb9e39b08d053b4c",
+      "sha256": "f5ed31c035ae5b2adf106e295277c2c9adfac9ba65028c1018f2f9dbde9fe800",
       "symbols": [
         {
           "name": "Receipt",
