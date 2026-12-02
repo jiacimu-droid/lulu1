@@ -40,7 +40,10 @@ class CharacterDecisionProtocolTest {
         assertTrue(direct.contains("action/steps"))
         assertTrue(direct.contains("strategyIfStalled"))
         assertTrue(direct.contains("commitmentChanges"))
-        assertTrue(common.contains("未解挂心和持续意愿属于心事"))
+        assertTrue(direct.contains("appraisal.pendingConcerns"))
+        assertTrue(direct.contains("chainProgress"))
+        assertTrue(common.contains("心事展示未解挂心及其动机链"))
+        assertTrue(common.contains("跨轮结果目标沿各自的 motiveId 保存"))
         assertFalse(direct.contains("属于辞海约定"))
     }
 
