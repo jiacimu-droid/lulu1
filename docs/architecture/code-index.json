@@ -247,7 +247,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-        "line": 84
+        "line": 93
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
@@ -4159,31 +4159,31 @@
     "Request": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-        "line": 55
+        "line": 56
       }
     ],
     "granted": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-        "line": 61
+        "line": 67
       }
     ],
     "systemGranted": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-        "line": 66
+        "line": 72
       }
     ],
     "revoke": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-        "line": 71
+        "line": 77
       }
     ],
     "available": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-        "line": 76
+        "line": 87
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LearningCyclePolicy.kt",
@@ -4209,7 +4209,7 @@
     "failure": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-        "line": 85
+        "line": 94
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluXhsNativeReaderScreen.kt",
@@ -4219,7 +4219,7 @@
     "pending": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-        "line": 131
+        "line": 147
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
@@ -4249,7 +4249,7 @@
     "clear": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-        "line": 136
+        "line": 152
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCommunitySupportScreen.kt",
@@ -4313,23 +4313,17 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluScreenFrameHandoff.kt",
-        "line": 101
+        "line": 103
       },
       {
         "path": "app/src/main/java/com/wangzan101/mika/core/adb/AdbIdentity.kt",
         "line": 186
       }
     ],
-    "deliver": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-        "line": 141
-      }
-    ],
     "LuluCameraLookActivity": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-        "line": 163
+        "line": 215
       }
     ],
     "LuluCapabilitiesScreen": [
@@ -7855,7 +7849,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt",
-        "line": 692
+        "line": 693
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluSharedWebLinks.kt",
@@ -22603,13 +22597,13 @@
     "studyFrameAllowed": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluScreenFrameHandoff.kt",
-        "line": 83
+        "line": 85
       }
     ],
     "discard": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluScreenFrameHandoff.kt",
-        "line": 94
+        "line": 96
       }
     ],
     "showCapture": [
@@ -29976,7 +29970,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CharacterExecutionSettings.kt",
       "lines": 312,
-      "sha256": "de11e3ea54dd870e6594240e4730ed971276d7b6b5f969e50f2177b5b9ff24ff",
+      "sha256": "b488e0ec64f167715c92b66d7e080f4502caa620ba96c80cc1276a16365af2fc",
       "symbols": []
     },
     {
@@ -32054,52 +32048,48 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-      "lines": 304,
-      "sha256": "76331e58d6d374138b333bdd2b432fb21c83652bc60754827d7707f3584eaa43",
+      "lines": 357,
+      "sha256": "5c055d418634fb06e80c3038a557615002b411754c204c5ca1bf99476e57d093",
       "symbols": [
         {
           "name": "Request",
-          "line": 55
+          "line": 56
         },
         {
           "name": "granted",
-          "line": 61
+          "line": 67
         },
         {
           "name": "systemGranted",
-          "line": 66
+          "line": 72
         },
         {
           "name": "revoke",
-          "line": 71
+          "line": 77
         },
         {
           "name": "available",
-          "line": 76
+          "line": 87
         },
         {
           "name": "request",
-          "line": 84
+          "line": 93
         },
         {
           "name": "failure",
-          "line": 85
+          "line": 94
         },
         {
           "name": "pending",
-          "line": 131
+          "line": 147
         },
         {
           "name": "clear",
-          "line": 136
-        },
-        {
-          "name": "deliver",
-          "line": 141
+          "line": 152
         },
         {
           "name": "LuluCameraLookActivity",
-          "line": 163
+          "line": 215
         }
       ]
     },
@@ -36184,8 +36174,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
-      "lines": 480,
-      "sha256": "542bc49f948b689cbc2a7c331a3c0ea45ba0b649322a5fdafcd3b6f3466799e0",
+      "lines": 481,
+      "sha256": "7516dc8b4c57a43c5b6946d1fbd9ce3f8263283fb9ba38c35cf6fc772ae1a700",
       "symbols": [
         {
           "name": "Capability",
@@ -44399,8 +44389,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt",
-      "lines": 827,
-      "sha256": "371587df3368e434485b6a810ac94d64ed3a1d0984a7f3a10f67d8910a9c3753",
+      "lines": 828,
+      "sha256": "db0faefc5031d4341e9a836b554250094d5faa8fa5e35ed3d7742e964cfd1c0a",
       "symbols": [
         {
           "name": "completed",
@@ -44432,7 +44422,7 @@
         },
         {
           "name": "project",
-          "line": 692
+          "line": 693
         }
       ]
     },
@@ -51307,8 +51297,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluScreenFrameHandoff.kt",
-      "lines": 105,
-      "sha256": "4ed173bb86176e7e49caf94ebd7c0a051fbb7a8fdbc448301616476cccaa8e0d",
+      "lines": 107,
+      "sha256": "192385556485d41837d998221e3004e4782f25ccb659ef0cb1c9f8aec975558c",
       "symbols": [
         {
           "name": "put",
@@ -51324,15 +51314,15 @@
         },
         {
           "name": "studyFrameAllowed",
-          "line": 83
+          "line": 85
         },
         {
           "name": "discard",
-          "line": 94
+          "line": 96
         },
         {
           "name": "clear",
-          "line": 101
+          "line": 103
         }
       ]
     },
