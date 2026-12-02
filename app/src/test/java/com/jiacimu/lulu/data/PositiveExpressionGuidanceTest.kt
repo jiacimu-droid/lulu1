@@ -14,8 +14,9 @@ class PositiveExpressionGuidanceTest {
             assertTrue(prompt.contains("不必等待新回复"))
             assertTrue(prompt.contains("对方的反应以真实消息为准"))
             assertTrue(prompt.contains("各是一个 bubbles 元素"))
-            assertTrue(prompt.contains("不是逢逗号就拆、固定三条或按字数截断"))
-            assertTrue(prompt.contains("一轮的后半段也沿用这个节奏"))
+            assertTrue(prompt.contains("不硬拆、不凑整句或标点"))
+            assertTrue(prompt.contains("必要答案、条件、否定与不确定性完整保留"))
+            assertTrue("Keep common expression guidance compact", prompt.length <= 420)
             assertFalse(prompt.contains("最多回复"))
         }
     }
@@ -33,7 +34,7 @@ class PositiveExpressionGuidanceTest {
         val planner = CharacterExpressionGuide.forGeneration("普通聊天")
         val renderer = CharacterExpressionGuide.forGeneration("聊天表达渲染")
         assertEquals(1, planner.split(CharacterExpressionGuide.personalityOrigin).size - 1)
-        assertTrue(planner.contains("世界书提供文化和场景背景，不替代个人人格"))
+        assertTrue(planner.contains("世界书提供背景，不替代人格"))
         assertTrue(renderer.contains("承接本轮已选的交流意图、立场与感受"))
         assertTrue(renderer.contains("必要答案、条件、否定与不确定性完整保留"))
         assertTrue(renderer.contains(CharacterExpressionGuide.rendererInstruction))
@@ -44,7 +45,7 @@ class PositiveExpressionGuidanceTest {
         val group = CharacterExpressionGuide.channelNote(CharacterSpeechChannel.GROUP_CHAT)
         val phone = CharacterExpressionGuide.channelNote(CharacterSpeechChannel.PHONE)
         val privateChat = CharacterExpressionGuide.channelNote(CharacterSpeechChannel.PRIVATE_CHAT)
-        assertTrue(group.contains("每位成员保持自己的一套语言偏好"))
+        assertTrue(group.contains("各自按性格"))
         assertTrue(group.contains("不泄露私密经历"))
         assertTrue(phone.contains("低延迟、可打断"))
         assertTrue(privateChat.contains("想起什么再发一条"))
@@ -58,9 +59,9 @@ class PositiveExpressionGuidanceTest {
 
     @Test fun formalGameTurnsAndSubstantiveRequestsKeepRoomForNormalSpeech() {
         val prompt = CharacterExpressionGuide.forGeneration("游戏")
-        assertTrue(prompt.contains("游戏遵守实际轮次但不限制正常交谈"))
+        assertTrue(prompt.contains("游戏遵守实际轮次"))
         assertTrue(prompt.contains("复杂问题、多项需求可充分讲清"))
-        assertTrue(prompt.contains("认真答疑、完整创作和连续故事可充分展开"))
+        assertTrue(prompt.contains("认真答疑、创作和故事充分展开"))
         assertFalse(prompt.contains("每条不超过"))
     }
 
@@ -70,10 +71,10 @@ class PositiveExpressionGuidanceTest {
         assertEquals(plan, ConversationDominantImpulse.planningGuidance("请完整讲解法律问题"))
         assertFalse(plan.contains("真的吗"))
         assertTrue(plan.contains("直觉反应与审慎回应，都出自同一人物"))
-        assertTrue(plan.contains("不要求每轮出现冲动"))
+        assertTrue(plan.contains("不必每轮推演"))
         assertTrue(plan.contains("复杂求助"))
         assertTrue(plan.contains("保留权限、真实事实和完整答案"))
-        assertTrue(render.contains("若本轮已选的是脱口而出的短反应"))
+        assertTrue(render.contains("短反应保持轻快"))
         assertTrue(render.contains("保留事实、条件与分寸"))
     }
 

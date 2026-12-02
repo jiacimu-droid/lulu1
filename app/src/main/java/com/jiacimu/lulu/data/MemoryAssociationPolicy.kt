@@ -44,6 +44,9 @@ internal object MemoryAssociationPolicy {
         }
         val seen = seeds.mapTo(mutableSetOf(), MemoryEntry::id)
         val hits = mutableListOf<MemoryAssociationHit>()
+        // Bound weak fanout across the entire two-hop expansion, per owner and key.
+        // A crowded topic still yields its best records; it is never dropped wholesale.
+        val weakFanout = mutableMapOf<Pair<String, String>, Int>()
         var frontier = seeds.take(8)
         for (depth in 1..2) {
             val next = mutableListOf<MemoryEntry>()
@@ -57,19 +60,15 @@ internal object MemoryAssociationPolicy {
                             next += memory
                         }
                     }
-                keys(seed).forEach keyLoop@ { key ->
-                    // A high-degree subject/slot is weak evidence, not a concrete episode link.
-                    // Count only this owner; exact evidence and revisions are never suppressed by broad labels.
+                keys(seed).sortedBy { if (it.startsWith("evidence:")) 0 else 1 }.forEach keyLoop@ { key ->
                     val linked = index[key].orEmpty().filter { it.characterId == seed.characterId }
-                    if (key.startsWith("subject:") && linked.size > 6) return@keyLoop
-                    if ((key.startsWith("slot:") || key.startsWith("scene:")) && linked.size > 12) return@keyLoop
-                    val maxPerKey = when {
-                        key.startsWith("evidence:") -> limit
-                        key.startsWith("subject:") -> 4
-                        else -> 6
-                    }
+                    val exact = key.startsWith("evidence:")
+                    val ownerKey = seed.characterId to key
+                    val maxPerKey = if (exact) limit else
+                        ((if (key.startsWith("subject:")) 4 else 6) - (weakFanout[ownerKey] ?: 0))
+                    if (maxPerKey <= 0) return@keyLoop
                     linked.filter { it.id !in seen }.sortedWith(compareByDescending<MemoryEntry> { it.strength }
-                        .thenByDescending { it.occurredAt ?: it.createdAt }).take(maxPerKey).forEach { memory ->
+                        .thenByDescending { it.occurredAt ?: it.createdAt }.thenBy { it.id }).take(maxPerKey).forEach { memory ->
                         if (hits.size < limit && seen.add(memory.id)) {
                             hits += MemoryAssociationHit(memory, seed.id,
                                 when {
@@ -79,6 +78,7 @@ internal object MemoryAssociationPolicy {
                                     else -> "同一对象的具体事实槽位"
                                 }, depth)
                             next += memory
+                            if (!exact) weakFanout[ownerKey] = (weakFanout[ownerKey] ?: 0) + 1
                         }
                     }
                 }

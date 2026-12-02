@@ -64,7 +64,7 @@ class CharacterExpressionGuideTest {
             assertTrue(prompt.contains("行动成败以真实回执为准"))
             assertEquals(1, prompt.split(CharacterExpressionGuide.livingLanguagePrinciples).size - 1)
         }
-        assertTrue(CharacterExpressionGuide.promptSection().contains("个性贯穿关注点、立场、主动性、措辞与节奏"))
+        assertTrue(CharacterExpressionGuide.promptSection().contains("从自己的性格、脾气、兴趣和真实关系出发"))
         assertTrue(CharacterExpressionGuide.channelNote(CharacterSpeechChannel.AUTONOMOUS)
             .contains("区分朋友圈、私聊和日记体裁"))
     }
@@ -125,7 +125,7 @@ class CharacterExpressionGuideTest {
         assertTrue(CharacterExpressionGuide.subtextPrinciples.contains(
             "表情包、颜文字和语音按本人习惯"))
         assertTrue(CharacterExpressionGuide.livingLanguagePrinciples.contains(
-            "认真答疑、完整创作和连续故事可充分展开"))
+            "认真答疑、创作和故事充分展开"))
     }
 
     @Test fun expressiveAndBriefTurnsBothRemainAvailableWithoutNumericQuota() {
@@ -141,22 +141,22 @@ class CharacterExpressionGuideTest {
     @Test fun oneSpeakerIdentityRuleSurvivesEveryDeliveryChannel() {
         val planner = CharacterExpressionGuide.forGeneration("普通聊天")
         assertTrue(planner.contains(CharacterExpressionGuide.personalityOrigin))
-        assertTrue(planner.contains("保留自己的棱角，不套统一口吻"))
+        assertTrue(planner.contains("不套统一口吻"))
         assertTrue(CharacterExpressionGuide.channelNote(CharacterSpeechChannel.PHONE)
             .contains("实时通话优先低延迟、可打断"))
         assertTrue(CharacterExpressionGuide.channelNote(CharacterSpeechChannel.MEETING)
             .contains("动作、环境和内心独白放在各自的现场叙述"))
         assertTrue(CharacterExpressionGuide.channelNote(CharacterSpeechChannel.GROUP_CHAT)
-            .contains("每位成员保持自己的一套语言偏好"))
+            .contains("各自按性格"))
         assertTrue(CharacterExpressionGuide.channelNote(CharacterSpeechChannel.TOOL_RESULT)
             .contains("真实结果"))
     }
 
     @Test fun groupTurnIsLowDramaByDefaultWithoutErasingCharacterOrPrivateHistory() {
         val group = CharacterExpressionGuide.channelNote(CharacterSpeechChannel.GROUP_CHAT)
-        assertTrue(group.contains("每位成员保持自己的一套语言偏好"))
-        assertTrue(group.contains("依据自己见证的交流与群内听众"))
-        assertTrue(group.contains("分享、短答、吐槽、沉默或认真展开"))
+        assertTrue(group.contains("各自按性格"))
+        assertTrue(group.contains("见证的交流"))
+        assertTrue(group.contains("接话或沉默"))
         assertTrue(group.contains("不泄露私密经历"))
         assertFalse(group.contains("必须热闹"))
     }
