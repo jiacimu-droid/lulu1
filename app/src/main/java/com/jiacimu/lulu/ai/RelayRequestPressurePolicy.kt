@@ -23,59 +23,12 @@ internal object RelayRequestPressurePolicy {
 
     fun canRecover(source: String): Boolean = source == BACKGROUND
 
-    // Only the known local ACP listener/model family. Do not impose this
-    // provisional transport ceiling on regular API or other relay channels.
-    const val LOCAL_ACP_TEXT_LIMIT = 176_000
-
     fun isLocalAcp(baseUrl: String, model: String): Boolean =
         LocalModelRequestScheduler.laneKey(baseUrl) == "loopback:8765" &&
             (model == "agy-default" || model.startsWith("gemini-", ignoreCase = true))
 
     fun localAcpTextBytes(system: String, user: String, history: List<ModelConversationMessage>): Int =
         payloadBytes(system, user, history, emptyList())
-
-    // Only optional recall material may be reduced to fit the local transport.
-    // Current observations, user messages, tools, world books, core memory,
-    // responsibilities and persona must remain intact. No persisted changes.
-    fun compactLocalAcpSections(
-        sections: List<Pair<String, String>>, excessBytes: Int,
-    ): List<Pair<String, String>> {
-        if (excessBytes <= 0) return sections
-        var remaining = excessBytes.toLong()
-        val result = sections.toMutableList()
-        val optional = listOf(MemoryWorkingSet.LEXICON, MemoryWorkingSet.SUMMARY,
-            MemoryWorkingSet.EVIDENCE, MemoryWorkingSet.OWNER)
-        fun bytes(value: String) = value.toByteArray(Charsets.UTF_8).size
-        for (label in optional) {
-            for (index in result.indices) {
-                if (remaining <= 0) break
-                val (name, content) = result[index]
-                if (name != label || content.isBlank()) continue
-                val original = bytes(content)
-                val target = (original - remaining).coerceAtLeast(0).toInt()
-                // Binary search complete-line excerpts, measured in actual
-                // UTF-8 bytes. Never truncate a character or a fact mid-line.
-                var low = 0
-                var high = content.length
-                var best = OMITTED
-                while (low <= high) {
-                    val mid = low + (high - low) / 2
-                    val candidate = excerptWholeLines(content, mid,
-                        mostRecentFirst = label == MemoryWorkingSet.EVIDENCE)
-                    if (bytes(candidate) <= target) {
-                        best = candidate
-                        low = mid + 1
-                    } else high = mid - 1
-                }
-                val saved = original - bytes(best)
-                if (saved > 0) {
-                    result[index] = name to best
-                    remaining -= saved
-                }
-            }
-        }
-        return result
-    }
 
     fun rejectLocalAcpDiagnostic(text: String) {
         val marker = Regex("""(?i)<truncated\s+\d+\s+bytes>""")
