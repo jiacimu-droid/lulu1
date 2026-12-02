@@ -414,6 +414,8 @@ object ToolRouter {
                             context, characterId, name, args).toString()
                     } else if (name == "strict_supervision") {
                         com.jiacimu.lulu.system.LuluStrictMode.command(context, characterId, args, reason)
+                    } else if (name == "look_camera") {
+                        com.jiacimu.lulu.LuluCameraLook.request(context, characterId, args.optString("lens", "front"))
                     } else if (name == "start_study_watch") {
                         com.jiacimu.lulu.system.LuluStudyWatch.request(
                             context, characterId, args.optInt("minutes", 45))
@@ -422,8 +424,8 @@ object ToolRouter {
                         val stopped = watch.active(context, characterId) != null &&
                             watch.stop(context, reason = "该角色结束了学习监督")
                         JSONObject().put("success", stopped)
-                            .put("summary", if (stopped) "学习监督已停止，不再检查屏幕"
-                                else "该角色没有正在进行的学习监督")
+                            .put("summary", if (stopped) "已停止这轮专注中的屏幕查看"
+                                else "该角色没有正在进行的专注屏幕查看")
                             .toString()
                     } else if (name == "schedule_commitment_review") {
                         CommitmentTaskStore.initialize(context)

@@ -55,7 +55,24 @@ internal object LuluScreenFrameHandoff {
      * A missing/expired/evicted frame is not visual knowledge and is never re-captured here. */
     fun takeForReceipt(context: android.content.Context, characterId: String,
         event: com.jiacimu.lulu.data.SharedTimelineEvent): String? {
-        if (event.characterId != characterId || event.source != "tool-router") return null
+        if (event.characterId != characterId) return null
+        if (event.source == com.jiacimu.lulu.LuluCameraLook.SOURCE) {
+            val image = take(characterId, event.id) ?: return null
+            return image.takeIf {
+                context.getSystemService(android.app.KeyguardManager::class.java)?.isDeviceLocked != true
+            }
+        }
+        if (event.source == "study-watch") {
+            val result = runCatching { org.json.JSONObject(event.content) }.getOrNull() ?: return null
+            if (!result.optBoolean("framePendingModel")) return null
+            val image = take(characterId, event.id) ?: return null
+            return image.takeIf {
+                LuluStudyWatch.canObserve(context, characterId, event.sessionId) &&
+                    !LuluScreenAwareness.isCaptureExcluded(context, result.optString("packageName")) &&
+                    context.getSystemService(android.app.KeyguardManager::class.java)?.isDeviceLocked != true
+            }
+        }
+        if (event.source != "tool-router") return null
         val prefix = "tool-$characterId-"
         if (!event.id.startsWith(prefix)) return null
         val requestId = event.id.removePrefix(prefix)

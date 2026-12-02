@@ -109,7 +109,7 @@ object LuluShellDisplayMain {
                     JSONObject().put("success", false)
                         .put("error", (it.message ?: it.javaClass.simpleName).take(180))
                         .apply {
-                            if (request.optString("action") == "switch_wechat_ime")
+                            if (request.optString("action") in setOf("switch_wechat_ime", "prepare_wechat_ime"))
                                 put("displayId", virtual?.display?.displayId ?: -1)
                         }
                 }
@@ -152,11 +152,15 @@ object LuluShellDisplayMain {
             release()
             return JSONObject().put("success", true).put("status", "stopped")
         }
-        if (action == "start" || action == "switch_wechat_ime") {
-            val allowWechatIme = action == "switch_wechat_ime"
+        if (action in setOf("start", "switch_wechat_ime", "prepare_wechat_ime")) {
+            val allowWechatIme = action != "start"
             val previousId = virtual?.display?.displayId
-            if (allowWechatIme) check(previousId != null && previousId > 0 &&
-                cmd.getInt("displayId") == previousId && targetPackage == "com.tencent.mm" && !wechatImeDisplay)
+            if (allowWechatIme) {
+                check(previousId != null && previousId > 0 &&
+                    cmd.getInt("displayId") == previousId && !wechatImeDisplay)
+                if (action == "switch_wechat_ime") check(targetPackage == "com.tencent.mm")
+                else check(targetPackage != "com.tencent.mm")
+            }
             if (virtual == null || allowWechatIme) {
                 val main = dm.getDisplay(Display.DEFAULT_DISPLAY)
                 val metrics = DisplayMetrics()

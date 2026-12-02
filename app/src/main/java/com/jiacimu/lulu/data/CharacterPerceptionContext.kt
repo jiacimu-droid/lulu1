@@ -210,6 +210,7 @@ internal object CharacterPerceptionContext {
                     "game-party-started", "game-party-left",
                     "game-match-result", "duel-game", "duel-invite") ||
                     (event.source == HomeLocationAwareness.SOURCE && Duration.between(event.occurredAt, now) <= Duration.ofHours(2)) ||
+                    (event.source in setOf("study-watch", com.jiacimu.lulu.LuluCameraLook.SOURCE) && Duration.between(event.occurredAt, now) <= Duration.ofSeconds(90)) ||
                     ResidentSocialMailbox.witnessedMessage(event)?.toId == event.characterId ||
                     event.source.startsWith("reading:") || event.channel.startsWith("数字世界事件"))) ||
             (event.evidenceKind == EventEvidenceKind.ToolResult &&
@@ -259,7 +260,9 @@ internal object CharacterPerceptionContext {
         val required = requiredEvidenceId?.takeIf(String::isNotBlank)?.let { id ->
             withLiveOutcomeEvidence(characterId, SharedExperienceTimeline.eventsByIds(characterId, listOf(id)))
                 .firstOrNull { event -> event.characterId == characterId &&
-                    SearchReceiptFeedback.completedEvidence(event) && isPerceptible(event, now) &&
+                    (SearchReceiptFeedback.completedEvidence(event) ||
+                        event.source in setOf("study-watch", com.jiacimu.lulu.LuluCameraLook.SOURCE)) &&
+                    isPerceptible(event, now) &&
                     !PerceptionStimulusLedger.hasSeen(context, characterId, event.id, event.revision) }
         }
         // A wake for a specific completed tool must actually supply that result,
