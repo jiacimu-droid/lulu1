@@ -169,7 +169,7 @@ internal object LuluStudyWatch {
             return "专注计时已启动；等待主人确认计时期间的屏幕查看"
         observationBlocker(context, role, requestChannel = true)?.let { return "未开始：$it" }
         requestSlotBlocker(context, now)?.let { return "未开始：$it" }
-        return "可发起自序专注倒计时，默认45分钟；偶尔查看屏幕须另获本次计时授权"
+        return "可发起自序专注倒计时，由本人选择15至180分钟；偶尔查看屏幕须另获本次计时授权"
     }
 
     /** A model-visible option, not a mandatory action or a developer topic filter.
@@ -190,8 +190,9 @@ internal object LuluStudyWatch {
             return response(false, "学习监督仅供本人真实聊天角色使用")
         val now = System.currentTimeMillis()
         requestSlotBlocker(context, now)?.let { return response(false, it) }
-        val minutes = requestedMinutes.coerceIn(
-            (MIN_AGE_MS / 60_000L).toInt(), (MAX_AGE_MS / 60_000L).toInt())
+        if (requestedMinutes !in (MIN_AGE_MS / 60_000L).toInt()..(MAX_AGE_MS / 60_000L).toInt())
+            return response(false, "请按当前学习情况自主选择15至180分钟的专注时长")
+        val minutes = requestedMinutes
         PomodoroCompanionSessions.initialize(context)
         PomodoroCompanionSessions.syncCountdownClock()
         val timer = PomodoroCompanionSessions.store.beginStudyCountdown("专注学习", minutes, now)

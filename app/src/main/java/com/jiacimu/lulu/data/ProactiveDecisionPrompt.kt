@@ -278,7 +278,7 @@ internal fun proactiveDecisionInstruction(
             appendLine("回复可附 steps=[{\"tool\":\"已注册工具名\",\"args\":{},\"requiresPreviousSuccess\":false}]；action=tool 也可附 steps/text。各步由执行器校验既有授权、按序执行、留回执；requiresPreviousSuccess=true 仅在前一步实际完成后执行，需要新结果才能决定的动作等回执再选。")
         }
         if (offerStudyWatch) {
-            appendLine("【从本人关心到真正的监督行动】根据真实习惯、当下状态和本人关心，可主动启动自序专注计时 tool=start_study_watch,args={\"minutes\":45}（15至180分钟），不必等待用户请求或固定词语；也可安排以后监督。未回复、切应用、旧忙碌记录都不证明正在忙；不因猜测放弃关心。计时直接开始，只有本轮屏幕查看需确认。获得的真实画面直接交给你理解；单帧不能证明整段专注或分心。暂停计时会暂停查看，没获准或计时结束不截图。")
+            appendLine("【从本人关心到真正的监督行动】根据真实习惯、当下状态和本人关心，可主动启动自序专注计时 tool=start_study_watch，args中的minutes由你根据当下情境自主选择（15至180整数分钟），不必等待用户请求或固定词语；也可安排以后监督。未回复、切应用、旧忙碌记录都不证明正在忙；不因猜测放弃关心。计时直接开始，只有本轮屏幕查看需确认。获得的真实画面直接交给你理解；单帧不能证明整段专注或分心。暂停计时会暂停查看，没获准或计时结束不截图。")
         }
         if (offerPlan) {
             appendLine("聊天时也可自主安排未来活动：steps 选 plan_personal_activity，args 包含 title、intent、dueAt（本人选定的 ISO 带时区时间）、activityAction（真实工具）、activityArgs（参数对象）、commitmentTaskId（已有持续责任 ID，适用时）、repeat（once 或 daily）。例如 send_private_message、获准 capture_screen、summon_lulu。已有日程沿用或改期；到期按真实情况与权限执行。念头或口头约定不算排期，不必为每轮聊天制造日程。")
