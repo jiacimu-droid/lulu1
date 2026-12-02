@@ -1276,20 +1276,28 @@ class CompanionModelGateway(
                 "transport=${if (streamResponse) "sse" else "json"};" +
                 "maxTokens=${outputLimit ?: "unset"};contextMode=${effectiveMode.name};" +
                 "largestSectionsUtf8Bytes=$largestSections;textUtf8Bytes=$originalTextBytes"
-            val reducedSections = if (RelayRequestPressurePolicy.canRecover(source))
-                RelayRequestPressurePolicy.compactSectionPairs(systemOnlySections) else emptyList()
-            val reducedSystem = reducedSections.map { it.second }.filter(String::isNotBlank).joinToString("\n\n")
-            val reducedHistory = if (RelayRequestPressurePolicy.canRecover(source)) {
+            val localAcpGuard = RelayRequestPressurePolicy.shouldGuardLocalAcp(localAcp, originalTextBytes)
+            val reducedHistory = if (RelayRequestPressurePolicy.canRecover(source) || localAcpGuard) {
                 val reducedSceneFacts = if (fullContext)
                     RelayRequestPressurePolicy.compactActorSceneFacts(sceneFacts) else ""
                 // Timeline copies of these real turns were intentionally removed.
                 // The reduced projection must retain what it references by ID.
-                val reducedDialogue = if (dialogueEvidenceIds.isEmpty())
+                val reducedDialogue = if (dialogueEvidenceIds.isEmpty() && !localAcpGuard)
                     RelayRequestPressurePolicy.compactHistory(dialogueHistory) else dialogueHistory
                 if (fullContext) ActorSceneWirePolicy.history(
                     worldBookMessages, reducedSceneFacts, reducedDialogue)
                 else worldBookMessages + reducedDialogue
             } else wireHistory
+            val reducedSections = when {
+                localAcpGuard -> {
+                    val otherBytes = RelayRequestPressurePolicy.localAcpTextBytes("", userPrompt, reducedHistory)
+                    RelayRequestPressurePolicy.compactForLocalAcp(systemOnlySections, otherBytes)
+                }
+                RelayRequestPressurePolicy.canRecover(source) ->
+                    RelayRequestPressurePolicy.compactSectionPairs(systemOnlySections)
+                else -> emptyList()
+            }
+            val reducedSystem = reducedSections.map { it.second }.filter(String::isNotBlank).joinToString("\n\n")
             val reducedBytes = if (reducedSystem.isNotBlank())
                 RelayRequestPressurePolicy.payloadBytes(
                     reducedSystem, userPrompt, reducedHistory, imagesForThisTurn) else originalBytes
@@ -1297,12 +1305,12 @@ class CompanionModelGateway(
                 RelayRequestPressurePolicy.localAcpTextBytes(reducedSystem, userPrompt, reducedHistory) else originalTextBytes
             val reductionAvailable = RelayRequestPressurePolicy.savesEnough(originalBytes, reducedBytes)
             var sentReduced = reductionAvailable &&
-                RelayRequestPressurePolicy.shouldCompactBeforeSend(source, originalBytes)
+                (localAcpGuard || RelayRequestPressurePolicy.shouldCompactBeforeSend(source, originalBytes))
             // The diagnostic must describe the attempted wire projection,
             // not just the bigger draft prompt. Never persist prompt content.
             failedRequestShape += ";preflightBytes=$originalBytes;" +
                 "reductionAvailable=$reductionAvailable;projectedBytes=$reducedBytes;" +
-                "precompact=$sentReduced;localAcp=$localAcp;projectedTextUtf8Bytes=$reducedTextBytes"
+                "precompact=$sentReduced;localAcp=$localAcp;localAcpGuard=$localAcpGuard;projectedTextUtf8Bytes=$reducedTextBytes"
             var sentRequestBodyBytes = 0L
             // Include payload preflight and admission checks in local preparation,
             // not in upstream model latency. Preserve existing stage keys for history.

@@ -35,14 +35,19 @@ internal object MemoryWorkingSet {
             if (remainingEvents.isEmpty()) return@mapNotNull null
             val turn = if (remainingEvents.size == original.events.size) original
                 else original.copy(events = remainingEvents)
-            val rendered = if (turn.kind == RecentSemanticTimeline.Kind.SPEECH || budget.precise) {
-                RecentSemanticTimeline.renderComplete(turn)
-            } else {
-                // Keep all owner-configured spoken turns 100% verbatim; for non-speech
-                // tool/world/background experience logs on casual turns, use the bounded
-                // semantic renderer so raw tool/web payloads don't flood casual chat.
-                // Full raw events remain intact in SQLite and expand verbatim when precise=true.
-                RecentSemanticTimeline.render(turn, budget = 700, focus = context.retrievalFocus)
+            val rendered = when {
+                turn.kind == RecentSemanticTimeline.Kind.SPEECH ->
+                    // Keep all real spoken dialogue 100% verbatim; only fold oversized
+                    // attached non-message receipts/presence notes while retaining their outcome.
+                    RecentSemanticTimeline.renderSpeechCompactReceipts(turn)
+                budget.precise ->
+                    // Retain opening + final verified outcome + focus-matched spans without
+                    // dumping unbounded multi-KB raw tool/web receipts into every turn.
+                    RecentSemanticTimeline.render(turn, budget = 1_100, focus = context.retrievalFocus)
+                else ->
+                    // Keep non-speech tool/world/background experience logs compact with their
+                    // verified final outcome intact so follow-up self-checks are rarely needed.
+                    RecentSemanticTimeline.render(turn, budget = 480, focus = context.retrievalFocus)
             }
             rendered.takeIf(String::isNotBlank)?.let {
                 (if (turn.events.size == 1) "recent:${turn.events.single().id}"
