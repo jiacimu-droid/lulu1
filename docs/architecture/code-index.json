@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-02T02:35:20.912013+00:00",
-  "commit": "0f2981006fd2a09c0fa197acf8d98da5d508ed37",
+  "generatedAt": "2026-12-02T02:39:30.297970+00:00",
+  "commit": "ed9414e97d7f6ffeb114d2907d1076114b936a55",
   "branch": "main",
-  "sourceFingerprint": "929161e1858de7e16390653168671ff26a091dbc1f6c88d81d59365cf6ad5728",
+  "sourceFingerprint": "b066e26783cd77d91b65b6e9977ef894c8e966fe4add78d7b5934f32dc77828a",
   "summary": {
     "files": 1577,
     "lines": 347602,
@@ -13697,7 +13697,7 @@
     "recordModelHandoff": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalPerformanceRepository.kt",
-        "line": 274
+        "line": 273
       }
     ],
     "updateDurations": [
@@ -40473,7 +40473,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/LocalPerformanceRepository.kt",
       "lines": 689,
-      "sha256": "79d6b0a19401c766127a03e749093740c4d28fc672cb043b38589c1415bb2816",
+      "sha256": "539a49995245260c6583173a0b0f53d282109401fad58901a4d09542edcdaf60",
       "symbols": [
         {
           "name": "ApiUsageSource",
@@ -40525,7 +40525,7 @@
         },
         {
           "name": "recordModelHandoff",
-          "line": 274
+          "line": 273
         },
         {
           "name": "updateDurations",
