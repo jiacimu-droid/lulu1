@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-02T12:07:07.858935+00:00",
-  "commit": "ee26653fc8ba71e404d9b808a1a5e2298d29caf2",
+  "generatedAt": "2026-12-02T12:07:34.819934+00:00",
+  "commit": "6a323241b66f6ca50fae8dda82b12cccb56ab454",
   "branch": "main",
-  "sourceFingerprint": "b455fb7b912ba8ad33542a6b2990115cce7637892dd0d046552bd8544372a9d1",
+  "sourceFingerprint": "8d41c9bfac4203fbb9e3ed11342e2ad65fcd307bc29a5db97f8cadeeaff44e34",
   "summary": {
     "files": 1580,
-    "lines": 349530,
-    "symbols": 5270
+    "lines": 349581,
+    "symbols": 5271
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -268,6 +268,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatch.kt",
         "line": 188
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterScreenShareTest.kt",
+        "line": 134
       }
     ],
     "cancel": [
@@ -55999,12 +56003,16 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterScreenShareTest.kt",
-      "lines": 123,
-      "sha256": "3fc99e045c35e9b5e3bcfd01169a5b4fa088cd1da8581b29fa576d48369b5da1",
+      "lines": 174,
+      "sha256": "c8a3ad45281775793165e349dcaf4ec5c21bc1939cc864bac16bc4cfe89df805",
       "symbols": [
         {
           "name": "CharacterScreenShareTest",
           "line": 23
+        },
+        {
+          "name": "request",
+          "line": 134
         }
       ]
     },

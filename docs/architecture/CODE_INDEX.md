@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`ee26653fc8ba71e404d9b808a1a5e2298d29caf2`
+- 基准提交：`6a323241b66f6ca50fae8dda82b12cccb56ab454`
 - 分支：`main`
 - 已索引文件：1580
-- 已索引代码/文本行：349530
-- 已发现符号：5270
+- 已索引代码/文本行：349581
+- 已发现符号：5271
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -1218,7 +1218,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/CharacterRelationalInitiativeTest.kt` | 79 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CharacterRelationshipAuthorityTest.kt` | 76 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CharacterSceneCadenceTest.kt` | 53 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/CharacterScreenShareTest.kt` | 123 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/CharacterScreenShareTest.kt` | 174 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/CharacterSelfActivityRuntimeTest.kt` | 368 | 3 |
 | `app/src/test/java/com/jiacimu/lulu/data/CharacterSocialActionOpportunitiesTest.kt` | 230 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CharacterSocialNetworkTest.kt` | 257 | 11 |
