@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-02T06:37:15.605340+00:00",
-  "commit": "19f6c006c66f77d18ed92634c1cf401fa4880ca7",
+  "generatedAt": "2026-12-02T07:06:46.677729+00:00",
+  "commit": "94717ce97f3f599331f8092b635f56c27f5040ea",
   "branch": "main",
-  "sourceFingerprint": "5a509dbc52f2dfcfa1a9d56d21b0ab124531e0a161b0371438c4f7735909a7fa",
+  "sourceFingerprint": "54e40652d81d5df89f8853b61ff0e24869595f1feb2c23a572b4cd3379ae8c18",
   "summary": {
-    "files": 1577,
-    "lines": 348039,
-    "symbols": 5242
+    "files": 1578,
+    "lines": 348161,
+    "symbols": 5248
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -2342,6 +2342,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterTurnStateCommit.kt",
         "line": 88
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeStoryCommit.kt",
+        "line": 80
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
@@ -6720,6 +6724,10 @@
         "line": 25
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeStoryCommit.kt",
+        "line": 24
+      },
+      {
         "path": "app/src/main/java/com/jiacimu/lulu/data/XhsExplicitReadRequest.kt",
         "line": 18
       },
@@ -7875,6 +7883,10 @@
     "Role": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ModelConversationMessage.kt",
+        "line": 10
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeStoryCommit.kt",
         "line": 10
       },
       {
@@ -16540,6 +16552,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentSocialMailbox.kt",
         "line": 164
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeStoryCommit.kt",
+        "line": 73
       }
     ],
     "canContact": [
@@ -17412,6 +17428,18 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeNarrativeGuide.kt",
         "line": 29
+      }
+    ],
+    "Plot": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeStoryCommit.kt",
+        "line": 11
+      }
+    ],
+    "sharedContext": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeStoryCommit.kt",
+        "line": 114
       }
     ],
     "Profile": [
@@ -44497,6 +44525,37 @@
         {
           "name": "sourceFacts",
           "line": 29
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeStoryCommit.kt",
+      "lines": 122,
+      "sha256": "4dd9812c9ceab4b2a81798b0cbf82884a663eea971dd8a6e011d078637a9e3a3",
+      "symbols": [
+        {
+          "name": "Role",
+          "line": 10
+        },
+        {
+          "name": "Plot",
+          "line": 11
+        },
+        {
+          "name": "parse",
+          "line": 24
+        },
+        {
+          "name": "evidenceId",
+          "line": 73
+        },
+        {
+          "name": "commit",
+          "line": 80
+        },
+        {
+          "name": "sharedContext",
+          "line": 114
         }
       ]
     },

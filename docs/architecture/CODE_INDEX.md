@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`19f6c006c66f77d18ed92634c1cf401fa4880ca7`
+- 基准提交：`94717ce97f3f599331f8092b635f56c27f5040ea`
 - 分支：`main`
-- 已索引文件：1577
-- 已索引代码/文本行：348039
-- 已发现符号：5242
+- 已索引文件：1578
+- 已索引代码/文本行：348161
+- 已发现符号：5248
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -646,6 +646,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/WorldLifeEpisodeStore.kt` | 232 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorldLifeEpisodeWorker.kt` | 144 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorldLifeNarrativeGuide.kt` | 35 | 4 |
+| `app/src/main/java/com/jiacimu/lulu/data/WorldLifeStoryCommit.kt` | 122 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorldSceneParticipantProfile.kt` | 31 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorldVisitorSceneContext.kt` | 50 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/XhsExplicitReadRequest.kt` | 31 | 1 |
