@@ -27,6 +27,7 @@ internal object MemoryWorkingSet {
         // The owner-selected recent N semantic turns are a complete transcript,
         // not ranked memory candidates. They must not compete with the 33k
         // recall/inner-state working set or inherit its per-section character cap.
+        val deliveredEventIds = dialogueEvidenceIds.toMutableSet()
         val completeRecent = context.ownedRecentTurns.mapNotNull { original ->
             val remainingEvents = original.events.filterNot { event ->
                 original.kind == RecentSemanticTimeline.Kind.SPEECH &&
@@ -39,15 +40,17 @@ internal object MemoryWorkingSet {
                 turn.kind == RecentSemanticTimeline.Kind.SPEECH ->
                     // Keep all real spoken dialogue 100% verbatim; only fold oversized
                     // attached non-message receipts/presence notes while retaining their outcome.
-                    RecentSemanticTimeline.renderSpeechCompactReceipts(turn)
+                    RecentSemanticTimeline.renderSpeechCompactReceipts(turn, onComplete = { deliveredEventIds.add(it) })
                 budget.precise ->
                     // Retain opening + final verified outcome + focus-matched spans without
                     // dumping unbounded multi-KB raw tool/web receipts into every turn.
-                    RecentSemanticTimeline.render(turn, budget = 1_100, focus = context.retrievalFocus)
+                    RecentSemanticTimeline.render(turn, budget = 1_100, focus = context.retrievalFocus,
+                        onComplete = { deliveredEventIds.add(it) })
                 else ->
                     // Keep non-speech tool/world/background experience logs compact with their
                     // verified final outcome intact so follow-up self-checks are rarely needed.
-                    RecentSemanticTimeline.render(turn, budget = 480, focus = context.retrievalFocus)
+                    RecentSemanticTimeline.render(turn, budget = 480, focus = context.retrievalFocus,
+                        onComplete = { deliveredEventIds.add(it) })
             }
             rendered.takeIf(String::isNotBlank)?.let {
                 (if (turn.events.size == 1) "recent:${turn.events.single().id}"
@@ -88,15 +91,11 @@ internal object MemoryWorkingSet {
                     ))
                 }
             }
-            // Reverse only the working view: recent corrections must win budget pressure.
-            // A recalled event may also be inside the recent window. Keep the
-            // newest original once, rather than charging for the same event twice.
-            // Every source event inside a complete recent turn is already on
-            // the wire. Do not pay twice for the same original as recalled evidence.
-            val deliveredEventIds = context.ownedRecentTurns
-                .flatMapTo(dialogueEvidenceIds.toMutableSet()) { turn -> turn.events.map { it.id } }
+            // A recent activity preview may omit or truncate a recalled source.
+            // Suppress recall only when the request already carries the full event.
+            val offeredEventIds = deliveredEventIds.toMutableSet()
             context.ownedSourceEvents.forEach { event ->
-                if (deliveredEventIds.add(event.id)) evidence(event, false)
+                if (offeredEventIds.add(event.id)) evidence(event, false)
             }
             addAll(MemoryWorkingSetPolicy.auxiliaryCandidates(auxiliary))
             context.ownedMemories.forEach { memory ->
@@ -112,14 +111,11 @@ internal object MemoryWorkingSet {
             // self-development or an always-on personality appendix. The gateway
             // selects a small, evidence-checked, role-owned candidate set; only
             // entries fitting the SAME historical working-set budget are sent.
-            val recentEventIds = context.ownedRecentTurns.flatMapTo(mutableSetOf()) { turn ->
-                turn.events.map { it.id }
-            }
             ownerKnowledge.filter { record ->
                 owner.isNotBlank() && record.characterId == owner &&
                     record.kind in setOf(DevelopmentKind.UserPreference, DevelopmentKind.UserHabit,
                         DevelopmentKind.UserFact, DevelopmentKind.UserImpression) &&
-                    !(record.evidence.isNotEmpty() && record.evidence.keys.all(recentEventIds::contains))
+                    !(record.evidence.isNotEmpty() && record.evidence.keys.all(deliveredEventIds::contains))
             }.forEach { record ->
                 val scope = if (record.kind == DevelopmentKind.UserImpression)
                     "过去未证实的印象，不当成事实" else "有原话或可核验依据的过往认识"
@@ -185,7 +181,7 @@ internal object MemoryWorkingSet {
             .distinctBy { it.id }.toList()
         if (completeRecent.isEmpty() && knownDialogue.isEmpty()) return result
         val recentSection = RECENT + "\n" +
-            "【主人设置的最近语义轮次｜完整原始记录，未按每轮字数缩写】\n" +
+            "【主人设置的最近语义轮次｜保留对话原话，活动回执可展示片段】\n" +
             completeRecent.joinToString("\n\n") { it.second } +
             if (knownDialogue.isEmpty()) "" else knownDialogue.joinToString(
                 prefix = "\n\n【私聊原话已随对话发送；以下仅为原文索引】\n", separator = "\n",

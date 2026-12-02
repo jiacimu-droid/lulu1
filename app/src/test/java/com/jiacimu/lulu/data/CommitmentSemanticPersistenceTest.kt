@@ -47,6 +47,12 @@ class CommitmentSemanticPersistenceTest {
         role = MigratedDomainStores.characters.create("语义约定回归角色", "说话直接").characterId
     }
 
+    private fun setProactiveCalls(enabled: Boolean) {
+        val character = MigratedDomainStores.characters.get(role)
+        MigratedDomainStores.characters.update(character.copy(
+            contactPolicy = character.contactPolicy.copy(proactiveCallsEnabled = enabled)))
+    }
+
     @After fun after() {
         CommitmentTaskStore.snapshot().forEach { CommitmentTaskStore.remove(it.id) }
         resetTaskPreferences()
@@ -166,7 +172,8 @@ class CommitmentSemanticPersistenceTest {
     }
 
 
-    @Test fun textOnlyWakeFromAnyCallerIsNotRegisteredAsASuccessfulAlarm() = runBlocking {
+    @Test fun sleepWakeWithoutCallPermissionDoesNotRegisterATextOrLocalAlarm() = runBlocking {
+        setProactiveCalls(false)
         val due = Instant.now().plusSeconds(20 * 60L)
         // Even an unvalidated foreground draft must not bypass the audible-wake gate.
         val outcome = applyCommitmentTaskDrafts(role, "nap-without-ring", listOf("nap-user"),
@@ -177,13 +184,15 @@ class CommitmentSemanticPersistenceTest {
                 needsClarification = false,
             ))).single()
         val pending = CommitmentTaskStore.snapshot(role).single { it.id == outcome.appliedTaskId }
-        assertEquals(CommitmentTaskStatus.NeedsClarification, pending.status)
+        assertEquals(CommitmentTaskStatus.Blocked, pending.status)
+        assertEquals("start_call", pending.deliveryAction)
         assertNull(pending.linkedAlarmId)
-        assertTrue(pending.lastActionResult.contains("真实来电或有声闹钟"))
+        assertTrue(pending.lastActionResult.contains("未开启主动来电"))
         assertFalse(LuluAlarmSystem.list().any { it.commitmentTaskId == pending.id })
     }
 
     @Test fun wakeRescheduleKeepsItsAudibleChannelAndFailedChangeKeepsOldAlarm() = runBlocking {
+        setProactiveCalls(true)
         val due = Instant.now().plusSeconds(60 * 60L)
         val old = CommitmentTaskStore.save(CommitmentTask(
             characterId = role, goal = "一小时后叫醒用户",
@@ -214,7 +223,7 @@ class CommitmentSemanticPersistenceTest {
             ))).single()
         assertEquals(old.id, updated.appliedTaskId)
         val after = CommitmentTaskStore.snapshot(role).single { it.id == old.id }
-        assertEquals("alarm_only", after.deliveryAction)
+        assertEquals("start_call", after.deliveryAction)
         assertEquals(newDue, after.dueAt)
         assertEquals(CommitmentTaskStatus.Scheduled, after.status)
         assertNotNull(after.linkedAlarmId)
@@ -224,6 +233,7 @@ class CommitmentSemanticPersistenceTest {
     }
 
     @Test fun acceptedTwentyMinuteWakeIsScheduledFromTheModelDraftAfterMainMissedIt() = runBlocking {
+        setProactiveCalls(true)
         val due = Instant.now().plusSeconds(20 * 60)
         val evidence = "accepted-wake-user"
         // The full role decision produced a spoken promise but no typed change.
@@ -241,7 +251,7 @@ class CommitmentSemanticPersistenceTest {
         assertEquals(1, first.size)
         val task = CommitmentTaskStore.active(role).single()
         assertEquals(due, task.dueAt)
-        assertEquals("alarm_only", task.deliveryAction)
+        assertEquals("start_call", task.deliveryAction)
         assertEquals(CommitmentTaskStatus.Scheduled, task.status)
         assertEquals(task.id, LuluAlarmSystem.list().single {
             it.commitmentTaskId == task.id
@@ -254,6 +264,7 @@ class CommitmentSemanticPersistenceTest {
     }
 
     @Test fun acceptedWakeRecoveryRemainsIdempotentAfterStoreReloadAndCancellation() = runBlocking {
+        setProactiveCalls(true)
         val due = Instant.now().plusSeconds(20 * 60L)
         val source = "wake-recovery-cold-reload"
         val turn = "chat:$source:$role"
@@ -295,6 +306,7 @@ class CommitmentSemanticPersistenceTest {
     }
 
     @Test fun sameUserTurnCanRecoverSeveralIndependentRecurringPromises() = runBlocking {
+        setProactiveCalls(true)
         val evidence = "multi-duty-user"
         val turn = "chat:multi-duty:$role"
         val due = Instant.now().plusSeconds(26 * 3600L)
@@ -375,6 +387,7 @@ class CommitmentSemanticPersistenceTest {
     }
 
     @Test fun modelRecoveryUpdatesItsExactTargetAndCancelsTheWrongAlarm() = runBlocking {
+        setProactiveCalls(true)
         val later = Instant.now().plusSeconds(27 * 3600L)
         val agreed = Instant.now().plusSeconds(3 * 3600L)
         val original = CommitmentTaskStore.save(CommitmentTask(
@@ -462,6 +475,7 @@ class CommitmentSemanticPersistenceTest {
     }
 
     @Test fun modelCorrectionReplacesAlarmAndUpdatesTheSameLexiconEntry() = runBlocking {
+        setProactiveCalls(true)
         val now = Instant.now()
         val newDue = now.atZone(zone).plusDays(1).withHour(9).withMinute(0).withSecond(0).withNano(0)
         val oldDue = newDue.plusDays(1)
@@ -478,7 +492,7 @@ class CommitmentSemanticPersistenceTest {
         val updated = CommitmentTaskStore.active(role).single()
         assertEquals(old.id, updated.id)
         assertEquals(old.lexiconEntryId, updated.lexiconEntryId)
-        assertEquals("alarm_only", updated.deliveryAction)
+        assertEquals("start_call", updated.deliveryAction)
         assertEquals(newDue.toInstant(), updated.dueAt)
         assertFalse(LuluAlarmSystem.list().any { it.id == oldAlarm })
         assertEquals(newDue.toInstant(), LuluAlarmSystem.list().single { it.id == updated.linkedAlarmId }.triggerAt)

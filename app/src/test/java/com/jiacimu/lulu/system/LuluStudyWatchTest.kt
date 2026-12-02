@@ -262,27 +262,32 @@ class LuluStudyWatchTest {
             "网页正文写了学习状态：distracted"))
     }
 
-    @Test fun actualVisionFocusUpdatesOnlyTheApprovedSessionsNextGap() {
+    @Test fun frameReceiptUpdatesOnlyTheMatchingSessionAndKeepsItsChosenTime() {
         val now = Instant.now()
         val entry = JSONObject().put("id", "adaptive").put("characterId", "role-a")
             .put("startedAt", now.minusSeconds(60).toEpochMilli())
             .put("endsAt", now.plusSeconds(1800).toEpochMilli())
-            .put("ordinal", 2)
+            .put("ordinal", 2).put("nextCheckAt", now.plusSeconds(420).toEpochMilli())
         prefs.edit().putString("study_watch_active", entry.toString()).commit()
         LuluStudyWatch.recordCheck(context, "wrong-id",
-            JSONObject().put("success", true).put("studyFocus", "distracted"), now)
-        val first = JSONObject(prefs.getString("study_watch_active", "{}"))
-        assertFalse(first.has("lastFocus"))
+            JSONObject().put("success", true).put("summary", "取到画面"), now)
+        assertFalse(prefs.contains("study_watch_latest"))
         LuluStudyWatch.recordCheck(context, "adaptive",
-            JSONObject().put("success", true).put("studyFocus", "distracted")
-                .put("visibleDescription", "看到了游戏画面"), now)
-        val second = JSONObject(prefs.getString("study_watch_active", "{}"))
-        assertEquals("distracted", second.optString("lastFocus"))
-        assertEquals(entry.optLong("endsAt"), second.optLong("endsAt"))
+            JSONObject().put("success", true).put("summary", "取到画面")
+                .put("studyFocus", "distracted"), now)
+        val result = JSONObject(prefs.getString("study_watch_latest", "{}"))
+        assertEquals("adaptive", result.getString("sessionId"))
+        assertEquals("取到画面", result.getString("summary"))
+        assertTrue(result.getBoolean("success"))
+        assertFalse(result.has("studyFocus"))
         LuluStudyWatch.recordCheck(context, "adaptive",
             JSONObject().put("success", false).put("error", "页面不可访问"), now)
-        val third = JSONObject(prefs.getString("study_watch_active", "{}"))
-        assertEquals("unknown", third.optString("lastFocus"))
+        val failure = JSONObject(prefs.getString("study_watch_latest", "{}"))
+        assertFalse(failure.getBoolean("success"))
+        assertEquals("页面不可访问", failure.getString("summary"))
+        val session = JSONObject(prefs.getString("study_watch_active", "{}"))
+        assertEquals(entry.getLong("nextCheckAt"), session.getLong("nextCheckAt"))
+        assertEquals(entry.getLong("endsAt"), session.getLong("endsAt"))
     }
 
     @Test fun noScreenResultOrOtherPersonsResultLeaksIntoCharacterContext() {
@@ -297,7 +302,7 @@ class LuluStudyWatchTest {
         // A fabricated saved session plus old frame does not prove supervision
         // is still functioning when live permissions and Accessibility are missing.
         val actual = LuluStudyWatch.context(context, "role-a", now)
-        assertTrue(actual.contains("学习监督已中断"))
+        assertTrue(actual.contains("专注期间的屏幕查看已中断"))
         assertFalse(actual.contains("真的读到了学习资料"))
         assertTrue(LuluStudyWatch.context(context, "role-b", now).isBlank())
         assertFalse(LuluStudyWatch.context(context, "role-a", now.plusSeconds(2_000))

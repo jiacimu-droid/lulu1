@@ -63,7 +63,7 @@ class CommitmentAlarmRecoveryTest {
         val original = CommitmentTaskStore.update(task.id) { it.copy(
             status = CommitmentTaskStatus.WaitingForFeedback,
             attemptCount = 3, linkedAlarmId = null, nextCheckAt = null) }!!
-        val at = Instant.now().plusSeconds(600)
+        val at = Instant.now().plusSeconds(240)
         val draft = CommitmentTaskDraft(action = "review", goal = "",
             targetTaskId = task.id, dueAt = at, verificationReason = "仍缺少醒来证据，稍后检查实际反馈")
         assertEquals(task.id, scheduleCommitmentReview(task.characterId, draft).appliedTaskId)
@@ -191,9 +191,9 @@ class CommitmentAlarmRecoveryTest {
             CommitmentTaskStore.claimAlarmExecution("alarm", agreed, now))
     }
 
-    @Test fun veryLateOneTimeCallbackKeepsOriginalTaskForRoleRecovery() {
+    @Test fun lateCallbackWithinResultWindowKeepsOriginalTaskForRoleRecovery() {
         val now = Instant.now()
-        val agreed = now.minusSeconds(75 * 60)
+        val agreed = now.minusSeconds(25 * 60)
         val task = saveTask(agreed)
         writeAlarm(task)
         assertTrue(CommitmentAlarmTiming.expired(agreed, now))
@@ -212,22 +212,25 @@ class CommitmentAlarmRecoveryTest {
         val task = saveTask(Instant.now().minusSeconds(86 * 60L))
         writeAlarm(task)
         CommitmentAlarmDelivery.execute(context, "alarm", "系统任务补偿")
-        assertEquals(CommitmentTaskStatus.Blocked, current(task).status)
-        assertTrue(current(task).needsUnverifiedCommitmentRecoveryCandidate(Instant.now()))
-        assertNotNull(current(task).lastAlarmReceivedAt)
+        val expired = current(task)
+        assertEquals(CommitmentTaskStatus.Expired, expired.status)
+        assertEquals(task.dueAt, expired.dueAt)
+        assertFalse(expired.needsUnverifiedCommitmentRecoveryCandidate(Instant.now()))
+        assertNull(expired.linkedAlarmId)
+        assertNotNull(expired.lastAlarmReceivedAt)
         assertNull(ProactiveIncomingCallStore.pending.value)
     }
 
     @Test fun recoveryLeavesBrieflyDueRetryAndKeepsMissedOneOffActionable() {
         val now = Instant.now()
-        val task = saveTask(now.minusSeconds(3600))
+        val task = saveTask(now.minusSeconds(25 * 60))
         CommitmentTaskStore.update(task.id) { it.copy(status = CommitmentTaskStatus.WaitingForFeedback,
             nextCheckAt = now.minusSeconds(1)) }
         CommitmentTaskStore.reconcileAfterRestart(now)
         assertEquals(CommitmentTaskStatus.WaitingForFeedback, current(task).status)
         assertNotNull(CommitmentTaskStore.claimAlarmExecution("alarm", now.minusSeconds(1), now))
         val expired = CommitmentTaskStore.save(CommitmentTask(characterId = "other", goal = "09:30 叫醒",
-            status = CommitmentTaskStatus.Scheduled, dueAt = now.minusSeconds(3600)))
+            status = CommitmentTaskStatus.Scheduled, dueAt = now.minusSeconds(25 * 60)))
         CommitmentTaskStore.reconcileAfterRestart(now)
         assertEquals(CommitmentTaskStatus.Blocked, current(expired).status)
         assertTrue(current(expired).needsUnverifiedCommitmentRecoveryCandidate(now))
@@ -235,8 +238,8 @@ class CommitmentAlarmRecoveryTest {
 
     @Test fun missedSecondWakeRetryRemainsOwnedByOriginalTask() {
         val now = Instant.now()
-        val task = saveTask(now.minusSeconds(60 * 60))
-        val secondAttemptAt = now.minusSeconds(30 * 60)
+        val task = saveTask(now.minusSeconds(29 * 60))
+        val secondAttemptAt = now.minusSeconds(24 * 60)
         CommitmentTaskStore.update(task.id) { original -> original.copy(
             status = CommitmentTaskStatus.WaitingForFeedback,
             linkedAlarmId = "second-wake-retry",
@@ -259,7 +262,7 @@ class CommitmentAlarmRecoveryTest {
 
     @Test fun legacyTwoMinuteExpiryIsReopenedForExactlyOneRoleOwnedReview() {
         val now = Instant.now()
-        val task = saveTask(now.minusSeconds(60 * 60))
+        val task = saveTask(now.minusSeconds(10 * 60))
         CommitmentTaskStore.update(task.id) { it.copy(
             status = CommitmentTaskStatus.Expired,
             linkedAlarmId = null,
@@ -278,9 +281,22 @@ class CommitmentAlarmRecoveryTest {
         assertEquals(reopened.revision, current(task).revision)
     }
 
-    @Test fun missingReviewAlarmKeepsJustDueTokenButRecoversAfterTwoMinutesWithoutBlindReplay() {
+    @Test fun legacyMissedWakeOutsideTheResultWindowStaysArchived() {
         val now = Instant.now()
         val task = saveTask(now.minusSeconds(3600))
+        val expired = CommitmentTaskStore.update(task.id) { it.copy(
+            status = CommitmentTaskStatus.Expired, linkedAlarmId = null, nextCheckAt = null,
+            lastActionResult = "系统回调迟于约定超过两分钟；未补拨，目标完成情况仍未知",
+        ) }!!
+        CommitmentTaskStore.reconcileAfterRestart(now)
+        assertEquals(expired, current(task))
+        assertFalse(current(task).needsUnverifiedCommitmentRecoveryCandidate(now))
+        assertNull(ProactiveIncomingCallStore.pending.value)
+    }
+
+    @Test fun missingReviewAlarmKeepsJustDueTokenButRecoversAfterTwoMinutesWithoutBlindReplay() {
+        val now = Instant.now()
+        val task = saveTask(now.minusSeconds(25 * 60))
         CommitmentTaskStore.update(task.id) { original -> original.copy(
             status = CommitmentTaskStatus.WaitingForFeedback,
             nextCheckAt = now,
@@ -309,7 +325,7 @@ class CommitmentAlarmRecoveryTest {
     @Test fun registeredReviewRemainsClaimableMoreThanTwoMinutesAfterItsTime() {
         val now = Instant.now()
         val reviewAt = now.minusSeconds(125)
-        val task = saveTask(now.minusSeconds(3600))
+        val task = saveTask(now.minusSeconds(25 * 60))
         CommitmentTaskStore.update(task.id) { it.copy(
             status = CommitmentTaskStatus.WaitingForFeedback,
             nextCheckAt = reviewAt, followUpKind = "verification") }
@@ -323,7 +339,7 @@ class CommitmentAlarmRecoveryTest {
 
     @Test fun coldStartKeepsMissedOneOffVerificationUnfinishedAndEligibleForRecovery() {
         val now = Instant.now()
-        val task = saveTask(now.minusSeconds(3600))
+        val task = saveTask(now.minusSeconds(25 * 60))
         val missedReviewAt = now.minusSeconds(10 * 60)
         CommitmentTaskStore.update(task.id) { original -> original.copy(
             status = CommitmentTaskStatus.WaitingForFeedback,
@@ -409,13 +425,13 @@ class CommitmentAlarmRecoveryTest {
         assertEquals(1, shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms.size)
     }
 
-    @Test fun dispatchEvidenceAndLocalOnlyActionSurviveRestart() {
+    @Test fun legacyLocalWakeUsesRealCallAndKeepsDispatchEvidenceAfterRestart() {
         val now = Instant.now()
         val task = saveTask(now.minusSeconds(15))
         CommitmentTaskStore.update(task.id) { it.copy(deliveryAction = "alarm_only") }
         val claimed = CommitmentTaskStore.claimAlarmExecution("alarm", task.dueAt, now, "系统任务补偿")!!
         val restored = decodeCommitmentTasks(encodeCommitmentTasks(listOf(claimed))).single()
-        assertEquals("alarm_only", restored.deliveryAction)
+        assertEquals("start_call", restored.deliveryAction)
         assertEquals(now, restored.lastAlarmReceivedAt)
         assertEquals(task.dueAt, restored.lastAlarmScheduledAt)
         assertEquals("系统任务补偿", restored.lastAlarmDeliverySource)

@@ -191,7 +191,7 @@ object CommitmentTaskStore {
                 }
                 task.status == CommitmentTaskStatus.Expired &&
                     task.repeat != "daily" && task.dueAt?.isBefore(now) == true &&
-                    task.dueAt.isAfter(now.minusSeconds(24 * 60 * 60L)) &&
+                    task.resultWindowEnd()?.isAfter(now) == true &&
                     (task.lastActionResult.startsWith("系统回调迟于约定超过两分钟") ||
                         task.lastActionResult.startsWith("恢复时已超出定时执行窗口") ||
                         task.lastActionResult.startsWith("约定时间已经过去，不能把补救当作准时履约")) -> {
@@ -372,6 +372,14 @@ object CommitmentTaskStore {
         val isNewDaily = current.dailyNextAlarmId == alarmId
         if (!isNewDaily && current.isStaleTimedOccurrence(receivedAt)) {
             reconcileExpiredResponsibilities(receivedAt)
+            update(current.id) { expired ->
+                if (expired.status != CommitmentTaskStatus.Expired || expired.dueAt != current.dueAt) expired
+                else expired.copy(
+                    lastAlarmScheduledAt = scheduledAt ?: current.nextCheckAt ?: current.dueAt,
+                    lastAlarmReceivedAt = receivedAt,
+                    lastAlarmDeliverySource = deliverySource,
+                )
+            }
             return null
         }
         // The alarm receiver can launch the process before Activity recovery.

@@ -254,7 +254,9 @@ object RecentSemanticTimeline {
      * preserving both the opening context and the final outcome so the model
      * does not need an extra follow-up lookup round-trip.
      */
-    fun renderSpeechCompactReceipts(turn: Turn, maxAuxiliaryChars: Int = 380): String {
+    fun renderSpeechCompactReceipts(
+        turn: Turn, maxAuxiliaryChars: Int = 380, onComplete: ((String) -> Unit)? = null,
+    ): String {
         if (turn.events.isEmpty()) return ""
         val heading = "【完整交流｜${turn.events.size}条原始记录】"
         return buildString {
@@ -269,6 +271,7 @@ object RecentSemanticTimeline {
                 val raw = event.evidenceContent
                 if (event.source == "message" || raw.length <= maxAuxiliaryChars) {
                     append(raw)
+                    onComplete?.invoke(event.id)
                 } else {
                     val flat = raw.replace("\n", " ")
                     val half = (maxAuxiliaryChars / 2).coerceAtLeast(100)
@@ -278,7 +281,9 @@ object RecentSemanticTimeline {
         }
     }
 
-    fun render(turn: Turn, budget: Int = 1_600, focus: String = ""): String {
+    fun render(
+        turn: Turn, budget: Int = 1_600, focus: String = "", onComplete: ((String) -> Unit)? = null,
+    ): String {
         if (budget < 90 || turn.events.isEmpty()) return ""
         val independentPresence = turn.kind == Kind.EXPERIENCE &&
             turn.key.startsWith("presence-experience:")
@@ -336,6 +341,7 @@ object RecentSemanticTimeline {
             b.append(offsetNote).append(excerpt.take(available))
             written++
             if (available < excerpt.length && b.length < budget) b.append("…")
+            if (span == null && available >= raw.length) onComplete?.invoke(event.id)
         }
         // A source-linked presence snapshot belongs to the same character
         // reply, not another turn. Label it explicitly as private *past*

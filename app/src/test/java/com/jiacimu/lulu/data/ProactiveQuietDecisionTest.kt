@@ -308,7 +308,7 @@ class ProactiveQuietDecisionTest {
             assertEquals(1, prompt.split("【当轮想法与持久变化分开】").size - 1)
             assertTrue(prompt.contains("appraisal.privateIdeas"))
             assertTrue(prompt.contains("新的情绪/独立心声/持续状态/长期目标只在本轮确实发生变化时写入"))
-            assertTrue(prompt.contains("不减少") || prompt.contains("不能为了省字漏掉该执行的事"))
+            assertTrue(prompt.contains("已决定的行动、回复、实际心理变化和责任不得省略"))
             assertTrue(prompt.contains("真实"))
             assertTrue(prompt.contains("内心"))
             assertTrue(prompt.contains("action"))
@@ -403,7 +403,7 @@ class ProactiveQuietDecisionTest {
             assertTrue(prompt.contains("想查证、联系、落实约定或安排复查，由本人选择对应行动"))
         }
         assertTrue(privateChat.contains("start_study_watch"))
-        assertTrue(privateChat.contains("一次拒绝不代表永久禁止关心"))
+        assertTrue(privateChat.contains("拒绝范围按用户原话理解"))
         assertTrue(privateChat.contains("每次开启新的持续监督时段需取得该时段许可"))
     }
 
