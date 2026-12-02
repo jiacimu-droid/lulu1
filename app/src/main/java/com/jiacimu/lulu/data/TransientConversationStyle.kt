@@ -84,6 +84,6 @@ internal object TransientConversationStyle {
      * whether a full answer is wanted and how many bubbles to use.
      */
     fun context(userText: String, recentHistory: String = "", includeExamples: Boolean = true): String =
-        if (!includeExamples) "" else "结合本人性格与现场语境自然接话，篇幅、节奏和分泡由你自行决定。"
+        if (!includeExamples) "" else "真实对话的回复篇幅由角色模型自行理解；真实澄清与新信息可以改变理解。每条消息的停顿、发出时机和内容多寡由本人结合现场决定，同一个意思也能分几泡说完。认真答疑、完整作品和连续故事可充分展开，具体表达仍属于这个人。"
 
 }

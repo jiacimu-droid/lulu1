@@ -126,9 +126,13 @@ class RelationshipPreferencesTest {
             event("group", "我希望你们以后安慰我不要再给我一堆计划", channel = "群聊·朋友"))).preferences.isNotEmpty())
     }
 
-    @Test fun literalCompletionOnlyRepairsAnActuallyChosenInteraction() {
+    @Test fun literalPreferenceIsPreservedWithoutProgramAuthoredAffection() {
         val preference = state("以后你每次抛飞吻的时候都要发mwah或者mua")
-        assertEquals("给你抛个飞吻，mwah。", RelationshipExpressionGuard.repair("给你抛个飞吻。", preference))
+        assertEquals(listOf("mwah", "mua"), preference.preferences.single().requiredForms)
+        assertTrue(preference.preferences.single().quote.contains("每次抛飞吻"))
+        // The source-backed preference belongs to the actor prompt; the surface guard
+        // must not invent a phrase the character did not choose to send.
+        assertEquals("给你抛个飞吻。", RelationshipExpressionGuard.repair("给你抛个飞吻。", preference))
         listOf("今天吃了饭", "不抛飞吻。", "下次给你抛个飞吻。", "要不要给你抛个飞吻？", "她说“给你抛个飞吻”。")
             .forEach { assertEquals(it, RelationshipExpressionGuard.repair(it, preference)) }
         assertEquals("给你抛个飞吻，mua。", RelationshipExpressionGuard.repair("给你抛个飞吻，mua。", preference))
