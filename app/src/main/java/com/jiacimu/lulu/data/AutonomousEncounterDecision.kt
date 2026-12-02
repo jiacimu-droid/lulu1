@@ -19,11 +19,18 @@ internal object AutonomousEncounterDecision {
         return Outcome(second.takeIf { remaining == null }, raw, corrected, remaining)
     }
 
+    // Only an explicit actor choice ends their remaining conversational opportunities.
+    // Silence on one turn and transport failure do not imply this decision.
+    fun conversationComplete(value: JSONObject): Boolean =
+        value.opt("conversationComplete") == true
+
     fun contractError(value: JSONObject?, expectedPhase: Int? = null): String? {
         if (value == null) return "输出不是完整 JSON 对象"
         val choice = value.optString("choice")
         if (choice !in setOf("engage", "quiet")) return "choice 须为 engage 或 quiet"
         if (value.optString("reason").isBlank()) return "reason 缺失，须由本人填写"
+        if (value.has("conversationComplete") && value.opt("conversationComplete") !is Boolean)
+            return "conversationComplete 须为布尔值"
         fun segments(array: JSONArray?): String? {
             if (array == null || array.length() == 0) return "segments 须为非空数组"
             if (array.length() > 8) return "segments 最多8项"
