@@ -1,5 +1,8 @@
 package com.jiacimu.lulu.data
 
+import com.jiacimu.lulu.LuluRepositories
+import com.jiacimu.lulu.core.LexiconSection
+import com.jiacimu.lulu.core.PromiseKind
 import java.time.Instant
 import org.json.JSONObject
 
@@ -87,7 +90,14 @@ internal object CharacterLifeVisibility {
         plans: List<RoleDayPlan> = emptyList(),
         commitments: List<CommitmentTask> = emptyList()): List<CharacterLifeVisible> = buildList {
         addAll(scheduledMatters(role, plans, now))
-        addAll(commitmentMatters(role, commitments, now))
+        val legacyLongTermIds = if (commitments.any {
+                it.characterId == role && it.repeat != "daily" && it.promiseKind.isBlank() && it.lexiconEntryId != null
+            }) {
+            LuluRepositories.lexicon.snapshot(role).filter {
+                it.section == LexiconSection.Promise && it.promiseKind == PromiseKind.LongTermSupervision
+            }.mapTo(mutableSetOf()) { it.id }
+        } else emptySet()
+        addAll(commitmentMatters(role, commitments, now, legacyLongTermIds))
         val mind = CharacterInnerLifeStore.snapshot(role)
         fun include(at: Instant?, category: String, title: String, detail: String, id: String,
                     sourceKind: String = "", sourceId: String = "") {
@@ -192,10 +202,12 @@ internal object CharacterLifeVisibility {
      */
     internal fun commitmentMatters(
         role: String, tasks: List<CommitmentTask>, now: Instant,
+        legacyLongTermIds: Set<String> = emptySet(),
     ): List<CharacterLifeVisible> = tasks.filter { task ->
         task.characterId == role &&
             (task.isCurrentResponsibility(now) || (task.repeat == "daily" && task.dailyNextDueAt?.isAfter(now) == true && task.dailyNextAlarmId != null)) &&
-            (task.repeat == "daily" || task.promiseKind == "long_term_supervision") &&
+            (task.repeat == "daily" || task.promiseKind == "long_term_supervision" ||
+                (task.promiseKind.isBlank() && task.lexiconEntryId?.let(legacyLongTermIds::contains) == true)) &&
             !task.createdAt.isAfter(now) && task.goal.isNotBlank()
     }.distinctBy(CommitmentTask::id).map { task ->
         val state = when (task.status) {

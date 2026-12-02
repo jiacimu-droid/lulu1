@@ -69,7 +69,10 @@ internal object UserDevicePerception {
         val appAllowed = appObservationAllowed(context, characterId)
         val locationAllowed = locationObservationAllowed(context, characterId)
         val appObservation = if (appAllowed) foregroundObservation(context, now) else null
-        appendLine("用户设备最近前台应用：${appObservation?.let { it.render() + "（前台应用已实时提供，无需再调用 get_current_app）" } ?: "未授权、已关闭或无可用观察"}")
+        val foregroundContext = appObservation?.let {
+            it.render() + if (it.ownerDisplay) "（已有主屏前台观察，无需重复调用 get_current_app）" else ""
+        }
+        appendLine("用户设备最近前台应用：${foregroundContext ?: "未授权、已关闭或无可用观察"}")
         appendLine("用户设备真实使用事件：${if (appAllowed) runCatching { recentInteractionContext(context, now) }.getOrDefault("暂时无法读取使用事件；不代表用户没有操作手机") else "未授权应用感知"}")
         appendLine("用户最近两小时的应用活动：" + if (appAllowed) runCatching {
             LuluScreenAwareness.recentAppActivity(context, now.toEpochMilli())
@@ -292,10 +295,10 @@ internal object UserDevicePerception {
     internal fun briefPerceptionSummary(context: Context, characterId: String, now: Instant = Instant.now()): String {
         val interactive = (context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager)?.isInteractive
         val screenLabel = when (interactive) { true -> "亮屏"; false -> "熄屏/锁屏"; null -> "屏幕未知" }
-        val appLabel = if (appObservationAllowed(context, characterId)) {
-            foregroundObservation(context, now)?.appName?.takeIf(String::isNotBlank) ?: "无前台记录"
+        val appSummary = if (appObservationAllowed(context, characterId)) {
+            foregroundObservation(context, now)?.render() ?: "无前台记录"
         } else "未授权"
-        return "$screenLabel · 前台=$appLabel"
+        return "$screenLabel · 前台=$appSummary"
     }
 
     internal fun appObservationAllowed(context: Context, characterId: String): Boolean =

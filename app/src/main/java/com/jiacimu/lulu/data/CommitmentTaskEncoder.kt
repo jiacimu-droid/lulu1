@@ -23,6 +23,7 @@ internal fun encodeCommitmentTasks(values: List<CommitmentTask>): String = JSONA
             put("steps", JSONArray(task.steps))
             put("deliveryAction", task.deliveryAction)
             put("repeat", task.repeat)
+            put("promiseKind", task.promiseKind)
             put("dailyBaseDueAt", task.dailyBaseDueAt?.toString() ?: JSONObject.NULL)
             put("dailyNextDueAt", task.dailyNextDueAt?.toString() ?: JSONObject.NULL)
             put("dailyNextAlarmId", task.dailyNextAlarmId ?: JSONObject.NULL)

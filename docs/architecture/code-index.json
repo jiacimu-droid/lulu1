@@ -2411,7 +2411,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 47
+        "line": 52
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/AndroidEnvironmentPerception.kt",
@@ -4397,7 +4397,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 50
+        "line": 55
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/AndroidEnvironmentPerception.kt",
@@ -8313,31 +8313,31 @@
     "availableConfigurations": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 54
+        "line": 59
       }
     ],
     "configurationId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 62
+        "line": 67
       }
     ],
     "setConfigurationId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 65
+        "line": 70
       }
     ],
     "intuitiveMemoryHints": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 119
+        "line": 124
       }
     ],
     "motiveContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 129
+        "line": 134
       }
     ],
     "VisionModelService": [
@@ -30282,8 +30282,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CompanionPresenceDialog.kt",
-      "lines": 763,
-      "sha256": "d4c37890a8c0e6ef58a9b28c9d525b16b5a29b7250adad13024d593b681f56c8",
+      "lines": 760,
+      "sha256": "99a62a06a9fb8fb656415e9e49ccb619ee4cb1c1281f398eab1844d628858c6c",
       "symbols": []
     },
     {
@@ -35708,36 +35708,36 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-      "lines": 609,
-      "sha256": "4ccd3dc95937f8aad0993d1e93bb9523a841ee7d329426501ce2f8420483d2c2",
+      "lines": 615,
+      "sha256": "dcabcb91ac1b009f46bcc66d8cba7fe77d08993208ca7c1320d03ccda855ce58",
       "symbols": [
         {
           "name": "enabled",
-          "line": 47
+          "line": 52
         },
         {
           "name": "setEnabled",
-          "line": 50
+          "line": 55
         },
         {
           "name": "availableConfigurations",
-          "line": 54
+          "line": 59
         },
         {
           "name": "configurationId",
-          "line": 62
+          "line": 67
         },
         {
           "name": "setConfigurationId",
-          "line": 65
+          "line": 70
         },
         {
           "name": "intuitiveMemoryHints",
-          "line": 119
+          "line": 124
         },
         {
           "name": "motiveContext",
-          "line": 129
+          "line": 134
         }
       ]
     },
@@ -36642,7 +36642,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
       "lines": 214,
-      "sha256": "d594fcb3cd2096f42383cfca596d48d0d1fe21d7a87fcf3aaf2fc40e40409e7d",
+      "sha256": "9684e04885053e92c844797f4fcbdb23b5ac3df3212f4440da5166d740825a65",
       "symbols": [
         {
           "name": "hasAuthoredMomentaryIdea",
@@ -43034,7 +43034,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactiveDecisionPrompt.kt",
       "lines": 300,
-      "sha256": "a40c343a74680f9674f6d5d7b51e634a08a07921f61b4b064d7f36132244defc",
+      "sha256": "8646436ec3bed27b8b94bb596ee026cfe789dc36221e05960ece7e48e90605fd",
       "symbols": [
         {
           "name": "offered",
