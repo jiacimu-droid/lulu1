@@ -47,6 +47,10 @@ import com.jiacimu.lulu.data.MemoryValidityStore
 import com.jiacimu.lulu.data.LocalPerformanceRepository
 import com.jiacimu.lulu.data.MigratedDomainStores
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import com.jiacimu.lulu.data.MemoryReviewStatus
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -57,11 +61,35 @@ private val FeatureCard = Color.White
 private val FeatureBlueGray = com.jiacimu.lulu.design.LuluColors.Muted
 private val FeatureBorder = com.jiacimu.lulu.design.LuluColors.Border
 
+/** Read-only diagnostics must never run during Compose's main-thread composition. */
+@Composable
+private fun <T> managementRead(vararg keys: Any?, read: suspend () -> T): Result<T>? {
+    val result by produceState<Result<T>?>(null, *keys) {
+        try {
+            value = Result.success(withContext(Dispatchers.IO) { read() })
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            value = Result.failure(failure)
+        }
+    }
+    return result
+}
+
 @Composable
 internal fun CoreMemoryInjectionCard(characterId: String, memories: List<MemoryEntry>) {
-    val active = remember(characterId, memories) { CoreMemoryDelivery.active(characterId) }
     var auditRevision by remember(characterId) { mutableIntStateOf(0) }
-    val recentAudit = remember(characterId, auditRevision) { CoreMemoryInjectionAudit.recent(characterId) }
+    val validityRevision by MemoryValidityStore.revisions.collectAsState()
+    val result = managementRead(characterId, memories, validityRevision, auditRevision) {
+        CoreMemoryDelivery.active(characterId) to CoreMemoryInjectionAudit.recent(characterId)
+    }
+    val snapshot = result?.getOrNull()
+    if (snapshot == null) {
+        Text(if (result == null) "正在读取核心记忆下发记录…" else "下发记录读取失败", color = FeatureBlueGray)
+        if (result?.isFailure == true) TextButton(onClick = { auditRevision++ }) { Text("重新读取") }
+        return
+    }
+    val (active, recentAudit) = snapshot
     val latest = recentAudit.firstOrNull()
     val injected = latest?.coreIds.orEmpty().toSet()
     FeatureCardBox {
@@ -130,9 +158,9 @@ internal fun MemoryEditorDialog(
     var strength by remember(memory.id) { mutableFloatStateOf(memory.strength.toFloat()) }
     var pinned by remember(memory.id) { mutableStateOf(memory.pinned || memory.tier == com.jiacimu.lulu.core.MemoryTier.Core) }
     var recall by remember(memory.id) { mutableStateOf(memory.canRecallProactively) }
-    val memoryUsage = remember(memory.characterId, memory.id) {
+    val memoryUsage = if (!isNew) managementRead(memory.characterId, memory.id) {
         MemoryRecallUsageStore.stats(memory.characterId, memory.id)
-    }
+    }?.getOrNull() else null
     var occurredAtText by remember(memory.id) {
         mutableStateOf(memory.occurredAt?.atZone(ZoneId.systemDefault())?.format(MemoryInputFormatter).orEmpty())
     }
@@ -178,7 +206,7 @@ internal fun MemoryEditorDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                if (!isNew && memory.tier != com.jiacimu.lulu.core.MemoryTier.Core) {
+                if (!isNew && memory.tier != com.jiacimu.lulu.core.MemoryTier.Core && memoryUsage != null) {
                     val lastUsed = memoryUsage.lastInjectedAt?.atZone(ZoneId.systemDefault())
                         ?.format(MemoryDateTimeFormatter) ?: "尚无成功下发记录"
                     Text("成功进入角色模型输入 ${memoryUsage.successfulInjections} 次 · 上次：$lastUsed",
@@ -251,6 +279,29 @@ private fun MemoryKind.memoryKindLabel(): String = when (this) {
 private val MemoryDateTimeFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
 private val MemoryInputFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
 
+private data class ManagementDiagnostics(
+    val report: MemoryReviewStatus,
+    val total: Int,
+    val eligible: Int,
+    val backlog: Int,
+    val lastExtractedAt: Instant?,
+    val usedMemories: Int,
+    val aliases: List<Pair<String, String>>,
+    val queueText: String?,
+    val queueError: String?,
+    val recordCount: Int,
+    val subjectiveCount: Int,
+    val factCount: Int,
+    val emotionCount: Int,
+    val timelineCount: Int,
+    val periodCount: Int,
+    val dailySynthesis: String,
+    val weeklySynthesis: String,
+    val dailyCheckedAt: Instant?,
+    val latestHabits: String,
+    val retryTurns: Int,
+)
+
 /** Configuration and diagnostics stay out of the everyday memory list. */
 @Composable
 internal fun MemoryManagementSheet(characterId: String, personal: Boolean, memories: List<MemoryEntry>,
@@ -263,30 +314,52 @@ internal fun MemoryManagementSheet(characterId: String, personal: Boolean, memor
     var audit by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     val debug by repository.debugState.collectAsState()
-    val appContext = LocalContext.current
-    remember(appContext) { MemorySemanticConsolidation.initialize(appContext); true }
+    val appContext = LocalContext.current.applicationContext
     val allReports by MemorySemanticConsolidation.reports.collectAsState()
-    val report = allReports[characterId] ?: MemorySemanticConsolidation.report(characterId)
     val validityRevision by MemoryValidityStore.revisions.collectAsState()
-    val eligible = remember(characterId, memories, validityRevision) {
-        MemorySemanticConsolidation.eligibleCount(characterId)
-    }
-    val reviewing = report.phase == MemoryReviewPhase.Waiting || report.phase == MemoryReviewPhase.Running
-    // Diagnostics are read-only. They never trigger another paid extraction.
-    val queuedExtraction = remember(characterId, debug) {
-        MemoryExtractionJobStore.pending().firstOrNull { it.characterId == characterId }
-    }
-    val backlog = remember(characterId, debug) { repository.pendingMessageCount(characterId) }
-    val lastExtractedAt = remember(characterId, debug) { repository.lastSuccessfulExtraction(characterId) }
-    val usage = remember(characterId, memories, debug) { MemoryRecallUsageStore.snapshot(characterId) }
-    val usedMemories = memories.count { (usage[it.id]?.successfulInjections ?: 0) > 0 }
-    val aliases = remember(characterId, memories, validityRevision) {
+    val periodRevision by MemoryPeriodSynthesis.revisions.collectAsState()
+    val habitRevision by CharacterDevelopmentRuntime.revisions.collectAsState()
+    var retry by remember(characterId) { mutableIntStateOf(0) }
+    // The sheet can open and dismiss immediately, even with a large history.
+    // All source checks, queue scans and persisted diagnostic reads run off Main.
+    val diagnostics = managementRead(characterId, memories, validityRevision, debug,
+        periodRevision, habitRevision, allReports[characterId], retry) {
+        MemorySemanticConsolidation.initialize(appContext)
+        val usage = MemoryRecallUsageStore.snapshot(characterId)
         val byId = memories.associateBy(MemoryEntry::id)
-        MemoryValidityStore.equivalenceSnapshot().mapNotNull { (oldId, keptId) ->
-            val old = byId[oldId] ?: return@mapNotNull null
-            val kept = byId[keptId] ?: return@mapNotNull null
-            old.content to kept.content
-        }
+        val job = MemoryExtractionJobStore.pending().firstOrNull { it.characterId == characterId }
+        ManagementDiagnostics(
+            report = MemorySemanticConsolidation.report(characterId),
+            total = memories.size,
+            eligible = MemorySemanticConsolidation.eligibleCount(characterId),
+            backlog = repository.pendingMessageCount(characterId),
+            lastExtractedAt = repository.lastSuccessfulExtraction(characterId),
+            usedMemories = memories.count { (usage[it.id]?.successfulInjections ?: 0) > 0 },
+            aliases = MemoryValidityStore.equivalenceSnapshot().mapNotNull { (oldId, keptId) ->
+                val old = byId[oldId] ?: return@mapNotNull null
+                val kept = byId[keptId] ?: return@mapNotNull null
+                old.content to kept.content
+            },
+            queueText = job?.let {
+                when {
+                    it.deferredUntil != null -> "已延期至 ${it.deferredUntil}"
+                    it.attempts > 0 -> "失败 ${it.attempts} 次，保留原文并按退避策略重试"
+                    else -> "提取队列已建立，后台将继续检查"
+                }
+            },
+            queueError = job?.lastError?.takeIf { it.isNotBlank() }?.take(240),
+            recordCount = memories.count { it.perspective == com.jiacimu.lulu.core.MemoryPerspective.Record },
+            subjectiveCount = memories.count { it.perspective == com.jiacimu.lulu.core.MemoryPerspective.Subjective },
+            factCount = memories.count { it.kind == MemoryKind.Fact },
+            emotionCount = memories.count { it.kind == MemoryKind.Emotion },
+            timelineCount = memories.count { it.kind == MemoryKind.Timeline },
+            periodCount = memories.count { it.slot.startsWith("周期归纳:") && MemoryValidityStore.isActive(it.id) },
+            dailySynthesis = MemoryPeriodSynthesis.status(appContext, characterId, "day"),
+            weeklySynthesis = MemoryPeriodSynthesis.status(appContext, characterId, "week"),
+            dailyCheckedAt = MemorySemanticConsolidation.lastDailyMaintenanceAt(characterId),
+            latestHabits = CharacterDevelopmentRuntime.lastStatus(characterId),
+            retryTurns = repository.deferredExtractionTurnCount(characterId),
+        )
     }
     var showAliases by remember(characterId) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -294,11 +367,30 @@ internal fun MemoryManagementSheet(characterId: String, personal: Boolean, memor
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
             .padding(horizontal = 22.dp).padding(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("记忆管理", fontWeight = FontWeight.SemiBold, fontSize = 21.sp)
+            val data = diagnostics?.getOrNull()
+            if (data == null) {
+                if (diagnostics == null) {
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                    Text("正在后台读取记忆管理信息…", color = FeatureBlueGray)
+                } else {
+                    Text("管理信息读取失败，原始记忆未受影响。", color = MaterialTheme.colorScheme.error)
+                    TextButton(onClick = { retry++ }) { Text("重新读取") }
+                }
+                TextButton(onClick = onDismiss) { Text("关闭") }
+                return@Column
+            }
+            val report = allReports[characterId] ?: data.report
+            val reviewing = report.phase == MemoryReviewPhase.Waiting || report.phase == MemoryReviewPhase.Running
+            val eligible = data.eligible
+            val aliases = data.aliases
+            val backlog = data.backlog
+            val usedMemories = data.usedMemories
+            val lastExtractedAt = data.lastExtractedAt
             Surface(shape = RoundedCornerShape(16.dp), color = Color(0xFFF4F6F8),
                 border = BorderStroke(1.dp, FeatureBorder)) {
                 Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("记忆整理 · 审核记录", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                    Text("现有 ${memories.size} 条 · 有来源可审核 ${eligible} 条 · 其余 ${(memories.size - eligible).coerceAtLeast(0)} 条",
+                    Text("现有 ${data.total} 条 · 有来源可审核 ${eligible} 条 · 其余 ${(data.total - eligible).coerceAtLeast(0)} 条",
                         fontSize = 12.sp, color = FeatureBlueGray)
                     Text("经历、情绪仅核对同一事件的重复；手动记忆与无效来源不会自动归档。",
                         fontSize = 12.sp, color = FeatureBlueGray)
@@ -322,8 +414,19 @@ internal fun MemoryManagementSheet(characterId: String, personal: Boolean, memor
                             fontSize = 12.sp, color = FeatureBlueGray)
                     }
                     OutlinedButton(enabled = !busy && !reviewing, onClick = {
-                        if (!MemorySemanticConsolidation.startManual(characterId))
-                            onNotice("这个角色已有整理任务正在进行")
+                        busy = true
+                        scope.launch {
+                            try {
+                                if (!withContext(Dispatchers.IO) { MemorySemanticConsolidation.startManual(characterId) })
+                                    onNotice("这个角色已有整理任务正在进行")
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (error: Exception) {
+                                onNotice(error.message ?: "启动审核失败")
+                            } finally {
+                                busy = false
+                            }
+                        }
                     }, modifier = Modifier.fillMaxWidth()) {
                         Text(when {
                             reviewing -> "后台正在审核…"
@@ -351,38 +454,28 @@ internal fun MemoryManagementSheet(characterId: String, personal: Boolean, memor
                 fontSize = 12.sp, color = FeatureBlueGray, lineHeight = 18.sp)
             Text("上次成功提取：${lastExtractedAt?.atZone(ZoneId.systemDefault())?.format(MemoryDateTimeFormatter) ?: "暂无可追溯记录"}",
                 fontSize = 12.sp, color = FeatureBlueGray)
-            queuedExtraction?.let { job ->
-                val queueText = when {
-                    job.deferredUntil != null -> "已延期至 ${job.deferredUntil}"
-                    job.attempts > 0 -> "失败 ${job.attempts} 次，保留原文并按退避策略重试"
-                    else -> "提取队列已建立，后台将继续检查"
-                }
-                Text(queueText, fontSize = 12.sp, color = FeatureBlueGray)
-                if (job.lastError.isNotBlank())
-                    Text("最近错误：${job.lastError.take(240)}", fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.error, lineHeight = 18.sp)
+            data.queueText?.let { Text(it, fontSize = 12.sp, color = FeatureBlueGray) }
+            data.queueError?.let {
+                Text("最近错误：$it", fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.error, lineHeight = 18.sp)
             }
             Text("每日小整理 · 每周大整理", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
             Text("开启后自动提取长期事实、情绪和真实日常经历；每日／每周归纳已结束的日历周期内真实经历，并按需核对语义重复。日小结与周大结同时到期时合并为一次后台请求。偏好与习惯由已有成长系统学习，不需要手动按整理。应用停止运行时不会准点调用，下次启动会补查；无变化的批次不重复付费。",
                 fontSize = 12.sp, lineHeight = 18.sp, color = FeatureBlueGray)
-            Text("两种视角：客观记录 ${memories.count { it.perspective == com.jiacimu.lulu.core.MemoryPerspective.Record }} · 角色主观 ${memories.count { it.perspective == com.jiacimu.lulu.core.MemoryPerspective.Subjective }}（分别整理，不互相合并）",
+            Text("两种视角：客观记录 ${data.recordCount} · 角色主观 ${data.subjectiveCount}（分别整理，不互相合并）",
                 fontSize = 12.sp, color = FeatureBlueGray)
-            Text("原有分类：长期事实 ${memories.count { it.kind == MemoryKind.Fact }} · 情绪印象 ${memories.count { it.kind == MemoryKind.Emotion }} · 重要经历 ${memories.count { it.kind == MemoryKind.Timeline }}",
+            Text("原有分类：长期事实 ${data.factCount} · 情绪印象 ${data.emotionCount} · 重要经历 ${data.timelineCount}",
                 fontSize = 12.sp, color = FeatureBlueGray)
-            val periodRevision by MemoryPeriodSynthesis.revisions.collectAsState()
-            val dailySynthesis = remember(characterId, periodRevision) { MemoryPeriodSynthesis.status(appContext, characterId, "day") }
-            val weeklySynthesis = remember(characterId, periodRevision) { MemoryPeriodSynthesis.status(appContext, characterId, "week") }
+            val dailySynthesis = data.dailySynthesis
+            val weeklySynthesis = data.weeklySynthesis
             Text("日小结：$dailySynthesis", fontSize = 12.sp, lineHeight = 18.sp, color = FeatureBlueGray)
             Text("周大结：$weeklySynthesis", fontSize = 12.sp, lineHeight = 18.sp, color = FeatureBlueGray)
-            Text("有效周期归纳 ${memories.count { it.slot.startsWith("周期归纳:") && MemoryValidityStore.isActive(it.id) }} 条 · 可在经历记忆中查看；使用后台模型可能计费。",
+            Text("有效周期归纳 ${data.periodCount} 条 · 可在经历记忆中查看；使用后台模型可能计费。",
                 fontSize = 12.sp, lineHeight = 18.sp, color = FeatureBlueGray)
-            val dailyCheckedAt = MemorySemanticConsolidation.lastDailyMaintenanceAt(characterId)
+            val dailyCheckedAt = data.dailyCheckedAt
             Text("上次每日本地维护：${dailyCheckedAt?.atZone(ZoneId.systemDefault())?.format(MemoryDateTimeFormatter) ?: "暂无成功记录"}",
                 fontSize = 12.sp, color = FeatureBlueGray)
-            val habitRevision by CharacterDevelopmentRuntime.revisions.collectAsState()
-            val latestHabits = remember(characterId, habitRevision) {
-                CharacterDevelopmentRuntime.lastStatus(characterId)
-            }
+            val latestHabits = data.latestHabits
             Text(latestHabits.ifBlank { "习惯学习 · 暂无记录" },
                 fontSize = 12.sp, color = FeatureBlueGray)
             Text("自动记忆规则 · 按完整交流／经历计轮", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
@@ -429,14 +522,18 @@ internal fun MemoryManagementSheet(characterId: String, personal: Boolean, memor
             }
             OutlinedButton(enabled = !busy, onClick = { busy = true; scope.launch {
                 try {
-                    val removed = repository.maintain(characterId)
-                    repository.flushNow(characterId)
+                    val removed = withContext(Dispatchers.IO) {
+                        val count = repository.maintain(characterId)
+                        repository.flushNow(characterId)
+                        count
+                    }
+                    retry++
                     onNotice(if (removed > 0) "已整理并合并 $removed 条重复记忆" else "已检查当前角色的整理队列")
                 } catch (error: Exception) { onNotice(error.message ?: "整理失败") }
                 finally { busy = false }
             } }, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "正在整理…" else "整理当前角色记忆") }
-            val pendingTurns = repository.pendingMessageCount(characterId)
-            val retryTurns = repository.deferredExtractionTurnCount(characterId)
+            val pendingTurns = data.backlog
+            val retryTurns = data.retryTurns
             Text("待提取：$pendingTurns 轮", fontSize = 12.sp, color = FeatureBlueGray)
             if (retryTurns > 0) Text("其中有 $retryTurns 轮已安排补提取，原始记录可继续回忆。",
                 fontSize = 12.sp, color = FeatureBlueGray)
