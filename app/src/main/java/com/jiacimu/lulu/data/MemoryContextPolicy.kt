@@ -115,30 +115,36 @@ internal fun MemoryEntry.sourceIds(): List<String> = when {
     else -> emptyList()
 }.filter(String::isNotBlank)
 
-internal fun memoryHasLiveSources(memory: MemoryEntry, characterId: String): Boolean {
-    val ids = memory.sourceIds()
-    val live = SharedExperienceTimeline.withoutRecalledGroupSpeech(
+internal fun memoryHasLiveSources(memory: MemoryEntry, characterId: String): Boolean =
+    memory.sourceIds().let { ids -> memory.matchesSourceRevisions(ids, memorySourceRows(characterId, ids)) }
+
+internal fun memoriesWithLiveSources(memories: List<MemoryEntry>, characterId: String): List<MemoryEntry> {
+    val candidates = memories.map { it to it.sourceIds() }
+    val live = memorySourceRows(characterId, candidates.flatMap { it.second })
+    return candidates.mapNotNull { (memory, ids) ->
+        memory.takeIf { it.matchesSourceRevisions(ids, live) }
+    }
+}
+
+private fun memorySourceRows(characterId: String, ids: List<String>): Map<String, SharedTimelineEvent> =
+    SharedExperienceTimeline.withoutRecalledGroupSpeech(
         SharedExperienceTimeline.eventsByIds(characterId, ids),
     ).associateBy { it.id }
-    return ids.all { id -> live[id]?.let { event ->
-        memory.sourceRevisions[id]?.let { it == event.revision } ?: true
-    } == true }
-}
+
+private fun MemoryEntry.matchesSourceRevisions(ids: List<String>, live: Map<String, SharedTimelineEvent>): Boolean =
+    ids.all { id -> live[id]?.let { event -> sourceRevisions[id]?.let { it == event.revision } ?: true } == true }
 
 /** Batch the canonical source lookup for a role instead of opening SQLite once
  * per memory for every five-minute perception. Revisions and recalled group
  * speech use the same checks as the single-entry path. */
 internal fun liveMemoryIds(memories: List<MemoryEntry>, characterId: String): Set<String> {
     val owned = memories.filter { it.characterId == characterId }
-    val sources = SharedExperienceTimeline.withoutRecalledGroupSpeech(
-        SharedExperienceTimeline.eventsByIds(characterId, owned.flatMap(MemoryEntry::sourceIds).distinct())
-    ).associateBy { it.id }
+    val sources = memorySourceRows(characterId, owned.flatMap(MemoryEntry::sourceIds))
     val visible = LuluRepositories.memory.filterRawRecall(sources.values.toList()).mapTo(hashSetOf()) { it.id }
     return owned.filter { memory ->
-        (!memory.slot.startsWith("周期归纳:") || memory.sourceIds().all(visible::contains)) &&
-        memory.sourceIds().all { id -> sources[id]?.let { event ->
-            memory.sourceRevisions[id]?.let { it == event.revision } ?: true
-        } == true }
+        val ids = memory.sourceIds()
+        (!memory.slot.startsWith("周期归纳:") || ids.all(visible::contains)) &&
+            memory.matchesSourceRevisions(ids, sources)
     }.mapTo(hashSetOf(), MemoryEntry::id)
 }
 

@@ -155,15 +155,25 @@ object RelevantMemoryRecall {
         // 超高频词没有区分度：出现在 15% 以上候选记忆里的词会让通用记忆挤掉具体记忆，
         // 所以先把它从关键词集合里拿掉。记忆太少时频率没有意义，直接跳过；如果拿掉后一个词
         // 都不剩，就保留原集合，绝不因为过滤把查询变成无词查询。
-        val effectiveTerms = gateCommonTerms(queryTerms, memories)
+        val lexicalText = memories.associate { it.id to searchableText(it) }
+        val lexicalTerms = lexicalText.mapValues { (_, text) -> terms(text) }
+        val effectiveTerms = gateCommonTermSets(queryTerms, lexicalTerms.values)
+        val lexicalMatches = lexicalTerms.entries.mapNotNullTo(hashSetOf()) { (id, words) ->
+            id.takeIf { effectiveTerms.any(words::contains) }
+        }
         val affectRanked = if (affect == null) emptyList() else memories.filter(affect::matches)
-            .sortedWith(compareByDescending<MemoryEntry> {
-                effectiveTerms.intersect(terms(it.content)).size
-            }.thenByDescending { it.occurredAt ?: it.createdAt })
+            .map { memory ->
+                val words = terms(memory.content)
+                memory to effectiveTerms.count(words::contains)
+            }
+            .sortedWith(compareByDescending<Pair<MemoryEntry, Int>> { it.second }
+                .thenByDescending { (memory, _) -> memory.occurredAt ?: memory.createdAt })
+            .map { it.first }
         val affectIds = affectRanked.mapTo(mutableSetOf(), MemoryEntry::id)
         val usage = MemoryRecallUsageStore.snapshot(characterId)
         val lexicalScores = memories.associate { memory ->
-            memory.id to score(memory, effectiveTerms, recentCue, now,
+            memory.id to score(memory, lexicalText.getValue(memory.id), lexicalTerms.getValue(memory.id),
+                effectiveTerms, recentCue, now,
                 usage[memory.id]?.successfulInjections ?: 0)
         }
         // Soft aging changes only ordinary lexical priority, never the relevance gate,
@@ -181,7 +191,7 @@ object RelevantMemoryRecall {
             .asSequence()
             .filter { memory ->
                 memory.pinned || (
-                    hasLexicalSignal(memory, effectiveTerms) &&
+                    memory.id in lexicalMatches &&
                         (lexicalScores[memory.id] ?: 0.0) > MIN_RELEVANCE_SCORE
                     )
             }
@@ -195,7 +205,7 @@ object RelevantMemoryRecall {
         val lexicalPositiveIds = lexicalRanked
             .asSequence()
             .filterNot(MemoryEntry::pinned)
-            .filter { memory -> hasLexicalSignal(memory, effectiveTerms) }
+            .filter { memory -> memory.id in lexicalMatches }
             .map(MemoryEntry::id)
             .toSet()
 
@@ -343,23 +353,24 @@ object RelevantMemoryRecall {
         if (memories.isEmpty()) return emptyList()
         val focused = focusQuery(query)
         val queryTerms = terms(focused)
+        val sourceIds = memories.map { memory -> memory.sourceIds().map(String::trim).distinct() }
+        val sourceRows = SharedExperienceTimeline.withoutRecalledGroupSpeech(
+            SharedExperienceTimeline.eventsByIds(characterId, sourceIds.flatten()),
+        )
+        val sourceOrder = sourceRows.withIndex().associateBy { it.value.id }
+        val sourceTerms = mutableMapOf<String, Set<String>>()
         val ranked = mutableMapOf<String, Pair<SharedTimelineEvent, Double>>()
         memories.forEachIndexed { memoryRank, memory ->
+            val rows = sourceIds[memoryRank].mapNotNull(sourceOrder::get).sortedBy { it.index }
+            if (rows.isEmpty()) return@forEachIndexed
             val precise = memory.source.startsWith("timeline-events:")
-            val ids = when {
-                precise -> memory.source.removePrefix("timeline-events:").split('|')
-                memory.source.startsWith("timeline-batch:") -> memory.source.removePrefix("timeline-batch:").split('|')
-                else -> emptyList()
-            }.filter(String::isNotBlank)
-            if (ids.isEmpty()) return@forEachIndexed
-            val memoryTerms = terms(memory.content)
-            SharedExperienceTimeline.withoutRecalledGroupSpeech(
-                SharedExperienceTimeline.eventsByIds(characterId, ids),
-            ).forEach { event ->
-                val eventTerms = terms("${event.channel} ${event.speaker} ${event.evidenceContent}")
-                val semanticTerms = queryTerms + memoryTerms
+            val semanticTerms = queryTerms + terms(memory.content)
+            rows.forEach { (_, event) ->
+                val eventTerms = sourceTerms.getOrPut(event.id) {
+                    terms("${event.channel} ${event.speaker} ${event.evidenceContent}")
+                }
                 val overlap = if (semanticTerms.isEmpty() || eventTerms.isEmpty()) 0.0 else
-                    semanticTerms.intersect(eventTerms).size.toDouble() / semanticTerms.size.coerceAtLeast(1)
+                    semanticTerms.count(eventTerms::contains).toDouble() / semanticTerms.size
                 val score = (12.0 / (memoryRank + 1.0)) + overlap * 18.0 + if (precise) 8.0 else 0.0
                 val previous = ranked[event.id]
                 if (previous == null || score > previous.second) ranked[event.id] = event to score
@@ -571,9 +582,13 @@ object RelevantMemoryRecall {
      */
     internal fun gateCommonTerms(queryTerms: Set<String>, memories: List<MemoryEntry>): Set<String> {
         if (queryTerms.isEmpty() || memories.size < 20) return queryTerms
-        val memoryTermSets = memories.map { terms(searchableText(it)) }
+        return gateCommonTermSets(queryTerms, memories.map { terms(searchableText(it)) })
+    }
+
+    private fun gateCommonTermSets(queryTerms: Set<String>, memoryTermSets: Collection<Set<String>>): Set<String> {
+        if (queryTerms.isEmpty() || memoryTermSets.size < 20) return queryTerms
         val gated = queryTerms.filter { term ->
-            memoryTermSets.count { term in it }.toDouble() / memories.size <= 0.15
+            memoryTermSets.count { term in it }.toDouble() / memoryTermSets.size <= 0.15
         }.toSet()
         return gated.ifEmpty { queryTerms }
     }
@@ -583,26 +598,25 @@ object RelevantMemoryRecall {
 
     private fun score(
         memory: MemoryEntry,
+        text: String,
+        memoryTerms: Set<String>,
         queryTerms: Set<String>,
         recentCue: Boolean,
         now: Instant,
         successfulInjections: Int,
     ): Double {
-        val text = searchableText(memory)
-        val memoryTerms = terms(text)
-        val overlap = if (queryTerms.isEmpty() || memoryTerms.isEmpty()) 0.0 else {
-            queryTerms.intersect(memoryTerms).size.toDouble() /
-                queryTerms.union(memoryTerms).size.coerceAtLeast(1).toDouble()
-        }
-        val exactBoost = queryTerms.count { term ->
+        val intersection = queryTerms.count(memoryTerms::contains)
+        val union = queryTerms.size + memoryTerms.size - intersection
+        val overlap = intersection.toDouble() / union.coerceAtLeast(1)
+        val exactBoost = queryTerms.asSequence().filter { term ->
             term.length >= 2 && text.contains(term, ignoreCase = true)
-        }.coerceAtMost(5) * 0.72
+        }.take(5).count() * 0.72
         val anchorText = listOf(memory.subject, memory.slot, memory.sceneKey)
             .filter(String::isNotBlank).joinToString(" ")
         val entityAnchorBoost = if (anchorText.isBlank()) 0.0 else {
-            val anchorHits = queryTerms.count { term ->
+            val anchorHits = queryTerms.asSequence().filter { term ->
                 term.length >= 2 && anchorText.contains(term, ignoreCase = true)
-            }.coerceAtMost(2)
+            }.take(2).count()
             anchorHits * 1.1
         }
         val strengthBoost = memory.strength.coerceIn(1, 10) / 10.0

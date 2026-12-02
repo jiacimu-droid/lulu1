@@ -927,13 +927,18 @@ class LocalMemoryRepository internal constructor(
         characterId: String,
         eligible: List<SharedTimelineEvent> = memoryEligibleTimelineEvents(characterId),
     ): List<RecentSemanticTimeline.Turn> {
-        val cachedBatches = mutableMapOf<String, String?>()
+        val batchesByConversation = mutableMapOf<String, Map<String, String?>>()
         return RecentSemanticTimeline.select(eligible, Int.MAX_VALUE) { event ->
             if (event.source != "message" || event.sessionId.isBlank()) null
-            else cachedBatches.getOrPut(event.id) {
-                val id = event.id.substringBefore(":group:")
-                MigratedDomainStores.chat.recordedMessage(event.sessionId, id)?.replyBatchId
-            }
+            else batchesByConversation.getOrPut(event.sessionId) {
+                // Index the current immutable chat snapshot once per room. A
+                // per-event lookup would scan the entire conversation again.
+                buildMap {
+                    for (message in MigratedDomainStores.chat.recordedMessages(event.sessionId)) {
+                        if (!containsKey(message.id)) put(message.id, message.replyBatchId)
+                    }
+                }
+            }[event.id.substringBefore(":group:")]
         }
     }
 

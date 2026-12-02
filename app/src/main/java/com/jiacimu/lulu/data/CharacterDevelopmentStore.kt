@@ -95,12 +95,25 @@ object CharacterDevelopmentStore {
 
     fun active(characterId: String): List<DevelopmentRecord> {
         val profile = CharacterLifeStore.state(characterId).optJSONObject("profile")
-        return history(characterId).filter { record ->
+        val candidates = history(characterId).filter { record ->
             record.active && (record.personaField.isBlank() ||
-                (record.personaField in revisableFields && profile?.optString(record.personaField).orEmpty() == record.fieldBase)) &&
-                (record.evidence + record.counterEvidence).all { (id, revision) ->
-                    SharedExperienceTimeline.eventsByIds(characterId, listOf(id)).firstOrNull()?.revision == revision
-                }
+                (record.personaField in revisableFields && profile?.optString(record.personaField).orEmpty() == record.fieldBase))
+        }
+        return withCurrentEvidence(characterId, candidates)
+    }
+
+    private fun withCurrentEvidence(
+        characterId: String,
+        records: List<DevelopmentRecord>,
+        unavailable: Set<String> = emptySet(),
+    ): List<DevelopmentRecord> {
+        val candidates = records.map { it to (it.evidence + it.counterEvidence) }
+        val ids = candidates.flatMap { it.second.keys }.filterNot(unavailable::contains)
+        val revisions = SharedExperienceTimeline.eventsByIds(characterId, ids).associate { it.id to it.revision }
+        return candidates.mapNotNull { (record, evidence) ->
+            record.takeIf {
+                evidence.all { (id, revision) -> id !in unavailable && revisions[id.trim()] == revision }
+            }
         }
     }
 
@@ -139,14 +152,15 @@ object CharacterDevelopmentStore {
         "motives" to DevelopmentKind.Judgment, "cognitiveStyle" to DevelopmentKind.Judgment,
     )
 
-    internal fun currentFieldRevisions(characterId: String, unavailable: Set<String> = emptySet()): Map<String, DevelopmentRecord> =
-        history(characterId).filter { row ->
+    internal fun currentFieldRevisions(characterId: String, unavailable: Set<String> = emptySet()): Map<String, DevelopmentRecord> {
+        val profile = CharacterLifeStore.state(characterId).optJSONObject("profile")
+        val candidates = history(characterId).filter { row ->
             row.active && row.personaField in revisableFields &&
-                CharacterLifeStore.state(characterId).optJSONObject("profile")?.optString(row.personaField).orEmpty() == row.fieldBase &&
-                (row.evidence + row.counterEvidence).all { (id, revision) ->
-                    id !in unavailable && SharedExperienceTimeline.eventsByIds(characterId, listOf(id)).firstOrNull()?.revision == revision
-                }
-        }.groupBy { it.personaField }.mapValues { (_, rows) -> rows.maxByOrNull { it.version }!! }
+                profile?.optString(row.personaField).orEmpty() == row.fieldBase
+        }
+        return withCurrentEvidence(characterId, candidates, unavailable)
+            .groupBy { it.personaField }.mapValues { (_, rows) -> rows.maxByOrNull { it.version }!! }
+    }
 
     internal fun effectiveProfile(characterId: String, unavailable: Set<String> = emptySet()): JSONObject {
         val raw = CharacterLifeStore.state(characterId).optJSONObject("profile") ?: JSONObject()
