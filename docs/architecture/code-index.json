@@ -687,7 +687,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/HomeLocationAwareness.kt",
-        "line": 95
+        "line": 98
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/TransientConversationStyle.kt",
@@ -969,7 +969,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluLocationProvider.kt",
-        "line": 131
+        "line": 187
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluVirtualNavigation.kt",
@@ -4033,7 +4033,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluLocationProvider.kt",
-        "line": 44
+        "line": 94
       }
     ],
     "LuluAppearanceScreen": [
@@ -9113,7 +9113,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/HomeLocationAwareness.kt",
-        "line": 232
+        "line": 236
       }
     ],
     "hasCompletedDecision": [
@@ -9687,7 +9687,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt",
-        "line": 278
+        "line": 275
       }
     ],
     "recentContext": [
@@ -12007,7 +12007,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/HomeLocationAwareness.kt",
-        "line": 118
+        "line": 121
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactiveMessageGate.kt",
@@ -13165,13 +13165,13 @@
     "Zone": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/HomeLocationAwareness.kt",
-        "line": 24
+        "line": 27
       }
     ],
     "Home": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/HomeLocationAwareness.kt",
-        "line": 26
+        "line": 29
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
@@ -13181,13 +13181,13 @@
     "Fix": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/HomeLocationAwareness.kt",
-        "line": 27
+        "line": 30
       }
     ],
     "State": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/HomeLocationAwareness.kt",
-        "line": 28
+        "line": 31
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ShortVideoMobileReading.kt",
@@ -13197,37 +13197,37 @@
     "Evaluation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/HomeLocationAwareness.kt",
-        "line": 30
+        "line": 33
       }
     ],
     "Settings": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/HomeLocationAwareness.kt",
-        "line": 31
+        "line": 34
       }
     ],
     "settings": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/HomeLocationAwareness.kt",
-        "line": 34
+        "line": 37
       }
     ],
     "roleAllowed": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/HomeLocationAwareness.kt",
-        "line": 79
+        "line": 82
       }
     ],
     "shouldMonitor": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/HomeLocationAwareness.kt",
-        "line": 88
+        "line": 91
       }
     ],
     "canObserve": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/HomeLocationAwareness.kt",
-        "line": 89
+        "line": 92
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatch.kt",
@@ -13237,25 +13237,25 @@
     "sentinelArchive": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/HomeLocationAwareness.kt",
-        "line": 240
+        "line": 244
       }
     ],
     "sentinelNote": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/HomeLocationAwareness.kt",
-        "line": 242
+        "line": 246
       }
     ],
     "sentinelDefersWake": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/HomeLocationAwareness.kt",
-        "line": 271
+        "line": 275
       }
     ],
     "latestEventAllowed": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/HomeLocationAwareness.kt",
-        "line": 276
+        "line": 280
       }
     ],
     "serperKey": [
@@ -21750,6 +21750,10 @@
         "line": 107
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluLocationProvider.kt",
+        "line": 51
+      },
+      {
         "path": "app/src/test/java/com/jiacimu/lulu/data/UserMessageFavoritesTest.kt",
         "line": 22
       }
@@ -22117,37 +22121,37 @@
     "LuluLocationProvider": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluLocationProvider.kt",
-        "line": 23
+        "line": 29
       }
     ],
     "preciseAllowed": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluLocationProvider.kt",
-        "line": 26
+        "line": 76
       }
     ],
     "backgroundAllowed": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluLocationProvider.kt",
-        "line": 28
+        "line": 78
       }
     ],
     "systemEnabled": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluLocationProvider.kt",
-        "line": 31
+        "line": 81
       }
     ],
     "ageMillis": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluLocationProvider.kt",
-        "line": 38
+        "line": 88
       }
     ],
     "bestSystemLocation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluLocationProvider.kt",
-        "line": 121
+        "line": 177
       }
     ],
     "observation": [
@@ -40384,76 +40388,76 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/HomeLocationAwareness.kt",
-      "lines": 284,
-      "sha256": "0539f0ba425e4878c39fbc6ab89a7ccc502c76aba1e2ec8cb91fa5a6083d3eef",
+      "lines": 288,
+      "sha256": "232bee3555090f9a4ba00f9168859666e967e7bd8dad17d18fce57c55e5f6ece",
       "symbols": [
         {
           "name": "Zone",
-          "line": 24
-        },
-        {
-          "name": "Home",
-          "line": 26
-        },
-        {
-          "name": "Fix",
           "line": 27
         },
         {
-          "name": "State",
-          "line": 28
+          "name": "Home",
+          "line": 29
         },
         {
-          "name": "Evaluation",
+          "name": "Fix",
           "line": 30
         },
         {
-          "name": "Settings",
+          "name": "State",
           "line": 31
         },
         {
-          "name": "settings",
+          "name": "Evaluation",
+          "line": 33
+        },
+        {
+          "name": "Settings",
           "line": 34
         },
         {
+          "name": "settings",
+          "line": 37
+        },
+        {
           "name": "roleAllowed",
-          "line": 79
+          "line": 82
         },
         {
           "name": "shouldMonitor",
-          "line": 88
+          "line": 91
         },
         {
           "name": "canObserve",
-          "line": 89
+          "line": 92
         },
         {
           "name": "context",
-          "line": 95
+          "line": 98
         },
         {
           "name": "evaluate",
-          "line": 118
+          "line": 121
         },
         {
           "name": "latestPending",
-          "line": 232
+          "line": 236
         },
         {
           "name": "sentinelArchive",
-          "line": 240
+          "line": 244
         },
         {
           "name": "sentinelNote",
-          "line": 242
+          "line": 246
         },
         {
           "name": "sentinelDefersWake",
-          "line": 271
+          "line": 275
         },
         {
           "name": "latestEventAllowed",
-          "line": 276
+          "line": 280
         }
       ]
     },
@@ -43351,7 +43355,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/RealityWorldWindow.kt",
       "lines": 509,
-      "sha256": "caeda6afe9962885433c7a1651a47a7f27a59c29daf3ded5c223be455ae78863",
+      "sha256": "2527b24c24fb47c3209d7914cc412936b0d5f1352060c3dd63a983a2ee2166d4",
       "symbols": [
         {
           "name": "initialize",
@@ -44420,12 +44424,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/UserDevicePerception.kt",
-      "lines": 418,
-      "sha256": "fd7ce7f2efba44881e201b2e4cff1a75024974af6a38e1ca3e532c4916d56e94",
+      "lines": 411,
+      "sha256": "d5063e79baf5b6b5a87fec6fde1568e0b91007b5ab34b035598928f6650f0992",
       "symbols": [
         {
           "name": "age",
-          "line": 278
+          "line": 275
         }
       ]
     },
@@ -50249,7 +50253,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAmapLocation.kt",
       "lines": 518,
-      "sha256": "dded5ad7cf291a2ca39d73eb59844ba6c2cd72067c6fee82055aa6cf30ec95ad",
+      "sha256": "e007e2a6cab7c6e214b2f4e758c357d8c55a0c5e485aaaebb099bfce17e8429a",
       "symbols": [
         {
           "name": "inspection",
@@ -50694,40 +50698,44 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluLocationProvider.kt",
-      "lines": 137,
-      "sha256": "d58e47558a8970da4d89321e49d4ab41bf8152deedb347b47548cfad07fa8266",
+      "lines": 193,
+      "sha256": "30a937f5df79dccdba31686d9d79cb9b567a809b4157b7f4c4d4ea13fc70cc67",
       "symbols": [
         {
           "name": "LuluLocationProvider",
-          "line": 23
+          "line": 29
+        },
+        {
+          "name": "cached",
+          "line": 51
         },
         {
           "name": "preciseAllowed",
-          "line": 26
+          "line": 76
         },
         {
           "name": "backgroundAllowed",
-          "line": 28
+          "line": 78
         },
         {
           "name": "systemEnabled",
-          "line": 31
+          "line": 81
         },
         {
           "name": "ageMillis",
-          "line": 38
+          "line": 88
         },
         {
           "name": "valid",
-          "line": 44
+          "line": 94
         },
         {
           "name": "bestSystemLocation",
-          "line": 121
+          "line": 177
         },
         {
           "name": "label",
-          "line": 131
+          "line": 187
         }
       ]
     },
@@ -57135,8 +57143,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/HomeLocationAwarenessTest.kt",
-      "lines": 54,
-      "sha256": "b0fafea79e28e8406f4817eb525ac7784028ea8f1077b8172338759af66016d1",
+      "lines": 67,
+      "sha256": "7f25472a7cc3e8c5f2525ee6b371037c6410e7ff73a9ab32b2a21b8daffd365a",
       "symbols": [
         {
           "name": "HomeLocationAwarenessTest",

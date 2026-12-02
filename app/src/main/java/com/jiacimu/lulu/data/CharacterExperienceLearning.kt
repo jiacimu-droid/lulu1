@@ -14,15 +14,15 @@ internal object CharacterExperienceLearning {
     // character-decision budget even when the caller source appears short.
     val runtimeInstruction = """
         【资源与相处经验】从现有能力挑适合好奇或目标的办法，也可初试。回执后想想这种做法带来了什么、何时还想用或换一种。
-        可选 experienceLearning={topic,situationEvidenceId,actionEvidenceId,understanding,methodImpression,applicableWhen,avoidWhen,uncertainty,feedbackEvidenceId,feedbackQuote,revisesEvidenceId}；引用真实回执，本人好恶与用户反馈分开。
+        可选 experienceLearning={topic,situationEvidenceId,actionEvidenceId,understanding,methodImpression,applicableWhen,avoidWhen,uncertainty,feedbackEvidenceId,feedbackQuote,revisesEvidenceId}；引用真实回执。收到明确相处反馈或发现自己遗漏时，值得复用的教训用同一字段（experienceType=interaction,feedbackEvidenceId,feedbackQuote,topic,understanding,applicableWhen,avoidWhen,uncertainty），引用真实用户原话，不声称已执行。
         复用时在对应步骤填 learningApplication={sourceEvidenceId,action,howApplied}；有用户逐字反馈才填 learningFeedback={sourceEvidenceId,actionEvidenceId,evaluation,quote,why}；反例用 learningChallenge={sourceEvidenceId,issue}。按回执归因，尊重最新拒绝。
     """.trimIndent()
     val reflectionInstruction = """
-        数组中的工具经验项使用 kind=ToolExperience，其余字段为 $experienceSchema。回看当时目标、真实工具和回执，可在 methodImpression 留下自己喜欢或不喜欢这种方式的具体原因，在 applicableWhen 写将来哪个愿望会让你想起它。结合结果与反馈，形成适用和停止条件及下次调整。可从失败学习局限；只有后来用户原话才是用户反馈，不将邻近发言自动当评价。已有同主题经验确被新尝试修订时填 revisesEvidenceId，保留原始来源；单次请求不升级为固定习惯。工具成功不证明对用户有效，用户沉默不证明失败。没有新认识就不重复保存，不需要slot或disposition。
+        数组中的工具经验项使用 kind=ToolExperience，其余字段为 $experienceSchema。回看当时目标、真实工具和回执，可在 methodImpression 留下自己喜欢或不喜欢这种方式的具体原因，在 applicableWhen 写将来哪个愿望会让你想起它。结合结果与反馈，形成适用和停止条件及下次调整。可从失败学习局限；只有后来用户原话才是用户反馈，不将邻近发言自动当评价。已有同主题经验确被新尝试修订时填 revisesEvidenceId，保留原始来源；单次请求不升级为固定习惯。工具成功不证明对用户有效，用户沉默不证明失败。没有新认识就不重复保存，不需要slot或disposition。没有工具回执的相处反思用 kind=InteractionExperience、experienceType=interaction、feedbackEvidenceId、feedbackQuote、topic、understanding、applicableWhen、avoidWhen、uncertainty；原话只证实反馈，不证实新方法有效。
     """.trimIndent()
     val instruction = """
         【主动使用资源与从相处中学习】先判断当前想达成什么、自己还缺什么信息、过去什么做法适用，再选择现有工具；不必等对方点名工具。需要核实的现实信息、时效信息或没有把握的重要建议，应考虑实际检索并核对来源；有充分依据或只是在倾诉时不必为了学习而搜索。工具的能力、权限和当前状态由程序提供，具体用途由你结合现场与经历判断，不按关键词固定派发搜索、音乐、屏幕或弹窗。
-        日常相处、失败尝试也能成为学习来源，无须先找一篇网页。亲手尝试后，你可以记下自己对做法的好恶、所得与局限，连同下次适用的目标；主人请你做的事同样可以成为自己的经验。若有值得保留的认识，可选 experienceLearning=$experienceSchema。只引用提供的原始ID；没有真实执行不声称试过。执行失败可以学到局限；执行成功、沉默或谢谢都不证明对方满意。偏好与习惯仍从她的原话和跨次经历认识，一次请求只保留当次条件，不升级为每次必须做。
+        日常相处、失败尝试也能成为学习来源，无须先找一篇网页。亲手尝试后，你可以记下自己对做法的好恶、所得与局限，连同下次适用的目标；主人请你做的事同样可以成为自己的经验。若有值得保留的认识，可选 experienceLearning=$experienceSchema。明确相处反馈、遗漏责任或沟通误判即使没有工具回执也可用同一字段（experienceType=interaction,feedbackEvidenceId,feedbackQuote,topic,understanding,applicableWhen,avoidWhen,uncertainty）留下具体教训；有新认识时不要只口头承诺。只引用提供的原始ID；没有真实执行不声称试过。执行失败可以学到局限；执行成功、沉默或谢谢都不证明对方满意。偏好与习惯仍从她的原话和跨次经历认识，一次请求只保留当次条件，不升级为每次必须做。
         实际复用已列出的阅读理解或日常经验时，可在主行动或每个steps项填写 learningApplication={"sourceEvidenceId":"所用理解/经验ID","action":"本项实际工具名或message/phone_reply","howApplied":"这次怎样使用"}；每项只归因自己的行动，副动作的应用放在对应steps项，不能用发言成功代替另一项工具成功。若本轮用户明确评价了以前的应用，可填 learningFeedback={"sourceEvidenceId":"理解/经验ID","actionEvidenceId":"旧应用ID","evaluation":"helped|unhelpful|mixed","quote":"用户本轮逐字原话","why":"对应哪次做法"}；纠正旧理解可用 learningChallenge={"sourceEvidenceId":"理解/经验ID","issue":"具体争议"}。最新拒绝、情境变化与反例优先考虑，不将旧经验当命令或授权，不为收集好评反复追问。字段都可省略，不新增一次反思调用。
     """.trimIndent()
 
@@ -415,6 +415,7 @@ internal object CharacterExperienceLearning {
 
     /** All dependencies are copied from real, role-owned source revisions. */
     fun prepare(characterId: String, proposal: JSONObject, now: Instant): JSONObject? {
+        if (proposal.optString("experienceType") == "interaction") return prepareInteraction(characterId, proposal, now)
         val action = CharacterActionEvidence.resolve(characterId, proposal.optString("actionEvidenceId")) ?: return null
         val result = receipt(action) ?: return null
         if (action.occurredAt.isAfter(now)) return null
@@ -491,6 +492,34 @@ internal object CharacterExperienceLearning {
             .put("revisesEvidenceId", previousId)
             .put("revisionReason", if (previousId.isEmpty()) "" else revisionReason)
             .put("counterIds", counterIds).put("at", now.toString())
+            .put("applications", JSONArray()).put("challenges", JSONArray())
+    }
+
+    /** A real user correction can teach a lesson even when the role omitted the action.
+     * The user statement anchors the reflection, not an invented execution receipt. */
+    private fun prepareInteraction(characterId: String, proposal: JSONObject, now: Instant): JSONObject? {
+        val feedback = CharacterActionEvidence.resolve(characterId, proposal.optString("feedbackEvidenceId"))
+            ?: return null
+        val quote = proposal.optString("feedbackQuote").trim()
+        if (feedback.evidenceKind != EventEvidenceKind.UserStatement ||
+            feedback.occurredAt.isAfter(now) || quote.isBlank() || !feedback.content.contains(quote) ||
+            proposal.optString("actionEvidenceId").isNotBlank() ||
+            proposal.optString("situationEvidenceId").isNotBlank() ||
+            (proposal.optJSONArray("counterIds")?.length() ?: 0) != 0) return null
+        val topic = proposal.optString("topic").trim()
+        val understanding = proposal.optString("understanding").trim()
+        val applicable = proposal.optString("applicableWhen").trim()
+        if (topic.length < 2 || understanding.length < 5 || applicable.isBlank()) return null
+        return JSONObject().put("kind", "experience").put("experienceType", "interaction")
+            .put("sourceEvidenceId", feedback.id).put("sourceRevision", feedback.revision)
+            .put("originId", feedback.id).put("evidenceRevisions", JSONObject().put(feedback.id, feedback.revision))
+            .put("topic", topic).put("understanding", understanding).put("applicableWhen", applicable)
+            .put("avoidWhen", proposal.optString("avoidWhen").trim())
+            .put("uncertainty", proposal.optString("uncertainty").trim().ifBlank { "新办法尚未实际验证" })
+            .put("feedbackEvidenceId", feedback.id).put("feedbackQuote", quote)
+            .put("executionStatus", "not_verified").put("revisesEvidenceId", proposal.optString("revisesEvidenceId").trim())
+            .put("revisionReason", proposal.optString("revisionReason").trim().take(220))
+            .put("counterIds", JSONArray()).put("at", now.toString())
             .put("applications", JSONArray()).put("challenges", JSONArray())
     }
 

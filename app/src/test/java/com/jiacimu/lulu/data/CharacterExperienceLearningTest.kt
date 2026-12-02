@@ -88,6 +88,28 @@ class CharacterExperienceLearningTest {
             evidenceKind = EventEvidenceKind.ToolResult)
     }
 
+    @Test fun interactionReflectionWithoutToolReceiptIsVisibleAndRevocable() {
+        user("correction", "你午睡监督不到位，只是口头提醒", 15)
+        val proposal = JSONObject().put("experienceType", "interaction")
+            .put("feedbackEvidenceId", "correction").put("feedbackQuote", "只是口头提醒")
+            .put("topic", "午睡监督").put("understanding", "应确认目标进度而不是只发提醒")
+            .put("applicableWhen", "午睡监督").put("avoidWhen", "用户停止监督时")
+        CharacterLearningLedger.observeInteraction(role, proposal, null, null, listOf("wake"))
+        assertFalse(CharacterLearningLedger.listInsights(role).any { it.sourceEvidenceId == "correction" })
+        assertFalse(CharacterLearningLedger.recordExperience(role, JSONObject(proposal.toString()).put("feedbackQuote", "不存在")))
+        assertFalse(CharacterLearningLedger.recordExperience("another-role", proposal))
+        CharacterLearningLedger.observeInteraction(role, proposal, null, null, listOf("correction"))
+        val row = CharacterLearningLedger.listInsights(role).single { it.sourceEvidenceId == "correction" }
+        assertTrue(row.interactionReflection)
+        assertEquals("只是口头提醒", row.sourceExcerpt)
+        assertTrue(CharacterLearningLedger.context(role, "午睡监督").contains("应确认目标进度"))
+        assertTrue(CharacterLearningLedger.decisionInteractionCues(role, "午睡监督").contains("应确认目标进度"))
+        assertFalse(CharacterLearningLedger.recordExperience(role, proposal))
+        SharedExperienceTimeline.deleteEvent("correction")
+        assertFalse(CharacterLearningLedger.listInsights(role).any { it.sourceEvidenceId == "correction" })
+        assertFalse(CharacterLearningLedger.decisionInteractionCues(role, "午睡监督").contains("应确认目标进度"))
+    }
+
     @Test fun olderVerifiedNavigationSurvivesUnrelatedToolTrafficButNotRetractionOrNewFailure() {
         nav("old-path", 10)
         repeat(70) { tool("unrelated-$it", seconds = 20L + it) }
