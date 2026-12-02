@@ -154,7 +154,7 @@ internal object AutonomousEncounterChapters {
             }.takeLast(4)
         return buildString {
             if (voices.isEmpty() && choices.isEmpty()) {
-                append("没有与本场证据相关的已保存私人心理；不要补造当时心声。")
+                append("没有与本场证据相关的已保存私人心理；小说内心描写属于想象，不代表当时真实心声。")
                 return@buildString
             }
             voices.forEach { entry ->
@@ -218,7 +218,7 @@ internal object AutonomousEncounterChapters {
                     CharacterInnerLifeStore.historySnapshot(id, 160),
                     ownedSources, meeting.startedAt, at))
             }
-            appendLine("以下为同一场会面已保存的原始时间线，不能添加未记载的事或台词：")
+            appendLine("以下为同一场会面已保存的原始时间线，供文学演绎参考：")
             meeting.turns.forEachIndexed { i, turn ->
                 appendLine("${i + 1}. ${turn.speakerName}（${turn.speakerId}）")
                 if (turn.sceneText.isNotBlank()) appendLine("  可见动作：${turn.sceneText}")
@@ -240,23 +240,10 @@ internal object AutonomousEncounterChapters {
                 characterId = ids.first(),
                 facts = publicFacts,
                 instruction = """
-                    请依据已实际发生的共同时间线，写一次完整的生活短篇，
-                    并分别呈现每位在场者从公开行为角度能看见的不同侧面。
-                    输出一个 JSON 对象：
-                    {"chapters":[{"characterId":"真实参与者ID","title":"鲜活具体的篇名","scene":"围绕本次真实事件充分展开、有完整发展与收束的短篇"}]}
-                    若本场只有重复寒暄、没有值得展开的具体互动或个人观察，可依文末规则整场 publication=skip，不输出 chapters；若决定成篇，chapters 必须包含名单里的每人各一篇，不能重复 ID，不要 JSON 外说明。
-                    同一场戏可以有很多真实对话轮次，也可以在意外小事后出现格外尴尬的沉默：
-                    关系生疏的人可能无从接话，熟悉的人可能自然打趣，甚至关系紧张的人可能更难堪。
-                    只依据真实角色外在设定和已证实的行为写出趣味、节奏、态度、细微波折，
-                    而不是把事实压缩成一段风景或一句寒暄。人物可以不同意、冷淡、尴尬、说笑，
-                    不强制亲密或煽情。每篇自然围绕自己可见的行为选择组织，不要求同一开头。
-                    若与之前共同经历相连，简洁承接已说过的事，让读者理解关系为什么延续或变化；若本次留下真实未决事项，让它成为自然余味。不同视角可以有完全不同的理解，不代写无证据的情感变化，不把文学正文变成下一次会面的事实。
-                    请按角色自己的到访通知与当时已保存的心声，承接其为何来到这里、是否要找主人及随后如何改变想法。
-                    不能凭角色收到到访通知就假设主人现在仍在场，也不能把主人写成已参与本场角色对话；若确有离场通知，要让其作为可知的事实进入对应视角。
-                    私人心境只用于所属 characterId 的章节，绝不能写成其他角色知道的内容，或引用成已说出口的台词；没有证据时留白，不为剧情补造动机。
-                    绝不能加入未记载的台词、动作、意外、物品、活动完成、关系变化或未来事件；
-                    不能猜成事实，不能写出别人没有表达的私人念头，也不能冒充当事人。
-                    文学化结果只供阅读，不用于更新地图、关系、记忆、计划或行动事实。
+                    以同一场真实会面为灵感，自由创作一组生活小说，从每位在场者的独特视角呈现同一事件。不同章节可以侧重不同趣味，不必复述相同对白。
+                    输出 JSON：{"chapters":[{"characterId":"真实参与者ID","title":"篇名","scene":"小说正文"}]}
+                    选择成篇时名单里的每人各一篇，不重复 ID；如选择整场不写，按共享写作规则输出 publication=skip。
+                    尊重角色的稳定人设与关系背景；主人是否真实到访由通知决定，不冒充真实记录。各人物私人资料只用于所属人物视角，不作为其他人的知识。想象的情节与对白只属于小说，不改变真实时间线。
                     ${WorldLifeNarrativeGuide.instruction}
                 """.trimIndent(),
                 source = "数字世界·合场文学",
