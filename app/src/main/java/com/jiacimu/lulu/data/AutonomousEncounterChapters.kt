@@ -174,12 +174,14 @@ internal object AutonomousEncounterChapters {
         worldTick: DigitalWorldLifeTick?,
         at: Instant,
     ) {
-        if (meeting.endedAt == null || (meeting.turns.isEmpty() && worldTick == null)) return
+        if (meeting.reality != MeetingReality.DIGITAL_WORLD || meeting.endedAt == null ||
+            (meeting.turns.isEmpty() && worldTick == null) || "user" in meeting.participantIds) return
         val ids = meeting.participantIds.distinct().take(AutonomousEncounterScript.MAX_PARTICIPANTS)
         if (ids.isEmpty()) return
         WorldLifeEpisodeStore.initialize(context)
         val sourceSnapshots = ids.associateWith { id ->
-            val candidates = SharedExperienceTimeline.sessionEvents(id, meeting.id, 160)
+            val candidates = (SharedExperienceTimeline.sessionEvents(id, meeting.id, 160) +
+                WorldVisitorSceneContext.eventsFor(id, locationCode, at)).distinctBy { it.id }
             val anchor = candidates.firstOrNull { it.id == "meeting-${meeting.id}-autonomous-summary-viewer-$id" }
                 ?: candidates.firstOrNull { it.id == "meeting-${meeting.id}-resident-summary-viewer-$id" }
                 ?: candidates.firstOrNull { it.id.startsWith("meeting-${meeting.id}-resident-turn-") }
@@ -217,7 +219,16 @@ internal object AutonomousEncounterChapters {
             appendLine("【各人物当前真实状态与方向性关系，供创作连续性使用；他人不可读取私人内容】")
             ids.forEach { id ->
                 appendLine("角色 $id：")
-                appendLine(CharacterInnerLifeStore.compactContext(id, Instant.now()))
+                val mind = CharacterInnerLifeStore.snapshot(id)
+                val mood = mind.optJSONObject("emotion")
+                CharacterInnerLifeStore.emotionInfluence(mood, Instant.now())?.let { influence ->
+                    appendLine("当前情绪：${mood?.optString("feeling")}；原因=${mood?.optString("cause")}；当前影响=${influence.impact}")
+                }
+                val peers = ids.filterNot { it == id }
+                peers.forEach { peer ->
+                    val pairPast = AutonomousSocialRuntime.witnessedSharedEncounterContext(listOf(id, peer), earlierMeetings)
+                    if (pairPast.isNotBlank()) appendLine("仅 $id 与 $peer 共同亲历的旧会面：$pairPast")
+                }
                 appendLine(CharacterSocialRelationship.perspectivesFor(id, ids.filterNot { it == id }))
             }
             appendLine("【本场主人到访与离场｜按各角色实际收到的原始通知隔离；不能从只有到访的通知推断主人仍在】")
@@ -271,7 +282,7 @@ internal object AutonomousEncounterChapters {
                 """.trimIndent(),
                 source = "数字世界·合场文学",
                 title = "共同经历的不同视角",
-                maxTokens = 1_700 + ids.size * 2_400,
+                maxTokens = 3_000 + ids.size * 2_700,
                 contextMode = CompanionContextMode.Isolated,
                 connectionOverride = connection,
             )
@@ -330,6 +341,7 @@ internal object AutonomousEncounterChapters {
         }
         if (sourceSnapshots.all { (id, events) -> WorldLifeEpisodeStore.episodes(id).any { it.evidenceId == events.first().id } })
             WorldLifeEpisodeStore.finishStory(journalKey)
+        else error("连续剧情的部分视角尚未保存；保留原提交凭证供恢复")
     }
 }
 
