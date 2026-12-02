@@ -28,6 +28,37 @@ class LuluVirtualTextInputPolicyTest {
         assertFalse(allowed(pkg = "com.example.notes"))
     }
 
+    @Test fun alreadyOpenKeyboardAllowsProbeOnlyAtTheActualRelocatedComposer() {
+        fun allowed(y: Int = 583, before: Int? = 620, after: Int? = 620,
+            tapped: Boolean = true, editor: Boolean = false, keyboard: Boolean = true,
+        ) = LuluVirtualTextInputPolicy.mayProbeWechatComposerConnection(
+            "com.tencent.mm", 400, y, true, keyboard, tapped, editor,
+            imeBefore = before, imeAfter = after)
+        assertTrue(allowed())
+        assertFalse(allowed(y = 966))
+        assertFalse(allowed(y = 625))
+        assertFalse(allowed(before = null))
+        assertFalse(allowed(after = null))
+        assertFalse(allowed(after = 760))
+        assertFalse(allowed(tapped = false))
+        assertFalse(allowed(editor = true))
+        assertFalse(allowed(keyboard = false))
+    }
+
+    @Test fun missingWindowDuringImeResizePermitsOnlyReadOnlyRecovery() {
+        val policy = LuluVirtualTextInputPolicy
+        assertTrue(policy.mayWaitForOriginalInputWindow("original", "", true))
+        assertFalse(policy.mayWaitForOriginalInputWindow("original", "other", true))
+        assertFalse(policy.mayWaitForOriginalInputWindow("original", "", false))
+        assertFalse(policy.mayWaitForOriginalInputWindow("", "", true))
+        assertTrue(policy.mayRetryComposerConnection("input_connection_no_editor", false, false))
+        assertTrue(policy.mayRetryComposerConnection("input_connection_display_unverified", false, false))
+        assertFalse(policy.mayRetryComposerConnection("input_connection_no_editor", true, false))
+        assertFalse(policy.mayRetryComposerConnection("input_connection_no_editor", false, true))
+        assertFalse(policy.mayRetryComposerConnection("input_connection_editor_unsafe", false, false))
+        assertFalse(policy.mayRetryComposerConnection("input_connection_draft_not_empty", false, false))
+    }
+
     @Test fun connectionReadbackRequiresTheWholeEditorTextFromOffsetZero() {
         val policy = LuluVirtualTextInputPolicy
         assertTrue(policy.connectionContainsExactText(StringBuilder("文件传输助手"), 0, "文件传输助手"))
