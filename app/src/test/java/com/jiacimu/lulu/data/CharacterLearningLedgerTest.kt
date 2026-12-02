@@ -75,7 +75,7 @@ class CharacterLearningLedgerTest {
         assertTrue(note.sourceLabel.contains("已核对"))
         listOf(true, false).forEach { compact ->
             assertTrue(CharacterLearningLedger.context(character, "很委屈", compact)
-                .contains("真实材料证据=$id"))
+                .contains("[$id] 相处与陪伴："))
         }
         val conversation = MigratedDomainStores.chat.ensureConversation(character, "实际相处")
         val delivered = MigratedDomainStores.chat.appendCharacterMessage(conversation.id, "我坐这儿陪你一会儿")
@@ -118,12 +118,12 @@ class CharacterLearningLedgerTest {
             note("这是最近形成的无关材料理解").put("topic", "材料分类")))
         for (compact in listOf(true, false)) {
             val recalled = CharacterLearningLedger.context(character, "海边灯塔", compact)
-            assertTrue(recalled.contains("真实材料证据=old-conditional-learning；"))
-            assertFalse(recalled.contains("真实材料证据=recent-unrelated-learning；"))
+            assertTrue(recalled.contains("[old-conditional-learning] 路线准备："))
+            assertFalse(recalled.contains("[recent-unrelated-learning]"))
         }
         SharedExperienceTimeline.deleteEvent("old-conditional-learning")
         assertFalse(CharacterLearningLedger.context(character, "海边灯塔")
-            .contains("真实材料证据=old-conditional-learning；"))
+            .contains("[old-conditional-learning]"))
     }
     @Test fun xhsLearningRequiresCommittedBodyAndDisappearsWithItsSource() {
         val id = "xhs-learning-confirmed"

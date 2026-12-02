@@ -5,19 +5,22 @@ internal data class RenderedMemorySection(val text: String = "", val ids: List<S
 
 /** Ranked hits first, then exact adjacent evidence, finally chronological display. */
 internal object MemoryEvidenceSelection {
-    private val noisySources = setOf("tool-router", "screen-consent", "online-awareness", "background-awareness")
-    private val noisyChannels = setOf("实际工具执行", "在线感知", "后台复查")
+    private val receiptSources = setOf("tool-router", "screen-consent")
+    private val routinePerceptionSources = setOf("online-awareness", "background-awareness")
+
+    internal fun isRoutinePerceptionReceipt(event: SharedTimelineEvent): Boolean =
+        event.evidenceKind == EventEvidenceKind.Observation && event.source in routinePerceptionSources
 
     /** Compress bulky tool/web/accessibility receipts while keeping real human/character dialogue intact. */
     internal fun compactContent(event: SharedTimelineEvent, toolCap: Int = 160): String {
-        val raw = event.evidenceContent.replace(Regex("\\s+"), " ").trim()
-        val isToolOrSystem = event.source in noisySources || event.channel in noisyChannels ||
-            event.evidenceKind == EventEvidenceKind.ToolResult || raw.startsWith("{")
-        if (!isToolOrSystem) return raw
-        val obj = runCatching { org.json.JSONObject(event.evidenceContent) }.getOrNull()
+        val original = event.evidenceContent
+        if (event.evidenceKind != EventEvidenceKind.ToolResult && event.source !in receiptSources) return original
+        val raw = original.replace(Regex("\\s+"), " ").trim()
+        val obj = runCatching { org.json.JSONObject(event.content) }.getOrNull()
         if (obj != null) {
             val tool = obj.optString("tool").trim()
             val res = obj.optJSONObject("result") ?: runCatching { org.json.JSONObject(obj.optString("result")) }.getOrNull()
+            val status = obj.optString("status").trim()
             val summary = listOf(
                 res?.optString("summary").orEmpty(),
                 res?.optString("error").orEmpty(),
@@ -25,8 +28,11 @@ internal object MemoryEvidenceSelection {
                 obj.optString("text"),
                 obj.optString("reason"),
             ).firstOrNull(String::isNotBlank)?.replace(Regex("\\s+"), " ")?.trim().orEmpty()
-            val compact = listOfNotNull(tool.takeIf(String::isNotBlank)?.let { "[$it]" }, summary.takeIf(String::isNotBlank))
-                .joinToString(" ").ifBlank { raw }
+            val compact = if (summary.isBlank()) raw else listOfNotNull(
+                tool.takeIf(String::isNotBlank)?.let { "[$it]" },
+                status.takeIf(String::isNotBlank)?.let { "($it)" },
+                summary,
+            ).joinToString(" ")
             return if (compact.length <= toolCap) compact else compact.take(toolCap - 1) + "…"
         }
         return if (raw.length <= toolCap) raw else raw.take(toolCap - 1) + "…"
@@ -41,8 +47,9 @@ internal object MemoryEvidenceSelection {
         var remaining = characterBudget
         val kept = mutableListOf<Pair<SharedTimelineEvent, String>>()
         val truncated = mutableListOf<String>()
-        val episodeHints = NarrativeEvidenceChain.annotations(events)
-        events.distinctBy { it.id }.forEach { event ->
+        val evidence = events.filterNot(::isRoutinePerceptionReceipt)
+        val episodeHints = NarrativeEvidenceChain.annotations(evidence)
+        evidence.distinctBy { it.id }.forEach { event ->
             // Preserve the year and local UTC offset on historical evidence.
             // A fixed Shanghai zone and yearless "2:00" made yesterday's
             // night conversation look like the current local time elsewhere.
@@ -52,8 +59,9 @@ internal object MemoryEvidenceSelection {
             val note = episodeHints[event.id].orEmpty()
             val plainPrefix = if (remaining - basePrefix.length - note.length - 1 >= 48)
                 basePrefix.dropLast(1) + note + "：" else basePrefix
-            if (event.source in setOf("online-awareness", "background-awareness") || event.channel in setOf("在线感知", "后台复查")) return@forEach
-            val content = compactContent(event)
+            val compact = compactContent(event)
+            val summarized = compact != event.evidenceContent
+            val content = if (summarized) "【回执摘要】$compact" else compact
             // Rank original ranges by relevance, but render every range that
             // actually fits this request. Previously firstOrNull() silently
             // discarded distant conditions in the same long event, even when
@@ -69,7 +77,7 @@ internal object MemoryEvidenceSelection {
                 val line = plainPrefix + if (content.length <= minOf(space, 1_200)) content
                     else content.take(minOf(space, 1_200) - 1) + "…"
                 selectedLines += 0 to line
-                if (line.endsWith("…")) truncated += event.id
+                if (summarized || line.endsWith("…")) truncated += event.id
             } else {
                 val staticPrefix = basePrefix.dropLast(1) + " eventId=" +
                     event.id + "@" + event.revision + " "

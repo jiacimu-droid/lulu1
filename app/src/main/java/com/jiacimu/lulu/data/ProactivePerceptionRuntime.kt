@@ -1178,7 +1178,7 @@ object ProactivePerceptionRuntime {
             }
         val witnessedDialogue = witnessedDialogueRows.joinToString("\n") { it.second }
         val recentLifeEvents = SharedExperienceTimeline.recentRoleLife(characterId)
-            .filterNot { it.source in setOf("online-awareness", "background-awareness") || it.channel in setOf("在线感知", "后台复查") }
+            .filterNot(MemoryEvidenceSelection::isRoutinePerceptionReceipt)
         val recentLifeContext = recentLifeEvents.joinToString("\n") { event ->
             val body = MemoryEvidenceSelection.compactContent(event, 220)
             "- [evidenceId=${event.id}；${event.occurredAt.atZone(zoneId).format(DateTimeFormatter.ofPattern("M月d日 HH:mm"))}] ${event.channel}：$body"

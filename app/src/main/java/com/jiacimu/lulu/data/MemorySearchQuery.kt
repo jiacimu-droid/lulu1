@@ -262,8 +262,7 @@ internal object RawTimelineMemoryRecall {
         val live = LuluRepositories.memory.filterRawRecall(
             SharedExperienceTimeline.withoutRecalledGroupSpeech(candidates).filter {
                 it.id !in excluded && DigitalLifeProfileStore.allowsTimestamp(characterId, it.occurredAt) &&
-                    it.source !in setOf("online-awareness", "background-awareness") &&
-                    it.channel !in setOf("在线感知", "后台复查")
+                    !MemoryEvidenceSelection.isRoutinePerceptionReceipt(it)
             })
         val liveIds = live.mapTo(mutableSetOf(), SharedTimelineEvent::id)
         return live.filter { event -> event.presenceParentEventId()?.let(liveIds::contains) != false }

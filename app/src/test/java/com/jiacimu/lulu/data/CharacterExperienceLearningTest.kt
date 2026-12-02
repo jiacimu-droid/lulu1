@@ -326,14 +326,14 @@ class CharacterExperienceLearningTest {
         assertTrue(CharacterLearningLedger.recordExperience(role, experience("newer-unrelated")))
         for (compact in listOf(true, false)) {
             val recalled = CharacterLearningLedger.context(role, "耳机断开", compact)
-            assertTrue(recalled.contains("日常经验ID=older-failed；"))
-            assertTrue(recalled.contains("当次执行状态=failed"))
+            assertTrue(recalled.contains("[older-failed]"))
+            assertTrue(recalled.lineSequence().any { it.contains("做法=") && it.contains("（failed）") })
             assertTrue(recalled.contains("不适用/停止条件：耳机断开"))
-            assertFalse(recalled.contains("日常经验ID=newer-unrelated；"))
+            assertFalse(recalled.contains("[newer-unrelated]"))
             assertFalse(recalled.contains("多个独立行动获正面反馈"))
         }
         SharedExperienceTimeline.deleteEvent("older-failed")
-        assertFalse(CharacterLearningLedger.context(role, "耳机断开").contains("日常经验ID=older-failed；"))
+        assertFalse(CharacterLearningLedger.context(role, "耳机断开").contains("[older-failed]"))
     }
 
     @Test fun aPersonallyValuedMethodCanReturnAfterTheOriginalTopicHasPassed() {
@@ -380,7 +380,7 @@ class CharacterExperienceLearningTest {
         assertFalse(CharacterLearningLedger.recordExperience(role, experience()))
         assertEquals(1, CharacterLearningLedger.listInsights(role).size)
         val text = CharacterRuntime.learningContext(role, "午睡醒来仍困")
-        assertTrue(text.contains("日常经验ID=music"))
+        assertTrue(text.contains("[music]"))
         assertTrue(text.contains("效果未知") || text.contains("是否有效未知"))
         assertTrue(text.contains("不适用/停止条件"))
         assertFalse(CharacterLearningLedger.isMaterialEvidence(role, "music"))
@@ -455,7 +455,7 @@ class CharacterExperienceLearningTest {
             .put("understanding", "醒后是否放歌要看是否已经开始学习，不能照搬上次")
             .put("feedbackEvidenceId", "objection").put("feedbackQuote", "会打断我学习")
         assertTrue(CharacterLearningLedger.recordExperience(role, revised))
-        assertFalse(CharacterLearningLedger.context(role, "午睡醒来").contains("日常经验ID=music；"))
+        assertFalse(CharacterLearningLedger.context(role, "午睡醒来").contains("[music]"))
         assertTrue(CharacterLearningLedger.context(role, "午睡醒来").contains("不能照搬上次"))
         SharedExperienceTimeline.deleteEvent("music-later")
         assertTrue(CharacterLearningLedger.hasInsight(role, "music"))

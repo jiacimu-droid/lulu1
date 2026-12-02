@@ -23,6 +23,19 @@ class MemoryEvidenceSelectionTest {
         SharedTimelineEvent(id, role, "见面", "用户", "原始内容$id".repeat(15), at.plusSeconds(seconds),
             sessionId = session, evidenceKind = EventEvidenceKind.UserStatement)
 
+    @Test fun receiptNoiseIsFilteredOrMarkedWithoutRewritingUserEvidence() {
+        val user = event("user").copy(channel = "在线感知", content = "{原始格式}\n  不要打电话")
+        val routine = event("routine").copy(source = "online-awareness", evidenceKind = EventEvidenceKind.Observation)
+        val receipt = event("receipt").copy(source = "tool-router", evidenceKind = EventEvidenceKind.ToolResult,
+            content = """{"tool":"read_book","status":"completed","result":{"summary":"已读节选","detail":"较长的原始回执"}}""")
+        val rendered = MemoryEvidenceSelection.render(listOf(user, routine, receipt), 800)
+        assertEquals(listOf("user", "receipt"), rendered.ids)
+        assertEquals(listOf("receipt"), rendered.truncatedIds)
+        assertTrue(rendered.text.contains(user.content))
+        assertTrue(rendered.text.contains("【回执摘要】[read_book] (completed) 已读节选"))
+        assertFalse(rendered.text.contains("较长的原始回执"))
+    }
+
     @Test fun compactRecallUsesExactRevisedMiddleRangeWithoutInventingContinuity() {
         val long = "起始说明".repeat(150) + "普通经历".repeat(380) +
             "只在星期三联系，其他时间不要打电话" + "后续记录".repeat(400)
