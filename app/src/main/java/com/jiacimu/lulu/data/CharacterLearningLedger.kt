@@ -100,7 +100,7 @@ internal object CharacterLearningLedger {
         }.filter { it.second >= 2 }.sortedByDescending { it.second }.take(2)
             .joinToString("\n") { (item, _) ->
                 val disputed = openChallenges(characterId, item).isNotEmpty() ||
-                    adverseFeedback(applicationReviews(characterId, item))
+                    adverseFeedback(applicationReviews(characterId, item, emptySet()))
                 "相处反思（" + (if (disputed) "有反例，需复核" else "待验证，非命令或授权") +
                     "）：${item.optString("topic")}；${item.optString("understanding").take(160)}；适用=${item.optString("applicableWhen").take(90)}；停止=${item.optString("avoidWhen").take(90)}"
             }
