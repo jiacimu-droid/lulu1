@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`04318592dc9a48f18cd5b34e0f6c7e99af9fd4c6`
+- 基准提交：`65b0a9d79cdada4e8beeb72a876eb3424cae9586`
 - 分支：`main`
 - 已索引文件：1580
-- 已索引代码/文本行：349282
-- 已发现符号：5265
+- 已索引代码/文本行：349336
+- 已发现符号：5268
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -45,7 +45,7 @@
 | `app/src/main/java/com/jiacimu/lulu/CallVoiceConfiguration.kt` | 131 | 16 |
 | `app/src/main/java/com/jiacimu/lulu/CharacterCreateScreen.kt` | 360 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/CharacterDevelopmentSettings.kt` | 88 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/CharacterExecutionSettings.kt` | 301 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/CharacterExecutionSettings.kt` | 305 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/CharacterExpressionPreferencesSettings.kt` | 30 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/CharacterLearningPlans.kt` | 101 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/CharacterLifeSettings.kt` | 332 | 1 |
@@ -157,7 +157,7 @@
 | `app/src/main/java/com/jiacimu/lulu/LuluCallFloatingWindow.kt` | 145 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/LuluCallRingtone.kt` | 120 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluCallSpeechQueue.kt` | 236 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt` | 257 | 8 |
+| `app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt` | 304 | 11 |
 | `app/src/main/java/com/jiacimu/lulu/LuluCapabilitiesScreen.kt` | 896 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/LuluCommunitySupportScreen.kt` | 323 | 10 |
 | `app/src/main/java/com/jiacimu/lulu/LuluContinuousSpeechRecognizer.kt` | 172 | 4 |
@@ -360,7 +360,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/BackgroundCompanionService.kt` | 237 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/BackgroundModelRequestBudget.kt` | 71 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CallMediaSemanticBoundary.kt` | 23 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt` | 478 | 10 |
+| `app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt` | 480 | 10 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterAccountabilityContext.kt` | 76 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterActionEvidence.kt` | 66 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterActionFeedback.kt` | 46 | 1 |
@@ -896,7 +896,7 @@
 | `app/src/main/java/com/jiacimu/lulu/system/LuluShoppingAssistPolicy.kt` | 45 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluShoppingLinkShare.kt` | 225 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt` | 802 | 16 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatch.kt` | 517 | 15 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatch.kt` | 518 | 15 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt` | 333 | 19 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluVirtualA11yTraversal.kt` | 66 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluVirtualChatSendPolicy.kt` | 362 | 32 |
