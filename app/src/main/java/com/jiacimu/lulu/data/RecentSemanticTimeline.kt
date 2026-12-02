@@ -248,6 +248,36 @@ object RecentSemanticTimeline {
         }
     }
 
+    /**
+     * Keep every real spoken message 100% verbatim while folding oversized
+     * non-message auxiliary receipts/presence snapshots attached to the turn,
+     * preserving both the opening context and the final outcome so the model
+     * does not need an extra follow-up lookup round-trip.
+     */
+    fun renderSpeechCompactReceipts(turn: Turn, maxAuxiliaryChars: Int = 380): String {
+        if (turn.events.isEmpty()) return ""
+        val heading = "【完整交流｜${turn.events.size}条原始记录】"
+        return buildString {
+            append(heading)
+            turn.events.forEach { event ->
+                append("\n- [").append(event.occurredAt).append("] [")
+                    .append(event.channel).append("] [").append(event.evidenceKind)
+                    .append("] eventId=").append(event.id).append("@").append(event.revision)
+                    .append(" ").append(event.speaker).append("：")
+                if (event.source == "presence")
+                    append("【当时主观心声，非当前状态】")
+                val raw = event.evidenceContent
+                if (event.source == "message" || raw.length <= maxAuxiliaryChars) {
+                    append(raw)
+                } else {
+                    val flat = raw.replace("\n", " ")
+                    val half = (maxAuxiliaryChars / 2).coerceAtLeast(100)
+                    append(flat.take(half)).append(" …（已折叠中间回执，完整原件可按eventId核查）… ").append(flat.takeLast(half))
+                }
+            }
+        }
+    }
+
     fun render(turn: Turn, budget: Int = 1_600, focus: String = ""): String {
         if (budget < 90 || turn.events.isEmpty()) return ""
         val independentPresence = turn.kind == Kind.EXPERIENCE &&

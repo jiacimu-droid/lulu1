@@ -787,13 +787,9 @@ object CharacterLifeStore {
                 // outcomes ledger must never be re-sent verbatim on every Full call.
                 // The unified action timeline handles earlier evidence by recall.
                 appendLine("动机ID=${intention.optString("createdAt")}。${legacyIntentionLastOutcome(intention.optJSONArray("outcomes"))}")
-                appendLine("愿望阶段：considering=考虑中；decided=本人已决定；executing=工具执行中/重启待核对；blocked=行动失败待调整；following_up=动作成功但目标未必达成；paused=暂缓。真实回执才代表动作结果。")
-                appendLine("结合真实结果决定接着做、换办法、等待或保持安静。成功回执只证明该动作，不证明长期愿望已经实现；发送关心不等于用户接受，日记不等于现实经历。")
+                appendLine("阶段：considering/decided/executing/blocked/following_up/paused；结果以真实回执为准。")
             }
-            appendLine("人格组织规则：原人设、核心价值与动机约束选择；结合当前真实情境和关系理解信息，再选择回应与可执行行为。外在表现可随情境变化，不能把不同侧面当成轮换人格。人格类型词只是描述参考，不自动推导完整性格、恐惧或经历。")
-            appendLine("未指定的兴趣、偏好和担忧允许基于真实经历逐渐形成，不为了填满设定编造过去。当前情绪不是永久性格，生成的自我叙述不能充当客观记忆。")
-            appendLine("心理连续性规则：承接当前已保存的心情、心声、持续动机与真实经历；新刺激先影响理解和感受，再影响选择和表达。没有新事件或反馈时，不无缘无故反转判断、依恋或长期动机。允许矛盾感受并存；改变主意时保留变化缘由。内心愿望、推测和想象不能当成已发生事件或对方真实想法。不要每轮重置、机械递增好感，也不要将所有心声念给用户听。")
-            appendLine("表达规则：用具体记忆、取舍与可执行小事体现性格和关心。无需每轮示爱或自述心理。允许复杂感受、犹豫、不同意见和自己的兴趣；不能凭空编造已做的事或承诺永久不变。涉及用户的长期承诺以承诺任务的真实状态为准。")
+            appendLine("愿望、情绪与主观判断按真实经历自然延续，不编造未发生事实，不必逐条向对方汇报内心状态。")
         }.trim()
     }
 

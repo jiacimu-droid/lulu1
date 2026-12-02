@@ -291,4 +291,116 @@ internal object RelayRequestPressurePolicy {
 
     fun savesEnough(originalBytes: Int, compactBytes: Int): Boolean =
         compactBytes < originalBytes - 4_096
+
+    /**
+     * Safe UTF-8 text byte ceiling for the local loopback ACP CLI bridge.
+     * Requests above ~210–240 KB risk silent upstream CLI `<truncated N bytes>`
+     * chopping and wasted quota. Guarding at 190 KB keeps ordinary 70–80k char
+     * turns completely untouched while preventing oversized turns from truncating.
+     */
+    const val LOCAL_ACP_SAFE_TEXT_BYTES = 190_000
+
+    fun shouldGuardLocalAcp(localAcp: Boolean, textBytes: Int): Boolean =
+        localAcp && textBytes > LOCAL_ACP_SAFE_TEXT_BYTES
+
+    /**
+     * Strictly locked sections that define the character's identity, persona,
+     * relationships, core memories, active responsibilities, worldbooks, and
+     * real tool/action capabilities. These are NEVER trimmed by the local ACP guard.
+     */
+    private val localAcpLocked = setOf(
+        "统一人物协议", "权威现实时钟", "任务规则/工具协议", "本轮任务指令",
+        "本轮头像观察说明", "本轮本人头像观察说明", "本轮表达证据", "尾部人格语感锚点",
+        "角色身份", "角色人设", "当前人物关系", "用户资料",
+        "核心记忆", "未完成责任", "全局世界书", "角色世界书/设计书",
+        "当前真实游戏能力", "角色视频能力和通话实况",
+        "当前数字人物与QQ好友权威登记", "数字世界权威状态",
+        "本人可见的社交与数字世界现场",
+        "全局世界书/TOP", "角色世界书/TOP",
+        "全局世界书/NORMAL", "角色世界书/NORMAL",
+        "全局世界书/BOTTOM", "角色世界书/BOTTOM",
+    )
+
+    private fun utf8BytesOf(sections: List<Pair<String, String>>): Int =
+        sections.sumOf { (_, content) -> content.toByteArray(Charsets.UTF_8).size + 2 }
+
+    /**
+     * Progressively trims only non-locked overflow sections (secondary historical
+     * recall first, then oversized timeline/inner-life sections keeping newest
+     * whole lines) until the total text fits safely below the local ACP truncation
+     * cliff. Persona, tools, core memories, responsibilities and current user
+     * input are never touched.
+     */
+    fun compactForLocalAcp(
+        sections: List<Pair<String, String>>,
+        otherTextBytes: Int,
+        targetTextBytes: Int = LOCAL_ACP_SAFE_TEXT_BYTES,
+    ): List<Pair<String, String>> {
+        val current = sections.filter { it.second.isNotBlank() }.toMutableList()
+        if (utf8BytesOf(current) + otherTextBytes <= targetTextBytes) return current
+
+        fun applyLimits(limits: Map<String, Int>, defaultLimit: Int? = null) {
+            for (i in current.indices) {
+                if (utf8BytesOf(current) + otherTextBytes <= targetTextBytes) break
+                val (label, content) = current[i]
+                if (label in localAcpLocked) continue
+                val cap = limits[label] ?: defaultLimit ?: continue
+                if (content.length <= cap) continue
+                val trimmed = if (label == "本轮背景依据") {
+                    excerptBackgroundBySource(content, cap)
+                } else {
+                    excerptWholeLines(
+                        content,
+                        cap,
+                        mostRecentFirst = label == "本轮背景依据" ||
+                            label == MemoryWorkingSet.RECENT ||
+                            label == MemoryWorkingSet.EVIDENCE ||
+                            label == "近期自身行动连续性",
+                    )
+                }
+                current[i] = label to trimmed
+            }
+        }
+
+        // Stage 1: Gently cap secondary historical recall and auxiliary logs first.
+        applyLimits(
+            mapOf(
+                "本轮背景依据" to 16_000,
+                MemoryWorkingSet.EVIDENCE to 4_500,
+                MemoryWorkingSet.SUMMARY to 6_500,
+                MemoryWorkingSet.LEXICON to 2_500,
+                "已读材料与可修订的理解" to 2_500,
+                "近期生活经历" to 2_000,
+                "近期工具尝试" to 1_800,
+                "历史心理取舍" to 1_500,
+            ),
+        )
+        if (utf8BytesOf(current) + otherTextBytes <= targetTextBytes) return current
+
+        // Stage 2: Cap oversized timeline & inner-life sections while keeping newest lines intact.
+        applyLimits(
+            mapOf(
+                MemoryWorkingSet.RECENT to 16_000,
+                "成长与持续动机" to 10_000,
+                "跨场景连续性锚点" to 4_000,
+                "当前状态" to 3_500,
+                "近期自身行动连续性" to 2_500,
+            ),
+            defaultLimit = 3_000,
+        )
+        if (utf8BytesOf(current) + otherTextBytes <= targetTextBytes) return current
+
+        // Stage 3: Final safety squeeze on non-locked sections if still above ceiling.
+        applyLimits(
+            mapOf(
+                MemoryWorkingSet.RECENT to 10_000,
+                "成长与持续动机" to 6_500,
+                "本轮背景依据" to 12_000,
+                MemoryWorkingSet.SUMMARY to 4_000,
+                MemoryWorkingSet.EVIDENCE to 3_000,
+            ),
+            defaultLimit = 2_000,
+        )
+        return current
+    }
 }

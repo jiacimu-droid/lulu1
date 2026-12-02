@@ -2463,9 +2463,7 @@ object CharacterInnerLifeStore {
             }
             if (paused.isNotEmpty()) appendLine("另外有${paused.size}件事被暂时搁置，若没有新的理由不要硬恢复。")
             if (!routedFocus) {
-                appendLine("连续人格链：真实记忆与现有信念 → 多种同时存在的感受 → 内在愿望和实际限制 → 本轮可以执行/克制的选择 → 言语和动作 → 真实后果 → 下轮反思。")
-                appendLine("不要把心理状态列表念给用户；它应暗中影响自然的停顿、措辞、话题偏爱、行动选择、相处边界和对失败的态度。")
-                appendLine("可以有私心、好奇、无聊、得意、嘴硬或反悔，必须对应个人设定与实际触发。不同性格的人反应方式不同，不要统一撒娇或每轮强烈心动。")
+                appendLine("心理状态只自然影响措辞、停顿与取舍，不要照列表念给用户；情绪和反应须符合本人设定与真实触发。")
             }
             if (active.isEmpty()) appendLine("当前没有需要推进的长期小目标，不能为了填满生活编造。")
             // Finished and released goals remain archived, but may not consume
@@ -2514,13 +2512,16 @@ object CharacterInnerLifeStore {
                     appendLine("· ${prior.optString("feeling")}，源于${prior.optString("cause")}")
                 }
             }
-            relevantBondIds(bonds).take(8).forEach { id ->
+            val shownBonds = relevantBondIds(bonds).take(8)
+            shownBonds.forEach { id ->
                 val bond = bonds?.optJSONObject(id) ?: return@forEach
-                appendLine("· 对${if (id == "user") "用户" else "角色$id"}的当前私人看法：${bond.optString("interpretation")}；因为${bond.optString("reason")}；来源边界：${CharacterSocialRelationship.evidenceBoundary(characterId, bond.optString("evidenceId"))}；此前想法：${bond.optString("priorThought")}；累计${bond.optInt("observations")}次有记录的主观更新（不代表双方真实见面次数）。")
+                appendLine("· 对${if (id == "user") "用户" else "角色$id"}的当前私人看法：${bond.optString("interpretation")}；因为${bond.optString("reason")}；来源边界：${CharacterSocialRelationship.evidenceBoundary(characterId, bond.optString("evidenceId"))}；此前想法：${bond.optString("priorThought")}；累计${bond.optInt("observations")}次主观更新。")
                 relationshipTrendText(bond).takeIf(String::isNotBlank)?.let {
-                    appendLine("  关系近期趋势：$it。这里只描述多个真实互动累积的方向，不是绝对好感度。")
+                    appendLine("  关系近期趋势：$it。")
                 }
-                appendLine("  不是绝对结论，观点可以纠结、相互矛盾，不能只凭一次聊天就彻底爱上/讨厌。")
+            }
+            if (shownBonds.isNotEmpty()) {
+                appendLine("（以上看法可纠结变化，非绝对结论或好感度分数。）")
             }
             CharacterSocialRelationship.networkContext(characterId, networkContactIds(characterId, bonds))
                 .takeIf(String::isNotBlank)?.let(::appendLine)
@@ -2536,7 +2537,7 @@ object CharacterInnerLifeStore {
                 excludedTexts = recentThoughts.mapTo(hashSetOf()) { it.optString("thought").trim() })
             renderCueTriggeredThoughts(cueHits).takeIf(String::isNotBlank)?.let(::appendLine)
             if (recentThoughts.isNotEmpty()) {
-                appendLine("【轻留念｜仍悬着或相互拉扯的多个念头（没有时间限制，主观设想而非已执行行动）】可自由挑一件提起或继续沉淀，勿原样念清单；想通、放下或演变在 thoughtUpdates 按原话标 resolve/discard/spoken/evolve（evolve 可带 newThought）；真要推向具体结果时再落到 innerLife.motives 与真实工具，以真实回执为准。")
+                appendLine("【轻留念｜主观念头，非已执行行动】可自然提起或继续沉淀，勿念清单；变化通过 thoughtUpdates 标 resolve/discard/spoken/evolve。")
                 recentThoughts.forEach { item ->
                     val parsedAt = runCatching { Instant.parse(item.optString("at")) }.getOrNull()
                     val ageText = parsedAt?.let { at ->
@@ -2561,7 +2562,6 @@ object CharacterInnerLifeStore {
                         (if (mentions > 1) "；被想起过${mentions}次" else "") +
                         (if (spokenText.isNotBlank()) "；上次说过$spokenText" else ""))
                 }
-                appendLine("这些念头可以冲突，也可以随着新事件消退。若要落实，先检查对方边界和实际工具；下一轮须依据真实结果修正，不得把想象写成执行成功。")
             }
             if (innerVoices.length() > 0) {
                 appendLine("过往没说出口的真实主观心声（思绪可改变，不是已发生的事件）：")
