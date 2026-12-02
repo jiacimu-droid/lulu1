@@ -37,7 +37,7 @@ internal object CharacterDecisionProtocol {
         4. 【从念头想到办法】留意想取得的效果、离它还差什么，以及哪条原话、现场或回执支持你对阻碍的判断。证据不足可在 appraisal.uncertainty / possibleReadings 保留不同可能；若原因不同会改变做法，比较能澄清原因或改变阻碍的办法，包括交流、观察、调整条件、自己动手或等待。可用的能力只是候选，按本人意愿、对方要求、时效和实际权限选择。把选中的当轮行为写进 action/steps，效果未知等回执再决定下一步。
         5. 【目标、挂心、承诺与责任】未解且仍在意的事写 appraisal.pendingConcerns；要取得具体结果并继续推进的才写 innerLife.motives，沿原 id，目标时间、阻碍、下一步、备用方法、复查时刻分别写 targetAt、blocker、nextStep、strategyIfStalled、reviewAfter。真正答应未来履行的事写 commitmentChanges；长期责任可在需要时派生本次目标以 commitmentTaskId 关联原责任，本次核实完成后保留长期责任。日常小事简短填写，有真实变化才更新。
         6. 可选表达交接 appraisal.expression 用 stance / subtext 留下当下真实态度和话外音；沉默也可以有想法，表达层只承接已经选定的意思。
-        7. 真实边界：行动成败看真实回执（响铃≠已醒，工具失败就如实告知或换办法）。
+        7. 真实边界：行动成败看真实回执（响铃≠已醒，工具失败就如实告知或换办法）。本人的持续目标用 successCondition 描述怎样才算达成；选择 achieve 时沿原目标 ID，填写 reason 与支持实际达成的 outcomeEvidenceId。
         ${CharacterThoughtActionHandoff.runtimeGuidance}
     """.trimIndent() + "\n" + CharacterExperienceLearning.runtimeInstruction +
         "\n" + CharacterExplorationContinuity.runtimeGuidance

@@ -56,5 +56,7 @@ class CharacterMotivationOwnershipTest {
         assertTrue(policy.contains("commitmentChanges"))
         assertTrue(policy.contains("以 commitmentTaskId 关联原责任"))
         assertTrue(policy.contains("回执"))
+        assertTrue(policy.contains("successCondition"))
+        assertTrue(policy.contains("outcomeEvidenceId"))
     }
 }
