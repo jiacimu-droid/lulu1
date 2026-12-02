@@ -107,6 +107,10 @@ internal object CharacterOpenConcernRuntime {
             else prior?.optString("hesitation").orEmpty()
         val nextStep = if (proposal.has("possibleNextStep")) proposal.optString("possibleNextStep").trim()
             else prior?.optString("possibleNextStep").orEmpty()
+        val chainProgress = if (proposal.has("chainProgress")) proposal.optString("chainProgress").trim().take(280)
+            else prior?.optString("chainProgress").orEmpty()
+        val reviewAfter = if (proposal.has("reviewAfter")) proposal.optString("reviewAfter").trim().take(40)
+            else prior?.optString("reviewAfter").orEmpty()
         val priority = if (proposal.has("priority")) proposal.optInt("priority", 2).coerceIn(1, 3)
             else prior?.optInt("priority", 2) ?: 2
         val topicKey = topic.ifBlank { prior?.optString("topicKey").orEmpty() }
@@ -119,6 +123,7 @@ internal object CharacterOpenConcernRuntime {
         if (prior != null) {
             val unchanged = focus == prior.optString("focus") && why == prior.optString("whyItMatters") &&
                 hesitation == prior.optString("hesitation") && nextStep == prior.optString("possibleNextStep") &&
+                chainProgress == prior.optString("chainProgress") && reviewAfter == prior.optString("reviewAfter") &&
                 priority == prior.optInt("priority", 2) && topicKey == prior.optString("topicKey") &&
                 motiveId == prior.optString("motiveId") &&
                 lifecycleState == prior.optString("lifecycleState")
@@ -149,6 +154,7 @@ internal object CharacterOpenConcernRuntime {
         val revised = JSONObject()
             .put("id", id).put("focus", focus).put("whyItMatters", why)
             .put("hesitation", hesitation).put("possibleNextStep", nextStep)
+            .put("chainProgress", chainProgress).put("reviewAfter", reviewAfter)
             .put("priority", priority).put("topicKey", topicKey)
             .put("lifecycleState", lifecycleState)
             .put("motiveId", motiveId).put("evidenceId", evidenceId)
@@ -353,8 +359,10 @@ internal object CharacterOpenConcernRuntime {
                     val elapsed = at?.let { Duration.between(it, now).toMinutes().coerceAtLeast(0) }
                     appendLine("- threadId=${entry.optString("id")}；${entry.optString("motiveId").takeIf(String::isNotBlank)?.let { "关联意愿=$it；" }.orEmpty()}重要度=${entry.optInt("priority", 2)}；在意=${entry.optString("focus")}" +
                         "；为什么在意=${entry.optString("whyItMatters")}" +
+                        entry.optString("chainProgress").takeIf(String::isNotBlank)?.let { "；已推进=$it" }.orEmpty() +
                         "；犹豫=${entry.optString("hesitation")}" +
-                        "；曾考虑=${entry.optString("possibleNextStep")}" +
+                        "；下一步=${entry.optString("possibleNextStep")}" +
+                        entry.optString("reviewAfter").takeIf(String::isNotBlank)?.let { "；计划复查=$it" }.orEmpty() +
                         "；距上次转变约${elapsed ?: "未知"}分钟")
                     lastAttemptContext(entry, availableReceiptIds)
                         .takeIf(String::isNotBlank)?.let { appendLine("  $it") }

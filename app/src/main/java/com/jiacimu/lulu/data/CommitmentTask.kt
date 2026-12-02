@@ -40,6 +40,8 @@ data class CommitmentTask(
     val deliveryAction: String = "send_private_message",
     /** Recurring clock commitments keep the same task ID; one-shot is legacy default. */
     val repeat: String = "once",
+    /** Explicit promise kind (e.g. long_term_supervision, promise, responsibility, reminder). */
+    val promiseKind: String = "",
     /**
      * The recurring wall-clock anchor for a daily task. A one-time
      * reschedule changes dueAt only and leaves this untouched, so the next

@@ -416,15 +416,13 @@ internal object ToolDecision {
         val intentions = pendingIntentions
         val readings = if (resident) com.jiacimu.lulu.data.CharacterMotiveDrive.readings(characterId, mind.optJSONArray("motives"), now)
             else com.jiacimu.lulu.data.DigitalLifeDriveContext.readings(characterId, character.displayName, now)
-        val drives = readings.joinToString("\n") { "${it.kind.label}=${(it.value * 100).toInt()}/100；依据=${it.basis}" } +
-            "\n创造、赠予、收藏、成就、表达没有有效自评时为未知；仍可结合本人愿望、人设、经历与真实回执判断，不凭空补分。"
+        val drives = readings.joinToString("\n") { "${it.kind.label}=${(it.value * 100).toInt()}/100；依据=${it.basis}" }
         val shareEvidence = if (com.jiacimu.lulu.data.DigitalLifeProfileStore.isEnabled(characterId)) {
             "分享欲=${com.jiacimu.lulu.data.CharacterLifeFollowThroughStore.sharingUrge(characterId, now).toInt()}/100\n" +
                 com.jiacimu.lulu.data.CharacterLifeFollowThroughStore.briefContext(characterId, now)
         } else ""
         val lifeDesires = com.jiacimu.lulu.data.EmbodiedBodyRuntime.sensorySnapshot(characterId, now)?.let {
             com.jiacimu.lulu.data.EmbodiedBodyPhysics.appetitePrompt(it) + "\n" +
-                "精力=${it.energy.toInt()}；睡眠压力=${it.sleepPressure.toInt()}；单调感=${it.boredom.toInt()}；舒适度=${it.comfort.toInt()}。结合已有愿望、人格和真实行动，考虑休息、探索、娱乐、成长、送礼或储蓄，不自动生成欲望或执行工具。\n" +
                 com.jiacimu.lulu.data.DigitalWorldStore.decisionEconomyContext(characterId, now)
         }.orEmpty()
         // Growth is not a tool preference: everyday relationship learning and

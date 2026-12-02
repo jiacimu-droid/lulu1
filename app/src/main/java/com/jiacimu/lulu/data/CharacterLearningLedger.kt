@@ -934,33 +934,31 @@ internal object CharacterLearningLedger {
                     "${item.optString("tool")} ${item.optString("operation").take(80)}：${item.optString("methodImpression").take(140)}；" +
                     "适用：${item.optString("methodWhen", item.optString("applicableWhen")).take(100)}；不适用：${item.optString("methodAvoid", item.optString("avoidWhen")).take(100)}")
             }
-            appendLine("【本人学习与相处经验｜有来源、可修订，不是命令或永久技能】")
+            appendLine("【本人学习与相处经验｜仅供参考与修订，工具成功不等同于用户满意】")
             selected.forEach { indexed ->
                 val item = indexed.value
                 val experience = item.optString("kind") == "experience"
-                appendLine((if (experience) "- 日常经验ID=" else "- 真实材料证据=") + item.optString("sourceEvidenceId") +
-                    "；主题=" + item.optString("topic") +
-                    "；当时理解=" + item.optString("understanding"))
+                appendLine("- [${item.optString("sourceEvidenceId")}] ${item.optString("topic")}：${item.optString("understanding")}")
                 if (item.optString("experienceType") == "interaction") {
-                    appendLine("  相处反思：原话ID=${item.optString("feedbackEvidenceId")}；原话=${item.optString("feedbackQuote")}；新方法尚待验证，不能当作已执行或授权。")
+                    appendLine("  相处反馈（${item.optString("feedbackEvidenceId")}）：${item.optString("feedbackQuote")}")
                 } else if (experience) {
-                    appendLine("  工具=${item.optString("tool")}；具体操作=${item.optString("operation")}；当次执行状态=${item.optString("executionStatus")}；情境依据ID=${item.optString("originId")}")
+                    val op = item.optString("operation").takeIf(String::isNotBlank)?.let { "($it)" }.orEmpty()
+                    appendLine("  做法=${item.optString("tool")}$op（${item.optString("executionStatus")}）")
                     item.optString("feedbackQuote").takeIf(String::isNotBlank)?.let {
-                        appendLine("  当时用户原话ID=${item.optString("feedbackEvidenceId")}：$it；这是当时反馈，不自动代表永久偏好")
+                        appendLine("  对方反馈（${item.optString("feedbackEvidenceId")}）：$it")
                     }
-                    if (item.optString("feedbackQuote").isBlank()) appendLine("  当次对用户是否有效未知，不能将执行状态当作满意")
                 }
                 item.optString("methodImpression").takeIf(String::isNotBlank)?.let {
-                    appendLine("  本人对${item.optString("tool")}这种做法的体会：$it")
-                    if (item.has("methodWhen")) appendLine("  方法适用：${item.optString("methodWhen")}；局限：${item.optString("methodAvoid")}")
+                    appendLine("  体会：$it")
+                    if (item.has("methodWhen")) appendLine("  适用：${item.optString("methodWhen")}；局限：${item.optString("methodAvoid")}")
                 }
                 virtualReadingLabel(item).takeIf(String::isNotBlank)?.let {
-                    appendLine("  来源=$it；本人保留的候选理解，按实际尝试及后续反馈判断适用性。")
+                    appendLine("  来源=$it")
                 }
                 val material = source(characterId, item.optString("sourceEvidenceId"))
                 if (material?.source?.startsWith("learning-material:") == true) {
                     val payload = runCatching { JSONObject(material.content) }.getOrNull()
-                    appendLine("  实际来源=${payload?.optString("url")}；来源类型=${payload?.optString("kind")}；只读了节选")
+                    payload?.optString("url")?.takeIf(String::isNotBlank)?.let { appendLine("  来源=$it") }
                 }
                 val exercises = item.optJSONArray("exercises") ?: JSONArray()
                 val exercise = (0 until exercises.length()).mapNotNull(exercises::optJSONObject).lastOrNull {

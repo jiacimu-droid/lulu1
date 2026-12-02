@@ -1178,8 +1178,10 @@ object ProactivePerceptionRuntime {
             }
         val witnessedDialogue = witnessedDialogueRows.joinToString("\n") { it.second }
         val recentLifeEvents = SharedExperienceTimeline.recentRoleLife(characterId)
+            .filterNot { it.source in setOf("online-awareness", "background-awareness") || it.channel in setOf("在线感知", "后台复查") }
         val recentLifeContext = recentLifeEvents.joinToString("\n") { event ->
-            "- [evidenceId=${event.id}；${event.occurredAt.atZone(zoneId).format(DateTimeFormatter.ofPattern("M月d日 HH:mm"))}] ${event.channel}：${event.evidenceContent.replace(Regex("\\s+"), " ").take(500)}"
+            val body = MemoryEvidenceSelection.compactContent(event, 220)
+            "- [evidenceId=${event.id}；${event.occurredAt.atZone(zoneId).format(DateTimeFormatter.ofPattern("M月d日 HH:mm"))}] ${event.channel}：$body"
         }
         val hasPrivateConcerns = CharacterOpenConcernRuntime.active(
             CharacterInnerLifeStore.snapshot(characterId).optJSONArray("openConcerns"), now,
@@ -1906,7 +1908,7 @@ object ProactivePerceptionRuntime {
         SharedExperienceTimeline.record(
             eventId = awakeObservationId, characterId = characterId,
             channel = if (awakeReflection) "在线感知" else "后台复查", speaker = "实际观察",
-            content = "本次${if (awakeReflection) "在线感知" else "后台复查"}实际读取了当前时间与获准读取的设备状态；新增聊天=${onlineUnread.text.isNotBlank()}；新增场景观察=${observedWorld.size}",
+            content = "本次${if (awakeReflection) "在线感知" else "后台复查"}：${UserDevicePerception.briefPerceptionSummary(appContext, characterId, now)}；新增聊天=${onlineUnread.text.isNotBlank()}；新增场景观察=${observedWorld.size}",
             occurredAt = now, triggerExtraction = false,
             source = if (awakeReflection) "online-awareness" else "background-awareness",
             evidenceKind = EventEvidenceKind.Observation)

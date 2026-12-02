@@ -686,8 +686,6 @@ private fun PresenceLifeThreads(characterId: String, now: Instant) {
 
 @Composable
 private fun CharacterVitalsPanel(characterId: String, now: Instant, revision: Long) {
-    val body = EmbodiedBodyRuntime.sensorySnapshot(characterId, now)
-    val change = if (body != null) CharacterLifeStore.lastBodyChange(characterId) else null
     val feeling = CharacterInnerLifeStore.snapshot(characterId).optJSONObject("emotion")
     val influence = CharacterInnerLifeStore.emotionInfluence(feeling, now)
     // The revision is read so the Composable refreshes when a new emotion is stored.
@@ -697,110 +695,40 @@ private fun CharacterVitalsPanel(characterId: String, now: Instant, revision: Lo
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         HorizontalDivider(color = Color(0xFFEAE6E5), thickness = 1.dp)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("身心属性", Modifier.weight(1f), fontSize = 14.sp,
+            Text("内在欲求与情绪", Modifier.weight(1f), fontSize = 14.sp,
                 fontWeight = FontWeight.Medium, color = Color(0xFF292529))
             TextButton(onClick = { expanded = !expanded }) {
                 Text(if (expanded) "收起" else "展开", fontSize = 12.sp)
             }
         }
         if (expanded) {
-            Text("数字身体 · 0—100 模拟值", fontSize = 11.sp, color = Color(0xFF9C969B))
-            if (body == null) {
-                Text("尚未启用数字身体；请检查角色数字生活设置。",
-                    fontSize = 12.sp, color = Color(0xFF888188))
-            } else {
-                val before = change?.optJSONObject("before")
-                val after = change?.optJSONObject("after")
-                val vitals = buildList {
-                    add(Triple("精力", body.energy, "energy"))
-                    add(Triple("睡眠压力", body.sleepPressure, "sleepPressure"))
-                    add(Triple("舒适", body.comfort, "comfort"))
-                    add(Triple("单调感", body.boredom, "boredom"))
-                    add(Triple("食欲", body.foodWant, "foodWant"))
-                    add(Triple("饮水欲", body.drinkWant, "drinkWant"))
-                }
-                vitals.forEach { (label, value, key) ->
-                    val old = before?.optDouble(key, Double.NaN) ?: Double.NaN
-                    val new = after?.optDouble(key, Double.NaN) ?: Double.NaN
-                    val delta = if (old.isFinite() && new.isFinite()) new - old else Double.NaN
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(label, Modifier.width(65.dp), fontSize = 12.sp, color = Color(0xFF625E62))
-                        LinearProgressIndicator(progress = { (value / 100).toFloat().coerceIn(0f, 1f) },
-                            modifier = Modifier.weight(1f).height(5.dp),
-                            color = Color(0xFF8D98A4), trackColor = Color(0xFFEAE8E7))
-                        Text(value.toInt().toString(), Modifier.width(32.dp), fontSize = 12.sp,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.End)
-                        val deltaLabel = if (delta.isNaN() || kotlin.math.abs(delta) < 0.5) ""
-                            else String.format(Locale.ROOT, "%+.0f", delta)
-                        Text(deltaLabel, Modifier.width(39.dp), fontSize = 11.sp, color = Color(0xFF898189),
-                            textAlign = androidx.compose.ui.text.style.TextAlign.End)
-                    }
-                }
-                change?.let {
-                    Text("最近一次变化：" + it.optString("cause") + " · " +
-                        it.optString("at").take(19).replace('T',' '),
-                        fontSize = 11.sp, color = Color(0xFF868086))
-                    Text("右侧 +/- 为本次保存前后差值；不是长期累积变化。",
-                        fontSize = 10.sp, color = Color(0xFFA9A3A9))
-                }
-                if (body.recoveryMode.isNotBlank())
-                    Text("休息进程：" + body.recoveryMode,
-                        fontSize = 11.sp, color = Color(0xFF858085))
-            }
-            HorizontalDivider(color = Color(0xFFEAE6E5), thickness = 1.dp)
-            // A read-only psychological impulse, never a biological sensation or
-            // a second persisted state. Only verified unshared experiences count.
-            val sharingUrge = CharacterLifeFollowThroughStore.sharingUrge(characterId, now)
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("分享欲", Modifier.width(65.dp), fontSize = 12.sp,
-                    color = Color(0xFF625E62))
-                LinearProgressIndicator(progress = { (sharingUrge / 100.0).toFloat().coerceIn(0f, 1f) },
-                    modifier = Modifier.weight(1f).height(5.dp),
-                    color = Color(0xFF9B91A6), trackColor = Color(0xFFEAE8E7))
-                Text(sharingUrge.toInt().toString(), Modifier.width(32.dp),
-                    fontSize = 12.sp,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.End)
-                Spacer(Modifier.width(39.dp))
-            }
-            Text("分享冲动来自尚未分享的真实经历；想和谁说、现在说不说，由角色自己决定。",
-                fontSize = 10.sp, color = Color(0xFFA19AA1))
-            var showDrives by remember(characterId) { mutableStateOf(false) }
+            Text("人类欲求 · 0—100 动态读数", fontSize = 11.sp, color = Color(0xFF9C969B))
             var drives by remember(characterId) { mutableStateOf<List<DriveReading>?>(null) }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("内在驱动", Modifier.weight(1f), fontSize = 12.sp,
-                    color = Color(0xFF625E62), fontWeight = FontWeight.Medium)
-                TextButton(onClick = { showDrives = !showDrives }) {
-                    Text(if (showDrives) "收起" else "展开", fontSize = 12.sp)
+            LaunchedEffect(characterId, revision, now) {
+                drives = withContext(Dispatchers.IO) {
+                    DigitalLifeDriveContext.readings(characterId,
+                        MigratedDomainStores.characters.get(characterId).displayName, now)
                 }
             }
-            if (showDrives) {
-                LaunchedEffect(characterId, revision, now) {
-                    drives = withContext(Dispatchers.IO) {
-                        DigitalLifeDriveContext.readings(characterId,
-                            MigratedDomainStores.characters.get(characterId).displayName, now)
-                    }
-                }
-                val currentDrives = drives
-                if (currentDrives == null) Text("正在读取本人生活记录…", fontSize = 11.sp)
-                else if (currentDrives.isEmpty()) Text("暂无数字生活驱动记录", fontSize = 11.sp)
-                else currentDrives.forEach { drive ->
+            val currentDrives = drives
+            if (currentDrives == null) {
+                Text("正在读取角色欲求状态…", fontSize = 11.sp, color = Color(0xFF888188))
+            } else if (currentDrives.isEmpty()) {
+                Text("尚未启用数字生活；请在角色设置中开启后查看欲求读数。", fontSize = 12.sp, color = Color(0xFF888188))
+            } else {
+                currentDrives.forEach { drive ->
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(drive.kind.label, Modifier.width(65.dp), fontSize = 12.sp, color = Color(0xFF625E62))
+                        Text(drive.kind.label, Modifier.width(68.dp), fontSize = 12.sp, color = Color(0xFF625E62))
                         LinearProgressIndicator(progress = { drive.value.toFloat().coerceIn(0f, 1f) },
                             modifier = Modifier.weight(1f).height(5.dp),
                             color = Color(0xFF9B91A6), trackColor = Color(0xFFEAE8E7))
                         Text((drive.value * 100).toInt().toString(), Modifier.width(32.dp), fontSize = 12.sp,
                             textAlign = androidx.compose.ui.text.style.TextAlign.End)
-                        Spacer(Modifier.width(39.dp))
+                        Spacer(Modifier.width(12.dp))
                     }
                     Text(drive.basis, fontSize = 10.sp, color = Color(0xFF898189))
                 }
-                if (currentDrives != null && currentDrives.isNotEmpty()) {
-                    val missing = CharacterMotiveDrive.missingLabels(currentDrives)
-                    if (missing.isNotBlank()) Text("$missing：暂无有效本人自评", fontSize = 11.sp,
-                        color = Color(0xFF898189))
-                }
-                Text("生活节奏为估算；本人自评为上次记录，不是实时测量或行动决定。",
+                Text("欲求来自真实相处节奏、饮食与未分享经历，不强制触发行动。",
                     fontSize = 10.sp, color = Color(0xFFA19AA1))
             }
             HorizontalDivider(color = Color(0xFFEAE6E5), thickness = 1.dp)

@@ -72,6 +72,7 @@ object CapabilityRegistry {
                     "start_call" -> userRequested ||
                         MigratedDomainStores.characters.get(characterId).contactPolicy.proactiveCallsEnabled
                     "read_screen" -> false // Canonical name is capture_screen.
+                    "get_current_app" -> !UserDevicePerception.appObservationAllowed(context, characterId)
                     com.jiacimu.lulu.ai.JevDirections.TOOL -> false // Do not route to another Decision.
                     else -> true
                 }

@@ -116,7 +116,7 @@ private suspend fun createCommitmentTask(
             ),
         )
     }
-    val ongoing = draft.dueAt == null && draft.promiseKind in setOf("long_term_supervision", "responsibility")
+    val ongoing = draft.dueAt == null && draft.promiseKind == "long_term_supervision"
     // All entry points meet here: model output, primary decisions and recovery.
     // A sleeping person's wake-up duty must never schedule plain chat as its only channel.
     val wakeChoiceMissing = draft.dueAt != null &&
@@ -141,6 +141,7 @@ private suspend fun createCommitmentTask(
         steps = draft.steps,
         deliveryAction = draft.deliveryAction.ifBlank { "send_private_message" },
         repeat = draft.repeat ?: "once",
+        promiseKind = draft.promiseKind,
         startNow = draft.startNow,
         dailyBaseDueAt = if ((draft.repeat ?: "once") == "daily") draft.dueAt else null,
         lastActionResult = if (needsClarification && wakeChoiceMissing)
@@ -247,7 +248,7 @@ private suspend fun updateCommitmentTask(
         ?: return CommitmentDraftOutcome(
             draft.action, draft.goal, null, "没有选中已有约定的精确ID，未更改任何任务",
         )
-    val ongoing = draft.dueAt == null && draft.promiseKind in setOf("long_term_supervision", "responsibility")
+    val ongoing = draft.dueAt == null && draft.promiseKind == "long_term_supervision"
     val needsClarification = draft.needsClarification || (draft.dueAt == null && !ongoing)
     // An uncertain correction must not invalidate a previously registered alarm.
     // Retaining its ID while changing status to NeedsClarification stops its callback.
