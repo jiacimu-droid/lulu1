@@ -96,30 +96,7 @@ internal object CharacterLifeVisibility {
             add(CharacterLifeVisible(at, category, title, detail.trim(), id,
                 sourceKind = sourceKind, sourceId = sourceId))
         }
-        val motives = mind.optJSONArray("motives")
-        CharacterMotiveState.active(motives)
-            .distinctBy { it.optString("id") }.forEach { motive ->
-                val state = when (motive.optString("status")) {
-                    "paused" -> "暂缓"
-                    "waiting_feedback" -> "已经尝试，等待反馈"
-                    else -> "仍想做"
-                }
-                val last = jsonEntries(motive.optJSONArray("outcomes")).lastOrNull()
-                val attempt = last?.takeIf { outcome ->
-                    outcome.optString("id").isNotBlank() &&
-                        CharacterActionEvidence.resolve(role, outcome.optString("id"))?.let {
-                            CharacterActionEvidence.supports(it, outcome.optString("action"))
-                        } == true
-                }?.let { outcome ->
-                    "\n最近尝试：" + outcome.optString("summary").take(180)
-                }.orEmpty()
-                include(parse(motive.optString("updatedAt")) ?: parse(motive.optString("createdAt")),
-                    "持续意愿", motive.optString("aim").take(180),
-                    state + "\n" + motive.optString("why").take(180) +
-                        CharacterMotiveProgress.brief(motive).takeIf(String::isNotBlank)
-                            ?.let { "\n$it" }.orEmpty() + attempt,
-                    motive.optString("evidenceId"), "motive", motive.optString("id"))
-            }
+        // 方案A：独立持续意愿/motives已整合进挂心（动机链），不再单独展示空置的“持续意愿”栏。
 
 
         // Only actively carried concerns belong in 心事. Paused/legacy-dormant
@@ -133,8 +110,10 @@ internal object CharacterLifeVisibility {
                 nextCheck?.atZone(java.time.ZoneId.systemDefault())?.let {
                     "已安排回看：" + it.format(java.time.format.DateTimeFormatter.ofPattern("M月d日 HH:mm"))
                 },
+                concern.optString("chainProgress").takeIf(String::isNotBlank)?.let { "已推进：$it" },
                 concern.optString("hesitation").takeIf(String::isNotBlank)?.let { "还在权衡：$it" },
-                concern.optString("possibleNextStep").takeIf(String::isNotBlank)?.let { "曾考虑：$it" },
+                concern.optString("possibleNextStep").takeIf(String::isNotBlank)?.let { "下一步：$it" },
+                concern.optString("reviewAfter").takeIf(String::isNotBlank)?.let { "计划复查：$it" },
                 concern.optJSONObject("lastOutcome")?.optString("summary")?.takeIf(String::isNotBlank)?.let { "最近尝试：$it" })
                 .filterNotNull().filter(String::isNotBlank).joinToString("\n")
             include(parse(concern.optString("updatedAt")) ?: parse(concern.optString("createdAt")),
@@ -216,7 +195,7 @@ internal object CharacterLifeVisibility {
     ): List<CharacterLifeVisible> = tasks.filter { task ->
         task.characterId == role &&
             (task.isCurrentResponsibility(now) || (task.repeat == "daily" && task.dailyNextDueAt?.isAfter(now) == true && task.dailyNextAlarmId != null)) &&
-            (task.dueAt == null || task.repeat == "daily") &&
+            (task.repeat == "daily" || task.promiseKind == "long_term_supervision") &&
             !task.createdAt.isAfter(now) && task.goal.isNotBlank()
     }.distinctBy(CommitmentTask::id).map { task ->
         val state = when (task.status) {

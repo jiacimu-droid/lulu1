@@ -30,7 +30,9 @@ CREATION("创造"),
 GIVING("赠予"),
 COLLECTION("收藏"),
 ACHIEVEMENT("成就"),
-EXPRESSION("表达"),
+EXPRESSION("表达分享"),
+FOOD("食欲"),
+DRINK("饮水欲"),
 }
 
 /** Inputs to the pure drive computation. Gaps are hours since the last real event. */
@@ -69,9 +71,13 @@ val recentInteractions: Int = 0,
 /** Current hour in Shanghai time, 0..23. */
 val shanghaiHour: Int = 12,
 val authoredDrives: List<DriveReading> = emptyList(),
-/** Actual simulated bodily inputs; absent is unknown, not a clock-based desire. */
+/** Legacy bodily fields kept optional for call-site compatibility. */
 val energy: Double? = null,
 val sleepPressure: Double? = null,
+/** Human appetite, thirst and sharing desires (0..100). */
+val foodWant: Double? = null,
+val drinkWant: Double? = null,
+val sharingUrge: Double? = null,
 )
 
 internal data class DriveReading(
@@ -100,45 +106,39 @@ listOfNotNull(input.sleepPressure?.let { it / 100.0 },
 fun snapshot(input: DriveInput): List<DriveReading> = listOfNotNull(
 DriveReading(
 DriveKind.AFFILIATION,
-gapValue(input.socialGapHours, 72),
-if (input.directContactKnown) "距上次本人和用户直接交流约${input.socialGapHours}小时；仅为相处节奏" else "近期有效记录中未见直接交流；以可见时段估算，不推断关系",
+gapValue(input.socialGapHours, 48),
+if (input.directContactKnown) "距上次和主人直接交流约${input.socialGapHours}小时" else "近期未见直接交流",
 ),
-input.peerSocialGapHours?.let {
-DriveReading(DriveKind.PEER_AFFILIATION, gapValue(it, 72), "距最近本人群聊或同伴交往约${it}小时；不代表必须社交")
+DriveReading(
+DriveKind.PEER_AFFILIATION,
+gapValue(input.peerSocialGapHours ?: 24L, 72),
+input.peerSocialGapHours?.let { "距上次群聊或同伴交往约${it}小时" } ?: "近期未见伙伴社交",
+),
+input.foodWant?.let {
+DriveReading(DriveKind.FOOD, (it / 100.0).coerceIn(0.0, 1.0), "当前食欲约${it.toInt()}/100")
+},
+input.drinkWant?.let {
+DriveReading(DriveKind.DRINK, (it / 100.0).coerceIn(0.0, 1.0), "当前饮水欲约${it.toInt()}/100")
 },
 DriveReading(
 DriveKind.CURIOSITY,
-gapValue(input.explorationGapHours, 48),
-if (input.explorationKnown) "独立探索间隔约${input.explorationGapHours}小时；最近类型=${input.explorationLabel}" else "近期有效记录未见独立探索；以可见时段估算",
-),
-DriveReading(
-DriveKind.USER_CURIOSITY,
-gapValue(input.userInfoGapHours, 48),
-if (input.userInfoKnown) "距最近用户可见原话约${input.userInfoGapHours}小时；不推断用户状态" else "近期未见有效用户原话；用户近况未知",
-),
-DriveReading(
-DriveKind.CARE,
-countValue(input.openItems, 6),
-"仍开着的事共${input.openItems}件",
+maxOf(gapValue(input.explorationGapHours, 48), countValue(input.openQuestions, 4)),
+if (input.explorationKnown) "距上次探索约${input.explorationGapHours}小时（${input.explorationLabel}）；待解好奇${input.openQuestions}项" else "近期未探索；待解好奇${input.openQuestions}项",
 ),
 DriveReading(
 DriveKind.PLAY,
 gapValue(input.gameGapHours, 48),
-if (input.gameKnown) "上次独自游戏约${input.gameGapHours}小时前" else "近期未见有效独自游戏记录；不代表从未玩过",
+if (input.gameKnown) "距上次玩乐/游戏约${input.gameGapHours}小时" else "近期未见玩乐记录",
 ),
+input.sharingUrge?.let {
+DriveReading(DriveKind.EXPRESSION, (it / 100.0).coerceIn(0.0, 1.0), "未分享真实经历冲动约${it.toInt()}/100")
+},
 DriveReading(
-DriveKind.GROWTH,
-countValue(input.learningGoals + input.openQuestions, 6),
-"当前学习目标${input.learningGoals}项、待解问题${input.openQuestions}项；仅表示已有记录的求知线索，不代表没有其他兴趣",
+DriveKind.CARE,
+countValue(input.openItems, 5),
+"当前挂心/动机链与未完事项共${input.openItems}件",
 ),
-if (input.energy == null && input.sleepPressure == null) null else
-DriveReading(DriveKind.REST, restValue(input), "身体模拟：精力=${input.energy?.toInt() ?: "未知"}；睡眠压力=${input.sleepPressure?.toInt() ?: "未知"}；时间与在线状态不等于困倦"),
-DriveReading(
-DriveKind.AUTONOMY,
-countValue(input.personalGoals, 6),
-"当前本人持续目标${input.personalGoals}项；非所有未说念头，不表示必须推进",
-),
-) + input.authoredDrives
+)
 
 fun strongest(readings: List<DriveReading>): DriveReading? =
 readings.maxByOrNull { it.value}
@@ -146,8 +146,8 @@ readings.maxByOrNull { it.value}
 /** Short rendering for the prompt. Readings only; no instruction to act. */
 fun render(readings: List<DriveReading>): String {
 if (readings.isEmpty()) return ""
-return readings.joinToString("\n", prefix = "【生活依据｜由本人理解，不是欲望排名】\n") { reading ->
-    "- ${reading.kind.label}：${reading.basis}"
+return readings.joinToString("\n", prefix = "【角色当前欲求｜人类自然欲望底色，按人设与当下决定】\n") { reading ->
+    "- ${reading.kind.label}（${(reading.value * 100).toInt()}/100）：${reading.basis}"
 }
 }
 }

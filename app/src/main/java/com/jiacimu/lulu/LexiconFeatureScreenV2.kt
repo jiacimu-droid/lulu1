@@ -315,7 +315,7 @@ private fun CharacterLifeMattersPage(characterId: String, modifier: Modifier = M
                 commitments = commitmentTasks)
         }
     }
-    val sections = listOf("日程", "挂心", "长期责任", "持续意愿", "正在琢磨")
+    val sections = listOf("日程", "挂心", "长期责任", "正在琢磨")
     val shown = entries.filter { selected == "全部" || selected == it.category }
     LazyColumn(modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 28.dp),

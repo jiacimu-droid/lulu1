@@ -63,8 +63,9 @@ internal fun CharacterMomentHistoryCard(characterId: String, row: CharacterState
         }
         // One concise set of impulses, not a second narrated deliberation.
         // The heart voice above is where A/B's hesitation and turning point live.
+        // 心声已存在时隐藏重复的“想法”，避免同一轮心理独白上下复读两遍。
         val ideas = moment.otherThoughts.map { it.second }.filter(String::isNotBlank)
-        if (ideas.isNotEmpty()) MomentFactLine("想法", ideas.joinToString("  ·  "))
+        if (moment.voice.isBlank() && ideas.isNotEmpty()) MomentFactLine("想法", ideas.joinToString("  ·  "))
         // A standalone action receipt may lack any saved private speech.
         // Show only the factual action label here. Full reasons, proof and
         // outcomes remain behind the existing "关联事件" audit link.

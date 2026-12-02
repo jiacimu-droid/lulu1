@@ -5,6 +5,33 @@ internal data class RenderedMemorySection(val text: String = "", val ids: List<S
 
 /** Ranked hits first, then exact adjacent evidence, finally chronological display. */
 internal object MemoryEvidenceSelection {
+    private val noisySources = setOf("tool-router", "screen-consent", "online-awareness", "background-awareness")
+    private val noisyChannels = setOf("实际工具执行", "在线感知", "后台复查")
+
+    /** Compress bulky tool/web/accessibility receipts while keeping real human/character dialogue intact. */
+    internal fun compactContent(event: SharedTimelineEvent, toolCap: Int = 160): String {
+        val raw = event.evidenceContent.replace(Regex("\\s+"), " ").trim()
+        val isToolOrSystem = event.source in noisySources || event.channel in noisyChannels ||
+            event.evidenceKind == EventEvidenceKind.ToolResult || raw.startsWith("{")
+        if (!isToolOrSystem) return raw
+        val obj = runCatching { org.json.JSONObject(event.evidenceContent) }.getOrNull()
+        if (obj != null) {
+            val tool = obj.optString("tool").trim()
+            val res = obj.optJSONObject("result") ?: runCatching { org.json.JSONObject(obj.optString("result")) }.getOrNull()
+            val summary = listOf(
+                res?.optString("summary").orEmpty(),
+                res?.optString("error").orEmpty(),
+                obj.optString("summary"),
+                obj.optString("text"),
+                obj.optString("reason"),
+            ).firstOrNull(String::isNotBlank)?.replace(Regex("\\s+"), " ")?.trim().orEmpty()
+            val compact = listOfNotNull(tool.takeIf(String::isNotBlank)?.let { "[$it]" }, summary.takeIf(String::isNotBlank))
+                .joinToString(" ").ifBlank { raw }
+            return if (compact.length <= toolCap) compact else compact.take(toolCap - 1) + "…"
+        }
+        return if (raw.length <= toolCap) raw else raw.take(toolCap - 1) + "…"
+    }
+
     fun expand(seeds: List<SharedTimelineEvent>, live: List<SharedTimelineEvent>, limit: Int = 32): List<SharedTimelineEvent> =
         NarrativeEvidenceChain.expand(seeds, live, limit)
 
@@ -25,7 +52,8 @@ internal object MemoryEvidenceSelection {
             val note = episodeHints[event.id].orEmpty()
             val plainPrefix = if (remaining - basePrefix.length - note.length - 1 >= 48)
                 basePrefix.dropLast(1) + note + "：" else basePrefix
-            val content = event.evidenceContent
+            if (event.source in setOf("online-awareness", "background-awareness") || event.channel in setOf("在线感知", "后台复查")) return@forEach
+            val content = compactContent(event)
             // Rank original ranges by relevance, but render every range that
             // actually fits this request. Previously firstOrNull() silently
             // discarded distant conditions in the same long event, even when
