@@ -141,7 +141,7 @@ private suspend fun createCommitmentTask(
         steps = draft.steps,
         deliveryAction = draft.deliveryAction.ifBlank { "send_private_message" },
         repeat = draft.repeat ?: "once",
-        promiseKind = draft.promiseKind,
+        promiseKind = draft.promiseKind.orEmpty(),
         startNow = draft.startNow,
         dailyBaseDueAt = if ((draft.repeat ?: "once") == "daily") draft.dueAt else null,
         lastActionResult = if (needsClarification && wakeChoiceMissing)

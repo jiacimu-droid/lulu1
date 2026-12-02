@@ -37,6 +37,7 @@ internal fun decodeCommitmentTasks(raw: String?): List<CommitmentTask> {
                         deliveryAction = item.optString("deliveryAction", "send_private_message")
                             .takeIf { it in setOf("start_call", "alarm_only") } ?: "send_private_message",
                         repeat = item.optString("repeat", "once").takeIf { it == "daily" } ?: "once",
+                        promiseKind = item.nullString("promiseKind").orEmpty(),
                         dailyBaseDueAt = item.nullInstant("dailyBaseDueAt"),
                         dailyNextDueAt = item.nullInstant("dailyNextDueAt"),
                         dailyNextAlarmId = item.nullString("dailyNextAlarmId"),

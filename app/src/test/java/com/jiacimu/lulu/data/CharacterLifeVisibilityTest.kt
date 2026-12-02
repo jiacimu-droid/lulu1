@@ -63,14 +63,18 @@ class CharacterLifeVisibilityTest {
         val learning = base.copy(id = "learning", goal = "每天监督专业课学习",
             dueAt = now.plusSeconds(7200))
         val meals = base.copy(id = "meals", goal = "持续提醒合理饮食",
-            dueAt = null, repeat = "once", status = CommitmentTaskStatus.WaitingForFeedback)
+            dueAt = null, repeat = "once", status = CommitmentTaskStatus.WaitingForFeedback,
+            promiseKind = "long_term_supervision")
+        val legacy = meals.copy(id = "legacy", promiseKind = "", lexiconEntryId = "legacy-lexicon")
+        val ordinary = legacy.copy(id = "ordinary", promiseKind = "responsibility")
         val cancelled = base.copy(id = "cancelled", status = CommitmentTaskStatus.Cancelled)
         val doneOnce = base.copy(id = "once", repeat = "once", status = CommitmentTaskStatus.Scheduled)
         val foreign = base.copy(id = "foreign", characterId = "role-b")
         val visible = CharacterLifeVisibility.commitmentMatters("role-a",
-            listOf(base, learning, meals, cancelled, doneOnce, foreign, base), now)
-        assertEquals(setOf("wakeup", "learning", "meals"), visible.map { it.sourceId }.toSet())
-        assertEquals(3, visible.size)
+            listOf(base, learning, meals, legacy, ordinary, cancelled, doneOnce, foreign, base),
+            now, legacyLongTermIds = setOf("legacy-lexicon"))
+        assertEquals(setOf("wakeup", "learning", "meals", "legacy"), visible.map { it.sourceId }.toSet())
+        assertEquals(4, visible.size)
         assertTrue(visible.all { it.category == "长期责任" && it.sourceKind == "commitment" })
         assertTrue(visible.all { it.detail.contains("尚未履行") || it.detail.contains("等待核实") })
         assertTrue(CharacterLifeVisibility.commitmentMatters("role-b", listOf(base), now).isEmpty())

@@ -197,12 +197,15 @@ class CommitmentOutcomeVerificationTest {
             encodeCommitmentTasks(listOf(task))).single().wakeAttemptHistory)
     }
 
-    @Test fun persistedRecordsRetainEvidenceAndReviewKinds() {
+    @Test fun persistedRecordsRetainEvidenceReviewAndPromiseKinds() {
         val old = task.copy(followUpKind = "verification", verificationMode = "delivery",
-            completionEvidenceIds = listOf("ok"), lastVerificationReason = "actual result")
+            completionEvidenceIds = listOf("ok"), lastVerificationReason = "actual result",
+            promiseKind = "long_term_supervision")
         val restored = decodeCommitmentTasks(encodeCommitmentTasks(listOf(old))).single()
         assertEquals(old.completionEvidenceIds, restored.completionEvidenceIds)
         assertEquals(old.followUpKind, restored.followUpKind)
         assertEquals(old.verificationMode, restored.verificationMode)
+        assertEquals(old.promiseKind, restored.promiseKind)
+        assertEquals("", decodeCommitmentTasks("""[{"characterId":"roleA","goal":"监督按时入睡"}]""").single().promiseKind)
     }
 }
