@@ -242,8 +242,12 @@ class LocalPerformanceRepository(context: Context) : PerformanceRepository {
     suspend fun recordTiming(stage: String, durationMillis: Long, detail: String, traceId: String = "") {
         val timing = PerformanceTimingRecord(stage = stage,
             durationMillis = durationMillis.coerceAtLeast(0L), detail = detail, traceId = traceId)
-        update { current -> current.copy(timings =
-            (listOf(timing) + current.timings).take(TIMING_RECORD_LIMIT)) }
+        recordTimings(listOf(timing))
+    }
+
+    /** Write the related measurements in one persistence update. */
+    internal fun recordTimings(timings: List<PerformanceTimingRecord>) {
+        update { current -> current.copy(timings = (timings.asReversed() + current.timings).take(TIMING_RECORD_LIMIT)) }
     }
 
     /** Failure is still a visible request; never assume the relay did not bill it. */

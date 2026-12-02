@@ -176,50 +176,52 @@ class ActorRecallSession : kotlin.coroutines.AbstractCoroutineContextElement(Key
         val createdAt: Long, val context: UnifiedMemoryContext)
     private var seed: Seed? = null
     private data class RankedSeed(val role: String, val query: String, val unavailable: Set<String>,
-        val paid: Boolean, val limit: Int, val result: MemoryRecallResult)
+        val paid: Boolean, val limit: Int, val result: kotlinx.coroutines.Deferred<MemoryRecallResult?>)
     private var rankedSeed: RankedSeed? = null
 
     /**
-     * Start the ordinary semantic recall while the optional tool router works.
-     * The same request and visibility scope are used by the gateway; only the
-     * ranked candidates are precomputed, not the final evidence or core context.
+     * Let routing and actor context assembly proceed while ranking runs.
+     * Only the memory branch awaits the candidates, then validates them against
+     * the current scope. The structured scope owns cancellation on newer input.
      */
-    internal suspend fun <T> alongsideRouting(role: String, request: UnifiedMemoryRequest,
+    internal suspend fun <T> withPrefetchedRanking(role: String, request: UnifiedMemoryRequest,
         source: String,
-        rank: suspend (Int, Boolean) -> MemoryRecallResult = { limit, paid ->
-            RelevantMemoryRecall.recallDetailed(role, request.retrievalQuery(), limit,
-                paidRanking = paid, excludedEvidence = request.unavailableEventIds)
-        },
-        route: suspend () -> T): T = kotlinx.coroutines.coroutineScope {
+        rank: (suspend (Int, Boolean) -> MemoryRecallResult)? = null,
+        block: suspend () -> T): T = kotlinx.coroutines.coroutineScope {
         val paid = !role.startsWith("resident:") && PromptContextPolicy.paidRankingFor(source, request)
         val limit = maxOf(PromptContextPolicy.forRequest(source, request, fullCharacterDecision = true).recallLimit, 48)
+        val query = request.retrievalQuery()
+        val unavailable = request.unavailableEventIds.toSet()
         val recall = async(kotlinx.coroutines.Dispatchers.IO) {
             try {
-                rank(limit, paid)
+                if (rank == null) RelevantMemoryRecall.recallDetailed(role, query, limit,
+                    paidRanking = paid, excludedEvidence = unavailable)
+                else rank(limit, paid)
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
                 null // The existing gateway can still perform normal recall.
             }
         }
-        val result = route()
-        recall.await()?.let {
-            rankedSeed = RankedSeed(role, request.retrievalQuery(), request.unavailableEventIds.toSet(), paid, limit, it)
-        }
-        result
+        rankedSeed = RankedSeed(role, query, unavailable, paid, limit, recall)
+        block()
     }
 
-    internal fun takeRanked(role: String, request: UnifiedMemoryRequest, paid: Boolean,
+    internal suspend fun takeRanked(role: String, request: UnifiedMemoryRequest, paid: Boolean,
         limit: Int): MemoryRecallResult? {
         val saved = rankedSeed ?: return null
         rankedSeed = null
         if (saved.role != role || saved.query != request.retrievalQuery() ||
-            saved.unavailable != request.unavailableEventIds || saved.paid != paid || limit > saved.limit) return null
-        val current = if (saved.result.memories.isEmpty()) emptyMap() else
+            saved.unavailable != request.unavailableEventIds || saved.paid != paid || limit > saved.limit) {
+            saved.result.cancel()
+            return null
+        }
+        val ranked = saved.result.await() ?: return null
+        val current = if (ranked.memories.isEmpty()) emptyMap() else
             LuluRepositories.memory.snapshot(role).associateBy { it.id }
-        val valid = saved.result.memories.filter { current[it.id] == it }
-        return saved.result.copy(memories = valid.take(limit.coerceIn(1, 128)),
-            notes = saved.result.notes + "工具路由并行召回；最终来源与预算在感知前复核")
+        val valid = ranked.memories.filter { current[it.id] == it }
+        return ranked.copy(memories = valid.take(limit.coerceIn(1, 128)),
+            notes = ranked.notes + "工具路由并行召回；最终来源与预算在感知前复核")
     }
 
     internal fun reusable(role: String, unavailable: Set<String>): UnifiedMemoryContext? {

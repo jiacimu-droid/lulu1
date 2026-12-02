@@ -459,7 +459,7 @@ object ProactivePerceptionScheduler {
             // five-minute life/expiry job to drain a WorkManager chain.
             WorkManager.getInstance(context.applicationContext)
                 .enqueueUniqueWork(
-                    "$ONLINE_WORK-chat-$characterId-${batch.revision}",
+                    onlineBatchWorkName(characterId, batch.revision),
                     ExistingWorkPolicy.KEEP, request,
                 )
         } catch (error: Exception) {
@@ -550,6 +550,9 @@ object ProactivePerceptionScheduler {
         }
     }
 
+    private fun onlineBatchWorkName(characterId: String, revision: Long): String =
+        "$ONLINE_WORK-chat-$characterId-$revision"
+
     private fun scheduleFailedMessageRetry(
         app: Context, characterId: String, revision: Long,
     ) {
@@ -566,9 +569,14 @@ object ProactivePerceptionScheduler {
                 .build())
             .addTag("$ONLINE_WORK-chat-$characterId")
             .build()
+        // A foreground failure can happen while the original durable worker
+        // is already runnable or retrying. Put the fallback behind that worker:
+        // success consumes the revision, and exhausted retries fail the chain.
+        // If the worker had already exited without reading, the same pending
+        // revision can still be picked up by this scheduled fallback.
         WorkManager.getInstance(app).enqueueUniqueWork(
-            "$ONLINE_WORK-recovery-$characterId-$revision",
-            ExistingWorkPolicy.KEEP, request,
+            onlineBatchWorkName(characterId, revision),
+            ExistingWorkPolicy.APPEND_OR_REPLACE, request,
         )
     }
 

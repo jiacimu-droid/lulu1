@@ -423,7 +423,7 @@ private fun FastDurationTab(onClear: () -> Unit) {
                 Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
                     contentDescription = if (expanded) "收起" else "展开", tint = FastPerformanceMuted)
             }
-            FastMetric("本次 API 总耗时", call.totalMillis?.let {
+            FastMetric("本次调用耗时", call.totalMillis?.let {
                 com.jiacimu.lulu.data.ChatTimingTrace.duration(it)
             } ?: "未结束")
             if (expanded) {
@@ -437,16 +437,21 @@ private fun FastDurationTab(onClear: () -> Unit) {
                 FastMetric("中转/服务商域名", call.provider.ifBlank { "未知" })
                 val traceId = call.outcome?.traceId.orEmpty()
                 val turn = turnStages[traceId]
-                if (traceId.isNotBlank()) {
-                    FastMetric("整轮到首条回复入库", turn?.firstBubbleMillis?.let {
+                if (com.jiacimu.lulu.data.ChatTimingTrace.isLegacyOnlineBatch(traceId)) {
+                    Text("这份旧记录按聊天批次关联，可能含多次重试。下方显示本次请求的独立计时。",
+                        fontSize = 11.sp, color = FastPerformanceMuted)
+                } else if (traceId.isNotBlank()) {
+                    FastMetric("消息到首条回复入库", turn?.firstBubbleMillis?.let {
                         com.jiacimu.lulu.data.ChatTimingTrace.duration(it)
                     } ?: "无入库计时")
                     val stages = listOf(
-                        "消息合并与编辑等待" to "消息合并与编辑等待",
+                        "消息合并与编辑等待" to "消息至合并截止",
                         "调度启动延迟" to "调度启动延迟",
                         "角色执行队列" to "角色执行队列",
-                        "感知现场准备" to "感知现场准备",
-                        "首轮大脑调用（含Prompt）" to "首轮决策合计（含本次或关联 API）",
+                        "感知现场准备" to "感知现场准备（模型调用前）",
+                        "感知·学习现场观察" to "其中，学习现场观察",
+                        "感知·视觉素材准备" to "其中，视觉素材准备",
+                        "首轮大脑调用（含Prompt）" to "感知决策阶段（含资料组装与调用）",
                         "决策返回到动作交接" to "决策返回到动作交接（可能含补正）",
                         "动作与工具交付（含气泡）" to "动作与工具交付（可能含首条回复）",
                     )
@@ -458,9 +463,11 @@ private fun FastDurationTab(onClear: () -> Unit) {
                     turnCalls[traceId].orEmpty().asReversed().forEach { related ->
                         if (related.id != call.id) {
                             val source = related.source.ifBlank { related.model.ifBlank { "来源未知" } }
-                            FastMetric("关联 API · $source", related.totalMillis?.let {
+                            val duration = related.totalMillis?.let {
                                 com.jiacimu.lulu.data.ChatTimingTrace.duration(it)
-                            } ?: related.status)
+                            }
+                            FastMetric("本次执行 · $source",
+                                listOfNotNull(related.status, duration).joinToString(" · "))
                         }
                     }
                 }
@@ -471,16 +478,21 @@ private fun FastDurationTab(onClear: () -> Unit) {
                     " 次实际 HTTP 请求尝试（例如协议回退）。",
                     fontSize = 12.sp, color = FastPerformanceMuted)
                 val sections = listOf(
-                    "Prompt" to "APK 本地准备（合计）",
+                    "Prompt" to (if (call.source == "工具 Decision") "Decision 输入准备" else "APK 本地准备（合计）"),
                     "APK·场景准备" to "场景与会话准备",
                     "APK·记忆召回" to "本地记忆召回",
-                    "APK·人物与世界资料" to "角色/世界资料读取",
+                    "APK·人物与世界资料" to "角色与世界资料组装（合计）",
+                    "APK·人设与世界书" to "其中，人设、词条与世界书",
+                    "APK·当前状态与世界" to "其中，当前状态与世界",
+                    "Decision·输入准备" to "Decision 输入准备",
+                    "Decision·网络等待" to "Decision 网络等待",
+                    "Decision·结果整理" to "Decision 结果整理",
                     "APK·资料读取与召回重叠" to "召回与资料读取并行时间（已计入合计）",
                     "APK·拼装与审计" to "提示词组装与发送前检查（旧版含审计）",
                     "APK·回复后处理" to "回复后校验、记忆回执与审计",
                     "本地准备" to "APK 本地准备",
                     "APK·本地线路排队" to "APK 等待本地中转线路",
-                    "模型请求" to "模型请求总阶段",
+                    "模型请求" to (if (call.source == "工具 Decision") "Decision 网络等待" else "模型请求总阶段"),
                     "连接与建链（DNS/代理/TLS）" to "连接阶段（合计）",
                     "DNS解析" to "DNS 解析",
                     "TLS握手" to "TLS 握手",

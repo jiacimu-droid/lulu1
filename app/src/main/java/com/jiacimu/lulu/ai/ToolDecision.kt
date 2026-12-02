@@ -491,14 +491,16 @@ internal object ToolDecision {
         if (!enabled(context) || characterId.startsWith("resident:") && sceneAllowedTools == null) return@withContext null
         val configuration = availableConfigurations(LuluAiServices.connectionStore.library.value)
             .firstOrNull { it.id == configurationId(context) } ?: return@withContext null
-        val tools = CapabilityRegistry.decisionCapabilities(
-            context, characterId, userRequested = latestUserText.isNotBlank(),
-        ).filter { (it.name != "ring_in_call_wake" || allowInCall) &&
-            (sceneAllowedTools == null || it.name in sceneAllowedTools) }
-         val started = System.nanoTime()
+        val started = System.nanoTime()
         val requestId = UUID.randomUUID().toString()
         var bytes = 0L
+        var requestStarted: Long? = null
+        var responseReceived: Long? = null
         try {
+            val tools = CapabilityRegistry.decisionCapabilities(
+                context, characterId, userRequested = latestUserText.isNotBlank(),
+            ).filter { (it.name != "ring_in_call_wake" || allowInCall) &&
+                (sceneAllowedTools == null || it.name in sceneAllowedTools) }
             val offered = tools.mapTo(hashSetOf()) { it.name }
             val cues = attentionCandidates ?: CharacterUnfinishedActionContext.candidates(context, characterId, limit = 18)
             val state = buildActorState(context, characterId, sceneLabel, latestUserText,
@@ -521,14 +523,15 @@ internal object ToolDecision {
             val questionChars = payload.getJSONObject("questions").toString().length
             val otherChars = body.length - questionChars
             bytes = body.toByteArray(Charsets.UTF_8).size.toLong()
-            val requestStarted = System.nanoTime()
+            val sentAt = System.nanoTime()
+            requestStarted = sentAt
             val result = exchange(configuration.apiKey, body)
             val received = System.nanoTime()
+            responseReceived = received
             val usage = result.optJSONObject("usage")
             val cached = GeminiUsageRequestPolicy.cachedInput(result)
-            val duration = (received - started) / 1_000_000
-            val preparationMillis = (requestStarted - started) / 1_000_000
-            val requestMillis = (received - requestStarted) / 1_000_000
+            val preparationMillis = (sentAt - started) / 1_000_000
+            val requestMillis = (received - sentAt) / 1_000_000
             val scores = probabilities(result, questions.keys().asSequence().toSet())
             // Only actual persisted due plans identify exact tool names. This is
             // documentation protection, not an instruction to execute the plan.
@@ -556,6 +559,7 @@ internal object ToolDecision {
             val stillEnabled = enabled(context) &&
                 configurationId(context) == configuration.id &&
                 availableConfigurations(LuluAiServices.connectionStore.library.value).contains(configuration)
+            val finished = System.nanoTime()
             runCatching {
                 LuluRepositories.performance.recordGeneration(
                     source = SOURCE, title = "$sceneLabel · 认知 ${route.cognitiveMode.label} · 候选 ${selected.size}/${tools.size} · " +
@@ -575,7 +579,8 @@ internal object ToolDecision {
                         com.jiacimu.lulu.data.TokenBreakdownItem("Decision 现场与共同标准", otherChars, (otherChars / 1.8).toInt()),
                         com.jiacimu.lulu.data.TokenBreakdownItem("Decision 工具问题", questionChars, (questionChars / 1.8).toInt()),
                     ), promptMillis = preparationMillis, modelMillis = requestMillis,
-                    totalMillis = duration, requestBodyBytes = bytes,
+                    totalMillis = (finished - started) / 1_000_000, requestBodyBytes = bytes,
+                    networkStages = listOf("Decision·结果整理" to (finished - received) / 1_000_000),
                     contextMode = "动机注意与候选工具 · Gemini Decisions", turnTraceId = turnTraceId, requestId = requestId,
                 )
             }.onFailure { if (it is CancellationException) throw it }
@@ -583,11 +588,20 @@ internal object ToolDecision {
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
+            val finished = System.nanoTime()
+            val sentAt = requestStarted
+            val received = responseReceived
+            val stages = buildList {
+                add("Decision·输入准备" to ((sentAt ?: finished) - started) / 1_000_000)
+                if (sentAt != null) add("Decision·网络等待" to ((received ?: finished) - sentAt) / 1_000_000)
+                if (received != null) add("Decision·结果整理" to (finished - received) / 1_000_000)
+            }
             runCatching {
                 LuluRepositories.performance.recordFailedGeneration(
                     source = SOURCE, title = "$sceneLabel · 已继续使用原工具目录",
-                    model = MODEL, provider = GOOGLE_HOST, durationMillis = (System.nanoTime() - started) / 1_000_000,
+                    model = MODEL, provider = GOOGLE_HOST, durationMillis = (finished - started) / 1_000_000,
                     requestId = requestId, traceId = turnTraceId, requestBodyBytes = bytes,
+                    networkStages = stages,
                 )
             }.onFailure { if (it is CancellationException) throw it }
             null

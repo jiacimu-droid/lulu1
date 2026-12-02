@@ -537,7 +537,7 @@ object LuluDeviceToolBridge {
             )
         val decisionRoute = if (!rewriting && !bedtimePromptActive && (!isGroupChat || groupTextDecision) &&
             externalCallResult == null && com.jiacimu.lulu.ai.ToolDecision.enabled(appContext)) {
-            actorRecall.alongsideRouting(characterId, plannerMemoryRequest,
+            actorRecall.withPrefetchedRanking(characterId, plannerMemoryRequest,
                 if (sceneContext.contains("电话")) "电话回复" else "聊天工具规划") {
             com.jiacimu.lulu.ai.ToolDecision.route(
                 appContext, characterId, if (groupTextDecision) "本人群聊" else if (ordinaryPhone) "电话" else "前台私聊", decisionInput,

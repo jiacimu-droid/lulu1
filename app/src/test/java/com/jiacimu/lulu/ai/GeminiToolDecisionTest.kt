@@ -2,6 +2,7 @@ package com.jiacimu.lulu.ai
 
 import com.jiacimu.lulu.data.CapabilityRegistry
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import okhttp3.mockwebserver.MockResponse
@@ -171,22 +172,28 @@ class GeminiToolDecisionTest {
         val release = kotlinx.coroutines.CompletableDeferred<Unit>()
         var calls = 0
         val route = kotlinx.coroutines.withTimeout(5_000L) {
-            session.alongsideRouting("role", request, "聊天工具规划", rank = { _, _ ->
+            session.withPrefetchedRanking("role", request, "聊天工具规划", rank = { _, _ ->
                 calls++
                 started.complete(Unit)
                 release.await()
                 com.jiacimu.lulu.data.MemoryRecallResult()
             }) {
                 started.await()
-                release.complete(Unit)
+                kotlinx.coroutines.coroutineScope {
+                    val ongoing = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+                        session.takeRanked("role", request, true, 40)
+                    }
+                    assertFalse(ongoing.isCompleted)
+                    release.complete(Unit)
+                    assertNotNull(ongoing.await())
+                }
                 "route"
             }
         }
         assertEquals("route", route)
         assertEquals(1, calls)
-        assertNotNull(session.takeRanked("role", request, true, 40))
         assertNull(session.takeRanked("role", request, true, 40))
-        session.alongsideRouting("role", request, "聊天工具规划", rank = { _, _ ->
+        session.withPrefetchedRanking("role", request, "聊天工具规划", rank = { _, _ ->
             com.jiacimu.lulu.data.MemoryRecallResult()
         }) { Unit }
         assertNull(session.takeRanked("role", request.copy(hiddenEventIds = emptySet()), true, 40))

@@ -50,11 +50,12 @@ object CharacterRuntime {
         unavailableEventIds: Set<String> = emptySet(),
     ): CharacterDefinitionSnapshot {
         val character = MigratedDomainStores.characters.get(characterId)
+        val lifeState = CharacterLifeStore.state(characterId)
         // One live relationship projection for the user and every other known
         // person. No Jiang-Du-specific relationship prompt branch here.
         val persona = listOf(
             character.persona,
-            CharacterLifeStore.profileContext(characterId, unavailableEventIds),
+            CharacterLifeStore.profileContext(characterId, unavailableEventIds, lifeState),
         ).filter(String::isNotBlank).joinToString("\n\n")
         if (!includeOriginalWorld) {
             return CharacterDefinitionSnapshot(
@@ -66,11 +67,11 @@ object CharacterRuntime {
         return CharacterDefinitionSnapshot(character.displayName, CharacterIdentityStore.get(characterId), persona,
             listOf(character.displayName, CharacterIdentityStore.identities.value[characterId].orEmpty(), persona,
                 life.lifeForm.name, life.bornAt?.toString().orEmpty(),
-                CharacterLifeStore.state(characterId).optJSONObject("expressionPreferences")?.toString().orEmpty(),
+                lifeState.optJSONObject("expressionPreferences")?.toString().orEmpty(),
                 // Approved dialogue samples are expression exemplars, not
                 // biographical facts; nevertheless updating them invalidates
                 // the same role's live configuration snapshot.
-                CharacterLifeStore.state(characterId).optJSONObject("profile")
+                lifeState.optJSONObject("profile")
                     ?.optString("dialogueExamples").orEmpty(), relationships), relationships)
     }
 

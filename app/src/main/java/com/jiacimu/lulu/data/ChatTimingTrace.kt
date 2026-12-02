@@ -1,14 +1,15 @@
 package com.jiacimu.lulu.data
 
-import java.nio.charset.StandardCharsets
 import java.util.UUID
 
-/** Correlate phases of the same role-owned chat revision, without paid work. */
+/** Correlate timings without changing durable chat ownership or starting paid work. */
 internal object ChatTimingTrace {
-    fun forOnlineBatch(characterId: String, revision: Long): String =
-        "chat-" + UUID.nameUUIDFromBytes(
-            "lulu-chat-timing-v1:$characterId:$revision".toByteArray(StandardCharsets.UTF_8),
-        ).toString()
+    fun newPerceptionAttempt(): String = "perception-" + UUID.randomUUID()
+
+    fun perceptionToolResult(attempt: String): String = "$attempt-result"
+
+    // Older online timings shared one key across every retry of a revision.
+    fun isLegacyOnlineBatch(traceId: String): Boolean = traceId.startsWith("chat-")
 
     data class Timeline(val id: String, val records: List<PerformanceTimingRecord>) {
         val latestAt: Long get() = records.maxOfOrNull { it.recordedAtMillis } ?: 0L

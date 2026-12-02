@@ -852,6 +852,7 @@ class CompanionModelGateway(
                     )
                 } ||
                 com.jiacimu.lulu.data.ResidentSocialMailbox.pendingIncoming(characterId).isNotEmpty()
+            val stableContextStartedAt = System.nanoTime()
             val userProfileSection = if (fullContext && !citizen) UserProfileContext.promptSection() else ""
             val live2dCapabilitySection = if (!citizen && needsLive2dCatalog && (fullContext ||
                 effectiveMode == CompanionContextMode.CharacterAndScenario))
@@ -954,6 +955,7 @@ class CompanionModelGateway(
             val topWorldBooks = positionedBooks(com.jiacimu.lulu.core.WorldBookPromptPosition.TOP)
             val middleWorldBooks = positionedBooks(com.jiacimu.lulu.core.WorldBookPromptPosition.NORMAL)
             val bottomWorldBooks = positionedBooks(com.jiacimu.lulu.core.WorldBookPromptPosition.BOTTOM)
+            val stableContextFinishedAt = System.nanoTime()
             // Full decisions use MemoryWorkingSet below. Do not render the
             // legacy fallback memory text unless that path is actually selected.
             val presenceSection = presence?.let { state ->
@@ -1355,6 +1357,10 @@ class CompanionModelGateway(
                 "APK·人物与世界资料" to actorContextMillis,
                 "APK·拼装与审计" to promptAssemblyMillis,
             ))
+            if (fullContext || personaContext) {
+                networkStages.add("APK·人设与世界书" to (stableContextFinishedAt - stableContextStartedAt) / 1_000_000L)
+                networkStages.add("APK·当前状态与世界" to (actorContextFinishedAt - stableContextFinishedAt) / 1_000_000L)
+            }
             if (concurrentPreparationMillis > 0L) {
                 networkStages.add("APK·资料读取与召回重叠" to concurrentPreparationMillis)
             }
