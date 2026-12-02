@@ -1426,9 +1426,8 @@ object ProactivePerceptionRuntime {
                     appendLine(CompanionActionRuntime.routedDecisionContext(
                         appContext, characterId, selectedTools, toolUserText.isNotBlank()))
                 }
-                // Read current owner todo facts cheaply in this existing decision.
-                // Only the role chooses if further checking/contact is warranted.
-                appendLine(com.jiacimu.lulu.SelfTodoRoleRead.opportunity(appContext, now))
+                // Current owner schedule facts are injected once by the common
+                // Full actor gateway, independent of selectedTools.
                 if (selectedTools == null || selectedTools.any {
                         it in setOf("write_desktop_widget_note", "decorate_desktop_widget")
                     }) {

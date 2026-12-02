@@ -40,6 +40,24 @@ class SelfTodoRoleReadTest {
 
     @After fun tearDown() { MemoryTestEnvironment.release() }
 
+    @Test fun currentRoutineExposesBothClocksAndGoalOpportunityWithoutInventingProgress() {
+        val day = LocalDate.of(2026, 12, 2)
+        val zone = ZoneId.systemDefault()
+        val now = day.atTime(13, 45).atZone(zone).toInstant()
+        val nap = TodoTask(id = "nap", title = "午休", note = "", firstDate = day,
+            minutes = 13 * 60, endMinutes = 14 * 60, repeat = TodoRepeat.DAILY,
+            createdAt = now.toEpochMilli())
+        val brief = SelfTodoRoleRead.briefContext(listOf(nap), now)
+        assertTrue(brief, brief.contains("taskId=nap"))
+        assertTrue(brief, brief.contains("距结束约15分钟"))
+        assertTrue(brief, brief.contains("endAt=" + day.atTime(14, 0).atZone(zone).toInstant()))
+        assertTrue(brief, brief.contains("innerLife.motives"))
+        assertTrue(brief, brief.contains("targetTimeBasis"))
+        assertTrue(brief, brief.contains("不自动授权干预"))
+        val expired = SelfTodoRoleRead.briefContext(listOf(nap), now.plusSeconds(1800))
+        assertTrue(expired, expired.contains("原时段已结束；实际结果仍未知"))
+    }
+
     @Test fun todayOverdueFutureAndCheckedTodayUseTheSameOccurrenceCalendar() {
         val today = LocalDate.of(2026, 11, 5)
         val now = today.atTime(15, 0).atZone(ZoneId.systemDefault()).toInstant()

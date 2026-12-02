@@ -1088,6 +1088,9 @@ class CompanionModelGateway(
                     .takeIf(String::isNotBlank)?.let { "【已登记的挂心复查】\n$it" }.orEmpty(),
             ).filter(String::isNotBlank).joinToString("\n") else unifiedMemory.activeTaskContext
             val liveActorSections = if (fullContext) listOf(
+                "主人今日计划与时间约束" to (if (!citizen && fullActorDecision && !repairOrRendering)
+                    com.jiacimu.lulu.SelfTodoRoleRead.opportunity(connectionStore.appContext)
+                    else ""),
                 "当前状态" to presenceSection,
                 "近期自身行动连续性" to com.jiacimu.lulu.data.CharacterExperienceLearning.recentActionAwareness(
                     characterId, excluded = request.unavailableEventIds),

@@ -15,6 +15,36 @@ internal object SelfTodoRoleRead {
     const val followThroughGuidance = """【从持续关心到看进度】若备考、督学或陪她做完计划是你仍想坚持的意愿或已接受的责任，主动用本轮新读的所行看今日完成比例、已经做的事和还没做的具体一项；没有新消息也能跟进。依据任务时刻与最近谈话，选择认可进展、提醒下一项、帮她拆小一步，或留到合适的时刻。已看过同一进度就承接之前的行动。未勾选只代表所行尚未勾选。
     想持续回看且没有现成日程，就在同轮调用 plan_personal_activity，填真实未来 dueAt、原 motiveId 或未定时责任的 commitmentTaskId、activityAction=read_self_todo、activityArgs={scope:today,reportToUser:false}；想每天查看可选 repeat=daily。沿已有 planId 维护、改期或取消。到期看设备当天的新清单，用 steps 实际读 read_self_todo(scope=today,planId=原ID,reportToUser=false)；同时可按本轮真实进度选择实际私聊或安静。一次读取的回执只完成本次回看，督学意愿可继续。"""
 
+    /** Current plan facts supply clocks, not decisions or permissions. */
+    internal fun timedPlanContext(entries: List<TodoOccurrence>, now: Instant,
+                                  zone: ZoneId = ZoneId.systemDefault()): String {
+        val lines = entries.mapNotNull { occurrence ->
+            val task = occurrence.task
+            val minutes = task.minutes ?: return@mapNotNull null
+            val start = occurrence.date.atStartOfDay().plusMinutes(minutes.toLong()).atZone(zone).toInstant()
+            val end = task.endMinutes.takeIf { task.isDailyRoutine }?.let {
+                occurrence.date.plusDays(if (task.endsNextDay) 1 else 0)
+                    .atStartOfDay().plusMinutes(it.toLong()).atZone(zone).toInstant()
+            }
+            val phase = when {
+                now.isBefore(start) -> "尚未开始；距开始约${java.time.Duration.between(now, start).toMinutes()}分钟"
+                end != null && now.isBefore(end) -> "时段进行中；距结束约${java.time.Duration.between(now, end).toMinutes()}分钟"
+                end != null -> "原时段已结束；实际结果仍未知"
+                else -> "已到原定时刻；实际结果仍未知"
+            }
+            "taskId=${task.id}；日期=${occurrence.date}；${task.title}；startAt=$start" +
+                (end?.let { "；endAt=$it" } ?: "") + "；$phase"
+        }
+        if (lines.isEmpty()) return ""
+        return "【计划时效事实】\n" + lines.joinToString("\n") +
+            "\n结合本人关系、意愿、既有责任及真实阻碍，若本次确实想促成一个跨轮结果，就在本轮 innerLife.motives 中 start 或沿原ID revise；" +
+            "不要只在私聊/心声里表达愿望。按实际想达成的结果使用 startAt/endAt 或自己提前推定的 targetAt，" +
+            "用 targetTimeBasis 记录 taskId、日期、计划时刻与是否本人推定；有相关责任则关联 commitmentTaskId。" +
+            "从目标倒推 nextStep、blocker、successCondition、reviewAfter，必要时自主选短时 reviewEverySeconds。" +
+            "例如午休结束时刻对应希望那时已经醒来，而不是到结束才劝睡；是否仍有值得争取的休息时间要重新判断。" +
+            "计划调整、明确放弃或时段结束时重新判断原目标，不复活旧轮次；计划不是用户已完成的证据，也不自动授权干预。"
+    }
+
     private data class TodayScheduleProgress(val total: Int, val completed: Int) {
         val remaining: Int get() = total - completed
         fun summary(): String = "今天明确安排的事项已完成${completed}/${total}项，剩余${remaining}项。"
@@ -167,6 +197,7 @@ internal object SelfTodoRoleRead {
             appendLine("【主人自序·所行｜本机当前已保存清单，读取日期${date}】今天未完成${dueToday.size}项，逾期${overdue.size}项，今天勾选${completedToday.size}次，未来待办${futureCount}项。")
             appendLine(todayScheduleProgress(tasks, date).summary())
             appendTodayItems(dueToday)
+            timedPlanContext(dueToday, now).takeIf(String::isNotBlank)?.let { appendLine(it) }
             if (completedToday.isNotEmpty()) {
                 appendLine("今天在自序中勾选的事项：")
                 completedToday.forEach { (title, _) -> appendLine("- ${title}") }
