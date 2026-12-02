@@ -186,6 +186,28 @@ class SearchReceiptFeedbackTest {
         assertFalse(SearchReceiptFeedback.completedEvidence(event("pending", true)))
     }
 
+    @Test fun failedPrivateWebSearchRetainsEvidenceWithoutBuyingAnotherImmediateTurn() {
+        val now = java.time.Instant.parse("2026-10-25T10:00:00Z")
+        fun event(success: Boolean, report: Boolean?, tool: String = "web_search"): SharedTimelineEvent {
+            val args = JSONObject().put("op", "search").put("query", "图书馆")
+            if (report != null) args.put("reportToUser", report)
+            val status = if (success) "succeeded" else "failed"
+            val execution = JSONObject().put("tool", tool).put("status", status)
+                .put("fingerprint", ToolRouter.requestFingerprint(tool, args))
+                .put("result", JSONObject().put("success", success)
+                    .put("summary", if (success) "真实检索资料" else "搜索渠道尚未配置"))
+            return SharedTimelineEvent("private-search", "role", "实际工具执行", "执行器",
+                execution.toString(), now, source = "tool-router", evidenceKind = EventEvidenceKind.ToolResult)
+        }
+        val privateFailure = event(false, false)
+        assertTrue(SearchReceiptFeedback.completedEvidence(privateFailure))
+        assertFalse(SearchReceiptFeedback.needsImmediatePerception(privateFailure))
+        assertTrue(SearchReceiptFeedback.needsImmediatePerception(event(true, false)))
+        assertTrue(SearchReceiptFeedback.needsImmediatePerception(event(false, true)))
+        assertTrue(SearchReceiptFeedback.needsImmediatePerception(event(false, null)))
+        assertTrue(SearchReceiptFeedback.needsImmediatePerception(event(false, false, "image_search")))
+    }
+
     @Test fun aConsumedLatestWakeCannotHideOlderUnprocessedSearchResults() {
         val now = java.time.Instant.parse("2026-10-25T10:00:00Z")
         fun receipt(id: String, secondsAgo: Long, tool: String = "web_search",

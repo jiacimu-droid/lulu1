@@ -57,7 +57,7 @@ class CharacterAccountabilityContextTest {
 
     @Test fun expressionGuidePreservesIndependenceWithoutUnjustifiedCondescension() {
         val guide = CharacterExpressionGuide.promptSection()
-        assertTrue(guide.contains("从你自己的性格、脾气、兴趣和真实关系出发"))
+        assertTrue(guide.contains("从自己的性格、脾气、兴趣和真实关系出发"))
         assertTrue(guide.contains("行动成败以真实回执为准"))
         assertTrue(guide.contains("复杂问题、多项需求可充分讲清"))
         assertTrue(guide.contains("选词和语气里"))

@@ -19,10 +19,11 @@ class QqMessageGroupingTest {
         listOf(normal, lean).forEach { guidance ->
             // Check role-authored send-beat semantics, not obsolete
             // self-critique wording that the user deliberately removed.
-            assertTrue(guidance.contains("像边想边打字"))
-            assertTrue(guidance.contains("不是逢逗号就拆、固定三条"))
+            assertTrue(guidance.contains("短回应、半句话或顺势补一句"))
+            assertTrue(guidance.contains("不硬拆、不凑整句或标点"))
             assertTrue(guidance.contains("各是一个 bubbles 元素"))
-            assertTrue(guidance.contains("一轮的后半段也沿用这个节奏"))
+            assertTrue(guidance.contains("想起什么再发一条"))
+            assertTrue(guidance.contains("必要答案、条件、否定与不确定性完整保留"))
             assertFalse(guidance.contains("输出前再检查"))
         }
     }

@@ -83,7 +83,7 @@ class PromptLosslessSlimmingTest {
         assertTrue(dedup.contains("text 会原样进入聊天气泡"))
         assertTrue(dedup.contains("主导交流动作"))
         assertTrue(dedup.contains("appraisal.expression"))
-        assertTrue(dedup.contains("绝不模仿旧回复"))
+        assertTrue(dedup.contains("不模仿旧口吻"))
         assertFalse(dedup.contains("不要只在 mood 里写心情"))
     }
 

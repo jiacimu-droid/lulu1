@@ -110,9 +110,9 @@ class CharacterKnowledgeIsolationTest {
         assertFalse(CharacterExpressionGuide.forGeneration("聊天表达渲染")
             .contains("四点了"))
         assertTrue(CharacterExpressionGuide.forGeneration("聊天表达渲染")
-            .contains("一个短回应、半句话或顺势补一句各是一个 bubbles 元素"))
+            .contains("短回应、半句话或顺势补一句各是一个 bubbles 元素"))
         assertTrue(CharacterExpressionGuide.forGeneration("聊天表达渲染")
-            .contains("不是逢逗号就拆、固定三条或按字数截断"))
+            .contains("不硬拆、不凑整句或标点"))
     }
 
     @Test fun multiRoleSceneUsesIsolatedModelContextNotAnchorPersonalKnowledge() = runBlocking {

@@ -1779,6 +1779,25 @@ internal object SearchReceiptFeedback {
         return receipt.tool in resultTools &&
             receipt.status in setOf("succeeded", "observed", "verified", "failed", "denied")
     }
+    /**
+     * A failed, explicitly private web search produced no new search material
+     * and was not a user-facing result obligation. Keep the real failure in
+     * the ordinary character evidence stream, but do not buy a new immediate
+     * model turn merely to reconsider it. Successful private reads and
+     * failures that the user is waiting for still receive timely feedback.
+     * Missing historical parameters conservatively retain the existing wake.
+     */
+    fun needsImmediatePerception(event: SharedTimelineEvent): Boolean {
+        if (!completedEvidence(event)) return false
+        val receipt = CharacterExperienceLearning.receipt(event) ?: return false
+        if (receipt.tool != "web_search" || receipt.success) return true
+        val execution = runCatching { JSONObject(event.content) }.getOrNull()
+        val args = runCatching {
+            JSONObject(execution?.optString("fingerprint").orEmpty().substringAfter(':'))
+        }.getOrNull()
+        return args?.opt("reportToUser") != false
+    }
+
     /** The timeline is authoritative; a REPLACE/coalesced wake must not lose
      * another completed receipt merely because the newest one was consumed.
      * This selects evidence, NOT another decision or an inferred next action. */
