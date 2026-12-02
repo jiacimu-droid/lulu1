@@ -26,8 +26,8 @@ class ConversationDominantImpulseTest {
     }
 
     @Test fun oneCommonDecisionMaintainsPluralThoughtsAndMultiActionSupport() {
-        assertTrue(CharacterDecisionProtocol.causalPrinciples.contains("并存心念→主导交流动作→说出口"))
-        assertTrue(CharacterDecisionProtocol.causalPrinciples.contains("多个执行动作"))
+        assertTrue(CharacterDecisionProtocol.causalPrinciples.contains("并存的私人想法与心声有不同职责"))
+        assertTrue(CharacterDecisionProtocol.causalPrinciples.contains("action/text/sideActions"))
         assertTrue(ConversationDominantImpulse.expressionRule.contains("speechIntent / dialogueMove"))
     }
 

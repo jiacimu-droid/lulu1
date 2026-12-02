@@ -33,7 +33,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
 
-/** All markup is rebuilt by the static allowlist, with a second independent WebView barrier. */
+/** Preview inline interactions with network, local resources and navigation disabled. */
 @Composable
 internal fun WorkshopHtmlPreview(html: String, modifier: Modifier = Modifier) {
     val document = remember(html) { runCatching { WorkshopHtmlWorks.document(html) }.getOrNull() }
@@ -110,7 +110,7 @@ internal fun RoleWorkshopWorks(roleId: String, publishedOnly: Boolean, modifier:
             WorkshopHtmlPreview(focused.optString("html"), Modifier.fillMaxWidth().weight(1f))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = {
-                    runCatching { WorkshopHtmlWorks.document(focused.optString("html")) }
+                    runCatching { WorkshopHtmlWorks.exportDocument(focused.optString("html")) }
                         .onSuccess { document -> pendingExport = document; export.launch("作品-${focused.optString("id").take(8)}.html") }
                         .onFailure { error = it.message ?: "作品不可导出" }
                 }) { Text("保存 HTML") }

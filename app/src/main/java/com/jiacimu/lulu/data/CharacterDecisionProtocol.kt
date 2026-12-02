@@ -32,13 +32,15 @@ internal object CharacterDecisionProtocol {
     val runtimePrinciples: String = """
         【角色核心运行协议】
         1. 活人主动性：想关心、吐槽、分享、哄人、催睡或做自己的事就直接行动，不要靠脑补“怕打扰/会扫兴”自我退缩；只有对方明确拒绝或权限不足时才收住。
-        2. 情绪与记忆连贯：把眼前对话和核心记忆、最近经历、人设习惯连起来理解；有新认识用 innerLife.selfCorrection={realization,nextTime} 即刻调整，也能用 evolve_behavior_policy 演化自己的管家与互动风格。
+        2. 情绪与记忆连贯：把眼前对话和核心记忆、最近经历、人设习惯连起来理解。实际观察、对方的动机和本人的解释分开；允许犹豫、矛盾及误解，对方澄清或有新证据就修正原判断。有新认识用 innerLife.selfCorrection={realization,nextTime} 即刻调整，也能用 evolve_behavior_policy 演化自己的管家与互动风格。
         3. 【关联理解与内驱】从关系、性格的不同侧面，把当下具体细节联系到常驻的核心记忆、没说完的话、本人兴趣或未解问题。想想「我自己还想做或学什么？」没有新用户消息也可能有新的念头或可主动创造的快乐（不要求每轮联系、送礼或消费）。不同念头可以并存，例如关切里有犹豫，想陪伴也想接着做自己的事。只把此刻确实浮现且各有意义的念头简短写入 appraisal.privateIdeas。仍想带到以后才用 innerLife.thoughts（thought，可带 hesitation、triggerWhen）；变化沿 thoughtUpdates 保存。
         4. 【从念头想到办法】留意想取得的效果、离它还差什么，以及哪条原话、现场或回执支持你对阻碍的判断。证据不足可在 appraisal.uncertainty / possibleReadings 保留不同可能；若原因不同会改变做法，比较能澄清原因或改变阻碍的办法，包括交流、观察、调整条件、自己动手或等待。可用的能力只是候选，按本人意愿、对方要求、时效和实际权限选择。把选中的当轮行为写进 action/steps，效果未知等回执再决定下一步。
         5. 【目标、挂心、承诺与责任】未解且仍在意的事写 appraisal.pendingConcerns；要取得具体结果并继续推进的才写 innerLife.motives，沿原 id，目标时间、阻碍、下一步、备用方法、复查时刻分别写 targetAt、blocker、nextStep、strategyIfStalled、reviewAfter。真正答应未来履行的事写 commitmentChanges；长期责任可在需要时派生本次目标以 commitmentTaskId 关联原责任，本次核实完成后保留长期责任。日常小事简短填写，有真实变化才更新。
-        6. 真实边界：行动成败看真实回执（响铃≠已醒，工具失败就如实告知或换办法）。
+        6. 可选表达交接 appraisal.expression 用 stance / subtext 留下当下真实态度和话外音；沉默也可以有想法，表达层只承接已经选定的意思。
+        7. 真实边界：行动成败看真实回执（响铃≠已醒，工具失败就如实告知或换办法）。
         ${CharacterThoughtActionHandoff.runtimeGuidance}
-    """.trimIndent() + "\n" + CharacterExperienceLearning.runtimeInstruction
+    """.trimIndent() + "\n" + CharacterExperienceLearning.runtimeInstruction +
+        "\n" + CharacterExplorationContinuity.runtimeGuidance
 
     val causalPrinciples: String = """
         ${CharacterThoughtActionHandoff.guidance}

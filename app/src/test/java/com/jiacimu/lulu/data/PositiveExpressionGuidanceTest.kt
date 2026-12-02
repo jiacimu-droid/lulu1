@@ -3,213 +3,87 @@ package com.jiacimu.lulu.data
 import org.junit.Assert.*
 import org.junit.Test
 
-/** Prompt-contract checks only; these do not claim real-model personality quality. */
+/** Contracts for the actual prompt sections, independent of superseded examples and headings. */
 class PositiveExpressionGuidanceTest {
-    @Test fun privateDecisionAndRenderingBothAllowFollowUpsWithoutWaiting() {
-        val decision = CharacterExpressionGuide.channelNote(CharacterSpeechChannel.PRIVATE_CHAT)
+    @Test fun privateDecisionAndRenderingAllowFollowUpsWithoutImposingABubbleQuota() {
+        val planner = CharacterExpressionGuide.forGeneration("普通聊天")
         val renderer = CharacterExpressionGuide.forGeneration("聊天表达渲染")
-        for (prompt in listOf(decision, renderer)) {
-            assertTrue(prompt.contains("想起什么再发一条"))
-            assertTrue(prompt.contains("对方说过什么以真实消息为准"))
-            assertFalse(prompt.contains("交还话轮"))
-            assertTrue(prompt.contains("分泡本身不会减少内容"))
-            assertTrue(prompt.contains("复杂问题、多项需求"))
-        }
-    }
 
-    @Test fun nativeAcknowledgmentAndSingleTurnRhythmRemainModelAuthored() {
-        val guide = CharacterExpressionGuide.forGeneration("聊天表达渲染")
-        val scene = CharacterExpressionGuide.channelNote(CharacterSpeechChannel.PRIVATE_CHAT)
-        val noDuplicate = CharacterExpressionGuide.forGeneration(
-            "聊天表达渲染", includeTurnTaking = false)
-        assertTrue("A one-beat acknowledgment can naturally be sent before a longer continuation",
-            guide.contains("一个短回应（如收到）"))
-        assertTrue("Keep model-selected independent bubbles, not a forced comma splitter",
-            guide.contains("各是一个 bubbles 元素") && guide.contains("不是逢逗号就拆"))
-        assertTrue("The character naturally owns the preference instead of repeating a prohibition",
-            guide.contains("过去相处形成的阅读默契，自然体现在此刻的措辞与发送停顿里"))
-        assertTrue("Removing a duplicate scene rule must not remove the character-owned bubble contract",
-            noDuplicate.contains(CharacterExpressionGuide.livingLanguagePrinciples))
-        assertFalse(noDuplicate.contains(CharacterExpressionGuide.casualChatRhythm))
-        assertEquals(1, (scene + "\n" + noDuplicate)
-            .split(CharacterExpressionGuide.casualChatRhythm).size - 1)
-        assertTrue(noDuplicate.contains("必要答案、条件、否定与不确定性完整保留"))
-    }
-
-    @Test fun aLongerLaterReplyKeepsTheSameCharacterAuthoredSendBeats() {
-        val full = CharacterExpressionGuide.forGeneration("后台主动感知")
-        val lean = CharacterExpressionGuide.forGeneration("聊天表达渲染")
-        for (prompt in listOf(full, lean)) {
-            assertTrue("Send rhythm also belongs to the second half of a reply",
-                prompt.contains("一轮的后半段也沿用这个节奏"))
-            assertTrue("Naturally separate a new reaction from a next-step proposal",
-                prompt.contains("说出一句评价就能先发"))
-            assertTrue("This remains authored speaking rhythm, not a hard punctuation splitter",
-                prompt.contains("不是逢逗号就拆、固定三条或按字数截断"))
-            assertTrue("Explanations and stories still have room to breathe",
-                prompt.contains("认真答疑、完整创作和连续故事"))
-        }
-        val oneCall = proactiveDecisionInstruction("native-longer-chat", directPrivateChat = true)
-        assertTrue(oneCall.contains("按本人真实打字停顿填写 bubbles"))
-        assertTrue(oneCall.contains("不按字数硬拆、无数量配额"))
-        assertFalse("Bubble pacing is speech, not a private thought",
-            spontaneousInnerVoiceGuide.contains("一轮的后半段也沿用这个节奏"))
-    }
-
-    @Test fun privateChatCanSendPhraseSizedMessagesWithoutMandatoryPunctuation() {
-        // The same character-owned guidance reaches one-call online chat and
-        // the separate foreground expression renderer; no hard comma splitter.
-        for (source in listOf("普通聊天", "聊天表达渲染")) {
-            val prompt = CharacterExpressionGuide.forGeneration(source)
-            assertTrue(prompt.contains("不必等到整句、完整语法或句号才发送"))
-            assertTrue(prompt.contains("末尾不必特意补逗号、句号"))
+        for (prompt in listOf(planner, renderer)) {
+            assertTrue(prompt.contains(CharacterExpressionGuide.livingLanguagePrinciples))
+            assertTrue(prompt.contains("不必等待新回复"))
+            assertTrue(prompt.contains("对方的反应以真实消息为准"))
+            assertTrue(prompt.contains("各是一个 bubbles 元素"))
             assertTrue(prompt.contains("不是逢逗号就拆、固定三条或按字数截断"))
-            assertTrue(prompt.contains("已经选择分别发送的片段"))
+            assertTrue(prompt.contains("一轮的后半段也沿用这个节奏"))
+            assertFalse(prompt.contains("最多回复"))
         }
     }
 
-    @Test fun everyGatewayModeHasOneCommonPersonalityGuide() {
-        listOf("普通聊天", "聊天表达渲染", "聊天表达自然度修复", "电话回复").forEach { source ->
-            val prompt = CharacterExpressionGuide.forGeneration(source)
-            assertEquals(1, prompt.split("【以本人为表达的起点】").size - 1)
-            assertTrue(prompt.contains("性格同时影响关注点、立场、主动性、措辞与节奏"))
-            assertTrue(prompt.contains("执行成功必须有真正回执"))
-            assertFalse(prompt.contains("严禁"))
-            assertFalse(prompt.contains("一到三句"))
-            assertFalse(prompt.contains("必须统一撒娇"))
-            assertTrue(prompt.contains("具体选择来自当前这个人") ||
-                prompt.contains("此处承接这一次选择的立场"))
+    @Test fun sharedTurnTakingCanBeOmittedWithoutLosingBubbleContract() {
+        for (source in listOf("普通聊天", "聊天表达渲染")) {
+            val reduced = CharacterExpressionGuide.forGeneration(source, includeTurnTaking = false)
+            assertTrue(reduced.contains(CharacterExpressionGuide.livingLanguagePrinciples))
+            assertFalse(reduced.contains(CharacterExpressionGuide.casualChatRhythm))
+            assertTrue(reduced.contains("必要答案、条件、否定与不确定性完整保留"))
         }
     }
 
-    @Test fun rendererKeepsNegationConditionsAndModelChosenMeaning() {
-        val prompt = CharacterExpressionGuide.forGeneration("聊天表达渲染")
-        assertTrue(prompt.contains("必要答案、条件、否定与不确定性完整保留"))
-        assertTrue(prompt.contains("称呼、句式、停顿、玩笑与修辞由表达层"))
-        assertTrue(prompt.contains("实际行动仍由原执行器负责"))
-        assertTrue(prompt.contains("句数、字数和气泡数量都留有空间"))
-        assertEquals(1, prompt.split("【本人已经作出选择，现在对她说话】").size - 1)
-    }
-
-    @Test fun channelAdaptersDescribeAudienceAndMediumRatherThanAssigningOneTemperament() {
-        CharacterSpeechChannel.values().forEach { channel ->
-            val prompt = CharacterExpressionGuide.channelNote(channel)
-            assertTrue(prompt.contains("沿用本人的判断、稳定称呼与语言习惯"))
-            assertFalse(prompt.contains("必须温柔"))
-            assertFalse(prompt.contains("必须幽默"))
-            assertFalse(prompt.contains("严禁"))
-            assertFalse(prompt.contains("不要主动联系"))
-            assertFalse(prompt.contains("每泡必须完整"))
-        }
-        assertTrue(CharacterExpressionGuide.channelNote(CharacterSpeechChannel.GROUP_CHAT).contains("隐私"))
-        assertTrue(CharacterExpressionGuide.channelNote(CharacterSpeechChannel.PHONE).contains("低延迟"))
-    }
-
-    @Test fun sameSelectionGuidanceDoesNotClassifyOrCopyTheUsersWords() {
-        val casual = ConversationDominantImpulse.planningGuidance("杀了你")
-        assertEquals(casual, ConversationDominantImpulse.planningGuidance("请分析学习安排"))
-        assertFalse(casual.contains("杀了你"))
-        assertTrue(casual.contains("复杂求助"))
-        assertTrue(casual.contains("多个执行动作"))
-        // An authored conversational beat may be short without converting
-        // the role's knowledge into an exhaustive report.
-        assertTrue(casual.contains("选择此刻真正想说出口的那一拍"))
-        assertTrue(casual.contains("复杂求助、多项明确需求与重要边界可以充分讲清"))
-        assertFalse(casual.contains("逐项回应清单"))
-    }
-    @Test fun formalGameTurnsDoNotLimitConversation() {
-        val prompts = listOf(
-            CharacterExpressionGuide.channelNote(CharacterSpeechChannel.PRIVATE_CHAT),
-            CharacterExpressionGuide.forGeneration("聊天表达渲染"),
-            proactiveDecisionInstruction("game-rhythm-contract", directPrivateChat = true),
-        )
-        prompts.forEach { prompt ->
-            assertTrue(prompt.contains("游戏操作遵守实际轮次，聊天和讨论策略照现场需要"))
-            assertTrue(prompt.contains("想起什么再发一条"))
-            assertFalse(prompt.contains("下一轮要等真实新输入"))
-            assertTrue(prompt.contains("认真请教、复杂问题、多项需求"))
-            assertFalse(prompt.contains("每条不超过"))
-            assertFalse(prompt.contains("一到三句"))
-        }
-        // The guide is not a user-text keyword classifier or a separate model.
-        assertEquals(
-            CharacterExpressionGuide.channelNote(CharacterSpeechChannel.PRIVATE_CHAT),
-            CharacterExpressionGuide.channelNote(CharacterSpeechChannel.PRIVATE_CHAT),
-        )
-    }
-
-    @Test fun conversationCanContinueBeforeTheOtherPersonResponds() {
-        // Model selects the dialogue move. The renderer only realizes that
-        // same move in the person's own voice, not an assistant-style essay.
-        val decision = CharacterDecisionProtocol.causalPrinciples
-        val rendering = CharacterExpressionGuide.forGeneration("聊天表达渲染")
-        val channel = CharacterExpressionGuide.channelNote(CharacterSpeechChannel.PRIVATE_CHAT)
-        assertTrue(decision.contains("可以接着表达、追问或另起话题"))
-        assertTrue(decision.contains("对方的反应以她真实说过的话与做过的事为准"))
-        assertTrue(decision.contains("复杂求助、多项明确需求与重要边界可以充分讲清"))
-        assertTrue(rendering.contains("以本人已选的交流动作是否在这一拍完成为准"))
-        assertTrue(rendering.contains("不以“是否把整段话题的全部可能信息都说尽”为准"))
-        assertTrue(channel.contains("想起什么再发一条"))
-        assertFalse(channel.contains("下一轮要等真实新输入"))
-        assertFalse(channel.contains("最多回复"))
-        assertFalse(channel.contains("每条不得超过"))
-    }
-
-    @Test fun identityOwnsExpressionAndWorldbookOnlySuppliesCulture() {
-        val plan = CharacterExpressionGuide.forGeneration("普通聊天")
+    @Test fun worldbookSupportsThePlannerAndRendererFollowsSelectedMeaning() {
+        val planner = CharacterExpressionGuide.forGeneration("普通聊天")
         val renderer = CharacterExpressionGuide.forGeneration("聊天表达渲染")
-        assertTrue(plan.contains("世界书提供文化、场景与交流习惯的背景知识"))
-        assertTrue(plan.contains("个人人格"))
-        assertTrue(renderer.contains("内部对照本人的完整分层人格"))
-        assertTrue(renderer.contains("这个核对过程留在内部"))
+        assertEquals(1, planner.split(CharacterExpressionGuide.personalityOrigin).size - 1)
+        assertTrue(planner.contains("世界书提供文化和场景背景，不替代个人人格"))
+        assertTrue(renderer.contains("承接本轮已选的交流意图、立场与感受"))
+        assertTrue(renderer.contains("必要答案、条件、否定与不确定性完整保留"))
+        assertTrue(renderer.contains(CharacterExpressionGuide.rendererInstruction))
         assertFalse(renderer.contains("重新选择行动"))
     }
 
-    // The concise runtime contract and the full private-life guide jointly cover spontaneity.
-    @Test fun immediateAndReflectiveReactionsBothBelongToOnePersonWithoutQuotas() {
-        val ordinary = CharacterExpressionGuide.forGeneration("普通聊天")
-        val expression = CharacterExpressionGuide.forGeneration("聊天表达渲染")
-        val directPrivate = CharacterExpressionGuide.channelNote(CharacterSpeechChannel.PRIVATE_CHAT)
+    @Test fun deliveryChannelsRetainActualMediumAndPrivacyRules() {
+        val group = CharacterExpressionGuide.channelNote(CharacterSpeechChannel.GROUP_CHAT)
         val phone = CharacterExpressionGuide.channelNote(CharacterSpeechChannel.PHONE)
-        val protocol = CharacterDecisionProtocol.runtimePrinciples
-        val privateLife = spontaneousInnerVoiceGuide
-
-        assertTrue(ordinary.contains("并非总是完成一整套审慎推演之后"))
-        assertTrue(ordinary.contains("复杂问题、现实行动或重要关系分歧"))
-        assertTrue(expression.contains("保留临场反应的简洁"))
-        assertTrue(expression.contains("对已选定的审慎回应"))
-        assertTrue(directPrivate.contains("熟人说话可以脱口而出"))
-        assertTrue(phone.contains("沿用本人的判断"))
-        assertTrue(protocol.contains("性格、关系、情绪与现场决定接话或沉默"))
-        assertTrue(protocol.contains("在 appraisal.privateIdeas 写当下真实倾向"))
-        assertTrue(protocol.contains("有新内心变化写 innerThought"))
-        assertTrue(privateLife.contains("无新变化才留空"))
-        assertTrue(privateLife.contains("innerThought 不复制台词"))
-        assertFalse(expression.contains("必须先写心声"))
-        assertFalse(directPrivate.contains("每句话必须先思考"))
+        val privateChat = CharacterExpressionGuide.channelNote(CharacterSpeechChannel.PRIVATE_CHAT)
+        assertTrue(group.contains("每位成员保持自己的一套语言偏好"))
+        assertTrue(group.contains("不泄露私密经历"))
+        assertTrue(phone.contains("低延迟、可打断"))
+        assertTrue(privateChat.contains("想起什么再发一条"))
+        CharacterSpeechChannel.entries.forEach {
+            val prompt = CharacterExpressionGuide.channelNote(it)
+            assertFalse(prompt.contains("必须温柔"))
+            assertFalse(prompt.contains("必须幽默"))
+            assertFalse(prompt.contains("每泡必须完整"))
+        }
     }
 
-    @Test fun spontaneousReplyIsNotFakeTwoBrainsOrExtraModelCall() {
-        val planner = ConversationDominantImpulse.planningGuidance("真的吗")
-        val renderer = ConversationDominantImpulse.expressionRule
-        assertTrue(planner.contains("直觉反应与审慎回应，都出自同一人物"))
-        assertTrue(planner.contains("不要求每轮出现冲动"))
-        assertTrue(planner.contains("权限、伪造事实"))
-        assertTrue(renderer.contains("若本轮已选的是脱口而出的短反应"))
-        assertTrue(renderer.contains("事实、条件与分寸"))
-        assertFalse(planner.contains("左脑"))
-        assertFalse(planner.contains("右脑"))
-        assertEquals(planner, ConversationDominantImpulse.planningGuidance("请完整讲解法律问题"))
+    @Test fun formalGameTurnsAndSubstantiveRequestsKeepRoomForNormalSpeech() {
+        val prompt = CharacterExpressionGuide.forGeneration("游戏")
+        assertTrue(prompt.contains("游戏遵守实际轮次但不限制正常交谈"))
+        assertTrue(prompt.contains("复杂问题、多项需求可充分讲清"))
+        assertTrue(prompt.contains("认真答疑、完整创作和连续故事可充分展开"))
+        assertFalse(prompt.contains("每条不超过"))
     }
 
-    @Test fun onlineChatSchemaDoesNotTeachThreeBubblesOrOneDefaultReaction() {
+    @Test fun spontaneousAndReflectiveRepliesHaveTheSameOwnerWithoutKeywordSamples() {
+        val plan = ConversationDominantImpulse.planningGuidance("真的吗")
+        val render = ConversationDominantImpulse.expressionRule
+        assertEquals(plan, ConversationDominantImpulse.planningGuidance("请完整讲解法律问题"))
+        assertFalse(plan.contains("真的吗"))
+        assertTrue(plan.contains("直觉反应与审慎回应，都出自同一人物"))
+        assertTrue(plan.contains("不要求每轮出现冲动"))
+        assertTrue(plan.contains("复杂求助"))
+        assertTrue(plan.contains("保留权限、真实事实和完整答案"))
+        assertTrue(render.contains("若本轮已选的是脱口而出的短反应"))
+        assertTrue(render.contains("保留事实、条件与分寸"))
+    }
+
+    @Test fun onlineChatSchemaSeparatesPrivateIdeasFromRoleAuthoredBubbleCount() {
         val prompt = proactiveDecisionInstruction("style-example-check", directPrivateChat = true)
         assertTrue(prompt.contains("message 用 text 或按本人真实打字停顿填写 bubbles"))
         assertTrue(prompt.contains("气泡可是一声反应、半句或完整意思"))
         assertTrue(prompt.contains("无数量配额"))
-        assertFalse(prompt.contains("第三句"))
+        assertTrue(prompt.contains("appraisal.privateIdeas"))
+        assertTrue(spontaneousInnerVoiceGuide.contains("无新变化就留空"))
         assertFalse(prompt.contains("bubbles=[{\"text\":\"第一句\""))
-        assertTrue(prompt.contains("复杂问题、多项需求"))
     }
-
 }

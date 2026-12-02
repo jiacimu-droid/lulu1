@@ -32,21 +32,22 @@ internal object CharacterExpressionGuide {
         "聊天表达渲染", "聊天表达自然度修复", "工具结果·聊天自然表达修复",
     )
 
-    fun promptSection(): String = listOf(
-        personalityOrigin, subtextPrinciples, livingLanguagePrinciples, casualChatRhythm, factualBoundary,
+    fun promptSection(includeTurnTaking: Boolean = true): String = listOfNotNull(
+        personalityOrigin, subtextPrinciples, livingLanguagePrinciples,
+        casualChatRhythm.takeIf { includeTurnTaking }, factualBoundary,
     ).joinToString("\n")
 
     private val renderingOrigin: String = "【表达起点】理解和行动取舍以本轮决策交接为准；承接本轮已选的交流意图、立场与感受，用本人平时说话的语气自然说出来。"
 
     fun forGeneration(source: String, includeTurnTaking: Boolean = true): String = when {
         source == PHONE_INTENT_RENDERING -> listOf(
-            renderingOrigin, factualBoundary, channelNote(CharacterSpeechChannel.PHONE),
+            renderingOrigin, subtextPrinciples, factualBoundary, channelNote(CharacterSpeechChannel.PHONE),
         ).joinToString("\n")
         isExpressionOnly(source) ->
             (listOf(renderingOrigin, subtextPrinciples, livingLanguagePrinciples, factualBoundary, rendererInstruction) +
                 listOfNotNull(casualChatRhythm.takeIf { includeTurnTaking }))
                 .joinToString("\n")
-        else -> promptSection()
+        else -> promptSection(includeTurnTaking)
     }
 
     val rendererInstruction: String = "【直接对她说话】保留本轮核心意思与真实情绪，每个 bubbles 元素是一拍，说够就停，不写总结腔。"

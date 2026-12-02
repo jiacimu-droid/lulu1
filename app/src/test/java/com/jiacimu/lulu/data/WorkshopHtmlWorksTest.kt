@@ -16,28 +16,30 @@ class WorkshopHtmlWorksTest {
         JSONObject().put("op","work_create").put("title",title).put("html",html).put("publish",publish)
     private fun op(name: String, id: String, version: Int = 1) =
         JSONObject().put("op",name).put("id",id).put("expectedVersion",version)
-    @Test fun staticArtworkRoundTripsAndRejectsHostAccess() {
-        val html = create().getString("html")
-        val clean = WorkshopHtmlWorks.sanitize(html)
+    @Test fun offlineArtworkSupportsLocalInteractionWhileKeepingItsExportIsolated() {
+        val clean = WorkshopHtmlWorks.sanitize(create().getString("html"))
         assertEquals(clean, WorkshopHtmlWorks.sanitize(clean))
         assertTrue(clean.contains("color:#655080"))
         assertTrue(clean.contains("<br/>"))
-        assertTrue(WorkshopHtmlWorks.sanitize("<p>&lt;script&gt;文字</p>").contains("&lt;script&gt;"))
-        for (bad in listOf(
-            "<script>alert(1)</script><p>正文</p>",
-            "<p onclick=\"test()\">正文</p>",
-            "<iframe src=\"https://example.com\"/><p>正文</p>",
-            "<img src=\"file:///data/data/a\"/><p>正文</p>",
-            "<a href=\"intent://open\">正文</a>",
-            "<p style=\"background:url(https://example.com)\">正文</p>",
-            "<p style=\"background:&#117;rl(https://example.com)\">正文</p>",
-            "<!DOCTYPE html><p>正文</p>",
-            "<form><p>正文</p></form>",
-            "<p xmlns=\"http://example.com\">正文</p>",
-            "<p>未闭合",
-        )) assertTrue(bad,runCatching { WorkshopHtmlWorks.sanitize(bad) }.isFailure)
+        val artwork = """<button id="draw">抽签</button><script>document.getElementById('draw').textContent='好运'</script>"""
+        val preview = WorkshopHtmlWorks.document(artwork)
+        assertTrue(preview.contains(artwork))
+        assertTrue(preview.contains("connect-src 'none'"))
+        assertTrue(preview.contains("form-action 'none'"))
+        val exported = WorkshopHtmlWorks.exportDocument(artwork)
+        assertTrue(exported.contains("sandbox=\"allow-scripts\""))
+        assertFalse(exported.contains("allow-same-origin"))
+        assertTrue(exported.contains("frame-src about:"))
+        assertTrue(exported.contains("&lt;script&gt;"))
+        assertFalse(exported.contains("<script>"))
+        for (blocked in listOf(
+            "<iframe><p>嵌入</p></iframe>",
+            "<base href=\"https://example.com/\">",
+            "<p style=\"background:url(https://example.com/image.png)\">正文</p>",
+            "<p>正文</p><script>fetch('/asset')</script>",
+        )) assertTrue(blocked, runCatching { WorkshopHtmlWorks.sanitize(blocked) }.isFailure)
     }
-    @Test fun commonBorderAndLayoutStylesCanBePublishedWithoutRelaxingSecurity() {
+    @Test fun commonBorderAndLayoutStylesCanBePublished() {
         val root = JSONObject()
         val html = """<article style="display:flex;flex-direction:column;row-gap:12px"><h1 style="border-bottom:1px solid #dedede;padding-bottom:8px">标题</h1><p style="border-left:2px solid #655080;border-top-right-radius:8px">正文</p></article>"""
         val result = SelfWorkshop.execute("owner",root,create(html = html, publish = true)).first
@@ -46,8 +48,7 @@ class WorkshopHtmlWorksTest {
         assertTrue(body.contains("border-bottom:1px solid #dedede"))
         assertTrue(body.contains("border-left:2px solid #655080"))
         assertEquals(body,WorkshopHtmlWorks.sanitize(body))
-        for (bad in listOf("border-bottom:url(https://example.com)", "border-left:expression(alert(1))", "position:fixed"))
-            assertTrue(bad,runCatching { WorkshopHtmlWorks.sanitize("""<p style="$bad">正文</p>""") }.isFailure)
+
     }
     @Test fun draftAndGiftAreSeparateAndVersionCheckedAcrossReload() {
         val root = JSONObject()

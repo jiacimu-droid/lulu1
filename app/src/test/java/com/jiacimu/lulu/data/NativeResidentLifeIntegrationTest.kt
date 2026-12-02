@@ -97,8 +97,10 @@ class NativeResidentLifeIntegrationTest {
             currentLocationCode = DigitalWorldPublicPlaces.GAME_HALL,
         ))
         val actor = ResidentCharacterBridge.characterId(native.id)
-        val at = java.time.LocalDate.of(2026, 11, 14).atTime(22, 0)
-            .atZone(java.time.ZoneId.systemDefault()).toInstant()
+        // The timeline accepts lived evidence only at or after this citizen's birth.
+        val at = requireNotNull(DigitalLifeProfileStore.birthAt(actor))
+            .atZone(java.time.ZoneId.systemDefault()).plusDays(1)
+            .toLocalDate().atTime(22, 0).atZone(java.time.ZoneId.systemDefault()).toInstant()
         try {
             // Registration provisions a private home; physically move to the
             // game hall first instead of assuming constructor coordinates survived.

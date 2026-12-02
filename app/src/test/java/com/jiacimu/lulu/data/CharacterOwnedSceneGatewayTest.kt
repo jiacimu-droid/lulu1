@@ -125,7 +125,7 @@ class CharacterOwnedSceneGatewayTest {
             val prompt = body.getJSONArray("messages").getJSONObject(0).getString("content")
             assertTrue("The lived fact must be in the actor-owned full context", prompt.contains(anchor))
             assertTrue(prompt.contains("喜欢植物，不爱热闹"))
-            assertTrue(prompt.contains("统一角色决策协议"))
+            assertTrue(prompt.contains(CharacterDecisionProtocol.runtimePrinciples))
             assertEquals(1, server.requestCount)
         } finally { server.shutdown() }
     }

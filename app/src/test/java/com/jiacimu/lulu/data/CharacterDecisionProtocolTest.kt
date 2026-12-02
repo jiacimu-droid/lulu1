@@ -13,15 +13,10 @@ class CharacterDecisionProtocolTest {
     @Test fun subjectiveInterpretationCanBeRevisedWithoutCreatingNewCognitionStore() {
         val runtime = CharacterDecisionProtocol.runtimePrinciples
         val causal = CharacterDecisionProtocol.causalPrinciples
-        assertTrue(runtime.contains("【主观理解的连续性】"))
-        // Preserve the actual semantics, not obsolete wording from an older,
-        // longer instruction: compact runtime rules still separate inference,
-        // later corrections, and existing state fields.
-        assertTrue(runtime.contains("真实感知不等于对方真实动机"))
-        assertTrue(runtime.contains("允许误解、犹豫及矛盾感受"))
-        assertTrue(runtime.contains("新证据或澄清可修正判断"))
-        assertTrue(runtime.contains("appraisal（meaning/uncertainty"))
-        assertTrue(runtime.contains("不造新状态"))
+        assertTrue(runtime.contains("实际观察、对方的动机和本人的解释分开"))
+        assertTrue(runtime.contains("对方澄清或有新证据就修正原判断"))
+        assertTrue(runtime.contains("innerLife.selfCorrection={realization,nextTime}"))
+        assertTrue(runtime.contains("appraisal.uncertainty / possibleReadings"))
         assertTrue(causal.contains("当前感知与本人解释不是同一个事实"))
         assertTrue(causal.contains("影响下一次选择"))
         assertTrue(causal.contains("而非要求每轮都误会"))
@@ -95,11 +90,11 @@ class CharacterDecisionProtocolTest {
         val privateChat = proactiveDecisionInstruction("future-private", directPrivateChat = true)
         val autonomous = proactiveDecisionInstruction("future-autonomous", directPrivateChat = false)
         for (guidance in listOf(privateChat, autonomous)) {
-            assertTrue(guidance.contains("过几分钟再联系"))
+            assertTrue(guidance.contains("需要稍后做的事可在同轮用 tool=plan_personal_activity"))
             assertTrue(guidance.contains("plan_personal_activity"))
             assertTrue(guidance.contains("dueAt"))
-            assertTrue(guidance.contains("以保存回执确认排期"))
-            assertTrue(guidance.contains("心声、nextStep、休眠或在线都不自动排期"))
+            assertTrue(guidance.contains("念头或口头约定不算排期"))
+            assertTrue(guidance.contains("已有 planId 沿用、改期或取消"))
         }
     }
 
