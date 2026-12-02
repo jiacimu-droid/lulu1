@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`35f487242f2a2a35bdc91b198e7d5a8022fe7fbe`
-- 分支：`main`
+- 基准提交：`local`
+- 分支：`local`
 - 已索引文件：1580
-- 已索引代码/文本行：349705
-- 已发现符号：5270
+- 已索引代码/文本行：349902
+- 已发现符号：5275
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -45,7 +45,7 @@
 | `app/src/main/java/com/jiacimu/lulu/CallVoiceConfiguration.kt` | 131 | 16 |
 | `app/src/main/java/com/jiacimu/lulu/CharacterCreateScreen.kt` | 360 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/CharacterDevelopmentSettings.kt` | 88 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/CharacterExecutionSettings.kt` | 312 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/CharacterExecutionSettings.kt` | 320 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/CharacterExpressionPreferencesSettings.kt` | 30 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/CharacterLearningPlans.kt` | 101 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/CharacterLifeSettings.kt` | 332 | 1 |
@@ -275,10 +275,10 @@
 | `app/src/main/java/com/jiacimu/lulu/SelfPrefaceScreen.kt` | 778 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/SelfThoughtNotebook.kt` | 450 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/SelfThoughtNotebookArtwork.kt` | 180 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/SelfTodoArtwork.kt` | 375 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/SelfTodoEditor.kt` | 336 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt` | 317 | 4 |
-| `app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt` | 610 | 18 |
+| `app/src/main/java/com/jiacimu/lulu/SelfTodoArtwork.kt` | 377 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/SelfTodoEditor.kt` | 365 | 2 |
+| `app/src/main/java/com/jiacimu/lulu/SelfTodoRoleRead.kt` | 350 | 7 |
+| `app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt` | 641 | 19 |
 | `app/src/main/java/com/jiacimu/lulu/SelfWishFolderUi.kt` | 177 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/SelfWishFolders.kt` | 103 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/SettingsHomeSearch.kt` | 96 | 0 |
@@ -415,7 +415,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveReview.kt` | 218 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveState.kt` | 98 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterObservedMoment.kt` | 148 | 4 |
-| `app/src/main/java/com/jiacimu/lulu/data/CharacterOpenConcernRuntime.kt` | 386 | 17 |
+| `app/src/main/java/com/jiacimu/lulu/data/CharacterOpenConcernRuntime.kt` | 387 | 17 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterPerceptionContext.kt` | 425 | 11 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterPersonalityArchitecture.kt` | 138 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterPhoneInbox.kt` | 239 | 7 |
@@ -461,7 +461,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStatus.kt` | 13 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStore.kt` | 762 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentTurnAutomation.kt` | 495 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt` | 2352 | 15 |
+| `app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt` | 2353 | 15 |
 | `app/src/main/java/com/jiacimu/lulu/data/CompanionContactClock.kt` | 65 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/CompanionOnlineStore.kt` | 1337 | 24 |
 | `app/src/main/java/com/jiacimu/lulu/data/CompanionPresenceMood.kt` | 24 | 1 |
@@ -553,10 +553,10 @@
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryPeriodSynthesis.kt` | 231 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryRecallUsageStore.kt` | 131 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt` | 358 | 7 |
-| `app/src/main/java/com/jiacimu/lulu/data/MemorySemanticConsolidation.kt` | 469 | 7 |
+| `app/src/main/java/com/jiacimu/lulu/data/MemorySemanticConsolidation.kt` | 539 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemorySourceIntegrityRuntime.kt` | 42 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemorySupersessionAutomation.kt` | 235 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/data/MemoryValidityStore.kt` | 147 | 12 |
+| `app/src/main/java/com/jiacimu/lulu/data/MemoryValidityStore.kt` | 168 | 13 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryVectorCalibrationStore.kt` | 84 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryWorkingSet.kt` | 202 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryWorkingSetPolicy.kt` | 128 | 5 |
@@ -895,7 +895,7 @@
 | `app/src/main/java/com/jiacimu/lulu/system/LuluSharedWebLinks.kt` | 61 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluShoppingAssistPolicy.kt` | 45 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluShoppingLinkShare.kt` | 225 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt` | 802 | 16 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt` | 803 | 16 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatch.kt` | 511 | 13 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluUsageLock.kt` | 333 | 19 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluVirtualA11yTraversal.kt` | 66 | 1 |

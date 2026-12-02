@@ -681,7 +681,7 @@ class LocalMemoryRepository internal constructor(
     internal fun pruneStaleRoutineMemories(characterId: String, now: Instant = extractionClock()): Int {
         val observed = MemoryRecallUsageStore.observationStartedAt(characterId, now) ?: return 0
         val usage = MemoryRecallUsageStore.maintenanceSnapshot(characterId) ?: return 0
-        val cutoff = now.minus(java.time.Duration.ofDays(90))
+        val cutoff = now.minus(java.time.Duration.ofDays(30))
         val candidates = state.value.entries.asSequence()
             .filter { it.characterId == characterId && it.isStaleRoutineSummary(cutoff, observed, usage[it.id]) }
             .filter { MemoryValidityStore.isActive(it.id) }

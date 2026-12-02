@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lulu local ACP bridge v2.5, experimental. Python stdlib only.
+"""Lulu local ACP bridge v2.6, experimental. Python stdlib only.
 
 Consumer Antigravity plans do not support third-party application wrapping.
 Use only with an authentication arrangement that permits this integration.
@@ -36,7 +36,7 @@ MAX_PENDING = 4
 MAX_SESSIONS_PER_PROCESS = 8
 MAX_IDLE_SECONDS = 300
 DISCONNECT_POLL_SECONDS = 0.25
-VERSION = "2.5"
+VERSION = "2.6"
 AGENT = """---
 name: lulu-response
 description: Respond to the supplied conversation without using tools.
@@ -76,6 +76,17 @@ def classify_acp_error(value):
 
 def text_bytes(blocks):
     return sum(len(b["text"].encode("utf-8")) for b in blocks if b.get("type") == "text")
+
+
+def common_prefix_bytes(prev_text, curr_text):
+    """Return exact matching UTF-8 prefix byte length between consecutive prompts."""
+    if not prev_text or not curr_text:
+        return 0
+    limit = min(len(prev_text), len(curr_text))
+    i = 0
+    while i < limit and prev_text[i] == curr_text[i]:
+        i += 1
+    return len(prev_text[:i].encode("utf-8"))
 
 
 def reject_truncated_reply(answer):
@@ -461,6 +472,7 @@ class Server(ThreadingHTTPServer):
         self.pending = threading.BoundedSemaphore(MAX_PENDING)
         self.model_cache = None
         self.agent = None
+        self.last_prompt_text = ""
         super().__init__(("127.0.0.1", port), Handler)
 
     def discard_agent(self):
@@ -592,7 +604,15 @@ class Handler(BaseHTTPRequestHandler):
             blocks = blocks_for(body)
             size = text_bytes(blocks)
             img_count = sum(b["type"] == "image" for b in blocks)
-            print("ACP input UTF-8 bytes=%d; blocks=%d; images=%d" % (size, len(blocks), img_count), flush=True)
+            curr_text = blocks[0]["text"] if blocks and blocks[0].get("type") == "text" else ""
+            shared_bytes = common_prefix_bytes(self.server.last_prompt_text, curr_text)
+            self.server.last_prompt_text = curr_text
+            shared_pct = (shared_bytes * 100.0 / size) if size > 0 else 0.0
+            print(
+                "ACP input UTF-8 bytes=%d; blocks=%d; images=%d; shared_prefix=%dB (%.1f%%)"
+                % (size, len(blocks), img_count, shared_bytes, shared_pct),
+                flush=True,
+            )
             if not self.server.pending.acquire(blocking=False):
                 raise Failure(429, "Local ACP queue full")
             queued = time.monotonic()
@@ -663,7 +683,16 @@ class Handler(BaseHTTPRequestHandler):
             prompt_t = (usage or {}).get("prompt_tokens", "not reported")
             cached_t = (usage or {}).get("prompt_tokens_details", {}).get("cached_tokens", "not reported")
             comp_t = (usage or {}).get("completion_tokens", "not reported")
-            print("ACP usage: prompt=%s; cached=%s; completion=%s" % (prompt_t, cached_t, comp_t), flush=True)
+            hit_pct = (
+                "%.1f%%" % (cached_t * 100.0 / prompt_t)
+                if isinstance(prompt_t, int) and prompt_t > 0 and isinstance(cached_t, int)
+                else "n/a"
+            )
+            print(
+                "ACP usage: prompt=%s; cached=%s (%s); completion=%s"
+                % (prompt_t, cached_t, hit_pct, comp_t),
+                flush=True,
+            )
             if body.get("stream"):
                 send_chunk({"role": "assistant"})
                 send_chunk({"content": answer})

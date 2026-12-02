@@ -16,6 +16,7 @@ internal object MemoryValidityStore {
     private const val PREFS_NAME = "lulu_memory_validity_v1"
     private const val KEY_SUPERSEDED_BY = "superseded_by"
     private const val KEY_EQUIVALENT_BY = "equivalent_by"
+    private const val KEY_PRUNED_REASON = "pruned_reason"
 
     private val changeCounter = MutableStateFlow(0L)
     val revisions: StateFlow<Long> = changeCounter.asStateFlow()
@@ -23,6 +24,7 @@ internal object MemoryValidityStore {
     private var prefs: android.content.SharedPreferences? = null
     private var supersededBy: Map<String, String> = emptyMap()
     private var equivalentBy: Map<String, String> = emptyMap()
+    private var prunedReason: Map<String, String> = emptyMap()
 
     @Synchronized
     fun initialize(context: Context) {
@@ -30,15 +32,17 @@ internal object MemoryValidityStore {
         prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         supersededBy = decode(prefs?.getString(KEY_SUPERSEDED_BY, null))
         equivalentBy = decode(prefs?.getString(KEY_EQUIVALENT_BY, null))
+        prunedReason = decode(prefs?.getString(KEY_PRUNED_REASON, null))
     }
 
     @Synchronized
-    fun isActive(memoryId: String): Boolean = memoryId !in supersededBy && memoryId !in equivalentBy
+    fun isActive(memoryId: String): Boolean =
+        memoryId !in supersededBy && memoryId !in equivalentBy && memoryId !in prunedReason
 
     /** Supersession is not equivalence. Old records may only re-enter a historical lookup. */
     @Synchronized
     fun isRecallable(memoryId: String, historical: Boolean): Boolean =
-        memoryId !in equivalentBy && (memoryId !in supersededBy || historical)
+        memoryId !in equivalentBy && memoryId !in prunedReason && (memoryId !in supersededBy || historical)
 
     @Synchronized
     fun historicalLabel(memoryId: String): String =
@@ -59,6 +63,17 @@ internal object MemoryValidityStore {
         val ids = redundantIds.map(String::trim).filter { it.isNotBlank() && it != keeperId }.distinct()
         if (ids.isEmpty() || keeperId.isBlank()) return
         equivalentBy = equivalentBy + ids.associateWith { keeperId }
+        ids.forEach(MemoryEmbeddingIndex::removeMemory)
+        persist()
+    }
+
+    /** Hide genuinely obsolete or trivial clutter from ordinary recall while preserving raw evidence. */
+    @Synchronized
+    fun markPruned(memoryIds: Collection<String>, reason: String = "过时或低价值琐碎记忆归档") {
+        val ids = memoryIds.map(String::trim).filter(String::isNotBlank).distinct()
+        if (ids.isEmpty()) return
+        val cleanReason = reason.trim().ifBlank { "过时或低价值琐碎记忆归档" }.take(120)
+        prunedReason = prunedReason + ids.associateWith { cleanReason }
         ids.forEach(MemoryEmbeddingIndex::removeMemory)
         persist()
     }
@@ -89,11 +104,13 @@ internal object MemoryValidityStore {
         val next = supersededBy
             .filterKeys { it != memoryId }
         val nextEquivalent = equivalentBy.filterKeys { it != memoryId }
+        val nextPruned = prunedReason.filterKeys { it != memoryId }
             // Do not reactivate older false facts merely because the newer correction was deleted.
             // Historical invalidation is evidence about chronology, not ownership of the new entry.
-        if (next != supersededBy || nextEquivalent != equivalentBy) {
+        if (next != supersededBy || nextEquivalent != equivalentBy || nextPruned != prunedReason) {
             supersededBy = next
             equivalentBy = nextEquivalent
+            prunedReason = nextPruned
             persist()
         }
     }
@@ -122,9 +139,13 @@ internal object MemoryValidityStore {
         val duplicates = JSONObject().apply {
             equivalentBy.forEach { (oldId, keptId) -> put(oldId, keptId) }
         }
+        val pruned = JSONObject().apply {
+            prunedReason.forEach { (oldId, reason) -> put(oldId, reason) }
+        }
         prefs?.let {
             check(it.edit().putString(KEY_SUPERSEDED_BY, objectValue.toString())
-                .putString(KEY_EQUIVALENT_BY, duplicates.toString()).commit()) { "记忆失效关系未能持久保存" }
+                .putString(KEY_EQUIVALENT_BY, duplicates.toString())
+                .putString(KEY_PRUNED_REASON, pruned.toString()).commit()) { "记忆失效关系未能持久保存" }
         }
         changeCounter.value = changeCounter.value + 1
     }

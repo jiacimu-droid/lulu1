@@ -73,12 +73,13 @@ internal fun TodoEditorDialog(
     routinePage: Boolean,
     onDismiss: () -> Unit,
     onDelete: (TodoTask) -> Unit,
-    onSave: (String, String, LocalDate, Int?, Int?, TodoRepeat, Boolean) -> Boolean,
+    onSave: (String, String, LocalDate, LocalDate?, Int?, Int?, TodoRepeat, Boolean) -> Boolean,
 ) {
     val context = LocalContext.current
     var title by remember(original?.id) { mutableStateOf(original?.title.orEmpty()) }
     var note by remember(original?.id) { mutableStateOf(original?.note.orEmpty()) }
     var date by remember(original?.id) { mutableStateOf(original?.firstDate ?: LocalDate.now()) }
+    var endDate by remember(original?.id) { mutableStateOf(original?.endDate) }
     var minutes by remember(original?.id) { mutableStateOf(original?.minutes) }
     var endMinutes by remember(original?.id) { mutableStateOf(original?.endMinutes) }
     val newRoutine = routinePage && original == null
@@ -102,14 +103,16 @@ internal fun TodoEditorDialog(
     fun DateTile(modifier: Modifier) {
         TodoDateTile(Icons.Outlined.CalendarMonth,
             when (repeat) {
-                TodoRepeat.ONCE -> "截止日期（可选）"
+                TodoRepeat.ONCE -> if (endDate != null) "开始日期" else "日期（可选）"
                 TodoRepeat.DAILY -> "开始日期"
                 TodoRepeat.WEEKLY -> "每周执行日"
             },
             if (repeat == TodoRepeat.ONCE && !dateSpecified) "未指定 · 普通待办"
             else date.format(todoVisualDate), modifier) {
             DatePickerDialog(context, { _, year, month, day ->
-                date = LocalDate.of(year, month + 1, day)
+                val picked = LocalDate.of(year, month + 1, day)
+                date = picked
+                if (endDate != null && !endDate!!.isAfter(picked)) endDate = null
                 dateSpecified = true
             }, date.year, date.monthValue - 1, date.dayOfMonth).show()
         }
@@ -245,13 +248,38 @@ internal fun TodoEditorDialog(
                         }
                     }
                     if (repeat == TodoRepeat.ONCE) {
-                        Text(if (dateSpecified) "指定日期当天优先显示，错过后可在已过期中重新安排"
-                            else "不指定日期：普通待办，不会自动过期",
-                            color = TodoInk.secondary, fontSize = 11.sp)
                         if (dateSpecified) {
-                            TextButton(onClick = { dateSpecified = false; minutes = null },
-                                contentPadding = PaddingValues(horizontal = 4.dp)) {
-                                Text("改为不设截止日", fontSize = 11.sp, color = TodoInk.violet)
+                            val spanEnd = endDate
+                            TodoDateTile(Icons.Outlined.CalendarMonth, "跨日结束日期（选填）",
+                                if (spanEnd != null) {
+                                    val days = java.time.temporal.ChronoUnit.DAYS.between(date, spanEnd).toInt() + 1
+                                    "${spanEnd.format(todoVisualDate)}（共${days}天）"
+                                } else "不设跨日 · 单日待办",
+                                Modifier.fillMaxWidth()) {
+                                val base = spanEnd ?: date.plusDays(4)
+                                DatePickerDialog(context, { _, year, month, day ->
+                                    val picked = LocalDate.of(year, month + 1, day)
+                                    endDate = picked.takeIf { it.isAfter(date) }
+                                }, base.year, base.monthValue - 1, base.dayOfMonth).show()
+                            }
+                        }
+                        Text(when {
+                            !dateSpecified -> "不指定日期：普通待办，不会自动过期"
+                            endDate != null -> "跨日任务：起止日期内每天自动出现在今日待办，完成后整项结清"
+                            else -> "指定日期当天优先显示，错过后可在已过期中重新安排"
+                        }, color = TodoInk.secondary, fontSize = 11.sp)
+                        if (dateSpecified) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (endDate != null) {
+                                    TextButton(onClick = { endDate = null },
+                                        contentPadding = PaddingValues(horizontal = 4.dp)) {
+                                        Text("清除跨日结束日", fontSize = 11.sp, color = TodoInk.secondary)
+                                    }
+                                }
+                                TextButton(onClick = { dateSpecified = false; endDate = null; minutes = null },
+                                    contentPadding = PaddingValues(horizontal = 4.dp)) {
+                                    Text("改为不设截止日", fontSize = 11.sp, color = TodoInk.violet)
+                                }
                             }
                         }
                     }
@@ -281,7 +309,8 @@ internal fun TodoEditorDialog(
                         onClick = {
                             val start = if (repeat == TodoRepeat.ONCE && !dateSpecified) null else minutes
                             val end = endMinutes.takeIf { repeat == TodoRepeat.DAILY && start != null }
-                            if (onSave(title.trim(), note.trim(), date, start, end,
+                            val spanEnd = endDate?.takeIf { repeat == TodoRepeat.ONCE && dateSpecified && it.isAfter(date) }
+                            if (onSave(title.trim(), note.trim(), date, spanEnd, start, end,
                                     repeat, repeat != TodoRepeat.ONCE || dateSpecified)) {
                                 onDismiss()
                             } else saveFailed = true

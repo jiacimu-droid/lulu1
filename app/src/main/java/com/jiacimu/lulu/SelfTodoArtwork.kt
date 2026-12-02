@@ -205,6 +205,8 @@ internal fun TodoTaskCard(
     val dayLabel = when {
         task.repeat == TodoRepeat.ONCE && !task.dateSpecified -> "不设截止日"
         task.isDailyRoutine && occurrence.date == today -> null
+        task.isDateSpan && overdue -> "逾期 · " + (task.dateSpanLabel() ?: occurrence.date.format(todoVisualDate))
+        task.isDateSpan -> task.dateSpanLabel(today) ?: occurrence.date.format(todoVisualDate)
         overdue -> "逾期 · " + occurrence.date.format(todoVisualDate)
         occurrence.date == today -> "今天"
         occurrence.date == today.plusDays(1) -> "明天"

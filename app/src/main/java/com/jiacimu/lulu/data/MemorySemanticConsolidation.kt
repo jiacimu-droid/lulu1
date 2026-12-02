@@ -230,9 +230,17 @@ internal object MemorySemanticConsolidation {
         if (windows.isEmpty()) {
             check(storage.edit().putStringSet(reviewedKey, reviewed.toSet())
                 .putInt("remaining:$characterId", 0).commit())
+            val pruned = pruneObsoleteClutterUnderLock(characterId, storage, activeFacts)
+            if (pruned > 0) {
+                publish(characterId, MemoryReviewStatus(phase = MemoryReviewPhase.Completed,
+                    totalRecords = totalRecords, eligibleRecords = activeFacts.size,
+                    archived = pruned,
+                    detail = "无新增同义候选；本轮精简归档过时/琐碎低价值记忆 $pruned 条，原始证据保留"))
+                return pruned
+            }
             publish(characterId, MemoryReviewStatus(phase = MemoryReviewPhase.Skipped,
                 totalRecords = totalRecords, eligibleRecords = activeFacts.size,
-                detail = "没有新增、修改或尚未审核的可安全合并候选；未调用模型"))
+                detail = "没有新增同义或待精简的低价值候选；未调用模型"))
             return 0
         }
         if (residentActivityPaused(characterId)) {
@@ -321,6 +329,7 @@ internal object MemorySemanticConsolidation {
                 archived = archived,
                 detail = "已审核 ${start + offset + 1} / ${windows.size} 批，本轮确认同义归档 ${archived} 条"))
         }
+        archived += pruneObsoleteClutterUnderLock(characterId, storage, candidates(characterId))
         val remainingPairs = paidReviewPairs(candidates(characterId)).filterNot { it.key in reviewed }
         val remainingBatches = (remainingPairs.size + 34) / 35
         val fullyReviewed = remainingPairs.isEmpty()
@@ -332,10 +341,71 @@ internal object MemorySemanticConsolidation {
             totalRecords = totalRecords, eligibleRecords = activeFacts.size,
             reviewedBatches = end, totalBatches = end + remainingBatches,
             archived = archived,
-            detail = if (fullyReviewed) "新增候选已审核，确认归档 $archived 条；原始证据保留"
+            detail = if (fullyReviewed) "新增候选已审核与精简，共归档 $archived 条；原始证据保留"
                 else "本轮归档 $archived 条，剩余 $remainingBatches 批候选；可手动继续或次日自动处理",
         ))
         return archived
+    }
+
+    /** Separate bounded pass that retires genuinely obsolete/trivial clutter (>7 days old, non-core)
+     * without deleting raw timeline evidence. */
+    private suspend fun pruneObsoleteClutterUnderLock(
+        characterId: String,
+        storage: android.content.SharedPreferences,
+        activeFacts: List<MemoryEntry>,
+    ): Int {
+        if (residentActivityPaused(characterId)) return 0
+        val connection = MemoryModelRuntime.extractionConnection() ?: return 0
+        val now = Instant.now()
+        val cutoff = now.minus(Duration.ofDays(7))
+        val reviewedClutterKey = "reviewedClutterV1:$characterId"
+        val reviewedIds = storage.getStringSet(reviewedClutterKey, emptySet()).orEmpty().toMutableSet()
+        val eligible = activeFacts.filter { memory ->
+            !memory.isCoreMemory() &&
+                memory.id !in reviewedIds &&
+                (memory.occurredAt ?: memory.createdAt).isBefore(cutoff)
+        }.take(35)
+        if (eligible.isEmpty()) return 0
+        val listing = eligible.joinToString("
+") { memory ->
+            "id=${memory.id} | 类型=${memory.kind} | 时间=${memory.occurredAt ?: memory.createdAt} | ${memory.content.replace('
+', ' ').take(180)}"
+        }
+        val reply = runCatching {
+            LuluAiServices.gateway.generate(
+                characterId = characterId,
+                facts = listing,
+                instruction = """
+                    审核以下已超过7天的非核心记忆，挑出确实过时、一次性流水账或毫无长期留存价值的琐碎条目（例如早已结束的某次临时状态、随口寒暄、无意义的界面动作），将它们归档精简。
+                    严格保留：用户长期偏好、作息习惯、人物关系、重要事件、承诺/责任、有效教训、值得珍藏的情感经历。宁缺毋滥，不确定就保留。
+                    仅输出 JSON 对象：{"prune":[{"id":"真实id","reason":"简短原因"}]}，没有需要精简的返回 {"prune":[]}。
+                """.trimIndent(),
+                source = "记忆维护", title = "记忆过时琐碎精简", maxTokens = 1_500,
+                contextMode = CompanionContextMode.Isolated, connectionOverride = connection,
+            ).getOrThrow()
+        }.getOrNull() ?: return 0
+        val clean = reply.text.trim().removePrefix("```json").removePrefix("```").removeSuffix("```").trim()
+        val parsed = runCatching { JSONObject(clean).optJSONArray("prune") }.getOrNull() ?: return 0
+        val allowedIds = eligible.mapTo(hashSetOf()) { it.id }
+        val toPrune = mutableListOf<Pair<String, String>>()
+        for (i in 0 until parsed.length()) {
+            val row = parsed.optJSONObject(i) ?: continue
+            val id = row.optString("id").trim()
+            if (id in allowedIds) {
+                toPrune += id to row.optString("reason").trim().ifBlank { "过时琐碎记忆精简" }
+            }
+        }
+        var count = 0
+        synchronized(SharedExperienceTimeline) {
+            val live = candidates(characterId).mapTo(hashSetOf()) { it.id }
+            toPrune.filter { it.first in live }.forEach { (id, reason) ->
+                MemoryValidityStore.markPruned(listOf(id), reason)
+                count++
+            }
+        }
+        reviewedIds.addAll(eligible.map { it.id })
+        storage.edit().putStringSet(reviewedClutterKey, reviewedIds.toSet()).commit()
+        return count
     }
 
     private fun candidates(characterId: String): List<MemoryEntry> =

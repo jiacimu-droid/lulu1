@@ -103,7 +103,7 @@ object CapabilityRegistry {
         "background_phone" to "后台虚拟屏/本机App background_phone(action=launch|observe|tap|type|search等,appName或packageName；点触用最新screenSnapshotId/控件ref)；自己浏览学习用 mode=independent_virtual_display、reportToUser=false，读到值得试的方法可保留为本人的成长心得",
         "look_camera" to "自主拍摄相机单帧 look_camera(lens=front|back,mode=look|send|both,caption=可选文字)；look只看，send只拍照发给主人，both看并发；主人要求发照片时选择send或both。需角色和系统授权，前台自动取景，后台点相机邀请；pending不代表已拍或已发",
         "capture_screen" to "看授权主屏 capture_screen()",
-        "manage_self_todo" to "为主人排日程/倒推计划 manage_self_todo(op=create|plan_chain|delete, items=[{title,startTime,endTime,date,repeat,note}])：如22:00睡觉可倒推写入写作业→洗漱→睡觉计划链到自序·所行",
+        "manage_self_todo" to "为主人排日程/写待办/跨日任务/倒推计划 manage_self_todo(op=create|plan_chain|delete, title, date, endDate, startTime, endTime, repeat, note, items=[...])：支持单日、每日时间表(repeat=daily)及多日时间跨度(date+endDate)写入自序·所行",
         "evolve_behavior_policy" to "自我演化管家与互动参数 evolve_behavior_policy(bedtimeLeadMinutes, wakeEscalationMinutes, proactiveCadence=quiet|balanced|lively, strictnessLevel=gentle|firm|strict, humorStyle, reason)",
         "mcp_tool" to "调用已配置的通用 MCP 服务（如仓库/代码/自动化）mcp_tool(op=list_servers|list_tools|call, serverId, toolName, arguments)",
         "read_book" to "亲自阅读 read_book(readingBookId)",
@@ -140,6 +140,7 @@ object CapabilityRegistry {
         "digital_world_action" to "数字币转账、购物送礼、赠家具、换装饮食、收纳、出门移动、拜访熟人、与居民交流、布置家居、工作",
         "write_phone_memo" to "写、查、读取或修改自己已有备忘录",
         "read_self_preface" to "了解用户自序的所思、所重、所愿、所行等本人保存的资料",
+        "manage_self_todo" to "为主人写入、修改或删除自序·所行待办、每日时间表、倒推计划链及多日跨度任务",
         "gig_work" to "评估、查看或推进真实接单项目的本地记录",
         "strict_supervision" to "在用户既有授权内开启、调整、结束或查看限时强制监督：全面锁、只允许指定应用的白名单（只留某App/其余全锁，可直接按应用名称）；涉及锁定时间的协商可选择此工具立即修改真实截止时间",
         "start_study_watch" to "启动自序专注倒计时，可请求本轮屏幕查看",
@@ -192,7 +193,7 @@ object CapabilityRegistry {
                 "invite_duel_game", "respond_duel_invite", "list_media_sessions",
                 "control_music", "sing_song", "play_saved_song", "stop_song"),
             "收藏与生活记录" to listOf("save_photo", "favorite_user_message",
-                "write_phone_memo", "read_self_todo", "read_self_preface", "recall_memory", "write_desktop_widget_note",
+                "write_phone_memo", "read_self_todo", "manage_self_todo", "read_self_preface", "recall_memory", "write_desktop_widget_note",
                 "decorate_desktop_widget", "learn_topic", "self_workshop"),
             "日程、责任与休息" to listOf("plan_personal_activity",
                 "reschedule_personal_activity", "cancel_personal_activity",
@@ -213,8 +214,7 @@ object CapabilityRegistry {
             if (characterId.isNotBlank() && !characterId.startsWith("resident:")) {
                 val cameraBlock = com.jiacimu.lulu.LuluCameraLook.blockReason(context, characterId)
                 if (cameraBlock != null) appendLine("相机工具 look_camera 已注册，本轮受阻：$cameraBlock。")
-                else if ("look_camera" in active)
-                    appendLine("实际前后置摄像头由 look_camera(lens=front|back,mode=look|send|both) 调用，和主屏截图是两项能力。主人要看用 look，要求把照片发到私聊用 send 或 both。")
+                else appendLine("相机工具 look_camera 已获授权且可用：前后置摄像头由 look_camera(lens=front|back,mode=look|send|both) 调用，与主屏截图是两项独立能力。主人想让你看用 look，要发照片到私聊用 send 或 both；不要误称自己看不到摄像头。")
             }
             for ((label, candidates) in categories) {
                 val offered = candidates.filter { name ->
