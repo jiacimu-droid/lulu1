@@ -57,9 +57,6 @@ object ProactivePerceptionScheduler {
         foreground = true
         val app = context.applicationContext
         if (foregroundChecks?.isActive == true) return
-        // Force-stop and some OEM task cleaners remove alarms without removing our preferences.
-        // A real user reopen must rebuild the registration, even if its saved due time is unchanged.
-        PerceptionNativeWake.invalidate(app)
         foregroundChecks = scope.launch {
             for (ticket in OnlineChatBatchStore.pendingChats(app)) {
                 if (!foreground) break
@@ -71,6 +68,8 @@ object ProactivePerceptionScheduler {
                     else "在线期间收到私聊新消息"
                 ensureForegroundChatReader(app, role, ticket.revision, trigger, !ticket.manual)
             }
+            // Force-stop and some OEM cleaners remove alarms but leave the saved due time.
+            PerceptionNativeWake.invalidate(app)
             while (true) {
                 scheduleNextDue(app)
                 delay(30_000L)

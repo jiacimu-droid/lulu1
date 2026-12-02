@@ -28,6 +28,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import java.net.URI
@@ -63,14 +64,14 @@ internal object ToolDecision {
     ): T? {
         currentCoroutineContext().ensureActive()
         val work = routingScope.async { route() }
-        try {
+        val result = try {
             // Box the result so a legitimate unavailable route is distinct from a timeout.
-            val result = withTimeoutOrNull(timeoutMillis) { Result.success(work.await()) }
-            if (result == null) onTimeout()
-            return result?.getOrNull()
+            withTimeoutOrNull(timeoutMillis) { Result.success(work.await()) }
         } finally {
             work.cancel()
         }
+        if (result == null) onTimeout()
+        return result?.getOrNull()
     }
 
     fun enabled(context: Context): Boolean =
@@ -527,7 +528,7 @@ internal object ToolDecision {
         val started = System.nanoTime()
         val requestId = UUID.randomUUID().toString()
         return withinRoutingBudget(onTimeout = {
-            LuluRepositories.performance.recordTimings(listOf(com.jiacimu.lulu.data.PerformanceTimingRecord(
+            val timeout = com.jiacimu.lulu.data.PerformanceTimingRecord(
                 stage = "Decision·整段超时",
                 durationMillis = (System.nanoTime() - started) / 1_000_000,
                 detail = "已转原有全量通道",
@@ -537,7 +538,10 @@ internal object ToolDecision {
                 source = SOURCE,
                 provider = GOOGLE_HOST,
                 status = "超时",
-            )))
+            )
+            routingScope.launch(Dispatchers.IO) {
+                LuluRepositories.performance.recordTimings(listOf(timeout))
+            }
         }) {
             routeWithinBudget(context, characterId, sceneLabel, latestUserText, turnTraceId,
                 allowInCall, pendingIntentions, opportunityHints, attentionCandidates, sceneAllowedTools,
