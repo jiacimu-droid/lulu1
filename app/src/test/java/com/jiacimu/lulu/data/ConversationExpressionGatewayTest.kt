@@ -519,7 +519,8 @@ class ConversationExpressionGatewayTest {
             val planner = requests[0].getJSONArray("messages").toString()
             val expression = requests[1].getJSONArray("messages").toString()
             assertTrue(planner.contains("她在说现实困难时，担忧本身可以成立"))
-            assertTrue(expression.contains("bubbles 每个元素是一条真要发送的聊天消息"))
+            // The writer now describes the same delivery contract in its own wording.
+            assertTrue(expression.contains("一个 bubbles 元素就是实际发出的一条消息"))
             (1..1).forEach { index ->
                 val messages = requests[index].getJSONArray("messages")
                 // Owner-edited world-book data is sent as one separate,
@@ -2399,6 +2400,13 @@ class ConversationExpressionGatewayTest {
                 .setHeader("Content-Type", "application/json").setBody(answer)
         }
         server.start()
+        // Robolectric bypasses MigrationActivity startup. Bind the real persistence
+        // store without starting unrelated periodic extraction jobs in this test.
+        val lexiconPrefs = ChatLexiconAutomation.javaClass.getDeclaredField("prefs")
+            .apply { isAccessible = true }
+        val previousLexiconPrefs = lexiconPrefs.get(ChatLexiconAutomation)
+        lexiconPrefs.set(ChatLexiconAutomation, context.getSharedPreferences(
+            "lulu_chat_lexicon_automation", Context.MODE_PRIVATE))
         try {
             val config = LuluAiServices.connectionStore.saveConfiguration(null, "test", server.url("/").toString(), "test-only")
             LuluAiServices.connectionStore.addArchive(config.id, "test")
@@ -2495,6 +2503,7 @@ class ConversationExpressionGatewayTest {
             assertEquals(scenePolicy.autonomousTurn(), autonomousMessages.getJSONObject(3).getString("content"))
             assertEquals(messagesAfterReply, MigratedDomainStores.chat.messages(chat.id).value.map { it.id })
         } finally {
+            lexiconPrefs.set(ChatLexiconAutomation, previousLexiconPrefs)
             OnlineChatBatchStore.cancel(context, role.characterId)
             server.shutdown()
         }

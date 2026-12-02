@@ -201,6 +201,8 @@ class ModelVisibleOutputTest {
     @Test fun residentMemoryGuard503FallbackIsCountedButIgnoresAgendaLimit() = runBlocking {
         val app = RuntimeEnvironment.getApplication()
         LuluRepositories.initialize(app)
+        // Full actor context reads the real game store, normally wired by app startup.
+        com.jiacimu.lulu.games.LuluGames.initialize(app)
         com.jiacimu.lulu.data.MigratedDomainStores.initialize(app)
         com.jiacimu.lulu.data.SharedExperienceTimeline.initialize(app)
         val policy = app.getSharedPreferences("lulu_resident_activity_policy_v1", android.content.Context.MODE_PRIVATE)
