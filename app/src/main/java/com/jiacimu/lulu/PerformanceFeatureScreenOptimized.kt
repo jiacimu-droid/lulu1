@@ -97,7 +97,7 @@ private fun FastUsageTab(onClear: () -> Unit) {
     val records by LuluRepositories.performance.usageRecords.collectAsState(initial = emptyList())
     PaginatedPerformanceList(
         title = "缓存统计",
-        subtitle = "逐条显示每次调用的输入、输出与缓存 Token。",
+        subtitle = "逐条显示用量。缓存未上报不代表零命中；仅显示服务端实际返回的缓存 Token。",
         records = records,
         keyOf = ApiUsageRecord::id,
         onClear = onClear,
