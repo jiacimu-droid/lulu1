@@ -26,6 +26,19 @@ class UnifiedReplyAndActionPolicyTest {
             conversationMatches = true))
     }
 
+    @Test fun unrelatedLivedActivityCannotConsumeUnansweredChat() {
+        for (action in listOf("digital_world", "reading", "moment", "solo_game", "call")) {
+            assertFalse(UnifiedReplyAndActionPolicy.markSeen(
+                unreadPresent = true, chosenAction = action, chosenTool = "",
+                replyChoice = "", actionSucceeded = true, replyActuallyDelivered = false,
+                conversationMatches = false))
+            assertTrue(UnifiedReplyAndActionPolicy.markSeen(
+                unreadPresent = true, chosenAction = action, chosenTool = "",
+                replyChoice = "silent", actionSucceeded = true, replyActuallyDelivered = false,
+                conversationMatches = false))
+        }
+    }
+
     @Test fun explicitQuietChoiceIsRespected() {
         assertTrue(UnifiedReplyAndActionPolicy.markSeen(
             unreadPresent = true, chosenAction = "tool",

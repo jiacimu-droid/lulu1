@@ -692,6 +692,9 @@ object ProactivePerceptionRuntime {
                         .mapTo(hashSetOf()) { it.optString("id") }
                     val reviewedMotives = CharacterMotiveReview.pending(reviewState)
                         .filter { it.id in visibleMotives && !it.dueAt.isAfter(now) }
+                    // Freeze the incoming evidence before the attempt; do not attach
+                    // messages that arrive during a failed network request to that failure.
+                    val attemptedChat = CompanionOnlineStore.unreadChatSnapshot(characterId)
                     val result = runCatching {
                         evaluateCharacter(appContext, conversation, effectiveTrigger, now,
                             requiredInteractionEvidenceId, onlineExpiryAtMillis, onlineRevision,
@@ -748,6 +751,9 @@ object ProactivePerceptionRuntime {
                             CompanionPresenceStore.recordPerceptionAttempt(characterId, "感知中断；保留已保存的执行记录", Instant.now())
                             throw error
                         }
+                        runCatching {
+                            CompanionOnlineStore.retainUnresolvedPrivateReplies(characterId, attemptedChat)
+                        }.onFailure { android.util.Log.e("ProactivePerception", "Could not persist unresolved private reply", it) }
                         CompanionPresenceStore.recordPerceptionAttempt(
                             characterId,
                             "感知失败 · ${error.message.orEmpty().ifBlank { error::class.java.simpleName }.take(120)}",
@@ -1563,6 +1569,11 @@ object ProactivePerceptionRuntime {
                 }
                 if (onlineUnread.text.isNotBlank()) {
                     appendLine("【本次上线尚未处理的新动态｜旧→新】")
+                    appendLine("本轮包含所有列出的待处理消息，而不仅是末尾一句；先结合整段原话及最新事实理解，自主选择自然回应或明确沉默。较新的简短消息不自动取消前面未完成的内容。")
+                    if (onlineUnread.unresolvedReplyIds.isNotEmpty()) {
+                        appendLine("【之前未完成的私聊回复】以下原消息ID的先前处理未成功结案；它们仍属于本轮，不是已经答复的历史。")
+                        appendLine(onlineUnread.unresolvedReplyIds.joinToString("、"))
+                    }
                     appendLine("群消息只是你的数字手机收件箱；可自行选择用 group_message/groupId 或 send_group_message 回复原群，或沉默、点赞评论、继续其他生活行动。不要把群友发言当成主人私聊。")
                     if (privateDialogue.isEmpty()) appendLine(onlineUnread.text.takeLast(5_000))
                     else {
@@ -1666,7 +1677,7 @@ object ProactivePerceptionRuntime {
                 }
                 if (onlineExpiryAtMillis > 0L) appendLine(onlineRenewalDecisionInstruction())
                 appendLine(if (onlineUnread.text.isNotBlank())
-                    "【本轮新消息的回应和工具动作】按统一动作协议自主回应和行动；同一句已送达的话不重复写成动作。没有真实发言或明确 silent，不得将未读消息记为已回应；工具成功也不等于回复送达。JSON 建议先写 appraisal、innerThought 与真实情绪变化，再带着此刻状态写实际行动与对外台词，私人内心不混入可见气泡。"
+                    "【本轮新消息的回应和工具动作】按统一动作协议自主回应和行动；同一句已送达的话不重复写成动作。没有真实发言或明确 silent，不得将未读消息记为已回应；选择其他活动且确实决定不回话时写 replyChoice=silent；工具成功也不等于回复送达。JSON 建议先写 appraisal、innerThought 与真实情绪变化，再带着此刻状态写实际行动与对外台词，私人内心不混入可见气泡。"
                 else "【此时没有新消息】这不是延迟私聊回复；继续按本人当前兴趣与已列出的真实能力选择 action/steps、实际登记未来安排，或决定 silent。行动是否完成以独立回执为准。")
                 append(perceptionOutputGuide(
                     hasUnreadMessages = onlineUnread.messageIds.isNotEmpty(),
@@ -3350,13 +3361,22 @@ object ProactivePerceptionRuntime {
                 execution.conversationId in onlineUnread.conversationIds,
         )
         if (seenBecauseOfActualDeliveryOrChoice) {
-            CompanionOnlineStore.markSeen(characterId, onlineUnread)
-        } else if (onlineUnread.text.isNotBlank() && !execution.success &&
-            decision.action != Action.SILENT) {
+            val settled = when {
+                decision.action == Action.SILENT || (decision.replyChoice == "silent" && execution.success) ->
+                    onlineUnread.messageIds
+                execution.success && execution.conversationId == conversation.id &&
+                    conversation.groupChat == null -> onlineUnread.messageIds
+                else -> emptySet()
+            }
+            CompanionOnlineStore.markSeen(characterId, onlineUnread, explicitlySettledReplyIds = settled)
+        } else if (onlineUnread.text.isNotBlank()) {
+            CompanionOnlineStore.retainUnresolvedPrivateReplies(characterId, onlineUnread)
+            if (!execution.success && decision.action != Action.SILENT) {
             (onlineUnread.conversationIds + conversation.id).forEach { id ->
                 com.jiacimu.lulu.ChatReplyTaskManager.TaskContext(id).reportError(
                     "已生成决定，但发送阶段未完成：${execution.summary.take(115)}；消息仍待处理，可重试"
                 )
+            }
             }
         }
         // A chosen reply that failed delivery has not finished this letter's

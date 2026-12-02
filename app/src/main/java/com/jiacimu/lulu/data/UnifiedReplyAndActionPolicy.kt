@@ -43,6 +43,7 @@ internal object UnifiedReplyAndActionPolicy {
             if (chosenTool in messageTools) return conversationMatches
             return replyChoice == "silent"
         }
-        return true // A character can deliberately choose other lived activity.
+        // Other lived activities are allowed, but do not silently consume a private turn.
+        return replyChoice == "silent"
     }
 }
