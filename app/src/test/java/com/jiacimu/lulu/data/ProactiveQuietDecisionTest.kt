@@ -380,17 +380,15 @@ class ProactiveQuietDecisionTest {
 
     @Test fun realBodyAndSharingNeedsCanGenerateThoughtsAlongsideMultipleChosenActions() {
         val guidance = spontaneousInnerVoiceGuide
-        assertTrue(guidance.contains("高强度生活需求会先牵动念头"))
+        assertTrue(guidance.contains("身体需求、分享欲和兴趣可带出本人想试的办法"))
         assertTrue(guidance.contains("appraisal.privateIdeas"))
-        assertTrue(guidance.contains("不用第三人称任务安排"))
-        assertTrue(guidance.contains("另放 nextAction/steps"))
-        assertTrue(guidance.contains("同一次 JSON 决策"))
-        assertTrue(guidance.contains("模型没有选择的动作不可由程序按数值替做"))
+        assertTrue(guidance.contains("同轮写入 action/steps"))
+        assertTrue(guidance.contains("程序不根据数值替本人执行动作"))
         val proactive = proactiveDecisionInstruction("drive-aware-autonomous")
         val livePrivate = proactiveDecisionInstruction("drive-aware-private", directPrivateChat = true)
         for (prompt in listOf(proactive, livePrivate)) {
             assertTrue("Both decision entrances need the same drive-aware inner-life protocol",
-                prompt.contains("高强度生活需求会先牵动念头"))
+                prompt.contains(spontaneousInnerVoiceGuide))
             assertTrue("Both decision entrances must preserve model-authored parallel steps",
                 prompt.contains("steps") && prompt.contains("appraisal"))
         }
@@ -508,7 +506,7 @@ class ProactiveQuietDecisionTest {
         // Assert the actual responsibility and permission safeguards, not old wording.
         assertTrue(instruction.contains("是否交谈本身不改变承诺状态"))
         assertTrue(instruction.contains("设备观察需实际授权"))
-        assertTrue(instruction.contains("按她说的范围理解"))
+        assertTrue(instruction.contains("拒绝范围按用户原话理解"))
         assertTrue(instruction.contains("每次开启新的持续监督时段需取得该时段许可"))
     }
 

@@ -201,6 +201,8 @@ class ModelVisibleOutputTest {
     @Test fun residentMemoryGuard503FallbackIsCountedButIgnoresAgendaLimit() = runBlocking {
         val app = RuntimeEnvironment.getApplication()
         LuluRepositories.initialize(app)
+        com.jiacimu.lulu.data.MigratedDomainStores.initialize(app)
+        com.jiacimu.lulu.data.SharedExperienceTimeline.initialize(app)
         val policy = app.getSharedPreferences("lulu_resident_activity_policy_v1", android.content.Context.MODE_PRIVATE)
         val prior = policy.all.toMap()
         val gateway = CompanionModelGateway(ModelConnectionStore.create(app))
@@ -228,7 +230,7 @@ class ModelVisibleOutputTest {
                         connectionOverride = ModelConnection(server.url("/").toString(), "key", "test"),
                         conversation = history,
                     )
-                    assertEquals(2, server.requestCount)
+                    assertEquals(result.exceptionOrNull()?.message, 2, server.requestCount)
                     assertEquals(2, com.jiacimu.lulu.data.ResidentDailyPolicy.modelDecisionsUsed(app, resident))
                     assertEquals("缩减后收到。", result.getOrThrow().text)
                     val original = server.takeRequest().body.readUtf8()

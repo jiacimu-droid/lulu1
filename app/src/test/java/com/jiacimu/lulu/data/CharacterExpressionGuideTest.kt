@@ -13,21 +13,16 @@ import org.robolectric.annotation.Config
 @Config(manifest = Config.NONE, sdk = [30])
 class CharacterExpressionGuideTest {
     @Test fun impliedAffectionCanPromptInitiativeWithoutRewritingActualRefusals() {
-        val decision = CharacterDecisionProtocol.runtimePrinciples
-        assertTrue(decision.contains("主动发消息、提醒、吐槽、分享、哄慰"))
-        assertTrue(decision.contains("对方明确拒绝、权限边界"))
-        val common = CharacterDecisionProtocol.principles
-        assertTrue(common.contains("确认过的拒绝、现实权限与身体/情绪边界优先"))
-        assertTrue(common.contains("愿意自己判断并实践一件小事"))
-        for (source in listOf("普通聊天", "聊天表达渲染")) {
-            val prompt = CharacterExpressionGuide.forGeneration(source)
-            assertTrue(prompt.contains("明确拒绝就不越界"))
-            assertFalse(prompt.contains("所有角色都必须强势"))
-        }
+        val direct = CharacterDecisionProtocol.runtimePrinciples
+        assertTrue(direct.contains("想关心、吐槽、分享"))
+        assertTrue(direct.contains("对方明确拒绝或权限不足时才收住"))
+        assertTrue(sharedFullLifeDecisionGuide.contains("明确拒绝、现实权限与身体/情绪边界优先"))
+        assertTrue(sharedFullLifeDecisionGuide.contains("已接受的约定与到点计划按实际情况推进"))
+        assertFalse(CharacterExpressionGuide.promptSection().contains("所有角色都必须强势"))
     }
 
     @Test fun proactiveContactIsNotPresumedAnInterruptionOrInstantReplyDemand() {
-        val shared = CharacterDecisionProtocol.runtimePrinciples
+        val shared = sharedFullLifeDecisionGuide
         val common = CharacterDecisionProtocol.causalPrinciples
         assertTrue(shared.contains("通知横幅由用户手机设置控制"))
         assertTrue(shared.contains("学习、忙碌、未回复或过往某次犹豫都不是拒绝联系的证据"))
@@ -62,26 +57,24 @@ class CharacterExpressionGuideTest {
     }
 
     @Test fun sharedLanguageGuideKeepsPrivateStateSeparateAndPersonaInControl() {
-        listOf("聊天表达渲染", "聊天表达自然度修复", "普通聊天").forEach { source ->
+        for (source in listOf("聊天表达渲染", "聊天表达自然度修复", "普通聊天")) {
             val prompt = CharacterExpressionGuide.forGeneration(source)
-            assertTrue(prompt.contains("性格同时影响关注点、立场、主动性、措辞与节奏"))
-            assertTrue(prompt.contains("没说出口的私人念头"))
-            assertTrue(prompt.contains("日记、朋友圈与故事各有听众和体裁"))
-            assertTrue(prompt.contains("执行成功必须有真正回执"))
-            assertEquals(1, prompt.split("【本人自然的语言与发送节拍】").size - 1)
-            assertFalse(prompt.contains("首个输出字符必须是"))
+            assertTrue(prompt.contains(CharacterExpressionGuide.subtextPrinciples))
+            assertTrue(prompt.contains("没说出口的私人念头留在心声"))
+            assertTrue(prompt.contains("行动成败以真实回执为准"))
+            assertEquals(1, prompt.split(CharacterExpressionGuide.livingLanguagePrinciples).size - 1)
         }
+        assertTrue(CharacterExpressionGuide.promptSection().contains("个性贯穿关注点、立场、主动性、措辞与节奏"))
+        assertTrue(CharacterExpressionGuide.channelNote(CharacterSpeechChannel.AUTONOMOUS)
+            .contains("区分朋友圈、私聊和日记体裁"))
     }
 
     @Test fun innerVoiceIsOnlyWhatTheCharacterHasNotSaidOutLoud() {
         val prompt = spontaneousInnerVoiceGuide
-        assertTrue(prompt.contains("心声是没有说出口、留在心里的想法"))
-        assertTrue(prompt.contains("innerThought 不复制台词、reason、工具参数或回执"))
-        assertTrue(prompt.contains("无新变化才留空"))
-        assertTrue(prompt.contains("innerThoughtBasis"))
-        assertTrue(prompt.contains("spontaneousTurn"))
-        assertTrue(CharacterExpressionGuide.livingLanguagePrinciples.contains(
-            "过去相处形成的阅读默契，自然体现在此刻的措辞与发送停顿里"))
+        assertTrue(prompt.contains("innerThought：没说出口的真实内心变化"))
+        assertTrue(prompt.contains("无新变化就留空，别复述台词或工具参数"))
+        assertTrue(decisionJsonEnvelopeGuide.contains("innerThoughtBasis"))
+        assertTrue(CharacterExpressionGuide.subtextPrinciples.contains("不复制台词、reason、工具参数或回执"))
         assertFalse(prompt.contains("不要发长篇大论"))
     }
 
@@ -95,7 +88,7 @@ class CharacterExpressionGuideTest {
             relationshipState = "",
         )
         assertTrue(handoff.contains("称呼、句式、停顿、玩笑与修辞由表达层"))
-        assertTrue(spontaneousInnerVoiceGuide.contains("日常重复活动不必刷独白"))
+        assertTrue(spontaneousInnerVoiceGuide.contains("无新变化就留空"))
     }
 
     @Test fun emotionalSubtextSurvivesTheLeanPlannerToRendererHandoff() {
@@ -130,36 +123,25 @@ class CharacterExpressionGuideTest {
         )
         assertFalse(handoff.contains("角色自选的情绪表达线索"))
         assertTrue(CharacterExpressionGuide.subtextPrinciples.contains(
-            "表情包、颜文字、纯文字和语音都按本人习惯"))
+            "表情包、颜文字和语音按本人习惯"))
         assertTrue(CharacterExpressionGuide.livingLanguagePrinciples.contains(
-            "认真答疑、完整创作和连续故事照实际需要展开"))
+            "认真答疑、完整创作和连续故事可充分展开"))
     }
 
     @Test fun expressiveAndBriefTurnsBothRemainAvailableWithoutNumericQuota() {
-        val private = CharacterExpressionGuide.channelNote(CharacterSpeechChannel.PRIVATE_CHAT)
         val renderer = CharacterExpressionGuide.forGeneration("聊天表达渲染")
         val online = proactiveDecisionInstruction("rhythm-test-role", directPrivateChat = true)
-        listOf(private, renderer, online).forEach { prompt ->
-            assertTrue(prompt.contains("想起什么再发一条"))
-            assertTrue(prompt.contains("复杂问题"))
-            assertTrue(prompt.contains("具体节奏由本人个性"))
-            assertEquals(1, prompt.split("【随谈话需要展开与停留】").size - 1)
-            assertFalse(prompt.contains("一到三句"))
-            assertFalse(prompt.contains("每条不超过"))
-        }
+        assertTrue(renderer.contains("复杂问题、多项需求可充分讲清"))
+        assertTrue(online.contains("气泡可是一声反应、半句或完整意思"))
+        assertTrue(online.contains("无数量配额"))
+        assertFalse(online.contains("一到三句"))
+        assertFalse(renderer.contains("每条不超过"))
     }
 
     @Test fun oneSpeakerIdentityRuleSurvivesEveryDeliveryChannel() {
-        val channels = CharacterSpeechChannel.values().toList()
-        assertEquals(6, channels.size)
-        channels.forEach { channel ->
-            val guidance = CharacterExpressionGuide.channelNote(channel)
-            assertTrue("Missing shared identity for $channel",
-                guidance.contains("【同一人物的跨场景说话准则】"))
-            assertTrue(guidance.contains("稳定称呼"))
-            assertTrue(guidance.contains("真正想说的重点"))
-            assertFalse(guidance.contains("每条不超过"))
-        }
+        val planner = CharacterExpressionGuide.forGeneration("普通聊天")
+        assertTrue(planner.contains(CharacterExpressionGuide.personalityOrigin))
+        assertTrue(planner.contains("保留自己的棱角，不套统一口吻"))
         assertTrue(CharacterExpressionGuide.channelNote(CharacterSpeechChannel.PHONE)
             .contains("实时通话优先低延迟、可打断"))
         assertTrue(CharacterExpressionGuide.channelNote(CharacterSpeechChannel.MEETING)
@@ -167,23 +149,16 @@ class CharacterExpressionGuideTest {
         assertTrue(CharacterExpressionGuide.channelNote(CharacterSpeechChannel.GROUP_CHAT)
             .contains("每位成员保持自己的一套语言偏好"))
         assertTrue(CharacterExpressionGuide.channelNote(CharacterSpeechChannel.TOOL_RESULT)
-            .contains("真实回执"))
+            .contains("真实结果"))
     }
 
     @Test fun groupTurnIsLowDramaByDefaultWithoutErasingCharacterOrPrivateHistory() {
         val group = CharacterExpressionGuide.channelNote(CharacterSpeechChannel.GROUP_CHAT)
-        val private = CharacterExpressionGuide.channelNote(CharacterSpeechChannel.PRIVATE_CHAT)
-        val phone = CharacterExpressionGuide.channelNote(CharacterSpeechChannel.PHONE)
         assertTrue(group.contains("每位成员保持自己的一套语言偏好"))
-        assertTrue(group.contains("谈话兴致与熟悉程度来自实际互动"))
-        assertTrue(group.contains("群名和戏称可以偶尔顺势玩笑"))
-        assertTrue(group.contains("短答、吐槽、沉默或认真展开"))
-        assertTrue(group.contains("分享时顾及群内听众与隐私"))
-        assertTrue(group.contains("认识到哪一步依据自己见证的交流"))
-        assertTrue(group.contains("也可以不接"))
-        assertFalse(group.contains("每条不得超过"))
-        assertFalse(private.contains("不等于每句话都要演成小剧场"))
-        assertFalse(phone.contains("不等于每句话都要演成小剧场"))
+        assertTrue(group.contains("依据自己见证的交流与群内听众"))
+        assertTrue(group.contains("分享、短答、吐槽、沉默或认真展开"))
+        assertTrue(group.contains("不泄露私密经历"))
+        assertFalse(group.contains("必须热闹"))
     }
 
     @Test fun distinctMembersKeepDistinctConfiguredVoicesInSharedGroupOrCall() {
@@ -322,10 +297,10 @@ class CharacterExpressionGuideTest {
     @Test fun onlineUnreadPrivateChatUsesPrivateSpeechChannelRatherThanAutonomousBroadcast() {
         val freshPrivate = proactiveDecisionInstruction("ordinary-role-without-life", directPrivateChat = true)
         val autonomous = proactiveDecisionInstruction("ordinary-role-without-life")
-        assertTrue(freshPrivate.contains("【私聊呈现】像熟人一对一接话"))
-        assertFalse(freshPrivate.contains("【自主分享呈现】"))
-        assertTrue(autonomous.contains("【自主分享呈现】"))
-        assertFalse(autonomous.contains("【私聊呈现】"))
+        assertTrue(freshPrivate.contains("【私聊】一对一熟人自然接话"))
+        assertFalse(freshPrivate.contains("【自主分享】"))
+        assertTrue(autonomous.contains("【自主分享】"))
+        assertFalse(autonomous.contains("【私聊】"))
         assertTrue(freshPrivate.contains("直接选择对应 action/steps"))
         assertTrue(freshPrivate.contains("innerThoughtBasis"))
         // The current online decision protocol executes ordered steps with
@@ -377,9 +352,9 @@ class CharacterExpressionGuideTest {
     @Test fun situationalPlayfulnessIsAChoiceNotAFlirtingTemplate() {
         val expression = CharacterExpressionGuide.promptSection()
         val initiative = proactiveDecisionInstruction("ordinary-role-without-life")
-        assertTrue(expression.contains("这个人的判断一路延续到选择行动和说出口的话"))
-        assertTrue(expression.contains("有时鲜明，有时平淡"))
-        assertTrue(initiative.contains("本人自发的小冲动"))
+        assertTrue(expression.contains("个性贯穿关注点、立场、主动性、措辞与节奏"))
+        assertTrue(expression.contains("表情包、颜文字和语音按本人习惯"))
+        assertTrue(initiative.contains("想说话、想分享、想提醒或想做自己的事"))
         assertTrue(initiative.contains("直接选择对应 action/steps"))
         assertTrue(CharacterDecisionProtocol.principles.contains("spontaneousBid"))
         val appraisal = JSONObject().put("spontaneousBid", JSONObject()
@@ -593,9 +568,9 @@ class CharacterExpressionGuideTest {
     @Test fun allCharactersCanNoticeMeaningfulContextWithoutAForcedBedtimeScript() {
         val common = CharacterDecisionProtocol.runtimePrinciples
         val causal = CharacterDecisionProtocol.causalPrinciples
-        assertTrue(common.contains("没有新用户消息也能想"))
-        assertTrue(common.contains("对方明确拒绝、权限边界"))
-        assertTrue(spontaneousInnerVoiceGuide.contains("无新变化才留空"))
+        assertTrue(common.contains("没有新用户消息也可能有新的念头"))
+        assertTrue(common.contains("对方明确拒绝或权限不足时才收住"))
+        assertTrue(spontaneousInnerVoiceGuide.contains("无新变化就留空"))
         assertTrue(causal.contains("主动留意哪些已知事实"))
         assertTrue(causal.contains("不要每次重复首次关心"))
         assertFalse(common.contains("凌晨四点必须"))

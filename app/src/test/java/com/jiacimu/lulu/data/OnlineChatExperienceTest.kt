@@ -73,8 +73,8 @@ class OnlineChatExperienceTest {
                 "requiresPreviousSuccess", "commitmentTaskId", "outcomeEvidenceId")) {
                 assertTrue("Missing contract: $field", prompt.contains(field))
             }
-            assertEquals(1, prompt.split("【自己的念头与心声】").size - 1)
-            assertTrue(prompt.contains("模型没有选择的动作不可由程序按数值替做"))
+            assertEquals(1, prompt.split(spontaneousInnerVoiceGuide).size - 1)
+            assertTrue(prompt.contains("选择来自本人意愿与已授权能力"))
             assertTrue(prompt.contains("每次开启新的持续监督时段需取得该时段许可"))
         }
     }
@@ -1522,11 +1522,11 @@ class OnlineChatExperienceTest {
         assertTrue(decisionJsonEnvelopeGuide.contains("先动心，再开口"))
 
         val privatePrompt = privateConversationInstruction("你刚才在笑什么", "")
-        assertTrue(privatePrompt.contains("真实情绪和心念浮现出来"))
-        assertTrue(CharacterExpressionGuide.subtextPrinciples.contains("情绪直接长在选词、语序、停顿和语气里"))
+        assertTrue(privatePrompt.contains("appraisal 与 innerThought 保持简短真实"))
+        assertTrue(CharacterExpressionGuide.subtextPrinciples.contains("直接长在选词和语气里"))
 
         val full = proactiveDecisionInstruction("vivid-role", directPrivateChat = true)
-        assertTrue(full.contains("【私聊呈现】"))
+        assertTrue(full.contains("【私聊】"))
         assertTrue(full.contains("appraisal.pendingConcerns"))
         assertTrue(full.contains("onlineDecision"))
         assertTrue(full.contains("plan_personal_activity"))

@@ -53,8 +53,8 @@ class CharacterMotivationOwnershipTest {
         val policy = CharacterDecisionProtocol.runtimePrinciples
         assertTrue(policy.contains("innerLife.motives"))
         assertTrue(policy.contains("pendingConcerns"))
-        assertTrue(policy.contains("学习"))
-        assertTrue(policy.contains("收藏"))
+        assertTrue(policy.contains("commitmentChanges"))
+        assertTrue(policy.contains("以 commitmentTaskId 关联原责任"))
         assertTrue(policy.contains("回执"))
     }
 }

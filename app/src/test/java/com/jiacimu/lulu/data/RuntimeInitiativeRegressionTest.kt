@@ -47,7 +47,7 @@ class RuntimeInitiativeRegressionTest {
             prefs.edit().putString("plans", plans.toString()).commit()
             val rendered = RoleDayScheduleStore.dueContext(context, role, now)
             assertTrue(rendered, rendered.contains("【拖延记录】本项此前已被自己推迟2次（上次理由=怕扫兴先等15分钟）"))
-            assertTrue(rendered, rendered.contains("没有明确真实阻碍就直接顺势执行"))
+            assertTrue(rendered, rendered.contains("没有明确真实阻碍，就直接顺势执行"))
             assertTrue(rendered, rendered.contains("怕扫兴/怕打扰/破坏气氛"))
             assertEquals(1, rendered.split("【拖延记录】").size - 1)
         } finally {
@@ -60,8 +60,8 @@ class RuntimeInitiativeRegressionTest {
         val policy = CharacterDecisionProtocol.runtimePrinciples
         // One regression guard for the shared description. This never truncates model input.
         assertTrue("Shared decision contract grew to ${policy.length} characters", policy.length <= 3_500)
-        assertTrue(policy.contains("活人主动性：想说就说，想做就做"))
-        assertTrue(policy.contains("会扫兴/怕打扰/太黏人"))
+        assertTrue(policy.contains("想关心、吐槽、分享、哄人、催睡或做自己的事就直接行动"))
+        assertTrue(policy.contains("对方明确拒绝或权限不足时才收住"))
         assertFalse(CharacterExpressionGuide.isExpressionOnly("纯人话独立表达"))
     }
 }

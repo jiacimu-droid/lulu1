@@ -286,7 +286,7 @@ class ConversationExpressionGatewayTest {
             // through an invisible legacy expression-model preference.
             assertTrue(rendered.getJSONArray("messages").toString()
                 .contains("已决定的意思与真实结果"))
-            assertFalse(system.contains("【统一角色决策协议】"))
+            assertFalse(system.contains(CharacterDecisionProtocol.runtimePrinciples))
             assertEquals(4, planner.requestCount)
             assertEquals("旧独立表达配置不再发生额外扣费请求", 0, writer.requestCount)
         } finally { scope.clear(scope.EXPRESSION); planner.shutdown(); writer.shutdown() }
@@ -373,19 +373,19 @@ class ConversationExpressionGatewayTest {
                 assertTrue(reference.contains("仅本人表达约束乙"))
                 assertFalse(reference.contains("别人的私有规则丙"))
                 if (CharacterExpressionGuide.isExpressionOnly(source)) {
-                    assertTrue(system.contains("【本人已经作出选择，现在对她说话】"))
-                    assertTrue(system.contains("承接本轮已选的交流意图、事实、立场与感受"))
+                    assertTrue(system.contains("【表达起点】"))
+                    assertTrue(system.contains("承接本轮已选的交流意图、立场与感受"))
                     assertTrue(system.contains("必要答案、条件、否定与不确定性完整保留"))
                     assertFalse(system.contains(CharacterExpressionGuide.personalityOrigin))
                     assertTrue(system.contains("熟悉时说话干脆，会接冷笑话"))
-                    assertFalse(system.contains("【统一角色决策协议】"))
+                    assertFalse(system.contains(CharacterDecisionProtocol.runtimePrinciples))
                     assertFalse(system.contains("【人物的基本原则"))
                 } else {
-                    assertTrue(system.contains("【统一角色决策协议】"))
-                    assertFalse(system.contains("【本人已经作出选择，现在对她说话】"))
+                    assertTrue(system.contains(CharacterDecisionProtocol.runtimePrinciples))
+                    assertFalse(system.contains("【表达起点】"))
                 }
                 assertTrue(system.contains(CharacterExpressionGuide.subtextPrinciples))
-                assertTrue(system.contains("认真答疑、完整创作和连续故事照实际需要展开"))
+                assertTrue(system.contains("认真答疑、完整创作和连续故事可充分展开"))
             }
             assertEquals(sources.size, server.requestCount)
         } finally { server.shutdown() }
@@ -519,7 +519,7 @@ class ConversationExpressionGatewayTest {
             val planner = requests[0].getJSONArray("messages").toString()
             val expression = requests[1].getJSONArray("messages").toString()
             assertTrue(planner.contains("她在说现实困难时，担忧本身可以成立"))
-            assertTrue(expression.contains("所有气泡合起来是本轮回复"))
+            assertTrue(expression.contains("bubbles 每个元素是一条真要发送的聊天消息"))
             (1..1).forEach { index ->
                 val messages = requests[index].getJSONArray("messages")
                 // Owner-edited world-book data is sent as one separate,
@@ -728,7 +728,7 @@ class ConversationExpressionGatewayTest {
             assertTrue(renderingScene.contains(currentInput))
             assertTrue("phone intent rendering is a live interaction, not a quiet autonomous wake",
                 renderingTurn.contains("当前互动触发") && !renderingTurn.contains("自主感知触发"))
-            assertFalse(renderingSystem.contains("【统一角色决策协议】"))
+            assertFalse(renderingSystem.contains(CharacterDecisionProtocol.runtimePrinciples))
             assertFalse(renderingSystem.contains("JSON 中每个 bubbles 元素"))
             assertTrue(renderingSystem.contains("理解和行动取舍以本轮决策交接为准"))
 
@@ -2220,6 +2220,7 @@ class ConversationExpressionGatewayTest {
         val context = RuntimeEnvironment.getApplication() as Context
         LuluRepositories.initialize(context)
         SharedExperienceTimeline.initialize(context)
+        MigratedDomainStores.initialize(context)
         LuluAiServices.initialize(context)
         LuluDeviceToolBridge.initialize(context)
         MomentsStore.initialize(context)
@@ -2240,7 +2241,10 @@ class ConversationExpressionGatewayTest {
             .put("curiosity", JSONObject().put("question", "还想核对原资料的来源"))
             .put("args", JSONObject().put("text", independentText))
         val words = "还没有确认结果。"
-        val decision = JSONObject().put("action", "reply").put("text", words)
+        val decision = JSONObject().put("action", "reply")
+            .put("bubbles", JSONArray().put(JSONObject().put("text", words)))
+            .put("reason", "先交代现在实际知道的进展")
+            .put("appraisal", JSONObject().put("privateIdeas", JSONArray().put("想保留事情尚未证实的分寸")))
             .put("steps", JSONArray().put(declined).put(dependent).put(independent))
         fun response(body: JSONObject) = MockResponse().setHeader("Content-Type", "application/json")
             .setBody(JSONObject().put("choices", JSONArray().put(JSONObject()
@@ -2381,6 +2385,10 @@ class ConversationExpressionGatewayTest {
             .put("args", JSONObject().put("op", "search").put("query", "公共图书馆藏书")
                 .put("reportToUser", false))
         val authored = JSONObject().put("action", "message").put("text", spoken)
+            .put("appraisal", JSONObject().put("privateIdeas", JSONArray().put("想弄明白她眼下忧心什么")))
+            .put("innerThought", "她是在为以后的日子发愁。")
+            .put("commitmentChanges", JSONArray())
+            .put("lifeChanges", JSONArray())
             .put("reason", "想确认她现在真正担心的事")
             .put("steps", JSONArray().put(favorite).put(privateRead))
         val answer = JSONObject().put("choices", JSONArray().put(JSONObject().put("message",
@@ -2453,7 +2461,12 @@ class ConversationExpressionGatewayTest {
             assertFalse(system.contains(otherAgreement))
 
             val messagesAfterReply = MigratedDomainStores.chat.messages(chat.id).value.map { it.id }
-            val autonomousAnswer = """{"choices":[{"message":{"content":"{\"action\":\"silent\",\"reason\":\"想留一点时间整理自己的阅读感想\"}"},"finish_reason":"stop"}]}"""
+            val quiet = JSONObject().put("action", "silent")
+                .put("reason", "想留一点时间整理自己的阅读感想")
+                .put("appraisal", JSONObject().put("privateIdeas", JSONArray().put("想把刚才读到的内容弄明白")))
+            val autonomousAnswer = JSONObject().put("choices", JSONArray().put(JSONObject()
+                .put("message", JSONObject().put("content", quiet.toString()))
+                .put("finish_reason", "stop"))).toString()
             server.dispatcher = object : Dispatcher() {
                 override fun dispatch(request: RecordedRequest) = MockResponse()
                     .setHeader("Content-Type", "application/json").setBody(autonomousAnswer)

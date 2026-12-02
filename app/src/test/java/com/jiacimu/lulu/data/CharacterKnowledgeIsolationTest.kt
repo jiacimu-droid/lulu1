@@ -110,7 +110,7 @@ class CharacterKnowledgeIsolationTest {
         assertFalse(CharacterExpressionGuide.forGeneration("聊天表达渲染")
             .contains("四点了"))
         assertTrue(CharacterExpressionGuide.forGeneration("聊天表达渲染")
-            .contains("在哪一拍拆由本人根据个性、关系和真实心意选择"))
+            .contains("一个短回应、半句话或顺势补一句各是一个 bubbles 元素"))
         assertTrue(CharacterExpressionGuide.forGeneration("聊天表达渲染")
             .contains("不是逢逗号就拆、固定三条或按字数截断"))
     }
