@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-02T17:29:50.871309+00:00",
-  "commit": "b9805099defdde6efb95fa2d3f11b7d2943e3285",
+  "generatedAt": "2026-12-02T17:33:34.988191+00:00",
+  "commit": "9a1be005ced0493565893cc0140d64249c30ad9c",
   "branch": "main",
-  "sourceFingerprint": "ee7d55d16d6c743d7dfc646e4dfbffc4395563370a3336313178ff5e3e0f5244",
+  "sourceFingerprint": "9f8fca273ec5d0b51028bee19443646857567d3833fe379736bd4ba2ceecd145",
   "summary": {
     "files": 1580,
-    "lines": 350133,
+    "lines": 350138,
     "symbols": 5276
   },
   "symbolIndex": {
@@ -10223,7 +10223,7 @@
     "matchingActionFeedback": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 997
+        "line": 1000
       }
     ],
     "register": [
@@ -37045,8 +37045,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-      "lines": 1037,
-      "sha256": "4660c7d6e8e8aae28e06bfa024953d9813f46191ab1145bec8e1e5af11cb050b",
+      "lines": 1040,
+      "sha256": "223274cd78902a1e1d615eaec5a8d1a75a32d1053835271b9b78d1fce1c94351",
       "symbols": [
         {
           "name": "InsightRow",
@@ -37078,7 +37078,7 @@
         },
         {
           "name": "matchingActionFeedback",
-          "line": 997
+          "line": 1000
         }
       ]
     },
@@ -54642,7 +54642,7 @@
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
       "lines": 458,
-      "sha256": "10bcc8bb501dcc8d0ea9abad8b641303579e9712c1fa8db3db047004abe12877",
+      "sha256": "878f147a6daa80cf95e4c92b8ddf79cd8f7784d2640946138212b2716640b97a",
       "symbols": [
         {
           "name": "GeminiToolDecisionTest",
@@ -55053,8 +55053,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/AutonomousLearningRuntimeTest.kt",
-      "lines": 361,
-      "sha256": "474bf8e6d9bf0ddc4571432124baade8ab5b5960bff3ba40ee6106b4b5cbd3b0",
+      "lines": 363,
+      "sha256": "14f87f47d908644319271541861aa306fac053079abf80f48efff470ef69ca4c",
       "symbols": [
         {
           "name": "AutonomousLearningRuntimeTest",
