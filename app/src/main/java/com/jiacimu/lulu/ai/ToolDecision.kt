@@ -38,8 +38,8 @@ internal object ToolDecision {
     private const val GOOGLE_HOST = "generativelanguage.googleapis.com"
     private const val ENDPOINT = "https://$GOOGLE_HOST/v1beta/decisions"
     private const val SOURCE = "工具 Decision"
-    private const val MAX_CANDIDATES = 16
-    private const val MIN_PROBABILITY = 0.25
+    private const val MAX_CANDIDATES = 10
+    private const val MIN_PROBABILITY = 0.35
     private const val MOTIVE_ATTENTION = 0.65
     private const val RELATED_TOOL_FLOOR = 0.18
     private const val MAX_EXTRA_CANDIDATES = 2

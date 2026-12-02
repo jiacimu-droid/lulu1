@@ -33,11 +33,26 @@ internal object CallSpokenHangupPolicy {
         val clauses = clean.split(separators).map(String::trim).filter(String::isNotBlank)
         val last = clauses.lastOrNull() ?: return false
         val candidates = listOf(last, clauses.takeLast(2).joinToString("，"))
-        return candidates.any { candidate ->
-            if (candidate.length > 62 || candidate.any { it in "“”「」『』\"‘’" }) return@any false
+        fun directCommitment(candidate: String): Boolean {
+            if (candidate.length > 62 || candidate.any { it in "“”「」『』\"‘’" }) return false
             val meaningful = before.replace(candidate.trim(), "").trim()
-            if (prohibited.any(meaningful::contains)) return@any false
-            direct.matches(meaningful) || alternative.matches(meaningful)
+            if (prohibited.any(meaningful::contains)) return false
+            return direct.matches(meaningful) || alternative.matches(meaningful)
+        }
+        if (candidates.any(::directCommitment)) return true
+        // A complete closing may include several caring instructions after the
+        // explicit disconnect commitment. Keep the legacy fallback narrow:
+        // no questions, quoted speech, or subsequent reversal of that decision.
+        if (clean.any { it in "？?\u201c\u201d「」『』\"‘’" }) return false
+        if (!Regex("(?:^|[，,、\\s])(?:晚安|拜拜|再见|明天见)(?:[，,、\\s]*(?:宝宝|宝贝|亲爱的))?[呀啦哦噢哈～~]*$").containsMatchIn(last)) return false
+        val prior = clauses.dropLast(1)
+        val commitment = prior.indexOfLast { clause ->
+            directCommitment(clause) || (prohibited.none(clause::contains) &&
+                directCommitment(clause.substringAfterLast('，').substringAfterLast(',')))
+        }
+        if (commitment < 0) return false
+        return clauses.drop(commitment + 1).none { clause ->
+            prohibited.any(clause::contains) || listOf("继续聊", "先不", "再聊一会", "等一下", "等等", "继续通话").any(clause::contains)
         }
     }
 }

@@ -385,11 +385,12 @@ object LuluDeviceToolBridge {
                 sleepMode = bedtimePromptActive, characterId = characterId) else ""
         val characterHangupRule = if (sceneContext.contains("电话") && onCharacterHangup != null) """
             【角色可以真的主动挂断】
-            只有当前角色发自内心想结束这通电话时，才在 action=reply 的 JSON 中额外返回 "endCall":true。
+            当本人决定结束当前通话（包括接受用户请你挂断的请求）时，在 action=reply 的 JSON 中返回 "endCall":true，同时给出自然的告别 text。
             可以因为困倦、自然聊完、有已知的其他事情、吵架想冷静等选择离开；也可以舍不得挂。不要随机挂断、机械挂断、编造紧急事故或陌生人来电。
             text 应是确实要说的最后一句口语，可自然道别、说明想法或设立边界；结束语实际播放完毕后由电话系统真正挂断并记录。没有想挂断就省略该字段。
             不要把“我先挂了”当成完成挂断的证明，必须设置 endCall=true。只有发言才可申请结束，不输出无声终止的空 text。
-            【稍后结束本次通话】如果本人明确答应用户“半小时后挂断当前电话”等要求，可在本轮 reply JSON 中额外填写 "hangupAfterSeconds":1800，表示从用户本轮说出请求时起1800秒后真正挂断【当前】通话；后续正常对话不重置计时。如果答应取消原来的定时挂断，填写0。没有新决定就省略。
+            普通挂断是本轮回复说完后由程序稍等并挂断，不是从用户发言开始计时。“你挂吧”“说完就挂”“那我这就挂了”等接受或主动结束的决定都用 endCall=true；不要估算回复耗时、填几秒的 hangupAfterSeconds，也不要把同时约定的起床时间或直播关闭时间当成挂断时间。
+            【真正的定时挂断】仅当本人明确答应用户指定的独立挂断时刻或时长（如“半小时后挂断当前电话”）时，可在本轮 reply JSON 中额外填写 "hangupAfterSeconds":1800，表示从用户本轮说出请求时起1800秒后真正挂断【当前】通话；后续正常对话不重置计时。如果答应取消原来的定时挂断，填写0。没有新决定就省略。
             这是活跃电话会话内的计时控制，不是“明天打电话”的日程，绝不能通过 commitmentChanges、start_call、alarm_only 或 plan_personal_activity 来假装执行挂断。单独的每日监督、次日来电等约定应另建独立任务，不得把两个时间合并到同一个 goal/dueAt。若是精确钟点，根据提供的当前本地时间换算秒数；不要把当天凌晨错排到下一天的零点。尚未确认同意时不要设置；不能同时设置 endCall=true 和延时挂断。
             “20分钟后叫醒我”属于独立的持久叫醒约定，不是20分钟后挂断电话；即使当前正在哄睡，也不得因此填写 hangupAfterSeconds 或 endCall。叫醒到时可以在原电话内响铃、切回普通通话；用户明确说“20分钟后挂断电话”才考虑本字段。
         """.trimIndent() else ""

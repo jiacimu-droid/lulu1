@@ -58,14 +58,17 @@ internal object MemoryAssociationPolicy {
                         }
                     }
                 keys(seed).forEach keyLoop@ { key ->
-                    // Frequent broad slots are capped to top recent/strong entries instead of dropping all edges.
-                    val linked = index[key].orEmpty()
+                    // A high-degree subject/slot is weak evidence, not a concrete episode link.
+                    // Count only this owner; exact evidence and revisions are never suppressed by broad labels.
+                    val linked = index[key].orEmpty().filter { it.characterId == seed.characterId }
+                    if (key.startsWith("subject:") && linked.size > 6) return@keyLoop
+                    if ((key.startsWith("slot:") || key.startsWith("scene:")) && linked.size > 12) return@keyLoop
                     val maxPerKey = when {
                         key.startsWith("evidence:") -> limit
                         key.startsWith("subject:") -> 4
                         else -> 6
                     }
-                    linked.filter { it.characterId == seed.characterId && (!key.startsWith("evidence:") || it.id !in seen) }.sortedWith(compareByDescending<MemoryEntry> { it.strength }
+                    linked.filter { it.id !in seen }.sortedWith(compareByDescending<MemoryEntry> { it.strength }
                         .thenByDescending { it.occurredAt ?: it.createdAt }).take(maxPerKey).forEach { memory ->
                         if (hits.size < limit && seen.add(memory.id)) {
                             hits += MemoryAssociationHit(memory, seed.id,
