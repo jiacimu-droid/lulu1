@@ -645,6 +645,7 @@ class CompanionModelGateway(
         // remote semantic ranking just to understand the new tool receipt.
         receiptContinuation: Boolean = false,
         recallSession: com.jiacimu.lulu.data.ActorRecallSession? = null,
+        requestStillAllowed: (() -> Boolean)? = null,
     ): Result<ModelReply> = withContext(Dispatchers.IO) {
         val totalStartedAt = System.nanoTime()
         val performanceRequestId = java.util.UUID.randomUUID().toString()
@@ -1362,6 +1363,8 @@ class CompanionModelGateway(
                 if (LocalModelRequestScheduler.laneKey(connection.baseUrl) != null) {
                     networkStages.add("APK·本地线路排队" to waitMillis)
                 }
+                if (requestStillAllowed?.invoke() == false)
+                    throw kotlinx.coroutines.CancellationException("观察授权已结束")
                 if (!ResidentDailyPolicy.permitsModelRequest(connectionStore.appContext, characterId))
                     error("居民活动已暂停；本次没有发送模型请求")
                 if (!BackgroundModelRequestBudget.claim(connectionStore.appContext, characterId,
@@ -1388,7 +1391,10 @@ class CompanionModelGateway(
                         conversationHistory = if (sentReduced) reducedHistory else wireHistory,
                         onRequestBodyBytes = { sentRequestBodyBytes = it; failedRequestBytes = it },
                         onRequestTiming = { timing -> networkStages.addAll(timing.stages()) },
+                        onFirstVisible = { millis -> networkStages.add("响应头到首段模型正文" to millis) },
                         onAdditionalHttpAttempt = {
+                            if (requestStillAllowed?.invoke() == false)
+                                throw kotlinx.coroutines.CancellationException("观察授权已结束")
                             check(ResidentDailyPolicy.recordModelAttemptIfEnabled(connectionStore.appContext, characterId)) {
                                 "居民活动已暂停或无法记录请求；本次没有发送回退请求"
                             }
@@ -1438,7 +1444,10 @@ class CompanionModelGateway(
                         conversationHistory = reducedHistory,
                         onRequestBodyBytes = { sentRequestBodyBytes = it; failedRequestBytes = it },
                         onRequestTiming = { timing -> networkStages.addAll(timing.stages()) },
+                        onFirstVisible = { millis -> networkStages.add("响应头到首段模型正文" to millis) },
                         onAdditionalHttpAttempt = {
+                            if (requestStillAllowed?.invoke() == false)
+                                throw kotlinx.coroutines.CancellationException("观察授权已结束")
                             check(ResidentDailyPolicy.recordModelAttemptIfEnabled(connectionStore.appContext, characterId)) {
                                 "居民活动已暂停或无法记录请求；本次没有发送回退请求"
                             }
@@ -1639,6 +1648,7 @@ class CompanionModelGateway(
         conversationHistory: List<ModelConversationMessage> = emptyList(),
         onRequestBodyBytes: ((Long) -> Unit)? = null,
         onRequestTiming: ((ModelPostTransport.Timing) -> Unit)? = null,
+        onFirstVisible: ((Long) -> Unit)? = null,
         onAdditionalHttpAttempt: (() -> Unit)? = null,
     ): ModelReply {
         val nativeClaude = isNativeClaude(connection.baseUrl)
@@ -1658,9 +1668,9 @@ class CompanionModelGateway(
                 .put("messages", dialogue)
             val url = "${claudeBase(connection.baseUrl)}/messages"
             val headers = mapOf("x-api-key" to connection.apiKey, "anthropic-version" to "2023-06-01")
-            onRequestBodyBytes?.invoke(body.toString().toByteArray(Charsets.UTF_8).size.toLong())
-            if (streamResponse) return requestPostStreamingReply(url, headers, body, readTimeoutMillis, onStreamText, onRequestTiming)
-            val json = requestPostJson(url, headers, body, readTimeoutMillis, onRequestTiming)
+            if (streamResponse) return requestPostStreamingReply(url, headers, body, readTimeoutMillis,
+                onStreamText, onRequestTiming, onRequestBodyBytes, onFirstVisible)
+            val json = requestPostJson(url, headers, body, readTimeoutMillis, onRequestTiming, onRequestBodyBytes)
             val blocks = json.optJSONArray("content") ?: JSONArray()
             val text = (0 until blocks.length()).mapNotNull { blocks.optJSONObject(it)?.takeIf { block -> block.optString("type") == "text" }?.optString("text") }.joinToString("")
             val usage = json.optJSONObject("usage")
@@ -1704,7 +1714,6 @@ class CompanionModelGateway(
             GeminiUsageRequestPolicy.addStreamingUsageWhenSupported(connection.baseUrl, body)
         }
         return withModelKey(connection, onAdditionalHttpAttempt) { key ->
-            onRequestBodyBytes?.invoke(body.toString().toByteArray(Charsets.UTF_8).size.toLong())
             val headers = bearerHeader(key).let {
                 if (localAcpTransport) it + ("X-Lulu-Cancel-On-Disconnect" to "1") else it
             }
@@ -1713,6 +1722,7 @@ class CompanionModelGateway(
                     return@withModelKey requestPostStreamingReply(
                         url, headers, body, readTimeoutMillis,
                         if (localAcpTransport) null else onStreamText, onRequestTiming,
+                        onRequestBodyBytes, onFirstVisible,
                     ).also { reply ->
                         if (localAcpTransport) {
                             RelayRequestPressurePolicy.rejectLocalAcpDiagnostic(reply.text)
@@ -1727,11 +1737,10 @@ class CompanionModelGateway(
                     JSONObject(body.toString()).apply {
                         remove("stream")
                         remove("stream_options")
-                        onRequestBodyBytes?.invoke(toString().toByteArray(Charsets.UTF_8).size.toLong())
                     }
                 }
             } else body
-            val json = requestPostJson(url, headers, jsonBody, readTimeoutMillis, onRequestTiming)
+            val json = requestPostJson(url, headers, jsonBody, readTimeoutMillis, onRequestTiming, onRequestBodyBytes)
             modelReplyFromJson(json).also { reply ->
                 if (localAcpTransport) RelayRequestPressurePolicy.rejectLocalAcpDiagnostic(reply.text)
                 onStreamText?.invoke(reply.text)
@@ -1834,8 +1843,10 @@ class CompanionModelGateway(
         body: JSONObject,
         readTimeoutMillis: Int = DEFAULT_MODEL_READ_TIMEOUT_MILLIS,
         onTiming: ((ModelPostTransport.Timing) -> Unit)? = null,
+        onBodySize: ((Long) -> Unit)? = null,
     ): JSONObject {
-        return ModelPostTransport.executeCancellable(url, headers, body.toString(), readTimeoutMillis, onTiming = onTiming) {
+        return ModelPostTransport.executeCancellable(url, headers, body.toString(), readTimeoutMillis,
+            onTiming = onTiming, onBodySize = onBodySize) {
             parseJsonResponse(it.code, it.body?.string().orEmpty())
         }
     }
@@ -1847,11 +1858,15 @@ class CompanionModelGateway(
         readTimeoutMillis: Int,
         onStreamText: ((String) -> Unit)?,
         onTiming: ((ModelPostTransport.Timing) -> Unit)? = null,
+        onBodySize: ((Long) -> Unit)? = null,
+        onFirstVisible: ((Long) -> Unit)? = null,
     ): ModelReply {
         return ModelPostTransport.executeCancellable(
             url, headers + ("Accept" to "text/event-stream, application/json"),
-            body.toString(), readTimeoutMillis, onTiming = onTiming,
+            body.toString(), readTimeoutMillis, onTiming = onTiming, onBodySize = onBodySize,
         ) { connection ->
+            val headersAt = System.nanoTime()
+            var firstVisibleRecorded = false
             val status = connection.code
             if (status !in 200..299) {
                 val raw = connection.body?.string().orEmpty()
@@ -1876,8 +1891,13 @@ class CompanionModelGateway(
             var lastCallbackNanos = System.nanoTime()
 
             fun publishVisibleProgress(force: Boolean = false) {
-                if (onStreamText == null || content.isEmpty()) return
+                if (content.isEmpty()) return
                 val now = System.nanoTime()
+                if (!firstVisibleRecorded && content.any { !it.isWhitespace() }) {
+                    firstVisibleRecorded = true
+                    onFirstVisible?.invoke((now - headersAt) / 1_000_000L)
+                }
+                if (onStreamText == null) return
                 val enoughText = content.length - lastCallbackLength >= 48
                 val enoughTime = now - lastCallbackNanos >= 120_000_000L
                 if (force || enoughText || enoughTime) {

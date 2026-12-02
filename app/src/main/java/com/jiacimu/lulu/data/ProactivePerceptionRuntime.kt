@@ -1243,6 +1243,9 @@ object ProactivePerceptionRuntime {
             (requiredInteractionEvidenceId.startsWith("study-watch-observation-") ||
                 requiredInteractionEvidenceId.startsWith(com.jiacimu.lulu.LuluCameraLook.SOURCE + "-")) &&
             screenFrames.none { it.first == requiredInteractionEvidenceId }) return null
+        val studyFrame = observedWorld.firstOrNull { event ->
+            event.id == requiredInteractionEvidenceId && event.source == "study-watch"
+        }
         val unreadPhotos = com.jiacimu.lulu.QqChatImageModelInput.prepare(
             appContext, characterId, onlineUnread.imageEvidenceIds,
         )
@@ -1718,6 +1721,9 @@ object ProactivePerceptionRuntime {
             conversation = privateDialogue,
             memoryRequest = perceptionMemoryRequest,
             imageDataUrls = unreadPhotos.urls + stickerVisuals.urls + screenFrames.map { it.second },
+            requestStillAllowed = studyFrame?.let { event ->
+                { com.jiacimu.lulu.system.LuluScreenFrameHandoff.studyFrameAllowed(appContext, characterId, event) }
+            },
             unmatchedHistoricalDialogue = if (privateDialogue.isEmpty()) witnessedDialogueRows else emptyList(),
             observedSocialContext = if (digital && (
                 privateDialogue.isEmpty() ||
@@ -1741,7 +1747,7 @@ object ProactivePerceptionRuntime {
             // The stricter post-decision guards remain unchanged for accepted actions.
             OnlineChatBatchStore.untilNextUserBubble(characterId, initialModelBubbleVersion) {
                 // Mixed-scene unread batches may contain other people's speech.
-                val canRoute = onlineUnread.text.isBlank() || privateDialogue.isNotEmpty()
+                val canRoute = studyFrame == null && (onlineUnread.text.isBlank() || privateDialogue.isNotEmpty())
                 val attentionPool = if (!continuation.resuming && canRoute && com.jiacimu.lulu.ai.ToolDecision.enabled(appContext))
                     CharacterUnfinishedActionContext.candidates(appContext, characterId, now, limit = 18) else unfinishedChoices
                 val route = if (continuation.resuming) {
@@ -1790,6 +1796,8 @@ object ProactivePerceptionRuntime {
                 "含提示词准备与网络等待；与Prompt/模型请求指标重叠",
                 traceId = turnTraceId)
         }
+        if (studyFrame != null && !com.jiacimu.lulu.system.LuluScreenFrameHandoff.studyFrameAllowed(
+                appContext, characterId, studyFrame)) return null
         if (OnlineChatBatchStore.userBubbleVersion(characterId) != initialModelBubbleVersion)
             return deferSupersededDecision()
         val result = modelOutcome.getOrElse { error ->

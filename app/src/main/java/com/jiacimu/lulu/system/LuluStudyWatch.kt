@@ -463,11 +463,14 @@ class LuluStudyWatchWorker(context: Context, params: WorkerParameters) :
         val session = LuluStudyWatch.claim(applicationContext, id,
             expectedOrdinal = inputData.getInt("expectedOrdinal", -1)) ?: return Result.success()
         val role = session.optString("characterId")
+        val evidenceId = "study-watch-observation-$id-${session.optInt("ordinal")}"
         try {
             if (!ProactivePerceptionPolicyStore.get(role).enabled) {
                 LuluStudyWatch.stop(applicationContext, id, "自主行动已关闭，停止监督")
             } else if (LuluStudyWatch.canObserve(applicationContext, role, id)) {
-                val evidenceId = "study-watch-observation-$id-${session.optInt("ordinal")}"
+                if (com.jiacimu.lulu.data.OnlineChatBatchStore.shouldDeferBackgroundWake(
+                        applicationContext, role) || com.jiacimu.lulu.data.CompanionPresenceStore.isInCall(role))
+                    return Result.success()
                 val raw = LuluScreenAwareness.capture(applicationContext, userRequested = false,
                     characterId = role, requestId = evidenceId,
                     approved = true, sessionId = id, handoffToPerception = true)
@@ -501,10 +504,12 @@ class LuluStudyWatchWorker(context: Context, params: WorkerParameters) :
         } catch (failure: Exception) {
             android.util.Log.w("LuluStudyWatch", "Supervision check failed; preserve existing session", failure)
         } finally {
-            // A check never extends its owner's original session end.
-            LuluStudyWatch.active(applicationContext, role)?.let {
-                LuluStudyWatch.scheduleNext(applicationContext, it)
-            } ?: LuluStudyWatch.stop(applicationContext, id, "学习监督时段已结束")
+            LuluScreenFrameHandoff.discard(role, evidenceId)
+            // An old check must not enqueue work for a newer countdown.
+            val current = LuluStudyWatch.active(applicationContext, role)
+            if (current != null && current.optString("id") == id)
+                LuluStudyWatch.scheduleNext(applicationContext, current)
+            else LuluStudyWatch.stop(applicationContext, id, "学习监督时段已结束")
         }
         return Result.success()
     }

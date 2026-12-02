@@ -460,7 +460,10 @@ object LuluScreenAwareness {
                 if ((sessionId.isNotBlank() || handoffToPerception || (handoffToRole && requestId.startsWith("reply-"))) &&
                     requestId.isNotBlank() && characterId.isNotBlank() && !saveToAlbum) {
                     if (!studySessionValid()) return rejected(context, "专注计时已暂停或结束，已丢弃截图")
-                    val dataUrl = VisionModelService.screenFrameDataUrl(bitmap)
+                    val dataUrl = withContext(Dispatchers.Default) {
+                        VisionModelService.screenFrameDataUrl(bitmap)
+                    }
+                    if (!studySessionValid()) return rejected(context, "专注期间的看屏授权已结束")
                     LuluScreenFrameHandoff.put(characterId, requestId, dataUrl)
                     report(context, "已取得截图；交给同一角色的下一轮模型直接理解")
                     return withScreenRecord(JSONObject().put("success", true).put("status", "observed")

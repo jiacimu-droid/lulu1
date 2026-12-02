@@ -144,6 +144,7 @@ internal object ModelPostTransport {
         body: String,
         readTimeoutMillis: Int,
         onTiming: ((Timing) -> Unit)? = null,
+        onBodySize: ((Long) -> Unit)? = null,
         read: (Response) -> T,
     ): T = suspendCancellableCoroutine { continuation ->
         val activeCall = java.util.concurrent.atomic.AtomicReference<Call>()
@@ -152,7 +153,7 @@ internal object ModelPostTransport {
             execute(url, headers, body, readTimeoutMillis, onCall = { call ->
                 activeCall.set(call)
                 if (!continuation.isActive) call.cancel()
-            }, onTiming = onTiming, read = read)
+            }, onTiming = onTiming, onBodySize = onBodySize, read = read)
         }
         if (continuation.isActive) continuation.resumeWith(result)
     }
@@ -167,9 +168,11 @@ internal object ModelPostTransport {
         transportClient: OkHttpClient = client,
         onCall: (Call) -> Unit = {},
         onTiming: ((Timing) -> Unit)? = null,
+        onBodySize: ((Long) -> Unit)? = null,
         read: (Response) -> T,
     ): T {
         val bytes = body.toByteArray(Charsets.UTF_8)
+        onBodySize?.invoke(bytes.size.toLong())
         var preBodyRetries = 0
         while (true) {
             var phase = Phase.CONNECT

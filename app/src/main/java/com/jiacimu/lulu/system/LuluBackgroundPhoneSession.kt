@@ -2263,7 +2263,7 @@ internal object LuluBackgroundPhoneSession {
                                 LuluAccessibilityService.typeVirtualElement(id, activeApp, fingerprint,
                                     args.getString("editorRef"), value, ::stillAuthorized)
                             } else if (stillAuthorized())
-                                LuluAccessibilityService.typeFocusedVirtualEditor(id, activeApp, value)
+                                LuluAccessibilityService.typeFocusedVirtualEditor(id, activeApp, value, ::stillAuthorized)
                             else JSONObject().put("accepted", false).put("errorCode", "virtual_input_target_unverified")
                         }
                         if (activeApp == LuluVirtualChatSendPolicy.WECHAT && !args.has("editorRef") &&
