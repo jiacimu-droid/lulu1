@@ -176,8 +176,8 @@ internal object AutonomousEncounterChapters {
     ) {
         if (meeting.reality != MeetingReality.DIGITAL_WORLD || meeting.endedAt == null ||
             (meeting.turns.isEmpty() && worldTick == null) || "user" in meeting.participantIds) return
-        val ids = meeting.participantIds.distinct().take(AutonomousEncounterScript.MAX_PARTICIPANTS)
-        if (ids.isEmpty()) return
+        val ids = meeting.participantIds.distinct()
+        if (ids.isEmpty() || ids.size > AutonomousEncounterScript.MAX_PARTICIPANTS) return
         WorldLifeEpisodeStore.initialize(context)
         val sourceSnapshots = ids.associateWith { id ->
             val candidates = (SharedExperienceTimeline.sessionEvents(id, meeting.id, 160) +
@@ -185,7 +185,7 @@ internal object AutonomousEncounterChapters {
             val anchor = candidates.firstOrNull { it.id == "meeting-${meeting.id}-autonomous-summary-viewer-$id" }
                 ?: candidates.firstOrNull { it.id == "meeting-${meeting.id}-resident-summary-viewer-$id" }
                 ?: candidates.firstOrNull { it.id.startsWith("meeting-${meeting.id}-resident-turn-") }
-            if (anchor == null) emptyList() else (listOf(anchor) + candidates.filter { it.source != WorldLifeStoryCommit.source }).distinctBy { it.id }
+            if (anchor == null) emptyList() else (listOf(anchor) + candidates.filter { it.source !in setOf(WorldLifeStoryCommit.source, WorldLifeStoryCommit.relationshipSource) }).distinctBy { it.id }
         }
         if (sourceSnapshots.any { (id, events) -> events.isEmpty() || !WorldLifeEpisodeStore.canPublishStory(id, events.first().id) }) return
         val journalKey = "meeting:${meeting.id}"

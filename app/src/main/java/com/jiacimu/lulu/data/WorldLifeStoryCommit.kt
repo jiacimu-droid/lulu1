@@ -29,7 +29,7 @@ internal object WorldLifeStoryCommit {
 
     fun parse(root: JSONObject, participants: Collection<String>, names: Map<String, String>): Plot? {
         val ids = participants.toSet()
-        if (ids.isEmpty() || "user" in ids || "system" in ids) return null
+        if (ids.isEmpty() || ids.any { it.isBlank() || it == "user" || it == "system" }) return null
         val plot = root.optJSONObject("plot") ?: return null
         val events = plot.optJSONArray("events") ?: return null
         val states = plot.optJSONArray("roles") ?: return null
@@ -128,7 +128,8 @@ internal object WorldLifeStoryCommit {
                 val content = JSONObject().put("status", relation.status).put("basis", relation.basis)
                     .put("targetId", target).toString()
                 val old = SharedExperienceTimeline.eventsByIds(owner, listOf(eventId)).firstOrNull()
-                if (old != null && (old.content != content || old.source != relationshipSource)) return@synchronized null
+                if (SharedExperienceTimeline.isDeletedEvent(eventId) ||
+                    (old != null && (old.content != content || old.source != relationshipSource))) return@synchronized null
                 if (old == null) SharedExperienceTimeline.record(eventId, owner, channel, "数字世界", content,
                     at, triggerExtraction = false, sessionId = sessionId, source = relationshipSource,
                     evidenceKind = EventEvidenceKind.Observation, taskId = links.getValue(owner))
