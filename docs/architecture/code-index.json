@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-02T04:07:07.089364+00:00",
-  "commit": "0eb37c72babb7906eb50c24923cf744d3f7aaa3c",
+  "generatedAt": "2026-12-02T04:16:09.729835+00:00",
+  "commit": "90edf4a0896ae4d417d93429ed97cce071d91dcc",
   "branch": "main",
-  "sourceFingerprint": "e3e8ab577db0f34297f745894a4855ba6d504f6825266be75b659b3407f37b05",
+  "sourceFingerprint": "1ddef959e4b24195ef0834e97a07de1be3b2de7f4b4ff2700492bb52b6bfec9e",
   "summary": {
     "files": 1577,
-    "lines": 347696,
+    "lines": 347734,
     "symbols": 5235
   },
   "symbolIndex": {
@@ -36457,7 +36457,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExpressionGuide.kt",
       "lines": 67,
-      "sha256": "e61484771587998ff8470ffd8c7204c044974d0bcba175e177039d138ee1f7b6",
+      "sha256": "c8c014bc7692b67b3db2c05141234ef0ee6923e2d32a15d3bc84d6bca82228ed",
       "symbols": [
         {
           "name": "isExpressionOnly",
@@ -38737,7 +38737,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ConversationDominantImpulse.kt",
       "lines": 15,
-      "sha256": "f84a5d9ed7ebe74a7946ad1366a6f64eed61c3649848c5d2c35c08f26b5b8975",
+      "sha256": "7ca3d29e8089d26cb626c8d9dc058b760398710ff157edf50619112fd77aa331",
       "symbols": [
         {
           "name": "planningGuidance",
@@ -41201,7 +41201,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryAssociationPolicy.kt",
       "lines": 125,
-      "sha256": "537538853102f23f2154f75cbc3dae520d72efd00f65b0a02f8fad747a77d925",
+      "sha256": "2c457bfc18901acb49eb4d6e9503c36281488b485fd7148b037e7d4f7c3c92fd",
       "symbols": [
         {
           "name": "expand",
@@ -42443,7 +42443,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactiveDecisionPrompt.kt",
       "lines": 300,
-      "sha256": "a37c53aa0803356f10462b6da4c7ac48e89eb639327ec6a4a3d901c97a680468",
+      "sha256": "1ad6139f3d7a74211fce00e1080e5a83f75a5551ec844d4b9174b9568328c2d0",
       "symbols": [
         {
           "name": "offered",
@@ -43904,7 +43904,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/TransientConversationStyle.kt",
       "lines": 90,
-      "sha256": "6a4163250ddda6762d54bd1f493ad62dbddfd48fcd4b49eeee25897351c362ac",
+      "sha256": "16e015454281a84e6cafd1e83c4f59e0fa796ae372bb0acdf6293fdb788a487c",
       "symbols": [
         {
           "name": "allowsExpansion",
@@ -55219,7 +55219,7 @@
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExpressionGuideTest.kt",
       "lines": 613,
-      "sha256": "4d8141cecd37cd4415beba901956636c491924433ea1d86164dd401d84eb6609",
+      "sha256": "290aa39a721d328937e0a07087bb07f975fe53866601255ccc7f2ef802d197b2",
       "symbols": [
         {
           "name": "CharacterExpressionGuideTest",
@@ -56877,8 +56877,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/MemoryAssociationPolicyTest.kt",
-      "lines": 130,
-      "sha256": "c38490bba846a4c8720234e2850d73c858605adf9b23bc9c87ec7c25b78b8c13",
+      "lines": 148,
+      "sha256": "e87423e9f4753f65d2edf61b126bdb53cb9ab904424b80ebfd20f18e25094155",
       "symbols": [
         {
           "name": "MemoryAssociationPolicyTest",
@@ -57433,8 +57433,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/PositiveExpressionGuidanceTest.kt",
-      "lines": 90,
-      "sha256": "ddec331c065be5299a526b93c3556e5fc35aa57ef0bdf43b48f3e46594aadc91",
+      "lines": 91,
+      "sha256": "5ef84edb0a857003d040fc932e9cfcb18d770608fd09ea60a551867892ceba0e",
       "symbols": [
         {
           "name": "PositiveExpressionGuidanceTest",
@@ -58501,7 +58501,7 @@
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/TransientConversationStyleTest.kt",
       "lines": 89,
-      "sha256": "5230e08ca98b971eec1eb22b407ac27ddb2fbabf15db177556bb32538bb88888",
+      "sha256": "3bb15f2a10466d6c258efe3d2063183b48ab3e0051150cfc3c8be8995ccff26f",
       "symbols": [
         {
           "name": "TransientConversationStyleTest",
@@ -58664,8 +58664,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/WorkshopHtmlWorksTest.kt",
-      "lines": 139,
-      "sha256": "1b6b0c78948c115ff4423ef1ae17e5c7677bf4bb6dcf9d165ca52a2f53f3d634",
+      "lines": 158,
+      "sha256": "e110de5762bc813a98195dd73b092fc36cc3f2752a1832a0dbc18dfb2187d1b4",
       "symbols": [
         {
           "name": "WorkshopHtmlWorksTest",
