@@ -105,7 +105,9 @@ class CharacterUnfinishedActionContextTest {
         try {
             val dueContext = RoleDayScheduleStore.dueContext(context, role, now)
             assertTrue(dueContext, dueContext.contains("threadId=$concernId"))
-            assertFalse(dueContext, dueContext.contains(wake.id))
+            assertTrue(dueContext, dueContext.contains("planId=${wake.id}"))
+            assertTrue(dueContext, dueContext.contains("cancel_personal_activity(planId,expectedDueAt,reason)"))
+            assertTrue(dueContext, dueContext.contains("capture_screen(args={})"))
             val futureContext = RoleDayScheduleStore.plannedContext(context, role, now)
             assertFalse(futureContext, futureContext.contains(wake.id))
             assertTrue(futureContext, futureContext.contains(appointment.id))

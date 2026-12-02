@@ -2,50 +2,16 @@ package com.jiacimu.lulu.data
 
 import org.json.JSONArray
 import org.json.JSONObject
-import org.xmlpull.v1.XmlPullParser
-import org.xmlpull.v1.XmlPullParserFactory
-import java.io.StringReader
 import java.time.Instant
 import java.util.UUID
 
-/** Static, role-owned HTML artwork inside the existing life record. Never executes code. */
+/** Role-owned offline HTML artwork, rendered with a restricted WebView or export frame. */
 internal object WorkshopHtmlWorks {
     private const val KEY = "workshopHtmlWorks"
     private const val MAX_HTML = 48000
     private const val MAX_WORKS = 40
-    private val tags = setOf("article","section","header","footer","main","div","span","p","h1","h2","h3","h4",
-        "b","strong","i","em","small","blockquote","ul","ol","li","hr","br","figure","figcaption",
-        "table","thead","tbody","tr","th","td","details","summary","pre","code")
-    private val voids = setOf("hr","br")
-    private val props = setOf("color","background","background-color","border","border-color","border-width",
-        "border-style","border-radius","border-top","border-right","border-bottom","border-left",
-        "border-top-color","border-right-color","border-bottom-color","border-left-color",
-        "border-top-width","border-right-width","border-bottom-width","border-left-width",
-        "border-top-style","border-right-style","border-bottom-style","border-left-style",
-        "border-top-left-radius","border-top-right-radius","border-bottom-left-radius","border-bottom-right-radius",
-        "padding","padding-top","padding-bottom","padding-left","padding-right",
-        "margin","margin-top","margin-bottom","margin-left","margin-right","font-size","font-weight","font-style",
-        "font-family","line-height","letter-spacing","text-align","text-decoration","white-space","overflow-wrap",
-        "display","flex-direction","align-items","justify-content","gap","width","max-width","min-height","height",
-        "box-shadow","opacity","grid-template-columns","list-style-type","flex-wrap","align-self",
-        "min-width","max-height","overflow","aspect-ratio","text-shadow","word-break","object-fit",
-        "row-gap","column-gap","align-content","justify-items","justify-self","flex","flex-grow","flex-shrink","flex-basis",
-        "grid-template-rows","grid-column","grid-row","box-sizing","text-indent","vertical-align","border-collapse","border-spacing")
-    private val cssChars = Regex("[a-zA-Z0-9 #.,%()+_/'\\-]+")
-    private val functions = Regex("([A-Za-z-]+)\\s*\\(")
-    private val safeFunctions = setOf("rgb","rgba","hsl","hsla","linear-gradient","radial-gradient","min","max","clamp","repeat")
     private fun escape(s: String) = s.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;")
         .replace("\"","&quot;").replace("'","&#39;")
-    private fun style(raw: String): String {
-        require(raw.length <= 1600) { "样式过长" }
-        return raw.split(';').filter { it.isNotBlank() }.joinToString(";") { rule ->
-            val key = rule.substringBefore(':').trim().lowercase()
-            val value = rule.substringAfter(':',"").trim()
-            require(key in props && cssChars.matches(value) &&
-                functions.findAll(value).all { it.groupValues[1].lowercase() in safeFunctions }) { "不支持的静态CSS：$key" }
-            "$key:$value"
-        }
-    }
 
     private val forbiddenHtmlTags = Regex("<\\s*/?\\s*(iframe|frame|frameset|object|embed|applet|base|meta|link)\\b[^>]*>", RegexOption.IGNORE_CASE)
     private val forbiddenNetworkPatterns = listOf(
@@ -87,6 +53,12 @@ internal object WorkshopHtmlWorks {
     internal fun document(html: String): String {
         val safe = sanitize(html)
         return """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'"><style>body{margin:0;padding:18px;overflow-wrap:anywhere;font-family:system-ui,sans-serif;color:#292929;background:#fff}*{box-sizing:border-box}table{max-width:100%;border-collapse:collapse}pre{white-space:pre-wrap}</style></head><body>$safe</body></html>"""
+    }
+
+    /** Keep interactive exports inside an opaque-origin frame when opened in a browser. */
+    internal fun exportDocument(html: String): String {
+        val artwork = escape(document(html))
+        return """<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src about:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"><style>html,body,iframe{margin:0;width:100%;height:100%;border:0}iframe{display:block}</style></head><body><iframe title="作品" sandbox="allow-scripts" srcdoc="$artwork"></iframe></body></html>"""
     }
 
     const val guide = "作品集创作与赠送：self_workshop(op=work_create,title,html或text,publish=true)。支持完整离线 HTML5（最多48000字，可用 <style> 动画、SVG、Canvas、按钮和本地 <script> 交互来写互动贺卡、抽签、小游戏或情书哄人，严禁外链与网络请求）。发布后可在同一轮 steps 紧接 send_private_message(args={workCardFromPrevious:true},requiresPreviousSuccess:true) 把可点击卡片发到私聊。修订用 work_revise，目录用 work_list，撤下用 work_unpublish。"
