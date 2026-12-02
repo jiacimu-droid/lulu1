@@ -205,7 +205,7 @@ class LuluStrictModeTest {
             org.json.JSONArray().put("example.one"))) }.isFailure)
     }
 
-    @Test fun supervisionGoalReusesExplicitReasonOrSelectedOwnedGoalWithoutGuessing() {
+    @Test fun supervisionGoalIsOptionalAndReusesOnlyExplicitMetadata() {
         val previous = JSONObject().put("goal", "原监督目标")
         fun goal(args: JSONObject, old: JSONObject? = null, reason: String = "") =
             LuluStrictMode.supervisionGoal(args, old, reason) { id ->
@@ -214,9 +214,13 @@ class LuluStrictModeTest {
         assertEquals("专心复习", goal(JSONObject(), reason = "专心复习"))
         assertEquals("原监督目标", goal(JSONObject(), previous, "新理由"))
         assertEquals("既有约定", goal(JSONObject().put("goalTaskId", "owned")))
-        assertEquals(null, goal(JSONObject().put("goalTaskId", "unknown"), reason = "不能替换"))
-        assertEquals(null, goal(JSONObject().put("goal", "").put("goalTaskId", "unknown")))
-        assertEquals(null, goal(JSONObject()))
+        assertEquals("本步理由", goal(JSONObject().put("goalTaskId", "unknown"), reason = "本步理由"))
+        assertEquals("", goal(JSONObject().put("goal", "").put("goalTaskId", "unknown")))
+        assertEquals("", goal(JSONObject()))
+        assertEquals("", goal(JSONObject().put("action", "start").put("mode", "lockdown").put("minutes", 30)))
+        assertEquals("原监督目标", goal(JSONObject().put("goal", "").put("goalTaskId", "unknown"), previous))
+        assertEquals("明确目标", goal(JSONObject().put("goal", "明确目标").put("goalTaskId", "unknown")))
+        assertEquals(160, goal(JSONObject().put("goal", "长".repeat(200))).length)
         assertEquals("明确目标", goal(JSONObject().put("goal", "明确目标"), previous))
     }
 
