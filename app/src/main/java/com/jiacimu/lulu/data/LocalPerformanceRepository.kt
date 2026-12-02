@@ -250,7 +250,6 @@ class LocalPerformanceRepository(context: Context) : PerformanceRepository {
     suspend fun recordFailedGeneration(
         source: String, title: String, model: String, provider: String,
         durationMillis: Long, requestId: String, traceId: String,
-        cacheReported: Boolean = cachedTokens > 0,
         networkStages: List<Pair<String, Long>> = emptyList(),
         failureStatus: String = "失败",
         requestBodyBytes: Long = 0L,
@@ -315,6 +314,7 @@ class LocalPerformanceRepository(context: Context) : PerformanceRepository {
         streamedRequest: Boolean = false,
         turnTraceId: String = "",
         requestId: String = UUID.randomUUID().toString(),
+        cacheReported: Boolean = cachedTokens > 0,
         networkStages: List<Pair<String, Long>> = emptyList(),
     ) {
         val effectiveInput = reportedInputTokens.takeIf { value -> value > 0 }
