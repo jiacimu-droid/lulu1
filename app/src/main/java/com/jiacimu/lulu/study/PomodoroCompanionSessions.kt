@@ -339,7 +339,6 @@ class PomodoroCompanionStore private constructor(context: Context) {
 
     // Persist intervals and timer transitions in the same preference edit; no per-tick disk writes.
     @Synchronized
-    @Synchronized
     private fun update(focusTransitionAt: Long? = null, transform: (PomodoroCompanionPreferences) -> PomodoroCompanionPreferences) {
         val previous = mutable.value
         val next = transform(previous)
