@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-02T04:01:41.530458+00:00",
-  "commit": "a622d4ee10d77504a55e9bc310c0dd1192665b69",
+  "generatedAt": "2026-12-02T04:07:07.089364+00:00",
+  "commit": "0eb37c72babb7906eb50c24923cf744d3f7aaa3c",
   "branch": "main",
-  "sourceFingerprint": "111a4fb768d6ab3534ffedefb176d0751618dfd08aa0dc27239504099b5e3512",
+  "sourceFingerprint": "e3e8ab577db0f34297f745894a4855ba6d504f6825266be75b659b3407f37b05",
   "summary": {
     "files": 1577,
-    "lines": 347685,
+    "lines": 347696,
     "symbols": 5235
   },
   "symbolIndex": {
@@ -357,7 +357,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 672
+        "line": 673
       }
     ],
     "hasLiveReceiptEvidence": [
@@ -447,7 +447,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 692
+        "line": 693
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/RelationshipPreferenceGatewayTest.kt",
@@ -15913,23 +15913,23 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 1350
+        "line": 1351
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 1453
+        "line": 1454
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 1580
+        "line": 1581
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 1680
+        "line": 1681
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 2270
+        "line": 2271
       }
     ],
     "repliedByDecisionId": [
@@ -26071,71 +26071,71 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 555
+        "line": 556
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 593
+        "line": 594
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 624
+        "line": 625
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 761
+        "line": 762
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 837
+        "line": 838
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 923
+        "line": 924
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 1011
+        "line": 1012
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 1362
+        "line": 1363
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 1466
+        "line": 1467
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 1583
+        "line": 1584
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 1683
+        "line": 1684
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 1770
+        "line": 1771
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 1852
+        "line": 1853
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 1930
+        "line": 1931
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 2005
+        "line": 2006
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 2086
+        "line": 2087
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 2249
+        "line": 2250
       }
     ],
     "bubbles": [
@@ -26147,47 +26147,47 @@
     "requestBody": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 691
+        "line": 692
       }
     ],
     "mediaReply": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 765
+        "line": 766
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 841
+        "line": 842
       }
     ],
     "hasMediaReceipt": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 782
+        "line": 783
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 859
+        "line": 860
       }
     ],
     "systemPrompt": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 948
+        "line": 949
       }
     ],
     "posts": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 1455
+        "line": 1456
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 1582
+        "line": 1583
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 1682
+        "line": 1683
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentDailyContinuityTest.kt",
@@ -26197,13 +26197,13 @@
     "concern": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 1839
+        "line": 1840
       }
     ],
     "decision": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 1843
+        "line": 1844
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentDailyContinuityTest.kt",
@@ -26213,7 +26213,7 @@
     "reply": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-        "line": 1934
+        "line": 1935
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/SemanticMemoryLongTurnRegressionTest.kt",
@@ -54383,8 +54383,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/ModelVisibleOutputTest.kt",
-      "lines": 574,
-      "sha256": "1787a426057fe3b63df7a4b3b4e3dad750afd7284852d437a84c088c57f39098",
+      "lines": 576,
+      "sha256": "1cc1f560ec5874426c9673ba34c0c811cb29fb383355275496d8650b0a5d11dc",
       "symbols": [
         {
           "name": "ModelVisibleOutputTest",
@@ -56070,8 +56070,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-      "lines": 2503,
-      "sha256": "547f71cc7b1887afdee83a2bcbf01b92652039577bf717400d1df2ff03adbe8d",
+      "lines": 2512,
+      "sha256": "50ac7a6c7940b514b06ec3eb9326d3b553b80f0d483400e6d39df920d321d2c7",
       "symbols": [
         {
           "name": "ConversationExpressionGatewayTest",
@@ -56091,147 +56091,147 @@
         },
         {
           "name": "response",
-          "line": 555
+          "line": 556
         },
         {
           "name": "response",
-          "line": 593
+          "line": 594
         },
         {
           "name": "response",
-          "line": 624
+          "line": 625
         },
         {
           "name": "enqueue",
-          "line": 672
+          "line": 673
         },
         {
           "name": "requestBody",
-          "line": 691
-        },
-        {
-          "name": "prompt",
           "line": 692
         },
         {
+          "name": "prompt",
+          "line": 693
+        },
+        {
           "name": "response",
-          "line": 761
+          "line": 762
         },
         {
           "name": "mediaReply",
-          "line": 765
+          "line": 766
         },
         {
           "name": "hasMediaReceipt",
-          "line": 782
+          "line": 783
         },
         {
           "name": "response",
-          "line": 837
+          "line": 838
         },
         {
           "name": "mediaReply",
-          "line": 841
+          "line": 842
         },
         {
           "name": "hasMediaReceipt",
-          "line": 859
+          "line": 860
         },
         {
           "name": "response",
-          "line": 923
+          "line": 924
         },
         {
           "name": "systemPrompt",
-          "line": 948
+          "line": 949
         },
         {
           "name": "response",
-          "line": 1011
+          "line": 1012
         },
         {
           "name": "receipts",
-          "line": 1350
+          "line": 1351
         },
         {
           "name": "response",
-          "line": 1362
+          "line": 1363
         },
         {
           "name": "receipts",
-          "line": 1453
+          "line": 1454
         },
         {
           "name": "posts",
-          "line": 1455
+          "line": 1456
         },
         {
           "name": "response",
-          "line": 1466
+          "line": 1467
         },
         {
           "name": "receipts",
-          "line": 1580
+          "line": 1581
         },
         {
           "name": "posts",
-          "line": 1582
-        },
-        {
-          "name": "response",
           "line": 1583
         },
         {
+          "name": "response",
+          "line": 1584
+        },
+        {
           "name": "receipts",
-          "line": 1680
+          "line": 1681
         },
         {
           "name": "posts",
-          "line": 1682
-        },
-        {
-          "name": "response",
           "line": 1683
         },
         {
           "name": "response",
-          "line": 1770
+          "line": 1684
+        },
+        {
+          "name": "response",
+          "line": 1771
         },
         {
           "name": "concern",
-          "line": 1839
+          "line": 1840
         },
         {
           "name": "decision",
-          "line": 1843
+          "line": 1844
         },
         {
           "name": "response",
-          "line": 1852
+          "line": 1853
         },
         {
           "name": "response",
-          "line": 1930
+          "line": 1931
         },
         {
           "name": "reply",
-          "line": 1934
+          "line": 1935
         },
         {
           "name": "response",
-          "line": 2005
+          "line": 2006
         },
         {
           "name": "response",
-          "line": 2086
+          "line": 2087
         },
         {
           "name": "response",
-          "line": 2249
+          "line": 2250
         },
         {
           "name": "receipts",
-          "line": 2270
+          "line": 2271
         }
       ]
     },
