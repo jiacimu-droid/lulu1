@@ -264,6 +264,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStudyWatch.kt",
         "line": 188
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterScreenShareTest.kt",
+        "line": 134
       }
     ],
     "cancel": [
@@ -56350,12 +56354,16 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterScreenShareTest.kt",
-      "lines": 123,
-      "sha256": "3fc99e045c35e9b5e3bcfd01169a5b4fa088cd1da8581b29fa576d48369b5da1",
+      "lines": 174,
+      "sha256": "c8a3ad45281775793165e349dcaf4ec5c21bc1939cc864bac16bc4cfe89df805",
       "symbols": [
         {
           "name": "CharacterScreenShareTest",
           "line": 23
+        },
+        {
+          "name": "request",
+          "line": 134
         }
       ]
     },
