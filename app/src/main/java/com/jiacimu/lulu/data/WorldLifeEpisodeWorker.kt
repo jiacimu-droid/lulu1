@@ -18,6 +18,7 @@ import java.util.concurrent.TimeUnit
 class WorldLifeEpisodeWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         initializeBackgroundRuntime(applicationContext)
+        WorldLifeEpisodeStore.initialize(applicationContext)
         ScopedModelSelections.initialize(applicationContext)
         val role = inputData.getString("characterId") ?: return Result.failure()
         val location = inputData.getString("location") ?: return Result.failure()
@@ -104,7 +105,8 @@ class WorldLifeEpisodeWorker(context: Context, params: WorkerParameters) : Corou
                 if (runAttemptCount < 2) return@withLock Result.retry()
                 return@withLock Result.failure()
             }
-            if (episode != null) WorldLifeEpisodeStore.finishStory(journalKey)
+            if (episode == null) return@withLock if (runAttemptCount < 2) Result.retry() else Result.failure()
+            WorldLifeEpisodeStore.finishStory(journalKey)
             if (episode != null &&
                 SharedExperienceTimeline.eventsByIds(role, listOf(id)).firstOrNull() == source) {
                 val name = MigratedDomainStores.characters.get(role).displayName

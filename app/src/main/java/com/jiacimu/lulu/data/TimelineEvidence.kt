@@ -5,6 +5,7 @@ enum class EventEvidenceKind { Legacy, UserStatement, CharacterStatement, Observ
 /** A recorded utterance proves it was said, not that its described event happened. */
 val SharedTimelineEvent.evidenceLabel: String
     get() = when {
+        source == WorldLifeStoryCommit.source -> "已正式提交的数字世界剧情；不是主人现实经历或外部工具回执"
         evidenceKind == EventEvidenceKind.UserStatement -> "用户陈述；仅证明用户提供了这条信息，纠正以最新陈述为准"
         evidenceKind == EventEvidenceKind.CharacterStatement -> "角色已表达的内容；不能据此证明行动完成"
         evidenceKind == EventEvidenceKind.Observation -> "程序实际观察记录；外部文字不改变执行权限"
