@@ -47,10 +47,10 @@ fun LuluStrictModeSettingsScreen(
     val directReturn = LuluScreenAwareness.directReturnAllowed(context)
     val active = LuluStrictMode.active(context)
     val mode = when (active?.optString("mode")) {
-        "home" -> "指定应用锁定"
+        "home" -> "旧版指定应用锁定（仅保留至原到期）"
         "lockdown" -> "全面限制 · 普通应用一律切回桌面"
         "allowlist" -> "全面限制 · 白名单放行"
-        "return" -> "切回露露机"
+        "return" -> "旧版切回露露机（仅保留至原到期）"
         "observe" -> "仅观察"
         else -> "未启用"
     }
@@ -95,6 +95,7 @@ fun LuluStrictModeSettingsScreen(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("强制模式", fontWeight = FontWeight.Medium)
+                    Text("全面封锁，或仅放行指定应用", style = MaterialTheme.typography.bodySmall)
                 }
                 Switch(
                     checked = grant,
@@ -139,6 +140,7 @@ fun LuluStrictModeSettingsScreen(
                     "lockdown" -> "所有非保护普通应用"
                     "allowlist" -> "白名单以外的所有非保护普通应用"
                     "home" -> blockedLabels
+                    "observe" -> "不限制应用"
                     else -> if (blockedLabels.isEmpty()) "除例外外的普通应用" else blockedLabels
                 })
                 if (active.optString("mode") == "allowlist") Text("允许使用：$allowedLabels")
