@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-02T07:12:36.071404+00:00",
-  "commit": "a2067b7c44176a98e1c00ee287b39b07a4dca58c",
+  "generatedAt": "2026-12-02T07:14:16.011684+00:00",
+  "commit": "ec1269e5c78c1dd298b7124cf1c56828fe06528d",
   "branch": "main",
-  "sourceFingerprint": "dd558b95fce0e37665f3d244e00203380cb97f938f2b76fe04cae358f61a3502",
+  "sourceFingerprint": "59f930d7ee070fcdabb8105c3c28356e99e1cadf0e77c20043b059d2c517bdd1",
   "summary": {
     "files": 1578,
-    "lines": 348592,
+    "lines": 348611,
     "symbols": 5250
   },
   "symbolIndex": {
@@ -8611,7 +8611,7 @@
     "AutonomousEncounterChaptersWorker": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousEncounterChapters.kt",
-        "line": 338
+        "line": 350
       }
     ],
     "Outcome": [
@@ -35574,8 +35574,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousEncounterChapters.kt",
-      "lines": 384,
-      "sha256": "cc0459bd3808c64bd12b8888e28e2c1f844c97c45e2cfc3caff01989ac971c25",
+      "lines": 396,
+      "sha256": "a2485b6cf7d58f9501d0af0c93101446c801aa27b286d5b65d5e321c9c415af3",
       "symbols": [
         {
           "name": "enqueue",
@@ -35587,7 +35587,7 @@
         },
         {
           "name": "AutonomousEncounterChaptersWorker",
-          "line": 338
+          "line": 350
         }
       ]
     },
@@ -43909,8 +43909,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/TimelineEvidence.kt",
-      "lines": 25,
-      "sha256": "bb3766ad6075ddc1b7565d0da72764471555497508104309e28ef36dc021aa70",
+      "lines": 26,
+      "sha256": "0d3105665575ae61b71c56a79cef6e026b4f7bfe441a65817827c7ffe4f8289c",
       "symbols": [
         {
           "name": "EventEvidenceKind",
@@ -44475,8 +44475,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeEpisodeStore.kt",
-      "lines": 290,
-      "sha256": "9f7f2bb101c3e3853a55d4f2f6be7c14a060b5da2690b2d34b22a54aed36e40b",
+      "lines": 293,
+      "sha256": "7c8afeff5143651b9c8a659b698c8fb5d504c7f21fd4207d23a993f839db0397",
       "symbols": [
         {
           "name": "PendingStory",
@@ -44510,8 +44510,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeEpisodeWorker.kt",
-      "lines": 163,
-      "sha256": "18c5aa6e07198ef219e814d608650761b8735356f8272fef3df631925cbb6357",
+      "lines": 165,
+      "sha256": "d8cd631607fe285ada7b2443599b89919fe586dd00af29b5f19e4216febb3dbb",
       "symbols": [
         {
           "name": "WorldLifeEpisodeWorker",
@@ -58890,8 +58890,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/WorldLifeNarrativeGuideTest.kt",
-      "lines": 58,
-      "sha256": "0bbd2b3bf4bfeff28a43a17eeec3056af952ff3adc7e6dfc494bdb6d60d118d0",
+      "lines": 59,
+      "sha256": "b65ae3e506e609214b221f9da0527dd3bafaff960b2e606f583bea9031040a7d",
       "symbols": [
         {
           "name": "WorldLifeNarrativeGuideTest",
