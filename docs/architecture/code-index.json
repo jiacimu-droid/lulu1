@@ -2567,7 +2567,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEvidenceSelection.kt",
-        "line": 37
+        "line": 43
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryInspectionStore.kt",
@@ -3145,7 +3145,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEvidenceSelection.kt",
-        "line": 34
+        "line": 40
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/NarrativeEvidenceChain.kt",
@@ -8851,11 +8851,11 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
-        "line": 287
+        "line": 286
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
-        "line": 294
+        "line": 293
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeEpisodeStore.kt",
@@ -10235,7 +10235,7 @@
     "matchingActionFeedback": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-        "line": 997
+        "line": 1000
       }
     ],
     "register": [
@@ -14873,7 +14873,7 @@
     "ranked": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
-        "line": 313
+        "line": 312
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/OriginalEvidenceSpans.kt",
@@ -37313,8 +37313,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
-      "lines": 1037,
-      "sha256": "4660c7d6e8e8aae28e06bfa024953d9813f46191ab1145bec8e1e5af11cb050b",
+      "lines": 1040,
+      "sha256": "223274cd78902a1e1d615eaec5a8d1a75a32d1053835271b9b78d1fce1c94351",
       "symbols": [
         {
           "name": "InsightRow",
@@ -37346,7 +37346,7 @@
         },
         {
           "name": "matchingActionFeedback",
-          "line": 997
+          "line": 1000
         }
       ]
     },
@@ -41903,16 +41903,16 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEvidenceSelection.kt",
-      "lines": 102,
-      "sha256": "2baf573dca5d37478417c9159f78580bb63e6837434a023caf33f0da77be039f",
+      "lines": 110,
+      "sha256": "4c6627caadd52e6418a298e4c9ac429ae0b93f00c08f6d01a60de0249ccc5ccb",
       "symbols": [
         {
           "name": "expand",
-          "line": 34
+          "line": 40
         },
         {
           "name": "render",
-          "line": 37
+          "line": 43
         }
       ]
     },
@@ -42135,8 +42135,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt",
-      "lines": 360,
-      "sha256": "333a557c5cb71a61b650792ec6088ab8bf43edae8b6c9650caca1f4fd6e50ca6",
+      "lines": 359,
+      "sha256": "9f18535e7170dea05f77c4470f6e256d473a5357cfa10f9fcf1ed1c51659c1f4",
       "symbols": [
         {
           "name": "matches",
@@ -42156,15 +42156,15 @@
         },
         {
           "name": "find",
-          "line": 287
+          "line": 286
         },
         {
           "name": "find",
-          "line": 294
+          "line": 293
         },
         {
           "name": "ranked",
-          "line": 313
+          "line": 312
         }
       ]
     },
@@ -43194,7 +43194,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
       "lines": 4692,
-      "sha256": "2d6b75c12d640096c59f9bbf87ad354f5a33b81a93f59bb40aa3e23ca9b71738",
+      "sha256": "1ef57dced28a82a6598b745a2aa80923685f2baf0344fa7e538f5a0acf7f2be4",
       "symbols": [
         {
           "name": "ProactivePerceptionRuntime",
@@ -54993,7 +54993,7 @@
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
       "lines": 458,
-      "sha256": "10bcc8bb501dcc8d0ea9abad8b641303579e9712c1fa8db3db047004abe12877",
+      "sha256": "878f147a6daa80cf95e4c92b8ddf79cd8f7784d2640946138212b2716640b97a",
       "symbols": [
         {
           "name": "GeminiToolDecisionTest",
@@ -55404,8 +55404,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/AutonomousLearningRuntimeTest.kt",
-      "lines": 361,
-      "sha256": "474bf8e6d9bf0ddc4571432124baade8ab5b5960bff3ba40ee6106b4b5cbd3b0",
+      "lines": 363,
+      "sha256": "14f87f47d908644319271541861aa306fac053079abf80f48efff470ef69ca4c",
       "symbols": [
         {
           "name": "AutonomousLearningRuntimeTest",
@@ -55885,7 +55885,7 @@
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
       "lines": 674,
-      "sha256": "18fbbe174dea33d74259394296307f5d7ddf664922549b6baf3c5320b878029c",
+      "sha256": "3da036982bb8086af16cbf1b9670570408ee029ebd0b2a6f6e6c4c000bf134be",
       "symbols": [
         {
           "name": "CharacterExperienceLearningTest",
@@ -56058,7 +56058,7 @@
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterLearningLedgerTest.kt",
       "lines": 316,
-      "sha256": "b0ab59e08e97b2178ac36b001c1a91c0faddee27e1c291e0cb3df23777e7c9e1",
+      "sha256": "312c541c8f2beb3003cabdb5f0e2780f9fc3740e2b114c1e837aa1ee78569a36",
       "symbols": [
         {
           "name": "CharacterLearningLedgerTest",
@@ -57667,8 +57667,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/MemoryEvidenceSelectionTest.kt",
-      "lines": 232,
-      "sha256": "8c42e0c081fea3ce3904ebf93acc2ae64fd81b710bba486d50935adaa100e86b",
+      "lines": 245,
+      "sha256": "e5713e5c56651e257cb40970382c4ebbf80cef4a27a88bda900b43122dab3e49",
       "symbols": [
         {
           "name": "MemoryEvidenceSelectionTest",

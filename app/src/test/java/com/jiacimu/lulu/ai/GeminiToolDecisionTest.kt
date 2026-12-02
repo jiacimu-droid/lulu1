@@ -360,7 +360,7 @@ class GeminiToolDecisionTest {
 
     @Test fun duePlanDocumentationSurvivesLowScoresWithoutExceedingBudgetOrAuthorization() {
         val scores = (1..12).associate { "normal_$it" to .9 } +
-            mapOf("read_book" to .01, "self_workshop" to .25, "sing_song" to .01)
+            mapOf("read_book" to .01, "self_workshop" to .24, "sing_song" to .01)
         val allowed = scores.keys - "sing_song"
         val selected = ToolDecision.contextualShortlist(scores, allowed, mapOf("create" to .9),
             protectedTools = linkedSetOf("read_book", "sing_song"))
