@@ -35,6 +35,7 @@ internal data class WorldLifeEpisode(
 internal object WorldLifeEpisodeStore {
     private const val PREFS = "lulu_world_life_episodes_v1"
     private const val DELETED_PREFIX = "__deleted_chapter_sources__:"
+    private const val STORY_PREFIX = "__pending_canonical_story__:"
     private var prefs: android.content.SharedPreferences? = null
     private val mutable = MutableStateFlow<Map<String, List<WorldLifeEpisode>>>(emptyMap())
     val state = mutable.asStateFlow()
@@ -44,9 +45,64 @@ internal object WorldLifeEpisodeStore {
         val store = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs = store
         mutable.value = store.all.mapNotNull { (id, raw) ->
-            if (id.startsWith(DELETED_PREFIX)) null
+            if (id.startsWith(DELETED_PREFIX) || id.startsWith(STORY_PREFIX)) null
             else (raw as? String)?.let { id to decode(it) }
         }.toMap()
+    }
+
+    /** A temporary durable generation receipt, not a second world or memory store.
+     * Retain until all role views have been saved so process death does not buy
+     * a second plot or apply an inconsistent ending. */
+    data class PendingStory(val raw: String, val at: Instant)
+
+    private fun sourceFingerprint(sources: Map<String, List<SharedTimelineEvent>>): String =
+        JSONArray().apply {
+            sources.toSortedMap().forEach { (owner, events) ->
+                events.sortedBy { it.id }.forEach { e ->
+                    put(JSONObject().put("owner", owner).put("id", e.id).put("revision", e.revision))
+                }
+            }
+        }.toString()
+
+    @Synchronized fun pendingStory(key: String, sources: Map<String, List<SharedTimelineEvent>>): PendingStory? {
+        val raw = prefs?.getString(STORY_PREFIX + key, null) ?: return null
+        val node = runCatching { JSONObject(raw) }.getOrNull() ?: return null
+        if (node.optString("sources") != sourceFingerprint(sources)) return null
+        val at = runCatching { Instant.parse(node.getString("at")) }.getOrNull() ?: return null
+        return PendingStory(node.getString("raw"), at)
+    }
+
+    @Synchronized fun prepareStory(key: String, sources: Map<String, List<SharedTimelineEvent>>,
+        raw: String, at: Instant): PendingStory? {
+        pendingStory(key, sources)?.let { return it }
+        val store = prefs ?: return null
+        if (store.contains(STORY_PREFIX + key) || sources.any { (id, events) ->
+                events.isEmpty() || deletedSources(id)?.contains(events.first().id) != false
+            }) return null
+        val node = JSONObject().put("raw", raw).put("at", at.toString())
+            .put("sources", sourceFingerprint(sources))
+        check(store.edit().putString(STORY_PREFIX + key, node.toString()).commit()) {
+            "连续剧情提交凭证保存失败"
+        }
+        return PendingStory(raw, at)
+    }
+
+    @Synchronized fun finishStory(key: String) {
+        prefs?.edit()?.remove(STORY_PREFIX + key)?.commit()
+    }
+
+    @Synchronized fun canPublishStory(characterId: String, anchor: String): Boolean =
+        deletedSources(characterId)?.contains(anchor) == false
+
+    private fun clearPendingMatching(predicate: (JSONObject) -> Boolean) {
+        val store = prefs ?: return
+        val keys = store.all.filter { (key, raw) ->
+            if (!key.startsWith(STORY_PREFIX)) false else runCatching {
+                val sources = JSONArray(JSONObject(raw as String).getString("sources"))
+                (0 until sources.length()).any { i -> sources.optJSONObject(i)?.let(predicate) == true }
+            }.getOrDefault(false)
+        }.keys
+        if (keys.isNotEmpty()) store.edit().apply { keys.forEach { remove(it) } }.commit()
     }
 
     fun episodes(characterId: String): List<WorldLifeEpisode> =
@@ -182,6 +238,7 @@ internal object WorldLifeEpisodeStore {
     /** Removing an originating world fact also removes its derived prose. */
     @Synchronized fun invalidateEvidence(evidenceId: String) {
         if (prefs == null || evidenceId.isBlank()) return
+        clearPendingMatching { it.optString("id") == evidenceId }
         mutable.value.forEach { (characterId, entries) ->
             val next = entries.filterNot { evidenceId in it.sourceEvidenceIds }
             if (next.size != entries.size &&
@@ -192,6 +249,7 @@ internal object WorldLifeEpisodeStore {
     }
 
     @Synchronized fun clear(characterId: String) {
+        clearPendingMatching { it.optString("owner") == characterId }
         prefs?.edit()?.remove(characterId)?.remove(DELETED_PREFIX + characterId)?.commit()
         mutable.value = mutable.value - characterId
     }
