@@ -77,7 +77,7 @@ internal fun CharacterExecutionSettings(characterId: String) {
                         }
                     })
                 }
-                if (key == "camera_look") Text("仅授权当前角色。允许角色主动拍摄单帧并交给其聊天模型；仍需 Android 相机权限，前台会显示取景，后台需点通知。关闭即撤回。",
+                if (key == "camera_look") Text("仅授权当前角色。允许角色主动查看单帧，或拍摄照片发送到与你的私聊；仍需 Android 相机权限。露露机前台自动取景，使用其他 App 时需点击相机邀请。关闭即撤回。",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
