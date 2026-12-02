@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-02T02:39:30.297970+00:00",
-  "commit": "ed9414e97d7f6ffeb114d2907d1076114b936a55",
+  "generatedAt": "2026-12-02T03:05:33.164040+00:00",
+  "commit": "79e2046b5e0ac4d290f960e6dd8aae5de970b5d8",
   "branch": "main",
-  "sourceFingerprint": "b066e26783cd77d91b65b6e9977ef894c8e966fe4add78d7b5934f32dc77828a",
+  "sourceFingerprint": "2d4d3321a29b8ae941eb18ac6b61aacb2f1ad995828259099d78efa381b90567",
   "summary": {
     "files": 1577,
-    "lines": 347602,
+    "lines": 347609,
     "symbols": 5231
   },
   "symbolIndex": {
@@ -1077,7 +1077,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2125
+        "line": 2132
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
@@ -7797,7 +7797,7 @@
     "LuluAiServices": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2115
+        "line": 2122
       }
     ],
     "cachedInput": [
@@ -34645,8 +34645,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-      "lines": 2133,
-      "sha256": "3578e75b585e905ec8cf928039706ed8d487e055234f39033f02a664abdec57f",
+      "lines": 2140,
+      "sha256": "d125f9dbee9a1e81d3aba4b226b8d79e588621c6d2e1603354ec8711f209f7d9",
       "symbols": [
         {
           "name": "ApiConfiguration",
@@ -34770,11 +34770,11 @@
         },
         {
           "name": "LuluAiServices",
-          "line": 2115
+          "line": 2122
         },
         {
           "name": "initialize",
-          "line": 2125
+          "line": 2132
         }
       ]
     },
