@@ -8,6 +8,21 @@ import java.time.ZoneId
 
 class ChatReceiptRunsTest {
     private fun message(id: String, sender: LuluChatMessage.Sender) = LuluChatMessage(id, "chat", sender, id, createdAt = Instant.parse("2026-12-01T03:00:00Z"))
+    @Test fun registrationReceiptShowsOnlyStatusAndImportantTimingWarning() {
+        assertEquals("角色来电已登记", compactSystemReceiptText(
+            "角色来电已登记 · 明天叫醒主人。可在「日程·约定」查看执行状态。"))
+        assertEquals("本机响铃已登记 · 可能延迟", compactSystemReceiptText(
+            "本机响铃已登记 · 午休叫醒。手机未授予精确闹钟权限，可能延迟。"))
+        assertEquals("叫醒登记失败", compactSystemReceiptText("叫醒登记失败：权限未开启。请查看日程和相关权限。"))
+        assertEquals("叫醒尚未登记", compactSystemReceiptText("叫醒尚未真正登记到手机，请检查日程任务状态。"))
+        assertEquals("手机操作尚未确认完成", compactSystemReceiptText(
+            "系统工具回执（不是角色发言）：后台手机操作尚未确认完成。\n后台真实详细回执"))
+        assertEquals("来电未接通", compactSystemReceiptText(
+            "22:00 角色发起的语音来电未接通（来电邀请超时，无接听记录）；手机来电通知实际显示与否尚未确认"))
+        assertEquals("定时挂断已取消", compactSystemReceiptText("定时挂断已取消"))
+        assertTrue(compactSystemReceiptText("很长的执行日志".repeat(20)).length <= 35)
+    }
+
     @Test fun midnightBreaksReceiptAndMessageGroups() {
         val zone = ZoneId.systemDefault()
         val before = java.time.LocalDate.of(2026, 12, 1).atStartOfDay(zone).toInstant().minusSeconds(1)

@@ -1717,7 +1717,13 @@ object ProactivePerceptionRuntime {
                     appendLine(onlineTurnCommitmentInstruction(compact = compactCommitmentGuide))
                     appendLine(onlineTurnLifeInstruction(compact = compactCommitmentGuide))
                 }
-                if (onlineExpiryAtMillis > 0L) appendLine(onlineRenewalDecisionInstruction())
+                if (onlineExpiryAtMillis > 0L) {
+                    appendLine(onlineRenewalDecisionInstruction())
+                    if (onlineUnread.messageIds.isEmpty() && observedWorld.isEmpty() &&
+                        pendingMail.isEmpty() && privateInput.isBlank()) {
+                        appendLine("若这次仅是在线窗口到期、没有值得进一步思考的新情况，直接作出简洁的本人续醒或休眠判断即可；不必逐项重审全部背景或重复分析已知事实。若存在真实未结责任或需要认真处理的情况，仍按实际需要完整判断。")
+                    }
+                }
                 appendLine(if (onlineUnread.text.isNotBlank())
                     "【本轮新消息的回应和工具动作】按统一动作协议自主回应和行动；同一句已送达的话不重复写成动作。没有真实发言或明确 silent，不得将未读消息记为已回应；选择其他活动且确实决定不回话时写 replyChoice=silent；工具成功也不等于回复送达。JSON 建议先写 appraisal、innerThought 与真实情绪变化，再带着此刻状态写实际行动与对外台词，私人内心不混入可见气泡。"
                 else "【此时没有新消息】这不是延迟私聊回复；继续按本人当前兴趣与已列出的真实能力选择 action/steps、实际登记未来安排，或决定 silent。行动是否完成以独立回执为准。")
