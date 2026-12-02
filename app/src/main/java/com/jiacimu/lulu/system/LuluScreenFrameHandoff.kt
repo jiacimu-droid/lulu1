@@ -59,7 +59,9 @@ internal object LuluScreenFrameHandoff {
         if (event.source == com.jiacimu.lulu.LuluCameraLook.SOURCE) {
             val image = take(characterId, event.id) ?: return null
             return image.takeIf {
-                context.getSystemService(android.app.KeyguardManager::class.java)?.isDeviceLocked != true
+                com.jiacimu.lulu.LuluCameraLook.granted(context, characterId) &&
+                    com.jiacimu.lulu.LuluCameraLook.systemGranted(context) &&
+                    context.getSystemService(android.app.KeyguardManager::class.java)?.isDeviceLocked != true
             }
         }
         if (event.source == "study-watch") {
