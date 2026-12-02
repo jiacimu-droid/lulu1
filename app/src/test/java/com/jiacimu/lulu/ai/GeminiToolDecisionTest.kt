@@ -101,6 +101,8 @@ class GeminiToolDecisionTest {
         assertTrue(world.take(48).contains("数字币转账") && world.contains("换装") && world.contains("赠家具"))
         val supervision = CapabilityRegistry.decisionPurpose(checkNotNull(CapabilityRegistry.find("strict_supervision")))
         assertTrue(supervision.contains("授权") && supervision.contains("结束"))
+        assertTrue(supervision.contains("lockdown") && supervision.contains("allowlist"))
+        assertTrue(supervision.contains("不能单独锁"))
         val tools = (CapabilityRegistry.device + CapabilityRegistry.application)
             .filterNot { it.retired || it.name == "read_screen" }
         assertTrue(tools.all { CapabilityRegistry.decisionPurpose(it) != it.name.replace('_', ' ') })
