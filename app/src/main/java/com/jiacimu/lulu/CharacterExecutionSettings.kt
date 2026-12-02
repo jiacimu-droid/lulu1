@@ -3,6 +3,8 @@ package com.jiacimu.lulu
 import androidx.compose.ui.text.font.FontWeight
 
 import android.content.Context
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -21,6 +23,7 @@ import java.time.format.DateTimeFormatter
 internal fun CharacterExecutionSettings(characterId: String) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("lulu_execution_policy", Context.MODE_PRIVATE) }
+    val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { _ -> }
     var gigRefresh by remember(characterId) { mutableIntStateOf(0) }
     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
         Text("操作授权", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -65,7 +68,11 @@ internal fun CharacterExecutionSettings(characterId: String) {
                             else prefs.edit().putBoolean("$characterId:$key", next).commit()
                         if (saved) {
                             allowed = next
-                            if (key == "camera_look" && !next) LuluCameraLook.revoke(context, characterId)
+                            if (key == "camera_look") {
+                                if (!next) LuluCameraLook.revoke(context, characterId)
+                                else if (!LuluCameraLook.systemGranted(context))
+                                    cameraPermission.launch(android.Manifest.permission.CAMERA)
+                            }
                             if (key == "gig_work") gigRefresh++
                         }
                     })
