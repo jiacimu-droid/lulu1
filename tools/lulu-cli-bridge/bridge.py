@@ -27,6 +27,8 @@ from pathlib import Path
 MODEL = "agy-default"
 ROOT = Path.home() / ".lulu" / "cli-bridge"
 MAX_BODY = 24 * 1024 * 1024
+# Provisional local transport guard; not the model context window.
+MAX_PROMPT_TEXT_BYTES = 180_000
 MAX_IMAGE = 8 * 1024 * 1024
 TIMEOUT = 150
 MAX_SESSIONS_PER_PROCESS = 8
@@ -65,27 +67,61 @@ def classify_acp_error(value):
         return Failure(429, "CLI upstream resource exhausted; quota or capacity limited", "resource_exhausted")
     return None
 
+def text_bytes(blocks):
+    return sum(len(b["text"].encode("utf-8")) for b in blocks if b.get("type") == "text")
+
+
+def guard_prompt(blocks):
+    size = text_bytes(blocks)
+    if size > MAX_PROMPT_TEXT_BYTES:
+        raise Failure(413, "Local ACP input too large: %d UTF-8 bytes; provisional limit %d; request not sent" % (size, MAX_PROMPT_TEXT_BYTES), "local_acp_input_too_large")
+    return size
+
+
+def reject_truncated_reply(answer):
+    marker = re.search(r"<truncated\s+\d+\s+bytes>", answer, re.I)
+    diagnostic = re.search(r"无法完成(?:该请求|回答)|无法(?:回答|处理)|输入(?:内容|文本)?[^\n]{0,35}(?:截断|缺失)|系统消息[^\n]{0,35}截断|(?:input|prompt|context|user request)[^\n]{0,60}truncat|provide[^\n]{0,50}(?:complete|untruncated)", answer, re.I)
+    if marker and diagnostic:
+        raise Failure(502, "ACP reported truncated input; incomplete reply discarded", "local_acp_input_truncated")
+
+
 def reported_usage(result):
-    # ACP v1 itself only promises stopReason. Accept explicitly supplied
-    # Gemini turn usage, never ACP context-window occupancy notifications.
-    metadata = result.get("usageMetadata")
-    if not isinstance(metadata, dict):
-        return None
+    # Fresh one-prompt sessions: only final response fields, never context occupancy.
+    def count(source, key):
+        value = source.get(key) if isinstance(source, dict) else None
+        return value if type(value) is int and 0 <= value <= 2147483647 else None
+    meta = result.get("usageMetadata")
+    acp = result.get("usage")
     usage = {}
     for upstream, compatible in (
         ("promptTokenCount", "prompt_tokens"),
         ("candidatesTokenCount", "completion_tokens"),
         ("totalTokenCount", "total_tokens"),
     ):
-        value = metadata.get(upstream)
-        if type(value) is int and value >= 0:
+        value = count(meta, upstream)
+        if value is not None:
             usage[compatible] = value
-    cached = metadata.get("cachedContentTokenCount")
-    if type(cached) is int and cached >= 0:
+    cached = count(meta, "cachedContentTokenCount")
+    if cached is None:
+        cached = count(acp, "cachedReadTokens")
+    if cached is not None:
         usage["prompt_tokens_details"] = {"cached_tokens": cached}
-    reasoning = metadata.get("thoughtsTokenCount")
-    if type(reasoning) is int and reasoning >= 0:
+    reasoning = count(meta, "thoughtsTokenCount")
+    if reasoning is not None:
         usage["completion_tokens_details"] = {"reasoning_tokens": reasoning}
+    inp, out, total = (count(acp, k) for k in ("inputTokens", "outputTokens", "totalTokens"))
+    read, write, thought = (count(acp, k) for k in ("cachedReadTokens", "cachedWriteTokens", "thoughtTokens"))
+    # Different ACP agents count cached tokens differently. Only publish a
+    # compatible prompt total if the reported counts reconcile unambiguously.
+    if "prompt_tokens" not in usage and None not in (inp, out, total, read):
+        candidates = set()
+        for prompt in {inp, inp + read, inp + read + (write or 0)}:
+            if prompt >= read and prompt <= 2147483647 and total in {prompt + out, prompt + out + (thought or 0)}:
+                candidates.add(prompt)
+        if len(candidates) == 1:
+            usage["prompt_tokens"] = candidates.pop()
+    if "completion_tokens" not in usage and out is not None:
+        usage["completion_tokens"] = out
     return usage or None
 
 
@@ -231,7 +267,9 @@ class ACP:
         self.session = None
         self.chunks = []
         self.model = None
-        self.on_chunk = on_chunk
+        # Validate the completed reply before delivering it as role speech.
+        self.on_chunk = None
+        guard_prompt(blocks)
         self.timing = {"reused_process": self.caps is not None}
         started = time.monotonic()
         if self.caps is None:
@@ -261,6 +299,8 @@ class ACP:
         answer="".join(self.chunks)
         if not answer.strip():
             raise Failure(502,"ACP returned no answer")
+        reject_truncated_reply(answer)
+        if on_chunk: on_chunk(answer)
         return answer, "length" if reason=="max_tokens" else "stop", self.model, reported_usage(result)
 
 
@@ -351,6 +391,8 @@ class Handler(BaseHTTPRequestHandler):
                 raise Failure(400,"Choose agy-default in Lulu")
             if body.get("n",1)!=1: raise Failure(400,"Only one response supported")
             blocks=blocks_for(body)
+            size=guard_prompt(blocks)
+            print("ACP input UTF-8 bytes=%d; images=%d" % (size,sum(b["type"]=="image" for b in blocks)),flush=True)
             if not self.server.busy.acquire(blocking=False):
                 raise Failure(429,"Local ACP busy","local_acp_busy")
             started=time.monotonic()
@@ -395,6 +437,19 @@ class Handler(BaseHTTPRequestHandler):
             except (BrokenPipeError,ConnectionResetError,TimeoutError): pass
 
 def self_test():
+    assert text_bytes([{"type":"text","text":"汉字a"}]) == 7
+    assert guard_prompt([{"type":"text","text":"x"*MAX_PROMPT_TEXT_BYTES}]) == MAX_PROMPT_TEXT_BYTES
+    try: guard_prompt([{"type":"text","text":"汉"*60001}])
+    except Failure as e: assert e.status == 413
+    else: raise AssertionError("overlimit input accepted")
+    try: reject_truncated_reply("无法完成该请求：输入内容被截断 <truncated 71567 bytes>")
+    except Failure as e: assert e.code == "local_acp_input_truncated"
+    else: raise AssertionError("truncation diagnostic accepted")
+    reject_truncated_reply("日志里有 <truncated 123 bytes> 这个标记。")
+    assert reported_usage({"usage":{"cachedReadTokens":0}}) == {"prompt_tokens_details":{"cached_tokens":0}}
+    assert reported_usage({"usage":{"inputTokens":100,"outputTokens":20,"cachedReadTokens":400,"totalTokens":520}})["prompt_tokens"] == 500
+    assert reported_usage({"usage":{"inputTokens":500,"outputTokens":20,"cachedReadTokens":400,"totalTokens":520}})["prompt_tokens"] == 500
+    assert "prompt_tokens" not in reported_usage({"usage":{"inputTokens":500,"outputTokens":20,"cachedReadTokens":400}})
     assert reported_usage({"usage":{"used":4500,"size":10000}}) is None
     assert reported_usage({"usageMetadata":{"promptTokenCount":5000}}) == {"prompt_tokens":5000}
     assert reported_usage({"usageMetadata":{"cachedContentTokenCount":0}}) == {
