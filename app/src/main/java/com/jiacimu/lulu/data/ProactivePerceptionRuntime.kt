@@ -2411,8 +2411,56 @@ object ProactivePerceptionRuntime {
                     scheduledDecision.sideActions, it)
             }
         } else null
-        val phoneReadyDecision = if (repairedPhoneSteps != null)
+        val supervisionCandidate = if (repairedPhoneSteps != null)
             scheduledDecision.copy(sideActions = repairedPhoneSteps) else scheduledDecision
+        val primarySupervisionIssue = if (supervisionCandidate.action == Action.TOOL &&
+            supervisionCandidate.tool == "strict_supervision")
+            AutonomousActionWireProtocol.supervisionIssue(supervisionCandidate.toolArgs) else null
+        val supervisionStepIssues = AutonomousActionWireProtocol.supervisionStepIssues(supervisionCandidate.sideActions)
+        val supervisionPatch = if (primarySupervisionIssue != null || supervisionStepIssues.isNotEmpty()) {
+            try {
+                LuluAiServices.gateway.generate(
+                    characterId = characterId,
+                    facts = "尚未执行的原选择：主工具=" + supervisionCandidate.tool +
+                        " args=" + supervisionCandidate.toolArgs +
+                        "\nsteps=" + supervisionCandidate.sideActions +
+                        "\n本人原回复=" + supervisionCandidate.text +
+                        "\n用户原话=" + onlineUnread.text +
+                        "\n参数错误=" + listOfNotNull(primarySupervisionIssue).plus(supervisionStepIssues).joinToString("；"),
+                    instruction = """
+                        只补正本人原本已选择的 strict_supervision 参数，不重写发言、心理、独立步骤或行动顺序。
+                        只放行指定应用用 mode=allowlist,exceptAppNames=[准确名称]；
+                        只禁止指定应用用 mode=home,blockedAppNames=[准确名称]。
+                        不扩大原先想限制的范围、不延长已有有效分钟数、不猜包名；全部限制无例外的既有选择才用 lockdown。
+                        action=start|adjust，start 需明确 mode 和 minutes(5至120)，adjust 仅改范围可不传 minutes。
+                        只返回 JSON：{"primaryArgs":{"action":"start","mode":"allowlist","minutes":20,"exceptAppNames":["实际选择的应用"]},"repairs":[{"index":0,"args":{"mode":"allowlist","exceptAppNames":["实际选择的应用"]}}]}。
+                        仅提供错误所在的 primaryArgs 或对应真实 index；示例不是实际决定。无法确定则留空，不宣称已执行。
+                    """.trimIndent(),
+                    source = "同次自主决定·监督参数补正",
+                    title = character.displayName + "补齐监督工具参数",
+                    maxTokens = 450,
+                    connectionOverride = connection,
+                    contextMode = CompanionContextMode.Isolated,
+                ).getOrThrow().text.let(ModelStructuredOutput::objectOrNull)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                CompanionPresenceStore.recordPerceptionAttempt(characterId,
+                    "监督参数补正失败：" + failure::class.java.simpleName, Instant.now())
+                null
+            }
+        } else null
+        val correctedSupervisionArgs = if (primarySupervisionIssue != null)
+            supervisionPatch?.optJSONObject("primaryArgs")?.let {
+                AutonomousActionWireProtocol.repairSupervisionArgs(supervisionCandidate.toolArgs, it)
+            } else null
+        val correctedSupervisionSteps = supervisionPatch?.let {
+            AutonomousActionWireProtocol.repairSupervisionSteps(supervisionCandidate.sideActions, it)
+        }
+        val phoneReadyDecision = supervisionCandidate.copy(
+            toolArgs = correctedSupervisionArgs ?: supervisionCandidate.toolArgs,
+            sideActions = correctedSupervisionSteps ?: supervisionCandidate.sideActions,
+        )
         val immediateChanges = ImmediateCommitmentDecision.promisedChanges(phoneReadyDecision.commitmentChanges)
         val explainedBlock = repairedLookupStep == null &&
             !correction?.optString("text").isNullOrBlank()
