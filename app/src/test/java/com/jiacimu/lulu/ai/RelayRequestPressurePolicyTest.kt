@@ -6,6 +6,47 @@ import com.jiacimu.lulu.data.CharacterLifeSelfReview
 import com.jiacimu.lulu.data.MemoryWorkingSet
 
 class RelayRequestPressurePolicyTest {
+    @Test fun localAcpProtectionIsScopedToKnownLoopbackBridge() {
+        assertTrue(RelayRequestPressurePolicy.isLocalAcp("http://127.0.0.1:8765/v1", "gemini-4-hydrogen"))
+        assertTrue(RelayRequestPressurePolicy.isLocalAcp("http://localhost:8765/v1", "agy-default"))
+        assertFalse(RelayRequestPressurePolicy.isLocalAcp("https://generativelanguage.googleapis.com/v1beta/openai", "gemini-4-hydrogen"))
+        assertFalse(RelayRequestPressurePolicy.isLocalAcp("http://localhost:1234/v1", "gemini-4-hydrogen"))
+        assertFalse(RelayRequestPressurePolicy.isLocalAcp("http://localhost:8765/v1", "other-model"))
+        assertEquals(7, RelayRequestPressurePolicy.localAcpTextBytes("汉字", "a", emptyList()))
+    }
+
+    @Test fun localAcpReductionOnlyChangesOptionalRecall() {
+        val old = "旧的完整证据行。\n".repeat(2000)
+        val sections = listOf(
+            "统一人物协议" to "统一人格",
+            "任务规则/工具协议" to "所有工具参数完整",
+            "核心记忆" to "核心原文",
+            "未完成责任" to "目标截止时间",
+            "本轮任务指令" to "本轮原始要求",
+            MemoryWorkingSet.RECENT to "最近原话",
+            MemoryWorkingSet.LEXICON to old,
+            MemoryWorkingSet.SUMMARY to "另一条历史摘要",
+        )
+        val reduced = RelayRequestPressurePolicy.compactLocalAcpSections(sections, 800).toMap()
+        sections.filter { it.first != MemoryWorkingSet.LEXICON }.forEach { (key, value) ->
+            assertEquals(value, reduced.getValue(key))
+        }
+        val kept = reduced.getValue(MemoryWorkingSet.LEXICON)
+        assertTrue(old.toByteArray(Charsets.UTF_8).size - kept.toByteArray(Charsets.UTF_8).size >= 800)
+        assertTrue(kept.contains("旧的完整证据行。"))
+        assertEquals(sections, RelayRequestPressurePolicy.compactLocalAcpSections(sections, 0))
+    }
+
+    @Test fun localAcpDiagnosticCannotBecomeRoleSpeech() {
+        try {
+            RelayRequestPressurePolicy.rejectLocalAcpDiagnostic("无法完成该请求：输入内容被截断 <truncated 71567 bytes>")
+            fail("truncation diagnostic accepted")
+        } catch (expected: IllegalStateException) {
+            assertTrue(expected.message.orEmpty().contains("输入被截断"))
+        }
+        RelayRequestPressurePolicy.rejectLocalAcpDiagnostic("日志里出现了 <truncated 123 bytes> 这个标记。")
+    }
+
     @Test fun normalAndReducedScenesKeepTheRolesCurrentLifeReview() {
         val review = CharacterLifeSelfReview.HEADING +
             "\n本人自己的日程已复查，接下来想回看一段真实交流。"

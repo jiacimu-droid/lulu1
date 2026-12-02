@@ -44142,7 +44142,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/TransientConversationStyle.kt",
       "lines": 90,
-      "sha256": "7285dcb6882413192e5aecc550ded5b51c7dd60bcf7e097549bda05a44660741",
+      "sha256": "6a4163250ddda6762d54bd1f493ad62dbddfd48fcd4b49eeee25897351c362ac",
       "symbols": [
         {
           "name": "allowsExpansion",
@@ -57257,8 +57257,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/MemoryEvidenceSelectionTest.kt",
-      "lines": 231,
-      "sha256": "82f5240017e03714d3c598966e48618459c5dbd8e4203308b48c4fe9db6938f8",
+      "lines": 232,
+      "sha256": "8c42e0c081fea3ce3904ebf93acc2ae64fd81b710bba486d50935adaa100e86b",
       "symbols": [
         {
           "name": "MemoryEvidenceSelectionTest",
@@ -58204,8 +58204,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/RelationshipPreferencesTest.kt",
-      "lines": 148,
-      "sha256": "d66d639850f756215d024416cbb0e74ecdafeb8590b5749fd0420a4cf238c601",
+      "lines": 152,
+      "sha256": "3622f45c2733e8595972e962e48fffbbfacc738d2e27b979c2d3313d9c67ce65",
       "symbols": [
         {
           "name": "RelationshipPreferencesTest",
@@ -58821,8 +58821,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/TransientConversationStyleTest.kt",
-      "lines": 88,
-      "sha256": "382c2874638905c9324ec0ae1a30a22101aac4cb4c69336350b1f88232b04901",
+      "lines": 89,
+      "sha256": "5230e08ca98b971eec1eb22b407ac27ddb2fbabf15db177556bb32538bb88888",
       "symbols": [
         {
           "name": "TransientConversationStyleTest",
