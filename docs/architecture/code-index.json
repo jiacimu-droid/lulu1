@@ -36355,7 +36355,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
       "lines": 214,
-      "sha256": "706764b7af07a0ae492753e593f2042fbbc63b12ea3a53783fefbc840060a2f5",
+      "sha256": "6dd85a0c72ec6a3806e71aa06d794811f9673a1bf59f0879adb19d36b8a2d823",
       "symbols": [
         {
           "name": "hasAuthoredMomentaryIdea",
@@ -55806,8 +55806,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMotivationOwnershipTest.kt",
-      "lines": 61,
-      "sha256": "c0a65676a4695c3f74e2bff410945adb9e8aa6ca3deeed145d269240163bfe77",
+      "lines": 63,
+      "sha256": "2299ddcddd83ac620688a414b1c7ef39dbd37bd6fb5583e05e611b51ebdd2232",
       "symbols": [
         {
           "name": "CharacterMotivationOwnershipTest",
@@ -57605,7 +57605,7 @@
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/NativeResidentLifeIntegrationTest.kt",
       "lines": 391,
-      "sha256": "0c55a8ae5503931f14af6958fa4e117c85e07bf7e8fc24edd20cfbf64d659eaf",
+      "sha256": "e207ae4acb92e7073c887426ff19c4c2a571aa25c49ca7e0d7dc7551b51283d9",
       "symbols": [
         {
           "name": "NativeResidentLifeIntegrationTest",

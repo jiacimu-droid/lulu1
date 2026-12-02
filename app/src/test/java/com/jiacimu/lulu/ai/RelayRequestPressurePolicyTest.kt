@@ -15,26 +15,13 @@ class RelayRequestPressurePolicyTest {
         assertEquals(7, RelayRequestPressurePolicy.localAcpTextBytes("汉字", "a", emptyList()))
     }
 
-    @Test fun localAcpReductionOnlyChangesOptionalRecall() {
-        val old = "旧的完整证据行。\n".repeat(2000)
-        val sections = listOf(
-            "统一人物协议" to "统一人格",
-            "任务规则/工具协议" to "所有工具参数完整",
-            "核心记忆" to "核心原文",
-            "未完成责任" to "目标截止时间",
-            "本轮任务指令" to "本轮原始要求",
-            MemoryWorkingSet.RECENT to "最近原话",
-            MemoryWorkingSet.LEXICON to old,
-            MemoryWorkingSet.SUMMARY to "另一条历史摘要",
-        )
-        val reduced = RelayRequestPressurePolicy.compactLocalAcpSections(sections, 800).toMap()
-        sections.filter { it.first != MemoryWorkingSet.LEXICON }.forEach { (key, value) ->
-            assertEquals(value, reduced.getValue(key))
-        }
-        val kept = reduced.getValue(MemoryWorkingSet.LEXICON)
-        assertTrue(old.toByteArray(Charsets.UTF_8).size - kept.toByteArray(Charsets.UTF_8).size >= 800)
-        assertTrue(kept.contains("旧的完整证据行。"))
-        assertEquals(sections, RelayRequestPressurePolicy.compactLocalAcpSections(sections, 0))
+    @Test fun localAcpLongTextIsMeasuredButNotPreemptivelyReduced() {
+        val system = "汉".repeat(90_000)
+        val current = "完整当前用户消息"
+        val bytes = RelayRequestPressurePolicy.localAcpTextBytes(system, current, emptyList())
+        assertTrue(bytes > 263 * 1024)
+        assertFalse(RelayRequestPressurePolicy.shouldCompactBeforeSend("后台主动感知", bytes))
+        assertFalse(RelayRequestPressurePolicy.shouldCompactBeforeSend("聊天回复", bytes))
     }
 
     @Test fun localAcpDiagnosticCannotBecomeRoleSpeech() {
