@@ -851,7 +851,7 @@ object ProactivePerceptionScheduler {
         val now = Instant.now()
         fun pending(events: List<SharedTimelineEvent>): SharedTimelineEvent? {
             val candidates = events.filter { it.characterId == characterId &&
-                !it.occurredAt.isAfter(now) && SearchReceiptFeedback.completedEvidence(it) &&
+                !it.occurredAt.isAfter(now) && SearchReceiptFeedback.needsImmediatePerception(it) &&
                 !PerceptionStimulusLedger.hasSeen(context, characterId, it.id, it.revision) &&
                 !PerceptionStimulusLedger.hasInlineFeedbackDelivered(context, it) }
             val live = CharacterPerceptionContext.liveEvidenceIds(characterId, candidates.map { it.id })
@@ -869,7 +869,7 @@ object ProactivePerceptionScheduler {
     internal fun inlineToolResultAllowed(context: Context, characterId: String,
         event: SharedTimelineEvent): Boolean {
         if (event.characterId != characterId || !ProactivePerceptionPolicyStore.get(characterId).enabled ||
-            !SearchReceiptFeedback.completedEvidence(event) ||
+            !SearchReceiptFeedback.needsImmediatePerception(event) ||
             PerceptionStimulusLedger.hasSeen(context, characterId, event.id, event.revision) ||
             PerceptionStimulusLedger.hasInlineFeedbackDelivered(context, event)) return false
         if (event.id !in CharacterPerceptionContext.liveEvidenceIds(characterId, listOf(event.id))) return false
@@ -894,7 +894,7 @@ object ProactivePerceptionScheduler {
         val app = context.applicationContext
         val event = SharedExperienceTimeline.eventsByIds(characterId, listOf(evidenceId))
             .firstOrNull() ?: return
-        if (!SearchReceiptFeedback.completedEvidence(event)) return
+        if (!SearchReceiptFeedback.needsImmediatePerception(event)) return
         // Prioritize the exact new result, then fall back to any remaining
         // recent receipt if that result has already been understood.
         val earliestPending = pendingToolResult(app, characterId, evidenceId) ?: return
