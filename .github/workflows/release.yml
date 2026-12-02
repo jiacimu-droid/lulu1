@@ -2,7 +2,7 @@ name: Lulu APK
 
 on:
   push:
-    branches: [main, game]
+    branches: [game]
     paths-ignore:
       - '**/*.md'
       - 'docs/**'
@@ -58,10 +58,6 @@ jobs:
 
       - name: Build bundled Live2D stage
         run: |
-          if [ "$FULL_TESTS" = true ]; then
-            node tools/live2d/test/parameters.mjs
-            node tools/live2d/test/touch-hit.mjs
-          fi
           npm install --prefix tools/live2d --ignore-scripts --no-audit --no-fund --no-package-lock
           npm run build --prefix tools/live2d
           test -s app/src/main/assets/live2d/renderer.js
@@ -105,6 +101,55 @@ jobs:
             rm -rf "${sdk_root}/.temp" "${sdk_root}/ndk/27.0.12077973"
             sleep "$((attempt * 5))"
           done
+
+      - name: Build phone APK
+        timeout-minutes: 40
+        run: |
+          set -o pipefail
+          mkdir -p ci-logs
+          echo "Full regression: $FULL_TESTS" >> "$GITHUB_STEP_SUMMARY"
+          : > ci-logs/gradle-build.log
+          bash scripts/ci_gradle_stall_watch.sh \
+            ci-logs/gradle-build.log ci-logs/gradle-stall-diagnostics.log &
+          stall_watch_pid=$!
+          trap 'kill "$stall_watch_pid" 2>/dev/null || true; wait "$stall_watch_pid" 2>/dev/null || true' EXIT
+          gradle --build-cache --no-daemon --max-workers=1 -Dkotlin.compiler.execution.strategy=in-process --stacktrace \
+            --exclude-task :app:lintVitalPhone :app:verifyArtSafeVariants :app:assemblePhone \
+            2>&1 | tee ci-logs/gradle-build.log
+
+      - name: Collect APK
+        run: |
+          mkdir -p apk-artifacts
+          phone_apk="$(find app/build/outputs/apk/phone -name '*.apk' -print -quit)"
+          test -n "$phone_apk"
+          # Prevent recurrence of Android 16 ART VerifyError caused by R8
+          # rewriting the oversized unified-reply coroutine. Verify final
+          # phone APK content, not just Gradle source configuration.
+          python scripts/verify_phone_apk_bytecode.py "$phone_apk" | tee ci-logs/apk-bytecode-check.log
+          if [ "$GITHUB_REF_NAME" = game ]; then
+            python - "$phone_apk" <<'PY'
+          import sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as apk:
+              required = {'assets/world-joystick.js', 'assets/arcade/index.html',
+                          'assets/arcade/art/island-meshes.json', 'assets/arcade/art/chest-8.webp'}
+              missing = required.difference(apk.namelist())
+              if missing:
+                  raise SystemExit(f'Bundled game resources missing: {sorted(missing)}')
+          PY
+            cp "$phone_apk" apk-artifacts/Lulu-Game-arm64.apk
+          else
+            cp "$phone_apk" apk-artifacts/Lulu-arm64.apk
+          fi
+
+      - name: Upload temporary APK
+        id: apk_upload
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lulu-APK-${{ github.sha }}${{ github.run_attempt != '1' && format('-attempt-{0}', github.run_attempt) || '' }}
+          path: apk-artifacts/*.apk
+          if-no-files-found: error
+          retention-days: 7
 
       # Robolectric resolves Android SDK test jars outside Gradle's dependency
       # graph. A mirror can return HTTP 200 for both files yet serve a stale or
@@ -207,67 +252,25 @@ jobs:
           echo "::error::Cannot obtain verified Android 14 Robolectric SDK from available mirrors; tests are not skipped"
           exit 1
 
-      - name: Build phone APK (full regression optional)
+      - name: Run full regression and Lint Vital
+        if: env.FULL_TESTS == 'true'
         timeout-minutes: 40
         run: |
-          set -o pipefail
-          mkdir -p ci-logs
-          echo "Full regression: $FULL_TESTS" >> "$GITHUB_STEP_SUMMARY"
-          if [ "$FULL_TESTS" = true ]; then
-            bash scripts/test_ci_gradle_stall_watch.sh
-            node scripts/test_xhs_reader.js
-            python scripts/test_timeline_migration.py
-          fi
-          : > ci-logs/gradle-build.log
+          set -euo pipefail
+          python scripts/apk_size_report.py apk-artifacts/Lulu-Game-arm64.apk | tee ci-logs/apk-size.log
+          node tools/live2d/test/parameters.mjs
+          node tools/live2d/test/touch-hit.mjs
+          bash scripts/test_ci_gradle_stall_watch.sh
+          node scripts/test_xhs_reader.js
+          python scripts/test_timeline_migration.py
+          : > ci-logs/gradle-regression.log
           bash scripts/ci_gradle_stall_watch.sh \
-            ci-logs/gradle-build.log ci-logs/gradle-stall-diagnostics.log &
+            ci-logs/gradle-regression.log ci-logs/gradle-regression-stall-diagnostics.log &
           stall_watch_pid=$!
           trap 'kill "$stall_watch_pid" 2>/dev/null || true; wait "$stall_watch_pid" 2>/dev/null || true' EXIT
-          tasks=(:app:verifyArtSafeVariants)
-          excludes=()
-          if [ "$FULL_TESTS" = true ]; then
-            tasks+=(:app:testPhoneUnitTest :app:lintVitalPhone)
-          else
-            excludes+=(--exclude-task :app:lintVitalPhone)
-          fi
-          tasks+=(:app:assemblePhone)
-          gradle --build-cache --no-daemon --max-workers=1 -Dkotlin.compiler.execution.strategy=in-process --stacktrace "${excludes[@]}" "${tasks[@]}" 2>&1 | tee ci-logs/gradle-build.log
-
-      - name: Collect APK
-        run: |
-          mkdir -p apk-artifacts
-          phone_apk="$(find app/build/outputs/apk/phone -name '*.apk' -print -quit)"
-          test -n "$phone_apk"
-          # Prevent recurrence of Android 16 ART VerifyError caused by R8
-          # rewriting the oversized unified-reply coroutine. Verify final
-          # phone APK content, not just Gradle source configuration.
-          python scripts/verify_phone_apk_bytecode.py "$phone_apk" | tee ci-logs/apk-bytecode-check.log
-          if [ "$GITHUB_REF_NAME" = game ]; then
-            python - "$phone_apk" <<'PY'
-          import sys, zipfile
-          with zipfile.ZipFile(sys.argv[1]) as apk:
-              required = {'assets/world-joystick.js', 'assets/arcade/index.html',
-                          'assets/arcade/art/island-meshes.json', 'assets/arcade/art/chest-8.webp'}
-              missing = required.difference(apk.namelist())
-              if missing:
-                  raise SystemExit(f'Bundled game resources missing: {sorted(missing)}')
-          PY
-            cp "$phone_apk" apk-artifacts/Lulu-Game-arm64.apk
-          else
-            cp "$phone_apk" apk-artifacts/Lulu-arm64.apk
-          fi
-          if [ "$FULL_TESTS" = true ]; then
-            python scripts/apk_size_report.py "$phone_apk" | tee ci-logs/apk-size.log
-          fi
-
-      - name: Upload temporary APK
-        continue-on-error: true
-        uses: actions/upload-artifact@v4
-        with:
-          name: Lulu-APK-${{ github.sha }}
-          path: apk-artifacts/*.apk
-          if-no-files-found: error
-          retention-days: 7
+          gradle --build-cache --no-daemon --max-workers=1 -Dkotlin.compiler.execution.strategy=in-process --stacktrace \
+            --continue :app:testPhoneUnitTest :app:lintVitalPhone \
+            2>&1 | tee ci-logs/gradle-regression.log
 
       - name: Publish Lulu release
         if: (github.ref_name == 'main' || github.ref_name == 'game') && github.event_name != 'schedule'
