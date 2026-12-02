@@ -170,14 +170,13 @@ class CharacterLifeVisibilityTest {
         SharedExperienceTimeline.record(origin, role, "私聊", "用户",
             "我们聊聊故事的下一章", at, triggerExtraction = false,
             source = "message", evidenceKind = EventEvidenceKind.UserStatement)
-        CharacterInnerLifeStore.observe(role, origin, "聊了故事",
-            JSONObject().put("thoughts", org.json.JSONArray().put(
-                JSONObject().put("thought", "这个故事的转折挺有意思")))
-                .put("motives", org.json.JSONArray().put(
-                    JSONObject().put("op", "start")
-                        .put("aim", "找时间把这本故事读到结尾")
-                        .put("why", "很想知道这条人物线会如何发展"))),
-            now = at)
+        val concern = JSONObject().put("status", "open")
+            .put("focus", "找时间把这本故事读到结尾")
+            .put("whyItMatters", "很想知道这条人物线会如何发展")
+            .put("possibleNextStep", "等有空了继续读原文")
+        CharacterInnerLifeStore.recordCausalTransition(role, origin,
+            JSONObject().put("pendingConcerns", org.json.JSONArray().put(concern)),
+            null, null, "quiet", "", "聊了故事", at)
         CharacterInnerLifeStore.recordInnerVoice(role, origin,
             "也许下一章会推翻现在的猜测", now = at)
         CharacterCuriosityRuntime.recordInquiry(role,
@@ -185,7 +184,8 @@ class CharacterLifeVisibilityTest {
                 .put("why", "读到新的线索").put("nextStep", "有机会再去阅读"),
             origin, "讨论故事", at)
         val visible = CharacterLifeVisibility.matters(role, at.plusSeconds(2))
-        assertTrue(visible.any { it.category == "持续意愿" && it.title.contains("故事") })
+        assertTrue(visible.any { it.category == "挂心" && it.title.contains("故事") &&
+            it.detail.contains("继续读原文") })
         assertTrue(visible.any { it.category == "正在琢磨" && it.title.contains("伏笔") })
         assertFalse(visible.any { it.category == "心声" || it.category == "心路历程" })
         assertTrue(visible.all { it.evidenceId == origin })

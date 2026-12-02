@@ -74,8 +74,8 @@ class GeminiToolDecisionTest {
         val offered = setOf("get_battery", "read_self_preface", "publish_moment")
         val result = response(offered, emptySet())
         val answers = result.getJSONObject("answers")
-        answers.getJSONObject("get_battery").put("noul", 0.34)
-        answers.getJSONObject("read_self_preface").put("noul", 0.35)
+        answers.getJSONObject("get_battery").put("noul", 0.24)
+        answers.getJSONObject("read_self_preface").put("noul", 0.25)
         answers.getJSONObject("publish_moment").put("noul", 0.40)
         assertEquals(setOf("read_self_preface", "publish_moment"), ToolDecision.shortlist(result, offered))
     }
@@ -209,8 +209,8 @@ class GeminiToolDecisionTest {
     }
 
     @Test fun strongMotiveCanExposeRelatedRareToolButNeverAnUnpermittedOrUnrelatedOne() {
-        val scores = mapOf("read_book" to .80, "self_workshop" to .25, "get_battery" to .30,
-            "sing_song" to .24, "learn_topic" to .02)
+        val scores = mapOf("read_book" to .80, "self_workshop" to .24, "get_battery" to .24,
+            "sing_song" to .22, "learn_topic" to .02)
         val allowed = setOf("read_book", "self_workshop", "get_battery", "learn_topic")
         assertEquals(setOf("read_book"), ToolDecision.contextualShortlist(scores, allowed, mapOf("create" to .2)))
         assertEquals(setOf("read_book", "self_workshop"), ToolDecision.contextualShortlist(scores, allowed, mapOf("create" to .9)))
@@ -218,11 +218,12 @@ class GeminiToolDecisionTest {
     }
 
     @Test fun motiveSupplementRespectsTotalBudgetAndIsNotAnAction() {
-        val scores = (1..12).associate { "normal_$it" to .8 } + mapOf("self_workshop" to .28, "sing_song" to .26, "write_phone_memo" to .24)
+        val scores = (1..12).associate { "normal_$it" to .8 } + mapOf(
+            "self_workshop" to .24, "sing_song" to .23, "write_phone_memo" to .22, "decorate_desktop_widget" to .21)
         val selected = ToolDecision.contextualShortlist(scores, scores.keys, mapOf("create" to .9))
         assertEquals(10, selected.size)
-        assertTrue("self_workshop" in selected && "sing_song" in selected)
-        assertFalse("write_phone_memo" in selected)
+        assertTrue(selected.containsAll(setOf("self_workshop", "sing_song", "write_phone_memo")))
+        assertFalse("decorate_desktop_widget" in selected)
         val questions = ToolDecision.motiveQuestionsPayload()
         assertEquals(ToolDecision.motiveQuestions.size, questions.size)
         assertTrue(questions.keys.all { it.startsWith("motive_") })
@@ -233,7 +234,8 @@ class GeminiToolDecisionTest {
         assertFalse(context.contains("92/100"))
         assertTrue(context.contains("不是本人已产生的欲望"))
         assertTrue(context.contains("没有优先排名"))
-        assertTrue(context.contains("仅索引，不是调用参数"))
+        assertTrue(context.contains("可直接在本轮 action=tool 或 steps 中调用"))
+        assertTrue(context.contains("expandCapabilities"))
     }
 
     @Test fun physiologicalAndPsychologicalEvidenceAreSeparateFromModelJudgments() {
@@ -345,14 +347,15 @@ class GeminiToolDecisionTest {
     }
 
     @Test fun grantedSupervisionControlsRemainVisibleEvenWhenDecisionScoresThemLow() {
-        val scores = (1..12).associate { "other_$it" to .9 } + ("strict_supervision" to .01)
-        val allowed = scores.keys
-        val selected = ToolDecision.contextualShortlist(scores, allowed, emptyMap())
-        assertEquals(10, selected.size)
-        assertTrue("strict_supervision" in selected)
-        val revoked = ToolDecision.contextualShortlist(scores, allowed - "strict_supervision", emptyMap())
-        assertFalse("strict_supervision" in revoked)
-        assertEquals(10, revoked.size)
+        val granted = listOf("strict_supervision", "look_camera", "get_battery", "background_phone", "manage_self_todo")
+            .map { checkNotNull(CapabilityRegistry.find(it)) }
+        val preliminary = ToolDecision.Route(setOf("manage_self_todo"), emptySet(), emptySet())
+        val visible = ToolDecision.withGrantedTools(preliminary, granted)
+        assertEquals(setOf("strict_supervision", "look_camera", "get_battery", "manage_self_todo"), visible.tools)
+        assertTrue(visible.additionalIndex.startsWith("background_phone="))
+        val revoked = ToolDecision.withGrantedTools(preliminary, granted.filter { it.name != "strict_supervision" })
+        assertFalse("strict_supervision" in revoked.tools)
+        assertFalse("strict_supervision" in revoked.offeredTools)
     }
 
     @Test fun duePlanDocumentationSurvivesLowScoresWithoutExceedingBudgetOrAuthorization() {

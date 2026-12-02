@@ -1,6 +1,7 @@
 package com.jiacimu.lulu.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -36,14 +37,12 @@ class DriveStateTest {
     }
 
     @Test
-    fun independentExplorationAndUserInformationDoNotSatisfyEachOther() {
-        val byTool = DriveInput(explorationGapHours = 2, explorationLabel = "用工具查/看", userInfoGapHours = 100)
-        assertTrue(reading(byTool, DriveKind.CURIOSITY).value < 0.1)
-        assertTrue(reading(byTool, DriveKind.CURIOSITY).basis.contains("用工具查/看"))
-        assertEquals(1.0, reading(byTool, DriveKind.USER_CURIOSITY).value, 0.0001)
-        val byUser = DriveInput(explorationGapHours = 100, userInfoGapHours = 1)
-        assertEquals(1.0, reading(byUser, DriveKind.CURIOSITY).value, 0.0001)
-        assertTrue(reading(byUser, DriveKind.USER_CURIOSITY).value < 0.1)
+    fun curiosityUsesRealExplorationAndOpenQuestions() {
+        val recent = DriveInput(explorationGapHours = 2, explorationLabel = "用工具查/看")
+        assertTrue(reading(recent, DriveKind.CURIOSITY).value < 0.1)
+        assertTrue(reading(recent, DriveKind.CURIOSITY).basis.contains("用工具查/看"))
+        assertEquals(0.5, reading(recent.copy(openQuestions = 2), DriveKind.CURIOSITY).value, 0.0001)
+        assertEquals(1.0, reading(recent.copy(explorationGapHours = 100), DriveKind.CURIOSITY).value, 0.0001)
     }
 
     @Test
@@ -51,47 +50,44 @@ class DriveStateTest {
         val input = DriveInput(socialGapHours = 72, peerSocialGapHours = 1)
         assertEquals(1.0, reading(input, DriveKind.AFFILIATION).value, 0.0001)
         assertTrue(reading(input, DriveKind.PEER_AFFILIATION).value < 0.1)
-        assertTrue(DriveState.snapshot(DriveInput()).none { it.kind == DriveKind.PEER_AFFILIATION })
+        val unknownPeer = reading(input.copy(peerSocialGapHours = null), DriveKind.PEER_AFFILIATION)
+        assertTrue(unknownPeer.basis.contains("未见伙伴社交"))
+        assertFalse(unknownPeer.basis.contains("距上次"))
     }
 
     @Test
-    fun restUsesActualBodyInsteadOfClockOrConversationCount() {
-        val rested = DriveInput(shanghaiHour = 2, recentInteractions = 30, energy = 90.0, sleepPressure = 10.0)
-        assertEquals(0.1, reading(rested, DriveKind.REST).value, 0.0001)
-        assertEquals(0.1, reading(rested.copy(shanghaiHour = 14), DriveKind.REST).value, 0.0001)
-        assertEquals(0.85, reading(rested.copy(energy = 15.0), DriveKind.REST).value, 0.0001)
-        assertTrue(DriveState.snapshot(DriveInput(shanghaiHour = 2)).none { it.kind == DriveKind.REST })
+    fun bodilyAndSharingReadingsRequireTheirOwnInputs() {
+        val input = DriveInput(foodWant = 70.0, drinkWant = 120.0, sharingUrge = 35.0)
+        assertEquals(0.7, reading(input, DriveKind.FOOD).value, 0.0001)
+        assertEquals(1.0, reading(input, DriveKind.DRINK).value, 0.0001)
+        assertEquals(0.35, reading(input, DriveKind.EXPRESSION).value, 0.0001)
+        assertTrue(DriveState.snapshot(DriveInput()).none {
+            it.kind in setOf(DriveKind.FOOD, DriveKind.DRINK, DriveKind.EXPRESSION)
+        })
     }
 
     @Test
     fun careGrowsWithOpenItemsAndCaps() {
         assertEquals(0.0, reading(DriveInput(openItems = 0), DriveKind.CARE).value, 0.0001)
-        assertEquals(0.5, reading(DriveInput(openItems = 3), DriveKind.CARE).value, 0.0001)
-        assertEquals(1.0, reading(DriveInput(openItems = 6), DriveKind.CARE).value, 0.0001)
+        assertEquals(0.6, reading(DriveInput(openItems = 3), DriveKind.CARE).value, 0.0001)
+        assertEquals(1.0, reading(DriveInput(openItems = 5), DriveKind.CARE).value, 0.0001)
     }
 
     @Test
-    fun autonomyGrowsWithActivePersonalGoals() {
-        assertEquals(0.5, reading(DriveInput(personalGoals = 3), DriveKind.AUTONOMY).value, 0.0001)
-        assertEquals(0.0, reading(DriveInput(), DriveKind.AUTONOMY).value, 0.0001)
-    }
-
-    @Test
-    fun growthTracksActualQuestionsAndLearningGoals() {
-        assertEquals(0.5, reading(DriveInput(learningGoals = 1, openQuestions = 2), DriveKind.GROWTH).value, 0.0001)
-        assertEquals(0.0, reading(DriveInput(), DriveKind.GROWTH).value, 0.0001)
-        assertEquals(1.0, reading(DriveInput(openQuestions = 9), DriveKind.GROWTH).value, 0.0001)
+    fun sharedSnapshotContainsTheEightCurrentDriveDimensions() {
+        val input = DriveInput(foodWant = 70.0, drinkWant = 80.0, sharingUrge = 35.0)
+        assertEquals(listOf(DriveKind.AFFILIATION, DriveKind.PEER_AFFILIATION, DriveKind.FOOD,
+            DriveKind.DRINK, DriveKind.CURIOSITY, DriveKind.PLAY, DriveKind.EXPRESSION, DriveKind.CARE),
+            DriveState.snapshot(input).map { it.kind })
     }
 
     @Test
     fun missingRecentEvidenceDoesNotInventLastContactOrExploration() {
         val input = DriveInput(socialGapHours = 96, explorationGapHours = 96,
-            userInfoGapHours = 96, gameGapHours = 96, directContactKnown = false,
-            explorationKnown = false, userInfoKnown = false, gameKnown = false)
+            gameGapHours = 96, directContactKnown = false, explorationKnown = false, gameKnown = false)
         assertTrue(reading(input, DriveKind.AFFILIATION).basis.contains("未见"))
-        assertTrue(reading(input, DriveKind.CURIOSITY).basis.contains("未见"))
-        assertTrue(reading(input, DriveKind.USER_CURIOSITY).basis.contains("未知"))
-        assertTrue(reading(input, DriveKind.PLAY).basis.contains("不代表从未玩过"))
+        assertFalse(reading(input, DriveKind.CURIOSITY).basis.contains("距上次"))
+        assertTrue(reading(input, DriveKind.PLAY).basis.contains("未见玩乐记录"))
     }
 
     @Test
@@ -100,8 +96,7 @@ class DriveStateTest {
         val rendered = DriveState.render(
             DriveState.snapshot(DriveInput(socialGapHours = 72)),
         )
-        assertTrue(rendered.contains("亲近："))
-        assertTrue(rendered.contains("不是欲望排名"))
-        assertTrue(!rendered.contains("亲近 100"))
+        assertTrue(rendered.contains("亲近（100/100）：距上次和主人直接交流约72小时"))
+        assertTrue(rendered.contains("按人设与当下决定"))
     }
 }
