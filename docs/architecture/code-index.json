@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-02T07:06:46.677729+00:00",
-  "commit": "94717ce97f3f599331f8092b635f56c27f5040ea",
+  "generatedAt": "2026-12-02T07:08:18.702338+00:00",
+  "commit": "7e6deed9eff2ef3b21649a1ba032d5c486414e3b",
   "branch": "main",
-  "sourceFingerprint": "54e40652d81d5df89f8853b61ff0e24869595f1feb2c23a572b4cd3379ae8c18",
+  "sourceFingerprint": "7e33f210bc77326f52c10512662af09be4e6bdc4dd762386b8dbdb0ea5913784",
   "summary": {
     "files": 1578,
-    "lines": 348161,
+    "lines": 348174,
     "symbols": 5248
   },
   "symbolIndex": {
@@ -631,7 +631,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 2431
+        "line": 2434
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStore.kt",
@@ -8607,7 +8607,7 @@
     "AutonomousEncounterChaptersWorker": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousEncounterChapters.kt",
-        "line": 322
+        "line": 330
       }
     ],
     "Outcome": [
@@ -9075,7 +9075,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1748
+        "line": 1751
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/SleepCallContinuationPolicyTest.kt",
@@ -9983,19 +9983,19 @@
     "interactionContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1063
+        "line": 1066
       }
     ],
     "groundingContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1226
+        "line": 1229
       }
     ],
     "completed": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1758
+        "line": 1761
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt",
@@ -10017,13 +10017,13 @@
     "axis": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1906
+        "line": 1909
       }
     ],
     "compactContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 2250
+        "line": 2253
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
@@ -35564,8 +35564,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousEncounterChapters.kt",
-      "lines": 366,
-      "sha256": "f81c42d7c4a8eae102cccd4b4134351def0dda92a0c73526d8d54d73ddece990",
+      "lines": 374,
+      "sha256": "2efeceb0d1990e955fe9393813190bfecf1f74ed424bb9100d2260ed91921471",
       "symbols": [
         {
           "name": "enqueue",
@@ -35577,7 +35577,7 @@
         },
         {
           "name": "AutonomousEncounterChaptersWorker",
-          "line": 322
+          "line": 330
         }
       ]
     },
@@ -35674,8 +35674,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousSocialRuntime.kt",
-      "lines": 1063,
-      "sha256": "a1860bd01616c6fdf6ea04f9fbb91716e1a1f9118cb3b1453019691a4f436379",
+      "lines": 1065,
+      "sha256": "49110839ee4af9cbea8c92a246ed8a5c24805bd8cff5545d37ff332f22ff373f",
       "symbols": []
     },
     {
@@ -36719,8 +36719,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-      "lines": 2622,
-      "sha256": "9f61dbb911230918e69b5ff01b553cb717477d4d28dd6da551d06f7884bb57f3",
+      "lines": 2625,
+      "sha256": "23a6cee2679f67e8de686678bd919851d8872ef832cf9f5029c90668fbd35e16",
       "symbols": [
         {
           "name": "CharacterInnerLifeStore",
@@ -36744,31 +36744,31 @@
         },
         {
           "name": "interactionContext",
-          "line": 1063
+          "line": 1066
         },
         {
           "name": "groundingContext",
-          "line": 1226
+          "line": 1229
         },
         {
           "name": "eligible",
-          "line": 1748
+          "line": 1751
         },
         {
           "name": "completed",
-          "line": 1758
+          "line": 1761
         },
         {
           "name": "axis",
-          "line": 1906
+          "line": 1909
         },
         {
           "name": "compactContext",
-          "line": 2250
+          "line": 2253
         },
         {
           "name": "context",
-          "line": 2431
+          "line": 2434
         }
       ]
     },
@@ -44508,7 +44508,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeNarrativeGuide.kt",
       "lines": 35,
-      "sha256": "b1b47554c8e63576e11aeee575edaa4e924a83b964b9ae2c2aa0b1261d660425",
+      "sha256": "49a655b31f996cdefd8236bca0607d582c9911182c06de5b5103e2f334334fb7",
       "symbols": [
         {
           "name": "shouldQueuePersonalEpisode",
