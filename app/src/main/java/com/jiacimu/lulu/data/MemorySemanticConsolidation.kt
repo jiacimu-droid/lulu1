@@ -366,10 +366,8 @@ internal object MemorySemanticConsolidation {
                 (memory.occurredAt ?: memory.createdAt).isBefore(cutoff)
         }.take(35)
         if (eligible.isEmpty()) return 0
-        val listing = eligible.joinToString("
-") { memory ->
-            "id=${memory.id} | 类型=${memory.kind} | 时间=${memory.occurredAt ?: memory.createdAt} | ${memory.content.replace('
-', ' ').take(180)}"
+        val listing = eligible.joinToString("\n") { memory ->
+            "id=${memory.id} | 类型=${memory.kind} | 时间=${memory.occurredAt ?: memory.createdAt} | ${memory.content.replace('\n', ' ').take(180)}"
         }
         val reply = runCatching {
             LuluAiServices.gateway.generate(
