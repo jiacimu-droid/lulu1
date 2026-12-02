@@ -21,7 +21,7 @@ class WorldLifeEpisodeWorker(context: Context, params: WorkerParameters) : Corou
         ScopedModelSelections.initialize(applicationContext)
         val role = inputData.getString("characterId") ?: return Result.failure()
         val location = inputData.getString("location") ?: return Result.failure()
-        return writers.withLock(role) {
+        return WorldLifeStoryCommit.writer.withLock("canonical-world-story") {
             val id = inputData.getString("evidenceId") ?: return@withLock Result.failure()
             val source = SharedExperienceTimeline.eventsByIds(role, listOf(id)).firstOrNull()
                 ?: return@withLock Result.success()
@@ -46,8 +46,15 @@ class WorldLifeEpisodeWorker(context: Context, params: WorkerParameters) : Corou
                 (category == "outing" &&
                     WorldLifeEpisodeStore.nearbyAt(role, location, source.occurredAt) != null))
                 return@withLock Result.success()
+            val orderedSources = listOf(source) + verified.filterNot { it.id == id }
+            val storySources = mapOf(role to orderedSources)
+            val journalKey = "solo:$role:$id"
+            if (!WorldLifeEpisodeStore.canPublishStory(role, id)) return@withLock Result.success()
+            val pending = WorldLifeEpisodeStore.pendingStory(journalKey, storySources)
             val composition = try {
-                WorldLifeEpisodeComposer.compose(role, location, source.content,
+                if (pending != null) WorldLifeEpisodeComposer.parseCanonicalComposition(pending.raw, "", role,
+                    MigratedDomainStores.characters.get(role).displayName) ?: WorldLifeComposeOutcome(failureReason = "已保存剧情无法恢复", retryable = false)
+                else WorldLifeEpisodeComposer.compose(role, location, source.content,
                     inputData.getString("title").orEmpty(), inputData.getString("seed").orEmpty(),
                     witnessedItems = inputData.getString("items").orEmpty(),
                     verifiedEvents = verified, category = category,
@@ -82,8 +89,9 @@ class WorldLifeEpisodeWorker(context: Context, params: WorkerParameters) : Corou
             }
             val draft = composition.draft
             val plot = composition.plot ?: return@withLock Result.failure()
-            val orderedSources = listOf(source) + verified.filterNot { it.id == id }
-            val committed = WorldLifeStoryCommit.commit(plot, mapOf(role to orderedSources), "", java.time.Instant.now())
+            val prepared = WorldLifeEpisodeStore.prepareStory(journalKey, storySources, composition.canonicalRaw, java.time.Instant.now())
+                ?: return@withLock Result.failure()
+            val committed = WorldLifeStoryCommit.commit(plot, storySources, "", prepared.at)
                 ?: return@withLock Result.failure()
             val episode = try {
                 WorldLifeEpisodeStore.record(role, location, draft.title, draft.scene,
@@ -96,6 +104,7 @@ class WorldLifeEpisodeWorker(context: Context, params: WorkerParameters) : Corou
                 if (runAttemptCount < 2) return@withLock Result.retry()
                 return@withLock Result.failure()
             }
+            if (episode != null) WorldLifeEpisodeStore.finishStory(journalKey)
             if (episode != null &&
                 SharedExperienceTimeline.eventsByIds(role, listOf(id)).firstOrNull() == source) {
                 val name = MigratedDomainStores.characters.get(role).displayName
@@ -107,8 +116,6 @@ class WorldLifeEpisodeWorker(context: Context, params: WorkerParameters) : Corou
     }
 
     companion object {
-        private val writers = KeyedWorkMutex()
-
         internal fun encodeExperiencedContext(text: String): ByteArray =
             java.io.ByteArrayOutputStream().use { buffer ->
                 java.util.zip.GZIPOutputStream(buffer).use { it.write(text.toByteArray(Charsets.UTF_8)) }
