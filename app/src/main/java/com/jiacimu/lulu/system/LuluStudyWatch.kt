@@ -161,7 +161,7 @@ internal object LuluStudyWatch {
             if (!countdownActive(context, session, now)) return "专注已暂停；暂停期间不会查看屏幕"
             return "专注期间已允许偶尔查看屏幕，授权剩余" +
                 ((session.optLong("endsAt") - now + 59_999L) / 60_000L).coerceAtLeast(0) +
-                "分钟；$observation。随普通感知偶尔查看，至少间隔五分钟。取得画面的回执不代表已理解画面"
+                "分钟；$observation。随普通感知偶尔查看，默认五分钟一轮，也可自行选择下一次时间。取得画面的回执不代表已理解画面"
         }
         val waiting = pending(context)
         if (waiting.optString("characterId") == role &&
@@ -264,7 +264,6 @@ internal object LuluStudyWatch {
         val session = JSONObject(entry.toString()).put("startedAt", now)
             .put("endsAt", if (linked) entry.getLong("endsAt") else now + entry.optInt("minutes") * 60_000L)
             .put("ordinal", 0)
-        if (now + CHECK_GAP_MS < session.optLong("endsAt")) session.put("nextCheckAt", now + CHECK_GAP_MS)
         if (!prefs(context).edit().putString(ACTIVE, session.toString()).remove(LATEST)
                 .commit()) return
         showActiveNotification(context, session)
@@ -301,18 +300,20 @@ internal object LuluStudyWatch {
             RegexOption.IGNORE_CASE)
             .find(description.trimStart())?.groupValues?.get(1)?.lowercase() ?: "unknown"
 
-    internal fun nextEligibleCheckMillis(session: JSONObject): Long =
-        maxOf(session.optLong("startedAt"), session.optLong("lastCheckStartedAt")) + CHECK_GAP_MS
+    internal fun nextCheckMillis(session: JSONObject, lastPerceptionAt: Long = 0L): Long? {
+        val chosen = session.optLong("nextCheckAt").takeIf { it > 0L }
+        val next = chosen ?: (maxOf(session.optLong("startedAt"),
+            session.optLong("lastCheckStartedAt"), lastPerceptionAt) + CHECK_GAP_MS)
+        return next.takeIf { it < session.optLong("endsAt") }
+    }
 
     internal fun mayCheckAt(session: JSONObject, now: Long): Boolean =
-        now >= maxOf(nextEligibleCheckMillis(session), session.optLong("nextCheckAt")) &&
-            now < session.optLong("endsAt")
+        nextCheckMillis(session)?.let { it <= now && now < session.optLong("endsAt") } == true
 
-    internal fun plannedWake(context: Context, role: String, now: Instant): Instant? {
+    internal fun plannedWake(context: Context, role: String, now: Instant, lastPerceptionAt: Long): Instant? {
         val session = active(context, role, now.toEpochMilli()) ?: return null
-        val at = session.optLong("nextCheckAt")
-        if (at <= 0L || at >= session.optLong("endsAt") ||
-            !canObserve(context, role, session.optString("id")) ||
+        val at = nextCheckMillis(session, lastPerceptionAt) ?: return null
+        if (!canObserve(context, role, session.optString("id")) ||
             !com.jiacimu.lulu.ai.VisionModelService.canDescribeCamera(context, role)) return null
         return Instant.ofEpochMilli(at)
     }
@@ -323,7 +324,7 @@ internal object LuluStudyWatch {
         val session = active(context, role, now.toEpochMilli()) ?: return false
         if (!canObserve(context, role, session.optString("id")) || at <= now ||
             runCatching { at.toEpochMilli() }.getOrNull()?.let {
-                it in nextEligibleCheckMillis(session) until session.optLong("endsAt")
+                it < session.optLong("endsAt")
             } != true) return false
         if (!prefs(context).edit().putString(ACTIVE,
                 session.put("nextCheckAt", at.toEpochMilli()).toString()).commit()) return false
@@ -337,6 +338,7 @@ internal object LuluStudyWatch {
         if (entry.optString("focusSessionId").isNotBlank() && !linkedTimerExists(context, entry)) {
             stop(context, entry.optString("id"), "本轮专注计时已结束")
         }
+        if (entry.optString("id").isNotBlank()) ProactivePerceptionScheduler.scheduleNextDue(context)
         val waiting = pending(context)
         if (waiting.optString("focusSessionId").isNotBlank() && !linkedTimerExists(context, waiting)) {
             if (!prefs(context).edit().remove(PENDING).commit()) return
@@ -382,19 +384,23 @@ internal object LuluStudyWatch {
     }
 
     @Synchronized
-    private fun claimForPerception(context: Context, role: String, now: Long): JSONObject? {
+    private fun claimForPerception(context: Context, role: String, now: Long,
+        perceptionStartedAt: Long): JSONObject? {
         val session = active(context, role, now) ?: return null
         val id = session.optString("id")
         if (!mayCheckAt(session, now) || !canObserve(context, role, id) ||
             !com.jiacimu.lulu.ai.VisionModelService.canDescribeCamera(context, role)) return null
         session.put("ordinal", session.optInt("ordinal") + 1)
-            .put("lastCheckStartedAt", now).remove("nextCheckAt")
+            .put("lastCheckStartedAt", maxOf(session.optLong("startedAt"), perceptionStartedAt))
+            .remove("nextCheckAt")
         return session.takeIf { prefs(context).edit().putString(ACTIVE, it.toString()).commit() }
     }
 
     /** Gather at most one real frame for an already-running perception. */
-    internal suspend fun observeInPerception(context: Context, role: String): SharedTimelineEvent? {
-        val session = claimForPerception(context, role, System.currentTimeMillis()) ?: return null
+    internal suspend fun observeInPerception(context: Context, role: String,
+        perceptionStartedAt: Instant): SharedTimelineEvent? {
+        val session = claimForPerception(context, role, System.currentTimeMillis(),
+            perceptionStartedAt.toEpochMilli()) ?: return null
         val id = session.optString("id")
         val evidenceId = "study-watch-observation-$id-${session.optInt("ordinal")}"
         var retained = false
@@ -461,7 +467,7 @@ internal object LuluStudyWatch {
             session.optLong("nextCheckAt").takeIf { it > 0L }?.let {
                 appendLine("已安排下一次看屏时间=${Instant.ofEpochMilli(it)}。")
             }
-            appendLine("看屏跟随你的普通感知，两次至少间隔五分钟。根据真实结果选择交流、安静或停止。当前进度平稳时可选择休眠，并在 onlineDecision 或 go_offline 的 args 填 studyWatchNextAt 为你选择的、专注结束前的未来 ISO 时间，例如约二十或三十分钟后再看一次；只在确需回来看时填写。普通专注陪伴无需用 reviewSoon 或短周期目标反复唤醒。")
+            appendLine("看屏随正常感知。根据现场自由决定是否交流、休息或停止监督。想在自己选定的时间醒来时，在 onlineDecision 或 go_offline 的 args 填 studyWatchNextAt，使用本次专注结束前的未来 ISO 时间。任何有效的未来时刻都可由你决定。没有自行选时间就省略，程序按正常五分钟感知继续。日常专注陪伴无需用 reviewSoon 另加唤醒。")
         }
     }
 

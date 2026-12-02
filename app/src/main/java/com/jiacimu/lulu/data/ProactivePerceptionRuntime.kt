@@ -301,7 +301,7 @@ object ProactivePerceptionRuntime {
             if (!CompanionOnlineStore.isOnline(characterId, now) &&
                 PerceptionWakePlanStore.plans.value[characterId]?.policySignature
                     ?.contains(":self-directed=none:") == false)
-                return@mapNotNull listOfNotNull(attentionDue, studyWakeAt(context, characterId, now, policy)).minOrNull()
+                return@mapNotNull attentionDue
             val afterAlarm = GoalDeadlinePerceptionPolicy.passiveResumeAt(
                 CommitmentTaskStore.snapshot(characterId), now)
             val regular = if (afterAlarm != null) maxOf(ordinaryDue, afterAlarm) else ordinaryDue
@@ -606,7 +606,9 @@ object ProactivePerceptionRuntime {
                                 CommitmentTaskStore.snapshot(characterId), now,
                                 hasIndependentEvidence = independentEvidence)) continue
                         val due = dueAtFor(appContext, conversation, policy, prefs, now)
-                        if (!independentEvidence && due.isAfter(now.plusSeconds(15))) continue
+                        val focusClock = com.jiacimu.lulu.system.LuluStudyWatch.active(appContext, characterId, now.toEpochMilli()) != null
+                        val readyBy = if (focusClock) now else now.plusSeconds(15)
+                        if (!independentEvidence && due.isAfter(readyBy)) continue
                         if (!explicitUserWake &&
                             isQuietNow(policy, now.atZone(ZoneId.systemDefault()).toLocalTime())) continue
                     }
@@ -839,20 +841,19 @@ object ProactivePerceptionRuntime {
         val ordinaryDue = deferPastQuietHours(anchor.plus(Duration.ofMinutes(interval)), policy)
         val requestedSelfDue = if (offline)
             RoleDayScheduleStore.nextSelfDirectedWakeAt(context, characterId, now) else null
-        val chosenDue = chooseAutonomousWakeTime(ordinaryDue, requestedSelfDue, interval)
-        val eligibleSelfDue = requestedSelfDue?.takeIf { it == chosenDue }
+        val studyDue = studyWakeAt(context, characterId, now, policy, lastEvaluation?.toEpochMilli() ?: 0L)
+        val chosenDue = studyDue ?: chooseAutonomousWakeTime(ordinaryDue, requestedSelfDue, interval)
+        val eligibleSelfDue = requestedSelfDue?.takeIf { studyDue == null && it == chosenDue }
         // Reconcile the old personal-only plans on upgrade, without rerolling
         // a stable chosen deadline on every foreground clock check.
-        val signature = "${policy.normalized()}:${ZoneId.systemDefault().id}:self-directed=${eligibleSelfDue ?: "none"}:v5"
+        val signature = "${policy.normalized()}:${ZoneId.systemDefault().id}:self-directed=${eligibleSelfDue ?: "none"}:study=${studyDue ?: "none"}:v6"
         val plan = PerceptionWakePlanStore.resolve(characterId, anchor, signature) {
             val selectedMinutes = Duration.between(anchor, chosenDue).toMinutes().coerceAtLeast(1L)
             PerceptionWakePlan(characterId, anchor, chosenDue, selectedMinutes, signature)
         }
-        val ordinary = if (plan.dueAt <= now && isQuietNow(policy, now.atZone(ZoneId.systemDefault()).toLocalTime()))
+        return if (plan.dueAt <= now && isQuietNow(policy, now.atZone(ZoneId.systemDefault()).toLocalTime()))
             PerceptionWakePlanStore.deferUntil(characterId, deferPastQuietHours(now, policy))?.dueAt ?: plan.dueAt
         else plan.dueAt
-        val focus = studyWakeAt(context, characterId, now, policy)
-        return if (focus == null) ordinary else minOf(ordinary, focus)
     }
 
     private fun automaticReviewGap(context: Context, characterId: String, now: Instant,
@@ -862,12 +863,9 @@ object ProactivePerceptionRuntime {
         else original
 
     private fun studyWakeAt(context: Context, characterId: String, now: Instant,
-        policy: ProactivePerceptionPolicy): Instant? {
-        val chosenAt = com.jiacimu.lulu.system.LuluStudyWatch.plannedWake(context, characterId, now) ?: return null
-        val last = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getLong("last_evaluation_$characterId", 0L)
-        val at = if (last > 0L) maxOf(chosenAt, Instant.ofEpochMilli(
-            last + com.jiacimu.lulu.system.LuluStudyWatch.CHECK_GAP_MS)) else chosenAt
+        policy: ProactivePerceptionPolicy, lastPerceptionAt: Long): Instant? {
+        val at = com.jiacimu.lulu.system.LuluStudyWatch.plannedWake(context, characterId, now, lastPerceptionAt)
+            ?: return null
         return if (at <= now && isQuietNow(policy, now.atZone(ZoneId.systemDefault()).toLocalTime()))
             deferPastQuietHours(now, policy) else deferPastQuietHours(at, policy)
     }
@@ -1199,7 +1197,7 @@ object ProactivePerceptionRuntime {
         val freshStudyFrame = if (includeStudyObservation && onlineUnread.messageIds.isEmpty() &&
             !CompanionPresenceStore.isInCall(characterId) &&
             !OnlineChatBatchStore.shouldDeferBackgroundWake(appContext, characterId))
-            com.jiacimu.lulu.system.LuluStudyWatch.observeInPerception(appContext, characterId)
+            com.jiacimu.lulu.system.LuluStudyWatch.observeInPerception(appContext, characterId, now)
         else null
         if (batchSuperseded()) {
             freshStudyFrame?.let { com.jiacimu.lulu.system.LuluScreenFrameHandoff.discard(characterId, it.id) }
@@ -3122,7 +3120,7 @@ object ProactivePerceptionRuntime {
             val next = decision.studyWatchNextAt ?: return
             if (!com.jiacimu.lulu.system.LuluStudyWatch.chooseNextCheck(appContext, characterId, next, at)) {
                 CompanionPresenceStore.recordPerceptionAttempt(characterId,
-                    "专注回看未安排 · 请核对本次授权、五分钟间隔和结束时间", at)
+                    "专注回看未安排 · 请核对本次授权和专注结束时间，选择有效的未来时刻", at)
             }
         }
         if (settleSleepAfterActions &&

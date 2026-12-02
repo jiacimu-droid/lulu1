@@ -618,7 +618,7 @@ internal object CompanionActionRuntime {
                 val studyNote = if (success && studyAt != null) {
                     if (com.jiacimu.lulu.system.LuluStudyWatch.chooseNextCheck(context, characterId, studyAt, now)) {
                         "；下次专注回看已安排到 $studyAt"
-                    } else "；专注回看未安排，请核对本次授权、五分钟间隔和专注结束时间"
+                    } else "；专注回看未安排，请核对本次授权和专注结束时间，选择有效的未来时刻"
                 } else ""
                 CompanionActionResult(success, if (success) "角色自主休眠成功，在线状态已关闭$studyNote"
                     else "休眠未执行：仍有责任缺少实际后续安排，或当前正在通话；可用 nextChecks 为未交接任务安排下一次核查")
