@@ -958,7 +958,10 @@ internal object CharacterLearningLedger {
                 val material = source(characterId, item.optString("sourceEvidenceId"))
                 if (material?.source?.startsWith("learning-material:") == true) {
                     val payload = runCatching { JSONObject(material.content) }.getOrNull()
-                    payload?.optString("url")?.takeIf(String::isNotBlank)?.let { appendLine("  来源=$it") }
+                    val url = payload?.optString("url").orEmpty()
+                    val kind = payload?.optString("kind").orEmpty()
+                    val provenance = listOf(url, kind).filter(String::isNotBlank).joinToString(" · ")
+                    if (provenance.isNotBlank()) appendLine("  来源=$provenance（按已读内容）")
                 }
                 val exercises = item.optJSONArray("exercises") ?: JSONArray()
                 val exercise = (0 until exercises.length()).mapNotNull(exercises::optJSONObject).lastOrNull {
