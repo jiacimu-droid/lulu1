@@ -233,12 +233,7 @@ internal object DigitalWorldResidentInteractionRuntime {
             // have been committed. Any prose failure never reverses that fact.
             runCatching {
                 WorldLifeEpisodeStore.initialize(context)
-                WorldLifeEpisodeWorker.enqueue(
-                    context, characterId, location, summaryId,
-                    title = "", seed = "",
-                    sourceEvidenceIds = listOf(summaryId) + evidenceIds,
-                    category = "encounter",
-                )
+                AutonomousEncounterChapters.enqueue(context, session, location, null)
             }.onFailure { error ->
                 com.jiacimu.lulu.LuluRepositories.performance.recordError(
                     source = "生活小剧场", title = "居民相处正文排程失败",
@@ -246,7 +241,7 @@ internal object DigitalWorldResidentInteractionRuntime {
                 )
             }
             DigitalWorldActionResult(true,
-                "已与${resident.name}实际交流，生活小剧场将按真实记录整理", summaryId)
+                "已与${resident.name}实际交流，生活小剧场将延续本次相处并提交新剧情", summaryId)
         }.getOrElse {
             provisionalSessionId?.let { id -> runCatching { DigitalWorldStore.deleteMeeting(id) } }
             if (it is CancellationException) throw it
