@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-02T04:16:09.729835+00:00",
-  "commit": "90edf4a0896ae4d417d93429ed97cce071d91dcc",
+  "generatedAt": "2026-12-02T04:17:07.787792+00:00",
+  "commit": "a1c3dfb7aeb373de857486ee1fa09882572c8f74",
   "branch": "main",
-  "sourceFingerprint": "1ddef959e4b24195ef0834e97a07de1be3b2de7f4b4ff2700492bb52b6bfec9e",
+  "sourceFingerprint": "f0ce0c2616afe1e901b1a2087bd0c49c85e0104929b429300a4fcc4063840810",
   "summary": {
     "files": 1577,
     "lines": 347734,
@@ -55219,7 +55219,7 @@
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExpressionGuideTest.kt",
       "lines": 613,
-      "sha256": "290aa39a721d328937e0a07087bb07f975fe53866601255ccc7f2ef802d197b2",
+      "sha256": "f37141670d9262d0efd78bcdca394fbbb84f875985598247c157f0040d5a32b3",
       "symbols": [
         {
           "name": "CharacterExpressionGuideTest",
@@ -56071,7 +56071,7 @@
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
       "lines": 2512,
-      "sha256": "50ac7a6c7940b514b06ec3eb9326d3b553b80f0d483400e6d39df920d321d2c7",
+      "sha256": "af40d285af65dd1e570c6cf62020d02bb4ae0518bcfba9c16dd97d022dae816b",
       "symbols": [
         {
           "name": "ConversationExpressionGatewayTest",
