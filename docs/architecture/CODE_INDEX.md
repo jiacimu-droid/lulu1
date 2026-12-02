@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`5a6e9ddad93862e8f61d33f492c53854451c8f27`
+- 基准提交：`f8cd9585583d91789992b30a40577a6b2a9bc11f`
 - 分支：`main`
 - 已索引文件：1577
-- 已索引代码/文本行：347784
+- 已索引代码/文本行：347792
 - 已发现符号：5237
 
 | 文件 | 行数 | 符号数 |
@@ -58,7 +58,7 @@
 | `app/src/main/java/com/jiacimu/lulu/CharacterWirelessDebuggingSettings.kt` | 142 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/CharacterWorldBookScreenV2.kt` | 718 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/ChatAutoVoicePlayback.kt` | 501 | 9 |
-| `app/src/main/java/com/jiacimu/lulu/ChatErrorNotice.kt` | 64 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/ChatErrorNotice.kt` | 72 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ChatHubScreens.kt` | 240 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/ChatPresencePresentation.kt` | 41 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ChatReceiptRuns.kt` | 57 | 0 |
