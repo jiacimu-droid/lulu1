@@ -51,6 +51,8 @@ data class CompanionUnreadSnapshot(
     val imageEvidenceIds: Set<String> = emptySet(),
     /** Actual evidence in this frozen snapshot, not only IDs at its last timestamp. */
     val messageIds: Set<String> = emptySet(),
+    /** Original private user bubbles whose prior turn failed or never settled. */
+    val unresolvedReplyIds: Set<String> = emptySet(),
 )
 
 /**
@@ -72,6 +74,7 @@ object CompanionOnlineStore {
     private const val DELIVERY_MIGRATION_KEY = "delivered_reply_evidence_v1"
     private const val DELIVERY_KEY_PREFIX = "delivered_reply_ids:"
     private const val DELIVERY_CURSOR_PREFIX = "delivered_reply_cursor:"
+    private const val UNRESOLVED_REPLY_PREFIX = "unresolved_private_reply_ids:"
     private const val MAX_DELIVERY_EVIDENCE = 600
     private val onlineDuration: Duration = Duration.ofMinutes(5)
     // One ordinary WorkManager watchdog interval to deliver a missed boundary.
@@ -130,6 +133,42 @@ object CompanionOnlineStore {
     private var groupFocusUntil: Map<String, Instant> = emptyMap()
 
     private fun deliveredKey(characterId: String) = "${DELIVERY_KEY_PREFIX}$characterId"
+    private fun unresolvedReplyKey(characterId: String) = "${UNRESOLVED_REPLY_PREFIX}$characterId"
+
+    private fun unresolvedReplyIdsLocked(characterId: String): Set<String> {
+        val json = runCatching {
+            JSONArray(prefs?.getString(unresolvedReplyKey(characterId), "[]").orEmpty())
+        }.getOrNull() ?: return emptySet()
+        return (0 until json.length()).mapNotNull { index ->
+            json.optString(index).takeIf(String::isNotBlank)
+        }.toSet()
+    }
+
+    /** Keep original IDs, not a second copy of the chat. A failed request is not silence.
+     * Freeze evidence at the attempted turn; newer input has its own normal unread route.
+     * Only private owner messages are recovered here; group rounds keep their own coordinator.
+     */
+    internal fun retainUnresolvedPrivateReplies(characterId: String, snapshot: CompanionUnreadSnapshot) {
+        if (snapshot.messageIds.isEmpty()) return
+        val ids = MigratedDomainStores.chat.conversations.value.asSequence()
+            .filter { it.groupChat == null && it.characterId == characterId &&
+                it.id in snapshot.conversationIds && !it.id.endsWith("-study-focus") }
+            .flatMap { room ->
+                val messages = MigratedDomainStores.chat.messages(room.id).value
+                val recalled = com.jiacimu.lulu.recalledMessageIds(messages)
+                messages.asSequence().filter { it.id in snapshot.messageIds &&
+                    it.sender == LuluChatMessage.Sender.User && it.status == LuluChatMessage.Status.Sent &&
+                    it.id !in recalled && !it.id.startsWith("voice-") }
+            }.map(LuluChatMessage::id).toSet()
+        if (ids.isEmpty()) return
+        synchronized(lock) {
+            val p = prefs ?: return@synchronized
+            val next = unresolvedReplyIdsLocked(characterId) + (ids - deliveredIdsLocked(characterId).toSet())
+            check(p.edit().putString(unresolvedReplyKey(characterId), JSONArray(next.toList()).toString()).commit()) {
+                "未完成私聊回复证据保存失败"
+            }
+        }
+    }
     private fun deliveryCursorKey(characterId: String, conversationId: String) =
         "${DELIVERY_CURSOR_PREFIX}$characterId:$conversationId"
 
@@ -208,6 +247,9 @@ object CompanionOnlineStore {
             // becoming unread again when the cache eventually evicts them.
             p.edit().putString(deliveredKey(characterId), JSONArray(next).toString())
                 .putString(deliveryCursorKey(characterId, conversationId), cursorJson(cursor))
+                .putString(unresolvedReplyKey(characterId), JSONArray(
+                    (unresolvedReplyIdsLocked(characterId) - confirmed.map(LuluChatMessage::id).toSet()).toList()
+                ).toString())
                 .commit()
         }
     }
@@ -683,7 +725,9 @@ object CompanionOnlineStore {
     }
 
     fun unreadChatSnapshot(characterId: String, limit: Int = 30): CompanionUnreadSnapshot {
-        val acknowledged = synchronized(lock) { deliveredIdsLocked(characterId).toHashSet() }
+        val (acknowledged, unresolved) = synchronized(lock) {
+            deliveredIdsLocked(characterId).toHashSet() to unresolvedReplyIdsLocked(characterId)
+        }
         val state = mutableStates.value[characterId]
         val after = listOfNotNull(state?.lastSeenAt, state?.historyFloorAt).maxOrNull()
         val events = MigratedDomainStores.chat.conversations.value.asSequence()
@@ -709,11 +753,13 @@ object CompanionOnlineStore {
                             (message.sender != LuluChatMessage.Sender.Character ||
                                 (conversation.groupChat != null && message.authorCharacterId != characterId)) &&
                             message.id !in acknowledged &&
-                            (message.createdAt.toEpochMilli() > deliveryCursor.throughMillis ||
-                                (message.createdAt.toEpochMilli() == deliveryCursor.throughMillis &&
-                                    message.id !in deliveryCursor.idsAtBoundary)) &&
-                            isUnreadAtCursor(message.id, message.createdAt, after,
-                                state?.lastSeenAt, state?.seenIdsAtLastSeenAt.orEmpty())
+                            ((conversation.groupChat == null && message.id in unresolved &&
+                                (state?.historyFloorAt?.let { message.createdAt.isAfter(it) } != false)) ||
+                                ((message.createdAt.toEpochMilli() > deliveryCursor.throughMillis ||
+                                    (message.createdAt.toEpochMilli() == deliveryCursor.throughMillis &&
+                                        message.id !in deliveryCursor.idsAtBoundary)) &&
+                                    isUnreadAtCursor(message.id, message.createdAt, after,
+                                        state?.lastSeenAt, state?.seenIdsAtLastSeenAt.orEmpty())))
                     }
                     .filter { message -> conversation.groupChat == null ||
                         SharedExperienceTimeline.eventsByIds(characterId, listOf("${message.id}:group:$characterId"))
@@ -722,7 +768,12 @@ object CompanionOnlineStore {
             }
             .toList()
             .sortedBy { (_, message) -> message.createdAt }
-            .takeLast(limit)
+            .let { ordered ->
+                // An older failed turn must not disappear behind the ordinary recent-message cap.
+                val recent = ordered.takeLast(limit)
+                (ordered.filter { it.second.id in unresolved } + recent)
+                    .distinctBy { it.second.id }.sortedBy { it.second.createdAt }
+            }
         val text = events.joinToString("\n") { (conversation, message) ->
             val scene = conversation.groupChat?.name?.let { "群聊《$it》 groupId=${conversation.id}" } ?: "私聊"
             val speaker = when (message.sender) {
@@ -743,6 +794,7 @@ object CompanionOnlineStore {
                     com.jiacimu.lulu.decodeQqChatImage(message.content)?.sticker == false
             }.mapTo(mutableSetOf()) { it.second.id },
             events.mapTo(mutableSetOf()) { it.second.id },
+            events.map { it.second.id }.filter { it in unresolved }.toSet(),
         )
     }
 
@@ -759,11 +811,21 @@ object CompanionOnlineStore {
     }
 
     /** A snapshot is frozen BEFORE executing/model output; only its actual IDs are marked read. */
-    fun markSeen(characterId: String, snapshot: CompanionUnreadSnapshot) {
+    fun markSeen(characterId: String, snapshot: CompanionUnreadSnapshot,
+                 explicitlySettledReplyIds: Set<String> = emptySet()) {
         val seenThrough = snapshot.newestAt ?: return
         if (characterId.isBlank()) return
         synchronized(lock) {
             val current = mutableStates.value[characterId] ?: return
+            // An unrelated seen cursor never clears unresolved replies. Only the
+            // original model's explicit silence or matching delivery may settle them.
+            val settled = explicitlySettledReplyIds.intersect(snapshot.messageIds)
+            if (settled.isNotEmpty()) {
+                val p = prefs ?: return
+                val remaining = unresolvedReplyIdsLocked(characterId) - settled
+                check(p.edit().putString(unresolvedReplyKey(characterId),
+                    JSONArray(remaining.toList()).toString()).commit()) { "未完成回复状态保存失败" }
+            }
             if (current.lastSeenAt != null && current.lastSeenAt.isAfter(seenThrough)) return
             val seenIds = if (current.lastSeenAt == seenThrough)
                 current.seenIdsAtLastSeenAt + snapshot.newestIds else snapshot.newestIds
@@ -789,6 +851,7 @@ object CompanionOnlineStore {
                 )
             )
             val editor = prefs?.edit()?.remove(deliveredKey(characterId))
+                ?.remove(unresolvedReplyKey(characterId))
             MigratedDomainStores.chat.conversations.value.forEach { conversation ->
                 editor?.remove(deliveryCursorKey(characterId, conversation.id))
             }

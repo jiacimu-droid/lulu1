@@ -14,6 +14,36 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [33])
 class OnlineChatExperienceTest {
+    @Test fun failedPrivateTurnSurvivesSeenCursorAndMergesWithNextUserMessage() {
+        val context = RuntimeEnvironment.getApplication() as Context
+        initializeStores(context)
+        CompanionOnlineStore.initialize(context)
+        val role = MigratedDomainStores.characters.create("未完成私聊恢复回归").characterId
+        val chat = MigratedDomainStores.chat.ensureConversation(role, "test")
+        val first = MigratedDomainStores.chat.sendUserMessage(chat.id, "已经起来吃饭了")
+        val second = MigratedDomainStores.chat.sendUserMessage(chat.id, "昨晚没有按时休息")
+        val attempted = CompanionOnlineStore.unreadChatSnapshot(role)
+        assertTrue(attempted.messageIds.containsAll(setOf(first.id, second.id)))
+        CompanionOnlineStore.retainUnresolvedPrivateReplies(role, attempted)
+        // A later unrelated observation must not consume the failed private turn.
+        CompanionOnlineStore.markSeen(role, attempted)
+        Thread.sleep(10)
+        val latest = MigratedDomainStores.chat.sendUserMessage(chat.id, "啊")
+        val recovered = CompanionOnlineStore.unreadChatSnapshot(role)
+        assertEquals(setOf(first.id, second.id), recovered.unresolvedReplyIds)
+        assertTrue(recovered.messageIds.containsAll(setOf(first.id, second.id, latest.id)))
+        val dialogue = PrivateChatExpressionContext.unreadConversation(
+            role, chat.id, MigratedDomainStores.chat.messages(chat.id).value, recovered)
+        assertEquals("已经起来吃饭了\n昨晚没有按时休息\n啊", dialogue.last().content)
+        // Only exact delivered evidence settles the original failed IDs.
+        assertTrue(CompanionOnlineStore.acknowledgeDeliveredReply(role, chat.id, setOf(latest.id)))
+        val remaining = CompanionOnlineStore.unreadChatSnapshot(role)
+        assertEquals(setOf(first.id, second.id), remaining.unresolvedReplyIds)
+        assertFalse(latest.id in remaining.messageIds)
+        assertTrue(CompanionOnlineStore.acknowledgeDeliveredReply(role, chat.id, remaining.messageIds))
+        assertTrue(CompanionOnlineStore.unreadChatSnapshot(role).messageIds.isEmpty())
+    }
+
     @Test fun decisionEnvelopeExamplesAreRealJsonAndKeepAuthoredAgency() {
         val examples = decisionJsonEnvelopeGuide.lineSequence().map { it.trim() }
             .filter { it.startsWith("普通发言：") || it.startsWith("主动沉默：") }
