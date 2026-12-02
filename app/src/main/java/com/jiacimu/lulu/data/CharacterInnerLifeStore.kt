@@ -958,7 +958,10 @@ object CharacterInnerLifeStore {
         root.put("motives", JSONArray().apply { records.forEach { put(it) } })
         val followUpAt = nextMotiveReviewAt(characterId, root, now)
         records.forEach { CharacterMotiveProgress.ensureFollowUp(it, followUpAt, now) }
-        proposal.optJSONObject("social")?.let { observation ->
+        val socialUpdates = proposal.optJSONArray("socialUpdates")
+        val socialObservations = listOfNotNull(proposal.optJSONObject("social")) +
+            (0 until (socialUpdates?.length() ?: 0)).mapNotNull { socialUpdates?.optJSONObject(it) }
+        socialObservations.distinctBy { it.optString("targetId") }.forEach { observation ->
             val target = observation.optString("targetId")
             val thought = observation.optString("interpretation").trim().take(180)
             if (target in allowedSocialIds && target != characterId && thought.isNotBlank()) {
