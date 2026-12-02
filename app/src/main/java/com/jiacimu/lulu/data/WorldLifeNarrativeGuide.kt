@@ -23,7 +23,8 @@ internal object WorldLifeNarrativeGuide {
     fun skipReason(raw: String): String? {
         val json = ModelStructuredOutput.objectOrNull(raw) ?: return null
         if (json.optString("publication") != "skip" ||
-            json.optString("scene").isNotBlank() || json.optString("text").isNotBlank()) return null
+            json.optString("scene").isNotBlank() || json.optString("text").isNotBlank() ||
+            json.has("plot") || json.has("chapters")) return null
         return json.optString("reason").trim().takeIf(String::isNotBlank)
     }
 
