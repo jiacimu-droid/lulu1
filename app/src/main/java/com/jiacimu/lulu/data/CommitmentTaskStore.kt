@@ -49,7 +49,7 @@ object CommitmentTaskStore {
                         linkedAlarmId = null, nextCheckAt = null, followUpKind = "",
                         executionToken = null, startNow = false, immediateRetryAt = null,
                         lastActionResult = old.readableLastResult() +
-                            "；原定轮次超过24小时，未核实结果已归档，不视为完成",
+                            "；原定轮次已超有效窗口，未核实结果已归档，不视为完成",
                     )
                 }
                 if (closed?.status == CommitmentTaskStatus.Expired) {
@@ -440,6 +440,10 @@ object CommitmentTaskStore {
         if (isNewDaily && !keepReview) current.linkedAlarmId?.let(LuluAlarmSystem::cancel)
         val claimed = current.copy(
             status = CommitmentTaskStatus.Running,
+            // Existing alarm-only wake duties must also use the real call
+            // channel. The call runtime still checks the role's authorization.
+            deliveryAction = if (current.isWakeResponsibility() &&
+                (isNewDaily || current.followUpKind != "verification")) "start_call" else current.deliveryAction,
             dueAt = if (isNewDaily) deadline else current.dueAt,
             dailyNextDueAt = if (isNewDaily) null else current.dailyNextDueAt,
             dailyNextAlarmId = if (isNewDaily) null else current.dailyNextAlarmId,

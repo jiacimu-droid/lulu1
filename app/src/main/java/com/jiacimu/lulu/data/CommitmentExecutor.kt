@@ -248,7 +248,7 @@ internal object CommitmentExecutor {
                     }.isSuccess else false
             // A posted notification is NOT proof that an alarm stream played.
             val delivered = waiting || playing || connectedWakeQueued || localRing
-            val reviewSeconds = if (wake) selected.reviewAfterSeconds ?: CommitmentCallRetryPolicy.nextInCallWakeReviewSeconds(attempt)
+            val reviewSeconds = if (wake) selected.reviewAfterSeconds?.coerceAtMost(300L) ?: CommitmentCallRetryPolicy.nextInCallWakeReviewSeconds(attempt)
                 else 10L * 60L
             // Even an audio failure remains an unfulfilled wake duty and gets a
             // bounded recovery decision instead of silently terminating.
@@ -336,7 +336,8 @@ internal object CommitmentExecutor {
             val requested = JSONObject(popupResult).optBoolean("success", false)
             val review = if (requested)
                 LuluAlarmSystem.create(
-                    claimedTask.characterId, characterName, now.plusSeconds(10 * 60L),
+                    claimedTask.characterId, characterName,
+                    now.plusSeconds(if (claimedTask.isBedtimeResponsibility()) 5 * 60L else 10 * 60L),
                     "${claimedTask.goal}（监督结果复查）", silentCallback = true,
                     commitmentTaskId = claimedTask.id,
                 ).getOrNull() else null
@@ -418,7 +419,7 @@ internal object CommitmentExecutor {
             // Do not equate ringing/speaking with the goal "user awake".
             // Only outstanding goals receive a bounded follow-up after 5min.
             val delaySeconds = if (queued)
-                selected.reviewAfterSeconds ?: CommitmentCallRetryPolicy.nextInCallWakeReviewSeconds(attempt) else null
+                selected.reviewAfterSeconds?.coerceAtMost(300L) ?: CommitmentCallRetryPolicy.nextInCallWakeReviewSeconds(attempt) else null
             val nextAlarm = delaySeconds?.let { seconds ->
                 LuluAlarmSystem.create(
                     claimedTask.characterId, characterName, now.plusSeconds(seconds),
@@ -454,7 +455,7 @@ internal object CommitmentExecutor {
         // The role may wait, or a chosen contact may be unavailable. Neither
         // situation authorizes an automatic alternative call/message.
         if (wake && action.isBlank()) {
-            val seconds = selected.reviewAfterSeconds
+            val seconds = selected.reviewAfterSeconds?.coerceAtMost(300L)
                 ?: CommitmentCallRetryPolicy.nextDelaySeconds(claimedTask, attempt, callsEnabled)
             val followUp = seconds?.let {
                 LuluAlarmSystem.create(claimedTask.characterId, characterName,
@@ -510,11 +511,13 @@ internal object CommitmentExecutor {
         val reviewOnly = !wake && result.success && (deliveryNotificationShown || useCall)
         val afterSeconds = if (reviewOnly) 10L * 60L
             else if (result.success && (deliveryNotificationShown || useCall))
-                if (wake) selected.reviewAfterSeconds
+                if (wake) selected.reviewAfterSeconds?.coerceAtMost(300L)
                     ?: CommitmentCallRetryPolicy.nextDelaySeconds(claimedTask, attempt, callsEnabled)
                 else CommitmentCallRetryPolicy.nextDelaySeconds(claimedTask, attempt, callsEnabled)
             else null
-        val retryAt = afterSeconds?.let(now::plusSeconds)
+        val retryAt = (afterSeconds ?: if (wake)
+            CommitmentCallRetryPolicy.nextDelaySeconds(claimedTask, attempt, callsEnabled) else null)
+            ?.let { claimedTask.boundResultReview(now.plusSeconds(it), now) }
         val followUp = retryAt?.let { at ->
             LuluAlarmSystem.create(
                 claimedTask.characterId, characterName, at,

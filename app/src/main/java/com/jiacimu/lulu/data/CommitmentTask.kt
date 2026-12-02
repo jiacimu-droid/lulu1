@@ -103,9 +103,33 @@ internal fun CommitmentTask.needsUnverifiedCommitmentRecoveryCandidate(now: Inst
 /** A dated occurrence has a bounded recovery window, independent of repeated review times.
  * Undated ongoing duties stay open; midnight alone is not expiration.
  * An in-flight action retains its token until it returns or restart recovery resolves it. */
+/** Bounded opportunity to achieve the ORIGINAL time-sensitive result.
+ * Long-term undated duties retain their ordinary life cycle. The legacy
+ * bedtime wording only identifies existing sleep-supervision duties. */
+internal fun CommitmentTask.isBedtimeResponsibility(): Boolean {
+    if (isWakeResponsibility()) return false
+    val text = "$goal $completionCondition"
+    return listOf("哄睡", "督睡", "催睡", "催促睡觉", "监督睡觉", "监督入睡", "准时入睡", "真正入睡",
+        "催我睡觉", "叫我睡觉", "催她睡觉", "督促睡觉").any(text::contains) ||
+        (text.contains("监督") && text.contains("睡觉"))
+}
+
+internal fun CommitmentTask.resultWindowEnd(): Instant? = dueAt?.plusSeconds(when {
+    isWakeResponsibility() -> 30L * 60
+    isBedtimeResponsibility() -> 90L * 60
+    else -> 24L * 60 * 60
+})
+
+internal fun CommitmentTask.boundResultReview(requested: Instant, now: Instant): Instant? {
+    val urgent = isWakeResponsibility() || isBedtimeResponsibility()
+    val capped = if (urgent) minOf(requested, now.plusSeconds(5L * 60)) else requested
+    val at = resultWindowEnd()?.let { minOf(capped, it.minusSeconds(1)) } ?: capped
+    return at.takeIf { it.isAfter(now.plusSeconds(5)) }
+}
+
 internal fun CommitmentTask.isStaleTimedOccurrence(now: Instant): Boolean =
     status.isActive() && status != CommitmentTaskStatus.Running &&
-        dueAt?.let { !now.isBefore(it.plus(Duration.ofHours(24))) } == true
+        resultWindowEnd()?.let { !now.isBefore(it) } == true
 
 internal fun CommitmentTask.isCurrentResponsibility(now: Instant): Boolean =
     status.isActive() && !isStaleTimedOccurrence(now)
@@ -253,7 +277,9 @@ internal object CommitmentClockFacts {
         }
         val original = task.dueAt?.let { clock("原定行动时间", it) }
         val review = task.nextCheckAt?.let { clock("结果复查时间", it) }
-        return (listOfNotNull(original, review) +
+        val window = if (task.isWakeResponsibility() || task.isBedtimeResponsibility())
+            task.resultWindowEnd()?.let { clock("当次目标有效期上限（逾期不算完成）", it) } else null
+        return (listOfNotNull(original, review, window) +
             if (original != null && review != null)
                 listOf("结果复查只是查证下一步，原定行动时间没有因此被改写")
             else emptyList()).joinToString("；")
@@ -391,7 +417,7 @@ internal object ActiveCommitmentAttention {
                         "  该轮结果尚未核实；新的每日执行时刻不替代旧轮次的结果，也不能把未确认当作完成。")
                 }
             }
-            appendLine("【目标剩余机会与等待代价】原定行动、实际送达与结果复查时刻是不同事实。结合本轮真实设备/对话状态，先比较原目标的时效、等待代价、现在可以做的事与其他生活计划；若实际效果仍需推进，不因没有回复或担心显得黏人自行退缩。选择具体行动或预计能获得新证据的近期复查，不机械循环。")
+            appendLine("【目标剩余机会与等待代价】原定行动、实际送达与结果复查时刻是不同事实。结合本轮真实设备/对话状态，先比较原目标的时效、等待代价、现在可以做的事与其他生活计划；叫醒默认真实来电；督睡、叫醒等时效责任应在几分钟内复查、必要时建立当次有截止时刻的目标，不把后来的醒来当成准时叫醒。若实际效果仍需推进，不因没有回复或担心显得黏人自行退缩。选择具体行动或预计能获得新证据的近期复查，不机械循环。")
             appendLine("没有新回复、手机熄屏、音乐或弹窗都不是结果证据；无证据仍不能推断对方已经睡着或仍然醒着。原有监督责任不会因此取消。尊重真实拒绝与授权；可自主行动、观察、换方法、暂停，或用 schedule_commitment_review 沿原 taskId 复查。已有闹钟不代表履约，也不能把闹钟当成停止判断的理由；不重复建闹钟，执行与目标效果分别核验。")
         }.trim()
     }
