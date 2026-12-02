@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-02T14:30:49.847402+00:00",
-  "commit": "33e51013576ee8e3014814c82de6f0bcee6264fc",
+  "generatedAt": "2026-12-02T14:39:53.566119+00:00",
+  "commit": "d490338a9d40b112dae3b29b58247ddb0fd01638",
   "branch": "main",
-  "sourceFingerprint": "96a1fbb579f2452605f6ae8008976d50fc59323d884a0063f5dd9693a149df7b",
+  "sourceFingerprint": "b455a19e7653727b3d1f4f02b387f20aec5811bffdef31e953eabb140bbec60e",
   "summary": {
     "files": 1580,
-    "lines": 349914,
+    "lines": 349976,
     "symbols": 5275
   },
   "symbolIndex": {
@@ -5833,7 +5833,7 @@
     "openReceiptLink": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/QqChatMessageComponents.kt",
-        "line": 971
+        "line": 984
       }
     ],
     "import": [
@@ -15807,25 +15807,25 @@
     "saveStudyCheckAfterSleep": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3119
+        "line": 3125
       }
     ],
     "ownerTurnSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3568
+        "line": 3574
       }
     ],
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3771
+        "line": 3777
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4599
+        "line": 4605
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -29918,8 +29918,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ChatReceiptRuns.kt",
-      "lines": 57,
-      "sha256": "a82cdde593e9b9e647f743d7e87f4d273eecc659b5a65b9899f5a6da5a636fe4",
+      "lines": 83,
+      "sha256": "1c35194deac39068ac0ce11f7c2dbc675a98110344e5ca7c30b14b7ae5beb2db",
       "symbols": []
     },
     {
@@ -33346,12 +33346,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/QqChatMessageComponents.kt",
-      "lines": 1097,
-      "sha256": "b83aecb1025badeff68da6310adf88c924b7aa158757f09be1be6290b1042d73",
+      "lines": 1112,
+      "sha256": "0502d646874fbc37b92c9c92aa6710aea90694ec8e3d7a4d5e938f1d36c16b8a",
       "symbols": [
         {
           "name": "openReceiptLink",
-          "line": 971
+          "line": 984
         }
       ]
     },
@@ -42911,8 +42911,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 4666,
-      "sha256": "569a10d1fa9a219c7192c51e40dfda5467a08f4f86bf02dd3a968831aa8d20e2",
+      "lines": 4672,
+      "sha256": "7bd10b680ec232473aff67849e4692fa0226fac9c44036f2728bdc444308adff",
       "symbols": [
         {
           "name": "ProactivePerceptionRuntime",
@@ -42956,19 +42956,19 @@
         },
         {
           "name": "saveStudyCheckAfterSleep",
-          "line": 3119
+          "line": 3125
         },
         {
           "name": "ownerTurnSuperseded",
-          "line": 3568
+          "line": 3574
         },
         {
           "name": "awaitsReadReply",
-          "line": 3771
+          "line": 3777
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 4599
+          "line": 4605
         }
       ]
     },
@@ -53137,8 +53137,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ChatReceiptRunsTest.kt",
-      "lines": 57,
-      "sha256": "1c594b5bfd9f6fa53368d627b1a10316ccc427e8a44114d3e3196d4ada6a491c",
+      "lines": 72,
+      "sha256": "2a4a25a96b06eab06504e4632bcaf47247f514d8b26999652c6feedd539495bc",
       "symbols": [
         {
           "name": "ChatReceiptRunsTest",
