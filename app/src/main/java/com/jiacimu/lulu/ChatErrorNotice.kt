@@ -11,6 +11,14 @@ internal fun structuredReplyFailureMetadata(finishReason: String?, outputChars: 
 
 internal fun chatErrorNotice(raw: String): String {
     val message = sanitizeChatError(raw)
+    if (message.contains("本地 CLI 文本超过暂定传输保护上限") ||
+        message.contains("Local ACP input too large", ignoreCase = true)) {
+        return "本地 CLI 输入超过传输保护上限，本次未发送；原始消息和记忆保留"
+    }
+    if (message.contains("本地 CLI 输入被截断") ||
+        message.contains("ACP reported truncated input", ignoreCase = true)) {
+        return "本地 CLI 输入被截断；未采用本次回复，原始消息保留；可能已计费"
+    }
     // These are failures AFTER a model response, not network/API outages.
     // Never hide their stage behind a generic "reply failed" notice.
     if (message.startsWith("已生成决定，但发送阶段未完成") ||
