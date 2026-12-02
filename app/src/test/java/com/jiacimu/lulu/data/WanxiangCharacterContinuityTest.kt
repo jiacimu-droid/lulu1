@@ -184,12 +184,12 @@ class WanxiangCharacterContinuityTest {
     }
 
     @Test fun sharedPrivateAndVoiceGuidanceAllowsSpontaneousSpeechWithoutInventedMisunderstanding() {
-        val private = CharacterExpressionGuide.channelNote(CharacterSpeechChannel.PRIVATE_CHAT)
+        val privateChat = CharacterExpressionGuide.channelNote(CharacterSpeechChannel.PRIVATE_CHAT)
         val phone = CharacterExpressionGuide.channelNote(CharacterSpeechChannel.PHONE)
-        assertTrue(private.contains("承接两人已经说到哪里"))
-        assertTrue(private.contains("发几条、何时接着说都由本人决定"))
-        assertTrue(phone.contains("发几条、何时接着说都由本人决定"))
-        assertTrue(phone.contains("没有听清便承认没听清"))
+        assertTrue(privateChat.contains("一对一熟人自然接话"))
+        assertTrue(privateChat.contains("自由分泡，想起什么再发一条"))
+        assertTrue(phone.contains("沿用本人的判断与话外音"))
+        assertTrue(phone.contains("没听清就直接说没听清"))
         assertTrue(phone.contains("实时通话优先低延迟"))
         assertFalse(phone.contains("每次必须"))
     }
