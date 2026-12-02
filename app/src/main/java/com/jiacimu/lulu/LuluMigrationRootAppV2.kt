@@ -625,41 +625,6 @@ private fun PomodoroRuntimeOverlay(
             },
         )
     }
-    if (active && pomodoroCompanion.microRestEnabled &&
-        pomodoroCompanion.countdownRunning &&
-        pomodoroCompanion.microRestEndsAtEpochMillis > 0L &&
-        pomodoroCompanion.microRestRemainingSeconds > 0) {
-        Box(
-            modifier = Modifier.fillMaxSize().statusBarsPadding().padding(top = 58.dp),
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            Surface(
-                modifier = Modifier.padding(horizontal = 22.dp).widthIn(max = 340.dp),
-                color = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                shape = RoundedCornerShape(24.dp),
-                shadowElevation = 14.dp,
-                tonalElevation = 3.dp,
-            ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 18.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(5.dp),
-                ) {
-                    Text("十秒微休息", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                    Text(
-                        "${pomodoroCompanion.microRestRemainingSeconds}",
-                        fontSize = 38.sp,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text("闭眼，放空，不必刻意回想", fontSize = 12.sp)
-                    Text("主计时继续 · 结束后自动恢复", fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }
-    }
 }
 
 /** Live voice-session updates are presentation-local. Reading every voice

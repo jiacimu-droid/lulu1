@@ -222,11 +222,14 @@ object ToolRouter {
             if (!CapabilityRegistry.allows(context, characterId, activeCap, userRequested)) {
                 // Do not collapse a durable role grant, a disabled autonomy switch,
                 // and a single failed screenshot into an invented "expired permission".
-                val screenReason = if (name == "capture_screen" || name == "read_screen")
-                    LuluScreenAwareness.authorizationBlockReason(context, characterId, userRequested)
-                else null
+                val reason = when (name) {
+                    "capture_screen", "read_screen" ->
+                        LuluScreenAwareness.authorizationBlockReason(context, characterId, userRequested)
+                    "look_camera" -> com.jiacimu.lulu.LuluCameraLook.blockReason(context, characterId)
+                    else -> null
+                }
                 return@withLock rejected(
-                    screenReason ?: "此角色尚未获准主动使用 ${activeCap.permission}",
+                    reason ?: "此角色尚未获准主动使用 ${activeCap.permission}",
                     "waiting_user")
             }
             // The same policy applies to primary and ordered side steps.

@@ -104,6 +104,7 @@ internal data class OnlineActionRepairHandoff(
     val choice: String,
     val reason: String,
     val nextChecks: JSONArray?,
+    val studyWatchNextAt: Instant? = null,
 )
 
 internal fun onlineHandoffAfterActionRepair(
@@ -196,6 +197,7 @@ object ProactivePerceptionRuntime {
         val onlineChoice: String = "",
         val onlineChoiceReason: String = "",
         val onlineNextChecks: org.json.JSONArray? = null,
+        val studyWatchNextAt: Instant? = null,
         val lifeSceneTitle: String = "",
         val lifeScene: String = "",
     )
@@ -282,7 +284,9 @@ object ProactivePerceptionRuntime {
                 // A due slot may have lost its first opportunity to real chat,
                 // quiet hours, a competing review or an upstream failure.
                 // Reuse existing clock and back off rather than arm a past alarm in a tight loop.
-                val pacing = if (it.attention && last > 0L) Instant.ofEpochMilli(last).plusSeconds(60) else eligible
+                val pacing = if (it.attention && last > 0L)
+                    Instant.ofEpochMilli(last + automaticReviewGap(context, characterId, now, 60_000L))
+                else eligible
                 val busy = OnlineChatBatchStore.shouldDeferBackgroundWake(context, characterId) ||
                     CompanionOnlineStore.unreadChatSnapshot(characterId).text.isNotBlank() ||
                     RoleDayScheduleStore.hasImminentQuickConcernCheck(context, characterId, now, 10_000L)
@@ -297,7 +301,7 @@ object ProactivePerceptionRuntime {
             if (!CompanionOnlineStore.isOnline(characterId, now) &&
                 PerceptionWakePlanStore.plans.value[characterId]?.policySignature
                     ?.contains(":self-directed=none:") == false)
-                return@mapNotNull attentionDue
+                return@mapNotNull listOfNotNull(attentionDue, studyWakeAt(context, characterId, now, policy)).minOrNull()
             val afterAlarm = GoalDeadlinePerceptionPolicy.passiveResumeAt(
                 CommitmentTaskStore.snapshot(characterId), now)
             val regular = if (afterAlarm != null) maxOf(ordinaryDue, afterAlarm) else ordinaryDue
@@ -618,7 +622,8 @@ object ProactivePerceptionRuntime {
                         trigger.startsWith("强烈情绪的后续整理")
                     if (lowUrgencyLifeReview && onlineExpiryAtMillis == 0L && !preserveOffline) {
                         val previousAt = prefs.getLong("last_evaluation_$characterId", 0L)
-                        val eligibleAt = previousAt + policy.onlinePulseSeconds * 1_000L
+                        val eligibleAt = previousAt + automaticReviewGap(
+                            appContext, characterId, now, policy.onlinePulseSeconds * 1_000L)
                         val nowMs = now.toEpochMilli()
                         if (previousAt > 0L && nowMs < eligibleAt) {
                             // Online has its own pulse/expiry clock. Re-enqueueing a
@@ -677,7 +682,8 @@ object ProactivePerceptionRuntime {
                             // Actual chat and explicit one-off responsibilities are
                             // not throttled by this voluntary attention plan.
                             val last = prefs.getLong("last_evaluation_$characterId", 0L)
-                            if (last > 0L && wallNow.toEpochMilli() - last < 60_000L) continue
+                            if (last > 0L && wallNow.toEpochMilli() - last <
+                                automaticReviewGap(appContext, characterId, wallNow, 60_000L)) continue
                             if (RoleDayScheduleStore.hasImminentQuickConcernCheck(
                                     appContext, characterId, wallNow, 10_000L)) continue
                         }
@@ -706,6 +712,9 @@ object ProactivePerceptionRuntime {
                     val result = runCatching {
                         evaluateCharacter(appContext, conversation, effectiveTrigger, now,
                             requiredInteractionEvidenceId, onlineExpiryAtMillis, onlineRevision,
+                            includeStudyObservation = policy.enabled && !explicitUserWake &&
+                                requiredInteractionEvidenceId.isNullOrBlank() && onlineRevision == null &&
+                                (trigger == "角色时间间隔" || trigger.startsWith("在线持续感知") || onlineExpiryAtMillis > 0L),
                             deferToNewUserBubble = (requiredDuePlanId.isBlank() || quickConcernCheck) &&
                                 requiredInteractionEvidenceId.isNullOrBlank() &&
                                 motiveReviewId.isBlank() && onlineExpiryAtMillis == 0L)
@@ -839,10 +848,28 @@ object ProactivePerceptionRuntime {
             val selectedMinutes = Duration.between(anchor, chosenDue).toMinutes().coerceAtLeast(1L)
             PerceptionWakePlan(characterId, anchor, chosenDue, selectedMinutes, signature)
         }
-        if (plan.dueAt <= now && isQuietNow(policy, now.atZone(ZoneId.systemDefault()).toLocalTime())) {
-            return PerceptionWakePlanStore.deferUntil(characterId, deferPastQuietHours(now, policy))?.dueAt ?: plan.dueAt
-        }
-        return plan.dueAt
+        val ordinary = if (plan.dueAt <= now && isQuietNow(policy, now.atZone(ZoneId.systemDefault()).toLocalTime()))
+            PerceptionWakePlanStore.deferUntil(characterId, deferPastQuietHours(now, policy))?.dueAt ?: plan.dueAt
+        else plan.dueAt
+        val focus = studyWakeAt(context, characterId, now, policy)
+        return if (focus == null) ordinary else minOf(ordinary, focus)
+    }
+
+    private fun automaticReviewGap(context: Context, characterId: String, now: Instant,
+        original: Long): Long =
+        if (com.jiacimu.lulu.system.LuluStudyWatch.active(context, characterId, now.toEpochMilli()) != null)
+            maxOf(original, com.jiacimu.lulu.system.LuluStudyWatch.CHECK_GAP_MS)
+        else original
+
+    private fun studyWakeAt(context: Context, characterId: String, now: Instant,
+        policy: ProactivePerceptionPolicy): Instant? {
+        val chosenAt = com.jiacimu.lulu.system.LuluStudyWatch.plannedWake(context, characterId, now) ?: return null
+        val last = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getLong("last_evaluation_$characterId", 0L)
+        val at = if (last > 0L) maxOf(chosenAt, Instant.ofEpochMilli(
+            last + com.jiacimu.lulu.system.LuluStudyWatch.CHECK_GAP_MS)) else chosenAt
+        return if (at <= now && isQuietNow(policy, now.atZone(ZoneId.systemDefault()).toLocalTime()))
+            deferPastQuietHours(now, policy) else deferPastQuietHours(at, policy)
     }
 
     /** Real personal activities may replace the passive tick only if they
@@ -943,6 +970,7 @@ object ProactivePerceptionRuntime {
         onlineExpiryAtMillis: Long = 0L,
         onlineRevision: Long? = null,
         deferToNewUserBubble: Boolean = false,
+        includeStudyObservation: Boolean = false,
     ): Action? {
         val characterId = conversation.characterId.ifBlank { "lulu" }
         val initialModelBubbleVersion = OnlineChatBatchStore.userBubbleVersion(characterId)
@@ -963,7 +991,7 @@ object ProactivePerceptionRuntime {
                     appContext, conversation, trigger, now, requiredInteractionEvidenceId, onlineExpiryAtMillis,
                     onlineRevision, generationActivityId = leaseId, userBubbleVersion = userBubbleVersion,
                     initialModelBubbleVersion = initialModelBubbleVersion,
-                    continuation = continuation,
+                    continuation = continuation, includeStudyObservation = includeStudyObservation,
                 )
                 // Finish one newly obtained result in the very same execution lease.
                 // The durable receipt worker remains the crash/interrupt fallback.
@@ -1027,6 +1055,7 @@ object ProactivePerceptionRuntime {
         userBubbleVersion: Long? = null,
         initialModelBubbleVersion: Long,
         continuation: ResultContinuation,
+        includeStudyObservation: Boolean = false,
     ): Action? {
         val preparationStartedNanos = System.nanoTime()
         val characterId = conversation.characterId.ifBlank { "lulu" }
@@ -1167,8 +1196,19 @@ object ProactivePerceptionRuntime {
             hasCommitment = CommitmentTaskStore.active(characterId).isNotEmpty(),
             now = now,
         )
+        val freshStudyFrame = if (includeStudyObservation && onlineUnread.messageIds.isEmpty() &&
+            !CompanionPresenceStore.isInCall(characterId) &&
+            !OnlineChatBatchStore.shouldDeferBackgroundWake(appContext, characterId))
+            com.jiacimu.lulu.system.LuluStudyWatch.observeInPerception(appContext, characterId)
+        else null
+        if (batchSuperseded()) {
+            freshStudyFrame?.let { com.jiacimu.lulu.system.LuluScreenFrameHandoff.discard(characterId, it.id) }
+            return deferSupersededDecision()
+        }
         val observedWorld = CharacterPerceptionContext.pending(appContext, characterId, now,
             requiredEvidenceId = requiredInteractionEvidenceId)
+            .filter { it.source != "study-watch" || it.id == requiredInteractionEvidenceId }
+            .plus(listOfNotNull(freshStudyFrame)).distinctBy { it.id }
         val toolMethodsOffered = CharacterExperienceLearning.pendingMethods(appContext, characterId, now)
         var focusedChoices = unfinishedChoices
         var decisionAttention: Set<String>? = null
@@ -1244,7 +1284,7 @@ object ProactivePerceptionRuntime {
                 requiredInteractionEvidenceId.startsWith(com.jiacimu.lulu.LuluCameraLook.SOURCE + "-")) &&
             screenFrames.none { it.first == requiredInteractionEvidenceId }) return null
         val studyFrame = observedWorld.firstOrNull { event ->
-            event.id == requiredInteractionEvidenceId && event.source == "study-watch"
+            event.source == "study-watch" && screenFrames.any { it.first == event.id }
         }
         val unreadPhotos = com.jiacimu.lulu.QqChatImageModelInput.prepare(
             appContext, characterId, onlineUnread.imageEvidenceIds,
@@ -2030,10 +2070,11 @@ object ProactivePerceptionRuntime {
                 val onlineHandoff = initialDecision?.let { original ->
                     onlineHandoffAfterActionRepair(
                         original = OnlineActionRepairHandoff(
-                            original.onlineChoice, original.onlineChoiceReason, original.onlineNextChecks),
+                            original.onlineChoice, original.onlineChoiceReason, original.onlineNextChecks,
+                            original.studyWatchNextAt),
                         correction = OnlineActionRepairHandoff(
                             validCorrection.onlineChoice, validCorrection.onlineChoiceReason,
-                            validCorrection.onlineNextChecks),
+                            validCorrection.onlineNextChecks, validCorrection.studyWatchNextAt),
                         onlyFixingActionFields = missingBuildFields.isNotEmpty() ||
                             missingPlanFields.isNotEmpty() || missingPhoneVerb,
                     )
@@ -2059,6 +2100,7 @@ object ProactivePerceptionRuntime {
                     onlineChoice = onlineHandoff!!.choice,
                     onlineChoiceReason = onlineHandoff.reason,
                     onlineNextChecks = onlineHandoff.nextChecks,
+                    studyWatchNextAt = onlineHandoff.studyWatchNextAt,
                 )
             }
         } else null
@@ -3076,6 +3118,13 @@ object ProactivePerceptionRuntime {
         }
         if (!saveCommitmentBeforeAction && (execution.success || execution.deliveredReply))
             persistTurnCommitments()
+        fun saveStudyCheckAfterSleep(at: Instant) {
+            val next = decision.studyWatchNextAt ?: return
+            if (!com.jiacimu.lulu.system.LuluStudyWatch.chooseNextCheck(appContext, characterId, next, at)) {
+                CompanionPresenceStore.recordPerceptionAttempt(characterId,
+                    "专注回看未安排 · 请核对本次授权、五分钟间隔和结束时间", at)
+            }
+        }
         if (settleSleepAfterActions &&
             CompanionOnlineStore.states.value[characterId]?.onlineUntil?.toEpochMilli() == onlineExpiryAtMillis) {
             val requestedHome = OnlineContinuationPolicy.requestedReturnHome(
@@ -3095,6 +3144,7 @@ object ProactivePerceptionRuntime {
             if (handoff.ok && CompanionOnlineStore.acceptSleepAtExpiry(characterId, onlineExpiryAtMillis)) {
                 CompanionPresenceStore.recordPerceptionAttempt(characterId,
                     "自主决定休眠 · ${decision.onlineChoiceReason.take(90)}", finishedAt)
+                saveStudyCheckAfterSleep(finishedAt)
             } else if (!handoff.ok) {
                 CompanionPresenceStore.recordPerceptionAttempt(characterId,
                     "休眠交接尚未完成 · ${handoff.reason}", finishedAt)
@@ -3479,7 +3529,7 @@ object ProactivePerceptionRuntime {
                 CompanionPresenceStore.recordPerceptionAttempt(characterId,
                     "本轮即时休眠选择未落实：需要完成责任交接或等待当前通话结束。",
                     Instant.now())
-            }
+            } else saveStudyCheckAfterSleep(Instant.now())
         }
         // Only receipts generated by this exact primary/ordered action may
         // join the immediate continuation. Historical/replayed results and
@@ -4489,6 +4539,8 @@ object ProactivePerceptionRuntime {
             onlineChoiceReason = json.optJSONObject("onlineDecision")?.optString("reason")
                 ?.trim()?.take(220).orEmpty(),
             onlineNextChecks = json.optJSONObject("onlineDecision")?.optJSONArray("nextChecks"),
+            studyWatchNextAt = json.optJSONObject("onlineDecision")?.optString("studyWatchNextAt")
+                ?.trim()?.takeIf(String::isNotBlank)?.let { runCatching { Instant.parse(it) }.getOrNull() },
             lifeSceneTitle = json.optString("lifeSceneTitle").trim().take(70),
             lifeScene = json.optString("lifeScene").trim().take(1_800),
         )

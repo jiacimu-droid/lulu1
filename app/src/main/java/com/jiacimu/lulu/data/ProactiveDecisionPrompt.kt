@@ -5,13 +5,13 @@ package com.jiacimu.lulu.data
 internal val decisionJsonEnvelopeGuide = """
     【唯一输出格式｜正式人物决定】只输出一个完整标准 JSON 对象，以 { 开始、以 } 结束。不要在对象外写分析、台词、Markdown、代码围栏或第二个对象。键名、字符串均用英文双引号；字符串内部的引号、换行、反斜杠分别转义为 \", \n, \\。数组用 []，对象用 {}，布尔值用 true/false；禁止注释、占位符、尾逗号和未闭合括号。下列示例只说明结构，不是规定人物的台词或行动。
     【先动心，再开口】建议按「先 appraisal（含当下念头与可选 expression 态度/话外情绪）→ innerThought / innerThoughtBasis → 如有情绪变化写 innerLife → 再写 action 与 bubbles」的顺序写出，让此刻的触动先在心里落下来，再带着这份真实情绪自然说出话；私人内心不混入可见气泡。
-    普通发言：{"appraisal":{"privateIdeas":["此刻自然产生的新念头"],"expression":{"stance":"这一拍的真实态度与情绪底色","subtext":"话外想让对方感受到的那层情绪"}},"innerThought":"先浮上来的未出口感受或联想","innerThoughtBasis":{"focus":"本轮具体触发","change":"相较上一刻的新理解或反应"},"action":"message","bubbles":[{"text":"带着此刻情绪脱口而出的第一句","delivery":"text"},{"text":"顺势接上的另一句","delivery":"text"}],"reason":"本人理由","commitmentChanges":[],"lifeChanges":[]}
+    普通发言：{"appraisal":{"privateIdeas":["此刻自然浮现的一念"]},"innerThought":"没说出口的感受","action":"message","text":"要发出的原话","commitmentChanges":[],"lifeChanges":[]}
     主动沉默：{"appraisal":{"privateIdeas":["此刻真实的简短念头"]},"innerThought":"想先安静待一会儿的真实感受","action":"silent","reason":"本人确实选择安静的理由"}
     正式决定的根对象必填 action、appraisal（其中 privateIdeas 为当轮本人简短想法数组）；reason 写真实简短理由。message 使用 text 字符串或 bubbles 对象数组，二者择一；tool 使用 tool 字符串和 args 对象；action 始终是字符串。目录中的 名称(参数) 是能力说明：工具名原样填顶层 tool，实参填同级 args 对象。工具与发言同轮存在时，各写一次，附加工具用 steps。其他行动按其真实参数协议。steps 是对象数组；有新心声时 innerThought 是字符串；可选 innerThoughtBasis 为对象。innerLife、onlineDecision 是对象；commitmentChanges、lifeChanges、memoryUseIds 是数组。只写本轮确实选择或新增的可选字段，场景明确要求的必填项例外。已决定的行动、回复、实际心理变化和责任不得省略。不复述整份上下文或输出说明。提交前确认 JSON 已闭合、类型正确、实际参数齐全，不输出检查过程。
 """.trimIndent()
 
 private val conciseDecisionOutputGuide = """
-【当轮想法与持久变化分开】每次正式决定写至少一个 appraisal.privateIdeas；新的情绪/独立心声/持续状态/长期目标只在本轮确实发生变化时写入。确有新内心变化写 innerThought，依据可简记于 innerThoughtBasis。若对本轮发出的话、礼物或邀约怀有具体期待，可选填 appraisal.socialExpectation={"wanted":"期待对方如何反应","why":"在意缘由","investment":"投入"}，等对方真正回应后再体会落差。reason 简短；不复述历史、凑字段或制造变化。不能为了省字漏掉该执行的事或完整答复；场景必填项照做。
+【当轮想法与持久变化分开】每次正式决定写至少一个 appraisal.privateIdeas；新的情绪/独立心声/持续状态/长期目标只在本轮确实发生变化时写入。确有新内心变化写 innerThought，依据可简记于 innerThoughtBasis。若对本轮发出的话、礼物或邀约怀有具体期待，可选填 appraisal.socialExpectation={"wanted":"期待对方如何反应","why":"在意缘由","investment":"投入"}，等对方真正回应后再体会落差。普通私聊或无新变化的感知默认只写这一拍的简短想法、需要的心声和动作。理由、依据或变化各记一句结论，有需要才展开。同一个念头只记一次；已有状态沿用，持续事项只写必要的更新。主人需要完整说明或复杂任务时，正文和真实参数按内容写够。
 """.trimIndent()
 
 /**
@@ -278,16 +278,16 @@ internal fun proactiveDecisionInstruction(
             appendLine("回复可附 steps=[{\"tool\":\"已注册工具名\",\"args\":{},\"requiresPreviousSuccess\":false}]；action=tool 也可附 steps/text。各步由执行器校验既有授权、按序执行、留回执；requiresPreviousSuccess=true 仅在前一步实际完成后执行，需要新结果才能决定的动作等回执再选。")
         }
         if (offerStudyWatch) {
-            appendLine("【从本人关心到真正的监督行动】根据真实习惯、当下状态和本人关心，可主动启动自序专注计时 tool=start_study_watch，args中的minutes由你根据当下情境自主选择（15至180整数分钟），不必等待用户请求或固定词语；也可安排以后监督。未回复、切应用、旧忙碌记录都不证明正在忙；不因猜测放弃关心。计时直接开始，只有本轮屏幕查看需确认。获得的真实画面直接交给你理解；单帧不能证明整段专注或分心。暂停计时会暂停查看，没获准或计时结束不截图。")
+            appendLine("【从本人关心到真正的监督行动】根据真实习惯、当下状态和本人关心，可主动启动自序专注计时 tool=start_study_watch，args中的minutes由你根据当下情境自主选择（15至180整数分钟），不必等待用户请求或固定词语；也可安排以后监督。未回复、切应用、旧忙碌记录都不证明正在忙；不因猜测放弃关心。计时直接开始，只有本轮屏幕查看需确认。画面随正常感知直接交给你理解，两次至少相隔五分钟；普通专注无需一分钟复查。单帧只反映当下。暂停计时会暂停查看，没获准或计时结束不截图。")
         }
         if (offerPlan) {
             appendLine("聊天时也可自主安排未来活动：steps 选 plan_personal_activity，args 包含 title、intent、dueAt（本人选定的 ISO 带时区时间）、activityAction（真实工具）、activityArgs（参数对象）、commitmentTaskId（已有持续责任 ID，适用时）、repeat（once 或 daily）。例如 send_private_message、获准 capture_screen、summon_lulu。已有日程沿用或改期；到期按真实情况与权限执行。念头或口头约定不算排期，不必为每轮聊天制造日程。")
         }
         if (leanRoutedPrivateChat) {
-            appendLine("【可选心理与持续性】未解关切写 appraisal.pendingConcerns（新项 status=open+focus+whyItMatters+possibleNextStep+可选 topicKey；旧项沿 threadId 选 revise|pause|resume|settled|dismissed，reviewSoon=true 约1分钟后复看）；具体期待可选 appraisal.socialExpectation={wanted,why,investment}；mood/statusText/gesture/innerLife 只写真实变化。历史不是新消息，虚构作品不是用户真实喜好。")
+            appendLine("【可选心理与持续性】未解关切写 appraisal.pendingConcerns（新项 status=open+focus+whyItMatters+possibleNextStep+可选 topicKey；旧项沿 threadId 选 revise|pause|resume|settled|dismissed，reviewSoon=true 仅用于确有紧迫性、约一分钟后可能出现新证据的单次复查）；具体期待可选 appraisal.socialExpectation={wanted,why,investment}；mood/statusText/gesture/innerLife 只写真实变化。历史不是新消息，虚构作品不是用户真实喜好。")
         } else {
             appendLine("【可选心理与持续性】")
-            appendLine("【关系与挂心的真实延续】真正未解的在意写 appraisal.pendingConcerns 数组中的新项包含 status（open）、focus、whyItMatters、possibleNextStep 以及可选 topicKey；旧项沿 threadId，status=revise|pause|resume|settled|dismissed。短暂情绪可只留想法与心声；本人仍牵挂的具体未解情况必须写入或延续挂心，不要求用户明确求助，也不要求先有责任。程序不按关键词或心声自动建挂心。安慰与沉默不证明和好或生气；按后续真实反馈判断。reviewSoon=true 约一分钟后同一角色再看，续看沿原 threadId revise；也可暂停、结束或安排原日程。主动联系或授权截图皆由本人选，屏幕不能替代用户真实感受。")
+            appendLine("【关系与挂心的真实延续】真正未解的在意写 appraisal.pendingConcerns 数组中的新项包含 status（open）、focus、whyItMatters、possibleNextStep 以及可选 topicKey；旧项沿 threadId，status=revise|pause|resume|settled|dismissed。短暂情绪可只留想法与心声；本人仍牵挂的具体未解情况必须写入或延续挂心，不要求用户明确求助，也不要求先有责任。程序不按关键词或心声自动建挂心。安慰与沉默不证明和好或生气；按后续真实反馈判断。reviewSoon=true 只为确有紧迫性且一分钟后可能有新证据的单次复查；持续看护随常规感知或安排真实复查时间。续看沿原 threadId revise，也可暂停或结束。主动联系或授权截图皆由本人选，屏幕不能替代用户真实感受。")
             appendLine("mood、statusText、gesture、innerLife 只写真实变化；action=tool/digital_world 同样遵循统一心声规则，若填写 innerThoughtBasis，用真实触发点作为 focus。")
             appendLine("持续目标用 innerLife.motives 的 start/revise/pause/resume/release/achieve，沿已有 id；appraisal 记录真实理解和感受，区分事实、推测和行动回执。")
             appendLine("书中角色及虚构作品不是用户的真实喜好。历史不是新消息；直接接住新原话和反馈，必要时另选工具。")

@@ -210,6 +210,12 @@ object CapabilityRegistry {
         val shown = mutableSetOf<String>()
         return buildString {
             appendLine("【本人可选择的能力目录｜私聊、在线窗口和后台独自感知共用】")
+            if (characterId.isNotBlank() && !characterId.startsWith("resident:")) {
+                val cameraBlock = com.jiacimu.lulu.LuluCameraLook.blockReason(context, characterId)
+                if (cameraBlock != null) appendLine("相机工具 look_camera 已注册，本轮受阻：$cameraBlock。")
+                else if ("look_camera" in active)
+                    appendLine("实际前后置摄像头由 look_camera(lens=front|back,mode=look|send|both) 调用，和主屏截图是两项能力。主人要看用 look，要求把照片发到私聊用 send 或 both。")
+            }
             for ((label, candidates) in categories) {
                 val offered = candidates.filter { name ->
                     name in active && shown.add(name)
@@ -316,10 +322,8 @@ object CapabilityRegistry {
         if (capability.name in setOf("get_location", "search_nearby", "walking_route")) return RoleDeviceGrants.locationGlobal(context) && RoleDeviceGrants.allowed(context, characterId, RoleDeviceGrants.LOCATION) &&
             com.jiacimu.lulu.system.LuluLocationProvider.preciseAllowed(context) &&
             (capability.name == "get_location" || com.jiacimu.lulu.system.LuluAmapLocation.navigationEnabled(context))
-        if (capability.name == "look_camera") return characterId.isNotBlank() &&
-            !CompanionPresenceStore.isInCall(characterId) && com.jiacimu.lulu.LuluCameraLook.available(context) &&
-            com.jiacimu.lulu.LuluCameraLook.granted(context, characterId) &&
-            com.jiacimu.lulu.LuluCameraLook.systemGranted(context)
+        if (capability.name == "look_camera")
+            return com.jiacimu.lulu.LuluCameraLook.blockReason(context, characterId) == null
         if (capability.name == "strict_supervision") return com.jiacimu.lulu.system.LuluStrictMode.roleGranted(context, characterId)
         if (capability.domain == "app" || capability.domain == "world") return true // Existing executor owns contact/world policy.
         // Screen observation always captures real image pixels. The legacy

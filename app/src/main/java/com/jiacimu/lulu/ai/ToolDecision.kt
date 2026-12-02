@@ -543,7 +543,11 @@ internal object ToolDecision {
             if (com.jiacimu.lulu.data.RoleDayScheduleStore.staleDuePlans(duePlans, now).isNotEmpty()) {
                 dueTools.addAll(setOf("cancel_personal_activity", "reschedule_personal_activity").intersect(offered))
             }
-            val preliminary = routeFromScores(scores, offered, cues, dueTools)
+            // Keep the independently authorized camera discoverable in the role's own
+            // conversation. This reserves documentation only; the role decides whether to use it.
+            val protectedTools = if (sceneLabel == "在线私聊" || sceneLabel == "后台主动感知")
+                setOf("look_camera") + dueTools else dueTools
+            val preliminary = routeFromScores(scores, offered, cues, protectedTools)
             val index = tools.filterNot { it.name in preliminary.tools }.joinToString("；") {
                 "${it.name}=${CapabilityRegistry.decisionPurpose(it).replace('；', '，')}"
             }
@@ -555,7 +559,9 @@ internal object ToolDecision {
             runCatching {
                 LuluRepositories.performance.recordGeneration(
                     source = SOURCE, title = "$sceneLabel · 认知 ${route.cognitiveMode.label} · 候选 ${selected.size}/${tools.size} · " +
-                        selected.joinToString("、") { name -> "$name:${(scores.getValue(name) * 100).toInt()}%" }.ifBlank { "无" } +
+                        selected.joinToString("、") { name ->
+                            scores[name]?.let { "$name:${(it * 100).toInt()}%" } ?: "$name:保留"
+                        }.ifBlank { "无" } +
                         " · 问题 ${questions.length()} · 注意 ${route.attention.size}/${cues.size} · 到期资料 ${dueTools.size} · 资料 ${route.materials.joinToString("、").ifBlank { "无" }}" +
                         " · 动机 " + route.motiveScores.entries.sortedByDescending { it.value }.take(3)
                             .joinToString("、") { "${motiveQuestions.getValue(it.key).label}:${(it.value * 100).toInt()}" },
