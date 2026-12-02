@@ -20,7 +20,10 @@ internal object HomeLocationAwareness {
     private val lock = Mutex()
     private val updates = MutableStateFlow(0L)
     val revisions = updates.asStateFlow()
-    private var lastAttempt = 0L
+    private var lastAttempt: Long? = null
+
+    internal fun sampleInterval(hasCandidate: Boolean): Long =
+        if (hasCandidate) LuluLocationProvider.ZONE_CONFIRM_INTERVAL_MS else LuluLocationProvider.AUTOMATIC_INTERVAL_MS
 
     enum class Zone { Unknown, Inside, Outside }
     data class Home(val latitude: Double, val longitude: Double, val accuracy: Double)
@@ -159,10 +162,11 @@ internal object HomeLocationAwareness {
         // Repair a process death between committing the transition and handing
         // it to WorkManager. Only the same stable evidence identity is retried.
         roles.forEach { recoverWake(context, it) }
-        val now = System.currentTimeMillis()
-        if (now - lastAttempt in 0L until 120_000L) return@withLock
+        val now = android.os.SystemClock.elapsedRealtime()
+        val hasCandidate = roles.any { readState(rolePrefs(context, it)).candidate != Zone.Unknown }
+        if (!LuluLocationProvider.automaticDue(lastAttempt, now, sampleInterval(hasCandidate))) return@withLock
         lastAttempt = now
-        val fix = try { LuluLocationProvider.freshLocation(context) }
+        val fix = try { LuluLocationProvider.automaticLocation(context, precise = true) { shouldMonitor(context) } }
         catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { null }
         synchronized(this@HomeLocationAwareness) {

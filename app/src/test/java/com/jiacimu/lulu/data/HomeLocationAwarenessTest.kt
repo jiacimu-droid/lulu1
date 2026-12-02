@@ -11,6 +11,19 @@ class HomeLocationAwarenessTest {
     private val home = Home(30.0, 104.0, 15.0)
     private fun fix(at: Long, meters: Double, error: Double = 20.0) =
         Fix(at, 30.0 + meters / 111_195.0, 104.0, error)
+    @Test fun automaticSamplingUsesSharedMonotonicBudgetAndFasterConfirmation() {
+        val normal = HomeLocationAwareness.sampleInterval(false)
+        val confirmation = HomeLocationAwareness.sampleInterval(true)
+        assertEquals(300_000L, normal)
+        assertEquals(120_000L, confirmation)
+        val provider = com.jiacimu.lulu.system.LuluLocationProvider
+        assertTrue(provider.automaticDue(null, 0L, normal))
+        assertFalse(provider.automaticDue(0L, 299_999L, normal))
+        assertTrue(provider.automaticDue(0L, 300_000L, normal))
+        assertFalse(provider.automaticDue(20L, 120_019L, confirmation))
+        assertTrue(provider.automaticDue(20L, 120_020L, confirmation))
+        assertTrue(provider.automaticDue(300_000L, 0L, normal))
+    }
     @Test fun baselineAndDepartureRequireTwoIndependentFixes() {
         var state = evaluate(home, State(), fix(100_000, 0.0), 100_000).state
         val baseline = evaluate(home, state, fix(220_000, 0.0), 220_000)

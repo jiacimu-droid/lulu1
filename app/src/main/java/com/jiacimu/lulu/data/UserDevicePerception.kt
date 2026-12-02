@@ -27,14 +27,10 @@ import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** Shared observed user state. Location is independent of any home zone. */
 internal object UserDevicePerception {
-    private val positionLock = Mutex()
-    private var lastPositionAttempt = 0L
     internal data class LocationReadCheck(val assembledAt: Instant, val sampleAt: Long?, val outcome: String)
     // Debug evidence of actual context assembly, not proof of model delivery.
     // No coordinates, address strings or location history are retained here.
@@ -87,7 +83,8 @@ internal object UserDevicePerception {
         val place = if (places.isEmpty()) null else PersonalPlacesStore.observe(places, validLocation, observedNow.toEpochMilli())
         val outcome = when {
             !locationAllowedNow -> "未授权"
-            validLocation == null -> "无有效定位"
+            validLocation == null && location != null -> "仅有历史位置，未确认当前位置"
+            validLocation == null -> "无有效定位（普通感知不等待GPS）"
             validLocation.provider == LuluAmapLocation.PROVIDER -> when (LuluAmapLocation.addressGranularity(validLocation)) {
                 "sdk_approximate_address" -> "已组装高德地址与精度"
                 "administrative_area" -> "已组装行政区与精度"
@@ -108,7 +105,7 @@ internal object UserDevicePerception {
         validLocation?.let { appendLine("当前位置参考坐标(WGS84，经度,纬度)=" + java.lang.String.format(Locale.US, "%.6f,%.6f", it.longitude, it.latitude)) }
         place?.let { appendLine(it.render(places)) }
         HomeLocationAwareness.context(context, characterId, observedNow).takeIf(String::isNotBlank)?.let(::appendLine)
-        situationContext(context, characterId, observedNow, isScreenInteractive, appObservation, location)
+        situationContext(context, characterId, observedNow, isScreenInteractive, appObservation, validLocation)
             .takeIf(String::isNotBlank)?.let(::appendLine)
         AndroidEnvironmentPerception.context(context, characterId, now)
             .takeIf(String::isNotBlank)?.let(::appendLine)
@@ -339,22 +336,17 @@ internal object UserDevicePerception {
         context.packageManager.getApplicationLabel(info).toString().replace(Regex("\\s+"), " ").take(40)
     }.getOrDefault(packageName)
 
-    private suspend fun readLocation(context: Context, refresh: Boolean, allowed: () -> Boolean): Location? =
-        positionLock.withLock {
-            if (!allowed() || !LuluLocationProvider.systemEnabled(context)) return@withLock null
-            val cached = LuluLocationProvider.bestSystemLocation(context)
-            val reuseFor = if (PersonalPlacesStore.places(context).isEmpty()) 90_000L else 60_000L
-            if (!refresh && cached != null && LuluLocationProvider.ageMillis(cached) < reuseFor) return@withLock cached
-            val now = android.os.SystemClock.elapsedRealtime()
-            if (!refresh && lastPositionAttempt > 0L && now - lastPositionAttempt in 0L until 30_000L) return@withLock cached
-            lastPositionAttempt = now
-            val fix = try { LuluLocationProvider.freshLocation(context) }
-            catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { null }
-            if (!allowed() || !LuluLocationProvider.systemEnabled(context)) return@withLock null
-            // A failed refresh must not turn an expired observation into a current fix.
-            fix ?: LuluLocationProvider.bestSystemLocation(context)
+    private suspend fun readLocation(context: Context, refresh: Boolean, allowed: () -> Boolean): Location? {
+        if (!allowed() || !LuluLocationProvider.systemEnabled(context)) return null
+        if (refresh) {
+            val fix = LuluLocationProvider.freshLocation(context)
+            return fix.takeIf { allowed() && LuluLocationProvider.systemEnabled(context) }
         }
+        val cached = LuluLocationProvider.bestSystemLocation(context, LuluLocationProvider.OBSERVATION_AGE_MS)
+        if (cached == null || !LuluLocationProvider.valid(cached, LuluLocationProvider.CURRENT_AGE_MS))
+            LuluLocationProvider.requestAutomaticRefresh(context, allowed)
+        return cached.takeIf { allowed() && LuluLocationProvider.systemEnabled(context) }
+    }
 
     private fun situationContext(
         context: Context, characterId: String, now: Instant, screen: Boolean?,
@@ -376,7 +368,7 @@ internal object UserDevicePerception {
     }
 
     private suspend fun locationContext(context: Context, location: Location?, now: Instant): String {
-        if (location == null || !LuluLocationProvider.valid(location, 120_000L) || location.time > now.toEpochMilli()) return if (!LuluLocationProvider.systemEnabled(context)) "系统定位未开启" else if (LuluAmapLocation.enabled(context)) "暂时没有可靠位置；${LuluAmapLocation.status.value}" else "暂时没有可靠位置"
+        if (location == null || !LuluLocationProvider.valid(location, LuluLocationProvider.OBSERVATION_AGE_MS) || location.time > now.toEpochMilli()) return if (!LuluLocationProvider.systemEnabled(context)) "系统定位未开启" else if (LuluAmapLocation.enabled(context)) "暂时没有可靠位置；${LuluAmapLocation.status.value}" else "暂时没有可靠位置"
         val ageMinutes = (now.toEpochMilli() - location.time) / 60_000L
         // Cached coordinates are an observation, not a reason to wait for a
         // network geocoder before every conversational model call.
@@ -394,7 +386,8 @@ internal object UserDevicePerception {
                         .map(String::trim).filter(String::isNotBlank).distinct().joinToString("，")
                 }.orEmpty()
         } }
-        return "${readable.ifBlank { "仅获得坐标，未获得可靠地址" }}；来源=${location.provider}；精度约${location.accuracy.toInt()}米；数据约${ageMinutes}分钟前（实际定位时间=${Instant.ofEpochMilli(location.time)}）；这是手机的估计位置，不代表确认用户本人所在建筑或房间"
+        val freshness = if (LuluLocationProvider.valid(location, LuluLocationProvider.CURRENT_AGE_MS)) "最近位置" else "历史位置（当前位置未知，需要时主动调用定位工具）"
+        return "$freshness：${readable.ifBlank { "仅获得坐标，未获得可靠地址" }}；来源=${location.provider}；精度约${location.accuracy.toInt()}米；数据约${ageMinutes}分钟前（实际定位时间=${Instant.ofEpochMilli(location.time)}）；这是手机的估计位置，不代表确认用户本人所在建筑或房间"
     }
 
     private fun notificationContext(now: Instant): String {
