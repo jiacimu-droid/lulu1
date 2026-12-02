@@ -415,7 +415,8 @@ object ToolRouter {
                     } else if (name == "strict_supervision") {
                         com.jiacimu.lulu.system.LuluStrictMode.command(context, characterId, args, reason)
                     } else if (name == "look_camera") {
-                        com.jiacimu.lulu.LuluCameraLook.request(context, characterId, args.optString("lens", "front"))
+                        com.jiacimu.lulu.LuluCameraLook.request(context, characterId, args.optString("lens", "front"),
+                            args.optString("mode", "look"), args.optString("caption"))
                     } else if (name == "start_study_watch") {
                         com.jiacimu.lulu.system.LuluStudyWatch.request(
                             context, characterId, args.optInt("minutes", 0))
