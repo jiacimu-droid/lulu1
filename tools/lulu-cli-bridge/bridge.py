@@ -537,12 +537,14 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
-    def send_json(self, status, obj):
+    def send_json(self, status, obj, timing_header=None):
         raw = json.dumps(obj, ensure_ascii=False).encode()
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(raw)))
         self.send_header("Cache-Control", "no-store")
+        if timing_header is not None:
+            self.send_header("X-Lulu-Bridge-Timing", timing_header)
         self.end_headers()
         self.wfile.write(raw)
 
@@ -595,6 +597,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise Failure(429, "Local ACP queue full")
             queued = time.monotonic()
             common = {"id": "chatcmpl-" + uuid.uuid4().hex, "created": int(time.time()), "model": model}
+            timing_header = None
             disconnected = None
             if self.headers.get("X-Lulu-Cancel-On-Disconnect") == "1":
                 disconnected = lambda: client_disconnected(self.connection)
@@ -606,6 +609,8 @@ class Handler(BaseHTTPRequestHandler):
                     self.send_header("Content-Type", "text/event-stream")
                     self.send_header("Cache-Control", "no-store")
                     self.send_header("Connection", "close")
+                    if timing_header is not None:
+                        self.send_header("X-Lulu-Bridge-Timing", timing_header)
                     self.end_headers()
                     stream_started = True
                 item = dict(common, object="chat.completion.chunk", choices=[{"index": 0, "delta": delta, "finish_reason": finish}])
@@ -628,6 +633,16 @@ class Handler(BaseHTTPRequestHandler):
                     self.server.busy.release()
             finally:
                 self.server.pending.release()
+            elapsed = {
+                "queue": round((started - queued) * 1000),
+                "init": timing.get("initialize_ms"),
+                "session": timing.get("session_new_ms"),
+                "configure": timing.get("configure_ms"),
+                "first_text": timing.get("first_token_ms"),
+                "generate": timing.get("prompt_ms"),
+            }
+            timing_header = ",".join(f"{key}={value}" for key, value in elapsed.items()
+                                     if isinstance(value, int) and value >= 0)
             print(
                 "ACP finished in %.2fs; queue=%.2fs; reused_proc=%s; init_ms=%s; "
                 "session_ms=%s; config_ms=%s; first_token_ms=%s; prompt_ms=%s; images=%d; model=%s"
@@ -659,7 +674,7 @@ class Handler(BaseHTTPRequestHandler):
                 response = dict(common, object="chat.completion", choices=[{"index": 0, "message": {"role": "assistant", "content": answer}, "finish_reason": reason}])
                 if usage is not None:
                     response["usage"] = usage
-                self.send_json(200, response)
+                self.send_json(200, response, timing_header)
         except Failure as e:
             if stream_started:
                 try:
