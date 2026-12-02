@@ -567,130 +567,32 @@ object CompanionOnlineStore {
             }
             return
         }
-        val now = message.createdAt
-        // While the app is visible, an owner-written group bubble has ONE
-        // coordinator, not simultaneous independent online generators for
-        // every member. Calls and background deliveries keep their own paths.
-        val coordinatedGroupTurn = shouldCoordinateGroupTurn(
-            isGroup = conversation.groupChat != null,
-            userMessage = message.sender == LuluChatMessage.Sender.User,
-            appVisible = UserInteractionPresenceStore.state.value.appVisible,
-            inGroupCall = conversation.groupChat?.members?.any {
-                CompanionPresenceStore.isInCall(it.characterId)
-            } == true,
-        )
-        if (message.sender == LuluChatMessage.Sender.User) {
-            // Open the quiet window at the FIRST bubble even if the character is
-            // still offline. Pressing the wake button later must reuse this
-            // timestamp rather than pretending a new message arrived at wake.
-            val readers = conversation.groupChat?.members.orEmpty().map(LuluGroupMember::characterId)
-                .takeIf { it.isNotEmpty() } ?: listOf(conversation.characterId)
-            // A stable spoken-name preference is a relationship fact, distinct from
-            // a character's private contact remark. Only the addressee's genuine
-            // one-to-one user message can update it.
-            if (conversation.groupChat == null) {
-                CharacterAddressPreference.observeUserMessage(
-                    conversation.characterId, message.content, message.id
-                )
-            }
-            // A connected call owns text replies to its own private conversation.
-            // Do not start a second asynchronous QQ reply for the same message.
-            if (conversation.groupChat == null &&
-                com.jiacimu.lulu.LuluVoiceCallSession.isActiveForChat(conversation.id)) {
-                recordActivity(conversation.characterId, now)
-                return
-            }
-            if (!coordinatedGroupTurn) appContext?.let { context ->
-                readers.distinct().filter(String::isNotBlank).forEach { reader ->
-                    OnlineChatBatchStore.onUserBubble(context, reader, atMillis = now.toEpochMilli())
-                }
-            }
-            // Incoming user content is an independent perception event, even when
-            // the character was OFFLINE. The five-minute clock is an online lease,
-            // never a cooldown for reading new messages. Do not enqueue here:
-            // recipients below schedule one debounced worker for each reader.
-            readers.distinct().filter(String::isNotBlank).forEach { reader ->
-                if (reader.startsWith("resident:")) {
-                    appContext?.let { renewResidentWindow(it, reader, now) }
-                    return@forEach
-                }
-                wakeCharacter(
-                    characterId = reader,
-                    reason = CompanionOnlineReason.NewActivity,
-                    trigger = "收到真实用户新消息",
-                    perceiveNow = false,
-                    now = now,
-                )
-            }
-        }
-
-        if (coordinatedGroupTurn) {
-            com.jiacimu.lulu.GroupChatRoundCoordinator.schedule(conversation.id)
-            return
-        }
-
-        // Per-role message delivery already writes independent witnessed history.
-        // A group member's own reply is NOT another user prompt to all peers.
-        // Otherwise a pair of characters can keep each other generating forever.
-        // This gate affects only the immediate chat trigger, never the stored
-        // message, group participation, later perception or autonomous activities.
         if (!startsImmediateChatReply(message)) return
 
-        // Sending a message is a real expression, NOT an implicit decision to
-        // stay online another five minutes. The expiry decision belongs to
-        // the character's cognition, not to a chat append side effect.
-        val members = conversation.groupChat?.members.orEmpty().map(LuluGroupMember::characterId).distinct()
-        val recipients: List<String>
-        synchronized(lock) {
-            val focused = groupFocusUntil[conversation.id]?.isAfter(now) == true
-            if (focused && members.isNotEmpty() &&
-                message.sender == LuluChatMessage.Sender.User) {
-                groupFocusUntil = groupFocusUntil + (conversation.id to now.plus(onlineDuration))
-                members.filterNot { it.startsWith("resident:") }.forEach { characterId ->
-                    val previous = mutableStates.value[characterId]
-                    EmbodiedBodyRuntime.onPresenceWake(characterId, previous, now)
-                    val state = (previous ?: CompanionOnlineState(characterId, now, CompanionOnlineReason.NewActivity)).copy(
-                        onlineUntil = now.plus(onlineDuration),
-                        reason = CompanionOnlineReason.NewActivity,
-                    )
-                    mutableStates.value = mutableStates.value + (characterId to state)
-                    scheduleExpiryLocked(characterId)
-                }
-                persistLocked()
-            }
-            if (conversation.groupChat == null &&
-                message.sender == LuluChatMessage.Sender.User &&
-                isOnline(conversation.characterId, now)) {
-                val current = mutableStates.value[conversation.characterId]
-                if (current != null) {
-                    val updated = current.copy(
-                        onlineUntil = maxOf(current.onlineUntil, now.plus(onlineDuration)),
-                        reason = CompanionOnlineReason.NewActivity,
-                    )
-                    mutableStates.value = mutableStates.value + (conversation.characterId to updated)
-                    scheduleLifePulseLocked(conversation.characterId)
-                    scheduleExpiryLocked(conversation.characterId)
-                    persistLocked()
-                }
-            }
-            recipients = if (conversation.groupChat != null) {
-                members.filter { characterId ->
-                    isOnline(characterId, now)
-                }
-            } else {
-                listOf(conversation.characterId).filter { characterId -> isOnline(characterId, now) }
-            }
+        val role = conversation.characterId
+        val now = message.createdAt
+        CharacterAddressPreference.observeUserMessage(role, message.content, message.id)
+        // Text during an active call belongs to that call's turn.
+        if (com.jiacimu.lulu.LuluVoiceCallSession.isActiveForChat(conversation.id)) {
+            recordActivity(role, now)
+            return
         }
-        recipients.forEach { characterId ->
-            appContext?.let {
-                ProactivePerceptionScheduler.scheduleOnline(
-                    it,
-                    characterId,
-                    if (conversation.groupChat == null) "在线期间收到私聊新消息" else "在线期间群聊出现新消息",
-                    collectMessages = true,
-                    requiresUnread = true,
-                )
-            }
+        if (role.isBlank()) return
+
+        val app = appContext
+        app?.let { OnlineChatBatchStore.onUserBubble(it, role, atMillis = now.toEpochMilli()) }
+        if (role.startsWith("resident:")) {
+            app?.let { renewResidentWindow(it, role, now) }
+            if (!isOnline(role, now)) return
+        } else {
+            // One renewal updates presence, persistence and the two online timers.
+            // Reply eligibility is carried by the durable user-message ticket.
+            wakeCharacter(role, CompanionOnlineReason.NewActivity, "收到真实用户新消息",
+                perceiveNow = false, now = now)
+        }
+        app?.let {
+            ProactivePerceptionScheduler.scheduleOnline(it, role, "在线期间收到私聊新消息",
+                collectMessages = true, requiresUnread = true)
         }
     }
 
@@ -741,7 +643,7 @@ object CompanionOnlineStore {
                 }
                 val history = MigratedDomainStores.chat.messages(conversation.id).value
                 val recalled = com.jiacimu.lulu.recalledMessageIds(history)
-                history.asSequence()
+                val candidates = history.asSequence()
                     .filter { message ->
                         message.status == LuluChatMessage.Status.Sent && message.id !in recalled &&
                             DigitalLifeProfileStore.allowsTimestamp(characterId, message.createdAt) &&
@@ -761,10 +663,13 @@ object CompanionOnlineStore {
                                     isUnreadAtCursor(message.id, message.createdAt, after,
                                         state?.lastSeenAt, state?.seenIdsAtLastSeenAt.orEmpty())))
                     }
-                    .filter { message -> conversation.groupChat == null ||
-                        SharedExperienceTimeline.eventsByIds(characterId, listOf("${message.id}:group:$characterId"))
-                            .any { it.sessionId == conversation.id && it.source in setOf("message", "owner-on-behalf") } }
-                    .map { message -> conversation to message }
+                val witnessed = if (conversation.groupChat == null) candidates else {
+                    val pending = candidates.toList()
+                    val witnesses = SharedExperienceTimeline.witnessedGroupMessageIds(
+                        characterId, conversation.id, pending.map { it.id })
+                    pending.asSequence().filter { it.id in witnesses }
+                }
+                witnessed.map { conversation to it }
             }
             .toList()
             .sortedBy { (_, message) -> message.createdAt }

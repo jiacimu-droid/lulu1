@@ -610,7 +610,7 @@ internal object LuluStrictMode {
         val launcher = if (isBlanketMode(mode)) LuluAccessibilityService.ownerHomePackage(context) else null
         val confirmed = accepted && foreground.isNotBlank() &&
             (if (isBlanketMode(mode)) foreground == launcher else foreground != target)
-        val detail = "锁定应用=$target；模式=$mode；返回请求接收=$accepted；切回后核实=$foreground；成功=$confirmed"
+        val detail = "本次拦截的应用=$target；监督模式=$mode；返回请求接收=$accepted；切回后核实=$foreground；成功=$confirmed"
         reportEnforcement(id, if (confirmed) "已核实拦截 $target" else "拦截未确认：$target；前台=$foreground")
         val at = Instant.now()
         val app = appLabel(context, target)
@@ -747,7 +747,7 @@ internal object LuluStrictMode {
                 .orEmpty()) +
             "\n一次拦截尝试和后续结果有同一 visitId，不要误算成两次打开；已尝试不等于使用成功。可按本人判断主动发私聊、提醒或继续观察，不机械发送。\n" +
             "strict_supervision 支持 start/adjust/stop/status；主人授权=true 时，已获得常驻限时监督许可，可依本人对当前真实情况的判断直接 start/adjust，无需先问主人能不能开启或等本轮再次同意；若要限制应用，仍须具备直接切回授权。主人明确停止或撤权必须尊重。goal、本人有效约定 goalTaskId 和 reason 都是可选记录，不填写理由也可以直接执行；无需为了调用而新建目标或补写理由。" +
-            "mode=observe 只观察，不锁应用。锁定只有以下两种范围；旧定向锁已停用，不可新建或延长。" +
+            "mode=observe 只观察，不锁应用。锁定只有以下两种范围；不能单独锁一个或几个 App。旧定向锁及历史拦截记录不代表当前能力，不可新建或延长；不得把仅锁某 App 的意图自动扩大为全面限制。" +
             "mode=lockdown 是单独的全面限制模式：当你认为主人现在不该使用其他普通 App 时，" +
             "例如可根据当下真实督睡目标调用 strict_supervision，args={\"action\":\"start\",\"mode\":\"lockdown\",\"minutes\":30}；" +
             "任何非露露机、非桌面、非系统保护的普通 App 都立即尝试切回手机桌面，" +

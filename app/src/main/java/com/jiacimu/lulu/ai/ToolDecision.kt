@@ -22,8 +22,13 @@ import com.jiacimu.lulu.data.MigratedDomainStores
 import com.jiacimu.lulu.data.UserRoutinePatterns
 import java.time.Instant
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import java.net.URI
@@ -49,6 +54,25 @@ internal object ToolDecision {
         "gig_work", "read_self_preface", "evolve_behavior_policy",
     )
     private const val TIMEOUT_MILLIS = 6_000L
+    private val routingScope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(2))
+
+    /** The caller owns the optional decision's lifetime without joining a blocked local read. */
+    internal suspend fun <T : Any> withinRoutingBudget(
+        timeoutMillis: Long = TIMEOUT_MILLIS,
+        onTimeout: () -> Unit,
+        route: suspend () -> T?,
+    ): T? {
+        currentCoroutineContext().ensureActive()
+        val work = routingScope.async { route() }
+        val result = try {
+            // Box the result so a legitimate unavailable route is distinct from a timeout.
+            withTimeoutOrNull(timeoutMillis) { Result.success(work.await()) }
+        } finally {
+            work.cancel()
+        }
+        if (result == null) onTimeout()
+        return result?.getOrNull()
+    }
 
     fun enabled(context: Context): Boolean =
         context.getSharedPreferences(SETTINGS, Context.MODE_PRIVATE).getBoolean(ENABLED, false)
@@ -499,16 +523,44 @@ internal object ToolDecision {
         opportunityHints: String = "",
         attentionCandidates: List<CharacterUnfinishedActionContext.Cue>? = null,
         sceneAllowedTools: Set<String>? = null,
-    ): Route? = withContext(Dispatchers.IO) {
-        if (!enabled(context) || characterId.startsWith("resident:") && sceneAllowedTools == null) return@withContext null
-        val configuration = availableConfigurations(LuluAiServices.connectionStore.library.value)
-            .firstOrNull { it.id == configurationId(context) } ?: return@withContext null
+    ): Route? {
+        if (!enabled(context) || characterId.startsWith("resident:") && sceneAllowedTools == null) return null
         val started = System.nanoTime()
         val requestId = UUID.randomUUID().toString()
+        return withinRoutingBudget(onTimeout = {
+            val timeout = com.jiacimu.lulu.data.PerformanceTimingRecord(
+                stage = "Decision·整段超时",
+                durationMillis = (System.nanoTime() - started) / 1_000_000,
+                detail = "已转原有全量通道",
+                traceId = turnTraceId,
+                requestId = requestId,
+                model = MODEL,
+                source = SOURCE,
+                provider = GOOGLE_HOST,
+                status = "超时",
+            )
+            routingScope.launch(Dispatchers.IO) {
+                LuluRepositories.performance.recordTimings(listOf(timeout))
+            }
+        }) {
+            routeWithinBudget(context, characterId, sceneLabel, latestUserText, turnTraceId,
+                allowInCall, pendingIntentions, opportunityHints, attentionCandidates, sceneAllowedTools,
+                started, requestId)
+        }
+    }
+
+    private suspend fun routeWithinBudget(
+        context: Context, characterId: String, sceneLabel: String, latestUserText: String,
+        turnTraceId: String, allowInCall: Boolean, pendingIntentions: List<String>,
+        opportunityHints: String, attentionCandidates: List<CharacterUnfinishedActionContext.Cue>?,
+        sceneAllowedTools: Set<String>?, started: Long, requestId: String,
+    ): Route? {
+        val configuration = availableConfigurations(LuluAiServices.connectionStore.library.value)
+            .firstOrNull { it.id == configurationId(context) } ?: return null
         var bytes = 0L
         var requestStarted: Long? = null
         var responseReceived: Long? = null
-        try {
+        return try {
             val tools = CapabilityRegistry.decisionCapabilities(
                 context, characterId, userRequested = latestUserText.isNotBlank(),
             ).filter { (it.name != "ring_in_call_wake" || allowInCall) &&
@@ -518,6 +570,7 @@ internal object ToolDecision {
             val state = buildActorState(context, characterId, sceneLabel, latestUserText,
                 pendingIntentions.ifEmpty { cues.take(4).map { it.title } }, opportunityHints, offered)
             // All lightweight granted tools stay always-visible; Decision only routes heavy multi-subcommand manuals & heavy context materials.
+            currentCoroutineContext().ensureActive()
             val heavyTools = tools.filter { it.name in HEAVY_MANUAL_TOOLS }
             val payload = batch(state.toString(), heavyTools)
             val questions = payload.getJSONObject("questions")
@@ -538,6 +591,7 @@ internal object ToolDecision {
             val otherChars = body.length - questionChars
             bytes = body.toByteArray(Charsets.UTF_8).size.toLong()
             val sentAt = System.nanoTime()
+            currentCoroutineContext().ensureActive()
             requestStarted = sentAt
             val result = exchange(configuration.apiKey, body)
             val received = System.nanoTime()
@@ -568,6 +622,7 @@ internal object ToolDecision {
             val stillEnabled = enabled(context) &&
                 configurationId(context) == configuration.id &&
                 availableConfigurations(LuluAiServices.connectionStore.library.value).contains(configuration)
+            currentCoroutineContext().ensureActive()
             val finished = System.nanoTime()
             runCatching {
                 LuluRepositories.performance.recordGeneration(

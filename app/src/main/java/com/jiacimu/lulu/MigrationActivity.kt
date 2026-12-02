@@ -110,6 +110,9 @@ class MigrationActivity : ComponentActivity() {
         ListenTogetherSystemOverlay.dismiss()
         if (StartupFailureRecovery.recovering || !runtimeInitialized) return
         VoiceWakeHandoff.consumeIfVisible(this)
+        resumePeripheral("角色前台感知检查") {
+            ProactivePerceptionScheduler.startForegroundChecks(applicationContext)
+        }
         resumePeripheral("小红书前台会话恢复") {
             com.jiacimu.lulu.data.XhsReadingEngine.resume(this)
         }
@@ -134,9 +137,6 @@ class MigrationActivity : ComponentActivity() {
         }
         resumePeripheral("后台陪伴前台服务（受 Android 设备限制）") {
             com.jiacimu.lulu.data.BackgroundCompanionControl.refresh(applicationContext)
-        }
-        resumePeripheral("角色前台感知检查") {
-            ProactivePerceptionScheduler.startForegroundChecks(applicationContext)
         }
         resumePeripheral("恢复专注计时的屏幕查看通知") {
             com.jiacimu.lulu.system.LuluStudyWatch.restoreNotification(applicationContext)

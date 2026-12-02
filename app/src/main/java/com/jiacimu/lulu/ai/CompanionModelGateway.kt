@@ -1052,15 +1052,19 @@ class CompanionModelGateway(
             // this same partition; only historic evidence/learning is ranked.
             // Schedules, like responsibilities, are current facts rather than recall candidates.
             // All Full entry points see the same role-owned plans, independent of Decision.
-            val scheduledResponsibilities = if (fullContext) listOf(
-                com.jiacimu.lulu.data.RoleDayScheduleStore.plannedContext(
-                    connectionStore.appContext, characterId).takeIf(String::isNotBlank)
-                    ?.let { "【本人有效日程与近期执行记录｜到期仍未完成】\n$it\n已安排的事保留原 planId；要改期或取消才选择原工具，等待或回复不等于已完成。" }.orEmpty(),
-                com.jiacimu.lulu.data.RoleDayScheduleStore.futureConcernChecks(
-                    connectionStore.appContext, characterId, java.time.Instant.now()).entries
-                    .joinToString("\n") { (id, due) -> "挂心 threadId=$id；已安排复查时间=$due" }
-                    .takeIf(String::isNotBlank)?.let { "【已登记的挂心复查】\n$it" }.orEmpty(),
-            ) else emptyList()
+            val scheduledResponsibilities = if (fullContext) {
+                val now = java.time.Instant.now()
+                val store = com.jiacimu.lulu.data.RoleDayScheduleStore
+                val plans = store.plans(connectionStore.appContext, characterId, now)
+                listOf(
+                    store.plannedContext(plans, now).takeIf(String::isNotBlank)
+                        ?.let { "【本人有效日程与近期执行记录｜到期仍未完成】\n$it\n已安排的事保留原 planId；要改期或取消才选择原工具，等待或回复不等于已完成。" }.orEmpty(),
+                    store.futureConcernChecks(plans, now).entries
+                        .joinToString("\n") { (id, due) -> "挂心 threadId=$id；已安排复查时间=$due" }
+                        .takeIf(String::isNotBlank)?.let { "【已登记的挂心复查】\n$it" }.orEmpty(),
+                )
+            } else emptyList()
+
             val liveActorSections = if (fullContext) listOf(
                 "主人今日计划与时间约束" to (if (!citizen && fullActorDecision && !repairOrRendering)
                     com.jiacimu.lulu.SelfTodoRoleRead.opportunityForCharacter(connectionStore.appContext, characterId)

@@ -16,18 +16,14 @@ internal object CharacterEverydaySocialContext {
     ): List<String> {
         val group = conversation.groupChat ?: return emptyList()
         if (group.members.none { it.characterId == viewerId }) return emptyList()
-        return MigratedDomainStores.chat.messages(conversation.id).value.asReversed()
-            .asSequence().take(24) // Bound the SQLite evidence checks for very long group histories.
+        val candidates = MigratedDomainStores.chat.messages(conversation.id).value.asReversed()
+            .asSequence().take(24)
             .filter { it.status == LuluChatMessage.Status.Sent &&
                 it.sender != LuluChatMessage.Sender.System && it.content.isNotBlank() }
-            .filter { message ->
-                SharedExperienceTimeline.eventsByIds(
-                    viewerId, listOf("${message.id}:group:$viewerId"),
-                ).any { event ->
-                    event.sessionId == conversation.id && event.revision == 1L &&
-                        event.source in setOf("message", "owner-on-behalf")
-                }
-            }
+            .toList()
+        val witnessed = SharedExperienceTimeline.witnessedGroupMessageIds(
+            viewerId, conversation.id, candidates.map { it.id }, originalOnly = true)
+        return candidates.asSequence().filter { it.id in witnessed }
             .take(3).toList().asReversed().map { message ->
                 val speaker = when (message.sender) {
                     LuluChatMessage.Sender.User -> group.userGroupNickname
@@ -251,8 +247,8 @@ internal object CharacterEverydaySocialContext {
         }
         // A confirmed request is a relationship change worth bringing into
         // the person's next normal decision, not an automatic obligation to chat.
-        val newlyConfirmedFriends = CharacterFriendRequests.historyFor(characterId)
-            .filter { request -> request.status == "accepted" &&
+        val requests = CharacterFriendRequests.historyFor(characterId)
+        val newlyConfirmedFriends = requests.filter { request -> request.status == "accepted" &&
                 request.resolvedAt != null &&
                 MomentFriendAccess.areFriends(request.fromId, request.toId) }
             .sortedByDescending { it.resolvedAt }
@@ -386,7 +382,6 @@ internal object CharacterEverydaySocialContext {
                 appendLine("目前没有经真实相遇/共同群聊确认的熟人。可以出门认识人，也可以独处；不能把登记的陌生居民直接写成朋友。")
             }
             if (acquaintances.isNotEmpty()) {
-                val requests = CharacterFriendRequests.historyFor(characterId)
                 val candidates = acquaintances.filterNot { (id, _) ->
                     MomentFriendAccess.areFriends(characterId, id)
                 }

@@ -1,7 +1,10 @@
 package com.jiacimu.lulu.ai
 
 import com.jiacimu.lulu.data.CapabilityRegistry
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -18,6 +21,22 @@ import java.util.concurrent.TimeUnit
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [28])
 class GeminiToolDecisionTest {
+    @Test fun routingBudgetIncludesLocalPreparationAndCancelsSlowWork() = runBlocking {
+        val stopped = CompletableDeferred<Unit>()
+        var timedOut = false
+        assertNull(ToolDecision.withinRoutingBudget<String>(250L, onTimeout = { timedOut = true }) {
+            try {
+                awaitCancellation()
+            } finally {
+                stopped.complete(Unit)
+            }
+        })
+        assertTrue(timedOut)
+        withTimeout(2_000L) { stopped.await() }
+        assertEquals("selected", ToolDecision.withinRoutingBudget(2_000L, onTimeout = { fail() }) { "selected" })
+        assertNull(ToolDecision.withinRoutingBudget<String>(2_000L, onTimeout = { fail() }) { null })
+    }
+
     @Test fun connectionPickerReusesOnlySavedGoogleDeveloperApiConfigurations() {
         val google = ApiConfiguration(name = "Google", baseUrl = GOOGLE_API_BASE_URL, apiKey = "fixture")
         val relay = google.copy(id = "relay", baseUrl = "https://generativelanguage.googleapis.com.relay.test/v1")
@@ -101,6 +120,8 @@ class GeminiToolDecisionTest {
         assertTrue(world.take(48).contains("数字币转账") && world.contains("换装") && world.contains("赠家具"))
         val supervision = CapabilityRegistry.decisionPurpose(checkNotNull(CapabilityRegistry.find("strict_supervision")))
         assertTrue(supervision.contains("授权") && supervision.contains("结束"))
+        assertTrue(supervision.contains("lockdown") && supervision.contains("allowlist"))
+        assertTrue(supervision.contains("不能单独锁"))
         val tools = (CapabilityRegistry.device + CapabilityRegistry.application)
             .filterNot { it.retired || it.name == "read_screen" }
         assertTrue(tools.all { CapabilityRegistry.decisionPurpose(it) != it.name.replace('_', ' ') })
