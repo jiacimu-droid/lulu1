@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-02T07:08:18.702338+00:00",
-  "commit": "7e6deed9eff2ef3b21649a1ba032d5c486414e3b",
+  "generatedAt": "2026-12-02T07:08:56.880858+00:00",
+  "commit": "1c7968b4baeae1b15b93389202149d892da43a71",
   "branch": "main",
-  "sourceFingerprint": "7e33f210bc77326f52c10512662af09be4e6bdc4dd762386b8dbdb0ea5913784",
+  "sourceFingerprint": "b1204929aa60bf26b5d4d3a760a4ef14175048579577e468c6b64ab9558b5e1d",
   "summary": {
     "files": 1578,
-    "lines": 348174,
+    "lines": 348194,
     "symbols": 5248
   },
   "symbolIndex": {
@@ -34639,7 +34639,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/WorldLifeEpisodeReader.kt",
       "lines": 276,
-      "sha256": "c2cbfffa81dd311731c355a10994c2e045290dc060eda6b37c64892bdf5c1910",
+      "sha256": "d21e55f2f2a147fc0e3f25a3fcf6e67ea590bcc4ada3f73a4fab6b1bc84030e1",
       "symbols": []
     },
     {
@@ -39645,8 +39645,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldResidentInteractionRuntime.kt",
-      "lines": 278,
-      "sha256": "073e8611191679adb9c339957f068a9d3525ee18d247cc53b07fee14569abf64",
+      "lines": 273,
+      "sha256": "420e80fd8226378bce76941723bedcac2ea6ff8c9c91042cfe13d48df80bab8a",
       "symbols": []
     },
     {
@@ -44459,8 +44459,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeEpisodeComposer.kt",
-      "lines": 312,
-      "sha256": "9fe9d64c6f404a4c81a3fa803f2210f25fd3d964e1e54192c47f383c92a37f43",
+      "lines": 325,
+      "sha256": "7d557b228db9e0ab62e4f902682497ff2403f5ddcc3ad95d4bfd7d998b212466",
       "symbols": []
     },
     {
@@ -44496,8 +44496,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeEpisodeWorker.kt",
-      "lines": 144,
-      "sha256": "0dbb2594ca7ab90991d21639e031a2cfa6a468292d408c7846a95325d40fa9d5",
+      "lines": 156,
+      "sha256": "1c7d59ee8eb3571c576b9aa81c3a0ebc5b1672cadd53b6d4d32d2d3339c06132",
       "symbols": [
         {
           "name": "WorldLifeEpisodeWorker",
