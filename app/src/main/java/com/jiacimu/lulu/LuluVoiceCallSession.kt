@@ -470,7 +470,10 @@ internal object LuluVoiceCallSession {
         val deadline = CallTimedHangupTiming.deadline(requestedAt, seconds) ?: return
         val remainingMs = CallTimedHangupTiming.remainingMillis(deadline, Instant.now())
         if (remainingMs == null) {
-            showReceipt("本次通话约定的挂断时刻已过去，未补做迟到挂断")
+            // A genuine timer belongs to this still-connected call. Do not
+            // silently discard a valid deadline because the model was late.
+            showReceipt("本次通话约定的挂断时刻已到，正在结束通话")
+            endCallByCharacter()
             return
         }
         val local = deadline.atZone(java.time.ZoneId.systemDefault())
@@ -1754,6 +1757,8 @@ internal object LuluVoiceCallSession {
                 com.jiacimu.lulu.data.RelationshipExpressionGuard.requiresBufferedSpeech(latest.characterId)
             val heard = StringBuilder()
             var finalText: String? = null
+            var requestedTimedHangup: Int? = null
+            var requestedAfterSpeechHangup = false
             var interactionReceipt: String? = null
             var bedtimeContinuation: String? = null
             var lastDeliveredMessageId = ""
@@ -2033,13 +2038,13 @@ internal object LuluVoiceCallSession {
                     if (sameReply() && SleepCallContinuationPolicy.mayChangeHangupFromTurn(
                             mutableState.value.sleepMode, autonomousSleep,
                             autonomousSilence, wakeOpening))
-                        setTimedHangup(seconds, userTurnReceivedAt)
+                        requestedTimedHangup = seconds
                 },
                 onCharacterHangup = ({
                     if (sameReply() && SleepCallContinuationPolicy.mayChangeHangupFromTurn(
                             mutableState.value.sleepMode, autonomousSleep,
                             autonomousSilence, wakeOpening))
-                        autonomousHangup.request(latest.callExperienceId, generation)
+                        requestedAfterSpeechHangup = true
                 }),
                 onLive2DAction = { visualAction ->
                     if (sameReply()) {
@@ -2157,12 +2162,20 @@ internal object LuluVoiceCallSession {
                 // an action, even if the planner omitted the JSON endCall flag.
                 // The gate still requires successfully delivered TTS and idle
                 // audio; farewell jokes, quotes and ordinary goodbyes do nothing.
-                if (!autonomousSleep &&
+                val spokenHangup = !autonomousSleep &&
                     SleepCallContinuationPolicy.mayChangeHangupFromTurn(
                         mutableState.value.sleepMode, autonomousSleep,
                         autonomousSilence, wakeOpening) &&
-                    CallSpokenHangupPolicy.explicitlyEndsOwnCall(finalText.orEmpty())) {
+                    CallSpokenHangupPolicy.explicitlyEndsOwnCall(finalText.orEmpty())
+                if (requestedAfterSpeechHangup || spokenHangup) {
+                    // Normal farewell takes precedence over a contradictory
+                    // timer in the same reply; never cut off its final speech.
+                    timedHangupJob?.cancel()
+                    timedHangupJob = null
                     autonomousHangup.request(latest.callExperienceId, generation)
+                } else {
+                    requestedTimedHangup?.let { setTimedHangup(it, userTurnReceivedAt) }
+                    if (!sameReply()) return@onSuccess
                 }
                 autonomousHangup.expectSpoken(latest.callExperienceId, generation, finalText.orEmpty())
                 mutableState.update { it.copy(thinking = false, generatedTranscript = VoicePerformance.plain(text),
