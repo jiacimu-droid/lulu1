@@ -3,7 +3,12 @@ package com.jiacimu.lulu.data
 import java.time.Instant
 import org.junit.Assert.*
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(manifest = Config.NONE, sdk = [28])
 class MemoryEvidenceSelectionTest {
     @Test fun oldNightEventKeepsFullDateAndActualDeviceZone() {
         val old = SharedTimelineEvent("old-night", "role", "私聊", "用户",
