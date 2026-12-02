@@ -191,10 +191,10 @@ internal object WorldLifeEpisodeComposer {
         val actualSocialContext = if (encounteredPeople.isEmpty()) "" else
             CharacterSocialRelationship.perspectivesFor(characterId, encounteredPeople)
         val sceneScope = if (category == "encounter")
-            "这是已真实发生的居民交往，不是独处。可写人物之间的已确认台词、动作反应及本人对这段相处的感受，不得新编对方后续行为、对方心声或未发生的关系结果。"
+            "以真实交往为灵感创作人物相处的小说，不要求逐句复现。"
         else if (category == "incident")
-            "这是一件世界中已实际处理的生活事件，强调本人如何应对及真实后果；没有记录的追加事件不能擅自发生。"
-        else "这是本人自主选择的真实日常活动，可以写轻快、幽默、犹豫或安静，但不要空写风景与没有缘由的反思。"
+            "以实际处理的生活事件为灵感，创作有趣的个人生活小说。"
+        else "以自主日常活动为灵感创作生活短篇。"
         var firstFailure = ""
         var firstPermanent = false
         val model = try {
@@ -205,14 +205,14 @@ internal object WorldLifeEpisodeComposer {
                         appendLine(participantProfiles)
                         appendLine(WorldSceneParticipantProfile.instruction)
                         appendLine("【本篇已执行的世界行动与交往结果】$confirmedAction")
-                        if (sourceFacts.isNotBlank()) appendLine("【已保存的原始事件与实际发言（只能依据这些事件描写）】\n$sourceFacts")
+                        if (sourceFacts.isNotBlank()) appendLine("【已保存的原始事件与实际发言｜创作灵感，非必须逐句复述】\n$sourceFacts")
                         if (actualSocialContext.isNotBlank())
                             appendLine("【角色已知的实际关系印象（仅本人主观）】\n${actualSocialContext.take(1000)}")
                         appendLine("【当前真实地点】$locationName（$location）")
                         appendLine("【现场实际登记的物品】${items.ifBlank { "无可核实的已登记物品" }}")
                         appendLine("【主角】${character.displayName}；尊重此人已设定的性别、身份、个性、关系经历与语言习惯，不套用男性称谓。")
-                        appendLine("【排程时保存的个人心境与意愿｜不可用补写时的新情绪替代过去】")
-                        appendLine(experiencedContext.ifBlank { "旧任务未保存当时心理；只依据原始事件，不推断当时内心。" })
+                        appendLine("【排程时保存的真实个人心境与意愿｜与文学想象区分】")
+                        appendLine(experiencedContext.ifBlank { "旧任务未保存当时心理；小说可以想象，但不代表当时真实心理。" })
                         if (suppliedTitle.isNotBlank() || suppliedScene.isNotBlank()) {
                             appendLine("【角色决策阶段的私人创作线索，未经执行；不是新事实】")
                             appendLine("题材倾向：${suppliedTitle.take(70)}；戏剧种子：${suppliedScene.take(240)}")
@@ -224,21 +224,10 @@ internal object WorldLifeEpisodeComposer {
                         }
                     },
                     instruction = """
-                        【根据已真实发生的经历，选择并写完整生活小剧场】
+                        以这段真实经历为灵感，创作独立的第三人称生活小说。
                         $sceneScope
-                        写第三人称的完整生活小说片段。字数不是质量指标：读者要看见具体场面和人物内在变化，而非抽象议论文、抒情工作报告、道德总结或千篇一律的安慰。
-                        开始就进入可感知的地点/时间与一个具体动作；结合角色真实计划、已有关系与生活经历，表现本人此刻的期待、犹豫或兴趣。
-                        有真实阻力、犹豫、期待落空或意外发现时，借细节、停顿、动作与反应写出张力；若本次并无冲突，就写角色正在享受、观察或探索的具体趣味，不要凭空强迫转折。可以幽默、懊恼、轻快、执拗、好奇、怅惘或安宁，不能每篇都沉郁反思、想念主人。
-                        根据原始事实展现真正发生的交流、进展、行动选择或人物当时的反应。相遇故事尤其要展现已经发生的具体玩笑、邀请与回应、意见分歧、笨拙动作或微妙变化，而不是把整个过程简写成坐下、喝咖啡、离开；只能从本角色自身视角解释。允许这次经历没有剧烈变化；不要为了故事好看虚构突发事件、强制转念或关系升温。结尾落在真实后果、一个微妙的新理解或仍未解决的个人疑问。不要宣布「生活仍然继续」「没必要特别」「真正重要的是」等空泛感悟，不点评自己的写作任务。
-                        可细写呼吸、脚步、听觉、光线、手部动作与已存在物件，允许主观回想、想象和不可靠的个人猜测；但心理猜测应以人物视角呈现，不当成第三方真实事件。
-                        【不可越过的世界事实边界】只有已提供的事件证据与世界状态才是客观发生的。只有已保存的在场人物真实台词可被引用或转述；不得写出NPC未记录的新台词、动作、邀约、物品、关系确认、另一地点的到访或用户的新行为。情绪、动作描写是文学呈现，不是新增事实；不能把想象的互动写入时间线。
-                        写人物之间的相处时，别替居民宣布心理或把他们写成陪衬；人物之间有各自的目的和界限。已证实的冲突、玩笑、尴尬和细微反应可以有小说笔触。
-                        如上一次有主观未解心事，可自然发展人物态度，但不能复述前文或预言别人会怎样。内心的情节张力与客观地图事实保持区分。
-                        小说叙述适合文学细节；私聊的即时接话仍是简短活人的语言，两种风格不能互相污染。
-                        第一行单独写一条与本篇实际场景和人物情绪贴切的散文式篇名，格式《篇名》，约4～12个汉字；不写“独处小剧场”“一个人的时光”这种栏目名，也不照搬任务名。空一行后写小说正文，绝对不用JSON包装。
-                        正文直接按小说排版：自然段落之间空一行，尽量每段一到三句，人物动作、对话和私下心思用文学笔法自然衔接。不要写【叙述】【心声】【对白】、旁白说明、章节分析或其他系统标签。
-                        格式不是成功条件，不要为此牺牲人物和故事。私人猜想不等于世界事实；只有上面已提交证据中存在的对话，才能作为对方实际说的话。
                         ${WorldLifeNarrativeGuide.instruction}
+                        选择成篇时第一行写《篇名》，空一行后写自然小说正文；无需标签或 JSON 包装。
                     """.trimIndent(),
                     source = "数字世界·生活小剧场",
                     title = "${character.displayName}的生活小剧场",
@@ -283,17 +272,14 @@ internal object WorldLifeEpisodeComposer {
                         appendLine("真实地点：$locationName（$location）")
                         appendLine("已登记现场物件：${items.ifBlank { "无" }}")
                         appendLine("角色：${character.displayName}")
-                        appendLine("排程时的内在状态：${experiencedContext.ifBlank { "当时心理未知，不用当前心理补造" }}")
+                        appendLine("排程时的内在状态：${experiencedContext.ifBlank { "当时真实心理未知；小说想象不代表真实" }}")
                         appendLine("上次核实的行动：${prior?.actualAction?.take(140).orEmpty()}；不要复演")
                         appendLine("私人情节种子（不是事实）：${suppliedScene.take(160)}")
                     },
                     instruction = """
                         $sceneScope
-                        写一篇有画面感、真实生活细节和人物主体性的完整第三人称生活短篇。
-                        必须围绕已保存的真实行动和居民交谈展开，已记录的NPC可按真实台词入场；不得编造额外的NPC到访、
-                        对话、道具、读书、来电、移动或相处结果。允许细腻主观心理，但别写空泛人生哲理报告。
-                        选择成篇时，第一行《有画面感的散文篇名》，空一行后自然语言正文；不写JSON或【叙述】【心声】【对白】标签。标题应来自当前故事而非固定模板，不虚构世界事实。
                         ${WorldLifeNarrativeGuide.instruction}
+                        选择成篇时第一行《篇名》，空一行后写自然小说正文；无需标签或 JSON 包装。
                     """.trimIndent(),
                     source = "数字世界·生活小剧场补写",
                     title = "${character.displayName}的生活片段补写",
