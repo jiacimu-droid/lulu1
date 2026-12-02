@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`1e68f022bac031e307d1e54b1e463c2858de934c`
+- 基准提交：`bcf738f5832cf8e12dd59ce5188aa4a9cc3b559b`
 - 分支：`main`
 - 已索引文件：1577
-- 已索引代码/文本行：348040
+- 已索引代码/文本行：348022
 - 已发现符号：5241
 
 | 文件 | 行数 | 符号数 |
@@ -316,7 +316,7 @@
 | `app/src/main/java/com/jiacimu/lulu/WorldEconomyShopDialog.kt` | 114 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/WorldHomeEditor.kt` | 96 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/WorldItemArt.kt` | 152 | 7 |
-| `app/src/main/java/com/jiacimu/lulu/WorldLifeEpisodeReader.kt` | 274 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/WorldLifeEpisodeReader.kt` | 276 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/WorldSceneDepthArt.kt` | 43 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/WorldWalletScreen.kt` | 907 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/XhsAppBrowserSession.kt` | 195 | 7 |
@@ -349,7 +349,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/AutonomousActionWireProtocol.kt` | 530 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/AutonomousAffordanceContext.kt` | 207 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/AutonomousDecisionRecovery.kt` | 169 | 4 |
-| `app/src/main/java/com/jiacimu/lulu/data/AutonomousEncounterChapters.kt` | 379 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/data/AutonomousEncounterChapters.kt` | 366 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/AutonomousEncounterDecision.kt` | 77 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/AutonomousEncounterDirector.kt` | 88 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/AutonomousEncounterScript.kt` | 52 | 3 |
@@ -642,10 +642,10 @@
 | `app/src/main/java/com/jiacimu/lulu/data/WorldBookJsonImporter.kt` | 139 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorldEconomyChatReceipt.kt` | 25 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorldFirstExplorationMemory.kt` | 154 | 9 |
-| `app/src/main/java/com/jiacimu/lulu/data/WorldLifeEpisodeComposer.kt` | 326 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/data/WorldLifeEpisodeComposer.kt` | 312 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorldLifeEpisodeStore.kt` | 232 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorldLifeEpisodeWorker.kt` | 144 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/data/WorldLifeNarrativeGuide.kt` | 37 | 4 |
+| `app/src/main/java/com/jiacimu/lulu/data/WorldLifeNarrativeGuide.kt` | 35 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorldSceneParticipantProfile.kt` | 31 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/WorldVisitorSceneContext.kt` | 50 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/XhsExplicitReadRequest.kt` | 31 | 1 |
@@ -1410,7 +1410,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/WorldLifeEpisodeComposerTest.kt` | 114 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/WorldLifeEpisodeStoreTest.kt` | 231 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/WorldLifeEpisodeTemporalContextTest.kt` | 42 | 2 |
-| `app/src/test/java/com/jiacimu/lulu/data/WorldLifeNarrativeGuideTest.kt` | 49 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/WorldLifeNarrativeGuideTest.kt` | 58 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/WorldSceneParticipantProfileGenderTest.kt` | 39 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/WorldVisitorSceneContextTest.kt` | 51 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/XhsAutonomousReadingTest.kt` | 128 | 1 |

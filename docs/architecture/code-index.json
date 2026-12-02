@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-02T06:30:29.170806+00:00",
-  "commit": "1e68f022bac031e307d1e54b1e463c2858de934c",
+  "generatedAt": "2026-12-02T06:36:25.887908+00:00",
+  "commit": "bcf738f5832cf8e12dd59ce5188aa4a9cc3b559b",
   "branch": "main",
-  "sourceFingerprint": "7665a2f9b33bfe61866d5e73d9a0f6963d28244c6efafa955021699c414d380b",
+  "sourceFingerprint": "2bb01c2831bcf0bad83a555fef7b94b879846971e65e85d059c1763baf0314bb",
   "summary": {
     "files": 1577,
-    "lines": 348040,
+    "lines": 348022,
     "symbols": 5241
   },
   "symbolIndex": {
@@ -8595,7 +8595,7 @@
     "AutonomousEncounterChaptersWorker": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousEncounterChapters.kt",
-        "line": 335
+        "line": 322
       }
     ],
     "Outcome": [
@@ -17399,13 +17399,13 @@
     "skipReason": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeNarrativeGuide.kt",
-        "line": 25
+        "line": 23
       }
     ],
     "sourceFacts": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeNarrativeGuide.kt",
-        "line": 31
+        "line": 29
       }
     ],
     "Profile": [
@@ -34604,8 +34604,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/WorldLifeEpisodeReader.kt",
-      "lines": 274,
-      "sha256": "9c076178fc22ab98fbb25b433323f6a93a5761dcd098eb207a0d3cddf26ae693",
+      "lines": 276,
+      "sha256": "c2cbfffa81dd311731c355a10994c2e045290dc060eda6b37c64892bdf5c1910",
       "symbols": []
     },
     {
@@ -35530,8 +35530,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousEncounterChapters.kt",
-      "lines": 379,
-      "sha256": "f5030b19a79f67b16129157b79646cfca7ba7da0a18ec0d28ab2b9a0f5e3d4bd",
+      "lines": 366,
+      "sha256": "f81c42d7c4a8eae102cccd4b4134351def0dda92a0c73526d8d54d73ddece990",
       "symbols": [
         {
           "name": "enqueue",
@@ -35543,7 +35543,7 @@
         },
         {
           "name": "AutonomousEncounterChaptersWorker",
-          "line": 335
+          "line": 322
         }
       ]
     },
@@ -44421,8 +44421,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeEpisodeComposer.kt",
-      "lines": 326,
-      "sha256": "89e7080f9f12aea8e36dc5c502fd4fe664a6aff5c389dc736c4602d194d6202a",
+      "lines": 312,
+      "sha256": "9fe9d64c6f404a4c81a3fa803f2210f25fd3d964e1e54192c47f383c92a37f43",
       "symbols": []
     },
     {
@@ -44469,8 +44469,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeNarrativeGuide.kt",
-      "lines": 37,
-      "sha256": "3a38c275236ca458e2053b0cceb85c59ce459ebd2031f4a741d9781a310c346d",
+      "lines": 35,
+      "sha256": "b1b47554c8e63576e11aeee575edaa4e924a83b964b9ae2c2aa0b1261d660425",
       "symbols": [
         {
           "name": "shouldQueuePersonalEpisode",
@@ -44482,11 +44482,11 @@
         },
         {
           "name": "skipReason",
-          "line": 25
+          "line": 23
         },
         {
           "name": "sourceFacts",
-          "line": 31
+          "line": 29
         }
       ]
     },
@@ -58803,8 +58803,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/WorldLifeNarrativeGuideTest.kt",
-      "lines": 49,
-      "sha256": "90670d37586485537ac9db145b668951e9a8234068bc827e91b75bbb1cc91875",
+      "lines": 58,
+      "sha256": "0bbd2b3bf4bfeff28a43a17eeec3056af952ff3adc7e6dfc494bdb6d60d118d0",
       "symbols": [
         {
           "name": "WorldLifeNarrativeGuideTest",
