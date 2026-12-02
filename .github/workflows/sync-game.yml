@@ -80,9 +80,13 @@ jobs:
 
             if git push origin HEAD:refs/heads/game; then
               printf 'Merged main `%s` into game `%s`.\n' "$upstream" "$(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+              # Match the APK workflow's test-only exclusions: sync tests,
+              # but do not compile a new game APK for changes to tests alone.
               if ! git diff --quiet "$original" HEAD -- app ci scripts services tools \
                 build.gradle.kts settings.gradle.kts gradle.properties .github/workflows/release.yml \
-                preview/arcade preview/world-joystick.js; then
+                preview/arcade preview/world-joystick.js \
+                ':(exclude)app/src/test/**' ':(exclude)app/src/androidTest/**' \
+                ':(exclude)tools/live2d/test/**'; then
                 echo 'build=true' >> "$GITHUB_OUTPUT"
               fi
               exit 0
