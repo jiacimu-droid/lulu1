@@ -152,6 +152,7 @@ data class ModelReply(
     val diagnosticTurnTraceId: String = "",
     internal val privateMoment: JSONObject? = null,
     internal val privateMomentOwner: String = "",
+    val cacheReported: Boolean = cachedTokens > 0,
 )
 
 class ModelConnectionStore private constructor(context: Context) {
@@ -1176,12 +1177,12 @@ class CompanionModelGateway(
                 (fullContext || effectiveMode == CompanionContextMode.CharacterAndScenario))
                 com.jiacimu.lulu.data.CharacterDecisionProtocol.runtimePrinciples else ""
             val fixedSections = listOf(
+                "统一人物协议" to decisionRules,
                 "角色身份" to identitySection,
                 "角色人设" to personaSection,
                 "当前人物关系" to relationshipSection,
                 "用户资料" to userProfileSection,
-                "任务规则/工具协议" to (listOf(baseRules, decisionRules)
-                    .filter(String::isNotBlank).joinToString("\n\n") +
+                "任务规则/工具协议" to (baseRules +
                     if (fullActorDecision && unifiedMemory.ownedMemories.size >= 2)
                         "\n若本轮确实共同使用两到三条已列出的 memoryId 形成理解或选择，可选在原JSON顶层写 memoryUseIds 字符串数组（仅原ID）；没有共同使用就省略，不把召回当使用，不改变正文或行动，也不为统计而调用工具。"
                     else ""),
@@ -1493,6 +1494,7 @@ class CompanionModelGateway(
                 reportedReasoningTokens = reply.reasoningTokens,
                 modelOutputCharacters = reply.text.length,
                 cachedTokens = reply.cachedTokens,
+                cacheReported = reply.cacheReported,
                 estimatedInputTokens = actualAudit.estimatedTextTokens,
                 estimatedOutputTokens = estimateTokens(reply.text.length),
                 breakdown = actualAudit.breakdown,
@@ -1608,6 +1610,7 @@ class CompanionModelGateway(
             val blocks = json.optJSONArray("content") ?: JSONArray()
             val text = (0 until blocks.length()).mapNotNull { blocks.optJSONObject(it)?.takeIf { block -> block.optString("type") == "text" }?.optString("text") }.joinToString("")
             val usage = json.optJSONObject("usage")
+            val cached = GeminiUsageRequestPolicy.cachedInput(json)
             check(text.isNotBlank()) {
                 modelEmptyOutputDiagnostic(
                     source = "Claude JSON",
@@ -1625,7 +1628,8 @@ class CompanionModelGateway(
                 text = text,
                 inputTokens = usage?.optInt("input_tokens") ?: 0,
                 outputTokens = usage?.optInt("output_tokens") ?: 0,
-                cachedTokens = usage?.optInt("cache_read_input_tokens") ?: 0,
+                cachedTokens = cached ?: 0,
+                cacheReported = cached != null,
                 finishReason = json.optString("stop_reason").takeIf(String::isNotBlank),
             ).also { onStreamText?.invoke(it.text) }
         }
@@ -1696,7 +1700,7 @@ class CompanionModelGateway(
     private fun modelReplyFromJson(json: JSONObject): ModelReply {
         val text = extractModelText(json)
         val usage = json.optJSONObject("usage")
-        val promptDetails = usage?.optJSONObject("prompt_tokens_details")
+        val cached = GeminiUsageRequestPolicy.cachedInput(json)
         val choice = json.optJSONArray("choices")?.optJSONObject(0)
         val message = choice?.optJSONObject("message")
         val finishReason = choice?.optString("finish_reason")?.takeIf(String::isNotBlank)
@@ -1722,7 +1726,8 @@ class CompanionModelGateway(
             inputTokens = usage?.optInt("prompt_tokens") ?: 0,
             outputTokens = usage?.optInt("completion_tokens") ?: 0,
             reasoningTokens = reasoningTokens,
-            cachedTokens = promptDetails?.optInt("cached_tokens") ?: 0,
+            cachedTokens = cached ?: 0,
+            cacheReported = cached != null,
             finishReason = finishReason,
         )
     }
@@ -1792,7 +1797,7 @@ class CompanionModelGateway(
             var inputTokens = 0
             var outputTokens = 0
             var reasoningTokens: Int? = null
-            var cachedTokens = 0
+            var cachedTokens: Int? = null
             var finishReason: String? = null
             var streamFinished = false
             var sawTerminalMarker = false
@@ -1826,11 +1831,16 @@ class CompanionModelGateway(
                 }
                 val chunk = runCatching { JSONObject(payload) }.getOrNull() ?: return false
                 parsedFrames++
+                val usageEnvelope = when (chunk.optString("type")) {
+                    "message_start" -> chunk.optJSONObject("message")
+                    "response.completed" -> chunk.optJSONObject("response")
+                    else -> chunk
+                }
+                usageEnvelope?.let(GeminiUsageRequestPolicy::cachedInput)?.let { cachedTokens = it }
                 when (chunk.optString("type")) {
                     "error" -> error(chunk.optJSONObject("error")?.optString("message").orEmpty().ifBlank { "Claude流式请求失败" })
                     "message_start" -> chunk.optJSONObject("message")?.optJSONObject("usage")?.let {
                         inputTokens = it.optInt("input_tokens", inputTokens)
-                        cachedTokens = it.optInt("cache_read_input_tokens", cachedTokens)
                     }
                     "content_block_delta" -> chunk.optJSONObject("delta")?.let { delta ->
                         if (delta.optString("type") == "text_delta") content.append(delta.optString("text"))
@@ -1855,8 +1865,6 @@ class CompanionModelGateway(
                                 outputTokens = usage.optInt("output_tokens", outputTokens)
                                 sawOutputUsage = true
                             }
-                            cachedTokens = usage.optJSONObject("input_tokens_details")
-                                ?.optInt("cached_tokens", cachedTokens) ?: cachedTokens
                             usage.optJSONObject("output_tokens_details")?.let { details ->
                                 if (details.has("reasoning_tokens") && !details.isNull("reasoning_tokens"))
                                     reasoningTokens = details.optInt("reasoning_tokens").coerceAtLeast(0)
@@ -1915,26 +1923,35 @@ class CompanionModelGateway(
                         if (detail.has("reasoning_tokens") && !detail.isNull("reasoning_tokens"))
                             reasoningTokens = detail.optInt("reasoning_tokens").coerceAtLeast(0)
                     }
-                    cachedTokens = usage.optJSONObject("prompt_tokens_details")
-                        ?.optInt("cached_tokens", cachedTokens)
-                        ?: cachedTokens
                 }
                 publishVisibleProgress()
-                // Some OpenAI-compatible relays emit a terminal finish_reason but
-                // omit [DONE] or keep the SSE connection open. Once that final
-                // choice arrives, waiting for EOF strands an already billed reply
-                // until the read timeout. Claude still finishes on message_stop.
-                if (terminalChoiceReason != null) {
-                    streamFinished = true
-                    sawTerminalMarker = true
-                }
+                if (terminalChoiceReason != null) sawTerminalMarker = true
+                if (sawTerminalMarker && cachedTokens != null) streamFinished = true
                 return true
             }
 
-            checkNotNull(connection.body) { "接口返回了空内容" }.byteStream().bufferedReader(Charsets.UTF_8).use { reader ->
+            val responseBody = checkNotNull(connection.body) { "接口返回了空内容" }
+            responseBody.byteStream().bufferedReader(Charsets.UTF_8).use { reader ->
                 val eventData = StringBuilder()
+                var trailerDeadline = 0L
                 while (!streamFinished) {
-                    val line = reader.readLine() ?: break
+                    if (sawTerminalMarker) {
+                        // Usage can follow finish_reason in a separate SSE frame.
+                        // A relay may keep the socket open, so bound the optional wait.
+                        if (trailerDeadline == 0L) {
+                            trailerDeadline = System.nanoTime() + 300_000_000L
+                            val timeout = responseBody.source().timeout()
+                            timeout.deadlineNanoTime(trailerDeadline)
+                            timeout.timeout(300, java.util.concurrent.TimeUnit.MILLISECONDS)
+                        }
+                        if (System.nanoTime() >= trailerDeadline) break
+                    }
+                    val line = try {
+                        reader.readLine()
+                    } catch (failure: java.io.IOException) {
+                        if (!sawTerminalMarker) throw failure
+                        break
+                    } ?: break
                     when {
                         line.isBlank() -> {
                             if (eventData.isNotEmpty()) {
@@ -1994,7 +2011,8 @@ class CompanionModelGateway(
                 inputTokens = inputTokens,
                 outputTokens = outputTokens,
                 reasoningTokens = reasoningTokens,
-                cachedTokens = cachedTokens,
+                cachedTokens = cachedTokens ?: 0,
+                cacheReported = cachedTokens != null,
                 finishReason = finishReason,
             )
         }

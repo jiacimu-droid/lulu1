@@ -65,6 +65,30 @@ def classify_acp_error(value):
         return Failure(429, "CLI upstream resource exhausted; quota or capacity limited", "resource_exhausted")
     return None
 
+def reported_usage(result):
+    # ACP v1 itself only promises stopReason. Accept explicitly supplied
+    # Gemini turn usage, never ACP context-window occupancy notifications.
+    metadata = result.get("usageMetadata")
+    if not isinstance(metadata, dict):
+        return None
+    usage = {}
+    for upstream, compatible in (
+        ("promptTokenCount", "prompt_tokens"),
+        ("candidatesTokenCount", "completion_tokens"),
+        ("totalTokenCount", "total_tokens"),
+    ):
+        value = metadata.get(upstream)
+        if type(value) is int and value >= 0:
+            usage[compatible] = value
+    cached = metadata.get("cachedContentTokenCount")
+    if type(cached) is int and cached >= 0:
+        usage["prompt_tokens_details"] = {"cached_tokens": cached}
+    reasoning = metadata.get("thoughtsTokenCount")
+    if type(reasoning) is int and reasoning >= 0:
+        usage["completion_tokens_details"] = {"reasoning_tokens": reasoning}
+    return usage or None
+
+
 def blocks_for(body):
     if not isinstance(body, dict):
         raise Failure(400, "Expected JSON object")
@@ -124,7 +148,6 @@ class ACP:
         self.seq = 0
         self.session = None
         self.chunks = []
-        self.usage = None
         self.model = None
         self.caps = None
         self.session_count = 0
@@ -238,9 +261,7 @@ class ACP:
         answer="".join(self.chunks)
         if not answer.strip():
             raise Failure(502,"ACP returned no answer")
-        # ACP usage updates can be context occupancy, not per-request billing.
-        # Do not invent token counts or claim a cost of zero.
-        return answer, "length" if reason=="max_tokens" else "stop", self.model
+        return answer, "length" if reason=="max_tokens" else "stop", self.model, reported_usage(result)
 
 
 class Server(ThreadingHTTPServer):
@@ -334,8 +355,12 @@ class Handler(BaseHTTPRequestHandler):
                 raise Failure(429,"Local ACP busy","local_acp_busy")
             started=time.monotonic()
             common={"id":"chatcmpl-"+uuid.uuid4().hex,"created":int(time.time()),"model":MODEL}
-            def chunk(delta,finish=None):
-                self.send_event(dict(common,object="chat.completion.chunk",choices=[{"index":0,"delta":delta,"finish_reason":finish}]))
+            def chunk(delta, finish=None, usage=None):
+                payload = dict(common, object="chat.completion.chunk",
+                    choices=[{"index":0,"delta":delta,"finish_reason":finish}])
+                if usage is not None:
+                    payload["usage"] = usage
+                self.send_event(payload)
             def forward(value):
                 if not self.sse_started:
                     self.send_response(200)
@@ -347,17 +372,21 @@ class Handler(BaseHTTPRequestHandler):
                     chunk({"role":"assistant"})
                 chunk({"content":value})
             try:
-                answer,reason,actual_model=self.server.invoke(blocks,forward if body.get("stream") else None)
+                answer,reason,actual_model,usage=self.server.invoke(blocks,forward if body.get("stream") else None)
                 print("ACP finished in %.2fs; images=%d; model=%s" % (time.monotonic()-started,sum(b["type"]=="image" for b in blocks),actual_model or "not reported"),flush=True)
                 if body.get("stream"):
-                    chunk({},reason)
+                    chunk({}, reason, usage)
                     try:
                         self.wfile.write(b"data: [DONE]\n\n")
                         self.wfile.flush()
                     except (BrokenPipeError,ConnectionResetError):
                         pass  # Clients may close on finish_reason.
                 else:
-                    self.send_json(200,dict(common,object="chat.completion",choices=[{"index":0,"message":{"role":"assistant","content":answer},"finish_reason":reason}]))
+                    payload = dict(common, object="chat.completion",
+                        choices=[{"index":0,"message":{"role":"assistant","content":answer},"finish_reason":reason}])
+                    if usage is not None:
+                        payload["usage"] = usage
+                    self.send_json(200, payload)
             finally:
                 self.server.busy.release()
         except (BrokenPipeError,ConnectionResetError,TimeoutError): pass
@@ -366,6 +395,11 @@ class Handler(BaseHTTPRequestHandler):
             except (BrokenPipeError,ConnectionResetError,TimeoutError): pass
 
 def self_test():
+    assert reported_usage({"usage":{"used":4500,"size":10000}}) is None
+    assert reported_usage({"usageMetadata":{"promptTokenCount":5000}}) == {"prompt_tokens":5000}
+    assert reported_usage({"usageMetadata":{"cachedContentTokenCount":0}}) == {
+        "prompt_tokens_details":{"cached_tokens":0}
+    }
     assert classify_acp_error({"message":"Quota exceeded","data":"secret"}).code == "insufficient_quota"
     assert classify_acp_error({"message":"rate limit exceeded"}).code == "rate_limit_exceeded"
     assert classify_acp_error({"status":"RESOURCE_EXHAUSTED"}).code == "resource_exhausted"
@@ -392,14 +426,14 @@ def self_test():
             assert params["sessionId"]==a.session
             a.chunks.append("hello")
             if a.on_chunk: a.on_chunk("hello")
-            return {"stopReason":"end_turn"}
+            return {"stopReason":"end_turn","usageMetadata":{"cachedContentTokenCount":4096}}
         raise AssertionError(method)
     a.initialize=lambda: calls.append("initialize") or {"image":True}
     a.call=fake_call
     visible=[]
-    assert a.run(p,ROOT,visible.append)[0]=="hello"
+    assert a.run(p,ROOT,visible.append)==("hello","stop",None,{"prompt_tokens_details":{"cached_tokens":4096}})
     first_session=a.session
-    assert a.run(p,ROOT,visible.append)[0]=="hello"
+    assert a.run(p,ROOT,visible.append)==("hello","stop",None,{"prompt_tokens_details":{"cached_tokens":4096}})
     assert a.session!=first_session and a.session_count==2
     assert visible==["hello","hello"]
     assert calls==["initialize","session/new","session/prompt","session/new","session/prompt"]

@@ -39,13 +39,13 @@ class CharacterDecisionProtocolTest {
         assertTrue(common.contains("无新消息"))
         for (guidance in listOf(direct, common)) {
             assertTrue(guidance.contains("我自己还想做或学什么"))
-            assertTrue(guidance.contains("学一种更适合两人的聊法"))
-            assertTrue(guidance.contains("已授权的后台虚拟屏去小红书找灵感"))
-            assertTrue(guidance.contains("真实阅读和对方反馈"))
         }
-        assertTrue(direct.contains("当前入口为「生活记录」"))
+        assertTrue(direct.contains("appraisal.uncertainty / possibleReadings"))
+        assertTrue(direct.contains("改变阻碍"))
+        assertTrue(direct.contains("action/steps"))
+        assertTrue(direct.contains("strategyIfStalled"))
+        assertTrue(direct.contains("commitmentChanges"))
         assertTrue(common.contains("未解挂心和持续意愿属于心事"))
-        assertTrue(direct.contains("日程任务引擎"))
         assertFalse(direct.contains("属于辞海约定"))
     }
 

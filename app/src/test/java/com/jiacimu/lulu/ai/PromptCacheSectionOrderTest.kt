@@ -48,7 +48,7 @@ class PromptCacheSectionOrderTest {
         fun sections(rule: String, relation: String, game: String) =
             PromptCacheSectionOrder.arrange(
                 topWorldBooks = emptyList(),
-                fixedSections = listOf("角色身份" to "本人",
+                fixedSections = listOf("统一人物协议" to "同一人物协议", "角色身份" to "随现场改变的节律：$game",
                     "角色人设" to "固定人格", "当前人物关系" to relation,
                     "用户资料" to "固定资料", "任务规则/工具协议" to rule,
                     "当前真实游戏能力" to game),
@@ -57,8 +57,9 @@ class PromptCacheSectionOrderTest {
                 liveScene = emptyList(), dynamicTail = emptyList(), bottomWorldBooks = emptyList())
         val a = sections("电话规则", "当前关系A", "游戏目录")
         val b = sections("后台规则", "当前关系B", "")
-        assertEquals(listOf("角色身份", "角色人设", "用户资料", "核心记忆"), a.take(4).map { it.first })
+        assertEquals(listOf("统一人物协议", "角色人设", "用户资料", "核心记忆"), a.take(4).map { it.first })
         assertEquals(a.take(4), b.take(4))
+        assertEquals("随现场改变的节律：", b.single { it.first == "角色身份" }.second)
         assertEquals("后台规则", b.single { it.first == "任务规则/工具协议" }.second)
         assertEquals("当前关系B", b.single { it.first == "当前人物关系" }.second)
         assertEquals("", b.single { it.first == "当前真实游戏能力" }.second)

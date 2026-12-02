@@ -107,7 +107,7 @@ private fun FastUsageTab(onClear: () -> Unit) {
             Text(record.model.ifBlank { "未返回模型名" }, color = FastPerformanceMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             FastMetric("输入", record.promptTokens.fastTokens())
             FastMetric("输出", record.completionTokens.fastTokens())
-            FastMetric("缓存", record.cachedTokens.fastTokens())
+            FastMetric("缓存", if (record.cacheReported) record.cachedTokens.fastTokens() else "未上报")
         }
     }
 }
@@ -157,6 +157,7 @@ private fun FastConsoleTab(onClear: () -> Unit) {
             }
             FastMetric("计入输入", record.effectiveInputTokens.fastTokens())
             FastMetric("计入输出", record.effectiveOutputTokens.fastTokens())
+            FastMetric("缓存读取", if (record.cacheReported) record.cachedTokens.fastTokens() else "未上报")
             if (expanded) {
                 HorizontalDivider(color = FastPerformanceBorder)
                 FastMetric("接口输入（实测）", record.reportedInputTokens.takeIf { it > 0 }?.toString() ?: "未返回")
@@ -218,12 +219,11 @@ private fun FastConsoleTab(onClear: () -> Unit) {
                 }
                 if (diagnosticsExpanded) {
                     HorizontalDivider(color = FastPerformanceBorder)
-                    FastMetric("缓存 Token", record.cachedTokens.toString())
-                    if (record.reportedInputTokens > 0L) {
+                    if (record.cacheReported && record.reportedInputTokens > 0L) {
                         val cacheRate = (record.cachedTokens.toDouble() * 100.0 /
                             record.reportedInputTokens.toDouble()).coerceIn(0.0, 100.0)
                         FastMetric("输入缓存命中占比", "%.1f%%".format(cacheRate))
-                        Text("占比基于本次接口上报的输入量与缓存量；如果中转站未透传缓存统计，零值不代表 Google 没有命中。",
+                        Text("占比基于本次接口上报的输入量与缓存量。",
                             color = FastPerformanceMuted, fontSize = 11.sp)
                     }
                     FastMetric("归类明细项数", record.breakdown.size.toString())

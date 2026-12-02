@@ -10,6 +10,15 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [28])
 class GeminiUsageRequestPolicyTest {
+    @Test fun cacheUsageDistinguishesUnreportedFromZeroAndReadsGeminiAliases() {
+        assertNull(GeminiUsageRequestPolicy.cachedInput(JSONObject("""{"usage":{"prompt_tokens":4000}}""")))
+        assertNull(GeminiUsageRequestPolicy.cachedInput(JSONObject("""{"usage":{"total_cached_tokens":null}}""")))
+        assertEquals(0, GeminiUsageRequestPolicy.cachedInput(
+            JSONObject("""{"usage":{"prompt_tokens_details":{"cached_tokens":0}}}""")))
+        assertEquals(4096, GeminiUsageRequestPolicy.cachedInput(
+            JSONObject("""{"usageMetadata":{"cachedContentTokenCount":4096}}""")))
+    }
+
     @Test fun officialGeminiStreamRequestsTerminalUsageWithoutRewritingPrompt() {
         val body = JSONObject().put("model", "gemini-3.8-flash")
             .put("stream", true).put("messages", "already assembled")

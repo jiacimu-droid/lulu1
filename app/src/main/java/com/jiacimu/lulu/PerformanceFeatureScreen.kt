@@ -280,8 +280,8 @@ private fun ApiUsageRecordCard(record: ApiUsageRecord) {
         HorizontalDivider(color = PerformanceBorder)
         MetricLine("输入", record.promptTokens.formatTokens())
         MetricLine("输出", record.completionTokens.formatTokens())
-        MetricLine("缓存", record.cachedTokens.formatTokens())
-        MetricLine("缓存率", "${cacheRate.formatPercent()}%")
+        MetricLine("缓存", if (record.cacheReported) record.cachedTokens.formatTokens() else "未上报")
+        if (record.cacheReported && !record.estimated) MetricLine("缓存率", "${cacheRate.formatPercent()}%")
     }
 }
 
@@ -346,7 +346,7 @@ private fun TokenConsoleContent(
                     )
                     MetricLine("计入输入", record.effectiveInputTokens.formatTokens())
                     MetricLine("计入输出", record.effectiveOutputTokens.formatTokens())
-                    MetricLine("缓存 Token", record.cachedTokens.formatTokens())
+                    MetricLine("缓存 Token", if (record.cacheReported) record.cachedTokens.formatTokens() else "未上报")
                     if (record.breakdown.isNotEmpty()) {
                         HorizontalDivider(color = PerformanceBorder)
                         Text("输入来源估算", fontWeight = FontWeight.SemiBold)

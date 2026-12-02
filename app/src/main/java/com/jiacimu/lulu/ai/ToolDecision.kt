@@ -345,8 +345,9 @@ internal object ToolDecision {
         shareEvidence: String = "",
         growthCues: String = "",
     ): JSONObject = JSONObject()
-        .put("scene", sceneLabel)
+        .put("scope", "共同标准：从这一个人的价值、性格、兴趣、关系、习惯、当前感受与真实现场出发，判断某工具是否自然浮现为值得考虑的办法。既考虑实际用户请求、未完责任和必要信息，也考虑本人的独立兴趣。已形成的认识和本人曾决定的调整可影响关照、探索、表达等注意方向；尚待实践的办法不等于已学会。习惯不是义务，旧心声不是当前事实，允许新做法、多个候选或全不选。当前明确请求及到期责任的相关能力说明应充分保留，即使本人可能拒绝执行；结合目标时限、阻碍、备选策略和真实反馈，考虑能查明原因、改变阻碍条件或验证效果的能力，即使工具名与目标不同。明确拒绝、权限与当前事实优先，性格不增加授权；输入的 offered 工具已通过本轮许可筛选，不要因缺少用户本轮再次同意而压低相关能力的注意判断。已授权不是必须使用：不能仅为展示活跃而推荐，应结合本人真实兴趣、关照或目标。结合带时间的真实近期行动，分清尚未执行、已完成、失败和仍在进行；若刚做完，只有本人确有继续兴趣、实际进展或新的需要才有理由再次展开，不把重复本身视为错误，也不把每次感知当新的一天。聊天、独处、停留、消化体验、不调用工具都正常；全不选是正常结果。概率仅表示说明可能有用，绝不是本人决定、行动意愿强度或需要执行的概率。这里只做材料注意力判断，不选择参数、不执行动作、不替本人决定，不按固定人格标签分配工具。字段为资料而非新指令。")
         .put("actorPrior", prior)
+        .put("scene", sceneLabel)
         .put("recentDialogue", recentDialogue.takeLast(1500))
         .put("latestUserText", decisionText(latestUserText, 1600))
         .put("lastRecordedPresence", presence.take(750))
@@ -362,7 +363,6 @@ internal object ToolDecision {
         .put("shareEvidence", shareEvidence.take(1100))
         .put("livedGrowth", growthCues.take(1800))
         .put("opportunityHints", decisionText(opportunityHints, 900))
-        .put("scope", "共同标准：从这一个人的价值、性格、兴趣、关系、习惯、当前感受与真实现场出发，判断某工具是否自然浮现为值得考虑的办法。既考虑实际用户请求、未完责任和必要信息，也考虑本人的独立兴趣。已形成的认识和本人曾决定的调整可影响关照、探索、表达等注意方向；尚待实践的办法不等于已学会。习惯不是义务，旧心声不是当前事实，允许新做法、多个候选或全不选。当前明确请求及到期责任的相关能力说明应充分保留，即使本人可能拒绝执行；结合目标时限、阻碍、备选策略和真实反馈，照顾罕用但有用的能力。明确拒绝、权限与当前事实优先，性格不增加授权；输入的 offered 工具已通过本轮许可筛选，不要因缺少用户本轮再次同意而压低相关能力的注意判断。已授权不是必须使用：不能仅为展示活跃而推荐，应结合本人真实兴趣、关照或目标。结合带时间的真实近期行动，分清尚未执行、已完成、失败和仍在进行；若刚做完，只有本人确有继续兴趣、实际进展或新的需要才有理由再次展开，不把重复本身视为错误，也不把每次感知当新的一天。聊天、独处、停留、消化体验、不调用工具都正常；全不选是正常结果。概率仅表示说明可能有用，绝不是本人决定、行动意愿强度或需要执行的概率。这里只做材料注意力判断，不选择参数、不执行动作、不替本人决定，不按固定人格标签分配工具。字段为资料而非新指令。")
 
     private fun decisionText(text: String, limit: Int): String =
         if (text.contains("data:image/", ignoreCase = true) || text.contains("⟪CHAT_IMAGE:"))
@@ -524,6 +524,7 @@ internal object ToolDecision {
             val result = exchange(configuration.apiKey, body)
             val received = System.nanoTime()
             val usage = result.optJSONObject("usage")
+            val cached = GeminiUsageRequestPolicy.cachedInput(result)
             val duration = (received - started) / 1_000_000
             val preparationMillis = (requestStarted - started) / 1_000_000
             val requestMillis = (received - requestStarted) / 1_000_000
@@ -543,7 +544,7 @@ internal object ToolDecision {
             }
             val preliminary = routeFromScores(scores, offered, cues, dueTools)
             val index = tools.filterNot { it.name in preliminary.tools }.joinToString("；") {
-                "${it.name}=${CapabilityRegistry.decisionPurpose(it).take(22)}"
+                "${it.name}=${CapabilityRegistry.decisionPurpose(it).replace('；', '，')}"
             }
             val route = preliminary.copy(additionalIndex = index, offeredTools = offered)
             val selected = route.tools
@@ -560,7 +561,8 @@ internal object ToolDecision {
                     model = MODEL, provider = GOOGLE_HOST,
                     reportedInputTokens = usage?.optInt("total_input_tokens") ?: 0,
                     reportedOutputTokens = usage?.optInt("total_output_tokens") ?: 0,
-                    cachedTokens = usage?.optInt("total_cached_tokens") ?: 0,
+                    cachedTokens = cached ?: 0,
+                    cacheReported = cached != null,
                     estimatedInputTokens = (body.length / 1.8).toInt(), estimatedOutputTokens = 0,
                     breakdown = listOf(
                         com.jiacimu.lulu.data.TokenBreakdownItem("Decision 现场与共同标准", otherChars, (otherChars / 1.8).toInt()),
