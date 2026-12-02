@@ -229,7 +229,7 @@ internal fun WorldLifeEpisodeFullPage(
                 .format(DateTimeFormatter.ofPattern("yyyy年M月d日 · HH:mm")),
                 fontSize = 12.sp, color = StoryMuted)
             Spacer(Modifier.height(8.dp))
-            Text("取材于真实经历 · 文学演绎", fontSize = 11.sp, color = StoryMuted)
+            Text("数字世界生活故事", fontSize = 11.sp, color = StoryMuted)
             Spacer(Modifier.height(24.dp))
             Box(Modifier.width(38.dp).height(2.dp).background(StoryAccent))
             Spacer(Modifier.height(33.dp))
@@ -257,7 +257,7 @@ internal fun WorldLifeEpisodeFullPage(
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("真实经历：${episode.actualAction}", fontSize = 12.sp,
                             color = StoryInk, lineHeight = 20.sp)
-                        Text("关联 ${episode.sourceEvidenceIds.size} 条原始证据；文学细节不代表新增世界事实。",
+                        Text("关联 ${episode.sourceEvidenceIds.size} 条原始证据；已正式提交的新增剧情以关联的世界事件为准；旧作品的文学细节不自动成为事实。",
                             fontSize = 11.sp, color = StoryMuted, lineHeight = 18.sp)
                         verifiedSources.take(8).forEach { source ->
                             Text("${source.speaker}：${source.content.take(220)}",
