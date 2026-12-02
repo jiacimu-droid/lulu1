@@ -207,13 +207,16 @@ internal object WorldLifeEpisodeStore {
         val elapsed = java.time.Duration.between(episode.occurredAt, now).toMinutes()
         if (elapsed !in 0..1_440) return ""
         val recentEnoughForContinuation = elapsed <= 35
+        val canonical = SharedExperienceTimeline.eventsByIds(characterId, episode.sourceEvidenceIds)
+            .firstOrNull { it.source == WorldLifeStoryCommit.source }
         // A novel is a readable artifact, NOT a reliable source of new beliefs
         // about the user. Keeping its prose in model context used to repeat
         // unsupported personal interpretations across story, chat and phone.
         return (if (recentEnoughForContinuation)
             "刚才已有一次生活经历（约${elapsed}分钟前）："
         else "今天较早时已有一次生活经历（约${elapsed}分钟前）：") +
-            "经执行器核实的动作：${episode.actualAction}。" +
+            (if (canonical != null) "已正式提交的数字世界剧情：${canonical.content.take(1000)}。"
+                else "经执行器核实的动作：${episode.actualAction}。") +
             (if (recentEnoughForContinuation)
                 "避免短时间内重复执行相同的日常动作。"
             else "保留实际行动的时间关系；不要把文学正文当成事实或新的用户画像。")
