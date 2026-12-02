@@ -285,7 +285,7 @@ internal object RealityWorldWindowRuntime {
         }
         val weatherDue = refreshDue("refresh:$TOPIC_WEATHER", now, Duration.ofMinutes(55))
         val quakeDue = refreshDue("refresh:$TOPIC_EARTHQUAKE", now, Duration.ofMinutes(25))
-        val deviceLocation = if (weatherDue || quakeDue) runCatching { LuluLocationProvider.freshLocation(context.applicationContext) }.getOrNull() else null
+        val deviceLocation = if (weatherDue || quakeDue) runCatching { LuluLocationProvider.automaticLocation(context.applicationContext) { RoleDeviceGrants.locationGlobal(context) } }.getOrNull() else null
         if (weatherDue) {
             runCatching { RealityWorldSourceAdapters.fetchWeather(TOPIC_WEATHER, "用户现实所在地天气", now, deviceLocation) }.getOrNull()?.let(fetched::addAll)
             markRefresh("refresh:$TOPIC_WEATHER", now)

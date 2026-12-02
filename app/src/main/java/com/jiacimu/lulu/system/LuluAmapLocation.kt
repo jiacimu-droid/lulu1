@@ -105,10 +105,10 @@ internal object LuluAmapLocation {
         }
     }.getOrDefault("")
 
-    fun cached(context: Context): Location? {
+    fun cached(context: Context, maxAgeMillis: Long = 120_000L): Location? {
         if (!enabled(context) || !LuluLocationProvider.preciseAllowed(context) ||
             !LuluLocationProvider.systemEnabled(context)) return null
-        return last?.location?.takeIf { LuluLocationProvider.valid(it, 120_000L) }?.let { Location(it) }
+        return last?.location?.takeIf { LuluLocationProvider.valid(it, maxAgeMillis) }?.let { Location(it) }
     }
 
     private fun matchingSample(location: Location): Sample? = last?.takeIf {
@@ -366,9 +366,9 @@ internal object LuluAmapLocation {
             .put("error", "地图查询未完成，请检查授权、定位、地点参数、网络或高德服务权限；没有可确认结果").toString() }
     }
 
-    private suspend fun freshWeb(app: Context, requestedKey: String, permitted: () -> Boolean): Location? {
+    private suspend fun freshWeb(app: Context, requestedKey: String, precise: Boolean, permitted: () -> Boolean): Location? {
         diagnostic.value = "设备定位中（高德 Web 地址模式）…"
-        val device = LuluLocationProvider.freshDeviceFix(app)
+        val device = LuluLocationProvider.freshDeviceFix(app, precise)
         if (!permitted()) return null
         if (device == null) {
             last = null
@@ -418,7 +418,7 @@ internal object LuluAmapLocation {
         return Location(fix)
     }
 
-    suspend fun fresh(context: Context): Location? = mutex.withLock {
+    suspend fun fresh(context: Context, precise: Boolean = true): Location? = mutex.withLock {
         val app = context.applicationContext
         if (!enabled(app)) return@withLock null
         if (!LuluLocationProvider.preciseAllowed(app) || !LuluLocationProvider.systemEnabled(app)) {
@@ -428,13 +428,13 @@ internal object LuluAmapLocation {
         }
         val requestedKey = key(app)
         val revision = revisions.value
-        if (webMode(app)) return@withLock freshWeb(app, requestedKey) {
+        if (webMode(app)) return@withLock freshWeb(app, requestedKey, precise) {
             enabled(app) && webMode(app) && requestedKey == key(app) && revision == revisions.value &&
                 LuluLocationProvider.preciseAllowed(app) && LuluLocationProvider.systemEnabled(app)
         }
         withContext(Dispatchers.Main.immediate) {
             if (!enabled(app) || webMode(app) || requestedKey != key(app) || revision != revisions.value) return@withContext null
-            diagnostic.value = "高德高精度定位中…"
+            diagnostic.value = if (precise) "高德高精度定位中…" else "高德低功耗定位中…"
             try {
                 val located = withTimeoutOrNull(16_000L) {
                     suspendCancellableCoroutine<Pair<Sample, AMapLocation>?> { continuation ->
@@ -446,9 +446,9 @@ internal object LuluAmapLocation {
                             activeClient = client
                             abort = { if (continuation.isActive) continuation.resume(null) }
                             val options = AMapLocationClientOption().apply {
-                                setLocationMode(AMapLocationClientOption.AMapLocationMode.Hight_Accuracy)
+                                setLocationMode(if (precise) AMapLocationClientOption.AMapLocationMode.Hight_Accuracy else AMapLocationClientOption.AMapLocationMode.Battery_Saving)
                                 setOnceLocation(true)
-                                setOnceLocationLatest(true)
+                                setOnceLocationLatest(precise)
                                 setLocationCacheEnable(false)
                                 setMockEnable(false)
                                 // Prefer the SDK's combined coordinate/address result; explicitly enrich GPS-only fixes.
@@ -483,7 +483,7 @@ internal object LuluAmapLocation {
                 if (!enabled(app) || webMode(app) || requestedKey != key(app) || revision != revisions.value) return@withContext null
                 if (located == null) {
                     last = null
-                    if (diagnostic.value == "高德高精度定位中…") diagnostic.value = "高德定位超时，未使用旧位置"
+                    if (diagnostic.value.endsWith("定位中…")) diagnostic.value = "高德定位超时，未使用旧位置"
                     return@withContext null
                 }
                 val permitted = { enabled(app) && !webMode(app) && requestedKey == key(app) && revision == revisions.value &&
