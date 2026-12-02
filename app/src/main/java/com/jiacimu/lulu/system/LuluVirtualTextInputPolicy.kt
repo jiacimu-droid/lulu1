@@ -36,10 +36,30 @@ internal object LuluVirtualTextInputPolicy {
     fun mayProbeWechatComposerConnection(
         packageName: String, x: Int, y: Int, keyboardBefore: Boolean,
         keyboardAfter: Boolean, targetedTapAccepted: Boolean, hasSelectedEditor: Boolean,
-    ): Boolean = packageName == "com.tencent.mm" && !keyboardBefore && keyboardAfter &&
+        imeBefore: Int? = null, imeAfter: Int? = null,
+    ): Boolean = packageName == "com.tencent.mm" && keyboardAfter &&
         targetedTapAccepted && !hasSelectedEditor &&
         LuluVisualChatDraftPolicy.composerPointSafe(x, y) &&
-        LuluVisualChatDraftPolicy.nearComposerRow(y, null)
+        if (keyboardBefore) {
+            // The same keyboard can remain open while the role taps the
+            // relocated composer. Require its actual boundary on both reads.
+            imeBefore != null && imeAfter != null &&
+                LuluVisualChatDraftPolicy.nearComposerRow(y, imeBefore) &&
+                LuluVisualChatDraftPolicy.nearComposerRow(y, imeAfter)
+        } else LuluVisualChatDraftPolicy.nearComposerRow(y, null)
+
+    /** An IME layout transition may temporarily hide the target window from
+     * accessibility. Only read-only polling is permitted while it is absent;
+     * a different nonempty identity must never inherit the original tap. */
+    fun mayWaitForOriginalInputWindow(expected: String, observed: String,
+        authorized: Boolean): Boolean = authorized && expected.isNotBlank() && observed.isBlank()
+
+    /** The previous tap remains useful if the same owned window survives a
+     * delayed IME callback. Retry only a connection that never attempted IO. */
+    fun mayRetryComposerConnection(errorCode: String, attempted: Boolean,
+        dispatched: Boolean): Boolean = !attempted && !dispatched &&
+        errorCode in setOf("input_connection_no_editor", "input_connection_unavailable",
+            "input_connection_display_unverified", "input_connection_service_unavailable")
 
     /** Reject passwords, PINs and unknown editor types. */
     fun safeConnectionTextType(inputType: Int): Boolean =

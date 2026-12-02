@@ -887,6 +887,19 @@ internal object LuluBackgroundPhoneSession {
             LuluAccessibilityService.virtualChatWindowIdentity(id, packageName)
         }
         val previousWindow = windowIdentity()
+        suspend fun originalWindowAfterLayout(): Boolean {
+            // Layout changes can briefly leave accessibility without a root.
+            // Do not tap or write while waiting; a new window is not the old one.
+            for (attempt in 0..4) {
+                if (!authorized()) return false
+                val current = windowIdentity()
+                if (current == previousWindow && current.isNotBlank()) return true
+                if (!LuluVirtualTextInputPolicy.mayWaitForOriginalInputWindow(
+                        previousWindow, current, authorized()) || attempt == 4) return false
+                delay(120)
+            }
+            return false
+        }
         if (!authorized() || previousWindow.isBlank() ||
             (requiredWindow != null && previousWindow != requiredWindow))
             return stopped("visual_input_window_unverified", "当前独立屏的目标窗口或授权未核实，未输入")
@@ -1015,7 +1028,7 @@ internal object LuluBackgroundPhoneSession {
         // Give the accessibility editor time to appear or move before using the
         // hardware fallback. Once text was attempted, only read back.
         for (attempt in 0 until 8) {
-            if (!authorized() || windowIdentity() != previousWindow) break
+            if (!originalWindowAfterLayout()) break
             val focus = resolveFocus()
             if (attempt == 2 && focus.route == LuluVirtualTextInputPolicy.VisualInputRoute.WAIT &&
                 selectedEditor != null && windowIdentity() == previousWindow &&
@@ -1063,6 +1076,10 @@ internal object LuluBackgroundPhoneSession {
             if (composerAtPoint != null)
                 writeSelectedEditor(composerAtPoint, requireFocus = false)?.let { return it }
         }
+        // Read the actual IME boundary only after the original window has
+        // settled; an absent root during resize is not a new recipient.
+        if (!originalWindowAfterLayout()) return stopped("visual_input_window_unverified",
+            "点击后原独立屏窗口未恢复或授权已变化；未输入，请重新观察当前页面").withFocusAttempt()
         val imeAfter = withContext(Dispatchers.Main) {
             LuluAccessibilityService.virtualInputImeTopPermille(id, packageName)
         }
@@ -1075,17 +1092,32 @@ internal object LuluBackgroundPhoneSession {
         }
         if (!searchPoint && LuluVirtualTextInputPolicy.mayProbeWechatComposerConnection(
                 packageName, x, y, keyboardBefore, keyboardAfter,
-                targetedPointTapped && tapCompleted, selectedEditor != null) &&
+                targetedPointTapped && tapCompleted, selectedEditor != null,
+                imeBefore = imeBefore, imeAfter = imeAfter) &&
             authorized() && windowIdentity() == previousWindow &&
             humanOnlyPage(id, packageName) == null &&
             command(JSONObject().put("action", "prepare_type")).optBoolean("accepted")) {
-            val input = withContext(Dispatchers.Main) {
-                LuluAccessibilityService.tryVirtualInputConnection(
-                    id, packageName, previousWindow, text, authorized, chatOnly = true)
+            // Probe the same display's actual editor, including when the
+            // keyboard was already visible. A probe that never wrote may
+            // wait once for the delayed input connection; no repeated text.
+            for (attempt in 0..1) {
+                if (!originalWindowAfterLayout() || humanOnlyPage(id, packageName) != null) break
+                val input = withContext(Dispatchers.Main) {
+                    LuluAccessibilityService.tryVirtualInputConnection(
+                        id, packageName, previousWindow, text, authorized, chatOnly = true)
+                }
+                composerConnection = input
+                if (input.optBoolean("inputAttempted") || input.optBoolean("inputDispatched") ||
+                    input.optBoolean("inputTextReadbackVerified")) {
+                    if (input.optBoolean("inputTextReadbackVerified") && keyboardBefore &&
+                        imeBefore != null && imeAfter != null) observedComposerY = y
+                    return input.withFocusAttempt()
+                }
+                if (attempt == 1 || !LuluVirtualTextInputPolicy.mayRetryComposerConnection(
+                        input.optString("errorCode"), input.optBoolean("inputAttempted"),
+                        input.optBoolean("inputDispatched"))) break
+                delay(180)
             }
-            composerConnection = input
-            if (input.optBoolean("inputAttempted") || input.optBoolean("inputTextReadbackVerified"))
-                return input.withFocusAttempt()
         }
         val searchConnectionUnavailable = searchConnection?.optString("errorCode") in setOf(
             "input_connection_unsupported", "input_connection_service_unavailable",
@@ -1129,7 +1161,7 @@ internal object LuluBackgroundPhoneSession {
                 }
             }
         }
-        val stillInWindow = authorized() && windowIdentity() == previousWindow
+        val stillInWindow = originalWindowAfterLayout()
         if (!stillInWindow) return stopped("visual_input_window_unverified",
             "点击后，独立屏窗口或授权已变化，文字未派发").withFocusAttempt()
         if (pasteWindow.isBlank()) {
