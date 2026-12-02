@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-02T13:50:19.831213+00:00",
-  "commit": "b05e347896c5b081ba408b2a3756373565a75deb",
+  "generatedAt": "2026-12-02T13:56:29.132680+00:00",
+  "commit": "eef4ef2b6b81aacace9a73760f32c5382fece886",
   "branch": "main",
-  "sourceFingerprint": "90634eb40310390bf080565882a7cd6c5fc168e179046835c983aa2d869c96cd",
+  "sourceFingerprint": "86556754e13a3827aac5e0f69c1542ab3c43f56e72992c442dab346ef03cd8b5",
   "summary": {
     "files": 1580,
-    "lines": 349902,
+    "lines": 349900,
     "symbols": 5275
   },
   "symbolIndex": {
@@ -41888,8 +41888,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySemanticConsolidation.kt",
-      "lines": 539,
-      "sha256": "6884208f05f6ada87a0fa9d6ec82b66f9812cbca940b339aaccbbce203849dfd",
+      "lines": 537,
+      "sha256": "83af13a1511c8b88d8227baa1f1edcfe51b628f250d9d17fbf62127d3d88b946",
       "symbols": [
         {
           "name": "report",
