@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-02T07:11:52.184681+00:00",
-  "commit": "5f47b9f6e59a2cdc7cc328d5bfeef1401c338f12",
+  "generatedAt": "2026-12-02T07:12:36.071404+00:00",
+  "commit": "a2067b7c44176a98e1c00ee287b39b07a4dca58c",
   "branch": "main",
-  "sourceFingerprint": "66c8fd7c1bc8a66015250d3062fcb1740ca63627eaa46f1d14f35f02ae543ecc",
+  "sourceFingerprint": "dd558b95fce0e37665f3d244e00203380cb97f938f2b76fe04cae358f61a3502",
   "summary": {
     "files": 1578,
-    "lines": 348574,
+    "lines": 348592,
     "symbols": 5250
   },
   "symbolIndex": {
@@ -8611,7 +8611,7 @@
     "AutonomousEncounterChaptersWorker": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousEncounterChapters.kt",
-        "line": 330
+        "line": 338
       }
     ],
     "Outcome": [
@@ -35574,8 +35574,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousEncounterChapters.kt",
-      "lines": 374,
-      "sha256": "2efeceb0d1990e955fe9393813190bfecf1f74ed424bb9100d2260ed91921471",
+      "lines": 384,
+      "sha256": "cc0459bd3808c64bd12b8888e28e2c1f844c97c45e2cfc3caff01989ac971c25",
       "symbols": [
         {
           "name": "enqueue",
@@ -35587,7 +35587,7 @@
         },
         {
           "name": "AutonomousEncounterChaptersWorker",
-          "line": 330
+          "line": 338
         }
       ]
     },
@@ -44469,8 +44469,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeEpisodeComposer.kt",
-      "lines": 325,
-      "sha256": "7d557b228db9e0ab62e4f902682497ff2403f5ddcc3ad95d4bfd7d998b212466",
+      "lines": 326,
+      "sha256": "cdfd2ee081e0c09439bc8a7ef9b41adbbfe1bcc9e68c8ba03ab461286f1c20a0",
       "symbols": []
     },
     {
@@ -44510,8 +44510,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeEpisodeWorker.kt",
-      "lines": 156,
-      "sha256": "1c7d59ee8eb3571c576b9aa81c3a0ebc5b1672cadd53b6d4d32d2d3339c06132",
+      "lines": 163,
+      "sha256": "18c5aa6e07198ef219e814d608650761b8735356f8272fef3df631925cbb6357",
       "symbols": [
         {
           "name": "WorldLifeEpisodeWorker",
