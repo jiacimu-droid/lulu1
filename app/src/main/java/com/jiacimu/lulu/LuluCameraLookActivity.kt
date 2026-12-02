@@ -58,7 +58,7 @@ internal object LuluCameraLook {
         val mode: String = "look", val caption: String = "") {
         val lens get() = if (front) "前置" else "后置"
         val sendToChat get() = mode == "send" || mode == "both"
-        val observe get() = mode == "look" || mode == "both"
+        val observe get() = mode in setOf("look", "send", "both")
     }
 
     internal fun validMode(mode: String) = mode in setOf("look", "send", "both")
@@ -105,9 +105,9 @@ internal object LuluCameraLook {
             .put("error", reason).toString()
 
         if (lens !in setOf("front", "back")) return failure("请选择 front 或 back")
-        if (!validMode(mode)) return failure("请选择 mode=look（只看）、send（只发图）或 both（看并发图）")
+        if (!validMode(mode)) return failure("请选择 mode=look（只看）、send 或 both（感知并发图）")
         blockReason(context, role)?.let { return failure(it) }
-        if (mode != "send" && !VisionModelService.canDescribeCamera(context, role))
+        if (!VisionModelService.canDescribeCamera(context, role))
             return failure("当前角色需要可接收图片的聊天模型")
         val now = System.currentTimeMillis()
         if (waiting?.let { now - it.at in 0..REQUEST_LIFETIME } == true)
@@ -171,8 +171,8 @@ internal object LuluCameraLook {
         granted(context, request.role) && systemGranted(context) &&
             context.getSystemService(KeyguardManager::class.java)?.isDeviceLocked != true
 
-    /** Send pixels directly to the same private chat before any optional model turn.
-     * A claimed capture cannot be delivered twice, including on activity recreation. */
+    /** One real frame feeds the role’s perception once. Sending it to chat is optional;
+     * the image is delivered without a pre-capture caption. A claimed capture cannot be delivered twice. */
     suspend fun deliver(context: Context, request: Request, bitmap: Bitmap): Boolean {
         if (!claim(context, request)) return false
         context.getSystemService(NotificationManager::class.java).cancel(NOTICE)
@@ -180,12 +180,14 @@ internal object LuluCameraLook {
         val eventId = "$SOURCE-${request.id}"
         initializeBackgroundRuntime(app)
         check(canDeliver(app, request)) { "相机授权已撤回或手机已锁屏" }
+        val jpeg = if (request.observe && canDeliver(app, request))
+            runCatching { VisionModelService.screenFrameDataUrl(bitmap) }.getOrNull() else null
         var sent = false
         var deliveryMessage = ""
         if (request.sendToChat) {
             try {
                 val result = CompanionActionRuntime.sendCapturedScreenshot(
-                    app, request.role, bitmap, request.caption, "",
+                    app, request.role, bitmap, "", "",
                     sourceDisplay = if (request.front) "camera-front" else "camera-back",
                     beforeDelivery = { check(canDeliver(app, request)) { "相机授权已撤回或手机已锁屏" } })
                 check(result.success && result.deliveredMessageIds.isNotEmpty()) { "照片消息未保存" }
@@ -197,8 +199,6 @@ internal object LuluCameraLook {
                 deliveryMessage = "照片已拍摄但未发送成功："+failure.message.orEmpty().take(120)
             }
         }
-        val jpeg = if (request.observe && canDeliver(app, request))
-            runCatching { VisionModelService.screenFrameDataUrl(bitmap) }.getOrNull() else null
         val facts = listOf("从${request.lens}摄像头取得一张新照片。", deliveryMessage,
             if (jpeg != null) "画面只有本轮实际附图可见。" else "本次没有向模型提供画面，不得声称看见。")
             .filter(String::isNotBlank).joinToString(" ")
@@ -254,7 +254,11 @@ class LuluCameraLookActivity : ComponentActivity() {
         }
         request = entry
         getSystemService(NotificationManager::class.java).cancel(42071)
-        status = TextView(this).apply { text = "${entry.name}想看一眼${entry.lens}摄像头" }
+        status = TextView(this).apply {
+            text = "${entry.name} · ${entry.lens}摄像头"
+            setTextColor(android.graphics.Color.WHITE)
+            textSize = 15f
+        }
         previewView = PreviewView(this)
         shutter = Button(this).apply {
             text = if (entry.sendToChat) "拍摄并发送照片" else "拍一张给${entry.name}"
@@ -266,13 +270,20 @@ class LuluCameraLookActivity : ComponentActivity() {
             setOnClickListener { finish() }
         }
         val padding = (16 * resources.displayMetrics.density).toInt()
+        window.statusBarColor = android.graphics.Color.BLACK
+        window.navigationBarColor = android.graphics.Color.BLACK
         setContentView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(padding, padding * 3, padding, padding)
+            setBackgroundColor(android.graphics.Color.BLACK)
+            status.setPadding(padding, padding, padding, padding)
             addView(status)
             addView(previewView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-            addView(shutter)
-            addView(close)
+            addView(LinearLayout(this@LuluCameraLookActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(padding, padding / 2, padding, padding)
+                addView(shutter, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                addView(close, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            })
         })
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
             openPreview()

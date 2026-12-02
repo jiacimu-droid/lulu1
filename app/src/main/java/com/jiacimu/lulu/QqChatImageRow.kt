@@ -42,6 +42,9 @@ internal fun QqChatImageRow(
     var previewOpen by remember(image.imageUri) { mutableStateOf(false) }
     val display = remember(image) { qqChatImageDisplay(image) }
     val uriHandler = LocalUriHandler.current
+    val cameraPhoto = image.imageDescription.startsWith("主人已授权的真实") &&
+        image.imageDescription.contains("摄像头单张照片；未额外推断画面内容")
+    val bareMedia = image.sticker || cameraPhoto
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -70,13 +73,13 @@ internal fun QqChatImageRow(
         ) {
             Surface(
                 modifier = Modifier.combinedClickable(onClick = { previewOpen = true }, onLongClick = onLongClick),
-                color = if (image.sticker) Color.Transparent else Color.White,
+                color = if (bareMedia) Color.Transparent else Color.White,
                 contentColor = QqInk,
                 shape = RoundedCornerShape(16.dp),
-                border = if (image.sticker) null else BorderStroke(1.dp, QqBorder),
+                border = if (bareMedia) null else BorderStroke(1.dp, QqBorder),
             ) {
                 Column(
-                    modifier = Modifier.padding(if (image.sticker) 0.dp else 4.dp),
+                    modifier = Modifier.padding(if (bareMedia) 0.dp else 4.dp),
                     verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
                     repliedMessageContent?.takeIf(String::isNotBlank)?.let { quoted ->
@@ -99,7 +102,7 @@ internal fun QqChatImageRow(
                             keepFullImage = !image.sticker,
                         )
                     }
-                    if (image.imageDescription.isNotBlank() && !image.sticker) {
+                    if (image.imageDescription.isNotBlank() && !bareMedia) {
                         TextButton(
                             onClick = { descriptionOpen = true },
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
