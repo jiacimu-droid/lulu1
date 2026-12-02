@@ -50,6 +50,7 @@ internal object ModelPostTransport {
         val responseWaitMillis: Long?,
         val responseReadMillis: Long?,
         val statusCode: Int?,
+        private val bridgeStages: List<Pair<String, Long>> = emptyList(),
     ) {
         fun stages(): List<Pair<String, Long>> = listOfNotNull(
             connectMillis?.let { "连接与建链（DNS/代理/TLS）" to it },
@@ -58,7 +59,26 @@ internal object ModelPostTransport {
             uploadMillis?.let { "上传请求正文" to it },
             responseWaitMillis?.let { "等待响应头（中转站+模型）" to it },
             responseReadMillis?.let { "读取响应/流式输出" to it },
-        )
+        ) + bridgeStages
+    }
+
+    private val bridgeTimingLabels = mapOf(
+        "queue" to "中转·排队",
+        "init" to "中转·CLI 启动初始化",
+        "session" to "中转·会话创建",
+        "configure" to "中转·模型会话配置",
+        "first_text" to "中转·生成开始到首段正文",
+        "generate" to "中转·生成请求至结束",
+    )
+
+    private fun readBridgeStages(response: Response): List<Pair<String, Long>> {
+        if (LocalModelRequestScheduler.laneKey(response.request.url.toString()) == null) return emptyList()
+        val header = response.header("X-Lulu-Bridge-Timing") ?: return emptyList()
+        if (header.length > 256) return emptyList()
+        val millisByName = header.split(',').associate { it.substringBefore('=') to it.substringAfter('=', "") }
+        return bridgeTimingLabels.mapNotNull { (key, label) ->
+            millisByName[key]?.toLongOrNull()?.takeIf { it >= 0L }?.let { label to it }
+        }
     }
 
     /** OkHttp event times are boundaries, not inferred from a model's token rate. */
@@ -73,6 +93,7 @@ internal object ModelPostTransport {
         private var sawTls = false
         private var bodyEnd: Long? = null
         private var headersReady: Long? = null
+        private var bridgeStages: List<Pair<String, Long>> = emptyList()
         override fun dnsStart(call: Call, domainName: String) {
             dnsStarted = System.nanoTime()
             sawDns = true
@@ -106,6 +127,7 @@ internal object ModelPostTransport {
         }
         override fun responseHeadersEnd(call: Call, response: Response) {
             headersReady = System.nanoTime()
+            bridgeStages = readBridgeStages(response)
             parent.responseHeadersEnd(call, response)
         }
         fun snapshot(statusCode: Int?): Timing {
@@ -122,6 +144,7 @@ internal object ModelPostTransport {
                 responseWaitMillis = between(bodyEnd, headersReady ?: if (bodyEnd != null) end else null),
                 responseReadMillis = between(headersReady, end),
                 statusCode = statusCode,
+                bridgeStages = bridgeStages,
             )
         }
     }

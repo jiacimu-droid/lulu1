@@ -356,6 +356,12 @@ private fun FastDurationTab(onClear: () -> Unit) {
             .sortedByDescending { it.finishedAt }
     }
     val older = remember(timings) { timings.filter { it.requestId.isBlank() } }
+    val turnStages = remember(older) {
+        com.jiacimu.lulu.data.ChatTimingTrace.group(older).associateBy { it.id }
+    }
+    val turnCalls = remember(requests) {
+        requests.filter { !it.outcome?.traceId.isNullOrBlank() }.groupBy { it.outcome?.traceId.orEmpty() }
+    }
     var showOld by rememberSaveable { mutableStateOf(false) }
 
     PaginatedPerformanceList(
@@ -369,7 +375,7 @@ private fun FastDurationTab(onClear: () -> Unit) {
                 Text("耗时诊断说明", fontWeight = FontWeight.SemiBold)
                 Text("本地准备属于 APK；连接和上传受手机网络、代理与中转影响；等待响应头包含中转排队和模型处理，不能直接归咎于某一方。",
                     color = FastPerformanceMuted, fontSize = 12.sp)
-                Text("以下网络阶段包含在模型请求总时间内，不要与总时间重复累加。测速不额外发送 API 请求。",
+                Text("每张卡记录一次 API 调用。关联的整轮阶段会显示在卡片里，其中的并行阶段和内部细项会重叠。",
                     color = FastPerformanceMuted, fontSize = 11.sp)
             }
             if (older.isNotEmpty()) {
@@ -417,7 +423,7 @@ private fun FastDurationTab(onClear: () -> Unit) {
                 Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
                     contentDescription = if (expanded) "收起" else "展开", tint = FastPerformanceMuted)
             }
-            FastMetric("总耗时", call.totalMillis?.let {
+            FastMetric("本次 API 总耗时", call.totalMillis?.let {
                 com.jiacimu.lulu.data.ChatTimingTrace.duration(it)
             } ?: "未结束")
             if (expanded) {
@@ -430,24 +436,39 @@ private fun FastDurationTab(onClear: () -> Unit) {
                 FastMetric("来源", call.source.ifBlank { "未知" })
                 FastMetric("中转/服务商域名", call.provider.ifBlank { "未知" })
                 val traceId = call.outcome?.traceId.orEmpty()
-                val firstBubble = if (traceId.isBlank()) null else older.firstOrNull {
-                    it.traceId == traceId && it.stage == "消息到首条回复入库"
-                }
-                if (firstBubble != null) FastMetric("整轮到首条气泡",
-                    com.jiacimu.lulu.data.ChatTimingTrace.duration(firstBubble.durationMillis))
-                // Only join the exact trace, never infer queue latency from timestamps.
+                val turn = turnStages[traceId]
                 if (traceId.isNotBlank()) {
-                    for (stage in listOf("消息合并与编辑等待", "调度启动延迟", "角色执行队列")) {
-                        older.firstOrNull { it.traceId == traceId && it.stage == stage }?.let {
-                            FastMetric(stage, com.jiacimu.lulu.data.ChatTimingTrace.duration(it.durationMillis))
+                    FastMetric("整轮到首条回复入库", turn?.firstBubbleMillis?.let {
+                        com.jiacimu.lulu.data.ChatTimingTrace.duration(it)
+                    } ?: "无入库计时")
+                    val stages = listOf(
+                        "消息合并与编辑等待" to "消息合并与编辑等待",
+                        "调度启动延迟" to "调度启动延迟",
+                        "角色执行队列" to "角色执行队列",
+                        "感知现场准备" to "感知现场准备",
+                        "首轮大脑调用（含Prompt）" to "首轮决策合计（含本次或关联 API）",
+                        "决策返回到动作交接" to "决策返回到动作交接（可能含补正）",
+                        "动作与工具交付（含气泡）" to "动作与工具交付（可能含首条回复）",
+                    )
+                    for ((key, label) in stages) {
+                        turn?.records?.lastOrNull { it.stage == key }?.let {
+                            FastMetric(label, com.jiacimu.lulu.data.ChatTimingTrace.duration(it.durationMillis))
+                        }
+                    }
+                    turnCalls[traceId].orEmpty().asReversed().forEach { related ->
+                        if (related.id != call.id) {
+                            val source = related.source.ifBlank { related.model.ifBlank { "来源未知" } }
+                            FastMetric("关联 API · $source", related.totalMillis?.let {
+                                com.jiacimu.lulu.data.ChatTimingTrace.duration(it)
+                            } ?: related.status)
                         }
                     }
                 }
                 if (call.bodyBytes > 0L) FastMetric("请求体大小",
                     String.format(java.util.Locale.getDefault(), "%.1f KB", call.bodyBytes / 1024.0))
                 val httpAttempts = call.records.count { it.stage == "上传请求正文" }
-                if (httpAttempts > 1) Text("这一轮含 " + httpAttempts +
-                    " 次实际 HTTP 请求尝试（例如协议回退），总耗时覆盖整轮。",
+                if (httpAttempts > 1) Text("本次调用含 " + httpAttempts +
+                    " 次实际 HTTP 请求尝试（例如协议回退）。",
                     fontSize = 12.sp, color = FastPerformanceMuted)
                 val sections = listOf(
                     "Prompt" to "APK 本地准备（合计）",
@@ -458,6 +479,7 @@ private fun FastDurationTab(onClear: () -> Unit) {
                     "APK·拼装与审计" to "提示词组装与发送前检查（旧版含审计）",
                     "APK·回复后处理" to "回复后校验、记忆回执与审计",
                     "本地准备" to "APK 本地准备",
+                    "APK·本地线路排队" to "APK 等待本地中转线路",
                     "模型请求" to "模型请求总阶段",
                     "连接与建链（DNS/代理/TLS）" to "连接阶段（合计）",
                     "DNS解析" to "DNS 解析",
@@ -465,6 +487,13 @@ private fun FastDurationTab(onClear: () -> Unit) {
                     "上传请求正文" to "上传请求正文",
                     "等待响应头（中转站+模型）" to "等待中转/模型响应",
                     "读取响应/流式输出" to "接收回复/流式生成",
+                    "响应头到首段模型正文" to "响应头到首段正文",
+                    "中转·排队" to "中转内部排队",
+                    "中转·CLI 启动初始化" to "中转 CLI 启动初始化",
+                    "中转·会话创建" to "中转会话创建",
+                    "中转·模型会话配置" to "中转会话配置",
+                    "中转·生成请求至结束" to "中转发起生成到结束",
+                    "中转·生成开始到首段正文" to "其中，开始到首段正文",
                 )
                 sections.forEach { (key, label) ->
                     call.records.filter { it.stage == key }.forEach { part ->
@@ -472,46 +501,40 @@ private fun FastDurationTab(onClear: () -> Unit) {
                             com.jiacimu.lulu.data.ChatTimingTrace.duration(part.durationMillis))
                     }
                 }
-                val prep = call.duration("Prompt") ?: call.duration("本地准备")
-                val memory = call.duration("APK·记忆召回")
-                val actor = call.duration("APK·人物与世界资料")
-                val assembly = call.duration("APK·拼装与审计")
-                val connect = call.duration("连接与建链（DNS/代理/TLS）")
-                val dns = call.duration("DNS解析")
-                val tls = call.duration("TLS握手")
-                val upload = call.duration("上传请求正文")
-                val wait = call.duration("等待响应头（中转站+模型）")
-                val streaming = call.duration("读取响应/流式输出")
-                val hint = when {
-                    call.status != "成功" -> "检查报错日志中的 HTTP 状态和传输阶段，不能假定请求未被计费。"
-                    memory != null && memory >= 3_000 ->
-                        "本机记忆召回较慢，排查索引查询、上下文筛选或磁盘读取。"
-                    actor != null && actor >= 3_000 ->
-                        "本地人物、世界状态资料组装偏慢，检查数据读取与重复拼接。"
-                    assembly != null && assembly >= 3_000 ->
-                        "本地提示词组装或发送前检查偏慢，排查重复处理与请求体大小。"
-                    prep != null && prep >= 5_000 && prep >= (call.totalMillis ?: 0L) / 3 ->
-                        "APK 本地准备明显偏慢，可以继续对照上方分段耗时。"
-                    dns != null && dns >= 1_000 ->
-                        "DNS 解析用时较长，可能与 DNS 配置、代理路线或网络有关。"
-                    tls != null && tls >= 2_000 ->
-                        "TLS 握手偏慢，排查网络链路、代理或中转站连接。"
-                    connect != null && connect >= 3_000 ->
-                        "连接建链偏慢，检查网络、代理/VPN、DNS 或 TLS。"
-                    upload != null && upload >= 3_000 ->
-                        "上传偏慢，检查网络上行和请求体积。"
-                    wait != null && wait >= 5_000 ->
-                        "等待服务端响应偏慢，需要对照中转站日志区分排队与模型推理。"
-                    streaming != null && streaming >= 5_000 ->
-                        "读取/流式输出耗时较长，可能与模型持续生成或传输有关。"
-                    else -> "未发现单一明显瓶颈，详情可与中转站请求日志对照。"
+                val wait = call.duration("等待响应头（中转站+模型）") ?: 0L
+                val hasBridgeTiming = call.records.any { it.stage.startsWith("中转·") }
+                if (wait > 0L && !hasBridgeTiming && call.provider in setOf("127.0.0.1", "localhost", "::1", "[::1]")) {
+                    Text("本次中转未上报内部明细，等待响应包含中转和模型处理。",
+                        fontSize = 11.sp, color = FastPerformanceMuted)
                 }
-                Text("排查提示：" + hint, fontSize = 12.sp, color = FastPerformanceMuted)
+                Text(apiTimingHint(call), fontSize = 12.sp, color = FastPerformanceMuted)
                 Text("请求编号 " + call.id.takeLast(12), fontSize = 11.sp,
                     color = FastPerformanceMuted)
             }
         }
     }
+}
+
+private fun apiTimingHint(call: ApiTimingCall): String {
+    if (call.status != "成功") return "查看报错日志中的 HTTP 状态和失败阶段。"
+    val overlap = call.duration("APK·资料读取与召回重叠") ?: 0L
+    val responseWait = call.records.filter { it.stage == "等待响应头（中转站+模型）" }
+    val rankedStages = listOf(
+        if (responseWait.isEmpty()) (call.duration("模型请求") ?: 0L) to "模型请求"
+        else responseWait.sumOf { it.durationMillis } to "等待中转和模型响应",
+        (call.duration("APK·本地线路排队") ?: 0L) to "APK 等待本地中转线路",
+        (call.duration("读取响应/流式输出") ?: 0L) to "接收或流式生成",
+        (call.duration("APK·人物与世界资料") ?: 0L).minus(overlap) to "角色与世界资料读取",
+        (call.duration("APK·记忆召回") ?: 0L).minus(overlap) to "记忆召回",
+        (call.duration("APK·拼装与审计") ?: 0L) to "提示词组装与发送前检查",
+        (call.duration("APK·回复后处理") ?: 0L) to "回复后处理",
+        (call.duration("连接与建链（DNS/代理/TLS）") ?: 0L) to "连接建链",
+        (call.duration("上传请求正文") ?: 0L) to "上传请求正文",
+    )
+    val (millis, stage) = rankedStages.maxBy { it.first }
+    if (millis < 1_000L) return "已定位的单项等待均低于 1 秒。"
+    return "本次主要等待在「$stage」，约 " +
+        com.jiacimu.lulu.data.ChatTimingTrace.duration(millis) + "。"
 }
 
 @Composable
