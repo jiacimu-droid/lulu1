@@ -143,7 +143,7 @@ object CapabilityRegistry {
         "read_self_preface" to "了解用户自序的所思、所重、所愿、所行等本人保存的资料",
         "manage_self_todo" to "为主人写入、修改或删除自序·所行待办、每日时间表、倒推计划链及多日跨度任务",
         "gig_work" to "评估、查看或推进真实接单项目的本地记录",
-        "strict_supervision" to "在用户既有授权内开启、调整、结束或查看限时强制监督：全面锁、只允许指定应用的白名单（只留某App/其余全锁，可直接按应用名称）；涉及锁定时间的协商可选择此工具立即修改真实截止时间",
+        "strict_supervision" to "在用户既有授权内开启、调整、结束或查看限时强制监督；仅 lockdown 全面限制或 allowlist 全面限制加放行名单；不能单独锁某个或几个App；可立即调整真实截止时间",
         "start_study_watch" to "启动自序专注倒计时，可请求本轮屏幕查看",
         "stop_study_watch" to "停止本轮屏幕查看",
         "create_alarm" to "登记真实闹钟或叫醒安排",
@@ -266,7 +266,7 @@ object CapabilityRegistry {
             }
             if ("strict_supervision" in shown) {
                 appendLine("""【strict_supervision 实际JSON参数｜两种锁定范围】只放行一个应用（其余普通应用限制）：{"tool":"strict_supervision","args":{"action":"start","mode":"allowlist","minutes":20,"exceptAppNames":["应用准确显示名称"]}}；全面限制且无例外：{"tool":"strict_supervision","args":{"action":"start","mode":"lockdown","minutes":20}}。两个示例仅说明协议，应用名称、分钟数及是否限制由本人按真实情况选择。已有会话修改用 adjust；停止用 stop；所有参数都放 args 内；仅观察可用 observe；旧指定应用锁定已停用，不传禁止名单，不因参数错误扩大限制范围。""")
-                appendLine("【已授权的监督能力】强制模式出现在本目录即表示主人已授予本角色常驻监督许可。若本人基于真实近况想帮助用户休息或专注，可自主直接调用限时 strict_supervision(start/adjust/stop/status)，不需要本轮主人先提出或再次同意；start 明确传 mode、minutes（5至120，剩余分钟）；goal、本人有效约定 goalTaskId 或本步 reason 均可省略，不需要先建立目标或填写理由；全部普通App限制用 mode=lockdown，不传名单；若同意用户只留某些应用的请求，选 mode=allowlist，exceptAppNames=[准确应用显示名称]（本机直接解析，不必后台查手机），仅此两种锁定范围，单独禁止几个应用的旧模式已停用；已有监督只改范围则 adjust 不传 minutes。若同意修改解锁时间，立即 adjust 并传从现在起的 minutes，以成功回执 endsAtLocal 为准；在用户既有许可范围内自主选择，保留随时撤销。根据实际目标、截止时间、已尝试方法与当前设备情况判断是否需要限时限制娱乐应用；不因一句不想睡就自动限制，也不因未再次发出命令就忘记此能力。明确要求停止监督或解锁、撤回授权时，停止限制；不得以拒绝为升级或惩罚依据。")
+                appendLine("【已授权的监督能力】强制模式出现在本目录即表示主人已授予本角色常驻监督许可。若本人基于真实近况想帮助用户休息或专注，可自主直接调用限时 strict_supervision(start/adjust/stop/status)，不需要本轮主人先提出或再次同意；start 明确传 mode、minutes（5至120，剩余分钟）；goal、本人有效约定 goalTaskId 或本步 reason 均可省略，不需要先建立目标或填写理由；全部普通App限制用 mode=lockdown，不传名单；若同意用户只留某些应用的请求，选 mode=allowlist，exceptAppNames=[准确应用显示名称]（本机直接解析，不必后台查手机），仅此两种锁定范围，单独禁止几个应用的旧模式已停用；已有监督只改范围则 adjust 不传 minutes。若同意修改解锁时间，立即 adjust 并传从现在起的 minutes，以成功回执 endsAtLocal 为准；在用户既有许可范围内自主选择，保留随时撤销。根据实际目标、截止时间、已尝试方法与当前设备情况判断是否需要限时全面限制（可保留放行名单）。旧记忆、经验、计划或回执中出现的单独锁App不是当前能力，不可承诺或尝试；仅想禁止某App时不能自动扩大为全锁；不因一句不想睡就自动限制，也不因未再次发出命令就忘记此能力。明确要求停止监督或解锁、撤回授权时，停止限制；不得以拒绝为升级或惩罚依据。")
             }
             if ("gig_work" in shown) {
                 appendLine("【现实接单能力】本人若对真实工作机会感兴趣，可以自主使用 web_search 或已授权的 background_phone 寻找需求，读清价格、能力、交期与竞争情况，再用 gig_work 保存来源及估算。不要虚构项目，也不要把预计价格说成收入。")
