@@ -1,6 +1,7 @@
 package com.jiacimu.lulu.data
 
 import android.content.Context
+import java.time.Instant
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,6 +41,29 @@ class PerceptionStimulusLedgerTest {
         PerceptionStimulusLedger.invalidate("group-bubble-001:group:$role")
         assertTrue(PerceptionStimulusLedger.claim(context, role, seen))
         PerceptionStimulusLedger.clear(role)
+    }
+
+    @Test fun batchedCheckpointsKeepUnseenRevisionsAndPreserveOrderAcrossPages() {
+        val context = RuntimeEnvironment.getApplication() as Context
+        val role = "perception-batch-checkpoints"
+        fun event(id: String, revision: Long = 1L) =
+            SharedTimelineEvent(id, role, "世界", "记录", "", Instant.EPOCH, revision = revision)
+
+        PerceptionStimulusLedger.initialize(context)
+        PerceptionStimulusLedger.clear(role)
+        try {
+            val seen = event("updated")
+            val edited = event(seen.id, 2L)
+            val later = event("later")
+            assertTrue(PerceptionStimulusLedger.claim(context, role, PerceptionStimulus(seen.id, "第一版")))
+            assertTrue(PerceptionStimulusLedger.claim(context, "$role-other", PerceptionStimulus(later.id, "另一个人")))
+            val page = listOf(seen) + (1..256).map { event("new-$it") } + listOf(edited, later)
+            assertEquals(page.drop(1), PerceptionStimulusLedger.notYetSeen(context, role, page))
+            assertFalse(PerceptionStimulusLedger.peekSeen(context, role, edited.id, edited.revision))
+        } finally {
+            PerceptionStimulusLedger.clear(role)
+            PerceptionStimulusLedger.clear("$role-other")
+        }
     }
 
     @Test fun samePersonCanNoticeAnActuallyDifferentNewEvent() {

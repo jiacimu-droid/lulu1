@@ -390,6 +390,17 @@ object SharedExperienceTimeline {
     internal fun eventsByIdPrefix(characterId: String, prefix: String): List<SharedTimelineEvent> =
         eventsByIds(characterId, rawEventIdsByPrefix(characterId, prefix))
 
+    internal fun witnessedGroupMessageIds(
+        viewerId: String, conversationId: String, messageIds: Collection<String>,
+        originalOnly: Boolean = false,
+    ): Set<String> {
+        val suffix = ":group:$viewerId"
+        return eventsByIds(viewerId, messageIds.map { it + suffix }).asSequence()
+            .filter { it.sessionId == conversationId && it.source in setOf("message", "owner-on-behalf") }
+            .filter { !originalOnly || it.revision == 1L }
+            .mapTo(hashSetOf()) { it.id.removeSuffix(suffix) }
+    }
+
     fun eventsByIds(characterId: String, eventIds: Collection<String>): List<SharedTimelineEvent> {
         val ids = eventIds.map(String::trim).filter(String::isNotBlank).distinct()
         if (ids.size > 120) return ids.chunked(120).flatMap { eventsByIds(characterId, it) }

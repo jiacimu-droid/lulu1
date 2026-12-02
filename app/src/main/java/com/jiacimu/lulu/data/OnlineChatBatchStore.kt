@@ -18,6 +18,8 @@ internal object OnlineChatBatchStore {
     const val POST_SEND_OBSERVE_MILLIS = 4_000L
     const val DRAFT_IDLE_FALLBACK_MILLIS = 60_000L
     data class Batch(val revision: Long, val dueAtMillis: Long)
+    data class PendingChat(val characterId: String, val revision: Long, val manual: Boolean)
+
     private val userBubbleVersions = MutableStateFlow<Map<String, Long>>(emptyMap())
 
     fun userBubbleVersion(characterId: String): Long = userBubbleVersions.value[characterId] ?: 0L
@@ -290,6 +292,20 @@ internal object OnlineChatBatchStore {
 
     fun isCurrent(context: Context, characterId: String, revision: Long) =
         prefs(context).getLong("revision:$characterId", 0) == revision
+
+    /** Read existing tickets on foreground return without extending the composer deadline. */
+    @Synchronized fun pendingChats(context: Context): List<PendingChat> {
+        val stored = prefs(context).all
+        return stored.mapNotNull { (key, value) ->
+            if (!key.startsWith("due:") || value !is Long || value <= 0L) return@mapNotNull null
+            val role = key.removePrefix("due:")
+            val revision = stored["revision:$role"] as? Long ?: return@mapNotNull null
+            val manual = stored["manualRevision:$role"] == revision &&
+                stored["messageWindow:$role"] != true
+            if (!manual && stored["messageWindow:$role"] != true) return@mapNotNull null
+            PendingChat(role, revision, manual)
+        }
+    }
 
     /** Independent self-reflection waits for an unfinished user-message turn. */
     @Synchronized fun pendingDueAt(context: Context, characterId: String): Long? =

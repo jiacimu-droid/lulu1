@@ -25,6 +25,33 @@ class OnlineChatBatchStoreTest {
         OnlineChatBatchStore.cancel(app, role)
     }
 
+    @Test fun foregroundRecoveryReadsExistingChatTicketsWithoutResettingTheDeadline() {
+        val manualRole = "$role-manual"
+        val passiveRole = "$role-passive"
+        val parkedRole = "$role-parked"
+        val roles = setOf(role, manualRole, passiveRole, parkedRole)
+        try {
+            val message = OnlineChatBatchStore.onUserBubble(app, role, 10_000L)
+            val manual = OnlineChatBatchStore.manualWake(app, manualRole, 10_000L)
+            OnlineChatBatchStore.next(app, passiveRole, collectMessages = false, now = 10_000L)
+            val parked = OnlineChatBatchStore.onUserBubble(app, parkedRole, 10_000L)
+            assertTrue(OnlineChatBatchStore.parkFailedBatch(app, parkedRole, parked.revision))
+            assertTrue(OnlineChatBatchStore.markEnqueued(app, role, message.revision))
+
+            assertEquals(setOf(
+                OnlineChatBatchStore.PendingChat(role, message.revision, manual = false),
+                OnlineChatBatchStore.PendingChat(manualRole, manual.revision, manual = true),
+            ), OnlineChatBatchStore.pendingChats(app).filter { it.characterId in roles }.toSet())
+            assertEquals(message.dueAtMillis, OnlineChatBatchStore.pendingDueAt(app, role))
+            assertTrue(OnlineChatBatchStore.claim(app, role, message.revision, message.dueAtMillis))
+            assertFalse(OnlineChatBatchStore.claim(app, role, message.revision, message.dueAtMillis))
+            OnlineChatBatchStore.finish(app, role, message.revision)
+            assertFalse(OnlineChatBatchStore.pendingChats(app).any { it.characterId == role })
+        } finally {
+            roles.forEach { OnlineChatBatchStore.cancel(app, it) }
+        }
+    }
+
     @Test fun manualWakeBypassesQuietWindowAndDoesNotDuplicatePendingWake() {
         val ordinary = OnlineChatBatchStore.onUserBubble(app, role, 100_000L)
         val version = OnlineChatBatchStore.userBubbleVersion(role)

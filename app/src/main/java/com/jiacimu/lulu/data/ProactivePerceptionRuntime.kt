@@ -331,6 +331,7 @@ object ProactivePerceptionRuntime {
         recoverExpiredWindowMillis: Long = 0L,
         failedPerceptionAtMillis: Long = 0L,
         strictReviewSessionId: String = "",
+        chatDispatchSource: String = "",
     ): Int {
         // The targeted resumption must never fall through to the global sweep.
         if ((immediateCommitmentId.isNotBlank() || strictReviewSessionId.isNotBlank()) && targetCharacterId == null) return 0
@@ -442,36 +443,37 @@ object ProactivePerceptionRuntime {
                 !OnlineChatBatchStore.isCurrent(context, targetCharacterId, onlineRevision)) return@withLock 0
             if (onlineRevision != null && targetCharacterId != null &&
                 !OnlineChatBatchStore.claim(context, targetCharacterId, onlineRevision)) return@withLock 0
-            val timingTraceId = ChatTimingTrace.newPerceptionAttempt()
-            val dueAtMillis = onlineRevision?.let {
-                OnlineChatBatchStore.dueAt(context, targetCharacterId, it)
-            }
-            val queueMillis = (System.nanoTime() - queuedAtNanos) / 1_000_000L
-            val metrics = buildList {
-                add(PerformanceTimingRecord(stage = "角色执行队列", durationMillis = queueMillis,
-                    detail = "批次=" + (onlineRevision?.toString() ?: "自主"), traceId = timingTraceId))
-                if (dueAtMillis != null) {
-                    val unreadIds = CompanionOnlineStore.unreadChatSnapshot(targetCharacterId).messageIds.toSet()
-                    val latestUserAt = MigratedDomainStores.chat.conversations.value.asSequence()
-                        .filter { it.characterId == targetCharacterId && it.groupChat == null }
-                        .flatMap { conversation ->
-                            MigratedDomainStores.chat.messages(conversation.id).value.takeLast(40).asSequence()
-                        }
-                        .filter { it.id in unreadIds && it.sender == LuluChatMessage.Sender.User }
-                        .maxOfOrNull { it.createdAt.toEpochMilli() }
-                    if (latestUserAt != null && dueAtMillis >= latestUserAt) {
-                        add(PerformanceTimingRecord(stage = "消息合并与编辑等待", durationMillis = dueAtMillis - latestUserAt,
-                            detail = "最后用户消息至批次静默截止", traceId = timingTraceId))
-                    }
-                    add(PerformanceTimingRecord(stage = "调度启动延迟",
-                        durationMillis = (dispatchedAtMillis - dueAtMillis).coerceAtLeast(0L),
-                        detail = "静默截止至任务开始；不含角色互斥队列", traceId = timingTraceId))
-                }
-            }
-            LuluRepositories.performance.recordTimings(metrics)
             var chatBatchError: Throwable? = null
             try {
-                if (requiresUnread && targetCharacterId != null && CompanionOnlineStore.unreadChatSnapshot(targetCharacterId).text.isBlank()) return@withLock 0
+                val timingTraceId = ChatTimingTrace.newPerceptionAttempt()
+                val dueAtMillis = onlineRevision?.let {
+                    OnlineChatBatchStore.dueAt(context, targetCharacterId, it)
+                }
+                val queueMillis = (System.nanoTime() - queuedAtNanos) / 1_000_000L
+                val dispatchedUnread by lazy { CompanionOnlineStore.unreadChatSnapshot(targetCharacterId) }
+                val metrics = buildList {
+                    add(PerformanceTimingRecord(stage = "角色执行队列", durationMillis = queueMillis,
+                        detail = "批次=" + (onlineRevision?.toString() ?: "自主"), traceId = timingTraceId))
+                    if (dueAtMillis != null) {
+                        val unreadIds = dispatchedUnread.messageIds.toSet()
+                        val latestUserAt = MigratedDomainStores.chat.conversations.value.asSequence()
+                            .filter { it.characterId == targetCharacterId && it.groupChat == null }
+                            .flatMap { conversation ->
+                                MigratedDomainStores.chat.messages(conversation.id).value.takeLast(40).asSequence()
+                            }
+                            .filter { it.id in unreadIds && it.sender == LuluChatMessage.Sender.User }
+                            .maxOfOrNull { it.createdAt.toEpochMilli() }
+                        if (latestUserAt != null && dueAtMillis >= latestUserAt) {
+                            add(PerformanceTimingRecord(stage = "消息合并与编辑等待", durationMillis = dueAtMillis - latestUserAt,
+                                detail = "最后用户消息至批次静默截止", traceId = timingTraceId))
+                        }
+                        add(PerformanceTimingRecord(stage = "调度启动延迟",
+                            durationMillis = (dispatchedAtMillis - dueAtMillis).coerceAtLeast(0L),
+                            detail = chatDispatchSource, traceId = timingTraceId))
+                    }
+                }
+                LuluRepositories.performance.recordTimings(metrics)
+                if (requiresUnread && dispatchedUnread.text.isBlank()) return@withLock 0
                 initialize(context)
                 val appContext = context.applicationContext
                 val immediateResponsibility = immediateCommitmentId.isNotBlank() &&
@@ -785,6 +787,9 @@ object ProactivePerceptionRuntime {
                 // batch as consumed. The worker can retry the SAME revision.
                 chatBatchError?.let { throw it }
                 evaluated
+            } catch (error: Throwable) {
+                chatBatchError = error
+                throw error
             } finally {
                 if (onlineExpiryAtMillis > 0L)
                     CompanionOnlineStore.finishOnlineExpiryReview(
@@ -793,6 +798,11 @@ object ProactivePerceptionRuntime {
                     OnlineChatBatchStore.finish(context, targetCharacterId, onlineRevision,
                         completed = chatBatchError == null &&
                             currentCoroutineContext()[kotlinx.coroutines.Job]?.isCancelled != true)
+                    if (chatBatchError?.let(PrivateChatModelFailurePolicy::awaitNewUserInput) == true) {
+                        // Park before releasing the role lock so the durable and local
+                        // contenders cannot replay a request with uncertain billing.
+                        OnlineChatBatchStore.parkFailedBatch(context, targetCharacterId, onlineRevision)
+                    }
                 }
             }
         }
@@ -1085,6 +1095,7 @@ object ProactivePerceptionRuntime {
         val awakeReflection = CompanionOnlineStore.isOnline(characterId, now)
         val awakeObservationId = (if (awakeReflection) "online-awareness" else "background-awareness") +
             "-$characterId-${now.toEpochMilli()}"
+        val worldStartedNanos = System.nanoTime()
         val worldTick = if (DigitalLifeProfileStore.isEnabled(characterId)) {
             DigitalWorldLifeEventStore.tick(appContext, characterId, now)
                 ?.takeIf(DigitalWorldLifeEventStore::isImmediatelyWitnessed)
@@ -1094,6 +1105,7 @@ object ProactivePerceptionRuntime {
         // only if the role explicitly chooses observe_scene. A bulletin is
         // not the character choosing to tell the user:
         // only an actual model-selected, executed message can do that.
+        val historyStartedNanos = System.nanoTime()
         val messages = MigratedDomainStores.chat.messages(conversation.id).value
         val zoneId = ZoneId.systemDefault()
         val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -1154,7 +1166,9 @@ object ProactivePerceptionRuntime {
             privateDialogue.isEmpty() || it.message.id !in onlineUnread.messageIds
         }.take(12)
             .joinToString("\n") { formatUserActivity(it, zoneId) }.take(4_000)
-        val recent = messages.filterNot { it.sender == LuluChatMessage.Sender.System && it.content.startsWith("[共同活动]") }.takeLast(20).joinToString("\n") { message ->
+        val recent = messages.asReversed().asSequence()
+            .filterNot { it.sender == LuluChatMessage.Sender.System && it.content.startsWith("[共同活动]") }
+            .take(20).toList().asReversed().joinToString("\n") { message ->
             val speaker = when (message.sender) {
                 LuluChatMessage.Sender.User -> "用户"
                 LuluChatMessage.Sender.Character -> character.displayName
@@ -1165,10 +1179,10 @@ object ProactivePerceptionRuntime {
         // The last actually delivered turns are authoritative witnessed speech.
         // During autonomous re-entry (no unread input) this must not vanish behind
         // only-topic-relevant recall or become a NEW message needing a reply.
-        val witnessedDialogueRows = messages.asSequence()
+        val witnessedDialogueRows = messages.asReversed().asSequence()
             .filter { it.sender in setOf(LuluChatMessage.Sender.User, LuluChatMessage.Sender.Character) }
             .filter { !it.createdAt.isAfter(now) }
-            .toList().takeLast(10)
+            .take(10).toList().asReversed()
             .map { message ->
                 val who = if (message.sender == LuluChatMessage.Sender.User)
                     "用户" else character.displayName
@@ -1207,6 +1221,7 @@ object ProactivePerceptionRuntime {
             freshStudyFrame?.let { com.jiacimu.lulu.system.LuluScreenFrameHandoff.discard(characterId, it.id) }
             return deferSupersededDecision()
         }
+        val evidenceStartedNanos = System.nanoTime()
         val observedWorld = CharacterPerceptionContext.pending(appContext, characterId, now,
             requiredEvidenceId = requiredInteractionEvidenceId)
             .filter { it.source != "study-watch" || it.id == requiredInteractionEvidenceId }
@@ -1227,7 +1242,9 @@ object ProactivePerceptionRuntime {
             event.id == requiredInteractionEvidenceId && CharacterCausalAppraisalStage.eligible(event)
         } ?: CharacterCausalAppraisalStage.latestPending(observedWorld)
         // Reuse a recent authorized fix; refresh missing/aging location independently of home monitoring.
+        val deviceStartedNanos = System.nanoTime()
         val deviceContext = UserDevicePerception.context(appContext, characterId, now)
+        val deviceReadyNanos = System.nanoTime()
         com.jiacimu.lulu.study.ReadingReflectionStore.initialize(appContext)
         val lastReading = com.jiacimu.lulu.study.ReadingReflectionStore.records.value
             .filter { it.characterId == characterId }.maxByOrNull { it.occurredAt }
@@ -1307,6 +1324,16 @@ object ProactivePerceptionRuntime {
             add(PerformanceTimingRecord(stage = "感知现场准备",
                 durationMillis = (sceneReadyNanos - preparationStartedNanos) / 1_000_000L,
                 detail = "批次=" + (onlineRevision?.toString() ?: "自主"), traceId = turnTraceId))
+            listOf(
+                "感知·世界更新" to (historyStartedNanos - worldStartedNanos),
+                "感知·对话和近况" to (studyStartedNanos - historyStartedNanos),
+                "感知·未处理证据与回执" to (deviceStartedNanos - evidenceStartedNanos),
+                "感知·现实设备状态" to (deviceReadyNanos - deviceStartedNanos),
+                "感知·阅读与游戏资料" to (mediaStartedNanos - deviceReadyNanos),
+            ).forEach { (stage, nanos) ->
+                add(PerformanceTimingRecord(stage = stage, durationMillis = nanos / 1_000_000L,
+                    detail = "", traceId = turnTraceId))
+            }
             if (observeStudy) add(PerformanceTimingRecord(stage = "感知·学习现场观察",
                 durationMillis = studyMillis, detail = "已尝试本轮观察", traceId = turnTraceId))
             add(PerformanceTimingRecord(stage = "感知·视觉素材准备",
@@ -1808,8 +1835,6 @@ object ProactivePerceptionRuntime {
                 val shouldRoute = !continuation.resuming && canRoute &&
                     com.jiacimu.lulu.ai.ToolDecision.enabled(appContext)
                 suspend fun routeAndGenerate(): Result<com.jiacimu.lulu.ai.ModelReply> {
-                    val attentionPool = if (shouldRoute)
-                        CharacterUnfinishedActionContext.candidates(appContext, characterId, now, limit = 18) else unfinishedChoices
                     val route = if (continuation.resuming) {
                         // New result changes the actor's facts, not its identity. Reuse
                         // the existing candidate index only while the live capability set
@@ -1825,7 +1850,6 @@ object ProactivePerceptionRuntime {
                             if (toolUserText.isNotBlank()) "在线私聊" else "后台主动感知",
                             toolUserText, turnTraceId,
                             pendingIntentions = unfinishedChoices.take(4).map { it.title },
-                            attentionCandidates = attentionPool,
                             opportunityHints = "数字世界地点=$currentLocation；在场互动=${salientInteraction != null}；待收私信=${pendingMail.size}；可读章节=${readingBooks.size}；已加入群聊=${availableGroups.size}；近期自主行动=${recentAutonomousActions.takeLast(3).joinToString("、")}；待回顾工具=${toolMethodsOffered.mapNotNull { CharacterExperienceLearning.receipt(it)?.tool }.distinct().joinToString("、")}",
                         )
                     } else null
@@ -4578,16 +4602,20 @@ object ProactivePerceptionRuntime {
             }
             .flatMap { conversation ->
                 val conversationMessages = MigratedDomainStores.chat.messages(conversation.id).value
-                val lastRoleReplyIndex = conversationMessages.indexOfLast { message ->
-                    message.status == LuluChatMessage.Status.Sent &&
-                        message.sender == LuluChatMessage.Sender.Character &&
-                        (conversation.groupChat == null || message.authorCharacterId == characterId)
-                }
-                conversationMessages.asSequence().mapIndexedNotNull { index, message ->
-                    message.takeIf {
-                        it.status == LuluChatMessage.Status.Sent && it.sender == LuluChatMessage.Sender.User
-                    }?.let { UserActivity(conversation, it, index > lastRoleReplyIndex) }
-                }.toList().takeLast(6).asSequence()
+                sequence {
+                    var awaitingReply = true
+                    for (message in conversationMessages.asReversed()) {
+                        if (message.status != LuluChatMessage.Status.Sent) continue
+                        when (message.sender) {
+                            LuluChatMessage.Sender.User -> yield(UserActivity(conversation, message, awaitingReply))
+                            LuluChatMessage.Sender.Character -> {
+                                if (conversation.groupChat == null || message.authorCharacterId == characterId)
+                                    awaitingReply = false
+                            }
+                            else -> Unit
+                        }
+                    }
+                }.take(6).toList().asReversed().asSequence()
             }
             .sortedByDescending { it.message.createdAt }
             .take(20)

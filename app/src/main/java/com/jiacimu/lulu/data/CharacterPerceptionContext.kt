@@ -229,10 +229,10 @@ internal object CharacterPerceptionContext {
         requiredEvidenceId: String? = null): List<SharedTimelineEvent> {
         ResidentSocialMailbox.initialize(context)
         val letters = ResidentSocialMailbox.pendingIncoming(characterId)
-        val incoming = SharedExperienceTimeline.eventsByIds(characterId,
-            letters.map { ResidentSocialMailbox.evidenceId(it, characterId) })
-            .filter { !it.occurredAt.isAfter(now) &&
-                !PerceptionStimulusLedger.hasSeen(context, characterId, it.id, it.revision) }
+        val incoming = PerceptionStimulusLedger.notYetSeen(context, characterId,
+            SharedExperienceTimeline.eventsByIds(characterId,
+                letters.map { ResidentSocialMailbox.evidenceId(it, characterId) })
+                .filter { !it.occurredAt.isAfter(now) })
 
         // Do not take the last 160 records or impose a 24-hour deadline before
         // checking the exact (role, evidence, revision) acknowledgement. Scan
@@ -245,10 +245,9 @@ internal object CharacterPerceptionContext {
             val page = SharedExperienceTimeline.perceptionPage(
                 characterId, now, after?.occurredAt, after?.id.orEmpty(), pageSize)
             if (page.isEmpty()) break
-            val unread = page.filter { event ->
+            val unread = PerceptionStimulusLedger.notYetSeen(context, characterId, page) { event ->
                 isPerceptible(event, now) &&
-                    (event.source != HomeLocationAwareness.SOURCE || HomeLocationAwareness.latestEventAllowed(context, characterId, event.id)) &&
-                    !PerceptionStimulusLedger.hasSeen(context, characterId, event.id, event.revision)
+                    (event.source != HomeLocationAwareness.SOURCE || HomeLocationAwareness.latestEventAllowed(context, characterId, event.id))
             }
             unhandled += withLiveOutcomeEvidence(characterId, unread).take(12 - unhandled.size)
             after = page.last()

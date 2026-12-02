@@ -331,7 +331,7 @@ private fun FastTokenPartLine(part: com.jiacimu.lulu.data.TokenBreakdownItem, al
 /** Each row is one attempted model generation, independent of the role's full timeline. */
 private data class ApiTimingCall(val id: String, val records: List<PerformanceTimingRecord>) {
     val outcome: PerformanceTimingRecord? get() = records.firstOrNull {
-        it.stage == "总耗时" || it.stage == "API调用失败"
+        it.stage in setOf("总耗时", "API调用失败", "Decision·整段超时")
     }
     val finishedAt: Long get() = outcome?.recordedAtMillis
         ?: records.maxOfOrNull { it.recordedAtMillis } ?: 0L
@@ -449,6 +449,11 @@ private fun FastDurationTab(onClear: () -> Unit) {
                         "调度启动延迟" to "调度启动延迟",
                         "角色执行队列" to "角色执行队列",
                         "感知现场准备" to "感知现场准备（模型调用前）",
+                        "感知·世界更新" to "其中，世界更新",
+                        "感知·对话和近况" to "其中，对话和近况",
+                        "感知·未处理证据与回执" to "其中，未处理证据与回执",
+                        "感知·现实设备状态" to "其中，现实设备状态",
+                        "感知·阅读与游戏资料" to "其中，阅读与游戏资料",
                         "感知·学习现场观察" to "其中，学习现场观察",
                         "感知·视觉素材准备" to "其中，视觉素材准备",
                         "首轮大脑调用（含Prompt）" to "感知决策阶段（含资料组装与调用）",
@@ -457,7 +462,12 @@ private fun FastDurationTab(onClear: () -> Unit) {
                     )
                     for ((key, label) in stages) {
                         turn?.records?.lastOrNull { it.stage == key }?.let {
-                            FastMetric(label, com.jiacimu.lulu.data.ChatTimingTrace.duration(it.durationMillis))
+                            val elapsed = com.jiacimu.lulu.data.ChatTimingTrace.duration(it.durationMillis)
+                            val dispatchSource = it.detail.takeIf { detail ->
+                                key == "调度启动延迟" &&
+                                    (detail == "应用内调度" || detail.startsWith("WorkManager"))
+                            }
+                            FastMetric(label, listOfNotNull(elapsed, dispatchSource).joinToString(" · "))
                         }
                     }
                     turnCalls[traceId].orEmpty().asReversed().forEach { related ->

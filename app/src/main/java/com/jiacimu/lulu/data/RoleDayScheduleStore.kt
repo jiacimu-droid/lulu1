@@ -346,8 +346,10 @@ object RoleDayScheduleStore {
         }.trim()
     }
 
-    fun plannedContext(context: Context, characterId: String, now: Instant = Instant.now()): String {
-        val records = plans(context, characterId, now)
+    fun plannedContext(context: Context, characterId: String, now: Instant = Instant.now()): String =
+        plannedContext(plans(context, characterId, now), now)
+
+    internal fun plannedContext(records: List<RoleDayPlan>, now: Instant): String {
         // Real completed actions are shown briefly, whether this was a
         // one-shot plan or an already-rolled daily plan. No second planner,
         // wake-up or inferred sleep result is created here.
@@ -476,7 +478,10 @@ object RoleDayScheduleStore {
     }
 
     internal fun futureConcernChecks(context: Context, characterId: String, now: Instant): Map<String, Instant> =
-        plans(context, characterId, now).filter {
+        futureConcernChecks(plans(context, characterId, now), now)
+
+    internal fun futureConcernChecks(records: List<RoleDayPlan>, now: Instant): Map<String, Instant> =
+        records.filter {
             it.concernId.isNotBlank() && it.status == "planned" && it.dueAt.isAfter(now)
         }.groupBy(RoleDayPlan::concernId).mapValues { (_, plans) -> plans.minOf(RoleDayPlan::dueAt) }
 

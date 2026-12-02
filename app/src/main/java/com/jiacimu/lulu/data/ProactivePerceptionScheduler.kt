@@ -47,18 +47,30 @@ object ProactivePerceptionScheduler {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val scheduleMutex = Mutex()
     private var foregroundChecks: Job? = null
+    @Volatile private var foreground = false
     // A queued WorkManager job is not proof that a user bubble was perceived.
     // Keep a short-lived foreground reader per batch revision, even when a
     // durable job was already marked enqueued in the preferences.
     private val liveChatJobs = mutableMapOf<Pair<String, Long>, Job>()
 
     @Synchronized fun startForegroundChecks(context: Context) {
-        if (foregroundChecks?.isActive == true) return
+        foreground = true
         val app = context.applicationContext
+        if (foregroundChecks?.isActive == true) return
         // Force-stop and some OEM task cleaners remove alarms without removing our preferences.
         // A real user reopen must rebuild the registration, even if its saved due time is unchanged.
         PerceptionNativeWake.invalidate(app)
         foregroundChecks = scope.launch {
+            for (ticket in OnlineChatBatchStore.pendingChats(app)) {
+                if (!foreground) break
+                val role = ticket.characterId
+                if (CompanionPresenceStore.isInCall(role) ||
+                    (role.startsWith("resident:") && !CompanionOnlineStore.isOnline(role)) ||
+                    (!ticket.manual && !CompanionOnlineStore.hasUnreadPrivateOwnerMessage(role))) continue
+                val trigger = if (ticket.manual) "用户手动唤醒 · 恢复未完成的感知"
+                    else "在线期间收到私聊新消息"
+                ensureForegroundChatReader(app, role, ticket.revision, trigger, !ticket.manual)
+            }
             while (true) {
                 scheduleNextDue(app)
                 delay(30_000L)
@@ -67,6 +79,7 @@ object ProactivePerceptionScheduler {
     }
 
     @Synchronized fun stopForegroundChecks() {
+        foreground = false
         foregroundChecks?.cancel()
         foregroundChecks = null
     }
@@ -435,6 +448,11 @@ object ProactivePerceptionScheduler {
         delayMillis: Long = 0L, manualWake: Boolean = false) {
         val batch = if (manualWake) OnlineChatBatchStore.manualWake(context, characterId)
             else OnlineChatBatchStore.next(context, characterId, collectMessages)
+        val app = context.applicationContext
+        // Submit the live reader before touching WorkManager. Both paths claim
+        // the same durable revision under the existing per-role lock.
+        if (requiresUnread || manualWake)
+            ensureForegroundChatReader(app, characterId, batch.revision, trigger, requiresUnread)
         // This flag is only a scheduling hint, never an acknowledgement of
         // perception. A previously enqueued worker may have been stopped by
         // Android, or may have exited before a later bubble extended this turn.
@@ -442,6 +460,7 @@ object ProactivePerceptionScheduler {
         val request = OneTimeWorkRequestBuilder<ProactivePerceptionWorker>()
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .setInitialDelay(delayMillis.coerceAtLeast(0L), TimeUnit.MILLISECONDS)
+            .setBackoffCriteria(BackoffPolicy.LINEAR, 10L, TimeUnit.SECONDS)
             .setInputData(
                 Data.Builder()
                     .putString("trigger", trigger)
@@ -457,7 +476,7 @@ object ProactivePerceptionScheduler {
         try {
             // A newer revision does NOT wait for an old generation or a
             // five-minute life/expiry job to drain a WorkManager chain.
-            WorkManager.getInstance(context.applicationContext)
+            WorkManager.getInstance(app)
                 .enqueueUniqueWork(
                     onlineBatchWorkName(characterId, batch.revision),
                     ExistingWorkPolicy.KEEP, request,
@@ -466,18 +485,13 @@ object ProactivePerceptionScheduler {
             OnlineChatBatchStore.unmarkEnqueued(context, characterId, batch.revision)
             throw error
         }
-        // While the app is actually foregrounded, avoid the OS WorkManager
-        // dispatch latency. The durable worker is still the fallback after
-        // process death; both contenders must claim the SAME batch revision,
-        // so only one model perception can consume the user's messages.
-        if ((requiresUnread || manualWake) && foregroundChecks?.isActive == true)
-            ensureForegroundChatReader(context.applicationContext, characterId, batch.revision, trigger, requiresUnread)
     }
 
     @Synchronized private fun ensureForegroundChatReader(
         app: Context, characterId: String, revision: Long, trigger: String,
         requiresUnread: Boolean = true,
     ) {
+        if (!foreground) return
         val key = characterId to revision
         if (liveChatJobs[key]?.isActive == true) return
         liveChatJobs[key] = scope.launch {
@@ -508,6 +522,7 @@ object ProactivePerceptionScheduler {
                             force = true,
                             onlineRevision = revision,
                             requiresUnread = requiresUnread,
+                            chatDispatchSource = "应用内调度",
                         )
                     }.onFailure { error ->
                         if (error is kotlinx.coroutines.CancellationException) throw error
@@ -540,7 +555,7 @@ object ProactivePerceptionScheduler {
                     // worker passed its wait but BEFORE it claimed perception.
                     // Re-arm that same revision rather than leaving it waiting
                     // for an unrelated five-minute wake.
-                    if (!perceptionFailed && foregroundChecks?.isActive == true &&
+                    if (!perceptionFailed && foreground &&
                         (requiresUnread || CompanionOnlineStore.isOnline(characterId)) &&
                         OnlineChatBatchStore.dueAt(app, characterId, revision) != null) {
                         ensureForegroundChatReader(app, characterId, revision, trigger, requiresUnread)
@@ -1316,6 +1331,7 @@ class ProactivePerceptionWorker(
             immediateCommitmentId = immediateCommitmentId,
             recoverExpiredWindowMillis = failedExpiry,
             failedPerceptionAtMillis = inputData.getLong("failedPerceptionAtMillis", 0L),
+            chatDispatchSource = "WorkManager · 第${runAttemptCount + 1}次",
         )
         if (immediateCommitmentId.isNotBlank() && characterId != null && evaluated == 0 &&
             runAttemptCount < 3 && CommitmentTaskStore.active(characterId).any {

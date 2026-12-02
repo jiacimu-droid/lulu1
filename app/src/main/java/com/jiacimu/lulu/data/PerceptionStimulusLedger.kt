@@ -83,26 +83,47 @@ internal object PerceptionStimulusLedger {
         return contains(event.characterId, inlineFeedbackKey(event.id), event.revision)
     }
 
-    /** One indexed read for a page, including the exact receipt revisions. */
-    @Synchronized fun methodsNotReviewed(
+    /** One indexed checkpoint read per timeline page, including exact revisions. */
+    fun notYetSeen(
         context: Context, role: String, events: List<SharedTimelineEvent>,
+        eligible: (SharedTimelineEvent) -> Boolean = { true },
     ): List<SharedTimelineEvent> {
-        if (events.isEmpty()) return emptyList()
-        initialize(context)
-        val keys = events.associateBy { methodKey(it.id) }
-        val placeholders = keys.keys.joinToString(",") { "?" }
-        val reviewed = checkNotNull(helper).readableDatabase.rawQuery(
-            "SELECT evidence_id, revision FROM observed_stimuli WHERE character_id=? AND evidence_id IN ($placeholders)",
-            (listOf(role) + keys.keys).toTypedArray(),
-        ).use { cursor ->
-            buildSet {
-                while (cursor.moveToNext()) {
-                    val event = keys[cursor.getString(0)] ?: continue
-                    if (event.revision == cursor.getLong(1)) add(event.id)
-                }
+        val unseen = withoutExactCheckpoints(context, role, events) { it }.filter(eligible)
+        if (role.isBlank() || unseen.none { it.revision == 1L }) return unseen
+        return synchronized(this) {
+            val tokens = legacyTokens(role)
+            if (tokens.isEmpty()) return@synchronized unseen
+            unseen.filterNot { event ->
+                if (event.revision != 1L || event.id.hashCode().toString() !in tokens) return@filterNot false
+                insert(role, event.id, event.revision)
+                true
             }
         }
-        return events.filterNot { it.id in reviewed }
+    }
+
+    fun methodsNotReviewed(
+        context: Context, role: String, events: List<SharedTimelineEvent>,
+    ): List<SharedTimelineEvent> = withoutExactCheckpoints(context, role, events, ::methodKey)
+
+    @Synchronized private fun withoutExactCheckpoints(
+        context: Context, role: String, events: List<SharedTimelineEvent>, key: (String) -> String,
+    ): List<SharedTimelineEvent> {
+        if (events.isEmpty() || role.isBlank()) return events
+        initialize(context)
+        val db = checkNotNull(helper).readableDatabase
+        return events.chunked(256).flatMap { page ->
+            val keys = page.map { key(it.id) }.distinct()
+            val placeholders = keys.joinToString(",") { "?" }
+            val seen = db.rawQuery(
+                "SELECT evidence_id, revision FROM observed_stimuli WHERE character_id=? AND evidence_id IN ($placeholders)",
+                (listOf(role) + keys).toTypedArray(),
+            ).use { cursor ->
+                buildSet {
+                    while (cursor.moveToNext()) add(cursor.getString(0) to cursor.getLong(1))
+                }
+            }
+            page.filterNot { (key(it.id) to it.revision) in seen }
+        }
     }
 
     @Synchronized fun markMethodReviewed(context: Context, event: SharedTimelineEvent) {
@@ -154,16 +175,18 @@ internal object PerceptionStimulusLedger {
         ) != -1L
     }
 
-    private fun legacyContains(role: String, evidenceId: String): Boolean {
-        val p = legacy ?: return false
+    private fun legacyContains(role: String, evidenceId: String): Boolean =
+        evidenceId.hashCode().toString() in legacyTokens(role)
+
+    private fun legacyTokens(role: String): Set<String> {
+        val p = legacy ?: return emptySet()
         var until = p.getLong("migration_expires_at", 0L)
         if (until == 0L) {
             until = System.currentTimeMillis() + GRACE_MS
             check(p.edit().putLong("migration_expires_at", until).commit())
         }
-        if (System.currentTimeMillis() >= until) return false
-        val token = evidenceId.hashCode().toString()
-        return p.getString("seen:$role", "").orEmpty().lineSequence().any { it == token }
+        if (System.currentTimeMillis() >= until) return emptySet()
+        return p.getString("seen:$role", "").orEmpty().lineSequence().filter(String::isNotBlank).toSet()
     }
 
     private class SeenStimuliDatabase(context: Context) :
