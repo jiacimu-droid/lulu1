@@ -129,14 +129,14 @@ class CharacterScreenShareTest {
         }
     }
 
-    @Test fun cameraModesOnlySendWhenExplicitlySelected() {
+    @Test fun cameraModesAlwaysObserveAndOnlyShareWhenExplicitlySelected() {
         val camera = com.jiacimu.lulu.LuluCameraLook
         fun request(mode: String) = com.jiacimu.lulu.LuluCameraLook.Request(
             "id", "role", "name", true, 0L, mode)
         assertTrue(request("look").observe)
         assertFalse(request("look").sendToChat)
         assertTrue(request("send").sendToChat)
-        assertFalse(request("send").observe)
+        assertTrue(request("send").observe)
         assertTrue(request("both").sendToChat && request("both").observe)
         assertFalse(camera.validMode("unknown"))
     }
