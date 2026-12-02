@@ -29,7 +29,7 @@ object CapabilityRegistry {
         Capability("control_volume", "phone", "media", "Observed, capped STREAM_MUSIC volume; restores previous volume on request", false),
         Capability("ring_in_call_wake", "phone", "alarm", "short native ringtone inside the current connected call; never redials", false),
         Capability("read_screen", "phone", "screen_vision", "legacy alias: owner-authorized real screenshot plus vision", false),
-        Capability("look_camera", "phone", "camera_look", "role requests one separately authorized front/back camera frame in visible app", false),
+        Capability("look_camera", "phone", "camera_look", "role requests one separately authorized front/back camera photo: look, send to private chat, or both", false),
         Capability("capture_screen", "phone", "screen_vision", "owner-consented screenshot plus vision", false),
         Capability("summon_lulu", "phone", "screen_summon", "user-tappable notification", false),
         Capability("bring_lulu_front", "phone", "screen_direct_return",
@@ -101,7 +101,7 @@ object CapabilityRegistry {
         "image_search" to "搜图/分享 image_search(op=search|send,query或searchId)",
         "gig_work" to "接单项目簿 gig_work(op=list|evaluate|progress)：evaluate 须填 title、sourceUrl(真实HTTPS链接)、offeredCents(报价分)、hydrogenCalls/neonCalls/carbonCalls(预计次数)、otherCostCents、modelBudgetCents、requirements、可选sourceEvidenceId；progress 须填 projectId、state=researching|drafting|ready_for_review|paused|closed 及 note；这是本地记录，不替你投标或真实收款",
         "background_phone" to "后台虚拟屏/本机App background_phone(action=launch|observe|tap|type|search等,appName或packageName；点触用最新screenSnapshotId/控件ref)；自己浏览学习用 mode=independent_virtual_display、reportToUser=false，读到值得试的方法可保留为本人的成长心得",
-        "look_camera" to "自主请求前置或后置相机单帧 look_camera(lens=front|back)；需本角色和系统相机授权，前台可见取景自动拍摄，后台需点通知，回执有新照片才算看见",
+        "look_camera" to "自主拍摄相机单帧 look_camera(lens=front|back,mode=look|send|both,caption=可选文字)；look只看，send只拍照发给主人，both看并发；主人要求发照片时选择send或both。需角色和系统授权，前台自动取景，后台点相机邀请；pending不代表已拍或已发",
         "capture_screen" to "看授权主屏 capture_screen()",
         "manage_self_todo" to "为主人排日程/倒推计划 manage_self_todo(op=create|plan_chain|delete, items=[{title,startTime,endTime,date,repeat,note}])：如22:00睡觉可倒推写入写作业→洗漱→睡觉计划链到自序·所行",
         "evolve_behavior_policy" to "自我演化管家与互动参数 evolve_behavior_policy(bedtimeLeadMinutes, wakeEscalationMinutes, proactiveCadence=quiet|balanced|lively, strictnessLevel=gentle|firm|strict, humorStyle, reason)",
@@ -146,7 +146,7 @@ object CapabilityRegistry {
         "stop_study_watch" to "停止本轮屏幕查看",
         "create_alarm" to "登记真实闹钟或叫醒安排",
         "list_alarms" to "核对角色已有的闹钟",
-        "look_camera" to "经角色独立授权，主动查看前置或后置摄像头单帧；后台需打开通知",
+        "look_camera" to "经独立授权查看前后摄像头，或拍摄真实照片发送主人私聊；后台需打开通知",
         "cancel_alarm" to "取消角色已有的闹钟",
         "list_media_sessions" to "查看当前真实媒体播放会话",
         "play_saved_song" to "播放本人已创作并保存的歌曲",
@@ -468,6 +468,7 @@ object CapabilityRegistry {
             else if (cap.name == "control_music") "；args={command:play|pause|next|previous,packageName:可选真实播放器包名}"
             else if (cap.name == "control_volume") "；args={action:status|set|adjust|restore,targetPercent:0..100,deltaPercent:-50..50}；只操作媒体音量，按实际观察及设备上限验证"
             else if (cap.name == "ring_in_call_wake") "；args={seconds:1..15}；仅当前已接通电话内播放本机铃声"
+            else if (cap.name == "look_camera") "；args={lens:front|back,mode:look|send|both,caption:可选图片说明}；look只看（默认），send只拍摄并发主人私聊，both看并发；主人要照片时用send或both。前台自动取景，后台点邀请通知；pending只是请求，真实图片气泡才表示已发送。"
             else if (cap.name == "screen_action") "；args={name:back|home|recents|notifications|quick_settings}"
             else if (cap.name == "click_text") "；args={text:当前真实控件文本}"
             else if (cap.name == "screen_sequence") "；args={allowedPackages:[用户授权的应用包名],steps:[{text:点击文字,expectedText:动作后验证文字}]}；最多5步"
