@@ -27,8 +27,6 @@ from pathlib import Path
 MODEL = "agy-default"
 ROOT = Path.home() / ".lulu" / "cli-bridge"
 MAX_BODY = 24 * 1024 * 1024
-# Provisional local transport guard; not the model context window.
-MAX_PROMPT_TEXT_BYTES = 180_000
 MAX_IMAGE = 8 * 1024 * 1024
 TIMEOUT = 150
 MAX_SESSIONS_PER_PROCESS = 8
@@ -69,13 +67,6 @@ def classify_acp_error(value):
 
 def text_bytes(blocks):
     return sum(len(b["text"].encode("utf-8")) for b in blocks if b.get("type") == "text")
-
-
-def guard_prompt(blocks):
-    size = text_bytes(blocks)
-    if size > MAX_PROMPT_TEXT_BYTES:
-        raise Failure(413, "Local ACP input too large: %d UTF-8 bytes; provisional limit %d; request not sent" % (size, MAX_PROMPT_TEXT_BYTES), "local_acp_input_too_large")
-    return size
 
 
 def reject_truncated_reply(answer):
@@ -269,7 +260,6 @@ class ACP:
         self.model = None
         # Validate the completed reply before delivering it as role speech.
         self.on_chunk = None
-        guard_prompt(blocks)
         self.timing = {"reused_process": self.caps is not None}
         started = time.monotonic()
         if self.caps is None:
@@ -391,7 +381,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise Failure(400,"Choose agy-default in Lulu")
             if body.get("n",1)!=1: raise Failure(400,"Only one response supported")
             blocks=blocks_for(body)
-            size=guard_prompt(blocks)
+            size=text_bytes(blocks)
             print("ACP input UTF-8 bytes=%d; images=%d" % (size,sum(b["type"]=="image" for b in blocks)),flush=True)
             if not self.server.busy.acquire(blocking=False):
                 raise Failure(429,"Local ACP busy","local_acp_busy")
@@ -438,10 +428,11 @@ class Handler(BaseHTTPRequestHandler):
 
 def self_test():
     assert text_bytes([{"type":"text","text":"汉字a"}]) == 7
-    assert guard_prompt([{"type":"text","text":"x"*MAX_PROMPT_TEXT_BYTES}]) == MAX_PROMPT_TEXT_BYTES
-    try: guard_prompt([{"type":"text","text":"汉"*60001}])
-    except Failure as e: assert e.status == 413
-    else: raise AssertionError("overlimit input accepted")
+    long_input = "汉" * 90_000
+    long_blocks = blocks_for({"messages":[{"role":"system","content":long_input},{"role":"user","content":"完整的最终消息"}]})
+    assert text_bytes(long_blocks) > 263 * 1024
+    assert any(block.get("text") == long_input for block in long_blocks)
+    assert any(block.get("text") == "完整的最终消息" for block in long_blocks)
     try: reject_truncated_reply("无法完成该请求：输入内容被截断 <truncated 71567 bytes>")
     except Failure as e: assert e.code == "local_acp_input_truncated"
     else: raise AssertionError("truncation diagnostic accepted")
