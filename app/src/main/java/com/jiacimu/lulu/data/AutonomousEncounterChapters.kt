@@ -154,7 +154,7 @@ internal object AutonomousEncounterChapters {
             }.takeLast(4)
         return buildString {
             if (voices.isEmpty() && choices.isEmpty()) {
-                append("没有与本场证据相关的已保存私人心理；小说内心描写属于想象，不代表当时真实心声。")
+                append("没有与本场证据相关的旧私人心理；根据当前人物状态创作新增心理，不能冒充既有心声。")
                 return@buildString
             }
             voices.forEach { entry ->
@@ -177,6 +177,17 @@ internal object AutonomousEncounterChapters {
         if (meeting.endedAt == null || (meeting.turns.isEmpty() && worldTick == null)) return
         val ids = meeting.participantIds.distinct().take(AutonomousEncounterScript.MAX_PARTICIPANTS)
         if (ids.isEmpty()) return
+        WorldLifeEpisodeStore.initialize(context)
+        val sourceSnapshots = ids.associateWith { id ->
+            val candidates = SharedExperienceTimeline.sessionEvents(id, meeting.id, 160)
+            val anchor = candidates.firstOrNull { it.id == "meeting-${meeting.id}-autonomous-summary-viewer-$id" }
+                ?: candidates.firstOrNull { it.id == "meeting-${meeting.id}-resident-summary-viewer-$id" }
+                ?: candidates.firstOrNull { it.id.startsWith("meeting-${meeting.id}-resident-turn-") }
+            if (anchor == null) emptyList() else (listOf(anchor) + candidates.filter { it.source != WorldLifeStoryCommit.source }).distinctBy { it.id }
+        }
+        if (sourceSnapshots.values.any { it.isEmpty() }) return
+        if (sourceSnapshots.all { (id, events) -> WorldLifeEpisodeStore.episodes(id).any { it.evidenceId == events.first().id } }) return
+        val names = ids.associateWith { characters.getValue(it).displayName }
         // Public actions remain shared. Arrival notifications and source-linked
         // private thoughts are tagged by their actual owner for the matching POV
         // only; the literary writer does not update any character's knowledge.
@@ -199,6 +210,12 @@ internal object AutonomousEncounterChapters {
             }
             appendLine("【当事人共同可见的现有关系事实】")
             appendLine(CharacterSocialRelationship.contextForGroup(ids).ifBlank { "尚无全部见证者共同确认的既往互动" })
+            appendLine("【各人物当前真实状态与方向性关系，供创作连续性使用；他人不可读取私人内容】")
+            ids.forEach { id ->
+                appendLine("角色 $id：")
+                appendLine(CharacterInnerLifeStore.compactContext(id, Instant.now()))
+                appendLine(CharacterSocialRelationship.perspectivesFor(id, ids.filterNot { it == id }))
+            }
             appendLine("【本场主人到访与离场｜按各角色实际收到的原始通知隔离；不能从只有到访的通知推断主人仍在】")
             ids.forEach { id ->
                 val received = WorldVisitorSceneContext.eventsFor(id, locationCode, at)
@@ -241,9 +258,10 @@ internal object AutonomousEncounterChapters {
                 facts = publicFacts,
                 instruction = """
                     以同一场真实会面为灵感，自由创作一组生活小说，从每位在场者的独特视角呈现同一事件。不同章节可以侧重不同趣味，不必复述相同对白。
-                    输出 JSON：{"chapters":[{"characterId":"真实参与者ID","title":"篇名","scene":"小说正文"}]}
+                    输出 JSON：{"plot":{"events":[],"outcome":"","roles":[]},"chapters":[{"characterId":"真实参与者ID","title":"篇名","scene":"小说正文"}]}
+                    ${WorldLifeStoryCommit.protocol}
                     选择成篇时名单里的每人各一篇，不重复 ID；如选择整场不写，按共享写作规则输出 publication=skip。
-                    尊重角色的稳定人设与关系背景；主人是否真实到访由通知决定，不冒充真实记录。各人物私人资料只用于所属人物视角，不作为其他人的知识。想象的情节与对白只属于小说，不改变真实时间线。
+                    尊重角色的稳定人设与关系背景；主人是否真实到访由通知决定，不冒充真实记录。各人物私人资料只用于所属人物视角，不作为其他人的知识。新增情节与对白通过 plot 成为这场数字世界经历的一部分，不能重写原先记录。
                     ${WorldLifeNarrativeGuide.instruction}
                 """.trimIndent(),
                 source = "数字世界·合场文学",
@@ -273,7 +291,9 @@ internal object AutonomousEncounterChapters {
         val raw = reply.text
         if (WorldLifeNarrativeGuide.skipReason(raw) != null) return
         val chapters = parseChapters(raw, ids)
-        if (chapters.isEmpty()) {
+        val root = ModelStructuredOutput.objectOrNull(raw)
+        val plot = root?.let { WorldLifeStoryCommit.parse(it, ids, names) }
+        if (chapters.size != ids.size || plot == null) {
             com.jiacimu.lulu.LuluRepositories.performance.recordError(
                 source = "生活小剧场", title = "合场文学格式不可用",
                 message = "模型返回 " + raw.length + " 字；结束原因=" +
@@ -281,30 +301,18 @@ internal object AutonomousEncounterChapters {
                     "；未找到完整有效的角色章节，公共事实已保存")
             return
         }
-        if (chapters.size < ids.size) {
-            com.jiacimu.lulu.LuluRepositories.performance.recordError(
-                source = "生活小剧场", title = "合场文学部分章节未完成",
-                message = "可用章节 " + chapters.size + "/" + ids.size +
-                    "；仅保留完整的真实视角，未重新付费生成")
-        }
-        WorldLifeEpisodeStore.initialize(context)
+        val committed = WorldLifeStoryCommit.commit(plot, sourceSnapshots, meeting.id, Instant.now())
+            ?: return
         ids.forEach { id ->
-            val draft = chapters[id] ?: return@forEach
-            val sourceId = "meeting-${meeting.id}-autonomous-summary-viewer-$id"
-            val source = SharedExperienceTimeline.eventsByIds(id, listOf(sourceId))
-                .firstOrNull() ?: return@forEach
-            // Keep only verified, current, viewer-scoped evidence IDs.
-            val candidateIds = AutonomousSocialRuntime.witnessedEpisodeSources(
-                meeting, id, worldTick, meeting.startedAt) +
-                WorldVisitorSceneContext.eventsFor(id, locationCode, at).map { it.id }
-            val verified = SharedExperienceTimeline.eventsByIds(id, candidateIds)
-            val present = verified.mapTo(hashSetOf()) { it.id }
-            val links = (listOf(sourceId) + candidateIds.filter { it in present })
-                .distinct().take(32)
+            val draft = chapters.getValue(id)
+            val verified = sourceSnapshots.getValue(id)
+            val source = verified.first()
+            val sourceId = source.id
+            val links = (listOf(sourceId, committed.getValue(id)) + verified.map { it.id }).distinct().take(32)
             val episode = WorldLifeEpisodeStore.record(
                 characterId = id, location = locationCode,
                 title = draft.title, prose = draft.scene,
-                actualAction = source.content, evidenceId = sourceId,
+                actualAction = plot.publicText, evidenceId = sourceId,
                 now = source.occurredAt,
                 expectedSource = source, sourceEvidenceIds = links,
                 unresolvedThread = draft.unresolvedThread, category = "encounter",
