@@ -47,6 +47,10 @@ internal object CommitmentOutcomeVerification {
         if (e.characterId != task.characterId ||
             e.occurredAt.isBefore(proofFloor(task)) ||
             (dailyDayStart != null && e.occurredAt.isBefore(dailyDayStart))) return false
+        // A later observation can establish the current state, not that a
+        // time-sensitive wake/bedtime goal succeeded within its original window.
+        if ((task.isWakeResponsibility() || task.isBedtimeResponsibility()) &&
+            task.resultWindowEnd()?.let { !e.occurredAt.isBefore(it) } == true) return false
         return when (task.verificationMode) {
             "subjective_report" -> e.evidenceKind == EventEvidenceKind.UserStatement ||
                 isObservedOutcome(e)

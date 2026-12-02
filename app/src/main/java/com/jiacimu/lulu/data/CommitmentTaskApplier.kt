@@ -28,7 +28,14 @@ internal suspend fun applyCommitmentTaskDrafts(
     sourceEventIds: List<String>,
     drafts: List<CommitmentTaskDraft>,
 ): List<CommitmentDraftOutcome> {
-    return drafts.map { draft ->
+    return drafts.map { raw ->
+        val timedWake = raw.dueAt != null && raw.action == "create" &&
+            listOf("叫醒", "起床", "喊醒", "醒来", "睡醒", "wake").any {
+                (raw.goal + raw.completionCondition).contains(it, ignoreCase = true)
+            }
+        // The accepted wake-up responsibility uses the product's real call
+        // channel by default. scheduleTaskAlarm checks actual call permission.
+        val draft = if (timedWake) raw.copy(deliveryAction = "start_call") else raw
         when (draft.action) {
             "create" -> createCommitmentTask(characterId, sourceTurnId, sourceEventIds, draft)
             "reschedule" -> updateCommitmentTask(characterId, draft, sourceEventIds, reschedule = true)
@@ -257,8 +264,7 @@ private suspend fun updateCommitmentTask(
     // A correction cannot quietly downgrade an existing alarm to a text message.
     // This preserves a previously chosen channel; it does not invent a new call.
     val resolvedDelivery = when {
-        timedWake && draft.deliveryAction !in setOf("start_call", "alarm_only") &&
-            target.deliveryAction in setOf("start_call", "alarm_only") -> target.deliveryAction
+        timedWake -> "start_call"
         draft.deliveryAction.isBlank() -> target.deliveryAction
         else -> draft.deliveryAction
     }

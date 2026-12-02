@@ -15,8 +15,7 @@ internal object CommitmentCallRetryPolicy {
         // A role-selected pause cannot become a call just because contact had
         // a stale/conflicting channel value.
         cue == WakeActionPlanner.Cue.WAIT -> ""
-        attempt == 1 -> if (originalDeliveryAction == "start_call")
-            "start_call" else "send_private_message"
+        attempt == 1 -> if (callsEnabled) "start_call" else ""
         contact == WakeActionPlanner.Contact.CALL && callsEnabled -> "start_call"
         contact == WakeActionPlanner.Contact.MESSAGE -> "send_private_message"
         else -> ""
@@ -60,13 +59,12 @@ internal object CommitmentCallRetryPolicy {
     fun nextDelaySeconds(task: CommitmentTask, attempt: Int, callsEnabled: Boolean): Long? = when {
         task.isWakeResponsibility() && (task.deliveryAction == "start_call" || callsEnabled) ->
             when (attempt) {
-                1 -> if (task.deliveryAction == "start_call") 5L * 60 else 10L * 60
-                2 -> 8L * 60
+                1, 2 -> 5L * 60
                 3 -> 150L
                 else -> null
             }
         task.isWakeResponsibility() && !callsEnabled ->
-            if (attempt == 1) 10L * 60 else null
+            if (attempt == 1) 5L * 60 else null
         task.deliveryAction == "start_call" ->
             if (attempt == 1) 150L else null
         else -> null
