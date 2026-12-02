@@ -8624,10 +8624,16 @@
         "line": 141
       }
     ],
+    "conversationComplete": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousEncounterDecision.kt",
+        "line": 24
+      }
+    ],
     "contractError": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousEncounterDecision.kt",
-        "line": 21
+        "line": 26
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousEncounterDirector.kt",
@@ -8641,7 +8647,7 @@
     "segments": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousEncounterDecision.kt",
-        "line": 27
+        "line": 34
       }
     ],
     "approvedBeats": [
@@ -35817,20 +35823,24 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousEncounterDecision.kt",
-      "lines": 77,
-      "sha256": "0f2abe074935670d907c7213ad80dbae7a1b2710b4cba92197b9fc36801c56ad",
+      "lines": 84,
+      "sha256": "9da01cdf33d2af55b55c78349e51801d35958a0bb361ae05ad818ab31f645545",
       "symbols": [
         {
           "name": "Outcome",
           "line": 8
         },
         {
+          "name": "conversationComplete",
+          "line": 24
+        },
+        {
           "name": "contractError",
-          "line": 21
+          "line": 26
         },
         {
           "name": "segments",
-          "line": 27
+          "line": 34
         }
       ]
     },
@@ -35904,8 +35914,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousSocialRuntime.kt",
-      "lines": 1065,
-      "sha256": "b9a347bd2dc94347cae047cd46ab7b3aa3c60e2b904ea94a6d7def7877069ab5",
+      "lines": 1063,
+      "sha256": "a1860bd01616c6fdf6ea04f9fbb91716e1a1f9118cb3b1453019691a4f436379",
       "symbols": []
     },
     {
@@ -55023,8 +55033,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/AutonomousEncounterDecisionTest.kt",
-      "lines": 100,
-      "sha256": "045d733e1548af2cc702c899122bc15d300f61394c3cf6bd2a5a2ec86de11173",
+      "lines": 112,
+      "sha256": "fd64898a814c08020b13af723af3921267fc46cdfd59e471fd89e15c54fcf0db",
       "symbols": [
         {
           "name": "AutonomousEncounterDecisionTest",
