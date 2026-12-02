@@ -103,16 +103,28 @@ class PomodoroCompanionStore private constructor(context: Context) {
         mode: PomodoroTimerMode,
         startedAtEpochMillis: Long = System.currentTimeMillis(),
     ) {
+        beginIfIdle(task, mode, startedAtEpochMillis)
+    }
+
+    internal fun beginStudyCountdown(task: String, minutes: Int, startedAt: Long): PomodoroCompanionPreferences? =
+        beginIfIdle(task, PomodoroTimerMode.Countdown, startedAt, minutes)
+
+    private fun beginIfIdle(task: String, mode: PomodoroTimerMode, startedAtEpochMillis: Long,
+        minutes: Int? = null): PomodoroCompanionPreferences? {
         val cleanTask = task.trim().take(200)
+        var started: PomodoroCompanionPreferences? = null
         update(focusTransitionAt = startedAtEpochMillis) {
+            if (it.activeSessionId.isNotBlank() && !it.completionHandled) return@update it
+            val duration = minutes ?: it.selectedMinutes
             it.copy(
                 task = cleanTask,
                 activeSessionId = UUID.randomUUID().toString(),
                 activeTask = cleanTask,
-                countdownRemainingSeconds = it.selectedMinutes * 60,
+                selectedMinutes = duration,
+                countdownRemainingSeconds = duration * 60,
                 countdownRunning = mode == PomodoroTimerMode.Countdown,
                 countdownEndAtEpochMillis = if (mode == PomodoroTimerMode.Countdown)
-                    startedAtEpochMillis + it.selectedMinutes * 60_000L else 0L,
+                    startedAtEpochMillis + duration * 60_000L else 0L,
                 completionHandled = false,
                 timerMode = mode,
                 countUpRunning = mode == PomodoroTimerMode.CountUp,
@@ -123,8 +135,9 @@ class PomodoroCompanionStore private constructor(context: Context) {
                 microRestEndsAtEpochMillis = 0L,
                 microRestPausedMillis = 0L,
                 microRestRemainingSeconds = 0,
-            )
+            ).also { timer -> started = timer }
         }
+        return started
     }
 
     @Synchronized
@@ -146,6 +159,7 @@ class PomodoroCompanionStore private constructor(context: Context) {
         }
     }
 
+    @Synchronized
     fun syncCountdownClock(nowMillis: Long = System.currentTimeMillis()): Boolean {
         val current = mutable.value
         if (!current.countdownRunning || current.activeSessionId.isBlank() || current.completionHandled)
@@ -325,9 +339,11 @@ class PomodoroCompanionStore private constructor(context: Context) {
 
     // Persist intervals and timer transitions in the same preference edit; no per-tick disk writes.
     @Synchronized
+    @Synchronized
     private fun update(focusTransitionAt: Long? = null, transform: (PomodoroCompanionPreferences) -> PomodoroCompanionPreferences) {
         val previous = mutable.value
         val next = transform(previous)
+        if (previous == next) return
         val editor = prefs.edit()
         if (focusTransitionAt != null) {
             val anchor = prefs.getLong(KEY_FOCUS_ANCHOR, -1L)
@@ -367,6 +383,13 @@ class PomodoroCompanionStore private constructor(context: Context) {
             .putInt(KEY_MICRO_REST_REMAINING, next.microRestRemainingSeconds)
             .apply()
         mutable.value = next
+        if (next.countdownEndAtEpochMillis != previous.countdownEndAtEpochMillis ||
+            next.activeSessionId != previous.activeSessionId) {
+            PomodoroCountdownCompletion.schedule(appContext, next)
+            if (next.activeSessionId != previous.activeSessionId || next.completionHandled) {
+                PomodoroCompanionSessions.refreshStudyWatch(appContext)
+            }
+        }
     }
 
     private fun load(): PomodoroCompanionPreferences = PomodoroCompanionPreferences(
@@ -560,10 +583,13 @@ object PomodoroCompanionSessions {
     val store: PomodoroCompanionStore
         get() = checkNotNull(internal) { "PomodoroCompanionSessions 尚未初始化" }
 
+    @Synchronized
     fun initialize(context: Context) {
         if (internal == null) {
             soundContext = context.applicationContext
-            internal = PomodoroCompanionStore.create(soundContext)
+            val created = PomodoroCompanionStore.create(soundContext)
+            internal = created
+            PomodoroCountdownCompletion.schedule(soundContext, created.state.value)
         }
     }
 
@@ -584,6 +610,19 @@ object PomodoroCompanionSessions {
         }
         return finished
     }
+    @Synchronized
+    internal fun claimCountdownCompletion(sessionId: String, endAt: Long): Boolean {
+        val timer = store.state.value
+        return timer.activeSessionId == sessionId && timer.countdownEndAtEpochMillis == endAt &&
+            store.syncCountdownClock()
+    }
+
+    @Synchronized
+    internal fun restoreCountdownAlarm(context: Context) {
+        initialize(context)
+        PomodoroCountdownCompletion.schedule(soundContext, store.state.value)
+    }
+
     fun syncMicroRestClock(): Boolean = store.syncMicroRestClock()
     fun syncMicroRestClockEvent(): MicroRestCue? = store.syncMicroRestClockEvent()
     fun currentCountUpSeconds(): Int = store.currentCountUpSeconds()
@@ -603,6 +642,10 @@ object PomodoroCompanionSessions {
         store.markCompletionHandled(elapsed)
         val minutes = ceil(elapsed / 60.0).toInt()
         return minutes to if (minutes > 0) "本轮专注 $minutes 分钟" else "本轮计时已结束"
+    }
+
+    internal fun refreshStudyWatch(context: Context) {
+        soundScope.launch { com.jiacimu.lulu.system.LuluStudyWatch.focusTimerChanged(context) }
     }
 
     fun handleNaturalCompletion() {

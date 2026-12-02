@@ -29,6 +29,7 @@ object CapabilityRegistry {
         Capability("control_volume", "phone", "media", "Observed, capped STREAM_MUSIC volume; restores previous volume on request", false),
         Capability("ring_in_call_wake", "phone", "alarm", "short native ringtone inside the current connected call; never redials", false),
         Capability("read_screen", "phone", "screen_vision", "legacy alias: owner-authorized real screenshot plus vision", false),
+        Capability("look_camera", "phone", "camera_look", "owner captures one front/back camera photo in the visible app", false),
         Capability("capture_screen", "phone", "screen_vision", "owner-consented screenshot plus vision", false),
         Capability("summon_lulu", "phone", "screen_summon", "user-tappable notification", false),
         Capability("bring_lulu_front", "phone", "screen_direct_return",
@@ -100,6 +101,7 @@ object CapabilityRegistry {
         "image_search" to "搜图/分享 image_search(op=search|send,query或searchId)",
         "gig_work" to "接单项目簿 gig_work(op=list|evaluate|progress)：evaluate 须填 title、sourceUrl(真实HTTPS链接)、offeredCents(报价分)、hydrogenCalls/neonCalls/carbonCalls(预计次数)、otherCostCents、modelBudgetCents、requirements、可选sourceEvidenceId；progress 须填 projectId、state=researching|drafting|ready_for_review|paused|closed 及 note；这是本地记录，不替你投标或真实收款",
         "background_phone" to "后台虚拟屏/本机App background_phone(action=launch|observe|tap|type|search等,appName或packageName；点触用最新screenSnapshotId/控件ref)；自己浏览学习用 mode=independent_virtual_display、reportToUser=false，读到值得试的方法可保留为本人的成长心得",
+        "look_camera" to "邀请主人给你看一张相机画面 look_camera(lens=front|back)，主人预览并亲自按拍摄后才有画面",
         "capture_screen" to "看授权主屏 capture_screen()",
         "manage_self_todo" to "为主人排日程/倒推计划 manage_self_todo(op=create|plan_chain|delete, items=[{title,startTime,endTime,date,repeat,note}])：如22:00睡觉可倒推写入写作业→洗漱→睡觉计划链到自序·所行",
         "evolve_behavior_policy" to "自我演化管家与互动参数 evolve_behavior_policy(bedtimeLeadMinutes, wakeEscalationMinutes, proactiveCadence=quiet|balanced|lively, strictnessLevel=gentle|firm|strict, humorStyle, reason)",
@@ -120,7 +122,7 @@ object CapabilityRegistry {
         "read_self_preface" to "查看用户（主人）本人保存在「自序」的资料，不是角色自己的日记或心事：read_self_preface(area=thoughts|values|wishes|todo；所思是用户日记，选date=today|yesterday|latest|YYYY-MM-DD或op=dates；所重/所愿为用户全部记录，所行为用户今日待办；普通伴侣角色已可直接只读，无须额外屏幕授权；主人等本次结果须填reportToUser=true；只有实际工具回执才能说读到或失败，未经尝试不得说无权限)",
         "plan_personal_activity" to "安排自己的未来行动 plan_personal_activity(title,intent,dueAt,activityAction,activityArgs)",
         "reschedule_personal_activity" to "改期 reschedule_personal_activity(planId,expectedDueAt,dueAt,reason)",
-        "start_study_watch" to "申请限时学习监督 start_study_watch(minutes)",
+        "start_study_watch" to "启动专注倒计时 start_study_watch(minutes=45)",
         "verify_commitment" to "按真实来源核实约定 verify_commitment(taskId,completionEvidenceIds,verificationReason)",
         "cancel_personal_activity" to "取消不再想做的安排 cancel_personal_activity(planId,expectedDueAt,reason)",
         "get_battery" to "观察电量 get_battery()",
@@ -140,10 +142,11 @@ object CapabilityRegistry {
         "read_self_preface" to "了解用户自序的所思、所重、所愿、所行等本人保存的资料",
         "gig_work" to "评估、查看或推进真实接单项目的本地记录",
         "strict_supervision" to "在用户既有授权内开启、调整、结束或查看限时强制监督：全面锁、只允许指定应用的白名单（只留某App/其余全锁，可直接按应用名称）；涉及锁定时间的协商可选择此工具立即修改真实截止时间",
-        "start_study_watch" to "在用户许可下申请限时学习监督",
-        "stop_study_watch" to "结束当前学习监督",
+        "start_study_watch" to "启动自序专注倒计时，可请求本轮屏幕查看",
+        "stop_study_watch" to "停止本轮屏幕查看",
         "create_alarm" to "登记真实闹钟或叫醒安排",
         "list_alarms" to "核对角色已有的闹钟",
+        "look_camera" to "邀请主人拍一张前置或后置摄像头画面，观察现实中的人、物品或环境",
         "cancel_alarm" to "取消角色已有的闹钟",
         "list_media_sessions" to "查看当前真实媒体播放会话",
         "play_saved_song" to "播放本人已创作并保存的歌曲",
@@ -183,7 +186,7 @@ object CapabilityRegistry {
                 "set_self_avatar", "inspect_profile_avatars"),
             "数字世界与朋友见面" to listOf("digital_world_action", "send_world_invite"),
             "真实联网与手机操作" to listOf("web_search", "image_search", "background_phone",
-                "phone_ui", "capture_screen", "share_xiaohongshu", "cloud_task"),
+                "phone_ui", "capture_screen", "look_camera", "share_xiaohongshu", "cloud_task"),
             "真实接单与费用记录" to listOf("gig_work"),
             "读书、游戏、音乐" to listOf("read_book", "play_solo_game", "send_game_invite",
                 "invite_duel_game", "respond_duel_invite", "list_media_sessions",
@@ -313,6 +316,8 @@ object CapabilityRegistry {
         if (capability.name in setOf("get_location", "search_nearby", "walking_route")) return RoleDeviceGrants.locationGlobal(context) && RoleDeviceGrants.allowed(context, characterId, RoleDeviceGrants.LOCATION) &&
             com.jiacimu.lulu.system.LuluLocationProvider.preciseAllowed(context) &&
             (capability.name == "get_location" || com.jiacimu.lulu.system.LuluAmapLocation.navigationEnabled(context))
+        if (capability.name == "look_camera") return characterId.isNotBlank() &&
+            !CompanionPresenceStore.isInCall(characterId) && com.jiacimu.lulu.LuluCameraLook.available(context)
         if (capability.name == "strict_supervision") return com.jiacimu.lulu.system.LuluStrictMode.roleGranted(context, characterId)
         if (capability.domain == "app" || capability.domain == "world") return true // Existing executor owns contact/world policy.
         // Screen observation always captures real image pixels. The legacy
@@ -367,7 +372,7 @@ object CapabilityRegistry {
             appendLine("如果你本人决定了解主人是不是仍醒着、在学习或用手机，可基于已授权的实时屏幕证据自己作出判断；无回复不能证明睡着，单张截图也不能证明持续专注。")
             appendLine("仅在你明确选择发给主人时使用 capture_screen,args={\"sendToChat\":true,\"caption\":\"简短说明\"}；回执真实sentToChat=true才算发送。额外保存自己相册可单独选saveToAlbum=true，不选就不要声称已保存。")
             appendLine("【监督本机状态】" + com.jiacimu.lulu.system.LuluStudyWatch.decisionStatus(context, characterId))
-            appendLine("持续督学是独立限时监督：要真正开始须调用 start_study_watch 并取得当前时段授权，不能把一次主屏截图当作持续监督。用户停止后立即停止。")
+            appendLine("督学用 start_study_watch 启动自序专注计时，默认45分钟。专注会立即开始；取得这轮许可后才会在计时运行期间偶尔查看屏幕，图片由本人直接理解。")
             appendLine("summon_lulu 工具已注册=$summonRegistered；通知邀请获准=${summonRegistered && screen.summonAllowed(context)}；它只发送用户可点击的回到露露机通知。bring_lulu_front需单独授权=${screen.directReturnAllowed(context)}，执行后必须核对最新主屏才能称成功。")
             appendLine(com.jiacimu.lulu.system.LuluStrictMode.modelContext(context, characterId))
             appendLine("角色应该做真实行动而非预先说系统不允许；但不能绕过主人关闭的权限，也不能凭旧回执编造新截图。")

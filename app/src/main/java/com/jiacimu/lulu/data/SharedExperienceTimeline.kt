@@ -308,6 +308,10 @@ object SharedExperienceTimeline {
     fun all(characterId: String): List<SharedTimelineEvent> =
         query(characterId, null).sortedBy(SharedTimelineEvent::occurredAt)
 
+    internal fun recentRoleLife(characterId: String, limit: Int = 5): List<SharedTimelineEvent> =
+        query(characterId, limit, channelPrefixes = listOf("数字世界", "独自阅读", "独自游戏", "现实世界窗口"))
+            .asReversed()
+
     /** Indexed day/week lookup without loading the character's entire life. */
     fun eventsInRange(characterId: String, from: Instant, untilExclusive: Instant): List<SharedTimelineEvent> =
         if (characterId.isBlank() || !from.isBefore(untilExclusive)) emptyList()
@@ -909,7 +913,7 @@ object SharedExperienceTimeline {
         until: Instant? = null, statementOnly: Boolean = false,
         sources: Set<String> = emptySet(), before: SharedTimelineEvent? = null,
         contentContains: String? = null, contentContainsAlso: String? = null,
-        channelLike: String? = null): List<SharedTimelineEvent> {
+        channelLike: String? = null, channelPrefixes: List<String> = emptyList()): List<SharedTimelineEvent> {
         val database = helper?.readableDatabase ?: return emptyList()
         // Session conversations must preserve the observed INSERT sequence
         // for events sharing one millisecond. IDs are opaque and are NOT a
@@ -917,7 +921,7 @@ object SharedExperienceTimeline {
         // Preserve ID-based keyset ordering for other timeline consumers.
         val order = when {
             limit == null -> "occurred_at ASC"
-            sessionId != null -> "occurred_at DESC, rowid DESC"
+            sessionId != null || channelPrefixes.isNotEmpty() -> "occurred_at DESC, rowid DESC"
             else -> "occurred_at DESC, id DESC"
         }
         val birth = DigitalLifeProfileStore.birthAt(characterId)
@@ -927,6 +931,7 @@ object SharedExperienceTimeline {
             if (sessionId != null) add("session_id = ?")
             if (sourceLike != null) add("source LIKE ?")
             if (channelLike != null) add("channel LIKE ?")
+            if (channelPrefixes.isNotEmpty()) add(channelPrefixes.joinToString(" OR ", "(", ")") { "channel GLOB ?" })
             if (sources.isNotEmpty()) add("source IN (${sources.joinToString(",") { "?" }})")
             if (after != null) add("occurred_at >= ?")
             if (until != null) add("occurred_at <= ?")
@@ -941,6 +946,7 @@ object SharedExperienceTimeline {
             if (sessionId != null) add(sessionId)
             if (sourceLike != null) add(sourceLike)
             if (channelLike != null) add(channelLike)
+            addAll(channelPrefixes.map { "$it*" })
             addAll(sources)
             if (after != null) add(after.toEpochMilli().toString())
             if (until != null) add(until.toEpochMilli().toString())

@@ -1,0 +1,256 @@
+package com.jiacimu.lulu
+
+import android.Manifest
+import android.app.KeyguardManager
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Matrix
+import android.os.Build
+import android.os.Bundle
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.ImageCapture
+import androidx.camera.core.ImageCaptureException
+import androidx.camera.core.ImageProxy
+import androidx.camera.core.Preview
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import com.jiacimu.lulu.ai.VisionModelService
+import com.jiacimu.lulu.data.EventEvidenceKind
+import com.jiacimu.lulu.data.MigratedDomainStores
+import com.jiacimu.lulu.data.ProactivePerceptionRuntime
+import com.jiacimu.lulu.data.SharedExperienceTimeline
+import com.jiacimu.lulu.data.initializeBackgroundRuntime
+import com.jiacimu.lulu.system.LuluScreenFrameHandoff
+import java.util.UUID
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+
+internal object LuluCameraLook {
+    private const val CHANNEL = "lulu_camera_look"
+    private const val NOTICE = 42071
+    private const val REQUEST_LIFETIME = 120_000L
+    internal const val SOURCE = "camera-look"
+    internal const val EXTRA_ID = "lulu_camera_request"
+    private val work = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    data class Request(val id: String, val role: String, val name: String, val front: Boolean, val at: Long) {
+        val lens get() = if (front) "前置" else "后置"
+    }
+
+    private var waiting: Request? = null
+
+    fun available(context: Context): Boolean =
+        (context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) &&
+            NotificationManagerCompat.from(context).areNotificationsEnabled() &&
+            (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(
+                context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
+
+    @Synchronized
+    fun request(context: Context, role: String, lens: String): String {
+        fun failure(reason: String) = JSONObject().put("success", false).put("status", "waiting_user")
+            .put("error", reason).toString()
+
+        if (lens !in setOf("front", "back")) return failure("请选择 front 或 back")
+        if (role.isBlank() || role.startsWith("resident:") || !available(context))
+            return failure("当前设备无法发出相机预览邀请")
+        if (!VisionModelService.canDescribeCamera(context, role))
+            return failure("当前角色需要可接收图片的聊天模型")
+        val now = System.currentTimeMillis()
+        if (waiting?.let { now - it.at in 0..REQUEST_LIFETIME } == true)
+            return failure("已有相机邀请等待主人打开")
+        val name = MigratedDomainStores.characters.get(role).displayName.ifBlank { "角色" }
+        val entry = Request(UUID.randomUUID().toString(), role, name, lens == "front", now)
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val channel = NotificationChannel(CHANNEL, "角色相机邀请", NotificationManager.IMPORTANCE_DEFAULT)
+        manager.createNotificationChannel(channel)
+        if (manager.getNotificationChannel(CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE)
+            return failure("角色相机邀请的通知已关闭")
+        val open = PendingIntent.getActivity(context, entry.id.hashCode(),
+            Intent(context, LuluCameraLookActivity::class.java).putExtra(EXTRA_ID, entry.id),
+            PendingIntent.FLAG_IMMUTABLE)
+        waiting = entry
+        manager.notify(NOTICE, Notification.Builder(context, CHANNEL)
+            .setSmallIcon(android.R.drawable.ic_menu_camera)
+            .setContentTitle("${entry.name}想看一眼${entry.lens}摄像头")
+            .setContentText("点这里预览并选择是否拍一张")
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
+            .setAutoCancel(true).setTimeoutAfter(REQUEST_LIFETIME).setContentIntent(open).build())
+        return JSONObject().put("success", true).put("status", "pending")
+            .put("summary", "已发出${entry.lens}相机邀请，等待主人预览并拍摄；尚未取得画面")
+            .toString()
+    }
+
+    @Synchronized
+    fun pending(id: String): Request? = waiting?.takeIf {
+        it.id == id && System.currentTimeMillis() - it.at in 0..REQUEST_LIFETIME
+    }
+
+    @Synchronized
+    fun clear(id: String) {
+        if (waiting?.id == id) waiting = null
+    }
+
+    @Synchronized
+    fun deliver(context: Context, request: Request, jpeg: String): Boolean {
+        if (pending(request.id) != request ||
+            context.getSystemService(KeyguardManager::class.java)?.isDeviceLocked == true) return false
+        clear(request.id)
+        val app = context.applicationContext
+        val eventId = "$SOURCE-${request.id}"
+        work.launch {
+            initializeBackgroundRuntime(app)
+            LuluScreenFrameHandoff.put(request.role, eventId, jpeg)
+            SharedExperienceTimeline.record(eventId, request.role, "相机单张照片", "手机",
+                "主人亲自从${request.lens}摄像头拍了一张并交给你。画面只有本轮实际附图可见。",
+                source = SOURCE, evidenceKind = EventEvidenceKind.Observation, triggerExtraction = false)
+            ProactivePerceptionRuntime.runDueCycle(app, "主人拍了一张相机照片交给你，请直接感知附图",
+                targetCharacterId = request.role, force = true, requiredInteractionEvidenceId = eventId)
+        }
+        return true
+    }
+}
+
+/** A visible, owner-driven CameraX capture. Receiving an invitation never opens the camera. */
+class LuluCameraLookActivity : ComponentActivity() {
+    private lateinit var request: LuluCameraLook.Request
+    private lateinit var previewView: PreviewView
+    private lateinit var status: TextView
+    private lateinit var shutter: Button
+    private var provider: ProcessCameraProvider? = null
+    private var preview: Preview? = null
+    private var capture: ImageCapture? = null
+    private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) openPreview() else status.text = "相机权限未开启"
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val entry = LuluCameraLook.pending(intent.getStringExtra(LuluCameraLook.EXTRA_ID).orEmpty())
+        if (entry == null) {
+            finish()
+            return
+        }
+        request = entry
+        status = TextView(this).apply { text = "${entry.name}想看一眼${entry.lens}摄像头" }
+        previewView = PreviewView(this)
+        shutter = Button(this).apply {
+            text = "拍一张给${entry.name}"
+            isEnabled = false
+            setOnClickListener { takePhoto() }
+        }
+        val close = Button(this).apply {
+            text = "关闭"
+            setOnClickListener { finish() }
+        }
+        val padding = (16 * resources.displayMetrics.density).toInt()
+        setContentView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(padding, padding * 3, padding, padding)
+            addView(status)
+            addView(previewView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(shutter)
+            addView(close)
+        })
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
+            openPreview()
+        else permission.launch(Manifest.permission.CAMERA)
+    }
+
+    private fun openPreview() {
+        val future = ProcessCameraProvider.getInstance(this)
+        future.addListener({
+            if (isFinishing || isDestroyed || LuluCameraLook.pending(request.id) == null) return@addListener
+            runCatching {
+                val camera = future.get()
+                val lens = if (request.front) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
+                check(camera.hasCamera(lens)) { "这台手机没有可用的${request.lens}摄像头" }
+                val view = Preview.Builder().build()
+                view.setSurfaceProvider(previewView.surfaceProvider)
+                val photo = ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY).build()
+                camera.bindToLifecycle(this, lens, view, photo)
+                provider = camera
+                preview = view
+                capture = photo
+                shutter.isEnabled = true
+            }.onFailure { status.text = it.message ?: "无法打开${request.lens}摄像头" }
+        }, ContextCompat.getMainExecutor(this))
+    }
+
+    private fun takePhoto() {
+        val photo = capture ?: return
+        if (lifecycle.currentState != Lifecycle.State.RESUMED) return
+        if (LuluCameraLook.pending(request.id) == null) {
+            status.text = "这次相机邀请已过期"
+            return
+        }
+        shutter.isEnabled = false
+        photo.takePicture(ContextCompat.getMainExecutor(this), object : ImageCapture.OnImageCapturedCallback() {
+            override fun onCaptureSuccess(image: ImageProxy) {
+                val bitmap = runCatching {
+                    val rotation = Matrix().apply { postRotate(image.imageInfo.rotationDegrees.toFloat()) }
+                    val raw = image.toBitmap()
+                    try {
+                        Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, rotation, true).also {
+                            if (it !== raw) raw.recycle()
+                        }
+                    } catch (failure: Exception) {
+                        raw.recycle()
+                        throw failure
+                    }
+                }.also { image.close() }.getOrElse {
+                    onCaptureFailure("处理照片失败")
+                    return
+                }
+                lifecycleScope.launch {
+                    try {
+                        val jpeg = withContext(Dispatchers.Default) { VisionModelService.screenFrameDataUrl(bitmap) }
+                        if (lifecycle.currentState == Lifecycle.State.RESUMED &&
+                            LuluCameraLook.deliver(this@LuluCameraLookActivity, request, jpeg)) finish()
+                        else onCaptureFailure("邀请已过期或相机页面已离开")
+                    } catch (failure: kotlinx.coroutines.CancellationException) {
+                        throw failure
+                    } catch (failure: Exception) {
+                        onCaptureFailure("照片未能交给角色")
+                    } finally {
+                        bitmap.recycle()
+                    }
+                }
+            }
+
+            override fun onError(exception: ImageCaptureException) = onCaptureFailure("这次没有拍到照片")
+        })
+    }
+
+    private fun onCaptureFailure(message: String) {
+        if (isDestroyed) return
+        status.text = message
+        shutter.isEnabled = ::request.isInitialized && LuluCameraLook.pending(request.id) != null
+    }
+
+    override fun onDestroy() {
+        preview?.let { provider?.unbind(it) }
+        capture?.let { provider?.unbind(it) }
+        if (isFinishing && ::request.isInitialized) LuluCameraLook.clear(request.id)
+        super.onDestroy()
+    }
+}

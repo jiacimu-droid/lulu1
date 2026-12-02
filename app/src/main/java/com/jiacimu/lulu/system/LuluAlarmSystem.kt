@@ -311,6 +311,7 @@ class LuluBootReceiver : BroadcastReceiver() {
             CommitmentTaskStore.initialize(context.applicationContext)
             CommitmentTaskStore.reconcileAfterRestart()
             LuluUsageLock.restore(context.applicationContext)
+            com.jiacimu.lulu.study.PomodoroCountdownCompletion.restore(context.applicationContext)
         }
     }
 }

@@ -21,12 +21,28 @@ class LuluStudyWatchTest {
     @Before fun before() { prefs.edit().clear().commit() }
     @After fun after() { prefs.edit().clear().commit() }
 
-    @Test fun noImplicitConsentFromChatOrAConsentlessApp() {
-        val response = JSONObject(LuluStudyWatch.request(context, "role-1", 45))
-        assertFalse(response.optBoolean("success"))
-        assertFalse(prefs.contains("study_watch_active"))
-        assertFalse(prefs.contains("study_watch_pending"))
-        assertNull(LuluStudyWatch.active(context, "role-1"))
+    @Test fun fortyFiveMinuteFocusStartsWithoutImplicitScreenshotConsent() {
+        val timers = com.jiacimu.lulu.study.PomodoroCompanionSessions
+        timers.initialize(context)
+        timers.clearSession()
+        try {
+            val response = JSONObject(LuluStudyWatch.request(context, "role-1", 45))
+            val timer = timers.store.state.value
+            assertTrue(response.optBoolean("success"))
+            assertEquals("unavailable", response.optString("screenStatus"))
+            assertEquals(timer.activeSessionId, response.optString("focusSessionId"))
+            assertEquals(timer.countdownEndAtEpochMillis, response.optLong("endsAt"))
+            assertTrue(timer.countdownRunning)
+            assertEquals(45 * 60, timer.countdownRemainingSeconds)
+            assertFalse(prefs.contains("study_watch_active"))
+            assertFalse(prefs.contains("study_watch_pending"))
+            assertNull(LuluStudyWatch.active(context, "role-1"))
+
+            assertFalse(JSONObject(LuluStudyWatch.request(context, "role-2", 25)).optBoolean("success"))
+            assertEquals(timer.activeSessionId, timers.store.state.value.activeSessionId)
+        } finally {
+            timers.clearSession()
+        }
     }
 
     @Test fun characterSeesActualConsentStateNotItsOwnVerbalPromise() {
@@ -47,7 +63,7 @@ class LuluStudyWatchTest {
             .startsWith("监督已中断"))
         assertFalse(LuluStudyWatch.canObserve(context, "role-1", "consented"))
         assertFalse(LuluStudyWatch.decisionStatus(context, "role-2", now)
-            .startsWith("监督会话已启动"))
+            .startsWith("专注期间已允许偶尔查看屏幕"))
     }
 
     @Test fun previousDenialOrRequestCannotVetoANewCharacterDecision() {
@@ -165,18 +181,20 @@ class LuluStudyWatchTest {
         assertEquals(1, JSONObject(prefs.getString("study_watch_active", "{}")).optInt("ordinal"))
     }
 
-    @Test fun overlayReportsEvidenceInsteadOfAssumingStudyHappened() {
-        assertEquals("等待首次查看", LuluStudyWatch.overlayStatus(context, "watch-a"))
+    @Test fun aFinishedFocusTimerInvalidatesItsLinkedScreenSession() {
+        val timers = com.jiacimu.lulu.study.PomodoroCompanionSessions
+        timers.initialize(context)
+        timers.clearSession()
+        val response = JSONObject(LuluStudyWatch.request(context, "role-a", 45))
         val now = System.currentTimeMillis()
-        prefs.edit().putString("study_watch_latest", JSONObject()
-            .put("sessionId", "watch-a").put("at", now)
-            .put("success", false).put("focus", "distracted").toString()).commit()
-        assertTrue(LuluStudyWatch.overlayStatus(context, "watch-a").startsWith("查看未成功"))
-        prefs.edit().putString("study_watch_latest", JSONObject()
-            .put("sessionId", "watch-a").put("at", now)
-            .put("success", true).put("focus", "focused").toString()).commit()
-        assertTrue(LuluStudyWatch.overlayStatus(context, "watch-a").startsWith("似乎正在学习"))
-        assertEquals("等待首次查看", LuluStudyWatch.overlayStatus(context, "watch-b"))
+        prefs.edit().putString("study_watch_active", JSONObject().put("id", "linked")
+            .put("characterId", "role-a").put("startedAt", now)
+            .put("endsAt", response.optLong("endsAt"))
+            .put("focusSessionId", response.optString("focusSessionId")).toString()).commit()
+        assertNotNull(LuluStudyWatch.active(context, "role-a", now))
+        timers.clearSession()
+        assertNull(LuluStudyWatch.active(context, "role-a", now))
+        assertNull(LuluStudyWatch.requestSlotBlocker(context, now))
     }
 
     @Test fun observedDistractionGetsEarlierCheckThanFocusedStudy() {

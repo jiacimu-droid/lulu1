@@ -59,6 +59,10 @@
         android:theme="@style/Theme.Lulu">
 
         <activity
+            android:name=".LuluCameraLookActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".MigrationActivity"
             android:launchMode="singleTop"
             android:exported="true"
@@ -189,6 +193,10 @@
         <receiver
             android:name=".system.LuluStrictModeReceiver"
             android:enabled="true"
+            android:exported="false" />
+
+        <receiver
+            android:name=".study.PomodoroCountdownReceiver"
             android:exported="false" />
 
         <receiver

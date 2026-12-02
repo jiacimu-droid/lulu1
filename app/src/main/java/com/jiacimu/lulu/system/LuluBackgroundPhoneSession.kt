@@ -1641,11 +1641,33 @@ internal object LuluBackgroundPhoneSession {
                     .put("status", "unverified").put("errorCode", "temporary_wechat_ime_requires_launch")
                     .put("mode", "independent_virtual_display").put("taskCompleted", false)
                     .put("verification", "临时输入屏仅限微信；请用launch打开其他应用，恢复不抢焦点模式").toString()
-            val id = ensureStarted(context)
+            val initialDisplay = ensureStarted(context)
             receipts.failureStage = "window_and_action"
             if (ownerCharacterId.isBlank()) ownerCharacterId = characterId
             appContext = context.applicationContext
             LuluBackgroundPhoneNotice.show(context)
+            val id = if (action == "launch" && requestedPackage == LuluVirtualChatSendPolicy.WECHAT &&
+                !wechatImeDisplay && activeApp != requestedPackage &&
+                context.packageManager.getLaunchIntentForPackage(requestedPackage)?.component?.packageName == requestedPackage &&
+                !ownerHasPaused(context) && LuluRolePhoneAuthorization.isGranted(context, characterId) &&
+                context.getSystemService(KeyguardManager::class.java)?.isDeviceLocked != true &&
+                !LuluScreenAwareness.isExcluded(context, requestedPackage)) {
+                val prepared = command(JSONObject().put("action", "prepare_wechat_ime")
+                    .put("displayId", initialDisplay))
+                if (!prepared.optBoolean("success")) initialDisplay else {
+                    val replacement = prepared.optInt("newDisplayId", -1)
+                    check(replacement > 0 && replacement != initialDisplay &&
+                        prepared.optBoolean("localImePolicyVerified") && prepared.optBoolean("wechatImeDisplay")) {
+                        "微信输入屏准备回执异常"
+                    }
+                    displayId = replacement
+                    wechatImeDisplay = true
+                    activeApp = ""
+                    lastObservedUi = null
+                    openedMomentsComposer = false
+                    replacement
+                }
+            } else initialDisplay
             if (action == "start") return JSONObject().put("success", true)
                 .put("status", "succeeded").put("mode", "independent_virtual_display")
                 .put("displayId", id).put("observationAvailable", false)
@@ -1951,6 +1973,19 @@ internal object LuluBackgroundPhoneSession {
                         .put("mode", "independent_virtual_display").put("displayId", id)
                         .put("sessionPreserved", true).put("taskCompleted", false)
                         .put("verification", "未找到与所选应用包名完全匹配的可启动组件，未执行打开").toString()
+                if (wechatImeDisplay) {
+                    val owner = withContext(Dispatchers.Main) { LuluAccessibilityService.observe() }
+                    if (owner.packageName == requestedPackage || ownerHasPaused(context) ||
+                        !LuluRolePhoneAuthorization.isGranted(context, characterId) ||
+                        context.getSystemService(KeyguardManager::class.java)?.isDeviceLocked == true ||
+                        LuluScreenAwareness.isExcluded(context, requestedPackage)) {
+                        closeTemporaryImeLocked()
+                        return JSONObject().put("success", false).put("accepted", false)
+                            .put("status", "unverified").put("taskCompleted", false)
+                            .put("errorCode", "wechat_launch_context_changed")
+                            .put("verification", "准备输入屏期间主屏或授权发生变化，未在后台打开微信").toString()
+                    }
+                }
                 request.put("packageName", requestedPackage)
                     .put("launchComponent", component.flattenToString())
             }

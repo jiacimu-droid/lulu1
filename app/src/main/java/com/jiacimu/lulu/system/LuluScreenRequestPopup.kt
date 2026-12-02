@@ -40,9 +40,9 @@ internal object LuluScreenRequestPopup {
     fun showStudyWatch(context: Context, role: String, minutes: Int, id: String,
         stillPending: () -> Boolean, onAllow: () -> Unit, onDeny: () -> Unit,
         onFailure: () -> Unit = {}): Boolean =
-        show(context, "study-watch:$id", "$role 想监督你学习",
-            "允许在接下来${minutes}分钟内不定时查看屏幕",
-            "仅限本时段；截图会交给已配置的识图模型，可能产生API费用；不保存原图。持续通知可随时停止，隐私页面不读取。",
+        show(context, "study-watch:$id", "$role 已启动${minutes}分钟专注",
+            "允许在本轮专注期间偶尔查看屏幕",
+            "画面会交给角色直接感知，可在查手机里查看记录。暂停计时会暂停查看，也可通过通知停止。",
             listOf("拒绝" to onDeny, "允许本时段" to onAllow),
             120_000L, stillPending, onFailure)
 

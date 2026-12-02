@@ -456,10 +456,10 @@ object LuluScreenAwareness {
                 }
                 // A normal chat tool call can hand this real frame to the SAME
                 // character's immediate next model request, beside accessibility text.
-                // Unified perception can also consume this exact frame; study/saved captures retain their receipts.
-                if ((handoffToPerception || (handoffToRole && requestId.startsWith("reply-"))) &&
-                    requestId.isNotBlank() &&
-                    characterId.isNotBlank() && sessionId.isBlank() && !saveToAlbum) {
+                // A focus screenshot is also sensory input for the same role.
+                if ((sessionId.isNotBlank() || handoffToPerception || (handoffToRole && requestId.startsWith("reply-"))) &&
+                    requestId.isNotBlank() && characterId.isNotBlank() && !saveToAlbum) {
+                    if (!studySessionValid()) return rejected(context, "专注计时已暂停或结束，已丢弃截图")
                     val dataUrl = VisionModelService.screenFrameDataUrl(bitmap)
                     LuluScreenFrameHandoff.put(characterId, requestId, dataUrl)
                     report(context, "已取得截图；交给同一角色的下一轮模型直接理解")
@@ -473,9 +473,10 @@ object LuluScreenAwareness {
                         .put("verification", "只取得真实单帧；原始图片不写入模型工具回执，独立截图记录可在查手机查看")
                         ).toString()
                 }
+                if (sessionId.isNotBlank())
+                    return rejected(context, "专注截图缺少角色交接信息，已丢弃", "failed")
                 val description = VisionModelService.describeScreenFrame(
-                    context, bitmap, studyWatch = sessionId.isNotBlank(),
-                    characterId = characterId).getOrElse {
+                    context, bitmap, characterId = characterId).getOrElse {
                     return rejected(context, "识图失败：" + it.message.orEmpty().take(90), "failed")
                 }
                 val evidence = describedCapture(context, userRequested, characterId, sessionId,
