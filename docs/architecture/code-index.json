@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T13:40:59.914287+00:00",
-  "commit": "672f2bbf1bee3aa3d20b9d642541ca1bc0ca08bd",
+  "generatedAt": "2026-12-03T13:55:04.133005+00:00",
+  "commit": "a350f6242ac7ec968018f6de1184d78fcd1a0e77",
   "branch": "main",
-  "sourceFingerprint": "4f35b45272687ae22331eb6009a496239bd30175ed8d6aca4c9ec59b85a441a4",
+  "sourceFingerprint": "ed2b2efd99e1c1a6b1cb3417b39c99eda8148b3b9615079c45ce3bac20d6d5c3",
   "summary": {
     "files": 1563,
-    "lines": 349320,
+    "lines": 349386,
     "symbols": 5283
   },
   "symbolIndex": {
@@ -33721,8 +33721,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ScheduledCommitmentCard.kt",
-      "lines": 241,
-      "sha256": "531d6aa59e44a58cde7a583672297aa6bc4dc5549e0f554a2b6e4141e7174994",
+      "lines": 249,
+      "sha256": "c4e7ea6c7a415a99829737f0e9614ca1520fbbd03c66094380fe70b0f6684214",
       "symbols": []
     },
     {
@@ -38564,7 +38564,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentDecisionProtocol.kt",
       "lines": 94,
-      "sha256": "56ffd8cdf8466574abff4e823ea28b1559320fbd7dd539550a40233e8df86d12",
+      "sha256": "bcb94b639b23c6d14513624e8697a14337671fc5267c97e4710d3e39410fb01f",
       "symbols": [
         {
           "name": "context",
@@ -38578,8 +38578,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentDecisionRuntime.kt",
-      "lines": 156,
-      "sha256": "9a8d462ac2b1493d75947a7928121c7b8cca3791f870adad05cba56b61e12bba",
+      "lines": 160,
+      "sha256": "b6b7d1af7c398b853bf8afc5391c781aff1d66d01bad95aaf5c4562a5a7a94ff",
       "symbols": [
         {
           "name": "handled",
@@ -38630,8 +38630,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentReviewSchedule.kt",
-      "lines": 44,
-      "sha256": "b033db1ecc0a9b58a8abaf6113907da8c87cfe4dc04d47cca45c03865f4b7f16",
+      "lines": 53,
+      "sha256": "71d801d459d3014b397b787845489ef15cc9518576fbce561a05d14d2975f1ef",
       "symbols": [
         {
           "name": "failed",
@@ -42813,7 +42813,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactiveDecisionPrompt.kt",
       "lines": 313,
-      "sha256": "ddc19663455bd35452648e7feb6e10f4f248c3726a977d125fee741b8dda37a9",
+      "sha256": "46da499dc9449943aa5c94f2bbc9dc7a33a4a7ce81ed462f76bc3248318ec248",
       "symbols": [
         {
           "name": "offered",
@@ -56324,8 +56324,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CommitmentAlarmRecoveryTest.kt",
-      "lines": 741,
-      "sha256": "ad0b436b5003d91e7036e51148cf04e3236e824d67e9d511e1bdcb5a9de184f8",
+      "lines": 786,
+      "sha256": "329ce9056b8dc72b368128e6651846365444a8e35aa97725e056c0c1824ad55c",
       "symbols": [
         {
           "name": "CommitmentAlarmRecoveryTest",
