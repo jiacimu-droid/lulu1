@@ -30380,8 +30380,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CompanionPresenceDialog.kt",
-      "lines": 762,
-      "sha256": "3fbe02a2dde8671ab5f8d93361957527f51d4f3802ff40cb8f5f7a1d90a31938",
+      "lines": 770,
+      "sha256": "6ccd1f2a6402f9d7f013fc0b338e4b4f47d63f15cd8fadcdcc8795b67a0cf77b",
       "symbols": []
     },
     {
@@ -35969,8 +35969,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ActorTurnProtocol.kt",
-      "lines": 54,
-      "sha256": "9ee5e1ca431f7b97d026ac8ee771c19e2b1f3576089bd94d27ac94937b6c4792",
+      "lines": 55,
+      "sha256": "746b592ff7bc0f2990a1c50700a25fa7a4efaf17dc53e633efb8589f3ae33a27",
       "symbols": [
         {
           "name": "ActorSpeedTier",
@@ -36718,7 +36718,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
       "lines": 214,
-      "sha256": "cc72e4d60bb1c39d2276a68bc86aa955195064e86767a13ead0deb33aefb4820",
+      "sha256": "6235ac43c935e8d650602050d407be9a7a070eb674202fe3f6c85ac35be0779d",
       "symbols": [
         {
           "name": "hasAuthoredMomentaryIdea",
@@ -37287,7 +37287,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
       "lines": 2669,
-      "sha256": "9d389469f3181fd81cfbb067ed456bde183e77c342c78e9c4358c71442c96e59",
+      "sha256": "614d47bbe5c5d8ae76e985248174a752a307c8ec024c28b7193342af79ad41f4",
       "symbols": [
         {
           "name": "CharacterInnerLifeStore",
@@ -43146,8 +43146,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactiveDecisionPrompt.kt",
-      "lines": 300,
-      "sha256": "599da55d4d231e63e59c95ce7f180fd074c2748b16e270d5df29e5f0bf8ad942",
+      "lines": 301,
+      "sha256": "7f47111368ab87c0052eb8d4b8837477b532abc8224e5d4928f2d522f68d39fc",
       "symbols": [
         {
           "name": "offered",
