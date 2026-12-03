@@ -36,14 +36,14 @@ internal object LuluScreenRequestPopup {
             listOf("拒绝" to onDeny, "允许一次" to onAllow),
             120_000L, stillPending, onFailure)
 
-    /** A bounded session requires one explicit owner tap before repeated frames. */
+    /** A bounded session requires one explicit owner tap before any timer or frame. */
     fun showStudyWatch(context: Context, role: String, minutes: Int, id: String,
         stillPending: () -> Boolean, onAllow: () -> Unit, onDeny: () -> Unit,
         onFailure: () -> Unit = {}): Boolean =
-        show(context, "study-watch:$id", "$role 已启动${minutes}分钟专注",
-            "允许在本轮专注期间偶尔查看屏幕",
+        show(context, "study-watch:$id", "$role 想和你一起专注${minutes}分钟",
+            "接受后才开始计时，并允许在本轮专注期间偶尔查看屏幕",
             "画面会交给角色直接感知，可在查手机里查看记录。暂停计时会暂停查看，也可通过通知停止。",
-            listOf("拒绝" to onDeny, "允许本时段" to onAllow),
+            listOf("拒绝" to onDeny, "接受邀请" to onAllow),
             120_000L, stillPending, onFailure)
 
     fun showReturn(context: Context, role: String,
