@@ -98,6 +98,7 @@ internal object DigitalLifeDriveContext {
             // no motive; the model may ignore it entirely.
             appendLine()
             appendLine(DriveState.render(DriveState.snapshot(driveInput)))
+            appendLine("自主、胜任与联结是理解具体愿望的线索，不是额外分数；本人已有学习目标${driveInput.learningGoals}项、持续心愿${driveInput.personalGoals}项。结合真实进展、兴趣、自己所选的活动和互动质量判断满足或新愿望；时间间隔不等于孤独，查过资料也不等于解开具体问题。")
         }.trim()
     }
     /** Phase 2 entry point for the decision log: same inputs as the prompt. */
@@ -204,6 +205,9 @@ internal object DigitalLifeDriveContext {
             userInfoKnown = lastUserInfo != null,
             gameKnown = lastGame != null,
             recentInteractions = recentInteractions,
+            authoredDrives = CharacterMotiveDrive.readings(characterId, innerSnapshot?.optJSONArray("motives"), now),
+            energy = body?.energy,
+            sleepPressure = body?.sleepPressure,
             foodWant = body?.foodWant,
             drinkWant = body?.drinkWant,
             sharingUrge = CharacterLifeFollowThroughStore.sharingUrge(characterId, now),
