@@ -20,6 +20,13 @@ import com.jiacimu.lulu.core.LexiconSection
 import com.jiacimu.lulu.qqForwardContextText
 import com.jiacimu.lulu.study.ReadingBackgroundBridge
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -120,12 +127,58 @@ internal fun onlineHandoffAfterActionRepair(
 internal fun perceptionReadTimeoutMillis(hasUserInput: Boolean): Int =
     if (hasUserInput) 600_000 else 120_000
 
+/**
+ * An accepted READ-ONLY request may finish its existing ToolRouter receipt
+ * after the conversational owner has moved on. One flight per role; no
+ * extra model, no automatic retries, no separate persisted task authority.
+ */
+internal class IndependentReadLane(private val scope: CoroutineScope) {
+    private data class Flight(val tool: String, val query: String, val result: Deferred<JSONObject>)
+    private val active = mutableMapOf<String, Flight>()
+
+    fun start(role: String, tool: String, query: String, work: suspend () -> JSONObject): Deferred<JSONObject>? {
+        val result = synchronized(active) {
+            if (active.containsKey(role)) return null
+            scope.async(start = CoroutineStart.LAZY) { work() }.also {
+                active[role] = Flight(tool, query.take(160), it)
+            }
+        }
+        result.invokeOnCompletion {
+            synchronized(active) {
+                if (active[role]?.result === result) active.remove(role)
+            }
+        }
+        result.start()
+        return result
+    }
+
+    fun context(role: String): String = synchronized(active) {
+        active[role]?.let {
+            "【本人已选择的只读查询尚在执行】工具=${it.tool}；查询=${it.query}。真实结果尚未回流；不要声称已完成，不因新消息自动重复同一搜索。可以先回应主人或权衡其他事情。"
+        }.orEmpty()
+    }
+
+    companion object {
+        fun supports(tool: String, args: JSONObject): Boolean {
+            val op = args.optString("op", "search").ifBlank { "search" }
+            if (args.optString("planId").isNotBlank() || args.optString("query").isBlank()) return false
+            return when (tool) {
+                "web_search" -> op in setOf("search", "search_read")
+                "image_search" -> op == "search"
+                else -> false
+            }
+        }
+    }
+}
+
 /** Per-character autonomous perception used by background life and short online sessions. */
 object ProactivePerceptionRuntime {
     private const val PREFS_NAME = "lulu_proactive_runtime_v2"
     private const val CALL_CHANNEL_ID = "lulu_proactive_calls"
     private const val ACTION_HISTORY_SIZE = 10
     private val cycleMutex = KeyedWorkMutex()
+    private val independentReadScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val independentReads = IndependentReadLane(independentReadScope)
 
     private fun needsFailedExpiryRecovery(
         context: Context, characterId: String, expiredWindowMillis: Long, failedAtMillis: Long,
@@ -237,7 +290,8 @@ object ProactivePerceptionRuntime {
         val stepsCompleted: Boolean = false,
         val deliveredMessageIds: List<String> = emptyList(),
         val sideDeliveredMessages: List<DeliveredRoleMessageRef> = emptyList(),
-        val incompleteMailTargets: Set<String> = emptySet())
+        val incompleteMailTargets: Set<String> = emptySet(),
+        val readHandedOff: Boolean = false)
 
     fun initialize(context: Context) {
         ProactivePerceptionPolicyStore.initialize(context.applicationContext)
@@ -1380,6 +1434,7 @@ object ProactivePerceptionRuntime {
             receiptContinuation = continuation.resuming,
             recallSession = continuation.recall,
             facts = buildString {
+                independentReads.context(characterId).takeIf(String::isNotBlank)?.let(::appendLine)
                 decisionMotiveRoute?.motiveContext(selectedTools,
                     CapabilityRegistry.decisionCapabilities(appContext, characterId, toolUserText.isNotBlank())
                         .filter { it.name != "ring_in_call_wake" }.map { it.name }.toSet(),
@@ -3165,6 +3220,14 @@ object ProactivePerceptionRuntime {
                 userText = onlineUnread.text,
                 acceptedOnlineRevision = onlineRevision,
                 acceptedTurnSignalVersion = initialModelBubbleVersion,
+                allowIndependentReadHandoff = onlineExpiryAtMillis == 0L &&
+                    requiredInteractionEvidenceId.isNullOrBlank() &&
+                    !trigger.startsWith("持续目标定时复盘") &&
+                    !trigger.startsWith("目标计划复查") &&
+                    !detailedLifeReview && decision.onlineChoice != "sleep" &&
+                    (decision.commitmentChanges?.length() ?: 0) == 0 &&
+                    (decision.lifeChanges?.length() ?: 0) == 0 &&
+                    pendingMail.isEmpty() && phoneUnread.isEmpty(),
                 requestId = shadowRequestId,
                 connection = connection,
                 turnTraceId = turnTraceId,
@@ -3180,6 +3243,10 @@ object ProactivePerceptionRuntime {
                 "含实际设备动作、工具后续和可能的气泡入库",
                 traceId = turnTraceId)
         }
+        // Only the exact original ToolRouter request now owns the unfinished
+        // read. Do not run any stale psychology, speech, sleep, or due-task
+        // acknowledgements after handing the conversational lease back.
+        if (execution.readHandedOff) return deferSupersededDecision()
         if (!saveCommitmentBeforeAction && (execution.success || execution.deliveredReply))
             persistTurnCommitments()
         fun saveStudyCheckAfterSleep(at: Instant) {
@@ -3628,6 +3695,7 @@ object ProactivePerceptionRuntime {
         userText: String = "",
         acceptedOnlineRevision: Long? = null,
         acceptedTurnSignalVersion: Long,
+        allowIndependentReadHandoff: Boolean = false,
         turnTraceId: String = "",
         groupNoticeFollowUp: Boolean = false,
     ): ActionExecution {
@@ -3855,10 +3923,56 @@ object ProactivePerceptionRuntime {
                 groupNoticeFollowUp = groupNoticeFollowUp,
                 handoffScreenToPerception = true,
             ))
-            // A genuine user's read/search must finish with a receipt and follow-up,
-            // even when the live online worker is superseded by another chat bubble.
-            if (hasFreshUserMessage && awaitsReadReply(tool, args))
-                withContext(NonCancellable) { runTool() } else runTool()
+            // Only standalone reads can hand off a network wait. Never detach
+            // a send, a gesture, a scheduled operation, or ordered side steps.
+            val flight = if (allowIndependentReadHandoff && decision.action == Action.TOOL &&
+                (decision.sideActions?.length() ?: 0) == 0 &&
+                IndependentReadLane.supports(tool, args) && !ownerTurnSuperseded())
+                independentReads.start(character.characterId, tool, args.optString("query")) {
+                    runTool()
+                } else null
+            if (flight == null) {
+                if (ownerTurnSuperseded()) return ActionExecution(false, "旧动作尚未派发，新消息优先")
+                if (hasFreshUserMessage && awaitsReadReply(tool, args))
+                    withContext(NonCancellable) { runTool() } else runTool()
+            } else {
+                fun finishOriginalReceipt() {
+                    // Awaiting an independent Deferred does not cancel its
+                    // accepted execution. Its exact receipt is the authority;
+                    // only finalize the matching old decision, never send text.
+                    independentReadScope.launch {
+                        try {
+                            val actual = flight.await()
+                            CharacterInnerLifeStore.completeDecision(character.characterId,
+                                "perception:$requestId", requestId,
+                                actual.optString("summary").ifBlank { actual.optString("error").ifBlank {
+                                    actual.optString("status").ifBlank { "原只读请求已返回" }
+                                } },
+                                ToolExecutionStatus.completed(actual))
+                        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                            throw cancelled
+                        } catch (failure: Exception) {
+                            // Do not turn an ambiguous failure into a completed
+                            // result or retry a possibly billed request.
+                            android.util.Log.w("IndependentRead", "Original read outcome unavailable; durable request retained", failure)
+                        }
+                    }
+                }
+                val actual = try {
+                    OnlineChatBatchStore.untilNextUserBubble(character.characterId, acceptedTurnSignalVersion) {
+                        flight.await()
+                    }
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    finishOriginalReceipt()
+                    throw cancelled
+                }
+                if (actual == null || ownerTurnSuperseded()) {
+                    finishOriginalReceipt()
+                    return ActionExecution(false, "已选择的只读查询继续保存真实回执；新消息优先",
+                        readHandedOff = true)
+                }
+                actual
+            }
         }
         if (tool == "background_phone") continueOwnedPhoneTask(
             requestId, args, resultJson, decision.reason, -1)
