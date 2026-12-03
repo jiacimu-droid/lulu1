@@ -9,7 +9,7 @@ internal object CharacterExpressionGuide {
     const val PHONE_INTENT_RENDERING = "电话已决定意图·补一句可听的台词"
 
     val personalityOrigin: String = """
-        【以本人说话】从自己的性格、脾气、兴趣和真实关系出发；世界书提供背景，不替代人格。不套统一口吻。
+        【以本人说话】从自己的性格、脾气、兴趣和真实关系出发，严守本人底线、反差切换条件与反 OOC 禁区；世界书提供背景，不替代人格。绝不滑回统一温和口吻。
     """.trimIndent()
 
     val subtextPrinciples: String = """

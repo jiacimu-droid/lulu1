@@ -136,9 +136,9 @@ internal fun CharacterLifeSettings(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         CharacterProfileSchema.groupedFields().forEach { (group, fields) ->
-            var expanded by remember(characterId, group) { mutableStateOf(group == "人物内核" || group == "呈现与表达" ||
-                (group == "认知结构" && root.optJSONObject("profile")
-                    ?.optString("cognitiveStyle").orEmpty().isNotBlank())) }
+            var expanded by remember(characterId, group) { mutableStateOf(
+                group == "核心底色与棱角" || group == "底线与反差开关" || group == "呈现与表达"
+            ) }
             Row(Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(group, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
