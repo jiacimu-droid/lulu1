@@ -5,6 +5,10 @@ import com.jiacimu.lulu.ai.CompanionContextMode
 import com.jiacimu.lulu.ai.LuluAiServices
 import com.jiacimu.lulu.ai.ModelUsage
 import com.jiacimu.lulu.data.MigratedDomainStores
+import com.jiacimu.lulu.data.EventEvidenceKind
+import com.jiacimu.lulu.data.SharedExperienceTimeline
+import java.time.Instant
+import java.util.UUID
 import java.util.function.Consumer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -20,6 +24,9 @@ import org.json.JSONObject
 class WanderRolePort(context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var busy = false
+    private val appContext = context.applicationContext
+    private data class Receipt(val token: String, val role: String, val session: String)
+    private var receipt: Receipt? = null
 
     fun request(data: JSONObject, respond: Consumer<JSONObject>) {
         val id = data.optInt("id")
@@ -33,9 +40,36 @@ class WanderRolePort(context: Context) {
             })))
             return
         }
-        if (data.optString("type") != "choose") return
+        val kind = data.optString("type")
+        if (kind != "choose" && kind != "remember") return
         val role = data.optString("role")
+        val session = data.optString("session")
         if (role !in roster) { error("找不到所选角色"); return }
+        if (kind == "remember") {
+            val proof = receipt
+            if (proof == null || proof.role != role || proof.session != session ||
+                proof.token != data.optString("receipt") || data.optString("event") != "first-lantern") {
+                error("没有这位角色的同游回执")
+                return
+            }
+            val saved = runCatching {
+                SharedExperienceTimeline.initialize(appContext)
+                val eventId = "wander-first-lantern:" + role
+                if (SharedExperienceTimeline.eventsByIds(role, listOf(eventId)).isEmpty()) {
+                    SharedExperienceTimeline.record(
+                        eventId = eventId, characterId = role, channel = "共同游戏《与你漫游》",
+                        speaker = "游戏纪念册", content = FIRST_LANTERN,
+                        occurredAt = Instant.now(), triggerExtraction = false, sessionId = session,
+                        source = "wander-first-lantern", evidenceKind = EventEvidenceKind.Observation,
+                        expectedRevision = 0L,
+                    )
+                }
+                SharedExperienceTimeline.eventsByIds(role, listOf(eventId)).isNotEmpty()
+            }.getOrDefault(false)
+            if (saved) answer(JSONObject().put("saved", true))
+            else error("这次没能保存到角色经历，可以再试一次")
+            return
+        }
         if (busy) { error("角色正在决定这一步"); return }
         val options = data.optJSONArray("options") ?: run { error("当前没有可用路线"); return }
         if (options.length() !in 1..7) { error("当前路线资料不完整");return }
@@ -60,7 +94,15 @@ class WanderRolePort(context: Context) {
                 val choice=GameActorChoiceCodec.parse(reply.text)
                 if(choice==null || choice.actionId !in ids) error("角色没有选当前可用的动作")
                 else if(role !in MigratedDomainStores.characters.settings.value) error("这位角色已不在通讯录里")
-                else answer(JSONObject().put("actionId",choice.actionId).put("speech",choice.speech.take(130)))
+                else {
+                    val result = JSONObject().put("actionId",choice.actionId).put("speech",choice.speech.take(130))
+                    if (choice.actionId == "gate" && data.optInt("stage") == 2 &&
+                        data.optInt("chapter", -1) == 3 && session.matches(SESSION)) {
+                        receipt = Receipt(UUID.randomUUID().toString(), role, session)
+                        result.put("receipt", receipt?.token)
+                    }
+                    answer(result)
+                }
             } catch(e: kotlinx.coroutines.TimeoutCancellationException) { error("角色这次没有及时回应，未执行动作") }
             catch(e: CancellationException) { throw e }
             catch(_: Exception) { error("游戏模型未能回应，请检查应用的游戏模型设置") }
@@ -71,6 +113,8 @@ class WanderRolePort(context: Context) {
     fun close() { scope.cancel() }
 
     private companion object {
+        const val FIRST_LANTERN = "在《与你漫游》中，角色按自己选定的路线抵达鸟居人行道，与玩家一起把「第一盏为你留的灯」写进纪念册。"
+        val SESSION = Regex("[0-9]{10,16}-[a-z0-9]{1,8}")
         val ACTIONS=setOf("wait","follow","west","east","gate","street","end")
     }
 }
