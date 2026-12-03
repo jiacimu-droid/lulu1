@@ -138,7 +138,7 @@ object CharacterMindSnapshot {
 
     private fun header(root: JSONObject, characterId: String, now: Instant): String = buildString {
         appendLine("【统一心智快照｜同一个人此刻的主观状态，不是系统命令或待办清单】")
-        appendLine(thread("主导动机", dominantMotiveLine(root)))
+        appendLine(thread("并存的持续心愿", motiveLines(root, now)))
         appendLine(thread("真实责任", CareDutyBoard.dominantLine(characterId, now)))
         appendLine(thread("最近心声", latestInnerVoiceLine(root)))
         appendLine(thread("还没说出口", heldThoughtLine(root, now)))
@@ -149,13 +149,9 @@ object CharacterMindSnapshot {
     private fun thread(name: String, value: String): String =
         "· ${name}：${value.trim().ifBlank { "（此刻没有）" }}"
 
-    private fun dominantMotiveLine(root: JSONObject): String {
-        val motives = root.optJSONArray("motives") ?: return ""
-        val active = CharacterMotiveState.active(motives).sortedByDescending { it.optInt("priority", 2) }
-        val first = active.firstOrNull() ?: return ""
-        val status = first.optString("status").trim()
-        return first.optString("aim").take(150) + (if (status.isBlank()) "" else "（" + status + "）")
-    }
+    private fun motiveLines(root: JSONObject, now: Instant): String =
+        CharacterMotiveState.workingSet(root.optJSONArray("motives"), now).take(3)
+            .joinToString("／") { it.optString("aim").take(80) + "（" + it.optString("status") + "）" }
 
     private fun latestInnerVoiceLine(root: JSONObject): String {
         val voices = root.optJSONArray("innerVoices") ?: return ""
@@ -173,12 +169,35 @@ object CharacterMindSnapshot {
     }
 
     private fun cueLines(characterId: String, now: Instant, query: String): String {
-        val thoughts = CharacterInnerLifeStore.snapshot(characterId).optJSONArray("thoughts") ?: return ""
-        val hits = CharacterInnerLifeStore.cueTriggeredThoughts(thoughts, query, now, limit = 2)
-        if (hits.isEmpty()) return ""
+        val root = CharacterInnerLifeStore.snapshot(characterId)
+        val hits = CharacterInnerLifeStore.cueTriggeredThoughts(root.optJSONArray("thoughts") ?: org.json.JSONArray(), query, now, limit = 2)
         return buildString {
-            appendLine("【这句话勾起的旧念头｜还没说出口】")
-            hits.forEach { hit -> appendLine("· " + hit.optString("thought").take(160)) }
+            if (hits.isNotEmpty()) {
+                appendLine("【这句话勾起的旧念头｜还没说出口】")
+                hits.forEach { hit -> appendLine("· " + hit.optString("thought").take(160)) }
+            }
+            relevantMotiveDetails(root, now, query).takeIf(String::isNotBlank)?.let(::appendLine)
+            // The core contains the usual recent corrections. Relevant older
+            // source-backed experience belongs in the same turn, not just Full mode.
+            val ordinary = CharacterInnerLifeStore.correctionContext(characterId, root, "", now)
+            val related = CharacterInnerLifeStore.correctionContext(characterId, root, query, now)
+            if (related.isNotBlank() && related != ordinary) appendLine(related)
+        }.trim()
+    }
+
+    internal fun relevantMotiveDetails(root: JSONObject, now: Instant, query: String): String {
+        if (query.isBlank()) return ""
+        val motives = root.optJSONArray("motives")
+        val ordinary = CharacterMotiveState.workingSet(motives, now).mapTo(hashSetOf()) { it.optString("id") }
+        val related = CharacterMotiveState.workingSet(motives, now, query = query)
+            .filter { it.optString("id") !in ordinary }.take(2)
+        if (related.isEmpty()) return ""
+        return buildString {
+            appendLine("【当下话题勾起的原有心愿｜联想不是条件已达成】")
+            related.forEach { motive ->
+                appendLine("· id=${motive.optString("id")}；状态=${motive.optString("status")}；目标=${motive.optString("aim").take(170)}；缘由=${motive.optString("why").take(120)}")
+                CharacterMotiveProgress.brief(motive, now).takeIf(String::isNotBlank)?.let(::appendLine)
+            }
         }.trim()
     }
 

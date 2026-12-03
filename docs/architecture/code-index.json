@@ -9583,7 +9583,7 @@
     "ids": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
-        "line": 474
+        "line": 489
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
@@ -15915,55 +15915,55 @@
     "batchSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1077
+        "line": 1080
       }
     ],
     "deferSupersededDecision": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1082
+        "line": 1085
       }
     ],
     "groupSourcesCurrent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1134
+        "line": 1137
       }
     ],
     "affordances": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1275
+        "line": 1278
       }
     ],
     "addBackground": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1387
+        "line": 1390
       }
     ],
     "saveStudyCheckAfterSleep": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3182
+        "line": 3185
       }
     ],
     "ownerTurnSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3631
+        "line": 3634
       }
     ],
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3834
+        "line": 3837
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4666
+        "line": 4669
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -36802,8 +36802,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
-      "lines": 544,
-      "sha256": "b1ce1a0290dcfdff0b8476e2e5e421343a8eebf0f06ec14b13b898c6fde79e14",
+      "lines": 559,
+      "sha256": "776ad8fa416e31ae8b2e2df0419dde01f8929fc9a9ad067830bfa630832dca62",
       "symbols": [
         {
           "name": "snapshot",
@@ -36863,7 +36863,7 @@
         },
         {
           "name": "ids",
-          "line": 474
+          "line": 489
         }
       ]
     },
@@ -37687,8 +37687,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMindSnapshot.kt",
-      "lines": 193,
-      "sha256": "84e66ea52c1654aafb59bfd4b648f8a1e8f506b24fbd221390d83d6cb6b1204c",
+      "lines": 212,
+      "sha256": "d07e8e511e064aebaf0a7e735458d47c176c7c2e97fd15f3a76154947254cf4a",
       "symbols": [
         {
           "name": "CharacterMindSnapshot",
@@ -41036,8 +41036,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/KeyedWorkMutex.kt",
-      "lines": 27,
-      "sha256": "751d50afce65623726aa1025711f4388fd53f1d10dcdb47260909ef4238dcc86",
+      "lines": 62,
+      "sha256": "792fbc117c3cc2fa92ec0ef9d79f56c0c361452742a91368ff6002f350be799b",
       "symbols": []
     },
     {
@@ -43317,8 +43317,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 4733,
-      "sha256": "badf48bd9754a7c2af65013f5e0aa30f468e449bb16b7a369a8c0adc13dcb710",
+      "lines": 4736,
+      "sha256": "08f5e56f9cfe8141d50f2391bf4d9df04fd57ce59a88c1df3f33329356f7f988",
       "symbols": [
         {
           "name": "ProactivePerceptionRuntime",
@@ -43342,39 +43342,39 @@
         },
         {
           "name": "batchSuperseded",
-          "line": 1077
+          "line": 1080
         },
         {
           "name": "deferSupersededDecision",
-          "line": 1082
+          "line": 1085
         },
         {
           "name": "groupSourcesCurrent",
-          "line": 1134
+          "line": 1137
         },
         {
           "name": "affordances",
-          "line": 1275
+          "line": 1278
         },
         {
           "name": "addBackground",
-          "line": 1387
+          "line": 1390
         },
         {
           "name": "saveStudyCheckAfterSleep",
-          "line": 3182
+          "line": 3185
         },
         {
           "name": "ownerTurnSuperseded",
-          "line": 3631
+          "line": 3634
         },
         {
           "name": "awaitsReadReply",
-          "line": 3834
+          "line": 3837
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 4666
+          "line": 4669
         }
       ]
     },
@@ -57496,8 +57496,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/KeyedWorkMutexTest.kt",
-      "lines": 41,
-      "sha256": "0baeee7826b55bf37f30eabb4017cc3bcda25606bf37d33e6dd6ee8b5645982f",
+      "lines": 90,
+      "sha256": "5bbaef8900c67ba42dffba0e6a8c7aac98bc83aa54724b7fcdd2f4ceeb69ca99",
       "symbols": [
         {
           "name": "KeyedWorkMutexTest",
