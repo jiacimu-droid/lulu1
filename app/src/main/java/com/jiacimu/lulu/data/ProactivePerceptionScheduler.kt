@@ -168,7 +168,7 @@ object ProactivePerceptionScheduler {
                 val inFlight = manager.getWorkInfosByTag(toolResultWakeTag(role))
                     .get(10, TimeUnit.SECONDS).any { !it.state.isFinished }
                 if (inFlight) continue
-                val pending = pendingToolResult(context, role, webReadsOnly = true) ?: continue
+                val pending = pendingToolResult(context, role, recoverableReadsOnly = true) ?: continue
                 scheduleToolResultPerception(context, role, pending.id, recoveringWake = true)
             } catch (failure: Exception) {
                 if (failure is kotlinx.coroutines.CancellationException) throw failure
@@ -896,7 +896,7 @@ object ProactivePerceptionScheduler {
     /** Resolve the preferred exact receipt, then find the oldest remaining
      * result by its own timeline. Ordinary chats can't push receipts out. */
     internal fun pendingToolResult(context: Context, characterId: String,
-        preferredId: String = "", webReadsOnly: Boolean = false,
+        preferredId: String = "", recoverableReadsOnly: Boolean = false,
     ): SharedTimelineEvent? {
         val now = Instant.now()
         val freshnessBoundary = now.minus(Duration.ofHours(24))
@@ -905,10 +905,13 @@ object ProactivePerceptionScheduler {
                 event.characterId == characterId && !event.occurredAt.isAfter(now) &&
                     SearchReceiptFeedback.needsImmediatePerception(event) &&
                     (explicit || CharacterPerceptionContext.isPerceptible(event, now)) &&
-                    // Historical web content can be considered as historical;
-                    // recovery must not turn an old screen frame into live evidence.
-                    (!(webReadsOnly || (!explicit && event.occurredAt.isBefore(freshnessBoundary))) ||
-                        SearchReceiptFeedback.isStableWebReadReceipt(event)) &&
+                    // Historical web content stays historical. A current
+                    // image lookup can resume from metadata, not pixels or
+                    // a send. Don't bootstrap from old screen/control effects.
+                    (!(recoverableReadsOnly || (!explicit && event.occurredAt.isBefore(freshnessBoundary))) ||
+                        SearchReceiptFeedback.isStableWebReadReceipt(event) ||
+                        (!event.occurredAt.isBefore(freshnessBoundary) &&
+                            SearchReceiptFeedback.isStableImageLookupReceipt(event))) &&
                     !PerceptionStimulusLedger.hasSeen(context, characterId, event.id, event.revision) &&
                     !PerceptionStimulusLedger.hasInlineFeedbackDelivered(context, event)
             }

@@ -93,7 +93,7 @@ class TimelineLedgerTest {
         }
 
         assertEquals(first, ProactivePerceptionScheduler.pendingToolResult(context, role)?.id)
-        assertEquals(first, ProactivePerceptionScheduler.pendingToolResult(context, role, webReadsOnly = true)?.id)
+        assertEquals(first, ProactivePerceptionScheduler.pendingToolResult(context, role, recoverableReadsOnly = true)?.id)
         assertEquals(second, ProactivePerceptionScheduler.pendingToolResult(context, role, preferredId = second)?.id)
         val source = SharedExperienceTimeline.eventsByIds(role, listOf(first)).single()
         // An old acknowledgement never processes a later revision, nor
@@ -107,6 +107,43 @@ class TimelineLedgerTest {
         SharedExperienceTimeline.deleteEvent(second)
         assertNull(ProactivePerceptionScheduler.pendingToolResult(context, role))
         assertEquals(first, SharedExperienceTimeline.eventsByIds(role, listOf(first)).single().id)
+    }
+
+    @Test fun bootRecoveryOnlyFindsRecentSearchOnlyImageReceiptsForTheSameRole() {
+        val context = RuntimeEnvironment.getApplication() as Context
+        LuluRepositories.initialize(context)
+        SharedExperienceTimeline.initialize(context)
+        val role = "boot-image-lookup"
+        val recent = Instant.now().minusSeconds(60)
+        fun record(id: String, op: String?, at: Instant = recent, who: String = role,
+            status: String = "succeeded", success: Boolean = true) {
+            val result = org.json.JSONObject().put("success", success).put("status", status)
+                .put("summary", "只取得候选标题，未查看图片。searchId=originalSearch")
+            val envelope = org.json.JSONObject().put("tool", "image_search").put("status", status)
+                .put("result", result.toString())
+            if (op != null) envelope.put("fingerprint", ToolRouter.requestFingerprint("image_search",
+                org.json.JSONObject().put("op", op).put("query", "候选资料")))
+            SharedExperienceTimeline.record(id, who, "实际工具执行", "执行器", envelope.toString(),
+                occurredAt = at, triggerExtraction = false, source = "tool-router",
+                evidenceKind = EventEvidenceKind.ToolResult)
+        }
+        record("img-0-old", "search", at = recent.minusSeconds(26 * 3600L))
+        record("img-1-send", "send")
+        record("img-2-search-send", "search_send")
+        record("img-3-legacy", null)
+        record("img-4-pending", "search", status = "pending")
+        record("img-5-failed", "search", status = "failed", success = false)
+        record("img-6-foreign", "search", who = "other-image-role")
+        val actualId = "img-7-actual"
+        assertNull(ProactivePerceptionScheduler.pendingToolResult(context, role, recoverableReadsOnly = true))
+        record(actualId, "search")
+        val recovered = requireNotNull(ProactivePerceptionScheduler.pendingToolResult(
+            context, role, recoverableReadsOnly = true))
+        assertEquals(actualId, recovered.id)
+        assertEquals(recent.toEpochMilli(), recovered.occurredAt.toEpochMilli())
+        PerceptionStimulusLedger.claim(context, role, CharacterPerceptionContext.stimulus(recovered))
+        assertNull(ProactivePerceptionScheduler.pendingToolResult(context, role, recoverableReadsOnly = true))
+        assertEquals(actualId, SharedExperienceTimeline.eventsByIds(role, listOf(actualId)).single().id)
     }
 
     @Test fun ownerPreferenceAndHelpfulComfortMethodFollowRealDialogueEvidence() {

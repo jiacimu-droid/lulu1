@@ -2,6 +2,7 @@ package com.jiacimu.lulu.data
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -81,4 +82,64 @@ class IndependentReadLaneTest {
         assertEquals(1, calls)
         assertTrue(lane.context("a").isEmpty())
     }
+
+    @Test fun aThirdMessageCanSupersedeTheQueuedReadWithoutCancellingTheAcceptedOne() = runBlocking {
+        val role = "consecutive-chat-searches"
+        val lane = IndependentReadLane(this)
+        val firstStarted = CompletableDeferred<Unit>()
+        val firstMayFinish = CompletableDeferred<Unit>()
+        val original = checkNotNull(lane.start(role, "web_search", "first") {
+            firstStarted.complete(Unit)
+            firstMayFinish.await()
+            JSONObject().put("requestId", "original-receipt")
+        })
+        withTimeout(2_000) { firstStarted.await() }
+
+        val secondVersion = OnlineChatBatchStore.userBubbleVersion(role)
+        val secondIsWaitingForSlot = CompletableDeferred<Unit>()
+        var secondCalls = 0
+        val second = async {
+            lane.startWhenFree(role, "web_search", "second",
+                isCurrent = { OnlineChatBatchStore.userBubbleVersion(role) == secondVersion },
+                waitForRelease = { prior ->
+                    secondIsWaitingForSlot.complete(Unit)
+                    OnlineChatBatchStore.untilNextUserBubble(role, secondVersion) { prior.join() } != null
+                },
+                work = { secondCalls++; JSONObject() })
+        }
+        withTimeout(2_000) { secondIsWaitingForSlot.await() }
+        OnlineChatBatchStore.interruptOwnerTurn(role)
+        assertNull(withTimeout(2_000) { second.await() })
+        assertEquals(0, secondCalls)
+        assertFalse(original.isCompleted)
+        assertTrue(lane.context(role).contains("first"))
+
+        firstMayFinish.complete(Unit)
+        assertEquals("original-receipt", withTimeout(2_000) { original.await().getString("requestId") })
+    }
+
+    @Test fun aStillCurrentChoiceStartsExactlyOnceAfterTheOccupiedLaneClears() = runBlocking {
+        val role = "consecutive-chat-searches-in-order"
+        val lane = IndependentReadLane(this)
+        val firstMayFinish = CompletableDeferred<Unit>()
+        val original = checkNotNull(lane.start(role, "web_search", "first") {
+            firstMayFinish.await()
+            JSONObject().put("requestId", "original-receipt")
+        })
+        val waiting = CompletableDeferred<Unit>()
+        var calls = 0
+        val next = async {
+            lane.startWhenFree(role, "image_search", "second",
+                isCurrent = { true },
+                waitForRelease = { prior -> waiting.complete(Unit); prior.join(); true },
+                work = { calls++; JSONObject().put("requestId", "separate-receipt") })
+        }
+        withTimeout(2_000) { waiting.await() }
+        assertEquals(0, calls)
+        firstMayFinish.complete(Unit)
+        assertEquals("separate-receipt", withTimeout(2_000) { next.await()?.await()?.getString("requestId") })
+        assertEquals("original-receipt", original.await().getString("requestId"))
+        assertEquals(1, calls)
+    }
+
 }
