@@ -273,6 +273,14 @@ internal fun proactiveDecisionInstruction(
         }
         appendLine("亲口承诺现在去试/查/修，应同轮选择真实 action/steps；稍后做则登记持久日程、原因和时间，不能用心声、空头承诺或计时器结案。失败保留回执，本人选择安全重试、告知、改期或放下，不无限拖延。")
         if (offerExplore) {
+            if (offered("web_search", "background_phone")) {
+                val routes = buildList {
+                    if (offered("web_search")) add("web_search 可从真实搜索结果打开公开网页正文")
+                    if (offered("background_phone")) add("background_phone 可在已授权的后台虚拟屏浏览实际可见的页面")
+                }
+                appendLine("自己的好奇也可带你去读外部内容，不以书架导入为前提：" + routes.joinToString("；") +
+                    "。是否读、继续还是暂放由本人决定；只有真实回执证明读到的内容，没读到不补写。")
+            }
             appendLine("搜索、阅读或用后台手机也可以是你自己的活动。检索和浏览没有返回正文前不自称读过。若这一步出于自己的兴趣且对方没在等结果，可在该工具的 args 写 \"reportToUser\":false，真实回执仍留给本人。以后想分享具体发现时由你另选消息或朋友圈；对方在等的结果照常反馈。")
         }
         if (offerCall) {

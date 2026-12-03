@@ -133,14 +133,14 @@ internal fun perceptionReadTimeoutMillis(hasUserInput: Boolean): Int =
  * extra model, no automatic retries, no separate persisted task authority.
  */
 internal class IndependentReadLane(private val scope: CoroutineScope) {
-    private data class Flight(val tool: String, val query: String, val result: Deferred<JSONObject>)
+    private data class Flight(val tool: String, val subject: String, val result: Deferred<JSONObject>)
     private val active = mutableMapOf<String, Flight>()
 
-    fun start(role: String, tool: String, query: String, work: suspend () -> JSONObject): Deferred<JSONObject>? {
+    fun start(role: String, tool: String, subject: String, work: suspend () -> JSONObject): Deferred<JSONObject>? {
         val result = synchronized(active) {
             if (active.containsKey(role)) return null
             scope.async(start = CoroutineStart.LAZY) { work() }.also {
-                active[role] = Flight(tool, query.take(160), it)
+                active[role] = Flight(tool, subject.take(160), it)
             }
         }
         result.invokeOnCompletion {
@@ -154,20 +154,36 @@ internal class IndependentReadLane(private val scope: CoroutineScope) {
 
     fun context(role: String): String = synchronized(active) {
         active[role]?.let {
-            "【本人已选择的只读查询尚在执行】工具=${it.tool}；查询=${it.query}。真实结果尚未回流；不要声称已完成，不因新消息自动重复同一搜索。可以先回应主人或权衡其他事情。"
+            "【本人已选择的只读操作尚在执行】工具=${it.tool}；对象=${it.subject}。真实结果尚未回流；不要声称已完成，不因新消息自动重复同一读取。可以先回应主人或权衡其他事情。"
         }.orEmpty()
     }
 
     companion object {
+        private fun operation(args: JSONObject): String =
+            args.optString("op", "search").trim().ifBlank { "search" }
+
+        // Syntax/host only; ToolRouter still authorizes the read and the
+        // existing fetcher still validates the resolved public endpoint.
+        private fun pageHost(args: JSONObject): String? =
+            runCatching { LearningMaterialSource.validateUrl(args.optString("url").trim()).host }.getOrNull()
+
         fun supports(tool: String, args: JSONObject): Boolean {
-            val op = args.optString("op", "search").ifBlank { "search" }
-            if (args.optString("planId").isNotBlank() || args.optString("query").isBlank()) return false
+            if (args.optString("planId").isNotBlank()) return false
             return when (tool) {
-                "web_search" -> op in setOf("search", "search_read")
-                "image_search" -> op == "search"
+                "web_search" -> when (operation(args)) {
+                    "search", "search_read" -> args.optString("query").isNotBlank()
+                    "read" -> pageHost(args) != null
+                    else -> false
+                }
+                "image_search" -> operation(args) == "search" && args.optString("query").isNotBlank()
                 else -> false
             }
         }
+
+        fun subject(tool: String, args: JSONObject): String =
+            if (tool == "web_search" && operation(args) == "read")
+                pageHost(args)?.let { "已选网页（$it）" }.orEmpty()
+            else args.optString("query")
     }
 }
 
@@ -3931,7 +3947,7 @@ object ProactivePerceptionRuntime {
             val flight = if (allowIndependentReadHandoff && decision.action == Action.TOOL &&
                 (decision.sideActions?.length() ?: 0) == 0 &&
                 IndependentReadLane.supports(tool, args) && !ownerTurnSuperseded())
-                independentReads.start(character.characterId, tool, args.optString("query")) {
+                independentReads.start(character.characterId, tool, IndependentReadLane.subject(tool, args)) {
                     runTool()
                 } else null
             if (flight == null) {

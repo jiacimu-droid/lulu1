@@ -27,12 +27,37 @@ class IndependentReadLaneTest {
         assertFalse(IndependentReadLane.supports("web_search", JSONObject()))
     }
 
+    @Test fun aSelectedPublicWebPageNeedsNoQueryAndTheWaitingClueOmitsUrlParameters() {
+        fun read(url: String) = JSONObject().put("op", "read").put("url", url)
+        val args = read("https://example.com/article?private_parameter=test#page")
+        assertTrue(IndependentReadLane.supports("web_search", args))
+        assertEquals("已选网页（example.com）", IndependentReadLane.subject("web_search", args))
+        assertFalse(IndependentReadLane.supports("web_search", read("")))
+        assertFalse(IndependentReadLane.supports("web_search", read("http://example.com/article")))
+        assertFalse(IndependentReadLane.supports("web_search", read("https://localhost/article")))
+        assertFalse(IndependentReadLane.supports("web_search", read("https://example.com/article").put("planId", "scheduled")))
+        assertFalse(IndependentReadLane.supports("background_phone", args))
+    }
+
+    @Test fun externalReadingGuidanceRespectsTheActualToolSelection() {
+        val web = proactiveDecisionInstruction("outside-reader-web", selectedTools = setOf("web_search"))
+        assertTrue(web.contains("不以书架导入为前提"))
+        assertTrue(web.contains("web_search 可从真实搜索结果打开公开网页正文"))
+        assertFalse(web.contains("background_phone 可在已授权的后台虚拟屏"))
+        val screen = proactiveDecisionInstruction("outside-reader-screen", selectedTools = setOf("background_phone"))
+        assertTrue(screen.contains("background_phone 可在已授权的后台虚拟屏"))
+        assertFalse(screen.contains("web_search 可从真实搜索结果打开公开网页正文"))
+        val noRead = proactiveDecisionInstruction("outside-reader-none", selectedTools = emptySet())
+        assertFalse(noRead.contains("不以书架导入为前提"))
+    }
+
     @Test fun cancellingTheWaitingTurnDoesNotCancelAcceptedQuery() = runBlocking {
         val lane = IndependentReadLane(this)
         val started = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
         var calls = 0
-        val original = checkNotNull(lane.start("a", "web_search", "旧问题") {
+        val directRead = JSONObject().put("op", "read").put("url", "https://example.com/article")
+        val original = checkNotNull(lane.start("a", "web_search", IndependentReadLane.subject("web_search", directRead)) {
             calls++
             started.complete(Unit)
             release.await()
@@ -43,7 +68,8 @@ class IndependentReadLaneTest {
         waiter.cancel()
         waiter.join()
         assertFalse(original.isCancelled)
-        assertTrue(lane.context("a").contains("旧问题"))
+        assertTrue(lane.context("a").contains("example.com"))
+        assertTrue(lane.context("a").contains("真实结果尚未回流"))
         assertTrue(lane.context("b").isEmpty())
         assertNull(lane.start("a", "image_search", "重复查询") { error("不得发起第二项查询") })
         val other = checkNotNull(lane.start("b", "web_search", "另一角色的问题") {
