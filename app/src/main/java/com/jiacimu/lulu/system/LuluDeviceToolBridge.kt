@@ -400,6 +400,17 @@ object LuluDeviceToolBridge {
             com.jiacimu.lulu.data.CharacterLifeSelfReview.context(appContext, characterId, now, detailed = false)
         else ""
         val privateTextChat = !isGroupChat && !sceneContext.contains("电话")
+        // Keep the real chat role/order that used to be sent only to the second renderer.
+        val privateConversation = if (privateTextChat && !rewriting && currentSessionId.isNotBlank() &&
+            MigratedDomainStores.chat.conversations.value.any {
+                it.id == currentSessionId && it.characterId == characterId && it.groupChat == null
+            }) com.jiacimu.lulu.data.PrivateChatExpressionContext.conversation(
+                characterId,
+                MigratedDomainStores.chat.messages(currentSessionId).value.filter {
+                    com.jiacimu.lulu.data.DigitalLifeProfileStore.allowsTimestamp(characterId, it.createdAt)
+                },
+                originalUserEvidence.mapTo(mutableSetOf()) { it.id }, userText,
+            ) else emptyList()
         val programDialogueConstraint = if (privateTextChat)
             com.jiacimu.lulu.data.DialogueMoveEngine.plannerConstraint(userText) else ""
         val phoneConversationConstraint = if (!privateTextChat && userText.isNotBlank()) buildString {
@@ -548,7 +559,8 @@ object LuluDeviceToolBridge {
                 appendLine(turnContext.take(4_000))
             }
             if (callSilence) append("本轮没有新增用户发言；交互事件以真实现场为准。")
-            else append("这一刻用户新增的消息：$userText")
+            else if (privateConversation.isEmpty()) append("这一刻用户新增的消息：$userText")
+            else append("本轮真实用户原话见最后一条 user 消息。")
         }
         fun compactPhoneInstruction(): String {
             // Keep the delivery contract. Shared cognition is in the gateway;
@@ -612,7 +624,7 @@ object LuluDeviceToolBridge {
                         decisionRoute?.focusedCues.orEmpty(), characterId, now, routed = true))
                     appendLine("只回应眼前真实需要和自己此刻自然想到的事情，不逐项检查或解释未展开的私人念头；承诺和真实结果不受筛选影响。")
                 }
-                if (history.isNotBlank()) appendLine("最近对话（这是已经发生完的连续过程，用来确定你此刻站在什么状态上）：\n$history")
+                if (privateConversation.isEmpty() && history.isNotBlank()) appendLine("最近对话（这是已经发生完的连续过程，用来确定你此刻站在什么状态上）：\n$history")
                 if (interactionContext.isNotBlank()) appendLine(interactionContext)
                 // The gateway already injects this character's inner-life record
                 // once in Full mode; do not duplicate the same motives and feelings.
@@ -749,6 +761,7 @@ object LuluDeviceToolBridge {
             onStreamText = if (privateTextChat) null else onReplyStream,
             imageDataUrls = chatPhotos.urls + stickerVisuals.urls,
             connectionOverride = connection,
+            conversation = privateConversation,
             memoryRequest = plannerMemoryRequest,
         )
         }
@@ -781,8 +794,7 @@ object LuluDeviceToolBridge {
         val plannerCompletedNanos = System.nanoTime()
         val firstParsedPlan = parsePlan(plannedReply.text)
         // Re-answer also uses a single authored decision. Incomplete drafts do not replace old messages.
-        val plannerRepair: ToolPlan? = null
-        val parsedPlan = plannerRepair?.takeIf { it.action == "reply" } ?: firstParsedPlan ?: run {
+        val parsedPlan = firstParsedPlan ?: run {
             // The re-answer must not bypass character judgement and private-state planning.
             // Only ordinary legacy chat/phone may fall back directly to raw speech.
             if (rewriting) return Result.failure(IllegalStateException(
@@ -855,6 +867,9 @@ object LuluDeviceToolBridge {
                 "通话观察缺少当轮真实想法；未记录为空白的自主沉默"))
         }
         var plan = parsedPlan
+        if (privateTextChat && plan.action == "reply" && plan.text.isBlank() && !plan.stickerOnly) {
+            return Result.failure(IllegalStateException("角色没有生成实际聊天正文；未发送意图草稿"))
+        }
         // Common voice models sometimes complete speechIntent but omit the
         // optional final text field. Fix only the missing spoken surface instead
         // of treating a usable character decision as a failed phone request.
@@ -953,9 +968,6 @@ object LuluDeviceToolBridge {
             )
             plan.appraisal?.remove("ownActivity")
         }
-        if (privateTextChat && plan.action == "reply" && plan.text.isBlank() && !plan.stickerOnly) {
-            return Result.failure(IllegalStateException("角色没有生成实际聊天正文；未发送意图草稿"))
-        }
         // One character-authored reason protocol for text chat, phone and tools.
         // Speaking intent itself is a valid tiny everyday motive; innerThought is
         // optional and must never be fabricated to justify an outgoing action.
@@ -990,7 +1002,7 @@ object LuluDeviceToolBridge {
             "P08a角色规划", (System.nanoTime() - plannerCompletedNanos) / 1_000_000L,
             "trace=$turnTraceId;session=$currentSessionId;source=${userEvidenceIds.lastOrNull().orEmpty()};" +
                 "action=${plan.action};move=${dialoguePlan.type.wire};intentChars=${plan.speechIntent.length};" +
-                "plannerJson=${firstParsedPlan != null};repair=${plannerRepair != null}",
+                "plannerJson=${firstParsedPlan != null};repair=false",
         )
         if (groundingEvidenceId.isNotBlank() && !rewriting) {
             com.jiacimu.lulu.data.ConversationGroundingEngine.afterDecision(
