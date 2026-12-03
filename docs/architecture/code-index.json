@@ -2563,7 +2563,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DriveState.kt",
-        "line": 147
+        "line": 167
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEvidenceSelection.kt",
@@ -8105,7 +8105,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DriveState.kt",
-        "line": 105
+        "line": 107
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/InMemoryRepositories.kt",
@@ -10629,7 +10629,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt",
-        "line": 104
+        "line": 105
       }
     ],
     "applyPlan": [
@@ -12387,7 +12387,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt",
-        "line": 138
+        "line": 139
       }
     ],
     "gapHours": [
@@ -13134,10 +13134,16 @@
         "line": 1181
       }
     ],
+    "displayValue": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/DriveState.kt",
+        "line": 90
+      }
+    ],
     "strongest": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DriveState.kt",
-        "line": 142
+        "line": 162
       }
     ],
     "toJson": [
@@ -30368,8 +30374,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CompanionPresenceDialog.kt",
-      "lines": 760,
-      "sha256": "99a62a06a9fb8fb656415e9e49ccb619ee4cb1c1281f398eab1844d628858c6c",
+      "lines": 762,
+      "sha256": "3fbe02a2dde8671ab5f8d93361957527f51d4f3802ff40cb8f5f7a1d90a31938",
       "symbols": []
     },
     {
@@ -35749,7 +35755,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
       "lines": 675,
-      "sha256": "d337b61459f265c4bee5ea1c0f0ad6f2742f21b2c9374f29ccb668a5df5f98ad",
+      "sha256": "e90b2af3687a80536e34d6c5bd647a39e73a30405cfb51217757a41878838255",
       "symbols": [
         {
           "name": "enabled",
@@ -39697,8 +39703,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt",
-      "lines": 216,
-      "sha256": "2053a19c956aa9c5f80dfa18b656feeb0469b3828918ba22a7c15df0e4d445d4",
+      "lines": 220,
+      "sha256": "315b61335a281a5d74a8699b7faaab4d87d2f2093593a758d696e3e0a5369471",
       "symbols": [
         {
           "name": "promptSection",
@@ -39722,11 +39728,11 @@
         },
         {
           "name": "readings",
-          "line": 104
+          "line": 105
         },
         {
           "name": "lastOwn",
-          "line": 138
+          "line": 139
         }
       ]
     },
@@ -40448,20 +40454,24 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DriveState.kt",
-      "lines": 154,
-      "sha256": "1ff149269e810ec8af56fc678b7af5ef48e2da00f1ec0d167feb911c5386cffb",
+      "lines": 174,
+      "sha256": "578fbd75397be611e8bdff7ea35570e2e4c135fbbcb409c8dcab6bc6628b7d95",
       "symbols": [
         {
+          "name": "displayValue",
+          "line": 90
+        },
+        {
           "name": "snapshot",
-          "line": 105
+          "line": 107
         },
         {
           "name": "strongest",
-          "line": 142
+          "line": 162
         },
         {
           "name": "render",
-          "line": 147
+          "line": 167
         }
       ]
     },
@@ -43274,7 +43284,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
       "lines": 4720,
-      "sha256": "f04316fa52b1af70668c638d1b6f50da08aa665f11d31f7481a7d13d91b836ab",
+      "sha256": "c3dc307e2d360e4eab5b699d96802d98581d972308572382aad793af05d3856b",
       "symbols": [
         {
           "name": "ProactivePerceptionRuntime",
