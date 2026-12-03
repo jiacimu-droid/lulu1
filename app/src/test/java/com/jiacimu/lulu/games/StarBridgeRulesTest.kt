@@ -114,4 +114,36 @@ class StarBridgeRulesTest {
         assertEquals(s,StarBridgeRules.step(s,StarCell(-1,-1),false))
         assertFalse(StarBridgeRules.options(s).containsKey("exit"))
     }
+    @Test fun cameraQuarterTurnsRoundTripWithoutChangingWorldCoordinates(){
+        for(q in 0..3)for(dx in -3..3)for(dy in -3..3){
+            val (x,y)=cameraDelta(dx,dy,q)
+            assertEquals(dx to dy,cameraDelta(x,y,(4-q) and 3))
+        }
+    }
+    @Test fun traversableTerracesPreserveAllLandmarks(){
+        val s=StarRun(opened=3)
+        val cells=(0..53).flatMap{x->(2..14).map{y->StarCell(x,y)}}.filter{StarBridgeRules.walkable(s,it)}
+        assertTrue(cells.any{StarBridgeRules.elevation(it)==2})
+        for(p in cells)for(n in StarBridgeRules.neighbors(p).filter{StarBridgeRules.walkable(s,it)}){
+            assertTrue("Disconnected terrace: $p -> $n",StarBridgeRules.canStep(s,p,n))
+        }
+        val targets=StarBridgeRules.bells+StarBridgeRules.relays+StarBridgeRules.memoryCells+
+            listOf(StarBridgeRules.exit,StarBridgeRules.mirror,StarBridgeRules.echoAnchor,
+                StarBridgeRules.plate(0),StarBridgeRules.otherPlate(0),StarBridgeRules.dial(0),StarBridgeRules.dial(2))+
+            (0..2).map(StarBridgeRules::fragment)
+        targets.forEach{assertNotNull("Unreachable: $it",StarBridgeRules.path(s,s.player,it))}
+    }
+    @Test fun allSixHighResolutionWebpSheetsAreBundled(){
+        val roots=listOf(java.io.File("src/main/assets/starbridge"),java.io.File("app/src/main/assets/starbridge"))
+        val root=roots.firstOrNull{it.isDirectory}?:error("Star Bridge assets directory not found")
+        val sizes=mapOf("terrain" to 400058L,"mechanisms" to 438008L,"decor" to 515366L,
+            "characters" to 383448L,"chapters" to 196994L,"atlas" to 171238L)
+        for((name,expected) in sizes){
+            val file=java.io.File(root,"$name.webp")
+            assertEquals("$name bytes",expected,file.length())
+            val header=file.inputStream().use{it.readNBytes(12)}
+            assertEquals("RIFF",String(header.copyOfRange(0,4),Charsets.US_ASCII))
+            assertEquals("WEBP",String(header.copyOfRange(8,12),Charsets.US_ASCII))
+        }
+    }
 }
