@@ -25930,6 +25930,12 @@
         "line": 813
       }
     ],
+    "reaction": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterInnerLifeStoreTest.kt",
+        "line": 1168
+      }
+    ],
     "CharacterKnowledgeBoundaryTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterKnowledgeBoundaryTest.kt",
@@ -26022,6 +26028,18 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMindSnapshotTest.kt",
         "line": 68
+      }
+    ],
+    "otherRoleUpdatesDoNotChangeThisRolesRevision": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMindSnapshotTest.kt",
+        "line": 77
+      }
+    ],
+    "deadlineInvalidatesCachedDutyWithinSameMinute": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMindSnapshotTest.kt",
+        "line": 94
       }
     ],
     "CharacterMomentSnapshotIdeasTest": [
@@ -26848,6 +26866,12 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
         "line": 94
+      }
+    ],
+    "unknownEvidenceCannotBecomeAHighDriveOrSuppressAuthoredWishes": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
+        "line": 104
       }
     ],
     "EmbodiedBodyPhysicsTest": [
@@ -56036,8 +56060,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterInnerLifeStoreTest.kt",
-      "lines": 1164,
-      "sha256": "7e26fba2e4bfd3bf633dc09a033761861b1903bd917478b85234cea8f99942bb",
+      "lines": 1195,
+      "sha256": "f458d845b4370f9b8f159de842fc78a73e941d9803eb664fd9d8af5dd9daa491",
       "symbols": [
         {
           "name": "CharacterInnerLifeStoreTest",
@@ -56058,6 +56082,10 @@
         {
           "name": "feeling",
           "line": 813
+        },
+        {
+          "name": "reaction",
+          "line": 1168
         }
       ]
     },
@@ -56183,8 +56211,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMindSnapshotTest.kt",
-      "lines": 76,
-      "sha256": "68b87074a975d159e7ab0d93ee01e07d1ab0cdba3f8d6296a3d071c5f7dca30c",
+      "lines": 108,
+      "sha256": "209d564607c8bf6a8ebb14fb47d11b5c972450272e098d94a90b3d2551e52073",
       "symbols": [
         {
           "name": "CharacterMindSnapshotTest",
@@ -56205,6 +56233,14 @@
         {
           "name": "preciseAttentionTurnsBypassTheSnapshotCopy",
           "line": 68
+        },
+        {
+          "name": "otherRoleUpdatesDoNotChangeThisRolesRevision",
+          "line": 77
+        },
+        {
+          "name": "deadlineInvalidatesCachedDutyWithinSameMinute",
+          "line": 94
         }
       ]
     },
@@ -57273,8 +57309,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
-      "lines": 103,
-      "sha256": "01172d4ec778a1746685e8ca8ae75a55c736e5f8c341f0f044bf7c918676fc51",
+      "lines": 120,
+      "sha256": "bbeaf009ed1c7d526210314a9830445be3bbb6a7530ec91e4632cc2faf20245b",
       "symbols": [
         {
           "name": "DriveStateTest",
@@ -57315,6 +57351,10 @@
         {
           "name": "strongThresholdIsConservative",
           "line": 94
+        },
+        {
+          "name": "unknownEvidenceCannotBecomeAHighDriveOrSuppressAuthoredWishes",
+          "line": 104
         }
       ]
     },
