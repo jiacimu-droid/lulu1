@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T07:51:22.240276+00:00",
-  "commit": "adc9de33cf78710afbd7049fa3d506ff696d1c69",
+  "generatedAt": "2026-12-03T07:52:17.158748+00:00",
+  "commit": "18b017a470542e0980ff2bb377f47cf3fd4328c1",
   "branch": "main",
-  "sourceFingerprint": "797ca71b2d05b6b6d8991782912f095f621561a10d7955ed11b5e385a73bdd5b",
+  "sourceFingerprint": "bc1a1418b03c872342609af4c54f11c108d7b2d151a432047096b43ab56b924f",
   "summary": {
     "files": 1581,
-    "lines": 350729,
+    "lines": 350808,
     "symbols": 5284
   },
   "symbolIndex": {
@@ -60688,8 +60688,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/system/LuluStudyWatchTest.kt",
-      "lines": 314,
-      "sha256": "b471257a97f7066beec5d004b6481331dbcff406e52ad0c2881494c57445a06c",
+      "lines": 393,
+      "sha256": "12d315ecb873ec9533d39aa4e04495f9275bc222cef27d747b2e580baa832631",
       "symbols": [
         {
           "name": "LuluStudyWatchTest",

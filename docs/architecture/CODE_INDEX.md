@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`adc9de33cf78710afbd7049fa3d506ff696d1c69`
+- 基准提交：`18b017a470542e0980ff2bb377f47cf3fd4328c1`
 - 分支：`main`
 - 已索引文件：1581
-- 已索引代码/文本行：350729
+- 已索引代码/文本行：350808
 - 已发现符号：5284
 
 | 文件 | 行数 | 符号数 |
@@ -1538,7 +1538,7 @@
 | `app/src/test/java/com/jiacimu/lulu/system/LuluShoppingAssistPolicyTest.kt` | 34 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/system/LuluShoppingLinkShareTest.kt` | 215 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/system/LuluStrictModeTest.kt` | 313 | 4 |
-| `app/src/test/java/com/jiacimu/lulu/system/LuluStudyWatchTest.kt` | 314 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/system/LuluStudyWatchTest.kt` | 393 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/system/LuluUsageLockPolicyTest.kt` | 23 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/system/LuluVirtualA11yTraversalTest.kt` | 85 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/system/LuluVirtualAccessibilityInputTest.kt` | 79 | 1 |
