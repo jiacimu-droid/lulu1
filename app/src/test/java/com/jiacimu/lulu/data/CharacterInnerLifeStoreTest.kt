@@ -327,6 +327,29 @@ class CharacterInnerLifeStoreTest {
         CharacterInnerLifeStore.clear(role)
     }
 
+    @Test fun archivedDecisionIdsRemainExactAfterRotationAndReset() {
+        start()
+        val role = "decision-index-regression"
+        val now = Instant.parse("2026-10-24T10:00:00Z")
+        CharacterInnerLifeStore.clear(role)
+        fun record(id: String) = CharacterInnerLifeStore.recordDecision(role, id, "message",
+            "真实选择", "", null, "已登记", false, now = now)
+        try {
+            repeat(65) { record("decision-$it") }
+            record("decision-0")
+            assertEquals(65, CharacterInnerLifeStore.historySnapshot(role, 100)
+                .getJSONArray("decisions").length())
+            record("decision-new")
+            assertEquals(66, CharacterInnerLifeStore.historySnapshot(role, 100)
+                .getJSONArray("decisions").length())
+            CharacterInnerLifeStore.clear(role)
+            record("decision-0")
+            assertEquals(1, CharacterInnerLifeStore.snapshot(role).getJSONArray("decisions").length())
+        } finally {
+            CharacterInnerLifeStore.clear(role)
+        }
+    }
+
     @Test fun pagedHistorySurvivesHotWindowAndRetractsOldEvidence() {
         start()
         val role = "inner-history-paged-test"

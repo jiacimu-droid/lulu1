@@ -3082,7 +3082,12 @@ object ProactivePerceptionRuntime {
             chosenActionSignature, decision.journalTitle, decision.journalContent,
             decision.toolArgs.toString(), decision.sideActions?.toString().orEmpty(),
         ).joinToString("|").hashCode().toUInt().toString(16)
-        val priorEvidence = SharedExperienceTimeline.eventIdSnapshot(characterId)
+        // Plain speech has its own exact delivery IDs; only other actions need
+        // a historical attribution fallback. Snapshot exact potential tool IDs
+        // below instead of scanning the whole timeline for every chat bubble.
+        val needsHistoricalActionFallback = decision.action !in setOf(Action.MESSAGE, Action.KAOMOJI, Action.STICKER, Action.SILENT)
+        val historicalEvidence = if (needsHistoricalActionFallback)
+            SharedExperienceTimeline.eventIdSnapshot(characterId) else emptySet()
         AutonomousPerceptionAttempts.beforeAction(appContext, characterId)
         if (batchSuperseded()) return deferSupersededDecision()
         // The initial supersession guard above protects against stale decisions.
@@ -3111,6 +3116,11 @@ object ProactivePerceptionRuntime {
                 "proactive-evidence-${salientInteraction.id.hashCode().toUInt().toString(16)}-$executionVariant"
             else -> "proactive-${now.toEpochMilli()}"
         }
+        val possibleReceiptIds = (listOf(shadowRequestId) +
+            (0 until (decision.sideActions?.length() ?: 0)).map { "$shadowRequestId:step:$it" })
+            .flatMap { id -> listOf("tool-$characterId-$id", "tool-rejected-$characterId-$id") }
+        val priorEvidence = if (needsHistoricalActionFallback) historicalEvidence else
+            SharedExperienceTimeline.eventsByIds(characterId, possibleReceiptIds).mapTo(hashSetOf()) { it.id }
         // Phase 2: log the drive snapshot beside the gate decision, so
         // "why did she send this" can later be answered from numbers, not
         // guessed. Logging only; it never changes the decision or text.
@@ -3808,12 +3818,7 @@ object ProactivePerceptionRuntime {
         // join the immediate continuation. Historical/replayed results and
         // already-delivered inline feedback cannot purchase another turn.
         if (!continuation.resuming) {
-            val requestIds = listOf(shadowRequestId) +
-                (0 until (decision.sideActions?.length() ?: 0)).map { "$shadowRequestId:step:$it" }
-            val receiptIds = requestIds.flatMap { id ->
-                listOf("tool-$characterId-$id", "tool-rejected-$characterId-$id")
-            }
-            continuation.receipt = SharedExperienceTimeline.eventsByIds(characterId, receiptIds)
+            continuation.receipt = SharedExperienceTimeline.eventsByIds(characterId, possibleReceiptIds)
                 .filter { it.id !in priorEvidence && SearchReceiptFeedback.completedEvidence(it) }
                 .filter { ProactivePerceptionScheduler.inlineToolResultAllowed(appContext, characterId, it) }
                 .minByOrNull { it.occurredAt }
