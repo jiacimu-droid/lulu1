@@ -39,7 +39,7 @@ internal object HomeLocationAwareness {
         val home = if (!p.contains("lat") || !p.contains("lon")) null else Home(
             Double.fromBits(p.getLong("lat", 0)), Double.fromBits(p.getLong("lon", 0)),
             Double.fromBits(p.getLong("accuracy", 0)))
-        return Settings(p.getBoolean("enabled", false), home, p.getString("status", "尚未开启").orEmpty())
+        return Settings(false, home, "已停用旧版自动出入感知；位置由角色按需查询")
     }
     private fun clearState(editor: android.content.SharedPreferences.Editor) =
         editor.remove("stable").remove("candidate").remove("candidateAt").remove("lastFixAt")
@@ -53,10 +53,9 @@ internal object HomeLocationAwareness {
         MigratedDomainStores.characters.settings.value.keys.forEach { clearRoleState(context, it) }
     }
     @Synchronized fun setEnabled(context: Context, enabled: Boolean): Boolean {
-        val s = settings(context)
         RoleDeviceGrants.migrate(context)
-        if (enabled && (s.home == null || !RoleDeviceGrants.locationGlobal(context) || !LuluLocationProvider.backgroundAllowed(context))) return false
-        if (s.enabled == enabled) return true
+        if (enabled) return false
+        if (!prefs(context).getBoolean("enabled", false)) return true
         clearAllRoleStates(context)
         check(clearState(prefs(context).edit()).putBoolean("enabled", enabled)
             .putString("status", if (enabled) "已开启，等待可靠定位建立基线" else "已暂停").commit())

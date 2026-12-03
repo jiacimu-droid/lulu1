@@ -15957,31 +15957,31 @@
     "saveStudyCheckAfterSleep": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3252
+        "line": 3255
       }
     ],
     "ownerTurnSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3702
+        "line": 3705
       }
     ],
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3905
+        "line": 3908
       }
     ],
     "finishOriginalReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3939
+        "line": 3946
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4805
+        "line": 4812
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -43345,8 +43345,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 4872,
-      "sha256": "ba11425d4201a1e07d02a091410fc2cf2fc1a4b7f12ec8ea5dc9372dbd5c443a",
+      "lines": 4879,
+      "sha256": "ce6662b05c7129018a1ec6697a2223c0e767c556675673fbce6be556b50cfc03",
       "symbols": [
         {
           "name": "start",
@@ -43402,23 +43402,23 @@
         },
         {
           "name": "saveStudyCheckAfterSleep",
-          "line": 3252
+          "line": 3255
         },
         {
           "name": "ownerTurnSuperseded",
-          "line": 3702
+          "line": 3705
         },
         {
           "name": "awaitsReadReply",
-          "line": 3905
+          "line": 3908
         },
         {
           "name": "finishOriginalReceipt",
-          "line": 3939
+          "line": 3946
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 4805
+          "line": 4812
         }
       ]
     },
