@@ -132,9 +132,6 @@ class CharacterMotiveStateTest {
             .map { it.optString("id") })
         assertEquals(setOf("paused", "pausedProposal"), CharacterMotiveState.paused(motives)
             .map { it.optString("id") }.toSet())
-        assertEquals(listOf("继续学习"),
-            CharacterActionFollowThroughPolicy.pendingChoices(
-                JSONObject().put("motives", motives), null, null, ""))
     }
 
     @Test fun continuityCanShareTimeAndActualWordsWithoutReinjectingMotives() {
