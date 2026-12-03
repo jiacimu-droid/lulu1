@@ -312,8 +312,10 @@ internal object CommitmentClockFacts {
         }
         val original = task.dueAt?.let { clock("原定行动时间", it) }
         val review = task.nextCheckAt?.let { clock("结果复查时间", it) }
-        val window = if (task.isWakeResponsibility() || task.isBedtimeResponsibility())
-            task.resultWindowEnd()?.let { clock("当次目标有效期上限（逾期不算完成）", it) } else null
+        val window = task.resultWindowEnd()?.let {
+            clock("当次目标有效期上限（逾期不算完成）", it) +
+                "；schedule_commitment_review 的 at 必须晚于当前时间至少5秒且严格早于 $it（留出执行余量）"
+        }
         val bedtimeContinuity = if (task.isBedtimeResponsibility() &&
             task.needsUnverifiedCommitmentRecoveryCandidate(now) &&
             task.dueAt?.atZone(zone)?.toLocalDate()?.isBefore(now.atZone(zone).toLocalDate()) == true)
