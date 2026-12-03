@@ -173,6 +173,8 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
     val name=MigratedDomainStores.characters.get(characterId).displayName
     val scope=rememberCoroutineScope()
     val speaker=rememberIslandCompanionVoice { error=it }
+    var voice by remember { mutableStateOf(prefs.getBoolean("voice",true)) }
+    LaunchedEffect(voice){speaker.setEnabled(voice);prefs.edit().putBoolean("voice",voice).apply()}
     val atlasFile=remember{File(context.filesDir,"star-bridge-atlas.png")}
     var atlas by remember{mutableStateOf(runCatching{
         (if(atlasFile.exists())BitmapFactory.decodeFile(atlasFile.path)
@@ -212,6 +214,7 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
                 val choice=IslandActorPlay.parse(reply.text)?:error("伙伴没有返回有效动作")
                 if(state.id!=snapshot.id)return@launch
                 require(choice.actionId in options){"伙伴选择了无效动作"}
+                if(state.opened!=snapshot.opened && choice.actionId.startsWith("hold_"))error("桥已开启，伙伴可重新决定下一步")
                 val target=options[choice.actionId]
                 if(target!=null && StarBridgeRules.path(state,state.partner,target)==null)error("机关状态改变，伙伴需要重新选择路线")
                 partnerGoal=target
@@ -229,7 +232,7 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
             finally{busy=false}
         }
     }
-    LaunchedEffect(state.id){if(!state.complete)ask()}
+    LaunchedEffect(state.id,intro){if(!intro&&!state.complete&&state.turn==0)ask()}
     LaunchedEffect(playerGoal,state.id){
         val goal=playerGoal?:return@LaunchedEffect
         while(state.player!=goal&&!state.complete){
@@ -250,7 +253,14 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
         partnerGoal=null
     }
     LaunchedEffect(state.opened){
-        if(state.opened>0 && !state.complete){speech="";if(!busy)ask()}
+        if(state.opened>0 && !state.complete){
+            speech=""
+            while(busy)delay(150)
+            if(!state.complete)ask()
+        }
+    }
+    LaunchedEffect(state.id,state.complete){
+        if(state.complete)GameTeamConversationTimeline.recordEngineAcceptedAction(context,"star_bridge",state.id,characterId,state.turn,"finish","三座星桥开启，三枚碎片已收集，两位旅人真实抵达归星之门")
     }
     Box(Modifier.fillMaxSize().background(starSky)){
         Canvas(Modifier.fillMaxSize().pointerInput(state.id){
@@ -279,6 +289,9 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
                 if(x%15==1 && y==3)sprite(atlas,9,a,t,2.6f)
                 if(x%15==10 && y==4)sprite(atlas,13,a,t,2.1f)
                 if(x%15==2 && y==12)sprite(atlas,4,a,t,1.5f)
+                if(x%15==10 && y==12)sprite(atlas,11,a,t,2.4f)
+                if(x%15==11 && y==8 && chapter<3)sprite(atlas,3,a,t,2.6f)
+                if(x%15==13 && y==8 && chapter<3)sprite(atlas,7,a,t,2.1f)
                 if(chapter<3 && (cell==StarBridgeRules.plate(chapter)||cell==StarBridgeRules.otherPlate(chapter))){
                     drawPath(tilePath(a,t*.76f),if(cell==state.player||cell==state.partner)Color(0xFFFFD887)else Color(0xFFB9A6DA))
                     sprite(atlas,6,a,t,1.8f)
@@ -318,7 +331,8 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
             }
         }
         Row(Modifier.align(Alignment.TopEnd).padding(8.dp)){
-            TextButton(onClick={picker.launch("image/*")}){Text("素材",color=Color.White)}
+            TextButton(onClick={voice=!voice}){Text(if(voice)"声音开" else "声音关",color=Color.White)}
+            TextButton(onClick={picker.launch("image/*")}){Text(if(atlas==null)"导入原画" else "更换原画",color=Color.White)}
             TextButton(onClick={confirmRestart=true},enabled=!busy){Text("新旅程",color=Color.White)}
         }
         if(speech.isNotBlank())Surface(Modifier.align(Alignment.TopCenter).padding(top=68.dp).widthIn(max=390.dp),color=Color(0xF7FFF8EE),shape=RoundedCornerShape(18.dp)){
@@ -327,7 +341,11 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
         Surface(Modifier.align(Alignment.BottomStart).padding(8.dp).widthIn(max=260.dp),color=Color(0xEFFFF6EB),shape=RoundedCornerShape(16.dp)){
             Column(Modifier.padding(10.dp)){
                 Text(StarBridgeRules.clue(state),fontSize=12.sp)
-                if(state.opened<3)Text("当前星盘： "+StarBridgeRules.runes[state.dials[state.opened]],fontSize=12.sp)
+                if(state.opened<3){
+                    Text("当前星盘： "+StarBridgeRules.runes[state.dials[state.opened]],fontSize=12.sp)
+                    val goal=StarBridgeRules.dial(state.opened)
+                    Text("星盘距你 "+StarBridgeRules.distance(state.player,goal)+" 步 · 机关需两人站位",fontSize=10.sp)
+                } else Text("归星之门距你 "+StarBridgeRules.distance(state.player,StarBridgeRules.exit)+" 步",fontSize=10.sp)
                 if(error.isNotBlank())Text(error,fontSize=11.sp,color=MaterialTheme.colorScheme.error)
             }
         }
@@ -337,7 +355,7 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
             Row{
                 FilledTonalButton(onClick={showTalk=true}){Text("对话")}
                 Spacer(Modifier.width(6.dp))
-                Button(onClick={ask("我们看看接下来怎么走吧。")},enabled=!busy&&!state.complete){Text(if(busy)"伙伴思考中" else "商量机关")}
+                Button(onClick={ask()},enabled=!busy&&!state.complete){Text(if(busy)"伙伴思考中" else "商量机关")}
             }
         }
     }
