@@ -1,0 +1,75 @@
+package com.jiacimu.lulu.data
+
+import android.content.Context
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import java.time.Instant
+
+@RunWith(RobolectricTestRunner::class)
+@Config(manifest = Config.NONE, sdk = [28])
+class CharacterMindSnapshotTest {
+
+    private fun start() {
+        val context = RuntimeEnvironment.getApplication() as Context
+        CharacterInnerLifeStore.initialize(context)
+        CommitmentTaskStore.initialize(context)
+        CharacterMindSnapshot.clear()
+    }
+
+    @Test
+    fun snapshotKeepsAuthoredVoiceAndRealDutyWithoutClaimingCompletion() {
+        start()
+        val role = "mind-snapshot-role-a"
+        val now = Instant.parse("2026-12-02T13:00:00Z")
+        CharacterInnerLifeStore.recordInnerVoice(role, "voice-1", "有点担心她今天没好好吃饭。", now.minusSeconds(600))
+        CommitmentTaskStore.save(
+            CommitmentTask(
+                characterId = role, goal = "提醒主人按时吃饭",
+                status = CommitmentTaskStatus.WaitingForFeedback, dueAt = now.minusSeconds(1800),
+                lastActionResult = "已发出提醒消息，用户未回执",
+            ),
+        )
+        val text = CharacterMindSnapshot.promptSection(role, now)
+        assertTrue(text.contains("统一心智快照"))
+        assertTrue(text.contains("有点担心她今天没好好吃饭。"))
+        assertTrue(text.contains("提醒主人按时吃饭"))
+        assertTrue(text.contains("结果仍待核实"))
+        assertTrue(text.contains("已发出提醒消息，用户未回执"))
+    }
+
+    @Test
+    fun snapshotRecomputesWhenInnerLifeChangesInsteadOfServingStaleFeelings() {
+        start()
+        val role = "mind-snapshot-role-b"
+        val now = Instant.parse("2026-12-02T13:00:00Z")
+        CharacterMindSnapshot.promptSection(role, now)
+        CharacterInnerLifeStore.recordInnerVoice(role, "voice-2", "新产生的一句心声", now.plusSeconds(1))
+        val second = CharacterMindSnapshot.promptSection(role, now.plusSeconds(2))
+        assertTrue(second.contains("新产生的一句心声"))
+    }
+
+    @Test
+    fun budgetCapSaysWithheldIsNotAbsent() {
+        start()
+        val role = "mind-snapshot-role-c"
+        val now = Instant.parse("2026-12-02T13:00:00Z")
+        repeat(3) { index ->
+            CharacterInnerLifeStore.recordInnerVoice(role, "voice-c-$index", "第${index}句比较长的真实心声内容用来撑开预算", now.minusSeconds(index.toLong()))
+        }
+        val text = CharacterMindSnapshot.promptSection(role, now, budget = 260)
+        assertTrue(text.contains("不是不存在"))
+    }
+
+    @Test
+    fun preciseAttentionTurnsBypassTheSnapshotCopy() {
+        start()
+        val role = "mind-snapshot-role-d"
+        val now = Instant.parse("2026-12-02T13:00:00Z")
+        val text = CharacterMindSnapshot.promptSection(role, now, attention = setOf("私人念头:thought:none"))
+        assertTrue(text.contains("统一心智快照"))
+    }
+}
