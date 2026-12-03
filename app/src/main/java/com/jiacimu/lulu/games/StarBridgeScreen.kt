@@ -422,7 +422,10 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
             }
         }){
             drawRect(Brush.verticalGradient(listOf(Color(0xFF8288B6),Color(0xFFD8BCD2),Color(0xFFF4D3BD))))
+            // Generated chapter concept art is visible in the distant world,
+            // while the foreground remains the real collision/interaction map.
             with(assets){
+                chapter(state.opened,Offset(size.width*.86f,size.height*.58f),size.height*.70f,.36f)
                 decoration(22,Offset(size.width*.12f,size.height*.30f),size.height*.55f)
                 decoration(21,Offset(size.width*.85f,size.height*.36f),size.height*.54f)
                 decoration(7,Offset(size.width*.85f,size.height*.20f),size.height*.28f)
@@ -472,6 +475,18 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
                     with(assets){arch(if(camera%2==0)8 else 11,a,t*1.8f)}
                 }
                 if(edge&&!bridge&&(x+y)%3==0)with(assets){arch(23+(x+y)%4,a+Offset(0f,t*1.3f),t*1.9f)}
+            }
+            // Draw all indexed artwork on separate ornamental ledges. None of
+            // these positions belongs to the pathfinder or the puzzle engine.
+            val scenic=assets.scenicAssets.sortedBy{
+                val (dx,dy)=cameraDelta(it.cell.x-p.x,it.cell.y-p.y,camera);dx+dy
+            }
+            for(asset in scenic){
+                val a=screenPoint(asset.cell,p,size.width,size.height,t,camera)+Offset(0f,t*.6f)
+                if(a.x < -t*3 || a.x>size.width+t*3 || a.y< -t*3 || a.y>size.height+t*3)continue
+                val base=Color(0xFFC8BDD8)
+                tile(a,t*.63f,base,t*.85f)
+                with(assets){scenery(asset,a,t)}
             }
             if(state.relayProgress>0){
                 val points=listOf(StarBridgeRules.mirror)+StarBridgeRules.relays.take(state.relayProgress)
@@ -616,7 +631,12 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
             TextButton(onClick={confirmRestart=true},enabled=!busy){Text("新旅程",color=Color.White)}
         }
         if(speech.isNotBlank())Surface(Modifier.align(Alignment.TopCenter).padding(top=68.dp).widthIn(max=390.dp),color=Color(0xF7FFF8EE),shape=RoundedCornerShape(18.dp)){
-            Text(name+"： "+speech,Modifier.padding(12.dp),fontSize=13.sp)
+            Row(Modifier.padding(8.dp),verticalAlignment=Alignment.CenterVertically){
+                Canvas(Modifier.size(48.dp)){
+                    with(assets){portrait(true,Offset(size.width*.5f,size.height),size.width)}
+                }
+                Text(name+"： "+speech,Modifier.weight(1f).padding(6.dp),fontSize=13.sp)
+            }
         }
         Surface(Modifier.align(Alignment.BottomStart).padding(8.dp).widthIn(max=260.dp),color=Color(0xEFFFF6EB),shape=RoundedCornerShape(16.dp)){
             Column(Modifier.padding(10.dp)){
@@ -661,7 +681,10 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
                 if(index==state.opened)Text(StarBridgeRules.chapterStories[index],fontSize=12.sp)
             }
             Canvas(Modifier.fillMaxWidth().height(92.dp)){
-                with(assets){chapter(state.opened,Offset(size.width*.5f,size.height),size.height*1.33f)}
+                with(assets){
+                    for(index in 0..3)chapter(index,Offset(size.width*(index+.5f)/4f,size.height),
+                        size.width*.245f,if(index<=state.opened)1f else .55f)
+                }
             }
             Text("已开启 "+state.opened+"/3 座桥 · 可返回已经解锁的区域",fontSize=12.sp)
             Canvas(Modifier.fillMaxWidth().height(64.dp)){

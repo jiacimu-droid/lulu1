@@ -78,6 +78,54 @@ internal class StarBridgeArt private constructor(
         c(379,476,77,64),c(459,476,43,64),c(506,476,57,64),c(565,476,47,64),
         c(614,476,38,64),c(653,474,69,66)
     )
+    // Every indexed crop has a stable scene position, not only the subset used
+    // by the main puzzle. Scenic ruins sit outside the walkable platform; an
+    // ornamental mechanism cannot masquerade as an executable puzzle.
+    internal data class ScenicAsset(val family:Int,val index:Int,val cell:StarCell)
+    val scenicAssets:List<ScenicAsset> = buildList {
+        val chapterAssets=Array(4){mutableListOf<Pair<Int,Int>>()}
+        fun assign(family:Int,count:Int,offset:Int){
+            for(i in 0 until count)chapterAssets[(i+offset)%4].add(family to i)
+        }
+        assign(0,grounds.size,0)
+        assign(1,architecture.size,1)
+        assign(2,puzzles.size,2)
+        assign(3,decorations.size,0)
+        // These original sprites are smaller variants of the new art and are
+        // used as tiny details. The two people have their own full turnarounds.
+        assign(4,14,3)
+        for(chapter in 0..3){
+            val width=if(chapter==3)9 else 12
+            val slots=buildList {
+                for(y in listOf(1,15,0,16, -1,17))for(x in 0 until width)
+                    add(StarCell(chapter*15+x,y))
+            }
+            require(chapterAssets[chapter].size<=slots.size)
+            chapterAssets[chapter].forEachIndexed{i,(family,index)->
+                add(ScenicAsset(family,if(family==4)index+2 else index,slots[i]))
+            }
+        }
+    }
+    fun DrawScope.scenery(asset:ScenicAsset,point:Offset,t:Float){
+        when(asset.family){
+            0->ground(asset.index,point,t*.72f)
+            1->arch(asset.index,point,t*1.55f)
+            2->puzzle(asset.index,point,t*1.40f)
+            3->decoration(asset.index,point,t*1.50f)
+            4->{
+                val cw=atlas.width/4;val ch=atlas.height/4
+                val w=(t*1.15f).roundToInt().coerceAtLeast(1)
+                val h=(w*ch.toFloat()/cw).roundToInt().coerceAtLeast(1)
+                drawImage(atlas,srcOffset=IntOffset(asset.index%4*cw,asset.index/4*ch),
+                    srcSize=IntSize(cw,ch),dstOffset=IntOffset((point.x-w*.5f).roundToInt(),(point.y-h).roundToInt()),
+                    dstSize=IntSize(w,h))
+            }
+        }
+    }
+    fun DrawScope.portrait(isPartner:Boolean,point:Offset,width:Float,expression:Int=0){
+        val centers=if(isPartner)intArrayOf(414,480,550,618,684) else intArrayOf(35,105,175,245,315)
+        cut(characters,c(centers[expression.coerceIn(0,4)]-32,462,64,78),point,width)
+    }
     private fun DrawScope.cut(image:ImageBitmap,crop:Crop,point:Offset,width:Float,foot:Float=0f,
                               alpha:Float=1f){
         val sx=(crop.x*image.width/724f).roundToInt()
@@ -97,7 +145,17 @@ internal class StarBridgeArt private constructor(
     fun DrawScope.actor(isPartner:Boolean,point:Offset,width:Float,dx:Int,dy:Int,moving:Boolean,frame:Int){
         // Nine turnarounds per character; walking poses use the separate action row.
         val centers=intArrayOf(55,136,212,285,361,438,514,590,667)
-        val direction=when{dx>0&&dy<0->3;dx<0&&dy<0->5;dx<0->7;else->1}
+        val direction=when{
+            dx>0&&dy<0->3
+            dx<0&&dy<0->5
+            dx<0&&dy>0->7
+            dx>0&&dy>0->1
+            dx==0&&dy<0->4
+            dx==0&&dy>0->0
+            dx<0->6
+            dx>0->2
+            else->8
+        }
         val frontWalk=moving&&dy>=0
         val crop=if(frontWalk){
             val walks=intArrayOf(56,142,228,312,396,480,567,650)
