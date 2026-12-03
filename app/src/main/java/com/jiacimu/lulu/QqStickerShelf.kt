@@ -69,11 +69,10 @@ internal fun QqStickerShelf(
     val scope = rememberCoroutineScope()
     LaunchedEffect(context) {
         StickerLibraryStore.initialize(context)
-        StickerLibraryStore.ensureBuiltIns(context)
     }
     val stickers by StickerLibraryStore.items.collectAsState()
     var selectedTab by remember { mutableIntStateOf(0) }
-    var selectedPack by remember { mutableStateOf("猫猫表情") }
+    var selectedPack by remember { mutableStateOf("") }
     val packs = remember(stickers) { stickers.map(LuluSticker::pack).distinct() }
     LaunchedEffect(packs) {
         if (packs.isNotEmpty() && selectedPack !in packs) selectedPack = packs.first()
@@ -412,16 +411,8 @@ internal fun QqStickerShelf(
                             }
                         }
                     }
-                    Text("点按发送；长按可收藏、改名、排序或删除", color = QqMuted,
-                        fontSize = 10.sp, modifier = Modifier.padding(top = 3.dp))
                 }
             }
-            Text(
-                "开源表情来源：OpenMoji · CC BY-SA 4.0；由你自行添加的表情仍归各自作者所有。",
-                modifier = Modifier.padding(top = 3.dp, bottom = 2.dp),
-                color = QqMuted,
-                fontSize = 9.sp,
-            )
         }
     }
 
