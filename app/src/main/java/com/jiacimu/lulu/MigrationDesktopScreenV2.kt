@@ -101,7 +101,6 @@ internal fun MigrationHomeV2(
     val context = LocalContext.current
     val appearance = LocalLuluAppearance.current
     val journal = appearance.isJournal()
-    val editorial = appearance.id == "paper" && luluCssStyle("page").isEmpty()
     val gridBreathingRoom = (LocalConfiguration.current.screenHeightDp - 520).coerceIn(0, 18).dp
     val conversations by MigratedDomainStores.chat.conversations.collectAsState()
     val characters by MigratedDomainStores.characters.settings.collectAsState()
@@ -195,20 +194,9 @@ internal fun MigrationHomeV2(
                     .statusBarsPadding().navigationBarsPadding()
                     .padding(horizontal = 20.dp),
             ) {
-                if (editorial && LocalConfiguration.current.screenHeightDp >= 660) {
-                    Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("露露机", fontFamily = FontFamily.Serif, fontSize = 18.sp,
-                            letterSpacing = 2.sp, color = DesktopInk)
-                        Spacer(Modifier.weight(1f))
-                        IconButton(onClick = { showWidgetPicker = true }, modifier = Modifier.size(44.dp)) {
-                            Icon(Icons.Outlined.Add, "添加小组件", tint = DesktopInk, modifier = Modifier.size(22.dp))
-                        }
-                    }
-                    HorizontalDivider(color = DesktopLine)
-                }
                 BoxWithConstraints(
                     Modifier.fillMaxWidth().weight(1f)
-                        .padding(top = if (editorial) 8.dp else 12.dp + gridBreathingRoom, bottom = if (editorial) 8.dp else 16.dp + gridBreathingRoom)
+                        .padding(top = 12.dp + gridBreathingRoom, bottom = 16.dp + gridBreathingRoom)
                         .pointerInput(slots, widgets, pageCount) {
                             val edgePx = 32.dp.toPx()
                             fun currentGrid() = DesktopGridGeometry.fit(size.width, size.height)
@@ -633,7 +621,6 @@ private fun DesktopV2LauncherItem(
     val tile = luluCssStyle("launcher", "app-" + launcher.id)
     val label = luluCssStyle("launcher-label")
     val cover = LuluCssSheet.assetToken(tile["background-image"])
-    val editorial = LocalLuluAppearance.current.id == "paper" && tile.isEmpty() && label.isEmpty()
     if (LocalLuluAppearance.current.isJournal() && tile.isEmpty() && label.isEmpty()) {
         JournalPatchIcon(launcher.title, launcher.icon, modifier, onClick)
         return
@@ -645,18 +632,17 @@ private fun DesktopV2LauncherItem(
         val twoLines = !smallCell && launcher.title.length > 4 && launcher.title != "Live2D"
         val labelSpace = if (smallCell) 12.dp else if (twoLines) 28.dp else 18.dp
         val space = if (smallCell) 1.dp else 3.dp
-        val iconHeight = minOf(tile.cssDp("height") ?: if (editorial) 45.dp else 61.dp, (maxHeight - labelSpace - space).coerceAtLeast(12.dp))
-        val iconWidth = minOf(tile.cssDp("width") ?: if (editorial) 45.dp else 57.dp, (maxWidth - 6.dp).coerceAtLeast(24.dp))
+        val iconHeight = minOf(tile.cssDp("height") ?: 61.dp, (maxHeight - labelSpace - space).coerceAtLeast(12.dp))
+        val iconWidth = minOf(tile.cssDp("width") ?: 57.dp, (maxWidth - 6.dp).coerceAtLeast(24.dp))
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center) {
             val borderWidth = tile.cssDp("border-width") ?: 1.dp
             Surface(
-                shape = if (editorial) RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp, bottomStart = 4.dp, bottomEnd = 14.dp)
-                    else RoundedCornerShape(tile.cssDp("border-radius") ?: LocalLuluAppearance.current.corner.dp),
-                color = tile.cssColor("background-color") ?: if (editorial) Color(0xFFF5F5F5) else DesktopIconSurface,
+                shape = RoundedCornerShape(tile.cssDp("border-radius") ?: LocalLuluAppearance.current.corner.dp),
+                color = tile.cssColor("background-color") ?: DesktopIconSurface,
                 border = if (borderWidth > 0.dp) BorderStroke(borderWidth,
                     tile.cssColor("border-color") ?: DesktopLine) else null,
-                shadowElevation = if (editorial) 0.dp else 1.dp,
+                shadowElevation = 1.dp,
                 modifier = Modifier.width(iconWidth).height(iconHeight)
                     .semantics { contentDescription = launcher.title },
                 onClick = onClick,
@@ -664,7 +650,7 @@ private fun DesktopV2LauncherItem(
                 Box(contentAlignment = Alignment.Center) {
                     LuluCssArtwork(cover, Modifier.matchParentSize(), tile, maxEdge = 256) {
                         Icon(launcher.icon, null, tint = tile.cssColor("color") ?: DesktopIcon,
-                            modifier = Modifier.size(minOf(if (editorial) 23.dp else 30.dp, (iconHeight - 8.dp).coerceAtLeast(0.dp))))
+                            modifier = Modifier.size(minOf(30.dp, (iconHeight - 8.dp).coerceAtLeast(0.dp))))
                     }
                 }
             }
