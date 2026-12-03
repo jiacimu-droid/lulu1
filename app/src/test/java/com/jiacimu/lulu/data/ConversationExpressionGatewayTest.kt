@@ -484,8 +484,8 @@ class ConversationExpressionGatewayTest {
                 JSONObject().put("content", content)).put("finish_reason", "stop"))).toString())
         fun bubbles(texts: List<String>) = JSONObject().put("action", "reply").put("bubbles",
             JSONArray().apply { texts.forEach { put(JSONObject().put("text", it)) } }).toString()
-        server.enqueue(response("""{"action":"reply","speechIntent":"确认她在担心以后的生计，不把她的担忧说成无理恐慌","dialogueMove":{"type":"reassure","contentIntent":"认真回应现实的担忧"}}"""))
-        server.enqueue(response(bubbles(ConversationNaturalnessFixtures.screenshotComfort)))
+        server.enqueue(response(JSONObject(bubbles(ConversationNaturalnessFixtures.screenshotComfort))
+            .put("dialogueMove", JSONObject().put("type", "reassure").put("contentIntent", "认真回应现实的担忧")).toString()))
         server.start()
         try {
             val config = LuluAiServices.connectionStore.saveConfiguration(null, "test",
@@ -498,52 +498,22 @@ class ConversationExpressionGatewayTest {
             // deliberately conspicuous: verify model ownership, not human quality.
             assertEquals(ConversationNaturalnessFixtures.screenshotComfort
                 .joinToString(com.jiacimu.lulu.SemanticBubbleSeparator), reply.text)
-            assertEquals(2, server.requestCount) // Planner and model-authored expression only.
+            assertEquals(1, server.requestCount)
+            val trace = reply.diagnosticTurnTraceId
+            assertTrue(trace.isNotBlank())
+            val request = JSONObject(checkNotNull(server.takeRequest(5, TimeUnit.SECONDS)).body.readUtf8())
+            val messages = request.getJSONArray("messages").toString()
+            assertTrue(messages.contains("同一次模型调用完成理解、决定和实际表达"))
+            assertTrue(messages.contains("说话直接，有自己的主见"))
+            assertTrue(messages.contains("不读书就没钱"))
             val audited = LuluRepositories.performance.consoleRecords.first()
-                .filter { it.turnTraceId.isNotBlank() &&
-                    it.requestSource in setOf("聊天工具规划", "聊天表达渲染") }
-            val rendererAudit = audited.first { it.requestSource == "聊天表达渲染" }
-            val plannerAudit = audited.first { it.requestSource == "聊天工具规划" &&
-                it.turnTraceId == rendererAudit.turnTraceId }
-            assertEquals(plannerAudit.turnTraceId, rendererAudit.turnTraceId)
-            val trace = rendererAudit.turnTraceId
-            assertEquals(trace, reply.diagnosticTurnTraceId)
-            val stages = LuluRepositories.performance.timingRecords.first()
-                .filter { it.detail.contains("trace=$trace") }
-            assertTrue(stages.any { it.stage == "P08a角色规划" &&
-                it.detail.contains("move=reassure") })
-            assertTrue(stages.any { it.stage == "P08a表达结果" &&
-                it.detail.contains("structured=true") })
-            assertTrue(stages.none { it.detail.contains("不读书就没钱") })
-            val requests = (1..2).map { JSONObject(server.takeRequest(5, TimeUnit.SECONDS)!!.body.readUtf8()) }
-            val planner = requests[0].getJSONArray("messages").toString()
-            val expression = requests[1].getJSONArray("messages").toString()
-            assertTrue(planner.contains("她在说现实困难时，担忧本身可以成立"))
-            // The writer now describes the same delivery contract in its own wording.
-            assertTrue(expression.contains("一个 bubbles 元素就是实际发出的一条消息"))
-            (1..1).forEach { index ->
-                val messages = requests[index].getJSONArray("messages")
-                // Owner-edited world-book data is sent as one separate,
-                // lower-trust user-role reference before the real dialogue.
-                // It must never replace or reorder the original chat turns.
-                assertEquals(5, messages.length())
-                assertEquals("user", messages.getJSONObject(1).getString("role"))
-                assertTrue(messages.getJSONObject(1).getString("content")
-                    .contains("用户自行编辑的世界设定参考"))
-                assertEquals("user", messages.getJSONObject(2).getString("role"))
-                assertEquals("还得接着读。", messages.getJSONObject(2).getString("content"))
-                assertEquals("assistant", messages.getJSONObject(3).getString("role"))
-                assertEquals("你在担心什么？", messages.getJSONObject(3).getString("content"))
-                assertEquals("user", messages.getJSONObject(4).getString("role"))
-                assertEquals("不读书就没钱，", messages.getJSONObject(4).getString("content"))
-                assertFalse(messages.getJSONObject(0).getString("content").contains("历史应通过真实消息发送"))
-                assertFalse(messages.getJSONObject(0).getString("content")
-                    .contains("用户自行编辑的世界设定参考"))
-            }
+                .filter { it.turnTraceId == trace }
+            assertTrue(audited.any { it.requestSource == "聊天工具规划" })
+            assertFalse(audited.any { it.requestSource == "聊天表达渲染" })
         } finally { server.shutdown() }
     }
 
-    @Test(timeout = 60_000) fun missingPlannerMoveReachesWriterWithoutInventingAnswer() = runBlocking {
+    @Test(timeout = 60_000) fun singlePassPrivateChatAllowsOptionalDialogueMove() = runBlocking {
         val context = RuntimeEnvironment.getApplication() as Context
         LuluRepositories.initialize(context)
         SharedExperienceTimeline.initialize(context)
@@ -556,9 +526,7 @@ class ConversationExpressionGatewayTest {
         fun response(content: String) = MockResponse().setHeader("Content-Type", "application/json")
             .setBody(JSONObject().put("choices", JSONArray().put(JSONObject().put("message",
                 JSONObject().put("content", content)).put("finish_reason", "stop"))).toString())
-        // A valid choice of reply with speechIntent remains meaningful even if
-        // an optional dialogueMove was omitted by the planner model.
-        server.enqueue(response("""{"action":"reply","speechIntent":"被逗得笑了一下，顺口反问"}"""))
+        // Final authored bubbles remain valid without an optional dialogueMove.
         server.enqueue(response("""{"action":"reply","bubbles":[{"text":"你才发现啊。"}]}"""))
         server.start()
         try {
@@ -568,18 +536,13 @@ class ConversationExpressionGatewayTest {
             val reply = LuluDeviceToolBridge.respond(role.characterId, "", incoming.content, "test",
                 userEvidenceIds = listOf(incoming.id)).getOrThrow()
             assertEquals("你才发现啊。", reply.text)
-            assertEquals(2, server.requestCount)
-            server.takeRequest(5, TimeUnit.SECONDS)!!
-            val rendering = JSONObject(server.takeRequest(5, TimeUnit.SECONDS)!!.body.readUtf8())
-                .getJSONArray("messages").getJSONObject(0).getString("content")
-            assertTrue(rendering.contains("被逗得笑了一下，顺口反问"))
-            assertTrue(rendering.contains("本轮未提供明确的会话动作"))
-            assertFalse(rendering.contains("已选择的会话动作】answer"))
-            assertTrue(rendering.contains("性格机灵而克制"))
+            assertEquals(1, server.requestCount)
+            val request = JSONObject(checkNotNull(server.takeRequest(5, TimeUnit.SECONDS)).body.readUtf8())
+            assertTrue(request.getJSONArray("messages").toString().contains("性格机灵而克制"))
         } finally { server.shutdown() }
     }
 
-    @Test(timeout = 60_000) fun privateChatExpressionReceivesFullChosenIntentIncludingTailBoundary() = runBlocking {
+    @Test(timeout = 60_000) fun privateChatKeepsAuthoredTextWithoutRenderingIntentAgain() = runBlocking {
         val context = RuntimeEnvironment.getApplication() as Context
         LuluRepositories.initialize(context)
         SharedExperienceTimeline.initialize(context)
@@ -596,19 +559,17 @@ class ConversationExpressionGatewayTest {
                 JSONObject().put("content", content)).put("finish_reason", "stop"))).toString())
         server.enqueue(response(JSONObject().put("action", "reply").put("speechIntent", intent)
             .put("dialogueMove", JSONObject().put("type", "answer").put("contentIntent", "交代进展"))
+            .put("bubbles", JSONArray().put(JSONObject().put("text", "还没有实际完成，我再确认。")))
             .toString()))
-        server.enqueue(response("""{"action":"reply","bubbles":[{"text":"还没有实际完成，我再确认。"}]}"""))
         server.start()
         try {
             val config = LuluAiServices.connectionStore.saveConfiguration(null, "test",
                 server.url("/").toString(), "test-only")
             LuluAiServices.connectionStore.addArchive(config.id, "test")
-            LuluDeviceToolBridge.respond(role.characterId, "", current.content, "test",
+            val reply = LuluDeviceToolBridge.respond(role.characterId, "", current.content, "test",
                 userEvidenceIds = listOf(current.id)).getOrThrow()
-            server.takeRequest(5, TimeUnit.SECONDS)!!
-            val request = JSONObject(server.takeRequest(5, TimeUnit.SECONDS)!!.body.readUtf8())
-            assertTrue(request.getJSONArray("messages").toString().contains(tail))
-            assertEquals(2, server.requestCount)
+            assertEquals("还没有实际完成，我再确认。", reply.text)
+            assertEquals(1, server.requestCount)
         } finally { server.shutdown() }
     }
 
@@ -1775,7 +1736,6 @@ class ConversationExpressionGatewayTest {
         val server = MockWebServer()
         server.enqueue(response(decision))
         server.enqueue(response(decision))
-        server.enqueue(response("""{"action":"reply","bubbles":[{"text":"我先核对一下。"}]}"""))
         server.start()
         try {
             val config = LuluAiServices.connectionStore.saveConfiguration(null, "test",
@@ -1797,8 +1757,6 @@ class ConversationExpressionGatewayTest {
             assertTrue(RoleDayScheduleStore.plans(context, actor).isEmpty())
 
             repeat(2) { checkNotNull(server.takeRequest(5, TimeUnit.SECONDS)) }
-            val renderingRequest = checkNotNull(server.takeRequest(5, TimeUnit.SECONDS))
-            assertTrue(renderingRequest.body.readUtf8().contains(condition))
             val receipts = SharedExperienceTimeline.all(actor).filter { it.source == "tool-router" }
                 .map { JSONObject(it.content) }.filter {
                     it.optString("requestId") == "reply-side-${heard.id}-0" ||
@@ -1811,7 +1769,7 @@ class ConversationExpressionGatewayTest {
                 assertFalse(outcome.optBoolean("success"))
                 assertTrue(outcome.toString(), outcome.toString().contains("关联心事必须是本人"))
             }
-            assertEquals(3, server.requestCount)
+            assertEquals(2, server.requestCount)
         } finally {
             server.shutdown()
         }
@@ -1857,7 +1815,6 @@ class ConversationExpressionGatewayTest {
         val server = MockWebServer()
         server.enqueue(response(phoneDecision))
         server.enqueue(response(chatDecision))
-        server.enqueue(response("""{"action":"reply","bubbles":[{"text":"我还要确认一下。"}]}"""))
         server.enqueue(response(phoneDecision))
         server.start()
         try {
@@ -1899,7 +1856,7 @@ class ConversationExpressionGatewayTest {
                 payload.optString("concernId") == concernId &&
                     ToolExecutionStatus.completed(JSONObject(payload.getString("result")))
             })
-            assertEquals(4, server.requestCount)
+            assertEquals(3, server.requestCount)
         } finally {
             server.shutdown()
         }
