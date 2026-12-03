@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T08:39:14.060737+00:00",
-  "commit": "e5cc56ce83099dee696ee27c79ebe33c57bb3dab",
+  "generatedAt": "2026-12-03T08:50:39.429490+00:00",
+  "commit": "8d915855ab6f8885be03d0a82583c64eb4a669a3",
   "branch": "main",
-  "sourceFingerprint": "4922e085101c391b81b62491d7efbd6af40f624880638621cb73401fb88b1afb",
+  "sourceFingerprint": "f8493d98e54947b0d93185ed874dca3dd9f4a06cb08c297b21f46896ce500c42",
   "summary": {
-    "files": 1579,
-    "lines": 350795,
-    "symbols": 5284
+    "files": 1576,
+    "lines": 349202,
+    "symbols": 5278
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -2778,10 +2778,6 @@
         "line": 69
       },
       {
-        "path": "app/src/main/java/com/jiacimu/lulu/ListenTogetherPlayerScreen.kt",
-        "line": 87
-      },
-      {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterLifeStoreTest.kt",
         "line": 332
       }
@@ -3298,90 +3294,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerHistoryArchive.kt",
         "line": 43
-      }
-    ],
-    "record": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/Live2DModelDiagnosticDialog.kt",
-        "line": 116
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/StartupFailureRecovery.kt",
-        "line": 74
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/WatchTogetherRoom.kt",
-        "line": 190
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExpressionContinuity.kt",
-        "line": 60
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterObservedMoment.kt",
-        "line": 36
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 168
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/WorldFirstExplorationMemory.kt",
-        "line": 35
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeEpisodeStore.kt",
-        "line": 140
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/GameSessionInterruption.kt",
-        "line": 29
-      },
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/AutonomousAffordanceContextTest.kt",
-        "line": 286
-      },
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterLearningLedgerTest.kt",
-        "line": 171
-      },
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/MemoryRecallIntegrationTest.kt",
-        "line": 48
-      },
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/MemoryRecallLifecycleTest.kt",
-        "line": 53
-      },
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/NarrativeMemoryRecallIntegrationTest.kt",
-        "line": 34
-      },
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/TimelineLedgerTest.kt",
-        "line": 27
-      },
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/TimelineLedgerTest.kt",
-        "line": 229
-      },
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/WanxiangCharacterContinuityTest.kt",
-        "line": 121
-      },
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt",
-        "line": 566
-      },
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/games/YachtMatchContinuityTest.kt",
-        "line": 185
-      }
-    ],
-    "attemptReload": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/Live2DModelDiagnosticDialog.kt",
-        "line": 121
       }
     ],
     "readRigProfiles": [
@@ -5024,24 +4936,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
         "line": 2608
-      }
-    ],
-    "returnToList": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/LuluWebBrowserProbeScreen.kt",
-        "line": 110
-      }
-    ],
-    "searchInVisibleBrowser": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/LuluWebBrowserProbeScreen.kt",
-        "line": 143
-      }
-    ],
-    "routeToReader": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/LuluWebBrowserProbeScreen.kt",
-        "line": 181
       }
     ],
     "LuluWidgetDailyWorker": [
@@ -6760,6 +6654,80 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StartupFailureRecovery.kt",
         "line": 65
+      }
+    ],
+    "record": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/StartupFailureRecovery.kt",
+        "line": 74
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/WatchTogetherRoom.kt",
+        "line": 190
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExpressionContinuity.kt",
+        "line": 60
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterObservedMoment.kt",
+        "line": 36
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
+        "line": 168
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/WorldFirstExplorationMemory.kt",
+        "line": 35
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeEpisodeStore.kt",
+        "line": 140
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/GameSessionInterruption.kt",
+        "line": 29
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/AutonomousAffordanceContextTest.kt",
+        "line": 286
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterLearningLedgerTest.kt",
+        "line": 171
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/MemoryRecallIntegrationTest.kt",
+        "line": 48
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/MemoryRecallLifecycleTest.kt",
+        "line": 53
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/NarrativeMemoryRecallIntegrationTest.kt",
+        "line": 34
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/TimelineLedgerTest.kt",
+        "line": 27
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/TimelineLedgerTest.kt",
+        "line": 229
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/WanxiangCharacterContinuityTest.kt",
+        "line": 121
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt",
+        "line": 566
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/games/YachtMatchContinuityTest.kt",
+        "line": 185
       }
     ],
     "display": [
@@ -30938,17 +30906,6 @@
       ]
     },
     {
-      "path": "app/src/main/java/com/jiacimu/lulu/ListenTogetherPlayerScreen.kt",
-      "lines": 413,
-      "sha256": "dbd4bfa87516bfbdd405cdefb473e3a6dd3111b8e6993bae7ca5d37ce04a267d",
-      "symbols": [
-        {
-          "name": "reload",
-          "line": 87
-        }
-      ]
-    },
-    {
       "path": "app/src/main/java/com/jiacimu/lulu/ListenTogetherRoom.kt",
       "lines": 416,
       "sha256": "536db398ed03f092c7840dac6dcb37cca5fb713f6a763391ddc3135716906b29",
@@ -31288,21 +31245,6 @@
         {
           "name": "prepare",
           "line": 20
-        }
-      ]
-    },
-    {
-      "path": "app/src/main/java/com/jiacimu/lulu/Live2DModelDiagnosticDialog.kt",
-      "lines": 427,
-      "sha256": "f5de6780a3f0add8706019e7e020d51adc99480e7acbb45945f4bae90679b33d",
-      "symbols": [
-        {
-          "name": "record",
-          "line": 116
-        },
-        {
-          "name": "attemptReload",
-          "line": 121
         }
       ]
     },
@@ -32516,25 +32458,6 @@
         {
           "name": "LuluVoiceCallService",
           "line": 2608
-        }
-      ]
-    },
-    {
-      "path": "app/src/main/java/com/jiacimu/lulu/LuluWebBrowserProbeScreen.kt",
-      "lines": 753,
-      "sha256": "ea2ececdd5d7f90418e52937ba04b6d763c42bbc6da7388a6683c733c7c7af03",
-      "symbols": [
-        {
-          "name": "returnToList",
-          "line": 110
-        },
-        {
-          "name": "searchInVisibleBrowser",
-          "line": 143
-        },
-        {
-          "name": "routeToReader",
-          "line": 181
         }
       ]
     },

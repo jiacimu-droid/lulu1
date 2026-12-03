@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`e5cc56ce83099dee696ee27c79ebe33c57bb3dab`
+- 基准提交：`8d915855ab6f8885be03d0a82583c64eb4a669a3`
 - 分支：`main`
-- 已索引文件：1579
-- 已索引代码/文本行：350795
-- 已发现符号：5284
+- 已索引文件：1576
+- 已索引代码/文本行：349202
+- 已发现符号：5278
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -119,7 +119,6 @@
 | `app/src/main/java/com/jiacimu/lulu/ListenTogetherArtwork.kt` | 156 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/ListenTogetherMiniWindow.kt` | 247 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ListenTogetherMusicLibrary.kt` | 310 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/ListenTogetherPlayerScreen.kt` | 413 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/ListenTogetherRoom.kt` | 416 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/ListenTogetherSystemOverlay.kt` | 278 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt` | 656 | 24 |
@@ -132,7 +131,6 @@
 | `app/src/main/java/com/jiacimu/lulu/Live2DFullscreenVideoCall.kt` | 1003 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/Live2DGpuSurfacePresentation.kt` | 300 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/Live2DMobileTextureAdapter.kt` | 72 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/Live2DModelDiagnosticDialog.kt` | 427 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/Live2DModelManifestAdapter.kt` | 100 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/Live2DMotionCatalog.kt` | 118 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/Live2DMotionMetadata.kt` | 22 | 2 |
@@ -183,7 +181,6 @@
 | `app/src/main/java/com/jiacimu/lulu/LuluVisionSettingsScreen.kt` | 121 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt` | 814 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt` | 2758 | 23 |
-| `app/src/main/java/com/jiacimu/lulu/LuluWebBrowserProbeScreen.kt` | 753 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/LuluWidgetDailyRole.kt` | 311 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/LuluWidgetFrame.kt` | 112 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/LuluWidgetRoleActions.kt` | 105 | 4 |
