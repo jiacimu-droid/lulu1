@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T11:04:34.130628+00:00",
-  "commit": "d1d805c61b4a51644fda05da6525bb7d0f64796f",
+  "generatedAt": "2026-12-03T11:10:52.624044+00:00",
+  "commit": "f5dd804df0687104e1d9f19c9a5c2d839b8cc504",
   "branch": "main",
-  "sourceFingerprint": "900752bc6fb12415398c2f008154f1737ced48424781cb2a546a6f93f0a8e388",
+  "sourceFingerprint": "29e0bf7f9de6780ebcb2efbc0b1034df9bcb5f4786cb018147efcea8c3db79f9",
   "summary": {
     "files": 1570,
-    "lines": 349455,
+    "lines": 349477,
     "symbols": 5282
   },
   "symbolIndex": {
@@ -15859,7 +15859,7 @@
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4669
+        "line": 4691
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -42959,8 +42959,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 4736,
-      "sha256": "08f5e56f9cfe8141d50f2391bf4d9df04fd57ce59a88c1df3f33329356f7f988",
+      "lines": 4758,
+      "sha256": "19638690bc9ea506fff95da3ca0a4f5defa71ea96c1015e4e96275286642f973",
       "symbols": [
         {
           "name": "ProactivePerceptionRuntime",
@@ -43016,7 +43016,7 @@
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 4669
+          "line": 4691
         }
       ]
     },
