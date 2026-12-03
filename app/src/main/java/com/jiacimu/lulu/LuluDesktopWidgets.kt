@@ -609,9 +609,10 @@ internal fun LuluDesktopWidgetCard(
                 val short = maxHeight < 95.dp
                 val framedPhoto = widget.kind == LuluWidgetKind.PHOTO && borderWidth > 0.dp
                 val photoInset = if (framedPhoto) 6.dp else 0.dp
+                val captionSpace = if (editorial && framedPhoto && maxHeight >= 100.dp && widget.title.isNotBlank()) 19.dp else 0.dp
                 val photoShape = RoundedCornerShape((radius - photoInset).coerceAtLeast(0.dp))
                 val artPosition = if (framedPhoto) {
-                    Modifier.matchParentSize().padding(photoInset).clip(photoShape)
+                    Modifier.matchParentSize().padding(start = photoInset, top = photoInset, end = photoInset, bottom = photoInset + captionSpace).clip(photoShape)
                 } else Modifier.matchParentSize()
                 LuluCssArtwork(artworkToken, artPosition, css, maxEdge = 1024) {
                     artwork?.let { image ->
@@ -640,7 +641,7 @@ internal fun LuluDesktopWidgetCard(
                     )
                     LuluWidgetKind.PHOTO -> LuluWidgetPhoto(
                         widget, artworkToken != null || artwork != null, foreground, short,
-                        Modifier.fillMaxSize().padding(photoInset).clip(photoShape),
+                        Modifier.fillMaxSize().padding(photoInset).clip(photoShape), editorial && captionSpace > 0.dp,
                     )
                     LuluWidgetKind.PLANNER -> LuluWidgetPlanner(
                         plannerTasks, foreground, maxHeight, onCompleteTask, editorial,
@@ -723,7 +724,7 @@ private fun LuluWidgetTextContent(
                         roleReading != null -> "“" + roleReading.message + "”"
                         else -> "新一天开始后，会在这里出现我写给你的话。"
                     },
-                    color = foreground, fontSize = if (compact) 11.sp else 14.sp,
+                    color = foreground, fontFamily = displayFont, fontSize = if (compact) 11.sp else 14.sp,
                     lineHeight = if (compact) 15.sp else 19.sp,
                     modifier = Modifier.fillMaxWidth().weight(1f)
                         .verticalScroll(rememberScrollState()),
@@ -738,10 +739,11 @@ private fun LuluWidgetTextContent(
                     color = foreground, fontSize = if (short) 13.sp else 15.sp,
                     lineHeight = if (short) 17.sp else 21.sp, fontWeight = FontWeight.Medium,
                     maxLines = if (short) 2 else if (compact) 3 else 4, overflow = TextOverflow.Ellipsis)
+                if (editorial && !compact && !characterName.isNullOrBlank()) Spacer(Modifier.weight(1f))
                 if (!characterName.isNullOrBlank()) {
                     val attribution = if (roleNote.isNullOrBlank() && !lastConversationText.isNullOrBlank())
                         "$characterName · 最近对话" else characterName
-                    Text(attribution, color = foreground.copy(alpha = foreground.alpha * .72f),
+                    Text(attribution, modifier = if (editorial) Modifier.align(Alignment.End) else Modifier, color = foreground.copy(alpha = foreground.alpha * .72f),
                         fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
@@ -844,8 +846,8 @@ private fun LuluWidgetDateTime(
         val reserve = if (hasEdit && maxHeight < 75.dp) 30f else 0f
         if (editorial && preferredFontSize == null && maxWidth >= 105.dp && maxHeight >= 52.dp) {
             val large = maxWidth >= 220.dp && maxHeight >= 112.dp
-            val showDial = clock && maxWidth >= 148.dp && maxHeight >= 64.dp
-            val usable = width - (if (showDial) 52f else if (hasEdit) 24f else 0f)
+            val showDial = clock && maxWidth >= 120.dp && maxHeight >= 52.dp
+            val usable = width - (if (showDial) 40f else if (hasEdit) 24f else 0f)
             val displaySize = minOf(if (large) 72f else 34f, usable / 3.1f,
                 height - (if (large) 48f else 18f)).coerceAtLeast(14f)
             if (!clock && large) {
@@ -877,7 +879,7 @@ private fun LuluWidgetDateTime(
                         fontFamily = FontFamily.Serif, fontSize = if (large) 15.sp else 11.sp,
                         letterSpacing = if (large) 2.sp else .5.sp, maxLines = 1)
                 }
-                if (showDial) Canvas(Modifier.size(42.dp)) {
+                if (showDial) Canvas(Modifier.size(36.dp)) {
                     val center = Offset(size.width / 2, size.height / 2)
                     val radius = size.minDimension * .45f
                     drawCircle(ink.copy(alpha = .55f), radius, center, style = Stroke(.8.dp.toPx()))
@@ -915,9 +917,13 @@ private fun LuluWidgetPhoto(
     ink: Color,
     short: Boolean,
     modifier: Modifier,
+    paperCaption: Boolean,
 ) {
     Box(modifier) {
-        if (hasArtwork && widget.title.isNotBlank()) {
+        if (hasArtwork && widget.title.isNotBlank() && paperCaption) {
+            Text(widget.title, Modifier.align(Alignment.BottomCenter).padding(horizontal = 3.dp),
+                fontFamily = FontFamily.Serif, color = ink, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        } else if (hasArtwork && widget.title.isNotBlank()) {
             Text(widget.title, modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth()
                 .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = .68f))))
                 .padding(start = 10.dp, end = 10.dp, top = 14.dp, bottom = 8.dp),
