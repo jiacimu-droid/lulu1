@@ -26003,43 +26003,43 @@
     "CharacterMindSnapshotTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMindSnapshotTest.kt",
-        "line": 14
+        "line": 16
       }
     ],
     "snapshotKeepsAuthoredVoiceAndRealDutyWithoutClaimingCompletion": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMindSnapshotTest.kt",
-        "line": 24
+        "line": 26
       }
     ],
     "snapshotRecomputesWhenInnerLifeChangesInsteadOfServingStaleFeelings": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMindSnapshotTest.kt",
-        "line": 45
+        "line": 47
       }
     ],
     "budgetCapSaysWithheldIsNotAbsent": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMindSnapshotTest.kt",
-        "line": 56
+        "line": 58
       }
     ],
     "preciseAttentionTurnsBypassTheSnapshotCopy": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMindSnapshotTest.kt",
-        "line": 68
+        "line": 70
       }
     ],
     "otherRoleUpdatesDoNotChangeThisRolesRevision": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMindSnapshotTest.kt",
-        "line": 77
+        "line": 79
       }
     ],
     "deadlineInvalidatesCachedDutyWithinSameMinute": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMindSnapshotTest.kt",
-        "line": 94
+        "line": 96
       }
     ],
     "CharacterMomentSnapshotIdeasTest": [
@@ -56211,36 +56211,36 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMindSnapshotTest.kt",
-      "lines": 108,
-      "sha256": "209d564607c8bf6a8ebb14fb47d11b5c972450272e098d94a90b3d2551e52073",
+      "lines": 131,
+      "sha256": "bdd5ceb157f54e72cc3900144df4fed6b238c59c24541f33a52fc3f1cc9b4421",
       "symbols": [
         {
           "name": "CharacterMindSnapshotTest",
-          "line": 14
+          "line": 16
         },
         {
           "name": "snapshotKeepsAuthoredVoiceAndRealDutyWithoutClaimingCompletion",
-          "line": 24
+          "line": 26
         },
         {
           "name": "snapshotRecomputesWhenInnerLifeChangesInsteadOfServingStaleFeelings",
-          "line": 45
+          "line": 47
         },
         {
           "name": "budgetCapSaysWithheldIsNotAbsent",
-          "line": 56
+          "line": 58
         },
         {
           "name": "preciseAttentionTurnsBypassTheSnapshotCopy",
-          "line": 68
+          "line": 70
         },
         {
           "name": "otherRoleUpdatesDoNotChangeThisRolesRevision",
-          "line": 77
+          "line": 79
         },
         {
           "name": "deadlineInvalidatesCachedDutyWithinSameMinute",
-          "line": 94
+          "line": 96
         }
       ]
     },
