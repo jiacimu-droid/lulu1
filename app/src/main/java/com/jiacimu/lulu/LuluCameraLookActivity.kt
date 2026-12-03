@@ -20,7 +20,6 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
@@ -406,15 +405,21 @@ class LuluCameraLookActivity : ComponentActivity() {
     private var preview: Preview? = null
     private var capture: ImageCapture? = null
     private var autoAttempted = false
+    private var autoScheduled = false
+    private var captureInFlight = false
 
     private fun autoCaptureWhenReady() {
-        if (autoAttempted || capture == null || lifecycle.currentState != Lifecycle.State.RESUMED) return
-        if (!LuluCameraLook.granted(this, request.role) || !LuluCameraLook.systemGranted(this)) { finish(); return }
-        autoAttempted = true
+        if (autoAttempted || autoScheduled || captureInFlight || capture == null || lifecycle.currentState != Lifecycle.State.RESUMED) return
+        if (!LuluCameraLook.granted(this, request.role) || !LuluCameraLook.systemGranted(this)) {
+            onCaptureFailure("相机授权已撤回，本次没有拍摄")
+            return
+        }
+        autoScheduled = true
         status.text = if (request.sendToChat) "${request.name}正在拍摄${request.lens}照片并发送" else "${request.name}正在查看${request.lens}摄像头（单帧）"
         // Binding a preview is not the same as having a rendered frame: capturing
         // at once can deliver an all-black photo the role cannot understand at all.
         previewView.postDelayed({
+            autoScheduled = false
             if (isFinishing || isDestroyed) return@postDelayed
             if (lifecycle.currentState != Lifecycle.State.RESUMED) return@postDelayed
             if (LuluCameraLook.pending(request.id) == null) return@postDelayed
@@ -425,9 +430,6 @@ class LuluCameraLookActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         if (::request.isInitialized) autoCaptureWhenReady()
-    }
-    private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) openPreview() else status.text = "相机权限未开启"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -475,7 +477,7 @@ class LuluCameraLookActivity : ComponentActivity() {
         })
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
             openPreview()
-        else permission.launch(Manifest.permission.CAMERA)
+        else onCaptureFailure("Android 相机权限已撤回，请在授权设置中重新开启")
     }
 
     private fun openPreview() {
@@ -496,18 +498,21 @@ class LuluCameraLookActivity : ComponentActivity() {
                 capture = photo
                 shutter.isEnabled = true
                 autoCaptureWhenReady()
-            }.onFailure { status.text = it.message ?: "无法打开${request.lens}摄像头" }
+            }.onFailure { onCaptureFailure(it.message ?: "无法打开${request.lens}摄像头") }
         }, ContextCompat.getMainExecutor(this))
     }
 
     private fun takePhoto() {
         val photo = capture ?: return
-        if (lifecycle.currentState != Lifecycle.State.RESUMED) return
+        if (captureInFlight || autoAttempted || lifecycle.currentState != Lifecycle.State.RESUMED) return
         if (!LuluCameraLook.granted(this, request.role) || !LuluCameraLook.systemGranted(this) ||
-            LuluCameraLook.pending(request.id) == null) {
-            status.text = "这次相机邀请已过期"
+            LuluCameraLook.pending(request.id) == null ||
+            getSystemService(KeyguardManager::class.java)?.isDeviceLocked == true) {
+            onCaptureFailure("本次相机请求已失效、授权已撤回或设备已锁定")
             return
         }
+        autoAttempted = true
+        captureInFlight = true
         shutter.isEnabled = false
         photo.takePicture(ContextCompat.getMainExecutor(this), object : ImageCapture.OnImageCapturedCallback() {
             override fun onCaptureSuccess(image: ImageProxy) {
@@ -548,9 +553,12 @@ class LuluCameraLookActivity : ComponentActivity() {
     }
 
     private fun onCaptureFailure(message: String) {
-        if (isDestroyed) return
+        if (isDestroyed || isFinishing) return
+        captureInFlight = false
         status.text = message
-        shutter.isEnabled = ::request.isInitialized && LuluCameraLook.pending(request.id) != null
+        shutter.isEnabled = false
+        if (::request.isInitialized) LuluCameraLook.abandon(this, request.id, message)
+        finish()
     }
 
     override fun onDestroy() {
