@@ -186,6 +186,16 @@ class LuluGameStore internal constructor(context: Context) {
     val state: StateFlow<LuluGameState> = mutableState.asStateFlow()
 
     init {
+        // Delete only retired island data, preserving other games and memory.
+        for(name in listOf("lulu_block_island_game_v1","lulu_block_island_v2",
+            "lulu_expedition_homestead_v1","block_island_v2")){
+            applicationContext.deleteSharedPreferences(name)
+        }
+        val solo=applicationContext.getSharedPreferences("character_solo_world_v1",Context.MODE_PRIVATE)
+        val obsolete=solo.all.keys.filter{it.startsWith("island:")}
+        if(obsolete.isNotEmpty())solo.edit().apply{obsolete.forEach{remove(it)}}.apply()
+        if(prefs.getString(KEY_STATE,null)?.contains("\"type\":\"BlockIsland\"")==true)
+            persist(mutableState.value)
         val legacy = mutableState.value.coins.toLong()
         if (legacy > 0) SkyfallLedger(applicationContext).credit("user", "你", legacy, "legacy-arcade-balance-v1")
     }

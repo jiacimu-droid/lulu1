@@ -276,6 +276,29 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
     var playerGoal by remember { mutableStateOf<StarCell?>(null) }
     var partnerGoal by remember { mutableStateOf<StarCell?>(null) }
     var speech by remember { mutableStateOf("") }
+    var playerFrame by remember { mutableIntStateOf(0) }
+    var partnerFrame by remember { mutableIntStateOf(0) }
+    var playerPose by remember { mutableStateOf("idle") }
+    var partnerPose by remember { mutableStateOf("idle") }
+    var playerPoseKey by remember { mutableIntStateOf(0) }
+    var partnerPoseKey by remember { mutableIntStateOf(0) }
+    var portraitExpression by remember { mutableIntStateOf(0) }
+    LaunchedEffect(playerPoseKey,playerGoal){
+        if(playerGoal!=null || playerPose=="idle")return@LaunchedEffect
+        for(i in 0..2){playerFrame=i;delay(220)}
+        playerPose="idle"
+    }
+    LaunchedEffect(partnerPoseKey,partnerGoal){
+        if(partnerGoal!=null || partnerPose=="idle")return@LaunchedEffect
+        for(i in 0..2){partnerFrame=i;delay(220)}
+        partnerPose="idle"
+    }
+    LaunchedEffect(state.player,playerGoal,playerPoseKey,state.id){
+        if(playerGoal==null){delay(15000);if(playerGoal==null&&playerPose=="idle"){playerFrame=0;playerPose="rest"}}
+    }
+    LaunchedEffect(state.partner,partnerGoal,partnerPoseKey,state.id){
+        if(partnerGoal==null){delay(15000);if(partnerGoal==null&&partnerPose=="idle"){partnerFrame=1;partnerPose="rest"}}
+    }
     var message by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
@@ -315,6 +338,11 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
     }
     fun save(next:StarRun){
         if(next==state)return
+        if(next.id==state.id && next.player==state.player && next.partner==state.partner &&
+            (next.dials!=state.dials || next.bellProgress!=state.bellProgress || next.relayProgress!=state.relayProgress)){
+            playerPose="mechanism";playerFrame=0;playerPoseKey++
+        }
+        if(next.id!=state.id){playerPose="idle";partnerPose="idle";playerFrame=0;partnerFrame=0}
         state=next
         prefs.edit().putString("run:"+characterId,next.json().toString()).apply()
     }
@@ -346,6 +374,8 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
                 partnerGoal=target
                 if(choice.speech.isNotBlank()){
                     speech=choice.speech
+                    partnerPose="talk";partnerFrame=0;partnerPoseKey++
+                    portraitExpression=if(state.opened>snapshot.opened)4 else if(target!=null)3 else 0
                     GameTeamConversationTimeline.recordCompanion(context,"star_bridge",snapshot.id,listOf(characterId),characterId,choice.speech)
                     speaker.enqueue(characterId,choice.speech)
                 }
@@ -364,6 +394,7 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
         while(state.player!=goal&&!state.complete){
             val step=StarBridgeRules.path(state,state.player,goal)?.firstOrNull()?:break
             playerDirection=StarCell(step.x-state.player.x,step.y-state.player.y)
+            playerPose="idle";playerFrame=(playerFrame+1)%8
             save(StarBridgeRules.step(state,step,false));delay(105)
         }
         playerGoal=null
@@ -373,9 +404,13 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
         while(state.partner!=goal&&!state.complete){
             val step=StarBridgeRules.path(state,state.partner,goal)?.firstOrNull()?:break
             partnerDirection=StarCell(step.x-state.partner.x,step.y-state.partner.y)
+            partnerPose="idle";partnerFrame=(partnerFrame+1)%8
             save(StarBridgeRules.step(state,step,true));delay(115)
         }
         if(state.partner==goal){
+            if(goal==StarBridgeRules.echoAnchor || goal==StarBridgeRules.mirror){
+                partnerPose="mechanism";partnerFrame=0;partnerPoseKey++
+            }
             GameTeamConversationTimeline.recordEngineAcceptedAction(context,"star_bridge",state.id,characterId,state.turn,"arrive","实际到达("+goal.x+","+goal.y+")")
         }
         partnerGoal=null
@@ -482,6 +517,7 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
                 val (dx,dy)=cameraDelta(it.cell.x-p.x,it.cell.y-p.y,camera);dx+dy
             }
             for(asset in scenic){
+                if(kotlin.math.abs(asset.cell.x/15-p.x/15)>1)continue
                 val a=screenPoint(asset.cell,p,size.width,size.height,t,camera)+Offset(0f,t*.6f)
                 if(a.x < -t*3 || a.x>size.width+t*3 || a.y< -t*3 || a.y>size.height+t*3)continue
                 val base=Color(0xFFC8BDD8)
@@ -598,10 +634,12 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
                         val dir=if(index==1)partnerDirection else playerDirection
                         val (vx,vy)=cameraDelta(dir.x,dir.y,camera)
                         val moving=if(index==1)partnerGoal!=null else playerGoal!=null
-                        with(assets){actor(index==1,pos,t*2.5f,vx-vy,vx+vy,moving,state.turn)}
+                        val frame=if(index==1)partnerFrame else playerFrame
+                        val pose=if(index==1)partnerPose else playerPose
+                        with(assets){actor(index==1,pos,t*1.48f,vx-vy,vx+vy,moving,frame,pose)}
                     }
-                    if(cell==state.partner)actor(1,if(both)t*.40f else 0f)
-                    if(cell==state.player)actor(0,if(both)-t*.40f else 0f)
+                    if(cell==state.partner)actor(1,if(both)t*.78f else 0f)
+                    if(cell==state.player)actor(0,if(both)-t*.78f else 0f)
                 }
             }
             // Labels stay on the actual map positions, not a separate decoration.
@@ -633,7 +671,7 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
         if(speech.isNotBlank())Surface(Modifier.align(Alignment.TopCenter).padding(top=68.dp).widthIn(max=390.dp),color=Color(0xF7FFF8EE),shape=RoundedCornerShape(18.dp)){
             Row(Modifier.padding(8.dp),verticalAlignment=Alignment.CenterVertically){
                 Canvas(Modifier.size(48.dp)){
-                    with(assets){portrait(true,Offset(size.width*.5f,size.height),size.width)}
+                    with(assets){portrait(true,Offset(size.width*.5f,size.height),size.width,portraitExpression)}
                 }
                 Text(name+"： "+speech,Modifier.weight(1f).padding(6.dp),fontSize=13.sp)
             }
@@ -665,7 +703,7 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
                 Button(onClick={relay?.let{save(StarBridgeRules.light(state,it))}},enabled=relay!=null){Text(relay?.let{"点亮"+if(it==0)"南灯" else "北灯"}?:"靠近灯塔")}
             }
             Row{
-                FilledTonalButton(onClick={showTalk=true}){Text("对话")}
+                FilledTonalButton(onClick={showTalk=true;playerPose="talk";playerFrame=0;playerPoseKey++}){Text("对话")}
                 Spacer(Modifier.width(6.dp))
                 Button(onClick={ask()},enabled=!busy&&!state.complete){Text(if(busy)"伙伴思考中" else "商量机关")}
             }

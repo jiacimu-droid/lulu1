@@ -36,7 +36,22 @@ internal class StarBridgeArt private constructor(
         c(321,379,45,81),c(368,376,43,83),c(415,378,39,81),c(457,374,73,84),
         c(531,376,60,82),c(593,370,63,88),c(658,376,64,83),
         c(5,63,66,68),c(74,65,61,66),c(137,65,67,66),c(208,65,61,66),
-        c(232,466,78,74),c(654,462,68,80)
+        c(232,466,78,74),c(654,462,68,80),
+        c(270,63,68,68),c(338,63,67,68),c(406,63,67,68),
+        c(475,66,42,65),c(517,66,38,65),c(556,66,39,65),c(595,66,82,65),c(678,66,44,65),
+        c(5,132,60,53),c(66,132,63,53),c(130,132,59,53),c(190,132,68,53),
+        c(260,132,62,53),c(324,132,44,53),c(369,132,66,53),c(436,132,55,53),
+        c(493,132,29,53),c(522,132,36,53),c(557,132,61,53),c(618,132,35,53),
+        c(654,132,29,53),c(684,132,39,53),c(617,257,69,58),c(688,257,35,58),
+        c(3,317,74,52),c(77,317,67,52),c(144,317,73,52),c(221,317,71,63),
+        c(294,317,62,63),c(357,317,75,52),c(434,317,64,52),c(498,317,53,52),
+        c(551,317,47,52),c(599,317,43,52),c(646,317,77,57),
+        c(3,370,59,44),c(66,370,60,44),c(134,370,63,44),c(203,370,66,44),c(273,370,47,44),
+        c(4,415,37,66),c(42,415,39,66),c(81,415,38,66),c(119,415,40,66),
+        c(160,415,31,66),c(192,415,37,66),c(229,415,42,45),c(275,421,42,45),
+        c(4,486,31,55),c(36,486,48,55),c(85,486,55,55),c(140,481,42,60),
+        c(183,481,49,60),c(309,476,42,65),c(352,473,48,68),c(400,473,55,68),
+        c(456,466,46,75),c(502,466,39,75),c(541,466,38,75),c(580,466,35,75),c(615,466,38,75)
     )
     private val puzzles=listOf(
         c(3,2,97,98),c(103,2,85,98),c(193,2,81,98),c(280,2,81,98),
@@ -76,7 +91,11 @@ internal class StarBridgeArt private constructor(
         c(5,475,48,64),c(54,476,43,64),c(99,476,47,64),c(147,476,48,64),
         c(196,476,44,64),c(243,476,42,64),c(286,476,47,64),c(334,476,44,64),
         c(379,476,77,64),c(459,476,43,64),c(506,476,57,64),c(565,476,47,64),
-        c(614,476,38,64),c(653,474,69,66)
+        c(614,476,38,64),c(653,474,69,66),
+        c(146,111,65,73),c(212,112,44,71),c(232,186,51,66),
+        c(3,253,77,50),c(82,253,70,50),c(153,253,58,50),
+        c(212,253,54,50),c(268,251,79,52),c(55,385,28,40),
+        c(116,385,27,40),c(244,385,38,40)
     )
     // Every indexed crop has a stable scene position, not only the subset used
     // by the main puzzle. Scenic ruins sit outside the walkable platform; an
@@ -97,7 +116,7 @@ internal class StarBridgeArt private constructor(
         for(chapter in 0..3){
             val width=if(chapter==3)9 else 12
             val slots=buildList {
-                for(y in listOf(1,15,0,16, -1,17))for(x in 0 until width)
+                for(y in listOf(1,15,0,16,-1,17,-2,18,-3,19))for(x in 0 until width)
                     add(StarCell(chapter*15+x,y))
             }
             require(chapterAssets[chapter].size<=slots.size)
@@ -142,7 +161,7 @@ internal class StarBridgeArt private constructor(
     fun DrawScope.arch(index:Int,point:Offset,width:Float)=cut(terrain,architecture[index%architecture.size],point,width,width*.10f)
     fun DrawScope.puzzle(index:Int,point:Offset,width:Float)=cut(mechanisms,puzzles[index%puzzles.size],point,width,width*.10f)
     fun DrawScope.decoration(index:Int,point:Offset,width:Float)=cut(decor,decorations[index%decorations.size],point,width,width*.10f)
-    fun DrawScope.actor(isPartner:Boolean,point:Offset,width:Float,dx:Int,dy:Int,moving:Boolean,frame:Int){
+    fun DrawScope.actor(isPartner:Boolean,point:Offset,width:Float,dx:Int,dy:Int,moving:Boolean,frame:Int,pose:String="idle"){
         // Nine turnarounds per character; walking poses use the separate action row.
         val centers=intArrayOf(55,136,212,285,361,438,514,590,667)
         val direction=when{
@@ -157,12 +176,16 @@ internal class StarBridgeArt private constructor(
             else->8
         }
         val frontWalk=moving&&dy>=0
-        val crop=if(frontWalk){
+        val actionY=if(isPartner)377 else 149
+        val crop=if(!moving&&pose=="mechanism")c(29+frame.coerceIn(0,2)*86,actionY,90,74)
+        else if(!moving&&pose=="talk")c(intArrayOf(317,384,454)[frame.coerceIn(0,2)],actionY,76,74)
+        else if(!moving&&pose=="rest")c(if(frame%2==0)562 else 635,actionY,72,74)
+        else if(frontWalk){
             val walks=intArrayOf(56,142,228,312,396,480,567,650)
             c(walks[(frame%8+8)%8]-33,if(isPartner)302 else 80,66,72)
         }else c(centers[direction]-34,if(isPartner)227 else 0,68,79)
         if(frontWalk&&dx<0)scale(-1f,1f,point){cut(characters,crop,point,width,width*.08f)}
-        else cut(characters,crop,point,width,width*.08f)
+        else { val w=if(!moving&&pose=="mechanism")width*1.4f else width;cut(characters,crop,point,w,w*.08f) }
     }
     fun DrawScope.chapter(index:Int,point:Offset,width:Float,alpha:Float=1f){
         cut(chapters,c(index%2*362,index/2*271,362,271),point,width,0f,alpha)
