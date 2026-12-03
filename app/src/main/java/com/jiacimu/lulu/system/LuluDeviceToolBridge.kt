@@ -552,11 +552,11 @@ object LuluDeviceToolBridge {
         if (queuedReceiptAlreadyObserved()) return alreadyObservedPhoneTurn()
         val attention = decisionRoute?.attention
         suspend fun generatePlanner(selectedTools: Set<String>?, expansionInstruction: String): Result<ModelReply> {
-        val companionActionContext = if (selectedTools == null) {
-            CompanionActionRuntime.sharedDecisionCapabilities(appContext, characterId) +
-                "\n" + CompanionActionRuntime.capabilityContext(appContext, characterId, includeWorldContext = false) +
-                "\n" + com.jiacimu.lulu.data.CapabilityRegistry.context(appContext, characterId)
-        } else CompanionActionRuntime.routedDecisionContext(appContext, characterId, selectedTools, decisionInput.isNotBlank())
+        val companionActionContext = if (bedtimePromptActive || rewriting) "" else
+            CompanionActionRuntime.actorDecisionContext(
+                appContext, characterId, selectedTools, decisionInput.isNotBlank(),
+                allowInCall = ordinaryPhone && !isGroupChat,
+            )
         val phonePlanner = sceneContext.contains("电话")
         val currentTurnFacts = buildString {
             if (turnContext.isNotBlank()) {
@@ -573,8 +573,7 @@ object LuluDeviceToolBridge {
                 com.jiacimu.lulu.data.ActorTurnProtocol.unifiedInnerLifeRule,
                 com.jiacimu.lulu.data.ActorTurnProtocol.unifiedToolCallRule,
                 com.jiacimu.lulu.data.CommitmentDecisionProtocol.instruction,
-                com.jiacimu.lulu.data.CapabilityRegistry.decisionCapabilityOverview(
-                    appContext, characterId, selectedTools, decisionInput.isNotBlank()),
+                com.jiacimu.lulu.data.CharacterConversationAgency.instruction,
                 live2dDecisionContext, voicePerformanceRule, phoneSleepRule, phoneMediaRule,
                 sharedReplyAndDeviceRule, characterHangupRule, expansionInstruction,
             ).filter(String::isNotBlank).joinToString("\n")
@@ -591,6 +590,7 @@ object LuluDeviceToolBridge {
                         .filter { it.name != "ring_in_call_wake" || ordinaryPhone && !isGroupChat }.map { it.name }.toSet(),
                     canExpand = expansionInstruction == com.jiacimu.lulu.ai.ToolDecision.EXPANSION_INSTRUCTION)
                     ?.takeIf(String::isNotBlank)?.let(::appendLine)
+                if (companionActionContext.isNotBlank()) appendLine(companionActionContext)
                 appendLine(com.jiacimu.lulu.data.CommitmentDecisionProtocol.context(
                     CommitmentTaskStore.active(characterId), now, zone, includeClock = false))
                 appendLine("【角色本轮可以选择的定时叫醒方式】真实来电start_call：" +
@@ -610,7 +610,8 @@ object LuluDeviceToolBridge {
                 val routedPrivateText = selectedTools != null && !sceneContext.contains("电话") && !isGroupChat
                 appendLine(com.jiacimu.lulu.data.CharacterPerceptionContext.render(
                     characterId, observedWorld,
-                    maxTotalCharacters = if (routedPrivateText) 2_400 else Int.MAX_VALUE,
+                    maxTotalCharacters = com.jiacimu.lulu.data.ActorTurnProtocol.sceneEvidenceCharacters(
+                        selectedTools, !isGroupChat),
                 ))
                 runCatching { com.jiacimu.lulu.games.LuluGames.store.activeGameContext(characterId) }
                     .getOrDefault("").takeIf(String::isNotBlank)?.let(::appendLine)
@@ -645,9 +646,7 @@ object LuluDeviceToolBridge {
                     appendLine(com.jiacimu.lulu.StickerLibraryStore.prompt(candidates, compact = routedPrivateText))
                 }
                 appendLine(currentTurnFacts)
-                if (selectedTools == null)
-                    appendLine(com.jiacimu.lulu.data.CapabilityRegistry.phoneOperationContext(appContext, characterId))
-                if (separateExpression) appendLine(com.jiacimu.lulu.data.TransientConversationStyle.context(
+                 if (separateExpression) appendLine(com.jiacimu.lulu.data.TransientConversationStyle.context(
                     userText, history, includeExamples = false,
                 ))
                 if (turnEconomyContext.isNotBlank()) appendLine(turnEconomyContext)
@@ -662,6 +661,18 @@ object LuluDeviceToolBridge {
                 // in the same Full-context gateway; no keyword-specific speech gate.
             },
             phoneTurnFacts = if (phonePlanner) currentTurnFacts else "",
+            instructionAudit = mapOf(
+                "能力目录(现场)" to companionActionContext,
+                "电话交互" to phoneConversationConstraint,
+                "Live2D动作目录" to live2dDecisionContext,
+                "语音表现" to voicePerformanceRule,
+                "哄睡规则" to phoneSleepRule,
+                "媒体规则" to phoneMediaRule,
+                "回复和设备规则" to sharedReplyAndDeviceRule,
+                "挂断规则" to characterHangupRule,
+                "输出协议" to decisionFormatRule,
+                "生活关注" to if (attention == null) lifeAttention else "",
+            ).mapValues { (_, value) -> value.toByteArray(Charsets.UTF_8).size },
             localAcpPhoneInstruction = if (phonePlanner && !bedtimePromptActive) ::compactPhoneInstruction else null,
             instruction = if (bedtimePromptActive) """
                 【通话哄睡：单次完整长篇语音】你是当前角色，不是朗读系统或睡眠客服。
@@ -704,8 +715,6 @@ object LuluDeviceToolBridge {
                 ${com.jiacimu.lulu.data.ActorTurnProtocol.unifiedInnerLifeRule}
 
                 ${com.jiacimu.lulu.data.ActorTurnProtocol.unifiedToolCallRule}
-                $companionActionContext
-
                 【生活、社交与责任】
                 ${if (attention == null) lifeAttention else ""}
                 角色可按自己的动机主动来电、邀约、发朋友圈、阅读、游戏、修改私人备注或网名；是否接近、追问、暂缓或保持安静由本人依据关系与此刻对话选择；不要把谨慎退让当默认态度，也不为展示工具机械执行。真实动作先执行再描述结果；失败不能冒充成功。

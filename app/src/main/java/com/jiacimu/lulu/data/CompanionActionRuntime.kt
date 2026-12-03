@@ -180,6 +180,23 @@ internal object CompanionActionRuntime {
             .filter(String::isNotBlank).joinToString("\n")
     }
 
+    /**
+     * One registry projection for every live actor turn. A missing Decision
+     * route means every currently available capability, not an unrelated
+     * legacy catalogue with duplicated world/history data. The call-only
+     * ringing capability remains scoped to an actual active phone call.
+     */
+    internal fun actorDecisionContext(
+        context: Context, characterId: String, selected: Set<String>?,
+        userRequested: Boolean, allowInCall: Boolean = false,
+    ): String {
+        val eligible = CapabilityRegistry.decisionCapabilities(context, characterId, userRequested)
+            .filter { it.name != "ring_in_call_wake" || allowInCall }
+            .map { it.name }.toSet()
+        val offered = ActorTurnProtocol.offeredCapabilities(eligible, selected)
+        return routedDecisionContext(context, characterId, offered, userRequested)
+    }
+
     internal fun routedDecisionContext(
         context: Context, characterId: String, suggested: Set<String>, userRequested: Boolean,
     ): String {
