@@ -37,4 +37,53 @@ class KeyedWorkMutexTest {
         assertTrue(sameOwnerEntered)
         assertEquals(3, locks.withLock("a") { 3 })
     }
+
+    @Test fun dueChatOvertakesQueuedBackgroundButNotAcceptedAction() = runBlocking {
+        val locks = KeyedWorkMutex()
+        val trace = mutableListOf<String>()
+        val release = CompletableDeferred<Unit>()
+        val active = launch(start = CoroutineStart.UNDISPATCHED) {
+            locks.withLock("a") {
+                trace += "active"
+                release.await()
+                trace += "receipt"
+            }
+        }
+        val background = launch(start = CoroutineStart.UNDISPATCHED) {
+            locks.withLock("a") { trace += "background" }
+        }
+        val chat = launch(start = CoroutineStart.UNDISPATCHED) {
+            locks.withLock("a", priority = true) { trace += "chat" }
+        }
+        val nextChat = launch(start = CoroutineStart.UNDISPATCHED) {
+            locks.withLock("a", priority = true) { trace += "next chat" }
+        }
+        assertEquals(listOf("active"), trace)
+        release.complete(Unit)
+        withTimeout(1_000) {
+            active.join(); background.join(); chat.join(); nextChat.join()
+        }
+        assertEquals(listOf("active", "receipt", "chat", "next chat", "background"), trace)
+    }
+
+    @Test fun cancelledPriorityWaiterDoesNotStrandQueuedWork() = runBlocking {
+        val locks = KeyedWorkMutex()
+        val release = CompletableDeferred<Unit>()
+        val active = launch(start = CoroutineStart.UNDISPATCHED) {
+            locks.withLock("a") { release.await() }
+        }
+        val cancelled = launch(start = CoroutineStart.UNDISPATCHED) {
+            locks.withLock("a", priority = true) { fail("cancelled turn entered") }
+        }
+        val next = async(start = CoroutineStart.UNDISPATCHED) {
+            locks.withLock("a") { "finished" }
+        }
+        cancelled.cancel(); cancelled.join()
+        release.complete(Unit)
+        withTimeout(1_000) {
+            active.join()
+            assertEquals("finished", next.await())
+        }
+    }
+
 }
