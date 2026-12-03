@@ -5,7 +5,7 @@ import org.junit.Test
 
 class CharacterAccountabilityContextTest {
     @Test fun publicProfileSchemaDefinesFieldsWithoutBundledPersonalValues() {
-        assertTrue(CharacterProfileSchema.fields.any { it.key == "values" })
+        assertTrue(CharacterProfileSchema.fields.any { it.key == "contrastTriggers" })
         assertTrue(CharacterProfileSchema.fields.any { it.key == "dialogueExamples" })
         assertEquals(CharacterProfileSchema.fields.map { it.key }.toSet().size,
             CharacterProfileSchema.fields.size)
@@ -44,13 +44,13 @@ class CharacterAccountabilityContextTest {
 
     @Test fun languageQuirksHaveTheirOwnPerRolePersonaSlotNotGlobalWorldbook() {
         val field = CharacterProfileSchema.fields.single { it.key == "speechHabits" }
-        assertEquals("说话的味道", field.label)
-        assertEquals("呈现与表达", field.group)
+        assertTrue(field.label.contains("说话的味道"))
+        assertEquals("核心人格", field.group)
         assertTrue(CharacterProfileSchema.groupedFields()
             .flatMap { it.second }.any { it.key == "speechHabits" })
         assertTrue(CharacterProfileSchema.groupedFields()
             .flatMap { it.second }.none { it.key == "typing" })
-        assertTrue(CharacterProfileSchema.fields.any { it.key == "expression" })
+        assertEquals(6, CharacterProfileSchema.fields.size)
         assertEquals(CharacterProfileSchema.fields.size,
             CharacterProfileSchema.fields.map { it.key }.distinct().size)
     }

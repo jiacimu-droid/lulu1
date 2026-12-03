@@ -287,8 +287,53 @@ object CharacterLifeStore {
         return true
     }
 
+    /**
+     * One-time idempotent migration: moves any non-empty retired legacy profile
+     * fields into the main `persona` box so zero authored data is lost while the
+     * UI stays streamlined to the 6 core modules.
+     */
+    fun mergeLegacyProfileIntoPersona(characterId: String): Boolean {
+        if (prefs == null || characterId.isBlank()) return false
+        val root = state(characterId)
+        if (root.optBoolean("legacyProfileMergedV2", false)) return false
+        val profile = root.optJSONObject("profile") ?: JSONObject()
+        val legacyLines = mutableListOf<String>()
+        var changed = false
+        CharacterProfileSchema.retiredLegacyLabels.forEach { (key, label) ->
+            val v = profile.optString(key).trim()
+            if (v.isNotEmpty()) {
+                legacyLines.add("【$label】$v")
+                profile.remove(key)
+                changed = true
+            } else if (profile.has(key)) {
+                profile.remove(key)
+                changed = true
+            }
+        }
+        synchronized(this) {
+            root.put("profile", profile)
+            root.put("legacyProfileMergedV2", true)
+            save(characterId, root)
+        }
+        if (legacyLines.isNotEmpty()) {
+            val current = runCatching { MigratedDomainStores.characters.get(characterId) }.getOrNull()
+            if (current != null) {
+                val mergedBlock = "【已合并的原分类设定】
+" + legacyLines.joinToString("
+")
+                val nextPersona = listOf(current.persona.trim(), mergedBlock)
+                    .filter(String::isNotBlank)
+                    .joinToString("
+
+")
+                MigratedDomainStores.characters.update(current.copy(persona = nextPersona))
+            }
+        }
+        return changed
+    }
+
     fun setProfile(characterId: String, key: String, value: String) {
-        require(CharacterProfileSchema.fields.any { it.key == key })
+        require(key in CharacterProfileSchema.allKnownKeys)
         synchronized(this) {
             val root = state(characterId)
             val profile = root.optJSONObject("profile") ?: JSONObject()

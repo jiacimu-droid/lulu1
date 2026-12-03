@@ -78,6 +78,7 @@ fun CharacterSettingsScreenV2(
         CharacterIdentityStore.initialize(context.applicationContext)
         DigitalLifeProfileStore.initialize(context.applicationContext)
         com.jiacimu.lulu.data.CharacterLifeStore.initialize(context.applicationContext)
+        com.jiacimu.lulu.data.CharacterLifeStore.mergeLegacyProfileIntoPersona(characterId)
         UserProfileContext.initialize(context.applicationContext)
         ScopedModelSelections.initialize(context.applicationContext)
         Unit
@@ -249,6 +250,26 @@ fun CharacterSettingsScreenV2(
                         else onBack()
                     }) { Icon(Icons.Outlined.ArrowBack, "返回") }
                 },
+                actions = {
+                    if (section == 1) {
+                        TextButton(
+                            onClick = {
+                                exportPersonaLauncher.launch(
+                                    CharacterPersonaDocument.suggestedFilename(displayName.ifBlank { original.displayName }),
+                                )
+                            },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                        ) { Text("导出", fontSize = 14.sp) }
+                        TextButton(
+                            onClick = {
+                                importPersonaLauncher.launch(
+                                    arrayOf("text/markdown", "text/plain", "application/json", "*/*"),
+                                )
+                            },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                        ) { Text("导入", fontSize = 14.sp) }
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
@@ -270,65 +291,42 @@ fun CharacterSettingsScreenV2(
                     })
             }
 
-            if (section == 1) item("persona-doc-import-export") {
-                CharacterV2Card {
-                    Text("人设文档导入 / 导出", fontWeight = FontWeight.Bold, fontSize = 19.sp)
+            if (section == 1 && personaDocNotice.isNotBlank()) item("persona-doc-notice") {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (personaDocNotice.startsWith("导出失败") || personaDocNotice.startsWith("导入失败"))
+                        MaterialTheme.colorScheme.errorContainer
+                    else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                ) {
                     Text(
-                        "导出包含基本资料、核心简介与全部人格档案字段的 Markdown 文档，方便发给 AI 润色或批量修改后一键导入。",
+                        personaDocNotice,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (personaDocNotice.startsWith("导出失败") || personaDocNotice.startsWith("导入失败"))
+                            MaterialTheme.colorScheme.onErrorContainer
+                        else MaterialTheme.colorScheme.onSurface,
                     )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        OutlinedButton(
-                            onClick = {
-                                exportPersonaLauncher.launch(
-                                    CharacterPersonaDocument.suggestedFilename(displayName.ifBlank { original.displayName }),
-                                )
-                            },
-                            modifier = Modifier.weight(1f),
-                        ) { Text("导出人设文档") }
-                        Button(
-                            onClick = {
-                                importPersonaLauncher.launch(
-                                    arrayOf("text/markdown", "text/plain", "application/json", "*/*"),
-                                )
-                            },
-                            modifier = Modifier.weight(1f),
-                        ) { Text("导入人设文档") }
-                    }
-                    if (personaDocNotice.isNotBlank()) {
-                        Text(
-                            personaDocNotice,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (personaDocNotice.startsWith("导出失败") || personaDocNotice.startsWith("导入失败"))
-                                MaterialTheme.colorScheme.error
-                            else MaterialTheme.colorScheme.primary,
-                        )
-                    }
+                }
+            }
+            if (section == 1) item("persona-main-card") {
+                CharacterV2Card {
+                    Text("人物核心简介", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                    OutlinedTextField(
+                        value = persona,
+                        onValueChange = { persona = it; persistDefinition() },
+                        placeholder = { Text("核心性格、长期特征及合并的旧设定") },
+                        minLines = 4,
+                        maxLines = 12,
+                        modifier = Modifier.fillMaxWidth().keepFocusedFieldVisible(),
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    CharacterLifeSettings(characterId, seedPersona = persona, seedIdentity = identity)
                 }
             }
             if (section == 1) item("persona-self-revision-history") {
                 CharacterV2Card {
                     CharacterDevelopmentSettings(characterId, showControls = false, personaOnly = true)
-                }
-            }
-            if (section == 1) item {
-                CharacterV2Card {
-                    Text("人格与表达", fontWeight = FontWeight.Bold, fontSize = 19.sp)
-                    OutlinedTextField(
-                        value = persona,
-                        onValueChange = { persona = it; persistDefinition() },
-                        label = { Text("人物核心简介") },
-                        placeholder = { Text("核心性格与长期特征") },
-                        minLines = 4,
-                        maxLines = 10,
-                        modifier = Modifier.fillMaxWidth().keepFocusedFieldVisible(),
-                    )
-
-                    CharacterLifeSettings(characterId, seedPersona = persona, seedIdentity = identity)
                 }
             }
             if (section == 0) {
