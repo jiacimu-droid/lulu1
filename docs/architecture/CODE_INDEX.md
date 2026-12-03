@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`97ab6df055d098912ce37b5f4ffc06ce8d9f7293`
+- 基准提交：`bcf48ff21e291af8827b0897be49d9def73b38ee`
 - 分支：`main`
 - 已索引文件：1570
-- 已索引代码/文本行：349121
-- 已发现符号：5274
+- 已索引代码/文本行：349144
+- 已发现符号：5275
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -389,7 +389,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterIdentityStore.kt` | 110 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterInitiativeRuntime.kt` | 209 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterInnerHistoryArchive.kt` | 170 | 9 |
-| `app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt` | 2625 | 12 |
+| `app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt` | 2648 | 13 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterIntentionContinuation.kt` | 29 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterLearningAgenda.kt` | 302 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt` | 1040 | 8 |
