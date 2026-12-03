@@ -27,6 +27,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.currentCoroutineContext
@@ -204,6 +207,31 @@ internal class IndependentReadLane(private val scope: CoroutineScope) {
                 pageHost(args)?.let { "已选网页（$it）" }.orEmpty()
             else args.optString("query")
     }
+}
+
+/** A slow role must not serialize the entire autonomous sweep. Bound scene
+ * preparation pressure, keep each role's own mutex, and propagate failures only
+ * after the other already-started roles have had their opportunity. */
+internal suspend fun runRolePerceptionSweep(
+    roles: List<String>, parallelism: Int = 3, evaluate: suspend (String) -> Int,
+): Int = supervisorScope {
+    val permits = Semaphore(parallelism.coerceAtLeast(1))
+    val jobs = roles.distinct().map { role ->
+        async { permits.withPermit { evaluate(role) } }
+    }
+    var total = 0
+    var failure: Exception? = null
+    for (job in jobs) {
+        try {
+            total += job.await()
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            if (failure == null) failure = error
+        }
+    }
+    failure?.let { throw it }
+    total
 }
 
 /** Per-character autonomous perception used by background life and short online sessions. */
@@ -424,12 +452,12 @@ object ProactivePerceptionRuntime {
     ): Int {
         // The targeted resumption must never fall through to the global sweep.
         if ((immediateCommitmentId.isNotBlank() || strictReviewSessionId.isNotBlank()) && targetCharacterId == null) return 0
-        // The passive sweep releases ownership between people. A new message
-        // for B can run even while A is waiting for a model or website.
+        // Independent roles can prepare and perceive in parallel. The existing
+        // per-role lease still serializes that individual's decisions and the
+        // local bridge still owns its actual provider capacity.
         if (targetCharacterId == null) {
             initialize(context)
-            var total = 0
-            for (id in latestPrivateConversations().map { it.characterId }.distinct()) {
+            return runRolePerceptionSweep(latestPrivateConversations().map { it.characterId }) { id ->
                 // The existing native wake / foreground service clock may deliver
                 // a goal deadline or planned review before its WorkManager job.
                 if (!force && trigger == "角色时间间隔") {
@@ -440,21 +468,19 @@ object ProactivePerceptionRuntime {
                         val eligible = CharacterMotiveReview.eligibleAt(attention.dueAt, policy, ZoneId.systemDefault())
                         if (CharacterMotiveReview.tooLateForDedicatedReview(eligible, now)) {
                             CharacterInnerLifeStore.deferStaleMotiveReview(id, attention.id, attention.token, now)
-                            continue
+                            return@runRolePerceptionSweep 0
                         }
-                        total += runDueCycle(context,
+                        return@runRolePerceptionSweep runDueCycle(context,
                             "目标计划复查：依据当前目标、时限、阻碍、实际反馈和回执自主调整下一步及复查时间",
                             targetCharacterId = id, force = true, now = now,
                             preserveOffline = attention.attention || attention.sleepRecovery,
                             motiveReviewId = attention.id, motiveReviewToken = attention.token)
-                        continue
                     }
                 }
-                total += runDueCycle(context, trigger, id, force, now, onlineRevision,
+                runDueCycle(context, trigger, id, force, now, onlineRevision,
                     requiresUnread, preserveOffline, requiredInteractionEvidenceId, onlineExpiryAtMillis,
                     motiveReviewId, motiveReviewToken)
             }
-            return total
         }
         val queuedAtNanos = System.nanoTime()
         val dispatchedAtMillis = System.currentTimeMillis()

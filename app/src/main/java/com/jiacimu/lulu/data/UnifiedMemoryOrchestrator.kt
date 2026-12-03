@@ -204,7 +204,17 @@ class ActorRecallSession : kotlin.coroutines.AbstractCoroutineContextElement(Key
             }
         }
         rankedSeed = RankedSeed(role, query, unavailable, paid, limit, recall)
-        block()
+        try {
+            block()
+        } finally {
+            // A routed/shortened/failed turn can finish without consuming its
+            // speculative rank. Do not retain an unused job or join it at the
+            // end of an otherwise complete reply.
+            if (rankedSeed?.result === recall) {
+                rankedSeed = null
+                recall.cancel()
+            }
+        }
     }
 
     internal suspend fun takeRanked(role: String, request: UnifiedMemoryRequest, paid: Boolean,
