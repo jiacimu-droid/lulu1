@@ -551,6 +551,8 @@ private fun GameHome(
         GameLauncher("gomoku", "五子棋", "和角色对弈五子连珠。", Icons.Outlined.GridView, GameRoute.Gomoku, 1, 1, Color(0xFF627D87)),
         GameLauncher("roleplay", "跑团", "和角色共同进入剧情冒险。", Icons.Outlined.AutoStories, GameRoute.Roleplay, 1, 4, Color(0xFF677D91)),
     )
+    var wanderAssetsOpen by rememberSaveable { mutableStateOf(false) }
+    if (wanderAssetsOpen) WanderAssetLab(onClose = { wanderAssetsOpen = false })
     var showClassics by remember { mutableStateOf(true) }
     val unfinishedYacht = LuluGames.store.yachtMatch()?.takeUnless { it.completed }
     val suspendedYacht = LuluGames.store.suspendedYachtMatches()
@@ -561,6 +563,21 @@ private fun GameHome(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item { GameHallHero() }
+        if (LuluGameEdition.worldGamesEnabled) item {
+            Surface(
+                onClick = { wanderAssetsOpen = true },
+                modifier = Modifier.fillMaxWidth(),
+                color = Color(0xFFE7EDE4),
+                shape = RoundedCornerShape(18.dp),
+                border = BorderStroke(1.dp, Color(0xFFBFCDBC)),
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("与你漫游 · 素材工作台", color = GameDesign.ink, fontWeight = FontWeight.Bold)
+                    Text("本地读取地图/人物资源，转换与预览真实 3D 模型（开发工具）",
+                        color = GameDesign.muted, fontSize = 12.sp)
+                }
+            }
+        }
         if (unfinishedYacht != null) {
             item {
                 val played = unfinishedYacht.scores["user"].orEmpty().size
