@@ -186,7 +186,9 @@ internal object CharacterDecisionProtocol {
         appendLine("私人状态影响语气与分寸，正文取本人此刻愿意分享的意思；必要答案与条件完整保留，余意可以留白。什么时候继续说、换话题或收尾由本人决定。")
     }.trim()
 
-    fun usesSeparateExpression(sceneContext: String): Boolean = !sceneContext.contains("电话")
+    // All ordinary chat and telephone turns now author their own final speech.
+    @Suppress("UNUSED_PARAMETER")
+    fun usesSeparateExpression(sceneContext: String): Boolean = false
 
     fun chatAction(json: JSONObject): String? {
         val action = json.optString("action").trim().lowercase()
