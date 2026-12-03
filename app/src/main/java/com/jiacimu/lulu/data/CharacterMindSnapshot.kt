@@ -79,13 +79,19 @@ object CharacterMindSnapshot {
         }
         fun withCues(text: String): String {
             if (query.isBlank()) return cap(text, budget)
-            val cues = cueLines(characterId, now, query)
+            val cues = cueLines(characterId, now, query, text)
             return cap(if (cues.isBlank()) text else text + "\n" + cues, budget)
         }
         repeat(2) {
             val before = sourceVersion(characterId)
             val (cached, generation) = synchronized(lock) { cores[characterId] to cacheGeneration }
-            if (cached != null && stillFresh(cached, before, now)) return withCues(cached.text)
+            if (cached != null && stillFresh(cached, before, now)) {
+                val text = withCues(cached.text)
+                // A live cue lookup may overlap a role update. Do not combine
+                // the older core with newer wishes or deleted source material.
+                if (before == sourceVersion(characterId)) return text
+                return@repeat
+            }
             val core = build(characterId, before, now)
             // Rendering may run concurrently with other characters and with
             // feedback arriving for this character. Never tag stale text as current.
@@ -96,14 +102,15 @@ object CharacterMindSnapshot {
                         if (previous == null || !previous.builtAt.isAfter(now)) cores[characterId] = core
                     }
                 }
-                return withCues(core.text)
+                val text = withCues(core.text)
+                if (before == sourceVersion(characterId)) return text
             }
         }
         // Rapidly changing sources: use the latest live read without publishing
         // another reusable cache entry. No indefinite retry or network call.
         val root = CharacterInnerLifeStore.snapshot(characterId)
-        return withCues(header(root, characterId, now) + CharacterInnerLifeStore.compactContext(
-            characterId, now = now, stateSnapshot = root))
+        return cap(header(root, characterId, now) + CharacterInnerLifeStore.compactContext(
+            characterId, now = now, query = query, stateSnapshot = root), budget)
     }
 
     private fun sourceVersion(characterId: String) = SourceVersion(
@@ -168,7 +175,7 @@ object CharacterMindSnapshot {
             (if (hesitation.isBlank()) "" else "；犹豫=" + hesitation.take(60))
     }
 
-    private fun cueLines(characterId: String, now: Instant, query: String): String {
+    private fun cueLines(characterId: String, now: Instant, query: String, coreText: String): String {
         val root = CharacterInnerLifeStore.snapshot(characterId)
         val hits = CharacterInnerLifeStore.cueTriggeredThoughts(root.optJSONArray("thoughts") ?: org.json.JSONArray(), query, now, limit = 2)
         return buildString {
@@ -179,9 +186,8 @@ object CharacterMindSnapshot {
             relevantMotiveDetails(root, now, query).takeIf(String::isNotBlank)?.let(::appendLine)
             // The core contains the usual recent corrections. Relevant older
             // source-backed experience belongs in the same turn, not just Full mode.
-            val ordinary = CharacterInnerLifeStore.correctionContext(characterId, root, "", now)
             val related = CharacterInnerLifeStore.correctionContext(characterId, root, query, now)
-            if (related.isNotBlank() && related != ordinary) appendLine(related)
+            if (related.isNotBlank() && related !in coreText) appendLine(related)
         }.trim()
     }
 
