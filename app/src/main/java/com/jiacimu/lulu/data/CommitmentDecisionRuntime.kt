@@ -56,7 +56,8 @@ internal object CommitmentDecisionRuntime {
                 "恢复决策没有选中有效约定ID，未更改其他日程"
             }
         }
-        applyCommitmentTaskDrafts(characterId, sourceTurnId, evidenceIds, proposed)
+        val outcomes = applyCommitmentTaskDrafts(characterId, sourceTurnId, evidenceIds, proposed)
+        val skipReceipts = outcomes.filter { it.action == "skip_occurrence" }.map { it.note }
         val changed = CommitmentTaskStore.snapshot(characterId).filter { after ->
             before.none { it.id == after.id && it.revision == after.revision }
         }
@@ -69,13 +70,13 @@ internal object CommitmentDecisionRuntime {
         // the primary planner. Otherwise promises recovered after a delivered
         // bubble are saved but never re-enter the character's action loop.
         scheduleUndatedFollowThroughIfNeeded(context, characterId, changed)
-        if (changed.isNotEmpty()) SharedExperienceTimeline.record(
+        if (changed.isNotEmpty() || skipReceipts.isNotEmpty()) SharedExperienceTimeline.record(
             eventId = "commitment:model-recovery:$sourceTurnId",
             characterId = characterId, channel = "约定保存与执行回执",
             speaker = "执行器",
-            content = changed.joinToString("\n") { task ->
+            content = (changed.map { task ->
                 "model-selected id=${task.id}; dueAt=${task.dueAt}; goal=${task.goal}; status=${task.status}; actual=${task.readableLastResult()}"
-            },
+            } + skipReceipts).joinToString("\n"),
             source = "commitment-decision", evidenceKind = EventEvidenceKind.ToolResult,
             triggerExtraction = false,
         )
@@ -137,8 +138,11 @@ internal object CommitmentDecisionRuntime {
         val changedLines = changed.map {
             "id=${it.id}; 关联记录id=${it.lexiconEntryId}; goal=${it.goal}; dueAt=${it.dueAt}; status=${it.status}; 实际结果=${it.readableLastResult()}"
         }
+        val skipLines = outcomes.filter { it.action == "skip_occurrence" && it.appliedTaskId != null }.map {
+            "id=${it.appliedTaskId}; ${it.note}"
+        }
         val receipt = if (drafts.isEmpty()) "本轮模型判断没有约定变化。"
-            else (changedLines + failedLines).joinToString("\n")
+            else (changedLines + skipLines + failedLines).joinToString("\n")
                 .ifBlank { "未新增或更改任务，已有记录保持原状。" }
         if (drafts.isNotEmpty()) SharedExperienceTimeline.record(
             eventId = "commitment:$sourceTurnId", characterId = characterId, channel = "约定保存与执行回执",

@@ -71,13 +71,26 @@ class CommitmentCallRetryPolicyTest {
         assertEquals(due.plusSeconds(300), wake.boundResultReview(due.plusSeconds(18000), due))
         assertTrue(wake.isStaleTimedOccurrence(due.plusSeconds(1800)))
         assertNull(wake.boundResultReview(due.plusSeconds(18000), due.plusSeconds(1800)))
-        val sleep = wake.copy(goal = "今晚监督睡觉，确认真正入睡")
+        val sleep = wake.copy(goal = "今晚监督睡觉，确认真正入睡", timezone = "Asia/Shanghai")
         assertEquals(due.plusSeconds(300), sleep.boundResultReview(due.plusSeconds(18000), due))
         assertTrue(sleep.isStaleTimedOccurrence(due.plusSeconds(5400)))
         val ordinary = wake.copy(goal = "核实包裹是否送达")
         assertEquals(due.plusSeconds(18000), ordinary.boundResultReview(due.plusSeconds(18000), due))
         assertFalse(ordinary.isStaleTimedOccurrence(due.plusSeconds(1800)))
         assertFalse(sleep.copy(dueAt = null).isStaleTimedOccurrence(due.plusSeconds(86400)))
+    }
+
+    @Test fun ongoingEveningBedtimeRemainsEligibleAt0030OnTheSameNight() {
+        val at23 = java.time.Instant.parse("2026-12-02T15:00:00Z")
+        val afterMidnight = java.time.Instant.parse("2026-12-02T16:30:00Z")
+        val sleep = CommitmentTask(characterId = "role", goal = "督睡到实际入睡",
+            dueAt = at23, timezone = "Asia/Shanghai", repeat = "daily",
+            status = CommitmentTaskStatus.WaitingForFeedback)
+        assertFalse(sleep.isStaleTimedOccurrence(afterMidnight))
+        assertFalse(sleep.copy(dueAt = at23.plusSeconds(1800)).isStaleTimedOccurrence(afterMidnight))
+        assertEquals(afterMidnight.plusSeconds(120),
+            sleep.boundResultReview(afterMidnight.plusSeconds(120), afterMidnight))
+        assertTrue(sleep.isStaleTimedOccurrence(at23.plusSeconds(4 * 3600L)))
     }
 
     private val phoneWake = CommitmentTask(

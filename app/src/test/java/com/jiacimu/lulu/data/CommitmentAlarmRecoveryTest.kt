@@ -659,6 +659,68 @@ class CommitmentAlarmRecoveryTest {
         assertNull(next.executionToken)
     }
 
+    @Test fun skippingTonightSurvivesReloadRejectsOldAlarmAndKeepsTomorrow() {
+        val zone = java.time.ZoneId.of("Asia/Shanghai")
+        val tonight = Instant.now().atZone(zone).toLocalDate().plusDays(1)
+            .atTime(23, 0).atZone(zone).toInstant()
+        val afterMidnight = tonight.plusSeconds(90 * 60)
+        val t = CommitmentTaskStore.save(CommitmentTask(
+            characterId = "role", goal = "每天催睡", repeat = "daily", dueAt = tonight,
+            timezone = "Asia/Shanghai", status = CommitmentTaskStatus.WaitingForFeedback,
+            nextCheckAt = afterMidnight.plusSeconds(60), linkedAlarmId = "alarm",
+            executionToken = "old-run", followUpKind = "verification", attemptCount = 1,
+            lastActionResult = "已实际发过提醒，尚不知道是否睡着"))
+        writeAlarm(t.copy(dueAt = t.nextCheckAt))
+        assertTrue(CommitmentClockFacts.render(t, afterMidnight, java.time.ZoneId.of("Asia/Shanghai"))
+            .contains("仍是上一晚这次督睡"))
+        assertTrue(t.needsUnverifiedCommitmentRecoveryCandidate(afterMidnight))
+        assertNull(CommitmentTaskStore.skipDailyOccurrence("other", t.id, tonight, emptyList(), afterMidnight))
+        assertNull(CommitmentTaskStore.skipDailyOccurrence("role", t.id, tonight.plusSeconds(60), emptyList(), afterMidnight))
+        assertEquals(t, current(t))
+
+        val skipped = CommitmentTaskStore.skipDailyOccurrence(
+            "role", t.id, tonight, listOf("phone-correction"), afterMidnight)!!
+        assertEquals("daily", skipped.repeat)
+        assertEquals(tonight, skipped.dailyBaseDueAt)
+        assertEquals(1, skipped.dailyAttempts.count { it.status == DAILY_SKIP_STATUS })
+        assertTrue(skipped.dailyAttempts.single { it.status == DAILY_SKIP_STATUS }.result.contains("已实际发过提醒"))
+        assertNull(skipped.executionToken)
+        assertNull(CommitmentTaskStore.claimAlarmExecution("alarm", t.nextCheckAt, t.nextCheckAt!!))
+        assertNotNull(skipped.linkedAlarmId)
+        assertNotEquals("alarm", skipped.linkedAlarmId)
+        assertEquals(tonight.plusSeconds(24 * 3600L), skipped.dueAt)
+        assertNull(skipped.scheduleOccurrenceAt(tonight.atZone(zone).toLocalDate(), zone))
+        assertNull(skipped.recentDailyOutcomeContext(afterMidnight))
+        assertTrue("phone-correction" in skipped.sourceEventIds)
+        detach(CommitmentTaskStore, "prefs")
+        CommitmentTaskStore.initialize(context)
+        assertEquals(skipped, current(t))
+        assertEquals(skipped, CommitmentTaskStore.skipDailyOccurrence(
+            "role", t.id, tonight, listOf("replay"), afterMidnight))
+    }
+
+    @Test fun skippingNextDailyAlarmDoesNotEraseThisNightsFeedbackOrItsReview() {
+        val now = Instant.now()
+        val today = now.minusSeconds(60)
+        val tomorrow = today.plusSeconds(24 * 3600L)
+        val task = CommitmentTaskStore.save(CommitmentTask(characterId = "role",
+            goal = "每晚督睡", repeat = "daily", dueAt = today, timezone = "Asia/Shanghai",
+            status = CommitmentTaskStatus.WaitingForFeedback, followUpKind = "verification",
+            linkedAlarmId = "review-tonight", nextCheckAt = now.plusSeconds(40),
+            dailyNextDueAt = tomorrow, dailyNextAlarmId = "alarm",
+            lastActionResult = "收到提示，是否入睡仍未知"))
+        writeAlarm(task.copy(dueAt = tomorrow))
+        val updated = CommitmentTaskStore.skipDailyOccurrence("role", task.id, tomorrow, emptyList(), now)!!
+        assertEquals(CommitmentTaskStatus.WaitingForFeedback, updated.status)
+        assertEquals("review-tonight", updated.linkedAlarmId)
+        assertEquals(task.nextCheckAt, updated.nextCheckAt)
+        assertEquals(task.lastActionResult, updated.lastActionResult)
+        assertEquals(tomorrow.plusSeconds(24 * 3600L), updated.dailyNextDueAt)
+        assertNull(CommitmentTaskStore.claimAlarmExecution("alarm", tomorrow, tomorrow))
+        assertEquals(tomorrow, updated.dailyAttempts.single().dueAt)
+        assertEquals(DAILY_SKIP_STATUS, updated.dailyAttempts.single().status)
+    }
+
     private fun saveTask(due: Instant, role: String = "role") = CommitmentTaskStore.save(CommitmentTask(
         characterId = role, goal = "09:30 打电话叫醒", status = CommitmentTaskStatus.Scheduled,
         dueAt = due, nextCheckAt = due, linkedAlarmId = "alarm", deliveryAction = "start_call"))

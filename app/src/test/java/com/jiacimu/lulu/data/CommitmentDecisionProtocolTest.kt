@@ -33,6 +33,19 @@ class CommitmentDecisionProtocolTest {
         assertEquals("需要新的醒来证据", draft.verificationReason)
     }
 
+    @Test fun singleDailySkipIsAnExactOccurrenceNotAWholeSeriesCancellation() {
+        val old = CommitmentTask(id = "bed", characterId = "role", goal = "督睡", repeat = "daily")
+        val draft = CommitmentDecisionProtocol.drafts(JSONArray(
+            """[{"action":"skip_occurrence","targetTaskId":"bed","dueAt":"2026-12-03T23:30:00+08:00"}]"""),
+            listOf(old)).single()
+        assertEquals("skip_occurrence", draft.action)
+        assertEquals("bed", draft.targetTaskId)
+        assertEquals(Instant.parse("2026-12-03T15:30:00Z"), draft.dueAt)
+        assertTrue(CommitmentDecisionProtocol.instruction.contains("skip_occurrence"))
+        assertTrue(onlineTurnCommitmentInstruction(compact = true).contains("skip_occurrence"))
+        assertTrue(onlineTurnCommitmentInstruction(compact = false).contains("skip_occurrence"))
+    }
+
     @Test fun interpreterChosenCalendarDateSurvivesWithoutProgramReinterpretation() {
         val changes = JSONArray("""[{"action":"create","goal":"这次睡醒时叫我","dueAt":"2026-10-16T09:00:00+08:00","timezone":"Asia/Shanghai"}]""")
         assertEquals(Instant.parse("2026-10-16T01:00:00Z"), CommitmentDecisionProtocol.drafts(changes, emptyList()).single().dueAt)

@@ -39,12 +39,29 @@ internal suspend fun applyCommitmentTaskDrafts(
         when (draft.action) {
             "create" -> createCommitmentTask(characterId, sourceTurnId, sourceEventIds, draft)
             "reschedule" -> updateCommitmentTask(characterId, draft, sourceEventIds, reschedule = true)
+            "skip_occurrence" -> skipCommitmentOccurrence(characterId, draft, sourceEventIds)
             "cancel" -> updateCommitmentTask(characterId, draft, sourceEventIds, cancel = true)
             "complete" -> updateCommitmentTask(characterId, draft, sourceEventIds, complete = true)
             "review" -> scheduleCommitmentReview(characterId, draft)
             else -> CommitmentDraftOutcome(draft.action, draft.goal, null, "未知的约定动作，未执行")
         }
     }
+}
+
+private suspend fun skipCommitmentOccurrence(
+    characterId: String,
+    draft: CommitmentTaskDraft,
+    sourceEventIds: List<String>,
+): CommitmentDraftOutcome {
+    val due = draft.dueAt
+    val id = draft.targetTaskId
+    val task = if (id != null && due != null && !draft.needsClarification)
+        CommitmentTaskStore.skipDailyOccurrence(characterId, id, due, sourceEventIds) else null
+    if (task == null) return CommitmentDraftOutcome(draft.action, draft.goal, null,
+        "没有匹配到该角色的确切每日轮次；既有安排未改，请核对原任务及当次时刻")
+    CommitmentLexiconSync.syncTask(task)
+    return CommitmentDraftOutcome(draft.action, draft.goal, task.id,
+        "${due}：$DAILY_SKIP_RECEIPT")
 }
 
 private suspend fun createCommitmentTask(
@@ -302,7 +319,8 @@ private suspend fun updateCommitmentTask(
     if (reschedule && !needsClarification) target.dailyNextAlarmId?.let(LuluAlarmSystem::cancel)
     val next = CommitmentTaskStore.update(target.id) { current ->
         when {
-            cancel -> current.copy(status = CommitmentTaskStatus.Cancelled, nextCheckAt = null, linkedAlarmId = null, followUpKind = "", lastActionResult = "用户取消了约定")
+            cancel -> current.copy(status = CommitmentTaskStatus.Cancelled, nextCheckAt = null,
+                linkedAlarmId = null, executionToken = null, followUpKind = "", lastActionResult = "用户取消了约定")
             complete -> {
                 val proof = CommitmentOutcomeVerification.evaluate(
                     current, draft.completionEvidenceIds, draft.verificationReason,
