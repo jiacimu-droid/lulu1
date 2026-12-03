@@ -61062,8 +61062,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/system/LuluStudyWatchTest.kt",
-      "lines": 314,
-      "sha256": "b471257a97f7066beec5d004b6481331dbcff406e52ad0c2881494c57445a06c",
+      "lines": 393,
+      "sha256": "12d315ecb873ec9533d39aa4e04495f9275bc222cef27d747b2e580baa832631",
       "symbols": [
         {
           "name": "LuluStudyWatchTest",
