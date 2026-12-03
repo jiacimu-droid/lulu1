@@ -220,7 +220,7 @@ fun LuluCapabilitiesScreen(onBack: () -> Unit) {
                 var allowed by remember(refreshKey) { mutableStateOf(com.jiacimu.lulu.data.RoleDeviceGrants.locationGlobal(context)) }
                 Surface(shape = RoundedCornerShape(18.dp), color = CapabilityCard, border = BorderStroke(1.dp, CapabilityBorder)) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp).heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("位置感知", Modifier.weight(1f), color = CapabilityInk)
+                        Text("按需定位授权", Modifier.weight(1f), color = CapabilityInk)
                         Switch(allowed, { next -> com.jiacimu.lulu.data.RoleDeviceGrants.setLocationGlobal(context, next); allowed = next })
                     }
                 }
@@ -859,8 +859,8 @@ private fun AmapLocationSettingsCard() {
                         }
                     }
                     HorizontalDivider(color = CapabilityBorder)
-                    Text("角色感知检验", fontWeight = FontWeight.SemiBold, color = CapabilityInk)
-                    Text("全局位置感知：${if (global) "已开启" else "已关闭"}", fontSize = 12.sp, color = CapabilityMuted)
+                    Text("角色定位工具授权检验", fontWeight = FontWeight.SemiBold, color = CapabilityInk)
+                    Text("全局按需定位：${if (global) "已开启" else "已关闭"}", fontSize = 12.sp, color = CapabilityMuted)
                     roles.values.filterNot { it.characterId.startsWith("resident:") }.forEach { role ->
                         val allowed = com.jiacimu.lulu.data.UserDevicePerception.locationObservationAllowed(context, role.characterId)
                         val read = reads[role.characterId]
