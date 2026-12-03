@@ -61,7 +61,7 @@ internal object WorkshopHtmlWorks {
         return """<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src about:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"><style>html,body,iframe{margin:0;width:100%;height:100%;border:0}iframe{display:block}</style></head><body><iframe title="作品" sandbox="allow-scripts" srcdoc="$artwork"></iframe></body></html>"""
     }
 
-    const val guide = "作品集创作与赠送：self_workshop(op=work_create,title,html或text,publish=true)。支持完整离线 HTML5（最多48000字，可用 <style> 动画、SVG、Canvas、按钮和本地 <script> 交互来写互动贺卡、抽签、小游戏或情书哄人，严禁外链与网络请求）。发布后可在同一轮 steps 紧接 send_private_message(args={workCardFromPrevious:true},requiresPreviousSuccess:true) 把可点击卡片发到私聊。修订用 work_revise，目录用 work_list，撤下用 work_unpublish。"
+    const val guide = "创造工坊创作、打磨与发送小惊喜：self_workshop(op=work_create,title,html或text,publish=false|true)。【流程】已无单独的作品集页面，作品统一存在你自己的创造工坊里；新想法可以先 publish=false 存草稿，跨轮用 work_read/work_revise 慢慢打磨精致，不必刚写完初稿就急着发。当你确认打磨满意要送给用户时，先发布（publish=true 或 op=work_publish），然后务必在同一轮 steps 紧接 send_private_message(args={workCardFromPrevious:true},requiresPreviousSuccess:true) 把可点击的小惊喜卡片直接发到私聊，不要只口头让用户自己去翻。【视觉与交互质感】作品会以独立全屏（100vw×100vh）离线 HTML5 打开（最多48000字，严禁外链和网络请求）。拒绝简陋白底与原生丑按钮：请用 min-height:100vh 铺满高级主题背景（如深空极光渐变、暖纸手账、磨砂玻璃 backdrop-filter 或霓虹暗夜），善用 CSS @keyframes 呼吸光晕/3D 翻转卡片（perspective+rotateY）、精细内联 SVG 插画或 <canvas> 粒子/烟花/星空动效，以及 Web Audio API 合成轻音效；做成有手感、多阶段惊喜彩蛋的可玩互动（如可点开拆封的3D盲盒/火漆信封、带粒子爆发的扭蛋抽签、迷你小游戏或隐藏寄语）。目录用 work_list，撤下用 work_unpublish。"
 
     private fun rows(root: JSONObject): List<JSONObject> {
         val items = root.optJSONArray(KEY) ?: return emptyList()
@@ -172,7 +172,7 @@ internal object WorkshopHtmlWorks {
             "work_publish" -> {
                 val draft = target.getJSONObject("draft")
                 if (target.optJSONObject("published")?.optInt("version") == draft.optInt("version"))
-                    return meta(target).put("summary","当前版本已在用户作品集，不重复赠送") to false
+                    return meta(target).put("summary","当前版本已发布，可直接发送卡片，不重复发布") to false
                 target.put("published",JSONObject(draft.toString()).put("updatedAt",now))
             }
             "work_unpublish" -> target.remove("published")
@@ -180,11 +180,11 @@ internal object WorkshopHtmlWorks {
         }
         root.put(KEY,JSONArray(items))
         val summary = if (op in setOf("work_create","work_revise") && args.opt("publish") == true)
-            "已保存作品并赠送至用户可见作品集；是否打开未知" else when(op) {
-            "work_create" -> "已保存HTML作品草稿"
-            "work_revise" -> "已修订HTML作品草稿"
-            "work_publish" -> "已赠送当前版本至用户可见作品集；用户是否打开尚未知"
-            "work_unpublish" -> "已撤下用户作品集中的版本"
+            "已保存并发布创造工坊作品，可紧接 send_private_message 发送可点击卡片；是否打开未知" else when(op) {
+            "work_create" -> "已保存HTML作品草稿到创造工坊，可继续打磨"
+            "work_revise" -> "已修订创造工坊HTML作品草稿"
+            "work_publish" -> "已发布创造工坊当前版本，可发送卡片到私聊；用户是否打开尚未知"
+            "work_unpublish" -> "已撤下已发布的赠送版本"
             else -> "已归档作品并撤下赠送版本"
         }
         return meta(target).put("summary",summary) to true

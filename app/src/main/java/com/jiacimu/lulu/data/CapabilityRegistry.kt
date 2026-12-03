@@ -166,7 +166,7 @@ object CapabilityRegistry {
         "schedule_commitment_review" to "为尚未完成的责任安排下一次有依据的复查",
         "retire_development_record" to "修订或撤下不再认可的已有成长认识",
         "go_offline" to "选择结束当前在线窗口、休息或休眠",
-        "self_workshop" to "现在创作或修订并赠送作品集、电子信件/贺卡/网页；亦可研发工具与整理记忆",
+        "self_workshop" to "在创造工坊创作、打磨草稿或发布全屏互动小惊喜/电子信件/小游戏并发送卡片；亦可研发工具与整理记忆",
         "learn_topic" to "围绕自己的真实疑问与兴趣开展专题学习",
         "share_xiaohongshu" to "分享已实际获得且允许分享的小红书内容",
     )
