@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T11:15:12.602373+00:00",
-  "commit": "6fdbb409616404ddc01280e7a8334ccc4b2f4cc9",
+  "generatedAt": "2026-12-03T11:16:31.129252+00:00",
+  "commit": "b82a9f891f8f7ccbb71950faa9de8382ed5ed103",
   "branch": "main",
-  "sourceFingerprint": "123fe6f0bc05e73448036da73edc9595ae3039c8fd59c0383a899f7dbada7fbd",
+  "sourceFingerprint": "c050ef49d58e680c110262859db6309f7fd451326a1ef72ba9ece4efc6b95166",
   "summary": {
     "files": 1571,
-    "lines": 349650,
+    "lines": 349657,
     "symbols": 5288
   },
   "symbolIndex": {
@@ -15853,31 +15853,31 @@
     "saveStudyCheckAfterSleep": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3252
+        "line": 3255
       }
     ],
     "ownerTurnSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3702
+        "line": 3705
       }
     ],
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3905
+        "line": 3908
       }
     ],
     "finishOriginalReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3939
+        "line": 3946
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4805
+        "line": 4812
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -42987,8 +42987,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 4872,
-      "sha256": "ba11425d4201a1e07d02a091410fc2cf2fc1a4b7f12ec8ea5dc9372dbd5c443a",
+      "lines": 4879,
+      "sha256": "ce6662b05c7129018a1ec6697a2223c0e767c556675673fbce6be556b50cfc03",
       "symbols": [
         {
           "name": "start",
@@ -43044,23 +43044,23 @@
         },
         {
           "name": "saveStudyCheckAfterSleep",
-          "line": 3252
+          "line": 3255
         },
         {
           "name": "ownerTurnSuperseded",
-          "line": 3702
+          "line": 3705
         },
         {
           "name": "awaitsReadReply",
-          "line": 3905
+          "line": 3908
         },
         {
           "name": "finishOriginalReceipt",
-          "line": 3939
+          "line": 3946
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 4805
+          "line": 4812
         }
       ]
     },
