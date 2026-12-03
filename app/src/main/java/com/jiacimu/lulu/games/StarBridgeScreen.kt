@@ -473,6 +473,15 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
                 }
                 if(edge&&!bridge&&(x+y)%3==0)with(assets){arch(23+(x+y)%4,a+Offset(0f,t*1.3f),t*1.9f)}
             }
+            if(state.relayProgress>0){
+                val points=listOf(StarBridgeRules.mirror)+StarBridgeRules.relays.take(state.relayProgress)
+                points.zipWithNext().forEach{(from,to)->
+                    val start=screenPoint(from,p,size.width,size.height,t,camera)-Offset(0f,t*.75f)
+                    val end=screenPoint(to,p,size.width,size.height,t,camera)-Offset(0f,t*.75f)
+                    drawLine(Color(0xFFDDD1FF).copy(alpha=.45f),start,end,strokeWidth=t*.13f)
+                    drawLine(Color(0xFFFFE8AD),start,end,strokeWidth=t*.035f)
+                }
+            }
             for(cell in cells){
                 val x=cell.x;val y=cell.y
                 val a=screenPoint(cell,p,size.width,size.height,t,camera)
@@ -532,11 +541,12 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
                 if(local==13 && y==8 && chapter<3)with(assets){arch(2,a,t*2.8f)}
                 if(cell==StarBridgeRules.plate(0)||cell==StarBridgeRules.otherPlate(0)){
                     drawPath(tilePath(a,t*.76f),if(cell==state.player||cell==state.partner)Color(0xFFFFD887)else Color(0xFFB9A6DA))
-                    with(assets){puzzle(9,a,t*2.1f)}
+                    sprite(atlas,6,a,t,1.8f)
+                    if(cell==state.player||cell==state.partner)drawPath(tilePath(a,t*.66f),Color(0xFFFFD887).copy(alpha=.35f))
                 }
                 if(chapter in listOf(0,2) && cell==StarBridgeRules.dial(chapter)){
                     drawCircle(Color(0xFFD8B77E),t*.46f,a)
-                    with(assets){puzzle(state.dials[chapter],a,t*3.2f)}
+                    with(assets){puzzle(listOf(2,1,6,3)[state.dials[chapter]],a,t*3.2f)}
                 }
                 if(cell==StarBridgeRules.echoAnchor || cell==StarBridgeRules.mirror){
                     drawPath(tilePath(a,t*.82f),if(cell==state.partner)Color(0xFFFFD887)else Color(0xFF9FA4D2))
@@ -546,6 +556,7 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
                     val index=StarBridgeRules.bells.indexOf(cell)
                     drawCircle(listOf(Color(0xFFDBAE82),Color(0xFFAC9CD9),Color(0xFF9CCDD5))[index],t*.38f,a)
                     with(assets){puzzle(16+index,a,t*2.8f)}
+                    if(index in StarBridgeRules.bellOrder.take(state.bellProgress))drawCircle(Color(0xFFFFDA8B).copy(alpha=.65f),t*.15f,a-Offset(0f,t*.7f))
                 }
                 if(cell in StarBridgeRules.relays){
                     val index=StarBridgeRules.relays.indexOf(cell)
