@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T20:11:35.129577+00:00",
-  "commit": "841deee73a2ffc5b6c11ede904234fd3753bf224",
+  "generatedAt": "2026-12-03T20:18:09.080249+00:00",
+  "commit": "5597efbb9676958e20da68dfe6cdb8c21112c6d2",
   "branch": "main",
-  "sourceFingerprint": "369fd148384ff8cf682fa9d0ec66cf001ebd4db3c9bc32bd6631e0d8a646f3c1",
+  "sourceFingerprint": "2e3081b8d5a469bc44c82225803a79305dedf3a2aebf763d8c1b18c5c7de3ab6",
   "summary": {
     "files": 1564,
-    "lines": 350073,
+    "lines": 350085,
     "symbols": 5300
   },
   "symbolIndex": {
@@ -9101,7 +9101,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExpressionGuide.kt",
-        "line": 38
+        "line": 42
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExpressionPreferences.kt",
@@ -9937,19 +9937,19 @@
     "isExpressionOnly": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExpressionGuide.kt",
-        "line": 34
+        "line": 38
       }
     ],
     "forGeneration": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExpressionGuide.kt",
-        "line": 45
+        "line": 49
       }
     ],
     "channelNote": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExpressionGuide.kt",
-        "line": 58
+        "line": 62
       }
     ],
     "relationships": [
@@ -36861,24 +36861,24 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExpressionGuide.kt",
-      "lines": 71,
-      "sha256": "b3d2ebe3a4b399612177c00104eeaed00618b48d3085e59e4dfcfb0f0fdf29a5",
+      "lines": 75,
+      "sha256": "3a43bd2fcd175f73201c8d9a6b6af2d812ebc469cef36c7d870bac7f79927664",
       "symbols": [
         {
           "name": "isExpressionOnly",
-          "line": 34
-        },
-        {
-          "name": "promptSection",
           "line": 38
         },
         {
+          "name": "promptSection",
+          "line": 42
+        },
+        {
           "name": "forGeneration",
-          "line": 45
+          "line": 49
         },
         {
           "name": "channelNote",
-          "line": 58
+          "line": 62
         }
       ]
     },
@@ -57978,8 +57978,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/PositiveExpressionGuidanceTest.kt",
-      "lines": 116,
-      "sha256": "5fe2149cbeea1d82004a59e6b8e9bb3196a227efbc5b0b741844f506b993f6fe",
+      "lines": 124,
+      "sha256": "8d3145eff0a37871bd59db2d4ad59bad5675e95cfe2c8bcbe2cd1561b6963361",
       "symbols": [
         {
           "name": "PositiveExpressionGuidanceTest",
