@@ -15927,37 +15927,37 @@
     "affordances": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1269
+        "line": 1275
       }
     ],
     "addBackground": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1374
+        "line": 1387
       }
     ],
     "saveStudyCheckAfterSleep": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3169
+        "line": 3182
       }
     ],
     "ownerTurnSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3618
+        "line": 3631
       }
     ],
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3821
+        "line": 3834
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4653
+        "line": 4666
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -43283,8 +43283,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 4720,
-      "sha256": "c3dc307e2d360e4eab5b699d96802d98581d972308572382aad793af05d3856b",
+      "lines": 4733,
+      "sha256": "badf48bd9754a7c2af65013f5e0aa30f468e449bb16b7a369a8c0adc13dcb710",
       "symbols": [
         {
           "name": "ProactivePerceptionRuntime",
@@ -43320,27 +43320,27 @@
         },
         {
           "name": "affordances",
-          "line": 1269
+          "line": 1275
         },
         {
           "name": "addBackground",
-          "line": 1374
+          "line": 1387
         },
         {
           "name": "saveStudyCheckAfterSleep",
-          "line": 3169
+          "line": 3182
         },
         {
           "name": "ownerTurnSuperseded",
-          "line": 3618
+          "line": 3631
         },
         {
           "name": "awaitsReadReply",
-          "line": 3821
+          "line": 3834
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 4653
+          "line": 4666
         }
       ]
     },

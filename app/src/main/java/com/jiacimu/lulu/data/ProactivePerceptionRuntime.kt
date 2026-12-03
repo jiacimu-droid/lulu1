@@ -1243,8 +1243,14 @@ object ProactivePerceptionRuntime {
         } ?: CharacterCausalAppraisalStage.latestPending(observedWorld)
         // Reuse a recent authorized fix; refresh missing/aging location independently of home monitoring.
         val deviceStartedNanos = System.nanoTime()
-        val deviceContext = UserDevicePerception.context(appContext, characterId, now)
+        // Like the unexecuted model, cancellable read-only context preparation
+        // must yield to new owner input. Real observations already saved remain
+        // evidence; never acknowledge them or replay a side effect on this exit.
+        val deviceContext = OnlineChatBatchStore.untilNextUserBubble(characterId, initialModelBubbleVersion) {
+            UserDevicePerception.context(appContext, characterId, now)
+        } ?: return deferSupersededDecision()
         val deviceReadyNanos = System.nanoTime()
+        if (batchSuperseded()) return deferSupersededDecision()
         com.jiacimu.lulu.study.ReadingReflectionStore.initialize(appContext)
         val lastReading = com.jiacimu.lulu.study.ReadingReflectionStore.records.value
             .filter { it.characterId == characterId }.maxByOrNull { it.occurredAt }
@@ -1295,6 +1301,8 @@ object ProactivePerceptionRuntime {
         // perception model see their pixels in this SAME decision call.
         // Direct sensory input from the exact tool receipt, not a second vision agent.
         val mediaStartedNanos = System.nanoTime()
+        if (batchSuperseded() || OnlineChatBatchStore.userBubbleVersion(characterId) != initialModelBubbleVersion)
+            return deferSupersededDecision()
         val screenFrames = observedWorld.mapNotNull { event ->
             com.jiacimu.lulu.system.LuluScreenFrameHandoff.takeForReceipt(appContext, characterId, event)
                 ?.let { event.id to it }
@@ -1306,19 +1314,24 @@ object ProactivePerceptionRuntime {
         val studyFrame = observedWorld.firstOrNull { event ->
             event.source == "study-watch" && screenFrames.any { it.first == event.id }
         }
-        val unreadPhotos = com.jiacimu.lulu.QqChatImageModelInput.prepare(
-            appContext, characterId, onlineUnread.imageEvidenceIds,
-        )
+        val unreadPhotos = OnlineChatBatchStore.untilNextUserBubble(characterId, initialModelBubbleVersion) {
+            com.jiacimu.lulu.QqChatImageModelInput.prepare(appContext, characterId, onlineUnread.imageEvidenceIds)
+        } ?: return deferSupersededDecision()
         val stickerCues = listOf(privateInput.ifBlank { onlineUnread.text }, peerMailInput)
             .filter(String::isNotBlank).joinToString("\n")
         val stickerCandidates = com.jiacimu.lulu.StickerLibraryStore.promptCandidates(
             appContext, stickerCues, witnessedDialogue, previousPresence?.mood.orEmpty(),
         )
-        val stickerVisuals = if (stickerCues.isNotBlank())
-            com.jiacimu.lulu.StickerVisionRouting.prepareForMultimodalChat(
-                appContext, stickerCues, witnessedDialogue, unreadPhotos.urls.size,
-                characterId = characterId, candidates = stickerCandidates,
-            ) else com.jiacimu.lulu.StickerVisionRouting.PreparedImages(emptyList(), "")
+        val stickerVisuals = if (stickerCues.isNotBlank()) {
+            OnlineChatBatchStore.untilNextUserBubble(characterId, initialModelBubbleVersion) {
+                com.jiacimu.lulu.StickerVisionRouting.prepareForMultimodalChat(
+                    appContext, stickerCues, witnessedDialogue, unreadPhotos.urls.size,
+                    characterId = characterId, candidates = stickerCandidates,
+                )
+            } ?: return deferSupersededDecision()
+        } else com.jiacimu.lulu.StickerVisionRouting.PreparedImages(emptyList(), "")
+        if (batchSuperseded() || OnlineChatBatchStore.userBubbleVersion(characterId) != initialModelBubbleVersion)
+            return deferSupersededDecision()
         val sceneReadyNanos = System.nanoTime()
         LuluRepositories.performance.recordTimings(buildList {
             add(PerformanceTimingRecord(stage = "感知现场准备",
