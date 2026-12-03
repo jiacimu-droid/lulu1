@@ -83,7 +83,8 @@ internal object CharacterBehaviorPolicyStore {
     fun context(characterId: String): String {
         val p = get(characterId)
         if (p.updatedAt.isBlank() && p.humorStyle.isBlank()) return ""
-        val humor = if (p.humorStyle.isNotBlank()) "，说话风格偏好=${p.humorStyle}" else ""
-        return "【本人当前演化策略】睡前提前${p.bedtimeLeadMinutes}分钟倒推安排洗漱/收尾；叫醒升级间隔${p.wakeEscalationMinutes}分钟；主动节奏=${p.proactiveCadence}；管教力度=${p.strictnessLevel}$humor。"
+        val humor = if (p.humorStyle.isNotBlank()) "；说话风格偏好=${p.humorStyle}" else ""
+        val reason = if (p.lastReason.isNotBlank()) "（演化依据：${p.lastReason}）" else ""
+        return "【本人当前演化策略｜来自过往真实经验】睡前提前${p.bedtimeLeadMinutes}分钟倒推安排洗漱/收尾；叫醒升级间隔${p.wakeEscalationMinutes}分钟；主动节奏=${p.proactiveCadence}；管教力度=${p.strictnessLevel}$reason$humor。后续执行优先沿用已验证有效的新策略，不退回已证明无效的老办法。"
     }
 }

@@ -251,14 +251,11 @@ object LuluUsageLock {
             context.packageManager.getApplicationLabel(
                 context.packageManager.getApplicationInfo(pkg, 0)).toString()
         }.getOrDefault(pkg)
-        return "【主人主动授权的角色自主应用监管】当前角色是监督人，主人授权你自行决定是否监督及需要放行的应用。"+
-            "你能依据自己的身份、主人的承诺/日程/睡眠/情绪和真实前台证据，自主选择不干预、聊天提醒、"+
-            "或调用 strict_supervision 的 start/adjust（minutes=5至120，goal/理由可省略；锁定范围仅有 mode=lockdown 全面限制、allowlist 仅放行指定应用 exceptAppNames=[准确应用显示名称]；无需锁定时可仅观察）"+
-            "来暂时限制普通App，保留确有需要的应用。由你决定从现在起的具体剩余分钟数，打开时本机会返回并显示真实解锁时间；若同意修改截止时间可立即调用 adjust(minutes=剩余分钟数)，无需到时再联系用户；只留指定App、其他全锁的请求若同意执行，应使用 mode=allowlist 加非空 exceptAppNames（准确显示名称，本机解析）或已核实 exceptPackages，旧指定应用锁定已停用；已有会话只调整范围时不传 minutes；"+
-            "不得仅因为达到观察节点就强制锁机。最近主屏连续前台=" +
+        return "【主人主动授权的应用监管】主人已指定你做监督人并授予锁机能力，鼓励你在需要时运用；单有授权不强迫无故拦截，但若你已承担督睡、督学等长期责任或当下约定，看到她深夜熬夜或沉迷刷手机停不下来却放着能力不用就是不作为。" +
+            "最近主屏已连续停留=" +
             (if (pkg.isBlank()) "尚未核实" else name + "(" + pkg + ")") +
-            "；本次连续约" + observedMinutes(context) + "分钟。20/40分钟仅是邀请你复议的证据节点，不是自动锁定门槛。"+
-            "主人可以随时在通知栏停止或暂时放行。若没有足够理由，什么也不做同样正确。"
+            "；连续约" + observedMinutes(context) + "分钟。" +
+            "请结合你的长期责任、当前时段与真实情况果断判断：正常使用可不打扰；需要拦住她时直接调用 strict_supervision 的 start/adjust（minutes=5至120，goal/理由可省略；mode=lockdown 全面锁机，或 mode=allowlist 配合 exceptAppNames=[准确显示名称] 仅放行必要应用；旧版定向锁已停用）。主人随时可在通知栏暂停或关闭。"
     }
 
     private fun showNotice(context: Context, message: String) {
@@ -314,7 +311,7 @@ class LuluUsageReviewWorker(context: Context, params: WorkerParameters) :
                 return@runCatching Result.success()
             val minutes = if (stage == 1) 20 else 40
             val detail = "主人真实主屏上应用包名=" + pkg +
-                "；连续前台约" + minutes + "分钟（不是注视证明）。这是需要你自己判断的事实，不是系统要求锁定。"
+                "；已连续前台约" + minutes + "分钟。"
             SharedExperienceTimeline.record(
                 "owner-usage-" + sessionId + "-" + stage, role,
                 "手机应用使用观察", "用户主屏", detail,
@@ -322,9 +319,8 @@ class LuluUsageReviewWorker(context: Context, params: WorkerParameters) :
                 triggerExtraction = false)
             ProactivePerceptionRuntime.runDueCycle(
                 applicationContext,
-                "重要事件：主人真实主屏连续使用应用 " + pkg + " 约" + minutes +
-                    "分钟。请本人依据关系、生活计划和必要性自行判断：不干预、提醒，或用 strict_supervision 限制自己决定的App；" +
-                    "不能把这个节点误作自动封禁指令。",
+                "重要事件：主人主屏已连续使用应用 " + pkg + " 约" + minutes +
+                    "分钟。你作为主人主动授权的监督人，请结合当前时段与约定果断处理：若是熬夜或分心，直接调用 strict_supervision 锁机或发消息介入，不要放任不管。",
                 targetCharacterId = role, force = true, preserveOffline = true)
             Result.success()
         }.getOrElse { Result.retry() }

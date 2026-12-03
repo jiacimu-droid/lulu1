@@ -814,7 +814,7 @@ class CompanionModelGateway(
                         com.jiacimu.lulu.data.CharacterRuntime.memory(characterId, request, budget,
                             // Resident/rapid game turns need source-grounded local recall,
                             // not extra billed ranking HTTP requests per action.
-                            paidRanking = !receiptContinuation && !citizen && !source.startsWith("游戏 ·") &&
+                            paidRanking = !receiptContinuation && !citizen &&
                                 com.jiacimu.lulu.data.PromptContextPolicy.paidRankingFor(source, request),
                             recallSession = recallSession ?: kotlinx.coroutines.currentCoroutineContext()[com.jiacimu.lulu.data.ActorRecallSession])
                     } else {

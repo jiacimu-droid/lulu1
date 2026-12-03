@@ -22,8 +22,8 @@ internal object PromptContextPolicy {
 
     fun speedTier(source: String): ActorSpeedTier = ActorTurnProtocol.speedTier(source)
 
-    fun budgetedActorSource(source: String): Boolean =
-        source in setOf("后台主动感知", "聊天工具规划", "电话回复")
+    /** All full character scenes share the unified foreground/background private-chat budget. */
+    fun budgetedActorSource(source: String): Boolean = source.isNotBlank()
 
     fun actorRecallBudget(
         budget: PromptContextBudget,
@@ -87,9 +87,7 @@ internal object PromptContextPolicy {
         // retrieval window; this never deletes stores or reduces the live actor.
         // Rendering and isolated tools retain their separate narrow budgets.
         val sharedLifeTurn = fullCharacterDecision || source == "后台主动感知" ||
-            source == "私聊" || source == "电话回复" || source.startsWith("游戏 ·")
-        // Phone latency is a delivery/scheduling policy, not a different person's memory.
-        val leanGameRecall = source.trim() == "游戏" || source.trim().startsWith("游戏 ·")
+            source == "私聊" || source == "电话回复" || source == "游戏" || source.startsWith("游戏 ·")
         // hasLiveConversation remains for callers observing the true user
         // channel. It never lowers a character's memories or mental life.
         // Current input is the main relevance signal. Old history cannot force heavyweight
@@ -111,25 +109,9 @@ internal object PromptContextPolicy {
         val activeTool = liveSignals.any(current::contains)
         val rich = autonomous || world || immersive || precise || activeTool
         return when {
-            // Only live game actor turns use a leaner *historical recall* window.
-            // Identity/digital-life ontology, editable persona, relationship, core
-            // memories, active responsibilities, emotions, motives and the owner's
-            // complete configured recent turns are assembled outside this window.
-            // Exact promises/quotes still receive the normal evidence allowance.
-            sharedLifeTurn && leanGameRecall && !precise -> PromptContextBudget(
-                recallLimit = 16,
-                memoryCharacters = 6_000,
-                evidenceCharacters = 3_000,
-                recentCharacters = 0,
-                worldDetails = world,
-                richInnerLife = true,
-                lexiconCharacters = 1_200,
-                precise = false,
-                workingSetCharacters = 12_000,
-            )
-            // Non-game Full actors share one historical tier. An exact quote or
-            // responsibility check in a game also falls back here for evidence.
-            // Original source facts remain stored and searchable in every mode.
+            // All Full character actors (private chat, background perception, phone,
+            // group chat, games, meetings, moments, etc.) share one unified historical
+            // recall budget. Fast/slow scene splitting is deferred.
             sharedLifeTurn -> PromptContextBudget(
                 recallLimit = 40,
                 // Owner-configured recent turns are independent and complete.

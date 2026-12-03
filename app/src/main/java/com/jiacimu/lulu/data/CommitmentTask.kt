@@ -453,7 +453,7 @@ internal object ActiveCommitmentAttention {
                 }
                 val motiveStagnated = linkedMotives.any { CharacterMotiveProgress.repeatedTacticSummary(it).isNotBlank() }
                 if ((effectiveAttempts >= 2 || motiveStagnated) && task.status != CommitmentTaskStatus.Completed) {
-                    appendLine("  策略停滞提示：已多次以相近方式尝试仍未证实结果；不要无限原地重复同一句提醒。结合已过去的时间、当次目标时效与对方真实反应，在当前已获授权的能力内由本人自主抉择：换一种更直接的互动/核实/督促手段、明确沟通调整边界，或尊重真实拒绝并暂停。")
+                    appendLine("  策略停滞提示：已多次以相近方式尝试仍未证实结果，说明原地重复同一套做法效果有限。结合已过去的时间、目标时效与对方真实反应，在已获授权的能力内主动切换思路或调整手段，并通过 innerLife.selfCorrection / evolve_behavior_policy 沉淀这次经验，避免后续继续原地打转。")
                 }
                 if (previous != null) {
                     appendLine("  最近一次每日轮次=${previous.dueAt}; 记录状态=${previous.status}; 实际回执=${previous.result.take(140)}")

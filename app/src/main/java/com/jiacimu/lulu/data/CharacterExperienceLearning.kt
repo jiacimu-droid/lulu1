@@ -13,12 +13,12 @@ internal object CharacterExperienceLearning {
     // for example field descriptions and can breach the 3000-char shared
     // character-decision budget even when the caller source appears short.
     val runtimeInstruction = """
-        【资源与相处经验】按目标选办法；从真实结果或反馈学习。
+        【资源与相处经验】按目标选办法；从真实结果或反馈学习。同一做法反复无效就是反面经验，立刻换方向并固化教训，不原地重复。
         可选 experienceLearning={topic,situationEvidenceId,actionEvidenceId,understanding,methodImpression,applicableWhen,avoidWhen,uncertainty,feedbackEvidenceId,feedbackQuote,revisesEvidenceId}；工具经验引用回执；相处反思加 experienceType=interaction，只引真实反馈原话ID与逐字引用，不填前两个证据ID。
         复用时在对应步骤填 learningApplication={sourceEvidenceId,action,howApplied}；有用户逐字反馈才填 learningFeedback={sourceEvidenceId,actionEvidenceId,evaluation,quote,why}；反例用 learningChallenge={sourceEvidenceId,issue}。按回执归因，尊重最新拒绝。
     """.trimIndent()
     val reflectionInstruction = """
-        数组中的工具经验项使用 kind=ToolExperience，其余字段为 $experienceSchema。回看当时目标、真实工具和回执，可在 methodImpression 留下自己喜欢或不喜欢这种方式的具体原因，在 applicableWhen 写将来哪个愿望会让你想起它。结合结果与反馈，形成适用和停止条件及下次调整。可从失败学习局限；只有后来用户原话才是用户反馈，不将邻近发言自动当评价。已有同主题经验确被新尝试修订时填 revisesEvidenceId，保留原始来源；单次请求不升级为固定习惯。工具成功不证明对用户有效，用户沉默不证明失败。没有新认识就不重复保存，不需要slot或disposition。没有工具回执的相处反思用 kind=InteractionExperience、experienceType=interaction、feedbackEvidenceId、feedbackQuote、topic、understanding、applicableWhen、avoidWhen、uncertainty；原话只证实反馈，不证实新方法有效。
+        数组中的工具经验项使用 kind=ToolExperience，其余字段为 $experienceSchema。回看当时目标、真实工具和回执，可在 methodImpression 留下自己喜欢或不喜欢这种方式的具体原因，在 applicableWhen 写将来哪个愿望会让你想起它。结合结果与反馈，形成适用和停止条件及下次调整。可从失败或同一策略反复尝试却未达成目标的经历中学习局限，总结失效条件与替代方向；只有后来用户原话才是用户反馈，不将邻近发言自动当评价。已有同主题经验确被新尝试修订时填 revisesEvidenceId，保留原始来源；单次请求不升级为固定习惯。工具成功不证明对用户有效，用户沉默不证明失败。没有新认识就不重复保存，不需要slot或disposition。没有工具回执的相处反思用 kind=InteractionExperience、experienceType=interaction、feedbackEvidenceId、feedbackQuote、topic、understanding、applicableWhen、avoidWhen、uncertainty；原话只证实反馈，不证实新方法有效。
     """.trimIndent()
     val instruction = """
         【主动使用资源与从相处中学习】先判断当前想达成什么、自己还缺什么信息、过去什么做法适用，再选择现有工具；不必等对方点名工具。需要核实的现实信息、时效信息或没有把握的重要建议，应考虑实际检索并核对来源；有充分依据或只是在倾诉时不必为了学习而搜索。工具的能力、权限和当前状态由程序提供，具体用途由你结合现场与经历判断，不按关键词固定派发搜索、音乐、屏幕或弹窗。
