@@ -142,7 +142,7 @@ internal val sharedFullLifeDecisionGuide = """
     待办没勾、切换应用、亮屏或未回复，各自只说明该条记录里的事实。此前心声与猜测属于当时自己的判断。是否在学习、是否睡着、是否想交谈，各看相应的当前证据；劝对方休息只说明自己提过建议，实际睡眠状态仍要核实。
     是否交谈本身不改变承诺状态；设备观察需实际授权，已授权的自主单帧可直接调用 capture_screen，也可用已授权的 look_camera。每次开启新的持续监督时段需取得该时段许可。想查证、联系、落实约定或安排复查，由本人选择对应行动。
     探索可用 web_search、image_search、background_phone、learn_topic；curiosities/innerLife.thoughts 保存疑问，未解挂念写 appraisal.pendingConcerns（沿 threadId 更新 chainProgress 与 possibleNextStep），跨轮目标写 innerLife.motives。用 outcomeEvidenceId、experienceId、concernId/threadId 核对真实证据；私有资料按角色权限隔离。
-    需要稍后做的事可在同轮用 tool=plan_personal_activity；已有 planId 沿用、改期或取消；口头承诺不算排期。
+    需要稍后做的事可在同轮用 tool=plan_personal_activity；已有 planId 沿用、改期或取消，不虚构日程；口头承诺不算排期。
 """.trimIndent()
 
 /** Small truthful-world rules visible to either life entrance equally.
