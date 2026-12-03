@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T21:07:45.020801+00:00",
-  "commit": "07643d1781c894e547e980fe67d7e52291d979bc",
+  "generatedAt": "2026-12-03T21:08:49.501759+00:00",
+  "commit": "e1887f4357ce1ca032fc6a4f4901273d59758c62",
   "branch": "main",
-  "sourceFingerprint": "b8963c3b0259b81f06face186a1a2fe14c94c26669f4c93864136c93fb856b02",
+  "sourceFingerprint": "7b3abdfaad1fa7d94a7110c65b7b848fa35ab231132e008273ffae0c1dd02222",
   "summary": {
     "files": 1564,
-    "lines": 350484,
-    "symbols": 5305
+    "lines": 350401,
+    "symbols": 5304
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -1873,7 +1873,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluDesktopWidgets.kt",
-        "line": 348
+        "line": 344
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluPersonalPlacesCard.kt",
@@ -4427,13 +4427,13 @@
     "profileSign": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluDesktopWidgets.kt",
-        "line": 267
+        "line": 263
       }
     ],
     "load": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluDesktopWidgets.kt",
-        "line": 275
+        "line": 271
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ApocalypseChapterSummaryV5.kt",
@@ -4479,37 +4479,31 @@
     "loadOrMigrateGrid": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluDesktopWidgets.kt",
-        "line": 361
+        "line": 357
       }
     ],
     "saveLauncherSlots": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluDesktopWidgets.kt",
-        "line": 393
+        "line": 389
       }
     ],
     "roleApplySkin": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluDesktopWidgets.kt",
-        "line": 403
+        "line": 399
       }
     ],
     "roleApplyStyle": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluDesktopWidgets.kt",
-        "line": 412
+        "line": 408
       }
     ],
     "setProfileSign": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluDesktopWidgets.kt",
-        "line": 437
-      }
-    ],
-    "point": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/LuluDesktopWidgets.kt",
-        "line": 857
+        "line": 433
       }
     ],
     "accepted": [
@@ -5273,13 +5267,13 @@
     "currentGrid": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/MigrationDesktopScreenV2.kt",
-        "line": 202
+        "line": 201
       }
     ],
     "slotAt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/MigrationDesktopScreenV2.kt",
-        "line": 203
+        "line": 202
       }
     ],
     "MigrationRoute": [
@@ -30189,8 +30183,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/DesktopWorldBulletinCard.kt",
-      "lines": 236,
-      "sha256": "a8c3feb1648a05ecc26476f86c61bb6872c94a4b3c8192fddf9767d2e6d1ec83",
+      "lines": 217,
+      "sha256": "cc393078c494e4b1a7519ca544b682bb158edc9c151911d9c1486f0488579ad7",
       "symbols": []
     },
     {
@@ -32113,44 +32107,40 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluDesktopWidgets.kt",
-      "lines": 1327,
-      "sha256": "251bf28699b2b95a100c77f7f6d8b37e46f56f667d64959168e14bf8fc12a749",
+      "lines": 1271,
+      "sha256": "17a728548686ed77b033a656f58806d2899ac3968e20a15bc88137c4fe4b2e21",
       "symbols": [
         {
           "name": "profileSign",
-          "line": 267
+          "line": 263
         },
         {
           "name": "load",
-          "line": 275
+          "line": 271
         },
         {
           "name": "save",
-          "line": 348
+          "line": 344
         },
         {
           "name": "loadOrMigrateGrid",
-          "line": 361
+          "line": 357
         },
         {
           "name": "saveLauncherSlots",
-          "line": 393
+          "line": 389
         },
         {
           "name": "roleApplySkin",
-          "line": 403
+          "line": 399
         },
         {
           "name": "roleApplyStyle",
-          "line": 412
+          "line": 408
         },
         {
           "name": "setProfileSign",
-          "line": 437
-        },
-        {
-          "name": "point",
-          "line": 857
+          "line": 433
         }
       ]
     },
@@ -32656,8 +32646,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluWidgetFrame.kt",
-      "lines": 118,
-      "sha256": "e5a729f3935d390b11c4701db509a33baa98a3a121bc6446dd017a0c4a18c9a3",
+      "lines": 112,
+      "sha256": "547fb8a841d1586c823b44f269b844d911657c4c3b25cdf3dcaeac51dc2f6919",
       "symbols": []
     },
     {
@@ -32915,16 +32905,16 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/MigrationDesktopScreenV2.kt",
-      "lines": 684,
-      "sha256": "6d88dc19561311766874376a763d73283e5284fd36ec057aab0b9b6774af0234",
+      "lines": 682,
+      "sha256": "9122a46df551889f3048114ffcd8c5a360ef3bd2005401473a90eff5f62ce4f2",
       "symbols": [
         {
           "name": "currentGrid",
-          "line": 202
+          "line": 201
         },
         {
           "name": "slotAt",
-          "line": 203
+          "line": 202
         }
       ]
     },
@@ -44707,7 +44697,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
       "lines": 193,
-      "sha256": "4f99b86ce685692167e34c5397cc6a202c82fcc2c072970060c7e8be5804c2ad",
+      "sha256": "1c9c6d5647e18283ea905bed45447254f125bb4f392ac14514598b19133cb483",
       "symbols": [
         {
           "name": "visible",
