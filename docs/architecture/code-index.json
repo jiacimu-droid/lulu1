@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T11:03:04.752925+00:00",
-  "commit": "b6afdf8e7da64f997a6179a0b4bba660d901eda4",
+  "generatedAt": "2026-12-03T11:03:47.847734+00:00",
+  "commit": "df4b8664b6a494f84e9c7606a84f20d424b83d50",
   "branch": "main",
-  "sourceFingerprint": "1c2413ed8971724d49ccc7998c959dacfe296b6b422b35d304e81aa18c26fdce",
+  "sourceFingerprint": "d0b8cbe26cd185af0d02be79769b96585c152b2f8df98ccdf5dcebda0f7fac67",
   "summary": {
     "files": 1570,
-    "lines": 349426,
+    "lines": 349449,
     "symbols": 5282
   },
   "symbolIndex": {
@@ -25813,43 +25813,43 @@
     "CharacterMindSnapshotTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMindSnapshotTest.kt",
-        "line": 14
+        "line": 16
       }
     ],
     "snapshotKeepsAuthoredVoiceAndRealDutyWithoutClaimingCompletion": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMindSnapshotTest.kt",
-        "line": 24
+        "line": 26
       }
     ],
     "snapshotRecomputesWhenInnerLifeChangesInsteadOfServingStaleFeelings": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMindSnapshotTest.kt",
-        "line": 45
+        "line": 47
       }
     ],
     "budgetCapSaysWithheldIsNotAbsent": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMindSnapshotTest.kt",
-        "line": 56
+        "line": 58
       }
     ],
     "preciseAttentionTurnsBypassTheSnapshotCopy": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMindSnapshotTest.kt",
-        "line": 68
+        "line": 70
       }
     ],
     "otherRoleUpdatesDoNotChangeThisRolesRevision": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMindSnapshotTest.kt",
-        "line": 77
+        "line": 79
       }
     ],
     "deadlineInvalidatesCachedDutyWithinSameMinute": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMindSnapshotTest.kt",
-        "line": 94
+        "line": 96
       }
     ],
     "CharacterMomentSnapshotIdeasTest": [
@@ -55770,36 +55770,36 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMindSnapshotTest.kt",
-      "lines": 108,
-      "sha256": "209d564607c8bf6a8ebb14fb47d11b5c972450272e098d94a90b3d2551e52073",
+      "lines": 131,
+      "sha256": "bdd5ceb157f54e72cc3900144df4fed6b238c59c24541f33a52fc3f1cc9b4421",
       "symbols": [
         {
           "name": "CharacterMindSnapshotTest",
-          "line": 14
+          "line": 16
         },
         {
           "name": "snapshotKeepsAuthoredVoiceAndRealDutyWithoutClaimingCompletion",
-          "line": 24
+          "line": 26
         },
         {
           "name": "snapshotRecomputesWhenInnerLifeChangesInsteadOfServingStaleFeelings",
-          "line": 45
+          "line": 47
         },
         {
           "name": "budgetCapSaysWithheldIsNotAbsent",
-          "line": 56
+          "line": 58
         },
         {
           "name": "preciseAttentionTurnsBypassTheSnapshotCopy",
-          "line": 68
+          "line": 70
         },
         {
           "name": "otherRoleUpdatesDoNotChangeThisRolesRevision",
-          "line": 77
+          "line": 79
         },
         {
           "name": "deadlineInvalidatesCachedDutyWithinSameMinute",
-          "line": 94
+          "line": 96
         }
       ]
     },
