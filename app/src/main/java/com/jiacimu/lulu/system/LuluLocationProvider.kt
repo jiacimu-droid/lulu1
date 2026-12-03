@@ -40,39 +40,16 @@ object LuluLocationProvider {
     internal fun automaticDue(last: Long?, now: Long, interval: Long): Boolean =
         last == null || now < last || now - last >= interval
 
-    /** Shared hardware budget: callers may reuse a real fix, never restamp it.
-     * Ordinary context assembly never waits for this work. Explicit requests bypass
-     * the automatic cooldown while serializing hardware access with background work. */
+    /** Compatibility entry points deliberately cannot start location hardware.
+     * Only an explicit tool invocation or user-initiated settings test may acquire a fix. */
+    @Suppress("UNUSED_PARAMETER")
     internal suspend fun automaticLocation(
         context: Context, precise: Boolean = false, allowed: () -> Boolean,
-    ): Location? {
-        val app = context.applicationContext
-        if (!allowed() || !preciseAllowed(app) || !systemEnabled(app)) return null
-        fun cached() = bestSystemLocation(app)?.takeIf { !precise || it.accuracy <= 100f }
-        cached()?.let { return it }
-        if (!acquisition.tryLock()) return null
-        try {
-            if (!allowed()) return null
-            cached()?.let { return it }
-            val now = SystemClock.elapsedRealtime()
-            val interval = if (precise) ZONE_CONFIRM_INTERVAL_MS else AUTOMATIC_INTERVAL_MS
-            if (!automaticDue(lastAttemptElapsed, now, interval)) return null
-            lastAttemptElapsed = now
-            val result = withTimeoutOrNull(if (precise) 25_000L else 18_000L) {
-                acquireFresh(app, precise)
-            }
-            return if (allowed()) result else null
-        } finally { acquisition.unlock() }
-    }
+    ): Location? = null
 
-    internal fun requestAutomaticRefresh(context: Context, allowed: () -> Boolean) {
-        val app = context.applicationContext
-        refreshScope.launch {
-            try { automaticLocation(app, allowed = allowed) }
-            catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { /* No fix is not evidence of a current location. */ }
-        }
-    }
+    @Suppress("UNUSED_PARAMETER")
+    internal fun requestAutomaticRefresh(context: Context, allowed: () -> Boolean) = Unit
+
     fun preciseAllowed(context: Context): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
     fun backgroundAllowed(context: Context): Boolean = preciseAllowed(context) &&
