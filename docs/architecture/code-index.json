@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T13:55:04.133005+00:00",
-  "commit": "a350f6242ac7ec968018f6de1184d78fcd1a0e77",
+  "generatedAt": "2026-12-03T15:00:13.086742+00:00",
+  "commit": "7cd407360fa74474b5ed7cf04f9578e2e4caa147",
   "branch": "main",
-  "sourceFingerprint": "ed2b2efd99e1c1a6b1cb3417b39c99eda8148b3b9615079c45ce3bac20d6d5c3",
+  "sourceFingerprint": "e713ca6a26ce4010c8ded1b44295b8bd3b4779b4b34244981bc1cca345e99afa",
   "summary": {
-    "files": 1563,
-    "lines": 349386,
-    "symbols": 5283
+    "files": 1565,
+    "lines": 349435,
+    "symbols": 5285
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -15855,49 +15855,49 @@
     "groupSourcesCurrent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1207
+        "line": 1206
       }
     ],
     "affordances": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1348
+        "line": 1347
       }
     ],
     "addBackground": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1461
+        "line": 1460
       }
     ],
     "saveStudyCheckAfterSleep": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3271
+        "line": 3287
       }
     ],
     "ownerTurnSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3721
+        "line": 3737
       }
     ],
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3924
+        "line": 3940
       }
     ],
     "finishOriginalReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3962
+        "line": 3978
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4828
+        "line": 4844
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -17318,6 +17318,12 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/UserRoutinePatterns.kt",
         "line": 114
+      }
+    ],
+    "receiptOnly": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/VirtualPhoneTurnHandoff.kt",
+        "line": 5
       }
     ],
     "Contact": [
@@ -28112,6 +28118,12 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/UserRoutinePatternsTest.kt",
         "line": 18
+      }
+    ],
+    "VirtualPhoneTurnHandoffTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/VirtualPhoneTurnHandoffTest.kt",
+        "line": 6
       }
     ],
     "WakeActionPlannerTest": [
@@ -42959,8 +42971,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 4895,
-      "sha256": "399b55beae6abb56bea3f9b8bfaced9b61ff8a6a1a74df88cfb943adc6378d62",
+      "lines": 4911,
+      "sha256": "1b41440bef3da341409b53641eefd005f0da1dfd2bb6b46374f5888642cdf55c",
       "symbols": [
         {
           "name": "start",
@@ -43008,35 +43020,35 @@
         },
         {
           "name": "groupSourcesCurrent",
-          "line": 1207
+          "line": 1206
         },
         {
           "name": "affordances",
-          "line": 1348
+          "line": 1347
         },
         {
           "name": "addBackground",
-          "line": 1461
+          "line": 1460
         },
         {
           "name": "saveStudyCheckAfterSleep",
-          "line": 3271
+          "line": 3287
         },
         {
           "name": "ownerTurnSuperseded",
-          "line": 3721
+          "line": 3737
         },
         {
           "name": "awaitsReadReply",
-          "line": 3924
+          "line": 3940
         },
         {
           "name": "finishOriginalReceipt",
-          "line": 3962
+          "line": 3978
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 4828
+          "line": 4844
         }
       ]
     },
@@ -44419,6 +44431,17 @@
         {
           "name": "reflectionContext",
           "line": 114
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/data/VirtualPhoneTurnHandoff.kt",
+      "lines": 12,
+      "sha256": "dbf36cc730bb0dc6dd985137fedfc624cbcb8c52461d8e1674e8f8c32ca2e65f",
+      "symbols": [
+        {
+          "name": "receiptOnly",
+          "line": 5
         }
       ]
     },
@@ -58936,6 +58959,17 @@
         {
           "name": "observed",
           "line": 49
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/VirtualPhoneTurnHandoffTest.kt",
+      "lines": 21,
+      "sha256": "9bfcf0f7a431d41d61beb0f505e71fa5962d1945915b4ee468fbe4473983ae07",
+      "symbols": [
+        {
+          "name": "VirtualPhoneTurnHandoffTest",
+          "line": 6
         }
       ]
     },
