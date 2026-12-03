@@ -162,10 +162,12 @@ class WanderRolePort(context: Context) {
         val options = data.optJSONArray("options") ?: run { error("当前没有可用路线"); return }
         if (options.length() !in 1..7) { error("当前路线资料不完整");return }
         val ids = (0 until options.length()).mapNotNull { options.optJSONObject(it)?.optString("id") }
-        val handInvite = data.optString("interaction") == "handhold"
+        val handMode = data.optString("interaction")
+        val handInvite = handMode == "handhold" || handMode == "handwalk"
+        val handChoice = if (handMode == "handwalk") "walkhands" else "holdhands"
         if (handInvite) {
             if (!foreground || !session.matches(SESSION) || data.optInt("stage") != 2 ||
-                data.optInt("chapter", -1) != 4 || options.length() != 2 || ids.size != 2 || ids.toSet() != setOf("holdhands", "wait")) {
+                data.optInt("chapter", -1) != 4 || options.length() != 2 || ids.size != 2 || ids.toSet() != setOf(handChoice, "wait")) {
                 error("这次牵手邀请已不合适"); return
             }
         } else if (ids.size != options.length() || ids.any { it !in ACTIONS }) { error("当前路线资料不完整");return }
@@ -174,9 +176,11 @@ class WanderRolePort(context: Context) {
             .put("玩家位置", data.optJSONObject("player"))
             .put("本人位置", data.optJSONObject("companion"))
             .put("可选动作", options)
-        if (handInvite) facts.put("现场", "玩家本人在灯下向你邀请牵手，可以答应，也可以暂不牵手。")
+        if (handInvite) facts.put("现场", if (handMode == "handwalk")
+            "玩家本人邀请你牵着手沿平路慢走一小段。没有经过同意不会开始，走开或松手会停下。"
+        else "玩家本人在灯下向你邀请原地牵手，可以答应，也可以暂不牵手。")
         val handInstruction = if (handInvite)
-            "这是一次可拒绝的牵手邀请。请根据你自己的意愿在 holdhands 与 wait 中选择。用将要做的口吻，只有游戏确认手部接触才算牵到。"
+            "这是一次可拒绝的牵手邀请。请根据你自己的意愿在 $handChoice 与 wait 中选择。用将要做的口吻，只有游戏确认手部接触、确实执行后才算成功。"
         else ""
         busy = true
         cancelVoice(clear = true)
