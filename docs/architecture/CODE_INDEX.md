@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`41631646d4a13d9363932b11621de8dcf9bdfbe6`
+- 基准提交：`ffc8b680396a1f959ebe9effeef92c7bf1cc7029`
 - 分支：`main`
 - 已索引文件：1570
-- 已索引代码/文本行：349113
+- 已索引代码/文本行：349121
 - 已发现符号：5274
 
 | 文件 | 行数 | 符号数 |
@@ -153,7 +153,7 @@
 | `app/src/main/java/com/jiacimu/lulu/LuluCallFloatingWindow.kt` | 145 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/LuluCallRingtone.kt` | 120 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/LuluCallSpeechQueue.kt` | 236 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt` | 566 | 18 |
+| `app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt` | 574 | 18 |
 | `app/src/main/java/com/jiacimu/lulu/LuluCapabilitiesScreen.kt` | 896 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/LuluCommunitySupportScreen.kt` | 323 | 10 |
 | `app/src/main/java/com/jiacimu/lulu/LuluContinuousSpeechRecognizer.kt` | 172 | 4 |
