@@ -19,13 +19,12 @@ enum class ActorSpeedTier(val label: String) {
 }
 
 internal object ActorTurnProtocol {
-    fun speedTier(source: String): ActorSpeedTier {
-        val clean = source.trim()
-        return if (
-            clean == "电话回复" || clean.startsWith("电话") ||
-            clean == "游戏" || clean.startsWith("游戏 ·")
-        ) ActorSpeedTier.FAST else ActorSpeedTier.STANDARD
-    }
+    /**
+     * Temporarily unify all character scenes onto the standard foreground/background
+     * private-chat architecture. Fast/slow scene splitting (e.g. phone/games) is
+     * deferred until the single unified character architecture is fully stabilized.
+     */
+    fun speedTier(source: String): ActorSpeedTier = ActorSpeedTier.STANDARD
 
     /** null means full eligible registry; empty means a valid empty shortlist. */
     fun offeredCapabilities(eligible: Set<String>, selected: Set<String>?): Set<String> =
@@ -54,9 +53,13 @@ internal object ActorTurnProtocol {
         心声与动作不是事实或承诺；冲突想法可以并存，后续需依据实际反馈改变。可选 afterglow={"feeling":"余波","impulse":"克制或行动冲动","holdHours":1到48}。
     """.trimIndent()
 
-    /** The same cognitive schema is owned by the gateway, not the delivery adapter. */
+    /**
+     * The same cognitive schema is owned by the gateway, not the delivery adapter.
+     * Every full character scene (private chat, background perception, phone,
+     * group chat, games, meetings, moments, etc.) shares the exact same contract.
+     */
     fun primaryActorContract(source: String): String =
-        if (source in setOf("后台主动感知", "聊天工具规划", "电话回复"))
+        if (source.isNotBlank())
             listOf(unifiedInnerLifeRule, unifiedToolCallRule).joinToString("\n\n")
         else ""
 

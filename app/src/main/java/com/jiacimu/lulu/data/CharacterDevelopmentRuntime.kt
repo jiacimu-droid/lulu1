@@ -201,6 +201,9 @@ private val focusedGrowthReflectionInstruction = """
     用户自然聊天、电话、见面中表达的感受、赞同、异议、边界或建议就是直接反馈，不需要专门评分。
     理解原话与前后经历，也结合自己当时的自我修正和实际结果；不要求认同，允许形成不同判断。
     即时可调整的行为无需等待长期复盘；若已形成持续改变，请主动把新认识写入成长人格。
+    比对长期责任/目标的尝试次数与实际结果：若同一种做法多次尝试仍未能达成目标，这就是明确的反面经验——应总结该策略的失效条件与替代方向，写入 SituationalPattern / Judgment / RelationshipRoutine，避免后续继续机械重复无效做法。
+    若跨经历发现需要长期调整自己的行为节奏或管教力度，可输出一条策略演化项：
+    {"disposition":"evolve_policy","bedtimeLeadMinutes":可选整数,"wakeEscalationMinutes":可选整数,"proactiveCadence":"可选 quiet|balanced|lively","strictnessLevel":"可选 gentle|firm|strict","humorStyle":"可选短句","reason":"基于真实经历的演化原因","evidenceIds":["真实ID"]}。
     UserFact/Preference/Habit 只能来自本角色亲见的用户原话；近似照片、他人的私聊、角色猜测、
     书中人物、网页材料都不是用户事实。UserImpression 必须有至少两条独立可见依据，
     标记为尚未证实的主观印象。客观操作规律须跨至少三个不同自然日才能写成 UserHabit。
@@ -432,6 +435,18 @@ object CharacterDevelopmentRuntime {
                 growthEvidence.takeLast(5).joinToString(" ") { it.content.take(70) },
                 compact = true))
             appendLine(UserRoutinePatterns.reflectionContext(routinePatterns.take(3)))
+            CharacterBehaviorPolicyStore.context(characterId).takeIf(String::isNotBlank)?.let {
+                appendLine(it)
+            }
+            val activeCommitments = CommitmentTaskStore.active(characterId)
+                .filter { it.attemptCount >= 1 || it.status == CommitmentTaskStatus.WaitingForFeedback }
+                .take(5)
+            if (activeCommitments.isNotEmpty()) {
+                appendLine("【近期持续责任与策略执行结果（用于识别有效做法或策略停滞）】")
+                activeCommitments.forEach { task ->
+                    appendLine("- taskId=${task.id} | 目标=${task.goal.take(60)} | 状态=${task.status} | 已尝试=${task.attemptCount}次 | 方式=${task.deliveryAction} | 最近结果=${task.lastActionResult.take(90)}")
+                }
+            }
             appendLine("【本轮选取的可核验原始经历；完整版仍在时间线】")
             appendLine(GrowthReflectionInput.evidenceText(growthEvidence))
             GrowthReflectionInput.subjectiveEvidenceText(
@@ -516,6 +531,18 @@ object CharacterDevelopmentRuntime {
                     continue
                 }
                 val disposition = item.optString("disposition", "upsert").lowercase()
+                if (disposition == "evolve_policy") {
+                    val evIds = ids("evidenceIds")
+                    val offeredIds = growthEvidence.mapTo(hashSetOf()) { it.id }
+                    val ctx = appContext
+                    if (ctx != null && evIds.isNotEmpty() && evIds.all { it in offeredIds } &&
+                        item.optString("reason").trim().isNotBlank() &&
+                        CharacterRuntime.personaConstraintSnapshot(characterId) == persona) {
+                        val res = CharacterBehaviorPolicyStore.evolve(ctx, characterId, item)
+                        if (res.optBoolean("success")) accepted++
+                    }
+                    continue
+                }
                 if (disposition == "revise_persona") {
                     val field = item.optString("field")
                     if (field in editableFields && CharacterDevelopmentStore.revisePersonaField(

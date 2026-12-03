@@ -103,9 +103,8 @@ class PromptContextPolicyTest {
         assertEquals(ordinaryChat.workingSetCharacters, chatting.workingSetCharacters)
         val game = PromptContextPolicy.forRequest("游戏 · 方块小岛自主同行", input)
         assertTrue(game.richInnerLife)
-        assertTrue(game.workingSetCharacters < independent.workingSetCharacters)
+        assertEquals(independent.workingSetCharacters, game.workingSetCharacters)
         assertEquals(0, game.recentCharacters)
-        assertTrue(game.richInnerLife)
     }
 
     @Test fun actualWorldOrPromiseEvidenceCanExpandWithoutChangingTheSharedPerson() {
@@ -190,9 +189,11 @@ class PromptContextPolicyTest {
         assertTrue(contracts.first().contains("appraisal.privateIdeas"))
         assertTrue(contracts.first().contains("commitmentChanges"))
         assertTrue(contracts.first().contains("真实工具"))
-        // Voice remains fast only at the delivery adapter, not at recall.
-        assertEquals(ActorSpeedTier.FAST, ActorTurnProtocol.speedTier("电话回复"))
+        // All scenes temporarily share STANDARD tier under the unified architecture.
+        assertEquals(ActorSpeedTier.STANDARD, ActorTurnProtocol.speedTier("电话回复"))
         assertEquals(ActorSpeedTier.STANDARD, ActorTurnProtocol.speedTier("聊天工具规划"))
+        assertEquals(ActorSpeedTier.STANDARD, ActorTurnProtocol.speedTier("游戏 · 快艇骰子本人决策"))
+        assertEquals(contracts.first(), ActorTurnProtocol.primaryActorContract("群聊本人发言"))
     }
 
     @Test fun decisionFallbackDoesNotConfuseNoRouteWithAnEmptyShortlist() {
@@ -206,7 +207,7 @@ class PromptContextPolicyTest {
         assertEquals(Int.MAX_VALUE, ActorTurnProtocol.sceneEvidenceCharacters(allowed, false))
     }
 
-    @Test fun realGameActorTrimsHistoricalRecallButKeepsFullLiveActorTier() {
+    @Test fun realGameActorSharesUnifiedFullActorRecallTier() {
         val request = UnifiedMemoryRequest(
             currentInput = "我们刚刚结束了上一局，现在一起玩这个",
             sceneContext = "同一人正在和主人继续玩游戏",
@@ -214,11 +215,11 @@ class PromptContextPolicyTest {
         listOf("游戏", "游戏 · 海龟汤同伴推理", "游戏 · 快艇骰子本人决策",
             "游戏 · 迷雾摸金自主同行").forEach { scene ->
             val budget = PromptContextPolicy.forRequest(scene, request, fullCharacterDecision = true)
-            assertEquals(16, budget.recallLimit)
-            assertEquals(6_000, budget.memoryCharacters)
-            assertEquals(3_000, budget.evidenceCharacters)
-            assertEquals(1_200, budget.lexiconCharacters)
-            assertEquals(12_000, budget.workingSetCharacters)
+            assertEquals(40, budget.recallLimit)
+            assertEquals(11_000, budget.memoryCharacters)
+            assertEquals(6_500, budget.evidenceCharacters)
+            assertEquals(4_000, budget.lexiconCharacters)
+            assertEquals(30_000, budget.workingSetCharacters)
             assertEquals(0, budget.recentCharacters)
             assertTrue(budget.richInnerLife)
             assertFalse(budget.worldDetails)

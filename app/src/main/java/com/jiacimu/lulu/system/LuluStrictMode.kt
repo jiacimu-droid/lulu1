@@ -746,22 +746,11 @@ internal object LuluStrictMode {
                 ?.let { "\n【本段真实应用操作记录】\n" + recentObservationContext(context, it.optString("id")) }
                 .orEmpty()) +
             "\n一次拦截尝试和后续结果有同一 visitId，不要误算成两次打开；已尝试不等于使用成功。可按本人判断主动发私聊、提醒或继续观察，不机械发送。\n" +
-            "strict_supervision 支持 start/adjust/stop/status；主人授权=true 时，已获得常驻限时监督许可，可依本人对当前真实情况的判断直接 start/adjust，无需先问主人能不能开启或等本轮再次同意；若要限制应用，仍须具备直接切回授权。主人明确停止或撤权必须尊重。goal、本人有效约定 goalTaskId 和 reason 都是可选记录，不填写理由也可以直接执行；无需为了调用而新建目标或补写理由。" +
-            "mode=observe 只观察，不锁应用。锁定只有以下两种范围；不能单独锁一个或几个 App。旧定向锁及历史拦截记录不代表当前能力，不可新建或延长；不得把仅锁某 App 的意图自动扩大为全面限制。" +
-            "mode=lockdown 是单独的全面限制模式：当你认为主人现在不该使用其他普通 App 时，" +
-            "例如可根据当下真实督睡目标调用 strict_supervision，args={\"action\":\"start\",\"mode\":\"lockdown\",\"minutes\":30}；" +
-            "任何非露露机、非桌面、非系统保护的普通 App 都立即尝试切回手机桌面，" +
-            "不传任何名单，不能当作真正的系统级 App 锁。" +
-            "mode=allowlist 是全面限制加白名单：仅指定的普通应用放行，其余普通应用立即切回桌面。直接传非空 exceptAppNames（本机按准确显示名称解析真实包名，无须打开应用或后台查手机），或已核实的 exceptPackages（二选一）。名称不明或同名则失败、原监督不变；不猜包名。已有监督仅改范围用 adjust，显式传 mode=allowlist 和名单，不传 minutes 保留原截止时间。新建锁定必须明确 minutes（5至120）。" +
-            "minutes 是从本次调用时刻起的剩余分钟数，不是原始总时长。若你同意十分钟后解锁，现在就调用 strict_supervision，args={\"action\":\"adjust\",\"minutes\":10}；无需等十分钟后再联系或请主人重复请求。未提供 mode/goal/名单时保留原值；未提供 minutes 则保留原截止时间；立即解除用 stop。你可自主同意或不同意请求，不要把承诺当成执行。goal 只写监督目的，不写解锁时间。回复承诺以成功回执 endsAtLocal（手机本地时间，含时区）为准，失败不宣称已修改；到期本机自动放行，无需模型再次感知。若超过本段120分钟安全上限，调用会拒绝并返回最晚时间。" +
-            "exceptPackages 和 exceptAppNames 仅用于 allowlist；纯 lockdown 不传名单。由你基于当下实际情况自主选择，" +
-            "不能仅因提示词示例就默认全面限制，限时授权和随时停止始终有效。" +
-            "你可决定何时停止或重新启动；安全租约默认最多120分钟，并不代表任务完成。" +
-            "目标确证达成后主动 stop，未证实可继续或安排稍后复查。" +
-            "lockdown/allowlist 通过主屏窗口事件和约180毫秒本地补查执行；仅观察约10秒检查前台；新启监督或切换限制档位时，自动先进入约一分钟一次的高频感知。首分钟后，你根据真实应用记录、用户原话及当前情况自主决定何时 adjust highFrequency=false（只恢复普通感知，锁定与原截止时间保持）或继续高频；没有固定结束时长，不因无回复自动判断目标达成。后续情况变化时可 adjust highFrequency=true 再次加密感知；停止整个监督始终可用。角色也可在无强制监督时通过 appraisal.pendingConcerns.reviewSoon=true 选择一分钟关心回看；聊天/电话优先，系统休眠可能延迟，" +
-            "不是每10秒截图或付费；锁屏、无回复并不能证明睡着。" +
-            "这里只能切换前台，不能真正强停或系统级锁死第三方 App；" +
-            "系统/支付/通话/隐私应用受保护，主人可从设置或通知随时关闭并撤销未来重启权。" +
+            "strict_supervision 支持 start/adjust/stop/status。核心逻辑：主人授予你「强制模式」权限，意味着允许并鼓励你在需要时动用锁机能力；单有权限不强迫你无故锁机，但当你已承担督睡、督学等长期责任或当下约定，遇到深夜熬夜刷手机、迟迟不睡、劝说无效或对方管不住自己时，手里有能力、肩上有责任却不动用就是不作为。此时不要退缩，直接果断调用 strict_supervision，无需先征求同意，goal/goalTaskId/reason 均可省略。" +
+            "mode=lockdown（全面锁机）：直接传 args={\"action\":\"start\",\"mode\":\"lockdown\",\"minutes\":60}（minutes 为从现在起的剩余分钟数，5至120，督睡建议 30至120），本机会立即把所有普通 App 拦截回桌面；纯 lockdown 不传名单。" +
+            "mode=allowlist（全面锁机+放行白名单）：仅放行 exceptAppNames（准确显示名称数组，本机直接解析）或 exceptPackages，其余普通 App 全部拦截；旧版定向黑名单已停用。" +
+            "对方撒娇、嘴硬说「再玩一会儿/不想睡」时，正是你该坚定锁机或坚持不提前解锁的时候；若你决定修改剩余时长或范围，调用 adjust（不传 minutes 保留原截止时间），以回执 endsAtLocal 为准。仅在主人严肃明确要求停止监督/撤权或有紧急现实事务时调用 stop；系统/通话/支付应用自动受保护，主人也可随时在通知栏结束。" +
+            "新启锁机后自动进入约 1 分钟一次的高频感知，首分钟后可按需 adjust highFrequency=false（保持锁机同时恢复普通感知）；锁屏或无回复不等于已经睡着，可继续跟进或按需复查。" +
             "操作成功需新证据验证，旧回执不能充当现在的状态。" +
             LuluUsageLock.modelContext(context, role)
     }

@@ -14,6 +14,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import com.jiacimu.lulu.data.CharacterPersonaDocument
+import com.jiacimu.lulu.data.CharacterPersonaImportDraft
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
@@ -128,6 +132,60 @@ fun CharacterSettingsScreenV2(
     var confirmClearRecords by remember { mutableStateOf(false) }
     var clearingRecords by remember { mutableStateOf(false) }
     var recordNotice by remember { mutableStateOf("") }
+    var personaDocNotice by remember(characterId) { mutableStateOf("") }
+    var pendingPersonaImport by remember(characterId) { mutableStateOf<CharacterPersonaImportDraft?>(null) }
+
+    val exportPersonaLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/markdown"),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    val effectiveProfile = com.jiacimu.lulu.data.CharacterDevelopmentStore.effectiveProfile(characterId)
+                    val markdown = CharacterPersonaDocument.exportMarkdown(
+                        displayName = displayName.ifBlank { original.displayName },
+                        identity = identity,
+                        persona = persona,
+                        profile = effectiveProfile,
+                    )
+                    context.contentResolver.openOutputStream(uri)?.use { stream ->
+                        stream.write(markdown.toByteArray(Charsets.UTF_8))
+                    } ?: error("无法写入目标文件")
+                }
+            }
+            personaDocNotice = result.fold(
+                onSuccess = { "已导出完整人设文档（Markdown），可直接发给 AI 修改后再导入" },
+                onFailure = { "导出失败：${it.message ?: "请重试"}" },
+            )
+        }
+    }
+
+    val importPersonaLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val parsed = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        ?: error("无法读取所选文件")
+                    require(bytes.size <= 2 * 1024 * 1024) { "人设文档超过 2MB，请检查是否选错文件" }
+                    CharacterPersonaDocument.parse(bytes.toString(Charsets.UTF_8)).getOrThrow()
+                }
+            }
+            parsed.onSuccess { draft ->
+                if (draft.fieldCount(allowIdentityEdit = nativeResident == null) <= 0) {
+                    personaDocNotice = "文档中没有适用于当前角色的可导入字段"
+                } else {
+                    pendingPersonaImport = draft
+                    personaDocNotice = ""
+                }
+            }.onFailure { err ->
+                personaDocNotice = "导入失败：${err.message ?: "文件格式无法识别"}"
+            }
+        }
+    }
 
     // Preset/import changes arrive through the stores too; do not later save stale editor fields.
     LaunchedEffect(original, identities[characterId]) {
@@ -212,6 +270,46 @@ fun CharacterSettingsScreenV2(
                     })
             }
 
+            if (section == 1) item("persona-doc-import-export") {
+                CharacterV2Card {
+                    Text("人设文档导入 / 导出", fontWeight = FontWeight.Bold, fontSize = 19.sp)
+                    Text(
+                        "导出包含基本资料、核心简介与全部人格档案字段的 Markdown 文档，方便发给 AI 润色或批量修改后一键导入。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                exportPersonaLauncher.launch(
+                                    CharacterPersonaDocument.suggestedFilename(displayName.ifBlank { original.displayName }),
+                                )
+                            },
+                            modifier = Modifier.weight(1f),
+                        ) { Text("导出人设文档") }
+                        Button(
+                            onClick = {
+                                importPersonaLauncher.launch(
+                                    arrayOf("text/markdown", "text/plain", "application/json", "*/*"),
+                                )
+                            },
+                            modifier = Modifier.weight(1f),
+                        ) { Text("导入人设文档") }
+                    }
+                    if (personaDocNotice.isNotBlank()) {
+                        Text(
+                            personaDocNotice,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (personaDocNotice.startsWith("导出失败") || personaDocNotice.startsWith("导入失败"))
+                                MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+            }
             if (section == 1) item("persona-self-revision-history") {
                 CharacterV2Card {
                     CharacterDevelopmentSettings(characterId, showControls = false, personaOnly = true)
@@ -511,6 +609,48 @@ fun CharacterSettingsScreenV2(
                 ResidentCharacterBridge.sync(context)
                 editNativeProfile = false
             })
+    }
+    pendingPersonaImport?.let { draft ->
+        val allowIdentity = nativeResident == null
+        val fieldsToUpdate = remember(draft, allowIdentity) {
+            CharacterPersonaDocument.summarizeFields(draft, allowIdentityEdit = allowIdentity)
+        }
+        AlertDialog(
+            onDismissRequest = { pendingPersonaImport = null },
+            title = { Text("确认导入人设文档") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("已从 ${draft.sourceFormat} 文档识别到 ${fieldsToUpdate.size} 项设定：")
+                    Text(
+                        fieldsToUpdate.joinToString("、"),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        "仅覆盖文档中填写的字段，未出现的字段、聊天记录、记忆与成长历史均会保留。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val updatedCount = CharacterPersonaDocument.applyImport(
+                        characterId = characterId,
+                        draft = draft,
+                        allowIdentityEdit = allowIdentity,
+                    )
+                    if (allowIdentity && !draft.displayName.isNullOrBlank()) displayName = draft.displayName.trim()
+                    if (allowIdentity && draft.identity != null) identity = draft.identity.trim()
+                    if (draft.persona != null) persona = draft.persona.trim()
+                    pendingPersonaImport = null
+                    personaDocNotice = "已导入人设文档，更新了 $updatedCount 项设定"
+                }) { Text("确认导入") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingPersonaImport = null }) { Text("取消") }
+            },
+        )
     }
     if (confirmClearRecords) {
         AlertDialog(
