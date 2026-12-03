@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T05:58:42.491859+00:00",
-  "commit": "28a3de2704f53faaeb19f17bdaa6c7db8b982cd6",
+  "generatedAt": "2026-12-03T07:49:10.786694+00:00",
+  "commit": "2ed6226c130302392ebbdbfb198c06877ad6f0ce",
   "branch": "main",
-  "sourceFingerprint": "719a18804b24e2fa2a9ee50ac0d4b361f844f8358afcaeab144c94d65723b9a4",
+  "sourceFingerprint": "5af2e15fb71376e5a5c2ca43108cd2903b46f9ad637ce5fefe7f54fc2b7c0d14",
   "summary": {
     "files": 1581,
     "lines": 350688,
@@ -51126,7 +51126,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluScreenRequestPopup.kt",
       "lines": 196,
-      "sha256": "f3895a65c1b33e007dbcfaac6f76241f7ce915b4de233e68159e7a1286f87d2a",
+      "sha256": "8132dd99facd91192055b29352f33899a15b108d05b985105155635844fdef6b",
       "symbols": [
         {
           "name": "available",
