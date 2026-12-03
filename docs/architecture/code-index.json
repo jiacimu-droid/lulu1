@@ -4317,7 +4317,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMindSnapshot.kt",
-        "line": 55
+        "line": 58
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveDrive.kt",
@@ -9163,7 +9163,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMindSnapshot.kt",
-        "line": 63
+        "line": 66
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterPersonalityArchitecture.kt",
@@ -10541,13 +10541,13 @@
     "CharacterMindSnapshot": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMindSnapshot.kt",
-        "line": 36
+        "line": 33
       }
     ],
     "invalidate": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMindSnapshot.kt",
-        "line": 51
+        "line": 54
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveDrive.kt",
@@ -10565,7 +10565,13 @@
     "warm": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMindSnapshot.kt",
-        "line": 61
+        "line": 64
+      }
+    ],
+    "withCues": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMindSnapshot.kt",
+        "line": 80
       }
     ],
     "reflection": [
@@ -37641,28 +37647,32 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMindSnapshot.kt",
-      "lines": 182,
-      "sha256": "a4591251761d6ede48c07f9f8c6b832b7a95d4bc86e50ad69adddf806cc8e6cc",
+      "lines": 193,
+      "sha256": "84e66ea52c1654aafb59bfd4b648f8a1e8f506b24fbd221390d83d6cb6b1204c",
       "symbols": [
         {
           "name": "CharacterMindSnapshot",
-          "line": 36
+          "line": 33
         },
         {
           "name": "invalidate",
-          "line": 51
+          "line": 54
         },
         {
           "name": "clear",
-          "line": 55
+          "line": 58
         },
         {
           "name": "warm",
-          "line": 61
+          "line": 64
         },
         {
           "name": "promptSection",
-          "line": 63
+          "line": 66
+        },
+        {
+          "name": "withCues",
+          "line": 80
         }
       ]
     },
