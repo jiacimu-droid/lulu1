@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T09:09:46.523294+00:00",
-  "commit": "56f7016064498a6f090a094555a055e164700fc3",
+  "generatedAt": "2026-12-03T09:11:26.761295+00:00",
+  "commit": "2c2abbf16d0f137d6487141545f98f56a46b7c7a",
   "branch": "main",
-  "sourceFingerprint": "7ba40680bd20001e23395c50440f0a3d5593a7568d0751386db6b347a43b9c8a",
+  "sourceFingerprint": "e27e82045c07c721f8232c40fe97d5f28e0fbd1a51b7ddca2a2fe8820c866263",
   "summary": {
     "files": 1569,
-    "lines": 348859,
+    "lines": 348864,
     "symbols": 5263
   },
   "symbolIndex": {
@@ -29214,8 +29214,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/AutomaticVoiceForeground.kt",
-      "lines": 62,
-      "sha256": "74a9fe1f43e650263f286ef3dad50758ee7c5eb991df34ba4a4ac1471a8734b7",
+      "lines": 67,
+      "sha256": "2e5ec781e2049a13554405b6b9e5d83dc3933382f50d03b85e1d9adc1199f74c",
       "symbols": []
     },
     {

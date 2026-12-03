@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`56f7016064498a6f090a094555a055e164700fc3`
+- 基准提交：`2c2abbf16d0f137d6487141545f98f56a46b7c7a`
 - 分支：`main`
 - 已索引文件：1569
-- 已索引代码/文本行：348859
+- 已索引代码/文本行：348864
 - 已发现符号：5263
 
 | 文件 | 行数 | 符号数 |
@@ -18,7 +18,7 @@
 | `app/src/main/assets/xhs-reader.js` | 452 | 0 |
 | `app/src/main/cpp/cubism_native_probe.cpp` | 33 | 0 |
 | `app/src/main/cpp/whisper_jni.cpp` | 94 | 0 |
-| `app/src/main/java/com/jiacimu/lulu/AutomaticVoiceForeground.kt` | 62 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/AutomaticVoiceForeground.kt` | 67 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/AvatarController.kt` | 37 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/BundledCuteStickerCatalog.kt` | 49 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/CallAudioInput.kt` | 232 | 3 |
