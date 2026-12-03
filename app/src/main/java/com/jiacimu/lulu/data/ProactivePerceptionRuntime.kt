@@ -3221,9 +3221,12 @@ object ProactivePerceptionRuntime {
                 acceptedOnlineRevision = onlineRevision,
                 acceptedTurnSignalVersion = initialModelBubbleVersion,
                 allowIndependentReadHandoff = onlineExpiryAtMillis == 0L &&
-                    requiredInteractionEvidenceId.isNullOrBlank() &&
-                    !trigger.startsWith("持续目标定时复盘") &&
-                    !trigger.startsWith("目标计划复查") &&
+                    userBubbleVersion != null && requiredInteractionEvidenceId.isNullOrBlank() &&
+                    // Only ordinary message/pulse owners; a dedicated goal, plan,
+                    // commitment, expiry or result-review worker keeps its lease.
+                    (onlineRevision != null && onlineUnread.messageIds.isNotEmpty() ||
+                        onlineRevision == null && (trigger == "角色时间间隔" ||
+                            trigger.startsWith("在线持续感知"))) &&
                     !detailedLifeReview && decision.onlineChoice != "sleep" &&
                     (decision.commitmentChanges?.length() ?: 0) == 0 &&
                     (decision.lifeChanges?.length() ?: 0) == 0 &&
@@ -3932,7 +3935,11 @@ object ProactivePerceptionRuntime {
                     runTool()
                 } else null
             if (flight == null) {
-                if (ownerTurnSuperseded()) return ActionExecution(false, "旧动作尚未派发，新消息优先")
+                if (ownerTurnSuperseded()) {
+                    CharacterInnerLifeStore.completeDecision(character.characterId,
+                        "perception:$requestId", requestId, "新消息已到；旧动作未派发", false)
+                    return ActionExecution(false, "旧动作尚未派发，新消息优先", readHandedOff = true)
+                }
                 if (hasFreshUserMessage && awaitsReadReply(tool, args))
                     withContext(NonCancellable) { runTool() } else runTool()
             } else {
