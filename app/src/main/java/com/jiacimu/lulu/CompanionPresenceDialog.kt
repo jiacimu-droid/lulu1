@@ -683,8 +683,10 @@ private fun PresenceLifeThreads(characterId: String, now: Instant) {
 
 @Composable
 private fun CharacterVitalsPanel(characterId: String, now: Instant, revision: Long) {
-    val feeling = CharacterInnerLifeStore.snapshot(characterId).optJSONObject("emotion")
+    val mind = CharacterInnerLifeStore.snapshot(characterId)
+    val feeling = mind.optJSONObject("emotion")
     val influence = CharacterInnerLifeStore.emotionInfluence(feeling, now)
+    val parallelFeelings = CharacterInnerLifeStore.concurrentEmotionHistory(mind, now)
     // The revision is read so the Composable refreshes when a new emotion is stored.
     val updatedRevision = revision
     var expanded by remember(characterId) { mutableStateOf(true) }
@@ -732,10 +734,10 @@ private fun CharacterVitalsPanel(characterId: String, now: Instant, revision: Lo
             }
             HorizontalDivider(color = Color(0xFFEAE6E5), thickness = 1.dp)
             Text("角色主观情绪 · 不是对你的情绪判定", fontSize = 11.sp, color = Color(0xFF9C969B))
-            if (influence == null) {
+            if (influence == null && parallelFeelings.isEmpty()) {
                 Text("暂无有效情绪记录；愉悦方向和唤醒度不能虚构。",
                     fontSize = 12.sp, color = Color(0xFF888188))
-            } else {
+            } else if (influence != null) {
                 Text(feeling?.optString("feeling").orEmpty() + " · 影响" + influence.impact,
                     fontSize = 13.sp, color = Color(0xFF292529))
                 influence.valence?.let {
@@ -755,6 +757,12 @@ private fun CharacterVitalsPanel(characterId: String, now: Instant, revision: Lo
                 feeling?.optString("evidenceId")?.takeIf(String::isNotBlank)?.let {
                     Text("来源 ID：" + it.take(70), fontSize = 10.sp, color = Color(0xFFA19AA1))
                 }
+            }
+            parallelFeelings.forEach { (reaction, remaining) ->
+                Text(reaction.optString("feeling") + " · 影响" + remaining.impact,
+                    fontSize = 13.sp, color = Color(0xFF292529))
+                Text("缘由：" + reaction.optString("cause").take(110) + " · " + remaining.elapsedMinutes + " 分钟前开始",
+                    fontSize = 11.sp, color = Color(0xFF878087))
             }
         }
     }
