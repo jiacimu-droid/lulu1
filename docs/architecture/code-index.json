@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T07:53:52.229760+00:00",
-  "commit": "d7455a6abac3d993b2c09e54ddedd667986631d7",
+  "generatedAt": "2026-12-03T07:56:04.001194+00:00",
+  "commit": "de16d9a212831e8822971a9fe20cec829b2e8efc",
   "branch": "main",
-  "sourceFingerprint": "6bc3816a1ac5abd894e5abe11c92520e6091c839f37a4b828a957b6050ef6975",
+  "sourceFingerprint": "08a2724084c3fd143f20626c1e7b0af2b650f838fc7d69e883e3a614eebc1f53",
   "summary": {
     "files": 1581,
     "lines": 350808,
@@ -36018,7 +36018,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
       "lines": 486,
-      "sha256": "9bf748171e5d6855d4a0baf22a4fc492089f642d4f31e0525c8e0b18938632d9",
+      "sha256": "696b510c0450da4ed2fe71391ba3fbed634b5d31ab155d85c17ad353a9958d1b",
       "symbols": [
         {
           "name": "Capability",
