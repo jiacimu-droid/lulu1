@@ -24,6 +24,30 @@ class RelayRequestPressurePolicyTest {
         assertFalse(RelayRequestPressurePolicy.shouldCompactBeforeSend("聊天回复", bytes))
     }
 
+    @Test fun oversizedPhoneTaskFitsAfterReplacingOnlyItsVerboseToolInstructions() {
+        val policy = RelayRequestPressurePolicy
+        val locked = "人".repeat(43_000)
+        val task = "指".repeat(37_141) // 111,423 UTF-8 bytes in the reported phone task
+        val sections = listOf("角色人设" to locked, "本轮任务指令" to task)
+        val otherBytes = 18_000
+        val reduced = policy.compactPhoneForLocalAcp(sections, otherBytes) { "通话协议".repeat(500) }
+        assertEquals(locked, reduced.first().second)
+        val system = reduced.joinToString("\n\n") { it.second }
+        assertTrue(system.toByteArray(Charsets.UTF_8).size + otherBytes <= policy.LOCAL_ACP_SAFE_TEXT_BYTES)
+        val small = listOf("本轮任务指令" to "原电话协议")
+        assertEquals(small, policy.compactPhoneForLocalAcp(small, otherBytes) { error("unexpected fallback") })
+    }
+
+    @Test fun compactPhoneSceneRetainsMultilineSpeechAndItsMetadata() {
+        val turn = "【通话交互信息】\n用户说：先别挂断。\n我还没说完。"
+        val facts = "【旧现场记录】\n" + "旧的观察\n".repeat(5000) + turn +
+            "\n【稍早的背景材料】\n" + "背景\n".repeat(6000)
+        val reduced = RelayRequestPressurePolicy.compactActorSceneFacts(facts, turn)
+        assertTrue(reduced.contains(turn))
+        assertTrue(reduced.length < facts.length)
+        assertEquals(turn, RelayRequestPressurePolicy.compactActorSceneFacts(turn, turn))
+    }
+
     @Test fun localAcpDiagnosticCannotBecomeRoleSpeech() {
         try {
             RelayRequestPressurePolicy.rejectLocalAcpDiagnostic("无法完成该请求：输入内容被截断 <truncated 71567 bytes>")

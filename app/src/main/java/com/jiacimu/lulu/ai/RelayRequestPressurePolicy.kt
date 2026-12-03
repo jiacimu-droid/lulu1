@@ -239,8 +239,13 @@ internal object RelayRequestPressurePolicy {
      * earlier background-only system-section projection, the observed scene
      * now has the same named user-role slot in both kinds of actor turns.
      */
-    fun compactActorSceneFacts(facts: String): String =
-        excerptBackgroundBySource(facts, limit("本轮背景依据"))
+    fun compactActorSceneFacts(facts: String, phoneTurnFacts: String = ""): String {
+        val reduced = excerptBackgroundBySource(facts, limit("本轮背景依据"))
+        // A call carries its actual utterance in the scene, while chat has a
+        // separate final user message. Restore the complete call turn if omitted.
+        return if (phoneTurnFacts.isNotEmpty() && phoneTurnFacts !in reduced)
+            "$reduced\n$phoneTurnFacts" else reduced
+    }
     /**
      * Full, latest user input is NEVER shortened. Old dialogue keeps complete
      * turns and original roles, newest first; old turns alone are expendable.
@@ -320,6 +325,22 @@ internal object RelayRequestPressurePolicy {
         "全局世界书/NORMAL", "角色世界书/NORMAL",
         "全局世界书/BOTTOM", "角色世界书/BOTTOM",
     )
+
+    /** Try the ordinary projection first. Only a phone turn which still overflows
+     * substitutes its channel-specific instruction and measured tool directory. */
+    fun compactPhoneForLocalAcp(
+        sections: List<Pair<String, String>>,
+        otherTextBytes: Int,
+        phoneInstruction: () -> String,
+    ): List<Pair<String, String>> {
+        val first = compactForLocalAcp(sections, otherTextBytes)
+        if (utf8BytesOf(first) + otherTextBytes <= LOCAL_ACP_SAFE_TEXT_BYTES) return first
+        val phoneSections = sections.map { section ->
+            if (section.first == "本轮任务指令") section.first to phoneInstruction() else section
+        }
+        // Start from the original sections: the smaller task may free room for memories.
+        return compactForLocalAcp(phoneSections, otherTextBytes)
+    }
 
     private fun utf8BytesOf(sections: List<Pair<String, String>>): Int =
         sections.sumOf { (_, content) -> content.toByteArray(Charsets.UTF_8).size + 2 }

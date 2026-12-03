@@ -645,6 +645,8 @@ class CompanionModelGateway(
         // remote semantic ranking just to understand the new tool receipt.
         receiptContinuation: Boolean = false,
         recallSession: com.jiacimu.lulu.data.ActorRecallSession? = null,
+        localAcpPhoneInstruction: (() -> String)? = null,
+        phoneTurnFacts: String = "",
         requestStillAllowed: (() -> Boolean)? = null,
     ): Result<ModelReply> = withContext(Dispatchers.IO) {
         val totalStartedAt = System.nanoTime()
@@ -1315,7 +1317,7 @@ class CompanionModelGateway(
             // for the local guard or after an explicit relay allocation rejection.
             val reducedHistory by lazy(LazyThreadSafetyMode.NONE) {
                 val reducedSceneFacts = if (fullContext)
-                    RelayRequestPressurePolicy.compactActorSceneFacts(sceneFacts) else ""
+                    RelayRequestPressurePolicy.compactActorSceneFacts(sceneFacts, phoneTurnFacts) else ""
                 // Timeline copies of these real turns were intentionally removed.
                 // The reduced projection must retain what it references by ID.
                 val reducedDialogue = if (dialogueEvidenceIds.isEmpty() && !localAcpGuard)
@@ -1327,7 +1329,11 @@ class CompanionModelGateway(
             val reducedSections by lazy(LazyThreadSafetyMode.NONE) {
                 if (localAcpGuard) {
                     val otherBytes = RelayRequestPressurePolicy.localAcpTextBytes("", userPrompt, reducedHistory)
-                    RelayRequestPressurePolicy.compactForLocalAcp(systemOnlySections, otherBytes)
+                    if (localAcpPhoneInstruction != null)
+                        RelayRequestPressurePolicy.compactPhoneForLocalAcp(systemOnlySections, otherBytes) {
+                            "本次任务：${localAcpPhoneInstruction()}$momentProtocol"
+                        }
+                    else RelayRequestPressurePolicy.compactForLocalAcp(systemOnlySections, otherBytes)
                 } else RelayRequestPressurePolicy.compactSectionPairs(systemOnlySections)
             }
             val reducedSystem by lazy(LazyThreadSafetyMode.NONE) {
@@ -1342,13 +1348,17 @@ class CompanionModelGateway(
                 (reducedTextBytes.toLong() + imageBytes).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
             }
             val compactBeforeSend = localAcpGuard || RelayRequestPressurePolicy.shouldCompactBeforeSend(source, originalBytes)
-            var sentReduced = compactBeforeSend && RelayRequestPressurePolicy.savesEnough(originalBytes, reducedBytes)
+            val guardedPhone = localAcpGuard && source == "电话回复"
+            var sentReduced = guardedPhone || (compactBeforeSend && RelayRequestPressurePolicy.savesEnough(originalBytes, reducedBytes))
             // The diagnostic must describe the attempted wire projection,
             // not just the bigger draft prompt. Never persist prompt content.
             failedRequestShape += ";preflightBytes=$originalBytes;precompact=$sentReduced;" +
                 "localAcp=$localAcp;localAcpGuard=$localAcpGuard"
             if (compactBeforeSend) {
                 failedRequestShape += ";projectedBytes=$reducedBytes;projectedTextUtf8Bytes=$reducedTextBytes"
+            }
+            if (guardedPhone) check(reducedTextBytes <= RelayRequestPressurePolicy.LOCAL_ACP_SAFE_TEXT_BYTES) {
+                "本地 CLI 电话输入压缩后仍有 ${reducedTextBytes} 字节，超过 ${RelayRequestPressurePolicy.LOCAL_ACP_SAFE_TEXT_BYTES} 字节；保留原话和必要资料，本轮未发送。"
             }
             var sentRequestBodyBytes = 0L
             // Include payload preflight and admission checks in local preparation,
