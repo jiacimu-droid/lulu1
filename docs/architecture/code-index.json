@@ -1091,7 +1091,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2239
+        "line": 2240
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
@@ -7993,19 +7993,19 @@
     "publishVisibleProgress": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1913
+        "line": 1914
       }
     ],
     "consumeEvent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1930
+        "line": 1931
       }
     ],
     "LuluAiServices": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2229
+        "line": 2230
       }
     ],
     "cachedInput": [
@@ -35402,8 +35402,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-      "lines": 2247,
-      "sha256": "ea4ded19111d22f5f25cf61f9e8ebf9bad301963d9252d3dd70134b91056bfab",
+      "lines": 2248,
+      "sha256": "7a6788d90ef14de392896af46c7e37cbf7a2ed6565a66e1136a6f3b57692c786",
       "symbols": [
         {
           "name": "ApiConfiguration",
@@ -35519,19 +35519,19 @@
         },
         {
           "name": "publishVisibleProgress",
-          "line": 1913
+          "line": 1914
         },
         {
           "name": "consumeEvent",
-          "line": 1930
+          "line": 1931
         },
         {
           "name": "LuluAiServices",
-          "line": 2229
+          "line": 2230
         },
         {
           "name": "initialize",
-          "line": 2239
+          "line": 2240
         }
       ]
     },
@@ -35717,7 +35717,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt",
       "lines": 425,
-      "sha256": "8f3c5eea55887f2b0cab928dd936be5357db559400fc2e8b5ae59e3839cb79fd",
+      "sha256": "0e0940996272ca169ac04cd4fdd713006602b0ae979a89f9c26389e0f1a52a1f",
       "symbols": [
         {
           "name": "isMemoryGuard",
