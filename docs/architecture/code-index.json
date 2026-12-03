@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T20:57:39.440356+00:00",
-  "commit": "ab07e1760e3fd590de7b85d8bf85026f67e808bd",
+  "generatedAt": "2026-12-03T20:59:30.657223+00:00",
+  "commit": "e709d0224cc68c191fc507d754a411741edf2590",
   "branch": "main",
-  "sourceFingerprint": "ad69e24f893b857ec192801cacc9b515b153bd5468a8402ef3769418d39aee0e",
+  "sourceFingerprint": "057d5bdb418c3270d19be0217638220cb80d5d88f0ea4f39168b9bc64b004a08",
   "summary": {
     "files": 1564,
-    "lines": 350359,
-    "symbols": 5304
+    "lines": 350408,
+    "symbols": 5305
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -2543,7 +2543,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterPerceptionContext.kt",
-        "line": 377
+        "line": 381
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterUnfinishedActionContext.kt",
@@ -7514,6 +7514,10 @@
         "line": 35
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/LocalPerformanceRepository.kt",
+        "line": 155
+      },
+      {
         "path": "app/src/main/java/com/wangzan101/mika/core/adb/AdbIdentity.kt",
         "line": 265
       },
@@ -10893,7 +10897,7 @@
     "stimulus": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterPerceptionContext.kt",
-        "line": 360
+        "line": 364
       }
     ],
     "fieldCount": [
@@ -13999,19 +14003,19 @@
     "recordChatReplyError": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalPerformanceRepository.kt",
-        "line": 206
+        "line": 236
       }
     ],
     "recordModelHandoff": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalPerformanceRepository.kt",
-        "line": 277
+        "line": 307
       }
     ],
     "updateDurations": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalPerformanceRepository.kt",
-        "line": 431
+        "line": 461
       }
     ],
     "Key": [
@@ -15951,43 +15955,43 @@
     "affordances": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1372
+        "line": 1375
       }
     ],
     "addBackground": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1485
+        "line": 1488
       }
     ],
     "saveStudyCheckAfterSleep": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3308
+        "line": 3327
       }
     ],
     "ownerTurnSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3760
+        "line": 3779
       }
     ],
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3963
+        "line": 3982
       }
     ],
     "finishOriginalReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4012
+        "line": 4031
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4878
+        "line": 4897
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -37801,8 +37805,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterPerceptionContext.kt",
-      "lines": 428,
-      "sha256": "76ca305d907394f656c858307e5b1078cd574a994c40810f6b430c405f6527d9",
+      "lines": 432,
+      "sha256": "6f76b59e8b8ff114cdd1052fd9d566bb4b90ab3746d6ee28aaa9c3a765b627d3",
       "symbols": [
         {
           "name": "integrate",
@@ -37842,11 +37846,11 @@
         },
         {
           "name": "stimulus",
-          "line": 360
+          "line": 364
         },
         {
           "name": "render",
-          "line": 377
+          "line": 381
         }
       ]
     },
@@ -41049,8 +41053,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/LocalPerformanceRepository.kt",
-      "lines": 693,
-      "sha256": "ec1da7a7a247ccc5ed9e65e6ca8538043bba02ae5282e83838adde02eb2cf2c0",
+      "lines": 719,
+      "sha256": "81716ad2dda9ceef2145b04aeb11eb11b566641e52b265d8aee9cdafa08920e8",
       "symbols": [
         {
           "name": "ApiUsageSource",
@@ -41097,16 +41101,20 @@
           "line": 142
         },
         {
+          "name": "encode",
+          "line": 155
+        },
+        {
           "name": "recordChatReplyError",
-          "line": 206
+          "line": 236
         },
         {
           "name": "recordModelHandoff",
-          "line": 277
+          "line": 307
         },
         {
           "name": "updateDurations",
-          "line": 431
+          "line": 461
         }
       ]
     },
@@ -43124,8 +43132,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 4945,
-      "sha256": "aec6842cd823a6422b2b5688393811d40c54b9aa427c873ccf7a23e35cf3925c",
+      "lines": 4964,
+      "sha256": "583501a5257b3b733cf37085a857863022678d91c21a48144785ced60b5701d3",
       "symbols": [
         {
           "name": "start",
@@ -43177,31 +43185,31 @@
         },
         {
           "name": "affordances",
-          "line": 1372
+          "line": 1375
         },
         {
           "name": "addBackground",
-          "line": 1485
+          "line": 1488
         },
         {
           "name": "saveStudyCheckAfterSleep",
-          "line": 3308
+          "line": 3327
         },
         {
           "name": "ownerTurnSuperseded",
-          "line": 3760
+          "line": 3779
         },
         {
           "name": "awaitsReadReply",
-          "line": 3963
+          "line": 3982
         },
         {
           "name": "finishOriginalReceipt",
-          "line": 4012
+          "line": 4031
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 4878
+          "line": 4897
         }
       ]
     },
