@@ -12,15 +12,12 @@
 | `app/src/main/AndroidManifest.xml` | 206 | 0 |
 | `app/src/main/assets/live2d/bootstrap.js` | 33 | 0 |
 | `app/src/main/assets/live2d/stage.html` | 17 | 0 |
-| `app/src/main/assets/stickers/cats.json` | 1 | 0 |
-| `app/src/main/assets/stickers/moods.json` | 1 | 0 |
 | `app/src/main/assets/xhs-browser-route.js` | 92 | 0 |
 | `app/src/main/assets/xhs-reader.js` | 452 | 0 |
 | `app/src/main/cpp/cubism_native_probe.cpp` | 33 | 0 |
 | `app/src/main/cpp/whisper_jni.cpp` | 94 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/AutomaticVoiceForeground.kt` | 67 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/AvatarController.kt` | 37 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/BundledCuteStickerCatalog.kt` | 49 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/CallAudioInput.kt` | 232 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/CallAudioPlaybackClock.kt` | 42 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/CallAudioRecoveryPolicy.kt` | 14 | 1 |
@@ -243,7 +240,7 @@
 | `app/src/main/java/com/jiacimu/lulu/QqSharedWebLinkCard.kt` | 147 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/QqShoppingProductLinkCodec.kt` | 36 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/QqShoppingProductLinkOpener.kt` | 83 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/QqStickerShelf.kt` | 591 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/QqStickerShelf.kt` | 582 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/QqStyleChatDetailScreen.kt` | 1298 | 11 |
 | `app/src/main/java/com/jiacimu/lulu/QqXhsShareCodec.kt` | 120 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/QqXhsSharedNoteCard.kt` | 206 | 0 |
@@ -285,7 +282,7 @@
 | `app/src/main/java/com/jiacimu/lulu/StatefulCharacterPortrait.kt` | 24 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/StickerFlexibleTextImport.kt` | 200 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/StickerImportManifest.kt` | 129 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/StickerLibraryStore.kt` | 489 | 9 |
+| `app/src/main/java/com/jiacimu/lulu/StickerLibraryStore.kt` | 363 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/StickerPackArchive.kt` | 171 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/StickerPromptSelection.kt` | 121 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/StickerVisionRouting.kt` | 137 | 4 |
@@ -965,7 +962,7 @@
 | `app/src/main/res/xml/lulu_system_widget_info_tall.xml` | 17 | 0 |
 | `app/src/main/res/xml/lulu_system_widget_info_wide.xml` | 17 | 0 |
 | `app/src/test/java/com/jiacimu/lulu/AvatarPcmAvailabilityTest.kt` | 25 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/BundledCuteStickerCatalogTest.kt` | 42 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/BundledCuteStickerCatalogTest.kt` | 33 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/CallAudioRecoveryPolicyTest.kt` | 16 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/CallCommitmentDecisionPolicyTest.kt` | 14 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/CallContractsTest.kt` | 279 | 1 |
@@ -1042,7 +1039,7 @@
 | `app/src/test/java/com/jiacimu/lulu/MiniMaxAsrStreamAccumulatorTest.kt` | 34 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/MossSpeechModelCatalogTest.kt` | 28 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/NeteaseCloudAccountTest.kt` | 79 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/OfflineStickerAssetsTest.kt` | 55 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/OfflineStickerAssetsTest.kt` | 36 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/PerceptionStatusPresentationTest.kt` | 107 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/PhoneBargeInPolicyTest.kt` | 54 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/PhoneCallMediaSafetyTest.kt` | 67 | 1 |
