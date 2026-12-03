@@ -56,7 +56,7 @@ internal object CharacterInnerHistoryArchive {
             val pageKey = key(role, "decisions", page)
             val raw = store.getString(pageKey, "[]").orEmpty()
             val cached = decisionPages[pageKey]
-            val ids = if (cached?.raw == raw) cached.ids else {
+            val ids = if (cached != null && cached.raw == raw) cached.ids else {
                 val parsed = runCatching<Set<String>> { rows(JSONArray(raw)).mapTo(hashSetOf<String>()) { it.optString("id") } }
                     .getOrElse { emptySet<String>() }
                 decisionPages[pageKey] = DecisionPage(raw, parsed)
