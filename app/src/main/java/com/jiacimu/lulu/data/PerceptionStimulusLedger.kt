@@ -101,6 +101,34 @@ internal object PerceptionStimulusLedger {
         }
     }
 
+    /** Filter exact checkpoints before loading timeline bodies. Legacy migration
+     * stays in notYetSeen, after the original eligibility check. */
+    @Synchronized fun pendingPerceptionKeys(
+        context: Context, role: String, keys: List<SharedExperienceTimeline.PerceptionKey>,
+    ): List<SharedExperienceTimeline.PerceptionKey> {
+        if (role.isBlank() || keys.isEmpty()) return emptyList()
+        initialize(context)
+        return keys.chunked(256).flatMap { page ->
+            val known = checkpointPairs(role, page.map { it.id }.distinct())
+            page.filterNot { (it.id to it.revision) in known }
+        }
+    }
+
+    /** One durable transaction rather than a separate query and disk commit per stimulus. */
+    @Synchronized fun claimBatch(context: Context, characterId: String, stimuli: List<PerceptionStimulus>) {
+        if (characterId.isBlank() || stimuli.isEmpty()) return
+        initialize(context)
+        val db = checkNotNull(helper).writableDatabase
+        db.beginTransaction()
+        try {
+            stimuli.filter { it.evidenceId.isNotBlank() }.distinctBy { it.evidenceId to it.revision }
+                .forEach { insert(characterId, it.evidenceId, it.revision) }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     /** Exclude observed or inline-delivered exact revisions before loading any bodies. */
     @Synchronized fun pendingToolResultKeys(
         context: Context, role: String, events: List<SharedExperienceTimeline.ToolResultKey>,

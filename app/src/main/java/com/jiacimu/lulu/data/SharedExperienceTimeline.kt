@@ -308,6 +308,57 @@ object SharedExperienceTimeline {
     fun all(characterId: String): List<SharedTimelineEvent> =
         query(characterId, null).sortedBy(SharedTimelineEvent::occurredAt)
 
+    /** Exact existing IDs for execution attribution; no historical bodies or sorting. */
+    internal fun eventIdSnapshot(characterId: String): Set<String> {
+        val db = helper?.readableDatabase ?: return emptySet()
+        val birth = DigitalLifeProfileStore.birthAt(characterId)
+        val selection = if (birth == null) "character_id = ?" else "character_id = ? AND occurred_at >= ?"
+        val args = if (birth == null) arrayOf(characterId)
+            else arrayOf(characterId, birth.toEpochMilli().toString())
+        return db.query("timeline_events", arrayOf("id"), selection, args,
+            null, null, null).use { cursor ->
+            buildSet { while (cursor.moveToNext()) add(cursor.getString(0)) }
+        }
+    }
+
+    internal data class PerceptionKey(val id: String, val occurredAt: Instant, val revision: Long)
+
+    /** Read only checkpoint keys, not old photo/receipt/conversation payloads. */
+    internal fun perceptionKeyPage(
+        characterId: String, now: Instant, after: PerceptionKey? = null, limit: Int = 192,
+    ): List<PerceptionKey> {
+        if (characterId.isBlank()) return emptyList()
+        val db = helper?.readableDatabase ?: return emptyList()
+        val birth = DigitalLifeProfileStore.birthAt(characterId)
+        val selection = buildList {
+            add("character_id = ?")
+            add("occurred_at <= ?")
+            add("evidence_kind IN (?, ?)")
+            if (birth != null) add("occurred_at >= ?")
+            if (after != null) add("(occurred_at > ? OR (occurred_at = ? AND id > ?))")
+        }.joinToString(" AND ")
+        val args = buildList {
+            add(characterId)
+            add(now.toEpochMilli().toString())
+            add(EventEvidenceKind.Observation.name)
+            add(EventEvidenceKind.ToolResult.name)
+            if (birth != null) add(birth.toEpochMilli().toString())
+            if (after != null) {
+                add(after.occurredAt.toEpochMilli().toString())
+                add(after.occurredAt.toEpochMilli().toString())
+                add(after.id)
+            }
+        }.toTypedArray()
+        return db.query("timeline_events", arrayOf("id", "occurred_at", "revision"),
+            selection, args, null, null, "occurred_at ASC, id ASC", limit.coerceIn(1, 256).toString()
+        ).use { cursor ->
+            buildList {
+                while (cursor.moveToNext()) add(PerceptionKey(cursor.getString(0),
+                    Instant.ofEpochMilli(cursor.getLong(1)), cursor.getLong(2)))
+            }
+        }
+    }
+
     internal fun recentRoleLife(characterId: String, limit: Int = 5): List<SharedTimelineEvent> =
         query(characterId, limit, channelPrefixes = listOf("数字世界", "独自阅读", "独自游戏", "现实世界窗口"))
             .asReversed()

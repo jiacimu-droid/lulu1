@@ -66,6 +66,28 @@ class PerceptionStimulusLedgerTest {
         }
     }
 
+    @Test fun batchedClaimsKeepExactRevisionsAndRoleOwnership() {
+        val context = RuntimeEnvironment.getApplication() as Context
+        val role = "batch-claim-role"
+        PerceptionStimulusLedger.initialize(context)
+        PerceptionStimulusLedger.clear(role)
+        try {
+            val a = PerceptionStimulus("a", "first")
+            val b = PerceptionStimulus("b", "second", revision = 2L)
+            PerceptionStimulusLedger.claimBatch(context, role, listOf(a, a, b))
+            assertTrue(PerceptionStimulusLedger.hasSeen(context, role, "a"))
+            assertTrue(PerceptionStimulusLedger.hasSeen(context, role, "b", 2L))
+            assertFalse(PerceptionStimulusLedger.hasSeen(context, role, "b", 1L))
+            val keys = listOf(SharedExperienceTimeline.PerceptionKey("a", Instant.EPOCH, 1L),
+                SharedExperienceTimeline.PerceptionKey("a", Instant.EPOCH, 2L),
+                SharedExperienceTimeline.PerceptionKey("b", Instant.EPOCH, 2L))
+            assertEquals(listOf(keys[1]), PerceptionStimulusLedger.pendingPerceptionKeys(context, role, keys))
+            assertEquals(keys, PerceptionStimulusLedger.pendingPerceptionKeys(context, "$role-other", keys))
+        } finally {
+            PerceptionStimulusLedger.clear(role)
+        }
+    }
+
     @Test fun samePersonCanNoticeAnActuallyDifferentNewEvent() {
         val context = RuntimeEnvironment.getApplication() as Context
         PerceptionStimulusLedger.initialize(context)
