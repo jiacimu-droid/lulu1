@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T10:46:04.493858+00:00",
-  "commit": "d48708f4ef8ff2be54f5241b7ee4ac537f40b05e",
+  "generatedAt": "2026-12-03T10:47:47.935039+00:00",
+  "commit": "30562e2fe63978331c799d834d2d097af31a45fe",
   "branch": "main",
-  "sourceFingerprint": "c382e044e15cee163b7d46a598f35e9daa0329e0d29d3a11f6c9064d2fabc7bc",
+  "sourceFingerprint": "0bb1c176cf81cdc43d5112121258270992b19e21a495d1bdfc4ca7f7e105d01c",
   "summary": {
     "files": 1570,
     "lines": 349155,
@@ -42769,7 +42769,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactiveDecisionPrompt.kt",
       "lines": 300,
-      "sha256": "e066b80e563ea51a810f4120315f280a612b717bbf5f4186b2d9c4fc7235e439",
+      "sha256": "599da55d4d231e63e59c95ce7f180fd074c2748b16e270d5df29e5f0bf8ad942",
       "symbols": [
         {
           "name": "offered",
