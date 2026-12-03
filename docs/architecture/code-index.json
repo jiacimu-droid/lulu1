@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T11:00:54.011246+00:00",
-  "commit": "2647915df5a6642aaeb5c92a26ba9db05a81e103",
+  "generatedAt": "2026-12-03T11:03:04.752925+00:00",
+  "commit": "b6afdf8e7da64f997a6179a0b4bba660d901eda4",
   "branch": "main",
-  "sourceFingerprint": "45a728cbc45d36f94ddcf4f1fe4ab8ab49ba154e34f407f96f836d03c97081f1",
+  "sourceFingerprint": "1c2413ed8971724d49ccc7998c959dacfe296b6b422b35d304e81aa18c26fdce",
   "summary": {
     "files": 1570,
-    "lines": 349392,
+    "lines": 349426,
     "symbols": 5282
   },
   "symbolIndex": {
@@ -9487,7 +9487,7 @@
     "ids": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
-        "line": 474
+        "line": 489
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LocalMemoryRepository.kt",
@@ -36444,8 +36444,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
-      "lines": 544,
-      "sha256": "b1ce1a0290dcfdff0b8476e2e5e421343a8eebf0f06ec14b13b898c6fde79e14",
+      "lines": 559,
+      "sha256": "776ad8fa416e31ae8b2e2df0419dde01f8929fc9a9ad067830bfa630832dca62",
       "symbols": [
         {
           "name": "snapshot",
@@ -36505,7 +36505,7 @@
         },
         {
           "name": "ids",
-          "line": 474
+          "line": 489
         }
       ]
     },
@@ -37329,8 +37329,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMindSnapshot.kt",
-      "lines": 193,
-      "sha256": "84e66ea52c1654aafb59bfd4b648f8a1e8f506b24fbd221390d83d6cb6b1204c",
+      "lines": 212,
+      "sha256": "d07e8e511e064aebaf0a7e735458d47c176c7c2e97fd15f3a76154947254cf4a",
       "symbols": [
         {
           "name": "CharacterMindSnapshot",
