@@ -16,7 +16,7 @@ class PositiveExpressionGuidanceTest {
             assertTrue(prompt.contains("各是一个 bubbles 元素"))
             assertTrue(prompt.contains("不硬拆、不凑整句或标点"))
             assertTrue(prompt.contains("必要答案、条件、否定与不确定性完整保留"))
-            assertTrue("Keep common expression guidance compact", prompt.length <= 1050)
+            assertTrue("Keep common expression guidance compact", prompt.length <= 1200)
             assertFalse(prompt.contains("最多回复"))
         }
     }
@@ -98,6 +98,14 @@ class PositiveExpressionGuidanceTest {
             assertTrue(source, prompt.contains("随本人取用，不是每轮清单"))
             assertTrue(source, prompt.contains("也允许坦率直说"))
             assertTrue(source, prompt.contains("不为制造反差而假装嫌弃"))
+            assertTrue(source, prompt.contains("认真求答、重要约定与边界要说清"))
+            assertTrue(source, prompt.contains("不总把焦点放在对方身上"))
+            assertTrue(source, prompt.contains("避免连续多轮复用相同起手式"))
+            assertTrue(source, prompt.contains("保留本人有辨识度的口癖"))
+            assertTrue(source, prompt.contains("有意义的复述、确认或回调"))
+            assertTrue(source, prompt.contains("不为求变化而变人设"))
+            assertTrue(source, prompt.contains("误会就澄清"))
+            assertTrue(source, prompt.contains("不作词表硬禁"))
             assertTrue(source, prompt.contains("不套共情—转折—建议或首尾总结模板"))
             assertTrue(source, prompt.contains("确有来源的旧梗"))
             assertTrue(source, prompt.contains("虚构示范，只学原理，不照抄"))
