@@ -54,13 +54,14 @@ internal data class StarRun(
     val memories: Set<Int> = emptySet(),
     val notice: String = "",
     val discovered:Set<Int> = emptySet(),
+    val following:Boolean = true,
 ) {
     fun json() = JSONObject().put("id",id).put("px",player.x).put("py",player.y)
         .put("ax",partner.x).put("ay",partner.y).put("dials",JSONArray(dials))
         .put("opened",opened).put("fragments",JSONArray(fragments.toList()))
         .put("turn",turn).put("complete",complete)
         .put("bellProgress",bellProgress).put("relayProgress",relayProgress)
-        .put("memories",JSONArray(memories.sorted())).put("notice",notice).put("discovered",JSONArray(discovered.sorted()))
+        .put("memories",JSONArray(memories.sorted())).put("notice",notice).put("discovered",JSONArray(discovered.sorted())).put("following",following)
     companion object {
         fun restore(raw: String?): StarRun = runCatching {
             val j=JSONObject(requireNotNull(raw))
@@ -72,7 +73,7 @@ internal data class StarRun(
                 j.getInt("turn").coerceAtLeast(0),j.getBoolean("complete"),
                 j.optInt("bellProgress").coerceIn(0,3),j.optInt("relayProgress").coerceIn(0,2),
                 j.optJSONArray("memories")?.let { a -> (0 until a.length()).map{a.optInt(it,-1)}.filter{it in 0..3}.toSet() }.orEmpty(),
-                j.optString("notice"),j.optJSONArray("discovered")?.let{a->(0 until a.length()).map{a.optInt(it,-1)}.filter{it in 0..7}.toSet()}.orEmpty())
+                j.optString("notice"),j.optJSONArray("discovered")?.let{a->(0 until a.length()).map{a.optInt(it,-1)}.filter{it in 0..7}.toSet()}.orEmpty(),j.optBoolean("following",true))
             // Old saves predate the new pools. Move only an affected position to the
             // nearest valid tile in its original unlocked region; retain all progress.
             fun restorePosition(p:StarCell):StarCell {
@@ -343,7 +344,7 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
     var playerGoal by remember { mutableStateOf<StarCell?>(null) }
     var partnerGoal by remember { mutableStateOf<StarCell?>(null) }
     var stick by remember{mutableStateOf(StarCell(0,0))}
-    var follow by remember{mutableStateOf(true)}
+    val follow=state.following
     var showHint by remember{mutableStateOf(false)}
     var zoom by remember{mutableFloatStateOf(1f)}
     var speech by remember { mutableStateOf("") }
@@ -429,7 +430,7 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
         if(next.id!=state.id){playerPose="idle";partnerPose="idle";playerFrame=0;partnerFrame=0}
         state=next
         if(next.turn%8==0||next.opened!=previous.opened||next.fragments!=previous.fragments||
-            next.memories!=previous.memories||next.discovered!=previous.discovered||next.id!=previous.id||next.complete)
+            next.memories!=previous.memories||next.discovered!=previous.discovered||next.following!=previous.following||next.id!=previous.id||next.complete)
             prefs.edit().putString("run:"+characterId,next.json().toString()).apply()
     }
     val latestRun=rememberUpdatedState(state)
@@ -453,9 +454,9 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
             delay(115)
         }
     }
-    LaunchedEffect(state.player,follow,state.id){
-        if(follow&&!state.complete&&StarBridgeRules.distance(state.player,state.partner)>3&&
-            (partnerGoal==null||StarBridgeRules.distance(partnerGoal!!,state.player)>5))partnerGoal=state.player
+    LaunchedEffect(state.player,state.partner,partnerGoal,follow,state.id){
+        if(follow&&!state.complete&&StarBridgeRules.distance(state.player,state.partner)>2&&
+            (partnerGoal==null||StarBridgeRules.distance(partnerGoal!!,state.player)>4))partnerGoal=state.player
     }
     fun ask(heard:String=""){
         if(busy||characterId.isBlank()||state.complete)return
@@ -465,6 +466,7 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
             .put("clue",StarBridgeRules.clue(snapshot)).put("playerSpeech",heard)
             .put("options",JSONArray(options.map{(k,v)->JSONObject().put("id",k).put("target",v?.let{JSONArray(listOf(it.x,it.y))}?:JSONObject.NULL)}))
             .put("meaning","wait=停留原地；join=走向玩家当前坐标；hold_a/hold_b=花庭压力板；echo_anchor=留守回声台使玩家能敲铃；mirror_anchor=留守月镜使玩家接通灯塔；fragment_N=收集星光；memory_N=探索可选故事遗物；overlook_N=探索观景台；exit=归星之门")
+            .put("partnerMode",if(snapshot.following)"同行" else "独立行动或留守")
             .put("chapter",StarBridgeRules.chapters[snapshot.opened])
             .put("mechanism",StarBridgeRules.chapterStories[snapshot.opened])
             .put("recentTeamTalk",JSONArray(GameTeamConversationTimeline.recentLines(characterId,"star_bridge",snapshot.id)))
@@ -483,7 +485,7 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
                 // Join follows the live player, not the position before the model request.
                 val target=if(choice.actionId=="join")state.player else options[choice.actionId]
                 if(target!=null && StarBridgeRules.path(state,state.partner,target)==null)error("机关状态改变，伙伴需要重新选择路线")
-                follow=choice.actionId=="join"
+                save(state.copy(following=choice.actionId=="join"))
                 partnerGoal=target
                 if(choice.speech.isNotBlank()){
                     speech=choice.speech
@@ -521,6 +523,7 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
         var route=StarBridgeRules.path(state,state.partner,goal).orEmpty()
         var cursor=0
         while(state.partner!=goal&&!state.complete){
+            if(state.following&&StarBridgeRules.distance(state.player,state.partner)<=2)break
             val step=route.getOrNull(cursor)?:break
             if(!StarBridgeRules.canStep(state,state.partner,step))break
             cursor++
@@ -528,19 +531,19 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
             partnerPose="idle";partnerFrame=(partnerFrame+1)%8
             save(StarBridgeRules.step(state,step,true));delay(115)
         }
-        if(state.partner==goal && !follow){
+        if(state.partner==goal && !state.following){
             if(goal==StarBridgeRules.echoAnchor || goal==StarBridgeRules.mirror){
                 partnerPose="mechanism";partnerFrame=0;partnerPoseKey++
             }
             GameTeamConversationTimeline.recordEngineAcceptedAction(context,"star_bridge",state.id,characterId,state.turn,"arrive","实际到达("+goal.x+","+goal.y+")")
         }
-        partnerGoal=null
+        if(partnerGoal==goal)partnerGoal=null
     }
-    LaunchedEffect(state.opened){
+    LaunchedEffect(state.id,state.opened){
         if(state.opened>0 && !state.complete){
             speech=""
             while(busy)delay(150)
-            if(!state.complete)ask()
+            if(!state.complete && !intro)ask()
         }
     }
     LaunchedEffect(state.id,state.complete){
@@ -841,6 +844,8 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
                 val relay=StarBridgeRules.nearRelay(state)
                 if(relay!=null)Button(onClick={save(StarBridgeRules.light(state,relay))}){Text(relay?.let{"点亮"+if(it==0)"南灯" else "北灯"}?:"靠近灯塔")}
             }
+            Text(if(follow)"旅伴同行" else if(partnerGoal!=null)"旅伴前往机关或探索点" else "旅伴留守",
+                fontSize=11.sp,color=Color(0xFF554D6C))
             Row{
                 FilledTonalButton(onClick={showTalk=true;playerPose="talk";playerFrame=0;playerPoseKey++}){Text("对话")}
                 Spacer(Modifier.width(6.dp))
@@ -908,7 +913,7 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
         dismissButton={TextButton(onClick={showTalk=false}){Text("取消")}})
     if(confirmRestart)AlertDialog(onDismissRequest={confirmRestart=false},title={Text("重新开始旅程？")},
         text={Text("当前双人机关进度将重置。其他角色与其他游戏的记录不受影响。")},
-        confirmButton={TextButton(onClick={confirmRestart=false;playerGoal=null;partnerGoal=null;stick=StarCell(0,0);follow=true;speech="";save(StarRun());intro=true}){Text("重新开始")}},
+        confirmButton={TextButton(onClick={confirmRestart=false;playerGoal=null;partnerGoal=null;stick=StarCell(0,0);speech="";save(StarRun());intro=true}){Text("重新开始")}},
         dismissButton={TextButton(onClick={confirmRestart=false}){Text("继续探索")}})
     if(state.complete)AlertDialog(onDismissRequest=onExit,title={Text("星桥重新亮起")},
         text={Text("三枚星光已经找回，两位旅人一起抵达了归星之门。旅程结束，但你们共同走过的路不会消失。")},

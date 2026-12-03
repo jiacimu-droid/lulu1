@@ -181,4 +181,12 @@ class StarBridgeRulesTest {
             assertTrue(reachable.all{StarBridgeRules.walkable(s,it)})
         }
     }
+    @Test fun partnerHoldSurvivesSaveAndRestore(){
+        val s=StarRun(partner=StarBridgeRules.otherPlate(0),following=false)
+        val restored=StarRun.restore(s.json().toString())
+        assertFalse(restored.following)
+        assertEquals(s.partner,restored.partner)
+        val legacy=s.json().apply{remove("following")}
+        assertTrue(StarRun.restore(legacy.toString()).following)
+    }
 }
