@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T20:44:57.376550+00:00",
-  "commit": "d1882737ceafa88b600c460d3674995c2330dc8b",
+  "generatedAt": "2026-12-03T20:54:13.381061+00:00",
+  "commit": "65de530052b5a34de4f43505ca9e091b409175fe",
   "branch": "main",
-  "sourceFingerprint": "499c6fdc83806e3879b571c6dae7c99696373caf61537efcd12082e51960fc66",
+  "sourceFingerprint": "43ec0d045bb6c3eefb158647b7b9569acf27e97ed7a0aa39e2c25e89b49585cc",
   "summary": {
     "files": 1564,
-    "lines": 350255,
-    "symbols": 5302
+    "lines": 350295,
+    "symbols": 5304
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -8108,6 +8108,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
         "line": 575
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/ai/PromptCacheSectionOrderTest.kt",
+        "line": 79
       }
     ],
     "Snapshot": [
@@ -20755,7 +20759,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/PromptCacheSectionOrderTest.kt",
-        "line": 48
+        "line": 49
       }
     ],
     "flushNarration": [
@@ -25304,6 +25308,12 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/PromptCacheSectionOrderTest.kt",
         "line": 5
+      }
+    ],
+    "bytes": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/ai/PromptCacheSectionOrderTest.kt",
+        "line": 91
       }
     ],
     "PromptInputAuditTest": [
@@ -35334,8 +35344,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/PromptCacheSectionOrder.kt",
-      "lines": 30,
-      "sha256": "5d2394175b7747fcc08796ae9d1a6a30e8194150488b98a9d62a7ea9e14be724",
+      "lines": 40,
+      "sha256": "eb93644ca85a18f6de3cdd6bff29d01e5aeb1a9001ab405805d19c0d68b8e886",
       "symbols": [
         {
           "name": "arrange",
@@ -54911,8 +54921,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/PromptCacheSectionOrderTest.kt",
-      "lines": 70,
-      "sha256": "ce5f0854eb6c334353e8310de0d1e5cdce1645764025baa1cf36b7e493be1795",
+      "lines": 100,
+      "sha256": "1a0f682c2e9950c8942741dd5aee82c9e2cea27e2d857e2fabd6c93b6444bb4c",
       "symbols": [
         {
           "name": "PromptCacheSectionOrderTest",
@@ -54920,7 +54930,15 @@
         },
         {
           "name": "sections",
-          "line": 48
+          "line": 49
+        },
+        {
+          "name": "arrange",
+          "line": 79
+        },
+        {
+          "name": "bytes",
+          "line": 91
         }
       ]
     },
