@@ -98,6 +98,28 @@ class KeyedWorkMutexTest {
         assertEquals(listOf("active", "active-complete", "chat", "pulse", "exact-event"), trace)
     }
 
+    @Test fun aSlowRoleDoesNotBlockAnIndependentRoleInTheSameSweep() = runBlocking {
+        val firstStarted = CompletableDeferred<Unit>()
+        val releaseFirst = CompletableDeferred<Unit>()
+        val secondFinished = CompletableDeferred<Unit>()
+        val sweep = async {
+            runRolePerceptionSweep(listOf("a", "b", "b"), parallelism = 2) { role ->
+                if (role == "a") {
+                    firstStarted.complete(Unit)
+                    releaseFirst.await()
+                } else secondFinished.complete(Unit)
+                1
+            }
+        }
+        try {
+            withTimeout(1_000) { firstStarted.await(); secondFinished.await() }
+            assertFalse(sweep.isCompleted)
+        } finally {
+            releaseFirst.complete(Unit)
+        }
+        assertEquals(2, withTimeout(1_000) { sweep.await() })
+    }
+
     @Test fun cancelledPriorityWaiterDoesNotStrandQueuedWork() = runBlocking {
         val locks = KeyedWorkMutex()
         val release = CompletableDeferred<Unit>()
