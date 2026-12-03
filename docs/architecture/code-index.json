@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T09:07:54.884684+00:00",
-  "commit": "84ce259ef3d8da98edc050245166e917423a1a2f",
+  "generatedAt": "2026-12-03T09:08:19.534947+00:00",
+  "commit": "de9859becf049d6a9de6b5af874f23fe0eb8c044",
   "branch": "main",
-  "sourceFingerprint": "97422aea6ea710879cb5abadf19a95427d64758d09497de4956bbbbca3079de4",
+  "sourceFingerprint": "c0da523c9caaeb4e9b0cdec7a12e79adb4e0def652d182693de4974c8731990c",
   "summary": {
-    "files": 1567,
-    "lines": 348725,
-    "symbols": 5254
+    "files": 1568,
+    "lines": 348801,
+    "symbols": 5259
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -25692,6 +25692,36 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterLifeVisibilityTest.kt",
         "line": 230
+      }
+    ],
+    "CharacterMindSnapshotTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMindSnapshotTest.kt",
+        "line": 14
+      }
+    ],
+    "snapshotKeepsAuthoredVoiceAndRealDutyWithoutClaimingCompletion": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMindSnapshotTest.kt",
+        "line": 24
+      }
+    ],
+    "snapshotRecomputesWhenInnerLifeChangesInsteadOfServingStaleFeelings": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMindSnapshotTest.kt",
+        "line": 45
+      }
+    ],
+    "budgetCapSaysWithheldIsNotAbsent": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMindSnapshotTest.kt",
+        "line": 56
+      }
+    ],
+    "preciseAttentionTurnsBypassTheSnapshotCopy": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMindSnapshotTest.kt",
+        "line": 68
       }
     ],
     "CharacterMomentSnapshotIdeasTest": [
@@ -55507,6 +55537,33 @@
         {
           "name": "followThrough",
           "line": 230
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMindSnapshotTest.kt",
+      "lines": 76,
+      "sha256": "68b87074a975d159e7ab0d93ee01e07d1ab0cdba3f8d6296a3d071c5f7dca30c",
+      "symbols": [
+        {
+          "name": "CharacterMindSnapshotTest",
+          "line": 14
+        },
+        {
+          "name": "snapshotKeepsAuthoredVoiceAndRealDutyWithoutClaimingCompletion",
+          "line": 24
+        },
+        {
+          "name": "snapshotRecomputesWhenInnerLifeChangesInsteadOfServingStaleFeelings",
+          "line": 45
+        },
+        {
+          "name": "budgetCapSaysWithheldIsNotAbsent",
+          "line": 56
+        },
+        {
+          "name": "preciseAttentionTurnsBypassTheSnapshotCopy",
+          "line": 68
         }
       ]
     },

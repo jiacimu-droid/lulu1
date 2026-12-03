@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`84ce259ef3d8da98edc050245166e917423a1a2f`
+- 基准提交：`de9859becf049d6a9de6b5af874f23fe0eb8c044`
 - 分支：`main`
-- 已索引文件：1567
-- 已索引代码/文本行：348725
-- 已发现符号：5254
+- 已索引文件：1568
+- 已索引代码/文本行：348801
+- 已发现符号：5259
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -1188,6 +1188,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/CharacterLifeSelfReviewTest.kt` | 234 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CharacterLifeStoreTest.kt` | 359 | 4 |
 | `app/src/test/java/com/jiacimu/lulu/data/CharacterLifeVisibilityTest.kt` | 252 | 4 |
+| `app/src/test/java/com/jiacimu/lulu/data/CharacterMindSnapshotTest.kt` | 76 | 5 |
 | `app/src/test/java/com/jiacimu/lulu/data/CharacterMomentSnapshotIdeasTest.kt` | 81 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CharacterMotivationOwnershipTest.kt` | 63 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CharacterMotiveContinuityTest.kt` | 489 | 5 |
