@@ -228,12 +228,15 @@ private fun tilePath(a:Offset,t:Float,down:Float=0f)=Path().apply{
     moveTo(a.x,a.y-t*.5f+down);lineTo(a.x+t,a.y+down)
     lineTo(a.x,a.y+t*.5f+down);lineTo(a.x-t,a.y+down);close()
 }
-private fun DrawScope.tile(a:Offset,t:Float,c:Color){
-    val depth=t*.32f
+private fun DrawScope.tile(a:Offset,t:Float,c:Color,depth:Float){
+    // The exposed cliff is rendered independently of the surface. Interior
+    // tiles are shallow; only the actual island boundary has a tall stone wall.
     drawPath(tilePath(a,t,depth),Color(0xFF9291AC))
     drawPath(Path().apply{moveTo(a.x-t,a.y);lineTo(a.x,a.y+t*.5f);lineTo(a.x,a.y+t*.5f+depth);lineTo(a.x-t,a.y+depth);close()},Color(0xFFC1AFC4))
     drawPath(Path().apply{moveTo(a.x+t,a.y);lineTo(a.x,a.y+t*.5f);lineTo(a.x,a.y+t*.5f+depth);lineTo(a.x+t,a.y+depth);close()},Color(0xFFA29DBB))
     drawPath(tilePath(a,t),c)
+    drawPath(tilePath(a,t),Color(0xFFFDF6EC).copy(alpha=.35f),
+        style=androidx.compose.ui.graphics.drawscope.Stroke(width=1f))
 }
 private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale:Float=1.5f){
     if(atlas==null)return
@@ -268,15 +271,24 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
     var voice by remember { mutableStateOf(prefs.getBoolean("voice",true)) }
     LaunchedEffect(voice){speaker.setEnabled(voice);prefs.edit().putBoolean("voice",voice).apply()}
     val atlasFile=remember{File(context.filesDir,"star-bridge-atlas.png")}
-    var atlas by remember{mutableStateOf(runCatching{
-        (if(atlasFile.exists())BitmapFactory.decodeFile(atlasFile.path)
-         else context.assets.open("starbridge/atlas.png").use{BitmapFactory.decodeStream(it)})?.asImageBitmap()
-    }.getOrNull())}
+    fun loadBundledAtlas():ImageBitmap? = runCatching{
+        val encoded=context.assets.open("starbridge/atlas.webp.b64").bufferedReader().use{it.readText()}
+        val bytes=android.util.Base64.decode(encoded,android.util.Base64.DEFAULT)
+        require(bytes.size==5500){"内置图集不完整"}
+        val bitmap=BitmapFactory.decodeByteArray(bytes,0,bytes.size)?:error("内置图集解码失败")
+        require(bitmap.width==192 && bitmap.height==192)
+        bitmap.asImageBitmap()
+    }.getOrNull()
+    var atlas by remember{mutableStateOf(
+        runCatching{if(atlasFile.exists())BitmapFactory.decodeFile(atlasFile.path)?.takeIf{
+            it.width>=128 && it.height>=128 && it.width%4==0 && it.height%4==0
+        }?.asImageBitmap() else null}.getOrNull() ?: loadBundledAtlas()
+    )}
     val picker=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()){uri->
         if(uri!=null)runCatching{
             val bitmap=context.contentResolver.openInputStream(uri)?.use{BitmapFactory.decodeStream(it)}
                 ?:error("图片读取失败")
-            require(bitmap.width in 16..4096 && bitmap.height in 16..4096)
+            require(bitmap.width in 128..4096 && bitmap.height in 128..4096 && bitmap.width%4==0 && bitmap.height%4==0){"需要完整的4×4原画图集"}
             atlasFile.outputStream().use{check(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,it))}
             atlas=bitmap.asImageBitmap()
         }.onFailure{error="素材导入失败："+it.message}
@@ -326,7 +338,7 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
             finally{busy=false}
         }
     }
-    LaunchedEffect(state.id,intro){if(!intro&&!state.complete&&state.turn==0)ask()}
+    LaunchedEffect(state.id,intro,atlas!=null){if(atlas!=null&&!intro&&!state.complete&&state.turn==0)ask()}
     LaunchedEffect(playerGoal,state.id){
         val goal=playerGoal?:return@LaunchedEffect
         while(state.player!=goal&&!state.complete){
@@ -356,6 +368,19 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
     LaunchedEffect(state.id,state.complete){
         if(state.complete)GameTeamConversationTimeline.recordEngineAcceptedAction(context,"star_bridge",state.id,characterId,state.turn,"finish","三座星桥开启，三枚碎片已收集，两位旅人真实抵达归星之门")
     }
+    if(atlas==null){
+        Box(Modifier.fillMaxSize().background(starSky),contentAlignment=Alignment.Center){
+            Surface(shape=RoundedCornerShape(20.dp),color=Color(0xFFFFF6EB)){
+                Column(Modifier.padding(24.dp).widthIn(max=320.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+                    Text("星桥原画资源加载失败",style=MaterialTheme.typography.titleLarge)
+                    Text("当前安装包的游戏素材不完整。已保留你的旅途进度，不再用棋子和空地图代替正式画面。")
+                    Button(onClick={atlas=loadBundledAtlas()}){Text("重新加载内置资源")}
+                    TextButton(onClick=onExit){Text("返回游戏馆")}
+                }
+            }
+        }
+        return
+    }
     Box(Modifier.fillMaxSize().background(starSky)){
         Canvas(Modifier.fillMaxSize().pointerInput(state.id){
             detectTapGestures{p->
@@ -372,21 +397,77 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
             val t=(size.height/10f).coerceIn(22f,66f)
             val p=state.player
             val landmarks=StarBridgeRules.landmarks(state)
-            for(sum in 0..69)for(x in 0..53){
-                val y=sum-x
-                val cell=StarCell(x,y)
-                if(!StarBridgeRules.walkable(state,cell))continue
+            // Terrain first, then depth-sorted props and actors. Previously later
+            // ground tiles covered the lower portions of already drawn characters.
+            val cells=buildList{
+                for(sum in 0..69)for(x in 0..53){
+                    val cell=StarCell(x,sum-x)
+                    if(StarBridgeRules.walkable(state,cell))add(cell)
+                }
+            }
+            for(cell in cells){
+                val x=cell.x;val y=cell.y
+                val a=screenPoint(cell,p,size.width,size.height,t)
+                if(a.x < -t*4 || a.x>size.width+t*4 || a.y< -t*6 || a.y>size.height+t*4)continue
+                val chapter=(x/15).coerceIn(0,3)
+                val local=x%15
+                val edge=!StarBridgeRules.walkable(state,StarCell(x+1,y)) ||
+                    !StarBridgeRules.walkable(state,StarCell(x,y+1))
+                val bridge=local in 12..14
+                val base=listOf(Color(0xFFF1DCC5),Color(0xFFE0DAEE),Color(0xFFD3DCEB),Color(0xFFF8E5C8))[chapter]
+                val garden=chapter==0 && (y in 2..4 || y in 12..14 || local in 0..2)
+                val color=if(garden)Color(0xFFCFD5A4) else base
+                tile(a,t,if((x+y)%2==0)color else color.copy(red=color.red*.97f,green=color.green*.97f),
+                    if(bridge)t*.28f else if(edge)t*1.65f else t*.10f)
+                if(!bridge && local in 2..10 && y in 5..11 && (x+y)%5==0){
+                    sprite(atlas,2,a+Offset(0f,t*.40f),t,1.85f)
+                }
+            }
+            for(cell in cells){
+                val x=cell.x;val y=cell.y
                 val a=screenPoint(cell,p,size.width,size.height,t)
                 if(a.x < -t*3 || a.x>size.width+t*3 || a.y< -t*4 || a.y>size.height+t*3)continue
                 val chapter=(x/15).coerceIn(0,3)
-                val color=listOf(Color(0xFFF8E4CE),Color(0xFFE4DDEB),Color(0xFFD9E8E0),Color(0xFFFFE9C6))[chapter]
-                tile(a,t,if((x+y)%2==0)color else color.copy(red=color.red*.98f,green=color.green*.98f))
-                if(x%15==1 && y==3)sprite(atlas,9,a,t,2.6f)
-                if(x%15==10 && y==4)sprite(atlas,13,a,t,2.1f)
-                if(x%15==2 && y==12)sprite(atlas,4,a,t,1.5f)
-                if(x%15==10 && y==12)sprite(atlas,11,a,t,2.4f)
-                if(x%15==11 && y==8 && chapter<3)sprite(atlas,3,a,t,2.6f)
-                if(x%15==13 && y==8 && chapter<3)sprite(atlas,7,a,t,2.1f)
+
+                val local=x%15
+                val reserved=landmarks.any{it.second==cell} ||
+                    cell in StarBridgeRules.memoryCells || cell in StarBridgeRules.bells ||
+                    cell in StarBridgeRules.relays || cell==StarBridgeRules.mirror ||
+                    cell==StarBridgeRules.echoAnchor
+                if(!reserved){
+                    val prop=when(chapter){
+                        0->when{
+                            (local==1 && y in listOf(3,12)) || (local==10 && y==13) -> 9
+                            local==10 && y==4 -> 3
+                            local in listOf(3,8) && y in listOf(3,13) -> 4
+                            local==8 && y==7 -> 13
+                            else -> -1
+                        }
+                        1->when{
+                            local in listOf(1,10) && y in listOf(3,13) -> 13
+                            local in listOf(3,8) && y==3 -> 3
+                            local==2 && y==11 -> 9
+                            local==10 && y==10 -> 4
+                            else -> -1
+                        }
+                        2->when{
+                            local==1 && y==3 -> 11
+                            local in listOf(2,10) && y in listOf(4,13) -> 14
+                            local in listOf(1,10) && y==11 -> 13
+                            else -> -1
+                        }
+                        else->when{
+                            local in listOf(1,7) && y in listOf(3,13) -> 9
+                            local in listOf(2,7) && y==5 -> 14
+                            local==6 && y==12 -> 11
+                            local in listOf(3,8) && y==10 -> 13
+                            else -> -1
+                        }
+                    }
+                    if(prop>=0)sprite(atlas,prop,a,t,if(prop in listOf(9,3,11))3.6f else 2.5f)
+                }
+                if(local==11 && y==8 && chapter<3)sprite(atlas,3,a,t,3.2f)
+                if(local==13 && y==8 && chapter<3)sprite(atlas,7,a,t,2.8f)
                 if(cell==StarBridgeRules.plate(0)||cell==StarBridgeRules.otherPlate(0)){
                     drawPath(tilePath(a,t*.76f),if(cell==state.player||cell==state.partner)Color(0xFFFFD887)else Color(0xFFB9A6DA))
                     sprite(atlas,6,a,t,1.8f)
@@ -420,16 +501,16 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
                 if(cell==StarBridgeRules.exit)sprite(atlas,15,a,t,2.8f)
                 if(cell==state.partner||cell==state.player){
                     val both=state.partner==state.player
-                    fun actor(index:Int,shift:Float,c:Color){
+
+                    fun actor(index:Int,shift:Float){
                         val pos=a+Offset(shift,0f)
-                        if(atlas!=null)sprite(atlas,index,pos,t,2.0f)
-                        else {
-                            drawCircle(c,t*.32f,pos-Offset(0f,t*.42f))
-                            drawPath(Path().apply{moveTo(pos.x,pos.y-t*.5f);lineTo(pos.x-t*.35f,pos.y+t*.3f);lineTo(pos.x+t*.35f,pos.y+t*.3f);close()},c)
-                        }
+                        drawOval(Color(0xFF625775).copy(alpha=.22f),
+                            topLeft=pos-Offset(t*.33f,t*.08f),
+                            size=androidx.compose.ui.geometry.Size(t*.66f,t*.26f))
+                        sprite(atlas,index,pos,t,2.7f)
                     }
-                    if(cell==state.partner)actor(1,if(both)t*.3f else 0f,Color(0xFF645F88))
-                    if(cell==state.player)actor(0,if(both)-t*.3f else 0f,Color(0xFFFFF2DE))
+                    if(cell==state.partner)actor(1,if(both)t*.40f else 0f)
+                    if(cell==state.player)actor(0,if(both)-t*.40f else 0f)
                 }
             }
             // Labels stay on the actual map positions, not a separate decoration.
@@ -455,7 +536,7 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
             TextButton(onClick={showMap=true}){Text("地图",color=Color.White)}
             TextButton(onClick={showJournal=true}){Text("手记 "+state.memories.size+"/4",color=Color.White)}
             TextButton(onClick={voice=!voice}){Text(if(voice)"声音开" else "声音关",color=Color.White)}
-            TextButton(onClick={picker.launch("image/*")}){Text(if(atlas==null)"导入原画" else "更换原画",color=Color.White)}
+            TextButton(onClick={picker.launch("image/*")}){Text("自定义外观",color=Color.White)}
             TextButton(onClick={confirmRestart=true},enabled=!busy){Text("新旅程",color=Color.White)}
         }
         if(speech.isNotBlank())Surface(Modifier.align(Alignment.TopCenter).padding(top=68.dp).widthIn(max=390.dp),color=Color(0xF7FFF8EE),shape=RoundedCornerShape(18.dp)){
