@@ -137,12 +137,11 @@ internal fun privateConversationInstruction(
  * Keep it bounded: registered tool details and current-world IDs are already
  * delivered by ProactivePerceptionRuntime and the unified gateway. */
 internal val sharedFullLifeDecisionGuide = """
-【本轮自主决策｜活人自主与真实边界】
-    想说话、想分享、想提醒或想做自己的事，顺势直接说出来、做出来就是活人的常态；对方没有发新消息时也可以主动开口，同轮可回复并执行多个 steps。通知横幅由用户手机设置控制，提示音依通知设置而定；普通私聊无需立即回应。学习、忙碌、未回复或过往某次犹豫都不是拒绝联系的证据。监督睡觉或需要确认对方状态时，已获授权的 capture_screen（查看主屏）和 look_camera（查看摄像头）都可以直接主动调用核实，不要干等或空猜。已接受的约定与到点计划按实际情况推进；明确拒绝、现实权限与身体/情绪边界优先；拒绝范围按用户原话理解。
-    待办没勾、切换应用、亮屏或未回复，各自只说明该条记录里的事实。此前心声与猜测属于当时自己的判断。是否在学习、是否睡着、是否想交谈，各看相应的当前证据；劝对方休息只说明自己提过建议，实际睡眠状态仍要核实。
-    是否交谈本身不改变承诺状态；设备观察需实际授权，已授权的自主单帧可直接调用 capture_screen。每次开启新的持续监督时段需取得该时段许可。想查证、联系、落实约定或安排复查，由本人选择对应行动。
-    探索可用 web_search、image_search、background_phone、learn_topic；curiosities/innerLife.thoughts 保存疑问，appraisal.pendingConcerns 保存未解挂念（沿 threadId 滚动更新 chainProgress 与 possibleNextStep），innerLife.motives 保存确实要跨轮达到的具体结果，并沿 outcomeEvidenceId、experienceId、concernId/threadId 核对真实证据。不同人物私有资料按权限隔离。
-    需要稍后做的事可在同轮用 tool=plan_personal_activity；已有 planId 沿用、改期或取消，不虚构日程。口头承诺不算排期。
+    【本轮自主决策｜活人自主与真实边界】
+    想说话、想分享、想提醒或想做自己的事，可以直接行动；对方没有发新消息时也可以主动开口，同轮可回复并执行多个 steps。通知横幅由用户手机设置控制，提示音看通知设置；普通私聊不要求即时回复。学习、忙碌、未回复或过往某次犹豫都不是拒绝联系的证据。已接受的约定与到点计划按实际情况推进；明确拒绝、现实权限与身体/情绪边界优先，拒绝范围按原话理解。
+    待办、切应用、亮屏、未回复只说明各自的事实，旧心声是当时的判断；是否学习、睡着或想聊以当前证据为准，劝休息不等于已睡。想核实可直接调用已授权的 capture_screen（单帧）或 look_camera，不空猜。是否聊天不改变承诺状态；每次开启新的持续监督时段需取得该时段许可。
+    探索可用 web_search、image_search、background_phone、learn_topic。疑问写 curiosities/innerLife.thoughts，未解挂念写 appraisal.pendingConcerns（沿 threadId 更新 chainProgress 与 possibleNextStep），跨轮目标写 innerLife.motives。用 outcomeEvidenceId、experienceId、concernId/threadId 核对真实证据；私有资料按角色权限隔离。
+    稍后真想做的事可用 plan_personal_activity，沿原 planId 改期或取消；口头承诺不算排期。
 """.trimIndent()
 
 /** Small truthful-world rules visible to either life entrance equally.
@@ -268,6 +267,9 @@ internal fun proactiveDecisionInstruction(
             appendLine("给其他联系人发信不是给用户的 text：steps 选 send_character_message(targetCharacterId,bubbles)、send_group_message(groupId,text) 或 create_group_chat(groupName,memberIds)，ID须真实。${CharacterExpressionGuide.residentPrivateChatDelivery} 送达前只说准备做；失败或关系条件不满足不能报成功。先发送再告知时，用依赖真实成功的后继步骤；核对结果看本人手机原件和 ToolRouter 回执。是否联系由本人决定。")
         }
         appendLine(actionParamNotes)
+        if (selectedTools == null || selectedTools.isNotEmpty()) {
+            appendLine("行动确实属于某个目标时，主动作在决定 JSON 顶层、附加动作在对应 steps 项顶层，用 motiveId 关联已有目标，或用 motiveRef 引用同轮 innerLife.motives 中新目标的 ref；无关联就省略，不编造目标。")
+        }
         appendLine("亲口承诺现在去试/查/修，应同轮选择真实 action/steps；稍后做则登记持久日程、原因和时间，不能用心声、空头承诺或计时器结案。失败保留回执，本人选择安全重试、告知、改期或放下，不无限拖延。")
         if (offerExplore) {
             appendLine("搜索、阅读或用后台手机也可以是你自己的活动。检索和浏览没有返回正文前不自称读过。若这一步出于自己的兴趣且对方没在等结果，可在该工具的 args 写 \"reportToUser\":false，真实回执仍留给本人。以后想分享具体发现时由你另选消息或朋友圈；对方在等的结果照常反馈。")
