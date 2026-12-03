@@ -17,13 +17,23 @@ internal object PromptCacheSectionOrder {
     ): List<Pair<String, String>> {
         val core = memorySections.filter { it.first == "核心记忆" }
         val otherMemory = memorySections.filterNot { it.first == "核心记忆" }
-        // The gateway's common rule block contains scene-specific expression guidance
-        // and conditional memory-use instructions. Relationship and game capability
-        // can change with current state/Decision. Keep these intact but after core.
-        // The identity projection also includes current rhythms, life day and resident location.
-        val varyingLabels = setOf("角色身份", "任务规则/工具协议", "当前人物关系", "当前真实游戏能力")
-        val (stable, varying) = fixedSections.partition { it.first !in varyingLabels }
+        // The device-ownership rules are constant. Persona contains the current
+        // approved profile, so put constant rules before it. Keep core before
+        // the identity projection (live rhythms/location) and changing relations.
+        val stableOrder = listOf("统一人物协议", "用户资料", "角色人设")
+        val stable = stableOrder.flatMap { label -> fixedSections.filter { it.first == label } }
+        val (toolRules, remainingFixed) = fixedSections
+            .filterNot { it.first in stableOrder }
+            .partition { it.first == "任务规则/工具协议" }
+        // Object-specific relationships usually change less often than live identity.
+        // Keep unknown future sections rather than dropping or treating them as static.
+        val (relationships, varying) = remainingFixed.partition { it.first == "当前人物关系" }
+        val (responsibilities, recallAndState) = otherMemory.partition { it.first == "未完成责任" }
+        // Tool selection can change every turn. Preserve low-frequency commitments
+        // before it, and keep current scene/clock and current turn near the end.
+        // Move only whole sections; never alter their text, scope or budget.
         return topWorldBooks + stable + normalWorldBooks + core +
-            varying + liveScene + otherMemory + dynamicTail + bottomWorldBooks
+            relationships + responsibilities + varying + toolRules +
+            recallAndState + liveScene + dynamicTail + bottomWorldBooks
     }
 }

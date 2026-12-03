@@ -526,13 +526,8 @@ internal fun LuluDesktopWidgetCard(
             1 -> Color(0xFFF8F0E3)
             2 -> Color(0xFFF3DBEB)
             3 -> Color(0xFF1D443B)
-            WIDGET_STACKED_SKIN, WIDGET_ALBUM_SKIN -> if (editorial) Color(0xFFF5F5F5) else colors.surface
-            else -> when {
-                bareSkin -> Color.Transparent
-                editorial && widget.kind == LuluWidgetKind.CHAT -> Color(0xFFF1F1F1)
-                editorial && widget.kind == LuluWidgetKind.HOROSCOPE -> Color(0xFFF7F7F7)
-                else -> colors.surface
-            }
+            WIDGET_STACKED_SKIN, WIDGET_ALBUM_SKIN -> colors.surface
+            else -> if (bareSkin) Color.Transparent else colors.surface
         }
     val artwork = produceState<ImageBitmap?>(null, context, widget.skin) {
         value = if (themeSkin) null else withContext(Dispatchers.IO) {
@@ -844,46 +839,21 @@ private fun LuluWidgetDateTime(
         val width = with(density) { maxWidth.toSp().value }
         val height = with(density) { maxHeight.toSp().value }
         val reserve = if (hasEdit && maxHeight < 75.dp) 30f else 0f
-        if (editorial && preferredFontSize == null && maxWidth >= 105.dp && maxHeight >= 52.dp) {
-            val large = maxWidth >= 220.dp && maxHeight >= 112.dp
-            val showDial = clock && maxWidth >= 120.dp && maxHeight >= 52.dp
-            val usable = width - (if (showDial) 40f else if (hasEdit) 24f else 0f)
-            val displaySize = minOf(if (large) 72f else 34f, usable / 3.1f,
-                height - (if (large) 48f else 18f)).coerceAtLeast(14f)
-            if (!clock && large) {
-                Canvas(Modifier.matchParentSize()) {
-                    val center = Offset(size.width * .89f, size.height * 1.05f)
-                    val radius = size.height * .48f
-                    repeat(3) { i -> drawCircle(ink.copy(alpha = .09f), radius * (1f - i * .17f), center, style = Stroke(.8.dp.toPx())) }
-                    drawLine(ink.copy(alpha = .15f), center, center - Offset(radius * .35f, radius * .76f), 1.dp.toPx())
-                }
-                Text("${today.monthValue}月", Modifier.align(Alignment.CenterEnd).padding(end = 12.dp),
-                    color = ink.copy(alpha = .66f), fontFamily = FontFamily.Serif, fontSize = 12.sp)
-            }
-            Row(Modifier.fillMaxWidth().padding(end = if (large) 38.dp else if (hasEdit && !showDial) 20.dp else 0.dp),
-                verticalAlignment = Alignment.CenterVertically) {
+        if (editorial && clock && preferredFontSize == null && maxWidth >= 120.dp && maxHeight >= 52.dp) {
+            val usable = width - 40f
+            val displaySize = minOf(34f, usable / 3.1f, height - 18f).coerceAtLeast(14f)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    if (large && !clock) Text("${today.year} / ${today.month.getDisplayName(java.time.format.TextStyle.FULL, Locale.ENGLISH).uppercase(Locale.ROOT)}",
-                        color = ink.copy(alpha = .70f), fontSize = 10.sp, letterSpacing = 1.5.sp, maxLines = 1)
-                    if (!clock && large) Row(verticalAlignment = Alignment.Bottom) {
-                        Text(today.dayOfMonth.toString().padStart(2, '0'), color = ink,
-                            fontFamily = FontFamily.Serif, fontSize = displaySize.sp,
-                            lineHeight = displaySize.sp, letterSpacing = (-2).sp, maxLines = 1)
-                        Text("." + today.monthValue.toString().padStart(2, '0'), color = ink.copy(alpha = .66f),
-                            fontFamily = FontFamily.Serif, fontSize = (displaySize * .54f).sp, maxLines = 1)
-                    } else Text(if (clock) heading else today.format(DateTimeFormatter.ofPattern("MM.dd")), color = ink,
-                        fontFamily = FontFamily.Serif, fontSize = displaySize.sp,
-                        lineHeight = (displaySize * 1.08f).sp, letterSpacing = (-1).sp, maxLines = 1,
-                        overflow = TextOverflow.Ellipsis)
-                    Text(if (clock) "此刻" else weekday, color = ink.copy(alpha = .76f),
-                        fontFamily = FontFamily.Serif, fontSize = if (large) 15.sp else 11.sp,
-                        letterSpacing = if (large) 2.sp else .5.sp, maxLines = 1)
+                    Text(heading, color = ink, fontFamily = FontFamily.Serif,
+                        fontSize = displaySize.sp, lineHeight = (displaySize * 1.08f).sp,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                if (showDial) Canvas(Modifier.size(36.dp)) {
+                Canvas(Modifier.size(36.dp)) {
                     val center = Offset(size.width / 2, size.height / 2)
                     val radius = size.minDimension * .45f
                     drawCircle(ink.copy(alpha = .55f), radius, center, style = Stroke(.8.dp.toPx()))
-                    drawCircle(ink.copy(alpha = .16f), radius * .81f, center, style = Stroke(.6.dp.toPx()))
                     fun point(angle: Double, length: Float) = center + Offset(
                         (kotlin.math.sin(angle) * length).toFloat(), (-kotlin.math.cos(angle) * length).toFloat())
                     repeat(12) { i ->

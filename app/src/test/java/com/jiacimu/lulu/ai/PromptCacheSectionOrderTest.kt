@@ -23,9 +23,10 @@ class PromptCacheSectionOrderTest {
         val first = render("2026-11-13T09:16", "本人决定下一步")
         val second = render("2026-11-13T09:21", "这轮新的真实动作")
         val firstDynamic = first.indexOfFirst { it.first == "任务规则/工具协议" }
-        assertEquals(4, firstDynamic)
+        assertEquals(5, firstDynamic)
         assertEquals(first.take(firstDynamic), second.take(firstDynamic))
-        assertEquals("核心记忆", first[firstDynamic - 1].first)
+        assertEquals("核心记忆", first[firstDynamic - 2].first)
+        assertEquals("未完成责任", first[firstDynamic - 1].first)
         assertEquals("角色世界书/BOTTOM", first.last().first)
         assertEquals("角色世界书/BOTTOM", second.last().first)
         assertEquals("2026-11-13T09:21", second.single { it.first == "权威现实时钟" }.second)
@@ -57,7 +58,7 @@ class PromptCacheSectionOrderTest {
                 liveScene = emptyList(), dynamicTail = emptyList(), bottomWorldBooks = emptyList())
         val a = sections("电话规则", "当前关系A", "游戏目录")
         val b = sections("后台规则", "当前关系B", "")
-        assertEquals(listOf("统一人物协议", "角色人设", "用户资料", "核心记忆"), a.take(4).map { it.first })
+        assertEquals(listOf("统一人物协议", "用户资料", "角色人设", "核心记忆"), a.take(4).map { it.first })
         assertEquals(a.take(4), b.take(4))
         assertEquals("随现场改变的节律：", b.single { it.first == "角色身份" }.second)
         assertEquals("后台规则", b.single { it.first == "任务规则/工具协议" }.second)
@@ -65,5 +66,34 @@ class PromptCacheSectionOrderTest {
         assertEquals("", b.single { it.first == "当前真实游戏能力" }.second)
         assertEquals(a.map { it.first }.toSet(), b.map { it.first }.toSet())
         assertEquals(a.size, b.size)
+    }
+    @Test fun unchangedRelationshipsAndResponsibilitiesPrecedeVolatileIdentityAndTools() {
+        val fixed = listOf(
+            "统一人物协议" to "固定协议", "角色身份" to "实时身份A", "角色人设" to "人格",
+            "当前人物关系" to "关系", "用户资料" to "设备归属", "任务规则/工具协议" to "工具A",
+            "当前真实游戏能力" to "游戏A", "未来栏目" to "不丢弃")
+        val memories = listOf("核心记忆" to "核心", "未完成责任" to "承诺",
+            "近期原话" to "刚才", "召回依据" to "往事", "召回依据" to "另一条往事")
+        val scene = listOf("数字世界权威状态" to "现场")
+        val tail = listOf("本轮任务指令" to "最新任务", "权威现实时钟" to "现在")
+        fun arrange(f: List<Pair<String, String>>) = PromptCacheSectionOrder.arrange(
+            emptyList(), f, emptyList(), memories, scene, tail, emptyList())
+        val before = arrange(fixed)
+        val after = arrange(fixed.map { (label, value) ->
+            label to if (label in setOf("角色身份", "任务规则/工具协议", "当前真实游戏能力")) value + "B" else value
+        })
+        val prefix = listOf("统一人物协议", "用户资料", "角色人设", "核心记忆",
+            "当前人物关系", "未完成责任")
+        assertEquals(prefix, before.take(prefix.size).map { it.first })
+        assertEquals(before.take(prefix.size), after.take(prefix.size))
+        val original = fixed + memories + scene + tail
+        assertEquals(original.groupingBy { it }.eachCount(), before.groupingBy { it }.eachCount())
+        fun bytes(sections: List<Pair<String, String>>) =
+            sections.map { it.second }.filter(String::isNotBlank).joinToString("\n\n")
+                .toByteArray(Charsets.UTF_8).size
+        assertEquals(bytes(original), bytes(before))
+        assertTrue(before.indexOfFirst { it.first == "数字世界权威状态" } >
+            before.indexOfFirst { it.first == "召回依据" })
+        assertEquals(tail, before.takeLast(tail.size))
     }
 }
