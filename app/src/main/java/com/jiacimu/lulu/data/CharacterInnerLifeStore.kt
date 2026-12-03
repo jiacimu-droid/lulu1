@@ -779,7 +779,7 @@ object CharacterInnerLifeStore {
                         // feeling from a different real event remains independent.
                         val duplicate = (0 until nextHistory.length()).any { index ->
                             val old = nextHistory.optJSONObject(index)
-                            old?.optString("evidenceId") == evidenceId &&
+                            old != null && old.optString("evidenceId") == evidenceId &&
                                 old.optString("feeling") == extra.optString("feeling")
                         }
                         if (!duplicate) nextHistory.put(extra.put("coexisting", true))

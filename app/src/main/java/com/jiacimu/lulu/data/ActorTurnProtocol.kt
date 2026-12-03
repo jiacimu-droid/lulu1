@@ -41,6 +41,7 @@ internal object ActorTurnProtocol {
         "social":{"targetId":"user","interpretation":"对用户的主观看法","reason":"实际依据","dimensions":{"trust":"up|down|same","warmth":"up|down|same","ease":"up|down|same","friction":"up|down|same","boundarySafety":"up|down|same"}},
         "selfCorrection":{"realization":"新认识","nextTime":"打算修正的做法"},
         "thoughts":[{"thought":"未说出的想法","impulse":"冲动","hesitation":"顾虑"}]}。
+        若同一情境确有不同的并存感受，可在 emotion 内选填 coexisting=[{"feeling":"不同感受","cause":"实际缘由","strength":1到4,"halfLifeMinutes":30到1440,"impulse":"可选冲动","restraint":"可选克制"}]，至多2条。它们各自衰减，不必为了填字段强行制造。保留旧 otherFeeling 兼容简单的伴随感受。
         social.dimensions 只表示“这次真实互动让某个关系维度往哪边动了一点”，不是绝对好感分；没有明确证据就省略，单次变化不能定型整段关系。
         心声与动作不是事实或承诺；冲突想法可以并存，后续需依据实际反馈改变。可选 afterglow={"feeling":"余波","impulse":"克制或行动冲动","holdHours":1到48}。
     """.trimIndent()

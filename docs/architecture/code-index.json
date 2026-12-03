@@ -631,7 +631,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 2467
+        "line": 2488
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStore.kt",
@@ -9287,7 +9287,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1761
+        "line": 1781
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/SleepCallContinuationPolicyTest.kt",
@@ -10178,22 +10178,28 @@
         "line": 532
       }
     ],
+    "authoredReaction": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
+        "line": 734
+      }
+    ],
     "interactionContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1076
+        "line": 1096
       }
     ],
     "groundingContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1239
+        "line": 1259
       }
     ],
     "completed": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1771
+        "line": 1791
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt",
@@ -10215,13 +10221,13 @@
     "axis": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1919
+        "line": 1939
       }
     ],
     "key": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1939
+        "line": 1959
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DevelopmentEvidence.kt",
@@ -10239,7 +10245,7 @@
     "compactContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 2293
+        "line": 2314
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
@@ -37280,8 +37286,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-      "lines": 2648,
-      "sha256": "41eaf6fd62c881a292c4cc3f2a63751bfbaaaa9863f00d2fb0b8d831d5cdb2af",
+      "lines": 2669,
+      "sha256": "9d389469f3181fd81cfbb067ed456bde183e77c342c78e9c4358c71442c96e59",
       "symbols": [
         {
           "name": "CharacterInnerLifeStore",
@@ -37304,36 +37310,40 @@
           "line": 532
         },
         {
+          "name": "authoredReaction",
+          "line": 734
+        },
+        {
           "name": "interactionContext",
-          "line": 1076
+          "line": 1096
         },
         {
           "name": "groundingContext",
-          "line": 1239
+          "line": 1259
         },
         {
           "name": "eligible",
-          "line": 1761
+          "line": 1781
         },
         {
           "name": "completed",
-          "line": 1771
+          "line": 1791
         },
         {
           "name": "axis",
-          "line": 1919
-        },
-        {
-          "name": "key",
           "line": 1939
         },
         {
+          "name": "key",
+          "line": 1959
+        },
+        {
           "name": "compactContext",
-          "line": 2293
+          "line": 2314
         },
         {
           "name": "context",
-          "line": 2467
+          "line": 2488
         }
       ]
     },

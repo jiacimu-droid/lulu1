@@ -283,6 +283,7 @@ internal fun proactiveDecisionInstruction(
         if (offerPlan) {
             appendLine("聊天时也可自主安排未来活动：steps 选 plan_personal_activity，args 包含 title、intent、dueAt（本人选定的 ISO 带时区时间）、activityAction（真实工具）、activityArgs（参数对象）、commitmentTaskId（已有持续责任 ID，适用时）、repeat（once 或 daily）。例如 send_private_message、获准 capture_screen、summon_lulu。已有日程沿用或改期；到期按真实情况与权限执行。念头或口头约定不算排期，不必为每轮聊天制造日程。")
         }
+        appendLine("若真实出现多个独立感受，innerLife.emotion 可附 coexisting=[{\"feeling\":\"感受\",\"cause\":\"真实缘由\",\"strength\":2,\"halfLifeMinutes\":180}]（最多2条）；主感受与其他感受可同时影响后续，不要求每轮填写。")
         if (leanRoutedPrivateChat) {
             appendLine("【可选心理与挂心】未解挂念写 appraisal.pendingConcerns（新项 status=open+focus+whyItMatters+possibleNextStep+可选 chainProgress/reviewAfter/topicKey；旧项沿 threadId 选 revise|pause|resume|settled|dismissed 更新 chainProgress 与下一步，reviewSoon=true 仅用于约一分钟后有新证据的急查）；具体期待可选 appraisal.socialExpectation={wanted,why,investment}；mood/statusText/gesture 只写真实变化。历史不是新消息，虚构作品不是用户真实喜好。")
         } else {
