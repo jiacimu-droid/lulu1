@@ -85,6 +85,85 @@ class LuluStudyWatchTest {
         }
     }
 
+    @Test fun ownerDenialNeverStartsAFocusTimer() {
+        val timers = com.jiacimu.lulu.study.PomodoroCompanionSessions
+        timers.initialize(context)
+        timers.clearSession()
+        try {
+            val now = System.currentTimeMillis()
+            prefs.edit().putString("study_watch_pending", JSONObject()
+                .put("id", "invite-denied").put("characterId", "role-d")
+                .put("minutes", 45).put("at", now).toString()).commit()
+            LuluStudyWatch.resolve(context, "invite-denied", false)
+            assertNull(LuluStudyWatch.active(context, "role-d"))
+            assertFalse(prefs.contains("study_watch_pending"))
+            assertFalse(timers.store.state.value.countdownRunning)
+            assertTrue(timers.store.state.value.activeSessionId.isBlank())
+            assertNull(LuluStudyWatch.requestSlotBlocker(context))
+        } finally {
+            timers.clearSession()
+        }
+    }
+
+    @Test fun acceptanceIsTheOnlyPointThatStartsTheTimer() {
+        val timers = com.jiacimu.lulu.study.PomodoroCompanionSessions
+        timers.initialize(context)
+        timers.clearSession()
+        try {
+            val entry = JSONObject().put("id", "invite-ok").put("characterId", "role-e")
+                .put("minutes", 70).put("at", System.currentTimeMillis())
+            assertTrue(timers.store.state.value.activeSessionId.isBlank())
+            val started = LuluStudyWatch.startAcceptedSession(context, entry, System.currentTimeMillis())
+            assertNotNull(started)
+            assertEquals(70, started!!.selectedMinutes)
+            assertEquals(70 * 60, timers.store.state.value.countdownRemainingSeconds)
+            assertTrue(timers.store.state.value.countdownRunning)
+        } finally {
+            timers.clearSession()
+        }
+    }
+
+    @Test fun denialReclaimsTheTimerAnUpgradedInvitationHadAlreadyStarted() {
+        val timers = com.jiacimu.lulu.study.PomodoroCompanionSessions
+        timers.initialize(context)
+        timers.clearSession()
+        try {
+            val now = System.currentTimeMillis()
+            val timer = timers.store.beginStudyCountdown("专注学习", 30, now)
+            assertNotNull(timer)
+            prefs.edit().putString("study_watch_pending", JSONObject()
+                .put("id", "legacy-invite").put("characterId", "role-f")
+                .put("minutes", 30).put("at", now)
+                .put("focusSessionId", timer!!.activeSessionId)
+                .put("endsAt", timer.countdownEndAtEpochMillis).toString()).commit()
+            LuluStudyWatch.resolve(context, "legacy-invite", false)
+            assertTrue(timers.store.state.value.activeSessionId.isBlank())
+            assertFalse(timers.store.state.value.countdownRunning)
+        } finally {
+            timers.clearSession()
+        }
+    }
+
+    @Test fun denialNeverClearsTheOwnersOwnRunningTimer() {
+        val timers = com.jiacimu.lulu.study.PomodoroCompanionSessions
+        timers.initialize(context)
+        timers.clearSession()
+        try {
+            val now = System.currentTimeMillis()
+            val own = timers.store.beginStudyCountdown("主人自己的专注", 25, now)
+            assertNotNull(own)
+            prefs.edit().putString("study_watch_pending", JSONObject()
+                .put("id", "other-invite").put("characterId", "role-g")
+                .put("minutes", 25).put("at", now)
+                .put("focusSessionId", "some-other-session").toString()).commit()
+            LuluStudyWatch.resolve(context, "other-invite", false)
+            assertEquals(own!!.activeSessionId, timers.store.state.value.activeSessionId)
+            assertTrue(timers.store.state.value.countdownRunning)
+        } finally {
+            timers.clearSession()
+        }
+    }
+
     @Test fun characterSeesActualConsentStateNotItsOwnVerbalPromise() {
         assertTrue(LuluStudyWatch.decisionStatus(context, "role-1").startsWith("未开始"))
         val now = System.currentTimeMillis()
