@@ -32,7 +32,7 @@ let crewProfiles=[
 ].map(role=>({...role,id:role.name}));
 const roleName=id=>crewProfiles.find(role=>role.id===id)?.name||'队友';
 let crew=[], chestSession=null, ceremony;
-let extraction=null, gather=null;
+let extraction=null;
 let paused=false, worldRefreshPending=false;
 
 const names={relic:'迷雾摸金'};
@@ -52,9 +52,9 @@ let realtimeTimer=null;
 const allySpeeches={};
 const gamePreferences={relic:[]};
 const terminal = new Set(['SUCCESS','FAILURE','SETTLEMENT']);
-let kind = '', state, selected = null, facing = [0,1], recipe = '';
+let kind = '', state, selected = null, facing = [0,1];
 let renderer, overview=false, busy=false, epoch=0;
-let camera = { yaw: .48, pitch: -.21 }, lookDrag, redraw;
+let camera = { yaw: .48, pitch: -.21 };
 let heldTimer, directionHeld = null, pressId = null, initialCentre = false;
 
 async function request(verb, payload = {}) {
@@ -123,7 +123,7 @@ function orient() {
     stopHold();
     for(const dialog of [crewPicker, equipmentDialog, options])if(dialog.open)dialog.close();
     if(chestSession)cancelOpening();
-    closeGather();
+    
   }
   if(!gated)draw();
   syncExtraction();
@@ -268,7 +268,7 @@ async function enter(resume) {
     state=next;
     if(nativeMode)nativeSession=state.session;
     storage(kind,'set',state.session);
-    selected=null; facing=[0,1]; recipe=''; camera={yaw:next.world?.width===35?1.58:.48,pitch:-.15}; overview=false;
+    selected=null; facing=[0,1]; camera={yaw:.48,pitch:-.15}; overview=false;
     game.dataset.kind=kind;
     relicCanvas.hidden=false;
     renderer=relicMap(relicCanvas);
@@ -299,7 +299,7 @@ async function enter(resume) {
 function leave() {
   clearRealtimeLoop();
   finishOpening();
-  closeGather();
+  
   clearExtraction();
   $('quick-signals').hidden=true;
   ++epoch;
@@ -315,14 +315,11 @@ function leave() {
   state=null;
   worldRefreshPending=false;
   renderer?.clear?.();
-  lookDrag=null;
-  if(redraw)cancelAnimationFrame(redraw);
-  redraw=null;
   if(nativeMode){setup(kind);return;}
   orient();
 }
 function snapshotInput() {
-  return {dx:facing[0],dy:facing[1],build:recipe,timedExtraction:kind==='relic',
+  return {dx:facing[0],dy:facing[1],timedExtraction:kind==='relic',
     ...(selected?{x:selected[0],y:selected[1]}:{})};
 }
 async function update(verb, payload, selectionAfter) {
@@ -378,7 +375,6 @@ function syncRealtimeLoop(){
 }
 function move(dx,dy) {
   if(!state || state.playerEscaped || busy || options.open || chestSession || !landscape.matches || (kind==='relic' && terminal.has(state.phase)))return;
-  if(gather)closeGather();
   if(kind==='relic')primeGameSound();
   if(state.newExpedition){
     facing=Math.abs(dx)>=Math.abs(dy)?[Math.sign(dx),0]:[0,Math.sign(dy)];
@@ -671,43 +667,6 @@ const releaseChestHold=bindHold($('chest-hold'),()=>{
   clearTimeout(opening.timer);
   ceremony.hold(false,chestWarning(state));
 });
-function closeGather(){
-  if(!gather)return;
-  const frame=gather.frame;
-  gather=null;
-  cancelAnimationFrame(frame);
-  releaseGatherHold();
-  $('gather-panel').hidden=true;
-}
-function openGather(item){
-  closeGather();
-  gather={item,frame:null};
-  $('gather-progress').value=0;
-  $('gather-panel').hidden=false;
-  $('gather-hold').focus({preventScroll:true});
-}
-const releaseGatherHold=bindHold($('gather-hold'),()=>{
-  const run=gather;
-  if(!run)return;
-  const from=performance.now();
-  const advance=now=>{
-    if(gather!==run)return;
-    const progress=Math.min(1,(now-from)/1650);
-    $('gather-progress').value=progress;
-    if(progress<1)run.frame=requestAnimationFrame(advance);
-    else{
-      closeGather();
-      update('act',{action:run.item.action,x:run.item.x,y:run.item.y});
-    }
-  };
-  run.frame=requestAnimationFrame(advance);
-},()=>{
-  if(!gather)return;
-  cancelAnimationFrame(gather.frame);
-  $('gather-progress').value=0;
-});
-$('gather-cancel').onclick=closeGather;
-
 function clearExtraction(){
   if(extraction){
     clearTimeout(extraction.timer);
@@ -1106,7 +1065,7 @@ window.addEventListener('resize',()=>{
 });
 document.addEventListener('visibilitychange',()=>{
   paused=document.hidden;
-  if(paused){stopHold();closeGather();if(chestSession)cancelOpening();clearRealtimeLoop();}
+  if(paused){stopHold();if(chestSession)cancelOpening();clearRealtimeLoop();}
   syncExtraction();
   syncRealtimeLoop();
 });
@@ -1123,7 +1082,6 @@ if(nativeMode){
     else if(equipmentDialog.open)equipmentDialog.close();
     else if(options.open)options.close();
     else if(chestSession)cancelOpening();
-    else if(gather)closeGather();
     else if(!game.hidden)leave();
     else closeLobby();
     return true;
@@ -1135,7 +1093,7 @@ if(nativeMode){
     else update('view');
   });
   window.addEventListener('lulu:pause',()=>{
-    paused=true;stopHold();closeGather();if(chestSession)cancelOpening();clearRealtimeLoop();syncExtraction();
+    paused=true;stopHold();if(chestSession)cancelOpening();clearRealtimeLoop();syncExtraction();
   });
   window.addEventListener('lulu:resume',()=>{paused=false;syncExtraction();syncRealtimeLoop();});
   options.addEventListener('close',()=>{syncRealtimeLoop();});

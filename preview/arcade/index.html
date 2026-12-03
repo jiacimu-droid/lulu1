@@ -52,7 +52,7 @@
       <div class="hud-right">
         <div id="relic-squad" class="relic-squad" hidden></div>
         <nav class="map-nav" aria-label="地图控制">
-          <button id="overview" hidden>地图</button><button id="leave">返回</button><button id="interrupt-run" hidden>放弃</button>
+          <button id="leave">返回</button><button id="interrupt-run" hidden>放弃</button>
         </nav>
       </div>
     </div>
@@ -62,7 +62,6 @@
       <button type="button" data-signal="跟紧我一起走，注意周围陷阱。">🏃 跟我同行</button>
       <button type="button" data-signal="东西够了，往撤离门汇合准备撤！">🚪 汇合撤离</button>
     </div>
-    <span id="crosshair" hidden aria-hidden="true"></span>
     <div id="feedback" class="feedback" role="status"></div>
     <aside id="extract-clock" aria-label="撤离倒计时" hidden>
       <div><strong id="extract-time"></strong><span>留在撤离门附近</span></div>
@@ -81,12 +80,6 @@
       <div class="chest-actions"><button id="chest-stop" class="soft">松手离开</button><button id="chest-hold" class="accent">按住撬锁</button></div>
       <div class="chest-reward-actions" id="chest-reward-actions" hidden><button id="chest-swap" class="soft" hidden>换包带走</button><button id="chest-continue" class="accent">收起继续</button></div>
     </section>
-    <aside id="gather-panel" aria-label="徒手伐木" hidden>
-      <p>按住剥开树皮，再折下木材。木斧可以直接砍伐。</p>
-      <progress id="gather-progress" max="1" value="0" aria-label="伐木进度"></progress>
-      <div><button id="gather-cancel" type="button">收手</button><button id="gather-hold" type="button">按住伐木</button></div>
-    </aside>
-    <nav id="hotbar" class="hotbar" aria-label="快捷栏" hidden></nav>
     <div class="controls">
       <div id="pad" class="pad" role="group" aria-label="方向键，按住连续移动">
         <button type="button" data-vector="0,-1" aria-label="向上">↑</button>
