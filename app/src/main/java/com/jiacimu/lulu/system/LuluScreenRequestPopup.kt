@@ -60,11 +60,22 @@ internal object LuluScreenRequestPopup {
             title.take(34), "", listOf("稍后" to onLater, "返回露露机" to onReturn),
             120_000L, onFailure = onFailure)
 
+    /** A camera peek still needs the owner's own tap when the app is in the background. */
+    fun showCamera(context: Context, role: String, id: String, lens: String, sendToChat: Boolean,
+        stillPending: () -> Boolean, onOpen: () -> Unit, onLater: () -> Unit,
+        onFailure: () -> Unit = {}): Boolean =
+        show(context, "camera:$id", "$role 想看一眼${lens}摄像头",
+            if (sendToChat) "拍一张发到你们的私聊" else "只拍一帧让角色看一眼，不发消息",
+            "点开才会取景，拍完立刻关闭；不点、关闭或过期都不会拍到任何画面。",
+            listOf("不用" to onLater, "打开取景" to onOpen),
+            120_000L, stillPending, onFailure)
+
     fun showProgress(context: Context): Boolean =
         show(context, "screen-progress", "正在查看屏幕", "", "",
             emptyList(), 120_000L)
 
     fun dismissCapture(id: String) = dismiss("capture:$id")
+    fun dismissCamera(id: String) = dismiss("camera:$id")
     fun dismissProgress() = dismiss("screen-progress")
     fun dismissReturn() = dismiss("summon")
 
