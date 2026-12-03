@@ -4049,10 +4049,13 @@ object ProactivePerceptionRuntime {
                     deliverVerifiedSearchFeedback(
                         appContext, character, destination.id, verifiedSearch,
                         decision.text, requestId, responseEvidenceIds,
+                        acceptedTurnSignalVersion, supersededByNewMessage,
                     )
                 }
                 deliveredExtra = delivered || deliveredExtra
                 if (delivered) extraConversationId = destination.id
+                else if (supersededByNewMessage())
+                    effectNotes += "真实搜索回执已保存；新消息优先，旧反馈未发送"
                 else effectNotes += "已取得搜索回执，但最终回复未送达"
             }
         }
@@ -4206,7 +4209,10 @@ object ProactivePerceptionRuntime {
         earlierSpeech: String,
         requestId: String,
         userEvidenceIds: Set<String>,
+        acceptedTurnSignalVersion: Long,
+        superseded: () -> Boolean,
     ): Boolean {
+        if (superseded()) return false
         // Capture exact persisted versions before the model receives this result.
         val feedbackEvidence = SharedExperienceTimeline.eventsByIds(character.characterId,
             receipts.map { it.receiptEvidenceId }.filter(String::isNotBlank).distinct())
@@ -4290,8 +4296,7 @@ object ProactivePerceptionRuntime {
             不执行新的工具，也不继续决定别人的事；这次只完成已选择行动的结果反馈。
             直接输出 JSON {"text":"你自己想发出的自然中文回复"}，可自然使用段落。
         """.trimIndent()
-        val modelText = runCatching {
-            LuluAiServices.gateway.generate(
+        suspend fun generateFeedback(): String = LuluAiServices.gateway.generate(
                 characterId = character.characterId,
                 facts = """
                     $resultHeader
@@ -4317,7 +4322,23 @@ object ProactivePerceptionRuntime {
                 maxTokens = 1_100,
                 imageDataUrls = screenFrames.map { it.second },
             ).getOrThrow().text
-        }.getOrNull()
+        // The actual tool and its durable receipt are already complete. Only
+        // the unsent synthesis can be abandoned. A single-use screen frame
+        // is intentionally kept on the existing protected path: it cannot
+        // be reconstructed from a persisted text receipt after cancellation.
+        val modelText = try {
+            if (includesScreen) generateFeedback()
+            else OnlineChatBatchStore.untilNextUserBubble(character.characterId, acceptedTurnSignalVersion) {
+                generateFeedback()
+            }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            null
+        }
+        // Superseded synthesis is not an error or a delivered reply. The
+        // original ToolRouter receipt remains pending for unified perception.
+        if (superseded()) return false
         val interpretation = modelText?.let(ModelStructuredOutput::objectOrNull)
         runCatching { CharacterLearningLedger.recordMethod(character.characterId,
             interpretation?.optJSONObject("method"), receipts.map { it.receiptEvidenceId }) }
@@ -4344,6 +4365,7 @@ object ProactivePerceptionRuntime {
             if (!already) MigratedDomainStores.chat.appendSystemMessage(conversationId, factual)
             return false
         }
+        if (superseded()) return false
         val result = runCatching {
             JSONObject(ToolRouter.execute(
                 context, character.characterId, "send_private_message",
