@@ -346,7 +346,7 @@ internal object CompanionActionRuntime {
         CharacterLearningAgenda.initialize(context)
         appendLine(com.jiacimu.lulu.ai.JevDirections.context())
         appendLine(AutonomousLearningRuntime.capabilityContext(context, characterId))
-        appendLine("- self_workshop：作品集实际创作与赠送、数值工具、记忆和经验维护；详细参数见共享工具目录。")
+        appendLine("- self_workshop：创造工坊互动作品创作/打磨/发布（配合私聊发卡片）、数值工具、记忆和经验维护；详细参数见共享工具目录。")
         appendLine(externalSearchContext(context, characterId))
         HealthRolePerception.initialize(context)
         appendLine("角色可执行的露露机内动作（前台聊天与后台主动感知共用同一个真实执行层）：")

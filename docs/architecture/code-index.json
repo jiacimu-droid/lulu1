@@ -35747,7 +35747,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
       "lines": 675,
-      "sha256": "db3c0f4d1097baf85aebdb619462cc457e2f913637b40d1d881deef8b52363ac",
+      "sha256": "d337b61459f265c4bee5ea1c0f0ad6f2742f21b2c9374f29ccb668a5df5f98ad",
       "symbols": [
         {
           "name": "enabled",
@@ -36286,7 +36286,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
       "lines": 486,
-      "sha256": "15995792d40030535e27ca7b02976f8c5a7712719f26477dfbde9e72ce79a493",
+      "sha256": "9bf748171e5d6855d4a0baf22a4fc492089f642d4f31e0525c8e0b18938632d9",
       "symbols": [
         {
           "name": "Capability",
@@ -39086,7 +39086,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
       "lines": 2353,
-      "sha256": "3d73e4d9fe683048b7a40cb9b2208203bf77123c3f44e5106b10d1f752c40663",
+      "sha256": "a67ec73bbbc54836dd650b0f851535a797a62af184a6f49d8b31752e39db13e0",
       "symbols": [
         {
           "name": "asJson",
@@ -44925,7 +44925,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
       "lines": 193,
-      "sha256": "5a28c6bbb2a8ffb4fc245e2a627e724b28a6143e4624465b43163339c0168a15",
+      "sha256": "2cf26d63f722f40737303f128b355770097d1ff611aba8e81f8d0d8b6d8c23c7",
       "symbols": [
         {
           "name": "visible",
