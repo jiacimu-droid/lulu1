@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T20:44:22.180634+00:00",
-  "commit": "b6b3c7068f7152106e2d47de29af2a7e511a2e12",
+  "generatedAt": "2026-12-03T20:44:57.376550+00:00",
+  "commit": "d1882737ceafa88b600c460d3674995c2330dc8b",
   "branch": "main",
-  "sourceFingerprint": "0562c801f2d3097a8022f7f2362b2233035cec6c81372f7da17ed5cd86f5b6ad",
+  "sourceFingerprint": "499c6fdc83806e3879b571c6dae7c99696373caf61537efcd12082e51960fc66",
   "summary": {
     "files": 1564,
-    "lines": 350249,
+    "lines": 350255,
     "symbols": 5302
   },
   "symbolIndex": {
@@ -4509,7 +4509,7 @@
     "point": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluDesktopWidgets.kt",
-        "line": 885
+        "line": 887
       }
     ],
     "accepted": [
@@ -32099,8 +32099,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluDesktopWidgets.kt",
-      "lines": 1351,
-      "sha256": "a77e57005ecdc2c9fc30b1f5e80eca7afa13f153b9f397243ab5352716b60f48",
+      "lines": 1357,
+      "sha256": "39e74eaa098463c2fdec458be991b224a071df8f9b5ffa5c868202f6b0b5ce9e",
       "symbols": [
         {
           "name": "profileSign",
@@ -32136,7 +32136,7 @@
         },
         {
           "name": "point",
-          "line": 885
+          "line": 887
         }
       ]
     },
