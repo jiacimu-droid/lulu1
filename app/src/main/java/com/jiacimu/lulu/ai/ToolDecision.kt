@@ -543,7 +543,7 @@ internal object ToolDecision {
         sceneAllowedTools: Set<String>? = null,
     ): Route? {
         if (!enabled(context) || characterId.startsWith("resident:") && sceneAllowedTools == null) return null
-        val routeKey = configurationId(context)
+        val routeKey = configurationId(context) ?: return null
         if (!timeoutCooldown.allows(routeKey, android.os.SystemClock.elapsedRealtime())) return null
         val started = System.nanoTime()
         val requestId = UUID.randomUUID().toString()

@@ -400,7 +400,7 @@
         "line": 694
       }
     ],
-    "initialReplyGraceMillis": [
+    "characterOpensFirst": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CallOpeningTurn.kt",
         "line": 16
@@ -409,13 +409,13 @@
     "isWakeCallReason": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CallOpeningTurn.kt",
-        "line": 18
+        "line": 17
       }
     ],
     "prompt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CallOpeningTurn.kt",
-        "line": 25
+        "line": 24
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StickerLibraryStore.kt",
@@ -2415,7 +2415,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 76
+        "line": 94
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/AndroidEnvironmentPerception.kt",
@@ -3293,7 +3293,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 610
+        "line": 609
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
@@ -4453,7 +4453,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 79
+        "line": 97
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/AndroidEnvironmentPerception.kt",
@@ -4999,97 +4999,97 @@
     "showReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 457
+        "line": 456
       }
     ],
     "dial": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 630
+        "line": 629
       }
     ],
     "cancelDial": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 686
+        "line": 685
       }
     ],
     "toggleMicrophone": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 690
+        "line": 689
       }
     ],
     "setMicrophoneMuted": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 694
+        "line": 693
       }
     ],
     "toggleSleepMode": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 765
+        "line": 764
       }
     ],
     "selectSleepFocus": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 798
+        "line": 797
       }
     ],
     "toggleSpeaker": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 880
+        "line": 879
       }
     ],
     "reportPermissionDenied": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 884
+        "line": 883
       }
     ],
     "endCall": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 888
+        "line": 887
       }
     ],
     "sameReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 1766
+        "line": 1733
       }
     ],
     "clearWhenHeard": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 1768
+        "line": 1735
       }
     ],
     "enqueueSpoken": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 1787
+        "line": 1754
       }
     ],
     "sameSession": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 2305
+        "line": 2272
       }
     ],
     "retryListening": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 2466
+        "line": 2433
       }
     ],
     "LuluVoiceCallService": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-        "line": 2608
+        "line": 2575
       }
     ],
     "LuluWidgetDailyWorker": [
@@ -8401,31 +8401,31 @@
     "availableConfigurations": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 83
+        "line": 101
       }
     ],
     "configurationId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 91
+        "line": 109
       }
     ],
     "setConfigurationId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 94
+        "line": 112
       }
     ],
     "intuitiveMemoryHints": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 148
+        "line": 166
       }
     ],
     "motiveContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 158
+        "line": 176
       }
     ],
     "VisionModelService": [
@@ -12459,7 +12459,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-        "line": 318
+        "line": 329
       }
     ],
     "DigitalFurnitureKind": [
@@ -16027,61 +16027,61 @@
     "batchSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1168
+        "line": 1175
       }
     ],
     "deferSupersededDecision": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1173
+        "line": 1180
       }
     ],
     "groupSourcesCurrent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1224
+        "line": 1231
       }
     ],
     "affordances": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1365
+        "line": 1372
       }
     ],
     "addBackground": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1478
+        "line": 1485
       }
     ],
     "saveStudyCheckAfterSleep": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3299
+        "line": 3307
       }
     ],
     "ownerTurnSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3749
+        "line": 3757
       }
     ],
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3952
+        "line": 3960
       }
     ],
     "finishOriginalReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4001
+        "line": 4009
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4867
+        "line": 4875
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -24597,7 +24597,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-        "line": 274
+        "line": 285
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/AutonomousActionTraceTest.kt",
@@ -29934,24 +29934,24 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CallOpeningTurn.kt",
-      "lines": 32,
-      "sha256": "52c2a761a3d077d70565b79265ecfe2e4b11b5be3a5edb0c71e3f5105c5cd6c3",
+      "lines": 31,
+      "sha256": "4fc93f9c1e69419d859b14ae64d136ce4cbf3eb5cf6936a6323d59969b47b9e6",
       "symbols": [
         {
           "name": "claim",
           "line": 6
         },
         {
-          "name": "initialReplyGraceMillis",
+          "name": "characterOpensFirst",
           "line": 16
         },
         {
           "name": "isWakeCallReason",
-          "line": 18
+          "line": 17
         },
         {
           "name": "prompt",
-          "line": 25
+          "line": 24
         }
       ]
     },
@@ -32872,8 +32872,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
-      "lines": 2758,
-      "sha256": "7427fe1a7a78d373814f8d7467ce5bb930c5c83ebf80ae7869caa8040ad2069e",
+      "lines": 2725,
+      "sha256": "ab616203496d72c5c9d2ca6e60915ed3cb8a3749fa8d186335e78eafde63ed97",
       "symbols": [
         {
           "name": "scheduleDeferredMedia",
@@ -32901,71 +32901,71 @@
         },
         {
           "name": "showReceipt",
-          "line": 457
+          "line": 456
         },
         {
           "name": "prepare",
-          "line": 610
+          "line": 609
         },
         {
           "name": "dial",
-          "line": 630
+          "line": 629
         },
         {
           "name": "cancelDial",
-          "line": 686
+          "line": 685
         },
         {
           "name": "toggleMicrophone",
-          "line": 690
+          "line": 689
         },
         {
           "name": "setMicrophoneMuted",
-          "line": 694
+          "line": 693
         },
         {
           "name": "toggleSleepMode",
-          "line": 765
+          "line": 764
         },
         {
           "name": "selectSleepFocus",
-          "line": 798
+          "line": 797
         },
         {
           "name": "toggleSpeaker",
-          "line": 880
+          "line": 879
         },
         {
           "name": "reportPermissionDenied",
-          "line": 884
+          "line": 883
         },
         {
           "name": "endCall",
-          "line": 888
+          "line": 887
         },
         {
           "name": "sameReply",
-          "line": 1766
+          "line": 1733
         },
         {
           "name": "clearWhenHeard",
-          "line": 1768
+          "line": 1735
         },
         {
           "name": "enqueueSpoken",
-          "line": 1787
+          "line": 1754
         },
         {
           "name": "sameSession",
-          "line": 2305
+          "line": 2272
         },
         {
           "name": "retryListening",
-          "line": 2466
+          "line": 2433
         },
         {
           "name": "LuluVoiceCallService",
-          "line": 2608
+          "line": 2575
         }
       ]
     },
@@ -35870,36 +35870,36 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-      "lines": 675,
-      "sha256": "e90b2af3687a80536e34d6c5bd647a39e73a30405cfb51217757a41878838255",
+      "lines": 697,
+      "sha256": "06d6d4d836cd7b6e299739fbe01df1fd0ea7519e437ca053c8106da5f5cca747",
       "symbols": [
         {
           "name": "enabled",
-          "line": 76
-        },
-        {
-          "name": "setEnabled",
-          "line": 79
-        },
-        {
-          "name": "availableConfigurations",
-          "line": 83
-        },
-        {
-          "name": "configurationId",
-          "line": 91
-        },
-        {
-          "name": "setConfigurationId",
           "line": 94
         },
         {
+          "name": "setEnabled",
+          "line": 97
+        },
+        {
+          "name": "availableConfigurations",
+          "line": 101
+        },
+        {
+          "name": "configurationId",
+          "line": 109
+        },
+        {
+          "name": "setConfigurationId",
+          "line": 112
+        },
+        {
           "name": "intuitiveMemoryHints",
-          "line": 148
+          "line": 166
         },
         {
           "name": "motiveContext",
-          "line": 158
+          "line": 176
         }
       ]
     },
@@ -41107,7 +41107,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/InteractionSignalBridge.kt",
       "lines": 323,
-      "sha256": "81c96b66be20cd2ee05e488c89d8fd61a0d44415b05350c1f79d791d87576331",
+      "sha256": "372ac5a93ba6190c38d2f5a5275a1947709b0491166e6e959d4570dbe5418c45",
       "symbols": [
         {
           "name": "isRoleInitiatedCallEnd",
@@ -43462,8 +43462,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 4934,
-      "sha256": "04f06d045b7c20e9ac613095698dde7b8d7b24c120611399d372a1caa1f04f33",
+      "lines": 4942,
+      "sha256": "9e91eb796992d2d12b9a5661151f83814f0e0ec66065e162b7e772636dfc58f1",
       "symbols": [
         {
           "name": "start",
@@ -43503,43 +43503,43 @@
         },
         {
           "name": "batchSuperseded",
-          "line": 1168
+          "line": 1175
         },
         {
           "name": "deferSupersededDecision",
-          "line": 1173
+          "line": 1180
         },
         {
           "name": "groupSourcesCurrent",
-          "line": 1224
+          "line": 1231
         },
         {
           "name": "affordances",
-          "line": 1365
+          "line": 1372
         },
         {
           "name": "addBackground",
-          "line": 1478
+          "line": 1485
         },
         {
           "name": "saveStudyCheckAfterSleep",
-          "line": 3299
+          "line": 3307
         },
         {
           "name": "ownerTurnSuperseded",
-          "line": 3749
+          "line": 3757
         },
         {
           "name": "awaitsReadReply",
-          "line": 3952
+          "line": 3960
         },
         {
           "name": "finishOriginalReceipt",
-          "line": 4001
+          "line": 4009
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 4867
+          "line": 4875
         }
       ]
     },
@@ -53492,8 +53492,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/CallContractsTest.kt",
-      "lines": 279,
-      "sha256": "004b25edd2fd7ace72a458a73140222157ed24c7633605d3e70f120e93052e35",
+      "lines": 284,
+      "sha256": "0a72cd33d6ed3cd05ae02f8f997ffdfee9b50b8296775eda60a23204b7715e39",
       "symbols": [
         {
           "name": "CallContractsTest",
@@ -55175,8 +55175,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/GeminiToolDecisionTest.kt",
-      "lines": 479,
-      "sha256": "5cc90a9aee3ccbec3c387ca1456339309243a3a38e136eb2251218e2b89e8be6",
+      "lines": 490,
+      "sha256": "a5913557ad40a21a1a67d6a08da8aa106301406a536b8481a2b996809b0248ca",
       "symbols": [
         {
           "name": "GeminiToolDecisionTest",
@@ -55184,11 +55184,11 @@
         },
         {
           "name": "event",
-          "line": 274
+          "line": 285
         },
         {
           "name": "names",
-          "line": 318
+          "line": 329
         }
       ]
     },
