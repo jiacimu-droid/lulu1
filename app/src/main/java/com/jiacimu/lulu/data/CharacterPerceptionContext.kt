@@ -90,9 +90,8 @@ internal object CharacterPerceptionContext {
         claimDirect: Boolean = false,
     ) {
         val bypass = if (claimDirect) emptySet() else direct.mapTo(hashSetOf()) { it.evidenceId }
-        perception.freshStimuli.filterNot { it.evidenceId in bypass }.forEach {
-            PerceptionStimulusLedger.claim(context, characterId, it)
-        }
+        PerceptionStimulusLedger.claimBatch(context, characterId,
+            perception.freshStimuli.filterNot { it.evidenceId in bypass })
     }
 
     fun recent(characterId: String, now: Instant = Instant.now(), limit: Int = 12): List<SharedTimelineEvent> {
@@ -239,13 +238,18 @@ internal object CharacterPerceptionContext {
         // the indexed timeline in small keyset pages, but offer only 12 real
         // unhandled events to this model turn. No page scan marks an event seen.
         val unhandled = mutableListOf<SharedTimelineEvent>()
-        var after: SharedTimelineEvent? = null
+        var after: SharedExperienceTimeline.PerceptionKey? = null
         val pageSize = 192
         while (unhandled.size < 12) {
-            val page = SharedExperienceTimeline.perceptionPage(
-                characterId, now, after?.occurredAt, after?.id.orEmpty(), pageSize)
+            val page = SharedExperienceTimeline.perceptionKeyPage(characterId, now, after, pageSize)
             if (page.isEmpty()) break
-            val unread = PerceptionStimulusLedger.notYetSeen(context, characterId, page) { event ->
+            val unseenKeys = PerceptionStimulusLedger.pendingPerceptionKeys(context, characterId, page)
+            val bodies = SharedExperienceTimeline.eventsByIds(characterId, unseenKeys.map { it.id })
+                .associateBy { it.id }
+            // Preserve chronological keyset order and ignore edits after the current observation time.
+            val candidates = unseenKeys.mapNotNull { key -> bodies[key.id] }
+                .filter { !it.occurredAt.isAfter(now) }
+            val unread = PerceptionStimulusLedger.notYetSeen(context, characterId, candidates) { event ->
                 isPerceptible(event, now) &&
                     (event.source != HomeLocationAwareness.SOURCE || HomeLocationAwareness.latestEventAllowed(context, characterId, event.id))
             }

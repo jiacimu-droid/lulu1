@@ -2979,10 +2979,11 @@ object ProactivePerceptionRuntime {
         // Exploration counts only after an executor receipt, never from model prose.
         // Snapshot every previously recorded ID, not only the latest 24: otherwise an
         // older event could be mistaken for a fresh executor receipt on a quiet turn.
+        val currentMotives = CharacterInnerLifeStore.snapshot(characterId).optJSONArray("motives")
         val resolvedMotiveId = listOf(causalEvidenceId, stimulus?.evidenceId.orEmpty(),
-            previousEvidence, awakeObservationId).map { source ->
+            previousEvidence, awakeObservationId).distinct().map { source ->
             CharacterMotiveProgress.resolveMotiveId(
-                CharacterInnerLifeStore.snapshot(characterId).optJSONArray("motives"),
+                currentMotives,
                 decision.motiveId, decision.motiveRef, source)
         }.filter(String::isNotBlank).distinct().singleOrNull().orEmpty()
         // A quiet background assessment may itself produce a personally chosen
@@ -3011,7 +3012,7 @@ object ProactivePerceptionRuntime {
             chosenActionSignature, decision.journalTitle, decision.journalContent,
             decision.toolArgs.toString(), decision.sideActions?.toString().orEmpty(),
         ).joinToString("|").hashCode().toUInt().toString(16)
-        val priorEvidence = SharedExperienceTimeline.all(characterId).map { it.id }.toHashSet()
+        val priorEvidence = SharedExperienceTimeline.eventIdSnapshot(characterId)
         AutonomousPerceptionAttempts.beforeAction(appContext, characterId)
         if (batchSuperseded()) return deferSupersededDecision()
         // The initial supersession guard above protects against stale decisions.
@@ -3401,14 +3402,16 @@ object ProactivePerceptionRuntime {
                 )
             } else {
             // Other actions retain their existing evidence fallback.
-            val fallback = AutonomousActionTrace.newestExecutedEvidence(
+            val directEvidence = execution.evidenceId.takeIf(String::isNotBlank)
+                ?.let { CharacterActionEvidence.resolve(characterId, it) }
+                ?.takeIf { CharacterActionEvidence.supports(it, decision.action.name.lowercase()) }
+            directEvidence?.id ?: AutonomousActionTrace.newestExecutedEvidence(
                 SharedExperienceTimeline.all(characterId), priorEvidence,
                 character.displayName, execution.conversationId,
                 supportsAction = { CharacterActionEvidence.supports(it, decision.action.name.lowercase()) },
-            )
-            sequenceOf(execution.evidenceId, fallback).filter(String::isNotBlank)
-                .mapNotNull { CharacterActionEvidence.resolve(characterId, it) }
-                .firstOrNull { CharacterActionEvidence.supports(it, decision.action.name.lowercase()) }
+            ).takeIf(String::isNotBlank)
+                ?.let { CharacterActionEvidence.resolve(characterId, it) }
+                ?.takeIf { CharacterActionEvidence.supports(it, decision.action.name.lowercase()) }
                 ?.id.orEmpty()
             }
         } else ""
