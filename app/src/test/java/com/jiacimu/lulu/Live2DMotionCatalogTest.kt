@@ -85,6 +85,27 @@ class Live2DMotionCatalogTest {
         assertTrue(("LuluWolf" to 49) in primary.flatMap { it.motions })
     }
 
+    @Test fun compactMotionCatalogueRetainsEveryRealMotionAndItsName() {
+        val actual = listOf("Rig" to 0, "Rig" to 1, "Extra" to 5)
+        val details = "细节说明、动作适用情境、身体姿态以及附加神态。".repeat(60)
+        val model = Live2DMotionCatalog.ModelCatalog(
+            entries = mapOf(
+                ("Rig" to 0) to Live2DMotionCatalog.Entry("开心", details),
+                ("Rig" to 1) to Live2DMotionCatalog.Entry("认真倾听", details),
+            ),
+            sections = listOf(Live2DMotionCatalog.MotionSection("情绪与互动", actual.take(2))),
+        )
+        val full = model.selectionGuide(actual)
+        val compact = model.selectionGuide(actual, compact = true)
+        assertTrue(full.length > compact.length)
+        assertTrue(compact.contains("情绪与互动"))
+        assertTrue(compact.contains("Rig#0=开心"))
+        assertTrue(compact.contains("Rig#1=认真倾听"))
+        assertTrue(compact.contains("Extra#5"))
+        assertFalse(compact.contains(details))
+        assertFalse(compact.contains("Rig#2"))
+    }
+
     @Test fun motionGuideDescribesEmotionAndStatesBeforeOptionalVariants() {
         val guide = catalog.selectionGuide((0..49).map { "LuluWolf" to it })
         assertTrue(guide.contains("情绪·开心与亲近："))
