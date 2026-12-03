@@ -160,3 +160,75 @@
 - R5：回放矩阵和真实模型对照计划，用户体验验收。设计稳定后才分小批改代码，每批同 SHA CI/真机结果、回归与性能对照。
 - 迭代记录：每次在本文件追加版本、源码证据、研究依据、决策与被否决方案、未解决问题；无需新分支。禁止把只写入文档的设计冒充已实现。后续修改前先读取本节，并把旧文档冲突作为待核清单。
 
+
+
+---
+
+# 第三轮研究：跨项目架构对照与连续心智（v0.3，设计稿）
+
+2026-12-03。仅设计研究，不改运行代码，不新增依赖。v0.2 的需求本体、消费者清点及实施门仍未验收；本轮是横向补充，不表示 R1 已完成。
+
+## 13. 外部参考与取舍
+
+| 来源（本轮查阅范围） | 可借鉴的机制 | 与露露机对接 / 不采用 |
+|---|---|---|
+| [FAtiMA Toolkit](https://github.com/GAIPS/FAtiMA-Toolkit) README | 评价、信念、情绪、社会关系与动作选择之间的因果连接 | ActorTurnProtocol / CharacterInnerLifeStore：相同事件允许不同人物评价；不搬入 C# 引擎或逐项规则评分 |
+| [Generative Agents retrieve.py](https://github.com/joonspk-research/generative_agents/blob/main/reverie/backend_server/persona/cognitive_modules/retrieve.py) 与 [scratch.py](https://github.com/joonspk-research/generative_agents/blob/main/reverie/backend_server/persona/memory_structures/scratch.py) | 事件与思想关联取材；先天特质、习得特质、当前情境的区分 | 原 UnifiedMemoryOrchestrator / CharacterDevelopmentStore；不复制固定日程、模型串行规划或其预算参数 |
+| [Letta sleep-time compute](https://www.letta.com/blog/sleep-time-compute/) | 对话之外整理共享记忆，避免主交互每次承担维护 | 已有 CharacterDevelopmentRuntime、日周归纳、记忆索引队列；后台写入须验证原证据版本，不部署第二个 Agent 或允许盲覆盖 |
+| [Graphiti](https://github.com/getzep/graphiti) README | 有效时间与记录时间、事实失效、来源证据、混合检索 | 在原 SQLite 时间线和记忆投影评估轻量实现；不引入图数据库服务，不将提取推断自动升级成客观事实 |
+| [AI Town architecture](https://github.com/a16z-infra/ai-town/blob/main/ARCHITECTURE.md) | 长 I/O 在世界引擎之外运行，返回类型化输入，generation 拒绝旧任务，世界权威唯一 | 原世界执行器、角色轮次提交、revision、真实回执；不照搬服务器 tick。仓库 PROVENANCE.md 已记录借鉴，不重复引入 |
+| [Soar](https://soar.eecs.umich.edu/soar_manual/02_TheSoarArchitecture/) | 遇到认知僵局才展开额外知识检索/子问题；从成功解决过程沉淀可用做法 | CharacterLearningLedger、CharacterExperienceLearning 与条件召回；复杂回合允许有界追加，不为普通聊天强制增加模型 |
+| [LangGraph persistence](https://docs.langchain.com/oss/python/langgraph/persistence) / [graph API](https://github.com/langchain-ai/docs/blob/main/src/oss/langgraph/graph-api.mdx) | 执行检查点、恢复与副作用的幂等边界 | 原 OnlineChatBatchStore / ToolRouter / CharacterTurnStateCommit；不新增 Python 工作流引擎 |
+| [Horon](https://github.com/Dataojitori/horon) 与本仓 PROVENANCE.md、COMPANION_SELF_IMPROVEMENT.md | 有条件地召回可执行经验，应用、反馈和修订 | 本仓已借鉴其思想；优先复核已有真实经验回流，避免再次移植 |
+| [Kiri](https://github.com/T-80BVVD/kiri/blob/main/ARCHITECTURE.md) / README | 念头跨周期延续、目标与独处时活动；声明验证/推断/猜想的区别 | 原 thoughts、motives、挂心；不使用不停付费的意识循环、自动从承诺文字派发或自行写代码执行。AGPL 项目仅概念参考 |
+| [Alicization](https://github.com/TouHouQing/alicization) README；[Companion Emergence](https://github.com/hanamorix/companion-emergence) README | 可观察运行状态、独立探索线索、情绪与身体反馈 | 仅列为候选进一步审计；项目自述不等于实测，不以新增多模型后台编辑器为前提 |
+| [Event Segmentation Theory](https://doi.org/10.1111/j.1467-8721.2007.00480.x) | 人将持续经历划分为有意义的事件，情境变化可能促使工作记忆更新 | 对原始经历增加可撤回、只读的情境连续投影；不是把心理学模型照搬成固定算法 |
+| [Latency optimization](https://developers.openai.com/api/docs/guides/latency-optimization) | 减少请求，流式呈现，固定前缀缓存 | 原 PromptCacheSectionOrder；测真实服务商缓存和首个可见字，不能假定中转支持或以流式掩盖高延迟 |
+
+查阅深度：已查看上述 README/公开架构文档及部分 Generative Agents 源文件；没有克隆、运行或完整审计这些外部项目。引用是机制来源，不是性能保证。未复制源码、提示词、模型、资产，未确认每个项目的完整许可证义务；若未来实际复用代码，先审许可及来源。
+
+## 14. 三项核心补充设计
+
+### 14.1 情境连续性：从一条消息扩展为一段正在经历的事
+
+原有 SharedExperienceTimeline 是权威事件源；docs/MEMORY_CONTINUITY.md 已记录 NarrativeEvidenceChain、taskId 与 sessionId 近邻机制，Core/Stable/Episode 也已存在。WorldLifeEpisodeStore 适用于世界生活，不能因此新建全场景影子事件库。
+
+建议从已有链中形成轻量的当前情境工作集：此刻在做什么、与谁、最近有何变化、尚未结束的意图、预计何时有新结果。关联优先使用真实 task/session/activity ID；其他语义关联必须标注推断并可撤回，不把先后顺序当因果。消息无新活动时续用当前情境；场景真实切换、目标结算、明显新刺激时更新或暂停。一个人可以同时有主要情境与若干未完成线索，主情境变更不删除其它线索。用户可见心声来自本人当轮表达，不伪造离线连续意识。
+
+例：角色正在读书，用户说今天考试紧张。交互优先，角色可以决定暂停阅读并关心用户；原阅读进度、好奇与未完成学习仍在，之后可以恢复。恢复是角色选择而非定时器强制。读书过程中没有模型调用的间隔不制造实际阅读经历。
+
+### 14.2 需要—具体欲望—可行动机会—意图的因果链
+
+在 v0.2 慢/中/快状态之上，区分：
+- need cue：身体状态、与本人目标有关的真实事件、过去主观表达等。未知即未知。
+- desire：角色对当下具体对象产生的想要，具有自己的缘由；一种需要可有多种满足方式，一次行动也可能服务多个需要。
+- opportunity：原 CapabilityRegistry、世界场景、当前有效授权、现实条件等呈现的可行选择，不替模型选择。
+- intention：角色真实选择现在做/以后做/等待条件/暂不做。延续原 motives、计划和 commitment 权威，不另设账本。
+- outcome：执行回执与相关真实后续反馈分别记录；影响已有欲望、预期和经验，不能自动宣称主观满足或目标完成。
+
+已检查 CharacterMotiveProgress 有 nextStep、waitingFor、reviewAfter、targetAt、successCondition、stopCondition、blocker、strategyIfStalled 等字段；优先复核这些字段在生成、保存、召回、调度和回执中的完整性。不是增加一层“需求模型”。普通回合一次模型处理这些语义，字段按真实变化输出；本地只提供线索和可执行机会。互相矛盾的冲动可以同时保留，最终行动受现实条件、人格、关系和本人选择影响，不选最高欲求分，不以沉默推断拒绝。
+
+### 14.3 从经历到方法：常规行为不必反复发明
+
+参考 Soar 的僵局/组块思想及 Horon 条件经验，沿用 CharacterLearningLedger、CharacterExperienceLearning、VerifiedMethod 与当前召回。将可复用方法视为可修订知识，而非强制指令：适用情境、选择理由、真实结果、明确反馈、反例、必要权限。模型可复用、拒绝或尝试新方法；不自动执行经验中的工具。未知、矛盾、关键参数缺失才扩大检索或续轮。已明确的用户边界在新消息时即时生效，不能被旧经验覆盖。
+
+## 15. 性能设计进一步细化（候选，不是实测）
+
+- 三类数据准备：稳定前缀（完整身份/固定契约/始终交付的核心记忆，遵守世界书顺序）；事件驱动投影（心理、关系、目标、经验更新）；实时数据（最新消息、现场、时钟、当前授权）。仓库已有 PromptCacheSectionOrder，复用并检查实际 cache hit，不写另一套 prompt builder。
+- 并行读取彼此独立的本地数据，避免无限 fan-out、重复数据库读取和共同全局锁。后台增量索引不得堵塞前台。
+- 前台正常轮次一次主模型生成；可并发的独立数据先准备，但不额外启动无用付费模型。现有 Decision 保留可切换路线，比较全目录与路由的端到端耗时、质量和成本后再决策。
+- 不强制长篇心声排在对外正文之前：可先输出短心理 delta，或让协议适配安全的 reply 流；新增格式前先检查现有解析、回执语义与跨场景行为。凡依赖新工具结果的文字不能提前输出为事实。
+- 低优先级自主感知、整理可在安全边界暂停，外部动作已提交的结果不能丢。以角色 turn/revision + 原工具执行 ID 处理并发、过期与幂等；不是取消全部后台任务。
+- 手机成本：前台之外不进行持续付费思考；保留5分钟默认脉冲、真实事件与角色自定下一次复查；可合并低价值重复事件但不吞用户新消息/到期责任。比较电量、网络请求、可见/推理 token、真实调用数与 P50/P95 首字和完成时间。
+
+## 16. 新增验收与待研究
+
+- P15：跨场景暂停与恢复同一活动，保留实际进度与心理余波，无虚构经历。
+- P16：同样的刺激交给两种人格，允许出现不同评价和行动；同一角色不同情境允许不同选择；不按需求分值强制动作。
+- P17：一次搜索未获得所需答案，具体好奇仍可存在；正确回答或本人明确放下后才改变工作集。
+- P18：事实发生于昨天、今天才录入，又被更正；当前视图与历史视图各自正确，原始证据更正/删除后撤回对应派生记录。
+- P19：后台反思与用户最新纠正并发，旧候选不得覆盖新边界或更高版本。
+- P20：外部工具已发送后进程中止，恢复只交付/查询真实回执，不再次执行动作。
+- P21：固定前缀缓存命中/未命中对照、JSON 可见回复首字延迟与完整提交的差异；不以牺牲原有记忆质量通过性能门。
+- 下一轮优先：沿 DriveInput/DriveState、CharacterMotiveDrive、CharacterMotiveState 和各场景消费点追踪完整需求本体；随后研究情绪历史多活跃投影及提示冲突。暂不批准大规模重构或接入外部框架。v0.3 新增建议均待实测及共同评审。
+
