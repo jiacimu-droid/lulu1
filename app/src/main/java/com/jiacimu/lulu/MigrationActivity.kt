@@ -8,7 +8,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.withContext
 import com.jiacimu.lulu.ai.LuluAiServices
 import com.jiacimu.lulu.data.CharacterIdentityStore
@@ -74,17 +73,19 @@ class MigrationActivity : ComponentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (StartupFailureRecovery.recovering || !runtimeInitialized) return
+        if (StartupFailureRecovery.recovering) return
         navigationIntent.value = intent
         navigationRequestSerial.longValue += 1L
+        incomingLinkText(intent)?.let { incomingSharedNote.value = it }
+        if (!runtimeInitialized) return
         val incomingCall = ProactiveIncomingCallStore.pending.value?.active() == true
         setIncomingCallWindow(incomingCall)
-        incomingLinkText(intent)?.let { incomingSharedNote.value = it }
         VoiceWakeHandoff.consumeIfVisible(this)
     }
 
     private var runtimeInitialized = false
     private val runtimeReady = androidx.compose.runtime.mutableStateOf(false)
+    private val desktopReady = androidx.compose.runtime.mutableStateOf(false)
     private var xhsBrowserSessionInitialized = false
     internal fun browserSession(): XhsAppBrowserSession {
         xhsBrowserSessionInitialized = true
@@ -211,27 +212,12 @@ class MigrationActivity : ComponentActivity() {
         incomingSharedNote.value = incomingLinkText(intent)
         navigationIntent.value = intent
         setContent {
-            if (!runtimeReady.value) {
+            if (!desktopReady.value) {
+                // No blocking progress dialog or artificial splash delay.
                 androidx.compose.foundation.layout.Box(
-                    modifier = androidx.compose.ui.Modifier
-                        .fillMaxSize()
+                    modifier = androidx.compose.ui.Modifier.fillMaxSize()
                         .background(androidx.compose.ui.graphics.Color(0xFFFAF7F2)),
-                    contentAlignment = androidx.compose.ui.Alignment.Center,
-                ) {
-                    androidx.compose.foundation.layout.Column(
-                        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
-                        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
-                    ) {
-                        androidx.compose.material3.CircularProgressIndicator(
-                            color = androidx.compose.ui.graphics.Color(0xFF5D534A),
-                            strokeWidth = 2.5.dp,
-                        )
-                        androidx.compose.material3.Text(
-                            text = "正在打开露露机…",
-                            color = androidx.compose.ui.graphics.Color(0xFF6B6259),
-                        )
-                    }
-                }
+                )
             } else {
                 val requestedNavigation = navigationIntent.value
                 LuluMigrationRootAppV2(
@@ -248,8 +234,9 @@ class MigrationActivity : ComponentActivity() {
                     navigationRequestId = navigationRequestSerial.longValue,
                     incomingSharedNote = incomingSharedNote.value,
                     onSharedNoteHandled = { incomingSharedNote.value = null },
+                    startupReady = runtimeReady.value,
                 )
-                ProactiveIncomingCallOverlay()
+                if (runtimeReady.value) ProactiveIncomingCallOverlay()
             }
         }
         lifecycleScope.launch(Dispatchers.IO) {
@@ -260,6 +247,8 @@ class MigrationActivity : ComponentActivity() {
         com.jiacimu.lulu.data.LuluAppearanceStore.initialize(appContext)
         com.jiacimu.lulu.data.LuluCssStore.initialize(appContext)
         UserProfileContext.initialize(appContext)
+        // Use saved appearance on the first frame; keep remaining runtime work on IO.
+        withContext(Dispatchers.Main) { desktopReady.value = true }
         DigitalLifeProfileStore.initialize(appContext)
         LuluRepositories.initialize(appContext)
         LuluRepositories.lexicon.initialize(appContext)
@@ -355,10 +344,13 @@ class MigrationActivity : ComponentActivity() {
                 if (!StartupFailureRecovery.recovering) StartupFailureRecovery.ready()
             }, 5_000L)
         }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
         } catch (error: Throwable) {
             withContext(Dispatchers.Main) {
                 runtimeInitialized = false
                 runtimeReady.value = false
+                desktopReady.value = false
                 // Keep all existing stores intact when the new version fails.
                 StartupFailureRecovery.recordCurrent(appContext, error)
                 StartupFailureRecovery.display(this@MigrationActivity,
