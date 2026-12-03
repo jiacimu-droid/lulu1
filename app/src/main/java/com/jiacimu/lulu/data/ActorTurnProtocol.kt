@@ -27,6 +27,14 @@ internal object ActorTurnProtocol {
         ) ActorSpeedTier.FAST else ActorSpeedTier.STANDARD
     }
 
+    /** null means full eligible registry; empty means a valid empty shortlist. */
+    fun offeredCapabilities(eligible: Set<String>, selected: Set<String>?): Set<String> =
+        selected?.intersect(eligible) ?: eligible
+
+    /** Equal discretionary observation budget for routed interactive media. */
+    fun sceneEvidenceCharacters(selected: Set<String>?, interactive: Boolean): Int =
+        if (selected != null && interactive) 2_400 else Int.MAX_VALUE
+
     /**
      * Canonical subjective inner-life & chained-motive schema (Plan A).
      * Shared by foreground chat, phone, group chat, background perception,
