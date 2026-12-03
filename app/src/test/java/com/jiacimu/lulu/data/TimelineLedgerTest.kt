@@ -52,6 +52,63 @@ class TimelineLedgerTest {
         assertNull(ProactivePerceptionScheduler.pendingToolResult(context, role, id))
     }
 
+    @Test fun oldUnreadWebReceiptSurvivesManyAlreadyHandledReceiptsAndNewerChat() {
+        val context = RuntimeEnvironment.getApplication() as Context
+        LuluRepositories.initialize(context)
+        SharedExperienceTimeline.initialize(context)
+        val role = "durable-web-receipt-recovery"
+        val at = Instant.now().minusSeconds(48 * 3600L)
+        fun receipt(id: String, at: Instant, tool: String = "web_search", owner: String = role,
+            success: Boolean = true) {
+            val status = if (success) "succeeded" else "failed"
+            val result = org.json.JSONObject().put("success", success).put("status", status)
+                .put(if (success) "summary" else "error", "网页读取真实回执")
+            SharedExperienceTimeline.record(id, owner, "实际工具执行", "执行器",
+                org.json.JSONObject().put("tool", tool).put("status", status)
+                    .put("result", result.toString()).toString(),
+                occurredAt = at, triggerExtraction = false, source = "tool-router",
+                evidenceKind = EventEvidenceKind.ToolResult)
+        }
+
+        // Same timestamps deliberately straddle page boundaries. Reading
+        // acknowledged metadata must not load or re-inject its full body.
+        repeat(130) { index ->
+            val id = "arch-web-ack-${index.toString().padStart(3, '0')}"
+            receipt(id, at)
+            val event = SharedExperienceTimeline.eventsByIds(role, listOf(id)).single()
+            if (index % 2 == 0) PerceptionStimulusLedger.markInlineFeedbackDelivered(context, event)
+            else PerceptionStimulusLedger.claim(context, role, CharacterPerceptionContext.stimulus(event))
+        }
+        val first = "arch-web-need-a"
+        val second = "arch-web-need-b"
+        receipt("arch-old-screen", at, "capture_screen")
+        receipt("arch-old-failed", at, success = false)
+        receipt("arch-old-other", at, owner = "some-other-role")
+        receipt(first, at)
+        receipt(second, at)
+        repeat(161) { index ->
+            SharedExperienceTimeline.record("arch-new-chat-$index", role, "私聊", "用户", "后来的聊天",
+                occurredAt = at.plusSeconds(36 * 3600L + index), triggerExtraction = false,
+                source = "message", evidenceKind = EventEvidenceKind.UserStatement)
+        }
+
+        assertEquals(first, ProactivePerceptionScheduler.pendingToolResult(context, role)?.id)
+        assertEquals(first, ProactivePerceptionScheduler.pendingToolResult(context, role, webReadsOnly = true)?.id)
+        assertEquals(second, ProactivePerceptionScheduler.pendingToolResult(context, role, preferredId = second)?.id)
+        val source = SharedExperienceTimeline.eventsByIds(role, listOf(first)).single()
+        // An old acknowledgement never processes a later revision, nor
+        // changes the raw action. This check doesn't execute a tool.
+        PerceptionStimulusLedger.markInlineFeedbackDelivered(context, source)
+        val key = SharedExperienceTimeline.ToolResultKey(first, source.revision, source.occurredAt)
+        assertTrue(PerceptionStimulusLedger.pendingToolResultKeys(context, role, listOf(key)).isEmpty())
+        assertEquals(listOf(key.copy(revision = key.revision + 1)),
+            PerceptionStimulusLedger.pendingToolResultKeys(context, role, listOf(key.copy(revision = key.revision + 1))))
+        assertEquals(second, ProactivePerceptionScheduler.pendingToolResult(context, role)?.id)
+        SharedExperienceTimeline.deleteEvent(second)
+        assertNull(ProactivePerceptionScheduler.pendingToolResult(context, role))
+        assertEquals(first, SharedExperienceTimeline.eventsByIds(role, listOf(first)).single().id)
+    }
+
     @Test fun ownerPreferenceAndHelpfulComfortMethodFollowRealDialogueEvidence() {
         val context = RuntimeEnvironment.getApplication() as Context
         LuluRepositories.initialize(context)

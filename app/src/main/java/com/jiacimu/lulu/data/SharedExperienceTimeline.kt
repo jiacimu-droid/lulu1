@@ -599,6 +599,41 @@ object SharedExperienceTimeline {
         (ids + legacyToolIds).distinct().forEach(::deleteEvent)
     }
 
+    internal data class ToolResultKey(val id: String, val revision: Long, val occurredAt: Instant)
+
+    /** Scan receipt metadata, not old webpage bodies or unrelated chat rows. */
+    internal fun toolResultKeyPage(characterId: String, now: Instant,
+        after: ToolResultKey? = null, limit: Int = 128,
+    ): List<ToolResultKey> {
+        if (characterId.isBlank()) return emptyList()
+        val database = helper?.readableDatabase ?: return emptyList()
+        val birth = DigitalLifeProfileStore.birthAt(characterId)
+        val selection = buildList {
+            add("character_id = ? AND source = 'tool-router' AND evidence_kind = ? AND occurred_at <= ?")
+            if (birth != null) add("occurred_at >= ?")
+            if (after != null) add("(occurred_at > ? OR (occurred_at = ? AND id > ?))")
+        }.joinToString(" AND ")
+        val args = buildList {
+            add(characterId)
+            add(EventEvidenceKind.ToolResult.name)
+            add(now.toEpochMilli().toString())
+            birth?.let { add(it.toEpochMilli().toString()) }
+            if (after != null) {
+                add(after.occurredAt.toEpochMilli().toString())
+                add(after.occurredAt.toEpochMilli().toString())
+                add(after.id)
+            }
+        }.toTypedArray()
+        return database.query("timeline_events", arrayOf("id", "revision", "occurred_at"),
+            selection, args, null, null, "occurred_at ASC, id ASC",
+            limit.coerceIn(1, 128).toString()).use { cursor ->
+            buildList {
+                while (cursor.moveToNext())
+                    add(ToolResultKey(cursor.getString(0), cursor.getLong(1), Instant.ofEpochMilli(cursor.getLong(2))))
+            }
+        }
+    }
+
     internal fun recentToolResults(characterId: String, now: Instant, limit: Int): List<SharedTimelineEvent> =
         query(characterId, limit, until = now, sources = CharacterExperienceLearning.receiptSources)
 
@@ -1093,7 +1128,7 @@ object SharedExperienceTimeline {
     private val EVENT_COLUMNS = arrayOf("id", "character_id", "channel", "speaker", "content", "occurred_at",
         "session_id", "source", "evidence_kind", "task_id", "revision")
 
-    private class TimelineDatabase(context: Context) : SQLiteOpenHelper(context, "shared_experience_timeline.db", null, 4) {
+    private class TimelineDatabase(context: Context) : SQLiteOpenHelper(context, "shared_experience_timeline.db", null, 5) {
         override fun onCreate(db: SQLiteDatabase) {
             db.execSQL(
                 """CREATE TABLE timeline_events (
@@ -1112,6 +1147,7 @@ object SharedExperienceTimeline {
             )
             db.execSQL("CREATE INDEX timeline_character_time ON timeline_events(character_id, occurred_at)")
             db.execSQL("CREATE INDEX timeline_source_time ON timeline_events(source, occurred_at DESC)")
+            createToolReceiptIndex(db)
             createDeletionTable(db)
         }
 
@@ -1127,6 +1163,12 @@ object SharedExperienceTimeline {
             if (oldVersion < 4) {
                 db.execSQL("CREATE INDEX IF NOT EXISTS timeline_source_time ON timeline_events(source, occurred_at DESC)")
             }
+            if (oldVersion < 5) createToolReceiptIndex(db)
+        }
+
+        private fun createToolReceiptIndex(db: SQLiteDatabase) {
+            db.execSQL("CREATE INDEX IF NOT EXISTS timeline_role_receipt_time ON " +
+                "timeline_events(character_id, source, evidence_kind, occurred_at, id, revision)")
         }
 
         private fun createDeletionTable(db: SQLiteDatabase) {

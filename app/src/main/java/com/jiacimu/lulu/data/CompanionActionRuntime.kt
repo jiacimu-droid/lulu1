@@ -1810,6 +1810,12 @@ internal object SearchReceiptFeedback {
         return args?.opt("reportToUser") != false
     }
 
+    /** Only successful web searches/reads carry durable research material.
+     * Screen frames, failures and live controls are not bootstrap cues. */
+    fun isStableWebReadReceipt(event: SharedTimelineEvent): Boolean =
+        event.evidenceKind == EventEvidenceKind.ToolResult && event.source == "tool-router" &&
+            CharacterExperienceLearning.receipt(event)?.let { it.tool == "web_search" && it.success } == true
+
     /** The timeline is authoritative; a REPLACE/coalesced wake must not lose
      * another completed receipt merely because the newest one was consumed.
      * This selects evidence, NOT another decision or an inferred next action. */

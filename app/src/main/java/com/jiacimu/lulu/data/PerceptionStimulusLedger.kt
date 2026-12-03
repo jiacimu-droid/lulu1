@@ -101,6 +101,24 @@ internal object PerceptionStimulusLedger {
         }
     }
 
+    /** Exclude observed or inline-delivered exact revisions before loading any bodies. */
+    @Synchronized fun pendingToolResultKeys(
+        context: Context, role: String, events: List<SharedExperienceTimeline.ToolResultKey>,
+    ): List<SharedExperienceTimeline.ToolResultKey> {
+        if (role.isBlank() || events.isEmpty()) return emptyList()
+        initialize(context)
+        val tokens = if (events.any { it.revision == 1L }) legacyTokens(role) else emptySet()
+        return events.chunked(128).flatMap { page ->
+            val keys = page.flatMap { listOf(it.id, inlineFeedbackKey(it.id)) }.distinct()
+            val known = checkpointPairs(role, keys)
+            page.filterNot { event ->
+                (event.id to event.revision) in known ||
+                    (inlineFeedbackKey(event.id) to event.revision) in known ||
+                    (event.revision == 1L && event.id.hashCode().toString() in tokens)
+            }
+        }
+    }
+
     fun methodsNotReviewed(
         context: Context, role: String, events: List<SharedTimelineEvent>,
     ): List<SharedTimelineEvent> = withoutExactCheckpoints(context, role, events, ::methodKey)
@@ -110,19 +128,22 @@ internal object PerceptionStimulusLedger {
     ): List<SharedTimelineEvent> {
         if (events.isEmpty() || role.isBlank()) return events
         initialize(context)
-        val db = checkNotNull(helper).readableDatabase
         return events.chunked(256).flatMap { page ->
-            val keys = page.map { key(it.id) }.distinct()
-            val placeholders = keys.joinToString(",") { "?" }
-            val seen = db.rawQuery(
-                "SELECT evidence_id, revision FROM observed_stimuli WHERE character_id=? AND evidence_id IN ($placeholders)",
-                (listOf(role) + keys).toTypedArray(),
-            ).use { cursor ->
-                buildSet {
-                    while (cursor.moveToNext()) add(cursor.getString(0) to cursor.getLong(1))
-                }
-            }
+            val seen = checkpointPairs(role, page.map { key(it.id) }.distinct())
             page.filterNot { (key(it.id) to it.revision) in seen }
+        }
+    }
+
+    private fun checkpointPairs(role: String, keys: List<String>): Set<Pair<String, Long>> {
+        val db = checkNotNull(helper).readableDatabase
+        val placeholders = keys.joinToString(",") { "?" }
+        return db.rawQuery(
+            "SELECT evidence_id, revision FROM observed_stimuli WHERE character_id=? AND evidence_id IN ($placeholders)",
+            (listOf(role) + keys).toTypedArray(),
+        ).use { cursor ->
+            buildSet {
+                while (cursor.moveToNext()) add(cursor.getString(0) to cursor.getLong(1))
+            }
         }
     }
 
