@@ -730,33 +730,36 @@ object CharacterInnerLifeStore {
             put(evidenceKey)
         })
         proposal.optJSONObject("emotion")?.let { emotion ->
-            val feeling = emotion.optString("feeling").trim().take(120)
-            val cause = emotion.optString("cause").trim().take(180)
-            if (feeling.isNotBlank() && cause.isNotBlank()) {
-                val previous = root.optJSONObject("emotion")
-                val entry = JSONObject().put("feeling", feeling)
+            val previous = root.optJSONObject("emotion")
+            fun authoredReaction(source: JSONObject, onset: String): JSONObject? {
+                val feeling = source.optString("feeling").trim().take(120)
+                val cause = source.optString("cause").trim().take(180)
+                if (feeling.isBlank() || cause.isBlank()) return null
+                return JSONObject().put("feeling", feeling)
                     .put("cause", cause)
-                    .put("otherFeeling", emotion.optString("otherFeeling").trim().take(100))
-                    .put("impulse", emotion.optString("impulse").trim().take(150))
-                    .put("restraint", emotion.optString("restraint").trim().take(150))
-                    .put("physicalCue", emotion.optString("physicalCue").trim().take(120))
-                    .put("outwardCue", emotion.optString("outwardCue").trim().take(120))
-                    .put("strength", emotion.optInt("strength", 2).coerceIn(1, 4))
-                    // Jiwen-inspired optional axes, owned by this SAME emotional event.
-                    // No second mood store, no inferred relationship score and no model call.
+                    .put("otherFeeling", source.optString("otherFeeling").trim().take(100))
+                    .put("impulse", source.optString("impulse").trim().take(150))
+                    .put("restraint", source.optString("restraint").trim().take(150))
+                    .put("physicalCue", source.optString("physicalCue").trim().take(120))
+                    .put("outwardCue", source.optString("outwardCue").trim().take(120))
+                    .put("strength", source.optInt("strength", 2).coerceIn(1, 4))
                     .apply {
                         for (axis in listOf("valence", "arousal")) {
-                            if (!emotion.has(axis) || emotion.isNull(axis)) continue
-                            val value = emotion.optDouble(axis, Double.NaN)
+                            if (!source.has(axis) || source.isNull(axis)) continue
+                            val value = source.optDouble(axis, Double.NaN)
                             if (value.isFinite()) put(axis, value.coerceIn(-1.0, 1.0))
                         }
                     }
-                    .put("startedAt", if (previous?.optString("evidenceId") == evidenceId)
-                        previous.optString("startedAt", now.toString()) else now.toString())
-                    .put("halfLifeMinutes", emotion.optInt("halfLifeMinutes", 180).coerceIn(30, 1440))
+                    .put("startedAt", onset)
+                    .put("halfLifeMinutes", source.optInt("halfLifeMinutes", 180).coerceIn(30, 1440))
                     .put("evidenceId", evidenceId)
-                // Keep the previous emotional course as witnessed history, rather than overwriting
-                // a complex reaction every time the model supplies a fresh feeling.
+            }
+            val onset = if (previous?.optString("evidenceId") == evidenceId)
+                previous.optString("startedAt", now.toString()) else now.toString()
+            authoredReaction(emotion, onset)?.let { entry ->
+                // Preserve the primary field for existing voice, memory, and UI
+                // consumers. Independently authored concurrent reactions use
+                // the original history, not a second emotion database.
                 val history = root.optJSONArray("emotionHistory") ?: JSONArray()
                 val nextHistory = JSONArray()
                 for (i in 0 until history.length()) {
@@ -764,6 +767,23 @@ object CharacterInnerLifeStore {
                 }
                 if (previous != null && previous.optString("evidenceId") != evidenceId) {
                     nextHistory.put(previous)
+                }
+                val seenFeelings = mutableSetOf(entry.optString("feeling").trim())
+                val concurrent = emotion.optJSONArray("coexisting")
+                if (concurrent != null) {
+                    for (i in 0 until minOf(concurrent.length(), 2)) {
+                        val source = concurrent.optJSONObject(i) ?: continue
+                        val extra = authoredReaction(source, onset) ?: continue
+                        if (!seenFeelings.add(extra.optString("feeling"))) continue
+                        // Only exact same-event reactions are deduped. Same
+                        // feeling from a different real event remains independent.
+                        val duplicate = (0 until nextHistory.length()).any { index ->
+                            val old = nextHistory.optJSONObject(index)
+                            old?.optString("evidenceId") == evidenceId &&
+                                old.optString("feeling") == extra.optString("feeling")
+                        }
+                        if (!duplicate) nextHistory.put(extra.put("coexisting", true))
+                    }
                 }
                 root.put("emotionHistory", nextHistory)
                 root.put("emotion", entry)
@@ -1950,7 +1970,8 @@ object CharacterInnerLifeStore {
     private fun concurrentEmotionContext(root: JSONObject, now: Instant): String =
         concurrentEmotionHistory(root, now).joinToString("\n") { (prior, influence) ->
             buildString {
-                append("此前仍可能有余波：${prior.optString("feeling")}；由=${prior.optString("cause").take(120)}；已过${influence.elapsedMinutes}分钟；当前影响=${influence.impact}。")
+                val label = if (prior.optBoolean("coexisting") && prior.optString("evidenceId") == root.optJSONObject("emotion")?.optString("evidenceId")) "同一情境的并存感受" else "此前仍可能有余波"
+                append("$label：${prior.optString("feeling")}；由=${prior.optString("cause").take(120)}；已过${influence.elapsedMinutes}分钟；当前影响=${influence.impact}。")
                 prior.optString("otherFeeling").takeIf(String::isNotBlank)?.let { append(" 并存=$it。") }
                 prior.optString("impulse").takeIf(String::isNotBlank)?.let { append(" 冲动=${it.take(100)}。") }
                 prior.optString("restraint").takeIf(String::isNotBlank)?.let { append(" 克制=${it.take(100)}。") }
