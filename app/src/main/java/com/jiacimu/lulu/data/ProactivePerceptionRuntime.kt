@@ -864,10 +864,7 @@ object ProactivePerceptionRuntime {
                             AutonomousPerceptionAttempts.finish(appContext, attempt, failed = false)
                             return@onSuccess
                         }
-                        reviewedMotives.forEach { reviewed ->
-                            CharacterInnerLifeStore.claimMotiveReview(
-                                characterId, reviewed.id, reviewed.token, Instant.now(), coalesceDue = false)
-                        }
+                        CharacterInnerLifeStore.claimMotiveReviews(characterId, reviewedMotives, Instant.now())
                         AutonomousPerceptionAttempts.finish(appContext, attempt, failed = false)
                         prefs.edit().remove("last_terminal_model_rejection_$characterId").apply()
                         evaluated += 1
@@ -2498,7 +2495,8 @@ object ProactivePerceptionRuntime {
         val correction = if (onlineUnread.messageIds.isNotEmpty() &&
             (omittedLookup || missingStep != null)) {
             try {
-                LuluAiServices.gateway.generate(
+                (OnlineChatBatchStore.untilNextUserBubble(characterId, initialModelBubbleVersion) {
+                    LuluAiServices.gateway.generate(
                     characterId = characterId,
                     facts = "最近实际对话：${recent.takeLast(2_800)}\n" +
                         "用户这一轮：${onlineUnread.text.take(1_000)}\n" +
@@ -2520,7 +2518,8 @@ object ProactivePerceptionRuntime {
                     contextMode = CompanionContextMode.CharacterAndScenario,
                     maxTokens = 480,
                     connectionOverride = connection,
-                ).getOrThrow().text.let(ModelStructuredOutput::objectOrNull)
+                ).getOrThrow()
+                } ?: return deferSupersededDecision()).text.let(ModelStructuredOutput::objectOrNull)
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -2555,7 +2554,8 @@ object ProactivePerceptionRuntime {
             .missingWorldBuildStepFields(completedDecision.sideActions)
         val repairedBuildSteps = if (incompleteBuildSteps.isNotEmpty()) {
             val patch = try {
-                LuluAiServices.gateway.generate(
+                (OnlineChatBatchStore.untilNextUserBubble(characterId, initialModelBubbleVersion) {
+                    LuluAiServices.gateway.generate(
                     characterId = characterId,
                     facts = "这是你本人刚选择、但尚未执行的多动作 steps：" +
                         completedDecision.sideActions.toString().take(2_800) +
@@ -2572,9 +2572,11 @@ object ProactivePerceptionRuntime {
                     """.trimIndent(),
                     source = "同次自主决定·家具步骤参数补正",
                     title = "${character.displayName}补齐家具建设参数",
+                    contextMode = CompanionContextMode.CharacterAndScenario,
                     maxTokens = 420,
                     connectionOverride = connection,
-                ).getOrThrow().text.let(ModelStructuredOutput::objectOrNull)
+                ).getOrThrow()
+                } ?: return deferSupersededDecision()).text.let(ModelStructuredOutput::objectOrNull)
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
@@ -2596,7 +2598,8 @@ object ProactivePerceptionRuntime {
             .missingPersonalPlanStepFields(executableDecision.sideActions, Instant.now())
         val repairedPlanSteps = if (incompletePlanSteps.isNotEmpty()) {
             val patch = try {
-                LuluAiServices.gateway.generate(
+                (OnlineChatBatchStore.untilNextUserBubble(characterId, initialModelBubbleVersion) {
+                    LuluAiServices.gateway.generate(
                     characterId = characterId,
                     facts = "本机当前时间：" +
                         java.time.OffsetDateTime.now().format(java.time.format.DateTimeFormatter.ISO_OFFSET_DATE_TIME) +
@@ -2615,9 +2618,11 @@ object ProactivePerceptionRuntime {
                     """.trimIndent(),
                     source = "同次自主决定·个人日程字段补正",
                     title = "${character.displayName}补齐自己选定的日程参数",
+                    contextMode = CompanionContextMode.CharacterAndScenario,
                     maxTokens = 480,
                     connectionOverride = connection,
-                ).getOrThrow().text.let(ModelStructuredOutput::objectOrNull)
+                ).getOrThrow()
+                } ?: return deferSupersededDecision()).text.let(ModelStructuredOutput::objectOrNull)
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
@@ -2641,7 +2646,8 @@ object ProactivePerceptionRuntime {
             .invalidBackgroundPhoneStepActions(scheduledDecision.sideActions)
         val repairedPhoneSteps = if (incompletePhoneSteps.isNotEmpty()) {
             val patch = try {
-                LuluAiServices.gateway.generate(
+                (OnlineChatBatchStore.untilNextUserBubble(characterId, initialModelBubbleVersion) {
+                    LuluAiServices.gateway.generate(
                     characterId = characterId,
                     facts = "你本人刚选择、尚未执行的真实 steps：" +
                         scheduledDecision.sideActions.toString().take(2_800) +
@@ -2659,9 +2665,11 @@ object ProactivePerceptionRuntime {
                     """.trimIndent(),
                     source = "同次自主决定·后台手机步骤参数补正",
                     title = "${character.displayName}补齐后台手机步骤",
+                    contextMode = CompanionContextMode.CharacterAndScenario,
                     maxTokens = 420,
                     connectionOverride = connection,
-                ).getOrThrow().text.let(ModelStructuredOutput::objectOrNull)
+                ).getOrThrow()
+                } ?: return deferSupersededDecision()).text.let(ModelStructuredOutput::objectOrNull)
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
@@ -2683,7 +2691,8 @@ object ProactivePerceptionRuntime {
         val supervisionStepIssues = AutonomousActionWireProtocol.supervisionStepIssues(supervisionCandidate.sideActions)
         val supervisionPatch = if (primarySupervisionIssue != null || supervisionStepIssues.isNotEmpty()) {
             try {
-                LuluAiServices.gateway.generate(
+                (OnlineChatBatchStore.untilNextUserBubble(characterId, initialModelBubbleVersion) {
+                    LuluAiServices.gateway.generate(
                     characterId = characterId,
                     facts = "尚未执行的原选择：主工具=" + supervisionCandidate.tool +
                         " args=" + supervisionCandidate.toolArgs +
@@ -2705,7 +2714,8 @@ object ProactivePerceptionRuntime {
                     maxTokens = 450,
                     connectionOverride = connection,
                     contextMode = CompanionContextMode.Isolated,
-                ).getOrThrow().text.let(ModelStructuredOutput::objectOrNull)
+                ).getOrThrow()
+                } ?: return deferSupersededDecision()).text.let(ModelStructuredOutput::objectOrNull)
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
