@@ -300,20 +300,16 @@ internal object RelayRequestPressurePolicy {
         compactBytes < originalBytes - 4_096
 
     /**
-     * Safe UTF-8 text byte ceiling for the local loopback ACP CLI bridge.
-     * Requests above ~210–240 KB risk silent upstream CLI `<truncated N bytes>`
-     * chopping and wasted quota. Guarding at 190 KB keeps ordinary 70–80k char
-     * turns completely untouched while preventing oversized turns from truncating.
+     * Best-effort projection target used ONLY after an explicit relay memory
+     * rejection. This is not an admission ceiling or a model token budget.
+     * An original or reduced request may exceed this size and still be sent.
      */
     const val LOCAL_ACP_SAFE_TEXT_BYTES = 190_000
-
-    fun shouldGuardLocalAcp(localAcp: Boolean, textBytes: Int): Boolean =
-        localAcp && textBytes > LOCAL_ACP_SAFE_TEXT_BYTES
 
     /**
      * Strictly locked sections that define the character's identity, persona,
      * relationships, core memories, active responsibilities, worldbooks, and
-     * real tool/action capabilities. These are NEVER trimmed by the local ACP guard.
+     * real tool/action capabilities. These are preserved during local ACP recovery.
      */
     private val localAcpLocked = setOf(
         "统一人物协议", "权威现实时钟", "任务规则/工具协议", "本轮任务指令",
@@ -350,8 +346,7 @@ internal object RelayRequestPressurePolicy {
     /**
      * Progressively trims only non-locked overflow sections (secondary historical
      * recall first, then oversized timeline/inner-life sections keeping newest
-     * whole lines) until the total text fits safely below the local ACP truncation
-     * cliff. Persona, tools, core memories, responsibilities and current user
+     * whole lines) toward the recovery target where possible. Persona, tools, core memories, responsibilities and current user
      * input are never touched.
      */
     fun compactForLocalAcp(
@@ -413,7 +408,7 @@ internal object RelayRequestPressurePolicy {
         )
         if (utf8BytesOf(current) + otherTextBytes <= targetTextBytes) return current
 
-        // Stage 3: Final safety squeeze on non-locked sections if still above ceiling.
+        // Stage 3: Final recovery projection on non-locked sections if still above target.
         applyLimits(
             mapOf(
                 MemoryWorkingSet.RECENT to 10_000,
