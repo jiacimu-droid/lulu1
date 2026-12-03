@@ -18,6 +18,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -34,6 +35,9 @@ internal fun WanderAssetLab(onClose: () -> Unit) {
     val viewRef = remember { arrayOfNulls<WebView>(1) }
     val callback = remember { arrayOfNulls<ValueCallback<Array<Uri>>>(1) }
     val owner = LocalLifecycleOwner.current
+    val context = LocalContext.current
+    val exporter = remember(context) { WanderModelExport(context) }
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri -> exporter.complete(uri) }
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val pending = callback[0]
         callback[0] = null
@@ -56,6 +60,7 @@ internal fun WanderAssetLab(onClose: () -> Unit) {
         owner.lifecycle.addObserver(observer)
         onDispose {
             owner.lifecycle.removeObserver(observer)
+            exporter.close()
             callback[0]?.onReceiveValue(null)
             callback[0] = null
             viewRef[0]?.let {
@@ -120,6 +125,7 @@ internal fun WanderAssetLab(onClose: () -> Unit) {
                             @JavascriptInterface
                             fun close() { view.post { close.value() } }
                         }, "WanderExit")
+                        exporter.bind(view, "https://"+WebViewAssetLoader.DEFAULT_DOMAIN, true) { name -> save.launch(name) }
                         view.loadUrl("https://"+WebViewAssetLoader.DEFAULT_DOMAIN+"/assets/wander/lab.html")
                     }
                 }
