@@ -354,9 +354,15 @@ object CharacterInnerLifeStore {
     @Synchronized internal fun claimMotiveReviews(
         role: String, reviews: List<CharacterMotiveReview>, now: Instant = Instant.now(),
     ) {
-        if (reviews.isEmpty()) return
+        if (reviews.isEmpty() || prefs == null) return
         val root = snapshot(role)
-        val entries = root.optJSONArray("motives") ?: return
+        if (applyMotiveReviews(role, root, reviews, now)) save(role, root)
+    }
+
+    private fun applyMotiveReviews(role: String, root: JSONObject,
+        reviews: List<CharacterMotiveReview>, now: Instant): Boolean {
+        if (reviews.isEmpty()) return false
+        val entries = root.optJSONArray("motives") ?: return false
         val expected = reviews.map { it.id to it.token }.toSet()
         var changed = false
         for (i in 0 until entries.length()) {
@@ -369,7 +375,7 @@ object CharacterInnerLifeStore {
             CharacterMotiveProgress.ensureFollowUp(item, nextMotiveReviewAt(role, root, now), now)
             changed = true
         }
-        if (changed) save(role, root)
+        return changed
     }
 
     /**
@@ -467,6 +473,30 @@ object CharacterInnerLifeStore {
                 root.optJSONArray("activityExpectations"), live.id, replyExcerpt, now)) {
             save(characterId, root)
         }
+    }
+
+    /** Resolve the incoming response and register this turn's new social
+     * expectation in order, using one snapshot and one durable write. */
+    @Synchronized internal fun updateTurnSocialExpectations(characterId: String, evidenceId: String,
+        anchorEvidenceId: String, channel: String, proposal: JSONObject?, now: Instant) {
+        if (prefs == null || characterId.isBlank()) return
+        val root = snapshot(characterId)
+        var changed = false
+        if ((root.optJSONArray("activityExpectations")?.length() ?: 0) > 0 && evidenceId.isNotBlank()) {
+            val live = SharedExperienceTimeline.eventsByIds(characterId, listOf(evidenceId))
+                .firstOrNull { it.evidenceKind == EventEvidenceKind.UserStatement }
+            val excerpt = live?.content?.take(300).orEmpty()
+            if (live != null && excerpt.isNotBlank() && CharacterActivityExpectation.resolveSocialResponse(
+                    root.optJSONArray("activityExpectations"), live.id, excerpt, now)) changed = true
+        }
+        if (proposal != null && anchorEvidenceId.isNotBlank()) {
+            CharacterActivityExpectation.beginSocial(root.optJSONArray("activityExpectations"),
+                anchorEvidenceId, channel, proposal, now)?.let {
+                root.put("activityExpectations", it)
+                changed = true
+            }
+        }
+        if (changed) save(characterId, root)
     }
 
     /** Legacy relational initiatives enter the one canonical motive collection. */
@@ -1421,11 +1451,17 @@ object CharacterInnerLifeStore {
         causeFingerprint: String = "",
     ) {
         if (prefs == null || characterId.isBlank() || evidenceId.isBlank()) return
-        val clean = thought.replace(Regex("[ \\t]+"), " ").trim().take(1_200)
-        if (clean.isBlank()) return
         val root = snapshot(characterId)
+        if (appendInnerVoice(root, evidenceId, thought, now, causeFingerprint)) save(characterId, root)
+    }
+
+    private fun appendInnerVoice(root: JSONObject, evidenceId: String, thought: String,
+        now: Instant, causeFingerprint: String): Boolean {
+        if (evidenceId.isBlank()) return false
+        val clean = thought.replace(Regex("[ \\t]+"), " ").trim().take(1_200)
+        if (clean.isBlank()) return false
         val old = root.optJSONArray("innerVoices") ?: JSONArray()
-        if ((0 until old.length()).any { old.optJSONObject(it)?.optString("evidenceId") == evidenceId }) return
+        if ((0 until old.length()).any { old.optJSONObject(it)?.optString("evidenceId") == evidenceId }) return false
         val latest = old.optJSONObject(old.length() - 1)
         val latestAt = latest?.optString("occurredAt")?.takeIf(String::isNotBlank)
             ?.let { runCatching { Instant.parse(it) }.getOrNull() }
@@ -1436,14 +1472,28 @@ object CharacterInnerLifeStore {
         // wish, qualification or negation. Keep it as provenance; only an
         // identical authored sentence may be coalesced below.
         if (recentMinutes != null && recentMinutes in 0..10 &&
-            sameInnerVoiceMeaning(latest?.optString("thought").orEmpty(), clean)) return
+            sameInnerVoiceMeaning(latest?.optString("thought").orEmpty(), clean)) return false
         root.put("innerVoices", JSONArray().apply {
             for (i in 0 until old.length()) put(old.opt(i))
             put(JSONObject().put("evidenceId", evidenceId).put("thought", clean)
                 .put("causeFingerprint", cleanFingerprint)
                 .put("occurredAt", now.toString()))
         })
-        save(characterId, root)
+        return true
+    }
+
+    /** The turn's final private additions share one durable snapshot. No
+     * source is acknowledged until this write succeeds. */
+    @Synchronized internal fun finishPrivateTurn(
+        role: String, evidenceId: String, thought: String, recordVoice: Boolean,
+        voiceFingerprint: String, now: Instant, reviews: List<CharacterMotiveReview>,
+    ) {
+        if (prefs == null || role.isBlank() ||
+            (!recordVoice || thought.isBlank() || evidenceId.isBlank()) && reviews.isEmpty()) return
+        val root = snapshot(role)
+        val voiceChanged = recordVoice && appendInnerVoice(root, evidenceId, thought, now, voiceFingerprint)
+        val reviewsChanged = applyMotiveReviews(role, root, reviews, Instant.now())
+        if (voiceChanged || reviewsChanged) save(role, root)
     }
 
     /**

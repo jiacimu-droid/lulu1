@@ -33,6 +33,7 @@ internal object CharacterTurnStateCommit {
         recordInnerVoice: Boolean = true,
         voiceFingerprint: String = "",
         observationId: String = "",
+        dueMotiveReviews: List<CharacterMotiveReview> = emptyList(),
         afterCausalRecord: () -> Unit = {},
     ) {
         CharacterInnerLifeStore.recordCausalTransition(
@@ -50,19 +51,11 @@ internal object CharacterTurnStateCommit {
         )
         // Settle any earlier pending social expectation if this turn responded to a real user statement,
         // and optionally record a newly authored pre-response socialExpectation for outbound bids.
-        SharedExperienceTimeline.eventsByIds(characterId, listOf(evidenceId))
-            .firstOrNull { it.evidenceKind == EventEvidenceKind.UserStatement }
-            ?.let { userEvent ->
-                CharacterInnerLifeStore.resolveSocialExpectation(
-                    characterId, userEvent.id, userEvent.content.take(300), now,
-                )
-            }
-        if (selectedAction in setOf("message", "reply", "game_invite", "world_invite", "moment", "call")) {
-            appraisal?.optJSONObject("socialExpectation")?.let { proposal ->
-                CharacterInnerLifeStore.beginSocialExpectation(
-                    characterId, observationId.ifBlank { evidenceId }, selectedAction, proposal, now,
-                )
-            }
+        val socialAction = selectedAction in setOf("message", "reply", "game_invite", "world_invite", "moment", "call")
+        CharacterInnerLifeStore.updateTurnSocialExpectations(
+            characterId, evidenceId, observationId.ifBlank { evidenceId }, selectedAction,
+            appraisal?.optJSONObject("socialExpectation").takeIf { socialAction }, now)
+        if (socialAction) {
             innerLife?.optJSONObject("emotion")?.let { emo ->
                 val strength = emo.optInt("strength", 0)
                 if (strength >= 2) {
@@ -76,11 +69,9 @@ internal object CharacterTurnStateCommit {
         // Each adapter can persist its previously existing ancillary state
         // before an event is consumed. Failure must not claim that event.
         afterCausalRecord()
-        if (recordInnerVoice) {
-            CharacterInnerLifeStore.recordInnerVoice(
-                characterId, evidenceId, innerThought, now, voiceFingerprint,
-            )
-        }
+        CharacterInnerLifeStore.finishPrivateTurn(
+            characterId, evidenceId, innerThought, recordInnerVoice, voiceFingerprint, now, dueMotiveReviews,
+        )
         if (CharacterOpenConcernRuntime.hasProposals(appraisal)) {
             CompanionOnlineStore.schedulePersistedConcernReview(characterId, now)
         }
@@ -109,12 +100,10 @@ internal object CharacterTurnStateCommit {
         recordDurableDecision(
             characterId, evidenceId, appraisal, innerLife, innerThoughtBasis,
             selectedAction, innerThought, reason, now, alternatives, recordInnerVoice,
-            voiceFingerprint, observationId, afterCausalRecord,
+            voiceFingerprint, observationId, dueMotiveReviews = perception.dueMotiveReviews,
+            afterCausalRecord = afterCausalRecord,
         )
-        // A real foreground/chat/call decision is also a perception
-        // opportunity. Acknowledge only the plan versions captured in its
-        // input, never a newer revision or a future goal appointment.
-        CharacterInnerLifeStore.claimMotiveReviews(characterId, perception.dueMotiveReviews, Instant.now())
+        // Exact plan versions and inner voice were committed together above.
         if (CharacterOpenConcernRuntime.proposals(appraisal).any { it.opt("reviewSoon") == true }) {
             runCatching {
                 RoleDayScheduleStore.arrangeQuickConcernCheck(

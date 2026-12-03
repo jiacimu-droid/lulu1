@@ -59,7 +59,14 @@ internal data class CharacterMotiveReview(val id: String, val dueAt: Instant, va
                 }
                 val content = identity.joinToString("\u0000")
                 val token = MessageDigest.getInstance("SHA-256").digest(content.toByteArray())
-                    .joinToString("") { "%02x".format(it) }
+                    .let { bytes -> buildString(bytes.size * 2) {
+                        val hex = "0123456789abcdef"
+                        for (byte in bytes) {
+                            val value = byte.toInt() and 0xff
+                            append(hex[value ushr 4])
+                            append(hex[value and 15])
+                        }
+                    } }
                 return CharacterMotiveReview(id, at, token, field == "fallbackReviewAt",
                     field == "attentionReviewAt", field == "sleepReviewAt")
             }
@@ -112,7 +119,8 @@ internal object CharacterMotiveReviewScheduler {
         val policy = ProactivePerceptionPolicyStore.get(role)
         val now = Instant.now()
         val pending = CharacterMotiveReview.pending(state)
-        val native = CharacterMotiveReview.nativeCandidate(state, now).takeIf { policy.enabled }
+        val native = pending.firstOrNull { !it.fallback && it.attentionEligible(state, now) }
+            .takeIf { policy.enabled }
         val nativeSignature = native?.let { it.token + ":" +
             CharacterMotiveReview.eligibleAt(it.dueAt, policy, ZoneId.systemDefault()).toEpochMilli() }
         val previousNative = if (nativeSignature == null) nativeAttention.remove(role)
