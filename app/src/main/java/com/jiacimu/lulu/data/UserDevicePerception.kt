@@ -78,7 +78,7 @@ internal object UserDevicePerception {
         recordLocationCheck(characterId, LocationReadCheck(observedNow, null,
             if (locationAllowed) "已授权按需定位；普通感知未采样" else "未授权"))
         appendLine(if (locationAllowed)
-            "用户设备位置：未主动读取。若你此刻想知道用户在哪，可以自主调用 get_location()；普通感知不获取位置。"
+            "用户设备位置：未主动读取。确有需要时可自主调用 get_location()，不必等待用户提问；普通感知不获取位置，请勿把工具当作定时轮询。"
             else "用户设备位置：未授权")
         situationContext(context, characterId, observedNow, isScreenInteractive, appObservation, null)
             .takeIf(String::isNotBlank)?.let(::appendLine)
