@@ -22289,55 +22289,55 @@
     "phoneReceiptChanged": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluDeviceToolBridge.kt",
-        "line": 489
+        "line": 472
       }
     ],
     "phoneObservationChanged": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluDeviceToolBridge.kt",
-        "line": 495
+        "line": 478
       }
     ],
     "phoneDecisionInvalidated": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluDeviceToolBridge.kt",
-        "line": 499
+        "line": 482
       }
     ],
     "phoneInvalidationReason": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluDeviceToolBridge.kt",
-        "line": 503
+        "line": 486
       }
     ],
     "stalePhoneTurn": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluDeviceToolBridge.kt",
-        "line": 508
+        "line": 491
       }
     ],
     "queuedReceiptAlreadyObserved": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluDeviceToolBridge.kt",
-        "line": 518
+        "line": 501
       }
     ],
     "alreadyObservedPhoneTurn": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluDeviceToolBridge.kt",
-        "line": 522
+        "line": 505
       }
     ],
     "compactPhoneInstruction": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluDeviceToolBridge.kt",
-        "line": 570
+        "line": 553
       }
     ],
     "staleReplyExpression": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluDeviceToolBridge.kt",
-        "line": 1643
+        "line": 1487
       }
     ],
     "LaunchableApp": [
@@ -50994,8 +50994,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluDeviceToolBridge.kt",
-      "lines": 2488,
-      "sha256": "23bf050462c65afda4330c6ff87d154e4ff40ed15278b5cd9c163baf4db6dbb4",
+      "lines": 2332,
+      "sha256": "a181112189bb738a738571d85a035133e945a796b238af9a51aba3718e2a914d",
       "symbols": [
         {
           "name": "LuluDeviceToolBridge",
@@ -51015,39 +51015,39 @@
         },
         {
           "name": "phoneReceiptChanged",
-          "line": 489
+          "line": 472
         },
         {
           "name": "phoneObservationChanged",
-          "line": 495
+          "line": 478
         },
         {
           "name": "phoneDecisionInvalidated",
-          "line": 499
+          "line": 482
         },
         {
           "name": "phoneInvalidationReason",
-          "line": 503
+          "line": 486
         },
         {
           "name": "stalePhoneTurn",
-          "line": 508
+          "line": 491
         },
         {
           "name": "queuedReceiptAlreadyObserved",
-          "line": 518
+          "line": 501
         },
         {
           "name": "alreadyObservedPhoneTurn",
-          "line": 522
+          "line": 505
         },
         {
           "name": "compactPhoneInstruction",
-          "line": 570
+          "line": 553
         },
         {
           "name": "staleReplyExpression",
-          "line": 1643
+          "line": 1487
         }
       ]
     },
