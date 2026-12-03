@@ -225,7 +225,8 @@ internal object CharacterPerceptionContext {
         }.takeLast(limit.coerceAtLeast(1))
 
     fun pending(context: Context, characterId: String, now: Instant,
-        requiredEvidenceId: String? = null): List<SharedTimelineEvent> {
+        requiredEvidenceId: String? = null,
+        stillCurrent: () -> Boolean = { true }): List<SharedTimelineEvent> {
         ResidentSocialMailbox.initialize(context)
         val letters = ResidentSocialMailbox.pendingIncoming(characterId)
         val incoming = PerceptionStimulusLedger.notYetSeen(context, characterId,
@@ -240,10 +241,12 @@ internal object CharacterPerceptionContext {
         val unhandled = mutableListOf<SharedTimelineEvent>()
         var after: SharedExperienceTimeline.PerceptionKey? = null
         val pageSize = 192
-        while (unhandled.size < 12) {
+        while (unhandled.size < 12 && stillCurrent()) {
             val page = SharedExperienceTimeline.perceptionKeyPage(characterId, now, after, pageSize)
             if (page.isEmpty()) break
+            if (!stillCurrent()) return emptyList()
             val unseenKeys = PerceptionStimulusLedger.pendingPerceptionKeys(context, characterId, page)
+            if (!stillCurrent()) return emptyList()
             val bodies = SharedExperienceTimeline.eventsByIds(characterId, unseenKeys.map { it.id })
                 .associateBy { it.id }
             // Preserve chronological keyset order and ignore edits after the current observation time.
@@ -257,6 +260,7 @@ internal object CharacterPerceptionContext {
             after = page.last()
             if (page.size < pageSize) break
         }
+        if (!stillCurrent()) return emptyList()
         // Prioritize the latest still-authorized zone cue even if older
         // unrelated unprocessed observations fill the bounded batch.
         val zone = HomeLocationAwareness.latestPending(context, characterId)?.takeIf { isPerceptible(it, now) }
