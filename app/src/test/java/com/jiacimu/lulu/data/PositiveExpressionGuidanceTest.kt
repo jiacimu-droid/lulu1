@@ -16,7 +16,7 @@ class PositiveExpressionGuidanceTest {
             assertTrue(prompt.contains("各是一个 bubbles 元素"))
             assertTrue(prompt.contains("不硬拆、不凑整句或标点"))
             assertTrue(prompt.contains("必要答案、条件、否定与不确定性完整保留"))
-            assertTrue("Keep common expression guidance compact", prompt.length <= 1200)
+            assertTrue("Keep common expression guidance compact", prompt.length <= 930)
             assertFalse(prompt.contains("最多回复"))
         }
     }
