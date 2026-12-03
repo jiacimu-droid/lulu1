@@ -24,6 +24,7 @@ import com.jiacimu.lulu.data.MigratedDomainStores
 import com.jiacimu.lulu.data.ProactivePerceptionScheduler
 import com.jiacimu.lulu.data.SharedTimelineEvent
 import com.jiacimu.lulu.data.SharedExperienceTimeline
+import com.jiacimu.lulu.study.PomodoroCompanionPreferences
 import com.jiacimu.lulu.study.PomodoroCompanionSessions
 import org.json.JSONObject
 import java.time.Instant
@@ -71,7 +72,7 @@ internal object LuluStudyWatch {
         if (waiting.optString("id").isNotBlank() &&
             now - waiting.optLong("at") in 0..CONSENT_LIFETIME_MS &&
             (waiting.optString("focusSessionId").isBlank() || linkedTimerExists(context, waiting)))
-            return "已有学习监督授权请求等待主人回应"
+            return "已有学习监督邀请等待主人回应"
         return null
     }
 
@@ -165,11 +166,20 @@ internal object LuluStudyWatch {
         }
         val waiting = pending(context)
         if (waiting.optString("characterId") == role &&
-            now - waiting.optLong("at") in 0..CONSENT_LIFETIME_MS)
-            return "专注计时已启动；等待主人确认计时期间的屏幕查看"
+            now - waiting.optLong("at") in 0..CONSENT_LIFETIME_MS) {
+            // 旧版本请求已先开计时；升级后新的邀请在主人接受前没有任何番茄钟。
+            val legacyTimer = waiting.optString("focusSessionId").isNotBlank() &&
+                linkedTimerExists(context, waiting)
+            val length = waiting.optInt("minutes").takeIf {
+                it in (MIN_AGE_MS / 60_000L).toInt()..(MAX_AGE_MS / 60_000L).toInt()
+            }?.let { "${it}分钟" } ?: "一次"
+            return if (legacyTimer) "专注计时已启动；等待主人确认计时期间的屏幕查看"
+            else "已邀请主人开始${length}专注并申请偶尔查看屏幕，等待主人确认；" +
+                "主人接受后番茄钟才开始，现在没有计时"
+        }
         observationBlocker(context, role, requestChannel = true)?.let { return "未开始：$it" }
         requestSlotBlocker(context, now)?.let { return "未开始：$it" }
-        return "可发起自序专注倒计时，由本人选择15至180分钟；偶尔查看屏幕须另获本次计时授权"
+        return "可发起自序专注倒计时，由本人选择15至180分钟；偶尔查看屏幕须另获本次计时授权，番茄钟也要主人接受邀请后才开始"
     }
 
     /** A model-visible option, not a mandatory action or a developer topic filter.
@@ -179,7 +189,7 @@ internal object LuluStudyWatch {
         if (role.isBlank() || role.startsWith("resident:") || active(context, role, now) != null ||
             requestSlotBlocker(context, now) != null) return ""
         return "【学习陪伴的可选行动】若你自己现在挂念主人的学习，可以按当下情境决定联系、" +
-            "安排稍后的关心，或以steps选择start_study_watch开启一次专注计时。" +
+            "安排稍后的关心，或以steps选择start_study_watch邀请主人开始一次专注（主人接受后才启动番茄钟）。" +
             "先前某一次拒绝或申请是供你理解的经历，不是禁止你之后自主提出邀请的系统规则。" +
             "本次专注的屏幕查看须等主人确认；取得许可后随正常感知偶尔看一眼。"
     }
@@ -195,32 +205,30 @@ internal object LuluStudyWatch {
         val minutes = requestedMinutes
         PomodoroCompanionSessions.initialize(context)
         PomodoroCompanionSessions.syncCountdownClock()
-        val timer = PomodoroCompanionSessions.store.beginStudyCountdown("专注学习", minutes, now)
-            ?: return response(false, "当前已有专注计时；本次没有覆盖它")
-        val result = JSONObject().put("success", true).put("status", "succeeded")
-            .put("focusSessionId", timer.activeSessionId).put("endsAt", timer.countdownEndAtEpochMillis)
-            .put("minutes", minutes)
-        val summary = "已在自序启动${minutes}分钟专注倒计时"
-        observationBlocker(context, role, requestChannel = true)?.let {
-            return result.put("screenStatus", "unavailable")
-                .put("summary", "$summary；目前不能查看屏幕：$it").toString()
+        // 本机根本不能查看屏幕时没有可回应的监督邀请，只保留单纯的专注计时；
+        // 不弹授权、不被拒绝，也就不存在“拒绝后照常开番茄钟”。
+        observationBlocker(context, role, requestChannel = true)?.let { blocker ->
+            val timer = PomodoroCompanionSessions.store.beginStudyCountdown("专注学习", minutes, now)
+                ?: return response(false, "当前已有专注计时；本次没有覆盖它")
+            return JSONObject().put("success", true).put("status", "succeeded")
+                .put("focusSessionId", timer.activeSessionId).put("endsAt", timer.countdownEndAtEpochMillis)
+                .put("minutes", minutes).put("screenStatus", "unavailable")
+                .put("summary", "已在自序启动${minutes}分钟专注倒计时；目前不能查看屏幕：$blocker").toString()
         }
+        // 先只发起邀请。主人接受后才创建番茄钟；拒绝或始终不回应都不会开始计时。
         val id = UUID.randomUUID().toString()
         val payload = JSONObject().put("id", id).put("characterId", role)
-            .put("minutes", minutes).put("at", now).put("focusSessionId", timer.activeSessionId)
-            .put("endsAt", timer.countdownEndAtEpochMillis)
+            .put("minutes", minutes).put("at", now)
         if (!prefs(context).edit().putString(PENDING, payload.toString()).commit())
-            return result.put("screenStatus", "unavailable")
-                .put("summary", "$summary；本次屏幕查看请求无法保存").toString()
+            return response(false, "本次学习监督邀请无法保存")
         val manager = context.getSystemService(NotificationManager::class.java)
-        val title = "${label(role)}已启动专注计时"
         manager.notify(REQUEST_NOTICE, Notification.Builder(context, REQUEST_CHANNEL)
             .setSmallIcon(android.R.drawable.ic_menu_view)
-            .setContentTitle(title)
-            .setContentText("允许在本次专注期间偶尔查看屏幕")
+            .setContentTitle("${label(role)}想和你一起专注")
+            .setContentText("接受后开始${minutes}分钟专注，专注期间偶尔查看屏幕")
             .setCategory(Notification.CATEGORY_REMINDER)
             .addAction(Notification.Action.Builder(android.R.drawable.ic_menu_view,
-                "允许本时段", notificationAction(context, "lulu.study_watch.ALLOW", id)).build())
+                "接受", notificationAction(context, "lulu.study_watch.ALLOW", id)).build())
             .addAction(Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel,
                 "拒绝", notificationAction(context, "lulu.study_watch.DENY", id)).build())
             .build())
@@ -228,16 +236,18 @@ internal object LuluStudyWatch {
             stillPending = { pending(context).optString("id") == id },
             onAllow = { resolve(context.applicationContext, id, true) },
             onDeny = { resolve(context.applicationContext, id, false) })
-        return result.put("screenStatus", "pending")
-            .put("summary", "$summary；已询问是否允许偶尔查看屏幕，尚未截图").toString()
+        return JSONObject().put("success", true).put("status", "pending")
+            .put("minutes", minutes).put("screenStatus", "pending")
+            .put("summary", "已邀请主人开始${minutes}分钟专注并申请专注期间偶尔查看屏幕；" +
+                "主人接受后番茄钟才开始，现在尚未计时，也没有截图").toString()
     }
 
     /** Report the actual cause: an Android failure is not a refusal by the owner. */
     internal fun authorizationFailureReason(granted: Boolean, expired: Boolean,
         blocker: String?): String = when {
-        !granted -> "主人选择拒绝了本次学习监督；没有截图"
-        expired -> "主人尝试授权时请求已过期；监督未启动，也没有截图"
-        else -> "主人点击了允许，但本机条件不满足：${blocker ?: "状态无法确认"}；监督未启动，也没有截图"
+        !granted -> "主人选择拒绝了本次学习监督；番茄钟没有开始，也没有截图"
+        expired -> "主人回应前这次邀请已过期；番茄钟没有开始，监督没有启动，也没有截图"
+        else -> "主人点击了允许，但本机条件不满足：${blocker ?: "状态无法确认"}；番茄钟没有开始，监督没有启动，也没有截图"
     }
 
     @Synchronized
@@ -250,29 +260,60 @@ internal object LuluStudyWatch {
         val now = System.currentTimeMillis()
         val expired = now - entry.optLong("at") !in 0..CONSENT_LIFETIME_MS
         val role = entry.optString("characterId")
-        val linked = entry.optString("focusSessionId").isNotBlank()
-        val blocker = if (linked && (entry.optLong("endsAt") <= now || !linkedTimerExists(context, entry)))
-            "这轮专注计时已经结束" else observationBlocker(context, role, requestChannel = true)
+        val blocker = observationBlocker(context, role, requestChannel = true)
         val accepted = granted && !expired && blocker == null
         if (!accepted) {
-            val reason = authorizationFailureReason(granted, expired, blocker)
+            val reason = authorizationFailureReason(granted, expired, blocker) +
+                rollbackDeclinedTimer(context, entry, granted)
             SharedExperienceTimeline.record("study-watch-denied-$id", role, "屏幕监督授权", "手机",
                 reason, source = "study-watch-consent",
                 triggerExtraction = false, evidenceKind = EventEvidenceKind.ToolResult)
             return
         }
+        val timer = startAcceptedSession(context, entry, now)
+        if (timer == null) {
+            SharedExperienceTimeline.record("study-watch-denied-$id", role, "屏幕监督授权", "手机",
+                "主人接受了邀请，但邀请时长无效或本机已有其他专注计时；本次没有开始番茄钟，也没有截图",
+                source = "study-watch-consent", triggerExtraction = false,
+                evidenceKind = EventEvidenceKind.ToolResult)
+            return
+        }
         val session = JSONObject(entry.toString()).put("startedAt", now)
-            .put("endsAt", if (linked) entry.getLong("endsAt") else now + entry.optInt("minutes") * 60_000L)
+            .put("endsAt", timer.countdownEndAtEpochMillis)
+            .put("focusSessionId", timer.activeSessionId)
             .put("ordinal", 0)
         if (!prefs(context).edit().putString(ACTIVE, session.toString()).remove(LATEST)
                 .commit()) return
         showActiveNotification(context, session)
         SharedExperienceTimeline.record("study-watch-approved-$id", role, "屏幕监督授权", "手机",
-            "主人同意在当前授权时段偶尔查看屏幕；有持续通知与停止按钮。截图尚未发生",
+            "主人接受了这次学习监督邀请，番茄钟已开始；有持续通知与停止按钮。截图尚未发生",
             source = "study-watch-consent", triggerExtraction = false,
             evidenceKind = EventEvidenceKind.UserStatement)
         scheduleExpiry(context, session)
         ProactivePerceptionScheduler.scheduleNextDue(context)
+    }
+
+    /** 升级前的请求会在主人回应前先开番茄钟；主人明确拒绝时把那次请求开的计时一并收回，
+     *  只撤销同一 sessionId，绝不清理主人自己开始的专注计时。 */
+    private fun rollbackDeclinedTimer(context: Context, entry: JSONObject, granted: Boolean): String {
+        if (granted) return ""
+        val linked = entry.optString("focusSessionId")
+        if (linked.isBlank()) return ""
+        PomodoroCompanionSessions.initialize(context)
+        if (PomodoroCompanionSessions.store.state.value.activeSessionId != linked) return ""
+        PomodoroCompanionSessions.clearSession()
+        return "；这次请求先开的番茄钟也已一并撤销"
+    }
+
+    /** 主人的接受才是番茄钟的唯一起点；旧版本已开的同一计时只沿用，不重复创建。 */
+    internal fun startAcceptedSession(context: Context, entry: JSONObject, now: Long): PomodoroCompanionPreferences? {
+        PomodoroCompanionSessions.initialize(context)
+        val linked = entry.optString("focusSessionId")
+        if (linked.isNotBlank() && linkedTimerExists(context, entry))
+            return PomodoroCompanionSessions.store.state.value
+        val minutes = entry.optInt("minutes")
+        if (minutes !in (MIN_AGE_MS / 60_000L).toInt()..(MAX_AGE_MS / 60_000L).toInt()) return null
+        return PomodoroCompanionSessions.store.beginStudyCountdown("专注学习", minutes, now)
     }
 
     private fun showActiveNotification(context: Context, session: JSONObject) {
