@@ -78,12 +78,6 @@ internal fun LuluWidgetFrame(
                 val star = Offset(right - 17.dp.toPx(), bottom - orbit * .35f)
                 drawFrameStar(star, 4.dp.toPx(), edgeInk, stroke)
             }
-            LuluWidgetKind.COUNTDOWN -> {
-                val r = size.minDimension * .33f
-                val center = Offset(right + r * .38f, top + r)
-                drawCircle(innerLine, r, center, style = Stroke(stroke))
-                drawCircle(edgeInk.copy(alpha = .09f), r * .88f, center, style = Stroke(stroke))
-            }
             LuluWidgetKind.NOTE -> {
                 // A tiny crease in the lower corner of the note.
                 val fold = 12.dp.toPx()

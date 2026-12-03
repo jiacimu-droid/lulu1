@@ -26,7 +26,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -498,7 +497,7 @@ private fun DesktopV2PageIndicator(pagerState: PagerState, pageCount: Int) {
         repeat(pageCount) { index ->
             Surface(
                 modifier = Modifier.padding(horizontal = 3.dp)
-                    .size(width = if (index == selectedPage) 17.dp else 5.dp, height = 5.dp),
+                    .size(if (index == selectedPage) 7.dp else 5.dp),
                 shape = CircleShape,
                 color = if (index == selectedPage) DesktopAccent else DesktopLine,
             ) {}
@@ -520,7 +519,6 @@ private fun DesktopCompanionCard(
     interaction: MutableInteractionSource,
 ) {
     val secondary = foreground.copy(alpha = .79f)
-    val editorial = LocalLuluAppearance.current.id == "paper"
     BoxWithConstraints(modifier.luluCssElement("companion")
         .clickable(interactionSource = interaction, indication = null, onClick = onClick)) {
         val narrow = maxWidth < 232.dp
@@ -560,13 +558,12 @@ private fun DesktopCompanionCard(
                         Spacer(Modifier.height(4.dp))
                     }
                     Text(displayName, color = foreground,
-                        fontSize = if (short || narrow) 16.sp else 23.sp,
-                        fontFamily = if (editorial) FontFamily.Serif else null,
-                        fontWeight = if (editorial) FontWeight.Medium else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        fontSize = if (short || narrow) 17.sp else 23.sp,
+                        fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = if (short) Modifier.padding(end = 22.dp) else Modifier)
                     Spacer(Modifier.height(3.dp))
                     Text(recentMessage.trim(), color = secondary, fontSize = if (short) 12.sp else 14.sp,
-                        fontStyle = if (editorial) FontStyle.Normal else FontStyle.Italic, lineHeight = if (short) 16.sp else 19.sp,
+                        fontStyle = FontStyle.Italic, lineHeight = if (short) 16.sp else 19.sp,
                         maxLines = if (short || showActionLabel) 1 else 2, overflow = TextOverflow.Ellipsis)
                     if (showActionLabel) {
                         Spacer(Modifier.height(7.dp))
@@ -638,7 +635,8 @@ private fun DesktopV2LauncherItem(
             verticalArrangement = Arrangement.Center) {
             val borderWidth = tile.cssDp("border-width") ?: 1.dp
             Surface(
-                shape = RoundedCornerShape(tile.cssDp("border-radius") ?: LocalLuluAppearance.current.corner.dp),
+                shape = RoundedCornerShape(tile.cssDp("border-radius")
+                    ?: LocalLuluAppearance.current.corner.dp),
                 color = tile.cssColor("background-color") ?: DesktopIconSurface,
                 border = if (borderWidth > 0.dp) BorderStroke(borderWidth,
                     tile.cssColor("border-color") ?: DesktopLine) else null,
