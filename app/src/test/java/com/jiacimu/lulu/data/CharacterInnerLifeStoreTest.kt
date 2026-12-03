@@ -1160,4 +1160,35 @@ class CharacterInnerLifeStoreTest {
         CharacterInnerLifeStore.clear(other)
     }
 
+
+    @Test fun concurrentFeelingsHaveIndependentDecayAndShareSourceRetraction() {
+        start()
+        val role = "inside-test-a"
+        val now = Instant.parse("2026-12-03T08:00:00Z")
+        fun reaction(feeling: String, cause: String, halfLife: Int) = JSONObject()
+            .put("feeling", feeling).put("cause", cause)
+            .put("strength", 4).put("halfLifeMinutes", halfLife)
+        val emotion = reaction("开心", "她完成学习", 180)
+            .put("coexisting", JSONArray()
+                .put(reaction("短暂失落", "没来得及分享", 30))
+                .put(reaction("持续担心", "她之前休息不好", 1440)))
+        val proposal = JSONObject().put("emotion", emotion)
+        CharacterInnerLifeStore.observe(role, "parallel-feelings-event", "新的真实交流", proposal, now = now)
+        CharacterInnerLifeStore.observe(role, "parallel-feelings-event", "新的真实交流", proposal, now = now)
+        val root = CharacterInnerLifeStore.snapshot(role)
+        assertEquals("开心", root.getJSONObject("emotion").getString("feeling"))
+        assertEquals(2, root.getJSONArray("emotionHistory").length())
+        val current = CharacterInnerLifeStore.compactContext(role, now)
+        assertTrue(current.contains("开心"))
+        assertTrue(current.contains("同一情境的并存感受：短暂失落"))
+        assertTrue(current.contains("同一情境的并存感受：持续担心"))
+        val after = CharacterInnerLifeStore.concurrentEmotionHistory(root, now.plusSeconds(7200))
+        assertEquals(listOf("持续担心"), after.map { it.first.getString("feeling") })
+        assertTrue(CharacterInnerLifeStore.concurrentEmotionHistory(root, now.minusSeconds(1)).isEmpty())
+        CharacterInnerLifeStore.invalidateEvidence("parallel-feelings-event")
+        val retracted = CharacterInnerLifeStore.snapshot(role)
+        assertNull(retracted.optJSONObject("emotion"))
+        assertTrue(CharacterInnerLifeStore.concurrentEmotionHistory(retracted, now).isEmpty())
+    }
+
 }
