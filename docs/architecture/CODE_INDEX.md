@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`de9859becf049d6a9de6b5af874f23fe0eb8c044`
+- 基准提交：`a889a3e23e0a1eb9c99d3ac4b034001e8641dd76`
 - 分支：`main`
-- 已索引文件：1568
-- 已索引代码/文本行：348801
-- 已发现符号：5259
+- 已索引文件：1569
+- 已索引代码/文本行：348852
+- 已发现符号：5263
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -1146,6 +1146,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/BedtimeTimelineBoundaryTest.kt` | 61 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CallMediaSemanticBoundaryTest.kt` | 45 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CapabilityRegistryRetirementTest.kt` | 25 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/CareDutyBoardTest.kt` | 51 | 4 |
 | `app/src/test/java/com/jiacimu/lulu/data/CharacterAccountabilityContextTest.kt` | 70 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CharacterActionEvidenceTest.kt` | 43 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CharacterActionFeedbackTest.kt` | 52 | 1 |

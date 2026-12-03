@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T09:08:19.534947+00:00",
-  "commit": "de9859becf049d6a9de6b5af874f23fe0eb8c044",
+  "generatedAt": "2026-12-03T09:08:56.302700+00:00",
+  "commit": "a889a3e23e0a1eb9c99d3ac4b034001e8641dd76",
   "branch": "main",
-  "sourceFingerprint": "c0da523c9caaeb4e9b0cdec7a12e79adb4e0def652d182693de4974c8731990c",
+  "sourceFingerprint": "955dc8d3a1960d0a05adb0deaddb6096f5b0c49d928a985da488f147873cb013",
   "summary": {
-    "files": 1568,
-    "lines": 348801,
-    "symbols": 5259
+    "files": 1569,
+    "lines": 348852,
+    "symbols": 5263
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -25300,6 +25300,30 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CapabilityRegistryRetirementTest.kt",
         "line": 13
+      }
+    ],
+    "CareDutyBoardTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CareDutyBoardTest.kt",
+        "line": 6
+      }
+    ],
+    "unverifiedResultIsRankedBeforeAFutureDuty": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CareDutyBoardTest.kt",
+        "line": 12
+      }
+    ],
+    "settledDutiesAreNotProjectedAsPending": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CareDutyBoardTest.kt",
+        "line": 31
+      }
+    ],
+    "overdueDutyWithoutEvidenceIsNotPresentedAsCompleted": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CareDutyBoardTest.kt",
+        "line": 41
       }
     ],
     "CharacterAccountabilityContextTest": [
@@ -54919,6 +54943,29 @@
         {
           "name": "CapabilityRegistryRetirementTest",
           "line": 13
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/CareDutyBoardTest.kt",
+      "lines": 51,
+      "sha256": "02e68c579a5c81783d960c07440e034b5bdee22d349b70a7f0efeb54c54fcf78",
+      "symbols": [
+        {
+          "name": "CareDutyBoardTest",
+          "line": 6
+        },
+        {
+          "name": "unverifiedResultIsRankedBeforeAFutureDuty",
+          "line": 12
+        },
+        {
+          "name": "settledDutiesAreNotProjectedAsPending",
+          "line": 31
+        },
+        {
+          "name": "overdueDutyWithoutEvidenceIsNotPresentedAsCompleted",
+          "line": 41
         }
       ]
     },
