@@ -10,7 +10,6 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -30,8 +29,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -41,7 +38,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -506,12 +502,7 @@ internal fun LuluDesktopWidgetCard(
     val css = LocalLuluCssSheet.current.element("Home", "widget-" + widget.kind.code)
     val colors = MaterialTheme.colorScheme
     val themeSkin = widget.skin >= LULU_WIDGET_DESKTOP_SKIN
-    val editorial = LocalLuluAppearance.current.id == "paper" && themeSkin && css.isEmpty() &&
-        widget.roleBackground.isBlank() && widget.roleInk.isBlank() && widget.roleCornerDp < 0 &&
-        (widget.imageToken.isBlank() || widget.kind == LuluWidgetKind.PHOTO)
-    val ruled = editorial && widget.skin == LULU_WIDGET_DESKTOP_SKIN &&
-        widget.kind in setOf(LuluWidgetKind.BULLETIN, LuluWidgetKind.PLANNER)
-    val bareSkin = widget.hasBorderlessSkin || ruled
+    val bareSkin = widget.hasBorderlessSkin
     val layered = widget.skin == WIDGET_STACKED_SKIN || widget.skin == WIDGET_ALBUM_SKIN
     val defaultDark = if (themeSkin) LocalLuluAppearance.current.dark else widget.skin == 0 || widget.skin == 3
     val foreground = LuluCssSheet.parseColor(css["color"] ?: widget.roleInk)?.let { Color(it.toInt()) }
@@ -538,7 +529,7 @@ internal fun LuluDesktopWidgetCard(
         ?: widget.imageToken.takeIf(String::isNotBlank))?.takeIf { LuluCssStore.assetFile(it) != null }
     val radius = (LuluCssSheet.dp(css["border-radius"])
         ?: widget.roleCornerDp.takeIf { it >= 0 }?.toFloat()
-        ?: (if (editorial) 4f else LocalLuluAppearance.current.corner.toFloat())).coerceIn(0f, 60f).dp
+        ?: LocalLuluAppearance.current.corner.toFloat()).coerceIn(0f, 60f).dp
     val shape = RoundedCornerShape(radius)
     val outline = LuluCssSheet.parseColor(css["border-color"])?.let { Color(it.toInt()) }
         ?: if (themeSkin) colors.outline else foreground.copy(alpha = .15f)
@@ -552,7 +543,7 @@ internal fun LuluDesktopWidgetCard(
         label = "widget press",
     )
     val edge = rememberWidgetEdgeMotion(
-        widget.id, activeOnDesktop && borderWidth > 0.dp && !editorial, roleReading?.message ?: roleNote,
+        widget.id, activeOnDesktop && borderWidth > 0.dp, roleReading?.message ?: roleNote,
     )
     val outer = modifier.luluCssDecor(css, includeArtwork = false)
     BoxWithConstraints(outer.clipToBounds()) {
@@ -604,10 +595,9 @@ internal fun LuluDesktopWidgetCard(
                 val short = maxHeight < 95.dp
                 val framedPhoto = widget.kind == LuluWidgetKind.PHOTO && borderWidth > 0.dp
                 val photoInset = if (framedPhoto) 6.dp else 0.dp
-                val captionSpace = if (editorial && framedPhoto && maxHeight >= 100.dp && widget.title.isNotBlank()) 19.dp else 0.dp
                 val photoShape = RoundedCornerShape((radius - photoInset).coerceAtLeast(0.dp))
                 val artPosition = if (framedPhoto) {
-                    Modifier.matchParentSize().padding(start = photoInset, top = photoInset, end = photoInset, bottom = photoInset + captionSpace).clip(photoShape)
+                    Modifier.matchParentSize().padding(photoInset).clip(photoShape)
                 } else Modifier.matchParentSize()
                 LuluCssArtwork(artworkToken, artPosition, css, maxEdge = 1024) {
                     artwork?.let { image ->
@@ -620,11 +610,6 @@ internal fun LuluDesktopWidgetCard(
                     )))
                 }
 
-                if (ruled) Canvas(Modifier.matchParentSize()) {
-                    val line = foreground.copy(alpha = .20f)
-                    drawLine(line, Offset(0f, .5.dp.toPx()), Offset(size.width, .5.dp.toPx()), .8.dp.toPx())
-                    if (widget.kind == LuluWidgetKind.BULLETIN) drawLine(line, Offset(0f, size.height - .5.dp.toPx()), Offset(size.width, size.height - .5.dp.toPx()), .8.dp.toPx())
-                }
                 if (borderWidth > 0.dp) {
                     LuluWidgetFrame(widget.kind, foreground, outline, radius, press, edge, Modifier.matchParentSize())
                 }
@@ -632,18 +617,18 @@ internal fun LuluDesktopWidgetCard(
                     LuluWidgetKind.CHAT, LuluWidgetKind.BULLETIN -> specialContent?.invoke(widget, foreground, interaction)
                     LuluWidgetKind.CALENDAR, LuluWidgetKind.CLOCK -> LuluWidgetDateTime(
                         kind = widget.kind, today = today, ink = foreground,
-                        preferredFontSize = css.cssFontSize()?.value, hasEdit = onEdit != null, editorial = editorial,
+                        preferredFontSize = css.cssFontSize()?.value, hasEdit = onEdit != null,
                     )
                     LuluWidgetKind.PHOTO -> LuluWidgetPhoto(
                         widget, artworkToken != null || artwork != null, foreground, short,
-                        Modifier.fillMaxSize().padding(photoInset).clip(photoShape), editorial && captionSpace > 0.dp,
+                        Modifier.fillMaxSize().padding(photoInset).clip(photoShape),
                     )
                     LuluWidgetKind.PLANNER -> LuluWidgetPlanner(
-                        plannerTasks, foreground, maxHeight, onCompleteTask, editorial,
+                        plannerTasks, foreground, maxHeight, onCompleteTask,
                     )
                     else -> LuluWidgetTextContent(
                         widget, today, foreground, maxWidth, compact, short,
-                        characterName, lastConversationText, roleReading, roleNote, editorial,
+                        characterName, lastConversationText, roleReading, roleNote,
                     )
                 }
                 if (onEdit != null) IconButton(
@@ -674,9 +659,7 @@ private fun LuluWidgetTextContent(
     lastConversationText: String?,
     roleReading: LuluWidgetDailyReading?,
     roleNote: String?,
-    editorial: Boolean,
 ) {
-    val displayFont = if (editorial) FontFamily.Serif else null
     Column(
         modifier = Modifier.fillMaxSize().padding(
             horizontal = if (compact) 10.dp else 15.dp,
@@ -691,8 +674,8 @@ private fun LuluWidgetTextContent(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Text(luluWidgetCardHeading(widget), color = foreground, fontSize = if (editorial && !short) 21.sp else 17.sp,
-                        fontFamily = displayFont, fontWeight = if (editorial) FontWeight.Normal else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(luluWidgetCardHeading(widget), color = foreground, fontSize = 17.sp,
+                        fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (width >= 240.dp) Text(today.format(DateTimeFormatter.ofPattern("MM.dd")),
                         color = foreground.copy(alpha = foreground.alpha * .77f), fontSize = 11.sp)
                 }
@@ -719,7 +702,7 @@ private fun LuluWidgetTextContent(
                         roleReading != null -> "“" + roleReading.message + "”"
                         else -> "新一天开始后，会在这里出现我写给你的话。"
                     },
-                    color = foreground, fontFamily = displayFont, fontSize = if (compact) 11.sp else 14.sp,
+                    color = foreground, fontSize = if (compact) 11.sp else 14.sp,
                     lineHeight = if (compact) 15.sp else 19.sp,
                     modifier = Modifier.fillMaxWidth().weight(1f)
                         .verticalScroll(rememberScrollState()),
@@ -729,16 +712,14 @@ private fun LuluWidgetTextContent(
                 val note = roleNote?.takeIf(String::isNotBlank)
                     ?: lastConversationText?.takeIf(String::isNotBlank)
                     ?: "点这里绑定角色"
-                if (editorial && !short) Text("便签", color = foreground.copy(alpha = .70f), fontSize = 11.sp, letterSpacing = 1.sp, modifier = Modifier.padding(end = 28.dp))
-                Text(note, modifier = Modifier.padding(end = if (short) 25.dp else 4.dp), fontFamily = displayFont,
+                Text(note, modifier = Modifier.padding(end = if (short) 25.dp else 4.dp),
                     color = foreground, fontSize = if (short) 13.sp else 15.sp,
                     lineHeight = if (short) 17.sp else 21.sp, fontWeight = FontWeight.Medium,
                     maxLines = if (short) 2 else if (compact) 3 else 4, overflow = TextOverflow.Ellipsis)
-                if (editorial && !compact && !characterName.isNullOrBlank()) Spacer(Modifier.weight(1f))
                 if (!characterName.isNullOrBlank()) {
                     val attribution = if (roleNote.isNullOrBlank() && !lastConversationText.isNullOrBlank())
                         "$characterName · 最近对话" else characterName
-                    Text(attribution, modifier = if (editorial) Modifier.align(Alignment.End) else Modifier, color = foreground.copy(alpha = foreground.alpha * .72f),
+                    Text(attribution, color = foreground.copy(alpha = foreground.alpha * .72f),
                         fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
@@ -754,11 +735,10 @@ private fun LuluWidgetTextContent(
                     remaining == 0L -> Text("今天", color = foreground,
                         fontSize = if (short) 21.sp else 30.sp, fontWeight = FontWeight.SemiBold)
                     else -> Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        val digits = kotlin.math.abs(remaining).toString().length
-                        val size = if (short) 22.sp else if (editorial) minOf(48f, (width.value - 48f) / (digits * .65f + .5f)).coerceAtLeast(20f).sp else 32.sp
+                        val size = if (short) 22.sp else 32.sp
                         Text(kotlin.math.abs(remaining).toString(), Modifier.alignByBaseline(),
                             color = foreground, fontSize = size, lineHeight = size,
-                            fontFamily = displayFont, fontWeight = if (editorial) FontWeight.Normal else FontWeight.SemiBold, maxLines = 1)
+                            fontWeight = FontWeight.SemiBold, maxLines = 1)
                         Text(if (remaining > 0) "天后" else "天前", Modifier.alignByBaseline(),
                             color = foreground.copy(alpha = foreground.alpha * .77f),
                             fontSize = 11.sp, maxLines = 1)
@@ -778,7 +758,6 @@ private fun LuluWidgetPlanner(
     ink: Color,
     availableHeight: Dp,
     onCompleteTask: (TodoOccurrence) -> Unit,
-    editorial: Boolean,
 ) {
     val limit = ((availableHeight.value - 48f) / 40f).toInt().coerceIn(1, 4)
     val extra = (tasks.size - limit).coerceAtLeast(0)
@@ -790,9 +769,8 @@ private fun LuluWidgetPlanner(
         Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 28.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Text("今日计划", Modifier.weight(1f), color = ink, fontSize = if (editorial && availableHeight >= 110.dp) 19.sp else 13.sp,
-                fontFamily = if (editorial) FontFamily.Serif else null,
-                fontWeight = if (editorial) FontWeight.Normal else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("今日计划", Modifier.weight(1f), color = ink, fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (extra > 0) Text("+$extra", color = subdued, fontSize = 11.sp)
         }
         if (tasks.isEmpty()) {
@@ -826,11 +804,9 @@ private fun LuluWidgetDateTime(
     ink: Color,
     preferredFontSize: Float?,
     hasEdit: Boolean,
-    editorial: Boolean,
 ) {
     val clock = kind == LuluWidgetKind.CLOCK
-    val time = if (clock) rememberLuluDesktopTime() else LocalTime.MIDNIGHT
-    val heading = if (clock) time.format(widgetTimeFormat) else today.format(widgetDateFormat)
+    val heading = if (clock) rememberLuluDesktopTime().format(widgetTimeFormat) else today.format(widgetDateFormat)
     val weekday = today.format(widgetWeekdayFormat)
     val detail = if (clock) today.format(widgetDateFormat) + "  " + weekday else weekday
     BoxWithConstraints(Modifier.fillMaxSize().padding(start = 10.dp, end = 8.dp),
@@ -839,34 +815,6 @@ private fun LuluWidgetDateTime(
         val width = with(density) { maxWidth.toSp().value }
         val height = with(density) { maxHeight.toSp().value }
         val reserve = if (hasEdit && maxHeight < 75.dp) 30f else 0f
-        if (editorial && clock && preferredFontSize == null && maxWidth >= 120.dp && maxHeight >= 52.dp) {
-            val usable = width - 40f
-            val displaySize = minOf(34f, usable / 3.1f, height - 18f).coerceAtLeast(14f)
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(heading, color = ink, fontFamily = FontFamily.Serif,
-                        fontSize = displaySize.sp, lineHeight = (displaySize * 1.08f).sp,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                Canvas(Modifier.size(36.dp)) {
-                    val center = Offset(size.width / 2, size.height / 2)
-                    val radius = size.minDimension * .45f
-                    drawCircle(ink.copy(alpha = .55f), radius, center, style = Stroke(.8.dp.toPx()))
-                    fun point(angle: Double, length: Float) = center + Offset(
-                        (kotlin.math.sin(angle) * length).toFloat(), (-kotlin.math.cos(angle) * length).toFloat())
-                    repeat(12) { i ->
-                        val angle = i * kotlin.math.PI / 6
-                        drawLine(ink.copy(alpha = .60f), point(angle, radius * .86f), point(angle, radius * .97f), .8.dp.toPx())
-                    }
-                    drawLine(ink, center, point((time.hour % 12 + time.minute / 60.0) * kotlin.math.PI / 6, radius * .53f), 1.5.dp.toPx())
-                    drawLine(ink, center, point(time.minute * kotlin.math.PI / 30, radius * .75f), 1.dp.toPx())
-                    drawCircle(ink, 1.5.dp.toPx(), center)
-                }
-            }
-            return@BoxWithConstraints
-        }
         val glyphWidth = if (clock) 3.3f else if (heading.length > 5) 4.7f else 4f
         val largest = minOf((width - reserve) / glyphWidth, height - 21f).coerceAtLeast(10f)
         val size = minOf(preferredFontSize ?: if (clock) 56f else 48f, largest)
@@ -887,13 +835,9 @@ private fun LuluWidgetPhoto(
     ink: Color,
     short: Boolean,
     modifier: Modifier,
-    paperCaption: Boolean,
 ) {
     Box(modifier) {
-        if (hasArtwork && widget.title.isNotBlank() && paperCaption) {
-            Text(widget.title, Modifier.align(Alignment.BottomCenter).padding(horizontal = 3.dp),
-                fontFamily = FontFamily.Serif, color = ink, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        } else if (hasArtwork && widget.title.isNotBlank()) {
+        if (hasArtwork && widget.title.isNotBlank()) {
             Text(widget.title, modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth()
                 .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = .68f))))
                 .padding(start = 10.dp, end = 10.dp, top = 14.dp, bottom = 8.dp),
