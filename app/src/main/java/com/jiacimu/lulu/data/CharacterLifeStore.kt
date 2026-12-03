@@ -318,14 +318,10 @@ object CharacterLifeStore {
         if (legacyLines.isNotEmpty()) {
             val current = runCatching { MigratedDomainStores.characters.get(characterId) }.getOrNull()
             if (current != null) {
-                val mergedBlock = "【已合并的原分类设定】
-" + legacyLines.joinToString("
-")
+                val mergedBlock = "【已合并的原分类设定】\n" + legacyLines.joinToString("\n")
                 val nextPersona = listOf(current.persona.trim(), mergedBlock)
                     .filter(String::isNotBlank)
-                    .joinToString("
-
-")
+                    .joinToString("\n\n")
                 MigratedDomainStores.characters.update(current.copy(persona = nextPersona))
             }
         }
