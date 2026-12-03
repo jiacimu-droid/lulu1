@@ -48,6 +48,22 @@ class RelayRequestPressurePolicyTest {
         assertEquals(turn, RelayRequestPressurePolicy.compactActorSceneFacts(turn, turn))
     }
 
+    @Test fun sharedToolTargetIdsAndActualPhoneWordsSurviveLocalSceneProjection() {
+        val actual = "【本轮实际互动原话】\n不要替我取消这个约定。\n我还没说完。"
+        val catalogue = "【候选工具调用参数】\n- read_book，args={readingBookId:真实ID}"
+        val ids = "【本轮真实工具对象ID】\n- readingBookId=book-real"
+        val facts = listOf(
+            "【过去无关的资料】\n" + "旧资料。\n".repeat(10_000),
+            catalogue, ids, actual, "【其他旧记录】\n" + "旧经历。\n".repeat(10_000),
+        ).joinToString("\n")
+        val reduced = RelayRequestPressurePolicy.compactActorSceneFacts(facts, actual)
+        assertTrue(reduced.length < facts.length)
+        assertTrue(reduced.contains(catalogue))
+        assertTrue(reduced.contains(ids))
+        assertTrue(reduced.contains(actual))
+        assertEquals(1, reduced.split(actual).size - 1)
+    }
+
     @Test fun localAcpDiagnosticCannotBecomeRoleSpeech() {
         try {
             RelayRequestPressurePolicy.rejectLocalAcpDiagnostic("无法完成该请求：输入内容被截断 <truncated 71567 bytes>")

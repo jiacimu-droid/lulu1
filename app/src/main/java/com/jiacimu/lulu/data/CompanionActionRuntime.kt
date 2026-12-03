@@ -211,9 +211,27 @@ internal object CompanionActionRuntime {
         val appDetails = full.lineSequence().filter { line ->
             names.find(line.trimStart())?.groupValues?.get(1) in selected
         }.distinct().joinToString("\n")
+        // Keep actual executable targets when the corresponding tool is offered,
+        // rather than restoring the entire unrelated world catalogue.
+        val targets = full.lineSequence().filter { line ->
+            val clean = line.trimStart()
+            when {
+                clean.startsWith("- readingBookId=") -> "read_book" in selected
+                clean.startsWith("- groupId=") -> selected.any { it in setOf(
+                    "send_group_message", "send_group_sticker", "set_social_notifications") }
+                clean.startsWith("- location=") -> "digital_world_action" in selected
+                clean.startsWith("可选邀请地点：") -> "send_world_invite" in selected
+                clean.startsWith("可用游戏ID：") -> selected.any { it in setOf(
+                    "send_game_invite", "play_solo_game", "invite_duel_game") }
+                clean.startsWith("- targetCharacterId=") -> selected.any { it in setOf(
+                    "send_character_message", "send_friend_request", "digital_world_action", "create_group_chat") }
+                else -> false
+            }
+        }.distinct().joinToString("\n")
         return buildString {
             appendLine(overview)
             if (appDetails.isNotBlank()) appendLine("【候选工具调用参数】\n$appDetails")
+            if (targets.isNotBlank()) appendLine("【本轮真实工具对象ID】\n$targets")
             CapabilityRegistry.context(context, characterId, selected)
                 .takeIf(String::isNotBlank)?.let(::appendLine)
             if (selected.any { it in setOf("background_phone", "phone_ui", "screen_action", "click_text", "screen_sequence") })

@@ -7,7 +7,7 @@ package com.jiacimu.lulu.data
  *
  * Scenes never fork the character's identity, memory authority, or inner-life
  * schema. They differ only along two axes:
- *   1. Speed tier: FAST (phone calls, games) vs STANDARD (all other scenes).
+ *   1. Delivery speed tier: FAST (phone calls, games) vs STANDARD (all other scenes).
  *   2. Compact scene-specific notice (what scene this is and its media rules).
  */
 enum class ActorSpeedTier(val label: String) {
@@ -53,6 +53,12 @@ internal object ActorTurnProtocol {
         social.dimensions 只表示“这次真实互动让某个关系维度往哪边动了一点”，不是绝对好感分；没有明确证据就省略，单次变化不能定型整段关系。
         心声与动作不是事实或承诺；冲突想法可以并存，后续需依据实际反馈改变。可选 afterglow={"feeling":"余波","impulse":"克制或行动冲动","holdHours":1到48}。
     """.trimIndent()
+
+    /** The same cognitive schema is owned by the gateway, not the delivery adapter. */
+    fun primaryActorContract(source: String): String =
+        if (source in setOf("后台主动感知", "聊天工具规划", "电话回复"))
+            listOf(unifiedInnerLifeRule, unifiedToolCallRule).joinToString("\n\n")
+        else ""
 
     /** Canonical real-tool invocation contract shared across all actor scenes. */
     val unifiedToolCallRule: String = """

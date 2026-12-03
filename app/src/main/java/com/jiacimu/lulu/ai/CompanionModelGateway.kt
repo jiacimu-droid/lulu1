@@ -1214,7 +1214,11 @@ class CompanionModelGateway(
             // must follow it. Preserve every authoritative original section.
             val decisionRules = if (!repairOrRendering &&
                 (fullContext || effectiveMode == CompanionContextMode.CharacterAndScenario))
-                com.jiacimu.lulu.data.CharacterDecisionProtocol.runtimePrinciples else ""
+                listOf(
+                    com.jiacimu.lulu.data.CharacterDecisionProtocol.runtimePrinciples,
+                    if (fullActorDecision) com.jiacimu.lulu.data.ActorTurnProtocol.primaryActorContract(source) else "",
+                ).filter(String::isNotBlank).joinToString("\n\n")
+            else ""
             val fixedSections = listOf(
                 "统一人物协议" to decisionRules,
                 "角色身份" to identitySection,

@@ -563,16 +563,15 @@ object LuluDeviceToolBridge {
                 appendLine("【系统提供的本轮交互元信息｜不是用户说的话，不得归因给用户】")
                 appendLine(turnContext.take(4_000))
             }
+            appendLine("【本轮实际互动原话】")
             append("这一刻用户新增的消息：$userText")
         }
         fun compactPhoneInstruction(): String {
-            // Keep the phone output and execution contracts. The registry already
-            // provides a compact, permission-filtered directory with argument examples.
+            // Keep the delivery contract. Shared cognition is in the gateway;
+            // the same permission-filtered tool catalogue is in the scene.
             return listOf(decisionFormatRule, phoneConversationConstraint,
                 if (ordinaryPhone) phoneInnerVoiceInstruction else "",
-                com.jiacimu.lulu.data.ActorTurnProtocol.unifiedInnerLifeRule,
-                com.jiacimu.lulu.data.ActorTurnProtocol.unifiedToolCallRule,
-                com.jiacimu.lulu.data.CommitmentDecisionProtocol.instruction,
+                 com.jiacimu.lulu.data.CommitmentDecisionProtocol.instruction,
                 com.jiacimu.lulu.data.CharacterConversationAgency.instruction,
                 live2dDecisionContext, voicePerformanceRule, phoneSleepRule, phoneMediaRule,
                 sharedReplyAndDeviceRule, characterHangupRule, expansionInstruction,
@@ -591,6 +590,8 @@ object LuluDeviceToolBridge {
                     canExpand = expansionInstruction == com.jiacimu.lulu.ai.ToolDecision.EXPANSION_INSTRUCTION)
                     ?.takeIf(String::isNotBlank)?.let(::appendLine)
                 if (companionActionContext.isNotBlank()) appendLine(companionActionContext)
+                if (attention == null && !bedtimePromptActive && lifeAttention.isNotBlank())
+                    appendLine(lifeAttention)
                 appendLine(com.jiacimu.lulu.data.CommitmentDecisionProtocol.context(
                     CommitmentTaskStore.active(characterId), now, zone, includeClock = false))
                 appendLine("【角色本轮可以选择的定时叫醒方式】真实来电start_call：" +
@@ -712,11 +713,7 @@ object LuluDeviceToolBridge {
                 $phoneConversationConstraint
                 $live2dDecisionContext
 
-                ${com.jiacimu.lulu.data.ActorTurnProtocol.unifiedInnerLifeRule}
-
-                ${com.jiacimu.lulu.data.ActorTurnProtocol.unifiedToolCallRule}
                 【生活、社交与责任】
-                ${if (attention == null) lifeAttention else ""}
                 角色可按自己的动机主动来电、邀约、发朋友圈、阅读、游戏、修改私人备注或网名；是否接近、追问、暂缓或保持安静由本人依据关系与此刻对话选择；不要把谨慎退让当默认态度，也不为展示工具机械执行。真实动作先执行再描述结果；失败不能冒充成功。
                 用户表达疲惫、难受、开心、无聊或想靠近时，先把它当作“可能值得主动回应的需要线索”，不是命令。
                 颜文字、emoji、标点、停顿和经过用户挑选入库的表情包可以独立传达你的个人感受、幽默和态度。让表达贴合你自己的习惯和这轮语境，不做固定频率的自动贴图，不把每一句都写成客服话术。若程序提供了主动性机会，优先结合已验证方法、关系习惯和真实记忆自主选一个最自然的小动作；没有现成经验也可以按本人性格和当下兴致尝试，不默认小心试探或后退。除非真的缺少执行所必需的信息，不要反问“那我该做什么/你想让我怎么办”。

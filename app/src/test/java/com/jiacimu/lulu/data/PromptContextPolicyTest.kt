@@ -173,12 +173,45 @@ class PromptContextPolicyTest {
             fullCharacterDecision = true))
     }
 
+    @Test fun phoneAndPrivateChatShareCognitiveSchemaAndRecallBudget() {
+        val request = UnifiedMemoryRequest(currentInput = "今天想一起聊聊")
+        val sources = listOf("电话回复", "聊天工具规划", "后台主动感知")
+        val budgets = sources.map {
+            PromptContextPolicy.forRequest(it, request, fullCharacterDecision = true)
+        }
+        assertEquals(1, budgets.distinct().size)
+        assertEquals(30_000, budgets.first().workingSetCharacters)
+        for (signal in listOf<Boolean?>(null, false, true)) {
+            val projected = budgets.map { PromptContextPolicy.actorRecallBudget(it, 90_000L, signal) }
+            assertEquals(1, projected.distinct().size)
+        }
+        val contracts = sources.map(ActorTurnProtocol::primaryActorContract)
+        assertEquals(1, contracts.distinct().size)
+        assertTrue(contracts.first().contains("appraisal.privateIdeas"))
+        assertTrue(contracts.first().contains("commitmentChanges"))
+        assertTrue(contracts.first().contains("真实工具"))
+        // Voice remains fast only at the delivery adapter, not at recall.
+        assertEquals(ActorSpeedTier.FAST, ActorTurnProtocol.speedTier("电话回复"))
+        assertEquals(ActorSpeedTier.STANDARD, ActorTurnProtocol.speedTier("聊天工具规划"))
+    }
+
+    @Test fun decisionFallbackDoesNotConfuseNoRouteWithAnEmptyShortlist() {
+        val allowed = setOf("look_camera", "capture_screen")
+        assertEquals(allowed, ActorTurnProtocol.offeredCapabilities(allowed, null))
+        assertEquals(emptySet<String>(), ActorTurnProtocol.offeredCapabilities(allowed, emptySet()))
+        assertEquals(setOf("look_camera"), ActorTurnProtocol.offeredCapabilities(
+            allowed, setOf("look_camera", "retired_tool")))
+        assertEquals(2_400, ActorTurnProtocol.sceneEvidenceCharacters(allowed, true))
+        assertEquals(Int.MAX_VALUE, ActorTurnProtocol.sceneEvidenceCharacters(null, true))
+        assertEquals(Int.MAX_VALUE, ActorTurnProtocol.sceneEvidenceCharacters(allowed, false))
+    }
+
     @Test fun realGameActorTrimsHistoricalRecallButKeepsFullLiveActorTier() {
         val request = UnifiedMemoryRequest(
             currentInput = "我们刚刚结束了上一局，现在一起玩这个",
             sceneContext = "同一人正在和主人继续玩游戏",
         )
-        listOf("电话回复", "游戏", "游戏 · 海龟汤同伴推理", "游戏 · 快艇骰子本人决策",
+        listOf("游戏", "游戏 · 海龟汤同伴推理", "游戏 · 快艇骰子本人决策",
             "游戏 · 迷雾摸金自主同行").forEach { scene ->
             val budget = PromptContextPolicy.forRequest(scene, request, fullCharacterDecision = true)
             assertEquals(16, budget.recallLimit)
