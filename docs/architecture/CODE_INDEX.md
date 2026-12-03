@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`2c2abbf16d0f137d6487141545f98f56a46b7c7a`
+- 基准提交：`0486e4f031a829ceb03bcd1afac9e1cb7fc904e4`
 - 分支：`main`
 - 已索引文件：1569
-- 已索引代码/文本行：348864
-- 已发现符号：5263
+- 已索引代码/文本行：348875
+- 已发现符号：5265
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -878,7 +878,7 @@
 | `app/src/main/java/com/jiacimu/lulu/system/LuluRolePhoneAuthorization.kt` | 26 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluScreenAwareness.kt` | 809 | 22 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluScreenFrameHandoff.kt` | 107 | 6 |
-| `app/src/main/java/com/jiacimu/lulu/system/LuluScreenRequestPopup.kt` | 196 | 11 |
+| `app/src/main/java/com/jiacimu/lulu/system/LuluScreenRequestPopup.kt` | 207 | 13 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluSharedWebLinks.kt` | 61 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluShoppingAssistPolicy.kt` | 45 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/system/LuluShoppingLinkShare.kt` | 225 | 1 |

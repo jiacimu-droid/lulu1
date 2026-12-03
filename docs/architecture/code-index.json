@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T09:11:26.761295+00:00",
-  "commit": "2c2abbf16d0f137d6487141545f98f56a46b7c7a",
+  "generatedAt": "2026-12-03T09:12:00.974329+00:00",
+  "commit": "0486e4f031a829ceb03bcd1afac9e1cb7fc904e4",
   "branch": "main",
-  "sourceFingerprint": "e27e82045c07c721f8232c40fe97d5f28e0fbd1a51b7ddca2a2fe8820c866263",
+  "sourceFingerprint": "ffb2058c0252bb25fc59712775dc7401515b35000be7ed3802bb05acf20cfacb",
   "summary": {
     "files": 1569,
-    "lines": 348864,
-    "symbols": 5263
+    "lines": 348875,
+    "symbols": 5265
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -2891,7 +2891,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluScreenRequestPopup.kt",
-        "line": 70
+        "line": 81
       }
     ],
     "notifyCoreChanged": [
@@ -19433,7 +19433,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluScreenRequestPopup.kt",
-        "line": 113
+        "line": 124
       }
     ],
     "attackTarget": [
@@ -22460,28 +22460,40 @@
         "line": 57
       }
     ],
+    "showCamera": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluScreenRequestPopup.kt",
+        "line": 64
+      }
+    ],
     "showProgress": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluScreenRequestPopup.kt",
-        "line": 62
+        "line": 72
       }
     ],
     "dismissCapture": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluScreenRequestPopup.kt",
-        "line": 66
+        "line": 76
+      }
+    ],
+    "dismissCamera": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluScreenRequestPopup.kt",
+        "line": 78
       }
     ],
     "dismissProgress": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluScreenRequestPopup.kt",
-        "line": 68
+        "line": 79
       }
     ],
     "dismissReturn": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluScreenRequestPopup.kt",
-        "line": 69
+        "line": 80
       }
     ],
     "Link": [
@@ -50807,8 +50819,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluScreenRequestPopup.kt",
-      "lines": 196,
-      "sha256": "8132dd99facd91192055b29352f33899a15b108d05b985105155635844fdef6b",
+      "lines": 207,
+      "sha256": "dee959ded5b878ce1e556a204a765325a46c3e2d904cf4b7d2f2b0a174f3934f",
       "symbols": [
         {
           "name": "available",
@@ -50831,28 +50843,36 @@
           "line": 57
         },
         {
+          "name": "showCamera",
+          "line": 64
+        },
+        {
           "name": "showProgress",
-          "line": 62
+          "line": 72
         },
         {
           "name": "dismissCapture",
-          "line": 66
+          "line": 76
+        },
+        {
+          "name": "dismissCamera",
+          "line": 78
         },
         {
           "name": "dismissProgress",
-          "line": 68
+          "line": 79
         },
         {
           "name": "dismissReturn",
-          "line": 69
+          "line": 80
         },
         {
           "name": "dismiss",
-          "line": 70
+          "line": 81
         },
         {
           "name": "line",
-          "line": 113
+          "line": 124
         }
       ]
     },
