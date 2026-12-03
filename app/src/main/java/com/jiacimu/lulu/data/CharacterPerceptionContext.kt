@@ -199,7 +199,7 @@ internal object CharacterPerceptionContext {
      * for displaying ambient recent activity, never for eligibility to process
      * unacknowledged evidence. Model dialogue and routine self-movement remain
      * outside this factual stimulus stream. */
-    private fun isPerceptible(event: SharedTimelineEvent, now: Instant): Boolean =
+    internal fun isPerceptible(event: SharedTimelineEvent, now: Instant): Boolean =
         !event.occurredAt.isAfter(now) &&
             !InteractionSignalBridge.isRoleInitiatedCallEnd(event) && (
             (event.evidenceKind == EventEvidenceKind.Observation &&

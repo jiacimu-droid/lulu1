@@ -31,6 +31,7 @@ import kotlinx.coroutines.sync.withLock
 import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Durable scheduler for proactive perception.
@@ -46,6 +47,7 @@ object ProactivePerceptionScheduler {
     private const val DUE_TAG = "lulu-perception-due-v3"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val scheduleMutex = Mutex()
+    private val bootstrappedReceiptRecovery = AtomicBoolean(false)
     private var foregroundChecks: Job? = null
     @Volatile private var foreground = false
     // A queued WorkManager job is not proof that a user bubble was perceived.
@@ -132,7 +134,7 @@ object ProactivePerceptionScheduler {
         }
     }
 
-    fun schedule(context: Context) {
+    fun schedule(context: Context, recoverReadReceipts: Boolean = true) {
         val appContext = context.applicationContext
         val constraints = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
         // Cheap local due check, not a fifteen-minute paid model cadence.
@@ -150,6 +152,29 @@ object ProactivePerceptionScheduler {
         RoleDayScheduleStore.restorePending(appContext)
         scheduleNextDue(appContext)
         restoreGoalReviews(appContext)
+        if (recoverReadReceipts && bootstrappedReceiptRecovery.compareAndSet(false, true)) scope.launch {
+            restoreReadReceiptWakes(appContext)
+        }
+    }
+
+    /** A process may stop after storing the real result but before enqueueing
+     * its wake. Restore one read-result wake per enabled role, never the tool. */
+    internal fun restoreReadReceiptWakes(context: Context) {
+        bootstrappedReceiptRecovery.set(true)
+        val manager = WorkManager.getInstance(context)
+        for (role in MigratedDomainStores.characters.settings.value.keys) {
+            if (!ProactivePerceptionPolicyStore.get(role).enabled) continue
+            try {
+                val inFlight = manager.getWorkInfosByTag(toolResultWakeTag(role))
+                    .get(10, TimeUnit.SECONDS).any { !it.state.isFinished }
+                if (inFlight) continue
+                val pending = pendingToolResult(context, role, webReadsOnly = true) ?: continue
+                scheduleToolResultPerception(context, role, pending.id, recoveringWake = true)
+            } catch (failure: Exception) {
+                if (failure is kotlinx.coroutines.CancellationException) throw failure
+                android.util.Log.w("LuluPerception", "读取回执恢复未能登记；普通感知仍可接续", failure)
+            }
+        }
     }
 
     /** Receivers hand off durable work before returning; no cold Activity/store assumptions. */
@@ -866,24 +891,48 @@ object ProactivePerceptionScheduler {
         )
     }
 
-    /** Resolve the exact newly completed receipt before considering the recent backlog.
-     * A group peer's message is context, not an independently queued owner turn. */
+    private fun toolResultWakeTag(characterId: String) = "lulu-tool-result-perception-$characterId"
+
+    /** Resolve the preferred exact receipt, then find the oldest remaining
+     * result by its own timeline. Ordinary chats can't push receipts out. */
     internal fun pendingToolResult(context: Context, characterId: String,
-        preferredId: String = ""): SharedTimelineEvent? {
+        preferredId: String = "", webReadsOnly: Boolean = false,
+    ): SharedTimelineEvent? {
         val now = Instant.now()
-        fun pending(events: List<SharedTimelineEvent>): SharedTimelineEvent? {
-            val candidates = events.filter { it.characterId == characterId &&
-                !it.occurredAt.isAfter(now) && SearchReceiptFeedback.needsImmediatePerception(it) &&
-                !PerceptionStimulusLedger.hasSeen(context, characterId, it.id, it.revision) &&
-                !PerceptionStimulusLedger.hasInlineFeedbackDelivered(context, it) }
+        val freshnessBoundary = now.minus(Duration.ofHours(24))
+        fun pending(events: List<SharedTimelineEvent>, explicit: Boolean): SharedTimelineEvent? {
+            val candidates = events.filter { event ->
+                event.characterId == characterId && !event.occurredAt.isAfter(now) &&
+                    SearchReceiptFeedback.needsImmediatePerception(event) &&
+                    (explicit || CharacterPerceptionContext.isPerceptible(event, now)) &&
+                    // Historical web content can be considered as historical;
+                    // recovery must not turn an old screen frame into live evidence.
+                    (!(webReadsOnly || (!explicit && event.occurredAt.isBefore(freshnessBoundary))) ||
+                        SearchReceiptFeedback.isStableWebReadReceipt(event)) &&
+                    !PerceptionStimulusLedger.hasSeen(context, characterId, event.id, event.revision) &&
+                    !PerceptionStimulusLedger.hasInlineFeedbackDelivered(context, event)
+            }
             val live = CharacterPerceptionContext.liveEvidenceIds(characterId, candidates.map { it.id })
-            return candidates.filter { it.id in live }.minByOrNull { it.occurredAt }
+            return candidates.filter { it.id in live }.minWithOrNull(
+                compareBy<SharedTimelineEvent> { it.occurredAt }.thenBy { it.id })
         }
         if (preferredId.isNotBlank()) {
-            pending(SharedExperienceTimeline.eventsByIds(characterId, listOf(preferredId)))?.let { return it }
+            pending(SharedExperienceTimeline.eventsByIds(characterId, listOf(preferredId)), true)
+                ?.let { return it }
         }
-        return pending(CharacterPerceptionContext.selectRecent(
-            SharedExperienceTimeline.recentEvents(characterId, 160), now, limit = 160))
+        val pageSize = 128
+        var after: SharedExperienceTimeline.ToolResultKey? = null
+        while (true) {
+            val page = SharedExperienceTimeline.toolResultKeyPage(characterId, now, after, pageSize)
+            if (page.isEmpty()) return null
+            val unseen = PerceptionStimulusLedger.pendingToolResultKeys(context, characterId, page)
+            val revisions = unseen.associate { it.id to it.revision }
+            val fresh = SharedExperienceTimeline.eventsByIds(characterId, revisions.keys)
+                .filter { event -> event.revision == revisions[event.id] }
+            pending(fresh, false)?.let { return it }
+            if (page.size < pageSize) return null
+            after = page.last()
+        }
     }
 
     /** Inline consumption shares the durable wake budget and exact evidence
@@ -910,6 +959,7 @@ object ProactivePerceptionScheduler {
     @Synchronized fun scheduleToolResultPerception(
         context: Context, characterId: String, evidenceId: String,
         appendAfterCurrent: Boolean = false,
+        recoveringWake: Boolean = false,
     ) {
         if (characterId.isBlank() || evidenceId.isBlank() ||
             !ProactivePerceptionPolicyStore.get(characterId).enabled) return
@@ -940,25 +990,29 @@ object ProactivePerceptionScheduler {
                 .putInt("count:$characterId", count + 1)
                 .putStringSet("receipts:$characterId", booked + receiptKey).commit()) return
         val request = OneTimeWorkRequestBuilder<ProactivePerceptionWorker>()
+            .addTag(toolResultWakeTag(characterId))
             .setInitialDelay(if (overflow) (eligibleAt - now).coerceAtLeast(100L) else 1_000L,
                 TimeUnit.MILLISECONDS)
             .setBackoffCriteria(BackoffPolicy.LINEAR, 10_000L, TimeUnit.MILLISECONDS)
             .setConstraints(Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.CONNECTED).build())
             .setInputData(Data.Builder()
-                .putString("trigger", "本人真实搜索/阅读刚得到执行回执：重新感知本人刚取得的屏幕观察或阅读资料、原行动理由和已有疑问；自主决定联系主人、继续行动、保持安静或结束；不重复执行旧工具，不把单帧当持续监看。")
+                .putString("trigger", "本人真实搜索/阅读刚得到执行回执：接续尚未处理的原回执，按原时间理解资料、屏幕观察、行动理由和疑问；历史结果不冒充刚发生，自主决定是否继续或开口，不重复执行旧工具，不把单帧当持续监看。")
                 .putString("characterId", characterId)
                 .putString("interactionEvidenceId", earliestPending.id)
                 .putBoolean("force", true).build())
             .build()
-        WorkManager.getInstance(app).enqueueUniqueWork(
+        val operation = WorkManager.getInstance(app).enqueueUniqueWork(
             if (overflow) "lulu-tool-result-perception-$characterId-budget-$eligibleAt"
             else "lulu-tool-result-perception-$characterId",
             // A tool called from a result-perception worker must never
             // REPLACE (cancel) its own still-running parent decision.
-            if (overflow && !appendAfterCurrent) ExistingWorkPolicy.KEEP
+            if (recoveringWake || (overflow && !appendAfterCurrent)) ExistingWorkPolicy.KEEP
             else ExistingWorkPolicy.APPEND_OR_REPLACE,
             request)
+        // A restore worker must not report done before its replacement wake
+        // is durably enqueued. Normal result callbacks stay non-blocking.
+        if (recoveringWake) operation.result.get(10, TimeUnit.SECONDS)
     }
     /**
      * One bounded follow-through after a VERIFIED voluntary activity. Uses the
@@ -1063,7 +1117,10 @@ class ProactivePerceptionWorker(
         ProactivePerceptionRuntime.initialize(applicationContext)
         AutonomousPerceptionAttempts.recoverInterrupted(applicationContext)
         if (inputData.getBoolean("restoreSchedule", false)) {
-            ProactivePerceptionScheduler.schedule(applicationContext)
+            ProactivePerceptionScheduler.schedule(applicationContext, recoverReadReceipts = false)
+            kotlinx.coroutines.withContext(Dispatchers.IO) {
+                ProactivePerceptionScheduler.restoreReadReceiptWakes(applicationContext)
+            }
             return@runCatching Result.success()
         }
         val ownerGroupId = inputData.getString("ownerGroupId").orEmpty()
@@ -1190,6 +1247,8 @@ class ProactivePerceptionWorker(
         // event remains available to future low-priority perception.
         val interactionId = inputData.getString("interactionEvidenceId").orEmpty()
         val isSearchWake = trigger.startsWith("本人真实搜索/阅读刚得到执行回执")
+        if (isSearchWake && (characterId == null || !ProactivePerceptionPolicyStore.get(characterId).enabled))
+            return@runCatching Result.success()
         val searchReceipt = if (isSearchWake && characterId != null) {
             // Multiple receipts may replace one scheduled wake, and its last
             // event might already have been handled by the primary chat. Pick
