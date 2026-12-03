@@ -648,6 +648,7 @@ class CompanionModelGateway(
         localAcpPhoneInstruction: (() -> String)? = null,
         phoneTurnFacts: String = "",
         requestStillAllowed: (() -> Boolean)? = null,
+        instructionAudit: Map<String, Int> = emptyMap(),
     ): Result<ModelReply> = withContext(Dispatchers.IO) {
         val totalStartedAt = System.nanoTime()
         val performanceRequestId = java.util.UUID.randomUUID().toString()
@@ -1311,7 +1312,10 @@ class CompanionModelGateway(
                 "historyMessages=${dialogueHistory.size};images=${imagesForThisTurn.size};" +
                 "transport=${if (streamResponse) "sse" else "json"};" +
                 "maxTokens=${outputLimit ?: "unset"};contextMode=${effectiveMode.name};" +
-                "largestSectionsUtf8Bytes=$largestSections;textUtf8Bytes=$originalTextBytes"
+                "largestSectionsUtf8Bytes=$largestSections;textUtf8Bytes=$originalTextBytes;" +
+                "sceneFactsUtf8Bytes=${sceneFacts.toByteArray(Charsets.UTF_8).size};" +
+                "taskComponentUtf8Bytes=" + instructionAudit.entries
+                    .sortedByDescending { it.value }.joinToString(",") { "${it.key}:${it.value}" }
             val localAcpGuard = RelayRequestPressurePolicy.shouldGuardLocalAcp(localAcp, originalTextBytes)
             // The healthy path never needs the spare projection. Build it only
             // for the local guard or after an explicit relay allocation rejection.
@@ -1348,8 +1352,10 @@ class CompanionModelGateway(
                 (reducedTextBytes.toLong() + imageBytes).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
             }
             val compactBeforeSend = localAcpGuard || RelayRequestPressurePolicy.shouldCompactBeforeSend(source, originalBytes)
-            val guardedPhone = localAcpGuard && source == "电话回复"
-            var sentReduced = guardedPhone || (compactBeforeSend && RelayRequestPressurePolicy.savesEnough(originalBytes, reducedBytes))
+            val fitsLocalProjection = localAcpGuard &&
+                reducedTextBytes <= RelayRequestPressurePolicy.LOCAL_ACP_SAFE_TEXT_BYTES
+            var sentReduced = fitsLocalProjection ||
+                (compactBeforeSend && RelayRequestPressurePolicy.savesEnough(originalBytes, reducedBytes))
             // The diagnostic must describe the attempted wire projection,
             // not just the bigger draft prompt. Never persist prompt content.
             failedRequestShape += ";preflightBytes=$originalBytes;precompact=$sentReduced;" +
@@ -1357,8 +1363,8 @@ class CompanionModelGateway(
             if (compactBeforeSend) {
                 failedRequestShape += ";projectedBytes=$reducedBytes;projectedTextUtf8Bytes=$reducedTextBytes"
             }
-            if (guardedPhone) check(reducedTextBytes <= RelayRequestPressurePolicy.LOCAL_ACP_SAFE_TEXT_BYTES) {
-                "本地 CLI 电话输入压缩后仍有 ${reducedTextBytes} 字节，超过 ${RelayRequestPressurePolicy.LOCAL_ACP_SAFE_TEXT_BYTES} 字节；保留原话和必要资料，本轮未发送。"
+            if (localAcpGuard) check(reducedTextBytes <= RelayRequestPressurePolicy.LOCAL_ACP_SAFE_TEXT_BYTES) {
+                "本地 CLI 输入安全投影仍有 ${reducedTextBytes} 字节，超过 ${RelayRequestPressurePolicy.LOCAL_ACP_SAFE_TEXT_BYTES} 字节；保留原话和必要资料，本轮未发送（${source}）。"
             }
             var sentRequestBodyBytes = 0L
             // Include payload preflight and admission checks in local preparation,
