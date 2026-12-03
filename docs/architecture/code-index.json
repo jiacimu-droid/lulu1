@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T21:15:25.607104+00:00",
-  "commit": "8cef8c573e4944e1f683b906409c8559166522cd",
+  "generatedAt": "2026-12-03T21:24:57.330044+00:00",
+  "commit": "7c3f8b5fc7a57535a73fa898beb11a324d7a4de4",
   "branch": "main",
-  "sourceFingerprint": "28f1642fd4a73116fb0571eed2ffa461bd60d76169cce67796f5885e81141cfe",
+  "sourceFingerprint": "a60fc37d929147caaeac69ac2616f053b7aa5d17bb6ac3e67ea3fa8fc06631bb",
   "summary": {
     "files": 1564,
-    "lines": 350543,
+    "lines": 350592,
     "symbols": 5305
   },
   "symbolIndex": {
@@ -639,7 +639,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 2509
+        "line": 2559
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStore.kt",
@@ -2349,7 +2349,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterTurnStateCommit.kt",
-        "line": 88
+        "line": 79
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeStoryCommit.kt",
@@ -2667,7 +2667,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveReview.kt",
-        "line": 110
+        "line": 117
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CloudTaskBridge.kt",
@@ -4191,7 +4191,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveReview.kt",
-        "line": 78
+        "line": 85
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterPerceptionContext.kt",
@@ -7557,7 +7557,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveReview.kt",
-        "line": 172
+        "line": 180
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/IslandGarden.kt",
@@ -9251,7 +9251,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1802
+        "line": 1852
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/SleepCallContinuationPolicyTest.kt",
@@ -9695,7 +9695,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 540
+        "line": 570
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt",
@@ -10137,37 +10137,37 @@
     "needsPostOnlineReflection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 514
+        "line": 544
       }
     ],
     "backedBy": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 555
+        "line": 585
       }
     ],
     "authoredReaction": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 757
+        "line": 787
       }
     ],
     "interactionContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1119
+        "line": 1149
       }
     ],
     "groundingContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1282
+        "line": 1312
       }
     ],
     "completed": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1812
+        "line": 1862
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt",
@@ -10189,13 +10189,13 @@
     "axis": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1960
+        "line": 2010
       }
     ],
     "key": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1980
+        "line": 2030
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DevelopmentEvidence.kt",
@@ -10213,7 +10213,7 @@
     "compactContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 2335
+        "line": 2385
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
@@ -10695,25 +10695,25 @@
     "unreviewed": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveReview.kt",
-        "line": 67
+        "line": 74
       }
     ],
     "nativeCandidate": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveReview.kt",
-        "line": 83
+        "line": 90
       }
     ],
     "eligibleAt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveReview.kt",
-        "line": 87
+        "line": 94
       }
     ],
     "quiet": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveReview.kt",
-        "line": 89
+        "line": 96
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/BackgroundPerceptionRecoveryTest.kt",
@@ -10723,7 +10723,7 @@
     "CharacterMotiveReviewWorker": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveReview.kt",
-        "line": 180
+        "line": 188
       }
     ],
     "isActive": [
@@ -15989,7 +15989,7 @@
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4967
+        "line": 4969
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -37068,8 +37068,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-      "lines": 2690,
-      "sha256": "261f1179947705b513377df9da565df6994b846db7429d4417993e0aef3757ae",
+      "lines": 2740,
+      "sha256": "bc50f9df0ad4a8ee9e0eb091002040c5750456de7d6e69a047bbdaf954166a46",
       "symbols": [
         {
           "name": "CharacterInnerLifeStore",
@@ -37081,51 +37081,51 @@
         },
         {
           "name": "needsPostOnlineReflection",
-          "line": 514
+          "line": 544
         },
         {
           "name": "invalidateEvidence",
-          "line": 540
+          "line": 570
         },
         {
           "name": "backedBy",
-          "line": 555
+          "line": 585
         },
         {
           "name": "authoredReaction",
-          "line": 757
+          "line": 787
         },
         {
           "name": "interactionContext",
-          "line": 1119
+          "line": 1149
         },
         {
           "name": "groundingContext",
-          "line": 1282
+          "line": 1312
         },
         {
           "name": "eligible",
-          "line": 1802
+          "line": 1852
         },
         {
           "name": "completed",
-          "line": 1812
+          "line": 1862
         },
         {
           "name": "axis",
-          "line": 1960
+          "line": 2010
         },
         {
           "name": "key",
-          "line": 1980
+          "line": 2030
         },
         {
           "name": "compactContext",
-          "line": 2335
+          "line": 2385
         },
         {
           "name": "context",
-          "line": 2509
+          "line": 2559
         }
       ]
     },
@@ -37615,8 +37615,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveReview.kt",
-      "lines": 218,
-      "sha256": "5fd3e07c2d95d7493903372067e31de1c5cd220651c5b0a7aea36489045e7e31",
+      "lines": 226,
+      "sha256": "9d851031725f1f69f60e6310756a2662ec6779b654d060877204a5af27cdcaa8",
       "symbols": [
         {
           "name": "attentionEligible",
@@ -37636,35 +37636,35 @@
         },
         {
           "name": "unreviewed",
-          "line": 67
+          "line": 74
         },
         {
           "name": "pending",
-          "line": 78
+          "line": 85
         },
         {
           "name": "nativeCandidate",
-          "line": 83
+          "line": 90
         },
         {
           "name": "eligibleAt",
-          "line": 87
+          "line": 94
         },
         {
           "name": "quiet",
-          "line": 89
+          "line": 96
         },
         {
           "name": "schedule",
-          "line": 110
+          "line": 117
         },
         {
           "name": "restore",
-          "line": 172
+          "line": 180
         },
         {
           "name": "CharacterMotiveReviewWorker",
-          "line": 180
+          "line": 188
         }
       ]
     },
@@ -38311,8 +38311,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterTurnStateCommit.kt",
-      "lines": 134,
-      "sha256": "8c9440a3ae6c53d314698826cc66fe9c2a7790fcd7733268470f1137f99f0c4c",
+      "lines": 123,
+      "sha256": "37873d0fccd2e0904035d722faee3638146b6b16e18049968c3149a062ef6140",
       "symbols": [
         {
           "name": "recordDurableDecision",
@@ -38320,7 +38320,7 @@
         },
         {
           "name": "commit",
-          "line": 88
+          "line": 79
         }
       ]
     },
@@ -43126,8 +43126,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 5034,
-      "sha256": "e0c745c5edf885071a27e4371e1066e3e38b05c05bad6b7a2c9cbf782abf2c23",
+      "lines": 5036,
+      "sha256": "eeb8c30cc76db6425418e2c98bf5b37de7e831f8aea3a8f0bf1ebbbf52c78476",
       "symbols": [
         {
           "name": "start",
@@ -43203,7 +43203,7 @@
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 4967
+          "line": 4969
         }
       ]
     },
