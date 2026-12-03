@@ -4121,14 +4121,16 @@ object ProactivePerceptionRuntime {
                     }
                 }
                 val actual = try {
-                    OnlineChatBatchStore.untilNextUserBubble(character.characterId, acceptedTurnSignalVersion) {
-                        flight.await()
-                    }
+                    // An accepted read belongs to the current perception.
+                    // A later bubble waits for the real receipt; only unstarted
+                    // choices may yield to newer input. Lifecycle cancellation
+                    // still leaves the independent receipt recoverable.
+                    flight.await()
                 } catch (cancelled: kotlinx.coroutines.CancellationException) {
                     finishOriginalReceipt()
                     throw cancelled
                 }
-                if (actual == null || ownerTurnSuperseded()) {
+                if (ownerTurnSuperseded()) {
                     finishOriginalReceipt()
                     return ActionExecution(false, "已选择的只读查询继续保存真实回执；新消息优先",
                         readHandedOff = true)
