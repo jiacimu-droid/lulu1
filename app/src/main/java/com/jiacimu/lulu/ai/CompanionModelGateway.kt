@@ -1322,22 +1322,21 @@ class CompanionModelGateway(
                 "sceneFactsUtf8Bytes=${sceneFacts.toByteArray(Charsets.UTF_8).size};" +
                 "taskComponentUtf8Bytes=" + instructionAudit.entries
                     .sortedByDescending { it.value }.joinToString(",") { "${it.key}:${it.value}" }
-            val localAcpGuard = RelayRequestPressurePolicy.shouldGuardLocalAcp(localAcp, originalTextBytes)
-            // The healthy path never needs the spare projection. Build it only
-            // for the local guard or after an explicit relay allocation rejection.
+            // Send the original assembled context on every healthy request, regardless
+            // of UTF-8 size. Build a smaller projection only after explicit relay rejection.
             val reducedHistory by lazy(LazyThreadSafetyMode.NONE) {
                 val reducedSceneFacts = if (fullContext)
                     RelayRequestPressurePolicy.compactActorSceneFacts(sceneFacts, phoneTurnFacts) else ""
                 // Timeline copies of these real turns were intentionally removed.
                 // The reduced projection must retain what it references by ID.
-                val reducedDialogue = if (dialogueEvidenceIds.isEmpty() && !localAcpGuard)
+                val reducedDialogue = if (dialogueEvidenceIds.isEmpty() && !localAcp)
                     RelayRequestPressurePolicy.compactHistory(dialogueHistory) else dialogueHistory
                 if (fullContext) ActorSceneWirePolicy.history(
                     worldBookMessages, reducedSceneFacts, reducedDialogue)
                 else worldBookMessages + reducedDialogue
             }
             val reducedSections by lazy(LazyThreadSafetyMode.NONE) {
-                if (localAcpGuard) {
+                if (localAcp) {
                     val otherBytes = RelayRequestPressurePolicy.localAcpTextBytes("", userPrompt, reducedHistory)
                     if (localAcpPhoneInstruction != null)
                         RelayRequestPressurePolicy.compactPhoneForLocalAcp(systemOnlySections, otherBytes) {
@@ -1357,21 +1356,11 @@ class CompanionModelGateway(
             val reducedBytes by lazy(LazyThreadSafetyMode.NONE) {
                 (reducedTextBytes.toLong() + imageBytes).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
             }
-            val compactBeforeSend = localAcpGuard || RelayRequestPressurePolicy.shouldCompactBeforeSend(source, originalBytes)
-            val fitsLocalProjection = localAcpGuard &&
-                reducedTextBytes <= RelayRequestPressurePolicy.LOCAL_ACP_SAFE_TEXT_BYTES
-            var sentReduced = fitsLocalProjection ||
-                (compactBeforeSend && RelayRequestPressurePolicy.savesEnough(originalBytes, reducedBytes))
-            // The diagnostic must describe the attempted wire projection,
-            // not just the bigger draft prompt. Never persist prompt content.
-            failedRequestShape += ";preflightBytes=$originalBytes;precompact=$sentReduced;" +
-                "localAcp=$localAcp;localAcpGuard=$localAcpGuard"
-            if (compactBeforeSend) {
-                failedRequestShape += ";projectedBytes=$reducedBytes;projectedTextUtf8Bytes=$reducedTextBytes"
-            }
-            if (localAcpGuard) check(reducedTextBytes <= RelayRequestPressurePolicy.LOCAL_ACP_SAFE_TEXT_BYTES) {
-                "本地 CLI 输入安全投影仍有 ${reducedTextBytes} 字节，超过 ${RelayRequestPressurePolicy.LOCAL_ACP_SAFE_TEXT_BYTES} 字节；保留原话和必要资料，本轮未发送（${source}）。"
-            }
+            // Byte counts are transport diagnostics, not model token quotas.
+            // In particular, a loopback CLI request is never refused or trimmed
+            // locally merely because its text is larger than 190 KB.
+            var sentReduced = false
+            failedRequestShape += ";preflightBytes=$originalBytes;precompact=false;localAcp=$localAcp;localAcpGuard=false"
             var sentRequestBodyBytes = 0L
             // Include payload preflight and admission checks in local preparation,
             // not in upstream model latency. Preserve existing stage keys for history.
