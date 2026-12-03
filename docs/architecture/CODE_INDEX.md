@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`1a05077ca32264c63bc16f0add19ed7b7df98234`
-- 分支：`main`
+- 基准提交：`local`
+- 分支：`local`
 - 已索引文件：1581
-- 已索引代码/文本行：350601
+- 已索引代码/文本行：350687
 - 已发现符号：5284
 
 | 文件 | 行数 | 符号数 |
@@ -250,7 +250,7 @@
 | `app/src/main/java/com/jiacimu/lulu/QqShoppingProductLinkCodec.kt` | 36 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/QqShoppingProductLinkOpener.kt` | 83 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/QqStickerShelf.kt` | 591 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/QqStyleChatDetailScreen.kt` | 1302 | 11 |
+| `app/src/main/java/com/jiacimu/lulu/QqStyleChatDetailScreen.kt` | 1298 | 11 |
 | `app/src/main/java/com/jiacimu/lulu/QqXhsShareCodec.kt` | 120 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/QqXhsSharedNoteCard.kt` | 206 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/RainyConvenienceDiorama.kt` | 782 | 6 |
@@ -263,7 +263,7 @@
 | `app/src/main/java/com/jiacimu/lulu/RolePhoneMemos.kt` | 170 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/RolePhotoAlbumStore.kt` | 216 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/RoleWorkshopReview.kt` | 146 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/RoleWorkshopWorks.kt` | 206 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/RoleWorkshopWorks.kt` | 296 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/SavedConfigurationModelPicker.kt` | 224 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ScheduleFeatureScreen.kt` | 421 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/ScheduledCommitmentCard.kt` | 241 | 0 |

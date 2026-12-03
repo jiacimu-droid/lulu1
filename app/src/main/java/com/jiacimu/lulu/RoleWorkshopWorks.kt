@@ -7,24 +7,32 @@ import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.jiacimu.lulu.data.CharacterLifeStore
 import com.jiacimu.lulu.data.WorkshopHtmlWorks
 import kotlinx.coroutines.Dispatchers
@@ -67,6 +75,71 @@ internal fun WorkshopHtmlPreview(html: String, modifier: Modifier = Modifier) {
     }
 }
 
+/** Dedicated edge-to-edge full-screen viewer for interactive HTML works and gifts. */
+@Composable
+internal fun FullScreenWorkshopViewer(
+    html: String,
+    onDismiss: () -> Unit,
+    onExport: (() -> Unit)? = null,
+    onArchive: (() -> Unit)? = null,
+    archiveLabel: String = "归档作品",
+) {
+    var menuExpanded by remember { mutableStateOf(false) }
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
+    ) {
+        Box(Modifier.fillMaxSize().background(Color.Black)) {
+            WorkshopHtmlPreview(html, Modifier.fillMaxSize())
+            IconButton(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .statusBarsPadding()
+                    .padding(14.dp)
+                    .size(40.dp)
+                    .background(Color.Black.copy(alpha = 0.42f), CircleShape),
+            ) {
+                Icon(Icons.Outlined.ArrowBack, contentDescription = "返回", tint = Color.White)
+            }
+            if (onExport != null || onArchive != null) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .statusBarsPadding()
+                        .padding(14.dp),
+                ) {
+                    IconButton(
+                        onClick = { menuExpanded = true },
+                        modifier = Modifier
+                            .size(40.dp)
+                            .background(Color.Black.copy(alpha = 0.42f), CircleShape),
+                    ) {
+                        Icon(Icons.Outlined.MoreHoriz, contentDescription = "更多", tint = Color.White)
+                    }
+                    DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                        if (onExport != null) {
+                            DropdownMenuItem(
+                                text = { Text("保存 HTML") },
+                                onClick = { menuExpanded = false; onExport() },
+                            )
+                        }
+                        if (onArchive != null) {
+                            DropdownMenuItem(
+                                text = { Text(archiveLabel) },
+                                onClick = { menuExpanded = false; onArchive() },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 internal fun RoleWorkshopWorks(roleId: String, publishedOnly: Boolean, modifier: Modifier = Modifier) {
     val states by CharacterLifeStore.states.collectAsState()
@@ -99,52 +172,43 @@ internal fun RoleWorkshopWorks(roleId: String, publishedOnly: Boolean, modifier:
         RoleWorkshopReview(roleId, onBack = { reviewOpen = false }, modifier = modifier)
         return
     }
+    LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            RolePhoneHeading(if (publishedOnly) "送给我的作品" else "创造工坊",
+                "${works.size} 件${if (publishedOnly) "已赠送作品" else "角色创作"} · 点击全屏打开")
+            if (!publishedOnly) TextButton(onClick = { reviewOpen = true }) { Text("工具与经验 · 来源核查") }
+        }
+        if (works.isEmpty()) item {
+            RolePhoneEmpty(Icons.Outlined.Description, "还没有作品",
+                if (publishedOnly) "角色赠送的作品会留在这里。" else "角色在创造工坊打磨的草稿与送出的作品都会留在这里。")
+        }
+        items(works, key = { it.optString("id") }) { work ->
+            Surface(onClick = { openId = work.optString("id") }, modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("互动作品  ·  v${work.optInt("version")}", fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(work.optString("title"), fontSize = 20.sp, fontWeight = FontWeight.Medium)
+                    Text(if (publishedOnly) "点开全屏体验" else
+                        if (work.optInt("published") > 0) "已送出 v${work.optInt("published")} · 点开全屏体验" else "工坊打磨中（草稿）· 点开全屏预览",
+                        fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
     if (focused != null) {
-        Column(modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 10.dp)) {
-            TextButton(onClick = { openId = "" }) { Text("全部作品") }
-            Text(focused.optString("title"), fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
-            Text(if (publishedOnly) "赠送版本 v${focused.optInt("version")}" else
-                "草稿 v${focused.optInt("version")} · " + if (focused.optInt("published") > 0) "已赠 v${focused.optInt("published")}" else "未赠送",
-                fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(12.dp))
-            WorkshopHtmlPreview(focused.optString("html"), Modifier.fillMaxWidth().weight(1f))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = {
-                    runCatching { WorkshopHtmlWorks.exportDocument(focused.optString("html")) }
-                        .onSuccess { document -> pendingExport = document; export.launch("作品-${focused.optString("id").take(8)}.html") }
-                        .onFailure { error = it.message ?: "作品不可导出" }
-                }) { Text("保存 HTML") }
-                TextButton(onClick = { removeId = focused.optString("id") }) {
-                    Text(if (publishedOnly) "撤下赠送版本" else "归档作品")
-                }
-            }
-        }
-    } else {
-        LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item {
-                RolePhoneHeading(if (publishedOnly) "送给我的作品" else "创造工坊",
-                    "${works.size} 件${if (publishedOnly) "已赠送作品" else "角色创作"} · 离线安全预览")
-                if (!publishedOnly) TextButton(onClick = { reviewOpen = true }) { Text("工具与经验 · 来源核查") }
-            }
-            if (works.isEmpty()) item {
-                RolePhoneEmpty(Icons.Outlined.Description, "还没有作品",
-                    if (publishedOnly) "角色真正赠送的作品会留在这里。" else "角色自己创作的HTML草稿会留在这里。")
-            }
-            items(works, key = { it.optString("id") }) { work ->
-                Surface(onClick = { openId = work.optString("id") }, modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("HTML 作品  ·  v${work.optInt("version")}", fontSize = 11.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(work.optString("title"), fontSize = 20.sp, fontWeight = FontWeight.Medium)
-                        Text(if (publishedOnly) "点击打开" else
-                            if (work.optInt("published") > 0) "已赠送 v${work.optInt("published")}" else "仅草稿",
-                            fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
-        }
+        FullScreenWorkshopViewer(
+            html = focused.optString("html"),
+            onDismiss = { openId = "" },
+            onExport = {
+                runCatching { WorkshopHtmlWorks.exportDocument(focused.optString("html")) }
+                    .onSuccess { document -> pendingExport = document; export.launch("作品-${focused.optString("id").take(8)}.html") }
+                    .onFailure { error = it.message ?: "作品不可导出" }
+            },
+            onArchive = { removeId = focused.optString("id") },
+            archiveLabel = if (publishedOnly) "撤下赠送版本" else "归档作品",
+        )
     }
     if (removing != null) AlertDialog(
         onDismissRequest = { removeId = "" },
@@ -156,7 +220,7 @@ internal fun RoleWorkshopWorks(roleId: String, publishedOnly: Boolean, modifier:
             scope.launch {
                 val result = withContext(Dispatchers.IO) { runCatching {
                     CharacterLifeStore.executeWorkshop(roleId, JSONObject()
-                        .put("op", if (publishedOnly) "work_unpublish" else "work_retire").put("id",id))
+                        .put("op", if (publishedOnly) "work_unpublish" else "work_retire").put("id", id))
                 } }
                 if (result.isSuccess) openId = "" else error = result.exceptionOrNull()?.message ?: "操作失败"
             }
@@ -178,20 +242,46 @@ internal fun WorkshopGiftCard(roleId: String, ref: WorkshopHtmlWorks.GiftRef, mo
     val states by CharacterLifeStore.states.collectAsState()
     val work = remember(roleId, ref, states) { WorkshopHtmlWorks.published(CharacterLifeStore.state(roleId), ref) }
     var opened by remember(roleId, ref) { mutableStateOf(false) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var pendingExport by remember(roleId, ref) { mutableStateOf("") }
+    var exportNotice by remember(roleId, ref) { mutableStateOf("") }
+    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/html")) { uri ->
+        val document = pendingExport
+        pendingExport = ""
+        if (uri != null && document.isNotBlank()) scope.launch {
+            val result = withContext(Dispatchers.IO) { runCatching {
+                requireNotNull(context.contentResolver.openOutputStream(uri, "w")) { "无法写入选定文件" }
+                    .use { it.write(document.toByteArray(Charsets.UTF_8)) }
+            } }
+            exportNotice = if (result.isSuccess) "HTML 已保存到你选定的文件。" else (result.exceptionOrNull()?.message ?: "保存失败")
+        }
+    }
     Surface(modifier = modifier.widthIn(max = 280.dp).combinedClickable(
         onClick = { if (work != null) opened = true }, onLongClick = onLongClick),
         shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("给你的作品", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("给你的小惊喜", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(work?.optString("title") ?: "作品已撤下、更新或不可用", fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-            if (work != null) Text("点击预览 · v${ref.version}", fontSize = 12.sp)
+            if (work != null) Text("点击全屏打开 · v${ref.version}", fontSize = 12.sp)
         }
     }
-    if (opened && work != null) AlertDialog(
-        onDismissRequest = { opened = false },
-        title = { Text(work.optString("title")) },
-        text = { WorkshopHtmlPreview(work.optString("html"), Modifier.fillMaxWidth().height(420.dp)) },
-        confirmButton = { TextButton(onClick = { opened = false }) { Text("关闭") } },
+    if (opened && work != null) {
+        FullScreenWorkshopViewer(
+            html = work.optString("html"),
+            onDismiss = { opened = false },
+            onExport = {
+                runCatching { WorkshopHtmlWorks.exportDocument(work.optString("html")) }
+                    .onSuccess { document -> pendingExport = document; export.launch("作品-${ref.id.take(8)}.html") }
+                    .onFailure { exportNotice = it.message ?: "作品不可导出" }
+            },
+        )
+    }
+    if (exportNotice.isNotBlank()) AlertDialog(
+        onDismissRequest = { exportNotice = "" },
+        title = { Text("保存作品") },
+        text = { Text(exportNotice) },
+        confirmButton = { TextButton(onClick = { exportNotice = "" }) { Text("好的") } },
     )
 }
 
@@ -199,7 +289,7 @@ internal fun WorkshopGiftCard(roleId: String, ref: WorkshopHtmlWorks.GiftRef, mo
 internal fun PublishedWorkshopScreen(roleId: String, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     Column(Modifier.fillMaxSize()) {
-        MigratedChatTopBar(title = "作品集", onBack = onBack)
-        RoleWorkshopWorks(roleId, publishedOnly = true, modifier = Modifier.weight(1f))
+        MigratedChatTopBar(title = "创造工坊", onBack = onBack)
+        RoleWorkshopWorks(roleId, publishedOnly = false, modifier = Modifier.weight(1f))
     }
 }

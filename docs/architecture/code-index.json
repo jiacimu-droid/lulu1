@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T04:20:31.985014+00:00",
-  "commit": "1a05077ca32264c63bc16f0add19ed7b7df98234",
-  "branch": "main",
-  "sourceFingerprint": "36d2634176e4e1a5e209426afcf09eadd2fbbbbc9a9d4f2f96b0bdc836d61d50",
+  "generatedAt": "2026-12-03T04:50:28.638288+00:00",
+  "commit": "local",
+  "branch": "local",
+  "sourceFingerprint": "9704a40d4262f2299af2f9c264e55c2e0420e1e8ee59835247ed2524352a7f40",
   "summary": {
     "files": 1581,
-    "lines": 350601,
+    "lines": 350687,
     "symbols": 5284
   },
   "symbolIndex": {
@@ -33544,8 +33544,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/QqStyleChatDetailScreen.kt",
-      "lines": 1302,
-      "sha256": "07971283031baec51ed977d3156224cabb34f0095ae2377244fbf25e6477a7b8",
+      "lines": 1298,
+      "sha256": "5dd85606e6efab9d353dc6c556596b617530579f1603b5f74b0a38de22141f03",
       "symbols": [
         {
           "name": "QqStyleChatDetailScreen",
@@ -33727,8 +33727,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/RoleWorkshopWorks.kt",
-      "lines": 206,
-      "sha256": "e639d056b5d0390b6f9d3c14044dd27db981bb669b00e0e7903e5256e221879a",
+      "lines": 296,
+      "sha256": "57d7dbe8f208f49cff100229a35dd8efd5bd2f3cb8985a7c86f725ff29b5b296",
       "symbols": []
     },
     {
@@ -44657,7 +44657,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
       "lines": 193,
-      "sha256": "7589e17cc255b9300d01c7b72f8333384c853c921968e2d495282da53749744f",
+      "sha256": "5a28c6bbb2a8ffb4fc245e2a627e724b28a6143e4624465b43163339c0168a15",
       "symbols": [
         {
           "name": "visible",
