@@ -171,4 +171,14 @@ class StarBridgeRulesTest {
         }
         assertFalse(StarBridgeRules.canStep(StarRun(),StarCell(11,8),StarCell(12,8)))
     }
+    @Test fun reachableSetMatchesRoutesAndRespectsLockedBridges(){
+        for(opened in 0..3){
+            val s=StarRun(opened=opened)
+            val reachable=StarBridgeRules.reachable(s,s.player)
+            for(p in StarBridgeRules.overlooks+StarBridgeRules.memoryCells+listOf(StarBridgeRules.exit)){
+                assertEquals("Reachability $opened $p",StarBridgeRules.path(s,s.player,p)!=null,p in reachable)
+            }
+            assertTrue(reachable.all{StarBridgeRules.walkable(s,it)})
+        }
+    }
 }

@@ -258,6 +258,19 @@ internal object StarBridgeRules {
         return settle(s.copy(relayProgress=s.relayProgress+1,turn=s.turn+1,
             notice="灯塔已接通 · ${s.relayProgress+1}/2"))
     }
+    // One flood fill for all candidate destinations instead of a BFS per option.
+    fun reachable(s:StarRun,from:StarCell):Set<StarCell>{
+        if(!walkable(s,from))return emptySet()
+        val seen=mutableSetOf(from)
+        val queue=ArrayDeque<StarCell>();queue.add(from)
+        while(queue.isNotEmpty()){
+            val p=queue.removeFirst()
+            for(n in neighbors(p))if(n !in seen && canStep(s,p,n)){
+                seen.add(n);queue.add(n)
+            }
+        }
+        return seen
+    }
     fun options(s:StarRun):Map<String,StarCell?> {
         val i=s.opened
         val candidates=linkedMapOf<String,StarCell?>("wait" to null,"join" to s.player)
@@ -270,7 +283,8 @@ internal object StarBridgeRules {
         for(k in 0 until (i+1)*2)if(k !in s.discovered)candidates["overlook_$k"]=overlooks[k]
         for(k in 0 until i)if(k !in s.fragments)candidates["fragment_$k"]=fragment(k)
         if(i==3)candidates["exit"]=exit
-        return candidates.filterValues{it==null || path(s,s.partner,it)!=null}
+        val reachable=reachable(s,s.partner)
+        return candidates.filterValues{it==null || it in reachable}
     }
     fun clue(s:StarRun):String = when(s.opened){
         0->"碑文：当星辰照亮花朵，两道足印须同时停留。"
@@ -466,7 +480,8 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
                 if(state.id!=snapshot.id)return@launch
                 require(choice.actionId in options){"伙伴选择了无效动作"}
                 if(state.opened!=snapshot.opened && (choice.actionId.startsWith("hold_") || choice.actionId in setOf("echo_anchor","mirror_anchor")))error("桥已开启，伙伴可重新决定下一步")
-                val target=options[choice.actionId]
+                // Join follows the live player, not the position before the model request.
+                val target=if(choice.actionId=="join")state.player else options[choice.actionId]
                 if(target!=null && StarBridgeRules.path(state,state.partner,target)==null)error("机关状态改变，伙伴需要重新选择路线")
                 follow=choice.actionId=="join"
                 partnerGoal=target
@@ -513,7 +528,7 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
             partnerPose="idle";partnerFrame=(partnerFrame+1)%8
             save(StarBridgeRules.step(state,step,true));delay(115)
         }
-        if(state.partner==goal){
+        if(state.partner==goal && !follow){
             if(goal==StarBridgeRules.echoAnchor || goal==StarBridgeRules.mirror){
                 partnerPose="mechanism";partnerFrame=0;partnerPoseKey++
             }
@@ -554,6 +569,7 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
             .sortedBy{val (dx,dy)=cameraDelta(it.cell.x,it.cell.y,camera);dx+dy}
     }
     val landmarks=remember(state.opened,state.fragments){StarBridgeRules.landmarks(state)}
+    val mapReachable=remember(showMap,state.opened,state.player){if(showMap)StarBridgeRules.reachable(state,state.player) else emptySet()}
     Box(Modifier.fillMaxSize().background(starSky)){
         Canvas(Modifier.fillMaxSize().pointerInput(state.id,camera,zoom){
             detectTapGestures{p->
@@ -866,7 +882,7 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
             StarBridgeRules.landmarks(state).chunked(2).forEach{row->
                 Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
                     row.forEach{(label,p)->TextButton(onClick={playerGoal=p;showMap=false},
-                        enabled=StarBridgeRules.path(state,state.player,p)!=null,modifier=Modifier.weight(1f)){Text(label,fontSize=12.sp)}}
+                        enabled=p in mapReachable,modifier=Modifier.weight(1f)){Text(label,fontSize=12.sp)}}
                 }
             }
         }},confirmButton={TextButton(onClick={showMap=false}){Text("继续探索")}})
