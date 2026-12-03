@@ -261,3 +261,28 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
+
+
+// Explicit local self-use packaging. Public workflow output never includes a private pack.
+providers.gradleProperty("wanderPrivatePackFile").orNull?.let { path ->
+    check(System.getenv("GITHUB_ACTIONS") != "true" && System.getenv("CI").isNullOrEmpty()) {
+        "Private Wander assets must not enter shared CI."
+    }
+    val pack = file(path).canonicalFile
+    check(pack.isFile && pack.extension == "zip" && !pack.toPath().startsWith(rootProject.rootDir.canonicalFile.toPath())) {
+        "Use an existing private ZIP outside the repository."
+    }
+    val privateAssets = layout.buildDirectory.dir("generated/wanderSelfUseAssets")
+    val stageWanderSelfUse by tasks.registering {
+        inputs.file(pack)
+        outputs.dir(privateAssets)
+        doLast {
+            val directory = privateAssets.get().asFile.resolve("wander")
+            directory.mkdirs()
+            pack.copyTo(directory.resolve("bundled-private.zip"), overwrite = true)
+            directory.resolve("self-use.marker").writeText("local only")
+        }
+    }
+    android.sourceSets.getByName("main").assets.srcDir(privateAssets)
+    tasks.named("preBuild").configure { dependsOn(stageWanderSelfUse) }
+}
