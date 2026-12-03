@@ -25486,6 +25486,30 @@
         "line": 13
       }
     ],
+    "CareDutyBoardTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CareDutyBoardTest.kt",
+        "line": 6
+      }
+    ],
+    "unverifiedResultIsRankedBeforeAFutureDuty": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CareDutyBoardTest.kt",
+        "line": 12
+      }
+    ],
+    "settledDutiesAreNotProjectedAsPending": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CareDutyBoardTest.kt",
+        "line": 31
+      }
+    ],
+    "overdueDutyWithoutEvidenceIsNotPresentedAsCompleted": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CareDutyBoardTest.kt",
+        "line": 41
+      }
+    ],
     "CharacterAccountabilityContextTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterAccountabilityContextTest.kt",
@@ -55354,6 +55378,29 @@
         {
           "name": "CapabilityRegistryRetirementTest",
           "line": 13
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/CareDutyBoardTest.kt",
+      "lines": 51,
+      "sha256": "02e68c579a5c81783d960c07440e034b5bdee22d349b70a7f0efeb54c54fcf78",
+      "symbols": [
+        {
+          "name": "CareDutyBoardTest",
+          "line": 6
+        },
+        {
+          "name": "unverifiedResultIsRankedBeforeAFutureDuty",
+          "line": 12
+        },
+        {
+          "name": "settledDutiesAreNotProjectedAsPending",
+          "line": 31
+        },
+        {
+          "name": "overdueDutyWithoutEvidenceIsNotPresentedAsCompleted",
+          "line": 41
         }
       ]
     },

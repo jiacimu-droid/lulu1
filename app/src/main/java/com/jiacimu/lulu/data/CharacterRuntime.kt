@@ -166,7 +166,14 @@ object CharacterRuntime {
             if (!freshAnswer) {
                 appendLine(if (compact) CharacterLifeStore.compactContext(characterId) else
                     CharacterLifeStore.context(characterId, includeProfile = false))
-                appendLine(if (compact) CharacterInnerLifeStore.compactContext(characterId, query = query, attention = attention) else
+                // Compact actor turns read the SAME inner life through one versioned
+                // projection: concurrent threads stated first (motive / real duty /
+                // latest authored voice / still-unsaid thought), full detail kept
+                // below, and any changed emotion, motive, concern or duty forces an
+                // immediate recompute instead of serving older feelings.
+                appendLine(if (compact) CharacterMindSnapshot.promptSection(
+                    characterId, query = query, attention = attention,
+                ) else
                     CharacterInnerLifeStore.context(characterId, query = query,
                         includeHistoricalDetail = includeHistoricalGrowth, attention = attention))
             }
