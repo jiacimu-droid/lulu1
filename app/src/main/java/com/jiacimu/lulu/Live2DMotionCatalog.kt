@@ -47,11 +47,14 @@ internal object Live2DMotionCatalog {
                 listOf(MotionSection("补充·方向镜像、轻微姿态与导入动作", it, true))
             }.orEmpty()
         }
-        fun selectionGuide(available: List<Pair<String,Int>>): String =
+        fun selectionGuide(available: List<Pair<String,Int>>, compact: Boolean = false): String =
             selectionSections(available).joinToString("\n") { section ->
                 val clips = section.motions.joinToString("、") { (group,index) ->
                     val entry = entries[group to index]
-                    if (section.supplementary && entry != null) "$group#$index=${entry.name}"
+                    // Exceptional transport fallback only: retain EVERY real
+                    // action identifier, its authored name and its semantic
+                    // group. Optional long rig explanations need not be sent twice.
+                    if ((compact || section.supplementary) && entry != null) "$group#$index=${entry.name}"
                     else describe(group,index) ?: "$group#$index"
                 }
                 "${section.title}：$clips"

@@ -559,21 +559,27 @@ object LuluDeviceToolBridge {
             )
         val phonePlanner = sceneContext.contains("电话")
         val currentTurnFacts = buildString {
+            appendLine("【本轮实际互动原话】")
             if (turnContext.isNotBlank()) {
-                appendLine("【系统提供的本轮交互元信息｜不是用户说的话，不得归因给用户】")
+                appendLine("系统提供的本轮交互元信息（不是用户说的话，不得归因给用户）：")
                 appendLine(turnContext.take(4_000))
             }
-            appendLine("【本轮实际互动原话】")
-            append("这一刻用户新增的消息：$userText")
+            if (callSilence) append("本轮没有新增用户发言；交互事件以真实现场为准。")
+            else append("这一刻用户新增的消息：$userText")
         }
         fun compactPhoneInstruction(): String {
             // Keep the delivery contract. Shared cognition is in the gateway;
             // the same permission-filtered tool catalogue is in the scene.
             return listOf(decisionFormatRule, phoneConversationConstraint,
                 if (ordinaryPhone) phoneInnerVoiceInstruction else "",
-                 com.jiacimu.lulu.data.CommitmentDecisionProtocol.instruction,
+                com.jiacimu.lulu.data.CommitmentDecisionProtocol.instruction,
                 com.jiacimu.lulu.data.CharacterConversationAgency.instruction,
-                live2dDecisionContext, voicePerformanceRule, phoneSleepRule, phoneMediaRule,
+                if (live2dDecisionContext.isNotBlank())
+                    com.jiacimu.lulu.Live2DVisualActionBus.capabilityNote(
+                        appContext, characterId, phoneCallId, compactCatalogue = true)
+                        .ifBlank { live2dDecisionContext }
+                else "",
+                voicePerformanceRule, phoneSleepRule, phoneMediaRule,
                 sharedReplyAndDeviceRule, characterHangupRule, expansionInstruction,
             ).filter(String::isNotBlank).joinToString("\n")
         }

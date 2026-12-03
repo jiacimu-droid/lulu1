@@ -184,13 +184,15 @@ internal object Live2DVisualActionBus {
     }
 
     @Synchronized
-    fun capabilityNote(context: Context, characterId: String, callId: String): String {
+    fun capabilityNote(
+        context: Context, characterId: String, callId: String, compactCatalogue: Boolean = false,
+    ): String {
         if (!canAcceptCue(context, characterId, callId)) return ""
         val controls = Live2DAssets.controls(context, characterId)
         if (controls.expressions.isEmpty() && controls.motions.isEmpty()) return ""
         if (controls.motions.isEmpty()) return "当前视频模型没有 Motion3；正常输出 text，可选 live2d.expression，真实表情：${controls.expressions.joinToString("、")}。不得虚构身体动作。"
         val expressions = controls.expressions.take(20).joinToString("、").ifBlank { "无" }
-        val motions = controls.catalog.selectionGuide(controls.motions).ifBlank { "无" }
+        val motions = controls.catalog.selectionGuide(controls.motions, compact = compactCatalogue).ifBlank { "无" }
         return """
             【当前 Live2D 视频通话：同一次回复里由你亲自选择动作】
             这是已导入模型真实的动作资源目录，即使画面仍在加载，你也可以先自主选择每句话的 Motion3；程序按实际音频与视频加载状态执行。选择不等于播放成功。
