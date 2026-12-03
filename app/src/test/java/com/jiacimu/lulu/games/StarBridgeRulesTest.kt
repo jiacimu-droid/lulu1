@@ -154,4 +154,21 @@ class StarBridgeRulesTest {
             assertEquals((x+y)*10f-10.4f,p.y,.001f)
         }
     }
+    @Test fun explorationWingsAreReachableButCannotBypassGates(){
+        val s=StarRun()
+        assertNotNull(StarBridgeRules.path(s,s.player,StarBridgeRules.overlooks[0]))
+        assertNotNull(StarBridgeRules.path(s,s.player,StarBridgeRules.overlooks[1]))
+        assertNull(StarBridgeRules.path(s,s.player,StarBridgeRules.overlooks[2]))
+        val found=move(s,StarBridgeRules.overlooks[0])
+        assertEquals(setOf(0),found.discovered)
+        assertEquals(found,StarRun.restore(found.json().toString()))
+    }
+    @Test fun joystickMovesInAllFourCameraDirections(){
+        val s=StarRun(player=StarCell(5,8))
+        for(q in 0..3)for(d in listOf(StarCell(1,0),StarCell(-1,0),StarCell(0,1),StarCell(0,-1))){
+            val next=StarBridgeRules.directionalStep(s,d.x,d.y,q)!!
+            assertTrue(StarBridgeRules.canStep(s,s.player,next))
+        }
+        assertFalse(StarBridgeRules.canStep(StarRun(),StarCell(11,8),StarCell(12,8)))
+    }
 }

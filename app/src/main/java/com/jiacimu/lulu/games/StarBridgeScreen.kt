@@ -8,6 +8,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -51,13 +53,14 @@ internal data class StarRun(
     val relayProgress: Int = 0,
     val memories: Set<Int> = emptySet(),
     val notice: String = "",
+    val discovered:Set<Int> = emptySet(),
 ) {
     fun json() = JSONObject().put("id",id).put("px",player.x).put("py",player.y)
         .put("ax",partner.x).put("ay",partner.y).put("dials",JSONArray(dials))
         .put("opened",opened).put("fragments",JSONArray(fragments.toList()))
         .put("turn",turn).put("complete",complete)
         .put("bellProgress",bellProgress).put("relayProgress",relayProgress)
-        .put("memories",JSONArray(memories.sorted())).put("notice",notice)
+        .put("memories",JSONArray(memories.sorted())).put("notice",notice).put("discovered",JSONArray(discovered.sorted()))
     companion object {
         fun restore(raw: String?): StarRun = runCatching {
             val j=JSONObject(requireNotNull(raw))
@@ -69,7 +72,7 @@ internal data class StarRun(
                 j.getInt("turn").coerceAtLeast(0),j.getBoolean("complete"),
                 j.optInt("bellProgress").coerceIn(0,3),j.optInt("relayProgress").coerceIn(0,2),
                 j.optJSONArray("memories")?.let { a -> (0 until a.length()).map{a.optInt(it,-1)}.filter{it in 0..3}.toSet() }.orEmpty(),
-                j.optString("notice"))
+                j.optString("notice"),j.optJSONArray("discovered")?.let{a->(0 until a.length()).map{a.optInt(it,-1)}.filter{it in 0..7}.toSet()}.orEmpty())
             // Old saves predate the new pools. Move only an affected position to the
             // nearest valid tile in its original unlocked region; retain all progress.
             fun restorePosition(p:StarCell):StarCell {
@@ -111,6 +114,30 @@ internal object StarBridgeRules {
         "桥的另一侧传来三个不同音高的铃声。有人需要留在回声台，另一人才能让铃声传远。",
         "月光回廊的光束散落在两座灯塔中。一个人守镜，另一个人沿光路接续它。",
         "归星之门已经出现。带齐星光，再一起抵达门前。")
+    const val minY=-12
+    const val maxY=28
+    val overlooks=(0..3).flatMap{listOf(StarCell(it*15+5,-9),StarCell(it*15+5,25))}
+    val overlookNames=listOf("晨光花台","云端庭院","风铃旧径","回音观景台","月影花园","星光水岸","归途亭","晚星平台")
+    fun locationName(p:StarCell):String {
+        val i=(p.x/15).coerceIn(0,3)
+        return when{p.y<=-5->overlookNames[i*2];p.y>=21->overlookNames[i*2+1];else->chapters[i]}
+    }
+    fun nearby(s:StarRun,p:StarCell,radius:Int=15)=buildList {
+        for(y in maxOf(minY,p.y-radius)..minOf(maxY,p.y+radius))
+            for(x in maxOf(0,p.x-radius)..minOf(53,p.x+radius)){
+                val cell=StarCell(x,y)
+                if(walkable(s,cell))add(cell)
+            }
+    }
+    fun directionalStep(s:StarRun,sx:Int,sy:Int,quarter:Int):StarCell? {
+        val (dx,dy)=cameraDelta((sx+sy).coerceIn(-1,1),(sy-sx).coerceIn(-1,1),(4-quarter) and 3)
+        if(dx==0&&dy==0)return null
+        val p=s.player
+        val to=StarCell(p.x+dx,p.y+dy)
+        if(canStep(s,p,to))return to
+        if(dx!=0&&dy!=0)return listOf(StarCell(p.x+dx,p.y),StarCell(p.x,p.y+dy)).firstOrNull{canStep(s,p,it)}
+        return null
+    }
     val exit=StarCell(50,8)
     fun distance(a:StarCell,b:StarCell)=abs(a.x-b.x)+abs(a.y-b.y)
     /** Real traversable terraces: adjacent cells differ by at most one level.
@@ -127,13 +154,25 @@ internal object StarBridgeRules {
         }.coerceAtLeast(0)
     }
     fun neighbors(p:StarCell)=listOf(StarCell(p.x+1,p.y),StarCell(p.x-1,p.y),StarCell(p.x,p.y+1),StarCell(p.x,p.y-1))
-    fun canStep(s:StarRun,from:StarCell,to:StarCell)=walkable(s,from)&&walkable(s,to)&&
-        distance(from,to)==1&&abs(elevation(from)-elevation(to))<=1
+    fun canStep(s:StarRun,from:StarCell,to:StarCell):Boolean{
+        val dx=abs(from.x-to.x);val dy=abs(from.y-to.y)
+        if(!walkable(s,from)||!walkable(s,to)||maxOf(dx,dy)!=1||abs(elevation(from)-elevation(to))>1)return false
+        if(dx==1&&dy==1){
+            val a=StarCell(to.x,from.y);val b=StarCell(from.x,to.y)
+            return canStep(s,from,a)&&canStep(s,from,b)&&canStep(s,a,to)&&canStep(s,b,to)
+        }
+        return true
+    }
     fun walkable(s:StarRun,p:StarCell):Boolean {
-        if(p.x !in 0..53 || p.y !in 0..16)return false
+        if(p.x !in 0..53 || p.y !in minY..maxY)return false
         val local=p.x%15
         if(local in 12..14)return p.x/15<s.opened && p.y==8
-        if(p.y !in 2..14 || (local in listOf(0,11) && p.y in listOf(2,14)))return false
+        if(p.y !in 2..14){
+            if(p.y in -4..1 || p.y in 15..20)return local in 4..6
+            return local in 1..8 && !(local in listOf(1,8) && p.y in listOf(minY,-5,21,maxY)) &&
+                !(local in 2..3 && p.y in listOf(-8,-7,23,24))
+        }
+        if(local in listOf(0,11) && p.y in listOf(2,14))return false
         // Small pools and gaps create distinct silhouettes but preserve connected routes.
         return when(p.x/15){
             0 -> !(local in 6..7 && p.y in 3..4)
@@ -177,8 +216,10 @@ internal object StarBridgeRules {
         val gate=if(open)i+1 else i
         val fragments=s.fragments+(0 until gate).filter{s.player==fragment(it)||s.partner==fragment(it)}
         val memories=s.memories+memoryCells.indices.filter{s.player==memoryCells[it]||s.partner==memoryCells[it]}
-        return s.copy(opened=gate,fragments=fragments,memories=memories,
-            notice=if(open)chapterStories[gate] else s.notice,
+        val found=s.discovered+overlooks.indices.filter{s.player==overlooks[it]||s.partner==overlooks[it]}
+        val fresh=(found-s.discovered).firstOrNull()
+        return s.copy(opened=gate,fragments=fragments,memories=memories,discovered=found,
+            notice=if(open)chapterStories[gate] else if(fresh!=null)"发现："+overlookNames[fresh] else s.notice,
             complete=s.complete || (gate==3 && fragments.size==3 && s.player==exit && distance(s.partner,exit)<=2))
     }
     fun step(s:StarRun,to:StarCell,partner:Boolean):StarRun {
@@ -226,6 +267,7 @@ internal object StarBridgeRules {
             2->candidates["mirror_anchor"]=mirror
         }
         for(k in 0..i)if(k !in s.memories)candidates["memory_$k"]=memoryCells[k]
+        for(k in 0 until (i+1)*2)if(k !in s.discovered)candidates["overlook_$k"]=overlooks[k]
         for(k in 0 until i)if(k !in s.fragments)candidates["fragment_$k"]=fragment(k)
         if(i==3)candidates["exit"]=exit
         return candidates.filterValues{it==null || path(s,s.partner,it)!=null}
@@ -286,6 +328,10 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
     var state by remember(characterId){mutableStateOf(StarRun.restore(prefs.getString("run:"+characterId,null)))}
     var playerGoal by remember { mutableStateOf<StarCell?>(null) }
     var partnerGoal by remember { mutableStateOf<StarCell?>(null) }
+    var stick by remember{mutableStateOf(StarCell(0,0))}
+    var follow by remember{mutableStateOf(true)}
+    var showHint by remember{mutableStateOf(false)}
+    var zoom by remember{mutableFloatStateOf(1f)}
     var speech by remember { mutableStateOf("") }
     var playerFrame by remember { mutableIntStateOf(0) }
     var partnerFrame by remember { mutableIntStateOf(0) }
@@ -329,7 +375,7 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
     val partnerY by animateFloatAsState(state.partner.y.toFloat(),tween(105),label="star-partner-y")
     val partnerZ by animateFloatAsState(StarBridgeRules.elevation(state.partner).toFloat(),tween(105),label="star-partner-z")
     fun project(cell:StarCell,w:Float,h:Float,t:Float):Offset =
-        Offset(w*.5f,h*.48f)+starVisualOffset(cell.x-playerX,cell.y-playerY,
+        Offset(w*.5f,h*.60f)+starVisualOffset(cell.x-playerX,cell.y-playerY,
             StarBridgeRules.elevation(cell)-playerZ,t,camera)
     var playerDirection by remember { mutableStateOf(StarCell(1,0)) }
     var partnerDirection by remember { mutableStateOf(StarCell(0,1)) }
@@ -361,13 +407,41 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
     }
     fun save(next:StarRun){
         if(next==state)return
+        val previous=state
         if(next.id==state.id && next.player==state.player && next.partner==state.partner &&
             (next.dials!=state.dials || next.bellProgress!=state.bellProgress || next.relayProgress!=state.relayProgress)){
             playerPose="mechanism";playerFrame=0;playerPoseKey++
         }
         if(next.id!=state.id){playerPose="idle";partnerPose="idle";playerFrame=0;partnerFrame=0}
         state=next
-        prefs.edit().putString("run:"+characterId,next.json().toString()).apply()
+        if(next.turn%8==0||next.opened!=previous.opened||next.fragments!=previous.fragments||
+            next.memories!=previous.memories||next.discovered!=previous.discovered||next.id!=previous.id||next.complete)
+            prefs.edit().putString("run:"+characterId,next.json().toString()).apply()
+    }
+    val latestRun=rememberUpdatedState(state)
+    DisposableEffect(prefs,characterId){
+        onDispose{prefs.edit().putString("run:"+characterId,latestRun.value.json().toString()).apply()}
+    }
+    LaunchedEffect(state){
+        delay(450)
+        prefs.edit().putString("run:"+characterId,state.json().toString()).apply()
+    }
+    LaunchedEffect(stick,camera,intro,showMap,showJournal,showTalk,confirmRestart,state.id){
+        if(stick==StarCell(0,0)||intro||showMap||showJournal||showTalk||confirmRestart)return@LaunchedEffect
+        playerGoal=null
+        while(!state.complete&&stick!=StarCell(0,0)){
+            val step=StarBridgeRules.directionalStep(state,stick.x,stick.y,camera)
+            if(step!=null){
+                playerDirection=StarCell(step.x-state.player.x,step.y-state.player.y)
+                playerPose="idle";playerFrame=(playerFrame+1)%8
+                save(StarBridgeRules.step(state,step,false))
+            }
+            delay(115)
+        }
+    }
+    LaunchedEffect(state.player,follow,state.id){
+        if(follow&&!state.complete&&StarBridgeRules.distance(state.player,state.partner)>3&&
+            (partnerGoal==null||StarBridgeRules.distance(partnerGoal!!,state.player)>5))partnerGoal=state.player
     }
     fun ask(heard:String=""){
         if(busy||characterId.isBlank()||state.complete)return
@@ -376,7 +450,7 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
         val facts=JSONObject().put("game","星桥旅伴").put("state",snapshot.json())
             .put("clue",StarBridgeRules.clue(snapshot)).put("playerSpeech",heard)
             .put("options",JSONArray(options.map{(k,v)->JSONObject().put("id",k).put("target",v?.let{JSONArray(listOf(it.x,it.y))}?:JSONObject.NULL)}))
-            .put("meaning","wait=停留原地；join=走向玩家当前坐标；hold_a/hold_b=花庭压力板；echo_anchor=留守回声台使玩家能敲铃；mirror_anchor=留守月镜使玩家接通灯塔；fragment_N=收集星光；memory_N=探索可选故事遗物；exit=归星之门")
+            .put("meaning","wait=停留原地；join=走向玩家当前坐标；hold_a/hold_b=花庭压力板；echo_anchor=留守回声台使玩家能敲铃；mirror_anchor=留守月镜使玩家接通灯塔；fragment_N=收集星光；memory_N=探索可选故事遗物；overlook_N=探索观景台；exit=归星之门")
             .put("chapter",StarBridgeRules.chapters[snapshot.opened])
             .put("mechanism",StarBridgeRules.chapterStories[snapshot.opened])
             .put("recentTeamTalk",JSONArray(GameTeamConversationTimeline.recentLines(characterId,"star_bridge",snapshot.id)))
@@ -394,6 +468,7 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
                 if(state.opened!=snapshot.opened && (choice.actionId.startsWith("hold_") || choice.actionId in setOf("echo_anchor","mirror_anchor")))error("桥已开启，伙伴可重新决定下一步")
                 val target=options[choice.actionId]
                 if(target!=null && StarBridgeRules.path(state,state.partner,target)==null)error("机关状态改变，伙伴需要重新选择路线")
+                follow=choice.actionId=="join"
                 partnerGoal=target
                 if(choice.speech.isNotBlank()){
                     speech=choice.speech
@@ -414,8 +489,12 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
     LaunchedEffect(state.id,intro,atlas!=null){if(atlas!=null&&!intro&&!state.complete&&state.turn==0)ask()}
     LaunchedEffect(playerGoal,state.id){
         val goal=playerGoal?:return@LaunchedEffect
+        var route=StarBridgeRules.path(state,state.player,goal).orEmpty()
+        var cursor=0
         while(state.player!=goal&&!state.complete){
-            val step=StarBridgeRules.path(state,state.player,goal)?.firstOrNull()?:break
+            val step=route.getOrNull(cursor)?:break
+            if(!StarBridgeRules.canStep(state,state.player,step))break
+            cursor++
             playerDirection=StarCell(step.x-state.player.x,step.y-state.player.y)
             playerPose="idle";playerFrame=(playerFrame+1)%8
             save(StarBridgeRules.step(state,step,false));delay(105)
@@ -424,8 +503,12 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
     }
     LaunchedEffect(partnerGoal,state.id){
         val goal=partnerGoal?:return@LaunchedEffect
+        var route=StarBridgeRules.path(state,state.partner,goal).orEmpty()
+        var cursor=0
         while(state.partner!=goal&&!state.complete){
-            val step=StarBridgeRules.path(state,state.partner,goal)?.firstOrNull()?:break
+            val step=route.getOrNull(cursor)?:break
+            if(!StarBridgeRules.canStep(state,state.partner,step))break
+            cursor++
             partnerDirection=StarCell(step.x-state.partner.x,step.y-state.partner.y)
             partnerPose="idle";partnerFrame=(partnerFrame+1)%8
             save(StarBridgeRules.step(state,step,true));delay(115)
@@ -462,47 +545,41 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
         return
     }
     val assets=art ?: return
+    val visibleCells=remember(state.player,state.opened,camera,zoom){
+        StarBridgeRules.nearby(state,state.player,if(zoom<1f)18 else 14)
+            .sortedBy{val (dx,dy)=cameraDelta(it.x,it.y,camera);dx+dy}
+    }
+    val scenicCells=remember(assets,state.player,camera){
+        assets.scenicAssets.filter{StarBridgeRules.distance(it.cell,state.player)<=19}
+            .sortedBy{val (dx,dy)=cameraDelta(it.cell.x,it.cell.y,camera);dx+dy}
+    }
+    val landmarks=remember(state.opened,state.fragments){StarBridgeRules.landmarks(state)}
     Box(Modifier.fillMaxSize().background(starSky)){
-        Canvas(Modifier.fillMaxSize().pointerInput(state.id,camera){
+        Canvas(Modifier.fillMaxSize().pointerInput(state.id,camera,zoom){
             detectTapGestures{p->
-                val t=(size.height/10f).coerceIn(22f,66f)
+                val t=(size.height/5.6f*zoom).coerceIn(36f,180f)
 
                 // Inverse projection by exact visible tile hit: accounts for terraces
                 // and rotated camera, rather than guessing a flat-grid coordinate.
-                val goal=(0..53).flatMap{x->(2..14).map{y->StarCell(x,y)}}
-                    .filter{StarBridgeRules.walkable(state,it)}
+                val goal=StarBridgeRules.nearby(state,state.player,18)
                     .mapNotNull{cell->
                         val a=project(cell,size.width.toFloat(),size.height.toFloat(),t)
                         val score=abs(p.x-a.x)/t+abs(p.y-a.y)/(t*.5f)
                         if(score<=1.02f)cell to score else null
                     }.minByOrNull{it.second}?.first
-                if(goal!=null&&StarBridgeRules.path(state,state.player,goal)!=null)playerGoal=goal
+                if(goal!=null&&stick==StarCell(0,0)&&StarBridgeRules.path(state,state.player,goal)!=null)playerGoal=goal
             }
         }){
             drawRect(Brush.verticalGradient(listOf(Color(0xFF8288B6),Color(0xFFD8BCD2),Color(0xFFF4D3BD))))
-            // Generated chapter concept art is visible in the distant world,
-            // while the foreground remains the real collision/interaction map.
-            with(assets){
-                chapter(state.opened,Offset(size.width*.86f,size.height*.58f),size.height*.70f,.36f)
-                decoration(22,Offset(size.width*.12f,size.height*.30f),size.height*.55f)
-                decoration(21,Offset(size.width*.85f,size.height*.36f),size.height*.54f)
-                decoration(7,Offset(size.width*.85f,size.height*.20f),size.height*.28f)
-            }
             for(k in 0..30)drawCircle(Color.White.copy(alpha=.7f),if(k%5==0)2f else 1f,Offset((k*137f)%size.width,(k*67f)%size.height*.8f))
-            val t=(size.height/10f).coerceIn(22f,66f)
+            val t=(size.height/5.6f*zoom).coerceIn(36f,180f)
             val p=state.player
-            val landmarks=StarBridgeRules.landmarks(state)
             // Terrain first, then depth-sorted props and actors. Previously later
             // ground tiles covered the lower portions of already drawn characters.
-            val cells=buildList{
-                for(y in 0..16)for(x in 0..53){
-                    val cell=StarCell(x,y)
-                    if(StarBridgeRules.walkable(state,cell))add(cell)
-                }
-            }.sortedBy{val (dx,dy)=cameraDelta(it.x-p.x,it.y-p.y,camera);dx+dy}
+            val cells=visibleCells
             // The cut-out pools are deliberately non-walkable. Give them
             // authored water and waterfall surfaces rather than empty holes.
-            for(y in 2..14)for(x in 0..53){
+            for(y in maxOf(2,p.y-14)..minOf(14,p.y+14))for(x in maxOf(0,p.x-14)..minOf(53,p.x+14)){
                 if(x%15 !in 1..10)continue
                 val cell=StarCell(x,y)
                 if(StarBridgeRules.walkable(state,cell))continue
@@ -539,29 +616,21 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
                     chapter==2 -> if((x+y)%5==0)1 else if((x+y)%3==0)3 else 2
                     else -> if((x+y)%4==0)8 else 3
                 }
-                with(assets){
-                    ground(texture,a,t)
-                    if(bridge && local==13)arch(if(camera%2==0)2 else 3,a,t*2.0f)
-                }
+                if(bridge||(garden&&(x+y)%4==0)||(!garden&&(x+y)%9==0))with(assets){ground(texture,a,t)}
                 if(StarBridgeRules.neighbors(cell).any{
                     StarBridgeRules.walkable(state,it)&&StarBridgeRules.elevation(it)==StarBridgeRules.elevation(cell)-1
                 } && (y==8 || local==5 || local==9)){
                     with(assets){arch(if(camera%2==0)8 else 11,a,t*1.8f)}
                 }
-                if(edge&&!bridge&&(x+y)%3==0)with(assets){arch(23+(x+y)%4,a+Offset(0f,t*1.3f),t*1.9f)}
+                if(edge&&!bridge&&(x+y)%11==0)with(assets){arch(23+(x+y)%4,a+Offset(0f,t*1.3f),t*1.9f)}
             }
             // Draw all indexed artwork on separate ornamental ledges. None of
             // these positions belongs to the pathfinder or the puzzle engine.
-            val scenic=assets.scenicAssets.sortedBy{
-                val (dx,dy)=cameraDelta(it.cell.x-p.x,it.cell.y-p.y,camera);dx+dy
-            }
-            for(asset in scenic){
-                if(kotlin.math.abs(asset.cell.x/15-p.x/15)>1)continue
-                val a=project(asset.cell,size.width,size.height,t)+Offset(0f,t*.6f)
-                if(a.x < -t*3 || a.x>size.width+t*3 || a.y< -t*3 || a.y>size.height+t*3)continue
-                val base=Color(0xFFC8BDD8)
-                tile(a,t*.63f,base,t*.85f)
-                with(assets){scenery(asset,a,t)}
+            for(asset in scenicCells){
+                if(StarBridgeRules.walkable(state,asset.cell))continue
+                val a=project(asset.cell,size.width,size.height,t)
+                if(a.x < -t*2 || a.x>size.width+t*2 || a.y< -t*3 || a.y>size.height+t*2)continue
+                with(assets){scenery(asset,a,t*.68f)}
             }
             if(state.relayProgress>0){
                 val points=listOf(StarBridgeRules.mirror)+StarBridgeRules.relays.take(state.relayProgress)
@@ -583,7 +652,7 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
                     cell in StarBridgeRules.memoryCells || cell in StarBridgeRules.bells ||
                     cell in StarBridgeRules.relays || cell==StarBridgeRules.mirror ||
                     cell==StarBridgeRules.echoAnchor
-                if(!reserved && local<12){
+                if(!reserved && local<12 && y in 2..14){
                     with(assets){
                         when(chapter){
                             0->when{
@@ -626,6 +695,12 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
                             }
                         }
                     }
+                }
+                if(cell in StarBridgeRules.overlooks){
+                    with(assets){arch(4+chapter,a,t*2.1f)}
+                    drawPath(tilePath(a,t*.65f),Color(0xFFE8C995).copy(alpha=.55f))
+                }else if(y !in 2..14 && local in listOf(1,8) && y%4==0){
+                    with(assets){decoration((chapter*11+abs(y))%88,a,t*1.4f)}
                 }
                 if(local==11 && y==8 && chapter<3)with(assets){arch(6,a,t*3.2f)}
                 if(local==13 && y==8 && chapter<3)with(assets){arch(2,a,t*2.8f)}
@@ -676,13 +751,13 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
                             size=androidx.compose.ui.geometry.Size(t*.66f,t*.26f))
                         val dir=if(index==1)partnerDirection else playerDirection
                         val (vx,vy)=cameraDelta(dir.x,dir.y,camera)
-                        val moving=if(index==1)partnerGoal!=null else playerGoal!=null
+                        val moving=if(index==1)partnerGoal!=null else playerGoal!=null||stick!=StarCell(0,0)
                         val frame=if(index==1)partnerFrame else playerFrame
                         val pose=if(index==1)partnerPose else playerPose
-                        with(assets){actor(index==1,pos,t*1.48f,vx-vy,vx+vy,moving,frame,pose)}
+                        with(assets){actor(index==1,pos,t*1.75f,vx-vy,vx+vy,moving,frame,pose)}
                     }
-                    if(cell==state.partner)actor(1,if(both)t*.78f else 0f)
-                    if(cell==state.player)actor(0,if(both)-t*.78f else 0f)
+                    if(cell==state.partner)actor(1,if(both)t*1.35f else 0f)
+                    if(cell==state.player)actor(0,0f)
                 }
             }
             // Labels stay on the actual map positions, not a separate decoration.
@@ -699,13 +774,14 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
             Spacer(Modifier.width(6.dp))
             Surface(color=Color(0xEFFFF6EB),shape=RoundedCornerShape(16.dp)){
                 Column(Modifier.padding(horizontal=12.dp,vertical=6.dp)){
-                    Text("星桥旅伴 · "+StarBridgeRules.chapters[state.opened],fontSize=15.sp)
-                    Text("星光 "+state.fragments.size+"/3   桥梁 "+state.opened+"/3",fontSize=11.sp)
+                    Text(StarBridgeRules.locationName(state.player),fontSize=14.sp)
+                    Text("星光 "+state.fragments.size+"/3 · 探索 "+state.discovered.size+"/8",fontSize=10.sp)
                 }
             }
         }
         Row(Modifier.align(Alignment.TopEnd).padding(8.dp)){
             TextButton(onClick={showMap=true}){Text("地图",color=Color.White)}
+            TextButton(onClick={zoom=if(zoom==1f).72f else 1f}){Text(if(zoom==1f)"远景" else "近景",color=Color.White)}
             TextButton(onClick={showJournal=true}){Text("手记 "+state.memories.size+"/4",color=Color.White)}
             TextButton(onClick={voice=!voice}){Text(if(voice)"声音开" else "声音关",color=Color.White)}
             TextButton(onClick={camera=(camera+1) and 3;prefs.edit().putInt("camera",camera).apply()}){Text("转视角",color=Color.White)}
@@ -719,7 +795,11 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
                 Text(name+"： "+speech,Modifier.weight(1f).padding(6.dp),fontSize=13.sp)
             }
         }
-        Surface(Modifier.align(Alignment.BottomStart).padding(8.dp).widthIn(max=260.dp),color=Color(0xEFFFF6EB),shape=RoundedCornerShape(16.dp)){
+        StarBridgeJoystick(Modifier.align(Alignment.BottomStart).padding(14.dp).size(110.dp),stick){stick=it}
+        TextButton(onClick={showHint=!showHint},modifier=Modifier.align(Alignment.CenterEnd).padding(end=8.dp)){
+            Text(if(showHint)"收起线索" else "线索",color=Color(0xFF554D6C))
+        }
+        if(showHint)Surface(Modifier.align(Alignment.BottomCenter).padding(8.dp).widthIn(max=240.dp),color=Color(0xEFFFF6EB),shape=RoundedCornerShape(16.dp)){
             Column(Modifier.padding(10.dp)){
                 Text(StarBridgeRules.clue(state),fontSize=12.sp)
 
@@ -735,15 +815,15 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
         }
         Column(Modifier.align(Alignment.BottomEnd).padding(8.dp),horizontalAlignment=Alignment.End){
 
-            if(state.opened in listOf(0,2))Button(onClick={save(StarBridgeRules.rotate(state))},
+            if(state.opened in listOf(0,2)&&StarBridgeRules.distance(state.player,StarBridgeRules.dial(state.opened))<=1)Button(onClick={save(StarBridgeRules.rotate(state))},
                 enabled=StarBridgeRules.distance(state.player,StarBridgeRules.dial(state.opened))<=1&&!state.complete){Text("转动星盘")}
             if(state.opened==1){
                 val bell=StarBridgeRules.nearBell(state)
-                Button(onClick={bell?.let{save(StarBridgeRules.ring(state,it))}},enabled=bell!=null){Text(bell?.let{"敲响"+StarBridgeRules.bellNames[it]}?:"靠近风铃")}
+                if(bell!=null)Button(onClick={save(StarBridgeRules.ring(state,bell))}){Text(bell?.let{"敲响"+StarBridgeRules.bellNames[it]}?:"靠近风铃")}
             }
             if(state.opened==2){
                 val relay=StarBridgeRules.nearRelay(state)
-                Button(onClick={relay?.let{save(StarBridgeRules.light(state,it))}},enabled=relay!=null){Text(relay?.let{"点亮"+if(it==0)"南灯" else "北灯"}?:"靠近灯塔")}
+                if(relay!=null)Button(onClick={save(StarBridgeRules.light(state,relay))}){Text(relay?.let{"点亮"+if(it==0)"南灯" else "北灯"}?:"靠近灯塔")}
             }
             Row{
                 FilledTonalButton(onClick={showTalk=true;playerPose="talk";playerFrame=0;playerPoseKey++}){Text("对话")}
@@ -753,7 +833,7 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
         }
     }
     if(intro)AlertDialog(onDismissRequest={intro=false},title={Text("星星失去了回家的路")},
-        text={Text("星桥断成三段，古老花庭里藏着三枚归途星光。你与旅伴将经历双人星盘、回声铃阵和月光接力。点击地面走路，靠近机关操作；与伙伴商量，让它自己决定如何协作。途中还藏着四段可选的旅人手记。")},
+        text={Text("星桥断成三段，古老花庭里藏着三枚归途星光。你与旅伴将经历双人星盘、回声铃阵和月光接力。左下摇杆自由移动，点击地面也可以寻路。靠近机关后操作；与伙伴商量，让它自己决定如何协作。途中还藏着四段可选的旅人手记。")},
         confirmButton={TextButton(onClick={intro=false}){Text("一起出发")}})
     if(showMap)AlertDialog(onDismissRequest={showMap=false},title={Text("旅途地图")},
         text={Column(verticalArrangement=Arrangement.spacedBy(6.dp)){
@@ -769,17 +849,17 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
             }
             Text("已开启 "+state.opened+"/3 座桥 · 可返回已经解锁的区域",fontSize=12.sp)
             Canvas(Modifier.fillMaxWidth().height(64.dp)){
-                val sx=size.width/54f;val sy=size.height/17f
-                for(y in 0..16)for(x in 0..53){
+                val sx=size.width/54f;val sy=size.height/(StarBridgeRules.maxY-StarBridgeRules.minY+1)
+                for(y in StarBridgeRules.minY..StarBridgeRules.maxY)for(x in 0..53){
                     val cell=StarCell(x,y)
                     if(StarBridgeRules.walkable(state,cell))drawRect(
-                        Color(0xFFCDC3DD),Offset(x*sx,y*sy),
+                        Color(0xFFCDC3DD),Offset(x*sx,(y-StarBridgeRules.minY)*sy),
                         androidx.compose.ui.geometry.Size(sx.coerceAtLeast(1f),sy.coerceAtLeast(1f)))
                 }
                 for((_,p) in StarBridgeRules.landmarks(state))
-                    drawCircle(Color(0xFFCA9854),4.dp.toPx(),Offset((p.x+.5f)*sx,(p.y+.5f)*sy))
-                drawCircle(Color(0xFFFFB96E),4.dp.toPx(),Offset((state.player.x+.5f)*sx,(state.player.y+.5f)*sy))
-                drawCircle(Color(0xFF6E649E),4.dp.toPx(),Offset((state.partner.x+.5f)*sx,(state.partner.y+.5f)*sy))
+                    drawCircle(Color(0xFFCA9854),4.dp.toPx(),Offset((p.x+.5f)*sx,(p.y-StarBridgeRules.minY+.5f)*sy))
+                drawCircle(Color(0xFFFFB96E),4.dp.toPx(),Offset((state.player.x+.5f)*sx,(state.player.y-StarBridgeRules.minY+.5f)*sy))
+                drawCircle(Color(0xFF6E649E),4.dp.toPx(),Offset((state.partner.x+.5f)*sx,(state.partner.y-StarBridgeRules.minY+.5f)*sy))
             }
             Text("金色：机关与星光　橙色：你　紫色：旅伴",fontSize=10.sp)
             Text("选择目的地（只移动，不自动破解机关）",fontSize=12.sp)
@@ -792,6 +872,7 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
         }},confirmButton={TextButton(onClick={showMap=false}){Text("继续探索")}})
     if(showJournal)AlertDialog(onDismissRequest={showJournal=false},title={Text("旅人的手记 · "+state.memories.size+"/4")},
         text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+            Text("探索 "+state.discovered.size+"/8 · "+state.discovered.sorted().joinToString("、"){StarBridgeRules.overlookNames[it]},fontSize=11.sp)
             StarBridgeRules.memoryTitles.forEachIndexed{index,title->
                 Text(if(index in state.memories)title else "尚未发现的手记 "+(index+1),fontSize=14.sp)
                 if(index in state.memories)Text(StarBridgeRules.memoryStories[index],fontSize=12.sp)
@@ -811,9 +892,47 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
         dismissButton={TextButton(onClick={showTalk=false}){Text("取消")}})
     if(confirmRestart)AlertDialog(onDismissRequest={confirmRestart=false},title={Text("重新开始旅程？")},
         text={Text("当前双人机关进度将重置。其他角色与其他游戏的记录不受影响。")},
-        confirmButton={TextButton(onClick={confirmRestart=false;playerGoal=null;partnerGoal=null;speech="";save(StarRun());intro=true}){Text("重新开始")}},
+        confirmButton={TextButton(onClick={confirmRestart=false;playerGoal=null;partnerGoal=null;stick=StarCell(0,0);follow=true;speech="";save(StarRun());intro=true}){Text("重新开始")}},
         dismissButton={TextButton(onClick={confirmRestart=false}){Text("继续探索")}})
     if(state.complete)AlertDialog(onDismissRequest=onExit,title={Text("星桥重新亮起")},
         text={Text("三枚星光已经找回，两位旅人一起抵达了归星之门。旅程结束，但你们共同走过的路不会消失。")},
         confirmButton={TextButton(onClick=onExit){Text("保存并返回游戏馆")}})
+}
+
+@Composable private fun StarBridgeJoystick(modifier:Modifier,direction:StarCell,onDirection:(StarCell)->Unit){
+    val callback by rememberUpdatedState(onDirection)
+    Canvas(modifier.pointerInput(Unit){
+        awaitEachGesture{
+            val down=awaitFirstDown(requireUnconsumed=false)
+            fun update(pos:Offset){
+                val d=pos-Offset(size.width/2f,size.height/2f)
+                val r=minOf(size.width,size.height)*.5f
+                if(d.getDistance()<r*.16f){callback(StarCell(0,0));return}
+                val m=maxOf(abs(d.x),abs(d.y))
+                callback(StarCell(if(abs(d.x)<m*.42f)0 else if(d.x>0)1 else -1,
+                    if(abs(d.y)<m*.42f)0 else if(d.y>0)1 else -1))
+            }
+            down.consume();update(down.position)
+            try{
+                while(true){
+                    val change=awaitPointerEvent().changes.firstOrNull{it.id==down.id}?:break
+                    if(!change.pressed)break
+                    update(change.position);change.consume()
+                }
+            }finally{callback(StarCell(0,0))}
+        }
+    }){
+        val r=size.minDimension/2f
+        drawCircle(Color(0xFF766D91).copy(alpha=.30f),r)
+        drawCircle(Color.White.copy(alpha=.75f),r-1.5f,style=androidx.compose.ui.graphics.drawscope.Stroke(1.5f))
+        for(i in 0..3){
+            val angle=i*Math.PI/2
+            val d=Offset(kotlin.math.cos(angle).toFloat(),kotlin.math.sin(angle).toFloat())
+            val p=center+d*r*.72f;val side=Offset(-d.y,d.x)*r*.10f
+            drawPath(Path().apply{moveTo((p+d*r*.08f).x,(p+d*r*.08f).y)
+                lineTo((p-d*r*.08f+side).x,(p-d*r*.08f+side).y)
+                lineTo((p-d*r*.08f-side).x,(p-d*r*.08f-side).y);close()},Color.White)
+        }
+        drawCircle(Color(0xFFE8DDF4),r*.28f,center+Offset(direction.x.toFloat(),direction.y.toFloat())*r*.35f)
+    }
 }
