@@ -24677,7 +24677,7 @@
     "Live2DMotionCatalogTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/Live2DMotionCatalogTest.kt",
-        "line": 10
+        "line": 11
       }
     ],
     "Live2DOfficialCoreInstallerTest": [
@@ -45037,7 +45037,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
       "lines": 193,
-      "sha256": "1c9c6d5647e18283ea905bed45447254f125bb4f392ac14514598b19133cb483",
+      "sha256": "4f99b86ce685692167e34c5397cc6a202c82fcc2c072970060c7e8be5804c2ad",
       "symbols": [
         {
           "name": "visible",
@@ -54049,12 +54049,12 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/Live2DMotionCatalogTest.kt",
-      "lines": 150,
-      "sha256": "d4de8f83ff977bba89b92e77f3ec2f522d038fd8eab0a144bc004375e7db23e9",
+      "lines": 151,
+      "sha256": "9b156d3fc3b11641316826bb93ef4c0738102372d5d4b950e5ecb235b917d561",
       "symbols": [
         {
           "name": "Live2DMotionCatalogTest",
-          "line": 10
+          "line": 11
         }
       ]
     },
