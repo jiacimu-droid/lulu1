@@ -15,10 +15,6 @@ import com.google.android.gms.location.CurrentLocationRequest
 import com.google.android.gms.location.Granularity
 import com.google.android.gms.tasks.CancellationTokenSource
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.async
@@ -30,8 +26,6 @@ import kotlin.coroutines.resume
 object LuluLocationProvider {
     @Volatile private var recent: Location? = null
     private val acquisition = Mutex()
-    private val refreshScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private var lastAttemptElapsed: Long? = null
     internal const val CURRENT_AGE_MS = 120_000L
     internal const val OBSERVATION_AGE_MS = 10 * 60_000L
     internal const val AUTOMATIC_INTERVAL_MS = 5 * 60_000L
@@ -129,7 +123,6 @@ object LuluLocationProvider {
     }
 
     suspend fun freshLocation(context: Context): Location? = acquisition.withLock {
-        lastAttemptElapsed = SystemClock.elapsedRealtime()
         acquireFresh(context, precise = true)
     }
 
