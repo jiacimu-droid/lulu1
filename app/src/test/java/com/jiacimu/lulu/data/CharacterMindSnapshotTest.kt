@@ -72,4 +72,36 @@ class CharacterMindSnapshotTest {
         val text = CharacterMindSnapshot.promptSection(role, now, attention = setOf("私人念头:thought:none"))
         assertTrue(text.contains("统一心智快照"))
     }
+
+    @Test
+    fun otherRoleUpdatesDoNotChangeThisRolesRevision() {
+        start()
+        val a = "mind-snapshot-isolation-a"
+        val b = "mind-snapshot-isolation-b"
+        val now = Instant.parse("2026-12-03T13:00:00Z")
+        CharacterInnerLifeStore.clear(a)
+        CharacterInnerLifeStore.clear(b)
+        val before = CharacterInnerLifeStore.revisionFor(a)
+        CharacterInnerLifeStore.recordInnerVoice(b, "revision-b", "另一个角色的新心声", now)
+        assertEquals(before, CharacterInnerLifeStore.revisionFor(a))
+        assertFalse(CharacterMindSnapshot.promptSection(a, now).contains("另一个角色的新心声"))
+        CharacterInnerLifeStore.recordInnerVoice(a, "revision-a", "自己的新心声", now)
+        assertTrue(CharacterInnerLifeStore.revisionFor(a) > before)
+        assertTrue(CharacterMindSnapshot.promptSection(a, now).contains("自己的新心声"))
+    }
+
+    @Test
+    fun deadlineInvalidatesCachedDutyWithinSameMinute() {
+        start()
+        val role = "mind-snapshot-deadline"
+        val now = Instant.parse("2026-12-03T13:00:05Z")
+        CommitmentTaskStore.save(CommitmentTask(
+            characterId = role, goal = "确认约定的实际结果",
+            status = CommitmentTaskStatus.Scheduled, dueAt = now.plusSeconds(10)))
+        val before = CharacterMindSnapshot.promptSection(role, now)
+        assertFalse(before.contains("结果仍待核实，不能当成已完成"))
+        val after = CharacterMindSnapshot.promptSection(role, now.plusSeconds(15))
+        assertTrue(after.contains("结果仍待核实，不能当成已完成"))
+    }
+
 }
