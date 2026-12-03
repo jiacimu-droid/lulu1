@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T09:12:00.974329+00:00",
-  "commit": "0486e4f031a829ceb03bcd1afac9e1cb7fc904e4",
+  "generatedAt": "2026-12-03T09:13:19.379240+00:00",
+  "commit": "db016a5e3d3c77408437abf3ff2f61fc379d550d",
   "branch": "main",
-  "sourceFingerprint": "ffb2058c0252bb25fc59712775dc7401515b35000be7ed3802bb05acf20cfacb",
+  "sourceFingerprint": "51de753d593068129da4bcd2999d4009a453284fcdba6fb0fa212f00b9043509",
   "summary": {
-    "files": 1569,
-    "lines": 348875,
-    "symbols": 5265
+    "files": 1570,
+    "lines": 349105,
+    "symbols": 5274
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -251,7 +251,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-        "line": 103
+        "line": 166
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
@@ -4056,34 +4056,76 @@
         "line": 329
       }
     ],
-    "Request": [
+    "Delivery": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-        "line": 56
+        "line": 64
       }
     ],
-    "granted": [
+    "isWaiting": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-        "line": 67
+        "line": 68
       }
     ],
-    "systemGranted": [
+    "isExpired": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-        "line": 72
+        "line": 69
       }
     ],
-    "revoke": [
+    "delivery": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
+        "line": 71
+      }
+    ],
+    "expiredSummary": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
         "line": 77
       }
     ],
+    "Request": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
+        "line": 90
+      }
+    ],
+    "granted": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
+        "line": 102
+      }
+    ],
+    "systemGranted": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
+        "line": 107
+      }
+    ],
+    "revoke": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
+        "line": 112
+      }
+    ],
+    "markOpened": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
+        "line": 122
+      }
+    ],
+    "isOpened": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
+        "line": 128
+      }
+    ],
     "available": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-        "line": 87
+        "line": 148
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LearningCyclePolicy.kt",
@@ -4109,17 +4151,27 @@
     "failure": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-        "line": 104
+        "line": 167
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluXhsNativeReaderScreen.kt",
         "line": 120
       }
     ],
+    "abandon": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
+        "line": 261
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
+        "line": 943
+      }
+    ],
     "pending": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-        "line": 154
+        "line": 313
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
@@ -4149,7 +4201,7 @@
     "clear": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-        "line": 159
+        "line": 318
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCommunitySupportScreen.kt",
@@ -4227,7 +4279,7 @@
     "LuluCameraLookActivity": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-        "line": 222
+        "line": 400
       }
     ],
     "LuluCapabilitiesScreen": [
@@ -19642,12 +19694,6 @@
         "line": 907
       }
     ],
-    "abandon": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 943
-      }
-    ],
     "interact": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeScreen.kt",
@@ -24354,6 +24400,12 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/LuluCallFloatingWindowTest.kt",
         "line": 5
+      }
+    ],
+    "LuluCameraInvitePolicyTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/LuluCameraInvitePolicyTest.kt",
+        "line": 9
       }
     ],
     "LuluCommunitySupportConfigTest": [
@@ -31730,48 +31782,80 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-      "lines": 375,
-      "sha256": "3af3c1ce1089aec4694cfba084ed983968e00a75975f76e576314fc5eb90e3c2",
+      "lines": 566,
+      "sha256": "5fd7c1b7622c4477633c621638378f734ec51625c07b8384dd91a015ffc73c21",
       "symbols": [
         {
-          "name": "Request",
-          "line": 56
+          "name": "Delivery",
+          "line": 64
         },
         {
-          "name": "granted",
-          "line": 67
+          "name": "isWaiting",
+          "line": 68
         },
         {
-          "name": "systemGranted",
-          "line": 72
+          "name": "isExpired",
+          "line": 69
         },
         {
-          "name": "revoke",
+          "name": "delivery",
+          "line": 71
+        },
+        {
+          "name": "expiredSummary",
           "line": 77
         },
         {
+          "name": "Request",
+          "line": 90
+        },
+        {
+          "name": "granted",
+          "line": 102
+        },
+        {
+          "name": "systemGranted",
+          "line": 107
+        },
+        {
+          "name": "revoke",
+          "line": 112
+        },
+        {
+          "name": "markOpened",
+          "line": 122
+        },
+        {
+          "name": "isOpened",
+          "line": 128
+        },
+        {
           "name": "available",
-          "line": 87
+          "line": 148
         },
         {
           "name": "request",
-          "line": 103
+          "line": 166
         },
         {
           "name": "failure",
-          "line": 104
+          "line": 167
+        },
+        {
+          "name": "abandon",
+          "line": 261
         },
         {
           "name": "pending",
-          "line": 154
+          "line": 313
         },
         {
           "name": "clear",
-          "line": 159
+          "line": 318
         },
         {
           "name": "LuluCameraLookActivity",
-          "line": 222
+          "line": 400
         }
       ]
     },
@@ -53406,6 +53490,17 @@
         {
           "name": "LuluCallFloatingWindowTest",
           "line": 5
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/LuluCameraInvitePolicyTest.kt",
+      "lines": 39,
+      "sha256": "431883fc5a5e9dee42360f915f9a5341fe0177a3354bb88141089ce33a915106",
+      "symbols": [
+        {
+          "name": "LuluCameraInvitePolicyTest",
+          "line": 9
         }
       ]
     },
