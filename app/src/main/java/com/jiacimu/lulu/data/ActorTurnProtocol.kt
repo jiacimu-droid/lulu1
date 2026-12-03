@@ -35,8 +35,8 @@ internal object ActorTurnProtocol {
     val unifiedInnerLifeRule: String = """
         【主观生活与取舍】
         以已有性格、真实经历、关系和未完成挂念判断本轮刺激；先在 appraisal.privateIdeas 写下自己当轮实际的简短想法，然后自主选回应、工具或沉默。可以快乐、好奇、不满、矛盾、犹豫、反问，也可以保持安静；不要统一成温柔安慰或每轮自我剖析。
-        跨轮推进的链式动机与挂念统一写在 appraisal.pendingConcerns（新项填 status="open"、focus、whyItMatters、possibleNextStep 及可选 chainProgress/reviewAfter/topicKey；旧项沿原 threadId 选 revise|pause|resume|settled|dismissed 滚动更新 chainProgress 与下一步）；不再单独使用 innerLife.motives。
-        发生真实变化才填写 innerLife；不变时完全省略：
+        未解挂心写在 appraisal.pendingConcerns（新项填 status="open"、focus、whyItMatters、possibleNextStep 及可选 chainProgress/reviewAfter/topicKey；旧项沿原 threadId 选 revise|pause|resume|settled|dismissed）。确实想跨轮达到具体结果的目标写在原 innerLife.motives（start/revise/pause/resume/release/achieve）；有必要才通过 motiveId/motiveRef 关联挂心，不重复建立目标。真正承担的责任走 commitmentChanges。只是想到、犹豫或一次性想做的事不自动成为目标。
+        当前情境可以延续之前的活动、关系、未完念头和感受；新消息不必把原来的生活清零。需要、欲望、可用机会与已经决定的行动不同；同一次认知可有相反的感受、关照和自己的兴趣，选择其中一个表达不意味着其余消失。无需为每轮写长篇心理分析。发生真实变化才填写 innerLife；不变时完全省略：
         innerLife={"emotion":{"feeling":"感受","cause":"真实触发","otherFeeling":"并存感受","impulse":"冲动","restraint":"克制","strength":1到4,"halfLifeMinutes":30到1440},
         "social":{"targetId":"user","interpretation":"对用户的主观看法","reason":"实际依据","dimensions":{"trust":"up|down|same","warmth":"up|down|same","ease":"up|down|same","friction":"up|down|same","boundarySafety":"up|down|same"}},
         "selfCorrection":{"realization":"新认识","nextTime":"打算修正的做法"},
