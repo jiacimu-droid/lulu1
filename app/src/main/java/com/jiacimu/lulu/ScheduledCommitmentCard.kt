@@ -92,6 +92,10 @@ import java.time.format.DateTimeFormatter
     val problem = task.status in setOf(CommitmentTaskStatus.Blocked, CommitmentTaskStatus.Expired)
     val nextDaily = task.dailyNextDueAt?.atZone(ZoneId.systemDefault())
     val time = displayDueAt?.atZone(ZoneId.systemDefault())
+    val nextReview = task.nextCheckAt
+        ?.takeIf { displayDueAt == task.dueAt && task.linkedAlarmId != null &&
+            task.followUpKind == "verification" && task.status == CommitmentTaskStatus.WaitingForFeedback }
+        ?.atZone(ZoneId.systemDefault())
     val method = when (task.deliveryAction) {
         "start_call" -> "角色来电"
         "alarm_only" -> "本机铃声"
@@ -115,6 +119,10 @@ import java.time.format.DateTimeFormatter
                     Text("下次每日执行 · " + upcoming.format(DateTimeFormatter.ofPattern("M月d日 HH:mm")),
                         color = Color(0xFF5A6E65), fontSize = 12.sp)
                     if (nextDaily != null) Text("上次结果尚未确认", color = Color(0xFF8A7770), fontSize = 12.sp)
+                }
+                if (nextReview != null) {
+                    Text("本次下回查看 · " + nextReview.format(DateTimeFormatter.ofPattern("M月d日 HH:mm")),
+                        fontSize = 12.sp, color = Color(0xFF5A6E65))
                 }
                 if (method.isNotBlank() && (time != null || followUps.isEmpty()))
                     Text(method, fontSize = 12.sp, color = Color(0xFF7A7A7E))

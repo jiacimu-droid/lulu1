@@ -12,8 +12,16 @@ internal suspend fun scheduleCommitmentReview(characterId: String, draft: Commit
     val requested = draft.dueAt ?: return failed("结果复查缺少角色选定的明确ISO时间")
     if (!requested.isAfter(now) || draft.verificationReason.isBlank())
         return failed("结果复查需要未来时间及本人的具体理由")
-    val at = task.boundResultReview(requested, now)
-        ?: return failed("原定轮次的有效时间已不足；保留历史，不能以迟到结果冒充准时完成")
+    if (task.status == CommitmentTaskStatus.Scheduled &&
+        task.linkedAlarmId != null && task.followUpKind.isBlank())
+        return failed("这轮原定提醒还未执行；不会用复查覆盖原定提醒")
+    // A role-selected bedtime review is not the automatic wake-up retry cadence.
+    // Keep its exact requested time, or decline it without changing an older callback.
+    val at = if (task.isBedtimeResponsibility())
+        requested.takeIf { it.isAfter(now.plusSeconds(5)) &&
+            task.resultWindowEnd()?.let { end -> it.isBefore(end) } != false }
+    else task.boundResultReview(requested, now)
+    if (at == null) return failed("复查时间不在原定轮次的有效窗口内；原安排保持不变")
     val adjustment = if (at != requested) "；原请求=$requested，因责任有效窗口限制实际复查=$at" else ""
     if (task.status == CommitmentTaskStatus.Running)
         return failed("原任务执行器仍在运行，等待实际回执后再安排复查")
@@ -31,7 +39,8 @@ internal suspend fun scheduleCommitmentReview(characterId: String, draft: Commit
         if (current.revision != task.revision || !current.status.isActive()) current
         else current.copy(status = CommitmentTaskStatus.WaitingForFeedback,
             linkedAlarmId = alarm.id, nextCheckAt = at, followUpKind = "verification",
-            lastActionResult = "角色已安排${at}再次核查；理由：${draft.verificationReason}；目标尚未确认$adjustment")
+            // Scheduling alone must not overwrite the outcome of the last real attempt.
+            lastActionResult = current.lastActionResult.ifBlank { "尚无可核实的实际结果" })
     }
     if (updated?.linkedAlarmId != alarm.id) {
         LuluAlarmSystem.cancel(alarm.id)
@@ -39,5 +48,5 @@ internal suspend fun scheduleCommitmentReview(characterId: String, draft: Commit
     }
     task.linkedAlarmId?.takeIf { it != alarm.id }?.let(LuluAlarmSystem::cancel)
     CommitmentLexiconSync.syncTask(updated)
-    return CommitmentDraftOutcome("review", task.goal, task.id, "已保存静默结果复查；不会自动重拨，未改原约定时间或重置尝试次数$adjustment")
+    return CommitmentDraftOutcome("review", task.goal, task.id, "同一约定下次结果复查=$at；理由：${draft.verificationReason.take(160)}；不会自动重拨，原定时间与尝试记录不变$adjustment")
 }
