@@ -25,8 +25,8 @@ internal object LuluGameEdition {
     const val worldGamesEnabled = true
     fun available(gameId: String): Boolean =
         // Retired games stay readable as historical records, never relaunchable.
-        gameId !in setOf("deep_sea", "deep_sea_journey", "perfect_man", "rapport_quiz", "rankings") &&
-            (worldGamesEnabled || gameId !in setOf("block_island", "relic_escape"))
+        gameId !in setOf("deep_sea", "deep_sea_journey", "perfect_man", "rapport_quiz", "rankings", "block_island") &&
+            (worldGamesEnabled || gameId !in setOf("relic_escape", "star_bridge"))
 }
 
 /** Product-parity game identifiers from lulu/master plus Lulu1 additions. */
@@ -50,7 +50,7 @@ enum class LuluGameType {
  * off-screen resident-vs-resident settlement depends on a separate rule-engine catalogue. */
 object GameInvitationCatalog {
     val titles: Map<String, String> = linkedMapOf(
-        "block_island" to "方块小岛",
+
         "relic_escape" to "迷雾摸金",
         "turtle_soup" to "海龟汤",
         "yacht_dice" to "快艇骰子",
@@ -71,7 +71,7 @@ object AutonomousGameCatalog {
     val gameNames: Map<String, String> = linkedMapOf(
         MEMORY_MATCH to "记忆配对",
         YACHT_DICE to "快艇骰子",
-        BLOCK_ISLAND to "方块小岛",
+
         RELIC_ESCAPE to "迷雾摸金",
     ).filterKeys(LuluGameEdition::available)
     fun title(gameId: String): String? = gameNames[gameId.trim().lowercase()]

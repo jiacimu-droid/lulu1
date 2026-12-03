@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.sp
 internal object GameLocalRankings {
     val supportedIds = setOf(
         "skyfall", "yacht_dice", "memory_match", "turtle_soup",
-        "gomoku", "roleplay", "block_island", "relic_escape",
+        "gomoku", "roleplay", "relic_escape",
     )
 
     fun typeFor(gameId: String): LuluGameType? = when (gameId) {
@@ -28,7 +28,6 @@ internal object GameLocalRankings {
         "turtle_soup" -> LuluGameType.TurtleSoup
         "gomoku" -> LuluGameType.Gomoku
         "roleplay" -> LuluGameType.RoleplayAdventure
-        "block_island" -> LuluGameType.BlockIsland
         "relic_escape" -> LuluGameType.RelicEscape
         else -> null
     }

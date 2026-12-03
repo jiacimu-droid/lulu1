@@ -29,7 +29,6 @@ internal class CharacterSoloWorldPlay(context: Context) {
         require(turns in 4..128) { "单次游戏须为4至128回合" }
         return when (game) {
             "relic_escape" -> relic(id, focus, turns, now)
-            "block_island" -> island(id, focus, turns)
             else -> error("独玩游戏尚未接通真实规则")
         }
     }

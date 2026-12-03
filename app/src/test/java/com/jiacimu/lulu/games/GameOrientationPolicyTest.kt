@@ -13,7 +13,7 @@ import org.robolectric.annotation.Config
 @Config(manifest = Config.NONE, sdk = [28])
 class GameOrientationPolicyTest {
     @Test fun worldMapGamesStartInLandscape() {
-        listOf("block_island", "relic_escape", "star_bridge").forEach { id ->
+        listOf("relic_escape", "star_bridge").forEach { id ->
             assertTrue(gameSupportsLandscape(id))
             assertEquals(
                 ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE,
@@ -35,7 +35,7 @@ class GameOrientationPolicyTest {
     @Test fun relicAndIslandUseTheEntireGameViewport() {
         // Preserve the immersive behavior even if the game orientation is changed.
         assertTrue(worldGameOwnsSystemNavigation("relic_escape"))
-        assertTrue(worldGameOwnsSystemNavigation("block_island"))
+        assertFalse(worldGameOwnsSystemNavigation("block_island"))
         assertTrue(worldGameOwnsSystemNavigation("star_bridge"))
         assertFalse(worldGameOwnsSystemNavigation("deep_sea_journey"))
         assertFalse(worldGameOwnsSystemNavigation("home"))
@@ -44,7 +44,7 @@ class GameOrientationPolicyTest {
     @Test fun pickerAndManualPortraitNeverLockTheHostInLandscape() {
         assertEquals(
             ActivityInfo.SCREEN_ORIENTATION_PORTRAIT,
-            gameRequestedOrientation("block_island", selectionOpen = true, preferLandscape = true),
+            gameRequestedOrientation("star_bridge", selectionOpen = true, preferLandscape = true),
         )
         assertEquals(
             ActivityInfo.SCREEN_ORIENTATION_PORTRAIT,

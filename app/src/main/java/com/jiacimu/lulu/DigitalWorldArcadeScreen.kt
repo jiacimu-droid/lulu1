@@ -26,14 +26,14 @@ internal fun DigitalWorldArcadeScreen(
     var started by rememberSaveable(gameId) { mutableStateOf(false) }
     val maxParty = when (gameId) {
         "roleplay" -> 4
-        "block_island", "relic_escape", "yacht_dice", "turtle_soup", "skyfall" -> 3
+        "relic_escape", "yacht_dice", "turtle_soup", "skyfall" -> 3
         else -> 1
     }
     var selectedIds by rememberSaveable(gameId) {
         mutableStateOf(if (gameId == "memory_match") emptyList() else residents.firstOrNull()?.characterId?.let(::listOf).orEmpty())
     }
     val memoryMatch = gameId == "memory_match"
-    val soloAllowed = gameId in setOf("memory_match", "yacht_dice", "block_island", "relic_escape", "skyfall", "turtle_soup")
+    val soloAllowed = gameId in setOf("memory_match", "yacht_dice", "relic_escape", "skyfall", "turtle_soup")
     val gameTitle = com.jiacimu.lulu.games.GameInvitationCatalog.title(gameId) ?: "游戏"
     val partner = residents.firstOrNull { it.characterId == selectedIds.firstOrNull() }
     BackHandler(onBack = onBack)
