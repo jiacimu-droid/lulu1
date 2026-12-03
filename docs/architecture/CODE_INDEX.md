@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`f5dd804df0687104e1d9f19c9a5c2d839b8cc504`
+- 基准提交：`c20ec047f004eecdbf6d94a1cc850a2e348fe43f`
 - 分支：`main`
 - 已索引文件：1570
-- 已索引代码/文本行：349477
-- 已发现符号：5282
+- 已索引代码/文本行：349591
+- 已发现符号：5286
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -580,7 +580,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/ProactiveMessageGate.kt` | 125 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionPolicyStore.kt` | 174 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRecoveryPolicy.kt` | 39 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt` | 4758 | 14 |
+| `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt` | 4872 | 18 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionScheduler.kt` | 1444 | 34 |
 | `app/src/main/java/com/jiacimu/lulu/data/ProactiveSendAttribution.kt` | 166 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/PromptContextPolicy.kt` | 219 | 8 |
