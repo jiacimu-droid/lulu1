@@ -1,7 +1,5 @@
 package com.jiacimu.lulu
 
-import com.caverock.androidsvg.SVG
-import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,27 +26,10 @@ class OfflineStickerAssetsTest {
             sticker.copy(uri = "file:///nonexistent/sticker.png")))
     }
 
-    @Test fun allCuratedDescriptionsCorrespondToActualBundledSvgFiles() {
-        val app = RuntimeEnvironment.getApplication()
-        val ids = mutableSetOf<String>()
-        for (pack in listOf("cats", "moods")) {
-            val root = app.assets.open("stickers/$pack.json")
-                .bufferedReader(Charsets.UTF_8).use { JSONObject(it.readText()) }
-            assertEquals("OpenMoji", root.optString("source"))
-            assertEquals("CC BY-SA 4.0", root.optString("license"))
-            val items = root.getJSONArray("items")
-            for (index in 0 until items.length()) {
-                val icon = items.getJSONObject(index)
-                val code = icon.getString("code")
-                assertTrue("Duplicate icon: $code", ids.add(code))
-                val svg = icon.getString("svg")
-                assertTrue("No SVG body: $code", svg.contains("<svg"))
-                assertNotNull("Not renderable: $code", SVG.getFromString(svg).renderToPicture(180, 180))
-            }
-        }
-        assertEquals(21, ids.size)
-        assertEquals(ids, BundledCuteStickerCatalog.items.map(BuiltInCuteSticker::code).toSet())
-        assertTrue("Retired animal stickers must not return as defaults",
-            BundledCuteStickerCatalog.items.none { it.id in StickerLibraryStore.retiredAnimalStickerIds })
+    @Test fun retiredArtworkIsNotBundledInTheApk() {
+        val assets = RuntimeEnvironment.getApplication().assets
+        val filenames = assets.list("stickers").orEmpty()
+        assertFalse("Old cat artwork is still bundled", "cats.json" in filenames)
+        assertFalse("Old mood artwork is still bundled", "moods.json" in filenames)
     }
 }

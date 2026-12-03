@@ -2,15 +2,7 @@ package com.jiacimu.lulu
 
 import android.content.Context
 import android.net.Uri
-import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Canvas
-import com.caverock.androidsvg.SVG
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
@@ -34,11 +26,8 @@ internal data class LuluSticker(
 )
 
 /**
- * Persistent personal sticker shelf. The licensed built-in collection is
- * automatically cached on the device after installation; users can delete
- * or re-order every imported image, and removed default items stay removed.
- * All images are copied into private app storage so chat remains usable offline
- * after the one-time import. Already-sent images are not erased by shelf deletion.
+ * Personal sticker shelf without preinstalled artwork. Imported images remain
+ * available offline. Removing shelf entries preserves already-sent images.
  */
 internal object StickerLibraryStore {
     private const val PREF_NAME = "lulu_sticker_library_v1"
@@ -46,12 +35,16 @@ internal object StickerLibraryStore {
     private const val MAX_ITEMS = 220
     private const val MAX_BYTES = 5 * 1024 * 1024
     private var appContext: Context? = null
-    private val builtinScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val builtinLock = Mutex()
-    private const val COMPLETED_BUILTINS = "completed_openmoji_codes_v1"
-    // Keep legacy IDs only to retire this pack on upgrades; cached image files
-    // remain untouched so previously sent chat messages can still display.
-    internal val retiredAnimalStickerIds = setOf("1F430", "1F407", "1F43C", "1F43B", "1F439", "1F42D", "1F436", "1F424").map { "openmoji-${it.lowercase()}" }.toSet()
+    // Retire only exact historical built-in IDs, not user imports or pack names.
+    internal val retiredDefaultStickerIds = setOf(
+        "1F430", "1F407", "1F43C", "1F43B", "1F439", "1F42D", "1F436", "1F424",
+        "1F63A", "1F638", "1F63B", "1F63D", "1F63C", "1F640", "1F63F", "1F63E", "1F639",
+        "1F970", "1F979", "1F92D", "1F914", "1F92F", "1F440", "1F973", "1F97A", "1F60E", "1F633", "1F634", "1F44D",
+    ).map { "openmoji-${it.lowercase()}" }.toSet()
+
+    internal fun withoutRetiredDefaults(stickers: List<LuluSticker>): List<LuluSticker> =
+        stickers.filterNot { it.id in retiredDefaultStickerIds }
+
     private val mutableItems = MutableStateFlow<List<LuluSticker>>(emptyList())
     val items = mutableItems.asStateFlow()
 
@@ -60,27 +53,26 @@ internal object StickerLibraryStore {
         appContext = context.applicationContext
         val raw = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
             .getString(PREF_KEY, "[]").orEmpty()
-        mutableItems.value = runCatching {
+        val loaded = runCatching {
             val values = JSONArray(raw)
             (0 until values.length()).mapNotNull { i ->
                 val json = values.optJSONObject(i) ?: return@mapNotNull null
                 val id = json.optString("id")
                 val uri = json.optString("uri")
-                val catalog = BundledCuteStickerCatalog.items.firstOrNull { it.id == id }
                 if (id.isBlank() || uri.isBlank()) null else LuluSticker(
                     id, uri, json.optString("name").take(90),
                     json.optBoolean("favorite"),
                     json.optString("pack").ifBlank { "我的添加" }.take(40),
-                    json.optString("visualDescription").ifBlank { catalog?.description.orEmpty() }.take(400),
-                    json.optString("usageHint").ifBlank { catalog?.usage.orEmpty() }.take(160),
+                    json.optString("visualDescription").take(400),
+                    json.optString("usageHint").take(160),
                     json.optString("sourceUrl"),
                 )
             }.distinctBy(LuluSticker::id).take(MAX_ITEMS)
         }.getOrDefault(emptyList())
-        if (mutableItems.value.any { it.id in retiredAnimalStickerIds }) {
-            update { old -> old.filterNot { it.id in retiredAnimalStickerIds } }
-        }
-        builtinScope.launch { ensureBuiltIns(context.applicationContext) }
+        val retained = withoutRetiredDefaults(loaded)
+        mutableItems.value = retained
+        // Preserve old image files referenced by chat, but persist the filtered shelf.
+        if (retained.size != loaded.size) update { it }
     }
 
     @Synchronized private fun update(transform: (List<LuluSticker>) -> List<LuluSticker>) {
@@ -142,7 +134,7 @@ internal object StickerLibraryStore {
     ): String = prompt(promptCandidates(context, cues, recentConversation, actorMood))
 
     fun prompt(available: List<LuluSticker>, compact: Boolean = false): String {
-        if (available.isEmpty()) return "角色支持图片表情包（与颜文字是两种不同功能），但本次真实可选图库暂时为空或内置素材仍在加载。此时不要捏造 stickerId、不要尝试发送不存在的图片；也不要说角色永远没有表情包功能。仍可用颜文字、emoji 和正常语言。"
+        if (available.isEmpty()) return "角色支持图片表情包（与颜文字是两种不同功能），但本次真实可选图库为空（用户尚未导入或本轮没有合适候选）。此时不要捏造 stickerId、不要尝试发送不存在的图片；也不要说角色永远没有表情包功能。仍可用颜文字、emoji 和正常语言。"
         if (compact) return buildString {
             appendLine("【本轮可发送表情包候选｜只用下列真实 stickerId，未附图且无描述不猜画面】")
             // Reuse identical descriptions/hints across candidates instead of
@@ -198,126 +190,8 @@ internal object StickerLibraryStore {
     }
 
     fun remove(id: String) = update { list ->
-        // A removed pre-installed sticker must stay removed on subsequent starts.
-        if (BundledCuteStickerCatalog.items.any { it.id == id }) {
-            appContext?.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)?.let { prefs ->
-                val complete = prefs.getStringSet(COMPLETED_BUILTINS, emptySet()).orEmpty().toMutableSet()
-                complete += id
-                prefs.edit().putStringSet(COMPLETED_BUILTINS, complete).commit()
-            }
-        }
         list.filterNot { it.id == id }
     }
-
-    /**
-     * Two themed OpenMoji sets are shipped inside the APK as SVG text assets.
-     * No network or image-recognition service is necessary to reconstruct them.
-     * The artwork is rasterized once and cached as private local PNG files.
-     */
-    private fun embeddedSvgArtwork(context: Context): Map<String, String> {
-        val result = LinkedHashMap<String, String>()
-        for (file in listOf("cats.json", "moods.json")) {
-            runCatching {
-                val json = context.assets.open("stickers/$file")
-                    .bufferedReader(Charsets.UTF_8).use { JSONObject(it.readText()) }
-                val entries = json.optJSONArray("items") ?: return@runCatching
-                for (index in 0 until entries.length()) {
-                    val entry = entries.optJSONObject(index) ?: continue
-                    val code = entry.optString("code")
-                    val svg = entry.optString("svg")
-                    if (code.isNotBlank() && svg.startsWith("<svg")) result[code] = svg
-                }
-            }
-        }
-        return result
-    }
-
-    private fun renderSvgToPng(source: String, file: File): Boolean = runCatching {
-        val picture = SVG.getFromString(source).renderToPicture(360, 360)
-        val bitmap = Bitmap.createBitmap(360, 360, Bitmap.Config.ARGB_8888)
-        try {
-            Canvas(bitmap).drawPicture(picture)
-            file.outputStream().use { out ->
-                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, out))
-            }
-        } finally {
-            bitmap.recycle()
-        }
-        check(file.isFile && file.length() > 0L)
-        true
-    }.getOrDefault(false)
-
-    /**
-     * Import the offline-approved sets once. When an SVG is missing or cannot
-     * render, only that exact allowlisted icon falls back to an HTTPS PNG.
-     */
-    suspend fun ensureBuiltIns(context: Context): Int = withContext(Dispatchers.IO) {
-        initialize(context)
-        builtinLock.withLock {
-            val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
-            val completed = prefs.getStringSet(COMPLETED_BUILTINS, emptySet()).orEmpty().toMutableSet()
-            val embedded = embeddedSvgArtwork(context)
-            var count = 0
-            for (source in BundledCuteStickerCatalog.items) {
-                if (source.id in completed) continue
-                if (items.value.any { it.id == source.id }) {
-                    completed += source.id
-                    continue
-                }
-                if (items.value.size >= MAX_ITEMS) break
-                val file = File(
-                    File(context.applicationContext.filesDir, "sticker-library").apply { mkdirs() },
-                    "${source.id}.png",
-                )
-                val worked = runCatching {
-                    val rendered = embedded[source.code]?.let { renderSvgToPng(it, file) } == true
-                    if (!rendered) {
-                        val url = URL(source.url)
-                        require(url.protocol == "https" &&
-                            url.host == "raw.githubusercontent.com" &&
-                            url.path.startsWith("/hfg-gmuend/openmoji/master/color/72x72/"))
-                        val connection = url.openConnection() as HttpURLConnection
-                        try {
-                            connection.connectTimeout = 5_000
-                            connection.readTimeout = 6_000
-                            connection.instanceFollowRedirects = false
-                            check(connection.responseCode == 200)
-                            connection.inputStream.use { input ->
-                                file.outputStream().use { output ->
-                                    val bytes = ByteArray(8192)
-                                    var total = 0
-                                    while (true) {
-                                        val read = input.read(bytes)
-                                        if (read < 0) break
-                                        total += read
-                                        check(total in 1..MAX_BYTES)
-                                        output.write(bytes, 0, read)
-                                    }
-                                }
-                            }
-                            check(file.isFile && file.length() > 0L &&
-                                BitmapFactory.decodeFile(file.absolutePath) != null)
-                        } finally {
-                            connection.disconnect()
-                        }
-                    }
-                    val sticker = LuluSticker(source.id, Uri.fromFile(file).toString(),
-                        source.name, pack = source.pack,
-                        visualDescription = source.description,
-                        usageHint = source.usage)
-                    update { old -> if (old.any { it.id == source.id }) old else old + sticker }
-                    check(items.value.any { it.id == source.id })
-                }.isSuccess
-                if (worked) {
-                    completed += source.id
-                    prefs.edit().putStringSet(COMPLETED_BUILTINS, completed.toSet()).commit()
-                    count++
-                } else file.delete()
-            }
-            count
-        }
-    }
-
 
     /** Download and verify a user-selected HTTPS image; keep the copied bytes offline. */
     suspend fun importRemote(context: Context, entry: StickerImportEntry): Result<LuluSticker> =

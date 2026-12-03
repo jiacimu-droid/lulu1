@@ -9197,7 +9197,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExpressionGuide.kt",
-        "line": 35
+        "line": 38
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExpressionPreferences.kt",
@@ -10033,19 +10033,19 @@
     "isExpressionOnly": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExpressionGuide.kt",
-        "line": 31
+        "line": 34
       }
     ],
     "forGeneration": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExpressionGuide.kt",
-        "line": 42
+        "line": 45
       }
     ],
     "channelNote": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExpressionGuide.kt",
-        "line": 55
+        "line": 58
       }
     ],
     "relationships": [
@@ -37237,24 +37237,24 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExpressionGuide.kt",
-      "lines": 68,
-      "sha256": "8cfc9bfdacf060ff0ce4335d9b57cf5b6633e31db827331f42c603e722716035",
+      "lines": 71,
+      "sha256": "b3d2ebe3a4b399612177c00104eeaed00618b48d3085e59e4dfcfb0f0fdf29a5",
       "symbols": [
         {
           "name": "isExpressionOnly",
-          "line": 31
+          "line": 34
         },
         {
           "name": "promptSection",
-          "line": 35
+          "line": 38
         },
         {
           "name": "forGeneration",
-          "line": 42
+          "line": 45
         },
         {
           "name": "channelNote",
-          "line": 55
+          "line": 58
         }
       ]
     },
@@ -58437,8 +58437,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/PositiveExpressionGuidanceTest.kt",
-      "lines": 91,
-      "sha256": "5ef84edb0a857003d040fc932e9cfcb18d770608fd09ea60a551867892ceba0e",
+      "lines": 116,
+      "sha256": "5fe2149cbeea1d82004a59e6b8e9bb3196a227efbc5b0b741844f506b993f6fe",
       "symbols": [
         {
           "name": "PositiveExpressionGuidanceTest",
