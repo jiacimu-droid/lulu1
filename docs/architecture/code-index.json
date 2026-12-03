@@ -43104,7 +43104,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactiveDecisionPrompt.kt",
       "lines": 300,
-      "sha256": "732301f1d0a1e48ca2987bbc82ac38c6b24b06bc57bdc4061f824b317585fc3a",
+      "sha256": "e066b80e563ea51a810f4120315f280a612b717bbf5f4186b2d9c4fc7235e439",
       "symbols": [
         {
           "name": "offered",
