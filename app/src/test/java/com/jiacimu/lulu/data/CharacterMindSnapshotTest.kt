@@ -1,6 +1,8 @@
 package com.jiacimu.lulu.data
 
 import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -104,4 +106,25 @@ class CharacterMindSnapshotTest {
         assertTrue(after.contains("结果仍待核实，不能当成已完成"))
     }
 
+
+    @Test fun cachedMindRecallsAnOtherwiseUnfocusedWishFromTheCurrentTopic() {
+        val now = Instant.parse("2026-10-26T12:00:00Z")
+        val motives = JSONArray()
+        repeat(20) { index -> motives.put(JSONObject().put("id", "wish-$index")
+            .put("aim", "独立计划编号${index}").put("status", "active")) }
+        val ordinary = CharacterMotiveState.workingSet(motives, now)
+        val hidden = CharacterMotiveState.active(motives).first { it !in ordinary }
+        hidden.put("waitingFor", "再次聊到海边灯塔时")
+            .put("nextStep", "考虑分享那张尚未发出的灯塔速写")
+        val root = JSONObject().put("motives", motives)
+        val before = root.toString()
+        val cue = CharacterMindSnapshot.relevantMotiveDetails(root, now, "当前输入：海边灯塔的灯又亮了")
+        assertTrue(cue.contains(hidden.optString("id")))
+        assertTrue(cue.contains("联想不是条件已达成"))
+        assertTrue(CharacterMindSnapshot.relevantMotiveDetails(root, now, "火星陨石").isBlank())
+        assertEquals(before, root.toString())
+        hidden.put("status", "released")
+        assertFalse(CharacterMindSnapshot.relevantMotiveDetails(root, now, "海边灯塔")
+            .contains(hidden.optString("id")))
+    }
 }
