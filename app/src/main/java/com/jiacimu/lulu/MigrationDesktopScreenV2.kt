@@ -95,6 +95,7 @@ private val DesktopIcon: Color @Composable get() = MaterialTheme.colorScheme.onS
 internal fun MigrationHomeV2(
     onOpen: (MigrationRoute) -> Unit,
     onOpenConversation: (String) -> Unit,
+    startupReady: Boolean = true,
 ) {
     val context = LocalContext.current
     val appearance = LocalLuluAppearance.current
@@ -111,7 +112,7 @@ internal fun MigrationHomeV2(
         ?.let { characters[it] ?: MigratedDomainStores.characters.get(it) }
         ?: characters.values.firstOrNull()
     val recentGroup = shortcutConversation?.groupChat
-    val recentDisplayName = recentGroup?.name?.ifBlank { "群聊" } ?: currentCharacter?.displayName ?: "创建你的第一位角色"
+    val recentDisplayName = recentGroup?.name?.ifBlank { "群聊" } ?: currentCharacter?.displayName ?: if (startupReady) "创建你的第一位角色" else "聊天"
     val recentAvatarUri = recentGroup?.avatarUri ?: currentCharacter?.avatarUri
     val recentFallback = if (recentGroup != null) {
         recentDisplayName.take(1).ifBlank { "群" }
@@ -147,8 +148,9 @@ internal fun MigrationHomeV2(
             LuluWidgetDailyRole.read(context, card, today)?.let { card.id to it }
         }.toMap()
     }
-    LaunchedEffect(today, widgets.map { listOf(it.id, it.characterId, it.sign.toString(),
+    LaunchedEffect(startupReady, today, widgets.map { listOf(it.id, it.characterId, it.sign.toString(),
         it.dailyReadingEnabled.toString()) }) {
+        if (!startupReady) return@LaunchedEffect
         // Opening the desktop must never issue a second paid horoscope request.
         // WorkManager handles today's missing reading and each next local morning.
         runCatching { LuluWidgetDailyRole.schedule(context, widgets) }
@@ -338,7 +340,7 @@ internal fun MigrationHomeV2(
                                             isGroup = recentGroup != null,
                                             recentMessage = shortcutConversation?.lastMessage
                                                 ?.ifBlank { "点这里回到聊天。" }
-                                                ?: "从这里开始，创建属于你的角色。",
+                                                ?: if (startupReady) "从这里开始，创建属于你的角色。" else "点这里回到聊天。",
                                             greeting = personalizedGreeting,
                                             onClick = {
                                                 shortcutConversation?.let { onOpenConversation(it.id) }
@@ -350,6 +352,7 @@ internal fun MigrationHomeV2(
                                         LuluWidgetKind.BULLETIN -> DesktopWorldBulletinCard(
                                             modifier = Modifier.fillMaxSize(), embedded = true,
                                             foreground = foreground, interactionSource = interaction,
+                                            startupReady = startupReady,
                                         )
                                         else -> Unit
                                     }

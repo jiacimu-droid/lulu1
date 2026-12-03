@@ -37220,7 +37220,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExpressionGuide.kt",
       "lines": 75,
-      "sha256": "3a43bd2fcd175f73201c8d9a6b6af2d812ebc469cef36c7d870bac7f79927664",
+      "sha256": "915f6d9739aef13983037f94d691b70ab6dee7caeaed35e974da8a1938bbff84",
       "symbols": [
         {
           "name": "isExpressionOnly",
@@ -58420,7 +58420,7 @@
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/PositiveExpressionGuidanceTest.kt",
       "lines": 124,
-      "sha256": "8d3145eff0a37871bd59db2d4ad59bad5675e95cfe2c8bcbe2cd1561b6963361",
+      "sha256": "9d4cd78ebb906b7a54abbc6edc2f8e44b3b2f4806047657241ee4f0a796ed6c5",
       "symbols": [
         {
           "name": "PositiveExpressionGuidanceTest",

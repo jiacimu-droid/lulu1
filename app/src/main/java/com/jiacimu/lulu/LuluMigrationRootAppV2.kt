@@ -65,6 +65,7 @@ fun LuluMigrationRootAppV2(
     navigationRequestId: Long = 0L,
     incomingSharedNote: String? = null,
     onSharedNoteHandled: () -> Unit = {},
+    startupReady: Boolean = true,
 ) {
     val context = LocalContext.current
     val deepLinkRoute = remember(initialRouteName) {
@@ -86,7 +87,10 @@ fun LuluMigrationRootAppV2(
         }
     }
     var routeStack by rememberSaveable(initialConversationId, initialRouteName) { mutableStateOf(initialStack) }
-    val route = MigrationRoute.valueOf(routeStack.last())
+    // Draw the styled desktop while role/model stores finish warming.
+    val route = if (startupReady) MigrationRoute.valueOf(routeStack.last()) else MigrationRoute.Home
+    var pendingStartupRoute by remember { mutableStateOf<MigrationRoute?>(null) }
+    var pendingStartupConversation by remember { mutableStateOf<String?>(null) }
     val navigationFocusManager = LocalFocusManager.current
     val navigationKeyboard = LocalSoftwareKeyboardController.current
 
@@ -173,6 +177,23 @@ fun LuluMigrationRootAppV2(
         pushRoute(MigrationRoute.ChatDetail)
     }
 
+    fun openDesktopTarget(target: MigrationRoute) {
+        if (target == MigrationRoute.Playground) {
+            context.startActivity(Intent(context, Live2DPreviewPlaygroundActivity::class.java))
+        } else {
+            if (target == MigrationRoute.WorldBook) selectedCharacterId = MigratedDomainStores.characters.settings.value.keys.firstOrNull().orEmpty()
+            if (target == MigrationRoute.Memory) personalMemory = false
+            if (target == MigrationRoute.Lexicon) {
+                selectedCharacterId = "lulu"
+                lexiconInitialDiaryTitle = null
+                lexiconInitialSection = null
+                lexiconInitialFavoriteId = null
+            }
+            if (target == MigrationRoute.Reading) readingInitialTitle = null
+            pushRoute(target)
+        }
+    }
+
     fun popRoute() {
         if (routeStack.size > 1) routeStack = routeStack.dropLast(1)
     }
@@ -194,16 +215,17 @@ fun LuluMigrationRootAppV2(
         if (route != MigrationRoute.SelfPreface) pushRoute(MigrationRoute.SelfPreface)
     }
 
-    ChatUnreadVisibilityEffect(
+    if (startupReady) ChatUnreadVisibilityEffect(
         conversationId = selectedConversationId,
         routeVisible = chatSessionStarted && route == MigrationRoute.ChatDetail,
     )
 
-    BackHandler(enabled = routeStack.size > 1) {
+    BackHandler(enabled = startupReady && routeStack.size > 1) {
         if (route == MigrationRoute.ChatDetail) closeChatDetail() else popRoute()
     }
 
     LaunchedEffect(
+        startupReady,
         navigationRequestId,
         initialConversationId,
         initialRouteName,
@@ -213,6 +235,7 @@ fun LuluMigrationRootAppV2(
         initialFavoriteEntryId,
         initialReadingTitle,
     ) {
+        if (!startupReady) return@LaunchedEffect
         val requestedConversationId = initialConversationId?.takeIf(String::isNotBlank)
         if (requestedConversationId != null) {
             selectedConversationId = requestedConversationId
@@ -238,13 +261,25 @@ fun LuluMigrationRootAppV2(
         lexiconInitialSection = initialLexiconSection
         lexiconInitialFavoriteId = initialFavoriteEntryId
         readingInitialTitle = initialReadingTitle
+        // Honour the last actual tap during warm-up.
+        val pendingConversation = pendingStartupConversation
+        val pendingRoute = pendingStartupRoute
+        pendingStartupConversation = null
+        pendingStartupRoute = null
+        if (pendingConversation != null || pendingRoute != null) {
+            routeStack = listOf(MigrationRoute.Home.name)
+            if (pendingConversation != null) {
+                routeStack = listOf(MigrationRoute.Home.name, MigrationRoute.Chat.name)
+                openConversation(pendingConversation)
+            } else if (pendingRoute != null) openDesktopTarget(pendingRoute)
+        }
     }
 
 
     // The Android share sheet delivers a link, not proof that a role has read
     // the article. A recipient is chosen explicitly and the payload enters the
     // ordinary persistent user-message timeline before navigating to chat.
-    if (!incomingSharedNote.isNullOrBlank()) {
+    if (startupReady && !incomingSharedNote.isNullOrBlank()) {
         val sharedLinks = remember(incomingSharedNote) {
             com.jiacimu.lulu.system.LuluSharedWebLinks.project(incomingSharedNote).links
         }
@@ -328,27 +363,20 @@ fun LuluMigrationRootAppV2(
                             when (route) {
                                 MigrationRoute.Home -> MigrationHomeV2(
                                     onOpen = { target ->
-                                        if (target == MigrationRoute.Playground) {
-                                            // The playground is an Activity, not a Compose
-                                            // screen: open it without pushing a route, so
-                                            // the desktop stays underneath when coming back.
-                                            context.startActivity(
-                                                Intent(context, Live2DPreviewPlaygroundActivity::class.java)
-                                            )
-                                        } else {
-                                            if (target == MigrationRoute.WorldBook) selectedCharacterId = MigratedDomainStores.characters.settings.value.keys.firstOrNull().orEmpty()
-                                            if (target == MigrationRoute.Memory) personalMemory = false
-                                            if (target == MigrationRoute.Lexicon) {
-                                                selectedCharacterId = "lulu"
-                                                lexiconInitialDiaryTitle = null
-                                                lexiconInitialSection = null
-                                                lexiconInitialFavoriteId = null
-                                            }
-                                            if (target == MigrationRoute.Reading) readingInitialTitle = null
-                                            pushRoute(target)
+                                        if (startupReady) openDesktopTarget(target)
+                                        else {
+                                            pendingStartupConversation = null
+                                            pendingStartupRoute = target
                                         }
                                     },
-                                    onOpenConversation = ::openConversation,
+                                    onOpenConversation = { id ->
+                                        if (startupReady) openConversation(id)
+                                        else {
+                                            pendingStartupRoute = null
+                                            pendingStartupConversation = id
+                                        }
+                                    },
+                                    startupReady = startupReady,
                                 )
 
                                 MigrationRoute.Chat -> MigratedChatHubScreenV2(
@@ -479,6 +507,7 @@ fun LuluMigrationRootAppV2(
                         }
                     }
 
+                    if (startupReady) {
                     // Drawn above every route, including Theater, Games and Study.
                     LuluAppearanceTheme(LuluAppearanceCatalog.builtIns.first(), scope = "Phone") {
                         InAppCallRuntimeOverlay()
@@ -516,6 +545,7 @@ fun LuluMigrationRootAppV2(
                     // surfaces can otherwise cover the banner on other Lulu pages.
                     CharacterMessageHeadsUp { conversationId ->
                         openConversation(conversationId)
+                    }
                     }
                 }
             }

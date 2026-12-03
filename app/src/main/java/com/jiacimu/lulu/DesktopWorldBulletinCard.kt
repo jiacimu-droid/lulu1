@@ -44,12 +44,14 @@ internal fun DesktopWorldBulletinCard(
     embedded: Boolean = false,
     foreground: Color? = null,
     interactionSource: MutableInteractionSource? = null,
+    startupReady: Boolean = true,
 ) {
     val context = LocalContext.current
     val world by DigitalWorldStore.state.collectAsState()
     // Game records are the single persisted authority for public solo play.
     // Initialize/observe them off the Compose frame, never by polling the model.
-    val gameRecords by produceState<List<LuluGameRecord>>(emptyList(), context) {
+    val gameRecords by produceState<List<LuluGameRecord>>(emptyList(), context, startupReady) {
+        if (!startupReady) return@produceState
         val games = withContext(Dispatchers.IO) {
             LuluGames.initialize(context)
             LuluGames.store
@@ -63,7 +65,8 @@ internal fun DesktopWorldBulletinCard(
     var seen by remember { mutableStateOf(prefs.getStringSet("seen", emptySet()).orEmpty().toSet()) }
     var opened by remember { mutableStateOf(false) }
 
-    LaunchedEffect(context) {
+    LaunchedEffect(context, startupReady) {
+        if (!startupReady) return@LaunchedEffect
         // Prefs parsing and expansion initialization do not belong on the UI
         // thread. Keep the bulletin accurate on first load and afterwards.
         withContext(Dispatchers.IO) {
@@ -76,7 +79,8 @@ internal fun DesktopWorldBulletinCard(
             delay(20_000L)
         }
     }
-    val notices by produceState(emptyList<DigitalWorldNotice>(), world, refresh, gameRecords) {
+    val notices by produceState(emptyList<DigitalWorldNotice>(), world, refresh, gameRecords, startupReady) {
+        if (!startupReady) return@produceState
         // Persisted world events can grow for years. Do not sort/filter the
         // complete event ledger on the frame that also handles pager gestures.
         value = withContext(Dispatchers.Default) {
@@ -98,6 +102,7 @@ internal fun DesktopWorldBulletinCard(
         shadowElevation = if (embedded) 0.dp else 1.dp,
         interactionSource = interactionSource,
         onClick = {
+            if (!startupReady) return@Surface
             opened = true
             val updated = (seen + notices.map(DigitalWorldNotice::id)).toList().takeLast(500).toSet()
             seen = updated
