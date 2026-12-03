@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T21:14:09.214927+00:00",
-  "commit": "8a425dec86dc0d44dfc546b210c2584d64a31c97",
+  "generatedAt": "2026-12-03T21:15:25.607104+00:00",
+  "commit": "8cef8c573e4944e1f683b906409c8559166522cd",
   "branch": "main",
-  "sourceFingerprint": "7c6ba55a594e1ecb25590caaf5e795282f473e8e17bebc8857e50b48a4342662",
+  "sourceFingerprint": "28f1642fd4a73116fb0571eed2ffa461bd60d76169cce67796f5885e81141cfe",
   "summary": {
     "files": 1564,
-    "lines": 350515,
-    "symbols": 5304
+    "lines": 350543,
+    "symbols": 5305
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -6762,6 +6762,10 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/AutonomousAffordanceContextTest.kt",
         "line": 286
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterInnerLifeStoreTest.kt",
+        "line": 335
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterLearningLedgerTest.kt",
@@ -15961,31 +15965,31 @@
     "saveStudyCheckAfterSleep": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3392
+        "line": 3402
       }
     ],
     "ownerTurnSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3844
+        "line": 3849
       }
     ],
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4047
+        "line": 4052
       }
     ],
     "finishOriginalReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4096
+        "line": 4101
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4962
+        "line": 4967
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -25851,19 +25855,19 @@
     "social": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterInnerLifeStoreTest.kt",
-        "line": 714
+        "line": 737
       }
     ],
     "feeling": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterInnerLifeStoreTest.kt",
-        "line": 813
+        "line": 836
       }
     ],
     "reaction": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterInnerLifeStoreTest.kt",
-        "line": 1168
+        "line": 1191
       }
     ],
     "CharacterKnowledgeBoundaryTest": [
@@ -37022,7 +37026,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerHistoryArchive.kt",
       "lines": 198,
-      "sha256": "f79f8b31fdddd99549556a97f0a22a886277d8093beed872b3e18c45d0d32c86",
+      "sha256": "d26ba9ae1d21c291dea59f0cc2203583f4a99ef61043ef62a544ef0ebc5f049f",
       "symbols": [
         {
           "name": "isArchiveKey",
@@ -43122,8 +43126,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 5029,
-      "sha256": "17221faeeaaef19da3ef2b80a4073a2b34952bc1a8bf8837ff0948cf5186b6ef",
+      "lines": 5034,
+      "sha256": "e0c745c5edf885071a27e4371e1066e3e38b05c05bad6b7a2c9cbf782abf2c23",
       "symbols": [
         {
           "name": "start",
@@ -43183,23 +43187,23 @@
         },
         {
           "name": "saveStudyCheckAfterSleep",
-          "line": 3392
+          "line": 3402
         },
         {
           "name": "ownerTurnSuperseded",
-          "line": 3844
+          "line": 3849
         },
         {
           "name": "awaitsReadReply",
-          "line": 4047
+          "line": 4052
         },
         {
           "name": "finishOriginalReceipt",
-          "line": 4096
+          "line": 4101
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 4962
+          "line": 4967
         }
       ]
     },
@@ -55777,8 +55781,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterInnerLifeStoreTest.kt",
-      "lines": 1195,
-      "sha256": "f458d845b4370f9b8f159de842fc78a73e941d9803eb664fd9d8af5dd9daa491",
+      "lines": 1218,
+      "sha256": "63ac5d9cdafcd7c5d44d843e77c0d00793a86429988a7314306459005200f84b",
       "symbols": [
         {
           "name": "CharacterInnerLifeStoreTest",
@@ -55793,16 +55797,20 @@
           "line": 131
         },
         {
+          "name": "record",
+          "line": 335
+        },
+        {
           "name": "social",
-          "line": 714
+          "line": 737
         },
         {
           "name": "feeling",
-          "line": 813
+          "line": 836
         },
         {
           "name": "reaction",
-          "line": 1168
+          "line": 1191
         }
       ]
     },
