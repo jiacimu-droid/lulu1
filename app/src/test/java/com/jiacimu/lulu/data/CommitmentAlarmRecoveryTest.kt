@@ -114,6 +114,34 @@ class CommitmentAlarmRecoveryTest {
         assertEquals(at40, current(original))
     }
 
+    @Test fun outOfWindowBedtimeReviewWithoutExistingAlarmGetsBoundedFallback() = runBlocking {
+        val now = Instant.now()
+        val first = now.minusSeconds(60)
+        val original = CommitmentTaskStore.save(CommitmentTask(
+            characterId = "role", goal = "今晚督睡", repeat = "daily",
+            dueAt = first, dailyBaseDueAt = first, timezone = "UTC",
+            status = CommitmentTaskStatus.WaitingForFeedback, attemptCount = 1,
+            lastActionResult = "已提醒，未确认入睡"))
+        val end = original.resultWindowEnd()!!
+        val draft = CommitmentTaskDraft(action = "review", goal = "", targetTaskId = original.id,
+            dueAt = end.plusSeconds(120), verificationReason = "还需要核实是否入睡")
+        val outcome = scheduleCommitmentReview("role", draft, now)
+        assertEquals(original.id, outcome.appliedTaskId)
+        val reviewed = current(original)
+        assertEquals(end.minusSeconds(60), reviewed.nextCheckAt)
+        assertEquals(first, reviewed.dueAt)
+        assertEquals(first, reviewed.dailyBaseDueAt)
+        assertEquals(1, reviewed.attemptCount)
+        assertEquals(original.lastActionResult, reviewed.lastActionResult)
+        val alarm = LuluAlarmSystem.list().single { it.id == reviewed.linkedAlarmId }
+        assertTrue(alarm.silentCallback)
+        assertEquals(reviewed.nextCheckAt, alarm.triggerAt)
+        assertEquals(original.id, alarm.commitmentTaskId)
+        assertEquals(1, LuluAlarmSystem.list().count { it.commitmentTaskId == original.id })
+        assertNull(scheduleCommitmentReview("role", draft, now).appliedTaskId)
+        assertEquals(reviewed, current(original))
+    }
+
     @Test fun resultReviewCannotReplaceAStillPendingInitialBedtimeReminder() = runBlocking {
         val now = Instant.now()
         val task = CommitmentTaskStore.save(CommitmentTask(characterId = "role",
