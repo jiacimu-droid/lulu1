@@ -369,7 +369,10 @@ object ProactivePerceptionRuntime {
         }
         val queuedAtNanos = System.nanoTime()
         val dispatchedAtMillis = System.currentTimeMillis()
-        return cycleMutex.withLock(targetCharacterId) {
+        // Only a real unread owner batch or explicit owner wake gets priority.
+        // A life pulse carrying an online revision is still ordinary background work.
+        val interactive = onlineRevision != null && (requiresUnread || trigger.contains("用户手动唤醒"))
+        return cycleMutex.withLock(targetCharacterId, priority = interactive) {
             currentCoroutineContext().ensureActive()
             if (onlineRevision == null && trigger != com.jiacimu.lulu.GroupChatRoundCoordinator.OWNER_TRIGGER &&
                 !trigger.contains("用户手动唤醒") &&
