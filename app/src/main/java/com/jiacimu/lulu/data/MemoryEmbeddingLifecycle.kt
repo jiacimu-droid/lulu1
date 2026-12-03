@@ -128,18 +128,29 @@ internal object MemoryEmbeddingLifecycle {
             }
         }.sortedBy { it.first }.map { it.second to it.third }
         val total = documents.values.sumOf { it.size }
-        fun report(pending: Int) = updateCoverage(characterId,
-            "已索引向量 ${(total - pending).coerceAtLeast(0)}/$total · 普通记忆 ${ordinary.size} 条 · 成长/学习/工具经验 ${auxiliary.size} 条 · 待补 $pending")
+        fun report(pending: Int, note: String = "") = updateCoverage(characterId,
+            "已索引向量 ${(total - pending).coerceAtLeast(0)}/$total · 普通记忆 ${ordinary.size} 条 · 成长/学习/工具经验 ${auxiliary.size} 条 · 待补 $pending" +
+                if (note.isBlank()) "" else " · $note")
         report(missing.size)
         // Bounded incremental migration avoids billing a whole library on the
         // first app launch. Subsequent emissions and periodic scans resume it.
         missing.take(BATCH_SIZE * 2).chunked(BATCH_SIZE).forEach { batch ->
             val evidence = batch.joinToString("|") { it.second.key }
             if (!BackgroundModelRequestBudget.claim(app, characterId,
-                    "向量索引", "缺失记忆向量", evidence = evidence)) return@withLock
-            val vectors = com.jiacimu.lulu.ai.LuluAiServices.gateway
+                    "向量索引", "缺失记忆向量", evidence = evidence)) {
+                report(missing.count { (memory, document) -> !MemoryEmbeddingIndex.has(document.key, memory.id) },
+                    "退避等待重试")
+                return@withLock
+            }
+            val embedResult = com.jiacimu.lulu.ai.LuluAiServices.gateway
                 .embed(connection, batch.map { it.second.text })
-                .getOrNull()?.takeIf { it.size == batch.size } ?: return@withLock
+            val vectors = embedResult.getOrNull()?.takeIf { it.size == batch.size } ?: run {
+                val reason = embedResult.exceptionOrNull()?.message?.trim()?.take(80)
+                    ?.ifBlank { "嵌入接口请求失败" } ?: "嵌入返回数量不匹配"
+                report(missing.count { (memory, document) -> !MemoryEmbeddingIndex.has(document.key, memory.id) },
+                    "最近失败：$reason")
+                return@withLock
+            }
             val currentAux = if (batch.any { MemoryAuxiliaryIndex.isAuxiliary(it.first.id) })
                 MemoryAuxiliaryIndex.entries(characterId).associateBy { it.id } else emptyMap()
             batch.forEachIndexed { index, (memory, document) ->

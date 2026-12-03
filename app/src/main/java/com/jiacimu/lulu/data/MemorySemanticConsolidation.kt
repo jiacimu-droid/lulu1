@@ -407,10 +407,12 @@ internal object MemorySemanticConsolidation {
     }
 
     private fun candidates(characterId: String): List<MemoryEntry> =
-        LuluRepositories.memory.snapshot(characterId).filter {
-            it.source.startsWith("timeline-events:") && MemoryValidityStore.isActive(it.id) &&
-                memoryHasLiveSources(it, characterId)
-        }.sortedWith(compareBy<MemoryEntry> { it.kind.name }.thenBy { it.subject }
+        memoriesWithLiveSources(
+            LuluRepositories.memory.snapshot(characterId).filter {
+                it.source.startsWith("timeline-events:") && MemoryValidityStore.isActive(it.id)
+            },
+            characterId,
+        ).sortedWith(compareBy<MemoryEntry> { it.kind.name }.thenBy { it.subject }
             .thenBy { it.slot }.thenBy { it.content })
 
     /** Larger collections are batched by kind and overlap; for 71-140 entries

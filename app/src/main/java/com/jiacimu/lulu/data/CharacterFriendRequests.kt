@@ -68,6 +68,13 @@ internal object CharacterFriendRequests {
     @Synchronized fun historyFor(characterId: String): List<CharacterFriendRequest> =
         all().filter { it.fromId == characterId || it.toId == characterId }
 
+    @Synchronized fun removeCharacter(characterId: String) {
+        val clean = characterId.trim()
+        if (clean.isBlank() || prefs == null) return
+        val remaining = all().filterNot { it.fromId == clean || it.toId == clean }
+        save(remaining)
+    }
+
     /** Read-only, persisted acceptance receipts for the owner's world bulletin.
      * An invitation or a literary encounter is never proof of a confirmed link.
      * Retain historic acceptance even if friendship is later removed.

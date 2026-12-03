@@ -288,19 +288,18 @@ class NativeResidentLifeIntegrationTest {
         assertTrue(DigitalWorldExpansionStore.isRetiredTemplate(name))
         assertFalse(DigitalWorldExpansionStore.residents().any { it.id == native.id })
         assertFalse(MigratedDomainStores.characters.settings.value.containsKey(id))
-        // Removing a resident hides its orphaned private card, not the archived
-        // message or other people's shared witness records.
+        // Removing a resident deletes its private conversation and own timeline
+        // while keeping other people's shared meeting records intact.
         assertFalse(com.jiacimu.lulu.ownerVisibleQqConversations(
             MigratedDomainStores.chat.conversations.value,
             MigratedDomainStores.characters.settings.value.keys,
         ).any { it.id == archivedConversation.id })
-        assertEquals("曾经共同讨论过的事",
-            MigratedDomainStores.chat.messages(archivedConversation.id).value.last().content)
+        assertFalse(MigratedDomainStores.chat.conversations.value.any { it.id == archivedConversation.id })
         assertFalse(DigitalLifeProfileStore.isEnabled(id))
         assertFalse(DigitalWorldStore.state.value.characterLocations.containsKey(id))
         assertTrue(DigitalWorldStore.state.value.meetings
             .any { it.id == meeting.id && id in it.participantIds })
-        assertNotNull(SharedExperienceTimeline.eventsByIds(id, listOf(eventId)).firstOrNull())
+        assertTrue(SharedExperienceTimeline.eventsByIds(id, listOf(eventId)).isEmpty())
         assertThrows(IllegalArgumentException::class.java) {
             DigitalWorldExpansionStore.registerResident(native.copy(id = UUID.randomUUID().toString()))
         }

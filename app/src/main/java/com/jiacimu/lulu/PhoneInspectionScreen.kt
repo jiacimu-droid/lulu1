@@ -61,6 +61,7 @@ internal fun inspectedThreads(
     mail: List<ResidentDirectMessage>,
     names: Map<String, String>,
     ownerContactName: String = "主人",
+    activeCharacterIds: Set<String>? = null,
 ): List<InspectedThread> {
     if (roleId.isBlank()) return emptyList()
     val existing = conversations.mapNotNull { chat ->
@@ -80,6 +81,7 @@ internal fun inspectedThreads(
         .filter { it.fromId == roleId || it.toId == roleId }
         .groupBy { if (it.fromId == roleId) it.toId else it.fromId }
         .mapNotNull { (peer, messages) ->
+            if (activeCharacterIds != null && peer.startsWith("resident:") && peer !in activeCharacterIds) return@mapNotNull null
             val last = messages.maxByOrNull(ResidentDirectMessage::createdAt) ?: return@mapNotNull null
             InspectedThread(
                 key = "mail:$peer",
@@ -223,8 +225,8 @@ fun PhoneInspectionScreen(initialRoleId: String?, onBack: () -> Unit) {
     }
     val privateRemark = ownPhoneLife.optJSONObject("socialNames")?.optString("userRemark").orEmpty()
     val ownerContactName = inspectedOwnerContactName(privateRemark, userName)
-    val threads = remember(actualRole, allChats, mail, names, pinned, ownerContactName) {
-        inspectedThreads(actualRole, allChats, mail, names, ownerContactName)
+    val threads = remember(actualRole, allChats, mail, names, people, pinned, ownerContactName) {
+        inspectedThreads(actualRole, allChats, mail, names, ownerContactName, activeCharacterIds = people.keys)
             .sortedWith(compareByDescending<InspectedThread> { it.key in pinned }
                 .thenByDescending(InspectedThread::updatedAt))
     }

@@ -174,11 +174,13 @@ internal object CharacterAssociativeRecall {
             }.takeLast(3)
         val query = (motives.map { it.optString("aim") + " " + it.optString("nextStep") } +
             unfinishedThoughts.map { it.optString("thought") }).joinToString(" ").take(1_000)
-        val validMemories = LuluRepositories.memory.snapshot(characterId).filter {
-            it.tier != MemoryTier.Core && MemoryValidityStore.isActive(it.id) &&
-                memoryHasLiveSources(it, characterId) &&
-                DigitalLifeProfileStore.allowsTimestamp(characterId, it.occurredAt ?: it.createdAt)
-        }
+        val validMemories = memoriesWithLiveSources(
+            LuluRepositories.memory.snapshot(characterId).filter {
+                it.tier != MemoryTier.Core && MemoryValidityStore.isActive(it.id) &&
+                    DigitalLifeProfileStore.allowsTimestamp(characterId, it.occurredAt ?: it.createdAt)
+            },
+            characterId,
+        )
         val cadenceSeconds = ProactivePerceptionPolicyStore.get(characterId).onlinePulseSeconds.toLong()
         val memories = selectMemories(characterId, validMemories, query, now,
             limit = if (sharedLiveState) 5 else 7, cadenceSeconds = cadenceSeconds)

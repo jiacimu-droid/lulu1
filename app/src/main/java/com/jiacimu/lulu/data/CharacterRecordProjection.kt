@@ -60,9 +60,10 @@ internal object CharacterRecordProjection {
         } + insights.filter { it.sourceEvidenceId in rawIds }.map { insight ->
             CharacterRememberedItem("understanding:${insight.sourceEvidenceId}", insight.topic,
                 insight.understanding, insight.occurredAt, insight.sourceIds.ifEmpty { listOf(insight.sourceEvidenceId) }, insight = insight)
-        } + notes.filter { it.characterId == characterId &&
-            it.section in setOf(LexiconSection.Life, LexiconSection.Concern) && lexiconHasLiveSources(it) }
-            .map { note -> CharacterRememberedItem("note:${note.id}", note.title, note.content,
+        } + lexiconsWithLiveSources(
+            notes.filter { it.characterId == characterId && it.section in setOf(LexiconSection.Life, LexiconSection.Concern) },
+            characterId,
+        ).map { note -> CharacterRememberedItem("note:${note.id}", note.title, note.content,
                 note.updatedAt, note.sourceEventIds, note = note) }
         // A second projection of the same original is not an independent memory/evidence count.
         return items.distinctBy { item ->

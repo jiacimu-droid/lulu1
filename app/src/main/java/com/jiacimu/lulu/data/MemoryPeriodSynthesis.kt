@@ -172,10 +172,12 @@ internal object MemoryPeriodSynthesis {
                         sourceRevisions = sources.associate { it.id to it.revision },
                     ))) { "归纳来源已撤回或修订" }
                 }
-                val persisted = LuluRepositories.memory.snapshot(role).count {
-                    it.slot == "周期归纳:${input.period.key}" && MemoryValidityStore.isActive(it.id) &&
-                        memoryHasLiveSources(it, role)
-                }
+                val persisted = memoriesWithLiveSources(
+                    LuluRepositories.memory.snapshot(role).filter {
+                        it.slot == "周期归纳:${input.period.key}" && MemoryValidityStore.isActive(it.id)
+                    },
+                    role,
+                ).size
                 publish(context, role, input.period,
                     "已审核 ${input.events.size}/${input.eligibleCount} 条；当前有效小结 $persisted 条", completed = true)
             }
