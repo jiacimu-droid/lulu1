@@ -564,6 +564,24 @@ private fun GameHome(
     ) {
         item { GameHallHero() }
         if (LuluGameEdition.worldGamesEnabled) item {
+            val context = LocalContext.current
+            Surface(
+                onClick = {
+                    context.startActivity(android.content.Intent(
+                        context, com.companion.wander.PrivateWanderActivity::class.java,
+                    ))
+                },
+                modifier = Modifier.fillMaxWidth(),
+                color = Color(0xFFE2EAF1),
+                shape = RoundedCornerShape(18.dp),
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("暮色东京 · 双人街区", color = GameDesign.ink, fontWeight = FontWeight.Bold)
+                    Text("导入本地 3D 地图与双人资源包，散步和合作点灯", color = GameDesign.muted, fontSize = 12.sp)
+                }
+            }
+        }
+        if (LuluGameEdition.worldGamesEnabled) item {
             Surface(
                 onClick = { wanderAssetsOpen = true },
                 modifier = Modifier.fillMaxWidth(),
