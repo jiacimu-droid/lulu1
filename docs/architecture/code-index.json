@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T11:59:11.529054+00:00",
-  "commit": "15d7ffe80140254a1bcfbd2cd2c1c80eff5b37dd",
+  "generatedAt": "2026-12-03T12:24:12.197823+00:00",
+  "commit": "43b3415f1febc242dd4f15d954c0d6b648f151df",
   "branch": "main",
-  "sourceFingerprint": "3123b60e7c53dbbce11fcd0889b66ff581fbd8861c9c73bc9e797a97c217304c",
+  "sourceFingerprint": "b030d18cad5953af4a493cd70f1e159589e8a24969bec8e41c463605f89f754c",
   "summary": {
     "files": 1563,
-    "lines": 348878,
+    "lines": 348879,
     "symbols": 5279
   },
   "symbolIndex": {
@@ -8673,7 +8673,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactiveDecisionPrompt.kt",
-        "line": 170
+        "line": 171
       }
     ],
     "needsIndependentLifeReview": [
@@ -42788,12 +42788,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactiveDecisionPrompt.kt",
-      "lines": 303,
-      "sha256": "a808af9850908a97f70c3b89eef7fd5b86f11c2c2c9c8ddac95e9af4399c5844",
+      "lines": 304,
+      "sha256": "06696ddd15d946e97cb5974472c7f3d2f9f18b7464c6404ac5623f132da6ca47",
       "symbols": [
         {
           "name": "offered",
-          "line": 170
+          "line": 171
         }
       ]
     },
