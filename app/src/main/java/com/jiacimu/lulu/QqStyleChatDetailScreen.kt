@@ -797,10 +797,6 @@ fun QqStyleChatDetailScreen(
                                             showPersonalTheater = true
                                         })
                                     DropdownMenuItem(
-                                        text = { Text("作品集") },
-                                        onClick = { moreExpanded = false; keyboardController?.hide(); focusManager.clearFocus(); showWorks = true },
-                                    )
-                                    DropdownMenuItem(
                                         text = { Text("查手机") },
                                         onClick = { moreExpanded = false; showPhoneInspection = true },
                                     )
