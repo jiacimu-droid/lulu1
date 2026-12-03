@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`b70ed4090320a324ecd9e6cb6140627d54830040`
+- 基准提交：`deea6281ab697d59063551ad06dd65c7f8851119`
 - 分支：`main`
 - 已索引文件：1565
-- 已索引代码/文本行：349690
+- 已索引代码/文本行：349738
 - 已发现符号：5291
 
 | 文件 | 行数 | 符号数 |
@@ -445,8 +445,8 @@
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentExecutor.kt` | 579 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentLexiconSync.kt` | 138 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentOutcomeVerification.kt` | 154 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/data/CommitmentReviewSchedule.kt` | 53 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/data/CommitmentTask.kt` | 475 | 8 |
+| `app/src/main/java/com/jiacimu/lulu/data/CommitmentReviewSchedule.kt` | 71 | 1 |
+| `app/src/main/java/com/jiacimu/lulu/data/CommitmentTask.kt` | 477 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskApplier.kt` | 603 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskDecoder.kt` | 90 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskDraft.kt` | 30 | 1 |
@@ -1221,7 +1221,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/ChatHistoryPersistenceBaselineTest.kt` | 1117 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/ChatLexiconRetryPolicyTest.kt` | 39 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ChatTimingTraceTest.kt` | 43 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/CommitmentAlarmRecoveryTest.kt` | 786 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/CommitmentAlarmRecoveryTest.kt` | 814 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CommitmentCallRetryPolicyTest.kt` | 139 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CommitmentDecisionProtocolTest.kt` | 155 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CommitmentOutcomeVerificationTest.kt` | 212 | 1 |

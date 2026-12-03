@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T17:38:36.243057+00:00",
-  "commit": "b70ed4090320a324ecd9e6cb6140627d54830040",
+  "generatedAt": "2026-12-03T17:40:39.553757+00:00",
+  "commit": "deea6281ab697d59063551ad06dd65c7f8851119",
   "branch": "main",
-  "sourceFingerprint": "836b6d58b9ec4cb94e727e26380716c358425f120d07188b4b4f1274fab17315",
+  "sourceFingerprint": "df9155ac0d060a2f909445bc88ee75e1b6f9ffc28069808112842e232b1f3fd1",
   "summary": {
     "files": 1565,
-    "lines": 349690,
+    "lines": 349738,
     "symbols": 5291
   },
   "symbolIndex": {
@@ -2559,7 +2559,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTask.kt",
-        "line": 388
+        "line": 390
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CoreMemoryDelivery.kt",
@@ -6125,7 +6125,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTask.kt",
-        "line": 348
+        "line": 350
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ConversationHistoryWindow.kt",
@@ -38688,8 +38688,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentReviewSchedule.kt",
-      "lines": 53,
-      "sha256": "71d801d459d3014b397b787845489ef15cc9518576fbce561a05d14d2975f1ef",
+      "lines": 71,
+      "sha256": "e2f08fd914a0b8ead87607ce9129462113cebd1e6e9a68de0bad8bf59f847eb4",
       "symbols": [
         {
           "name": "failed",
@@ -38699,8 +38699,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTask.kt",
-      "lines": 475,
-      "sha256": "2eb4f5c3984bd53f80f3b3c3f5c85c954414d39088f9dbc8e05b2a452e5896d6",
+      "lines": 477,
+      "sha256": "e6c08d181ce5e1e7cd294e689b9361b68e8d79a7c656e3dbb8e35bab440a2c6f",
       "symbols": [
         {
           "name": "DailyCommitmentAttempt",
@@ -38728,11 +38728,11 @@
         },
         {
           "name": "select",
-          "line": 348
+          "line": 350
         },
         {
           "name": "render",
-          "line": 388
+          "line": 390
         }
       ]
     },
@@ -56401,8 +56401,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CommitmentAlarmRecoveryTest.kt",
-      "lines": 786,
-      "sha256": "329ce9056b8dc72b368128e6651846365444a8e35aa97725e056c0c1824ad55c",
+      "lines": 814,
+      "sha256": "96a6b139552f62fc490df55fb4308ebb6115148e89ab7df62097fe6723ebb686",
       "symbols": [
         {
           "name": "CommitmentAlarmRecoveryTest",
