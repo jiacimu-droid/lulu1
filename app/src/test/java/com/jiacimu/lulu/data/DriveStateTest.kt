@@ -99,4 +99,21 @@ class DriveStateTest {
         assertTrue(rendered.contains("亲近（100/100）：距上次和主人直接交流约72小时"))
         assertTrue(rendered.contains("按人设与当下决定"))
     }
+
+    @Test
+    fun unknownEvidenceCannotBecomeAHighDriveOrSuppressAuthoredWishes() {
+        val input = DriveInput(socialGapHours = 96, explorationGapHours = 96, gameGapHours = 96,
+            directContactKnown = false, explorationKnown = false, gameKnown = false,
+            authoredDrives = listOf(DriveReading(DriveKind.CREATION, 0.8, "本人想画画")),
+            energy = 35.0, sleepPressure = 40.0)
+        val snapshot = DriveState.snapshot(input)
+        val missing = snapshot.first { it.kind == DriveKind.AFFILIATION }
+        assertFalse(missing.evidenceKnown)
+        assertEquals("未知", missing.displayValue())
+        assertEquals(0.65, snapshot.first { it.kind == DriveKind.REST }.value, 0.0001)
+        assertEquals(DriveKind.CREATION, DriveState.strongest(snapshot)?.kind)
+        assertTrue(DriveState.render(snapshot).contains("本人想画画"))
+        assertFalse(DriveState.render(snapshot).contains("亲近（100/100）"))
+    }
+
 }
