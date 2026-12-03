@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T09:08:56.302700+00:00",
-  "commit": "a889a3e23e0a1eb9c99d3ac4b034001e8641dd76",
+  "generatedAt": "2026-12-03T09:09:46.523294+00:00",
+  "commit": "56f7016064498a6f090a094555a055e164700fc3",
   "branch": "main",
-  "sourceFingerprint": "955dc8d3a1960d0a05adb0deaddb6096f5b0c49d928a985da488f147873cb013",
+  "sourceFingerprint": "7ba40680bd20001e23395c50440f0a3d5593a7568d0751386db6b347a43b9c8a",
   "summary": {
     "files": 1569,
-    "lines": 348852,
+    "lines": 348859,
     "symbols": 5263
   },
   "symbolIndex": {
@@ -10945,19 +10945,19 @@
     "learningContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterRuntime.kt",
-        "line": 234
+        "line": 241
       }
     ],
     "leanExpressionContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterRuntime.kt",
-        "line": 245
+        "line": 252
       }
     ],
     "developmentContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterRuntime.kt",
-        "line": 269
+        "line": 276
       }
     ],
     "latestConsideration": [
@@ -37721,8 +37721,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterRuntime.kt",
-      "lines": 280,
-      "sha256": "5a24ea219fa61214279226a375ca1c927ef832bf0a310bfd543daf454ea71407",
+      "lines": 287,
+      "sha256": "1487a2b673956d7a938f64a5e9ab62a0e2966c1af185d8460ef5876cf9f4dc88",
       "symbols": [
         {
           "name": "CharacterDefinitionSnapshot",
@@ -37770,15 +37770,15 @@
         },
         {
           "name": "learningContext",
-          "line": 234
+          "line": 241
         },
         {
           "name": "leanExpressionContext",
-          "line": 245
+          "line": 252
         },
         {
           "name": "developmentContext",
-          "line": 269
+          "line": 276
         }
       ]
     },

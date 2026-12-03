@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`a889a3e23e0a1eb9c99d3ac4b034001e8641dd76`
+- 基准提交：`56f7016064498a6f090a094555a055e164700fc3`
 - 分支：`main`
 - 已索引文件：1569
-- 已索引代码/文本行：348852
+- 已索引代码/文本行：348859
 - 已发现符号：5263
 
 | 文件 | 行数 | 符号数 |
@@ -418,7 +418,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterRecordReset.kt` | 63 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterRelationalInitiative.kt` | 228 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterRelationshipPreferences.kt` | 143 | 3 |
-| `app/src/main/java/com/jiacimu/lulu/data/CharacterRuntime.kt` | 280 | 14 |
+| `app/src/main/java/com/jiacimu/lulu/data/CharacterRuntime.kt` | 287 | 14 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterSceneCadence.kt` | 43 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterSelfActivityRuntime.kt` | 578 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterSocialActionOpportunities.kt` | 76 | 2 |
