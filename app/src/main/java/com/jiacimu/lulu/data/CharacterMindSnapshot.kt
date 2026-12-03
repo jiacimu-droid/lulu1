@@ -1,7 +1,6 @@
 package com.jiacimu.lulu.data
 
 import org.json.JSONObject
-import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -23,38 +22,42 @@ import java.time.ZoneId
  *     being buried in a long block;
  *  2. keeps the full detailed inner-life text below the header — nothing is
  *     dropped for the sake of speed;
- *  3. is version-guarded. A snapshot is reused only while the inner-life
- *     revision, the real duty signature and the local day are unchanged and
- *     the build is younger than [TTL_MINUTES]. Any change makes the next read
- *     recompute immediately. There is no path that silently serves stale
- *     feelings, stale concerns or a stale promise.
+ *  3. uses role-local source versions and a short clock window; deadlines
+ *     invalidate the view even without a write. Expensive rendering runs
+ *     outside the shared cache lock, and a changed source is never cached.
  *
  * Precision turns (`attention != null`) deliberately bypass the snapshot: when
  * the model already told us which specific motives/thoughts it is weighing, the
  * live computation wins over speed.
  */
 object CharacterMindSnapshot {
-    private const val TTL_MINUTES = 20L
+    private const val CLOCK_WINDOW_SECONDS = 60L
     /** 0 keeps the full text; a positive value is only used by lean renderers. */
     const val BUDGET_UNLIMITED = 0
+
+    private data class SourceVersion(
+        val innerRevision: Long,
+        val duties: List<CommitmentTask>,
+    )
 
     private data class Core(
         val text: String,
         val builtAt: Instant,
         val day: LocalDate,
-        val innerRevision: Long,
-        val dutySignature: Long,
+        val source: SourceVersion,
+        val nextBoundary: Instant?,
     )
 
     private val lock = Any()
     private val cores = HashMap<String, Core>()
+    private var cacheGeneration = 0L
 
     fun invalidate(characterId: String) {
-        synchronized(lock) { cores.remove(characterId) }
+        synchronized(lock) { cores.remove(characterId); cacheGeneration++ }
     }
 
     fun clear() {
-        synchronized(lock) { cores.clear() }
+        synchronized(lock) { cores.clear(); cacheGeneration++ }
     }
 
     /** Pre-warm during idle/wake so the next real turn starts from a ready read. */
@@ -68,61 +71,69 @@ object CharacterMindSnapshot {
         attention: Set<String>? = null,
         budget: Int = BUDGET_UNLIMITED,
     ): String {
-        if (attention != null) return cap(render(characterId, now, query, attention), budget)
-        val core = synchronized(lock) {
-            val cached = cores[characterId]
-            if (cached != null && stillFresh(cached, characterId, now)) cached
-            else build(characterId, now).also { cores[characterId] = it }
+        if (attention != null) {
+            val root = CharacterInnerLifeStore.snapshot(characterId)
+            val detail = CharacterInnerLifeStore.compactContext(
+                characterId, now = now, query = query, attention = attention, stateSnapshot = root)
+            return cap(header(root, characterId, now) + detail, budget)
         }
-        if (query.isBlank()) return cap(core.text, budget)
-        // A topic-specific cue is live by nature; the cached core was built without it.
-        val cues = cueLines(characterId, now, query)
-        val text = if (cues.isBlank()) core.text else core.text + "\n" + cues
-        return cap(text, budget)
+        fun withCues(text: String): String {
+            if (query.isBlank()) return cap(text, budget)
+            val cues = cueLines(characterId, now, query)
+            return cap(if (cues.isBlank()) text else text + "\n" + cues, budget)
+        }
+        repeat(2) {
+            val before = sourceVersion(characterId)
+            val (cached, generation) = synchronized(lock) { cores[characterId] to cacheGeneration }
+            if (cached != null && stillFresh(cached, before, now)) return withCues(cached.text)
+            val core = build(characterId, before, now)
+            // Rendering may run concurrently with other characters and with
+            // feedback arriving for this character. Never tag stale text as current.
+            if (before == sourceVersion(characterId)) {
+                synchronized(lock) {
+                    if (cacheGeneration == generation) {
+                        val previous = cores[characterId]
+                        if (previous == null || !previous.builtAt.isAfter(now)) cores[characterId] = core
+                    }
+                }
+                return withCues(core.text)
+            }
+        }
+        // Rapidly changing sources: use the latest live read without publishing
+        // another reusable cache entry. No indefinite retry or network call.
+        val root = CharacterInnerLifeStore.snapshot(characterId)
+        return withCues(header(root, characterId, now) + CharacterInnerLifeStore.compactContext(
+            characterId, now = now, stateSnapshot = root))
     }
 
-    private fun stillFresh(core: Core, characterId: String, now: Instant): Boolean {
-        if (core.builtAt.isAfter(now.plusSeconds(60))) return false
+    private fun sourceVersion(characterId: String) = SourceVersion(
+        CharacterInnerLifeStore.revisionFor(characterId),
+        CommitmentTaskStore.snapshot(characterId).toList(),
+    )
+
+    private fun stillFresh(core: Core, source: SourceVersion, now: Instant): Boolean {
+        if (now.isBefore(core.builtAt)) return false
         if (core.day != now.atZone(ZoneId.systemDefault()).toLocalDate()) return false
-        if (Duration.between(core.builtAt, now).toMinutes() >= TTL_MINUTES) return false
-        if (core.innerRevision != CharacterInnerLifeStore.revisions.value) return false
-        return core.dutySignature == dutySignature(characterId)
+        if (Math.floorDiv(now.epochSecond, CLOCK_WINDOW_SECONDS) !=
+            Math.floorDiv(core.builtAt.epochSecond, CLOCK_WINDOW_SECONDS)) return false
+        if (core.nextBoundary?.let { !now.isBefore(it) } == true) return false
+        return core.source == source
     }
 
-    private fun dutySignature(characterId: String): Long {
-        var signature = 17L
-        CommitmentTaskStore.snapshot(characterId).forEach { task ->
-            signature = signature * 31 + task.id.hashCode()
-            signature = signature * 31 + task.status.ordinal
-            signature = signature * 31 + (task.dueAt?.toEpochMilli() ?: 0L)
-            signature = signature * 31 + task.revision
-        }
-        return signature
-    }
-
-    private fun build(characterId: String, now: Instant): Core {
+    private fun build(characterId: String, source: SourceVersion, now: Instant): Core {
         val root = CharacterInnerLifeStore.snapshot(characterId)
         val detail = CharacterInnerLifeStore.compactContext(
-            characterId, now = now, query = "", attention = null,
+            characterId, now = now, query = "", attention = null, stateSnapshot = root,
         )
+        val boundaries = source.duties.flatMap { listOfNotNull(it.dueAt, it.nextCheckAt) } +
+            CharacterMotiveReview.pending(root).map { it.dueAt }
         return Core(
             text = header(root, characterId, now) + detail,
             builtAt = now,
             day = now.atZone(ZoneId.systemDefault()).toLocalDate(),
-            innerRevision = CharacterInnerLifeStore.revisions.value,
-            dutySignature = dutySignature(characterId),
+            source = source,
+            nextBoundary = boundaries.filter { !it.isBefore(now) }.minOrNull(),
         )
-    }
-
-    private fun render(
-        characterId: String,
-        now: Instant,
-        query: String,
-        attention: Set<String>,
-    ): String {
-        val root = CharacterInnerLifeStore.snapshot(characterId)
-        val detail = CharacterInnerLifeStore.compactContext(characterId, now = now, query = query, attention = attention)
-        return header(root, characterId, now) + detail
     }
 
     private fun header(root: JSONObject, characterId: String, now: Instant): String = buildString {
