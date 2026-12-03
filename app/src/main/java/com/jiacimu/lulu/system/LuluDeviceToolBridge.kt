@@ -565,6 +565,20 @@ object LuluDeviceToolBridge {
             }
             append("这一刻用户新增的消息：$userText")
         }
+        fun compactPhoneInstruction(): String {
+            // Keep the phone output and execution contracts. The registry already
+            // provides a compact, permission-filtered directory with argument examples.
+            return listOf(decisionFormatRule, phoneConversationConstraint,
+                if (ordinaryPhone) phoneInnerVoiceInstruction else "",
+                com.jiacimu.lulu.data.ActorTurnProtocol.unifiedInnerLifeRule,
+                com.jiacimu.lulu.data.ActorTurnProtocol.unifiedToolCallRule,
+                com.jiacimu.lulu.data.CommitmentDecisionProtocol.instruction,
+                com.jiacimu.lulu.data.CapabilityRegistry.decisionCapabilityOverview(
+                    appContext, characterId, selectedTools, decisionInput.isNotBlank()),
+                live2dDecisionContext, voicePerformanceRule, phoneSleepRule, phoneMediaRule,
+                sharedReplyAndDeviceRule, characterHangupRule, expansionInstruction,
+            ).filter(String::isNotBlank).joinToString("\n")
+        }
         return LuluAiServices.gateway.generate(
             characterId = characterId,
             decisionAttention = attention,
@@ -648,20 +662,7 @@ object LuluDeviceToolBridge {
                 // in the same Full-context gateway; no keyword-specific speech gate.
             },
             phoneTurnFacts = if (phonePlanner) currentTurnFacts else "",
-            localAcpPhoneInstruction = if (phonePlanner && !bedtimePromptActive) {
-                // Keep the phone output and execution contracts. The registry already
-                // provides a compact, permission-filtered directory with argument examples.
-                listOf(decisionFormatRule, phoneConversationConstraint,
-                    if (ordinaryPhone) phoneInnerVoiceInstruction else "",
-                    com.jiacimu.lulu.data.ActorTurnProtocol.unifiedInnerLifeRule,
-                    com.jiacimu.lulu.data.ActorTurnProtocol.unifiedToolCallRule,
-                    com.jiacimu.lulu.data.CommitmentDecisionProtocol.instruction,
-                    com.jiacimu.lulu.data.CapabilityRegistry.decisionCapabilityOverview(
-                        appContext, characterId, selectedTools, decisionInput.isNotBlank()),
-                    live2dDecisionContext, voicePerformanceRule, phoneSleepRule, phoneMediaRule,
-                    sharedReplyAndDeviceRule, characterHangupRule, expansionInstruction,
-                ).filter(String::isNotBlank).joinToString("\n")
-            } else null,
+            localAcpPhoneInstruction = if (phonePlanner && !bedtimePromptActive) ::compactPhoneInstruction else null,
             instruction = if (bedtimePromptActive) """
                 【通话哄睡：单次完整长篇语音】你是当前角色，不是朗读系统或睡眠客服。
                 严格基于本次对话、上一段真实已播的哄睡内容和今晚的偏好，
