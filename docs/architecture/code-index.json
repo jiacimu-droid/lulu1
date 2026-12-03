@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T09:28:03.468489+00:00",
-  "commit": "ffc8b680396a1f959ebe9effeef92c7bf1cc7029",
+  "generatedAt": "2026-12-03T10:44:07.109544+00:00",
+  "commit": "97ab6df055d098912ce37b5f4ffc06ce8d9f7293",
   "branch": "main",
-  "sourceFingerprint": "be112531b58296758bb2c3b0b213f977ad61bbe090c5d9ad00aaac073a061a52",
+  "sourceFingerprint": "aa2464caf7b445f5ae9617877a456233ce60c156ec30458a757dac7d5f7db0d4",
   "summary": {
     "files": 1570,
     "lines": 349121,
@@ -35590,7 +35590,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ActorTurnProtocol.kt",
       "lines": 54,
-      "sha256": "d774f738f1e96455e3e6c497807a8896761a33396acd30e0eec99507f2b011ad",
+      "sha256": "9ee5e1ca431f7b97d026ac8ee771c19e2b1f3576089bd94d27ac94937b6c4792",
       "symbols": [
         {
           "name": "ActorSpeedTier",
@@ -36338,7 +36338,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
       "lines": 214,
-      "sha256": "15d3c664ec914135d206f16215e32d2ede8dd0dc802fba9ce31c65035ef10c8b",
+      "sha256": "cc72e4d60bb1c39d2276a68bc86aa955195064e86767a13ead0deb33aefb4820",
       "symbols": [
         {
           "name": "hasAuthoredMomentaryIdea",
@@ -43991,7 +43991,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/SpontaneousInnerVoiceGuide.kt",
       "lines": 13,
-      "sha256": "6c48769090e9e275a7a92bbb3b1bed8dd14be062307d8fc761bd31968cb1a8c6",
+      "sha256": "4449e90fda50f4dc5ba1d2cafdbcd7d5761ac7603b77f81411faf6eabd0ac7eb",
       "symbols": []
     },
     {
