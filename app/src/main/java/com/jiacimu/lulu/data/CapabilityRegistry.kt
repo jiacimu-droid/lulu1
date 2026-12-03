@@ -127,7 +127,7 @@ object CapabilityRegistry {
         "verify_commitment" to "按真实来源核实约定 verify_commitment(taskId,completionEvidenceIds,verificationReason)",
         "cancel_personal_activity" to "取消不再想做的安排 cancel_personal_activity(planId,expectedDueAt,reason)",
         "get_battery" to "观察电量 get_battery()",
-        "get_location" to "查询授权定位与常用地点 get_location()",
+        "get_location" to "按需查看用户当前位置及常用地点 get_location()；想知道用户在哪里时可自主调用，不必等用户提出请求；普通感知不会自动定位",
         "search_nearby" to "查现实附近地点 search_nearby(keyword,origin=current或已保存地点名,radiusMeters=100到5000)；用真实结果推荐",
         "walking_route" to "查真实步行路线 walking_route(origin=current或已保存地点名,poiId=搜索返回ID或destinationPlace=已保存地点名，二选一)；路线耗时和方向以回执为准",
         "get_current_app" to "了解当前应用 get_current_app()",
