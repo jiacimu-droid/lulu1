@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T11:14:29.954950+00:00",
-  "commit": "c20ec047f004eecdbf6d94a1cc850a2e348fe43f",
+  "generatedAt": "2026-12-03T11:15:12.602373+00:00",
+  "commit": "6fdbb409616404ddc01280e7a8334ccc4b2f4cc9",
   "branch": "main",
-  "sourceFingerprint": "6fee83837e4ed8181f0c608fd79c210c5377f7d822d703306d0b7bbf4e5fdebe",
+  "sourceFingerprint": "123fe6f0bc05e73448036da73edc9595ae3039c8fd59c0383a899f7dbada7fbd",
   "summary": {
-    "files": 1570,
-    "lines": 349591,
-    "symbols": 5286
+    "files": 1571,
+    "lines": 349650,
+    "symbols": 5288
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -25672,6 +25672,10 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
         "line": 363
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/IndependentReadLaneTest.kt",
+        "line": 19
       }
     ],
     "recorded": [
@@ -26772,6 +26776,12 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ImmediateMemoryExtractionTest.kt",
         "line": 24
+      }
+    ],
+    "IndependentReadLaneTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/IndependentReadLaneTest.kt",
+        "line": 17
       }
     ],
     "KeyedWorkMutexTest": [
@@ -57084,6 +57094,21 @@
         {
           "name": "ImmediateMemoryExtractionTest",
           "line": 24
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/IndependentReadLaneTest.kt",
+      "lines": 59,
+      "sha256": "03bb6dc6da2f78899e8aa968b919357308a6fafcb0aa0d6f21867b68919304ee",
+      "symbols": [
+        {
+          "name": "IndependentReadLaneTest",
+          "line": 17
+        },
+        {
+          "name": "args",
+          "line": 19
         }
       ]
     },

@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`c20ec047f004eecdbf6d94a1cc850a2e348fe43f`
+- 基准提交：`6fdbb409616404ddc01280e7a8334ccc4b2f4cc9`
 - 分支：`main`
-- 已索引文件：1570
-- 已索引代码/文本行：349591
-- 已发现符号：5286
+- 已索引文件：1571
+- 已索引代码/文本行：349650
+- 已发现符号：5288
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -1269,6 +1269,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/ImageSearchProviderTest.kt` | 66 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ImmediateCommitmentDecisionTest.kt` | 63 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ImmediateMemoryExtractionTest.kt` | 122 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/IndependentReadLaneTest.kt` | 59 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/KeyedWorkMutexTest.kt` | 90 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/LearningCompetencyPolicyTest.kt` | 24 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/LearningCyclePolicyTest.kt` | 36 | 1 |
