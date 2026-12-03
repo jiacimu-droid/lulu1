@@ -647,7 +647,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
-        "line": 803
+        "line": 799
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveDeliberation.kt",
@@ -10301,7 +10301,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
-        "line": 763
+        "line": 759
       }
     ],
     "cue": [
@@ -10515,19 +10515,19 @@
     "setProfile": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
-        "line": 334
+        "line": 330
       }
     ],
     "afterglowContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
-        "line": 444
+        "line": 440
       }
     ],
     "profileContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
-        "line": 731
+        "line": 727
       }
     ],
     "current": [
@@ -33253,7 +33253,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/MigrationActivity.kt",
       "lines": 372,
-      "sha256": "80a958474b3d3540261208f29328439a0be75df0da2defb2de9d9a53049487cc",
+      "sha256": "6829f9c42e1517aadf65cd690a71bffd1609abb8ae964a33430c40ba39788720",
       "symbols": [
         {
           "name": "MigrationActivity",
@@ -37671,8 +37671,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
-      "lines": 852,
-      "sha256": "a0b44d609f674d8c0f73b6970a085fdc1ea458a0b69681370f380f4d8642e7ef",
+      "lines": 848,
+      "sha256": "1d39c503b702ab668b8bb025a89fa17909ee32c4ae2a40d5059d82e1ace322fb",
       "symbols": [
         {
           "name": "CharacterLifeStore",
@@ -37716,23 +37716,23 @@
         },
         {
           "name": "setProfile",
-          "line": 334
+          "line": 330
         },
         {
           "name": "afterglowContext",
-          "line": 444
+          "line": 440
         },
         {
           "name": "profileContext",
-          "line": 731
+          "line": 727
         },
         {
           "name": "compactContext",
-          "line": 763
+          "line": 759
         },
         {
           "name": "context",
-          "line": 803
+          "line": 799
         }
       ]
     },
