@@ -1091,7 +1091,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2248
+        "line": 2256
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
@@ -7993,19 +7993,19 @@
     "publishVisibleProgress": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1922
+        "line": 1930
       }
     ],
     "consumeEvent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1939
+        "line": 1947
       }
     ],
     "LuluAiServices": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2238
+        "line": 2246
       }
     ],
     "cachedInput": [
@@ -11083,7 +11083,7 @@
     "groupedFields": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterProfileSchema.kt",
-        "line": 32
+        "line": 50
       }
     ],
     "fromLegacy": [
@@ -30252,7 +30252,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CharacterLifeSettings.kt",
       "lines": 332,
-      "sha256": "029799d1f29a4422bbf7ce1f8dc3f8119135e7c68e3ca3222caed8f8c04e1575",
+      "sha256": "5bdd82016cfea1aa50c0d74e74f967c78504e621c6106d1dc7412e5fb3a76c59",
       "symbols": [
         {
           "name": "requestProfileAutofill",
@@ -35402,8 +35402,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-      "lines": 2256,
-      "sha256": "ac0987f682a621be68e17dc17b381796b6479c220cba2f5579cac0645c710427",
+      "lines": 2264,
+      "sha256": "410135e78f44ba9fb05a3633a895d31c0ef1c2ac0b582e7ab4466174c004c7e2",
       "symbols": [
         {
           "name": "ApiConfiguration",
@@ -35519,19 +35519,19 @@
         },
         {
           "name": "publishVisibleProgress",
-          "line": 1922
+          "line": 1930
         },
         {
           "name": "consumeEvent",
-          "line": 1939
+          "line": 1947
         },
         {
           "name": "LuluAiServices",
-          "line": 2238
+          "line": 2246
         },
         {
           "name": "initialize",
-          "line": 2248
+          "line": 2256
         }
       ]
     },
@@ -37242,7 +37242,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExpressionGuide.kt",
       "lines": 67,
-      "sha256": "c8c014bc7692b67b3db2c05141234ef0ee6923e2d32a15d3bc84d6bca82228ed",
+      "sha256": "00d25966bd1b3e5479be8341a774f7dd3e6e84d09c30614f18764c6f9c9cef42",
       "symbols": [
         {
           "name": "isExpressionOnly",
@@ -38234,7 +38234,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterPersonalityArchitecture.kt",
       "lines": 138,
-      "sha256": "695eb5b7c25adf211ce7d7d577c15c9d37ac87a11f62ced996a25a0c66c6b299",
+      "sha256": "769939c9fa780ec0669365fb25425a4a6c963fa4be2c8c1fbe6c834574e2e165",
       "symbols": [
         {
           "name": "promptSection",
@@ -38287,12 +38287,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterProfileSchema.kt",
-      "lines": 39,
-      "sha256": "cbb537a2f395278cc650bd8d863aef052d0c44de67cac653c3f424d34844ff13",
+      "lines": 56,
+      "sha256": "53856c2d3886fa231d6d68365bf50acc3b0d06650972584685be1490025a4198",
       "symbols": [
         {
           "name": "groupedFields",
-          "line": 32
+          "line": 50
         }
       ]
     },
@@ -56567,8 +56567,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterPersonaDocumentTest.kt",
-      "lines": 76,
-      "sha256": "f74042ea1c001a9ba1d5f7be6ab6829bbc873d4ad1fa4088005f6c567dfadf78",
+      "lines": 80,
+      "sha256": "dcc7423d4d844d0d65b7e3525d3e6424818147a5dd464a9785e91cbe2d7d43ab",
       "symbols": [
         {
           "name": "CharacterPersonaDocumentTest",

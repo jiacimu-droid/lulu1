@@ -1255,15 +1255,23 @@ class CompanionModelGateway(
                         val prof = com.jiacimu.lulu.data.CharacterDevelopmentStore.effectiveProfile(
                             characterId, request.unavailableEventIds.toSet(),
                         )
+                        val traits = prof.optString("traits").trim().take(150)
+                        val values = prof.optString("values").trim().take(150)
+                        val contrast = prof.optString("contrastTriggers").trim().take(180)
+                        val conflict = prof.optString("conflict").trim().take(140)
                         val habits = prof.optString("speechHabits").trim().take(180)
-                        val traits = prof.optString("traits").trim().take(160)
-                        val expr = prof.optString("expression").trim().take(160)
+                        val antiOoc = prof.optString("antiOoc").trim().take(180)
+                        val expr = prof.optString("expression").trim().take(140)
                         val parts = listOfNotNull(
                             traits.takeIf(String::isNotBlank)?.let { "性格棱角：$it" },
-                            habits.takeIf(String::isNotBlank)?.let { "口语习惯：$it" },
-                            expr.takeIf(String::isNotBlank)?.let { "表达偏好：$it" },
+                            values.takeIf(String::isNotBlank)?.let { "原则底线：$it" },
+                            contrast.takeIf(String::isNotBlank)?.let { "反差开关：$it" },
+                            conflict.takeIf(String::isNotBlank)?.let { "分歧态度：$it" },
+                            habits.takeIf(String::isNotBlank)?.let { "说话味道：$it" },
+                            antiOoc.takeIf(String::isNotBlank)?.let { "反OOC禁区：$it" },
+                            expr.takeIf(String::isNotBlank)?.let { "外在气质：$it" },
                         )
-                        if (parts.isEmpty()) "" else "【开口前的本人语感锚点】${parts.joinToString("；")}。直接按这个人的鲜活口语写 bubbles，拒绝客服腔与汇报腔。"
+                        if (parts.isEmpty()) "" else "【开口前的本人立场与语感锚点】${parts.joinToString("；")}。严格忠于此人的性格棱角、反差切换条件与禁区，不因默认礼貌或讨好磨平态度；直接按这个人的鲜活口语写 bubbles，拒绝客服腔、汇报腔与无底线温和模板。"
                     } else "",
                 ) +
                     conversationMaterials +
