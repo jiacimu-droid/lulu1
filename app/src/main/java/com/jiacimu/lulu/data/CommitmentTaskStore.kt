@@ -321,7 +321,7 @@ object CommitmentTaskStore {
                 ?: java.time.ZoneId.systemDefault()
             // Roll from the daily anchor, not from a one-off override,
             // so a single postponed day does not permanently move the task.
-            val next = nextDailyCommitmentDue(task.dailyBaseDueAt ?: task.dueAt!!, now, zone)
+            val next = task.nextUnskippedDailyDue(now, zone)
             task.linkedAlarmId?.let(LuluAlarmSystem::cancel)
             val character = MigratedDomainStores.characters.get(task.characterId)
             if (task.deliveryAction == "start_call" &&
@@ -335,9 +335,7 @@ object CommitmentTaskStore {
                 task.goal, commitmentTaskId = task.id).onSuccess { alarm ->
                 update(task.id) { old -> old.copy(status = CommitmentTaskStatus.Scheduled,
                     dueAt = next, nextCheckAt = next, linkedAlarmId = alarm.id,
-                    dailyAttempts = old.dailyAttempts + DailyCommitmentAttempt(
-                        old.dueAt!!, old.status.name, old.readableLastResult(),
-                        old.attemptCount),
+                    dailyAttempts = old.dailyAttemptHistory(),
                     executionToken = null, attemptCount = 0,
                     wakeAttemptHistory = emptyList(),
                     lastActionResult = "已恢复下一次每日安排；上一轮时间=${task.dueAt?.atZone(zone)}；" +
@@ -439,7 +437,8 @@ object CommitmentTaskStore {
             current.linkedAlarmId != null && current.dueAt != null &&
             current.nextCheckAt?.let { it.isAfter(receivedAt) &&
                 it.isBefore(current.dueAt.plusSeconds(24 * 60 * 60L)) } == true
-        val past = if (isNewDaily && current.dueAt != null)
+        val past = if (isNewDaily && current.dueAt != null &&
+            current.dailyAttempts.none { it.dueAt == current.dueAt && it.status == DAILY_SKIP_STATUS })
             DailyCommitmentAttempt(current.dueAt, current.status.name,
                 current.readableLastResult(), current.attemptCount,
                 if (keepReview) current.linkedAlarmId else null,
@@ -519,6 +518,57 @@ object CommitmentTaskStore {
         return cancelled
     }
 
+    /**
+     * The model supplies the exact configured occurrence, never a date word.
+     * Write the skip before revoking callbacks so process death cannot restore it.
+     * Yesterday's actual delivery and its own review are not tomorrow's task.
+     */
+    @Synchronized
+    internal fun skipDailyOccurrence(characterId: String, id: String, at: Instant,
+        evidenceIds: List<String>, now: Instant = Instant.now(),
+    ): CommitmentTask? {
+        val task = mutableTasks.value.firstOrNull {
+            it.id == id && it.characterId == characterId && it.repeat == "daily" &&
+                it.status != CommitmentTaskStatus.Cancelled
+        } ?: return null
+        if (task.dailyAttempts.any { it.dueAt == at && it.status == DAILY_SKIP_STATUS }) return task
+        val upcoming = task.dailyNextDueAt == at
+        val current = task.dueAt == at && task.isCurrentResponsibility(now)
+        if (!upcoming && !current) return null
+        val result = update(id) { old ->
+            val saved = old.copy(
+                dailyBaseDueAt = old.dailyBaseDueAt ?: old.dueAt,
+                dailyAttempts = (old.dailyAttempts + DailyCommitmentAttempt(at, DAILY_SKIP_STATUS,
+                    (if (current) old.readableLastResult().take(180) + "；" else "") + DAILY_SKIP_RECEIPT,
+                    if (current) old.attemptCount else 0)).sortedBy { it.dueAt },
+                sourceEventIds = (old.sourceEventIds + evidenceIds).distinct(),
+            )
+            if (upcoming) saved.copy(dailyNextDueAt = null, dailyNextAlarmId = null)
+            else saved.copy(status = CommitmentTaskStatus.Expired, linkedAlarmId = null,
+                executionToken = null, nextCheckAt = null, followUpKind = "", startNow = false,
+                immediateRetryAt = null, lastActionResult = DAILY_SKIP_RECEIPT)
+        } ?: return null
+        if (current && !upcoming) {
+            task.linkedAlarmId?.let(LuluAlarmSystem::cancel)
+            inFlight.remove(id)
+            com.jiacimu.lulu.system.LuluAudibleWakeRinger.stop(id)
+        }
+        appContext?.let { context ->
+            val zone = task.timezone?.let { runCatching { java.time.ZoneId.of(it) }.getOrNull() }
+                ?: java.time.ZoneId.systemDefault()
+            val occurrence = task.copy(dueAt = at)
+            val localStart = at.atZone(zone).toLocalDate().atStartOfDay(zone).toInstant()
+            val previousEnd = if (upcoming) task.resultWindowEnd() else null
+            val after = maxOf(localStart, previousEnd?.let { minOf(it, at) } ?: localStart)
+            val before = minOf(checkNotNull(occurrence.resultWindowEnd()),
+                task.dailyNextDueAt?.takeIf { !upcoming && it.isAfter(at) } ?: Instant.MAX)
+            RoleDayScheduleStore.cancelPendingLinkedCommitmentPlans(context, characterId, id,
+                DAILY_SKIP_RECEIPT, now, from = after, until = before)
+            ensureNextDailyOccurrence(context, id, now)
+        }
+        return mutableTasks.value.firstOrNull { it.id == id } ?: result
+    }
+
     /** Parent changes revoke only pending executions; completed evidence stays. */
     internal fun revokePendingLinkedPlans(id: String, reason: String) {
         val task = mutableTasks.value.firstOrNull { it.id == id } ?: return
@@ -564,8 +614,7 @@ object CommitmentTaskStore {
                 update(taskId) { old -> old.copy(
                     status = CommitmentTaskStatus.Scheduled, dueAt = old.dailyNextDueAt,
                     nextCheckAt = old.dailyNextDueAt, linkedAlarmId = old.dailyNextAlarmId,
-                    dailyAttempts = old.dailyAttempts + DailyCommitmentAttempt(
-                        old.dueAt!!, old.status.name, old.readableLastResult(), old.attemptCount),
+                    dailyAttempts = old.dailyAttemptHistory(),
                     dailyNextDueAt = null, dailyNextAlarmId = null,
                     executionToken = null, attemptCount = 0, followUpKind = "",
                     completionEvidenceIds = emptyList(), lastVerificationReason = "",
@@ -588,7 +637,7 @@ object CommitmentTaskStore {
         }
         val zone = task.timezone?.let { runCatching { java.time.ZoneId.of(it) }.getOrNull() }
             ?: java.time.ZoneId.systemDefault()
-        val next = nextDailyCommitmentDue(task.dailyBaseDueAt ?: task.dueAt, now, zone)
+        val next = task.nextUnskippedDailyDue(now, zone)
         if (task.deliveryAction == "start_call" &&
             !MigratedDomainStores.characters.get(task.characterId).contactPolicy.proactiveCallsEnabled) {
             update(taskId) { old -> old.copy(lastActionResult =
@@ -608,9 +657,7 @@ object CommitmentTaskStore {
                 if (current.status in setOf(CommitmentTaskStatus.Completed, CommitmentTaskStatus.Expired))
                     current.copy(status = CommitmentTaskStatus.Scheduled,
                         dueAt = next, nextCheckAt = next, linkedAlarmId = alarm.id,
-                        dailyAttempts = (current.dailyAttempts + DailyCommitmentAttempt(
-                            current.dueAt!!, current.status.name,
-                            current.readableLastResult(), current.attemptCount)).sortedBy { it.dueAt },
+                        dailyAttempts = current.dailyAttemptHistory(),
                         executionToken = null, attemptCount = 0, followUpKind = "",
                         completionEvidenceIds = emptyList(), lastVerificationReason = "",
                         wakeAttemptHistory = emptyList(),

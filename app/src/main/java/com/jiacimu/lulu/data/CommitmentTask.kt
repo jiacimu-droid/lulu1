@@ -116,11 +116,22 @@ internal fun CommitmentTask.isBedtimeResponsibility(): Boolean {
         (text.contains("监督") && text.contains("睡觉"))
 }
 
-internal fun CommitmentTask.resultWindowEnd(): Instant? = dueAt?.plusSeconds(when {
-    isWakeResponsibility() -> 30L * 60
-    isBedtimeResponsibility() -> 90L * 60
-    else -> 24L * 60 * 60
-})
+internal fun CommitmentTask.resultWindowEnd(): Instant? = dueAt?.let { at ->
+    when {
+        isWakeResponsibility() -> at.plusSeconds(30L * 60)
+        isBedtimeResponsibility() -> {
+            val ordinaryEnd = at.plusSeconds(90L * 60)
+            val zone = timezone?.let { runCatching { ZoneId.of(it) }.getOrNull() }
+                ?: ZoneId.systemDefault()
+            // A bedtime that runs into the small hours is still one evening.
+            // Keep observation possible past midnight; this is not permission
+            // to replay the initial reminder or schedule periodic contact.
+            if (ordinaryEnd.atZone(zone).toLocalDate() != at.atZone(zone).toLocalDate())
+                at.plusSeconds(4L * 60 * 60) else ordinaryEnd
+        }
+        else -> at.plusSeconds(24L * 60 * 60)
+    }
+}
 
 internal fun CommitmentTask.boundResultReview(requested: Instant, now: Instant): Instant? {
     val urgent = isWakeResponsibility() || isBedtimeResponsibility()
@@ -149,14 +160,35 @@ internal fun CommitmentTask.needsUnverifiedDailyRecovery(now: Instant): Boolean 
  * after-midnight continuation; never turn it into a second alarm or claim
  * the owner has/has not slept.
  */
+internal const val DAILY_SKIP_STATUS = "Skipped"
+internal const val DAILY_SKIP_RECEIPT = "主人取消本次；停止当次未执行的提醒和复查，不代表已履行；每日约定保留"
+
+internal fun CommitmentTask.dailyAttemptHistory(): List<DailyCommitmentAttempt> {
+    val at = dueAt ?: return dailyAttempts
+    if (dailyAttempts.any { it.dueAt == at && it.status == DAILY_SKIP_STATUS }) return dailyAttempts
+    return (dailyAttempts + DailyCommitmentAttempt(at, status.name,
+        readableLastResult(), attemptCount)).sortedBy { it.dueAt }
+}
+
+internal fun CommitmentTask.nextUnskippedDailyDue(now: Instant, zone: ZoneId): Instant {
+    val anchor = checkNotNull(dailyBaseDueAt ?: dueAt)
+    val excludedDates = dailyAttempts.filter { it.status == DAILY_SKIP_STATUS }
+        .mapTo(mutableSetOf()) { it.dueAt.atZone(zone).toLocalDate() }
+    var next = nextDailyCommitmentDue(anchor, now, zone)
+    while (next.atZone(zone).toLocalDate() in excludedDates) {
+        next = nextDailyCommitmentDue(anchor, next.plusSeconds(6), zone)
+    }
+    return next
+}
+
 internal fun CommitmentTask.recentDailyOutcomeContext(now: Instant): DailyCommitmentAttempt? {
     if (repeat != "daily") return null
-    val last = dailyAttempts.lastOrNull { !it.dueAt.isAfter(now) } ?: return null
+    val last = dailyAttempts.filterNot { it.dueAt.isAfter(now) }.maxByOrNull { it.dueAt } ?: return null
     val elapsed = Duration.between(last.dueAt, now)
     if (elapsed.isNegative || elapsed > Duration.ofHours(16)) return null
     // An outcome-verified completion is closed. A delivery-only success
     // proves the reminder happened, not a separately promised life outcome.
-    return last.takeIf { it.status !in setOf("Cancelled", "Completed", "Expired") ||
+    return last.takeIf { it.status !in setOf("Cancelled", "Completed", "Expired", DAILY_SKIP_STATUS) ||
         (it.status == "Completed" && verificationMode == "delivery") }
 }
 
@@ -175,12 +207,13 @@ internal fun CommitmentTask.scheduleOccurrenceAt(date: LocalDate, zone: ZoneId):
     }
     // Real attempts and actual armed occurrences take precedence over the
     // recurring wall clock, including a one-day postponement.
-    dailyAttempts.firstOrNull { it.dueAt.atZone(zone).toLocalDate() == date }
-        ?.let { return it.dueAt }
-    if (scheduledAt.atZone(zone).toLocalDate() == date) return scheduledAt
+    val historyOnDate = dailyAttempts.filter { it.dueAt.atZone(zone).toLocalDate() == date }
+    historyOnDate.firstOrNull { it.status != DAILY_SKIP_STATUS }?.let { return it.dueAt }
+    if (scheduledAt.atZone(zone).toLocalDate() == date &&
+        historyOnDate.none { it.dueAt == scheduledAt }) return scheduledAt
     dailyNextDueAt?.takeIf { it.atZone(zone).toLocalDate() == date }
         ?.let { return it }
-    if (!status.isActive()) return null
+    if (historyOnDate.any { it.status == DAILY_SKIP_STATUS } || !status.isActive()) return null
     // The daily responsibility persists, but its last attempt's changed
     // clock is not the permanent clock. A projected occurrence is a calendar
     // expectation, NOT proof that an alarm was successfully registered.
@@ -281,7 +314,16 @@ internal object CommitmentClockFacts {
         val review = task.nextCheckAt?.let { clock("结果复查时间", it) }
         val window = if (task.isWakeResponsibility() || task.isBedtimeResponsibility())
             task.resultWindowEnd()?.let { clock("当次目标有效期上限（逾期不算完成）", it) } else null
-        return (listOfNotNull(original, review, window) +
+        val bedtimeContinuity = if (task.isBedtimeResponsibility() &&
+            task.needsUnverifiedCommitmentRecoveryCandidate(now) &&
+            task.dueAt?.atZone(zone)?.toLocalDate()?.isBefore(now.atZone(zone).toLocalDate()) == true)
+            "仍是上一晚这次督睡，不能因为跨零点或出现新日程而结束；先看本次真实结果与主人最新决定" else null
+        val skip = task.dailyAttempts.lastOrNull { it.status == DAILY_SKIP_STATUS &&
+            it.dueAt.isAfter(now.minus(Duration.ofHours(24))) &&
+            it.dueAt.isBefore(now.plus(Duration.ofHours(48))) }?.let {
+            "主人已取消 ${local(it.dueAt)} 这一轮；不补做、不继续检查，之后的固定安排仍保留"
+        }
+        return (listOfNotNull(original, review, window, bedtimeContinuity, skip) +
             if (original != null && review != null)
                 listOf("结果复查只是查证下一步，原定行动时间没有因此被改写")
             else emptyList()).joinToString("；")

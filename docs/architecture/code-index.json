@@ -289,7 +289,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStore.kt",
-        "line": 508
+        "line": 507
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
@@ -667,7 +667,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentDecisionProtocol.kt",
-        "line": 42
+        "line": 43
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionContactClock.kt",
@@ -1395,7 +1395,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStore.kt",
-        "line": 706
+        "line": 753
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeProfileStore.kt",
@@ -1407,7 +1407,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 786
+        "line": 790
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/UserMessageFavorites.kt",
@@ -2555,11 +2555,11 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTask.kt",
-        "line": 266
+        "line": 299
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTask.kt",
-        "line": 346
+        "line": 388
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CoreMemoryDelivery.kt",
@@ -3835,7 +3835,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskApplier.kt",
-        "line": 500
+        "line": 518
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
@@ -5779,7 +5779,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTask.kt",
-        "line": 271
+        "line": 304
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/health/HealthRolePerception.kt",
@@ -6217,7 +6217,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTask.kt",
-        "line": 306
+        "line": 348
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ConversationHistoryWindow.kt",
@@ -7505,7 +7505,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskApplier.kt",
-        "line": 486
+        "line": 504
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/XhsImageLoader.kt",
@@ -8773,7 +8773,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactiveDecisionPrompt.kt",
-        "line": 171
+        "line": 172
       }
     ],
     "needsIndependentLifeReview": [
@@ -9775,7 +9775,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStore.kt",
-        "line": 753
+        "line": 800
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionPresenceStore.kt",
@@ -9807,7 +9807,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 1146
+        "line": 1150
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/ReadingBackgroundBridge.kt",
@@ -11769,7 +11769,7 @@
     "drafts": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentDecisionProtocol.kt",
-        "line": 66
+        "line": 67
       }
     ],
     "handled": [
@@ -11811,7 +11811,7 @@
     "local": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTask.kt",
-        "line": 268
+        "line": 301
       },
       {
         "path": "app/src/main/java/com/wangzan101/mika/core/adb/AdbConnectPort.kt",
@@ -11821,7 +11821,7 @@
     "elapsed": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTask.kt",
-        "line": 269
+        "line": 302
       }
     ],
     "CommitmentTaskDraft": [
@@ -11851,13 +11851,13 @@
     "claimAlarmExecution": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStore.kt",
-        "line": 360
+        "line": 358
       }
     ],
     "removeBySourceEvent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStore.kt",
-        "line": 742
+        "line": 789
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryExtractionJobStore.kt",
@@ -16953,19 +16953,19 @@
     "removeLinkedCommitmentPlans": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 797
+        "line": 801
       }
     ],
     "mergeMatchingDailyCallPlans": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 816
+        "line": 820
       }
     ],
     "reschedule": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 835
+        "line": 839
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/health/HealthCycleStore.kt",
@@ -16975,37 +16975,37 @@
     "canBegin": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 937
+        "line": 941
       }
     ],
     "completeFromReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 955
+        "line": 959
       }
     ],
     "markDue": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 1006
+        "line": 1010
       }
     ],
     "dueContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 1105
+        "line": 1109
       }
     ],
     "RoleScheduleWakeWorker": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 1153
+        "line": 1157
       }
     ],
     "canResume": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-        "line": 1169
+        "line": 1173
       }
     ],
     "locationGlobal": [
@@ -38921,23 +38921,23 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentDecisionProtocol.kt",
-      "lines": 93,
-      "sha256": "6a07f2c756c47551b56e23438df7566ad6032ef6c0245cd5d6e3336307e53ae7",
+      "lines": 94,
+      "sha256": "56ffd8cdf8466574abff4e823ea28b1559320fbd7dd539550a40233e8df86d12",
       "symbols": [
         {
           "name": "context",
-          "line": 42
+          "line": 43
         },
         {
           "name": "drafts",
-          "line": 66
+          "line": 67
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentDecisionRuntime.kt",
-      "lines": 152,
-      "sha256": "e8d2172e0600808035bd702d98f33e1d3d67717694c195592e5511811e9b15ae",
+      "lines": 156,
+      "sha256": "9a8d462ac2b1493d75947a7928121c7b8cca3791f870adad05cba56b61e12bba",
       "symbols": [
         {
           "name": "handled",
@@ -38999,8 +38999,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTask.kt",
-      "lines": 433,
-      "sha256": "7e5e29acb22fc94d5ecd40ff68948a69182a4e09207ed1fb094d48019e3e98da",
+      "lines": 475,
+      "sha256": "2eb4f5c3984bd53f80f3b3c3f5c85c954414d39088f9dbc8e05b2a452e5896d6",
       "symbols": [
         {
           "name": "DailyCommitmentAttempt",
@@ -39012,42 +39012,42 @@
         },
         {
           "name": "render",
-          "line": 266
+          "line": 299
         },
         {
           "name": "local",
-          "line": 268
+          "line": 301
         },
         {
           "name": "elapsed",
-          "line": 269
+          "line": 302
         },
         {
           "name": "clock",
-          "line": 271
+          "line": 304
         },
         {
           "name": "select",
-          "line": 306
+          "line": 348
         },
         {
           "name": "render",
-          "line": 346
+          "line": 388
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskApplier.kt",
-      "lines": 585,
-      "sha256": "1c6eeb287b3021e3afd83ae8c90b8f936a66778c05e4024e077838d51ea74a0f",
+      "lines": 603,
+      "sha256": "d0bb2200657f329d0f62f01b21bd4becccfb9102d498b58695dfd940072b8f12",
       "symbols": [
         {
           "name": "normalize",
-          "line": 486
+          "line": 504
         },
         {
           "name": "normalized",
-          "line": 500
+          "line": 518
         }
       ]
     },
@@ -39077,7 +39077,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskExtractor.kt",
       "lines": 173,
-      "sha256": "19a8b8b505cd6c0926e93f1a3e7fa30d0c786b112dbb82130d582f82a8d9f26d",
+      "sha256": "405feb242a00675d49d9a539eeefcaf0678f0565f1118476c9e026635e1f6b94",
       "symbols": []
     },
     {
@@ -39093,8 +39093,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CommitmentTaskStore.kt",
-      "lines": 770,
-      "sha256": "077f555bdc153a40f54b0f4eafda99acf47c2cce77f72707e3e631b90be95379",
+      "lines": 817,
+      "sha256": "b79c7995a0cf51379996a80523669ed3bccd48957dbaba43dd8bfd273f2e97a4",
       "symbols": [
         {
           "name": "CommitmentTaskStore",
@@ -39126,23 +39126,23 @@
         },
         {
           "name": "claimAlarmExecution",
-          "line": 360
+          "line": 358
         },
         {
           "name": "cancel",
-          "line": 508
+          "line": 507
         },
         {
           "name": "remove",
-          "line": 706
+          "line": 753
         },
         {
           "name": "removeBySourceEvent",
-          "line": 742
+          "line": 789
         },
         {
           "name": "clearCharacter",
-          "line": 753
+          "line": 800
         }
       ]
     },
@@ -43170,12 +43170,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactiveDecisionPrompt.kt",
-      "lines": 312,
-      "sha256": "e482312b1e26ea83a932f1b2d2b9847ffbdbbd9eb258e875fcc70baf2758fba1",
+      "lines": 313,
+      "sha256": "ddc19663455bd35452648e7feb6e10f4f248c3726a977d125fee741b8dda37a9",
       "symbols": [
         {
           "name": "offered",
-          "line": 171
+          "line": 172
         }
       ]
     },
@@ -44156,8 +44156,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
-      "lines": 1368,
-      "sha256": "c23025d7cb27a5ccf5b89c1221f9e898462a5fe95056d671e67ef04307e3ffe1",
+      "lines": 1372,
+      "sha256": "b85a55721ca8c3de5e72ee6be7ae2ca208128e31afad0c2f1164ea02d3016a6f",
       "symbols": [
         {
           "name": "RoleDayPlan",
@@ -44213,47 +44213,47 @@
         },
         {
           "name": "remove",
-          "line": 786
+          "line": 790
         },
         {
           "name": "removeLinkedCommitmentPlans",
-          "line": 797
+          "line": 801
         },
         {
           "name": "mergeMatchingDailyCallPlans",
-          "line": 816
+          "line": 820
         },
         {
           "name": "reschedule",
-          "line": 835
+          "line": 839
         },
         {
           "name": "canBegin",
-          "line": 937
+          "line": 941
         },
         {
           "name": "completeFromReceipt",
-          "line": 955
+          "line": 959
         },
         {
           "name": "markDue",
-          "line": 1006
+          "line": 1010
         },
         {
           "name": "dueContext",
-          "line": 1105
+          "line": 1109
         },
         {
           "name": "clearCharacter",
-          "line": 1146
+          "line": 1150
         },
         {
           "name": "RoleScheduleWakeWorker",
-          "line": 1153
+          "line": 1157
         },
         {
           "name": "canResume",
-          "line": 1169
+          "line": 1173
         }
       ]
     },
@@ -44551,8 +44551,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/UnifiedMemoryOrchestrator.kt",
-      "lines": 504,
-      "sha256": "65a78eb7b99c5f9ed1ff18e59af2dde9e69ec3d54d6347e93b452995404db846",
+      "lines": 505,
+      "sha256": "ff7fc6087a82dd3b30831b6308dbe58f63a175d44a2e89b1902a7f3c41097d93",
       "symbols": [
         {
           "name": "UnifiedMemoryRequest",
@@ -56765,8 +56765,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CommitmentAlarmRecoveryTest.kt",
-      "lines": 679,
-      "sha256": "4d994dded01f178c58889e5c881bc06b700cd87af3c7898eb633d1a9b4239e48",
+      "lines": 741,
+      "sha256": "ad0b436b5003d91e7036e51148cf04e3236e824d67e9d511e1bdcb5a9de184f8",
       "symbols": [
         {
           "name": "CommitmentAlarmRecoveryTest",
@@ -56776,8 +56776,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CommitmentCallRetryPolicyTest.kt",
-      "lines": 126,
-      "sha256": "944bf04c743634c11d7428f0ed0bee91930af12b9ff27ba0e379b714e5e94032",
+      "lines": 139,
+      "sha256": "bf995c93aba2c797ad449c7c099b67d94ff76b697c675ee20e4447b99d16aeca",
       "symbols": [
         {
           "name": "CommitmentCallRetryPolicyTest",
@@ -56787,8 +56787,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CommitmentDecisionProtocolTest.kt",
-      "lines": 142,
-      "sha256": "34b4100bfdf15b24d801128931e11d48d50dcf4297395467a346f4322cc08815",
+      "lines": 155,
+      "sha256": "71e4a85e7c2f2646e60e4d6c81ec1e80067ff8653bc4a29bf32ef7db882a4635",
       "symbols": [
         {
           "name": "CommitmentDecisionProtocolTest",

@@ -61,7 +61,7 @@ internal fun onlineTurnLifeInstruction(compact: Boolean = false): String = if (c
 """.trimIndent()
 
 internal fun onlineTurnCommitmentInstruction(compact: Boolean = false): String = if (compact) """
-    【本轮约定同轮保存】commitmentChanges 无新增/修改/取消/核实写 []；确有接受的新责任填 {"action":"create","goal":"完整义务","promiseKind":"promise|responsibility|reminder|long_term_supervision","dueAt":"带时区ISO或空","repeat":"once|daily","deliveryAction":"send_private_message|start_call|alarm_only","completionCondition":"验证条件","verificationMode":"outcome|delivery|subjective_report","needsClarification":false}（睡眠委托叫醒必选 start_call）；改旧用 action=reschedule|cancel|complete|review+targetTaskId（complete 须真实 completionEvidenceIds）。口头确认须与 dueAt 一致，不猜时间。
+    【本轮约定同轮保存】commitmentChanges 无新增/修改/取消/核实写 []；确有接受的新责任填 {"action":"create","goal":"完整义务","promiseKind":"promise|responsibility|reminder|long_term_supervision","dueAt":"带时区ISO或空","repeat":"once|daily","deliveryAction":"send_private_message|start_call|alarm_only","completionCondition":"验证条件","verificationMode":"outcome|delivery|subjective_report","needsClarification":false}（睡眠委托叫醒必选 start_call）；改旧须原 targetTaskId。每日只跳这次用 skip_occurrence+原轮次 dueAt（含 dailyNextDueAt），停当次提醒/复查、不补做，之后照旧；整条才用 cancel。reschedule改期，review复查，complete须真实证据。跨零点仍核对上晚未核实督睡和主人最新决定。
 """.trimIndent() else """
     【本轮约定同轮保存】你自己理解用户这一轮全部消息及旧任务，而不是程序按关键词判断。
     请在同一个 JSON 中加 commitmentChanges 数组；没有实际新增、修改、取消或核实的约定就返回 []。
@@ -72,7 +72,8 @@ internal fun onlineTurnCommitmentInstruction(compact: Boolean = false): String =
     "deliveryAction":"send_private_message","completionCondition":"如何验证成功",
     "verificationMode":"outcome","needsClarification":false}。
     上例是字段结构，不是默认决定。promiseKind 从 promise、responsibility、reminder、long_term_supervision 选一个；dueAt 写本人明确决定的带时区 ISO 时间或空字符串；repeat 从 once、daily 选一个；deliveryAction 从 send_private_message、start_call、alarm_only 选一个；verificationMode 从 outcome、delivery、subjective_report 选一个。
-    修改已有义务使用 action=reschedule|cancel|complete|review 和真实 targetTaskId；
+    修改已有义务使用 action=reschedule|skip_occurrence|cancel|complete|review 和真实 targetTaskId；
+    “今晚不用催”只跳过每日约定的这个轮次：skip_occurrence 的 dueAt 用该轮原定时刻（可能是 dailyNextDueAt），撤销当次提醒与复查，不影响往后每天。明确不要整条才用 cancel。跨零点先核对上一晚是否仍在跟进以及用户最新决定，不因新日程替代上晚责任。
     完成必须附真实 completionEvidenceIds、verificationReason。暂时不知道的结果不能标完成。
     用户说正在考虑、拒绝、开玩笑或希望别人做并不等于你已承诺；
     空泛口头同意不等于程序安排成功。固定时刻提醒/来电只走这一组任务，

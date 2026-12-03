@@ -761,12 +761,16 @@ object RoleDayScheduleStore {
      * cancelled, completed or amended. Historical actions and receipts survive. */
     @Synchronized
     fun cancelPendingLinkedCommitmentPlans(context: Context, characterId: String,
-        commitmentTaskId: String, reason: String, now: Instant = Instant.now()) {
+        commitmentTaskId: String, reason: String, now: Instant = Instant.now(),
+        from: Instant? = null, until: Instant? = null,
+    ) {
         if (commitmentTaskId.isBlank()) return
         val records = all(context)
         val pendingIds = records.filter { plan ->
             plan.characterId == characterId && plan.commitmentTaskId == commitmentTaskId &&
-                plan.status in setOf("planned", "due")
+                plan.status in setOf("planned", "due") &&
+                (from == null || !plan.dueAt.isBefore(from)) &&
+                (until == null || plan.dueAt.isBefore(until))
         }.map(RoleDayPlan::id).toSet()
         if (pendingIds.isEmpty()) return
         persist(context, records.map { plan ->
