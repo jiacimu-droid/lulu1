@@ -21,6 +21,17 @@ import java.util.concurrent.TimeUnit
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [28])
 class GeminiToolDecisionTest {
+    @Test fun interactiveRoutingBudgetAndProviderCooldown() {
+        assertEquals(2_500L, ToolDecision.routingBudgetMillis(true))
+        assertEquals(6_000L, ToolDecision.routingBudgetMillis(false))
+        val cooldown = ToolDecision.TimeoutCooldown()
+        assertTrue(cooldown.allows("a", 100L))
+        cooldown.timedOut("a", 100L)
+        assertFalse(cooldown.allows("a", 60_099L))
+        assertTrue(cooldown.allows("b", 101L))
+        assertTrue(cooldown.allows("a", 60_100L))
+    }
+
     @Test fun routingBudgetIncludesLocalPreparationAndCancelsSlowWork() = runBlocking {
         val stopped = CompletableDeferred<Unit>()
         var timedOut = false
