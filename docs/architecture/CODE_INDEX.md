@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`2844071634ccbc944fa64809c8ea3dbd6f5e3295`
-- 分支：`main`
+- 基准提交：`local`
+- 分支：`local`
 - 已索引文件：1581
-- 已索引代码/文本行：350687
+- 已索引代码/文本行：350688
 - 已发现符号：5284
 
 | 文件 | 行数 | 符号数 |
@@ -263,7 +263,7 @@
 | `app/src/main/java/com/jiacimu/lulu/RolePhoneMemos.kt` | 170 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/RolePhotoAlbumStore.kt` | 216 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/RoleWorkshopReview.kt` | 146 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/RoleWorkshopWorks.kt` | 296 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/RoleWorkshopWorks.kt` | 297 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/SavedConfigurationModelPicker.kt` | 224 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ScheduleFeatureScreen.kt` | 421 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/ScheduledCommitmentCard.kt` | 241 | 0 |

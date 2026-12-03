@@ -52,7 +52,7 @@ internal object WorkshopHtmlWorks {
 
     internal fun document(html: String): String {
         val safe = sanitize(html)
-        return """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'"><style>html,body{margin:0;padding:0;min-height:100vh;width:100%;overflow-x:hidden;overflow-wrap:anywhere;font-family:system-ui,-apple-system,sans-serif;color:#292929;background:#fff}*{box-sizing:border-box}article{padding:24px 20px}table{max-width:100%;border-collapse:collapse}pre{white-space:pre-wrap}</style></head><body>$safe</body></html>"""
+        return """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'"><style>html,body{margin:0;padding:0;min-height:100vh;width:100%;display:flex;flex-direction:column;justify-content:center;overflow-x:hidden;overflow-wrap:anywhere;font-family:system-ui,-apple-system,sans-serif;color:#292929;background:#FAF7F2}*{box-sizing:border-box}article{padding:24px 20px}table{max-width:100%;border-collapse:collapse}pre{white-space:pre-wrap}</style></head><body>$safe</body></html>"""
     }
 
     /** Keep interactive exports inside an opaque-origin frame when opened in a browser. */
