@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T20:54:13.381061+00:00",
-  "commit": "65de530052b5a34de4f43505ca9e091b409175fe",
+  "generatedAt": "2026-12-03T20:55:08.031524+00:00",
+  "commit": "bb393169fc696357e9d8e05a1a96d08fabbf3ec6",
   "branch": "main",
-  "sourceFingerprint": "43ec0d045bb6c3eefb158647b7b9569acf27e97ed7a0aa39e2c25e89b49585cc",
+  "sourceFingerprint": "ad409a0b356e0e9332c84f2b1fb509c7b32788bb3ef19f270f492820f9ee2687",
   "summary": {
     "files": 1564,
-    "lines": 350295,
+    "lines": 350251,
     "symbols": 5304
   },
   "symbolIndex": {
@@ -4509,7 +4509,7 @@
     "point": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluDesktopWidgets.kt",
-        "line": 887
+        "line": 857
       }
     ],
     "accepted": [
@@ -5273,13 +5273,13 @@
     "currentGrid": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/MigrationDesktopScreenV2.kt",
-        "line": 214
+        "line": 202
       }
     ],
     "slotAt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/MigrationDesktopScreenV2.kt",
-        "line": 215
+        "line": 203
       }
     ],
     "MigrationRoute": [
@@ -32109,8 +32109,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluDesktopWidgets.kt",
-      "lines": 1357,
-      "sha256": "39e74eaa098463c2fdec458be991b224a071df8f9b5ffa5c868202f6b0b5ce9e",
+      "lines": 1327,
+      "sha256": "251bf28699b2b95a100c77f7f6d8b37e46f56f667d64959168e14bf8fc12a749",
       "symbols": [
         {
           "name": "profileSign",
@@ -32146,7 +32146,7 @@
         },
         {
           "name": "point",
-          "line": 887
+          "line": 857
         }
       ]
     },
@@ -32911,16 +32911,16 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/MigrationDesktopScreenV2.kt",
-      "lines": 698,
-      "sha256": "6de3a498056f80245c8d49c44234aba04e2d601163dc0de699942dfb9cf07ef7",
+      "lines": 684,
+      "sha256": "6d88dc19561311766874376a763d73283e5284fd36ec057aab0b9b6774af0234",
       "symbols": [
         {
           "name": "currentGrid",
-          "line": 214
+          "line": 202
         },
         {
           "name": "slotAt",
-          "line": 215
+          "line": 203
         }
       ]
     },
