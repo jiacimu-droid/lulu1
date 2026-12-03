@@ -11041,19 +11041,19 @@
     "learningContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterRuntime.kt",
-        "line": 234
+        "line": 241
       }
     ],
     "leanExpressionContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterRuntime.kt",
-        "line": 245
+        "line": 252
       }
     ],
     "developmentContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterRuntime.kt",
-        "line": 269
+        "line": 276
       }
     ],
     "latestConsideration": [
@@ -38073,8 +38073,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterRuntime.kt",
-      "lines": 280,
-      "sha256": "5a24ea219fa61214279226a375ca1c927ef832bf0a310bfd543daf454ea71407",
+      "lines": 287,
+      "sha256": "1487a2b673956d7a938f64a5e9ab62a0e2966c1af185d8460ef5876cf9f4dc88",
       "symbols": [
         {
           "name": "CharacterDefinitionSnapshot",
@@ -38122,15 +38122,15 @@
         },
         {
           "name": "learningContext",
-          "line": 234
+          "line": 241
         },
         {
           "name": "leanExpressionContext",
-          "line": 245
+          "line": 252
         },
         {
           "name": "developmentContext",
-          "line": 269
+          "line": 276
         }
       ]
     },
