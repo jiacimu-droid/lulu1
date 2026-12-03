@@ -74,14 +74,7 @@ internal object CharacterPersonaDocument {
             }
         }
 
-        val legacyTyping = profile.optString("typing").trim()
-        if (legacyTyping.isNotEmpty()) {
-            appendLine("## 兼容存档")
-            appendLine()
-            appendLine("### 旧人格类型参考 [typing]")
-            appendLine(legacyTyping)
-            appendLine()
-        }
+
     }.trimEnd() + "\n"
 
     fun parse(rawText: String): Result<CharacterPersonaImportDraft> = runCatching {

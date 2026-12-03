@@ -135,34 +135,66 @@ internal fun CharacterLifeSettings(
         else if (autofillResult.isNotBlank()) Text(autofillResult,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        CharacterProfileSchema.groupedFields().forEach { (group, fields) ->
-            var expanded by remember(characterId, group) { mutableStateOf(
-                group == "核心底色与棱角" || group == "底线与反差开关" || group == "呈现与表达"
-            ) }
-            Row(Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Text(group, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f))
-                Text(if (expanded) "收起" else "展开", style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            if (expanded) fields.forEach { field ->
-                val value = effective.optString(field.key)
-                Column(Modifier.fillMaxWidth().clickable { editing = field.key; draft = value }
-                    .padding(vertical = 7.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Text(field.label, fontWeight = FontWeight.Medium)
-                        Text("修改", color = MaterialTheme.colorScheme.primary,
-                            style = MaterialTheme.typography.bodySmall)
+        CharacterProfileSchema.fields.forEach { field ->
+            val value = effective.optString(field.key)
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f),
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.28f),
+                ),
+            ) {
+                Column(
+                    Modifier.fillMaxWidth()
+                        .clickable { editing = field.key; draft = value }
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            field.label,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Surface(
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(999.dp),
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                        ) {
+                            Text(
+                                "编辑",
+                                color = MaterialTheme.colorScheme.primary,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            )
+                        }
                     }
-                    Text(value.ifBlank {
-                        if (field.key == "interests") "尚未形成"
-                        else "未设定"
-                    }, maxLines = 3,
-                        overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (field.hint.isNotBlank()) {
+                        Text(
+                            field.hint,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Text(
+                        value.ifBlank {
+                            if (field.key == "interests") "尚未填写"
+                            else "点击编辑…"
+                        },
+                        maxLines = 4,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (value.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                        else MaterialTheme.colorScheme.onSurface,
+                    )
                 }
+            }
                 if (field.key == "dialogueExamples") {
                     val jiangDuScene = root.optInt("jiangDuPresetVersion") > 0
                     Row(verticalAlignment = Alignment.CenterVertically,
@@ -237,13 +269,13 @@ internal fun CharacterLifeSettings(
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall)
                 }
-                if (field.key == "speechHabits") {
+            if (field.key == "speechHabits") {
+                Column(Modifier.padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("表情偏好",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     CharacterExpressionPreferencesSettings(characterId)
                 }
-                HorizontalDivider()
             }
         }
         // Evidence-backed adaptive traits are rendered once by

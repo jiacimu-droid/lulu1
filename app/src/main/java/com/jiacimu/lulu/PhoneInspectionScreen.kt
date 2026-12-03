@@ -189,8 +189,10 @@ fun PhoneInspectionScreen(initialRoleId: String?, onBack: () -> Unit) {
     }
     val mailRevision by ResidentSocialMailbox.revisions.collectAsState()
     var mailReady by remember { mutableStateOf(false) }
-    val roleMomentUnread = remember(actualRole, posts, friendsRevision, mailReady) {
-        CharacterPhoneInbox.unreadCount(actualRole)
+    val roleMomentUnread by produceState(initialValue = 0, actualRole, posts, friendsRevision, mailReady) {
+        value = if (mailReady && actualRole.isNotBlank()) withContext(Dispatchers.IO) {
+            CharacterPhoneInbox.unreadCount(actualRole)
+        } else 0
     }
     val mail by produceState<List<ResidentDirectMessage>>(
         initialValue = emptyList(), actualRole, mailRevision, mailReady,
@@ -225,8 +227,9 @@ fun PhoneInspectionScreen(initialRoleId: String?, onBack: () -> Unit) {
     }
     val privateRemark = ownPhoneLife.optJSONObject("socialNames")?.optString("userRemark").orEmpty()
     val ownerContactName = inspectedOwnerContactName(privateRemark, userName)
-    val threads = remember(actualRole, allChats, mail, names, people, pinned, ownerContactName) {
-        inspectedThreads(actualRole, allChats, mail, names, ownerContactName, activeCharacterIds = people.keys)
+    val threads = remember(phoneApp, actualRole, allChats, mail, names, people, pinned, ownerContactName) {
+        if (phoneApp != "messages") emptyList()
+        else inspectedThreads(actualRole, allChats, mail, names, ownerContactName, activeCharacterIds = people.keys)
             .sortedWith(compareByDescending<InspectedThread> { it.key in pinned }
                 .thenByDescending(InspectedThread::updatedAt))
     }
@@ -240,13 +243,15 @@ fun PhoneInspectionScreen(initialRoleId: String?, onBack: () -> Unit) {
                     lastText = "", updatedAt = Instant.EPOCH, peerId = peer,
                 )
             }
-    val visiblePosts = remember(posts, actualRole, friendsRevision, mailReady) {
-        MomentFriendAccess.visiblePosts(actualRole, posts).sortedByDescending { it.createdAt }
+    val visiblePosts = remember(phoneApp, phoneTab, posts, actualRole, friendsRevision, mailReady) {
+        if (phoneApp != "messages" || phoneTab != 2 || !mailReady) emptyList()
+        else MomentFriendAccess.visiblePosts(actualRole, posts).sortedByDescending { it.createdAt }
     }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val availableFriends = remember(actualRole, friendsRevision, people, mailReady) {
-        people.values.filter { it.characterId != actualRole &&
+    val availableFriends = remember(phoneApp, phoneTab, actualRole, friendsRevision, people, mailReady) {
+        if (phoneApp != "messages" || phoneTab != 1 || !mailReady) emptyList()
+        else people.values.filter { it.characterId != actualRole &&
             MomentFriendAccess.areFriends(actualRole, it.characterId)
         }.sortedBy(CharacterSettings::displayName)
     }

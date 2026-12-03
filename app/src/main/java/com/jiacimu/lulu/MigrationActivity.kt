@@ -6,6 +6,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.withContext
 import com.jiacimu.lulu.ai.LuluAiServices
 import com.jiacimu.lulu.data.CharacterIdentityStore
 import com.jiacimu.lulu.data.ChatLexiconAutomation
@@ -74,12 +78,13 @@ class MigrationActivity : ComponentActivity() {
         navigationIntent.value = intent
         navigationRequestSerial.longValue += 1L
         val incomingCall = ProactiveIncomingCallStore.pending.value?.active() == true
-        setIncomingCallWindow(incomingCall)
+        withContext(Dispatchers.Main) { setIncomingCallWindow(incomingCall) }
         incomingLinkText(intent)?.let { incomingSharedNote.value = it }
         VoiceWakeHandoff.consumeIfVisible(this)
     }
 
     private var runtimeInitialized = false
+    private val runtimeReady = androidx.compose.runtime.mutableStateOf(false)
     private var xhsBrowserSessionInitialized = false
     internal fun browserSession(): XhsAppBrowserSession {
         xhsBrowserSessionInitialized = true
@@ -203,6 +208,51 @@ class MigrationActivity : ComponentActivity() {
             }
             return
         }
+        incomingSharedNote.value = incomingLinkText(intent)
+        navigationIntent.value = intent
+        setContent {
+            if (!runtimeReady.value) {
+                androidx.compose.foundation.layout.Box(
+                    modifier = androidx.compose.ui.Modifier
+                        .fillMaxSize()
+                        .background(androidx.compose.ui.graphics.Color(0xFFFAF7F2)),
+                    contentAlignment = androidx.compose.ui.Alignment.Center,
+                ) {
+                    androidx.compose.foundation.layout.Column(
+                        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+                    ) {
+                        androidx.compose.material3.CircularProgressIndicator(
+                            color = androidx.compose.ui.graphics.Color(0xFF5D534A),
+                            strokeWidth = 2.5.dp,
+                        )
+                        androidx.compose.material3.Text(
+                            text = "正在打开露露机…",
+                            color = androidx.compose.ui.graphics.Color(0xFF6B6259),
+                        )
+                    }
+                }
+            } else {
+                val requestedNavigation = navigationIntent.value
+                LuluMigrationRootAppV2(
+                    initialConversationId = requestedNavigation?.getStringExtra("open_conversation_id"),
+                    initialRouteName = requestedNavigation?.getStringExtra("open_route"),
+                    initialTargetCharacterId = requestedNavigation?.getStringExtra("open_character_id"),
+                    initialDiaryTitle = requestedNavigation?.getStringExtra("open_diary_title"),
+                    initialLexiconSection = requestedNavigation?.getStringExtra("open_lexicon_section"),
+                    initialFavoriteEntryId = requestedNavigation?.getStringExtra("open_favorite_entry_id"),
+                    initialReadingTitle = requestedNavigation?.getStringExtra("open_reading_title"),
+                    initialMeetingInvitationText = requestedNavigation?.getStringExtra("open_meeting_invitation_text"),
+                    initialMeetingLocation = requestedNavigation?.getStringExtra("open_meeting_location"),
+                    initialMeetingInvitationId = requestedNavigation?.getStringExtra("open_meeting_invitation_id"),
+                    navigationRequestId = navigationRequestSerial.longValue,
+                    incomingSharedNote = incomingSharedNote.value,
+                    onSharedNoteHandled = { incomingSharedNote.value = null },
+                )
+                ProactiveIncomingCallOverlay()
+            }
+        }
+        lifecycleScope.launch(Dispatchers.IO) {
         try {
         StartupFailureRecovery.stage("启动安全与旧数据保护")
         UserDataUpgradeGuard.protectBeforeStoresInitialize(appContext)
@@ -292,40 +342,30 @@ class MigrationActivity : ComponentActivity() {
             com.jiacimu.lulu.data.ensureLuluAutoBackupScheduled(appContext)
         }
 
-        incomingSharedNote.value = incomingLinkText(intent)
-        navigationIntent.value = intent
         com.jiacimu.lulu.study.ReadingReflectionStore.initialize(appContext)
-        StartupFailureRecovery.stage("桌面 Compose 首次渲染")
-        runtimeInitialized = true
-        setContent {
-            val requestedNavigation = navigationIntent.value
-            LuluMigrationRootAppV2(
-                initialConversationId = requestedNavigation?.getStringExtra("open_conversation_id"),
-                initialRouteName = requestedNavigation?.getStringExtra("open_route"),
-                initialTargetCharacterId = requestedNavigation?.getStringExtra("open_character_id"),
-                initialDiaryTitle = requestedNavigation?.getStringExtra("open_diary_title"),
-                initialLexiconSection = requestedNavigation?.getStringExtra("open_lexicon_section"),
-                initialFavoriteEntryId = requestedNavigation?.getStringExtra("open_favorite_entry_id"),
-                initialReadingTitle = requestedNavigation?.getStringExtra("open_reading_title"),
-                initialMeetingInvitationText = requestedNavigation?.getStringExtra("open_meeting_invitation_text"),
-                initialMeetingLocation = requestedNavigation?.getStringExtra("open_meeting_location"),
-                initialMeetingInvitationId = requestedNavigation?.getStringExtra("open_meeting_invitation_id"),
-                navigationRequestId = navigationRequestSerial.longValue,
-                incomingSharedNote = incomingSharedNote.value,
-                onSharedNoteHandled = { incomingSharedNote.value = null },
-            )
-            ProactiveIncomingCallOverlay()
+        // Migrate any retired legacy persona profile fields into the main persona box once.
+        MigratedDomainStores.characters.settings.value.keys.forEach { cid ->
+            runCatching { com.jiacimu.lulu.data.CharacterLifeStore.mergeLegacyProfileIntoPersona(cid) }
         }
-        window.decorView.postDelayed({
-            if (!StartupFailureRecovery.recovering) StartupFailureRecovery.ready()
-        }, 5_000L)
+        StartupFailureRecovery.stage("桌面 Compose 首次渲染")
+        withContext(Dispatchers.Main) {
+            runtimeInitialized = true
+            runtimeReady.value = true
+            window.decorView.postDelayed({
+                if (!StartupFailureRecovery.recovering) StartupFailureRecovery.ready()
+            }, 5_000L)
+        }
         } catch (error: Throwable) {
-            runtimeInitialized = false
-            // Keep all existing stores intact when the new version fails.
-            StartupFailureRecovery.recordCurrent(appContext, error)
-            StartupFailureRecovery.display(this,
-                StartupFailureRecovery.latest(appContext)
-                    ?: (error.javaClass.name + ": " + error.message.orEmpty()))
+            withContext(Dispatchers.Main) {
+                runtimeInitialized = false
+                runtimeReady.value = false
+                // Keep all existing stores intact when the new version fails.
+                StartupFailureRecovery.recordCurrent(appContext, error)
+                StartupFailureRecovery.display(this@MigrationActivity,
+                    StartupFailureRecovery.latest(appContext)
+                        ?: (error.javaClass.name + ": " + error.message.orEmpty()))
+            }
+        }
         }
     }
 }
