@@ -138,7 +138,7 @@ internal class IndependentReadLane(private val scope: CoroutineScope) {
 
     fun start(role: String, tool: String, subject: String, work: suspend () -> JSONObject): Deferred<JSONObject>? {
         val result = synchronized(active) {
-            if (active.containsKey(role)) return null
+            if (active[role]?.result?.isCompleted == false) return null
             scope.async(start = CoroutineStart.LAZY) { work() }.also {
                 active[role] = Flight(tool, subject.take(160), it)
             }
@@ -150,6 +150,24 @@ internal class IndependentReadLane(private val scope: CoroutineScope) {
         }
         result.start()
         return result
+    }
+
+    /** A busy lane is not permission to fall back to an uninterruptible
+     * ToolRouter wait. Until accepted, the next choice belongs to its turn.
+     * The caller races only the wait, never the acceptance/start itself. */
+    suspend fun startWhenFree(
+        role: String, tool: String, subject: String,
+        isCurrent: () -> Boolean,
+        waitForRelease: suspend (Deferred<JSONObject>) -> Boolean,
+        work: suspend () -> JSONObject,
+    ): Deferred<JSONObject>? {
+        while (isCurrent()) {
+            currentCoroutineContext().ensureActive()
+            start(role, tool, subject, work)?.let { return it }
+            val previous = synchronized(active) { active[role]?.result } ?: continue
+            if (!waitForRelease(previous)) return null
+        }
+        return null
     }
 
     fun context(role: String): String = synchronized(active) {
@@ -3960,14 +3978,25 @@ object ProactivePerceptionRuntime {
             ))
             // Only standalone reads can hand off a network wait. Never detach
             // a send, a gesture, a scheduled operation, or ordered side steps.
-            val flight = if (allowIndependentReadHandoff && decision.action == Action.TOOL &&
+            val handoffEligible = allowIndependentReadHandoff && decision.action == Action.TOOL &&
                 (decision.sideActions?.length() ?: 0) == 0 &&
-                IndependentReadLane.supports(tool, args) && !ownerTurnSuperseded())
-                independentReads.start(character.characterId, tool, IndependentReadLane.subject(tool, args)) {
-                    runTool()
-                } else null
+                IndependentReadLane.supports(tool, args)
+            val flight = if (handoffEligible) {
+                independentReads.startWhenFree(
+                    character.characterId, tool, IndependentReadLane.subject(tool, args),
+                    isCurrent = { !ownerTurnSuperseded() },
+                    waitForRelease = { previous ->
+                        // Joining (not awaiting) leaves the older request and
+                        // its failure/success isolated from this pending choice.
+                        OnlineChatBatchStore.untilNextUserBubble(character.characterId, acceptedTurnSignalVersion) {
+                            previous.join()
+                        } != null
+                    },
+                    work = { runTool() },
+                )
+            } else null
             if (flight == null) {
-                if (ownerTurnSuperseded()) {
+                if (handoffEligible || ownerTurnSuperseded()) {
                     CharacterInnerLifeStore.completeDecision(character.characterId,
                         "perception:$requestId", requestId, "新消息已到；旧动作未派发", false)
                     return ActionExecution(false, "旧动作尚未派发，新消息优先", readHandedOff = true)

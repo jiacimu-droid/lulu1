@@ -1816,6 +1816,21 @@ internal object SearchReceiptFeedback {
         event.evidenceKind == EventEvidenceKind.ToolResult && event.source == "tool-router" &&
             CharacterExperienceLearning.receipt(event)?.let { it.tool == "web_search" && it.success } == true
 
+    /** A recent search-only image result has durable candidate metadata, not
+     * a live image or a completed send. Unknown legacy operations, actions
+     * that send an image, and refused/unfinished requests aren't boot cues. */
+    fun isStableImageLookupReceipt(event: SharedTimelineEvent): Boolean {
+        if (event.evidenceKind != EventEvidenceKind.ToolResult || event.source != "tool-router") return false
+        val receipt = CharacterExperienceLearning.receipt(event) ?: return false
+        if (receipt.tool != "image_search" || !receipt.success) return false
+        val execution = runCatching { JSONObject(event.content) }.getOrNull() ?: return false
+        val fingerprint = execution.optString("fingerprint")
+        if (!fingerprint.startsWith("image_search:")) return false
+        val params = runCatching { JSONObject(fingerprint.substringAfter(':')) }.getOrNull() ?: return false
+        return params.optString("op", "search").ifBlank { "search" } == "search" &&
+            params.optString("query").isNotBlank()
+    }
+
     /** The timeline is authoritative; a REPLACE/coalesced wake must not lose
      * another completed receipt merely because the newest one was consumed.
      * This selects evidence, NOT another decision or an inferred next action. */
