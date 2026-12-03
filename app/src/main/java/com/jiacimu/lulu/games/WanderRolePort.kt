@@ -162,12 +162,22 @@ class WanderRolePort(context: Context) {
         val options = data.optJSONArray("options") ?: run { error("当前没有可用路线"); return }
         if (options.length() !in 1..7) { error("当前路线资料不完整");return }
         val ids = (0 until options.length()).mapNotNull { options.optJSONObject(it)?.optString("id") }
-        if (ids.size != options.length() || ids.any { it !in ACTIONS }) { error("当前路线资料不完整");return }
+        val handInvite = data.optString("interaction") == "handhold"
+        if (handInvite) {
+            if (!foreground || !session.matches(SESSION) || data.optInt("stage") != 2 ||
+                data.optInt("chapter", -1) != 4 || options.length() != 2 || ids.size != 2 || ids.toSet() != setOf("holdhands", "wait")) {
+                error("这次牵手邀请已不合适"); return
+            }
+        } else if (ids.size != options.length() || ids.any { it !in ACTIONS }) { error("当前路线资料不完整");return }
         val facts = JSONObject().put("任务阶段",data.optInt("stage").coerceIn(0,2))
             .put("纪念册章节",data.optInt("chapter",-1).coerceIn(-1,4))
             .put("玩家位置", data.optJSONObject("player"))
             .put("本人位置", data.optJSONObject("companion"))
             .put("可选动作", options)
+        if (handInvite) facts.put("现场", "玩家本人在灯下向你邀请牵手，可以答应，也可以暂不牵手。")
+        val handInstruction = if (handInvite)
+            "这是一次可拒绝的牵手邀请。请根据你自己的意愿在 holdhands 与 wait 中选择。用将要做的口吻，只有游戏确认手部接触才算牵到。"
+        else ""
         busy = true
         cancelVoice(clear = true)
         val epoch = voiceEpoch
@@ -176,7 +186,7 @@ class WanderRolePort(context: Context) {
                 val reply = withTimeout(20_000) {
                     LuluAiServices.gateway.generate(
                         characterId=role, facts=facts.toString(),
-                        instruction="你和玩家正在《与你漫游》的真实街区。根据现场，从可选动作里选一个 actionId。阶段0要分开点亮两灯，阶段1要会合，阶段2可探索；纪念册章节2要在街尾分别站好拼合夹页，章节3在鸟居分开站好把夹页写入。不要说尚未执行的动作已经完成。只返回 JSON：{\"actionId\":\"合法id\",\"speech\":\"你自然会说的话，或空字符串\"}。",
+                        instruction="你和玩家正在《与你漫游》的真实街区。根据现场，从可选动作里选一个 actionId。阶段0要分开点亮两灯，阶段1要会合，阶段2可探索；纪念册章节2要在街尾分别站好拼合夹页，章节3在鸟居分开站好把夹页写入。不要说尚未执行的动作已经完成。$handInstruction 只返回 JSON：{\"actionId\":\"合法id\",\"speech\":\"你自然会说的话，或空字符串\"}。",
                         source="游戏 · 与你漫游",title="与你漫游·选择下一步",usage=ModelUsage.Game,
                         contextMode=CompanionContextMode.Full,maxTokens=300,
                     ).getOrThrow()
@@ -184,6 +194,7 @@ class WanderRolePort(context: Context) {
                 val choice=GameActorChoiceCodec.parse(reply.text)
                 if(choice==null || choice.actionId !in ids) error("角色没有选当前可用的动作")
                 else if(role !in MigratedDomainStores.characters.settings.value) error("这位角色已不在通讯录里")
+                else if(handInvite && (!foreground || voiceEpoch != epoch)) error("这次牵手邀请已经取消")
                 else {
                     val words = choice.speech.trim().take(130)
                     val result = JSONObject().put("actionId",choice.actionId).put("speech",words)
