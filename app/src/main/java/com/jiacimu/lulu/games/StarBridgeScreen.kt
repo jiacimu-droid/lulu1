@@ -111,6 +111,22 @@ internal object StarBridgeRules {
         "归星之门已经出现。带齐星光，再一起抵达门前。")
     val exit=StarCell(50,8)
     fun distance(a:StarCell,b:StarCell)=abs(a.x-b.x)+abs(a.y-b.y)
+    /** Real traversable terraces: adjacent cells differ by at most one level.
+     * Bridge mouths remain at level zero. Existing coordinates/saves stay valid. */
+    fun elevation(p:StarCell):Int {
+        val local=p.x%15
+        if(local !in 1..10 || p.y !in 2..14)return 0
+        return when(p.x/15){
+            0 -> if(local in 6..9 && p.y in 5..11)1 else 0
+            1 -> minOf(local,11-local,p.y-1,15-p.y,2)
+            2 -> if(p.y in 2..5 || p.y in 11..14)1 else 0
+            3 -> minOf(local,11-local,p.y-1,15-p.y,2)
+            else -> 0
+        }.coerceAtLeast(0)
+    }
+    fun neighbors(p:StarCell)=listOf(StarCell(p.x+1,p.y),StarCell(p.x-1,p.y),StarCell(p.x,p.y+1),StarCell(p.x,p.y-1))
+    fun canStep(s:StarRun,from:StarCell,to:StarCell)=walkable(s,from)&&walkable(s,to)&&
+        distance(from,to)==1&&abs(elevation(from)-elevation(to))<=1
     fun walkable(s:StarRun,p:StarCell):Boolean {
         if(p.x !in 0..53 || p.y !in 0..16)return false
         val local=p.x%15
@@ -132,7 +148,7 @@ internal object StarBridgeRules {
         while(q.isNotEmpty()){
             val p=q.removeFirst()
             for(n in listOf(StarCell(p.x+1,p.y),StarCell(p.x-1,p.y),StarCell(p.x,p.y+1),StarCell(p.x,p.y-1))){
-                if(n in seen || !walkable(s,n))continue
+                if(n in seen || !canStep(s,p,n))continue
                 seen[n]=p
                 if(n==to){
                     val out=mutableListOf<StarCell>();var v:StarCell?=n
@@ -164,7 +180,7 @@ internal object StarBridgeRules {
             complete=s.complete || (gate==3 && fragments.size==3 && s.player==exit && distance(s.partner,exit)<=2))
     }
     fun step(s:StarRun,to:StarCell,partner:Boolean):StarRun {
-        if(s.complete || !walkable(s,to) || distance(if(partner)s.partner else s.player,to)!=1)return s
+        if(s.complete || !canStep(s,if(partner)s.partner else s.player,to))return s
         return settle(if(partner)s.copy(partner=to,turn=s.turn+1) else s.copy(player=to,turn=s.turn+1))
     }
     fun rotate(s:StarRun):StarRun {
@@ -221,7 +237,7 @@ internal object StarBridgeRules {
     }
 }
 private val starSky=Color(0xFF9C9CBF)
-private fun cameraDelta(dx:Int,dy:Int,quarter:Int):Pair<Int,Int> = when(quarter and 3){
+internal fun cameraDelta(dx:Int,dy:Int,quarter:Int):Pair<Int,Int> = when(quarter and 3){
     1 -> -dy to dx
     2 -> -dx to -dy
     3 -> dy to -dx
@@ -229,7 +245,7 @@ private fun cameraDelta(dx:Int,dy:Int,quarter:Int):Pair<Int,Int> = when(quarter 
 }
 private fun screenPoint(p:StarCell,center:StarCell,w:Float,h:Float,t:Float,quarter:Int=0):Offset{
     val (dx,dy)=cameraDelta(p.x-center.x,p.y-center.y,quarter)
-    return Offset(w*.5f+(dx-dy)*t,h*.48f+(dx+dy)*t*.5f)
+    return Offset(w*.5f+(dx-dy)*t,h*.48f+(dx+dy)*t*.5f-(StarBridgeRules.elevation(p)-StarBridgeRules.elevation(center))*t*.52f)
 }
 private fun tilePath(a:Offset,t:Float,down:Float=0f)=Path().apply{
     moveTo(a.x,a.y-t*.5f+down);lineTo(a.x+t,a.y+down)
@@ -392,11 +408,17 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
         Canvas(Modifier.fillMaxSize().pointerInput(state.id,camera){
             detectTapGestures{p->
                 val t=(size.height/10f).coerceIn(22f,66f)
-                val a=(p.x-size.width*.5f)/t
-                val b=(p.y-size.height*.48f)/(t*.5f)
-                val (dx,dy)=cameraDelta(((a+b)/2).roundToInt(),((b-a)/2).roundToInt(),(4-camera) and 3)
-                val goal=StarCell(state.player.x+dx,state.player.y+dy)
-                if(StarBridgeRules.path(state,state.player,goal)!=null)playerGoal=goal
+
+                // Inverse projection by exact visible tile hit: accounts for terraces
+                // and rotated camera, rather than guessing a flat-grid coordinate.
+                val goal=(0..53).flatMap{x->(2..14).map{y->StarCell(x,y)}}
+                    .filter{StarBridgeRules.walkable(state,it)}
+                    .mapNotNull{cell->
+                        val a=screenPoint(cell,state.player,size.width.toFloat(),size.height.toFloat(),t,camera)
+                        val score=abs(p.x-a.x)/t+abs(p.y-a.y)/(t*.5f)
+                        if(score<=1.02f)cell to score else null
+                    }.minByOrNull{it.second}?.first
+                if(goal!=null&&StarBridgeRules.path(state,state.player,goal)!=null)playerGoal=goal
             }
         }){
             drawRect(Brush.verticalGradient(listOf(Color(0xFF8288B6),Color(0xFFD8BCD2),Color(0xFFF4D3BD))))
@@ -432,7 +454,10 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
                 val garden=chapter==0 && (y in 2..4 || y in 12..14 || local in 0..2)
                 val color=if(garden)Color(0xFFCFD5A4) else base
                 tile(a,t,if((x+y)%2==0)color else color.copy(red=color.red*.97f,green=color.green*.97f),
-                    if(bridge)t*.28f else if(edge)t*1.65f else t*.10f)
+                    if(bridge)t*.28f else if(edge)t*1.65f else t*(.10f+
+                        maxOf(0,StarBridgeRules.elevation(cell)-minOf(
+                            StarBridgeRules.elevation(StarCell(x+ex,y+ey)),
+                            StarBridgeRules.elevation(StarCell(x+fx,y+fy))))*.52f))
                 val texture=when{
                     bridge -> 2
                     garden -> if((x+y)%4==0)6 else if((x+y)%3==0)5 else 4
@@ -441,6 +466,11 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
                     else -> if((x+y)%4==0)8 else 3
                 }
                 with(assets){ground(texture,a,t)}
+                if(StarBridgeRules.neighbors(cell).any{
+                    StarBridgeRules.walkable(state,it)&&StarBridgeRules.elevation(it)==StarBridgeRules.elevation(cell)-1
+                } && (y==8 || local==5 || local==9)){
+                    with(assets){arch(if(camera%2==0)8 else 11,a,t*1.8f)}
+                }
                 if(edge&&!bridge&&(x+y)%3==0)with(assets){arch(23+(x+y)%4,a+Offset(0f,t*1.3f),t*1.9f)}
             }
             for(cell in cells){
