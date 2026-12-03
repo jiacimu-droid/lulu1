@@ -271,19 +271,16 @@ object CharacterDevelopmentRuntime {
                 // a user while they are typing or speaking. The next experience
                 // will queue another chance if this session never gets quiet.
                 repeat(6) {
-                    val inCall = CompanionPresenceStore.isInCall(characterId)
-                    val inChat = MigratedDomainStores.chat.conversations.value.any { conv ->
-                        (conv.characterId == characterId ||
-                            conv.groupChat?.members?.any { it.characterId == characterId } == true) &&
-                            ChatGenerationActivity.isRunning(conv.id)
-                    }
-                    if (!inCall && !inChat) {
+                    if (!interactiveWorkPending(characterId)) {
                         if (!CompanionOnlineStore.isOnline(characterId)) {
                             note(characterId, "休眠中，醒来再整理")
                             return@launch
                         }
                         mutex.withLock {
-                            if (CompanionOnlineStore.isOnline(characterId)) reflect(characterId)
+                            // A new chat can arrive while this role waits behind
+                            // another role's maintenance. Recheck under the lease.
+                            if (CompanionOnlineStore.isOnline(characterId) &&
+                                !interactiveWorkPending(characterId)) reflect(characterId)
                         }
                         return@launch
                     }
@@ -298,6 +295,18 @@ object CharacterDevelopmentRuntime {
             }
         }
     }
+
+    /** Read-only live guard; a composer window is not yet a running model,
+     * but growth must still yield before purchasing another request. */
+    private fun interactiveWorkPending(characterId: String): Boolean =
+        CompanionPresenceStore.isInCall(characterId) ||
+            OnlineChatBatchStore.isReadingRole(characterId) ||
+            appContext?.let { OnlineChatBatchStore.shouldDeferBackgroundWake(it, characterId) } == true ||
+            MigratedDomainStores.chat.conversations.value.any { conv ->
+                (conv.characterId == characterId ||
+                    conv.groupChat?.members?.any { it.characterId == characterId } == true) &&
+                    ChatGenerationActivity.isRunning(conv.id)
+            }
 
     internal fun dailyReflectionDue(lastAttempt: Long, now: Long): Boolean =
         lastAttempt <= 0L || now < lastAttempt || now - lastAttempt >= 24L * 60 * 60_000L
@@ -443,6 +452,12 @@ object CharacterDevelopmentRuntime {
         LuluRepositories.performance.recordTiming("成长反思输入规划", 0,
             "角色=${characterId.take(36)};候选=${events.size};投入=${growthEvidence.size};" +
                 "factsChars=${growthFacts.length};rulesChars=${focusedGrowthReflectionInstruction.length}")
+        // Input collection can itself take time. Do not debit the daily
+        // attempt, clear pending evidence or start an API call after chat wins.
+        if (interactiveWorkPending(characterId) || !CompanionOnlineStore.isOnline(characterId)) {
+            note(characterId, "实时互动或休眠优先；成长经历保留，未调用模型")
+            return
+        }
         val checkpoint = p.edit().putString("persona:$characterId", persona)
             .remove("failed:$characterId")
         if (normalDue) checkpoint.putLong("attempt:$characterId", now).putBoolean("retryUsed:$characterId", false)
