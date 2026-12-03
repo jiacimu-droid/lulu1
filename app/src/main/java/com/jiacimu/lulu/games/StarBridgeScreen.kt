@@ -2,6 +2,8 @@ package com.jiacimu.lulu.games
 
 import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -243,6 +245,15 @@ internal fun cameraDelta(dx:Int,dy:Int,quarter:Int):Pair<Int,Int> = when(quarter
     3 -> dy to -dx
     else -> dx to dy
 }
+internal fun starVisualOffset(dx:Float,dy:Float,dz:Float,t:Float,quarter:Int):Offset {
+    val (x,y)=when(quarter and 3){
+        1 -> -dy to dx
+        2 -> -dx to -dy
+        3 -> dy to -dx
+        else -> dx to dy
+    }
+    return Offset((x-y)*t,(x+y)*t*.5f-dz*t*.52f)
+}
 private fun screenPoint(p:StarCell,center:StarCell,w:Float,h:Float,t:Float,quarter:Int=0):Offset{
     val (dx,dy)=cameraDelta(p.x-center.x,p.y-center.y,quarter)
     return Offset(w*.5f+(dx-dy)*t,h*.48f+(dx+dy)*t*.5f-(StarBridgeRules.elevation(p)-StarBridgeRules.elevation(center))*t*.52f)
@@ -308,6 +319,18 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
     var showJournal by remember { mutableStateOf(false) }
     var showMap by remember { mutableStateOf(false) }
     var camera by remember { mutableIntStateOf(prefs.getInt("camera",0) and 3) }
+    // Animate the camera and both physical actors between committed legal tiles.
+    // The puzzle engine continues to use integer positions; interpolation is
+    // presentation-only and never writes extra turns or changes collisions.
+    val playerX by animateFloatAsState(state.player.x.toFloat(),tween(95),label="star-player-x")
+    val playerY by animateFloatAsState(state.player.y.toFloat(),tween(95),label="star-player-y")
+    val playerZ by animateFloatAsState(StarBridgeRules.elevation(state.player).toFloat(),tween(95),label="star-player-z")
+    val partnerX by animateFloatAsState(state.partner.x.toFloat(),tween(105),label="star-partner-x")
+    val partnerY by animateFloatAsState(state.partner.y.toFloat(),tween(105),label="star-partner-y")
+    val partnerZ by animateFloatAsState(StarBridgeRules.elevation(state.partner).toFloat(),tween(105),label="star-partner-z")
+    fun project(cell:StarCell,w:Float,h:Float,t:Float):Offset =
+        Offset(w*.5f,h*.48f)+starVisualOffset(cell.x-playerX,cell.y-playerY,
+            StarBridgeRules.elevation(cell)-playerZ,t,camera)
     var playerDirection by remember { mutableStateOf(StarCell(1,0)) }
     var partnerDirection by remember { mutableStateOf(StarCell(0,1)) }
     var art by remember { mutableStateOf(runCatching{StarBridgeArt.load(context)}.getOrNull()) }
@@ -375,7 +398,7 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
                 if(choice.speech.isNotBlank()){
                     speech=choice.speech
                     partnerPose="talk";partnerFrame=0;partnerPoseKey++
-                    portraitExpression=if(state.opened>snapshot.opened)4 else if(target!=null)3 else 0
+                    portraitExpression=if(state.opened>snapshot.opened)4 else if(target!=null)3 else 1
                     GameTeamConversationTimeline.recordCompanion(context,"star_bridge",snapshot.id,listOf(characterId),characterId,choice.speech)
                     speaker.enqueue(characterId,choice.speech)
                 }
@@ -449,7 +472,7 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
                 val goal=(0..53).flatMap{x->(2..14).map{y->StarCell(x,y)}}
                     .filter{StarBridgeRules.walkable(state,it)}
                     .mapNotNull{cell->
-                        val a=screenPoint(cell,state.player,size.width.toFloat(),size.height.toFloat(),t,camera)
+                        val a=project(cell,size.width.toFloat(),size.height.toFloat(),t)
                         val score=abs(p.x-a.x)/t+abs(p.y-a.y)/(t*.5f)
                         if(score<=1.02f)cell to score else null
                     }.minByOrNull{it.second}?.first
@@ -477,9 +500,22 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
                     if(StarBridgeRules.walkable(state,cell))add(cell)
                 }
             }.sortedBy{val (dx,dy)=cameraDelta(it.x-p.x,it.y-p.y,camera);dx+dy}
+            // The cut-out pools are deliberately non-walkable. Give them
+            // authored water and waterfall surfaces rather than empty holes.
+            for(y in 2..14)for(x in 0..53){
+                if(x%15 !in 1..10)continue
+                val cell=StarCell(x,y)
+                if(StarBridgeRules.walkable(state,cell))continue
+                val point=project(cell,size.width,size.height,t)
+                if(point.x < -t*3 || point.x>size.width+t*3 || point.y< -t*3 || point.y>size.height+t*3)continue
+                with(assets){
+                    ground(7,point,t*.95f)
+                    if((x+y)%3==0)arch(56,point+Offset(0f,t*.5f),t*1.5f)
+                }
+            }
             for(cell in cells){
                 val x=cell.x;val y=cell.y
-                val a=screenPoint(cell,p,size.width,size.height,t,camera)
+                val a=project(cell,size.width,size.height,t)
                 if(a.x < -t*4 || a.x>size.width+t*4 || a.y< -t*6 || a.y>size.height+t*4)continue
                 val chapter=(x/15).coerceIn(0,3)
                 val local=x%15
@@ -503,7 +539,10 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
                     chapter==2 -> if((x+y)%5==0)1 else if((x+y)%3==0)3 else 2
                     else -> if((x+y)%4==0)8 else 3
                 }
-                with(assets){ground(texture,a,t)}
+                with(assets){
+                    ground(texture,a,t)
+                    if(bridge && local==13)arch(if(camera%2==0)2 else 3,a,t*2.0f)
+                }
                 if(StarBridgeRules.neighbors(cell).any{
                     StarBridgeRules.walkable(state,it)&&StarBridgeRules.elevation(it)==StarBridgeRules.elevation(cell)-1
                 } && (y==8 || local==5 || local==9)){
@@ -518,7 +557,7 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
             }
             for(asset in scenic){
                 if(kotlin.math.abs(asset.cell.x/15-p.x/15)>1)continue
-                val a=screenPoint(asset.cell,p,size.width,size.height,t,camera)+Offset(0f,t*.6f)
+                val a=project(asset.cell,size.width,size.height,t)+Offset(0f,t*.6f)
                 if(a.x < -t*3 || a.x>size.width+t*3 || a.y< -t*3 || a.y>size.height+t*3)continue
                 val base=Color(0xFFC8BDD8)
                 tile(a,t*.63f,base,t*.85f)
@@ -527,15 +566,15 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
             if(state.relayProgress>0){
                 val points=listOf(StarBridgeRules.mirror)+StarBridgeRules.relays.take(state.relayProgress)
                 points.zipWithNext().forEach{(from,to)->
-                    val start=screenPoint(from,p,size.width,size.height,t,camera)-Offset(0f,t*.75f)
-                    val end=screenPoint(to,p,size.width,size.height,t,camera)-Offset(0f,t*.75f)
+                    val start=project(from,size.width,size.height,t)-Offset(0f,t*.75f)
+                    val end=project(to,size.width,size.height,t)-Offset(0f,t*.75f)
                     drawLine(Color(0xFFDDD1FF).copy(alpha=.45f),start,end,strokeWidth=t*.13f)
                     drawLine(Color(0xFFFFE8AD),start,end,strokeWidth=t*.035f)
                 }
             }
             for(cell in cells){
                 val x=cell.x;val y=cell.y
-                val a=screenPoint(cell,p,size.width,size.height,t,camera)
+                val a=project(cell,size.width,size.height,t)
                 if(a.x < -t*3 || a.x>size.width+t*3 || a.y< -t*4 || a.y>size.height+t*3)continue
                 val chapter=(x/15).coerceIn(0,3)
 
@@ -627,7 +666,11 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
                     val both=state.partner==state.player
 
                     fun actor(index:Int,shift:Float){
-                        val pos=a+Offset(shift,0f)
+                        val who=if(index==1)state.partner else state.player
+                        val dx=(if(index==1)partnerX else playerX)-who.x
+                        val dy=(if(index==1)partnerY else playerY)-who.y
+                        val dz=(if(index==1)partnerZ else playerZ)-StarBridgeRules.elevation(who)
+                        val pos=a+starVisualOffset(dx,dy,dz,t,camera)+Offset(shift,0f)
                         drawOval(Color(0xFF625775).copy(alpha=.22f),
                             topLeft=pos-Offset(t*.33f,t*.08f),
                             size=androidx.compose.ui.geometry.Size(t*.66f,t*.26f))
@@ -645,7 +688,7 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
             // Labels stay on the actual map positions, not a separate decoration.
             labelPaint.textSize=(t*.36f).coerceIn(12f,24f)
             for((label,cell) in landmarks){
-                val a=screenPoint(cell,p,size.width,size.height,t,camera)
+                val a=project(cell,size.width,size.height,t)
                 if(a.x in 0f..size.width && a.y in 0f..size.height){
                     drawContext.canvas.nativeCanvas.drawText(label,a.x,a.y+t*.55f,labelPaint)
                 }
@@ -671,7 +714,7 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
         if(speech.isNotBlank())Surface(Modifier.align(Alignment.TopCenter).padding(top=68.dp).widthIn(max=390.dp),color=Color(0xF7FFF8EE),shape=RoundedCornerShape(18.dp)){
             Row(Modifier.padding(8.dp),verticalAlignment=Alignment.CenterVertically){
                 Canvas(Modifier.size(48.dp)){
-                    with(assets){portrait(true,Offset(size.width*.5f,size.height),size.width,portraitExpression)}
+                    with(assets){portrait(true,Offset(size.width*.5f,size.height),size.width,if(busy)2 else if(state.complete)4 else portraitExpression)}
                 }
                 Text(name+"： "+speech,Modifier.weight(1f).padding(6.dp),fontSize=13.sp)
             }
@@ -755,7 +798,15 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
             }
         }},confirmButton={TextButton(onClick={showJournal=false}){Text("合上手记")}})
     if(showTalk)AlertDialog(onDismissRequest={showTalk=false},title={Text("对 "+name+" 说")},
-        text={OutlinedTextField(value=message,onValueChange={message=it},label={Text("你想说的话")},maxLines=3)},
+        text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+            Canvas(Modifier.fillMaxWidth().height(66.dp)){
+                with(assets){
+                    portrait(false,Offset(size.width*.25f,size.height),size.height*.86f,if(message.isBlank())0 else 2)
+                    portrait(true,Offset(size.width*.75f,size.height),size.height*.86f,if(busy)2 else portraitExpression)
+                }
+            }
+            OutlinedTextField(value=message,onValueChange={message=it},label={Text("你想说的话")},maxLines=3)
+        }},
         confirmButton={TextButton(onClick={val heard=message.trim();message="";showTalk=false;ask(heard)},enabled=!busy&&message.isNotBlank()){Text("发送")}},
         dismissButton={TextButton(onClick={showTalk=false}){Text("取消")}})
     if(confirmRestart)AlertDialog(onDismissRequest={confirmRestart=false},title={Text("重新开始旅程？")},

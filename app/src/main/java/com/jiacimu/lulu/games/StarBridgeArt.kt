@@ -101,6 +101,12 @@ internal class StarBridgeArt private constructor(
     // by the main puzzle. Scenic ruins sit outside the walkable platform; an
     // ornamental mechanism cannot masquerade as an executable puzzle.
     internal data class ScenicAsset(val family:Int,val index:Int,val cell:StarCell)
+    init {
+        for(crop in grounds+architecture+puzzles+decorations){
+            require(crop.x>=0 && crop.y>=0 && crop.w>0 && crop.h>0 &&
+                crop.x+crop.w<=724 && crop.y+crop.h<=543){"素材切片越界：$crop"}
+        }
+    }
     val scenicAssets:List<ScenicAsset> = buildList {
         val chapterAssets=Array(4){mutableListOf<Pair<Int,Int>>()}
         fun assign(family:Int,count:Int,offset:Int){

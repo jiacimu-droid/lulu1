@@ -146,4 +146,12 @@ class StarBridgeRulesTest {
             assertEquals("WEBP",String(header.copyOfRange(8,12),Charsets.US_ASCII))
         }
     }
+    @Test fun interpolationMatchesEveryQuarterTurn(){
+        for(quarter in 0..3)for(dx in -2..2)for(dy in -2..2){
+            val (x,y)=cameraDelta(dx,dy,quarter)
+            val p=starVisualOffset(dx.toFloat(),dy.toFloat(),1f,20f,quarter)
+            assertEquals((x-y)*20f,p.x,.001f)
+            assertEquals((x+y)*10f-10.4f,p.y,.001f)
+        }
+    }
 }
