@@ -541,6 +541,7 @@ internal object ToolDecision {
         opportunityHints: String = "",
         attentionCandidates: List<CharacterUnfinishedActionContext.Cue>? = null,
         sceneAllowedTools: Set<String>? = null,
+        compactActorFallback: Boolean = false,
     ): Route? {
         if (!enabled(context) || characterId.startsWith("resident:") && sceneAllowedTools == null) return null
         val routeKey = configurationId(context) ?: return null
@@ -553,7 +554,8 @@ internal object ToolDecision {
             val timeout = com.jiacimu.lulu.data.PerformanceTimingRecord(
                 stage = "Decision·整段超时",
                 durationMillis = (System.nanoTime() - started) / 1_000_000,
-                detail = "已转原有全量通道；同配置60秒内跳过可选筛选",
+                detail = if (compactActorFallback) "角色继续判断，精简本轮可选背景；同配置60秒内跳过可选筛选"
+                    else "角色继续使用完整上下文；同配置60秒内跳过可选筛选",
                 traceId = turnTraceId,
                 requestId = requestId,
                 model = MODEL,

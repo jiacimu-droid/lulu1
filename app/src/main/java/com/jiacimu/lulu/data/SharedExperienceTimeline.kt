@@ -326,6 +326,7 @@ object SharedExperienceTimeline {
     /** Read only checkpoint keys, not old photo/receipt/conversation payloads. */
     internal fun perceptionKeyPage(
         characterId: String, now: Instant, after: PerceptionKey? = null, limit: Int = 192,
+        sources: Set<String> = emptySet(),
     ): List<PerceptionKey> {
         if (characterId.isBlank()) return emptyList()
         val db = helper?.readableDatabase ?: return emptyList()
@@ -334,6 +335,7 @@ object SharedExperienceTimeline {
             add("character_id = ?")
             add("occurred_at <= ?")
             add("evidence_kind IN (?, ?)")
+            if (sources.isNotEmpty()) add("source IN (${sources.joinToString(",") { "?" }})")
             if (birth != null) add("occurred_at >= ?")
             if (after != null) add("(occurred_at > ? OR (occurred_at = ? AND id > ?))")
         }.joinToString(" AND ")
@@ -342,6 +344,7 @@ object SharedExperienceTimeline {
             add(now.toEpochMilli().toString())
             add(EventEvidenceKind.Observation.name)
             add(EventEvidenceKind.ToolResult.name)
+            addAll(sources)
             if (birth != null) add(birth.toEpochMilli().toString())
             if (after != null) {
                 add(after.occurredAt.toEpochMilli().toString())

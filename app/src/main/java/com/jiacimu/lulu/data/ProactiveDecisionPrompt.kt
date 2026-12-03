@@ -23,6 +23,7 @@ internal fun perceptionOutputGuide(
     hasUnreadMessages: Boolean,
     requiresOnlineDecision: Boolean,
     expansionInstruction: String = "",
+    concisePrivateReply: Boolean = false,
 ): String = buildString {
     appendLine("【本轮输出分支｜先确定返回哪一种对象】")
     if (expansionInstruction == com.jiacimu.lulu.ai.ToolDecision.EXPANSION_INSTRUCTION) {
@@ -36,6 +37,10 @@ internal fun perceptionOutputGuide(
     appendLine("【心声、目标与挂心】当轮 privateIdeas 简短自然；有新的内心变化才写第一人称 innerThought。未解挂念写 appraisal.pendingConcerns（focus、whyItMatters、chainProgress、possibleNextStep、可选 reviewAfter），沿 threadId 修订或化解；确实想跨轮达成具体结果写原 innerLife.motives，真实责任走 commitmentChanges，挂心仅在必要时引用同一目标。一次性行动可直接选 action/steps，不需要挂心或长期目标。")
     if (hasUnreadMessages) appendLine("【本轮私聊附加必填】收到用户新消息时，先形成自己的简短想法和没说出口的心声，再决定回复或沉默；日常微小反应、联想、牵挂也算，不必有重大情绪或长期目标变化。正式决定写 innerThought（字符串）；有自然的未出口念头就直接写，没有则填空。innerThoughtBasis（对象）可简记本轮具体触发和变化。心声不重复台词，不编造状态。commitmentChanges 和 lifeChanges 两个数组必填；没有真实变化填 []。")
     if (requiresOnlineDecision) appendLine("【本轮在线到期附加必填】正式决定必须包含 onlineDecision 对象，choice 为 continue 或 sleep，reason 为本人真实理由；若 sleep，按交接规则填写 nextChecks 数组，无待交接事项时为 []。")
+    if (concisePrivateReply) appendLine(
+        "【日常私聊篇幅】平常用一到几句自然回复，用户要详细说明或事情复杂时再展开。" +
+            "心声和决定理由各用简短的话，只填真实发生的变化，不复述背景或重复台词；保持所需字段和完整 JSON。",
+    )
     appendLine("只提交所选分支的一个完整 JSON 对象，不附任何对象外文字。")
 }.trim()
 
@@ -165,6 +170,7 @@ internal fun proactiveDecisionInstruction(
     includeOutputGuide: Boolean = true,
     selectedTools: Set<String>? = null,
     supportsAudioTags: Boolean = true,
+    concisePrivateReply: Boolean = false,
 ): String {
     // The two old branches did NOT have the same psyche, tools, or cost.
     // One real shared contract now drives both incoming messages and solo
@@ -218,7 +224,7 @@ internal fun proactiveDecisionInstruction(
         if (selectedTools.isNotEmpty()) add("tool 用真实能力名与 args")
         add("所有执行结果以执行器回执为准，不预写成功")
     }.joinToString("；") + "。"
-    val leanRoutedPrivateChat = directPrivateChat && selectedTools != null
+    val leanRoutedPrivateChat = directPrivateChat && (selectedTools != null || concisePrivateReply)
     return buildString {
         if (leanRoutedPrivateChat) {
             // Gateway baseRules + runtimePrinciples already deliver the full expression,

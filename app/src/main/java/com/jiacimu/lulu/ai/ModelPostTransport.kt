@@ -67,6 +67,7 @@ internal object ModelPostTransport {
         "init" to "中转·CLI 启动初始化",
         "session" to "中转·会话创建",
         "configure" to "中转·模型会话配置",
+        "preparation_ms" to "中转·长上下文预载（额外模型调用）",
         "first_text" to "中转·生成开始到首段正文",
         "generate" to "中转·生成请求至结束",
     )

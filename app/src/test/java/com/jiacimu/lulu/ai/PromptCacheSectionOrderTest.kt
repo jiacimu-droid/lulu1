@@ -4,6 +4,14 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PromptCacheSectionOrderTest {
+    @Test fun personaReminderReferencesTheFullPersonaAndKeepsExamples() {
+        val example = "这是角色用户自己写的对话样本。"
+        val reminder = PromptCacheSectionOrder.personaReminder(true, example)
+        assertTrue(reminder.contains("先前完整人设"))
+        assertTrue(reminder.contains("反OOC禁区"))
+        assertTrue(reminder.contains(example))
+        assertEquals("", PromptCacheSectionOrder.personaReminder(false, ""))
+    }
     private fun render(clock: String, task: String): List<Pair<String, String>> =
         PromptCacheSectionOrder.arrange(
             topWorldBooks = listOf("全局世界书/TOP" to "真实人物背景顶部设定"),

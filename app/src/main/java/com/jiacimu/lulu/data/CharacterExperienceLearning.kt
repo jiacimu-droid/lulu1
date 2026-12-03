@@ -366,20 +366,24 @@ internal object CharacterExperienceLearning {
 
     /** Advance only after an accepted decision sees this batch. Old and rare
      * tools keep their turn even when routine actions dominate recent history. */
-    fun pendingMethods(context: Context, role: String, now: Instant): List<SharedTimelineEvent> {
+    fun pendingMethods(context: Context, role: String, now: Instant,
+                       stillCurrent: () -> Boolean = { true }): List<SharedTimelineEvent> {
         val selected = mutableListOf<SharedTimelineEvent>()
-        var after: SharedTimelineEvent? = null
+        var after: SharedExperienceTimeline.PerceptionKey? = null
         val limit = 6
         val pageSize = 192
-        while (selected.size < limit) {
-            val page = SharedExperienceTimeline.perceptionPage(role, now, after?.occurredAt,
-                after?.id.orEmpty(), pageSize, sources = receiptSources)
-            val unread = PerceptionStimulusLedger.methodsNotReviewed(context, role, page)
+        while (selected.size < limit && stillCurrent()) {
+            val page = SharedExperienceTimeline.perceptionKeyPage(role, now, after, pageSize, sources = receiptSources)
+            if (page.isEmpty() || !stillCurrent()) break
+            val pending = PerceptionStimulusLedger.pendingMethodKeys(context, role, page)
+            val bodies = SharedExperienceTimeline.eventsByIds(role, pending.map { it.id }).associateBy { it.id }
+            val unchanged = pending.mapNotNull { key -> bodies[key.id]?.takeIf { it.revision == key.revision } }
+            val unread = PerceptionStimulusLedger.methodsNotReviewed(context, role, unchanged)
             selected += eligible(role, unread).take(limit - selected.size)
             if (page.size < pageSize) break
             after = page.last()
         }
-        return selected
+        return if (stillCurrent()) selected else emptyList()
     }
 
     fun reviewContext(events: List<SharedTimelineEvent>): String {
