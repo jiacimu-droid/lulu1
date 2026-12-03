@@ -699,7 +699,7 @@ private fun CharacterVitalsPanel(characterId: String, now: Instant, revision: Lo
             }
         }
         if (expanded) {
-            Text("人类欲求 · 0—100 动态读数", fontSize = 11.sp, color = Color(0xFF9C969B))
+            Text("欲求线索与本人自评 · 非心理实测", fontSize = 11.sp, color = Color(0xFF9C969B))
             var drives by remember(characterId) { mutableStateOf<List<DriveReading>?>(null) }
             LaunchedEffect(characterId, revision, now) {
                 drives = withContext(Dispatchers.IO) {
@@ -716,16 +716,18 @@ private fun CharacterVitalsPanel(characterId: String, now: Instant, revision: Lo
                 currentDrives.forEach { drive ->
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(drive.kind.label, Modifier.width(68.dp), fontSize = 12.sp, color = Color(0xFF625E62))
-                        LinearProgressIndicator(progress = { drive.value.toFloat().coerceIn(0f, 1f) },
-                            modifier = Modifier.weight(1f).height(5.dp),
-                            color = Color(0xFF9B91A6), trackColor = Color(0xFFEAE8E7))
-                        Text((drive.value * 100).toInt().toString(), Modifier.width(32.dp), fontSize = 12.sp,
+                        if (drive.evidenceKnown) {
+                            LinearProgressIndicator(progress = { drive.value.toFloat().coerceIn(0f, 1f) },
+                                modifier = Modifier.weight(1f).height(5.dp),
+                                color = Color(0xFF9B91A6), trackColor = Color(0xFFEAE8E7))
+                        } else Spacer(Modifier.weight(1f))
+                        Text(if (drive.evidenceKnown) (drive.value * 100).toInt().toString() else "未知", Modifier.width(32.dp), fontSize = 12.sp,
                             textAlign = androidx.compose.ui.text.style.TextAlign.End)
                         Spacer(Modifier.width(12.dp))
                     }
                     Text(drive.basis, fontSize = 10.sp, color = Color(0xFF898189))
                 }
-                Text("欲求来自真实相处节奏、饮食与未分享经历，不强制触发行动。",
+                Text("生活线索与本人自评仅供参考，未知不等于没有欲望；不强制触发行动。",
                     fontSize = 10.sp, color = Color(0xFFA19AA1))
             }
             HorizontalDivider(color = Color(0xFFEAE6E5), thickness = 1.dp)
