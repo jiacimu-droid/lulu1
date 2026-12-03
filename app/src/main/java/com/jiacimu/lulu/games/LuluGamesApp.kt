@@ -49,6 +49,7 @@ private sealed interface GameRoute {
     data object Home : GameRoute
     data object BlockIsland : GameRoute
     data object RelicEscape : GameRoute
+    data object StarBridge : GameRoute
     data object Roleplay : GameRoute
     data object TurtleSoup : GameRoute
     data object YachtDice : GameRoute
@@ -69,6 +70,7 @@ private fun GameRoute.savedGameId(): String = when (this) {
     GameRoute.Home -> "home"
     GameRoute.BlockIsland -> "block_island"
     GameRoute.RelicEscape -> "relic_escape"
+    GameRoute.StarBridge -> "star_bridge"
     GameRoute.Roleplay -> "roleplay"
     GameRoute.TurtleSoup -> "turtle_soup"
     GameRoute.YachtDice -> "yacht_dice"
@@ -268,7 +270,7 @@ fun LuluGamesApp(
 
     val darkChrome = route in setOf(GameRoute.BlockIsland, GameRoute.RelicEscape, GameRoute.Skyfall)
     val immersivePlay = fullscreenReplayId != null ||
-        route in setOf(GameRoute.BlockIsland, GameRoute.RelicEscape, GameRoute.MemoryMatch, GameRoute.TurtleSoup, GameRoute.YachtDice, GameRoute.Skyfall)
+        route in setOf(GameRoute.StarBridge, GameRoute.BlockIsland, GameRoute.RelicEscape, GameRoute.MemoryMatch, GameRoute.TurtleSoup, GameRoute.YachtDice, GameRoute.Skyfall)
     // Android ignores adjustResize on FLAG_FULLSCREEN windows. Temporarily
     // release fullscreen while a game text editor owns focus, then restore it.
     val gameTextFocused = remember(route) { mutableStateOf(false) }
@@ -376,7 +378,7 @@ fun LuluGamesApp(
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             if (darkChrome) ArcadeAtmosphere(Modifier.matchParentSize())
-            Box(Modifier.fillMaxSize().padding(top = if (immersivePlay && route !in setOf(GameRoute.BlockIsland, GameRoute.RelicEscape, GameRoute.Skyfall)) 54.dp else 0.dp)) {
+            Box(Modifier.fillMaxSize().padding(top = if (immersivePlay && route !in setOf(GameRoute.StarBridge, GameRoute.BlockIsland, GameRoute.RelicEscape, GameRoute.Skyfall)) 54.dp else 0.dp)) {
             CompositionLocalProvider(LocalGameChromeAudio provides audioChrome,
                 LocalGameTextInputFocused provides { focused -> gameTextFocused.value = focused }) {
             when (val current = route) {
@@ -403,6 +405,14 @@ fun LuluGamesApp(
                     val isIsland = current == GameRoute.BlockIsland
                     val party = invitedCompanionsForGame(initialGameId, current.savedGameId(), state)
                     ArcadeAndroidScreen(store, if (isIsland) "island" else "relic", party, onExit = ::stepBack)
+                }
+                GameRoute.StarBridge -> {
+                    val id = state.selectedCharacterIds.firstOrNull().orEmpty()
+                    if (id.isNotBlank() && id in MigratedDomainStores.characters.settings.value) {
+                        key(id) { StarBridgeScreen(id, onExit = ::stepBack) }
+                    } else {
+                        Button(onClick = { pendingRoute = GameRoute.StarBridge }) { Text("选择同行角色") }
+                    }
                 }
                 GameRoute.Roleplay -> Unit
                 GameRoute.TurtleSoup -> TurtleSoupScreen(store)
@@ -495,6 +505,7 @@ private fun GameRoute.title(): String = when (this) {
     GameRoute.Home -> "游戏"
     GameRoute.BlockIsland -> "方块小岛"
     GameRoute.RelicEscape -> "迷雾摸金"
+    GameRoute.StarBridge -> "星桥旅伴"
     GameRoute.Roleplay -> "跑团"
     GameRoute.TurtleSoup -> "海龟汤"
     GameRoute.YachtDice -> "快艇骰子"
@@ -509,6 +520,7 @@ private fun String?.toGameRouteOrHome(): GameRoute = when (this?.trim()?.lowerca
     "home" -> GameRoute.Home
     "block_island" -> GameRoute.BlockIsland
     "relic_escape" -> GameRoute.RelicEscape
+    "star_bridge" -> if (LuluGameEdition.worldGamesEnabled) GameRoute.StarBridge else GameRoute.Home
     "roleplay" -> GameRoute.Roleplay
     "turtle_soup" -> GameRoute.TurtleSoup
     "yacht_dice" -> GameRoute.YachtDice
@@ -527,6 +539,7 @@ private fun GameHome(
     onResumeYacht: (String) -> Unit,
 ) {
     val featured = if (LuluGameEdition.worldGamesEnabled) listOf(
+        GameLauncher("star_bridge", "星桥旅伴", "双人探索浮空花庭、破解星盘和压力机关，找回归途星光。", Icons.Outlined.Explore, GameRoute.StarBridge, 1, 1, Color(0xFF9A82BB)),
         GameLauncher("block_island", "方块小岛", "采集木石、搭房子、建基地；和角色一起打怪，家园退出后仍存在。", Icons.Outlined.Forest, GameRoute.BlockIsland, 0, 3, Color(0xFF8ED6A6)),
         GameLauncher("relic_escape", "迷雾摸金", "组队搜宝箱、对抗怪物，带战利品回撤离门；失败会失去本局宝物。", Icons.Outlined.Explore, GameRoute.RelicEscape, 0, 3, Color(0xFFF1C785)),
     ) else emptyList()
@@ -987,6 +1000,7 @@ private fun GameEntry(launcher: GameLauncher, onOpen: (GameRoute) -> Unit) {
     val tag = when (launcher.route) {
         GameRoute.BlockIsland -> "建造 · 生存"
         GameRoute.RelicEscape -> "探索 · 撤离"
+        GameRoute.StarBridge -> "双人 · 童话解谜"
         GameRoute.MemoryMatch -> "翻牌 · 单人 / 对战"
         GameRoute.TurtleSoup -> "提问 · 推理"
         GameRoute.YachtDice -> "掷骰 · 计分"
@@ -1060,11 +1074,11 @@ private fun GameEntry(launcher: GameLauncher, onOpen: (GameRoute) -> Unit) {
 
 /** A full-viewport world scene must not leave the system navigation pill over its HUD. */
 internal fun worldGameOwnsSystemNavigation(routeId: String): Boolean =
-    routeId in setOf("block_island", "relic_escape")
+    routeId in setOf("block_island", "relic_escape", "star_bridge")
 
 /** Pure display contract: every non-world screen, including pickers, must be portrait. */
 internal fun gameSupportsLandscape(routeId: String): Boolean =
-    routeId in setOf("block_island", "relic_escape")
+    routeId in setOf("block_island", "relic_escape", "star_bridge")
 
 internal fun gameRequestedOrientation(
     routeId: String,
