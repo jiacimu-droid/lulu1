@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`c1dd029fe404c71bcb866939f954de9ab3e0962b`
+- 基准提交：`ef6b7a677c28514a09e6ba202670bfac1f2be52d`
 - 分支：`main`
 - 已索引文件：1564
-- 已索引代码/文本行：350115
+- 已索引代码/文本行：350116
 - 已发现符号：5301
 
 | 文件 | 行数 | 符号数 |
@@ -1011,7 +1011,7 @@
 | `app/src/test/java/com/jiacimu/lulu/Live2DGpuSurfaceFrameCheckTest.kt` | 54 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/Live2DMobileTextureAdapterTest.kt` | 50 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/Live2DModelManifestAdapterTest.kt` | 125 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/Live2DMotionCatalogTest.kt` | 150 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/Live2DMotionCatalogTest.kt` | 151 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/Live2DOfficialCoreInstallerTest.kt` | 58 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/Live2DSampleModelTest.kt` | 61 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/Live2DSpeechAnchorPlanTest.kt` | 92 | 1 |

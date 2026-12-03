@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T20:25:43.612239+00:00",
-  "commit": "c1dd029fe404c71bcb866939f954de9ab3e0962b",
+  "generatedAt": "2026-12-03T20:29:00.491366+00:00",
+  "commit": "ef6b7a677c28514a09e6ba202670bfac1f2be52d",
   "branch": "main",
-  "sourceFingerprint": "23162163595dc68a9ef866a7283f8836fdf3d8cc9642a33449accd8630bba830",
+  "sourceFingerprint": "a9ed807ce4c29da958fd540db6e91ef1d5e7145c84582b02852cec683aebfa74",
   "summary": {
     "files": 1564,
-    "lines": 350115,
+    "lines": 350116,
     "symbols": 5301
   },
   "symbolIndex": {
@@ -24487,7 +24487,7 @@
     "Live2DMotionCatalogTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/Live2DMotionCatalogTest.kt",
-        "line": 10
+        "line": 11
       }
     ],
     "Live2DOfficialCoreInstallerTest": [
@@ -44679,7 +44679,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
       "lines": 193,
-      "sha256": "1c9c6d5647e18283ea905bed45447254f125bb4f392ac14514598b19133cb483",
+      "sha256": "4f99b86ce685692167e34c5397cc6a202c82fcc2c072970060c7e8be5804c2ad",
       "symbols": [
         {
           "name": "visible",
@@ -53608,12 +53608,12 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/Live2DMotionCatalogTest.kt",
-      "lines": 150,
-      "sha256": "d4de8f83ff977bba89b92e77f3ec2f522d038fd8eab0a144bc004375e7db23e9",
+      "lines": 151,
+      "sha256": "9b156d3fc3b11641316826bb93ef4c0738102372d5d4b950e5ecb235b917d561",
       "symbols": [
         {
           "name": "Live2DMotionCatalogTest",
-          "line": 10
+          "line": 11
         }
       ]
     },
