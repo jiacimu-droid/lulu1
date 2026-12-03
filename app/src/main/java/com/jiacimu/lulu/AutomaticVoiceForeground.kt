@@ -55,6 +55,11 @@ internal object AutomaticVoiceForeground {
             (activity in resumed || activity.hasWindowFocus())
     }
 
+    /** A really resumed owner Activity, for launches that must carry a foreground origin. */
+    @Synchronized fun resumedActivity(): Activity? = resumed.firstOrNull {
+        !it.isFinishing && !it.isDestroyed
+    }
+
     @Synchronized fun onBackground(callback: () -> Unit) {
         onLeaveCallbacks.add(callback)
     }
