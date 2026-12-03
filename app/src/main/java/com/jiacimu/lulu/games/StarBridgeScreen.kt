@@ -45,11 +45,17 @@ internal data class StarRun(
     val fragments: Set<Int> = emptySet(),
     val turn: Int = 0,
     val complete: Boolean = false,
+    val bellProgress: Int = 0,
+    val relayProgress: Int = 0,
+    val memories: Set<Int> = emptySet(),
+    val notice: String = "",
 ) {
     fun json() = JSONObject().put("id",id).put("px",player.x).put("py",player.y)
         .put("ax",partner.x).put("ay",partner.y).put("dials",JSONArray(dials))
         .put("opened",opened).put("fragments",JSONArray(fragments.toList()))
         .put("turn",turn).put("complete",complete)
+        .put("bellProgress",bellProgress).put("relayProgress",relayProgress)
+        .put("memories",JSONArray(memories.sorted())).put("notice",notice)
     companion object {
         fun restore(raw: String?): StarRun = runCatching {
             val j=JSONObject(requireNotNull(raw))
@@ -58,7 +64,10 @@ internal data class StarRun(
                 List(3){j.getJSONArray("dials").getInt(it).coerceIn(0,3)},
                 j.getInt("opened").coerceIn(0,3),
                 j.getJSONArray("fragments").let { a -> (0 until a.length()).map{a.getInt(it)}.filter{it in 0..2}.toSet() },
-                j.getInt("turn").coerceAtLeast(0),j.getBoolean("complete"))
+                j.getInt("turn").coerceAtLeast(0),j.getBoolean("complete"),
+                j.optInt("bellProgress").coerceIn(0,3),j.optInt("relayProgress").coerceIn(0,2),
+                j.optJSONArray("memories")?.let { a -> (0 until a.length()).map{a.optInt(it,-1)}.filter{it in 0..3}.toSet() }.orEmpty(),
+                j.optString("notice"))
             require(StarBridgeRules.walkable(s,s.player) && StarBridgeRules.walkable(s,s.partner))
             s
         }.getOrElse { StarRun() }
@@ -72,13 +81,39 @@ internal object StarBridgeRules {
     fun otherPlate(i:Int)=StarCell(i*15+8,11)
     fun dial(i:Int)=StarCell(i*15+9,8)
     fun fragment(i:Int)=StarCell((i+1)*15+2,8)
+    // Each region uses different cooperation rather than three copies of one lock.
+    val bellNames=listOf("低音铃","中音铃","高音铃")
+    val bellOrder=listOf(0,2,1)
+    val bells=listOf(StarCell(18,6),StarCell(24,4),StarCell(24,12))
+    val echoAnchor=StarCell(20,10)
+    val mirror=StarCell(33,5)
+    val relays=listOf(StarCell(35,12),StarCell(40,5))
+    val memoryCells=listOf(StarCell(3,4),StarCell(17,13),StarCell(31,13),StarCell(51,12))
+    val memoryTitles=listOf("花庭的信","听风的人","借来的光","没有寄出的明信片")
+    val memoryStories=listOf(
+        "第一位园丁把花种留在云端。他相信，总有一天会有人陪另一位旅人走过这座桥。",
+        "塔里的守铃人忘记了归途，却记得另一人的脚步声。风将两种声音一同保存下来。",
+        "月光原本不会停留。两位旅人用镜面互相借光，才让它照亮了前路。",
+        "明信片背后没有地址，只写着：愿每一个走到这里的人，都可以选择自己的下一段旅程。")
+    val chapterStories=listOf(
+        "花庭的石碑还记得星光。这里需要两个人分别守住一枚印记。",
+        "桥的另一侧传来三个不同音高的铃声。有人需要留在回声台，另一人才能让铃声传远。",
+        "月光回廊的光束散落在两座灯塔中。一个人守镜，另一个人沿光路接续它。",
+        "归星之门已经出现。带齐星光，再一起抵达门前。")
     val exit=StarCell(50,8)
     fun distance(a:StarCell,b:StarCell)=abs(a.x-b.x)+abs(a.y-b.y)
     fun walkable(s:StarRun,p:StarCell):Boolean {
         if(p.x !in 0..53 || p.y !in 0..16)return false
         val local=p.x%15
         if(local in 12..14)return p.x/15<s.opened && p.y==8
-        return p.y in 2..14 && !(local in listOf(0,11) && p.y in listOf(2,14))
+        if(p.y !in 2..14 || (local in listOf(0,11) && p.y in listOf(2,14)))return false
+        // Small pools and gaps create distinct silhouettes but preserve connected routes.
+        return when(p.x/15){
+            0 -> !(local in 6..7 && p.y in 3..4)
+            1 -> !(local in 5..7 && p.y in 6..7)
+            2 -> !(local in 6..7 && p.y in 9..10)
+            else -> !(local in 3..4 && p.y in 3..5)
+        }
     }
     fun path(s:StarRun,from:StarCell,to:StarCell):List<StarCell>? {
         if(!walkable(s,to)||!walkable(s,from))return null
@@ -102,12 +137,21 @@ internal object StarBridgeRules {
     }
     fun settle(s:StarRun):StarRun {
         val i=s.opened
-        val open=i<3 && s.dials[i]==answers[i] &&
-            ((s.player==plate(i)&&s.partner==otherPlate(i)) ||
-                (s.partner==plate(i)&&s.player==otherPlate(i)))
+
+        val open=when(i){
+            0 -> s.dials[0]==answers[0] &&
+                ((s.player==plate(0)&&s.partner==otherPlate(0)) ||
+                    (s.partner==plate(0)&&s.player==otherPlate(0)))
+            1 -> s.bellProgress==bellOrder.size && s.partner==echoAnchor
+            2 -> s.relayProgress==relays.size && s.partner==mirror &&
+                distance(s.player,dial(2))<=1 && s.dials[2]==answers[2]
+            else -> false
+        }
         val gate=if(open)i+1 else i
         val fragments=s.fragments+(0 until gate).filter{s.player==fragment(it)||s.partner==fragment(it)}
-        return s.copy(opened=gate,fragments=fragments,
+        val memories=s.memories+memoryCells.indices.filter{s.player==memoryCells[it]||s.partner==memoryCells[it]}
+        return s.copy(opened=gate,fragments=fragments,memories=memories,
+            notice=if(open)chapterStories[gate] else s.notice,
             complete=s.complete || (gate==3 && fragments.size==3 && s.player==exit && distance(s.partner,exit)<=2))
     }
     fun step(s:StarRun,to:StarCell,partner:Boolean):StarRun {
@@ -116,21 +160,45 @@ internal object StarBridgeRules {
     }
     fun rotate(s:StarRun):StarRun {
         val i=s.opened
-        if(i>=3 || distance(s.player,dial(i))>1)return s
+        if(s.complete || i !in listOf(0,2) || distance(s.player,dial(i))>1)return s
         return settle(s.copy(dials=s.dials.mapIndexed{k,v->if(k==i)(v+1)%4 else v},turn=s.turn+1))
+    }
+    fun nearBell(s:StarRun):Int? = bells.indices.firstOrNull{distance(s.player,bells[it])<=1}
+    fun ring(s:StarRun,bell:Int):StarRun {
+        if(s.complete || s.opened!=1 || bell !in bells.indices || distance(s.player,bells[bell])>1)return s
+        if(s.partner!=echoAnchor)return s.copy(notice="铃声散入云海，回声台还需要伙伴守住。")
+        if(s.bellProgress>=bellOrder.size)return settle(s)
+        val matched=bell==bellOrder[s.bellProgress]
+        val next=if(matched)s.bellProgress+1 else if(bell==bellOrder.first())1 else 0
+        return settle(s.copy(bellProgress=next,turn=s.turn+1,
+            notice=if(matched)"${bellNames[bell]}的回声亮起 · $next/3" else "铃声次序不对，回声重新排列。"))
+    }
+    fun nearRelay(s:StarRun):Int? = relays.indices.firstOrNull{distance(s.player,relays[it])<=1}
+    fun light(s:StarRun,relay:Int):StarRun {
+        if(s.complete || s.opened!=2 || relay !in relays.indices || distance(s.player,relays[relay])>1)return s
+        if(s.partner!=mirror)return s.copy(notice="光线没有源头，需要伙伴先守住月镜。")
+        if(relay!=s.relayProgress)return s.copy(notice="先接续前一座灯塔的光线。")
+        return settle(s.copy(relayProgress=s.relayProgress+1,turn=s.turn+1,
+            notice="灯塔已接通 · ${s.relayProgress+1}/2"))
     }
     fun options(s:StarRun):Map<String,StarCell?> {
         val i=s.opened
         val candidates=linkedMapOf<String,StarCell?>("wait" to null,"join" to s.player)
-        if(i<3){candidates["hold_a"]=plate(i);candidates["hold_b"]=otherPlate(i)}
+        when(i){
+            0->{candidates["hold_a"]=plate(0);candidates["hold_b"]=otherPlate(0)}
+            1->candidates["echo_anchor"]=echoAnchor
+            2->candidates["mirror_anchor"]=mirror
+        }
+        for(k in 0..i)if(k !in s.memories)candidates["memory_$k"]=memoryCells[k]
         for(k in 0 until i)if(k !in s.fragments)candidates["fragment_$k"]=fragment(k)
         if(i==3)candidates["exit"]=exit
         return candidates.filterValues{it==null || path(s,s.partner,it)!=null}
     }
     fun clue(s:StarRun):String = when(s.opened){
         0->"碑文：当星辰照亮花朵，两道足印须同时停留。"
-        1->"碑文：回声随风远行，两位旅人守住各自的印记。"
-        2->"碑文：日光唤醒长桥，让彼此的脚步重新相遇。"
+
+        1->"碑文：风先唤醒低音，再触高音，最后归于中音；回声台不可空置。"
+        2->"碑文：月镜守光，先南灯后北灯，最后让星盘迎向太阳。"
         else->"三枚星光碎片归位后，两位旅人一起抵达归星之门。"
     }
 }
@@ -170,6 +238,8 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
     var showTalk by remember { mutableStateOf(false) }
     var intro by remember { mutableStateOf(true) }
     var confirmRestart by remember { mutableStateOf(false) }
+    var showJournal by remember { mutableStateOf(false) }
+    var showMap by remember { mutableStateOf(false) }
     val name=MigratedDomainStores.characters.get(characterId).displayName
     val scope=rememberCoroutineScope()
     val speaker=rememberIslandCompanionVoice { error=it }
@@ -201,20 +271,22 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
         val facts=JSONObject().put("game","星桥旅伴").put("state",snapshot.json())
             .put("clue",StarBridgeRules.clue(snapshot)).put("playerSpeech",heard)
             .put("options",JSONArray(options.map{(k,v)->JSONObject().put("id",k).put("target",v?.let{JSONArray(listOf(it.x,it.y))}?:JSONObject.NULL)}))
-            .put("meaning","wait=停留原地；join=走向玩家当前坐标；hold_a/hold_b=前往不同压力板并停留；fragment_N=前往星光碎片；exit=归星之门")
+            .put("meaning","wait=停留原地；join=走向玩家当前坐标；hold_a/hold_b=花庭压力板；echo_anchor=留守回声台使玩家能敲铃；mirror_anchor=留守月镜使玩家接通灯塔；fragment_N=收集星光；memory_N=探索可选故事遗物；exit=归星之门")
+            .put("chapter",StarBridgeRules.chapters[snapshot.opened])
+            .put("mechanism",StarBridgeRules.chapterStories[snapshot.opened])
             .put("recentTeamTalk",JSONArray(GameTeamConversationTimeline.recentLines(characterId,"star_bridge",snapshot.id)))
         busy=true;error=""
         if(heard.isNotBlank())GameTeamConversationTimeline.recordOwner(context,"star_bridge",snapshot.id,listOf(characterId),heard,false)
         scope.launch{
             try{
                 val reply=LuluAiServices.gateway.generate(characterId=characterId,facts=facts.toString(),
-                    instruction="""你正在和玩家一起探索童话世界《星桥旅伴》。按碑文、两人位置和真实机关进度，自主选择 options 中一个 actionId。两人要同时站在两块不同压力板且星盘符文正确，桥才会开启；不要声称尚未发生的事已完成。可以自由说话或沉默，保留自己的性格。只返回 JSON：{"actionId":"合法id","speech":"自然发言或空字符串"}。""",
+                    instruction="""你正在和玩家一起探索童话世界《星桥旅伴》。按碑文、两人位置和真实机关进度，自主选择 options 中一个 actionId。花庭需要双人压力板与星盘；回声之塔需要你守住回声台让玩家敲铃；月光回廊需要你守住月镜让玩家接续灯塔、旋转星盘。请根据当前章节选择，不要凭空行动；不要声称尚未发生的事已完成。可以自由说话或沉默，保留自己的性格。只返回 JSON：{"actionId":"合法id","speech":"自然发言或空字符串"}。""",
                     source="游戏 · 星桥旅伴",capturePrivateMoment=true,title="星桥旅伴自主同行",
                     usage=ModelUsage.Game,contextMode=CompanionContextMode.Full,maxTokens=320).getOrThrow()
                 val choice=IslandActorPlay.parse(reply.text)?:error("伙伴没有返回有效动作")
                 if(state.id!=snapshot.id)return@launch
                 require(choice.actionId in options){"伙伴选择了无效动作"}
-                if(state.opened!=snapshot.opened && choice.actionId.startsWith("hold_"))error("桥已开启，伙伴可重新决定下一步")
+                if(state.opened!=snapshot.opened && (choice.actionId.startsWith("hold_") || choice.actionId in setOf("echo_anchor","mirror_anchor")))error("桥已开启，伙伴可重新决定下一步")
                 val target=options[choice.actionId]
                 if(target!=null && StarBridgeRules.path(state,state.partner,target)==null)error("机关状态改变，伙伴需要重新选择路线")
                 partnerGoal=target
@@ -292,13 +364,31 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
                 if(x%15==10 && y==12)sprite(atlas,11,a,t,2.4f)
                 if(x%15==11 && y==8 && chapter<3)sprite(atlas,3,a,t,2.6f)
                 if(x%15==13 && y==8 && chapter<3)sprite(atlas,7,a,t,2.1f)
-                if(chapter<3 && (cell==StarBridgeRules.plate(chapter)||cell==StarBridgeRules.otherPlate(chapter))){
+                if(cell==StarBridgeRules.plate(0)||cell==StarBridgeRules.otherPlate(0)){
                     drawPath(tilePath(a,t*.76f),if(cell==state.player||cell==state.partner)Color(0xFFFFD887)else Color(0xFFB9A6DA))
                     sprite(atlas,6,a,t,1.8f)
                 }
-                if(chapter<3 && cell==StarBridgeRules.dial(chapter)){
+                if(chapter in listOf(0,2) && cell==StarBridgeRules.dial(chapter)){
                     drawCircle(Color(0xFFD8B77E),t*.46f,a)
                     sprite(atlas,5,a,t,2.5f)
+                }
+                if(cell==StarBridgeRules.echoAnchor || cell==StarBridgeRules.mirror){
+                    drawPath(tilePath(a,t*.82f),if(cell==state.partner)Color(0xFFFFD887)else Color(0xFF9FA4D2))
+                    sprite(atlas,if(cell==StarBridgeRules.mirror)14 else 6,a,t,2f)
+                }
+                if(cell in StarBridgeRules.bells){
+                    val index=StarBridgeRules.bells.indexOf(cell)
+                    drawCircle(listOf(Color(0xFFDBAE82),Color(0xFFAC9CD9),Color(0xFF9CCDD5))[index],t*.38f,a)
+                    sprite(atlas,4,a,t,1.8f)
+                }
+                if(cell in StarBridgeRules.relays){
+                    val index=StarBridgeRules.relays.indexOf(cell)
+                    drawCircle(if(index<state.relayProgress)Color(0xFFFFDF91)else Color(0xFF98C0D5),t*.43f,a)
+                    sprite(atlas,14,a,t,1.8f)
+                }
+                if(StarBridgeRules.memoryCells.indices.any{it !in state.memories && cell==StarBridgeRules.memoryCells[it]}){
+                    drawCircle(Color(0xFFF3AFC4),t*.28f,a)
+                    sprite(atlas,8,a,t,1.3f)
                 }
                 if((0..2).any{it !in state.fragments && it<state.opened && cell==StarBridgeRules.fragment(it)}){
                     drawCircle(Color(0xFFFFDA81),t*.29f,a)
@@ -331,6 +421,8 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
             }
         }
         Row(Modifier.align(Alignment.TopEnd).padding(8.dp)){
+            TextButton(onClick={showMap=true}){Text("地图",color=Color.White)}
+            TextButton(onClick={showJournal=true}){Text("手记 "+state.memories.size+"/4",color=Color.White)}
             TextButton(onClick={voice=!voice}){Text(if(voice)"声音开" else "声音关",color=Color.White)}
             TextButton(onClick={picker.launch("image/*")}){Text(if(atlas==null)"导入原画" else "更换原画",color=Color.White)}
             TextButton(onClick={confirmRestart=true},enabled=!busy){Text("新旅程",color=Color.White)}
@@ -341,17 +433,29 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
         Surface(Modifier.align(Alignment.BottomStart).padding(8.dp).widthIn(max=260.dp),color=Color(0xEFFFF6EB),shape=RoundedCornerShape(16.dp)){
             Column(Modifier.padding(10.dp)){
                 Text(StarBridgeRules.clue(state),fontSize=12.sp)
-                if(state.opened<3){
-                    Text("当前星盘： "+StarBridgeRules.runes[state.dials[state.opened]],fontSize=12.sp)
-                    val goal=StarBridgeRules.dial(state.opened)
-                    Text("星盘距你 "+StarBridgeRules.distance(state.player,goal)+" 步 · 机关需两人站位",fontSize=10.sp)
-                } else Text("归星之门距你 "+StarBridgeRules.distance(state.player,StarBridgeRules.exit)+" 步",fontSize=10.sp)
+
+                when(state.opened){
+                    0 -> Text("星盘："+StarBridgeRules.runes[state.dials[0]]+" · 距离 "+StarBridgeRules.distance(state.player,StarBridgeRules.dial(0))+" 步",fontSize=11.sp)
+                    1 -> Text("回声 "+state.bellProgress+"/3 · 回声台"+if(state.partner==StarBridgeRules.echoAnchor)"有人守候" else "无人守候",fontSize=11.sp)
+                    2 -> Text("灯塔 "+state.relayProgress+"/2 · 星盘 "+StarBridgeRules.runes[state.dials[2]]+" · 月镜"+if(state.partner==StarBridgeRules.mirror)"已守候" else "未守候",fontSize=11.sp)
+                    else -> Text("归星之门距你 "+StarBridgeRules.distance(state.player,StarBridgeRules.exit)+" 步",fontSize=10.sp)
+                }
+                if(state.notice.isNotBlank())Text(state.notice,fontSize=11.sp)
                 if(error.isNotBlank())Text(error,fontSize=11.sp,color=MaterialTheme.colorScheme.error)
             }
         }
         Column(Modifier.align(Alignment.BottomEnd).padding(8.dp),horizontalAlignment=Alignment.End){
-            if(state.opened<3)Button(onClick={save(StarBridgeRules.rotate(state))},
+
+            if(state.opened in listOf(0,2))Button(onClick={save(StarBridgeRules.rotate(state))},
                 enabled=StarBridgeRules.distance(state.player,StarBridgeRules.dial(state.opened))<=1&&!state.complete){Text("转动星盘")}
+            if(state.opened==1){
+                val bell=StarBridgeRules.nearBell(state)
+                Button(onClick={bell?.let{save(StarBridgeRules.ring(state,it))}},enabled=bell!=null){Text(bell?.let{"敲响"+StarBridgeRules.bellNames[it]}?:"靠近风铃")}
+            }
+            if(state.opened==2){
+                val relay=StarBridgeRules.nearRelay(state)
+                Button(onClick={relay?.let{save(StarBridgeRules.light(state,it))}},enabled=relay!=null){Text(relay?.let{"点亮"+if(it==0)"南灯" else "北灯"}?:"靠近灯塔")}
+            }
             Row{
                 FilledTonalButton(onClick={showTalk=true}){Text("对话")}
                 Spacer(Modifier.width(6.dp))
@@ -360,8 +464,23 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
         }
     }
     if(intro)AlertDialog(onDismissRequest={intro=false},title={Text("星星失去了回家的路")},
-        text={Text("星桥断成三段，古老花庭里藏着三枚归途星光。你与旅伴必须解读碑文、调整星盘，同时踏住两道压力印记。点击地面走路，靠近星盘旋转；与伙伴商量，让它自己决定如何协作。")},
+        text={Text("星桥断成三段，古老花庭里藏着三枚归途星光。你与旅伴将经历双人星盘、回声铃阵和月光接力。点击地面走路，靠近机关操作；与伙伴商量，让它自己决定如何协作。途中还藏着四段可选的旅人手记。")},
         confirmButton={TextButton(onClick={intro=false}){Text("一起出发")}})
+    if(showMap)AlertDialog(onDismissRequest={showMap=false},title={Text("旅途地图")},
+        text={Column(verticalArrangement=Arrangement.spacedBy(6.dp)){
+            StarBridgeRules.chapters.forEachIndexed{index,title->
+                Text((if(index<=state.opened)"◆ " else "◇ ")+title)
+                if(index==state.opened)Text(StarBridgeRules.chapterStories[index],fontSize=12.sp)
+            }
+            Text("已开启 "+state.opened+"/3 座桥 · 可返回已经解锁的区域",fontSize=12.sp)
+        }},confirmButton={TextButton(onClick={showMap=false}){Text("继续探索")}})
+    if(showJournal)AlertDialog(onDismissRequest={showJournal=false},title={Text("旅人的手记 · "+state.memories.size+"/4")},
+        text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+            StarBridgeRules.memoryTitles.forEachIndexed{index,title->
+                Text(if(index in state.memories)title else "尚未发现的手记 "+(index+1),fontSize=14.sp)
+                if(index in state.memories)Text(StarBridgeRules.memoryStories[index],fontSize=12.sp)
+            }
+        }},confirmButton={TextButton(onClick={showJournal=false}){Text("合上手记")}})
     if(showTalk)AlertDialog(onDismissRequest={showTalk=false},title={Text("对 "+name+" 说")},
         text={OutlinedTextField(value=message,onValueChange={message=it},label={Text("你想说的话")},maxLines=3)},
         confirmButton={TextButton(onClick={val heard=message.trim();message="";showTalk=false;ask(heard)},enabled=!busy&&message.isNotBlank()){Text("发送")}},
