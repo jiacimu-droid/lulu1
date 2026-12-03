@@ -127,6 +127,50 @@ class CharacterMotiveReviewTest {
         assertFalse(next.single { it.id == "future" }.fallback)
     }
 
+    @Test fun finalVoiceAndExactReviewVersionsPersistTogetherWithoutConsumingRevisedPlan() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication() as android.content.Context
+        CharacterInnerLifeStore::class.java.getDeclaredField("prefs").apply { isAccessible = true }
+            .set(CharacterInnerLifeStore, null)
+        CharacterInnerLifeStore.initialize(context)
+        val role = "private-turn-batch-test"
+        val now = Instant.now()
+        CharacterInnerLifeStore.clear(role)
+        val first = motive().put("reviewAfter", now.minusSeconds(60).toString())
+        val second = motive().put("id", "second").put("reviewAfter", now.minusSeconds(30).toString())
+        val changed = motive().put("id", "changed").put("reviewAfter", now.minusSeconds(90).toString())
+        val oldPlans = listOf(first, second, changed).map { CharacterMotiveReview.from(it)!! }
+        changed.put("reviewAfter", now.plusSeconds(600).toString())
+        val revisedPlan = CharacterMotiveReview.from(changed)!!
+        val state = JSONObject().put("motives", JSONArray().put(first).put(second).put(changed))
+        context.getSharedPreferences("lulu_inner_life_v1", 0).edit()
+            .putString(role, state.toString()).commit()
+        try {
+            val revisionBefore = CharacterInnerLifeStore.revisions.value
+            CharacterInnerLifeStore.finishPrivateTurn(role, "voice-source", "这件事需要记住",
+                true, "cause", now, oldPlans)
+            assertEquals(revisionBefore + 1, CharacterInnerLifeStore.revisions.value)
+            val saved = CharacterInnerLifeStore.snapshot(role)
+            assertEquals("voice-source", saved.getJSONArray("innerVoices").getJSONObject(0).getString("evidenceId"))
+            val pending = CharacterMotiveReview.pending(saved)
+            assertEquals(2, pending.count { it.id != "changed" && it.fallback })
+            assertEquals(revisedPlan, pending.single { it.id == "changed" })
+            val after = CharacterInnerLifeStore.revisions.value
+            CharacterInnerLifeStore.finishPrivateTurn(role, "voice-source", "这件事需要记住",
+                true, "cause", now, oldPlans)
+            assertEquals(after, CharacterInnerLifeStore.revisions.value)
+        } finally {
+            CharacterInnerLifeStore.clear(role)
+        }
+    }
+
+    @Test fun reviewTokenRemainsCompatibleWithExistingPersistedSha256() {
+        val m = motive()
+        val material = listOf("g", "2026-10-18T15:30:00Z", "real-source", "看下一章", "").joinToString("\u0000")
+        val original = java.security.MessageDigest.getInstance("SHA-256").digest(material.toByteArray())
+            .joinToString("") { "%02x".format(it) }
+        assertEquals(original, CharacterMotiveReview.from(m)!!.token)
+    }
+
     @Test fun authoredAttentionAndDeadlineUseTheSameGoalReviewProjection() {
         val now = Instant.parse("2026-10-18T15:00:00Z")
         val m = motive().apply { remove("reviewAfter") }
