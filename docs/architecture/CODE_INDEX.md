@@ -263,7 +263,7 @@
 | `app/src/main/java/com/jiacimu/lulu/RolePhoneMemos.kt` | 170 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/RolePhotoAlbumStore.kt` | 216 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/RoleWorkshopReview.kt` | 146 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/RoleWorkshopWorks.kt` | 296 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/RoleWorkshopWorks.kt` | 297 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/SavedConfigurationModelPicker.kt` | 224 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ScheduleFeatureScreen.kt` | 421 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/ScheduledCommitmentCard.kt` | 241 | 0 |

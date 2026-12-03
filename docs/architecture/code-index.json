@@ -33995,8 +33995,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/RoleWorkshopWorks.kt",
-      "lines": 296,
-      "sha256": "57d7dbe8f208f49cff100229a35dd8efd5bd2f3cb8985a7c86f725ff29b5b296",
+      "lines": 297,
+      "sha256": "539dbbb2d3eb58b15ac76b7f34045b7f54d2ce74efb99221c86a4de385294919",
       "symbols": []
     },
     {
@@ -44925,7 +44925,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
       "lines": 193,
-      "sha256": "2cf26d63f722f40737303f128b355770097d1ff611aba8e81f8d0d8b6d8c23c7",
+      "sha256": "1c9c6d5647e18283ea905bed45447254f125bb4f392ac14514598b19133cb483",
       "symbols": [
         {
           "name": "visible",

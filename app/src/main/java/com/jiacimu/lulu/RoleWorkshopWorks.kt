@@ -85,6 +85,8 @@ internal fun FullScreenWorkshopViewer(
     archiveLabel: String = "归档作品",
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
+    val paperBg = Color(0xFFFAF7F2)
+    val inkColor = Color(0xFF2B2623)
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
@@ -92,50 +94,49 @@ internal fun FullScreenWorkshopViewer(
             decorFitsSystemWindows = false,
         ),
     ) {
-        Box(Modifier.fillMaxSize().background(Color.Black)) {
-            WorkshopHtmlPreview(html, Modifier.fillMaxSize())
-            IconButton(
-                onClick = onDismiss,
+        Column(
+            Modifier
+                .fillMaxSize()
+                .background(paperBg)
+                .statusBarsPadding()
+                .navigationBarsPadding(),
+        ) {
+            Row(
                 modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .statusBarsPadding()
-                    .padding(14.dp)
-                    .size(40.dp)
-                    .background(Color.Black.copy(alpha = 0.42f), CircleShape),
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .padding(horizontal = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Icon(Icons.Outlined.ArrowBack, contentDescription = "返回", tint = Color.White)
-            }
-            if (onExport != null || onArchive != null) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .statusBarsPadding()
-                        .padding(14.dp),
-                ) {
-                    IconButton(
-                        onClick = { menuExpanded = true },
-                        modifier = Modifier
-                            .size(40.dp)
-                            .background(Color.Black.copy(alpha = 0.42f), CircleShape),
-                    ) {
-                        Icon(Icons.Outlined.MoreHoriz, contentDescription = "更多", tint = Color.White)
-                    }
-                    DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                        if (onExport != null) {
-                            DropdownMenuItem(
-                                text = { Text("保存 HTML") },
-                                onClick = { menuExpanded = false; onExport() },
-                            )
+                IconButton(onClick = onDismiss) {
+                    Icon(Icons.Outlined.ArrowBack, contentDescription = "返回", tint = inkColor)
+                }
+                if (onExport != null || onArchive != null) {
+                    Box {
+                        IconButton(onClick = { menuExpanded = true }) {
+                            Icon(Icons.Outlined.MoreHoriz, contentDescription = "更多", tint = inkColor)
                         }
-                        if (onArchive != null) {
-                            DropdownMenuItem(
-                                text = { Text(archiveLabel) },
-                                onClick = { menuExpanded = false; onArchive() },
-                            )
+                        DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                            if (onExport != null) {
+                                DropdownMenuItem(
+                                    text = { Text("保存 HTML") },
+                                    onClick = { menuExpanded = false; onExport() },
+                                )
+                            }
+                            if (onArchive != null) {
+                                DropdownMenuItem(
+                                    text = { Text(archiveLabel) },
+                                    onClick = { menuExpanded = false; onArchive() },
+                                )
+                            }
                         }
                     }
+                } else {
+                    Spacer(Modifier.size(48.dp))
                 }
             }
+            WorkshopHtmlPreview(html, Modifier.fillMaxWidth().weight(1f))
         }
     }
 }
