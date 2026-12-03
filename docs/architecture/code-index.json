@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T09:13:50.155097+00:00",
-  "commit": "8b2a7cc354754bb08105354394c8e968bb7d83cb",
+  "generatedAt": "2026-12-03T09:20:40.223399+00:00",
+  "commit": "41631646d4a13d9363932b11621de8dcf9bdfbe6",
   "branch": "main",
-  "sourceFingerprint": "51de753d593068129da4bcd2999d4009a453284fcdba6fb0fa212f00b9043509",
+  "sourceFingerprint": "f4c0f249bbb4802048426e2ab6029d356a128f41af07d2e96a3100f5b96dd74d",
   "summary": {
     "files": 1570,
-    "lines": 349105,
+    "lines": 349113,
     "symbols": 5274
   },
   "symbolIndex": {
@@ -4155,7 +4155,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluXhsNativeReaderScreen.kt",
-        "line": 120
+        "line": 128
       }
     ],
     "abandon": [
@@ -5005,7 +5005,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluXhsNativeReaderScreen.kt",
-        "line": 162
+        "line": 170
       }
     ],
     "characterContext": [
@@ -5043,31 +5043,31 @@
     "loadList": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluXhsNativeReaderScreen.kt",
-        "line": 124
+        "line": 132
       }
     ],
     "browserNavigation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluXhsNativeReaderScreen.kt",
-        "line": 193
+        "line": 201
       }
     ],
     "nativeBrowserClient": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluXhsNativeReaderScreen.kt",
-        "line": 229
+        "line": 237
       }
     ],
     "startNativeReadTest": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluXhsNativeReaderScreen.kt",
-        "line": 263
+        "line": 271
       }
     ],
     "back": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluXhsNativeReaderScreen.kt",
-        "line": 341
+        "line": 349
       },
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellTextInput.kt",
@@ -32529,36 +32529,36 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluXhsNativeReaderScreen.kt",
-      "lines": 847,
-      "sha256": "78d3e54cf3577e26258c3302d4c36150014cb78de1a544cb5532e1fc2a51506f",
+      "lines": 855,
+      "sha256": "d3dddd6e2308a4c224bcd0adea066c9c8088523d54fdfafc560cbecc8eda87ad",
       "symbols": [
         {
           "name": "failure",
-          "line": 120
+          "line": 128
         },
         {
           "name": "loadList",
-          "line": 124
+          "line": 132
         },
         {
           "name": "readNote",
-          "line": 162
+          "line": 170
         },
         {
           "name": "browserNavigation",
-          "line": 193
+          "line": 201
         },
         {
           "name": "nativeBrowserClient",
-          "line": 229
+          "line": 237
         },
         {
           "name": "startNativeReadTest",
-          "line": 263
+          "line": 271
         },
         {
           "name": "back",
-          "line": 341
+          "line": 349
         }
       ]
     },

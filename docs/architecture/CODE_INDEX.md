@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`8b2a7cc354754bb08105354394c8e968bb7d83cb`
+- 基准提交：`41631646d4a13d9363932b11621de8dcf9bdfbe6`
 - 分支：`main`
 - 已索引文件：1570
-- 已索引代码/文本行：349105
+- 已索引代码/文本行：349113
 - 已发现符号：5274
 
 | 文件 | 行数 | 符号数 |
@@ -183,7 +183,7 @@
 | `app/src/main/java/com/jiacimu/lulu/LuluWidgetDailyRole.kt` | 311 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/LuluWidgetFrame.kt` | 112 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/LuluWidgetRoleActions.kt` | 105 | 4 |
-| `app/src/main/java/com/jiacimu/lulu/LuluXhsNativeReaderScreen.kt` | 847 | 7 |
+| `app/src/main/java/com/jiacimu/lulu/LuluXhsNativeReaderScreen.kt` | 855 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/MeetingLivingWorldRuntime.kt` | 210 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/MeetingPhysicalStateReducer.kt` | 57 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/MeetingReplyTaskManager.kt` | 80 | 5 |
