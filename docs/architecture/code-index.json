@@ -25862,6 +25862,10 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
         "line": 363
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/IndependentReadLaneTest.kt",
+        "line": 19
       }
     ],
     "recorded": [
@@ -26962,6 +26966,12 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ImmediateMemoryExtractionTest.kt",
         "line": 24
+      }
+    ],
+    "IndependentReadLaneTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/IndependentReadLaneTest.kt",
+        "line": 17
       }
     ],
     "KeyedWorkMutexTest": [
@@ -57525,6 +57535,21 @@
         {
           "name": "ImmediateMemoryExtractionTest",
           "line": 24
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/data/IndependentReadLaneTest.kt",
+      "lines": 59,
+      "sha256": "03bb6dc6da2f78899e8aa968b919357308a6fafcb0aa0d6f21867b68919304ee",
+      "symbols": [
+        {
+          "name": "IndependentReadLaneTest",
+          "line": 17
+        },
+        {
+          "name": "args",
+          "line": 19
         }
       ]
     },
