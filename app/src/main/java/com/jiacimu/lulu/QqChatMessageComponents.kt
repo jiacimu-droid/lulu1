@@ -835,7 +835,6 @@ private fun GameInviteMessageCard(
     modifier: Modifier = Modifier,
 ) {
     val accent = when (invite.gameId) {
-        "block_island" -> Color(0xFF4A8367)
         "relic_escape" -> Color(0xFFAD8755)
         else -> QqMine
     }

@@ -43,16 +43,16 @@ class GameInvitationContinuityTest {
         val messageId = "chat-" + UUID.randomUUID()
         val whenAccepted = Instant.now()
         assertTrue(GameInvitationContinuity.recordAccepted(
-            context, role, messageId, "block_island", whenAccepted))
+            context, role, messageId, "memory_match", whenAccepted))
         assertFalse(GameInvitationContinuity.recordAccepted(
             context, role, messageId, "relic_escape", whenAccepted.plusSeconds(60)))
         assertTrue(GameInvitationContinuity.recordAccepted(
-            context, role, messageId, "block_island", whenAccepted.plusSeconds(90)))
+            context, role, messageId, "memory_match", whenAccepted.plusSeconds(90)))
         val event = SharedExperienceTimeline.eventsByIds(
             role, listOf("game-invite-accepted-$role-$messageId")).single()
         // The durable shared timeline intentionally stores millisecond precision.
         assertEquals(whenAccepted.truncatedTo(java.time.temporal.ChronoUnit.MILLIS), event.occurredAt)
-        assertTrue(event.content.contains("gameId=block_island"))
+        assertTrue(event.content.contains("gameId=memory_match"))
         assertFalse(event.content.contains("gameId=relic_escape"))
     }
 
@@ -87,7 +87,7 @@ class GameInvitationContinuityTest {
         // A valid invitation must use selectCharacters rather than selectCharacter:
         // the latter leaves an earlier solo session in solo mode.
         assertTrue(GameInvitationContinuity.recordAccepted(
-            context, role, "invite-" + UUID.randomUUID(), "block_island"))
+            context, role, "invite-" + UUID.randomUUID(), "memory_match"))
         store.selectCharacters(listOf(role))
         assertEquals(listOf(role), store.state.value.selectedCharacterIds)
         assertEquals(role, store.state.value.selectedCharacterId)
@@ -101,13 +101,13 @@ class GameInvitationContinuityTest {
             playWithCharacter = true,
         )
         assertEquals(listOf("inviter", "friend"),
-            invitedCompanionsForGame("block_island", "block_island", invited))
+            invitedCompanionsForGame("memory_match", "memory_match", invited))
         assertEquals(emptyList<String>(),
-            invitedCompanionsForGame("block_island", "relic_escape", invited))
+            invitedCompanionsForGame("memory_match", "relic_escape", invited))
         assertEquals(emptyList<String>(),
-            invitedCompanionsForGame(null, "block_island", invited))
+            invitedCompanionsForGame(null, "memory_match", invited))
         assertEquals(emptyList<String>(),
-            invitedCompanionsForGame("block_island", "block_island", invited.copy(playWithCharacter = false)))
+            invitedCompanionsForGame("memory_match", "memory_match", invited.copy(playWithCharacter = false)))
     }
 
     @Test fun invitingOtherCharacterCannotClaimOwnersResponse() {
@@ -122,12 +122,12 @@ class GameInvitationContinuityTest {
         // The stable edition offers only the small solo games. The game
         // edition additionally exposes the two persistent worlds.
         val expectedSolo = if (LuluGameEdition.worldGamesEnabled)
-            setOf("memory_match", "yacht_dice", "block_island", "relic_escape")
+            setOf("memory_match", "yacht_dice", "relic_escape")
         else setOf("memory_match", "yacht_dice")
         assertEquals(expectedSolo, AutonomousGameCatalog.gameNames.keys)
         assertEquals(if (LuluGameEdition.worldGamesEnabled) 8 else 6,
             GameInvitationCatalog.titles.size)
-        for (retired in listOf("perfect_man", "rapport_quiz", "rankings")) {
+        for (retired in listOf("perfect_man", "rapport_quiz", "rankings", "block_island")) {
             assertFalse(LuluGameEdition.available(retired))
             assertNull("Retired game must not be invited: " + retired,
                 GameInvitationCatalog.title(retired))
@@ -135,7 +135,7 @@ class GameInvitationContinuityTest {
         }
         assertNull(GameInvitationCatalog.title("deep_sea_journey"))
         if (!LuluGameEdition.worldGamesEnabled) {
-            assertNull(GameInvitationCatalog.title("block_island"))
+            assertNull(GameInvitationCatalog.title("star_bridge"))
             assertNull(GameInvitationCatalog.title("relic_escape"))
         }
     }

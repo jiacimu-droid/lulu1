@@ -12,49 +12,6 @@ private fun options(actorOptions: List<IslandActorOption>, actor: String) =
     actorOptions.filter { it.kind != "none" }
         .map { button("partner", it.name, id = it.id, section = "partner").put("actor",actor) }
 
-internal fun arcadeIslandView(s: BlockIslandState, selected: Pair<Int, Int>?, facing: Pair<Int, Int>,
-    build: String): JSONObject {
-    val w = s.world
-    val (x, y) = selected ?: (w.x to w.y)
-    val target = selected?.let { islandTargetAction(s, it) }
-    val nearby = islandNearbyAction(s, facing)
-    val active = when {
-        build.isNotEmpty() -> IslandBuildingControls.preview(s, build, x, y)?.let {
-            button(it.action, "放置", x, y, enabled = it.allowed, hint = it.message)
-        }
-        target != null && target.action != "move" && target.action != "none" ->
-            button(target.action, target.label, x, y, enabled = target.enabled)
-        target == null && nearby != null -> button(nearby.action, nearby.label, nearby.x, nearby.y)
-        else -> null
-    }
-    val actions = mutableListOf<JSONObject>()
-    if (active != null) actions += active
-    for (recipe in IslandBuildingControls.recipes)
-        actions += button("choose_build", recipe.name, id = recipe.action, hint = recipe.cost, section = "build")
-    for (recipe in IslandWorkbenchRecipes.all)
-        actions += button(recipe.action, recipe.title, enabled = IslandWorkbenchRecipes.canCraft(s, recipe),
-            hint = recipe.description, section = "bench")
-    actions += button("eat", "吃野果", enabled = s.fruit > 0, section = "bench")
-    for (friend in w.friends) actions += options(IslandActorPlay.options(s, friend.id,
-        w.events.none { it.startsWith(IslandActorPlay.eventPrefix(friend.id, w.turns)) }),friend.id)
-    if (GameCoopPacing.islandHasPlan(s, true))
-        actions += button("companion_tick", "推进队友计划一步", section = "partner")
-    return JSONObject(s.toJson()).apply {
-        put("kind", "island")
-        put("swimming", BlockIslandRules.isSwimmable(s, w.x, w.y))
-        put("objective", IslandMilestones.next(s))
-        put("notice", w.notice)
-        put("actorEvent", w.events.lastOrNull { it.startsWith("队友[") } ?: "")
-        put("crystalTiles", JSONArray(w.tiles.indices.filter {
-            w.tiles[it] == 2 && IslandProgression.crystalVein(w.seed, it)
-        }))
-        put("actions", JSONArray(actions))
-        put("nextHouse", IslandHouseProjects.nextPlayerPart(s)?.let { (index,_) ->
-            JSONArray(listOf(index%w.width,index/w.width))
-        } ?: JSONObject.NULL)
-    }
-}
-
 internal fun arcadeRelicView(s: RelicRun, selected: Pair<Int, Int>?, facing: Pair<Int, Int>): JSONObject {
     val hero = s.hero
     val chosen = if (selected != null) relicQuickAction(s, selected) else
@@ -185,30 +142,6 @@ internal data class ArcadeInput(
             if(q.has("mx") && q.has("my")) q.optInt("mx") to q.optInt("my") else null,
             q.optBoolean("realtime", false),
         )
-    }
-}
-
-internal fun arcadeIslandAct(before: BlockIslandState, input: ArcadeInput, actors: Set<String>): BlockIslandState {
-    val (selected, facing, _, action, id, actor) = input
-    val w = before.world
-    val target = selected ?: (w.x to w.y)
-    return when {
-        action == "move" -> IslandManualMovement.destination(before, facing.first, facing.second, allowSwimming = true)?.let {
-            val movement = if (BlockIslandRules.isSwimmable(before, it.first, it.second)) "swim" else "move"
-            BlockIslandRules.act(before, movement, it.first, it.second, actors)
-        } ?: before.copy(world = w.copy(notice = IslandManualMovement.blockedHint(
-            before, facing.first, facing.second) ?: "这一步走不过去"))
-        action == "partner" -> IslandActorPlay.apply(before, actor, w.turns, IslandActorChoice(id, ""))
-            ?: error("队友现在无法执行这个动作。")
-        action == "companion_tick" && actors.isNotEmpty() ->
-            BlockIslandRules.act(before, action, autonomousIds = actors)
-        action == "eat" || IslandWorkbenchRecipes.all.any { it.action == action } ->
-            BlockIslandRules.act(before, action, w.x, w.y, actors)
-        action in setOf("gather", "fight", "revive", "salvage", "recover_pack", "fish",
-            "tame", "care", "house_step", "rest", "sow_berries", "tend_berries", "harvest_berries") ||
-            IslandBuildingControls.recipes.any { it.action == action } ->
-            BlockIslandRules.act(before, action, target.first, target.second, actors)
-        else -> error("未知操作")
     }
 }
 

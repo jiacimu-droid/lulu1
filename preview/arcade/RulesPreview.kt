@@ -7,7 +7,6 @@ private const val PARTNER = "试玩队友"
 private val capacity = 24
 
 private sealed interface GameSession {
-    data class Island(var state: BlockIslandState) : GameSession
     data class Relic(var run: RelicRun) : GameSession
 }
 
@@ -26,8 +25,6 @@ private fun request(q: JSONObject): JSONObject {
     val sessionId = if (verb == "start") UUID.randomUUID().toString() else q.optString("session")
     if (verb == "start") {
         rememberSession(sessionId, when (kind) {
-            "island" -> GameSession.Island(if (q.optString("map") == "coast") ArcadeMaps.coast(seed,companions)
-                else BlockIslandRules.newWorld(seed, companions))
             "relic" -> {
                 val difficulty = RelicDifficulty.entries.firstOrNull { it.name == q.optString("difficulty") }
                     ?: RelicDifficulty.NORMAL
@@ -51,13 +48,6 @@ private fun request(q: JSONObject): JSONObject {
     rememberSession(sessionId, current)
     val selected = input.selected.takeUnless { verb == "act" && input.action == "move" }
     val view = when (val game = current) {
-        is GameSession.Island -> {
-            val before = game.state
-            if (verb == "act") game.state = arcadeIslandAct(before, input,
-                before.world.friends.map { it.id }.toSet())
-            val placed = verb == "act" && input.action == input.build && game.state.world.turns > before.world.turns
-            arcadeIslandView(game.state, selected, input.facing, if (placed) "" else input.build)
-        }
         is GameSession.Relic -> {
             val step = if (verb == "act") arcadeRelicAct(game.run, input, game.run.allies.map { it.id }.toSet()) else null
             if (step != null) game.run = step.run
@@ -75,15 +65,12 @@ private fun rememberSession(id: String, session: GameSession) {
 }
 
 internal fun previewSave(id: String): String = when (val game = sessions[id]) {
-    is GameSession.Island -> JSONObject().put("island", JSONObject(game.state.toJson())).toString()
     is GameSession.Relic -> JSONObject().put("relic", game.run.json()).toString()
     null -> ""
 }
 
 internal fun previewRestore(id: String, saved: JSONObject): Boolean {
-    val session = saved.optJSONObject("island")?.let { BlockIslandState.fromJson(it.toString()) }
-        ?.let { GameSession.Island(it) }
-        ?: saved.optJSONObject("relic")?.let { RelicRun.read(it) }?.let { GameSession.Relic(it) }
+    val session = saved.optJSONObject("relic")?.let { RelicRun.read(it) }?.let { GameSession.Relic(it) }
         ?: return false
     rememberSession(id, session)
     return true

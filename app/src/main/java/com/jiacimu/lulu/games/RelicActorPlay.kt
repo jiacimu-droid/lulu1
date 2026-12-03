@@ -525,6 +525,6 @@ internal object RelicActorPlay {
 只输出JSON：{"actionId":"options中的id","speech":"愿意说出口的话；沉默则为空字符串"}。实际执行结果由游戏返回。""",
             source="游戏 · 迷雾摸金自主同行",title="摸金伙伴自主决策",usage=ModelUsage.Game,
             contextMode=CompanionContextMode.Full,maxTokens=260, capturePrivateMoment = true)
-            .mapCatching { IslandActorPlay.parse(it.text)?.copy(modelReply = it)
+            .mapCatching { GameActorChoiceCodec.parse(it.text)?.copy(modelReply = it)
                 ?: error("伙伴决定格式无效，未执行操作") }
 }

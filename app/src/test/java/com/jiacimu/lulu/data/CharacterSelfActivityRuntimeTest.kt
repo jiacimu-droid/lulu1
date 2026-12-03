@@ -66,25 +66,25 @@ class CharacterSelfActivityRuntimeTest {
 
     @Test fun invitationIsTheCharactersExplicitChoiceAndUsesTheExistingChatTool() {
         val game = JSONObject().put("stage", "decided").put("action", "game_invite")
-            .put("gameId", "block_island").put("text", "嘿，来我的小岛一起造房子？")
-            .put("whyNow", "想找她一起建东西")
+            .put("gameId", "relic_escape").put("text", "嘿，一起去遗迹探索？")
+            .put("whyNow", "想找她一起探险")
         val parsed = CharacterSelfActivityRuntime.parse(game, emptySet(), false)!!
         assertEquals("send_game_invite", parsed.tool)
-        assertEquals("block_island", parsed.args.getString("gameId"))
-        assertEquals("嘿，来我的小岛一起造房子？", parsed.args.getString("text"))
+        assertEquals("relic_escape", parsed.args.getString("gameId"))
+        assertEquals("嘿，一起去遗迹探索？", parsed.args.getString("text"))
         // Both choices are real now: an invitation uses chat, whereas the same
         // game ID as a solo choice enters the role-owned physical world engine.
         val solo = CharacterSelfActivityRuntime.parse(
             JSONObject(game.toString()).put("action", "solo_game")
-                .put("focus", "build").put("turns", 18), emptySet(), false)!!
+                .put("focus", "safe").put("turns", 18), emptySet(), false)!!
         assertEquals("play_solo_game", solo.tool)
-        assertEquals("block_island", solo.args.getString("gameId"))
-        assertEquals("build", solo.args.getString("focus"))
+        assertEquals("relic_escape", solo.args.getString("gameId"))
+        assertEquals("safe", solo.args.getString("focus"))
         assertEquals(18, solo.args.getInt("turns"))
-        assertTrue(solo.label.contains("一阵"))
+        assertTrue(solo.label.contains("遗迹"))
         assertNull(CharacterSelfActivityRuntime.parse(
             JSONObject(game.toString()).put("action", "solo_game")
-                .put("focus", "treasure"), emptySet(), false))
+                .put("focus", "build"), emptySet(), false))
         assertNull(CharacterSelfActivityRuntime.parse(
             JSONObject(game.toString()).put("action", "solo_game")
                 .put("turns", 300), emptySet(), false))
@@ -104,7 +104,7 @@ class CharacterSelfActivityRuntimeTest {
         assertNull(CharacterSelfActivityRuntime.parse(
             JSONObject(game.toString()).put("stage", "considering"), emptySet(), false))
         assertNull(CharacterSelfActivityRuntime.parse(
-            JSONObject().put("action", "game_invite").put("gameId", "block_island")
+            JSONObject().put("action", "game_invite").put("gameId", "relic_escape")
                 .put("text", "没有明确决定"), emptySet(), false))
     }
 

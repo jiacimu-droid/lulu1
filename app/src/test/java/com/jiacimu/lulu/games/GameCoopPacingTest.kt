@@ -37,37 +37,6 @@ class GameCoopPacingTest {
         assertFalse(GameCoopPacing.canTick(true,true,false,false,false,true))
     }
 
-    @Test fun islandPlannedStepsAdvanceWithoutMovingPlayerOrBuyingAnAction() {
-        val base = BlockIslandRules.newWorld(177,roster.toList())
-        val tiles = MutableList(base.world.tiles.size) { 0 }
-        tiles[base.world.index(13,5)] = 1
-        val s = base.copy(world = base.world.copy(
-            x=2,y=2,tiles=tiles,mobs=emptyList(),
-            friends=listOf(ExpeditionFriend("alice",5,5),ExpeditionFriend("bob",5,7)),
-            turns=0,events=emptyList()),structures=emptyMap())
-        assertEquals(s,BlockIslandRules.act(s,"companion_tick",
-            autonomousIds=roster))
-        val selected = IslandActorPlay.apply(s,"alice",0,
-            IslandActorChoice("approach:13:5","我先去看看那片树林"))!!
-        assertTrue(GameCoopPacing.islandMemberHasPlan(selected,"alice"))
-        assertFalse(GameCoopPacing.islandMemberHasPlan(selected,"bob"))
-        val next = BlockIslandRules.act(selected,"companion_tick",
-            autonomousIds=roster)
-        assertEquals(1,next.world.turns)
-        assertEquals(2 to 2,next.world.x to next.world.y)
-        assertEquals(1,kotlin.math.abs(
-            next.world.friends.first().x - selected.world.friends.first().x) +
-            kotlin.math.abs(
-            next.world.friends.first().y - selected.world.friends.first().y))
-        assertEquals(selected.world.wood,next.world.wood)
-        assertTrue(next.world.events.any { it.contains("沿自己选定的路线") })
-        val stopped=IslandActorPlay.apply(next,"alice",next.world.turns,
-            IslandActorChoice("stop_travel","你说得对，先别过去"))!!
-        assertFalse(GameCoopPacing.islandMemberHasPlan(stopped,"alice"))
-        assertEquals(stopped,BlockIslandRules.act(stopped,"companion_tick",
-            autonomousIds=roster))
-    }
-
     @Test fun heldRelicTravelReobservesInsteadOfLeavingAFreeTeammateFrozen() {
         val base=RelicEscapeWorld.create(7,1,listOf("alice"),1,1)
             .copy(mobs=emptyList(),coopPlans=emptyMap())

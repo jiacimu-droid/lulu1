@@ -146,7 +146,7 @@ class AutonomousAffordanceContextTest {
             digital = false, location = "", books = emptyList(), groups = emptyList(),
         )
         assertTrue(context.contains("游戏意愿先于入口"))
-        assertTrue(context.contains("方块小岛（独立持久生存存档）"))
+        assertFalse(context.contains("方块小岛"))
         assertTrue(context.contains("迷雾摸金（独立探索、真实撤离）"))
         assertTrue(context.contains("不要误以为只有快艇骰子能独玩"))
         assertTrue(context.contains("可以真心喜欢某款而重玩"))
@@ -172,7 +172,7 @@ class AutonomousAffordanceContextTest {
         )
         assertTrue(withoutHistory.contains("memory_match=记忆配对"))
         assertTrue(withoutHistory.contains("yacht_dice=快艇骰子"))
-        assertTrue(withoutHistory.contains("block_island=方块小岛"))
+        assertFalse(withoutHistory.contains("block_island=方块小岛"))
         assertTrue(withoutHistory.contains("relic_escape=迷雾摸金"))
         assertTrue(withoutHistory.contains("tool=invite_duel_game"))
         assertTrue(withoutHistory.contains("tool=respond_duel_invite"))
@@ -201,10 +201,10 @@ class AutonomousAffordanceContextTest {
             record("人物对战", "role-A", false, false, "甲乙共同比赛，甲得 42 分"),
             record("与主人同玩", "role-A", false, true, "共同竞技的结果"),
             record("其他人物独玩", "role-B", true, false, "另一位角色真的独玩"),
-            record("方块小岛", "role-A", true, false, "真实独立生存 18 回合"),
+            record("迷雾摸金", "role-A", true, false, "真实独立生存 18 回合"),
             record("旧版快艇骰子", "role-A", false, false, "独自完成一局快艇骰子"),
         )
-        assertEquals(listOf("方块小岛", "旧版快艇骰子"),
+        assertEquals(listOf("迷雾摸金", "旧版快艇骰子"),
             AutonomousAffordanceContext.recentSoloGames(records, "role-A").map { it.first })
         assertEquals(listOf("其他人物独玩"),
             AutonomousAffordanceContext.recentSoloGames(records, "role-B").map { it.first })
@@ -213,14 +213,14 @@ class AutonomousAffordanceContextTest {
 
     @Test fun realPastHourSoloBurstIsVisibleWithoutInventingASocialObligation() {
         val now = Instant.parse("2026-11-15T13:11:00Z")
-        fun game(minutesAgo: Long, title: String = "方块小岛",
+        fun game(minutesAgo: Long, title: String = "迷雾摸金",
                  actor: String = "role-A", solo: Boolean = true,
                  withOwner: Boolean = false) = com.jiacimu.lulu.games.LuluGameRecord(
-            type = com.jiacimu.lulu.games.LuluGameType.BlockIsland,
+            type = com.jiacimu.lulu.games.LuluGameType.RelicEscape,
             title = title, score = 0, rewardCoins = 0,
             characterId = actor, characterSolo = solo,
             playedWithCharacter = withOwner,
-            summary = if (solo) "独自玩了方块小岛" else "双人对战",
+            summary = if (solo) "独自玩了迷雾摸金" else "双人对战",
             createdAt = now.minus(minutesAgo, ChronoUnit.MINUTES),
         )
         val actual = listOf(
@@ -233,7 +233,7 @@ class AutonomousAffordanceContextTest {
         )
         val rhythm = AutonomousAffordanceContext.recentSoloPlayRhythm(actual, "role-A", now)
         assertTrue(rhythm.contains("过去60分钟本人已经实际独玩3段"))
-        assertTrue(rhythm.contains("《方块小岛》3段"))
+        assertTrue(rhythm.contains("《迷雾摸金》3段"))
         assertTrue(rhythm.contains("可主动发真实游戏邀请"))
         assertTrue(rhythm.contains("不按次数强迫邀约"))
         val prompt = AutonomousAffordanceContext.render(

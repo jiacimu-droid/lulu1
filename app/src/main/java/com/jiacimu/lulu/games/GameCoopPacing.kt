@@ -37,20 +37,6 @@ internal object GameCoopPacing {
     ): Boolean = hasOwnerMessage ||
         currentTurn != lastCompanionTickTurn || actorId in finishedGoals
 
-    fun islandMemberHasPlan(s: BlockIslandState, id: String): Boolean =
-        id in s.companionTravel ||
-            s.houseProject?.let { it.ownerId == id &&
-                it.phase in setOf("building", "demolishing") } == true
-
-    fun islandHasPlan(s: BlockIslandState, autonomous: Boolean): Boolean {
-        if (!autonomous || s.world.finished) return false
-        val activeIds = s.world.friends.filter { it.hp > 0 }.map { it.id }.toSet()
-        if (activeIds.isEmpty()) return false
-        return s.companionTravel.keys.any { it in activeIds } ||
-            s.houseProject?.let { it.ownerId in activeIds &&
-                it.phase in setOf("building", "demolishing") } == true
-    }
-
     /**
      * Held movement still produces real player turns. Reconsider on a modest
      * turn boundary instead of one paid model call per joystick repeat. This
@@ -86,11 +72,6 @@ internal object GameCoopPacing {
     fun relicHasPlan(s: RelicRun): Boolean =
         s.phase in setOf(RelicPhase.EXPLORE, RelicPhase.EXTRACT, RelicPhase.DOWNED) &&
             s.allies.any { RelicCoopTravel.hasPendingStep(s, it) }
-
-    /** Idle camera time must never silently kill an AFK player. */
-    fun islandThreat(s: BlockIslandState): Boolean =
-        s.world.hp <= 3 || s.world.mobs.any { it.hp > 0 &&
-            abs(it.x - s.world.x) + abs(it.y - s.world.y) <= 2 }
 
     fun relicThreat(s: RelicRun): Boolean {
         if(s.playerEscaped) return s.allies.any { a -> a.hp>0 && a.id !in s.escapedAllies &&

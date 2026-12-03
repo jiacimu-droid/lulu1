@@ -127,7 +127,7 @@ internal fun RelicEscapeLobby(
     if(detailPage.isEmpty()) {
     BoxWithConstraints(Modifier.fillMaxSize().background(campInk)) {
         val landscape = maxWidth > maxHeight
-        GameLobbyBackdrop(island=false,modifier=Modifier.matchParentSize())
+        GameLobbyBackdrop(modifier=Modifier.matchParentSize())
         val heading: @Composable () -> Unit = {
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {

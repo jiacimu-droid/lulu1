@@ -29,7 +29,7 @@ work=$(mktemp -d "$cache/run.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 # Both source files currently colocate physical options/execution with Android's
 # live model context. Keep physical actions and omit the live reply metadata and gateway.
-for actor in IslandActorPlay RelicActorPlay; do
+for actor in RelicActorPlay; do
   if [[ $(awk '/^    fun facts\(/{ count++ } END{ print count+0 }' "$rules/$actor.kt") != 1 ]]; then
     echo "Check the preview extraction boundary in $actor.kt" >&2
     exit 1
@@ -38,14 +38,13 @@ for actor in IslandActorPlay RelicActorPlay; do
        !/^import com\.jiacimu\.lulu\.ai\./ && !/^    val modelReply: com\.jiacimu\.lulu\.ai\.ModelReply/ { print }' \
        "$rules/$actor.kt" > "$work/$actor.kt"
 done
-sources=(ExpeditionRules BlockIslandRules IslandExpeditionTrail IslandGarden IslandGuardianEncounter
-  IslandProgression IslandRareEvents IslandSupplyCaches IslandTargetAction IslandTravel IslandWildlife
-  IslandChallengeBoard IslandHouseProjects IslandWorkbenchRecipes IslandManualMovement IslandBuildingControls
+sources=(GameActorChoice
   WorldFollowPath GameWorldEngine GameCoopPacing ArcadeMaps ArcadePresentation RelicExpedition RelicEscapeRules RelicEscapeWorld RelicArsenal
   RelicCombatSkills RelicContractBoard RelicCoopTravel RelicObjectiveGuide
   RelicQuickAction RelicChestPresentation)
 for i in "${!sources[@]}"; do sources[i]="$rules/${sources[i]}.kt"; done
-shared=("${sources[@]}" "$work"/{IslandActorPlay,RelicActorPlay}.kt "$rules/../data/CharacterSceneCadence.kt")
+sed '/^    val modelReply: com\.jiacimu\.lulu\.ai\.ModelReply/d' "$rules/GameActorChoice.kt" > "$work/GameActorChoice.kt"
+shared=("${sources[@]:1}" "$work/GameActorChoice.kt" "$work"/RelicActorPlay.kt "$rules/../data/CharacterSceneCadence.kt")
 if [[ "$mode" == browser ]]; then
   output="${2:?Pass the static preview output directory}"
   stdlib="$cache/stdlib-js.klib"

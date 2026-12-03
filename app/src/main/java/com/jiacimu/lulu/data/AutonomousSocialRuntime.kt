@@ -577,8 +577,8 @@ internal object AutonomousSocialRuntime {
                     假如本轮实际看到、听到的情况让你有新的未出口念头，给 innerThought 配本人此时的依据：innerThoughtBasis={"focus":"刚感知到的具体言行或处境","change":"本人产生的新反应","unsaidWhy":"若适用，为什么没说"}。有新的心情可加 mood。即便决定安静，也可以记录这些私人反应；没有就留空。
                     你可以对其他人的实际行为形成个人评价、挂心或未来意愿，但没有证据就留空。
                     有具体新印象、原印象被证实或修正时，用 innerLife.social={targetId:在场真实ID,interpretation:本人看法,reason:具体已见言行} 记录自己的方向性理解；对方的看法由对方自己保存。真正想日后再见、继续共同兴趣或兑现承诺时，用已有 motives 或实际 steps 安排；没有变化可省略，不因为小说需要制造愿望。
-                    若此次相遇让你确实想马上做件有结果的事，可另选填 appraisal={"ownActivity":{"stage":"decided","action":"digital_world|solo_game","worldAction":"use_location|handle_incident","activityId":"上文列出的当前地点真实活动ID","incidentId":"真实持续事件ID","approach":"该事件支持的操作","gameId":"block_island","whyNow":"此刻自己决定行动的原因"}}。
-                    独立游戏选 solo_game，gameId 必须是 memory_match、yacht_dice、block_island 或 relic_escape 四个真实可玩的ID之一；小岛可玩一段并保留永久存档，摸金要实际撤离才带出藏品；可自主决定是否要独玩或邀请熟人另行对战，不必只选骰子。世界动作选 digital_world，按真实参数填写。没有当场行动的意愿就完全省略 appraisal。
+                    若此次相遇让你确实想马上做件有结果的事，可另选填 appraisal={"ownActivity":{"stage":"decided","action":"digital_world|solo_game","worldAction":"use_location|handle_incident","activityId":"上文列出的当前地点真实活动ID","incidentId":"真实持续事件ID","approach":"该事件支持的操作","gameId":"relic_escape","whyNow":"此刻自己决定行动的原因"}}。
+                    独立游戏选 solo_game，gameId 必须是 memory_match、yacht_dice 或 relic_escape 三个真实可玩的ID之一；摸金要实际撤离才带出藏品；可自主决定是否要独玩或邀请熟人另行对战，不必只选骰子。世界动作选 digital_world，按真实参数填写。没有当场行动的意愿就完全省略 appraisal。
                     你只能替自己决定后续行动，不能让对方也执行；必须经已有执行器验证成功后才算做过，邀请别人不等于别人同意。
                     不必每次生成所有 innerLife 字段；本轮的公开事实记录完毕后，才能保存本人的反应。
                     ${com.jiacimu.lulu.VoicePerformance.direction}

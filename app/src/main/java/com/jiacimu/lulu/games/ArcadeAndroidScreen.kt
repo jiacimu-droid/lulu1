@@ -59,10 +59,7 @@ internal fun ArcadeAndroidScreen(
     val exit by rememberUpdatedState(onExit)
     var web by remember { mutableStateOf<WebView?>(null) }
     var fallback by remember { mutableStateOf<String?>(null) }
-    var teamOpen by remember { mutableStateOf(false) }
-    var island by remember { mutableStateOf<BlockIslandState?>(null) }
     var relic by remember { mutableStateOf<RelicRun?>(null) }
-    var autonomous by remember { mutableStateOf(game.islandAutonomous) }
     var confirmInterrupt by remember { mutableStateOf(false) }
     var matchVisible by remember { mutableStateOf(false) }
     var traveling by remember { mutableStateOf(false) }
@@ -75,8 +72,7 @@ internal fun ArcadeAndroidScreen(
     }
 
     fun back() {
-        if (teamOpen) teamOpen = false
-        else if (web == null || fallback != null) exit()
+        if (web == null || fallback != null) exit()
         else web?.evaluateJavascript("window.luluArcadeBack && window.luluArcadeBack()") { result ->
             if (result == null || result == "null") exit()
         }
@@ -93,13 +89,11 @@ internal fun ArcadeAndroidScreen(
     if (confirmInterrupt) {
         AlertDialog(
             onDismissRequest = { confirmInterrupt = false; interruptError = "" },
-            title = { Text("结束本次${if (kind == "island") "岛屿探索" else "摸金行动"}？") },
+            title = { Text("结束本次摸金行动？") },
             text = {
                 Column {
-                    Text(if (kind == "island")
-                        "将结束本次队伍与探索，之前的房屋、资源和岛屿存档会完整保留。新一局才能更换队友。"
-                    else "将中断本次摸金，不结算成胜负或撤离成功；本局尚未带出的战利品不能入库。")
-                    Text(if(kind=="relic") "确认后回到《迷雾摸金》营地。" else "只是返回游戏馆不会结束本局；在场角色会收到实际中断通知。")
+                    Text("将中断本次摸金，不结算成胜负或撤离成功；本局尚未带出的战利品不能入库。")
+                    Text("确认后回到《迷雾摸金》营地。")
                     if (interruptError.isNotBlank()) Text(interruptError, color = MaterialTheme.colorScheme.error)
                 }
             },
@@ -208,9 +202,7 @@ internal fun ArcadeAndroidScreen(
                                     JSONObject()
                                 }
                                 "team" -> {
-                                    island = if (kind == "island") game.island() else null
                                     if(kind=="relic" && relic?.allies?.isNotEmpty()==true)teamRequest++
-                                    if(kind=="island")teamOpen=island?.world?.friends?.isNotEmpty()==true
                                     JSONObject()
                                 }
                                 "quick_signal", "chest_celebration" -> {
@@ -273,13 +265,6 @@ internal fun ArcadeAndroidScreen(
                     }
                 })
         }
-        // Fullscreen native engine has no Android top app bar; keep explicit
-        // termination available without confusing it with navigation/back.
-        if(kind!="relic") TextButton(
-            onClick = { confirmInterrupt = true },
-            modifier = Modifier.align(Alignment.TopEnd).padding(top = 5.dp, end = if (kind == "relic") 68.dp else 7.dp)
-                .background(Color(0xB9152426), RoundedCornerShape(12.dp)),
-        ) { Text("结束本局", color = Color.White) }
     }
 
     DisposableEffect(lifecycle, web) {
@@ -307,31 +292,4 @@ internal fun ArcadeAndroidScreen(
             dismissButton = { TextButton(onClick = onExit) { Text("返回游戏馆") } })
     }
 
-    if (teamOpen) {
-        Dialog(onDismissRequest = { teamOpen = false }) {
-            Surface(shape = MaterialTheme.shapes.large) {
-                Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                    Text("语音与队友", style = MaterialTheme.typography.titleMedium)
-                    island?.let { current ->
-                        IslandCompanionPanel(current, navigating = false, autonomous = autonomous,
-                            onAutonomousChange = { enabled ->
-                                autonomous = enabled
-                                game.islandAutonomous = enabled
-                                game.island()?.let { saved ->
-                                    if (!enabled) game.saveIsland(IslandTravel.stopAll(saved))
-                                    island = game.island()
-                                    refresh()
-                                }
-                            },
-                            onSave = { next -> game.saveIsland(next); island = next; refresh() },
-                            onPing = { point ->
-                                web?.evaluateJavascript("window.luluArcadePing?.(${point.first},${point.second})", null)
-                            },
-                            readIsland = { game.island() ?: current })
-                    }
-                    TextButton(onClick = { teamOpen = false; refresh() }) { Text("返回战场") }
-                }
-            }
-        }
-    }
 }

@@ -101,7 +101,7 @@ internal object AutonomousAffordanceContext {
             }
         }
         if (offered("play_solo_game", "send_game_invite", "invite_duel_game", "respond_duel_invite")) {
-            appendLine("【游戏意愿先于入口】想玩哪款、独自探索还是邀人共享，先看本人的兴趣、真实关系、近几次游戏经历和此刻状态。${if (com.jiacimu.lulu.games.LuluGameEdition.worldGamesEnabled) "四款已有真实独玩引擎：记忆配对、快艇骰子、方块小岛（独立持久生存存档）、迷雾摸金（独立探索、真实撤离）；" else "当前可独玩记忆配对和快艇骰子；"}不要误以为只有快艇骰子能独玩。主人可通过真实邀请加入游戏馆支持的更多项目，熟悉的数字人物可以互相发起已支持的双人对抗。可以真心喜欢某款而重玩，也可以尝试别的、邀朋友、独处或不玩；这不是强制轮换任务。发出邀请不等于已经开局。")
+            appendLine("【游戏意愿先于入口】想玩哪款、独自探索还是邀人共享，先看本人的兴趣、真实关系、近几次游戏经历和此刻状态。${if (com.jiacimu.lulu.games.LuluGameEdition.worldGamesEnabled) "三款已有真实独玩引擎：记忆配对、快艇骰子、迷雾摸金（独立探索、真实撤离）；" else "当前可独玩记忆配对和快艇骰子；"}不要误以为只有快艇骰子能独玩。主人可通过真实邀请加入游戏馆支持的更多项目，熟悉的数字人物可以互相发起已支持的双人对抗。可以真心喜欢某款而重玩，也可以尝试别的、邀朋友、独处或不玩；这不是强制轮换任务。发出邀请不等于已经开局。")
         }
         if (offered("send_game_invite")) {
             appendLine("- 想找主人一起玩：action=game_invite + 有效 gameId + 自己想说的 text，或 tool=send_game_invite,args={gameId,text}；私聊会出现真正可点击的游戏邀约。可邀：${com.jiacimu.lulu.games.GameInvitationCatalog.titles.entries.joinToString("、") { "${it.key}=${it.value}" }}。可邀请主人的游戏目录独立于自动独玩引擎。")
@@ -112,7 +112,7 @@ internal object AutonomousAffordanceContext {
             appendLine("- 想邀真实熟人（角色或居民）一起玩：在 steps 选 tool=invite_duel_game,args={gameId:真实游戏ID,targetCharacterId:真实熟人ID,text:本人邀约原话,stake:仅跳伞本人选100至100万,exit:仅跳伞本人选倍率}。gameId 必须来自真实目录：${com.jiacimu.lulu.games.GameInvitationCatalog.titles.entries.joinToString("、") { "${it.key}=${it.value}" }}。对方自己用 tool=respond_duel_invite,args={challengeId:真实ID,decision:accept|decline,stake:仅跳伞接受时本人选,exit:仅跳伞接受时本人选}。快艇、翻牌、跳伞能按真实引擎自动结算；人物间自动对局目前是固定双人规则，不等于支持任意人数，也不等于所有邀请都能自动比赛。其他游戏接受只算约定一起去游戏馆，不能假装已开局。由本人根据真实关系、兴致、聊天与经历选择是独玩、邀请、应邀或休息，不强制刷邀请。")
         }
         if (offered("play_solo_game")) {
-            appendLine("- 想自己找消遣：action=solo_game 或 tool=play_solo_game，游戏ID与真实名称：${com.jiacimu.lulu.games.AutonomousGameCatalog.gameNames.entries.joinToString("、") { "${it.key}=${it.value}" }}。记忆配对可选 targetScore；快艇骰子一局13轮${if (com.jiacimu.lulu.games.LuluGameEdition.worldGamesEnabled) "；小岛与摸金可选 focus 和 turns=4至128（小岛focus=explore/gather/build/survive/wildlife，摸金focus=explore/treasure/rare/safe/extract）" else ""}，按自己的目标选择一段真实游玩，保留原有实体结算与记录。")
+            appendLine("- 想自己找消遣：action=solo_game 或 tool=play_solo_game，游戏ID与真实名称：${com.jiacimu.lulu.games.AutonomousGameCatalog.gameNames.entries.joinToString("、") { "${it.key}=${it.value}" }}。记忆配对可选 targetScore；快艇骰子一局13轮${if (com.jiacimu.lulu.games.LuluGameEdition.worldGamesEnabled) "；摸金可选 focus 和 turns=4至128（focus=explore/treasure/rare/safe/extract）" else ""}，按自己的目标选择一段真实游玩，保留原有实体结算与记录。")
             if (recentSoloGames.isNotEmpty()) {
                 appendLine("- 本人最近实际玩过的游戏（新到旧）：")
                 recentSoloGames.take(4).forEach { (title, score) ->

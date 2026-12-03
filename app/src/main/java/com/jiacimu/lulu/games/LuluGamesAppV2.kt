@@ -621,7 +621,6 @@ private data class ReplayStep(
 )
 
 private fun LuluGameRecord.replayScoreLabel(): String = when {
-    type == LuluGameType.BlockIsland && !playedWithCharacter -> "${score}回合"
     type == LuluGameType.RelicEscape -> "带回价值${score}"
     else -> "${score}分"
 }
@@ -643,7 +642,7 @@ private fun LuluGameRecord.toReplaySteps(): List<ReplayStep> {
         } + listOf("结算" to summary)
         return captions.mapIndexed { index, (label, value) -> ReplayStep("$id-$index", index + 1, label, value) }
     }
-    if (type == LuluGameType.BlockIsland || type == LuluGameType.RelicEscape) {
+    if (type == LuluGameType.RelicEscape) {
         val gameData = runCatching { JSONObject(detailsJson) }.getOrNull()
         val events = gameData?.optJSONArray("events")
         val readable = if (events == null) emptyList() else
@@ -927,7 +926,6 @@ private fun gameReplayIcon(type: LuluGameType) = when (type) {
     LuluGameType.MemoryMatch -> Icons.Outlined.Extension
     LuluGameType.DeepSeaJourney -> Icons.Outlined.Waves
     LuluGameType.MoodGuess -> Icons.Outlined.Mood
-    LuluGameType.BlockIsland -> Icons.Outlined.Forest
     LuluGameType.RelicEscape -> Icons.Outlined.Explore
 }
 

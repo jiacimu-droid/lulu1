@@ -21,22 +21,22 @@ class GameTeamConversationTimelineTest {
         val stranger = "game-role-" + UUID.randomUUID()
         val run = UUID.randomUUID().toString()
         val now = Instant.now()
-        assertTrue(GameTeamConversationTimeline.recordOwner(context, "block_island", run,
+        assertTrue(GameTeamConversationTimeline.recordOwner(context, "relic_escape", run,
             listOf(first, second), "先去盖房子吧", true, "speech-1", now))
-        assertTrue(GameTeamConversationTimeline.recordCompanion(context, "block_island", run,
+        assertTrue(GameTeamConversationTimeline.recordCompanion(context, "relic_escape", run,
             listOf(first, second), first, "我采木，你找地方", "reply-1", now.plusMillis(2)))
         for (role in listOf(first, second)) {
-            val room = SharedExperienceTimeline.sessionEvents(role, "game-session-block_island-" + run)
+            val room = SharedExperienceTimeline.sessionEvents(role, "game-session-relic_escape-" + run)
             assertEquals(2, room.size)
             assertEquals("先去盖房子吧", room[0].content)
             assertEquals("game-team-owner-stt", room[0].source)
             assertEquals(EventEvidenceKind.UserStatement, room[0].evidenceKind)
             assertEquals("我采木，你找地方", room[1].content)
             assertEquals(EventEvidenceKind.CharacterStatement, room[1].evidenceKind)
-            assertEquals(2, GameTeamConversationTimeline.recentLines(role, "block_island", run).size)
+            assertEquals(2, GameTeamConversationTimeline.recentLines(role, "relic_escape", run).size)
         }
-        assertTrue(SharedExperienceTimeline.sessionEvents(stranger, "game-session-block_island-" + run).isEmpty())
-        assertTrue(GameTeamConversationTimeline.recentLines(first, "block_island", "other-session").isEmpty())
+        assertTrue(SharedExperienceTimeline.sessionEvents(stranger, "game-session-relic_escape-" + run).isEmpty())
+        assertTrue(GameTeamConversationTimeline.recentLines(first, "relic_escape", "other-session").isEmpty())
     }
 
     @Test fun replayCannotEditSpokenWordsAndNonMemberCannotSpeakAsCharacter() {
@@ -67,21 +67,21 @@ class GameTeamConversationTimelineTest {
         val teammate = "game-role-" + UUID.randomUUID()
         val run = UUID.randomUUID().toString()
         assertFalse(GameTeamConversationTimeline.recordEngineAcceptedAction(
-            context, "block_island", run, actor, 4, "plan_harvest_wood", ""))
+            context, "relic_escape", run, actor, 4, "plan_harvest_wood", ""))
         assertTrue(GameTeamConversationTimeline.recordEngineAcceptedAction(
-            context, "block_island", run, actor, 4, "plan_harvest_wood",
+            context, "relic_escape", run, actor, 4, "plan_harvest_wood",
             "已排定去采集三份木材；尚未实际砍到树"))
         assertTrue(GameTeamConversationTimeline.recordEngineAcceptedAction(
-            context, "block_island", run, actor, 4, "plan_harvest_wood",
+            context, "relic_escape", run, actor, 4, "plan_harvest_wood",
             "已排定去采集三份木材；尚未实际砍到树"))
-        val own = SharedExperienceTimeline.sessionEvents(actor, "game-session-block_island-" + run)
+        val own = SharedExperienceTimeline.sessionEvents(actor, "game-session-relic_escape-" + run)
             .filter { it.source == "game-team-action" }
         assertEquals(1, own.size)
         assertEquals(EventEvidenceKind.ToolResult, own.single().evidenceKind)
         assertTrue(own.single().content.contains("尚未实际砍到树"))
         assertTrue(own.single().content.contains("不等于沿途行动或目标完成"))
         assertTrue(SharedExperienceTimeline.sessionEvents(
-            teammate, "game-session-block_island-" + run).isEmpty())
+            teammate, "game-session-relic_escape-" + run).isEmpty())
         assertTrue(GameTeamConversationTimeline.recordEngineAcceptedAction(
             context, "relic_escape", run, teammate, 7, "plan_deliver",
             "已确认送宝目标，下一回合才开始走向玩家"))

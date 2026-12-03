@@ -41,7 +41,6 @@ enum class LuluGameType {
     MemoryMatch,
     DeepSeaJourney, // Legacy record decoder: keep old game history readable.
     MoodGuess,
-    BlockIsland,
     RelicEscape,
 }
 
@@ -52,6 +51,7 @@ object GameInvitationCatalog {
     val titles: Map<String, String> = linkedMapOf(
 
         "relic_escape" to "迷雾摸金",
+        "star_bridge" to "星桥旅伴",
         "turtle_soup" to "海龟汤",
         "yacht_dice" to "快艇骰子",
         "skyfall" to "极限跳伞",
@@ -66,7 +66,6 @@ object GameInvitationCatalog {
 object AutonomousGameCatalog {
     const val MEMORY_MATCH = "memory_match"
     const val YACHT_DICE = "yacht_dice"
-    const val BLOCK_ISLAND = "block_island"
     const val RELIC_ESCAPE = "relic_escape"
     val gameNames: Map<String, String> = linkedMapOf(
         MEMORY_MATCH to "记忆配对",
@@ -637,7 +636,7 @@ class LuluGameStore internal constructor(context: Context) {
         if (characterId.isBlank()) return null
         val normalized = gameId.trim().lowercase()
         if (!LuluGameEdition.available(normalized)) return null
-        if (normalized in setOf(AutonomousGameCatalog.RELIC_ESCAPE, AutonomousGameCatalog.BLOCK_ISLAND)) {
+        if (normalized in setOf(AutonomousGameCatalog.RELIC_ESCAPE)) {
             require(targetScore == null) { "此游戏不接受记忆配对目标分数" }
             val played = CharacterSoloWorldPlay(applicationContext).play(
                 characterId, normalized, focus,

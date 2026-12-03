@@ -208,7 +208,7 @@ internal object DigitalWorldActivityStateStore {
                     if (recipient == "user") "，已送入主人家中的礼物物品栏。" else "，已放入本人随身物品。"
             }
             "watch_tv", "watch_tv_from_sofa", "change_channel" -> error("电视尚未接入节目源，不能记录观看了节目")
-            "browse_games", "choose_arcade" -> "${name}查看了游戏馆的方块小岛、迷雾摸金及保留的经典游戏；尚未开始对局。"
+            "browse_games", "choose_arcade" -> "${name}查看了游戏馆的迷雾摸金、星桥旅伴及经典游戏；尚未开始对局。"
             "check_scoreboard" -> {
                 val records = LuluGames.store.state.value.records.filter { it.characterId == characterId }.takeLast(5)
                 if (records.isEmpty()) "${name}查看了自己的游戏记录，目前还没有已完成的对局。"

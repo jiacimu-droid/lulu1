@@ -7,52 +7,6 @@ import kotlin.random.Random
 
 // Review layouts feed the same production state and action rules as the regular map.
 internal object ArcadeMaps {
-    fun coast(seed: Int, partners: List<String>): BlockIslandState {
-        val width = 35
-        val height = 34
-        val rng = Random(seed)
-        val board = MutableList(width * height) { i ->
-            val x = i % width
-            val y = i / width
-            val coast = ((x - 16) / 16.0).pow(2) + ((y - 15) / 15.0).pow(2)
-            val bay = ((x - 5) / 5.0).pow(2) + ((y - 16) / 4.5).pow(2)
-            when {
-                x < 2 || x > 32 || y < 2 || y > 31 || coast > 1.1 + .08 * sin(x * .8 + y * .37) || bay < .93 -> 8
-                x in 7..13 && y in 11..17 -> 0
-                x in 17..28 && y in 6..16 -> if (rng.nextInt(100) < 35) 1 else 0
-                x in 19..29 && y in 19..27 -> if (rng.nextInt(100) < 29) 2 else 0
-                else -> when (rng.nextInt(100)) { in 0..11 -> 1; in 12..18 -> 2; else -> 0 }
-            }
-        }
-        fun tile(x: Int, y: Int, value: Int) { board[y * width + x] = value }
-        // Short loop around the bay and through the forest. Three routes lead to the cave and beacon.
-        for (x in 6..27) for (y in 10..11) tile(x, y, 0)
-        for (y in 6..24) for (x in 13..14) tile(x, y, 0)
-        for (x in 12..27) for (y in 20..21) tile(x, y, 0)
-        for (y in 12..22) tile(24, y, 0)
-        for (y in 24..27) for (x in 22..25) tile(x, y, 0)
-        for ((x,y) in listOf(10 to 8, 9 to 9, 11 to 9, 12 to 8, 8 to 7, 10 to 7, 14 to 9, 15 to 8)) tile(x,y,1)
-        for ((x,y) in listOf(12 to 11, 12 to 12, 15 to 12, 15 to 7, 15 to 10, 21 to 25, 25 to 25)) tile(x,y,2)
-        tile(10, 11, 7)
-        tile(7, 15, 8)
-        tile(8, 15, 0)
-        tile(24, 23, 0)
-        tile(27, 8, 3)
-        val w = ExpeditionState(ExpeditionMode.HOMESTEAD,seed,width,height,board,10,11,
-            friends=partners.take(3).mapIndexed { index, id -> ExpeditionFriend(id,8+index,13) },
-            mobs=listOf(ExpeditionMob(1,20,21,4),ExpeditionMob(2,24,25,5)),
-            notice="到岸了。可以沿沙径采木石，或走到灯塔与洞口。")
-        val initial = BlockIslandState(w, fruit=2)
-        val caches = IslandSupplyCaches.generate(initial).filter { index ->
-            val x=index%width; val y=index/width
-            x !in 7..15 || y !in 11..17
-        }
-        val prepared = initial.copy(supplyCaches=caches)
-        return prepared.copy(animals=IslandWildlife.generate(prepared).filter {
-            abs(it.x-10)+abs(it.y-11)>6
-        })
-    }
-
     fun cloister(base: RelicRun, ambush: Boolean): RelicRun {
         val w=23; val h=17
         val cells=MutableList(w*h){1}
