@@ -68,8 +68,17 @@ internal data class StarRun(
                 j.optInt("bellProgress").coerceIn(0,3),j.optInt("relayProgress").coerceIn(0,2),
                 j.optJSONArray("memories")?.let { a -> (0 until a.length()).map{a.optInt(it,-1)}.filter{it in 0..3}.toSet() }.orEmpty(),
                 j.optString("notice"))
-            require(StarBridgeRules.walkable(s,s.player) && StarBridgeRules.walkable(s,s.partner))
-            s
+            // Old saves predate the new pools. Move only an affected position to the
+            // nearest valid tile in its original unlocked region; retain all progress.
+            fun restorePosition(p:StarCell):StarCell {
+                if(StarBridgeRules.walkable(s,p))return p
+                require(!j.has("bellProgress") && p.x in 0..53 && p.y in 2..14 &&
+                    p.x/15<=s.opened && p.x%15<12)
+                return (0..11).flatMap{x->(2..14).map{y->StarCell(p.x/15*15+x,y)}}
+                    .filter{StarBridgeRules.walkable(s,it)}
+                    .minByOrNull{StarBridgeRules.distance(p,it)} ?: error("无可恢复位置")
+            }
+            s.copy(player=restorePosition(s.player),partner=restorePosition(s.partner))
         }.getOrElse { StarRun() }
     }
 }
@@ -163,6 +172,15 @@ internal object StarBridgeRules {
         if(s.complete || i !in listOf(0,2) || distance(s.player,dial(i))>1)return s
         return settle(s.copy(dials=s.dials.mapIndexed{k,v->if(k==i)(v+1)%4 else v},turn=s.turn+1))
     }
+    fun landmarks(s:StarRun):List<Pair<String,StarCell>> = buildList {
+        when(s.opened){
+            0->{add("星盘" to dial(0));add("花庭印记 A" to plate(0));add("花庭印记 B" to otherPlate(0))}
+            1->{add("回声台" to echoAnchor);bells.forEachIndexed{i,p->add(bellNames[i] to p)}}
+            2->{add("月镜" to mirror);add("南灯" to relays[0]);add("北灯" to relays[1]);add("太阳星盘" to dial(2))}
+            3->add("归星之门" to exit)
+        }
+        for(i in 0 until s.opened)if(i !in s.fragments)add("遗失星光 "+(i+1) to fragment(i))
+    }
     fun nearBell(s:StarRun):Int? = bells.indices.firstOrNull{distance(s.player,bells[it])<=1}
     fun ring(s:StarRun,bell:Int):StarRun {
         if(s.complete || s.opened!=1 || bell !in bells.indices || distance(s.player,bells[bell])>1)return s
@@ -241,6 +259,10 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
     var showJournal by remember { mutableStateOf(false) }
     var showMap by remember { mutableStateOf(false) }
     val name=MigratedDomainStores.characters.get(characterId).displayName
+    val labelPaint=remember{android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{
+        color=0xFF594A70.toInt();textAlign=android.graphics.Paint.Align.CENTER
+        typeface=android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD)
+    }}
     val scope=rememberCoroutineScope()
     val speaker=rememberIslandCompanionVoice { error=it }
     var voice by remember { mutableStateOf(prefs.getBoolean("voice",true)) }
@@ -349,6 +371,7 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
             for(k in 0..30)drawCircle(Color.White.copy(alpha=.7f),if(k%5==0)2f else 1f,Offset((k*137f)%size.width,(k*67f)%size.height*.8f))
             val t=(size.height/10f).coerceIn(22f,66f)
             val p=state.player
+            val landmarks=StarBridgeRules.landmarks(state)
             for(sum in 0..69)for(x in 0..53){
                 val y=sum-x
                 val cell=StarCell(x,y)
@@ -407,6 +430,14 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
                     }
                     if(cell==state.partner)actor(1,if(both)t*.3f else 0f,Color(0xFF645F88))
                     if(cell==state.player)actor(0,if(both)-t*.3f else 0f,Color(0xFFFFF2DE))
+                }
+            }
+            // Labels stay on the actual map positions, not a separate decoration.
+            labelPaint.textSize=(t*.36f).coerceIn(12f,24f)
+            for((label,cell) in landmarks){
+                val a=screenPoint(cell,p,size.width,size.height,t)
+                if(a.x in 0f..size.width && a.y in 0f..size.height){
+                    drawContext.canvas.nativeCanvas.drawText(label,a.x,a.y+t*.55f,labelPaint)
                 }
             }
         }
@@ -473,6 +504,27 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
                 if(index==state.opened)Text(StarBridgeRules.chapterStories[index],fontSize=12.sp)
             }
             Text("已开启 "+state.opened+"/3 座桥 · 可返回已经解锁的区域",fontSize=12.sp)
+            Canvas(Modifier.fillMaxWidth().height(64.dp)){
+                val sx=size.width/54f;val sy=size.height/17f
+                for(y in 0..16)for(x in 0..53){
+                    val cell=StarCell(x,y)
+                    if(StarBridgeRules.walkable(state,cell))drawRect(
+                        Color(0xFFCDC3DD),Offset(x*sx,y*sy),
+                        androidx.compose.ui.geometry.Size(sx.coerceAtLeast(1f),sy.coerceAtLeast(1f)))
+                }
+                for((_,p) in StarBridgeRules.landmarks(state))
+                    drawCircle(Color(0xFFCA9854),4.dp.toPx(),Offset((p.x+.5f)*sx,(p.y+.5f)*sy))
+                drawCircle(Color(0xFFFFB96E),4.dp.toPx(),Offset((state.player.x+.5f)*sx,(state.player.y+.5f)*sy))
+                drawCircle(Color(0xFF6E649E),4.dp.toPx(),Offset((state.partner.x+.5f)*sx,(state.partner.y+.5f)*sy))
+            }
+            Text("金色：机关与星光　橙色：你　紫色：旅伴",fontSize=10.sp)
+            Text("选择目的地（只移动，不自动破解机关）",fontSize=12.sp)
+            StarBridgeRules.landmarks(state).chunked(2).forEach{row->
+                Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
+                    row.forEach{(label,p)->TextButton(onClick={playerGoal=p;showMap=false},
+                        enabled=StarBridgeRules.path(state,state.player,p)!=null,modifier=Modifier.weight(1f)){Text(label,fontSize=12.sp)}}
+                }
+            }
         }},confirmButton={TextButton(onClick={showMap=false}){Text("继续探索")}})
     if(showJournal)AlertDialog(onDismissRequest={showJournal=false},title={Text("旅人的手记 · "+state.memories.size+"/4")},
         text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
