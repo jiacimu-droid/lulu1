@@ -2941,7 +2941,7 @@ object ProactivePerceptionRuntime {
             DigitalLifeDriveContext.readings(characterId, character.displayName, now)
         }.getOrDefault(emptyList())
         val driveSummary = driveReadings.joinToString(",") {
-            "${it.kind.label}${(it.value * 100).toInt()}"
+            "${it.kind.label}${if (it.evidenceKnown) (it.value * 100).toInt().toString() else "未知"}"
         }
         val driveTop = DriveState.strongest(driveReadings)?.kind?.label.orEmpty()
         // Long-term evaluation, phase 1: a weekly local census only. It
