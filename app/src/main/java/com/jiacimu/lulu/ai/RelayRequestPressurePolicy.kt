@@ -3,11 +3,8 @@ package com.jiacimu.lulu.ai
 import com.jiacimu.lulu.data.CharacterLifeSelfReview
 import com.jiacimu.lulu.data.MemoryWorkingSet
 
-/**
- * Bounded transport recovery for a relay that refused to hold a large request body.
- * This never interprets what the user means or changes a character decision.
- * Only the prompt projection is smaller; persisted facts and original chats stay intact.
- */
+/** Projects optional context for measured local ACP limits or confirmed relay
+ * request pressure. The actor and persisted records retain their authority. */
 internal object RelayRequestPressurePolicy {
     private const val BACKGROUND = "后台主动感知"
 
@@ -26,6 +23,10 @@ internal object RelayRequestPressurePolicy {
     fun isLocalAcp(baseUrl: String, model: String): Boolean =
         LocalModelRequestScheduler.laneKey(baseUrl) == "loopback:8765" &&
             (model == "agy-default" || model.startsWith("gemini-", ignoreCase = true))
+
+    fun compactLiveReply(baseUrl: String, model: String, hasActualPrivateTurn: Boolean,
+                         receiptContinuation: Boolean): Boolean =
+        hasActualPrivateTurn && !receiptContinuation && isLocalAcp(baseUrl, model)
 
     fun localAcpTextBytes(system: String, user: String, history: List<ModelConversationMessage>): Int =
         payloadBytes(system, user, history, emptyList())
@@ -48,17 +49,10 @@ internal object RelayRequestPressurePolicy {
             .coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
     }
 
-    /**
-     * Never discard a Full decision's live capabilities/scene solely because
-     * its UTF-8 body exceeds an arbitrary 100 KB preflight threshold. This
-     * threshold was bytes, not model tokens, and could silently hide a role's
-     * available tools in ordinary private chats. Always try the full request.
-     * The gateway retains a bounded compact retry ONLY when an actual upstream
-     * HTTP 503 explicitly proves relay request-body memory pressure.
-     * An ambiguous timeout/HTTP 500 is not safe to replay after billing.
-     */
-    @Suppress("UNUSED_PARAMETER")
-    fun shouldCompactBeforeSend(source: String, payloadBytes: Int): Boolean = false
+    /** An ordinary relay needs an explicit 503 before a compact retry.
+     * The known local ACP path can budget optional background before sending. */
+    fun shouldCompactBeforeSend(source: String, payloadBytes: Int, compactLiveBridge: Boolean = false): Boolean =
+        compactLiveBridge && source == BACKGROUND && payloadBytes > LOCAL_ACP_LIVE_TEXT_TARGET_BYTES
 
     /**
      * These aren't local-memory quotas. A relay failure may justify omitting
@@ -166,7 +160,8 @@ internal object RelayRequestPressurePolicy {
         "【本机手机操作的当前事实（比你以前的回答和旧记忆更新）】",
     )
 
-    private fun excerptBackgroundBySource(text: String, allowed: Int): String {
+    private fun excerptBackgroundBySource(text: String, allowed: Int,
+                                          retainCurrentEvidence: Boolean = false): String {
         if (text.length <= allowed) return text
         // Only the application's titled sections form boundaries. A plain
         // user utterance is never split at a keyword or summarized by regex.
@@ -184,13 +179,17 @@ internal object RelayRequestPressurePolicy {
             selected[0] = first
             remaining -= first.length + 1
         }
+        val requiredTitles = protectedCapabilityTitles + priorityBackgroundTitles +
+            if (retainCurrentEvidence) setOf(
+                "【本轮真实画面】", "【本次真实设备/世界交互回执】",
+                "【真实感知到的互动与世界事件｜按先后一起理解，不只盯着聊天】",
+                "【亲手试过的办法】",
+            ) else emptySet()
         val mandatory = blocks.indices.filter { index ->
             // Current, authoritative observations, pending messages, due
             // responsibilities, tool catalogues and real action parameters
             // may NEVER be traded against older history on a 503 fallback.
-            (protectedCapabilityTitles + priorityBackgroundTitles).any { title ->
-                blocks[index].startsWith(title)
-            }
+            requiredTitles.any { title -> blocks[index].startsWith(title) }
         }
         // Pin whole application-authored capability sections before sharing
         // remaining recovery space with optional scene/history observations.
@@ -248,6 +247,9 @@ internal object RelayRequestPressurePolicy {
         return if (phoneTurnFacts.isNotEmpty() && phoneTurnFacts !in reduced)
             "$reduced\n$phoneTurnFacts" else reduced
     }
+
+    fun compactLiveSceneFacts(facts: String): String =
+        excerptBackgroundBySource(facts, limit("本轮背景依据"), retainCurrentEvidence = true)
     /**
      * Full, latest user input is NEVER shortened. Old dialogue keeps complete
      * turns and original roles, newest first; old turns alone are expendable.
@@ -305,6 +307,8 @@ internal object RelayRequestPressurePolicy {
      * An original or reduced request may exceed this size and still be sent.
      */
     const val LOCAL_ACP_SAFE_TEXT_BYTES = 190_000
+    // The bridge adds UTF-8 role markers and its own preface to the measured messages.
+    const val LOCAL_ACP_LIVE_TEXT_TARGET_BYTES = 185_000
 
     /**
      * Strictly locked sections that define the character's identity, persona,

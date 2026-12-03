@@ -1281,6 +1281,9 @@ object ProactivePerceptionRuntime {
                 onlineUnread,
             ) else emptyList() // A group-only wake must never masquerade as an owner DM.
         val privateInput = privateDialogue.lastOrNull()?.content.orEmpty()
+        val compactLiveBridge = com.jiacimu.lulu.ai.RelayRequestPressurePolicy.compactLiveReply(
+            connection.baseUrl, connection.model, privateDialogue.isNotEmpty(), continuation.resuming,
+        )
         // Keep a compact view of the role's own life even while they talk.
         // Use the full daily review when nothing is waiting for a direct reply.
         val selfReviewDue = CharacterLifeSelfReview.isDue(
@@ -1356,14 +1359,21 @@ object ProactivePerceptionRuntime {
             return deferSupersededDecision()
         }
         val evidenceStartedNanos = System.nanoTime()
-        val observedWorld = CharacterPerceptionContext.pending(appContext, characterId, now,
-            requiredEvidenceId = requiredInteractionEvidenceId,
-            stillCurrent = { OnlineChatBatchStore.userBubbleVersion(characterId) == initialModelBubbleVersion })
+        val sameBubble = { OnlineChatBatchStore.userBubbleVersion(characterId) == initialModelBubbleVersion }
+        val (pendingWorld, toolMethodsOffered) = coroutineScope {
+            val world = async(Dispatchers.IO) {
+                CharacterPerceptionContext.pending(appContext, characterId, now,
+                    requiredEvidenceId = requiredInteractionEvidenceId, stillCurrent = sameBubble)
+            }
+            val methods = async(Dispatchers.IO) {
+                CharacterExperienceLearning.pendingMethods(appContext, characterId, now, stillCurrent = sameBubble)
+            }
+            world.await() to methods.await()
+        }
+        val observedWorld = pendingWorld
             .filter { it.source != "study-watch" || it.id == requiredInteractionEvidenceId }
             .plus(listOfNotNull(freshStudyFrame)).distinctBy { it.id }
-        if (OnlineChatBatchStore.userBubbleVersion(characterId) != initialModelBubbleVersion)
-            return deferSupersededDecision()
-        val toolMethodsOffered = CharacterExperienceLearning.pendingMethods(appContext, characterId, now)
+        if (!sameBubble()) return deferSupersededDecision()
         var focusedChoices = unfinishedChoices
         var decisionAttention: Set<String>? = null
         var decisionMaterials: Set<String>? = null
@@ -1535,7 +1545,8 @@ object ProactivePerceptionRuntime {
                         .filter { it.name != "ring_in_call_wake" }.map { it.name }.toSet(),
                     canExpand = expansionInstruction == com.jiacimu.lulu.ai.ToolDecision.EXPANSION_INSTRUCTION)
                     ?.takeIf(String::isNotBlank)?.let(::appendLine)
-                var optionalCharacters = if (privateDialogue.isNotEmpty() && decisionAttention != null) 3_500 else 8_500
+                var optionalCharacters = if (privateDialogue.isNotEmpty() &&
+                    (decisionAttention != null || compactLiveBridge)) 3_500 else 8_500
                 var deferredBackground = false
                 fun addBackground(text: String) {
                     if (text.isBlank()) return
@@ -1545,7 +1556,7 @@ object ProactivePerceptionRuntime {
                     } else deferredBackground = true
                 }
                 if (unreadPhotos.promptNote.isNotBlank()) appendLine(unreadPhotos.promptNote)
-                val compactStickers = privateDialogue.isNotEmpty() && selectedTools != null
+                val compactStickers = privateDialogue.isNotEmpty() && (selectedTools != null || compactLiveBridge)
                 appendLine(com.jiacimu.lulu.StickerLibraryStore.prompt(
                     if (compactStickers) stickerCandidates.take(5) else stickerCandidates,
                     compact = compactStickers,
@@ -1834,7 +1845,7 @@ object ProactivePerceptionRuntime {
                 // replying to a real message and when deciding autonomously.
                 // Gateway baseRules already deliver the full expression guide during private chat;
                 // keep only the optional kaomoji exemplar line if expressive is selected.
-                if (privateDialogue.isEmpty() || selectedTools == null) {
+                if (privateDialogue.isEmpty() || (selectedTools == null && !compactLiveBridge)) {
                     appendLine(CharacterExpressionContinuity.guide(characterId))
                 } else if (CharacterExpressionPreferences.selected(characterId, "kaomoji") == "expressive") {
                     appendLine("颜文字示例（不是强制模板）：${CharacterExpressionContinuity.kaomoji.joinToString("、") { "${it.first} ${it.second}" }}。")
@@ -1861,10 +1872,13 @@ object ProactivePerceptionRuntime {
                     ))
                 lastReading?.let { appendLine("最近真正读过《${it.bookTitle}》${it.chapterTitle}，停在字符${it.endOffset}；当时感想：${it.reflection.take(1_200)}。是否继续由此刻愿望决定；尚未读到的情节未知。") }
                 previousPresence?.let {
-                    appendLine("上次感知的运行记录（含当时本人的选择理由）：${it.lastPerceptionNote}")
+                    val previous = "上次感知的运行记录（含当时本人的选择理由）：${it.lastPerceptionNote}"
+                    if (compactLiveBridge) addBackground(previous) else appendLine(previous)
                 }
-                if (recentLifeContext.isNotBlank())
-                    appendLine("【角色最近自己的生活记录｜旧→新】\n$recentLifeContext")
+                if (recentLifeContext.isNotBlank()) {
+                    val life = "【角色最近自己的生活记录｜旧→新】\n$recentLifeContext"
+                    if (compactLiveBridge) addBackground(life) else appendLine(life)
+                }
                 if (deferredBackground) appendLine("部分历史背景留在本机，本轮未展开。")
                 // Active responsibilities are delivered once by
                 // UnifiedMemoryOrchestrator.activeTaskContext, with their
@@ -1907,7 +1921,8 @@ object ProactivePerceptionRuntime {
                     directPrivateChat = privateDialogue.isNotEmpty(),
                     includeOutputGuide = false,
                     selectedTools = selectedTools,
-                    supportsAudioTags = com.jiacimu.lulu.VoicePerformance.supportsTags(appContext)))
+                    supportsAudioTags = com.jiacimu.lulu.VoicePerformance.supportsTags(appContext),
+                    concisePrivateReply = compactLiveBridge))
                 if (includeGoalStrategy) appendLine(CharacterDecisionProtocol.goalStrategyRule)
                 if (privateDialogue.isNotEmpty()) {
                     appendLine(privateConversationInstruction(
@@ -1931,6 +1946,7 @@ object ProactivePerceptionRuntime {
                     hasUnreadMessages = onlineUnread.messageIds.isNotEmpty(),
                     requiresOnlineDecision = onlineExpiryAtMillis > 0L,
                     expansionInstruction = expansionInstruction,
+                    concisePrivateReply = compactLiveBridge,
                 ))
             },
             source = "后台主动感知",
@@ -2010,6 +2026,7 @@ object ProactivePerceptionRuntime {
                             if (toolUserText.isNotBlank()) "在线私聊" else "后台主动感知",
                             toolUserText, turnTraceId,
                             pendingIntentions = unfinishedChoices.take(4).map { it.title },
+                            compactActorFallback = compactLiveBridge,
                             opportunityHints = "数字世界地点=$currentLocation；在场互动=${salientInteraction != null}；待收私信=${pendingMail.size}；可读章节=${readingBooks.size}；已加入群聊=${availableGroups.size}；近期自主行动=${recentAutonomousActions.takeLast(3).joinToString("、")}；待回顾工具=${toolMethodsOffered.mapNotNull { CharacterExperienceLearning.receipt(it)?.tool }.distinct().joinToString("、")}",
                         )
                     } else null

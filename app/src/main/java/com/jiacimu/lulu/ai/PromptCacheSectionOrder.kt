@@ -6,6 +6,17 @@ package com.jiacimu.lulu.ai
  * promoted to the stable prefix is the explicit, always-delivered core.
  */
 internal object PromptCacheSectionOrder {
+    fun personaReminder(hasPersona: Boolean, examples: String): String {
+        if (!hasPersona && examples.isBlank()) return ""
+        return buildString {
+            appendLine("【开口前的本人立场与语感提醒】")
+            if (hasPersona) appendLine("以先前完整人设为准，落实相关立场、明确底线和反OOC禁区。")
+            if (examples.isNotBlank())
+                appendLine("【高张力对话样本｜虚构示范，仅参考表达与情境反应，不是实际经历】\n$examples")
+            append("以本人身份自然判断、行动与表达。")
+        }
+    }
+
     fun arrange(
         topWorldBooks: List<Pair<String, String>>,
         fixedSections: List<Pair<String, String>>,

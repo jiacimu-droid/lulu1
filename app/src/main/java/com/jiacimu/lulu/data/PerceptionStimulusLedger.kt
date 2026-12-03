@@ -151,6 +151,15 @@ internal object PerceptionStimulusLedger {
         context: Context, role: String, events: List<SharedTimelineEvent>,
     ): List<SharedTimelineEvent> = withoutExactCheckpoints(context, role, events, ::methodKey)
 
+    @Synchronized fun pendingMethodKeys(
+        context: Context, role: String, keys: List<SharedExperienceTimeline.PerceptionKey>,
+    ): List<SharedExperienceTimeline.PerceptionKey> {
+        if (role.isBlank() || keys.isEmpty()) return emptyList()
+        initialize(context)
+        val reviewed = checkpointPairs(role, keys.map { methodKey(it.id) })
+        return keys.filterNot { (methodKey(it.id) to it.revision) in reviewed }
+    }
+
     @Synchronized private fun withoutExactCheckpoints(
         context: Context, role: String, events: List<SharedTimelineEvent>, key: (String) -> String,
     ): List<SharedTimelineEvent> {

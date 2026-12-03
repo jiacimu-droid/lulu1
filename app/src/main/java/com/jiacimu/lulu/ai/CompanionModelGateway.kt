@@ -735,6 +735,15 @@ class CompanionModelGateway(
             val dialogueRequest = conversation.isNotEmpty() && contextMode in setOf(
                 CompanionContextMode.Full, CompanionContextMode.CharacterAndScenario,
             )
+            val localAcp = RelayRequestPressurePolicy.isLocalAcp(connection.baseUrl, connection.model)
+            val compactLiveBridge = RelayRequestPressurePolicy.compactLiveReply(
+                connection.baseUrl, connection.model,
+                dialogueRequest && contextMode == CompanionContextMode.Full && source == "后台主动感知",
+                receiptContinuation,
+            )
+            val bridgeRequestKind = if (localAcp && source == "后台主动感知") {
+                if (dialogueRequest) "chat" else "decision"
+            } else null
             // A scene is NOT a different person: all Full actor calls retain
             // one identity, relationship, live inner life, core responsibilities
             // and configured complete recent dialogue. Game turns alone can
@@ -764,8 +773,7 @@ class CompanionModelGateway(
             )
             val wantsDeep = decisionMaterials?.contains("history") == true || decisionDeepMemory == true
             val elasticLightHistory = fullActorDecision &&
-                decisionDeepMemory == false &&
-                decisionMaterials?.contains("history") != true &&
+                !wantsDeep && (decisionDeepMemory == false || compactLiveBridge) &&
                 !baseBudget.precise
             val budget = when {
                 fullActorDecision && wantsDeep -> baseBudget.copy(
@@ -840,11 +848,12 @@ class CompanionModelGateway(
                 activeVoiceCall ||
                 source.contains("电话") || source.contains("通话") ||
                 "start_call" in decisionTools.orEmpty()
-            val needsWorldDetail = !routedByDecision ||
+            val broadActorFallback = !routedByDecision && (!compactLiveBridge || budget.precise || wantsDeep)
+            val needsWorldDetail = broadActorFallback ||
                 budget.worldDetails ||
                 decisionMaterials?.any { it in setOf("home", "shop", "places", "residents") } == true ||
                 decisionTools.orEmpty().any { it in setOf("digital_world_action", "send_world_invite") }
-            val needsPeerSocial = !routedByDecision ||
+            val needsPeerSocial = broadActorFallback ||
                 decisionMaterials?.contains("residents") == true ||
                 decisionTools.orEmpty().any {
                     it in setOf(
@@ -1252,21 +1261,13 @@ class CompanionModelGateway(
                 dynamicTail = listOf(
                     "本轮表达证据" to speechIdentitySection,
                     "尾部人格语感锚点" to if (definition != null) {
-                        // Reuse the same complete stable persona snapshot already assembled
-                        // for this request. Never prioritize fields by character position.
-                        val examples = com.jiacimu.lulu.data.CharacterLifeStore.state(characterId)
-                            .optJSONObject("profile")?.optString("dialogueExamples").orEmpty()
-                        val parts = listOf(
-                            definition.persona,
-                            examples.takeIf(String::isNotBlank)?.let {
-                                "【高张力对话样本｜虚构示范，仅参考表达与情境反应，不是实际经历】\n$it"
-                            }.orEmpty(),
-                        ).filter(String::isNotBlank)
-                        if (parts.isEmpty()) "" else buildString {
-                            appendLine("【开口前的完整本人立场与语感锚点】")
-                            appendLine(parts.joinToString("\n\n"))
-                            append("结合当前情境落实相关设定，检查全部明确底线与反OOC禁区；不因默认礼貌或讨好磨平性格。不必复述人设或刻意表现无关特质，以本人身份自然判断、行动与表达。")
-                        }.trim()
+                        // The speech identity above already carries the complete samples
+                        // except in the cross-world mode that uses this tail placement.
+                        val examples = if (effectiveMode == CompanionContextMode.PersonaAndScenario)
+                            com.jiacimu.lulu.data.CharacterLifeStore.state(characterId)
+                                .optJSONObject("profile")?.optString("dialogueExamples").orEmpty()
+                        else ""
+                        PromptCacheSectionOrder.personaReminder(personaSection.isNotBlank(), examples)
                     } else "",
                 ) +
                     conversationMaterials +
@@ -1304,7 +1305,6 @@ class CompanionModelGateway(
             // Build the compact projection from the very same assembled facts
             // and single-character decision. No second semantic planner, no
             // new role identity, no fake reply or action is introduced.
-            val localAcp = RelayRequestPressurePolicy.isLocalAcp(connection.baseUrl, connection.model)
             val originalTextBytes = RelayRequestPressurePolicy.localAcpTextBytes(systemPrompt, userPrompt, wireHistory)
             val imageBytes = imagesForThisTurn.sumOf { it.toByteArray(Charsets.UTF_8).size.toLong() }
             val originalBytes = (originalTextBytes.toLong() + imageBytes)
@@ -1323,11 +1323,14 @@ class CompanionModelGateway(
                 "sceneFactsUtf8Bytes=${sceneFacts.toByteArray(Charsets.UTF_8).size};" +
                 "taskComponentUtf8Bytes=" + instructionAudit.entries
                     .sortedByDescending { it.value }.joinToString(",") { "${it.key}:${it.value}" }
-            // Send the original assembled context on every healthy request, regardless
-            // of UTF-8 size. Build a smaller projection only after explicit relay rejection.
+            // Local interactive ACP can select the smaller wire projection before paying
+            // for a model turn. The general relay still uses it only on confirmed 503.
             val reducedHistory by lazy(LazyThreadSafetyMode.NONE) {
-                val reducedSceneFacts = if (fullContext)
-                    RelayRequestPressurePolicy.compactActorSceneFacts(sceneFacts, phoneTurnFacts) else ""
+                val reducedSceneFacts = when {
+                    compactLiveBridge -> RelayRequestPressurePolicy.compactLiveSceneFacts(sceneFacts)
+                    fullContext -> RelayRequestPressurePolicy.compactActorSceneFacts(sceneFacts, phoneTurnFacts)
+                    else -> ""
+                }
                 // Timeline copies of these real turns were intentionally removed.
                 // The reduced projection must retain what it references by ID.
                 val reducedDialogue = if (dialogueEvidenceIds.isEmpty() && !localAcp)
@@ -1343,6 +1346,9 @@ class CompanionModelGateway(
                         RelayRequestPressurePolicy.compactPhoneForLocalAcp(systemOnlySections, otherBytes) {
                             "本次任务：${localAcpPhoneInstruction()}$momentProtocol"
                         }
+                    else if (compactLiveBridge)
+                        RelayRequestPressurePolicy.compactForLocalAcp(
+                            systemOnlySections, otherBytes, RelayRequestPressurePolicy.LOCAL_ACP_LIVE_TEXT_TARGET_BYTES)
                     else RelayRequestPressurePolicy.compactForLocalAcp(systemOnlySections, otherBytes)
                 } else RelayRequestPressurePolicy.compactSectionPairs(systemOnlySections)
             }
@@ -1357,11 +1363,11 @@ class CompanionModelGateway(
             val reducedBytes by lazy(LazyThreadSafetyMode.NONE) {
                 (reducedTextBytes.toLong() + imageBytes).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
             }
-            // Byte counts are transport diagnostics, not model token quotas.
-            // In particular, a loopback CLI request is never refused or trimmed
-            // locally merely because its text is larger than 190 KB.
-            var sentReduced = false
-            failedRequestShape += ";preflightBytes=$originalBytes;precompact=false;localAcp=$localAcp;localAcpGuard=false"
+            val precompacted = RelayRequestPressurePolicy.shouldCompactBeforeSend(source, originalTextBytes, compactLiveBridge) &&
+                reducedTextBytes < originalTextBytes
+            var sentReduced = precompacted
+            failedRequestShape += ";preflightBytes=$originalBytes;precompact=$precompacted;localAcp=$localAcp;localAcpGuard=false"
+            if (precompacted) failedRequestShape += ";sentTextUtf8Bytes=$reducedTextBytes"
             var sentRequestBodyBytes = 0L
             // Include payload preflight and admission checks in local preparation,
             // not in upstream model latency. Preserve existing stage keys for history.
@@ -1411,6 +1417,7 @@ class CompanionModelGateway(
                         onStreamText = onStreamText,
                         imageDataUrls = imagesForThisTurn,
                         conversationHistory = if (sentReduced) reducedHistory else wireHistory,
+                        bridgeRequestKind = bridgeRequestKind,
                         onRequestBodyBytes = { sentRequestBodyBytes = it; failedRequestBytes = it },
                         onRequestTiming = { timing -> networkStages.addAll(timing.stages()) },
                         onFirstVisible = { millis -> networkStages.add("响应头到首段模型正文" to millis) },
@@ -1464,6 +1471,7 @@ class CompanionModelGateway(
                         onStreamText = onStreamText,
                         imageDataUrls = imagesForThisTurn, // never quietly pretend to have seen omitted photos
                         conversationHistory = reducedHistory,
+                        bridgeRequestKind = bridgeRequestKind,
                         onRequestBodyBytes = { sentRequestBodyBytes = it; failedRequestBytes = it },
                         onRequestTiming = { timing -> networkStages.addAll(timing.stages()) },
                         onFirstVisible = { millis -> networkStages.add("响应头到首段模型正文" to millis) },
@@ -1481,8 +1489,9 @@ class CompanionModelGateway(
             val postProcessingStartedAt = System.nanoTime()
             if (sentReduced) {
                 // Size-only diagnostic: never log plaintext memories, photos or keys.
+                val projection = if (precompacted) "本地 ACP · 发送前精简场景资料" else "Relay 请求负载保护"
                 CompanionPresenceStore.recordPerceptionAttempt(characterId,
-                    "Relay 请求负载保护 · 已使用精简上下文成功完成模型请求（约" +
+                    "$projection · 已完成模型请求（约" +
                         "${originalBytes / 1024}KB → ${reducedBytes / 1024}KB）")
             }
             if (ownerAvatar != null) {
@@ -1668,6 +1677,7 @@ class CompanionModelGateway(
         onStreamText: ((String) -> Unit)?,
         imageDataUrls: List<String> = emptyList(),
         conversationHistory: List<ModelConversationMessage> = emptyList(),
+        bridgeRequestKind: String? = null,
         onRequestBodyBytes: ((Long) -> Unit)? = null,
         onRequestTiming: ((ModelPostTransport.Timing) -> Unit)? = null,
         onFirstVisible: ((Long) -> Unit)? = null,
@@ -1736,8 +1746,11 @@ class CompanionModelGateway(
             GeminiUsageRequestPolicy.addStreamingUsageWhenSupported(connection.baseUrl, body)
         }
         return withModelKey(connection, onAdditionalHttpAttempt) { key ->
-            val headers = bearerHeader(key).let {
-                if (localAcpTransport) it + ("X-Lulu-Cancel-On-Disconnect" to "1") else it
+            val headers = bearerHeader(key).toMutableMap().apply {
+                if (localAcpTransport) {
+                    put("X-Lulu-Cancel-On-Disconnect", "1")
+                    bridgeRequestKind?.let { put("X-Lulu-Request-Kind", it) }
+                }
             }
             val jsonBody = if (streamResponse) {
                 try {

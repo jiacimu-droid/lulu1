@@ -1091,7 +1091,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2240
+        "line": 2253
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt",
@@ -2606,6 +2606,10 @@
         "line": 9
       },
       {
+        "path": "app/src/test/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicyTest.kt",
+        "line": 57
+      },
+      {
         "path": "app/src/test/java/com/jiacimu/lulu/data/AutonomousAffordanceContextTest.kt",
         "line": 10
       },
@@ -3297,7 +3301,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 417
+        "line": 421
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerHistoryArchive.kt",
@@ -4805,7 +4809,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
-        "line": 1509
+        "line": 1516
       }
     ],
     "roles": [
@@ -6531,7 +6535,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
-        "line": 1506
+        "line": 1513
       }
     ],
     "rename": [
@@ -7995,31 +7999,31 @@
     "worldBookSection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 946
+        "line": 955
       }
     ],
     "positionedBooks": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 952
+        "line": 961
       }
     ],
     "publishVisibleProgress": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1914
+        "line": 1927
       }
     ],
     "consumeEvent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 1931
+        "line": 1944
       }
     ],
     "LuluAiServices": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-        "line": 2230
+        "line": 2243
       }
     ],
     "cachedInput": [
@@ -8111,7 +8115,7 @@
     "snapshot": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ModelPostTransport.kt",
-        "line": 133
+        "line": 134
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterContinuityRuntime.kt",
@@ -8185,7 +8189,7 @@
     "between": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ModelPostTransport.kt",
-        "line": 135
+        "line": 136
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluMikaInterfaceUpdate.kt",
@@ -8198,10 +8202,16 @@
         "line": 8
       }
     ],
-    "arrange": [
+    "personaReminder": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/PromptCacheSectionOrder.kt",
         "line": 9
+      }
+    ],
+    "arrange": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ai/PromptCacheSectionOrder.kt",
+        "line": 19
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/RoleDayScheduleStore.kt",
@@ -8209,7 +8219,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/PromptCacheSectionOrderTest.kt",
-        "line": 79
+        "line": 87
       }
     ],
     "Snapshot": [
@@ -8221,91 +8231,103 @@
     "isMemoryGuard": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt",
-        "line": 13
+        "line": 10
       }
     ],
     "canRecover": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt",
-        "line": 23
+        "line": 20
       }
     ],
     "isLocalAcp": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt",
-        "line": 25
+        "line": 22
+      }
+    ],
+    "compactLiveReply": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt",
+        "line": 26
       }
     ],
     "localAcpTextBytes": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt",
-        "line": 29
+        "line": 30
       }
     ],
     "rejectLocalAcpDiagnostic": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt",
-        "line": 32
+        "line": 33
       }
     ],
     "payloadBytes": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt",
-        "line": 42
+        "line": 43
       }
     ],
     "shouldCompactBeforeSend": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt",
-        "line": 61
+        "line": 54
       }
     ],
     "compactActorSceneFacts": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt",
-        "line": 244
+        "line": 243
+      }
+    ],
+    "compactLiveSceneFacts": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt",
+        "line": 250
       }
     ],
     "compactHistory": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt",
-        "line": 255
+        "line": 257
       }
     ],
     "compactSectionPairs": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt",
-        "line": 279
+        "line": 281
       }
     ],
     "compactSections": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt",
-        "line": 295
+        "line": 297
       }
     ],
     "savesEnough": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt",
-        "line": 298
+        "line": 300
       }
     ],
     "compactPhoneForLocalAcp": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt",
-        "line": 329
+        "line": 333
       }
     ],
     "compactForLocalAcp": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt",
-        "line": 352
+        "line": 356
       }
     ],
     "applyLimits": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt",
-        "line": 359
+        "line": 363
       }
     ],
     "ScopedModelSelections": [
@@ -8817,7 +8839,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactiveDecisionPrompt.kt",
-        "line": 172
+        "line": 178
       }
     ],
     "needsIndependentLifeReview": [
@@ -9359,7 +9381,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
-        "line": 149
+        "line": 156
       }
     ],
     "latestPending": [
@@ -9947,7 +9969,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 935
+        "line": 938
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeEpisodeStore.kt",
@@ -9963,7 +9985,7 @@
     "reviewContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 384
+        "line": 388
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/health/HealthRolePerception.kt",
@@ -9973,19 +9995,19 @@
     "reviewMethods": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 395
+        "line": 399
       }
     ],
     "immediateMethods": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 410
+        "line": 414
       }
     ],
     "dependenciesValid": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 525
+        "line": 529
       }
     ],
     "proposals": [
@@ -10015,7 +10037,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 951
+        "line": 954
       }
     ],
     "informativeAction": [
@@ -13931,7 +13953,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 1114
+        "line": 1117
       }
     ],
     "LegacyLuluImportResult": [
@@ -16057,43 +16079,43 @@
     "affordances": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1429
+        "line": 1439
       }
     ],
     "addBackground": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 1540
+        "line": 1551
       }
     ],
     "saveStudyCheckAfterSleep": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3402
+        "line": 3419
       }
     ],
     "ownerTurnSuperseded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 3849
+        "line": 3866
       }
     ],
     "awaitsReadReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4052
+        "line": 4069
       }
     ],
     "finishOriginalReceipt": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4101
+        "line": 4118
       }
     ],
     "showPromisedCallNotification": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 4969
+        "line": 4986
       }
     ],
     "ProactivePerceptionScheduler": [
@@ -17185,79 +17207,79 @@
     "eventsInRange": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 367
+        "line": 370
       }
     ],
     "eventsByIds": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 454
+        "line": 457
       }
     ],
     "deleteEvent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 505
+        "line": 508
       }
     ],
     "deleteCharacterEvents": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 592
+        "line": 595
       }
     ],
     "deleteEventsByIdPrefix": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 604
+        "line": 607
       }
     ],
     "deleteConversationMessage": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 610
+        "line": 613
       }
     ],
     "deleteConversationData": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 621
+        "line": 624
       }
     ],
     "recentEvents": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 719
+        "line": 722
       }
     ],
     "recentUserActivities": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 881
+        "line": 884
       }
     ],
     "recentXhsReadings": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 890
+        "line": 893
       }
     ],
     "sessionEvents": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 922
+        "line": 925
       }
     ],
     "sessionStatementEvents": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 931
+        "line": 934
       }
     ],
     "exportBackup": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 1096
+        "line": 1099
       }
     ],
     "EventEvidenceKind": [
@@ -20951,7 +20973,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/PromptCacheSectionOrderTest.kt",
-        "line": 49
+        "line": 57
       }
     ],
     "flushNarration": [
@@ -25505,7 +25527,7 @@
     "bytes": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/ai/PromptCacheSectionOrderTest.kt",
-        "line": 91
+        "line": 99
       }
     ],
     "PromptInputAuditTest": [
@@ -27523,13 +27545,13 @@
     "verifiedReplyCanBeFollowedByRealCallInTheSameOrderedDecision": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
-        "line": 638
+        "line": 645
       }
     ],
     "publishedWorkshopCardUsesActualPriorReceiptAndCannotBeGuessed": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
-        "line": 1500
+        "line": 1507
       }
     ],
     "OnlineContinuationPolicyTest": [
@@ -35412,8 +35434,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
-      "lines": 2248,
-      "sha256": "7a6788d90ef14de392896af46c7e37cbf7a2ed6565a66e1136a6f3b57692c786",
+      "lines": 2261,
+      "sha256": "8c8296456c02c6584ca2e7690567953e821a74a3258a2d926973fb2701659500",
       "symbols": [
         {
           "name": "ApiConfiguration",
@@ -35521,27 +35543,27 @@
         },
         {
           "name": "worldBookSection",
-          "line": 946
+          "line": 955
         },
         {
           "name": "positionedBooks",
-          "line": 952
+          "line": 961
         },
         {
           "name": "publishVisibleProgress",
-          "line": 1914
+          "line": 1927
         },
         {
           "name": "consumeEvent",
-          "line": 1931
+          "line": 1944
         },
         {
           "name": "LuluAiServices",
-          "line": 2230
+          "line": 2243
         },
         {
           "name": "initialize",
-          "line": 2240
+          "line": 2253
         }
       ]
     },
@@ -35648,8 +35670,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ModelPostTransport.kt",
-      "lines": 295,
-      "sha256": "c2320bc78b5e21ee6befdb1f9ffd94afbe65b57a8b39f18b1d7c92725321d487",
+      "lines": 296,
+      "sha256": "a48886762fe985aaebf5a1fd18786506687a6e81ab1e3d1a61623eb0de6610f0",
       "symbols": [
         {
           "name": "stages",
@@ -35657,11 +35679,11 @@
         },
         {
           "name": "snapshot",
-          "line": 133
+          "line": 134
         },
         {
           "name": "between",
-          "line": 135
+          "line": 136
         }
       ]
     },
@@ -35700,12 +35722,16 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/PromptCacheSectionOrder.kt",
-      "lines": 40,
-      "sha256": "eb93644ca85a18f6de3cdd6bff29d01e5aeb1a9001ab405805d19c0d68b8e886",
+      "lines": 51,
+      "sha256": "04ea9c4fe7f0800ac521b5c92cba63b704c58e88bf116c13bc52abf6f90957fa",
       "symbols": [
         {
-          "name": "arrange",
+          "name": "personaReminder",
           "line": 9
+        },
+        {
+          "name": "arrange",
+          "line": 19
         }
       ]
     },
@@ -35726,68 +35752,76 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt",
-      "lines": 425,
-      "sha256": "0e0940996272ca169ac04cd4fdd713006602b0ae979a89f9c26389e0f1a52a1f",
+      "lines": 429,
+      "sha256": "5babc35a2bff1ec3dac3c87094fd39c958890e422ed9bef3566e9b3e4055a586",
       "symbols": [
         {
           "name": "isMemoryGuard",
-          "line": 13
+          "line": 10
         },
         {
           "name": "canRecover",
-          "line": 23
+          "line": 20
         },
         {
           "name": "isLocalAcp",
-          "line": 25
+          "line": 22
+        },
+        {
+          "name": "compactLiveReply",
+          "line": 26
         },
         {
           "name": "localAcpTextBytes",
-          "line": 29
+          "line": 30
         },
         {
           "name": "rejectLocalAcpDiagnostic",
-          "line": 32
+          "line": 33
         },
         {
           "name": "payloadBytes",
-          "line": 42
+          "line": 43
         },
         {
           "name": "shouldCompactBeforeSend",
-          "line": 61
+          "line": 54
         },
         {
           "name": "compactActorSceneFacts",
-          "line": 244
+          "line": 243
+        },
+        {
+          "name": "compactLiveSceneFacts",
+          "line": 250
         },
         {
           "name": "compactHistory",
-          "line": 255
+          "line": 257
         },
         {
           "name": "compactSectionPairs",
-          "line": 279
+          "line": 281
         },
         {
           "name": "compactSections",
-          "line": 295
+          "line": 297
         },
         {
           "name": "savesEnough",
-          "line": 298
+          "line": 300
         },
         {
           "name": "compactPhoneForLocalAcp",
-          "line": 329
+          "line": 333
         },
         {
           "name": "compactForLocalAcp",
-          "line": 352
+          "line": 356
         },
         {
           "name": "applyLimits",
-          "line": 359
+          "line": 363
         }
       ]
     },
@@ -35888,8 +35922,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-      "lines": 697,
-      "sha256": "4f61f8826547a1689b5ec8b009b52399d7abbc0583dffc47eefa3e46c9d2cdc1",
+      "lines": 699,
+      "sha256": "0ae5cb26d5b47067f4bcf1caf0d5f67bf69316b9ff7e19d030b30a4ccaf76585",
       "symbols": [
         {
           "name": "enabled",
@@ -37126,8 +37160,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-      "lines": 535,
-      "sha256": "61a73c7d10a8d594821e14b68ca2f8f508469de4e37e3b486a2552053b9e39e4",
+      "lines": 539,
+      "sha256": "c42a5e4a59a62c3b146435def1024266346f2d4e1565d10e2d0c931de1de57ed",
       "symbols": [
         {
           "name": "Receipt",
@@ -37163,23 +37197,23 @@
         },
         {
           "name": "reviewContext",
-          "line": 384
+          "line": 388
         },
         {
           "name": "reviewMethods",
-          "line": 395
+          "line": 399
         },
         {
           "name": "immediateMethods",
-          "line": 410
+          "line": 414
         },
         {
           "name": "prepare",
-          "line": 417
+          "line": 421
         },
         {
           "name": "dependenciesValid",
-          "line": 525
+          "line": 529
         }
       ]
     },
@@ -43166,8 +43200,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/PerceptionStimulusLedger.kt",
-      "lines": 257,
-      "sha256": "28c9e7998f7eef8b9cce5e261491d7221e675e9b4a8a861894411382b74349f2",
+      "lines": 266,
+      "sha256": "e6301f9bf8635c8947f6a09f55c90975376f83894d5efee51cd1c55e1920e0cf",
       "symbols": [
         {
           "name": "notYetSeen",
@@ -43337,12 +43371,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactiveDecisionPrompt.kt",
-      "lines": 313,
-      "sha256": "f7ec52f5f646490c5f566ea695470297bd433d2f38c0a02c78ee53d3a86bf6b0",
+      "lines": 319,
+      "sha256": "17b695390d299a411fb62aede4b87b5becacd209778fbbb4176f34cdf740eaed",
       "symbols": [
         {
           "name": "offered",
-          "line": 172
+          "line": 178
         }
       ]
     },
@@ -43484,8 +43518,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-      "lines": 5036,
-      "sha256": "eeb8c30cc76db6425418e2c98bf5b37de7e831f8aea3a8f0bf1ebbbf52c78476",
+      "lines": 5053,
+      "sha256": "b0ae8ed3b1e4e45ed4f3a5a3c832af5c01fb8e47435943d582a5b3ddb1143f75",
       "symbols": [
         {
           "name": "start",
@@ -43537,31 +43571,31 @@
         },
         {
           "name": "affordances",
-          "line": 1429
+          "line": 1439
         },
         {
           "name": "addBackground",
-          "line": 1540
+          "line": 1551
         },
         {
           "name": "saveStudyCheckAfterSleep",
-          "line": 3402
+          "line": 3419
         },
         {
           "name": "ownerTurnSuperseded",
-          "line": 3849
+          "line": 3866
         },
         {
           "name": "awaitsReadReply",
-          "line": 4052
+          "line": 4069
         },
         {
           "name": "finishOriginalReceipt",
-          "line": 4101
+          "line": 4118
         },
         {
           "name": "showPromisedCallNotification",
-          "line": 4969
+          "line": 4986
         }
       ]
     },
@@ -44490,8 +44524,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-      "lines": 1235,
-      "sha256": "9a47dc76a116cb753df9c7f2e0e19f295199a11ff1d80baf3d4b3be1656e168e",
+      "lines": 1238,
+      "sha256": "2e852b96deb01565210927a58d45c0b4a2fd01b7542b8a918f88e137553df54e",
       "symbols": [
         {
           "name": "SharedTimelineEvent",
@@ -44531,67 +44565,67 @@
         },
         {
           "name": "eventsInRange",
-          "line": 367
+          "line": 370
         },
         {
           "name": "eventsByIds",
-          "line": 454
+          "line": 457
         },
         {
           "name": "deleteEvent",
-          "line": 505
+          "line": 508
         },
         {
           "name": "deleteCharacterEvents",
-          "line": 592
+          "line": 595
         },
         {
           "name": "deleteEventsByIdPrefix",
-          "line": 604
+          "line": 607
         },
         {
           "name": "deleteConversationMessage",
-          "line": 610
+          "line": 613
         },
         {
           "name": "deleteConversationData",
-          "line": 621
+          "line": 624
         },
         {
           "name": "recentEvents",
-          "line": 719
+          "line": 722
         },
         {
           "name": "recentUserActivities",
-          "line": 881
+          "line": 884
         },
         {
           "name": "recentXhsReadings",
-          "line": 890
+          "line": 893
         },
         {
           "name": "sessionEvents",
-          "line": 922
+          "line": 925
         },
         {
           "name": "sessionStatementEvents",
-          "line": 931
+          "line": 934
         },
         {
           "name": "recentContext",
-          "line": 935
+          "line": 938
         },
         {
           "name": "remember",
-          "line": 951
+          "line": 954
         },
         {
           "name": "exportBackup",
-          "line": 1096
+          "line": 1099
         },
         {
           "name": "importBackup",
-          "line": 1114
+          "line": 1117
         }
       ]
     },
@@ -55364,8 +55398,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/PromptCacheSectionOrderTest.kt",
-      "lines": 100,
-      "sha256": "1a0f682c2e9950c8942741dd5aee82c9e2cea27e2d857e2fabd6c93b6444bb4c",
+      "lines": 108,
+      "sha256": "0c9608b6c0eb13703f078ceb401962b257b010d8850884d70df92c4b63c70b7f",
       "symbols": [
         {
           "name": "PromptCacheSectionOrderTest",
@@ -55373,15 +55407,15 @@
         },
         {
           "name": "sections",
-          "line": 49
+          "line": 57
         },
         {
           "name": "arrange",
-          "line": 79
+          "line": 87
         },
         {
           "name": "bytes",
-          "line": 91
+          "line": 99
         }
       ]
     },
@@ -55402,12 +55436,16 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicyTest.kt",
-      "lines": 444,
-      "sha256": "f12afb1f42f5ca21a0c565d5b3d93b306e883fa99b9015ca604d6ec7ade55624",
+      "lines": 488,
+      "sha256": "a55d735f710f2b680d0e590d2e7cdbc62164204bff9c56ded362703ffd631adf",
       "symbols": [
         {
           "name": "RelayRequestPressurePolicyTest",
           "line": 7
+        },
+        {
+          "name": "render",
+          "line": 57
         }
       ]
     },
@@ -58292,8 +58330,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/OnlineChatExperienceTest.kt",
-      "lines": 1577,
-      "sha256": "5023cbbad00bf89a4cf7695b4103a5756456f21d15fc97f235a24fd473ca018c",
+      "lines": 1584,
+      "sha256": "fdd7cb845ca46545fbd9f5c0b46d4a28a7c232ae5febf6c17824040948558bbf",
       "symbols": [
         {
           "name": "OnlineChatExperienceTest",
@@ -58301,23 +58339,23 @@
         },
         {
           "name": "eligible",
-          "line": 149
+          "line": 156
         },
         {
           "name": "verifiedReplyCanBeFollowedByRealCallInTheSameOrderedDecision",
-          "line": 638
+          "line": 645
         },
         {
           "name": "publishedWorkshopCardUsesActualPriorReceiptAndCannotBeGuessed",
-          "line": 1500
+          "line": 1507
         },
         {
           "name": "create",
-          "line": 1506
+          "line": 1513
         },
         {
           "name": "card",
-          "line": 1509
+          "line": 1516
         }
       ]
     },

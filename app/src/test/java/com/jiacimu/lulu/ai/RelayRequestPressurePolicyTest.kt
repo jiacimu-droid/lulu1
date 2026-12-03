@@ -24,6 +24,50 @@ class RelayRequestPressurePolicyTest {
         assertFalse(RelayRequestPressurePolicy.shouldCompactBeforeSend("聊天回复", bytes))
     }
 
+    @Test fun compactPolicyIsLimitedToLiveLocalRepliesWithoutReceiptContinuation() {
+        val url = "http://127.0.0.1:8765/v1"
+        val model = "gemini-4-hydrogen"
+        assertTrue(RelayRequestPressurePolicy.compactLiveReply(url, model, true, false))
+        assertFalse(RelayRequestPressurePolicy.compactLiveReply(url, model, false, false))
+        assertFalse(RelayRequestPressurePolicy.compactLiveReply(url, model, true, true))
+        assertFalse(RelayRequestPressurePolicy.compactLiveReply(
+            "https://generativelanguage.googleapis.com/v1beta/openai", model, true, false))
+        val target = RelayRequestPressurePolicy.LOCAL_ACP_LIVE_TEXT_TARGET_BYTES
+        assertFalse(RelayRequestPressurePolicy.shouldCompactBeforeSend("后台主动感知", target, true))
+        assertTrue(RelayRequestPressurePolicy.shouldCompactBeforeSend("后台主动感知", target + 1, true))
+        assertFalse(RelayRequestPressurePolicy.shouldCompactBeforeSend("电话回复", target + 1, true))
+    }
+
+    @Test fun oversizedLiveContextCanFitWithoutChangingDialogueOrCurrentEvidence() {
+        val policy = RelayRequestPressurePolicy
+        val observed = "【真实感知到的互动与世界事件｜按先后一起理解，不只盯着聊天】\n" +
+            "- evidenceId=valid-result；未确认完成，仍待核实。"
+        val photo = "【本轮真实画面】最后附带的截图对应回执ID=active-frame；按原图理解。"
+        val required = "【本轮仍未回应的真实新消息】\n请不要取消原来的约定。"
+        val tool = "【候选工具调用参数】\n- read_book：使用真实 readingBookId。"
+        val scene = listOf("【很早的可选事件】\n" + "旧资料。\n".repeat(12_000),
+            observed, photo, required, tool).joinToString("\n")
+        val history = listOf(ModelConversationMessage(ModelConversationMessage.Role.ASSISTANT, "我记得这件事。"))
+        val user = "我刚才说的是暂停一次。"
+        val sections = listOf(
+            "角色人设" to "完整人物设置。".repeat(4_000),
+            "核心记忆" to "完整核心记忆。".repeat(1_000),
+            MemoryWorkingSet.EVIDENCE to "旧的无关回忆片段。\n".repeat(4_000),
+        )
+        fun render(input: List<Pair<String, String>>) = input.joinToString("\n\n") { it.second }
+        val originalHistory = ActorSceneWirePolicy.history(emptyList(), scene, history)
+        val compactScene = policy.compactLiveSceneFacts(scene)
+        val wireHistory = ActorSceneWirePolicy.history(emptyList(), compactScene, history)
+        val otherBytes = policy.localAcpTextBytes("", user, wireHistory)
+        val compactSections = policy.compactForLocalAcp(sections, otherBytes, policy.LOCAL_ACP_LIVE_TEXT_TARGET_BYTES)
+
+        assertTrue(policy.localAcpTextBytes(render(sections), user, originalHistory) > 330_000)
+        assertTrue(policy.localAcpTextBytes(render(compactSections), user, wireHistory) <= policy.LOCAL_ACP_LIVE_TEXT_TARGET_BYTES)
+        assertEquals(sections.take(2), compactSections.take(2))
+        assertEquals(history, wireHistory.drop(1))
+        listOf(observed, photo, required, tool).forEach { assertTrue(compactScene.contains(it)) }
+    }
+
     @Test fun oversizedPhoneTaskFitsAfterReplacingOnlyItsVerboseToolInstructions() {
         val policy = RelayRequestPressurePolicy
         val locked = "人".repeat(43_000)

@@ -14,6 +14,13 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [33])
 class OnlineChatExperienceTest {
+    @Test fun concisePrivateOutputStillRequiresTheCompleteDecision() {
+        val prompt = perceptionOutputGuide(true, false, concisePrivateReply = true)
+        assertTrue(prompt.contains("一到几句"))
+        assertTrue(prompt.contains("用户要详细说明或事情复杂时再展开"))
+        assertTrue(prompt.contains("commitmentChanges 和 lifeChanges 两个数组必填"))
+        assertTrue(prompt.contains("一个完整 JSON 对象"))
+    }
     @Test fun failedPrivateTurnSurvivesSeenCursorAndMergesWithNextUserMessage() {
         val context = RuntimeEnvironment.getApplication() as Context
         initializeStores(context)
