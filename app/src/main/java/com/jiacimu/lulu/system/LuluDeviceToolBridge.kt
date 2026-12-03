@@ -339,11 +339,11 @@ object LuluDeviceToolBridge {
             【同一模型决定可以兼有回复与设备行为】
             一次决策可以同时决定你想怎么回答，以及是否调用真实媒体工具。
             若既想说话又想操作已授权能力，可以在一次决策中使用 action=reply 配合 steps=[{"tool":"真实能力名","args":{},"requiresPreviousSuccess":false},...]；按顺序执行多项实际动作，记录每一项结果，不限于音乐或音量。若希望保持安静，只操作设备，通话中可选 action=silent 加 steps。依赖前一步完成的动作写 requiresPreviousSuccess=true；尚在等待同意的屏幕请求不是已看见画面，需要真实回执才能继续基于画面作判断。
-            若在文字私聊里本人真想先发送语音/文字气泡、然后立即拨打电话，选择 action=reply 保留 speechIntent/dialogueMove，并同时提交 steps=[{\"tool\":\"start_call\",\"args\":{\"text\":\"接通后才说的开场语\",\"mediaMode\":\"video\"},\"requiresPreviousSuccess\":true}]；如果本人选择语音电话，则明确 mediaMode=voice。用户要求打视频时应使用 video，而不是同名语音电话；程序不通过关键词代选媒介。只能在角色已获准主动来电时选择；第一步实际消息送达后才能申请来电。口头承诺、内心打算和表演性动作不替代工具执行，电话未接通不能说已在电话里陪伴。表达模型只把已经决定的回复写成气泡，不负责新增或取消来电步骤。
+            若在文字私聊里本人真想先发送语音/文字气泡、然后立即拨打电话，选择 action=reply 同时生成实际 bubbles，并同时提交 steps=[{\"tool\":\"start_call\",\"args\":{\"text\":\"接通后才说的开场语\",\"mediaMode\":\"video\"},\"requiresPreviousSuccess\":true}]；如果本人选择语音电话，则明确 mediaMode=voice。用户要求打视频时应使用 video，而不是同名语音电话；程序不通过关键词代选媒介。只能在角色已获准主动来电时选择；第一步实际消息送达后才能申请来电。口头承诺、内心打算和表演性动作不替代工具执行，电话未接通不能说已在电话里陪伴。同一次决定直接生成气泡与步骤，不预言尚未执行的来电结果。
             若文字聊天想先回复再休眠，选择 action=reply，steps 最后填写 {"tool":"go_offline","args":{},"requiresPreviousSuccess":true}。必须等真实消息送达后下线；这不是结束电话。多步顺序由你自主决定。
             若自己真心决定先回复再立即打电话，选 action=reply，并附 steps=[{"tool":"start_call","args":{"text":"接听后才说的开场白","mediaMode":"video"},"requiresPreviousSuccess":true}]，mediaMode 必须选择真实值 voice 或 video。这一步由原来电执行器校验授权并真正发起；只有口头说会打电话而没有选择 start_call，不能视为已行动。
             需要稍后核查未完成责任时可选 schedule_commitment_review，args={taskId:原任务ID,at:本人选定未来ISO时间,reason:复查理由}，不会重拨或重置叫醒次数。媒体操作还可选择 control_music、list_media_sessions；通话内获准使用闹钟能力时还可选 ring_in_call_wake（args.seconds=1到15，播放本地铃声，不会生成来电页面）。按你真正选定的顺序执行，不因任意固定动作数量上限丢掉决定；实际授权、设备执行能力及回执仍须逐项校验。
-            private chat 仍用 speechIntent/dialogueMove；phone 直接返回 text。
+            私聊直接返回 bubbles（可附 dialogueMove）；普通电话直接返回 text。
             你也可以只说话、只操作、或者真的选择沉默，按自己的个性判断，不需填满字段。
             即将执行的动作不能预先说成已经完成。外部工具会真正执行、分别产生回执。
             音量“再高点”用 adjust+正的 deltaPercent，不要重复设定绝对值。
@@ -394,57 +394,40 @@ object LuluDeviceToolBridge {
             这是活跃电话会话内的计时控制，不是“明天打电话”的日程，绝不能通过 commitmentChanges、start_call、alarm_only 或 plan_personal_activity 来假装执行挂断。单独的每日监督、次日来电等约定应另建独立任务，不得把两个时间合并到同一个 goal/dueAt。若是精确钟点，根据提供的当前本地时间换算秒数；不要把当天凌晨错排到下一天的零点。尚未确认同意时不要设置；不能同时设置 endCall=true 和延时挂断。
             “20分钟后叫醒我”属于独立的持久叫醒约定，不是20分钟后挂断电话；即使当前正在哄睡，也不得因此填写 hangupAfterSeconds 或 endCall。叫醒到时可以在原电话内响铃、切回普通通话；用户明确说“20分钟后挂断电话”才考虑本字段。
         """.trimIndent() else ""
-        // Group members must decide and speak within their own single model turn.
-        // Private text chat retains its deliberate two-stage renderer.
+        // Every interactive medium decides and authors its speech in one model turn.
         val isGroupChat = sceneContext.contains("群聊《")
         val lifeAttention = if (!rewriting && !isGroupChat)
             com.jiacimu.lulu.data.CharacterLifeSelfReview.context(appContext, characterId, now, detailed = false)
         else ""
-        val separateExpression = !isGroupChat && CharacterDecisionProtocol.usesSeparateExpression(sceneContext)
-        val expressionConversation = if (separateExpression && !rewriting && currentSessionId.isNotBlank() &&
-            MigratedDomainStores.chat.conversations.value.any {
-                it.id == currentSessionId && it.characterId == characterId && it.groupChat == null
-            }) com.jiacimu.lulu.data.PrivateChatExpressionContext.conversation(
-                characterId,
-                MigratedDomainStores.chat.messages(currentSessionId).value.filter {
-                    com.jiacimu.lulu.data.DigitalLifeProfileStore.allowsTimestamp(characterId, it.createdAt)
-                },
-                originalUserEvidence.mapTo(mutableSetOf()) { it.id }, userText,
-            ) else emptyList()
-        val programDialogueConstraint = if (separateExpression)
+        val privateTextChat = !isGroupChat && !sceneContext.contains("电话")
+        val programDialogueConstraint = if (privateTextChat)
             com.jiacimu.lulu.data.DialogueMoveEngine.plannerConstraint(userText) else ""
-        val phoneConversationConstraint = if (!separateExpression && userText.isNotBlank()) buildString {
+        val phoneConversationConstraint = if (!privateTextChat && userText.isNotBlank()) buildString {
             appendLine(com.jiacimu.lulu.data.TransientConversationStyle.context(userText, history))
             appendLine("请本人依据全部语境判断，对方究竟是在纠正、轻松聊天、表达需要还是讨论别人的经历；如有误解应当自己修复，不由程序关键词断定她的意思。")
         }.trim() else ""
         val decisionFormatRule = if (rewriting) """
-            这是即时聊天的一次完整语言回答。只根据当前用户消息、原本确实存在的较早聊天、
-            本人的性格、关系和真实事实，直接决定现在如何接话。尚未发生的台词不是既有经历。
-            当前通道仅产出 reply 的决策与言语表达，不执行新的工具，不建立新安排，
-            也不改变已经实际发生的设备动作与外部结果。
-            决策阶段只输出一个完整 JSON，必须有 action=reply、speechIntent 和 dialogueMove。
-            speechIntent 是本人这次想让对方知道的意思，不是预先写好的台词。
-            dialogueMove 选择真实适合当前用户消息的 type/target/contentIntent。
-            对照历史心声和当轮新想法：确有新的私人心理变化时写 innerThought，可用 innerThoughtBasis（focus/change）简记依据，没有新变化时才允许省略；innerLife、appraisal、mood 按真实变化填写。
-            已确定的表达由相同人格的语言层生成自然气泡；不根据系统状态虚构新的对话事件。
+            这是即时聊天的一次完整重新回复。根据原用户消息、真实较早聊天、本人性格与关系，在同一次决定中直接生成实际 bubbles，保留真实心理变化。
+            只输出 action=reply 的完整 JSON，包含实际 bubbles；可附 dialogueMove、speechIntent、innerThought、innerThoughtBasis、innerLife、appraisal、mood。
+            不执行新的工具，不建立新安排，不改变已有动作和外部结果，不虚构经历。
+            每个 bubbles 元素为本人真正想发送的一条消息；可选择 delivery=voice 并提供与正文一致的 speechText。
                 """.trimIndent() else if (callSilence) """
             【电话观察轮次输出协议】本轮没有新增用户发言，实际观察内容见上下文；它没有预设陪伴目的或角色心理。与私聊相同，先从真实观察、最近对话、本人关系和已有状态生成至少一个当轮简短心理倾向，写在 appraisal.privateIdeas，再自主选择是否开口、行动或安静；想法允许延续，不用为了字段捏造新的心声；但与历史相比确有新想法时写 innerThought，依据可简记于 innerThoughtBasis。
             由本人结合当前目标、关系和实际结果选择 action=reply 或 silent。reply 时 text 为真实要说的口语；silent 时没有语音输出，reason 保存本人实际理由。两者均可附 steps/sideActions 执行已授权工具，以及 commitmentChanges 更新原责任或安排下一次结果复查。
             例如结构：{"appraisal":{"privateIdeas":["此刻自己确实在想的简短倾向"]},"action":"reply|silent","text":"选择说话时填写","reason":"本人决定依据","steps":[],"commitmentChanges":[]}。当轮想法不能用 reason 或 action 代替；有真正新增的未出口独白时，即使选择沉默也使用下方心声协议。
             说话、音乐、音量与短铃声均是可选真实动作，不预先指定哪种优先；依据现有音频状态、原任务与用户要求自行决定。每个动作须有实际执行回执，不机械重放旧工具；没有回应不能证明已醒或未醒。内部状态与心声不朗读给用户。
-        """.trimIndent() else if (separateExpression) """
-            只返回完整 JSON，先自主选择 action=reply、tool 或 silent。选择 reply 时写 speechIntent 和 dialogueMove；speechIntent 是“具体想让对方知道/确认的内容与事实边界”，不是台词设计稿，不要提前写 text。
-            选择候选图库里实际提供的 stickerId 就能发图片表情。单发图片用 action=reply 和 stickerOnly=true，文字加图片用 action=reply 和 stickerId。什么时候用图、配什么话，由本人按照这段对话和用户设定的使用偏好决定。
-            dialogueMove={"type":"acknowledge|answer|ask|backchannel|self_repair|other_initiated_repair|candidate_understanding|disagree|tease|reassure|topic_shift|defer|decline|close|share","repairFormat":"none|open|candidate","target":"当前局部互动目标","candidate":"只有候选修复时才写一个候选","confidence":0到1,"contentIntent":"本轮内容意图"}。
-            speechIntent 交接本人这次真正想传达的核心意思、立场和必要答案；本人性格先影响怎样理解、在意什么，再延续到表达。她在说现实困难时，担忧本身可以成立；结合上下文理解她是在倾诉、讨论还是请求办法，由你选择回应方式和展开程度。
-            先选这一拍的交流动作，再写 speechIntent：它只承载本轮真要说出口的内容，不是把所有已知背景、可能的劝告和后续几轮话合成一份提纲。对方没有请你规划时，是否给建议仍由你按关系与现场决定；若只是想接住她的一句话，那个真实反应本身就可完成这一轮。认真求助、多项明确问题或自己确实想深谈时，则保留必要的完整说明。
-            appraisal.expression 可选 stance、subtext、device、restraint，承载本人此刻真实的态度、话外感受与分寸。私人心念可以丰富，实际发言取这次愿意说给对方听的部分；称呼、具体措辞和节奏留给同一个人的表达层现场组织。
-            自己确实想发起一个社交小动作时，可选 socialAttempt="本人这次愿意怎样与她互动"，表达层按双方真实关系在语言中实现；现实操作依实际工具回执确认。
-            回复结构示意：{"action":"reply","speechIntent":"本人这次选择传达的意思","dialogueMove":{"type":"answer","target":"当前话题","contentIntent":"本人选择的内容意图"},"reason":"本人选择这次交流的缘由"}
-            沉默例：{"action":"silent","reason":"现在心情复杂不想回复","innerThought":"我得自己消化一下","innerThoughtBasis":{"focus":"用户刚才明确拒绝了邀约","change":"从期待转为需要自己消化失落","unsaidWhy":"现在不想把情绪压给用户"}}
-            工具动作仍必须按下方的真实工具协议返回 tool 与 args；没有回执就不能假装成功。
-            如果本轮行动是为了推进之前一件仍未解决的私人心事，可带 concernId=上下文里真实存在的 threadId；必须依据执行回执确认行动结果。没有对应心事就留空，不要随意创造。
-            角色有自己的立场，可以反问、换话题或暂时不回复；被问到紧急、重要的事情时要考虑实际影响，不机械冷处理。
+        """.trimIndent() else if (privateTextChat) """
+            【私聊：同一次模型调用完成理解、决定和实际表达】
+            只返回完整 JSON，按本人性格自主选择 action=reply、tool 或 silent。选择 reply 时直接填写实际 bubbles，绝不能只返回表达意图等待另一模型。
+            每个 bubbles 元素是一条真正发送的消息，由本人按语气、停顿和话题决定边界；不机械切句，不删必要答案。可以一条、几条或完整长答。正文 text 是真实对外发言；需要语音时该元素附 delivery="voice" 与同样原话的 speechText，表演标签只进入音频轨。文字与语音可自然混排。
+            语音表演原则：${com.jiacimu.lulu.VoicePerformance.direction}
+            选择实际提供的 stickerId 可发图；只发图用 action=reply、stickerOnly=true、stickerId，文字与图可并存。
+            允许引用或收藏真实用户消息ID：⟪QUOTE:消息ID⟫ 或 ⟪FAVORITE:消息ID⟫，不虚构ID。
+            可附 dialogueMove={"type":"acknowledge|answer|ask|backchannel|self_repair|other_initiated_repair|candidate_understanding|disagree|tease|reassure|topic_shift|defer|decline|close|share","target":"当前互动目标","contentIntent":"本轮内容意图"}；speechIntent 仅可选记录真实表达目的，不代替正文。appraisal.expression 可选记录真实态度与分寸。
+            先按性格理解对方真正诉求，保留本人立场、底线、表达习惯及具体事实；随口接话、反问、玩笑、认真讨论均由本人决定，不强迫安慰、总结或建议。
+            示例：{"action":"reply","bubbles":[{"text":"本人真实要发的话"},{"text":"确实想接着说才增加"}],"reason":"可选的本人缘由"}。
+            可以选择 silent 并留下真实原因和当轮私人心理；工具动作按本轮权限返回 tool/args 或 steps。尚未执行的步骤不能说成成功；先回复后执行的步骤等待消息送达。真实责任仍按 commitmentChanges 处理。
+            如有真实新心声，写 innerThought 与依据；相关未解挂心引用现有 concernId，不能随意创造或用心声替代执行。
         """.trimIndent() else if (isGroupChat) """
             【群聊：一次调用只决定当前这一个角色】
             你只扮演当前 characterId 的一个真实成员；其他成员的话已经在群聊历史中，绝不代他们发言。
@@ -653,7 +636,7 @@ object LuluDeviceToolBridge {
                     appendLine(com.jiacimu.lulu.StickerLibraryStore.prompt(candidates, compact = routedPrivateText))
                 }
                 appendLine(currentTurnFacts)
-                 if (separateExpression) appendLine(com.jiacimu.lulu.data.TransientConversationStyle.context(
+                 if (privateTextChat) appendLine(com.jiacimu.lulu.data.TransientConversationStyle.context(
                     userText, history, includeExamples = false,
                 ))
                 if (turnEconomyContext.isNotBlank()) appendLine(turnEconomyContext)
@@ -733,7 +716,7 @@ object LuluDeviceToolBridge {
                 状态字段只在本轮确实更新时填写：gesture 为可见动作，statusText 为持续处境，mood 为当前感受，innerThought 为未出口的个人念头；不复制 text、工具结果或互相复述。可用 innerThoughtBasis={"focus":"具体触发","change":"新的反应"} 简记依据；有真实新互动时直接写自然心声即可。
                 ${com.jiacimu.lulu.data.spontaneousInnerVoiceGuide}
                 ${if (ordinaryPhone) phoneInnerVoiceInstruction else ""}
-                ${if (separateExpression) "" else onlineChatBubbleRule}
+                $onlineChatBubbleRule
                 $voicePerformanceRule
                 $phoneSleepRule
                 $phoneMediaRule
@@ -750,7 +733,6 @@ object LuluDeviceToolBridge {
                 bedtimePromptActive && sceneContext.contains("长故事优先") -> 5_000
                 bedtimePromptActive -> 3_800
                 rewriting -> 2_400
-                separateExpression -> 1_450
                 // Per-part spoken Motion3 and the role's optional private
                 // state must fit in the same complete JSON decision. The
                 // regular 1500-token voice budget can truncate a video score.
@@ -761,10 +743,10 @@ object LuluDeviceToolBridge {
             // A complaint about unfulfilled responsibilities needs a checked complete response,
             // not an irreversible stream of premature accusations.
             streamResponse = PhoneModelTransportPolicy.shouldStream(
-                sceneContext, separateExpression, disputeNeedsReview = false,
+                sceneContext, privateTextChat, disputeNeedsReview = false,
                 hasSafeStreamConsumer = onReplyStream != null,
             ),
-            onStreamText = if (separateExpression) null else onReplyStream,
+            onStreamText = if (privateTextChat) null else onReplyStream,
             imageDataUrls = chatPhotos.urls + stickerVisuals.urls,
             connectionOverride = connection,
             memoryRequest = plannerMemoryRequest,
@@ -776,7 +758,7 @@ object LuluDeviceToolBridge {
         val planner = com.jiacimu.lulu.ai.ToolDecision.withExpansion(
             decisionRoute,
             allowExpansion = speedTier == com.jiacimu.lulu.data.ActorSpeedTier.STANDARD &&
-                (separateExpression || onReplyStream == null),
+                (privateTextChat || onReplyStream == null),
             currentTools = {
                 com.jiacimu.lulu.data.CapabilityRegistry.decisionCapabilities(appContext, characterId, decisionInput.isNotBlank())
                     .filter { it.name != "ring_in_call_wake" || ordinaryPhone && !isGroupChat }.map { it.name }.toSet()
@@ -798,43 +780,8 @@ object LuluDeviceToolBridge {
         val plannedReply = planner.getOrThrow()
         val plannerCompletedNanos = System.nanoTime()
         val firstParsedPlan = parsePlan(plannedReply.text)
-        // Same character/planner architecture; a malformed first JSON envelope gets
-        // one bounded planner retry, not a separate personality-free response path.
-        val plannerRepair = if (rewriting && (firstParsedPlan == null ||
-            firstParsedPlan.action != "reply" ||
-            (firstParsedPlan.speechIntent.isBlank() && firstParsedPlan.text.isBlank()))) {
-            LuluAiServices.gateway.generate(
-                characterId = characterId,
-                facts = buildString {
-                    appendLine("当前聊天仍由同一角色基于原本的用户消息与历史作答。")
-                    appendLine("原本需要回应的用户内容：${userText.takeLast(1_500)}")
-                    appendLine("之前真实的交流：${history.takeLast(2_500)}")
-                    appendLine("角色状态：${com.jiacimu.lulu.data.CharacterInnerLifeStore.compactContext(characterId, now)}")
-                    appendLine("本次尚未发送的结构草稿（只用来补齐字段）：${plannedReply.text.take(1_000)}")
-                },
-                instruction = """
-                    只补全本次尚未发送的决策 JSON，保留既有人格、真实事实；不执行工具、不选择 silent。
-                    只返回一个完整紧凑的 JSON 对象，必须包含 action=reply、speechIntent（这次真正想传达的具体意思）及 dialogueMove 对象。
-                    dialogueMove.type 由本人根据当前对话从 acknowledge/answer/ask/backchannel/self_repair/other_initiated_repair/candidate_understanding/disagree/tease/reassure/topic_shift/defer/decline/close/share 中选择；再填写本轮实际的 target 和 contentIntent。
-                    这是结构补正，不预设角色这次正在回答问题；气泡数量和表达长短由本人原有选择与当前互动需要决定。
-                    对照最近的心理历史，确实出现新私人心理变化时保留 innerThought，依据可简记于 innerThoughtBasis，完全没有新变化时才可不填；innerLife、appraisal、mood 仍按本人的真实变化选择。
-                    若有 innerThought，basis 应提供 focus 以及 unsaidWhy/conflict/change，不重复对外说的话。
-                    只规划思想和说话意图，下一阶段仍由正常聊天表达层生成气泡。
-                """.trimIndent(),
-                source = "聊天决策结构补全",
-                title = title,
-                turnTraceId = turnTraceId,
-                maxTokens = 1_300,
-                connectionOverride = connection,
-                memoryRequest = UnifiedMemoryRequest(
-                    currentInput = userText,
-                    sceneContext = sceneContext,
-                    recentContext = history,
-                    taskIntent = "补全当前未提交的聊天决策结构，保持原有角色人格和心理架构",
-                    excludedEventIds = regenerationExcludedEventIds,
-                ),
-            ).getOrNull()?.text?.let(::parsePlan)
-        } else null
+        // Re-answer also uses a single authored decision. Incomplete drafts do not replace old messages.
+        val plannerRepair: ToolPlan? = null
         val parsedPlan = plannerRepair?.takeIf { it.action == "reply" } ?: firstParsedPlan ?: run {
             // The re-answer must not bypass character judgement and private-state planning.
             // Only ordinary legacy chat/phone may fall back directly to raw speech.
@@ -1006,8 +953,8 @@ object LuluDeviceToolBridge {
             )
             plan.appraisal?.remove("ownActivity")
         }
-        if (separateExpression && plan.action == "reply" && plan.speechIntent.isBlank() && plan.text.isNotBlank()) {
-            plan = plan.copy(speechIntent = plan.text)
+        if (privateTextChat && plan.action == "reply" && plan.text.isBlank() && !plan.stickerOnly) {
+            return Result.failure(IllegalStateException("角色没有生成实际聊天正文；未发送意图草稿"))
         }
         // One character-authored reason protocol for text chat, phone and tools.
         // Speaking intent itself is a valid tiny everyday motive; innerThought is
@@ -1405,7 +1352,7 @@ object LuluDeviceToolBridge {
                 IllegalStateException("通话期间${phoneInvalidationReason()}，已执行动作的回执保留，旧决定未继续交付"),
             )
         }
-        if (plan.action == CharacterDecisionProtocol.SILENT && (separateExpression || callSilence || isGroupChat || sceneContext.contains("电话")) && !rewriting) {
+        if (plan.action == CharacterDecisionProtocol.SILENT && (privateTextChat || callSilence || isGroupChat || sceneContext.contains("电话")) && !rewriting) {
             val silentDecisionId = if (callSilence) "$silenceObservationId:silent"
                 else "chat:silent:${now.toEpochMilli()}:${userText.hashCode()}"
             val chatSilentRequestId = "chat-silent-${userEvidenceIds.lastOrNull() ?: now.toEpochMilli()}"
@@ -1507,137 +1454,34 @@ object LuluDeviceToolBridge {
                     result.optBoolean("success"),
                 )
             }
-            // Optional missing/malformed state must not crash a call. Only
-            // speech that can be safely recovered is delivered, never raw JSON.
-            val phoneSpoken = if (!separateExpression && plan.text.isBlank())
+            val phoneSpoken = if (sceneContext.contains("电话") && plan.text.isBlank())
                 com.jiacimu.lulu.data.ModelStructuredOutput.completedReplyText(plannedReply.text)
                     ?.trim().orEmpty() else plan.text
-            if (!separateExpression && phoneSpoken.isBlank()) {
+            if (sceneContext.contains("电话") && phoneSpoken.isBlank()) {
                 return Result.success(plannedReply.copy(text = "", disposition =
                     com.jiacimu.lulu.data.CharacterDecisionProtocol.SILENT))
             }
-            if (!separateExpression && phoneSpoken != plan.text)
+            if (sceneContext.contains("电话") && phoneSpoken != plan.text)
                 plan = plan.copy(text = phoneSpoken)
-            // The phone remains single-pass. In text chat, only the expression model
-            // renders the planner's intent; it must not re-decide actions.
             val chosenSticker = if (sceneContext.contains("电话") || plan.stickerId.isBlank()) null
                 else com.jiacimu.lulu.StickerLibraryStore.byId(appContext, plan.stickerId)
                     ?.takeIf { com.jiacimu.lulu.StickerLibraryStore.canActuallySend(appContext, it) }
             val imageOnly = plan.stickerOnly && chosenSticker != null
             if (plan.stickerOnly && !imageOnly) return Result.failure(
                 IllegalStateException("角色选了只发图，但表情包不可读取或场景不支持图片"))
-            val expressed = if (separateExpression && plan.speechIntent.isNotBlank() && !imageOnly) {
-                val expressionHandoff = com.jiacimu.lulu.data.CharacterDecisionProtocol.expressionContext(
-                    plan.appraisal, plan.innerLife, plan.mood,
-                    "", "",
-                    includeAppraisalDetails = false,
-                )
-                // Only the planner chooses tools. Tell the language renderer
-                // the selected effects so it cannot improvise a new call.
-                val chosenEffects = (0 until (plannedSideActions?.length() ?: 0))
-                    .mapNotNull { index ->
-                        plannedSideActions?.optJSONObject(index)?.optString("tool")
-                            ?.takeIf(String::isNotBlank)
-                    }.distinct().joinToString(", ").ifBlank { "无" }
-                com.jiacimu.lulu.LuluRepositories.performance.recordTiming("规划到表达交接",
-                    (System.nanoTime() - plannerCompletedNanos) / 1_000_000L,
-                    "角色=$characterId；会话=$currentSessionId；随后另有一次表达模型请求")
-                val generated = LuluAiServices.gateway.generate(
-                    characterId = characterId,
-                    facts = buildString {
-                        appendLine("真实聊天场景：$sceneContext")
-                        if (expressionConversation.isEmpty() && history.isNotBlank()) appendLine("已发生的对话：\n$history")
-                        if (turnContext.isNotBlank()) {
-                            appendLine("【系统提供的本轮交互元信息｜不是用户说的话】")
-                            appendLine(turnContext.take(4_000))
-                        }
-                        if (expressionConversation.isEmpty()) appendLine("用户刚才说：$userText")
-                        appendLine("【本轮明确选择的副动作，不是已执行回执】$chosenEffects")
-                        // The chat renderer is a second model pass. Give it the
-                        // same outstanding duty facts; otherwise it may turn a
-                        // planner's promise into an ungrounded accusation.
-                        appendLine(com.jiacimu.lulu.data.CharacterAccountabilityContext.prompt(characterId))
-                        appendLine(com.jiacimu.lulu.data.CharacterAccountabilityContext.reflectionGuidance(characterId))
-                        if (commitmentReceipt.isNotBlank()) appendLine("【本轮约定真实回执】$commitmentReceipt")
-                if (mediaReceipt.isNotBlank()) appendLine("【本轮音乐操作真实回执】$mediaReceipt")
-                if (sideDeviceReceipt.isNotBlank()) appendLine("【本轮统一决策设备执行回执｜按实际状态说话，不能编造成功】$sideDeviceReceipt")
-                        appendLine(expressionHandoff)
-                        if (turnEconomyContext.isNotBlank()) appendLine(turnEconomyContext)
-                        appendLine(com.jiacimu.lulu.data.DialogueMoveEngine.expressionConstraint(dialoguePlan))
-                        // The renderer already receives the person's selected move and
-                        // CharacterExpressionGuide's chat rhythm. A second generic
-                        // style block here competes with that local choice.
-                        appendLine("本人这次选择想让对方知道的意思（交接立场与必要答案，具体说法由本人组织）：${plan.speechIntent}")
-                        if (plan.socialAttempt.isNotBlank()) {
-                            appendLine("角色自己选中的具体小尝试：${plan.socialAttempt.take(200)}。这是虚拟聊天表达的意图，不是已发生的现实接触。")
-                        }
-                    },
-                    instruction = """
-                        本次输出本人已经选择要说的台词。一个 bubbles 元素就是实际发出的一条消息；根据此刻交流动作选择数量与边界，普通私聊优先让每条在手机上容易扫读，短反应、接话或追问都可以独立成泡。想说完一句停顿、再发送下一句时，请分别放入两个 bubbles 元素，不能在同一 text 中写换行来代替发送；只有同一条消息内部的排版才使用换行。气泡边界由本人当下的语气和停顿决定，不按逗号、句号或固定字数机械拆开，也不要求每条必须表达不同意思。不要把一篇分析切成几条很长的气泡，也不要为了变短删除必要答案或把一句话机械截断。
-                        只返回完整 JSON：{"action":"reply","bubbles":[{"text":"本人此刻实际想说的话"}]}。想自然接着说时可以再发一个 bubbles 元素，不要求每条都是另一个独立意思；确实想用声音时给相应元素加 "delivery":"voice"；delivery 默认为 text，文字与语音可以自然混排，不强制音频或亲昵情节，音频会显示原文转写。语气原则：${com.jiacimu.lulu.VoicePerformance.direction}
-                        选择 voice 气泡时同时填写 speechText 作为音频表演轨：正文 text 保留完整、无标签的原话，speechText 保留相同原话并遵循上面的开放式声音表演原则，依据此刻心理、真实发声及语气细节，自由创作、组合并在对应位置加入英文方括号音频标签，不限固定数量或示例词；不要编造新的动作或念出标签。只有支持表演标签的 TTS 引擎才收到它们，字幕和记忆仍是干净的 text。引用或收藏仅在明确给出真实消息ID时使用 ⟪QUOTE:消息ID⟫ 或 ⟪FAVORITE:消息ID⟫；图片由程序发送。
-                    """.trimIndent(),
-                    source = "聊天表达渲染",
-                    title = title,
-                    turnTraceId = turnTraceId,
-                    // Model chooses how much is necessary; user keyword/length
-                    // must never silently reduce the expression token budget.
-                    maxTokens = 1_400,
-                    connectionOverride = connection,
-                    conversation = expressionConversation,
-                    memoryRequest = UnifiedMemoryRequest(
-                        currentInput = userText,
-                        sceneContext = sceneContext,
-                        recentContext = history,
-                        taskIntent = "按已确定的回复意图渲染语言，不再次决策",
-                        actionContext = plan.speechIntent.take(220) + " " + plan.socialAttempt.take(100),
-                        excludedEventIds = regenerationExcludedEventIds,
-                    ),
-                ).getOrElse { return Result.failure(it) }
-                val structuredBubbles = if (rewriting)
-                    com.jiacimu.lulu.data.ModelStructuredOutput.replyBubblesWithPartialState(generated.text)
-                else com.jiacimu.lulu.data.ModelStructuredOutput.completedReplyBubbles(generated.text)
-                val firstBubbles = structuredBubbles
-                    ?: generated.text.trim().takeIf { it.isNotBlank() &&
-                        !it.startsWith("{") && !it.startsWith("```") }?.let(::listOf)
-                    ?: return Result.failure(IllegalStateException("表达模型没有返回完整的可发送正文"))
-                // The expression model already authored this reply. A lexical
-                // naturalness score must not replace its tone, selected detail
-                // or personal style with a second program-triggered rewrite.
-                // Keep deterministic safety/receipt validation below.
-                val chosenResult = generated
-                val chosenBubbles = firstBubbles
-                com.jiacimu.lulu.LuluRepositories.performance.recordTiming(
-                    "P08a表达结果", 0,
-                    "trace=$turnTraceId;session=$currentSessionId;source=${userEvidenceIds.lastOrNull().orEmpty()};" +
-                        "move=${dialoguePlan.type.wire};bubbles=${chosenBubbles.size};" +
-                        "textChars=${chosenBubbles.sumOf(String::length)};structured=${structuredBubbles != null}",
-                )
-                // dialoguePlan.maxBubbles is a count of *conversation moves*,
-                // not a visual clamp. A single thought may need two complete
-                // sentences in separate chat bubbles. Never discard the rest.
-                val voiceChoices = com.jiacimu.lulu.data.ModelStructuredOutput.voiceBubbleTexts(chosenResult.text)
-                val speechTracks = com.jiacimu.lulu.data.ModelStructuredOutput.objectOrNull(chosenResult.text)
-                    ?.let(com.jiacimu.lulu.data.ModelStructuredOutput::bubbleSpeechTracks).orEmpty()
-                // Carry the authored text bubbles and voice choices together. The
-                // shared chat sender builds identical visual bubbles first, then
-                // synthesizes audio only for the ones selected as voice.
-                val spoken = (com.jiacimu.lulu.data.ModelStructuredOutput.authoredReplyBubbles(chosenResult.text)
-                    ?: com.jiacimu.lulu.data.ModelStructuredOutput.readableReplyBubbles(chosenBubbles, maxBubbles = Int.MAX_VALUE))
-                    .joinToString(com.jiacimu.lulu.SemanticBubbleSeparator)
-                chosenResult.copy(
+            // Read final bubbles and audio tracks from the SAME authored decision.
+            val expressed = if (!sceneContext.contains("电话") && !imageOnly) {
+                val authored = com.jiacimu.lulu.data.ModelStructuredOutput.authoredReplyBubbles(plannedReply.text)
+                val spoken = authored?.takeIf { it.isNotEmpty() }
+                    ?.joinToString(com.jiacimu.lulu.SemanticBubbleSeparator) ?: plan.text
+                plannedReply.copy(
                     text = spoken,
-                    voiceBubbleTexts = voiceChoices,
-                    voiceBubbleSpeechTracks = speechTracks,
-                    inputTokens = generated.inputTokens + plannedReply.inputTokens,
-                    outputTokens = generated.outputTokens + plannedReply.outputTokens,
-                    cachedTokens = generated.cachedTokens + plannedReply.cachedTokens,
+                    voiceBubbleTexts = com.jiacimu.lulu.data.ModelStructuredOutput.voiceBubbleTexts(plannedReply.text),
+                    voiceBubbleSpeechTracks = com.jiacimu.lulu.data.ModelStructuredOutput.objectOrNull(plannedReply.text)
+                        ?.let(com.jiacimu.lulu.data.ModelStructuredOutput::bubbleSpeechTracks).orEmpty(),
                 )
             } else plannedReply
-            val naturalText = if (imageOnly) "" else if (separateExpression && plan.speechIntent.isNotBlank()) expressed.text
-                else if (!separateExpression && phoneSpoken.isNotBlank())
-                    phoneSpoken
-                else proposedSpeech
+            val naturalText = if (imageOnly) "" else if (sceneContext.contains("电话")) phoneSpoken else expressed.text
             // Authored side steps may already have executed. An edit during
             // expression invalidates delivery, not those completed attempts.
             fun staleReplyExpression() = Result.failure<ModelReply>(IllegalStateException(
