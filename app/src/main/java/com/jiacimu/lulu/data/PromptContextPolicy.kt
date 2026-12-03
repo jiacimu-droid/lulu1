@@ -88,7 +88,8 @@ internal object PromptContextPolicy {
         // Rendering and isolated tools retain their separate narrow budgets.
         val sharedLifeTurn = fullCharacterDecision || source == "后台主动感知" ||
             source == "私聊" || source == "电话回复" || source.startsWith("游戏 ·")
-        val fastTier = speedTier(source) == ActorSpeedTier.FAST
+        // Phone latency is a delivery/scheduling policy, not a different person's memory.
+        val leanGameRecall = source.trim() == "游戏" || source.trim().startsWith("游戏 ·")
         // hasLiveConversation remains for callers observing the true user
         // channel. It never lowers a character's memories or mental life.
         // Current input is the main relevance signal. Old history cannot force heavyweight
@@ -115,11 +116,7 @@ internal object PromptContextPolicy {
             // memories, active responsibilities, emotions, motives and the owner's
             // complete configured recent turns are assembled outside this window.
             // Exact promises/quotes still receive the normal evidence allowance.
-            // FAST tier (phone calls & live games): leaner historical recall window
-            // while keeping full persona, core memories, active duties, live inner
-            // life, and recent turns intact. Exact promise/quote checks still expand
-            // to the STANDARD evidence allowance below.
-            sharedLifeTurn && fastTier && !precise -> PromptContextBudget(
+            sharedLifeTurn && leanGameRecall && !precise -> PromptContextBudget(
                 recallLimit = 16,
                 memoryCharacters = 6_000,
                 evidenceCharacters = 3_000,
