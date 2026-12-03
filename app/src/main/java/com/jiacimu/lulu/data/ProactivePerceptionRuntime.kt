@@ -541,6 +541,9 @@ object ProactivePerceptionRuntime {
                     OnlineChatBatchStore.dueAt(context, targetCharacterId, it)
                 }
                 val queueMillis = (System.nanoTime() - queuedAtNanos) / 1_000_000L
+                // Capture the turn boundary before policy/evidence preparation. A new owner
+                // bubble must invalidate an unsent passive draft even during local reads.
+                val dispatchBubbleVersion = OnlineChatBatchStore.userBubbleVersion(targetCharacterId)
                 val dispatchedUnread by lazy { CompanionOnlineStore.unreadChatSnapshot(targetCharacterId) }
                 val metrics = buildList {
                     add(PerformanceTimingRecord(stage = "角色执行队列", durationMillis = queueMillis,
@@ -807,6 +810,7 @@ object ProactivePerceptionRuntime {
                         evaluateCharacter(appContext, conversation, effectiveTrigger, now,
                             requiredInteractionEvidenceId, onlineExpiryAtMillis, onlineRevision,
                             attemptTraceId = timingTraceId,
+                            dispatchBubbleVersion = dispatchBubbleVersion,
                             includeStudyObservation = policy.enabled && !explicitUserWake &&
                                 requiredInteractionEvidenceId.isNullOrBlank() && onlineRevision == null &&
                                 (trigger == "角色时间间隔" || trigger.startsWith("在线持续感知") || onlineExpiryAtMillis > 0L),
@@ -1068,11 +1072,14 @@ object ProactivePerceptionRuntime {
         onlineExpiryAtMillis: Long = 0L,
         onlineRevision: Long? = null,
         attemptTraceId: String,
+        dispatchBubbleVersion: Long,
         deferToNewUserBubble: Boolean = false,
         includeStudyObservation: Boolean = false,
     ): Action? {
         val characterId = conversation.characterId.ifBlank { "lulu" }
-        val initialModelBubbleVersion = OnlineChatBatchStore.userBubbleVersion(characterId)
+        val initialModelBubbleVersion = dispatchBubbleVersion
+        if (OnlineChatBatchStore.userBubbleVersion(characterId) != initialModelBubbleVersion)
+            return null
         val userBubbleVersion = initialModelBubbleVersion
             .takeIf { onlineRevision != null || deferToNewUserBubble }
         val unread = CompanionOnlineStore.unreadChatSnapshot(characterId)
@@ -1962,7 +1969,8 @@ object ProactivePerceptionRuntime {
                     focusedChoices = if (decisionAttention == null) unfinishedChoices
                         else route?.focusedCues.orEmpty()
                     return com.jiacimu.lulu.ai.ToolDecision.withExpansion(
-                        route, allowExpansion = true,
+                        route, allowExpansion = onlineUnread.messageIds.isEmpty(),
+                        showAllWhenNoExpansion = onlineUnread.messageIds.isNotEmpty(),
                         currentTools = { CapabilityRegistry.decisionCapabilities(appContext, characterId, toolUserText.isNotBlank())
                             .filter { it.name != "ring_in_call_wake" }.map { it.name }.toSet() },
                         raw = { it.text },

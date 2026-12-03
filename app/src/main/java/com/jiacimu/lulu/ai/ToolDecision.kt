@@ -54,6 +54,24 @@ internal object ToolDecision {
         "gig_work", "read_self_preface", "evolve_behavior_policy",
     )
     private const val TIMEOUT_MILLIS = 6_000L
+    internal fun routingBudgetMillis(interactive: Boolean): Long =
+        if (interactive) 2_500L else TIMEOUT_MILLIS
+
+    /** Optional screening must not repeatedly delay the actor during a provider outage.
+     * Monotonic elapsed time avoids wall-clock changes. A changed configuration is independent. */
+    internal class TimeoutCooldown(private val cooldownMillis: Long = 60_000L) {
+        private val blockedUntil = mutableMapOf<String, Long>()
+
+        @Synchronized fun allows(key: String, now: Long): Boolean {
+            blockedUntil.entries.removeAll { it.value <= now }
+            return key !in blockedUntil
+        }
+
+        @Synchronized fun timedOut(key: String, now: Long) {
+            blockedUntil[key] = now + cooldownMillis
+        }
+    }
+    private val timeoutCooldown = TimeoutCooldown()
     private val routingScope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(2))
 
     /** The caller owns the optional decision's lifetime without joining a blocked local read. */
@@ -525,13 +543,17 @@ internal object ToolDecision {
         sceneAllowedTools: Set<String>? = null,
     ): Route? {
         if (!enabled(context) || characterId.startsWith("resident:") && sceneAllowedTools == null) return null
+        val routeKey = configurationId(context)
+        if (!timeoutCooldown.allows(routeKey, android.os.SystemClock.elapsedRealtime())) return null
         val started = System.nanoTime()
         val requestId = UUID.randomUUID().toString()
-        return withinRoutingBudget(onTimeout = {
+        val budget = routingBudgetMillis(allowInCall || latestUserText.isNotBlank())
+        return withinRoutingBudget(timeoutMillis = budget, onTimeout = {
+            timeoutCooldown.timedOut(routeKey, android.os.SystemClock.elapsedRealtime())
             val timeout = com.jiacimu.lulu.data.PerformanceTimingRecord(
                 stage = "Decision·整段超时",
                 durationMillis = (System.nanoTime() - started) / 1_000_000,
-                detail = "已转原有全量通道",
+                detail = "已转原有全量通道；同配置60秒内跳过可选筛选",
                 traceId = turnTraceId,
                 requestId = requestId,
                 model = MODEL,
