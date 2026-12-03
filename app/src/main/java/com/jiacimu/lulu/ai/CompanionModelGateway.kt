@@ -1252,20 +1252,21 @@ class CompanionModelGateway(
                 dynamicTail = listOf(
                     "本轮表达证据" to speechIdentitySection,
                     "尾部人格语感锚点" to if (definition != null) {
-                        val prof = com.jiacimu.lulu.data.CharacterDevelopmentStore.effectiveProfile(
-                            characterId, request.unavailableEventIds.toSet(),
-                        )
-                        val traits = prof.optString("traits").trim().take(180)
-                        val contrast = prof.optString("contrastTriggers").trim().take(200)
-                        val care = prof.optString("care").trim().take(160)
-                        val habits = prof.optString("speechHabits").trim().take(220)
-                        val parts = listOfNotNull(
-                            traits.takeIf(String::isNotBlank)?.let { "核心底色与棱角：$it" },
-                            contrast.takeIf(String::isNotBlank)?.let { "底线与反差开关：$it" },
-                            care.takeIf(String::isNotBlank)?.let { "关系与社交分层：$it" },
-                            habits.takeIf(String::isNotBlank)?.let { "说话味道与反OOC禁区：$it" },
-                        )
-                        if (parts.isEmpty()) "" else "【开口前的本人立场与语感锚点】${parts.joinToString("；")}。严格忠于此人的性格棱角、反差切换条件与禁区，不因默认礼貌或讨好磨平态度；直接按这个人的鲜活口语写 bubbles，拒绝客服腔、汇报腔与无底线温和模板。"
+                        // Reuse the same complete stable persona snapshot already assembled
+                        // for this request. Never prioritize fields by character position.
+                        val examples = com.jiacimu.lulu.data.CharacterLifeStore.state(characterId)
+                            .optJSONObject("profile")?.optString("dialogueExamples").orEmpty()
+                        val parts = listOf(
+                            definition.persona,
+                            examples.takeIf(String::isNotBlank)?.let {
+                                "【高张力对话样本｜虚构示范，仅参考表达与情境反应，不是实际经历】\n$it"
+                            }.orEmpty(),
+                        ).filter(String::isNotBlank)
+                        if (parts.isEmpty()) "" else buildString {
+                            appendLine("【开口前的完整本人立场与语感锚点】")
+                            appendLine(parts.joinToString("\n\n"))
+                            append("结合当前情境落实相关设定，检查全部明确底线与反OOC禁区；不因默认礼貌或讨好磨平性格。不必复述人设或刻意表现无关特质，以本人身份自然判断、行动与表达。")
+                        }.trim()
                     } else "",
                 ) +
                     conversationMaterials +
