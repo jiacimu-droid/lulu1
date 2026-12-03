@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`78decca0cadeac1727c62649f6af487a7a69ab23`
+- 基准提交：`57cd4d70210d83a5b705e650e41b63e2792a9f4f`
 - 分支：`main`
 - 已索引文件：1567
-- 已索引代码/文本行：350450
+- 已索引代码/文本行：350451
 - 已发现符号：5300
 
 | 文件 | 行数 | 符号数 |
@@ -317,7 +317,7 @@
 | `app/src/main/java/com/jiacimu/lulu/XhsShareToRoleDialog.kt` | 115 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ai/ActorSceneWirePolicy.kt` | 48 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/ai/CharacterClockAuthority.kt` | 19 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt` | 2247 | 32 |
+| `app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt` | 2248 | 32 |
 | `app/src/main/java/com/jiacimu/lulu/ai/GeminiUsageRequestPolicy.kt` | 32 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/ai/GoogleKeyRotation.kt` | 57 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/ai/JevDirections.kt` | 153 | 4 |
