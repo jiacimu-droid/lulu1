@@ -349,6 +349,29 @@ object CharacterInnerLifeStore {
         return true
     }
 
+    /** Claim only the exact plan versions supplied to this perception. One
+     * snapshot, one archive pass, one durable write, one wake reschedule. */
+    @Synchronized internal fun claimMotiveReviews(
+        role: String, reviews: List<CharacterMotiveReview>, now: Instant = Instant.now(),
+    ) {
+        if (reviews.isEmpty()) return
+        val root = snapshot(role)
+        val entries = root.optJSONArray("motives") ?: return
+        val expected = reviews.map { it.id to it.token }.toSet()
+        var changed = false
+        for (i in 0 until entries.length()) {
+            val item = entries.optJSONObject(i) ?: continue
+            val pending = CharacterMotiveReview.from(item) ?: continue
+            if ((pending.id to pending.token) !in expected || pending.dueAt.isAfter(now)) continue
+            if (!pending.fallback) item.put("reviewedPlan", pending.token)
+            item.put("reviewedAt", now.toString()).remove("fallbackReviewAt")
+            CharacterMotiveProgress.consumeAttentionDue(item, now)
+            CharacterMotiveProgress.ensureFollowUp(item, nextMotiveReviewAt(role, root, now), now)
+            changed = true
+        }
+        if (changed) save(role, root)
+    }
+
     /**
      * A delayed worker cannot imply that the role actually reconsidered a goal.
      * Remember only the skipped alarm fingerprint; keep the goal open and
@@ -1714,9 +1737,7 @@ object CharacterInnerLifeStore {
         val root = snapshot(characterId)
         val past = root.optJSONArray("decisions") ?: JSONArray()
         if ((0 until past.length()).any { past.optJSONObject(it)?.optString("id") == decisionId } ||
-            CharacterInnerHistoryArchive.hasMatch(prefs, characterId, root) { field, item ->
-                field == "decisions" && item.optString("id") == decisionId
-            }) return
+            CharacterInnerHistoryArchive.hasDecisionId(prefs, characterId, root, decisionId)) return
         val skipped = JSONArray()
         if (alternatives != null) {
             for (i in 0 until minOf(3, alternatives.length())) {

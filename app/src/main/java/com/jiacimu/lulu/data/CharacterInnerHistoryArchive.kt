@@ -39,6 +39,34 @@ internal object CharacterInnerHistoryArchive {
         return false
     }
 
+    // Exact IDs only, not parsed bodies. Validate each cached page against its
+    // authoritative preference value, so edits, withdrawal and reset cannot
+    // introduce a false duplicate. Bound the cache without truncating history.
+    private data class DecisionPage(val raw: String, val ids: Set<String>)
+    private val decisionPages = object : LinkedHashMap<String, DecisionPage>(64, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, DecisionPage>?): Boolean =
+            size > 256
+    }
+
+    @Synchronized fun hasDecisionId(store: SharedPreferences?, role: String, root: JSONObject,
+        decisionId: String): Boolean {
+        if (store == null || decisionId.isBlank()) return false
+        val count = root.optJSONObject(META)?.optInt("decisions", 0) ?: 0
+        for (page in count - 1 downTo 0) {
+            val pageKey = key(role, "decisions", page)
+            val raw = store.getString(pageKey, "[]").orEmpty()
+            val cached = decisionPages[pageKey]
+            val ids = if (cached?.raw == raw) cached.ids else {
+                val parsed = runCatching<Set<String>> { rows(JSONArray(raw)).mapTo(hashSetOf<String>()) { it.optString("id") } }
+                    .getOrElse { emptySet<String>() }
+                decisionPages[pageKey] = DecisionPage(raw, parsed)
+                parsed
+            }
+            if (decisionId in ids) return true
+        }
+        return false
+    }
+
     /** One atomic editor includes new pages, source retractions and the hot snapshot. */
     fun prepare(store: SharedPreferences, role: String, root: JSONObject,
         edit: SharedPreferences.Editor,
