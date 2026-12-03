@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`df4b8664b6a494f84e9c7606a84f20d424b83d50`
+- 基准提交：`d1d805c61b4a51644fda05da6525bb7d0f64796f`
 - 分支：`main`
 - 已索引文件：1570
-- 已索引代码/文本行：349449
+- 已索引代码/文本行：349455
 - 已发现符号：5282
 
 | 文件 | 行数 | 符号数 |
@@ -400,7 +400,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterLifeVisibility.kt` | 271 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterMessageFavorites.kt` | 242 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterMessageNotifications.kt` | 247 | 5 |
-| `app/src/main/java/com/jiacimu/lulu/data/CharacterMindSnapshot.kt` | 212 | 6 |
+| `app/src/main/java/com/jiacimu/lulu/data/CharacterMindSnapshot.kt` | 218 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterMomentSnapshot.kt` | 213 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterMotivationOwnership.kt` | 47 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveDeliberation.kt` | 51 | 1 |

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T11:03:47.847734+00:00",
-  "commit": "df4b8664b6a494f84e9c7606a84f20d424b83d50",
+  "generatedAt": "2026-12-03T11:04:34.130628+00:00",
+  "commit": "d1d805c61b4a51644fda05da6525bb7d0f64796f",
   "branch": "main",
-  "sourceFingerprint": "d0b8cbe26cd185af0d02be79769b96585c152b2f8df98ccdf5dcebda0f7fac67",
+  "sourceFingerprint": "900752bc6fb12415398c2f008154f1737ced48424781cb2a546a6f93f0a8e388",
   "summary": {
     "files": 1570,
-    "lines": 349449,
+    "lines": 349455,
     "symbols": 5282
   },
   "symbolIndex": {
@@ -37329,8 +37329,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMindSnapshot.kt",
-      "lines": 212,
-      "sha256": "d07e8e511e064aebaf0a7e735458d47c176c7c2e97fd15f3a76154947254cf4a",
+      "lines": 218,
+      "sha256": "33387e708fe055d8aecbc2f6a7c3fcfec2ae9547f71becaa25e71de9ca8e09f7",
       "symbols": [
         {
           "name": "CharacterMindSnapshot",
