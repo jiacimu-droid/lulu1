@@ -16,6 +16,16 @@ object CharacterInnerLifeStore {
     private var dispatchContext: Context? = null
     private val revisionState = kotlinx.coroutines.flow.MutableStateFlow(0L)
     val revisions: kotlinx.coroutines.flow.StateFlow<Long> = revisionState
+    // Runtime-only role versions; existing aggregate flow remains for UI observers.
+    private val roleRevisions = mutableMapOf<String, Long>()
+
+    @Synchronized internal fun revisionFor(characterId: String): Long = roleRevisions[characterId] ?: 0L
+
+    private fun bumpRevision(characterId: String) {
+        val next = revisionState.value + 1L
+        roleRevisions[characterId] = next
+        revisionState.value = next
+    }
 
     @Synchronized fun initialize(context: Context) {
         dispatchContext = context.applicationContext
@@ -32,7 +42,7 @@ object CharacterInnerLifeStore {
         val store = prefs ?: return
         val edit = store.edit()
         CharacterInnerHistoryArchive.clear(characterId, snapshot(characterId), edit)
-        if (edit.remove(characterId).commit()) revisionState.value += 1L
+        if (edit.remove(characterId).commit()) bumpRevision(characterId)
     }
 
     @Synchronized fun hasOlderPrivateHistory(characterId: String, limit: Int): Boolean =
@@ -379,7 +389,7 @@ object CharacterInnerLifeStore {
         check(edit.putString(id, state.toString()).commit()) {
             "内在生活状态尚未初始化或保存失败"
         }
-        revisionState.value += 1L
+        bumpRevision(id)
         dispatchContext?.let { context ->
             runCatching { CharacterMotiveReviewScheduler.schedule(context, id, state) }
         }
@@ -1773,7 +1783,7 @@ object CharacterInnerLifeStore {
         if (!CharacterInnerHistoryArchive.revise(store, characterId, root,
                 "decisions", edit, ::eligible, ::completed)) return false
         check(edit.commit()) { "历史决定的执行结果保存失败" }
-        revisionState.value += 1L
+        bumpRevision(characterId)
         return true
     }
 
@@ -1916,6 +1926,36 @@ object CharacterInnerLifeStore {
         return EmotionInfluence(elapsed, halfLife, strength, remaining,
             axis("valence"), axis("arousal"))
     }
+
+    /** Still-influential preceding reactions, from the existing emotion history only.
+     * The latest reaction remains the legacy primary emotion. Each prior reaction
+     * keeps its own onset, cause, impulse, restraint and decay; no new store or call.
+     * A repeated feeling for the same source is one reaction, not extra weight.
+     */
+    internal fun concurrentEmotionHistory(root: JSONObject, now: Instant, limit: Int = 4): List<Pair<JSONObject, EmotionInfluence>> {
+        if (limit <= 0) return emptyList()
+        val history = root.optJSONArray("emotionHistory") ?: return emptyList()
+        val current = root.optJSONObject("emotion")
+        fun key(item: JSONObject): String = item.optString("evidenceId") + ":" +
+            item.optString("feeling").trim() + ":" + item.optString("cause").trim()
+        val seen = mutableSetOf<String>()
+        current?.let { seen.add(key(it)) }
+        return (history.length() - 1 downTo maxOf(0, history.length() - 24)).asSequence()
+            .mapNotNull(history::optJSONObject)
+            .filter { seen.add(key(it)) }
+            .mapNotNull { item -> emotionInfluence(item, now)?.let { item to it } }
+            .take(limit).toList()
+    }
+
+    private fun concurrentEmotionContext(root: JSONObject, now: Instant): String =
+        concurrentEmotionHistory(root, now).joinToString("\n") { (prior, influence) ->
+            buildString {
+                append("此前仍可能有余波：${prior.optString("feeling")}；由=${prior.optString("cause").take(120)}；已过${influence.elapsedMinutes}分钟；当前影响=${influence.impact}。")
+                prior.optString("otherFeeling").takeIf(String::isNotBlank)?.let { append(" 并存=$it。") }
+                prior.optString("impulse").takeIf(String::isNotBlank)?.let { append(" 冲动=${it.take(100)}。") }
+                prior.optString("restraint").takeIf(String::isNotBlank)?.let { append(" 克制=${it.take(100)}。") }
+            }
+        }
 
     /** Slow tonic mood baseline projected read-only from multiple recent live emotion records.
      * Never a second emotion store, personality score, or automatic action trigger. */
@@ -2252,8 +2292,8 @@ object CharacterInnerLifeStore {
     }
 
     fun compactContext(characterId: String, now: Instant = Instant.now(), query: String = "",
-                       attention: Set<String>? = null): String {
-        val root = snapshot(characterId)
+                       attention: Set<String>? = null, stateSnapshot: JSONObject? = null): String {
+        val root = stateSnapshot ?: snapshot(characterId)
         val motives = root.optJSONArray("motives") ?: JSONArray()
         val active = CharacterMotiveState.active(motives)
             .sortedByDescending { it.optInt("priority", 2) }
@@ -2276,14 +2316,7 @@ object CharacterInnerLifeStore {
             }
             moodBaselineContext(characterId, root, now).takeIf(String::isNotBlank)?.let(::appendLine)
             recentUnspokenTrace(characterId, root, now).takeIf(String::isNotBlank)?.let(::appendLine)
-            val priorEmotions = root.optJSONArray("emotionHistory") ?: JSONArray()
-            for (i in maxOf(0, priorEmotions.length() - 2) until priorEmotions.length()) {
-                val prior = priorEmotions.optJSONObject(i) ?: continue
-                val priorAt = runCatching { Instant.parse(prior.optString("startedAt")) }.getOrNull() ?: continue
-                val elapsed = Duration.between(priorAt, now).toMinutes()
-                if (elapsed !in 0..(prior.optInt("halfLifeMinutes", 180).coerceAtLeast(30) * 3L)) continue
-                appendLine("此前仍可能有余波：${prior.optString("feeling")}；由=${prior.optString("cause").take(120)}；已过${elapsed}分钟。新感受不必立刻清除旧感受，按时间、强度和新事实权衡。")
-            }
+            concurrentEmotionContext(root, now).takeIf(String::isNotBlank)?.let(::appendLine)
             if (active.isNotEmpty()) {
                 appendLine("【仍在意的事｜可以权衡而非必须行动】")
                 val focused = if (attention == null) CharacterMotiveState.workingSet(motives, now, query = query)
@@ -2437,7 +2470,6 @@ object CharacterInnerLifeStore {
         val root = snapshot(characterId)
         val motives = root.optJSONArray("motives") ?: JSONArray()
         val emotion = root.optJSONObject("emotion")
-        val emotionHistory = root.optJSONArray("emotionHistory") ?: JSONArray()
         val bonds = root.optJSONObject("bonds")
         val voice = root.optJSONArray("voice") ?: JSONArray()
         val innerVoices = root.optJSONArray("innerVoices") ?: JSONArray()
@@ -2505,16 +2537,7 @@ object CharacterInnerLifeStore {
             }
             moodBaselineContext(characterId, root, now).takeIf(String::isNotBlank)?.let(::appendLine)
             recentUnspokenTrace(characterId, root, now).takeIf(String::isNotBlank)?.let(::appendLine)
-            if (emotionHistory.length() > 0) {
-                appendLine("最近情绪变化的前因（避免无理由性格跳变）：")
-                for (i in maxOf(0, emotionHistory.length() - 2) until emotionHistory.length()) {
-                    val prior = emotionHistory.optJSONObject(i) ?: continue
-                    val priorAt = runCatching { Instant.parse(prior.optString("startedAt")) }.getOrNull() ?: continue
-                    val elapsed = Duration.between(priorAt, now).toMinutes()
-                    if (elapsed !in 0..(prior.optInt("halfLifeMinutes", 180).coerceAtLeast(30) * 3L)) continue
-                    appendLine("· ${prior.optString("feeling")}，源于${prior.optString("cause")}")
-                }
-            }
+            concurrentEmotionContext(root, now).takeIf(String::isNotBlank)?.let(::appendLine)
             val shownBonds = relevantBondIds(bonds).take(8)
             shownBonds.forEach { id ->
                 val bond = bonds?.optJSONObject(id) ?: return@forEach
