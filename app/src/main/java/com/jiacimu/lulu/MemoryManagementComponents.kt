@@ -49,6 +49,7 @@ import com.jiacimu.lulu.data.MigratedDomainStores
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.withContext
 import com.jiacimu.lulu.data.MemoryReviewStatus
 import java.time.Instant
@@ -321,45 +322,61 @@ internal fun MemoryManagementSheet(characterId: String, personal: Boolean, memor
     val habitRevision by CharacterDevelopmentRuntime.revisions.collectAsState()
     var retry by remember(characterId) { mutableIntStateOf(0) }
     // The sheet can open and dismiss immediately, even with a large history.
-    // All source checks, queue scans and persisted diagnostic reads run off Main.
-    val diagnostics = managementRead(characterId, memories, validityRevision, debug,
-        periodRevision, habitRevision, allReports[characterId], retry) {
-        MemorySemanticConsolidation.initialize(appContext)
-        val usage = MemoryRecallUsageStore.snapshot(characterId)
-        val byId = memories.associateBy(MemoryEntry::id)
-        val job = MemoryExtractionJobStore.pending().firstOrNull { it.characterId == characterId }
-        ManagementDiagnostics(
-            report = MemorySemanticConsolidation.report(characterId),
-            total = memories.size,
-            eligible = MemorySemanticConsolidation.eligibleCount(characterId),
-            backlog = repository.pendingMessageCount(characterId),
-            lastExtractedAt = repository.lastSuccessfulExtraction(characterId),
-            usedMemories = memories.count { (usage[it.id]?.successfulInjections ?: 0) > 0 },
-            aliases = MemoryValidityStore.equivalenceSnapshot().mapNotNull { (oldId, keptId) ->
-                val old = byId[oldId] ?: return@mapNotNull null
-                val kept = byId[keptId] ?: return@mapNotNull null
-                old.content to kept.content
-            },
-            queueText = job?.let {
-                when {
-                    it.deferredUntil != null -> "已延期至 ${it.deferredUntil}"
-                    it.attempts > 0 -> "失败 ${it.attempts} 次，保留原文并按退避策略重试"
-                    else -> "提取队列已建立，后台将继续检查"
-                }
-            },
-            queueError = job?.lastError?.takeIf { it.isNotBlank() }?.take(240),
-            recordCount = memories.count { it.perspective == com.jiacimu.lulu.core.MemoryPerspective.Record },
-            subjectiveCount = memories.count { it.perspective == com.jiacimu.lulu.core.MemoryPerspective.Subjective },
-            factCount = memories.count { it.kind == MemoryKind.Fact },
-            emotionCount = memories.count { it.kind == MemoryKind.Emotion },
-            timelineCount = memories.count { it.kind == MemoryKind.Timeline },
-            periodCount = memories.count { it.slot.startsWith("周期归纳:") && MemoryValidityStore.isActive(it.id) },
-            dailySynthesis = MemoryPeriodSynthesis.status(appContext, characterId, "day"),
-            weeklySynthesis = MemoryPeriodSynthesis.status(appContext, characterId, "week"),
-            dailyCheckedAt = MemorySemanticConsolidation.lastDailyMaintenanceAt(characterId),
-            latestHabits = CharacterDevelopmentRuntime.lastStatus(characterId),
-            retryTurns = repository.deferredExtractionTurnCount(characterId),
-        )
+    // Conflate updates and avoid keying on transient debug/report ticks so an
+    // in-flight background read is never repeatedly cancelled before finishing.
+    val diagMemories by rememberUpdatedState(memories)
+    val diagTrigger by rememberUpdatedState(
+        listOf<Any?>(characterId, memories, validityRevision, periodRevision, habitRevision, retry)
+    )
+    val diagnostics by produceState<Result<ManagementDiagnostics>?>(null, characterId) {
+        snapshotFlow { diagTrigger }.conflate().collect {
+            val currentMemories = diagMemories
+            value = try {
+                Result.success(withContext(Dispatchers.IO) {
+                    MemorySemanticConsolidation.initialize(appContext)
+                    val usage = MemoryRecallUsageStore.snapshot(characterId)
+                    val byId = currentMemories.associateBy(MemoryEntry::id)
+                    val job = MemoryExtractionJobStore.pending().firstOrNull { it.characterId == characterId }
+                    val (backlogTurns, deferredTurns) = repository.extractionQueueCounts(characterId)
+                    ManagementDiagnostics(
+                        report = MemorySemanticConsolidation.report(characterId),
+                        total = currentMemories.size,
+                        eligible = MemorySemanticConsolidation.eligibleCount(characterId),
+                        backlog = backlogTurns,
+                        lastExtractedAt = repository.lastSuccessfulExtraction(characterId),
+                        usedMemories = currentMemories.count { (usage[it.id]?.successfulInjections ?: 0) > 0 },
+                        aliases = MemoryValidityStore.equivalenceSnapshot().mapNotNull { (oldId, keptId) ->
+                            val old = byId[oldId] ?: return@mapNotNull null
+                            val kept = byId[keptId] ?: return@mapNotNull null
+                            old.content to kept.content
+                        },
+                        queueText = job?.let {
+                            when {
+                                it.deferredUntil != null -> "已延期至 ${it.deferredUntil}"
+                                it.attempts > 0 -> "失败 ${it.attempts} 次，保留原文并按退避策略重试"
+                                else -> "提取队列已建立，后台将继续检查"
+                            }
+                        },
+                        queueError = job?.lastError?.takeIf { it.isNotBlank() }?.take(240),
+                        recordCount = currentMemories.count { it.perspective == com.jiacimu.lulu.core.MemoryPerspective.Record },
+                        subjectiveCount = currentMemories.count { it.perspective == com.jiacimu.lulu.core.MemoryPerspective.Subjective },
+                        factCount = currentMemories.count { it.kind == MemoryKind.Fact },
+                        emotionCount = currentMemories.count { it.kind == MemoryKind.Emotion },
+                        timelineCount = currentMemories.count { it.kind == MemoryKind.Timeline },
+                        periodCount = currentMemories.count { it.slot.startsWith("周期归纳:") && MemoryValidityStore.isActive(it.id) },
+                        dailySynthesis = MemoryPeriodSynthesis.status(appContext, characterId, "day"),
+                        weeklySynthesis = MemoryPeriodSynthesis.status(appContext, characterId, "week"),
+                        dailyCheckedAt = MemorySemanticConsolidation.lastDailyMaintenanceAt(characterId),
+                        latestHabits = CharacterDevelopmentRuntime.lastStatus(characterId),
+                        retryTurns = deferredTurns,
+                    )
+                })
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                Result.failure(failure)
+            }
+        }
     }
     var showAliases by remember(characterId) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()

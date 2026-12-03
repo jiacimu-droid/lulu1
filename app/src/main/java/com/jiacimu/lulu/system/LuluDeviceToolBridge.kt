@@ -681,19 +681,9 @@ object LuluDeviceToolBridge {
                 $phoneConversationConstraint
                 $live2dDecisionContext
 
-                【主观生活与取舍】
-                以已有性格、真实经历、关系和未完成愿望判断本轮刺激；先在 appraisal.privateIdeas 写下自己当轮实际的简短想法，然后选回应、工具或沉默。可以快乐、好奇、不满、矛盾、犹豫、提出反问，也可以保持安静。不要统一成温柔安慰或每轮自我剖析。
-                发生真实变化才填写 innerLife；不变时完全省略：
-                innerLife={"emotion":{"feeling":"感受","cause":"真实触发","otherFeeling":"并存感受","impulse":"冲动","restraint":"克制","strength":1到4,"halfLifeMinutes":30到1440},
-                "motives":[{"op":"start|revise|pause|resume|release|achieve","id":"已有ID","ref":"本轮新目标短引用","aim":"愿望","why":"原因","priority":1到3,"reason":"变化依据","nextStep":"可调整的一小步","waitingFor":"正在等的条件","successCondition":"实际怎样才算完成","stopCondition":"何时停止或暂缓","completionKind":"effect|execution，默认effect","targetAt":"期望达成的ISO时刻","reviewAfter":"未来ISO复查时间","reviewEverySeconds":60,"reviewUntil":"可选ISO时刻","outcomeEvidenceId":"达成依据的真实事件ID"}],
-                "social":{"targetId":"user","interpretation":"对用户的主观看法","reason":"实际依据","dimensions":{"trust":"up|down|same","warmth":"up|down|same","ease":"up|down|same","friction":"up|down|same","boundarySafety":"up|down|same"}},
-                "selfCorrection":{"realization":"新认识","nextTime":"打算修正的做法"},
-                "thoughts":[{"thought":"未说出的想法","impulse":"冲动","hesitation":"顾虑"}]}。
-                social.dimensions 只表示“这次真实互动让某个关系维度往哪边动了一点”，不是绝对好感分；没有明确证据就省略，单次变化不能定型整段关系。\n                心声与动作不是事实或承诺；冲突想法可以并存，后续需依据实际反馈改变。可选 afterglow={"feeling":"余波","impulse":"克制或行动冲动","holdHours":1到48}；
-                旧 intention 只更新仍有效的历史目标（id 与 disposition 必填）。ownActivity 关联已有目标用 motiveId，关联本轮新目标用同一 motiveRef。
+                ${com.jiacimu.lulu.data.ActorTurnProtocol.unifiedInnerLifeRule}
 
-                【调用真实工具】
-                使用 {"action":"tool","tool":"能力名","args":{...}}；可与正常回复组合成 steps。用真实参数及现有授权，等待回执再说结果。已在当前会话时用 reply 发言；不要另发同一句。明确的新委托按当前情况重新判断，旧失败不是本轮回执。
+                ${com.jiacimu.lulu.data.ActorTurnProtocol.unifiedToolCallRule}
                 $companionActionContext
 
                 【生活、社交与责任】
@@ -748,12 +738,19 @@ object LuluDeviceToolBridge {
             memoryRequest = plannerMemoryRequest,
         )
         }
+        val speedTier = com.jiacimu.lulu.data.ActorTurnProtocol.speedTier(
+            if (sceneContext.contains("电话")) "电话回复" else "聊天工具规划",
+        )
         val planner = com.jiacimu.lulu.ai.ToolDecision.withExpansion(
-            decisionRoute, allowExpansion = separateExpression || onReplyStream == null,
+            decisionRoute,
+            allowExpansion = speedTier == com.jiacimu.lulu.data.ActorSpeedTier.STANDARD &&
+                (separateExpression || onReplyStream == null),
             currentTools = {
                 com.jiacimu.lulu.data.CapabilityRegistry.decisionCapabilities(appContext, characterId, decisionInput.isNotBlank())
                     .filter { it.name != "ring_in_call_wake" || ordinaryPhone && !isGroupChat }.map { it.name }.toSet()
-            }, raw = { it.text }, showAllWhenNoExpansion = onReplyStream != null && !separateExpression,
+            },
+            raw = { it.text },
+            showAllWhenNoExpansion = false,
         ) { tools, expansion ->
             currentCoroutineContext().ensureActive()
             if (phoneDecisionInvalidated()) stalePhoneTurn()

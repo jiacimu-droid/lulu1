@@ -184,7 +184,7 @@ fun MemoryFeatureScreen(onBack: () -> Unit, personalCharacterId: String? = null,
     }
     // Keep one completed read visible during background refresh; conflate busy revisions
     // rather than repeatedly cancelling an expensive projection before it can finish.
-    val pagedMemory = area == 1 || (area == 0 && perspectiveFilter in setOf("record", "subjective"))
+    val pagedMemory = area == 1 || (area == 0 && perspectiveFilter in setOf("all", "record", "subjective"))
     var retryRead by remember(characterId, area, perspectiveFilter, search) { mutableIntStateOf(0) }
     val rememberedResult = if (memoryTab) key(characterId, area, perspectiveFilter, search) {
         val request by rememberUpdatedState(RememberedRequest(memoryRows, lifeRows, concernRows,
@@ -205,6 +205,28 @@ fun MemoryFeatureScreen(onBack: () -> Unit, personalCharacterId: String? = null,
                         val rows = withContext(Dispatchers.IO) {
                             val query = search.trim()
                             val sourceRows = when {
+                                area == 0 && perspectiveFilter == "all" -> {
+                                    val memoryCandidates = input.memories.orEmpty().filter { memory ->
+                                        query.isEmpty() || ("记住的事" + memory.content).contains(query, true)
+                                    }
+                                    val pagedMemories = memoryOnlyPage(characterId, memoryCandidates, input.count)
+                                    val extras = CharacterRecordProjection.remembered(
+                                        characterId,
+                                        emptyList(),
+                                        CharacterLearningLedger.listInsights(characterId),
+                                        input.life.orEmpty() + input.concerns.orEmpty(),
+                                    ).let { rows ->
+                                        if (query.isEmpty()) rows
+                                        else rows.filter { (it.title + it.content).contains(query, true) }
+                                    }
+                                    (pagedMemories + extras).distinctBy { item ->
+                                        if (item.sourceIds.isEmpty()) item.id
+                                        else item.sourceIds.sorted().joinToString("|") + ":" + item.content.filterNot(Char::isWhitespace)
+                                    }.sortedWith(
+                                        compareByDescending<CharacterRememberedItem> { it.memory?.isCoreMemory() == true }
+                                            .thenByDescending { it.at }
+                                    )
+                                }
                                 pagedMemory -> {
                                     val candidates = input.memories.orEmpty().filter { memory ->
                                         (if (area == 1) memory.isCoreMemory() else
@@ -216,11 +238,13 @@ fun MemoryFeatureScreen(onBack: () -> Unit, personalCharacterId: String? = null,
                                 }
                                 area == 4 -> CharacterRecordProjection.remembered(characterId, emptyList(),
                                     CharacterLearningLedger.listInsights(characterId), emptyList())
-                                perspectiveFilter == "life" -> input.life.orEmpty()
-                                    .filter { it.characterId == characterId &&
-                                        (query.isEmpty() || (it.title + it.content).contains(query, true)) &&
-                                        lexiconHasLiveSources(it) }
-                                    .map { note -> CharacterRememberedItem("note:${note.id}", note.title,
+                                perspectiveFilter == "life" -> lexiconsWithLiveSources(
+                                    input.life.orEmpty().filter {
+                                        it.characterId == characterId &&
+                                            (query.isEmpty() || (it.title + it.content).contains(query, true))
+                                    },
+                                    characterId,
+                                ).map { note -> CharacterRememberedItem("note:${note.id}", note.title,
                                         note.content, note.updatedAt, note.sourceEventIds, note = note) }
                                     .sortedByDescending { it.at }
                                 else -> CharacterRecordProjection.remembered(characterId, input.memories.orEmpty(),
@@ -246,8 +270,10 @@ fun MemoryFeatureScreen(onBack: () -> Unit, personalCharacterId: String? = null,
     val coreRemembered = if (area == 1) remembered else emptyList()
     val growthRecords = if (area == 4) remembered else emptyList()
     val activeCoreCount = if (area == 1) memoryRead(characterId, memories, timelineRevision, validityRevision) {
-        memories.count { it.isCoreMemory() && MemoryValidityStore.isActive(it.id) &&
-            memoryHasLiveSources(it, characterId) }
+        memoriesWithLiveSources(
+            memories.filter { it.isCoreMemory() && MemoryValidityStore.isActive(it.id) },
+            characterId,
+        ).size
     } ?: 0 else 0
     val timelinePage = if (area == 2) key(characterId, search) {
         val page by produceState<List<SharedTimelineEvent>?>(null, timelineRevision, count) {

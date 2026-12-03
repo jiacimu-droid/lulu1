@@ -335,4 +335,24 @@ internal object ResidentSocialMailbox {
         return delivered
     }
 
+    @Synchronized fun removeCharacter(characterId: String) {
+        val clean = characterId.trim()
+        if (clean.isBlank()) return
+        val remaining = messages.filterNot { it.fromId == clean || it.toId == clean }
+        val storage = prefs
+        if (storage != null) {
+            val array = JSONArray()
+            remaining.forEach { message ->
+                array.put(JSONObject().put("id", message.id).put("fromId", message.fromId)
+                    .put("toId", message.toId).put("content", message.content)
+                    .put("createdAt", message.createdAt.toString())
+                    .put("author", message.author).put("batchId", message.batchId.orEmpty()))
+            }
+            storage.edit().putString("messages", array.toString())
+                .remove(cursorKey(clean)).commit()
+        }
+        messages = remaining
+        changeCount.value += 1
+    }
+
 }

@@ -484,8 +484,10 @@ class LocalMemoryRepository internal constructor(
 
     private fun currentUnderstandingCandidates(characterId: String, query: String): List<MemoryEntry> {
         val terms = memorySearchTerms(query)
-        return snapshot(characterId).filter { it.kind == MemoryKind.Fact && MemoryValidityStore.isActive(it.id) &&
-            memoryHasLiveSources(it, characterId) }
+        return memoriesWithLiveSources(
+            snapshot(characterId).filter { it.kind == MemoryKind.Fact && MemoryValidityStore.isActive(it.id) },
+            characterId,
+        )
             .sortedByDescending { terms.intersect(memorySearchTerms(it.content)).size }
             .let { selectMemoryWithinBudget(it, characterBudget = 6_000, safetyLimit = 20) }
     }
@@ -884,6 +886,19 @@ class LocalMemoryRepository internal constructor(
         return extractableTurns(characterId).count { turn ->
             turn.events.any { it.id in retries }
         }
+    }
+
+    /** Single timeline scan for management diagnostics (backlog + deferred retries). */
+    internal fun extractionQueueCounts(characterId: String): Pair<Int, Int> {
+        val processed = state.value.processedMessageIds[characterId].orEmpty()
+        val retries = state.value.deferredExtraction[characterId].orEmpty()
+        var pending = 0
+        var deferred = 0
+        extractableTurns(characterId).forEach { turn ->
+            if (turn.events.any { it.id !in processed }) pending++
+            if (retries.isNotEmpty() && turn.events.any { it.id in retries }) deferred++
+        }
+        return pending to deferred
     }
 
     fun hasUnprocessedEvents(characterId: String): Boolean {

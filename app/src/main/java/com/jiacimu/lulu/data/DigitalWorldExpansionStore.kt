@@ -166,6 +166,37 @@ internal object DigitalWorldExpansionStore {
                     }
                 }
         }
+        // Remove private chat threads, peer DMs, friend links, moments, and the resident's own records.
+        runCatching {
+            MigratedDomainStores.chat.conversations.value
+                .filter { it.characterId == role && it.groupChat == null }
+                .forEach { MigratedDomainStores.chat.deleteConversation(it.id) }
+        }
+        runCatching { ResidentSocialMailbox.removeCharacter(role) }
+        runCatching { CharacterFriendRequests.removeCharacter(role) }
+        runCatching { MomentFriendAccess.removeCharacter(role) }
+        runCatching { MomentsStore.clearCharacterData(role) }
+        runCatching { SharedExperienceTimeline.deleteCharacterEvents(role) }
+        runCatching { MemoryExtractionJobStore.clearCharacter(role) }
+        runCatching { CommitmentTaskStore.clearCharacter(role) }
+        runCatching { com.jiacimu.lulu.LuluRepositories.memory.clearCharacterHistory(role) }
+        runCatching {
+            val entries = com.jiacimu.lulu.LuluRepositories.lexicon.snapshot(role)
+            if (entries.isNotEmpty()) {
+                kotlinx.coroutines.runBlocking {
+                    entries.forEach { entry -> com.jiacimu.lulu.LuluRepositories.lexicon.delete(entry.id) }
+                }
+            }
+        }
+        runCatching { CharacterDevelopmentStore.clearCharacter(role) }
+        runCatching { CharacterLifeStore.clearHistory(role) }
+        runCatching { CharacterLearningLedger.clearCharacter(role) }
+        runCatching { MemoryEmbeddingLifecycle.clearRole(role) }
+        runCatching { MemorySemanticConsolidation.clearPeriodHistory(role) }
+        runCatching { CharacterInnerLifeStore.clear(role) }
+        runCatching { PerceptionStimulusLedger.clear(role) }
+        runCatching { CompanionPresenceStore.clearCharacter(role) }
+        runCatching { CompanionOnlineStore.resetCharacter(role) }
         MigratedDomainStores.characters.delete(role)
         CharacterIdentityStore.delete(role)
         return true

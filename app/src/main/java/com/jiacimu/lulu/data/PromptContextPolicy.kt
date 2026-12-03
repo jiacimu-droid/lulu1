@@ -20,6 +20,8 @@ internal object PromptContextPolicy {
     // the owner's 70–80k ordinary target: observed relay tokenization is ~1.1x the text estimate.
     private const val ACTOR_INPUT_TARGET_CHARACTERS = 128_000
 
+    fun speedTier(source: String): ActorSpeedTier = ActorTurnProtocol.speedTier(source)
+
     fun budgetedActorSource(source: String): Boolean =
         source in setOf("后台主动感知", "聊天工具规划", "电话回复")
 
@@ -28,17 +30,18 @@ internal object PromptContextPolicy {
         fixedCharacters: Long,
         deepMemorySignal: Boolean? = null,
     ): PromptContextBudget {
+        val fastTier = !budget.precise && budget.workingSetCharacters <= 12_000
         val preferred = when {
             budget.precise && deepMemorySignal == true -> 30_000
             budget.precise -> 24_000
-            deepMemorySignal == false -> 12_000
+            fastTier || deepMemorySignal == false -> 12_000
             else -> 18_000
         }
         // Preserve a small room for checking exact promises or facts even
         // with unusually large protected recent turns or world-book material.
         val minimum = when {
             budget.precise -> 16_000
-            deepMemorySignal == false -> 8_000
+            fastTier || deepMemorySignal == false -> 8_000
             else -> 10_000
         }
         val remaining = (ACTOR_INPUT_TARGET_CHARACTERS - fixedCharacters)
@@ -84,8 +87,8 @@ internal object PromptContextPolicy {
         // retrieval window; this never deletes stores or reduces the live actor.
         // Rendering and isolated tools retain their separate narrow budgets.
         val sharedLifeTurn = fullCharacterDecision || source == "后台主动感知" ||
-            source == "私聊" || source.startsWith("游戏 ·")
-        val gameTurn = source == "游戏" || source.startsWith("游戏 ·")
+            source == "私聊" || source == "电话回复" || source.startsWith("游戏 ·")
+        val fastTier = speedTier(source) == ActorSpeedTier.FAST
         // hasLiveConversation remains for callers observing the true user
         // channel. It never lowers a character's memories or mental life.
         // Current input is the main relevance signal. Old history cannot force heavyweight
@@ -112,12 +115,16 @@ internal object PromptContextPolicy {
             // memories, active responsibilities, emotions, motives and the owner's
             // complete configured recent turns are assembled outside this window.
             // Exact promises/quotes still receive the normal evidence allowance.
-            sharedLifeTurn && gameTurn && !precise -> PromptContextBudget(
+            // FAST tier (phone calls & live games): leaner historical recall window
+            // while keeping full persona, core memories, active duties, live inner
+            // life, and recent turns intact. Exact promise/quote checks still expand
+            // to the STANDARD evidence allowance below.
+            sharedLifeTurn && fastTier && !precise -> PromptContextBudget(
                 recallLimit = 16,
                 memoryCharacters = 6_000,
                 evidenceCharacters = 3_000,
                 recentCharacters = 0,
-                worldDetails = false,
+                worldDetails = world,
                 richInnerLife = true,
                 lexiconCharacters = 1_200,
                 precise = false,

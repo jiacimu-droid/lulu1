@@ -123,6 +123,22 @@ object MomentFriendAccess {
         return areFriends(author, viewer)
     }
 
+    fun removeCharacter(characterId: String) {
+        val clean = characterId.trim()
+        if (clean.isBlank()) return
+        val updated = synchronized(this) {
+            val storage = prefs ?: return@synchronized false
+            val links = storage.getStringSet(LINKS, emptySet()).orEmpty()
+                .filterNot { entry -> clean in entry.split('') }.toSet()
+            val blocked = storage.getStringSet(OWNER_REMOVED, emptySet()).orEmpty() - clean
+            val saved = storage.edit().putStringSet(LINKS, links)
+                .putStringSet(OWNER_REMOVED, blocked).commit()
+            if (saved) changed.value += 1
+            saved
+        }
+        if (updated) runCatching { MomentsStore.refreshOwnerUnreadVisibility() }
+    }
+
     /** With author access, all likes/comments are visible, not just mutuals. */
     fun visiblePosts(viewer: String, posts: List<MomentPost>): List<MomentPost> =
         posts.filter { canView(it, viewer) }

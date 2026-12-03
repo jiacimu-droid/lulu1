@@ -140,7 +140,6 @@ class PromptContextPolicyTest {
             "后台主动感知",
             "私聊",
             "聊天工具规划",
-            "电话回复",
             "群聊本人发言",
             "朋友圈独立感知",
             "数字世界见面",
@@ -167,7 +166,7 @@ class PromptContextPolicyTest {
         // Distinct actual scenes can require different authoritative world
         // inventories; this is not a second personality or a different memory tier.
         assertFalse(budgets.first().worldDetails)
-        assertTrue(budgets[6].worldDetails)
+        assertTrue(budgets[5].worldDetails)
         // A real new owner message cannot lower the person's memory.
         assertEquals(first, PromptContextPolicy.forRequest(
             "后台主动感知", request, hasLiveConversation = true,
@@ -179,7 +178,7 @@ class PromptContextPolicyTest {
             currentInput = "我们刚刚结束了上一局，现在一起玩这个",
             sceneContext = "同一人正在和主人继续玩游戏",
         )
-        listOf("游戏", "游戏 · 海龟汤同伴推理", "游戏 · 快艇骰子本人决策",
+        listOf("电话回复", "游戏", "游戏 · 海龟汤同伴推理", "游戏 · 快艇骰子本人决策",
             "游戏 · 迷雾摸金自主同行").forEach { scene ->
             val budget = PromptContextPolicy.forRequest(scene, request, fullCharacterDecision = true)
             assertEquals(16, budget.recallLimit)
@@ -222,7 +221,7 @@ class PromptContextPolicyTest {
 
     @Test fun sharedLifeUsesOneBalancedBudgetAndNeverChargesForRecentTurns() {
         val request = UnifiedMemoryRequest(currentInput = "今天一起做了什么")
-        val channels = listOf("私聊", "后台主动感知", "电话回复",
+        val channels = listOf("私聊", "后台主动感知", "群聊本人发言",
             "数字世界见面")
         val configured = channels.map {
             PromptContextPolicy.forRequest(it, request, fullCharacterDecision = true)

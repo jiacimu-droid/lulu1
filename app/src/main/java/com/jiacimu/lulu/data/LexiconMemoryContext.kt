@@ -10,8 +10,7 @@ object LexiconMemoryContext {
         val taskEntries = CommitmentTaskStore.snapshot(characterId).flatMap {
             listOfNotNull(it.lexiconEntryId, "scheduled-task-${it.id}")
         }.toSet()
-        val entries = LuluRepositories.lexicon.snapshot(characterId)
-            .filter { lexiconHasLiveSources(it) }
+        val entries = lexiconsWithLiveSources(LuluRepositories.lexicon.snapshot(characterId), characterId)
             .filterNot { it.id in taskEntries }
             // Legacy concern notes are never ACTIVE psychological state;
             // relevant ones may appear only as explicitly labeled history.
@@ -57,8 +56,21 @@ object LexiconMemoryContext {
 }
 
 internal fun lexiconHasLiveSources(entry: LexiconEntry): Boolean {
+    if (entry.sourceEventIds.isEmpty()) return true
     val live = SharedExperienceTimeline.eventsByIds(entry.characterId, entry.sourceEventIds).associateBy { it.id }
     return entry.sourceEventIds.all { id -> live[id]?.let { event ->
         entry.sourceRevisions[id]?.let { it == event.revision } ?: true
     } == true }
+}
+
+internal fun lexiconsWithLiveSources(entries: List<LexiconEntry>, characterId: String): List<LexiconEntry> {
+    if (entries.isEmpty()) return emptyList()
+    val allIds = entries.flatMap { it.sourceEventIds }
+    val live = if (allIds.isEmpty()) emptyMap()
+        else SharedExperienceTimeline.eventsByIds(characterId, allIds).associateBy { it.id }
+    return entries.filter { entry ->
+        entry.sourceEventIds.all { id ->
+            live[id]?.let { event -> entry.sourceRevisions[id]?.let { it == event.revision } ?: true } == true
+        }
+    }
 }
