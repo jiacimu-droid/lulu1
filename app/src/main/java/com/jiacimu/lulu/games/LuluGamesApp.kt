@@ -572,8 +572,8 @@ private fun GameHome(
                 shape = RoundedCornerShape(18.dp),
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("暮色东京 · 双人街区", color = GameDesign.ink, fontWeight = FontWeight.Bold)
-                    Text("导入本地 3D 地图与双人资源包，散步和合作点灯", color = GameDesign.muted, fontSize = 12.sp)
+                    Text("与你漫游 · 暮色东京", color = GameDesign.ink, fontWeight = FontWeight.Bold)
+                    Text("和原来的角色走进 3D 东京，点灯解谜，收集两人的故事", color = GameDesign.muted, fontSize = 12.sp)
                 }
             }
         }

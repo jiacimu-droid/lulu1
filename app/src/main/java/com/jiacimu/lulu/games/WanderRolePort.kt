@@ -42,6 +42,7 @@ class WanderRolePort(context: Context) {
         val ids = (0 until options.length()).mapNotNull { options.optJSONObject(it)?.optString("id") }
         if (ids.size != options.length() || ids.any { it !in ACTIONS }) { error("当前路线资料不完整");return }
         val facts = JSONObject().put("任务阶段",data.optInt("stage").coerceIn(0,2))
+            .put("纪念册章节",data.optInt("chapter",-1).coerceIn(-1,4))
             .put("玩家位置", data.optJSONObject("player"))
             .put("本人位置", data.optJSONObject("companion"))
             .put("可选动作", options)
@@ -51,7 +52,7 @@ class WanderRolePort(context: Context) {
                 val reply = withTimeout(20_000) {
                     LuluAiServices.gateway.generate(
                         characterId=role, facts=facts.toString(),
-                        instruction="你和玩家正在《与你漫游》的真实街区。根据现场，从可选动作里选一个 actionId。阶段0要分开点亮两灯，阶段1要会合，阶段2可探索。不要说尚未执行的动作已经完成。只返回 JSON：{\"actionId\":\"合法id\",\"speech\":\"你自然会说的话，或空字符串\"}。",
+                        instruction="你和玩家正在《与你漫游》的真实街区。根据现场，从可选动作里选一个 actionId。阶段0要分开点亮两灯，阶段1要会合，阶段2可探索；纪念册章节2要在街尾分别站好拼合夹页，章节3在鸟居分开站好把夹页写入。不要说尚未执行的动作已经完成。只返回 JSON：{\"actionId\":\"合法id\",\"speech\":\"你自然会说的话，或空字符串\"}。",
                         source="游戏 · 与你漫游",title="与你漫游·选择下一步",usage=ModelUsage.Game,
                         contextMode=CompanionContextMode.Full,maxTokens=300,
                     ).getOrThrow()
