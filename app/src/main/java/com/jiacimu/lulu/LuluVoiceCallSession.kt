@@ -439,7 +439,6 @@ internal object LuluVoiceCallSession {
     }
     private var timerJob: Job? = null
     private var dialJob: Job? = null
-    private var openingStartJob: Job? = null
     private var restartListeningJob: Job? = null
     private var systemCommitJob: Job? = null
     private var sleepContinuationJob: Job? = null
@@ -901,8 +900,6 @@ internal object LuluVoiceCallSession {
         mediaTimers.clear()
         mediaSpeechResume?.cancel()
         mediaSpeechResume = null
-        openingStartJob?.cancel()
-        openingStartJob = null
         appContext?.let { context ->
             com.jiacimu.lulu.data.DeferredCallMediaAction.onCallDisconnected(
                 context, current.characterId, current.callExperienceId)
@@ -1521,15 +1518,13 @@ internal object LuluVoiceCallSession {
     private fun startOpening() {
         val current = mutableState.value
         if (!current.connected || !openingTurn.claim(current.callExperienceId)) return
-        val openingGraceMillis = CallOpeningTurn.initialReplyGraceMillis(
-            current.incomingReason, current.incomingCommitmentTaskId != null)
-        if (openingGraceMillis == 0L) {
+        val characterOpensFirst = CallOpeningTurn.characterOpensFirst(current.voiceWakeText)
+        if (characterOpensFirst) {
             mutableState.update { it.copy(opening = true, listening = false,
                 statusMessage = "${it.characterName} 正要开口") }
         } else {
-            // Leave opening=false so the system recognizer can hear an eager
-            // caller; marking opening=true here would block its microphone.
-            mutableState.update { it.copy(statusMessage = "电话已接通，可以先说话") }
+            // A real, already recognized invocation owns this first turn.
+            mutableState.update { it.copy(opening = false) }
         }
         InteractionSignalBridge.recordCallStart(current.characterId, current.callExperienceId, current.incomingReason)
         if (LuluCallWindowController.videoRequested.value) {
@@ -1572,42 +1567,14 @@ internal object LuluVoiceCallSession {
                 }
             }
         }
-        if (current.voiceWakeText.isNotBlank()) {
+        if (!characterOpensFirst) {
             // A locally recognized, explicitly addressed invocation is the first real user turn.
             // Do not also generate a separate paid greeting or treat this as a scheduled wake-up alarm.
             setMicrophoneMuted(false)
             handleUserSpeech(current.voiceWakeText, allowWhileMuted = true)
             return
         }
-        if (openingGraceMillis == 0L) {
-            handleUserSpeech("", opening = true)
-        } else {
-            val callId = current.callExperienceId
-            val initialGeneration = replyGeneration
-            openingStartJob?.cancel()
-            openingStartJob = scope.launch {
-                delay(openingGraceMillis)
-                while (true) {
-                    val live = mutableState.value
-                    if (!live.connected || live.callExperienceId != callId ||
-                        initialGeneration != replyGeneration) return@launch
-                    // A real utterance (or pending cloud transcription) owns
-                    // the first turn. Do not pay for a greeting in parallel.
-                    if (userSpeechInProgress || live.userSpeaking ||
-                        systemPartialCandidate.isNotBlank() || systemUtteranceBuffer.isNotBlank() ||
-                        providerInput?.hasPendingUtterance == true) {
-                        delay(180L)
-                        continue
-                    }
-                    if (live.thinking || live.speaking ||
-                        speechQueue?.hasPendingAudio == true) return@launch
-                    mutableState.update { it.copy(opening = true, listening = false,
-                        statusMessage = "${it.characterName} 正要开口") }
-                    handleUserSpeech("", opening = true)
-                    return@launch
-                }
-            }
-        }
+        handleUserSpeech("", opening = true)
     }
 
     private fun handleUserSpeech(
@@ -2025,7 +1992,7 @@ internal object LuluVoiceCallSession {
                         自然接着上次真正说过的内容继续，不断切换技巧或从头开场都没有必要。说完这一段让电话程序安排后续；不要反复索要回应或制造新的世界事件。
                     """.trimIndent()
                     wakeOpening -> "你现在正在履行约定的叫醒电话：必须真的叫用户起床，但怎么称呼、说什么话、说几句，由你结合一贯的个性、相处经历和此刻心情自然决定。不要朗读闹钟文本或任务目标，不要机械地念‘起床啦，听见了没’模板；不要假装用户已醒。你说完第一段叫醒话后电话仍然接通，尚未确认用户醒来；继续依据原任务与真实反馈选择开口、短铃声或已授权音乐，不能把开场说完当作叫醒完成。"
-                    opening && latest.sleepMode -> "哄睡电话刚刚接通，用户尚未开口。你先轻声自然开场，不催促她说话，不假装她回答。\n$bedtimeGuide"
+                    opening && latest.sleepMode -> "哄睡电话刚刚接通，轮到你先轻声自然开场；用户可以安静听，不催促她说话，不假装她回答。\n$bedtimeGuide"
                     opening -> CallOpeningTurn.prompt()
                     latest.sleepMode -> "这是哄睡陪伴电话。用户刚刚说了话，要先认真回应她，再自然选择引导或陪伴方式。用户可以安静只听，别催促答话。\n$bedtimeGuide"
                     alreadyPersisted -> "你正在与用户通话，用户此刻没有通过麦克风说这段话，而是在同一个人的私聊窗口打字发给你。你确实能看见这些文字，并且可以在电话里自然开口回应；不要假装从麦克风听见了打字声。始终沿用这个角色的稳定人格、真实经历、关系称呼与连续状态，只根据电话这个媒介调整表达节奏。不要重复发一条独立的私聊回复。"

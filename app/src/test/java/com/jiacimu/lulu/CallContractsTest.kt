@@ -6,11 +6,10 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 class CallContractsTest {
-    @Test fun ordinaryCallAllowsUserToStartBeforePaidGreetingButWakeDoesNotWait() {
-        assertEquals(1_200L, CallOpeningTurn.initialReplyGraceMillis("", false))
-        assertEquals(1_200L, CallOpeningTurn.initialReplyGraceMillis("想聊天", false))
-        assertEquals(0L, CallOpeningTurn.initialReplyGraceMillis("到了叫醒时间", false))
-        assertEquals(0L, CallOpeningTurn.initialReplyGraceMillis("", true))
+    @Test fun characterOpensFirstExceptForAnAlreadyRecognizedVoiceInvocation() {
+        assertTrue(CallOpeningTurn.characterOpensFirst(""))
+        assertTrue(CallOpeningTurn.characterOpensFirst("  "))
+        assertFalse(CallOpeningTurn.characterOpensFirst("陪我聊会儿"))
     }
 
     @Test fun speechRecognitionOnlyUsesExplicitChoiceAndLegacyAutoMeansPhoneSystem() {
@@ -250,6 +249,12 @@ class CallContractsTest {
         assertTrue(opening.contains("本通电话已经接通"))
         assertTrue(opening.contains("想跟她分享今天发生的事"))
         assertTrue(opening.contains("按本人性格、关系、来电动机"))
+        assertTrue(opening.contains("无论谁拨打"))
+        assertTrue(opening.contains("当前第一轮默认由你先开口"))
+        assertTrue(opening.contains("这不是沉默事件"))
+        assertFalse(opening.contains("她还没有开口"))
+        assertTrue(CallOpeningTurn.incomingLineContract.contains("轮到你先开口"))
+        assertTrue(CallOpeningTurn.incomingLineContract.contains("不要催她说话"))
         assertTrue(opening.contains("设备设置、接通与收音状态由电话界面提示"))
         assertFalse(opening.contains("顺带提一句"))
         assertFalse(opening.contains("麦克风"))
