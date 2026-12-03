@@ -37687,8 +37687,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMindSnapshot.kt",
-      "lines": 212,
-      "sha256": "d07e8e511e064aebaf0a7e735458d47c176c7c2e97fd15f3a76154947254cf4a",
+      "lines": 218,
+      "sha256": "33387e708fe055d8aecbc2f6a7c3fcfec2ae9547f71becaa25e71de9ca8e09f7",
       "symbols": [
         {
           "name": "CharacterMindSnapshot",
