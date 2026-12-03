@@ -218,7 +218,7 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
                 if(choice.speech.isNotBlank()){
                     speech=choice.speech
                     GameTeamConversationTimeline.recordCompanion(context,"star_bridge",snapshot.id,listOf(characterId),characterId,choice.speech)
-                    speaker.speak(characterId,choice.speech)
+                    speaker.enqueue(characterId,choice.speech)
                 }
                 GameTeamConversationTimeline.recordEngineAcceptedAction(context,"star_bridge",snapshot.id,characterId,state.turn,choice.actionId,
                     if(target==null)"停留在当前位置" else "已选择前往("+target.x+","+target.y+")，尚未到达")
