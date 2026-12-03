@@ -51477,7 +51477,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/system/LuluScreenRequestPopup.kt",
       "lines": 196,
-      "sha256": "f3895a65c1b33e007dbcfaac6f76241f7ce915b4de233e68159e7a1286f87d2a",
+      "sha256": "8132dd99facd91192055b29352f33899a15b108d05b985105155635844fdef6b",
       "symbols": [
         {
           "name": "available",
