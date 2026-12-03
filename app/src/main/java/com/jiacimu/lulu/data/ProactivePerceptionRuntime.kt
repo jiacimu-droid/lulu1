@@ -1320,9 +1320,12 @@ object ProactivePerceptionRuntime {
         }
         val evidenceStartedNanos = System.nanoTime()
         val observedWorld = CharacterPerceptionContext.pending(appContext, characterId, now,
-            requiredEvidenceId = requiredInteractionEvidenceId)
+            requiredEvidenceId = requiredInteractionEvidenceId,
+            stillCurrent = { OnlineChatBatchStore.userBubbleVersion(characterId) == initialModelBubbleVersion })
             .filter { it.source != "study-watch" || it.id == requiredInteractionEvidenceId }
             .plus(listOfNotNull(freshStudyFrame)).distinctBy { it.id }
+        if (OnlineChatBatchStore.userBubbleVersion(characterId) != initialModelBubbleVersion)
+            return deferSupersededDecision()
         val toolMethodsOffered = CharacterExperienceLearning.pendingMethods(appContext, characterId, now)
         var focusedChoices = unfinishedChoices
         var decisionAttention: Set<String>? = null
@@ -2810,6 +2813,7 @@ object ProactivePerceptionRuntime {
         // Abort BEFORE any heart state, tool, delivery or read-receipt is
         // committed from a decision made without that user message.
         if (batchSuperseded()) return deferSupersededDecision()
+        val causalCommitStartedNanos = System.nanoTime()
         // Emotion and intent are decided together in this same action call.
         CharacterMotivationOwnership.updateLegacyIfPresent(characterId, decision.intention, now)
         val canonicalInnerLife = CharacterMotivationOwnership.canonicalInnerLife(
@@ -2979,6 +2983,7 @@ object ProactivePerceptionRuntime {
         // Exploration counts only after an executor receipt, never from model prose.
         // Snapshot every previously recorded ID, not only the latest 24: otherwise an
         // older event could be mistaken for a fresh executor receipt on a quiet turn.
+        val causalCommitFinishedNanos = System.nanoTime()
         val currentMotives = CharacterInnerLifeStore.snapshot(characterId).optJSONArray("motives")
         val resolvedMotiveId = listOf(causalEvidenceId, stimulus?.evidenceId.orEmpty(),
             previousEvidence, awakeObservationId).distinct().map { source ->
@@ -3044,7 +3049,9 @@ object ProactivePerceptionRuntime {
         // Phase 2: log the drive snapshot beside the gate decision, so
         // "why did she send this" can later be answered from numbers, not
         // guessed. Logging only; it never changes the decision or text.
-        val driveReadings = runCatching {
+        // This is only shadow diagnostics, not input to the character. A direct
+        // user reply does not need a second drive calculation before delivery.
+        val driveReadings = if (messageStimulus != null) emptyList() else runCatching {
             DigitalLifeDriveContext.readings(characterId, character.displayName, now)
         }.getOrDefault(emptyList())
         val driveSummary = driveReadings.joinToString(",") {
@@ -3056,12 +3063,12 @@ object ProactivePerceptionRuntime {
         // snapshot per week and logs the report when a new week rolls
         // over, piggybacking on this existing wake-up instead of adding
         // a new poller.
-        runCatching {
+        if (messageStimulus == null) runCatching {
             CharacterEvaluationLedger.weeklyReport(characterId, now)?.let { report ->
                 android.util.Log.d("ProactiveGateShadow", report)
             }
         }
-        if (decision.action == Action.MESSAGE || decision.action == Action.KAOMOJI) {
+        if (messageStimulus == null && (decision.action == Action.MESSAGE || decision.action == Action.KAOMOJI)) {
             val shadowPolicy = ProactivePerceptionPolicyStore.get(characterId)
             val shadowNow = Instant.now()
             // Step 2: delivery facts now come from the stored proactive-send
@@ -3180,9 +3187,21 @@ object ProactivePerceptionRuntime {
             executionHasPrimary = decision.action != Action.SILENT,
             executionState = "pending",
         )
-        LuluRepositories.performance.recordTiming("决策返回到动作交接",
-            (System.nanoTime() - firstModelCompletedNanos) / 1_000_000L,
-            "批次=" + (onlineRevision?.toString() ?: "自主"), traceId = turnTraceId)
+        val actionHandoffNanos = System.nanoTime()
+        LuluRepositories.performance.recordTimings(listOf(
+            PerformanceTimingRecord(stage = "决策返回到动作交接",
+                durationMillis = (actionHandoffNanos - firstModelCompletedNanos) / 1_000_000L,
+                detail = "批次=" + (onlineRevision?.toString() ?: "自主"), traceId = turnTraceId),
+            PerformanceTimingRecord(stage = "交接·格式与能力补正",
+                durationMillis = (causalCommitStartedNanos - firstModelCompletedNanos) / 1_000_000L,
+                detail = "含可能的补正模型请求，非纯本地", traceId = turnTraceId),
+            PerformanceTimingRecord(stage = "交接·心理证据持久化",
+                durationMillis = (causalCommitFinishedNanos - causalCommitStartedNanos) / 1_000_000L,
+                detail = "含因果状态与证据确认", traceId = turnTraceId),
+            PerformanceTimingRecord(stage = "交接·行动登记",
+                durationMillis = (actionHandoffNanos - causalCommitFinishedNanos) / 1_000_000L,
+                detail = "含执行前登记与诊断", traceId = turnTraceId),
+        ))
         // The causal transition above already owns this authored psychology.
         // Give actual sends from this decision a frozen mind snapshot NOW.
         // A long-running phone/tool action must not postpone avatar bindings

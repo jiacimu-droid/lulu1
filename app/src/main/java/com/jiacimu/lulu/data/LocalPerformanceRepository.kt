@@ -145,6 +145,36 @@ class LocalPerformanceRepository(context: Context) : PerformanceRepository {
     private val lock = Any()
     private val state = MutableStateFlow(load())
 
+    // Diagnostic rows are immutable. Reuse their serialized form while they
+    // remain in the bounded ring instead of encoding the entire history on
+    // every model handoff or timing marker.
+    private class EncodedRows<T : Any>(private val encodeRow: (T) -> JSONObject) {
+        private var previous: List<T>? = null
+        private var previousJson = "[]"
+        private var rows = java.util.IdentityHashMap<T, String>()
+
+        fun encode(values: List<T>): String {
+            if (previous === values) return previousJson
+            val next = java.util.IdentityHashMap<T, String>()
+            val json = values.joinToString(",", "[", "]") { row ->
+                (rows[row] ?: encodeRow(row).toString()).also { next[row] = it }
+            }
+            rows = next
+            previous = values
+            previousJson = json
+            return json
+        }
+    }
+
+    private val encodedErrors = EncodedRows(::encodeError)
+    private val encodedUsage = EncodedRows(::encodeUsage)
+    private val encodedConsole = EncodedRows(::encodeConsole)
+    private val encodedTimings = EncodedRows(::encodeTiming)
+    private val encodedDaily = EncodedRows<ApiDailyRequestCount> { item ->
+        JSONObject().put("localDate", item.localDate).put("source", item.source)
+            .put("model", item.model).put("attempts", item.attempts)
+    }
+
     val errorRecords: Flow<List<PerformanceErrorRecord>> = state
         .map { snapshot -> snapshot.errors }
         .distinctUntilChanged()
@@ -445,7 +475,7 @@ class LocalPerformanceRepository(context: Context) : PerformanceRepository {
         synchronized(lock) {
             val next = transform(state.value)
             state.value = next
-            prefs.edit().putString(KEY_STATE, encode(next).toString()).apply()
+            prefs.edit().putString(KEY_STATE, encode(next)).apply()
         }
     }
 
@@ -458,22 +488,18 @@ class LocalPerformanceRepository(context: Context) : PerformanceRepository {
         }
     }
 
-    private fun encode(value: PerformanceState): JSONObject = JSONObject()
-        .put("errors", JSONArray().apply { value.errors.forEach { item -> put(encodeError(item)) } })
-        .put("usageRecords", JSONArray().apply { value.usageRecords.forEach { item -> put(encodeUsage(item)) } })
-        .put("consoleRecords", JSONArray().apply { value.consoleRecords.forEach { item -> put(encodeConsole(item)) } })
-        .put("dailyRequestCounts", JSONArray().apply { value.dailyRequestCounts.forEach { item ->
-            put(JSONObject().put("localDate", item.localDate).put("source", item.source)
-                .put("model", item.model).put("attempts", item.attempts))
-        } })
-        .put("timings", JSONArray().apply { value.timings.forEach { item -> put(encodeTiming(item)) } })
-        .put(
-            "durations",
-            JSONObject()
-                .put("studyMinutes", value.durations.studyMinutes)
-                .put("chatMinutes", value.durations.chatMinutes)
-                .put("callMinutes", value.durations.callMinutes),
-        )
+    private fun encode(value: PerformanceState): String = buildString {
+        append("{\"errors\":").append(encodedErrors.encode(value.errors))
+        append(",\"usageRecords\":").append(encodedUsage.encode(value.usageRecords))
+        append(",\"consoleRecords\":").append(encodedConsole.encode(value.consoleRecords))
+        append(",\"dailyRequestCounts\":").append(encodedDaily.encode(value.dailyRequestCounts))
+        append(",\"timings\":").append(encodedTimings.encode(value.timings))
+        append(",\"durations\":").append(JSONObject()
+            .put("studyMinutes", value.durations.studyMinutes)
+            .put("chatMinutes", value.durations.chatMinutes)
+            .put("callMinutes", value.durations.callMinutes))
+        append('}')
+    }
 
     private fun decode(root: JSONObject): PerformanceState = PerformanceState(
         errors = root.optJSONArray("errors").decodeObjects { item -> decodeError(item) }
