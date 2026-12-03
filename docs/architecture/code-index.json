@@ -30307,12 +30307,6 @@
       "symbols": []
     },
     {
-      "path": "app/src/main/java/com/jiacimu/lulu/ChatV2InterpolationCompat.kt",
-      "lines": 5,
-      "sha256": "69b79b686b2bfee14ba83ac9945c8717dab10858d782f2bdac68f8f51e1b7f49",
-      "symbols": []
-    },
-    {
       "path": "app/src/main/java/com/jiacimu/lulu/CloudConnectionSettings.kt",
       "lines": 52,
       "sha256": "e13077251d00bebfb1bf7099326ae3cc4c328b2c1bc1010fc13b27ae7448ce34",
@@ -49260,12 +49254,6 @@
           "line": 228
         }
       ]
-    },
-    {
-      "path": "app/src/main/java/com/jiacimu/lulu/study/LuluConversationParentCompatibility.kt",
-      "lines": 8,
-      "sha256": "9d09538acb49af55743f7471134a2496bc55af64c1582d5e0d7cb3ba04ea03ce",
-      "symbols": []
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/study/LuluReadingScreen.kt",
