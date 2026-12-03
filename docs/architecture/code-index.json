@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T20:10:11.641384+00:00",
-  "commit": "b5129d3932e34f0f3f27b75c6676d39136209a6d",
+  "generatedAt": "2026-12-03T20:11:35.129577+00:00",
+  "commit": "841deee73a2ffc5b6c11ede904234fd3753bf224",
   "branch": "main",
-  "sourceFingerprint": "54953b13edd0bb9d3ad96857ec13255925a869cdbffc94944650543ef4d47e56",
+  "sourceFingerprint": "369fd148384ff8cf682fa9d0ec66cf001ebd4db3c9bc32bd6631e0d8a646f3c1",
   "summary": {
-    "files": 1567,
-    "lines": 350290,
+    "files": 1564,
+    "lines": 350073,
     "symbols": 5300
   },
   "symbolIndex": {
@@ -423,11 +423,11 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StickerLibraryStore.kt",
-        "line": 139
+        "line": 131
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StickerLibraryStore.kt",
-        "line": 143
+        "line": 135
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterAccountabilityContext.kt",
@@ -1391,7 +1391,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StickerLibraryStore.kt",
-        "line": 199
+        "line": 191
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterStateHistory.kt",
@@ -5903,7 +5903,7 @@
     "importManifest": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/QqStickerShelf.kt",
-        "line": 175
+        "line": 174
       }
     ],
     "QqStyleChatDetailScreen": [
@@ -6443,7 +6443,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StickerLibraryStore.kt",
-        "line": 178
+        "line": 170
       }
     ],
     "categoryId": [
@@ -6953,25 +6953,25 @@
     "byId": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StickerLibraryStore.kt",
-        "line": 101
+        "line": 93
       }
     ],
     "imageDescription": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StickerLibraryStore.kt",
-        "line": 117
+        "line": 109
       }
     ],
     "promptCandidates": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StickerLibraryStore.kt",
-        "line": 129
+        "line": 121
       }
     ],
     "toggleFavorite": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StickerLibraryStore.kt",
-        "line": 188
+        "line": 180
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MigratedDomainStores.kt",
@@ -6981,7 +6981,7 @@
     "move": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StickerLibraryStore.kt",
-        "line": 192
+        "line": 184
       }
     ],
     "score": [
@@ -24643,7 +24643,7 @@
     "OfflineStickerAssetsTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/OfflineStickerAssetsTest.kt",
-        "line": 14
+        "line": 12
       }
     ],
     "PerceptionStatusPresentationTest": [
@@ -29358,8 +29358,8 @@
   "files": [
     {
       "path": "app/build.gradle.kts",
-      "lines": 245,
-      "sha256": "c88b79a756abeceb3d27711e61e6b1f5dd1afa9493cd854084d4cfabb8cc2503",
+      "lines": 242,
+      "sha256": "54ce25a987d61d756f2cdfa86f858796dd694c5ebcb804e7a3cfdc5f355e7741",
       "symbols": []
     },
     {
@@ -29378,18 +29378,6 @@
       "path": "app/src/main/assets/live2d/stage.html",
       "lines": 17,
       "sha256": "191e488d29e3db294137d41313a4e6817b9cfdab7df65b730b502c818262c13f",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/stickers/cats.json",
-      "lines": 1,
-      "sha256": "7245d509596b7560c0e996930b10beeeba6aa650d4591674206187a7b0cec8f3",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/stickers/moods.json",
-      "lines": 1,
-      "sha256": "00caf14cbc2f8555e4e627fe1baa18486bd24efaceabb91b07116a43ab05177d",
       "symbols": []
     },
     {
@@ -29436,12 +29424,6 @@
           "line": 13
         }
       ]
-    },
-    {
-      "path": "app/src/main/java/com/jiacimu/lulu/BundledCuteStickerCatalog.kt",
-      "lines": 49,
-      "sha256": "82e6d03bbfe0b8eaae92ea41c02a64224986f6b86b593089a19ccbb780911fee",
-      "symbols": []
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CallAudioInput.kt",
@@ -33602,12 +33584,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/QqStickerShelf.kt",
-      "lines": 591,
-      "sha256": "35325277e82a9d3c20c817655b4c7ed6a804da0cdfe7d8b097212d3122c416ce",
+      "lines": 582,
+      "sha256": "169254af15449e7ebc286f565287fdebd9e11cd7d5a32c5b8eace1dcc578e37e",
       "symbols": [
         {
           "name": "importManifest",
-          "line": 175
+          "line": 174
         }
       ]
     },
@@ -34370,44 +34352,44 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/StickerLibraryStore.kt",
-      "lines": 489,
-      "sha256": "6d6aa1a90ebeabe682a7803ab28c80e84ac40a056d47a3606e8b46ab3d1c42ff",
+      "lines": 363,
+      "sha256": "ca35fbd4e1faa63f8127acd3d47d9e1fdd722ca00631ff8797f089c10b905f3c",
       "symbols": [
         {
           "name": "byId",
-          "line": 101
+          "line": 93
         },
         {
           "name": "imageDescription",
-          "line": 117
+          "line": 109
         },
         {
           "name": "promptCandidates",
-          "line": 129
+          "line": 121
         },
         {
           "name": "prompt",
-          "line": 139
+          "line": 131
         },
         {
           "name": "prompt",
-          "line": 143
+          "line": 135
         },
         {
           "name": "rename",
-          "line": 178
+          "line": 170
         },
         {
           "name": "toggleFavorite",
-          "line": 188
+          "line": 180
         },
         {
           "name": "move",
-          "line": 192
+          "line": 184
         },
         {
           "name": "remove",
-          "line": 199
+          "line": 191
         }
       ]
     },
@@ -53026,8 +53008,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/BundledCuteStickerCatalogTest.kt",
-      "lines": 42,
-      "sha256": "d571338b1bbc3c556b2cc84b1a148b4f8e7c93583a6489a014075f15ff613ef5",
+      "lines": 33,
+      "sha256": "d0934c4390f155f2f3aaa088a48e81455982c78cdb282ce838955845e004430c",
       "symbols": [
         {
           "name": "BundledCuteStickerCatalogTest",
@@ -53917,12 +53899,12 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/OfflineStickerAssetsTest.kt",
-      "lines": 55,
-      "sha256": "699cdc2933ff7417e00949d09ea36399370241ffe5b9a12a64a67ee77584352a",
+      "lines": 36,
+      "sha256": "25766210ef42cd1dca5c68cb529022949c4e39ee2554d91e06b9fd5416e44c9d",
       "symbols": [
         {
           "name": "OfflineStickerAssetsTest",
-          "line": 14
+          "line": 12
         }
       ]
     },
