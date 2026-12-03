@@ -26,6 +26,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.currentCoroutineContext
@@ -459,8 +460,20 @@ object ProactivePerceptionRuntime {
         val dispatchedAtMillis = System.currentTimeMillis()
         // Only a real unread owner batch or explicit owner wake gets priority.
         // A life pulse carrying an online revision is still ordinary background work.
-        val interactive = onlineRevision != null && (requiresUnread || trigger.contains("用户手动唤醒"))
-        return cycleMutex.withLock(targetCharacterId, priority = interactive) {
+        val interactive = (onlineRevision != null && requiresUnread) ||
+            trigger.contains("用户手动唤醒") ||
+            trigger == com.jiacimu.lulu.GroupChatRoundCoordinator.OWNER_TRIGGER
+        // Native/foreground/WorkManager can deliver the same ordinary pulse
+        // while this role is busy. Retain one pending opportunity, not a FIFO
+        // backlog of stale empty ticks. Every exact event/deadline stays distinct.
+        val coalescePulse = trigger == "角色时间间隔" && !force && onlineRevision == null &&
+            !requiresUnread && !preserveOffline && requiredInteractionEvidenceId.isNullOrBlank() &&
+            onlineExpiryAtMillis == 0L && motiveReviewId.isBlank() && requiredDuePlanId.isBlank() &&
+            immediateCommitmentId.isBlank() && recoverExpiredWindowMillis == 0L &&
+            failedPerceptionAtMillis == 0L && strictReviewSessionId.isBlank()
+        return cycleMutex.withLock(targetCharacterId, priority = interactive,
+            coalesceKey = if (coalescePulse) "ordinary-perception-pulse" else null,
+            onCoalesced = { 0 }) {
             currentCoroutineContext().ensureActive()
             if (onlineRevision == null && trigger != com.jiacimu.lulu.GroupChatRoundCoordinator.OWNER_TRIGGER &&
                 !trigger.contains("用户手动唤醒") &&
@@ -1100,11 +1113,12 @@ object ProactivePerceptionRuntime {
                     continuation = continuation, turnTraceId = attemptTraceId,
                     includeStudyObservation = includeStudyObservation,
                 )
-                // Finish one newly obtained result in the very same execution lease.
-                // The durable receipt worker remains the crash/interrupt fallback.
-                // No recursion, repeated polling, or automatic selection of actions.
+                // A user waiting for a result may retain the existing inline
+                // continuation. Autonomous results already have an exact durable
+                // wake; release the role lane before their next perception so
+                // a queued owner message can run first. No extra wake is created.
                 val receipt = continuation.receipt
-                if (first != null && receipt != null &&
+                if (unread.messageIds.isNotEmpty() && first != null && receipt != null &&
                     onlineExpiryAtMillis == 0L &&
                     OnlineChatBatchStore.userBubbleVersion(characterId) == initialModelBubbleVersion &&
                     !CompanionPresenceStore.isInCall(characterId) &&
@@ -1346,9 +1360,26 @@ object ProactivePerceptionRuntime {
         // Like the unexecuted model, cancellable read-only context preparation
         // must yield to new owner input. Real observations already saved remain
         // evidence; never acknowledge them or replay a side effect on this exit.
-        val deviceContext = OnlineChatBatchStore.untilNextUserBubble(characterId, initialModelBubbleVersion) {
-            UserDevicePerception.context(appContext, characterId, now)
+        // Both readers prepare material for this ONE perception. Neither
+        // waits for the other; photo access retains its existing role/evidence
+        // authorization and no new model or observation turn is created.
+        val preparedInputs = OnlineChatBatchStore.untilNextUserBubble(characterId, initialModelBubbleVersion) {
+            coroutineScope {
+                val device = async(Dispatchers.IO) {
+                    val started = System.nanoTime()
+                    UserDevicePerception.context(appContext, characterId, now) to
+                        (System.nanoTime() - started)
+                }
+                val photos = async(Dispatchers.IO) {
+                    val started = System.nanoTime()
+                    com.jiacimu.lulu.QqChatImageModelInput.prepare(appContext, characterId, onlineUnread.imageEvidenceIds) to
+                        (System.nanoTime() - started)
+                }
+                device.await() to photos.await()
+            }
         } ?: return deferSupersededDecision()
+        val (deviceContext, deviceReadNanos) = preparedInputs.first
+        val (unreadPhotos, photoReadNanos) = preparedInputs.second
         val deviceReadyNanos = System.nanoTime()
         if (batchSuperseded()) return deferSupersededDecision()
         com.jiacimu.lulu.study.ReadingReflectionStore.initialize(appContext)
@@ -1414,9 +1445,6 @@ object ProactivePerceptionRuntime {
         val studyFrame = observedWorld.firstOrNull { event ->
             event.source == "study-watch" && screenFrames.any { it.first == event.id }
         }
-        val unreadPhotos = OnlineChatBatchStore.untilNextUserBubble(characterId, initialModelBubbleVersion) {
-            com.jiacimu.lulu.QqChatImageModelInput.prepare(appContext, characterId, onlineUnread.imageEvidenceIds)
-        } ?: return deferSupersededDecision()
         val stickerCues = listOf(privateInput.ifBlank { onlineUnread.text }, peerMailInput)
             .filter(String::isNotBlank).joinToString("\n")
         val stickerCandidates = com.jiacimu.lulu.StickerLibraryStore.promptCandidates(
@@ -1441,7 +1469,8 @@ object ProactivePerceptionRuntime {
                 "感知·世界更新" to (historyStartedNanos - worldStartedNanos),
                 "感知·对话和近况" to (studyStartedNanos - historyStartedNanos),
                 "感知·未处理证据与回执" to (deviceStartedNanos - evidenceStartedNanos),
-                "感知·现实设备状态" to (deviceReadyNanos - deviceStartedNanos),
+                "感知·现实设备状态" to deviceReadNanos,
+                "感知·设备与照片并行准备" to (deviceReadyNanos - deviceStartedNanos),
                 "感知·阅读与游戏资料" to (mediaStartedNanos - deviceReadyNanos),
             ).forEach { (stage, nanos) ->
                 add(PerformanceTimingRecord(stage = stage, durationMillis = nanos / 1_000_000L,
@@ -1450,7 +1479,7 @@ object ProactivePerceptionRuntime {
             if (observeStudy) add(PerformanceTimingRecord(stage = "感知·学习现场观察",
                 durationMillis = studyMillis, detail = "已尝试本轮观察", traceId = turnTraceId))
             add(PerformanceTimingRecord(stage = "感知·视觉素材准备",
-                durationMillis = (sceneReadyNanos - mediaStartedNanos) / 1_000_000L,
+                durationMillis = (sceneReadyNanos - mediaStartedNanos + photoReadNanos) / 1_000_000L,
                 detail = "本轮屏幕、照片和表情素材", traceId = turnTraceId))
         })
         val detailedLifeReview = selfReviewDue && onlineUnread.text.isBlank() &&

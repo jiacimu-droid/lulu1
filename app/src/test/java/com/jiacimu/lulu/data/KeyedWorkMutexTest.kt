@@ -66,6 +66,38 @@ class KeyedWorkMutexTest {
         assertEquals(listOf("active", "receipt", "chat", "next chat", "background"), trace)
     }
 
+    @Test fun ordinaryPulsesCoalesceWithoutDroppingExactEventsOrOverlappingPerception() = runBlocking {
+        val locks = KeyedWorkMutex()
+        val trace = mutableListOf<String>()
+        val release = CompletableDeferred<Unit>()
+        val active = launch(start = CoroutineStart.UNDISPATCHED) {
+            locks.withLock("a") {
+                trace += "active"
+                release.await()
+                trace += "active-complete"
+            }
+        }
+        val pulse = launch(start = CoroutineStart.UNDISPATCHED) {
+            locks.withLock("a", false, "pulse", { trace += "unexpected" }) { trace += "pulse" }
+        }
+        repeat(20) {
+            assertEquals(0, locks.withLock("a", false, "pulse", { 0 }) {
+                fail("duplicate pulse entered")
+                1
+            })
+        }
+        val exact = launch(start = CoroutineStart.UNDISPATCHED) {
+            locks.withLock("a") { trace += "exact-event" }
+        }
+        val chat = launch(start = CoroutineStart.UNDISPATCHED) {
+            locks.withLock("a", true) { trace += "chat" }
+        }
+        assertEquals(listOf("active"), trace)
+        release.complete(Unit)
+        withTimeout(1_000) { active.join(); pulse.join(); exact.join(); chat.join() }
+        assertEquals(listOf("active", "active-complete", "chat", "pulse", "exact-event"), trace)
+    }
+
     @Test fun cancelledPriorityWaiterDoesNotStrandQueuedWork() = runBlocking {
         val locks = KeyedWorkMutex()
         val release = CompletableDeferred<Unit>()
