@@ -36286,7 +36286,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CapabilityRegistry.kt",
       "lines": 486,
-      "sha256": "9bf748171e5d6855d4a0baf22a4fc492089f642d4f31e0525c8e0b18938632d9",
+      "sha256": "696b510c0450da4ed2fe71391ba3fbed634b5d31ab155d85c17ad353a9958d1b",
       "symbols": [
         {
           "name": "Capability",
