@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T21:24:57.330044+00:00",
-  "commit": "7c3f8b5fc7a57535a73fa898beb11a324d7a4de4",
+  "generatedAt": "2026-12-03T21:26:06.752804+00:00",
+  "commit": "a7f7807af5e2b6b631a3c589e8759672a369c90c",
   "branch": "main",
-  "sourceFingerprint": "a60fc37d929147caaeac69ac2616f053b7aa5d17bb6ac3e67ea3fa8fc06631bb",
+  "sourceFingerprint": "6d1c0be2350e164bff3bdbee8c5880c2878c00a641ae68ef18f7558c2d2594a2",
   "summary": {
     "files": 1564,
-    "lines": 350592,
+    "lines": 350636,
     "symbols": 5305
   },
   "symbolIndex": {
@@ -56031,8 +56031,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterMotiveReviewTest.kt",
-      "lines": 208,
-      "sha256": "7cbd987377433f25861b11b8e1ced3a3968d29d106b364c595762d62a31515cc",
+      "lines": 252,
+      "sha256": "227c69f4dabc32b0076b438815288093151d37731c3ca71c95239f3ecc001ad7",
       "symbols": [
         {
           "name": "CharacterMotiveReviewTest",
