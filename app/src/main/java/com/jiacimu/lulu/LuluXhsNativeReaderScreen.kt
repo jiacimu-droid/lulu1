@@ -57,6 +57,14 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 
+/** A SPA note can have no WebView history even though its detail screen is visible. */
+internal fun xhsBrowserIsNoteUrl(raw: String): Boolean {
+    val url = runCatching { android.net.Uri.parse(raw) }.getOrNull() ?: return false
+    if (url.scheme != "https" || url.host !in setOf("www.xiaohongshu.com", "xiaohongshu.com")) return false
+    return Regex("""^/(?:explore|discovery/item|search_result)/[a-zA-Z0-9]{12,40}/?$""")
+        .matches(url.path.orEmpty())
+}
+
 /** Manual browsing and character tools use the same session, extraction and failure handling. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
