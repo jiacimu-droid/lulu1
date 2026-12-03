@@ -1,4 +1,4 @@
-package com.companion.wander;
+package com.jiacimu.lulu.games;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;

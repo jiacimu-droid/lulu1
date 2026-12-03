@@ -568,7 +568,7 @@ private fun GameHome(
             Surface(
                 onClick = {
                     context.startActivity(android.content.Intent(
-                        context, com.companion.wander.PrivateWanderActivity::class.java,
+                        context, PrivateWanderActivity::class.java,
                     ))
                 },
                 modifier = Modifier.fillMaxWidth(),
