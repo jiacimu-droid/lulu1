@@ -16,7 +16,7 @@ class PositiveExpressionGuidanceTest {
             assertTrue(prompt.contains("各是一个 bubbles 元素"))
             assertTrue(prompt.contains("不硬拆、不凑整句或标点"))
             assertTrue(prompt.contains("必要答案、条件、否定与不确定性完整保留"))
-            assertTrue("Keep common expression guidance compact", prompt.length <= 420)
+            assertTrue("Keep common expression guidance compact", prompt.length <= 1050)
             assertFalse(prompt.contains("最多回复"))
         }
     }
@@ -86,5 +86,30 @@ class PositiveExpressionGuidanceTest {
         assertTrue(prompt.contains("appraisal.privateIdeas"))
         assertTrue(spontaneousInnerVoiceGuide.contains("无新变化就留空"))
         assertFalse(prompt.contains("bubbles=[{\"text\":\"第一句\""))
+    }
+
+    @Test fun optionalHumanSpeechTechniquesAreSharedWithoutBecomingCharacterScripts() {
+        val sources = listOf("普通聊天", "后台主动感知", "群聊", "普通电话", "视频电话",
+            "见面", "聊天表达渲染", "聊天表达自然度修复", "工具结果·聊天自然表达修复",
+            CharacterExpressionGuide.PHONE_INTENT_RENDERING)
+        for (source in sources) {
+            val prompt = CharacterExpressionGuide.forGeneration(source)
+            assertEquals(source, 1, prompt.split(CharacterExpressionGuide.subtextPrinciples).size - 1)
+            assertTrue(source, prompt.contains("随本人取用，不是每轮清单"))
+            assertTrue(source, prompt.contains("也允许坦率直说"))
+            assertTrue(source, prompt.contains("不为制造反差而假装嫌弃"))
+            assertTrue(source, prompt.contains("不套共情—转折—建议或首尾总结模板"))
+            assertTrue(source, prompt.contains("确有来源的旧梗"))
+            assertTrue(source, prompt.contains("虚构示范，只学原理，不照抄"))
+            assertTrue(source, prompt.contains("示例不是人设、真实经历或固定台词"))
+            assertTrue(source, prompt.contains("行动成败以真实回执为准"))
+            if (source == CharacterExpressionGuide.PHONE_INTENT_RENDERING) {
+                assertFalse(source, prompt.contains(CharacterExpressionGuide.livingLanguagePrinciples))
+                assertTrue(source, prompt.contains("实时通话优先低延迟、可打断"))
+            } else {
+                assertTrue(source, prompt.contains("先发本能反应，再补充、拐弯或改口，也可一泡说完"))
+                assertTrue(source, prompt.contains("必要答案、条件、否定与不确定性完整保留"))
+            }
+        }
     }
 }
