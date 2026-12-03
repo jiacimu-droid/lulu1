@@ -1,6 +1,10 @@
 package com.jiacimu.lulu.games
 
 import android.content.Context
+import com.jiacimu.lulu.LuluSpeechEngine
+import com.jiacimu.lulu.VoicePerformance
+import com.jiacimu.lulu.VoiceSynthesisPolicy
+import com.jiacimu.lulu.data.CharacterVoicePreferenceStore
 import com.jiacimu.lulu.ai.CompanionContextMode
 import com.jiacimu.lulu.ai.LuluAiServices
 import com.jiacimu.lulu.ai.ModelUsage
@@ -28,9 +32,79 @@ class WanderRolePort(context: Context) {
     private data class Receipt(val token: String, val role: String, val session: String)
     private var receipt: Receipt? = null
 
+    private data class VoiceLine(val role: String, val session: String, val token: String, val words: String)
+    private class Playing(val line: VoiceLine, val answer: (JSONObject) -> Unit)
+    private var voiceLine: VoiceLine? = null
+    private var playing: Playing? = null
+    private var engine: LuluSpeechEngine? = null
+    private var voiceEpoch = 0L
+    private var foreground = true
+    private var closed = false
+
+    private fun cancelVoice(clear: Boolean) {
+        if (clear) {
+            voiceEpoch++
+            voiceLine = null
+        }
+        val previous = playing
+        playing = null
+        if (previous != null) {
+            engine?.stop()
+            previous.answer(JSONObject().put("cancelled", true))
+        }
+    }
+
+    fun setForeground(active: Boolean) {
+        if (closed || active == foreground) return
+        foreground = active
+        if (!active) cancelVoice(clear = true)
+    }
+
+    private fun listen(line: VoiceLine, answer: (JSONObject) -> Unit) {
+        if (playing != null) {
+            answer(JSONObject().put("error", "这句正在播放或准备声音。"))
+            return
+        }
+        if (!VoiceSynthesisPolicy.meetingPlayable(appContext)) {
+            answer(JSONObject().put("error", "设备语音未开启或静音，字幕还在。"))
+            return
+        }
+        val job = Playing(line, answer)
+        playing = job
+        try {
+            val output = engine ?: LuluSpeechEngine(appContext).also { engine = it }
+            output.speak(
+                text = VoicePerformance.forPlayback(appContext, line.words),
+                scope = scope,
+                voiceIdOverride = CharacterVoicePreferenceStore.playbackVoiceId(line.role),
+                source = "wander_role_voice",
+                onFinished = {
+                    scope.launch {
+                        if (playing !== job || closed) return@launch
+                        playing = null
+                        if (output.lastPlaybackSucceeded) job.answer(JSONObject().put("played", true))
+                        else job.answer(JSONObject().put("error", "这句没能播出来，字幕还在。"))
+                    }
+                },
+            )
+            scope.launch {
+                kotlinx.coroutines.delay(52_000)
+                if (playing === job) {
+                    playing = null
+                    output.stop()
+                    job.answer(JSONObject().put("error", "声音没能及时播放，字幕还在。"))
+                }
+            }
+        } catch (_: Exception) {
+            playing = null
+            engine?.stop()
+            answer(JSONObject().put("error", "这句没能播出来，字幕还在。"))
+        }
+    }
+
     fun request(data: JSONObject, respond: Consumer<JSONObject>) {
         val id = data.optInt("id")
-        if (id <= 0) return
+        if (id <= 0 || closed) return
         fun answer(body: JSONObject) = respond.accept(body.put("id", id))
         fun error(message: String) = answer(JSONObject().put("error", message))
         val roster = MigratedDomainStores.characters.settings.value
@@ -41,9 +115,23 @@ class WanderRolePort(context: Context) {
             return
         }
         val kind = data.optString("type")
-        if (kind != "choose" && kind != "remember") return
+        if (kind !in setOf("choose", "remember", "listen", "stopVoice")) return
         val role = data.optString("role")
         val session = data.optString("session")
+        if (kind == "listen" || kind == "stopVoice") {
+            val line = voiceLine
+            if (line == null || line.role != role || line.session != session ||
+                line.token != data.optString("voiceReceipt")) {
+                error("已不是当前这句角色发言。")
+                return
+            }
+            if (kind == "stopVoice") {
+                if (playing?.line === line) cancelVoice(clear = false)
+                answer(JSONObject().put("cancelled", true))
+            } else if (foreground && role in roster) listen(line, ::answer)
+            else error("游戏不在前台或角色已切换，字幕还在。")
+            return
+        }
         if (role !in roster) { error("找不到所选角色"); return }
         if (kind == "remember") {
             val proof = receipt
@@ -81,6 +169,8 @@ class WanderRolePort(context: Context) {
             .put("本人位置", data.optJSONObject("companion"))
             .put("可选动作", options)
         busy = true
+        cancelVoice(clear = true)
+        val epoch = voiceEpoch
         scope.launch {
             try {
                 val reply = withTimeout(20_000) {
@@ -95,7 +185,13 @@ class WanderRolePort(context: Context) {
                 if(choice==null || choice.actionId !in ids) error("角色没有选当前可用的动作")
                 else if(role !in MigratedDomainStores.characters.settings.value) error("这位角色已不在通讯录里")
                 else {
-                    val result = JSONObject().put("actionId",choice.actionId).put("speech",choice.speech.take(130))
+                    val words = choice.speech.trim().take(130)
+                    val result = JSONObject().put("actionId",choice.actionId).put("speech",words)
+                    if (foreground && voiceEpoch == epoch && session.matches(SESSION) && words.isNotBlank()) {
+                        val line = VoiceLine(role, session, UUID.randomUUID().toString(), words)
+                        voiceLine = line
+                        result.put("voiceReceipt", line.token)
+                    }
                     if (choice.actionId == "gate" && data.optInt("stage") == 2 &&
                         data.optInt("chapter", -1) == 3 && session.matches(SESSION)) {
                         receipt = Receipt(UUID.randomUUID().toString(), role, session)
@@ -110,7 +206,14 @@ class WanderRolePort(context: Context) {
         }
     }
 
-    fun close() { scope.cancel() }
+    fun close() {
+        if (closed) return
+        closed = true
+        cancelVoice(clear = true)
+        engine?.shutdown()
+        engine = null
+        scope.cancel()
+    }
 
     private companion object {
         const val FIRST_LANTERN = "在《与你漫游》中，角色按自己选定的路线抵达鸟居人行道，与玩家一起把「第一盏为你留的灯」写进纪念册。"
