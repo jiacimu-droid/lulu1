@@ -4597,7 +4597,7 @@
     "point": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluDesktopWidgets.kt",
-        "line": 885
+        "line": 887
       }
     ],
     "accepted": [
@@ -32457,8 +32457,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluDesktopWidgets.kt",
-      "lines": 1351,
-      "sha256": "a77e57005ecdc2c9fc30b1f5e80eca7afa13f153b9f397243ab5352716b60f48",
+      "lines": 1357,
+      "sha256": "39e74eaa098463c2fdec458be991b224a071df8f9b5ffa5c868202f6b0b5ce9e",
       "symbols": [
         {
           "name": "profileSign",
@@ -32494,7 +32494,7 @@
         },
         {
           "name": "point",
-          "line": 885
+          "line": 887
         }
       ]
     },
