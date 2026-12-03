@@ -515,8 +515,7 @@ class CommitmentSemanticPersistenceTest {
 
     @Test(timeout = 60_000) fun mainChatPlannerSavesASemanticAgreementWithoutAnotherExtractionRequest() = runBlocking {
         val server = MockWebServer()
-        server.enqueue(response("""{"action":"reply","speechIntent":"接受以后一起面对备考低落时刻的约定","reason":"这件事我想认真放在心上","dialogueMove":{"type":"acknowledge","target":"本轮约定","contentIntent":"接受这份托付","maxBubbles":1},"commitmentChanges":[{"action":"create","goal":"备考低落时一起调整，持续关注进展","promiseKind":"long_term_supervision","needsClarification":false,"completionCondition":"在后续真实互动里持续跟进"}]}"""))
-        server.enqueue(response("""{"action":"reply","bubbles":[{"text":"好，这件事我记着了。"}]}"""))
+        server.enqueue(response("""{"action":"reply","speechIntent":"接受以后一起面对备考低落时刻的约定","reason":"这件事我想认真放在心上","dialogueMove":{"type":"acknowledge","target":"本轮约定","contentIntent":"接受这份托付","maxBubbles":1},"commitmentChanges":[{"action":"create","goal":"备考低落时一起调整，持续关注进展","promiseKind":"long_term_supervision","needsClarification":false,"completionCondition":"在后续真实互动里持续跟进"}],"bubbles":[{"text":"好，这件事我记着了。"}]}"""))
         server.start()
         try {
             configure(server)
@@ -530,19 +529,16 @@ class CommitmentSemanticPersistenceTest {
                 userEvidenceIds = listOf("semantic-user")).getOrThrow()
             assertTrue(result.text.contains("记着了"))
             assertEquals("备考低落时一起调整，持续关注进展", CommitmentTaskStore.active(role).single().goal)
-            assertEquals(2, server.requestCount)
+            assertEquals(1, server.requestCount)
             val plannerRequest = server.takeRequest(5, TimeUnit.SECONDS)!!.body.readUtf8()
-            val expressionRequest = server.takeRequest(5, TimeUnit.SECONDS)!!.body.readUtf8()
             assertTrue(plannerRequest.contains("commitmentChanges"))
-            assertTrue(expressionRequest.contains("本轮约定真实回执"))
             assertTrue(CommitmentDecisionRuntime.handled(context, role, listOf("semantic-user")))
         } finally { server.shutdown() }
     }
 
     @Test(timeout = 60_000) fun mixedTimelineEvidencePersistsOnlyTheCurrentRolesVerifiedSource() = runBlocking {
         val server = MockWebServer()
-        server.enqueue(response("""{"action":"reply","speechIntent":"接受这项持续责任","reason":"我愿意负责","dialogueMove":{"type":"acknowledge","target":"约定","contentIntent":"接受"},"commitmentChanges":[{"action":"create","goal":"持续关注本轮学习进展","promiseKind":"long_term_supervision","completionCondition":"依据后续真实反馈继续跟进"}]}"""))
-        server.enqueue(response("""{"action":"reply","bubbles":[{"text":"我记着这件事。"}]}"""))
+        server.enqueue(response("""{"action":"reply","speechIntent":"接受这项持续责任","reason":"我愿意负责","dialogueMove":{"type":"acknowledge","target":"约定","contentIntent":"接受"},"commitmentChanges":[{"action":"create","goal":"持续关注本轮学习进展","promiseKind":"long_term_supervision","completionCondition":"依据后续真实反馈继续跟进"}],"bubbles":[{"text":"我记着这件事。"}]}"""))
         server.start()
         try {
             configure(server)
@@ -567,7 +563,7 @@ class CommitmentSemanticPersistenceTest {
             assertFalse(CommitmentDecisionRuntime.handled(context, role, listOf("other-role-user")))
             assertFalse(CommitmentDecisionRuntime.handled(context, role, listOf("missing-user")))
             assertTrue(CommitmentTaskStore.snapshot(otherRole).isEmpty())
-            assertEquals(2, server.requestCount)
+            assertEquals(1, server.requestCount)
         } finally { server.shutdown() }
     }
 
