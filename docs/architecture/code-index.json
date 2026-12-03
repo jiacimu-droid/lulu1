@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T09:00:26.946515+00:00",
-  "commit": "27f30dc05ac1406d63d8546a954ce73ff65186c6",
+  "generatedAt": "2026-12-03T09:07:54.884684+00:00",
+  "commit": "84ce259ef3d8da98edc050245166e917423a1a2f",
   "branch": "main",
-  "sourceFingerprint": "fce1f0d64c39bae24780d08d2e2d86c80598221bd6ef89647d71dc9ba94f94ef",
+  "sourceFingerprint": "97422aea6ea710879cb5abadf19a95427d64758d09497de4956bbbbca3079de4",
   "summary": {
-    "files": 1565,
-    "lines": 348396,
-    "symbols": 5241
+    "files": 1567,
+    "lines": 348725,
+    "symbols": 5254
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -2522,6 +2522,10 @@
         "line": 56
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CareDutyBoard.kt",
+        "line": 88
+      },
+      {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterAssociativeRecall.kt",
         "line": 147
       },
@@ -4170,6 +4174,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerHistoryArchive.kt",
         "line": 159
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMindSnapshot.kt",
+        "line": 55
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveDrive.kt",
@@ -5990,6 +5998,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/RoleWorkshopReview.kt",
         "line": 60
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CareDutyBoard.kt",
+        "line": 37
       }
     ],
     "ScheduleFeatureScreen": [
@@ -8828,6 +8840,46 @@
         "line": 408
       }
     ],
+    "CareDutyBoard": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CareDutyBoard.kt",
+        "line": 17
+      }
+    ],
+    "Row": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CareDutyBoard.kt",
+        "line": 20
+      }
+    ],
+    "statusText": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CareDutyBoard.kt",
+        "line": 33
+      }
+    ],
+    "dominantLine": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CareDutyBoard.kt",
+        "line": 73
+      }
+    ],
+    "dominantLineFor": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CareDutyBoard.kt",
+        "line": 75
+      }
+    ],
+    "nextDueAt": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CareDutyBoard.kt",
+        "line": 113
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
+        "line": 266
+      }
+    ],
     "reflectionGuidance": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterAccountabilityContext.kt",
@@ -8960,6 +9012,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExpressionPreferences.kt",
         "line": 10
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMindSnapshot.kt",
+        "line": 63
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterPersonalityArchitecture.kt",
@@ -10316,6 +10372,36 @@
         "line": 207
       }
     ],
+    "CharacterMindSnapshot": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMindSnapshot.kt",
+        "line": 36
+      }
+    ],
+    "invalidate": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMindSnapshot.kt",
+        "line": 51
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveDrive.kt",
+        "line": 53
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterRelationshipPreferences.kt",
+        "line": 33
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandGameOpenMic.kt",
+        "line": 30
+      }
+    ],
+    "warm": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMindSnapshot.kt",
+        "line": 61
+      }
+    ],
     "reflection": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMomentSnapshot.kt",
@@ -10362,20 +10448,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveDrive.kt",
         "line": 22
-      }
-    ],
-    "invalidate": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveDrive.kt",
-        "line": 53
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterRelationshipPreferences.kt",
-        "line": 33
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandGameOpenMic.kt",
-        "line": 30
       }
     ],
     "readings": [
@@ -15660,12 +15732,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
         "line": 257
-      }
-    ],
-    "nextDueAt": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
-        "line": 266
       }
     ],
     "batchSuperseded": [
@@ -35749,6 +35815,45 @@
       ]
     },
     {
+      "path": "app/src/main/java/com/jiacimu/lulu/data/CareDutyBoard.kt",
+      "lines": 147,
+      "sha256": "c39e6c451444bde046d11b96be2e2ae8315a87d50811a65b4bcc8d1a0fb3707e",
+      "symbols": [
+        {
+          "name": "CareDutyBoard",
+          "line": 17
+        },
+        {
+          "name": "Row",
+          "line": 20
+        },
+        {
+          "name": "statusText",
+          "line": 33
+        },
+        {
+          "name": "rows",
+          "line": 37
+        },
+        {
+          "name": "dominantLine",
+          "line": 73
+        },
+        {
+          "name": "dominantLineFor",
+          "line": 75
+        },
+        {
+          "name": "render",
+          "line": 88
+        },
+        {
+          "name": "nextDueAt",
+          "line": 113
+        }
+      ]
+    },
+    {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterAccountabilityContext.kt",
       "lines": 76,
       "sha256": "3db7f68deaa069a832e6aabee256766c0e703dc10b5e2ae365ea6cdcf10f9049",
@@ -37015,6 +37120,33 @@
         {
           "name": "cancel",
           "line": 239
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMindSnapshot.kt",
+      "lines": 182,
+      "sha256": "a4591251761d6ede48c07f9f8c6b832b7a95d4bc86e50ad69adddf806cc8e6cc",
+      "symbols": [
+        {
+          "name": "CharacterMindSnapshot",
+          "line": 36
+        },
+        {
+          "name": "invalidate",
+          "line": 51
+        },
+        {
+          "name": "clear",
+          "line": 55
+        },
+        {
+          "name": "warm",
+          "line": 61
+        },
+        {
+          "name": "promptSection",
+          "line": 63
         }
       ]
     },
