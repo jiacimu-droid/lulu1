@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T07:56:04.001194+00:00",
-  "commit": "de16d9a212831e8822971a9fe20cec829b2e8efc",
+  "generatedAt": "2026-12-03T08:39:14.060737+00:00",
+  "commit": "e5cc56ce83099dee696ee27c79ebe33c57bb3dab",
   "branch": "main",
-  "sourceFingerprint": "08a2724084c3fd143f20626c1e7b0af2b650f838fc7d69e883e3a614eebc1f53",
+  "sourceFingerprint": "4922e085101c391b81b62491d7efbd6af40f624880638621cb73401fb88b1afb",
   "summary": {
-    "files": 1581,
-    "lines": 350808,
+    "files": 1579,
+    "lines": 350795,
     "symbols": 5284
   },
   "symbolIndex": {
@@ -30039,12 +30039,6 @@
       "symbols": []
     },
     {
-      "path": "app/src/main/java/com/jiacimu/lulu/ChatV2InterpolationCompat.kt",
-      "lines": 5,
-      "sha256": "69b79b686b2bfee14ba83ac9945c8717dab10858d782f2bdac68f8f51e1b7f49",
-      "symbols": []
-    },
-    {
       "path": "app/src/main/java/com/jiacimu/lulu/CloudConnectionSettings.kt",
       "lines": 52,
       "sha256": "e13077251d00bebfb1bf7099326ae3cc4c328b2c1bc1010fc13b27ae7448ce34",
@@ -48909,12 +48903,6 @@
           "line": 228
         }
       ]
-    },
-    {
-      "path": "app/src/main/java/com/jiacimu/lulu/study/LuluConversationParentCompatibility.kt",
-      "lines": 8,
-      "sha256": "9d09538acb49af55743f7471134a2496bc55af64c1582d5e0d7cb3ba04ea03ce",
-      "symbols": []
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/study/LuluReadingScreen.kt",
