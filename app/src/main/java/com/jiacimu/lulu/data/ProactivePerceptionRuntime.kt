@@ -1152,7 +1152,7 @@ object ProactivePerceptionRuntime {
                 !OnlineChatBatchStore.isCurrent(appContext, characterId, onlineRevision)) ||
                 (userBubbleVersion != null &&
                     OnlineChatBatchStore.userBubbleVersion(characterId) != userBubbleVersion)
-        fun deferSupersededDecision(): Action? {
+        fun deferSupersededDecision(note: String = "连续消息已合并为更新的未读批次 · 旧回复草稿未发送"): Action? {
             // Batch 1 diagnosis only: batch-superseded silences previously
             // lived only in recordPerceptionAttempt, not under the shadow tag.
             // Log.d only; this does not change the SILENT return.
@@ -1160,8 +1160,7 @@ object ProactivePerceptionRuntime {
                 "ProactiveGateShadow",
                 "guardSilent characterId=$characterId reason=batchSuperseded trigger=$trigger",
             )
-            CompanionPresenceStore.recordPerceptionAttempt(characterId,
-                "连续消息已合并为更新的未读批次 · 旧回复草稿未发送", Instant.now())
+            CompanionPresenceStore.recordPerceptionAttempt(characterId, note, Instant.now())
             return null
         }
         if (batchSuperseded()) return deferSupersededDecision()
@@ -3222,6 +3221,17 @@ object ProactivePerceptionRuntime {
             persistTurnCommitments()
             if (batchSuperseded()) return deferSupersededDecision()
         }
+        val ordinaryInterruptibleTurn = onlineExpiryAtMillis == 0L &&
+            userBubbleVersion != null && requiredInteractionEvidenceId.isNullOrBlank() &&
+            // Only ordinary message/pulse owners; a dedicated goal, plan,
+            // commitment, expiry or result-review worker keeps its lease.
+            (onlineRevision != null && onlineUnread.messageIds.isNotEmpty() ||
+                onlineRevision == null && (trigger == "角色时间间隔" ||
+                    trigger.startsWith("在线持续感知"))) &&
+            !detailedLifeReview && decision.onlineChoice != "sleep" &&
+            (decision.commitmentChanges?.length() ?: 0) == 0 &&
+            (decision.lifeChanges?.length() ?: 0) == 0 &&
+            pendingMail.isEmpty() && phoneUnread.isEmpty()
         val actionStartedNanos = System.nanoTime()
         val execution = try {
             CompanionPresenceStore.withDecisionDeliveryMoment(deliveryMindSnapshot) {
@@ -3236,17 +3246,7 @@ object ProactivePerceptionRuntime {
                 userText = onlineUnread.text,
                 acceptedOnlineRevision = onlineRevision,
                 acceptedTurnSignalVersion = initialModelBubbleVersion,
-                allowIndependentReadHandoff = onlineExpiryAtMillis == 0L &&
-                    userBubbleVersion != null && requiredInteractionEvidenceId.isNullOrBlank() &&
-                    // Only ordinary message/pulse owners; a dedicated goal, plan,
-                    // commitment, expiry or result-review worker keeps its lease.
-                    (onlineRevision != null && onlineUnread.messageIds.isNotEmpty() ||
-                        onlineRevision == null && (trigger == "角色时间间隔" ||
-                            trigger.startsWith("在线持续感知"))) &&
-                    !detailedLifeReview && decision.onlineChoice != "sleep" &&
-                    (decision.commitmentChanges?.length() ?: 0) == 0 &&
-                    (decision.lifeChanges?.length() ?: 0) == 0 &&
-                    pendingMail.isEmpty() && phoneUnread.isEmpty(),
+                allowIndependentReadHandoff = ordinaryInterruptibleTurn,
                 requestId = shadowRequestId,
                 connection = connection,
                 turnTraceId = turnTraceId,
@@ -3266,6 +3266,22 @@ object ProactivePerceptionRuntime {
         // read. Do not run any stale psychology, speech, sleep, or due-task
         // acknowledgements after handing the conversational lease back.
         if (execution.readHandedOff) return deferSupersededDecision()
+        // The device action may have settled after the owner sent a new
+        // message. ToolRouter already saved the exact device receipt (or
+        // rejection); keep that outcome, not the old turn's inferred state,
+        // reply errors, seen markers, or another model continuation.
+        if (VirtualPhoneTurnHandoff.receiptOnly(
+                ordinaryTurn = ordinaryInterruptibleTurn,
+                primaryTool = decision.tool.takeIf { decision.action == Action.TOOL }.orEmpty(),
+                hasOrderedSteps = (decision.sideActions?.length() ?: 0) > 0,
+                ownerSuperseded = batchSuperseded() ||
+                    OnlineChatBatchStore.userBubbleVersion(characterId) != initialModelBubbleVersion,
+            )) {
+            CharacterInnerLifeStore.completeDecision(
+                characterId, executionDecisionId, shadowRequestId, execution.summary, execution.success,
+            )
+            return deferSupersededDecision("后台手机本次实际回执已保留 · 旧轮后续暂缓，新消息优先")
+        }
         if (!saveCommitmentBeforeAction && (execution.success || execution.deliveredReply))
             persistTurnCommitments()
         fun saveStudyCheckAfterSleep(at: Instant) {
