@@ -13,7 +13,7 @@ import org.robolectric.annotation.Config
 @Config(manifest = Config.NONE, sdk = [28])
 class GameOrientationPolicyTest {
     @Test fun worldMapGamesStartInLandscape() {
-        listOf("block_island", "relic_escape").forEach { id ->
+        listOf("block_island", "relic_escape", "star_bridge").forEach { id ->
             assertTrue(gameSupportsLandscape(id))
             assertEquals(
                 ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE,
@@ -36,6 +36,7 @@ class GameOrientationPolicyTest {
         // Preserve the immersive behavior even if the game orientation is changed.
         assertTrue(worldGameOwnsSystemNavigation("relic_escape"))
         assertTrue(worldGameOwnsSystemNavigation("block_island"))
+        assertTrue(worldGameOwnsSystemNavigation("star_bridge"))
         assertFalse(worldGameOwnsSystemNavigation("deep_sea_journey"))
         assertFalse(worldGameOwnsSystemNavigation("home"))
     }
