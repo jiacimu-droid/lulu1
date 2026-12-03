@@ -78,7 +78,7 @@ class MigrationActivity : ComponentActivity() {
         navigationIntent.value = intent
         navigationRequestSerial.longValue += 1L
         val incomingCall = ProactiveIncomingCallStore.pending.value?.active() == true
-        withContext(Dispatchers.Main) { setIncomingCallWindow(incomingCall) }
+        setIncomingCallWindow(incomingCall)
         incomingLinkText(intent)?.let { incomingSharedNote.value = it }
         VoiceWakeHandoff.consumeIfVisible(this)
     }
@@ -287,7 +287,7 @@ class MigrationActivity : ComponentActivity() {
         CompanionOnlineStore.initialize(appContext)
         ProactiveIncomingCallStore.initialize(appContext)
         val incomingCall = ProactiveIncomingCallStore.pending.value?.active() == true
-        setIncomingCallWindow(incomingCall)
+        withContext(Dispatchers.Main) { setIncomingCallWindow(incomingCall) }
         MeetingExperienceStore.initialize(appContext)
         HealthCycleStore.initialize(appContext)
         StartupFailureRecovery.stage("角色模型、记忆与设备能力")
