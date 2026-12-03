@@ -131,7 +131,9 @@ jobs:
           import sys, zipfile
           with zipfile.ZipFile(sys.argv[1]) as apk:
               required = {'assets/world-joystick.js', 'assets/arcade/index.html',
-                          'assets/arcade/art/island-meshes.json', 'assets/arcade/art/chest-8.webp'}
+                          'assets/starbridge/terrain.webp', 'assets/starbridge/mechanisms.webp',
+                          'assets/starbridge/decor.webp', 'assets/starbridge/characters.webp',
+                          'assets/starbridge/chapters.webp', 'assets/starbridge/atlas.webp', 'assets/arcade/art/chest-8.webp'}
               missing = required.difference(apk.namelist())
               if missing:
                   raise SystemExit(f'Bundled game resources missing: {sorted(missing)}')

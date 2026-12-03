@@ -6,7 +6,6 @@ import { arcadeRequest } from './arcade/gateway.mjs';
 
 const root=fileURLToPath(new URL('.',import.meta.url));
 const lobbyArt=new Map([
-  ['/arcade/art/island.png', new URL('../app/src/main/res/drawable-nodpi/game_island_lobby_art.png', import.meta.url)],
   ['/arcade/art/relic.webp', new URL('../app/src/main/res/drawable-nodpi/game_relic_camp.webp', import.meta.url)],
 ]);
 const port=Number(process.env.PORT||4173);

@@ -22,47 +22,6 @@ function closest(start,width,height,walk,goal){
   }
   return null;
 }
-async function island(){
-  let state=await send('start',{kind:'island',seed:4317});
-  const act=async(action,args={})=>{state=await send('act',{session:state.session,action,...args});};
-  const view=()=>send('view',{session:state.session});
-  const source=state;
-  await act('gather',{x:27,y:15});
-  assert.equal(state.world.turns,source.world.turns);
-  for(const [tile,count,resource] of [[1,4,'wood'],[2,2,'stone']]){
-    for(let iteration=0;state.world[resource]<count;iteration++){
-      assert.ok(iteration<32,'reach material');
-      const w=state.world,crystals=new Set(state.crystalTiles);
-      const at=(x,y)=>w.tiles[y*w.width+x];
-      const path=closest(w,w.width,w.height,(x,y)=>[0,4,7].includes(at(x,y))&&!state.animals.some(a=>a.x===x&&a.y===y)&&!w.mobs.some(a=>a.x===x&&a.y===y&&a.hp>0),
-        p=>directions.map(([dx,dy])=>({x:p.x+dx,y:p.y+dy})).find(({x,y})=>x>0&&x<w.width-1&&y>0&&y<w.height-1&&at(x,y)===tile&&!crystals.has(y*w.width+x)));
-      assert.ok(path);
-      if(path.step)await act('move',{dx:path.step[0],dy:path.step[1]});
-      else await act('gather',path.found);
-    }
-  }
-  const w=state.world;
-  const target=directions.map(([dx,dy])=>({x:w.x+dx,y:w.y+dy})).find(({x,y})=>x>0&&x<w.width-1&&y>0&&y<w.height-1&&w.tiles[y*w.width+x]===0&&!state.supplyCaches.includes(y*w.width+x)&&!state.animals.some(a=>a.x===x&&a.y===y)&&!w.mobs.some(a=>a.x===x&&a.y===y&&a.hp>0));
-  assert.ok(target,'buildable adjacent ground');
-  const selection=await send('view',{session:state.session,...target,build:'workbench'});
-  assert.equal(selection.actions.find(a=>a.action==='workbench').enabled,true);
-  await act('workbench',target);
-  assert.equal(state.structures[target.y*w.width+target.x],'workbench');
-  assert.equal(state.world.wood,w.wood-4);
-  assert.equal(state.world.stone,w.stone-2);
-  assert.equal((await view()).structures[target.y*w.width+target.x],'workbench');
-  const before=state.world.turns;
-  await act('move',{dx:target.x-w.x,dy:target.y-w.y});
-  assert.equal(state.world.turns,before);
-}
-async function partner(){
-  const start=await send('start',{kind:'island',seed:4317,partner:true});
-  const guard=start.actions.find(a=>a.id==='guard_player');
-  assert.ok(guard);
-  const next=await send('act',{session:start.session,action:'partner',id:guard.id});
-  assert.equal(next.guardedBy,'试玩队友');
-  assert.match(next.actorEvent,/保护|护在|抵挡|挡/);
-}
 async function relic(seed){
   let state=await send('start',{kind:'relic',difficulty:'EASY',weapon:'spear',profession:'MEDIC',seed});
   assert.equal(state.equipped,'spear');
@@ -115,8 +74,6 @@ async function relic(seed){
   }
   return false;
 }
-test('island gathers resources, builds a physical workbench and restores the same session',island);
-test('a manually commanded teammate uses the official guard action',partner);
 test('relic chest receipt becomes secured loot only after extraction',async()=>{
   assert.equal(await relic(4317),true);
 });

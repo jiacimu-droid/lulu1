@@ -13,14 +13,14 @@ val arcadeAssets = layout.buildDirectory.dir("generated/arcadeAssets")
 val bundleArcade by tasks.registering(Sync::class) {
     into(arcadeAssets)
     from(rootProject.file("preview/arcade")) {
-        include("index.html", "arcade.css", "arcade.js", "island-map.js", "relic-map.js", "chest-show.js",
-            "art/*.webp", "art/island-meshes.json")
+        include("index.html", "arcade.css", "arcade.js", "relic-map.js", "chest-show.js",
+            "art/*.webp")
         into("arcade")
     }
     from(rootProject.file("preview/world-joystick.js"))
     from("src/main/res/drawable-nodpi") {
-        include("game_island_lobby_art.png", "game_relic_camp.webp")
-        rename("game_island_lobby_art.png", "island.png")
+        include("game_relic_camp.webp")
+
         rename("game_relic_camp.webp", "relic.webp")
         into("arcade/art")
     }

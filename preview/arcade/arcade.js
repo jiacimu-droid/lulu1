@@ -1,10 +1,9 @@
-import { islandMap } from './island-map.js';
 import { relicMap } from './relic-map.js';
 import { chestShow, lootAsset, lootValue, playImpact, primeGameSound, prepareTreasureArt, gradeOf, playHarp, prismRank } from './chest-show.js';
 
 const $ = id => document.getElementById(id);
 const launch = $('launch'), options = $('options'), game = $('game'), form = $('setup');
-const islandCanvas = $('map-3d'), relicCanvas = $('map-2d'), pad = $('pad');
+const relicCanvas=$('map-2d'), pad=$('pad');
 const browserMode = document.documentElement.dataset.runtime === 'browser';
 const nativeBridge = window.LuluArcade;
 const nativeMode = Boolean(nativeBridge);
@@ -36,7 +35,7 @@ let crew=[], chestSession=null, ceremony;
 let extraction=null, gather=null;
 let paused=false, worldRefreshPending=false;
 
-const names = { island:'方块小岛', relic:'迷雾摸金' };
+const names={relic:'迷雾摸金'};
 const counters = {EASY:'轻松',BASIC:'简单',NORMAL:'普通',HARD:'困难',NIGHTMARE:'噩梦',HELL:'地狱'};
 const difficultyDetail = {
   EASY:'1层外廊 · 5箱 · 1守卫 · 最高出紫 · 新手热身',
@@ -51,10 +50,10 @@ const gradeNames=['蓝','紫','金','红','幻彩'];
 let relicCollection=null, relicShop=null, vaultFilter=2;
 let realtimeTimer=null;
 const allySpeeches={};
-const gamePreferences={island:[],relic:[]};
+const gamePreferences={relic:[]};
 const terminal = new Set(['SUCCESS','FAILURE','SETTLEMENT']);
 let kind = '', state, selected = null, facing = [0,1], recipe = '';
-let renderer, islandRenderer, overview = false, busy = false, epoch = 0;
+let renderer, overview=false, busy=false, epoch=0;
 let camera = { yaw: .48, pitch: -.21 }, lookDrag, redraw;
 let heldTimer, directionHeld = null, pressId = null, initialCentre = false;
 
@@ -192,21 +191,18 @@ function drawParty() {
   $('crew-count').textContent=`${crew.length+1} / 3`;
 }
 function setup(mode) {
-  kind = mode;
+  if(mode!=='relic')return;
+  kind=mode;
   if(!nativeMode)crew=[...gamePreferences[mode]];
-  const island=mode==='island';
   launch.dataset.kind=mode;
-  launch.style.setProperty('--lobby-image',`url(${new URL(island?'./art/island.png':'./art/relic.webp',import.meta.url)})`);
-  $('lobby-location').textContent=island?'海岸营地':'回声遗迹 · 前哨营地';
-  $('launch-kicker').textContent=island?'海岸、雪松与灯塔':'外廊、钟楼与地下宝库';
-  $('launch-title').textContent = names[mode];
-  $('launch-copy').textContent = island
-    ? '沿沙径进林子，备好木石和工具，选一块能看见海的地方起屋。'
-    : '外廊有一条稳妥的撤离路，钟楼后藏着丰厚的战利品。开箱时留意守卫。';
-  $('lobby-landmarks').textContent=island?'第一人称 3D　·　采集 / 建造 / 种植':'斜俯视　·　开箱 / 掩护 / 撤离';
-  $('relic-config').hidden = island;
-  if(island)$('relic-exhibit').hidden=true;
-  $('start').textContent = island ? '登岛' : '进入遗迹';
+  launch.style.setProperty('--lobby-image',`url(${new URL('./art/relic.webp',import.meta.url)})`);
+  $('lobby-location').textContent='回声遗迹 · 前哨营地';
+  $('launch-kicker').textContent='外廊、钟楼与地下宝库';
+  $('launch-title').textContent=names[mode];
+  $('launch-copy').textContent='外廊有一条稳妥的撤离路，钟楼后藏着丰厚的战利品。开箱时留意守卫。';
+  $('lobby-landmarks').textContent='斜俯视　·　开箱 / 掩护 / 撤离';
+  $('relic-config').hidden=false;
+  $('start').textContent='进入遗迹';
   $('resume').hidden = !storage(mode,'get');
   $('launch-status').textContent = '';
   drawParty();
@@ -255,9 +251,8 @@ function closeLobby(){
 async function enter(resume) {
   if (busy||!landscape.matches||launch.hidden) return;
   const activeEpoch = ++epoch;
-  setBusy(true,nativeMode?'正在读取地图…':browserMode?'正在加载岛屿与遗迹规则…':'正在启动 Kotlin 游戏引擎，首次需要编译。');
+  setBusy(true,nativeMode?'正在读取地图…':browserMode?'正在加载遗迹规则…':'正在启动 Kotlin 游戏引擎，首次需要编译。');
   try {
-    if (kind==='island'&&!islandRenderer) islandRenderer = await islandMap(islandCanvas);
     if(kind==='relic'){
       ceremony??=chestShow();
       await ceremony.prepare();
@@ -267,20 +262,16 @@ async function enter(resume) {
     const next = resume
       ? await request(nativeMode?'resume':'view',{session:storage(kind,'get'), dx:0, dy:1})
       : await request('start', {difficulty:data.get('difficulty'),weapon:data.get('weapon'),profession:data.get('profession'),
-          crew, map:kind==='island'?'coast':'expedition', relic:data.get('relic')||'',
-          seed:kind==='island'?4317:Math.floor(Math.random()*100000)+1,dx:0,dy:1});
+          crew, map:'expedition', relic:data.get('relic')||'',
+          seed:Math.floor(Math.random()*100000)+1,dx:0,dy:1});
     if (activeEpoch !== epoch) return;
     state=next;
     if(nativeMode)nativeSession=state.session;
     storage(kind,'set',state.session);
     selected=null; facing=[0,1]; recipe=''; camera={yaw:next.world?.width===35?1.58:.48,pitch:-.15}; overview=false;
     game.dataset.kind=kind;
-    islandCanvas.hidden=kind!=='island'; relicCanvas.hidden=kind!=='relic';
-    $('overview').hidden=kind!=='island';
-    $('crosshair').hidden=kind!=='island';
-    $('overview').textContent='地图';
-    renderer=kind==='island'?islandRenderer:relicMap(relicCanvas);
-    if(kind==='island')renderer.reset();
+    relicCanvas.hidden=false;
+    renderer=relicMap(relicCanvas);
     launch.hidden=true;
     $('hall').hidden=true;
     game.hidden=false;
@@ -288,7 +279,6 @@ async function enter(resume) {
     orient();
     $('leave').focus({preventScroll:true});
     render();
-    setTimeout(syncAim,0);
   } catch(error) {
     if (activeEpoch!==epoch) return;
     const expired = resume && error.message.includes('试玩已结束');
@@ -349,8 +339,6 @@ async function update(verb, payload, selectionAfter) {
         next.impacts.find(hit=>hit.defeated)||next.impacts[0];
       playImpact(priority);
     }
-    if (kind==='island' && verb==='act' && recipe===payload.action && next.world.turns>before.world.turns)
-      recipe='';
     if(selectionAfter!==undefined) selected=selectionAfter;
     render();
     if (next.receipt&&!chestSession) showReceipt(next.receipt);
@@ -361,7 +349,6 @@ async function update(verb, payload, selectionAfter) {
   } finally {
     if(token===epoch){
       busy=false;
-      if(verb==='act'&&kind==='island'&&!directionHeld)syncAim();
       if(worldRefreshPending&&!chestSession){
         worldRefreshPending=false;
         queueMicrotask(()=>{if(token===epoch)update('view');});
@@ -393,10 +380,7 @@ function move(dx,dy) {
   if(!state || state.playerEscaped || busy || options.open || chestSession || !landscape.matches || (kind==='relic' && terminal.has(state.phase)))return;
   if(gather)closeGather();
   if(kind==='relic')primeGameSound();
-  if(kind==='island'){
-    facing=renderer.direction(dx,dy,camera);
-    if(overview)toggleOverview();
-  } else if(state.newExpedition){
+  if(state.newExpedition){
     facing=Math.abs(dx)>=Math.abs(dy)?[Math.sign(dx),0]:[0,Math.sign(dy)];
     return update('act',{action:'move',dx:facing[0],dy:facing[1],mx:Math.round(dx*100),my:Math.round(dy*100),realtime:true},null);
   } else facing=[dx,dy];
@@ -406,19 +390,6 @@ function perform(item) {
   if (state?.playerEscaped || !item || !item.enabled || busy || !landscape.matches) return;
   if(kind==='relic')primeGameSound();
   if(kind==='relic'&&item.action==='open'){beginOpening(item);return;}
-  if(kind==='island'&&item.action==='gather'&&!state.tools.includes('axe')&&
-    state.world.tiles[item.y*state.world.width+item.x]===1){openGather(item);return;}
-  if(item.action==='choose_build'){
-    recipe=item.id;
-    const w=state.world;
-    const aim=renderer.aim();
-    const x=aim?.[0]??w.x+facing[0],y=aim?.[1]??w.y+facing[1];
-    selected=[Math.min(w.width-1,Math.max(0,x)),Math.min(w.height-1,Math.max(0,y))];
-    options.close();
-    update('view');
-    return;
-  }
-  if(item.action==='use_workbench'){showTools(true);return;}
   if(item.action==='move'){
     const {x,y}=state.hero;
     facing=[item.x-x,item.y-y];
@@ -438,42 +409,32 @@ function draw(){
 }
 function render() {
   if(!state) return;
-  const island=kind==='island';
-  const s=state,w=s.world;
-  const complete=!island&&terminal.has(s.phase);
-  const spectating=!island&&s.playerEscaped&&!complete;
-  const withdrawing=!island&&s.phase==='EXTRACT'&&!spectating;
-  $('leave').textContent=island?'返回':complete?'返回营地':spectating?'暂停观战':'返回营地';
-  $('interrupt-run').hidden=!nativeMode||island||complete||spectating;
+  const s=state;
+  const complete=terminal.has(s.phase);
+  const spectating=s.playerEscaped&&!complete;
+  const withdrawing=s.phase==='EXTRACT'&&!spectating;
+  $('leave').textContent=spectating?'暂停观战':'返回营地';
+  $('interrupt-run').hidden=!nativeMode||complete||spectating;
   game.dataset.spectating=spectating?'yes':'no';
   game.dataset.complete=complete?'yes':'no';
   const active=s.actions.find(a=>a.section==='main');
   const fight=s.actions.find(a=>a.section==='combat'&&a.action==='attack');
-  const compass=['南','东','北','西'];
-  const heading=compass[((Math.round(camera.yaw/Math.PI*2)%4)+4)%4];
-  $('map-name').textContent=island?(overview?'方块小岛 · 全岛地图':`方块小岛 · ${s.swimming?'海湾 · 游泳':'岸林'} · ${heading}`):`迷雾摸金 · ${counters[s.difficulty]||'普通'} · ${s.floor||1}/${s.floors||1} 层`;
-  game.dataset.swimming=island&&s.swimming?'yes':'no';
+  $('map-name').textContent=`迷雾摸金 · ${counters[s.difficulty]||'普通'} · ${s.floor||1}/${s.floors||1} 层`;
   $('objective').textContent=complete?(s.phase==='SUCCESS'?'撤离成功':'撤离失败'):spectating?`你已撤离 · 等待队友 (${(s.escapedAllies||[]).length}/${s.allies.length})`:withdrawing?'撤离中 · 留在门边':s.objective;
-  $('stats').textContent=island
-    ? `生命 ${w.hp}/12　饱食 ${s.hunger}/10　木 ${w.wood}　石 ${w.stone}`
-    : `生命 ${s.hero.hp}/10　负重 ${s.load}/${s.capacity}　宝物 ${s.carried}　估值 ${s.value}`;
+  $('stats').textContent=`生命 ${s.hero.hp}/10　负重 ${s.load}/${s.capacity}　宝物 ${s.carried}　估值 ${s.value}`;
   const message=s.notice || '';
   $('feedback').textContent=/^((?:走|游)到了 \(.*|点击格子选中目标.*|前进一步|原地观察|撤离启动 · 留在出口附近)$/.test(message)?'':message;
-  game.dataset.overview=overview?'yes':'no';
-  $('crosshair').classList.toggle('ready',island&&!!active?.enabled);
   $('focus').textContent=complete?'点击查看本次实际带出的宝物。'
     : spectating?'你已安全撤离，队友仍在独立行动。'
     : withdrawing?'倒计时会自动推进，离开出口会取消。'
-    : recipe?(active?.hint||'把准星对准要放置的地块。')
-    : active?.hint || (island?'左手走路 · 拖动场景看四周':'移动探索迷雾，或点选已发现的目标。');
+    : active?.hint || '移动探索迷雾，或点选已发现的目标。';
   $('primary').textContent=complete?'查看结算':spectating?'等待队友':withdrawing?'撤离中':active?.label||'互动';
   $('primary').disabled=spectating||withdrawing||!complete&&!active?.enabled;
   $('primary').onclick=complete?showResult:()=>perform(active);
-  $('fight').hidden=!island||!fight||complete;
-  $('fight').onclick=()=>perform(fight);
-  $('relic-vitals').hidden=island;
-  $('relic-squad').hidden=island||!s.allies?.length||complete;
-  if(!island){
+  $('fight').hidden=true;
+  $('relic-vitals').hidden=false;
+  $('relic-squad').hidden=!s.allies?.length||complete;
+  {
     const weaponNames={blade:'短剑',spear:'长矛',bow:'弩弓'};
     $('rv-floor').textContent=`${counters[s.difficulty]||'普通'} · ${s.floor||1}/${s.floors||1}层`;
     $('rv-weapon').textContent=(weaponNames[s.equipped]||'短剑')+(s.equipped==='bow'?` ${s.bolts}`:'');
@@ -501,8 +462,8 @@ function render() {
       squad.append(pill);
     }
   }
-  $('relic-skills').hidden=island||complete||spectating;
-  if(!island&&!complete){
+  $('relic-skills').hidden=complete||spectating;
+  if(!complete){
     const bind=(id,action,cdVal=0)=>{
       const item=s.actions.find(a=>a.action===action&&a.section==='combat');
       const button=$(id);
@@ -552,61 +513,12 @@ function render() {
     pingBtn.hidden=!(s.allies?.length);
     pingBtn.onclick=()=>{ $('quick-signals').hidden=!$('quick-signals').hidden; };
   }
-  $('tools').hidden=complete||spectating||!island;
-  $('tools').textContent=island?'建造 / 行囊':'战术';
-  $('partner').hidden=complete || !island || !w.friends.length;
-  updateHotbar(island);
+  $('tools').hidden=true;
+  $('partner').hidden=true;
   syncExtraction();
   syncRealtimeLoop();
   draw();
 }
-const quickRecipes=[
-  { id:'workbench',icon:'⚒',label:'工作台' }, { id:'house_warm',icon:'⌂',label:'木屋' },
-  { id:'garden',icon:'♧',label:'菜圃' }, { id:'campfire',icon:'♨',label:'篝火' },
-  { id:'bag',icon:'▤',label:'背包' }
-];
-let hotbarKey='';
-function updateHotbar(island) {
-  const bar=$('hotbar');
-  bar.hidden=!island;
-  if(!island||hotbarKey===recipe&&bar.children.length)return;
-  hotbarKey=recipe;
-  const fragment=document.createDocumentFragment();
-  for(const entry of quickRecipes){
-    const b=document.createElement('button');
-    b.type='button';b.setAttribute('aria-label',entry.label);
-    if(entry.id===recipe)b.classList.add('active');
-    b.textContent=entry.icon;
-    const label=document.createElement('small');label.textContent=entry.label;b.append(label);
-    b.onclick=()=>{
-      if(entry.id==='bag'){showBag();return;}
-      if(recipe===entry.id){
-        recipe='';
-        update('view');return;
-      }
-      perform(state.actions.find(a=>a.action==='choose_build'&&a.id===entry.id));
-    };
-    fragment.append(b);
-  }
-  bar.replaceChildren(fragment);
-}
-function showBag(){
-  const {world:w}=state;
-  const list=dialogPage('个人物品','背包',`生命 ${w.hp}/12 · 饱食 ${state.hunger}/10`);
-  const inventory=document.createElement('dl');
-  inventory.className='bag-resources';
-  const toolNames={axe:'木斧',wood_pickaxe:'木镐',pickaxe:'石镐',sword:'木剑',rod:'鱼竿',charm:'护符'};
-  for(const [label,quantity] of [['木材',w.wood],['石材',w.stone],['野果',state.fruit],['晶石',state.crystals],
-    ['鱼',state.fish||0],['工具',state.tools.map(id=>toolNames[id]||id).join('、')||'空']]){
-    const cell=document.createElement('div');
-    const name=document.createElement('dt');name.textContent=label;
-    const value=document.createElement('dd');value.textContent=quantity;
-    cell.append(name,value);
-    inventory.append(cell);
-  }
-  list.append(inventory);
-  const footer=$('option-footer');
-  option(footer,'查看配方','',true,()=>showTools(true));
   const eat=state.actions.find(a=>a.action==='eat');
   option(footer,'吃野果','',!!eat?.enabled,()=>{options.close();perform(eat);});
 }
@@ -905,21 +817,11 @@ function option(list,label,hint,enabled,run){
   b.onclick=run;
   list.append(b);
 }
-function showTools(workbench=false){
-  const island=kind==='island';
-  const list=dialogPage(island?'方块小岛':'迷雾摸金',island?(workbench?'工作台':'建造与行囊'):'战术与装备',
-    island?`木 ${state.world.wood} · 石 ${state.world.stone} · 野果 ${state.fruit} · 晶石 ${state.crystals}`
-      :`药剂 ${state.hero.kits} 瓶 · 弩箭 ${state.bolts} 支`);
-  if(recipe)option(list,'退出建造模式','回到普通互动',true,()=>{
-    recipe=''; options.close(); update('view');
-  });
-  if(!island)for(const item of state.backpack||[])lootRow(list,item);
-  const sections=island?(workbench?['bench']:['build','bench']):['combat','gear'];
-  for(const action of state.actions.filter(a=>sections.includes(a.section)))
-    option(list,action.label,action.hint,action.enabled,()=>{
-      if(action.action!=='choose_build')options.close();
-      perform(action);
-    });
+function showTools(){
+  const list=dialogPage('迷雾摸金','战术与装备',`药剂 ${state.hero.kits} 瓶 · 弩箭 ${state.bolts} 支`);
+  for(const item of state.backpack||[])lootRow(list,item);
+  for(const action of state.actions.filter(a=>['combat','gear'].includes(a.section)))
+    option(list,action.label,action.hint,action.enabled,()=>{options.close();perform(action);});
 }
 function showPartner(){
   if(nativeMode){request('team').catch(error=>{$('feedback').textContent=error.message;});return;}
@@ -1082,43 +984,12 @@ function pointerPoint(e,element) {
   return window.LuluWorldJoystick.pointerLocal(e.clientX,e.clientY,element.getBoundingClientRect(),false);
 }
 function hitMap(e){
-  if(!state||busy || chestSession || !landscape.matches || (kind==='island'&&!overview) || (kind==='relic'&&terminal.has(state.phase)))return;
+  if(!state||busy||chestSession||!landscape.matches||terminal.has(state.phase))return;
   const point=renderer.pick(...pointerPoint(e,e.currentTarget));
   if(!point || (kind==='relic'&&state.tiles[point[1]*state.w+point[0]]<0))return;
   selected=point;
   draw();
   update('view');
-}
-function syncAim(){
-  if(!state||busy||!landscape.matches||kind!=='island'||overview||options.open)return;
-  const aim=renderer.aim();
-  if(!aim&&recipe)return;
-  if(String(aim)===String(selected))return;
-  selected=aim;
-  update('view');
-}
-function toggleOverview(){
-  overview=!overview;
-  selected=null;
-  $('crosshair').hidden=overview;
-  $('overview').textContent=overview?'回到地面':'地图';
-  render();
-  if(!overview)syncAim();
-}
-function paintLook(){
-  if(redraw)return;
-  redraw=requestAnimationFrame(()=>{
-    redraw=null;
-    draw();
-    const compass=['南','东','北','西'];
-    const heading=compass[((Math.round(camera.yaw/Math.PI*2)%4)+4)%4];
-    $('map-name').textContent=`方块小岛 · ${state?.swimming?'海湾 · 游泳':'岸林'} · ${heading}`;
-  });
-}
-function turnLook(dx,dy){
-  camera.yaw-=dx;
-  camera.pitch=Math.max(-1.09,Math.min(.80,camera.pitch-dy));
-  paintLook();
 }
 function stopHold(){
   clearTimeout(heldTimer);heldTimer=null;
@@ -1140,9 +1011,9 @@ function switchDirection(next){
   function repeat(){
     if(directionHeld!==next)return;
     move(...next);
-    heldTimer=setTimeout(repeat,kind==='island'?(state.swimming?270:185):state.newExpedition?85:405);
+    heldTimer=setTimeout(repeat,state.newExpedition?85:405);
   }
-  heldTimer=setTimeout(repeat,kind==='island'?(state.swimming?270:185):state.newExpedition?85:405);
+  heldTimer=setTimeout(repeat,state.newExpedition?85:405);
 }
 function padDirection(e){
   const point=pointerPoint(e,pad);
@@ -1191,26 +1062,7 @@ $('leave').onclick=leave;
 $('interrupt-run').onclick=()=>request('interrupt_match').catch(error=>{$('feedback').textContent=error.message;});
 $('tools').onclick=()=>showTools();
 $('partner').onclick=showPartner;
-$('overview').onclick=toggleOverview;
-islandCanvas.addEventListener('pointerdown',e=>{
-  if(!state||overview||lookDrag||!landscape.matches||e.button!==0)return;
-  lookDrag={id:e.pointerId,x:e.clientX,y:e.clientY};
-  islandCanvas.setPointerCapture(e.pointerId);
-});
-islandCanvas.addEventListener('pointermove',e=>{
-  if(lookDrag?.id!==e.pointerId)return;
-  turnLook((e.clientX-lookDrag.x)*.006,(e.clientY-lookDrag.y)*.006);
-  lookDrag={id:e.pointerId,x:e.clientX,y:e.clientY};
-});
-function finishLook(e) {
-  if(lookDrag?.id!==e.pointerId)return;
-  lookDrag=null;
-  draw();
-  syncAim();
-}
-for(const type of ['pointerup','pointercancel','lostpointercapture'])
-  islandCanvas.addEventListener(type,finishLook);
-for(const canvas of [islandCanvas,relicCanvas])canvas.addEventListener('click',hitMap);
+relicCanvas.addEventListener('click',hitMap);
 pad.addEventListener('pointerdown',e=>{
   if(pressId!==null||chestSession||!landscape.matches)return;
   pressId=e.pointerId;
@@ -1243,12 +1095,6 @@ const keyDirs={ArrowUp:[0,-1],ArrowLeft:[-1,0],ArrowDown:[0,1],ArrowRight:[1,0],
 window.addEventListener('keydown',e=>{
   if(game.hidden||options.open||chestSession||!landscape.matches||e.ctrlKey||e.altKey||e.metaKey)return;
   if(e.key in keyDirs && !e.repeat){e.preventDefault();switchDirection(keyDirs[e.key]);}
-  if(kind==='island'&&!overview&&['q','e','r','f'].includes(e.key)){
-    e.preventDefault();
-    turnLook(e.key==='q'?-.16:e.key==='e'?.16:0,e.key==='r'?-.13:e.key==='f'?.13:0);
-    draw();
-    syncAim();
-  }
   if(e.key===' '&&e.target===document.body){e.preventDefault();$('primary').click();}
 });
 window.addEventListener('keyup',e=>{if(String(keyDirs[e.key])===String(directionHeld))stopHold();});
@@ -1293,5 +1139,5 @@ if(nativeMode){
   });
   window.addEventListener('lulu:resume',()=>{paused=false;syncExtraction();syncRealtimeLoop();});
   options.addEventListener('close',()=>{syncRealtimeLoop();});
-  setup(new URLSearchParams(location.search).get('scene')==='relic'?'relic':'island');
+  setup('relic');
 }

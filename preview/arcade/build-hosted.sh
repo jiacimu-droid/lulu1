@@ -5,12 +5,11 @@ out="${1:?Pass a directory for the hosted preview}"
 dir="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$dir/../.." && pwd)"
 mkdir -p "$out/art" "$out/legacy"
-cp "$dir"/{arcade.css,arcade.js,island-map.js,relic-map.js,chest-show.js} "$out/"
+cp "$dir"/{arcade.css,arcade.js,relic-map.js,chest-show.js} "$out/"
 cp "$root/preview/world-joystick.js" "$out/"
 sed 's|href="./compare.html"|href="../"|' "$root/preview/play.html" > "$out/legacy/play.html"
-cp "$root/app/src/main/res/drawable-nodpi/game_island_lobby_art.png" "$out/art/island.png"
 cp "$root/app/src/main/res/drawable-nodpi/game_relic_camp.webp" "$out/art/relic.webp"
-cp "$dir/art/"*.webp "$dir/art/island-meshes.json" "$out/art/"
+cp "$dir/art/"*.webp "$out/art/"
 sed -e 's/<html lang="zh-CN">/<html lang="zh-CN" data-runtime="browser">/' \
     -e 's|../world-joystick.js|./world-joystick.js|' \
     -e 's|../index.html">返回露露机 ↗|./design.html">审核设计方案 ↗|' \
