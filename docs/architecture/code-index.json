@@ -247,7 +247,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-        "line": 166
+        "line": 165
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt",
@@ -4147,73 +4147,73 @@
     "Delivery": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-        "line": 64
+        "line": 63
       }
     ],
     "isWaiting": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-        "line": 68
+        "line": 67
       }
     ],
     "isExpired": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-        "line": 69
+        "line": 68
       }
     ],
     "delivery": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-        "line": 71
+        "line": 70
       }
     ],
     "expiredSummary": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-        "line": 77
+        "line": 76
       }
     ],
     "Request": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-        "line": 90
+        "line": 89
       }
     ],
     "granted": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-        "line": 102
+        "line": 101
       }
     ],
     "systemGranted": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-        "line": 107
+        "line": 106
       }
     ],
     "revoke": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-        "line": 112
+        "line": 111
       }
     ],
     "markOpened": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-        "line": 122
+        "line": 121
       }
     ],
     "isOpened": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-        "line": 128
+        "line": 127
       }
     ],
     "available": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-        "line": 148
+        "line": 147
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LearningCyclePolicy.kt",
@@ -4239,17 +4239,17 @@
     "failure": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-        "line": 167
+        "line": 166
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluXhsNativeReaderScreen.kt",
-        "line": 120
+        "line": 128
       }
     ],
     "abandon": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-        "line": 261
+        "line": 260
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
@@ -4259,7 +4259,7 @@
     "pending": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-        "line": 313
+        "line": 312
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/SelfTodoScreen.kt",
@@ -4289,7 +4289,7 @@
     "clear": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-        "line": 318
+        "line": 317
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCommunitySupportScreen.kt",
@@ -4367,7 +4367,7 @@
     "LuluCameraLookActivity": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-        "line": 400
+        "line": 399
       }
     ],
     "LuluCapabilitiesScreen": [
@@ -5093,7 +5093,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluXhsNativeReaderScreen.kt",
-        "line": 162
+        "line": 170
       }
     ],
     "characterContext": [
@@ -5131,31 +5131,31 @@
     "loadList": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluXhsNativeReaderScreen.kt",
-        "line": 124
+        "line": 132
       }
     ],
     "browserNavigation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluXhsNativeReaderScreen.kt",
-        "line": 193
+        "line": 201
       }
     ],
     "nativeBrowserClient": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluXhsNativeReaderScreen.kt",
-        "line": 229
+        "line": 237
       }
     ],
     "startNativeReadTest": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluXhsNativeReaderScreen.kt",
-        "line": 263
+        "line": 271
       }
     ],
     "back": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluXhsNativeReaderScreen.kt",
-        "line": 341
+        "line": 349
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ArcadeAndroidScreen.kt",
@@ -32140,80 +32140,80 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluCameraLookActivity.kt",
-      "lines": 566,
-      "sha256": "5fd7c1b7622c4477633c621638378f734ec51625c07b8384dd91a015ffc73c21",
+      "lines": 574,
+      "sha256": "e6d53060708d400893b0940c27c4ce7af2cdcc5f3c62dc56e16ba08cfa5c096c",
       "symbols": [
         {
           "name": "Delivery",
-          "line": 64
+          "line": 63
         },
         {
           "name": "isWaiting",
-          "line": 68
+          "line": 67
         },
         {
           "name": "isExpired",
-          "line": 69
+          "line": 68
         },
         {
           "name": "delivery",
-          "line": 71
+          "line": 70
         },
         {
           "name": "expiredSummary",
-          "line": 77
+          "line": 76
         },
         {
           "name": "Request",
-          "line": 90
+          "line": 89
         },
         {
           "name": "granted",
-          "line": 102
+          "line": 101
         },
         {
           "name": "systemGranted",
-          "line": 107
+          "line": 106
         },
         {
           "name": "revoke",
-          "line": 112
+          "line": 111
         },
         {
           "name": "markOpened",
-          "line": 122
+          "line": 121
         },
         {
           "name": "isOpened",
-          "line": 128
+          "line": 127
         },
         {
           "name": "available",
-          "line": 148
+          "line": 147
         },
         {
           "name": "request",
-          "line": 166
+          "line": 165
         },
         {
           "name": "failure",
-          "line": 167
+          "line": 166
         },
         {
           "name": "abandon",
-          "line": 261
+          "line": 260
         },
         {
           "name": "pending",
-          "line": 313
+          "line": 312
         },
         {
           "name": "clear",
-          "line": 318
+          "line": 317
         },
         {
           "name": "LuluCameraLookActivity",
-          "line": 400
+          "line": 399
         }
       ]
     },
@@ -32887,36 +32887,36 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluXhsNativeReaderScreen.kt",
-      "lines": 847,
-      "sha256": "78d3e54cf3577e26258c3302d4c36150014cb78de1a544cb5532e1fc2a51506f",
+      "lines": 855,
+      "sha256": "d3dddd6e2308a4c224bcd0adea066c9c8088523d54fdfafc560cbecc8eda87ad",
       "symbols": [
         {
           "name": "failure",
-          "line": 120
+          "line": 128
         },
         {
           "name": "loadList",
-          "line": 124
+          "line": 132
         },
         {
           "name": "readNote",
-          "line": 162
+          "line": 170
         },
         {
           "name": "browserNavigation",
-          "line": 193
+          "line": 201
         },
         {
           "name": "nativeBrowserClient",
-          "line": 229
+          "line": 237
         },
         {
           "name": "startNativeReadTest",
-          "line": 263
+          "line": 271
         },
         {
           "name": "back",
-          "line": 341
+          "line": 349
         }
       ]
     },
