@@ -1,6 +1,7 @@
 package com.jiacimu.lulu
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -16,10 +17,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jiacimu.lulu.design.LocalLuluAppearance
 import com.jiacimu.lulu.data.CharacterFriendRequests
 import com.jiacimu.lulu.data.DigitalWorldBulletin
 import com.jiacimu.lulu.data.DigitalWorldExpansionStore
@@ -92,6 +95,7 @@ internal fun DesktopWorldBulletinCard(
     }
     val unread = notices.count { it.id !in seen }
     val latest = notices.firstOrNull()
+    val editorial = embedded && LocalLuluAppearance.current.id == "paper"
     val ink = foreground ?: MaterialTheme.colorScheme.onSurface
     val mutedInk = foreground?.copy(alpha = 0.78f) ?: MaterialTheme.colorScheme.onSurfaceVariant
     Surface(
@@ -113,7 +117,22 @@ internal fun DesktopWorldBulletinCard(
             val compact = maxWidth < 250.dp || maxHeight < 115.dp
             // Capture the BoxWithConstraints receiver before entering ColumnScope.
             val showCompactDetail = maxHeight >= 110.dp
-            if (compact) {
+            val showEditorialDetail = maxHeight >= 80.dp
+            if (editorial && maxWidth >= 220.dp && maxHeight >= 52.dp) {
+                Row(Modifier.fillMaxSize().padding(start = 8.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.width(62.dp), verticalArrangement = Arrangement.Center) {
+                        Text("世界公告", color = ink, fontFamily = FontFamily.Serif, fontSize = 14.sp, maxLines = 1)
+                        Text(if (unread > 0) "+${unread.coerceAtMost(99)} 新动态" else "BULLETIN", color = mutedInk, fontSize = 9.sp, maxLines = 1)
+                    }
+                    Box(Modifier.height(30.dp).width(1.dp).background(ink.copy(alpha = .14f)))
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f).padding(end = 24.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(latest?.title ?: "暂无新动态", color = ink, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        if (showEditorialDetail && latest != null) Text(latest.detail, color = mutedInk, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            } else if (compact) {
                 Column(
                     Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 7.dp),
                     verticalArrangement = Arrangement.spacedBy(5.dp),
