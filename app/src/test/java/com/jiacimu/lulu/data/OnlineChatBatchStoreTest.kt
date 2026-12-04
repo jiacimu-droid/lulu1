@@ -209,7 +209,7 @@ class OnlineChatBatchStoreTest {
         OnlineChatBatchStore.finish(app, role, third.revision)
     }
 
-    @Test fun localTypingHoldsPaidTurnAndIdleDraftReleasesItAfterFourSeconds() {
+    @Test fun localTypingHoldsPaidTurnAndIdleDraftReleasesItAfterEightSeconds() {
         OnlineChatBatchStore.cancel(app, role)
         val first = OnlineChatBatchStore.onUserBubble(app, role, 100_000L)
         assertEquals(108_000L, first.dueAtMillis)
@@ -227,15 +227,30 @@ class OnlineChatBatchStoreTest {
         val secondBubble = OnlineChatBatchStore.onUserBubble(app, role, 142_000L)
         assertEquals(first.revision, secondBubble.revision)
         assertEquals(200_000L, secondBubble.dueAtMillis)
-        // Sending empties the composer. Four seconds of local observation
+        // Sending empties the composer. Eight seconds of local observation
         // replaces the draft's long idle fallback.
         assertTrue(OnlineChatBatchStore.onComposerIdle(app, role, 142_000L))
-        assertEquals(146_000L, OnlineChatBatchStore.pendingDueAt(app, role))
-        assertFalse(OnlineChatBatchStore.claim(app, role, first.revision, 145_999L))
-        assertTrue(OnlineChatBatchStore.claim(app, role, first.revision, 146_000L))
-        assertFalse(OnlineChatBatchStore.onComposerEdit(app, role, 147_000L))
+        assertEquals(150_000L, OnlineChatBatchStore.pendingDueAt(app, role))
+        assertFalse(OnlineChatBatchStore.claim(app, role, first.revision, 149_999L))
+        assertTrue(OnlineChatBatchStore.claim(app, role, first.revision, 150_000L))
+        assertFalse(OnlineChatBatchStore.onComposerEdit(app, role, 151_000L))
         OnlineChatBatchStore.finish(app, role, first.revision)
         assertNull(OnlineChatBatchStore.pendingDueAt(app, role))
+    }
+
+    @Test fun emptyComposerAfterSendCannotCutQuietWindowAndSlowFollowupSharesRevision() {
+        val first = OnlineChatBatchStore.onUserBubble(app, role, 100_000L)
+        assertFalse(OnlineChatBatchStore.onComposerIdle(app, role, 100_001L))
+        assertEquals(108_000L, OnlineChatBatchStore.pendingDueAt(app, role))
+        assertFalse(OnlineChatBatchStore.claim(app, role, first.revision, 104_000L))
+        assertTrue(OnlineChatBatchStore.onComposerEdit(app, role, 106_000L))
+        val second = OnlineChatBatchStore.onUserBubble(app, role, 110_000L)
+        assertEquals(first.revision, second.revision)
+        assertTrue(OnlineChatBatchStore.onComposerIdle(app, role, 110_000L))
+        assertEquals(118_000L, OnlineChatBatchStore.pendingDueAt(app, role))
+        assertFalse(OnlineChatBatchStore.claim(app, role, first.revision, 117_999L))
+        assertTrue(OnlineChatBatchStore.claim(app, role, first.revision, 118_000L))
+        OnlineChatBatchStore.finish(app, role, first.revision)
     }
 
     @Test fun emptyCaretWithActiveImeMicrophoneMustNotReleaseThePendingTurn() {
@@ -248,8 +263,8 @@ class OnlineChatBatchStoreTest {
         assertFalse(OnlineChatBatchStore.claim(app, role, sent.revision, 708_000L))
         // When recording actually stops, release the same revision after grace.
         assertTrue(OnlineChatBatchStore.onComposerIdle(app, role, 714_000L))
-        assertEquals(718_000L, OnlineChatBatchStore.pendingDueAt(app, role))
-        assertTrue(OnlineChatBatchStore.claim(app, role, sent.revision, 718_000L))
+        assertEquals(722_000L, OnlineChatBatchStore.pendingDueAt(app, role))
+        assertTrue(OnlineChatBatchStore.claim(app, role, sent.revision, 722_000L))
         OnlineChatBatchStore.finish(app, role, sent.revision)
         assertNull(OnlineChatBatchStore.pendingDueAt(app, role))
     }
@@ -268,9 +283,9 @@ class OnlineChatBatchStoreTest {
         val first = OnlineChatBatchStore.onUserBubble(app, role, 500_000L)
         assertTrue(OnlineChatBatchStore.onComposerEdit(app, role, 502_000L))
         assertTrue(OnlineChatBatchStore.onComposerIdle(app, role, 507_000L))
-        assertEquals(511_000L, OnlineChatBatchStore.pendingDueAt(app, role))
-        assertFalse(OnlineChatBatchStore.claim(app, role, first.revision, 510_999L))
-        assertTrue(OnlineChatBatchStore.claim(app, role, first.revision, 511_000L))
+        assertEquals(515_000L, OnlineChatBatchStore.pendingDueAt(app, role))
+        assertFalse(OnlineChatBatchStore.claim(app, role, first.revision, 514_999L))
+        assertTrue(OnlineChatBatchStore.claim(app, role, first.revision, 515_000L))
         OnlineChatBatchStore.finish(app, role, first.revision)
     }
 
