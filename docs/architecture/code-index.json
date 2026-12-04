@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-04T10:38:53.151036+00:00",
-  "commit": "b0936bffd5d2c3794638ad80610d3ee2cd89a256",
+  "generatedAt": "2026-12-04T11:41:07.317831+00:00",
+  "commit": "1f61daee4b5694c711a30bfa8a5405fd5e287667",
   "branch": "main",
-  "sourceFingerprint": "51ff1f0f353a3a54f771d76175148d7e045f222923deb3893bd654f2bb8671b4",
+  "sourceFingerprint": "1ab4da10707f2fa3396887d37433ea0304f1ac8aa772d2104dc23507f4389d23",
   "summary": {
     "files": 1548,
-    "lines": 346770,
+    "lines": 346787,
     "symbols": 5268
   },
   "symbolIndex": {
@@ -4535,55 +4535,55 @@
     "characterIdForConversation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 165
+        "line": 166
       }
     ],
     "selectConversationCharacter": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 171
+        "line": 172
       }
     ],
     "pushRoute": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 175
+        "line": 176
       }
     ],
     "openConversation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 179
+        "line": 180
       }
     ],
     "openDesktopTarget": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 186
+        "line": 187
       }
     ],
     "popRoute": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 203
+        "line": 204
       }
     ],
     "closeChatDetail": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 211
+        "line": 212
       }
     ],
     "replaceTop": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 219
+        "line": 220
       }
     ],
     "openActivePomodoro": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 223
+        "line": 224
       }
     ],
     "LuluSettingsHomeScreen": [
@@ -5875,61 +5875,61 @@
     "messageLabel": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/QqStyleChatDetailScreen.kt",
-        "line": 378
+        "line": 386
       }
     ],
     "repliedPreview": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/QqStyleChatDetailScreen.kt",
-        "line": 390
+        "line": 398
       }
     ],
     "beginReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/QqStyleChatDetailScreen.kt",
-        "line": 396
+        "line": 404
       }
     ],
     "toggleSelected": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/QqStyleChatDetailScreen.kt",
-        "line": 403
+        "line": 411
       }
     ],
     "buildForwardPayload": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/QqStyleChatDetailScreen.kt",
-        "line": 407
+        "line": 415
       }
     ],
     "appendDraft": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/QqStyleChatDetailScreen.kt",
-        "line": 430
+        "line": 438
       }
     ],
     "stopReceiving": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/QqStyleChatDetailScreen.kt",
-        "line": 446
+        "line": 454
       }
     ],
     "wakeOnline": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/QqStyleChatDetailScreen.kt",
-        "line": 455
+        "line": 463
       }
     ],
     "sendAndReceive": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/QqStyleChatDetailScreen.kt",
-        "line": 496
+        "line": 504
       }
     ],
     "regenerateLatestReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/QqStyleChatDetailScreen.kt",
-        "line": 546
+        "line": 554
       }
     ],
     "drag": [
@@ -29912,8 +29912,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ChatUnreadVisibilityEffect.kt",
-      "lines": 84,
-      "sha256": "b38cacfed3b557fb91db3136b4cedc1de4722b8d9cfcae7a9bef2e9991e32a0d",
+      "lines": 89,
+      "sha256": "f26b0362b0e0b6742528d64c5171012a402325dbc6f471ead35311b3f360b415",
       "symbols": []
     },
     {
@@ -31964,8 +31964,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-      "lines": 694,
-      "sha256": "0679299d05717fb184c70910115f64055d8d30d933e8f2bfcf13fecf0ed8dd21",
+      "lines": 702,
+      "sha256": "dd671fe46f4729501080f22be9a0d86b532edfe528d0513fa2331911848011bf",
       "symbols": [
         {
           "name": "LuluMigrationRootAppV2",
@@ -31973,39 +31973,39 @@
         },
         {
           "name": "characterIdForConversation",
-          "line": 165
+          "line": 166
         },
         {
           "name": "selectConversationCharacter",
-          "line": 171
+          "line": 172
         },
         {
           "name": "pushRoute",
-          "line": 175
+          "line": 176
         },
         {
           "name": "openConversation",
-          "line": 179
+          "line": 180
         },
         {
           "name": "openDesktopTarget",
-          "line": 186
+          "line": 187
         },
         {
           "name": "popRoute",
-          "line": 203
+          "line": 204
         },
         {
           "name": "closeChatDetail",
-          "line": 211
+          "line": 212
         },
         {
           "name": "replaceTop",
-          "line": 219
+          "line": 220
         },
         {
           "name": "openActivePomodoro",
-          "line": 223
+          "line": 224
         }
       ]
     },
@@ -32605,8 +32605,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/MigratedChatHubScreenV2.kt",
-      "lines": 633,
-      "sha256": "0dc6bf0c3e3f23ebeeb4863f178dfa1008a4c0bb8d9c8a5875cf374f218602fb",
+      "lines": 631,
+      "sha256": "50a1c8e61e7c77fa5f31a5a2da325138325072f4b44a98a627041e78b29a7614",
       "symbols": [
         {
           "name": "MigratedChatHubScreenV2",
@@ -32641,8 +32641,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/MigrationActivity.kt",
-      "lines": 338,
-      "sha256": "eb6f5bbbb19133244b833fc2568039715f9272a5c1b009b29329ee23a2ccd6b9",
+      "lines": 342,
+      "sha256": "aa33b7b0196b3dbbbdf811927eff0cd25d8561c4949f69c7c984adb767a88018",
       "symbols": [
         {
           "name": "MigrationActivity",
@@ -33366,8 +33366,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/QqStyleChatDetailScreen.kt",
-      "lines": 1298,
-      "sha256": "5dd85606e6efab9d353dc6c556596b617530579f1603b5f74b0a38de22141f03",
+      "lines": 1300,
+      "sha256": "33587fc00bffb9e91ad4c78f18f584f4575786eaa1db66f48e102bdadf29308a",
       "symbols": [
         {
           "name": "QqStyleChatDetailScreen",
@@ -33375,43 +33375,43 @@
         },
         {
           "name": "messageLabel",
-          "line": 378
+          "line": 386
         },
         {
           "name": "repliedPreview",
-          "line": 390
+          "line": 398
         },
         {
           "name": "beginReply",
-          "line": 396
+          "line": 404
         },
         {
           "name": "toggleSelected",
-          "line": 403
+          "line": 411
         },
         {
           "name": "buildForwardPayload",
-          "line": 407
+          "line": 415
         },
         {
           "name": "appendDraft",
-          "line": 430
+          "line": 438
         },
         {
           "name": "stopReceiving",
-          "line": 446
+          "line": 454
         },
         {
           "name": "wakeOnline",
-          "line": 455
+          "line": 463
         },
         {
           "name": "sendAndReceive",
-          "line": 496
+          "line": 504
         },
         {
           "name": "regenerateLatestReply",
-          "line": 546
+          "line": 554
         }
       ]
     },
