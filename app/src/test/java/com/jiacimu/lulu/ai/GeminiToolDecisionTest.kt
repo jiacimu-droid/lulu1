@@ -10,6 +10,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.SocketPolicy
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
@@ -55,6 +56,36 @@ class GeminiToolDecisionTest {
         val empty = google.copy(id = "empty", apiKey = "")
         val library = ModelLibraryState(configurations = listOf(google, relay, insecure, empty))
         assertEquals(listOf(google), ToolDecision.availableConfigurations(library))
+    }
+
+    @Test fun privateDecisionReusesRecentTurnsAndDoesNotResendCurrentInputOrImageEncoding() {
+        fun user(text: String) = ModelConversationMessage(ModelConversationMessage.Role.USER, text)
+        val prior = ToolDecision.recentPrivateDialogue(listOf(
+            user("很早以前"),
+            user("最近的问题"),
+            ModelConversationMessage(ModelConversationMessage.Role.ASSISTANT, "上次的回答"),
+            user("data:image/png;base64,FIXTURE"),
+            user("接着聊"),
+            user("这一条已经在当前输入字段里"),
+        ))
+        assertEquals("用户：最近的问题\n角色本人：上次的回答\n用户：[聊天图片；本次不发送图像或编码]\n用户：接着聊", prior)
+    }
+
+    @Test fun nativeNetworkDeadlineReturnsWithoutWaitingForTheSocketAndDoesNotReplay() = runBlocking {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
+            server.start()
+            var timedOut = false
+            val result = withTimeout(3_000L) {
+                ToolDecision.withinRoutingBudget(1_000L, onTimeout = { timedOut = true }) {
+                    ToolDecision.exchange("fixture-key", "{}", server.url("/v1beta/decisions").toString())
+                }
+            }
+            assertNull(result)
+            assertTrue(timedOut)
+            assertNotNull(server.takeRequest(1, TimeUnit.SECONDS))
+            assertEquals(1, server.requestCount)
+        }
     }
 
     @Test fun usesNativeGoogleEndpointContractAndReturnsFourCandidatesInOneRequest() = runBlocking {
