@@ -5535,7 +5535,7 @@
     "duration": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreenOptimized.kt",
-        "line": 344
+        "line": 361
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatTimingTrace.kt",
@@ -33514,8 +33514,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreenOptimized.kt",
-      "lines": 659,
-      "sha256": "d76b1c459424a138e5c775ef5a86b73247ef423359bfa48407e86e53e57f5b80",
+      "lines": 676,
+      "sha256": "b9cb035bdabf71a0b0d60273d14ef2682c387b6eccdf4a1d57c620c599cf1fa9",
       "symbols": [
         {
           "name": "OptimizedPerformanceFeatureScreen",
@@ -33523,7 +33523,7 @@
         },
         {
           "name": "duration",
-          "line": 344
+          "line": 361
         }
       ]
     },
