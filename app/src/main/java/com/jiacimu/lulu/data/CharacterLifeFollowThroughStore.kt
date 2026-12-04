@@ -202,13 +202,11 @@ internal object CharacterLifeFollowThroughStore {
      */
     internal fun sharingCandidates(characterId: String, now: Instant = Instant.now()): List<JSONObject> =
         synchronized(lock) {
-            val impulse = sharingUrge(characterId, now)
             recent(characterId, now).asReversed()
-                .filter { it.optString("shareStatus") == "held" ||
-                    (impulse >= 70.0 && it.optString("shareStatus") == "open") ||
-                    (it.optBoolean("significant") && it.optString("shareStatus") == "open") }
+                .filter { it.optString("shareStatus") in setOf("held", "open") }
                 .sortedWith(compareByDescending<JSONObject> { it.optString("shareStatus") == "held" }
                     .thenByDescending { it.optString("shareStrength").toDoubleOrNull() ?: 0.0 }
+                    .thenByDescending { it.optBoolean("significant") }
                     .thenByDescending { it.optString("occurredAt") })
                 .take(2)
                 .map { JSONObject(it.toString()) }
@@ -223,7 +221,7 @@ internal object CharacterLifeFollowThroughStore {
                 "真实生活经历 experienceId=$id：" + item.optString("fact").take(115) + "；" +
                     (if (held) "自己明确想分享却尚未发送：" +
                         listOf(item.optString("shareWhat"), item.optString("shareWhy")).filter(String::isNotBlank).joinToString("；")
-                    else "目前分享冲动累积较强；这一件是可选的真实素材，不代表已经想好要讲") +
+                    else "这是可选真实素材；是否想讲、想讲给谁，由本人判断") +
                     "；若现在真想说，直接选 message/moment/group_message 并带准确 experienceId；" +
                     "不想分享可选择安静或为该经历写 shareWish=released；尚无送达回执"
             }
@@ -269,8 +267,7 @@ internal object CharacterLifeFollowThroughStore {
         if (pending.isEmpty()) return@synchronized ""
         buildString {
             appendLine("【自己真实经历过、还未分享的生活｜有兴趣才自然带入当前话题】")
-            val urge = sharingUrge(characterId, now).toInt()
-            appendLine("当前累计分享冲动≈$urge/100；这是多条真实经历形成的私人驱动力，不是发送配额。此刻真想分享某件事，可以在同轮回复之外选择实际 message/moment/group_message 或 steps，并关联 experienceId；想晚些做要选真实日程，不只是心声。没有合适对象或时机也可暂缓或放下，不能把数值本身当已发送结果。")
+            appendLine("未分享经历只是素材，不表示本人想说。此刻真想分享可同轮选择 message/moment/group_message 或 steps，并关联 experienceId；可并行选择其他独立动作，也可暂缓或放下。")
             pending.forEach { item ->
                 appendLine("- experienceId=${item.optString("id")}；[${item.optString("occurredAt")}] ${item.optString("fact").take(200)}")
                 item.optString("shareWhat").takeIf(String::isNotBlank)?.let { appendLine("  本人曾想分享的具体内容：$it") }
@@ -288,9 +285,7 @@ internal object CharacterLifeFollowThroughStore {
         if (opportunities.isEmpty()) return@synchronized ""
         buildString {
             appendLine("【真实经历留下的分享欲与好奇心｜你自己的选择，不是用户下达的任务】")
-            val shareImpulse = sharingUrge(characterId, now).toInt()
-            appendLine("当前分享冲动≈$shareImpulse/100，基于尚未分享的真实经历，也扣除了最近真正发出朋友圈释放的部分表达需求；不是自动发送阈值。若曾明确想分享却一直未说，先重新认真考虑那件事；若只是多次小事累积到很高，挑其中一件自己最有兴致讲的经历，而不是把进度条本身当分享内容。")
-            if (shareImpulse >= 85) appendLine("【鲜明的分享冲动｜先形成想法再决定做不做】当前确实积累了很强的分享冲动：本轮应把至少一件尚未分享、具有真实 experienceId 的经历转化为『想向谁讲哪件事、为什么想讲』的具体心理倾向，与其他生活欲望一起取舍。可在 appraisal.privateIdeas 记下尚未付诸行动的念头；如果本人现在愿意分享，就在同一轮的 action/steps 选择真实私聊、好友私信、群聊或朋友圈。已经在回主人消息也不妨碍并行选择其他独立动作；不愿发送、没合适对象或时机不妥时可以按本人性格克制，但不是把满值当成零。只凭冲动不能写已发送回执。")
+            appendLine("有真实未分享经历不等于有分享欲；按本人性格、感情、兴趣和情境判断此刻想向谁讲什么。若有具体念头可记 appraisal.privateIdeas；想说可并行选择其他独立动作，不想说也正常。只凭冲动不能写已发送回执。")
             opportunities.forEach { item ->
                 appendLine("- experienceId=${item.optString("id")}；已证实发生=${item.optString("channel")}：${item.optString("fact")}")
                 val sharing = when (item.optString("shareStatus")) {
@@ -310,9 +305,9 @@ internal object CharacterLifeFollowThroughStore {
                 }
             }
             appendLine("以上是曾经真实发生的经历；事件是否仍持续，必须以当前程序世界状态为准。旧的蟑螂可能已被处理，旧阅读也不能算刚读到新章节。")
-            appendLine("【社交是自己的真实行动选项】累计分享欲较高时，请把上述某件真实经历与本人的关系、心情和其他当前兴趣认真比较；分享欲不是机械发信指令，但也不是只能显示在进度条上的装饰。想交流时可以私聊用户(message)、联系实际好友(send_character_message)、在已有群里交谈(group_message)或发好友可见朋友圈(moment)；具体对象和内容由本人结合已给出的真实联系人与groupId选择。别因没有未读消息就误以为不能先发起话题。")
+            appendLine("【社交是自己的真实行动选项】若本人有分享意愿，可把上述某件真实经历与本人的关系、心情和其他当前兴趣认真比较；分享欲不是机械发信指令，但也不是只能显示在进度条上的装饰。想交流时可以私聊用户(message)、联系实际好友(send_character_message)、在已有群里交谈(group_message)或发好友可见朋友圈(moment)；具体对象和内容由本人结合已给出的真实联系人与groupId选择。别因没有未读消息就误以为不能先发起话题。")
             appendLine("想起对方就可以分享小事、问候、发图或聊自己的近况，对方可以晚点再看。按双方明确的约定和本人此刻的意愿选对象、内容与时机。")
-            appendLine("如本次实际行动是在回应其中一段真实经历，填写对应 experienceId；如果暂时想分享但未行动，可填 appraisal.shareWish={\"experienceId\":\"真实ID\",\"status\":\"held|released\",\"why\":\"私人理由\",\"what\":\"本人真正想分享的具体内容\",\"intensity\":0到100可选}。多个未分享的真实经历能积累分享冲动；是否和主人私聊、向好友发圈、和实际群友交流或暂时不说，仍由自己决定。念头不是发送回执，只有执行成功才记录已分享。")
+            appendLine("如本次实际行动是在回应其中一段真实经历，填写对应 experienceId；如果暂时想分享但未行动，可填 appraisal.shareWish={\"experienceId\":\"真实ID\",\"status\":\"held|released\",\"why\":\"私人理由\",\"what\":\"本人真正想分享的具体内容\",\"intensity\":0到100可选}。经历数量不是分享欲强度；是否和主人私聊、向好友发圈、和实际群友交流或暂时不说，仍由自己决定。念头不是发送回执，只有执行成功才记录已分享。")
         }.trim()
     }
 

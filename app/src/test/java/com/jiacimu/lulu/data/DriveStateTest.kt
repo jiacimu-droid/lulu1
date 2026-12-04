@@ -37,13 +37,15 @@ class DriveStateTest {
         assertEquals(0.3, reading(own, DriveKind.CARE).value, 0.0001)
     }
 
-    @Test fun bodySimulationRemainsAndSubjectiveAppetiteCanDiffer() {
+    @Test fun bodySimulationRemainsAuthoritativeAndIgnoresOldSelfScores() {
         val input = DriveInput(foodWant = 70.0, drinkWant = 120.0, sharingUrge = 35.0)
         assertEquals(0.7, reading(input, DriveKind.FOOD).value, 0.0001)
         assertEquals(1.0, reading(input, DriveKind.DRINK).value, 0.0001)
         assertFalse(reading(input, DriveKind.EXPRESSION).evidenceKnown)
         val own = input.copy(authoredDrives = listOf(DriveReading(DriveKind.FOOD, 0.2, "暂时不想吃")))
-        assertEquals(0.2, reading(own, DriveKind.FOOD).value, 0.0001)
+        assertEquals(0.7, reading(own, DriveKind.FOOD).value, 0.0001)
+        assertFalse(CharacterMotiveDrive.normalizeMoment(JSONArray().put(JSONObject()
+            .put("kind", "food").put("strength", 20).put("why", "嘴馋"))).length() > 0)
     }
 
     @Test fun missingEvidenceAndRetiredBodyMetricsStayUnknown() {

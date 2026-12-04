@@ -110,10 +110,10 @@ input.peerSocialGapHours?.let { "距上次群聊或同伴交往约${it}小时" }
 evidenceKnown = false,
 ),
 input.foodWant?.let {
-DriveReading(DriveKind.FOOD, (it / 100.0).coerceIn(0.0, 1.0), "当前食欲约${it.toInt()}/100")
+DriveReading(DriveKind.FOOD, (it / 100.0).coerceIn(0.0, 1.0), "模拟身体食欲约${it.toInt()}/100")
 },
 input.drinkWant?.let {
-DriveReading(DriveKind.DRINK, (it / 100.0).coerceIn(0.0, 1.0), "当前饮水欲约${it.toInt()}/100")
+DriveReading(DriveKind.DRINK, (it / 100.0).coerceIn(0.0, 1.0), "模拟身体饮水欲约${it.toInt()}/100")
 },
 DriveReading(
 DriveKind.CURIOSITY,
@@ -127,9 +127,7 @@ DriveKind.PLAY,
 if (input.gameKnown) "距上次玩乐/游戏约${input.gameGapHours}小时" else "近期未见玩乐记录",
 evidenceKnown = false,
 ),
-input.sharingUrge?.let {
-DriveReading(DriveKind.EXPRESSION, 0.0, "有待分享经历的积累线索（不是本人表达欲）", evidenceKnown = false)
-},
+DriveReading(DriveKind.EXPRESSION, 0.0, "是否想表达由本人结合经历和关系判断", evidenceKnown = false),
 DriveReading(
 DriveKind.CARE,
 0.0,
@@ -137,7 +135,8 @@ DriveKind.CARE,
 evidenceKnown = false,
 ),
 )
-val authored = input.authoredDrives.filter { it.evidenceKnown && it.value.isFinite() && it.value in 0.0..1.0 }
+val authored = input.authoredDrives.filter { it.kind !in setOf(DriveKind.FOOD, DriveKind.DRINK) &&
+    it.evidenceKnown && it.value.isFinite() && it.value in 0.0..1.0 }
     .distinctBy { it.kind }
 // Authored self-assessments are not derived from elapsed time. If both
 // sources exist, retain their separate meaning in the same visible line.

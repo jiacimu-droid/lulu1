@@ -19,7 +19,7 @@ internal object ResidentWorldLifeOpportunities {
     ): String = buildString {
         appendLine("【今天在自己世界里真正能做的事｜本人决定，不是每日必做清单】")
         appendLine("当前真实地点=$locationCode；数字身体单调感=${boredom?.toString() ?: "未知"}/100；" +
-            "已有真实经历形成的分享冲动=$sharingUrge/100。")
+            "已发生的生活经历只作分享素材，欲望由本人判断。")
         appendLine("单调感高不意味着只能独自玩骰子；也可以先去一个真实公共地点、" +
             "与确实认识的人互动、观察正在发生的事、做一件有实际结果的生活活动，或安静休息。" +
             "数值不自动派发行动，也不能拿未执行的愿望当素材。")
@@ -76,7 +76,7 @@ internal object ResidentWorldLifeOpportunities {
             itemActivities = itemActivities,
             sceneFacts = DigitalWorldLifeEventStore.contextFor(characterId, at),
             boredom = body?.boredom?.toInt(),
-            sharingUrge = CharacterLifeFollowThroughStore.sharingUrge(characterId, at).toInt(),
+            sharingUrge = 0, // Legacy render parameter; not a psychological score.
             verifiedShareContext = CharacterLifeFollowThroughStore.briefContext(characterId, at),
         )
     }
