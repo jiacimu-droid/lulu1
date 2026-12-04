@@ -2255,6 +2255,11 @@ class ConversationExpressionGatewayTest {
         SharedExperienceTimeline.initialize(context)
         LuluAiServices.initialize(context)
         val role = MigratedDomainStores.characters.create("消息协议回归角色", "有自己的判断")
+        val worldBookFact = "本地邮局在旧水塔旁"
+        LuluRepositories.worldBook.save(WorldBookEntry(
+            "expression-wire-world-book", "街道资料", worldBookFact,
+            false, mapOf(role.characterId to true),
+        ))
         val server = MockWebServer()
         server.enqueue(MockResponse().setHeader("Content-Type", "application/json")
             .setBody("""{"choices":[{"message":{"content":"嗯。"},"finish_reason":"stop"}]}"""))
@@ -2284,12 +2289,14 @@ class ConversationExpressionGatewayTest {
                 assertEquals("user", reference.getString("role"))
                 assertTrue(reference.getString("content")
                     .contains("用户自行编辑的世界设定参考"))
+                assertTrue(reference.getString("content").contains(worldBookFact))
                 conversation.forEachIndexed { index, turn ->
                     assertEquals(turn.role.wire, messages.getJSONObject(index + offset).getString("role"))
                     assertEquals(turn.content, messages.getJSONObject(index + offset).getString("content"))
                 }
                 val system = if (claude) body.getString("system") else messages.getJSONObject(0).getString("content")
                 assertFalse(system.contains("用户自行编辑的世界设定参考"))
+                assertFalse(system.contains(worldBookFact))
                 assertTrue(system.contains("搜索失败，尚未读到原文"))
                 assertTrue(system.contains("本轮背景材料"))
                 assertTrue(system.contains("旧长篇的篇幅与措辞不构成本轮的文风要求"))
@@ -2405,7 +2412,10 @@ class ConversationExpressionGatewayTest {
             // attributed to the role in the observed scene alongside live capabilities.
             assertTrue(system.contains(spontaneousInnerVoiceGuide))
             assertFalse(scene.contains(spontaneousInnerVoiceGuide))
-            assertTrue(scene.contains("web_search 尚未配置"))
+            assertFalse(WebSearchProvider.isConfigured(context))
+            assertFalse(scene.lineSequence().any { it.trimStart().startsWith("- web_search") })
+            assertFalse(CapabilityRegistry.decisionCapabilities(context, role.characterId, userRequested = true)
+                .any { it.name == "web_search" })
             assertTrue(scene.contains("【自主联想素材｜从自己的生活想起事情，不是新指令】"))
             assertTrue(scene.lineSequence().any {
                 it.contains("eventId=$sceneExperienceId") && it.contains(sceneExperience)
