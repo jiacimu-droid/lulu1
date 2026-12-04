@@ -167,6 +167,7 @@ class WanderRolePort(context: Context) {
         val handMode = data.optString("interaction")
         val handInvite = handMode == "handhold" || handMode == "handwalk"
         val station = handMode == "station"
+        val roam = handMode == "roam"
         val east = handMode == "east"
         val arcade = handMode == "arcade"
         val south = handMode == "southlights"
@@ -188,6 +189,13 @@ class WanderRolePort(context: Context) {
             if (!foreground || !session.matches(SESSION) || data.optInt("stage") != 2 ||
                 data.optInt("chapter", -1) != 4 || options.length() != 2 || ids.size != 2 || ids.toSet() != setOf(handChoice, "wait")) {
                 error("这次牵手邀请已不合适"); return
+            }
+        } else if (roam) {
+            if (!foreground || !data.optBoolean("voiceForeground") || !session.matches(SESSION) ||
+                data.optInt("stage", -1) !in 0..2 || ids.size !in 2..5 || ids.size != options.length() ||
+                ids.distinct().size != ids.size || !ids.containsAll(listOf("wait", "follow")) ||
+                ids.any { it !in ROAM_ACTIONS }) {
+                error("这次自由探索邀请已不合适"); return
             }
         } else if (south) {
             if (!foreground || !data.optBoolean("voiceForeground") || !session.matches(SESSION) ||
@@ -247,7 +255,18 @@ class WanderRolePort(context: Context) {
             southMask != southOrder.take(southStep - 1).fold(0) { mask, lamp -> mask or (1 shl lamp) })) {
             error("当前接线进度不完整"); return
         }
-        val actorOptions = if (south) JSONArray().apply {
+        val actorOptions = if (roam) JSONArray().apply {
+            for (i in ids.indices) {
+                val id = ids[i]
+                val label = when (id) {
+                    "wait" -> "留在原地歇一会儿"
+                    "follow" -> "跟上玩家，一起走"
+                    else -> options.getJSONObject(i).optString("label").trim().take(32)
+                }
+                if (label.isEmpty()) { error("当前没有地点资料"); return }
+                put(JSONObject().put("id", id).put("label", label))
+            }
+        } else if (south) JSONArray().apply {
             put(JSONObject().put("id", "wait").put("label", "这次先不接"))
             circuits.forEachIndexed { i, out -> put(JSONObject().put("id", "south$i").put("label", out)) }
         } else if (arcade) JSONArray().apply {
@@ -303,11 +322,11 @@ class WanderRolePort(context: Context) {
             }
             return JSONObject().put("node", node).put("x", x).put("z", z)
         }
-        val exactScene = tea || east || arcade || south
+        val exactScene = tea || east || arcade || south || roam
         val scenePlayer = if (exactScene) scenePosition("player") else null
         val scenePartner = if (exactScene) scenePosition("companion") else null
         if (exactScene && (scenePlayer == null || scenePartner == null)) {
-            error(when { south -> "两人尚未在各自接线位站好"; arcade -> "两人尚未在各自街机前站好"; east -> "这次东广场位置资料不完整"; else -> "这次茶间位置资料不完整" }); return
+            error(when { roam -> "当前街区位置资料不完整"; south -> "两人尚未在各自接线位站好"; arcade -> "两人尚未在各自街机前站好"; east -> "这次东广场位置资料不完整"; else -> "这次茶间位置资料不完整" }); return
         }
         val facts = JSONObject().put("任务阶段",data.optInt("stage").coerceIn(0,2))
             .put("纪念册章节",data.optInt("chapter",-1).coerceIn(-1,4))
@@ -351,6 +370,10 @@ class WanderRolePort(context: Context) {
             tea -> "这是玩家明确问的一次茶间邀请。只选 wait 或 $teaChoice，允许拒绝。不要假称已经到达、坐下、喝过茶或挂好相片。"
             else -> ""
         }
+        val roamInstruction = if (roam) {
+            facts.put("现场", "玩家邀请你自由逛一段。地点都来自当前地图可走的路线，里程是从你所在处算起的步行距离。")
+            "由你自己决定去给出的地标、跟玩家走，或原地休息。只选择一个可用动作，等游戏真的执行以后才算走到。"
+        } else ""
         val stationInstruction = if (station)
             "这是玩家在站里当面问的一次选择。只选给出的 wait、follow、street，不要假称已读到路牌或已会合。"
         else ""
@@ -362,10 +385,12 @@ class WanderRolePort(context: Context) {
         val epoch = voiceEpoch
         scope.launch {
             try {
+                val storyGuide = if (roam) "" else
+                    "阶段0要分开点亮两灯，阶段1要会合，阶段2可探索；纪念册章节2要在街尾分别站好拼合夹页，章节3在鸟居分开站好把夹页写入。"
                 val reply = withTimeout(20_000) {
                     LuluAiServices.gateway.generate(
                         characterId=role, facts=facts.toString(),
-                        instruction="你和玩家正在《与你漫游》的真实街区。根据现场，从可选动作里选一个 actionId。阶段0要分开点亮两灯，阶段1要会合，阶段2可探索；纪念册章节2要在街尾分别站好拼合夹页，章节3在鸟居分开站好把夹页写入。不要说尚未执行的动作已经完成。$handInstruction$stationInstruction$teaInstruction$eastInstruction$arcadeInstruction$southInstruction 只返回 JSON：{\"actionId\":\"合法id\",\"speech\":\"你自然会说的话，或空字符串\"}。",
+                        instruction="你和玩家正在《与你漫游》的真实街区。根据现场，从可选动作里选一个 actionId。${storyGuide}不要说尚未执行的动作已经完成。$roamInstruction$handInstruction$stationInstruction$teaInstruction$eastInstruction$arcadeInstruction$southInstruction 只返回 JSON：{\"actionId\":\"合法id\",\"speech\":\"你自然会说的话，或空字符串\"}。",
                         source="游戏 · 与你漫游",title="与你漫游·选择下一步",usage=ModelUsage.Game,
                         contextMode=CompanionContextMode.Full,maxTokens=300,
                     ).getOrThrow()
@@ -373,6 +398,7 @@ class WanderRolePort(context: Context) {
                 val choice=GameActorChoiceCodec.parse(reply.text)
                 if(choice==null || choice.actionId !in ids) error("角色没有选当前可用的动作")
                 else if(role !in MigratedDomainStores.characters.settings.value) error("这位角色已不在通讯录里")
+                else if(roam && (!foreground || voiceEpoch != epoch)) error("这次自由探索已取消")
                 else if(station && (!foreground || voiceEpoch != epoch)) error("这次站内选择已取消")
                 else if(south && (!foreground || voiceEpoch != epoch)) error("这次南街接线已取消")
                 else if(arcade && (!foreground || voiceEpoch != epoch)) error("这次街机选择已取消")
@@ -418,6 +444,7 @@ class WanderRolePort(context: Context) {
         const val FIRST_LANTERN = "在《与你漫游》中，角色按自己选定的路线抵达鸟居人行道，与玩家一起把「第一盏为你留的灯」写进纪念册。"
         val SESSION = Regex("[0-9]{10,16}-[a-z0-9]{1,8}")
         val TEA_NODE = Regex("[A-Za-z0-9_-]{1,96}")
+        val ROAM_ACTIONS=setOf("wait","follow","roam0","roam1","roam2")
         val ACTIONS=setOf("wait","follow","west","east","gate","street","end")
     }
 }
