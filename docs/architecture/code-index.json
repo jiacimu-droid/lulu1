@@ -56303,8 +56303,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-      "lines": 2469,
-      "sha256": "44b584b61e50e3d1974931e5739784fa37d660563a38a40abc56c87337819d35",
+      "lines": 2479,
+      "sha256": "73ca488c09b5b4b096b36f30be92efd4eb3d15f17425b9ff35efac06de0e6ae7",
       "symbols": [
         {
           "name": "ConversationExpressionGatewayTest",
