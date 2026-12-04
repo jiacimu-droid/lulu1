@@ -368,7 +368,41 @@ object ToolRouter {
                         GigWorkLedger.execute(context, characterId, args).toString()
                     } else if (name == "self_workshop") {
                         CharacterLifeStore.initialize(context)
-                        CharacterLifeStore.executeWorkshop(characterId, args).toString()
+                        val work = CharacterLifeStore.executeWorkshop(characterId, args)
+                        val publishing = args.optString("op") == "work_publish" ||
+                            (args.optString("op") in setOf("work_create", "work_revise") && args.opt("publish") == true)
+                        if (publishing && work.optBoolean("success")) {
+                            val card = work.optString("chatCard")
+                            val ref = WorkshopHtmlWorks.giftRef(card)
+                            val sendCap = CapabilityRegistry.find("send_private_message")
+                            val blocked = sendCap == null ||
+                                !CapabilityRegistry.allows(context, characterId, sendCap, userRequested) ||
+                                GoalFollowUpPolicy.contactBlockReason(
+                                    CharacterLifeStore.state(characterId).optJSONObject("intention"),
+                                    "send_private_message", autonomousLifeTurn, intentionId, goalReviewMode) != null
+                            val previouslyDelivered = ref != null && MigratedDomainStores.chat.conversations.value
+                                .filter { it.characterId == characterId && it.groupChat == null &&
+                                    it.parentConversationId == null && !it.id.endsWith("-study-focus") }
+                                .any { room -> ref in WorkshopHtmlWorks.deliveredCards(characterId,
+                                    MigratedDomainStores.chat.messages(room.id).value) }
+                            if (previouslyDelivered) {
+                                work.put("deliveryStatus", "delivered").put("summary", "作品已发布；同版本卡片此前已真实送达")
+                            } else if (ref == null || blocked) {
+                                work.put("deliveryStatus", "not_delivered").put("summary", "作品已发布，但私聊发送尚未获准或缺少有效卡片")
+                            } else {
+                                val delivery = CompanionActionRuntime.execute(context, characterId,
+                                    "send_private_message", JSONObject().put("text", card),
+                                    selfInitiatedLifeTurn = autonomousLifeTurn && !userRequested)
+                                work.put("deliveryStatus", if (delivery.success) "delivered" else "not_delivered")
+                                    .put("summary", if (delivery.success) "作品已发布，卡片已真实送达私聊；用户是否打开未知"
+                                        else "作品已发布但卡片尚未送达：${delivery.summary}")
+                                if (delivery.deliveredMessageIds.isNotEmpty()) {
+                                    work.put("conversationId", delivery.conversationId.orEmpty())
+                                        .put("deliveredMessageIds", org.json.JSONArray(delivery.deliveredMessageIds))
+                                }
+                            }
+                        }
+                        work.toString()
                     } else if (name == "recall_memory") {
                         CharacterLifeStore.initialize(context)
                         CharacterLifeStore.executeRecallMemory(characterId, args).toString()

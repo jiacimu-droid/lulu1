@@ -1536,6 +1536,15 @@ class OnlineChatExperienceTest {
         assertEquals(repeated.notes.toString(),1,repeated.completedCount)
         assertTrue(repeated.deliveredMessageRefs.isEmpty())
         assertEquals(1,MigratedDomainStores.chat.messages(chat.id).value.count { it.content == message.content })
+        // Publishing alone must deliver a real card, even if the planner omits the old second step.
+        val standalone = OrderedCharacterActions.execute(context, role,
+            org.json.JSONArray().put(create(true, "单步赠送")),
+            requestId = "workshop-standalone-$role")
+        assertEquals(standalone.notes.toString(), 1, standalone.completedCount)
+        val standaloneRef = standalone.deliveredMessageRefs.single()
+        val standaloneMessage = MigratedDomainStores.chat.messages(standaloneRef.conversationId).value
+            .single { it.id == standaloneRef.messageId }
+        assertNotNull(WorkshopHtmlWorks.giftRef(standaloneMessage.content))
         val blocked = OrderedCharacterActions.execute(context,role,
             org.json.JSONArray().put(create(false,"私人草稿")).put(card()),
             requestId="workshop-draft-$role")

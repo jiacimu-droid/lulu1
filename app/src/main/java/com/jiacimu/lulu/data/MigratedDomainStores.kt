@@ -680,12 +680,11 @@ class InMemoryLuluChatStore : LuluChatStore {
         val gift = WorkshopHtmlWorks.giftRef(content)
         if (gift != null && room != null && room.groupChat == null && room.characterId == authorCharacterId) {
             val history = messageStates[conversationId]?.value.orEmpty()
-            val newestUser = history.indexOfLast {
-                it.sender == LuluChatMessage.Sender.User && it.status == LuluChatMessage.Status.Sent
-            }
-            history.asSequence().drop(newestUser + 1).firstOrNull {
+            val recalled = com.jiacimu.lulu.recalledMessageIds(history)
+            history.asSequence().firstOrNull {
                 it.sender == LuluChatMessage.Sender.Character &&
-                    it.status == LuluChatMessage.Status.Sent &&
+                    it.status == LuluChatMessage.Status.Sent && !it.onBehalfByOwner &&
+                    it.id !in recalled &&
                     (it.authorCharacterId ?: room.characterId) == authorCharacterId &&
                     WorkshopHtmlWorks.giftRef(it.content) == gift
             }?.let {
