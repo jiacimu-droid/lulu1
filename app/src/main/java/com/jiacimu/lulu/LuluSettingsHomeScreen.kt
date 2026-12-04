@@ -40,7 +40,7 @@ private val SettingsHomeAccent: Color @Composable get() = MaterialTheme.colorSch
 private val SettingsHomeAccentStrong: Color @Composable get() = MaterialTheme.colorScheme.primary
 
 @Composable
-fun LuluSettingsHomeScreen(onBack: () -> Unit) {
+fun LuluSettingsHomeScreen(onBack: () -> Unit, startupReady: Boolean = true) {
     var page by rememberSaveable { mutableStateOf(SettingsHomePage.Home) }
     // Keep the search when opening a destination and coming back to settings.
     var settingsQuery by rememberSaveable { mutableStateOf("") }
@@ -52,6 +52,10 @@ fun LuluSettingsHomeScreen(onBack: () -> Unit) {
     }
     BackHandler(enabled = page != SettingsHomePage.Home) {
         page = SettingsHomePage.Home
+    }
+    if (!startupReady && page != SettingsHomePage.Home) {
+        StartupPageLoading("设置", "正在准备本地资料") { page = SettingsHomePage.Home }
+        return
     }
     when (page) {
         SettingsHomePage.Api -> LuluSettingsScreen(onBack = { page = SettingsHomePage.Home })
@@ -100,6 +104,20 @@ fun LuluSettingsHomeScreen(onBack: () -> Unit) {
             onOpenWishes = { page = SettingsHomePage.Wishes },
             onOpenDonate = { page = SettingsHomePage.Donate },
         )
+    }
+}
+
+@Composable
+internal fun StartupPageLoading(title: String, status: String, onBack: () -> Unit) {
+    LuluCssScaffold(topBar = { FeatureTopBar(title, onBack) }) { padding ->
+        Column(
+            Modifier.fillMaxSize().padding(padding),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+        ) {
+            CircularProgressIndicator(Modifier.size(24.dp))
+            Text(status)
+        }
     }
 }
 

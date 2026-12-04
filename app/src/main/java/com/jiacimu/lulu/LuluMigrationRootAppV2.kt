@@ -50,6 +50,9 @@ import com.jiacimu.lulu.study.StarWishScrollApp
 import com.jiacimu.lulu.study.StarWishTheaterApp
 import kotlinx.coroutines.delay
 
+internal val MigrationRoute.opensDuringStartup: Boolean
+    get() = this == MigrationRoute.Settings || this == MigrationRoute.Performance
+
 @Composable
 fun LuluMigrationRootAppV2(
     initialConversationId: String? = null,
@@ -66,6 +69,7 @@ fun LuluMigrationRootAppV2(
     incomingSharedNote: String? = null,
     onSharedNoteHandled: () -> Unit = {},
     startupReady: Boolean = true,
+    diagnosticsReady: Boolean = startupReady,
 ) {
     val context = LocalContext.current
     val deepLinkRoute = remember(initialRouteName) {
@@ -88,7 +92,8 @@ fun LuluMigrationRootAppV2(
     }
     var routeStack by rememberSaveable(initialConversationId, initialRouteName) { mutableStateOf(initialStack) }
     // Draw the styled desktop while role/model stores finish warming.
-    val route = if (startupReady) MigrationRoute.valueOf(routeStack.last()) else MigrationRoute.Home
+    val requestedRoute = MigrationRoute.valueOf(routeStack.last())
+    val route = if (startupReady || requestedRoute.opensDuringStartup) requestedRoute else MigrationRoute.Home
     var pendingStartupRoute by remember { mutableStateOf<MigrationRoute?>(null) }
     var pendingStartupConversation by remember { mutableStateOf<String?>(null) }
     val navigationFocusManager = LocalFocusManager.current
@@ -195,6 +200,7 @@ fun LuluMigrationRootAppV2(
     }
 
     fun popRoute() {
+        if (!startupReady && route.opensDuringStartup) pendingStartupRoute = MigrationRoute.Home
         if (routeStack.size > 1) routeStack = routeStack.dropLast(1)
     }
 
@@ -220,7 +226,7 @@ fun LuluMigrationRootAppV2(
         routeVisible = chatSessionStarted && route == MigrationRoute.ChatDetail,
     )
 
-    BackHandler(enabled = startupReady && routeStack.size > 1) {
+    BackHandler(enabled = (startupReady || route.opensDuringStartup) && routeStack.size > 1) {
         if (route == MigrationRoute.ChatDetail) closeChatDetail() else popRoute()
     }
 
@@ -271,7 +277,7 @@ fun LuluMigrationRootAppV2(
             if (pendingConversation != null) {
                 routeStack = listOf(MigrationRoute.Home.name, MigrationRoute.Chat.name)
                 openConversation(pendingConversation)
-            } else if (pendingRoute != null) openDesktopTarget(pendingRoute)
+            } else if (pendingRoute != null && pendingRoute != MigrationRoute.Home) openDesktopTarget(pendingRoute)
         }
     }
 
@@ -367,6 +373,9 @@ fun LuluMigrationRootAppV2(
                                         else {
                                             pendingStartupConversation = null
                                             pendingStartupRoute = target
+                                            if (target.opensDuringStartup) {
+                                                routeStack = listOf(MigrationRoute.Home.name, target.name)
+                                            }
                                         }
                                     },
                                     onOpenConversation = { id ->
@@ -446,7 +455,9 @@ fun LuluMigrationRootAppV2(
                                     openPomodoroRequest = openPomodoroRequest,
                                     onPomodoroVisibilityChanged = { pomodoroFocusVisible = it },
                                 )
-                                MigrationRoute.Performance -> OptimizedPerformanceFeatureScreen(::popRoute)
+                                MigrationRoute.Performance -> if (diagnosticsReady) {
+                                    OptimizedPerformanceFeatureScreen(::popRoute)
+                                } else StartupPageLoading("性能监测", "正在读取本地日志", ::popRoute)
                                 MigrationRoute.Health -> HealthFeatureScreen(::popRoute)
                                 MigrationRoute.Reading -> StarWishTheaterApp(
                                     onBack = ::popRoute,
@@ -494,7 +505,7 @@ fun LuluMigrationRootAppV2(
                                     LuluOnboardingGuideScreen(onBack = ::popRoute, onOpen = ::pushRoute)
                                 }
                                 MigrationRoute.Music -> ListenTogetherMusicLibrary(::popRoute)
-                                MigrationRoute.Settings -> LuluSettingsHomeScreen(::popRoute)
+                                MigrationRoute.Settings -> LuluSettingsHomeScreen(::popRoute, startupReady)
                                 MigrationRoute.Appearance -> LuluAppearanceScreen(::popRoute)
                                 // Playground is opened as an Activity from the
                                 // desktop and is never pushed as a screen, so

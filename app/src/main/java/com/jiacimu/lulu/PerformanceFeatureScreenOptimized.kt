@@ -25,6 +25,7 @@ import com.jiacimu.lulu.data.ApiUsageRecord
 import com.jiacimu.lulu.data.PerformanceErrorRecord
 import com.jiacimu.lulu.data.PerformanceTimingRecord
 import com.jiacimu.lulu.data.TokenConsoleRecord
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
@@ -62,10 +63,10 @@ fun OptimizedPerformanceFeatureScreen(onBack: () -> Unit) {
             }
             key(selectedTab) {
                 when (selectedTab) {
-                    0 -> FastErrorTab(onClear = { scope.launch { repository.clearErrors() } })
-                    1 -> FastUsageTab(onClear = { scope.launch { repository.clearCache() } })
-                    2 -> FastConsoleTab(onClear = { scope.launch { repository.clearConsole() } })
-                    else -> FastDurationTab(onClear = { scope.launch { repository.clearTimings() } })
+                    0 -> FastErrorTab(onClear = { scope.launch(Dispatchers.IO) { repository.clearErrors() } })
+                    1 -> FastUsageTab(onClear = { scope.launch(Dispatchers.IO) { repository.clearCache() } })
+                    2 -> FastConsoleTab(onClear = { scope.launch(Dispatchers.IO) { repository.clearConsole() } })
+                    else -> FastDurationTab(onClear = { scope.launch(Dispatchers.IO) { repository.clearTimings() } })
                 }
             }
         }
