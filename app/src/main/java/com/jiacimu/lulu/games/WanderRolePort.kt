@@ -8,6 +8,7 @@ import com.jiacimu.lulu.data.CharacterVoicePreferenceStore
 import com.jiacimu.lulu.ai.CompanionContextMode
 import com.jiacimu.lulu.ai.LuluAiServices
 import com.jiacimu.lulu.ai.ModelUsage
+import com.jiacimu.lulu.ai.ModelConversationMessage
 import com.jiacimu.lulu.data.MigratedDomainStores
 import com.jiacimu.lulu.data.EventEvidenceKind
 import com.jiacimu.lulu.data.SharedExperienceTimeline
@@ -102,6 +103,99 @@ class WanderRolePort(context: Context) {
         }
     }
 
+    private val modelPrefs = appContext.getSharedPreferences("wander-game-model", Context.MODE_PRIVATE)
+
+    private fun modelChoice(): String? = modelPrefs.getString("archive", null)
+
+    private fun gameModels(data: JSONObject, answer: (JSONObject) -> Unit) {
+        fun fail(text: String) = answer(JSONObject().put("error", text))
+        if (!foreground || !data.optString("session").matches(SESSION)) {
+            fail("游戏会话已经结束。")
+            return
+        }
+        val store = LuluAiServices.connectionStore
+        val archives = store.library.value.archives.filterNot { it.model.startsWith("jev-") }
+        if (data.optString("type") == "setGameModel") {
+            val id = data.optString("model")
+            if (archives.none { it.id == id }) { fail("找不到这个文字模型。"); return }
+            if (!modelPrefs.edit().putString("archive", id).commit()) {
+                fail("这次没保存模型，可以再试。")
+                return
+            }
+            answer(JSONObject().put("saved", true))
+            return
+        }
+        val selected = (modelChoice() ?: store.selectedArchiveId(ModelUsage.Game))
+            ?.takeIf { id -> archives.any { it.id == id } }
+        answer(JSONObject().put("selected", selected)
+            .put("models", JSONArray(archives.map {
+                JSONObject().put("id", it.id).put("label", store.archiveLabel(it))
+            })))
+    }
+
+    private fun gameChat(data: JSONObject, name: String?, answer: (JSONObject) -> Unit) {
+        fun fail(text: String) = answer(JSONObject().put("error", text))
+        val speaker = data.optString("speaker")
+        val person = data.optString("person")
+        val role = data.optString("role")
+        val message = data.optString("message").trim()
+        val persona = data.optString("persona").trim()
+        val resident = speaker == "resident"
+        if (!foreground || !data.optString("session").matches(SESSION) || message.length !in 1..300 ||
+            if (resident) person !in WANDER_RESIDENTS || persona.length !in 1..900
+            else speaker != "companion" || name == null) {
+            fail("对话内容不完整，或角色已经不在身边。")
+            return
+        }
+        if (busy) { fail("有一轮游戏回复还在进行。"); return }
+        val history = data.optJSONArray("recent") ?: JSONArray()
+        if (history.length() > 8) { fail("对话太长，请重新打开对话。"); return }
+        val previous = (0 until history.length()).mapNotNull { i ->
+            val item = history.optJSONObject(i) ?: return@mapNotNull null
+            val type = when (item.optString("role")) {
+                "user" -> ModelConversationMessage.Role.USER
+                "assistant" -> ModelConversationMessage.Role.ASSISTANT
+                else -> return@mapNotNull null
+            }
+            val words = item.optString("text").trim()
+            if (words.length !in 1..500) null else ModelConversationMessage(type, words)
+        }
+        if (previous.size != history.length()) { fail("对话内容格式不完整。"); return }
+        val facts = JSONObject().put("场景", data.optString("scene").take(420))
+        if (resident) {
+            facts.put("街坊本人资料", persona).put("已说过的话", history).put("玩家当前原话", message)
+        }
+        val instruction = if (resident)
+            "扮演素材中这个虚构东京街区的居民，接当前一句话。可以有自己的想法，但只输出本人自然说的短台词，不编造已经发生的任务、约会或动作。"
+        else "你以 App 原角色身份在《与你漫游》中与你面前的玩家聊天。只说此刻要说的话，别把想做的动作说成已经做成。"
+        busy = true
+        cancelVoice(clear = true)
+        val epoch = voiceEpoch
+        scope.launch {
+            try {
+                val reply = withTimeout(18_000) {
+                    LuluAiServices.gateway.generate(
+                        characterId = if (resident) "wander-town:$person" else role,
+                        facts = facts.toString(), instruction = instruction, source = "游戏 · 与你漫游",
+                        title = "与你漫游·街区闲聊", usage = ModelUsage.Game, maxTokens = 300,
+                        connectionOverride = modelChoice()?.let(LuluAiServices.connectionStore::resolveConnection),
+                        contextMode = if (resident) CompanionContextMode.Isolated else CompanionContextMode.Full,
+                        conversation = if (resident) emptyList() else previous +
+                            ModelConversationMessage(ModelConversationMessage.Role.USER, message),
+                    ).getOrThrow()
+                }
+                val words = reply.text.trim().take(500)
+                if (!foreground || voiceEpoch != epoch) fail("你已离开这段对话。")
+                else if (!resident && role !in MigratedDomainStores.characters.settings.value) fail("这位角色已被移除。")
+                else if (words.isBlank()) fail("角色这轮没有说话。")
+                else answer(JSONObject().put("speech", words))
+            } catch (_: kotlinx.coroutines.TimeoutCancellationException) { fail("游戏模型回应超时。") }
+            catch (e: CancellationException) { throw e }
+            catch (_: Exception) { fail("游戏模型暂时没接通，请检查「游戏 API」。") }
+            finally { busy = false }
+        }
+    }
+
     fun request(data: JSONObject, respond: Consumer<JSONObject>) {
         val id = data.optInt("id")
         if (id <= 0 || closed) return
@@ -115,6 +209,14 @@ class WanderRolePort(context: Context) {
             return
         }
         val kind = data.optString("type")
+        if (kind in setOf("gameModels", "setGameModel")) {
+            gameModels(data, ::answer)
+            return
+        }
+        if (kind == "gameChat") {
+            gameChat(data, roster[data.optString("role")]?.displayName, ::answer)
+            return
+        }
         if (kind !in setOf("choose", "remember", "listen", "stopVoice")) return
         val role = data.optString("role")
         val session = data.optString("session")
@@ -392,6 +494,7 @@ class WanderRolePort(context: Context) {
                         characterId=role, facts=facts.toString(),
                         instruction="你和玩家正在《与你漫游》的真实街区。根据现场，从可选动作里选一个 actionId。${storyGuide}不要说尚未执行的动作已经完成。$roamInstruction$handInstruction$stationInstruction$teaInstruction$eastInstruction$arcadeInstruction$southInstruction 只返回 JSON：{\"actionId\":\"合法id\",\"speech\":\"你自然会说的话，或空字符串\"}。",
                         source="游戏 · 与你漫游",title="与你漫游·选择下一步",usage=ModelUsage.Game,
+                        connectionOverride=modelChoice()?.let(LuluAiServices.connectionStore::resolveConnection),
                         contextMode=CompanionContextMode.Full,maxTokens=300,
                     ).getOrThrow()
                 }
@@ -444,6 +547,7 @@ class WanderRolePort(context: Context) {
         const val FIRST_LANTERN = "在《与你漫游》中，角色按自己选定的路线抵达鸟居人行道，与玩家一起把「第一盏为你留的灯」写进纪念册。"
         val SESSION = Regex("[0-9]{10,16}-[a-z0-9]{1,8}")
         val TEA_NODE = Regex("[A-Za-z0-9_-]{1,96}")
+        val WANDER_RESIDENTS=setOf("xiaohua","xiaoyan","ximen","yeyan")
         val ROAM_ACTIONS=setOf("wait","follow","roam0","roam1","roam2")
         val ACTIONS=setOf("wait","follow","west","east","gate","street","end")
     }
