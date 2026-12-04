@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lulu local ACP bridge v3.1, experimental. Python stdlib only.
+"""Lulu local ACP bridge v3.2, experimental. Python stdlib only.
 
 Use only with an authentication arrangement that permits model-provider integration.
 Official ACP UI support does not authorize repurposing consumer entitlements as an
@@ -48,7 +48,7 @@ DISCONNECT_POLL_SECONDS = 0.25
 DEFAULT_PROMPT_CHUNK_BYTES = 64 * 1024
 # Leave room for agy's rendering around the observed ~192,000-byte user turn.
 DEFAULT_AGY_TURN_BYTES = 190_000
-VERSION = "3.1"
+VERSION = "3.2"
 THINKING_OPTIONS = {"thought_level", "thinking_level", "thinkingLevel", "thoughtLevel",
                     "reasoning_effort", "effort", "thinking"}
 PROMPT_TOO_LARGE = "local_acp_prompt_too_large"
@@ -113,8 +113,9 @@ class Failure(Exception):
 
 
 class ACPClosed(Failure):
-    def __init__(self):
+    def __init__(self, pipe):
         super().__init__(502, "ACP process closed the transport", "local_acp_transport_closed")
+        self.pipe = pipe
 
 
 class ACPOptionRejected(Failure):
@@ -476,6 +477,7 @@ class ACP:
         self.model = None
         self.disconnected = None
         self.prompt_started = None
+        self.sent_prompt_bytes = False
         self.timing = {}
 
         def reader():
@@ -532,8 +534,9 @@ class ACP:
                 except BlockingIOError:
                     continue
                 except BrokenPipeError:
-                    raise ACPClosed() from None
+                    raise ACPClosed("stdin") from None
                 if prompt:
+                    self.sent_prompt_bytes = True
                     self.timing["written_bytes"] = written
 
     def call(self, method, params, stage=None):
@@ -555,7 +558,7 @@ class ACP:
             except queue.Empty:
                 continue
             if line is None:
-                raise ACPClosed()
+                raise ACPClosed("stdout")
             try:
                 packet = json.loads(line)
             except ValueError:
@@ -740,6 +743,9 @@ class ACP:
         self.chunks = []
         self.disconnected = disconnected
         self.prompt_started = None
+        # This covers both stages of a long prompt, including a successful
+        # preload followed by a closed pipe before the final turn.
+        self.sent_prompt_bytes = False
         if reuse:
             if self.session is None or self.caps is None:
                 raise Failure(502, "No live session to continue")
@@ -891,8 +897,11 @@ class Server(ThreadingHTTPServer):
                 if recovery or (stage == "configure:restore_reply_effort" and option_failure):
                     self.fast_preload = False
                     a.timing["fast_preload_disabled"] = 1
-                retry = (attempt == 1 and (isinstance(e, ACPClosed) or recovery) and a.prompt_started is None
+                closed_before_handoff = isinstance(e, ACPClosed) and not a.sent_prompt_bytes
+                retry = (attempt == 1 and (closed_before_handoff or (recovery and a.prompt_started is None))
                          and time.monotonic() < deadline)
+                if isinstance(e, ACPClosed):
+                    a.timing.update(closed_pipe=e.pipe, any_prompt_bytes_sent=int(a.sent_prompt_bytes))
                 if e.code == CONFIRMED_TRUNCATION:
                     a.timing["truncation"] = "confirmed"
                 if e.status >= 500:
@@ -907,7 +916,8 @@ class Server(ThreadingHTTPServer):
                     }
                     for name in ("marker_bytes", "prompt_tokens", "cached_tokens",
                                  "preparation_written_bytes", "preparation_prompt_tokens",
-                                 "preparation_cached_tokens", "fast_preparation", "fast_preload_disabled"):
+                                 "preparation_cached_tokens", "fast_preparation", "fast_preload_disabled",
+                                 "closed_pipe", "any_prompt_bytes_sent"):
                         if stats.get(name) is not None:
                             e.diagnostics[name] = stats[name]
                 if e.code not in (CONFIRMED_TRUNCATION, SUSPECTED_TRUNCATION) or a.prompt_started is None:
@@ -942,7 +952,9 @@ class Server(ThreadingHTTPServer):
                     f"prepared={preparation is not None}; "
                     f"preparation_written_bytes={stats.get('preparation_written_bytes', 0)}; "
                     f"fast_preload_disabled={bool(stats.get('fast_preload_disabled'))}; "
-                    f"shared_prefix_bytes={shared_bytes}; reused_session={reused}",
+                    f"shared_prefix_bytes={shared_bytes}; reused_session={reused}; "
+                    f"closed_pipe={stats.get('closed_pipe', '-')}; "
+                    f"any_prompt_bytes_sent={stats.get('any_prompt_bytes_sent', '-')}",
                     flush=True,
                 )
                 a.last_used = time.monotonic()
@@ -1022,6 +1034,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(200, {"object": "list", "data": [{"id": m, "object": "model", "owned_by": "local-acp"} for m in self.server.get_models()]})
         except Failure as e:
             self.fail(e)
+        except (BrokenPipeError, ConnectionResetError, TimeoutError):
+            self.close_connection = True
 
     def do_POST(self):
         stream_started = False

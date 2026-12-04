@@ -34,6 +34,15 @@ class ChatErrorNoticeTest {
         assertFalse(message.contains("点「回复」重试"))
     }
 
+    @Test fun closedPipeDistinguishesNoCliHandoffFromAnUnconfirmedGeneration() {
+        assertTrue(chatErrorNotice("HTTP 502 local_acp_transport_closed [ACP closed_pipe=stdin any_prompt_bytes_sent=0]")
+            .contains("尚未交给 CLI"))
+        assertTrue(chatErrorNotice("HTTP 502 local_acp_transport_closed [ACP closed_pipe=stdout any_prompt_bytes_sent=1]")
+            .contains("可能已计费"))
+        assertTrue(chatErrorNotice("write failed: Broken pipe").contains("连接已断开"))
+        assertTrue(chatErrorNotice("write failed: EPIPE，请求正文尚未发送").contains("正文尚未发送"))
+    }
+
     @Test fun redNoticeAndLogReceiveSameSanitizedFailure() {
         val logged = mutableListOf<String>()
         val task = ChatReplyTaskManager.TaskContext("persist-error-test", { message -> logged.add(message); Unit })

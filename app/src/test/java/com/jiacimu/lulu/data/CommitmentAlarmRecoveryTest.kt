@@ -34,6 +34,10 @@ class CommitmentAlarmRecoveryTest {
     @Before fun before() {
         MemoryTestEnvironment.release()
         context = RuntimeEnvironment.getApplication()
+        // Manifest-free Robolectric does not start the WorkManager initializer.
+        runCatching {
+            androidx.work.WorkManager.initialize(context, androidx.work.Configuration.Builder().build())
+        }
         detach(CommitmentTaskStore, "prefs")
         @Suppress("UNCHECKED_CAST")
         (CommitmentTaskStore.javaClass.getDeclaredField("inFlight").apply { isAccessible = true }

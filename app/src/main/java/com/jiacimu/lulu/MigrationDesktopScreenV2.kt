@@ -33,6 +33,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jiacimu.lulu.data.LuluConversation
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.jiacimu.lulu.data.MigratedDomainStores
 import com.jiacimu.lulu.design.LuluAppearancePattern
 import com.jiacimu.lulu.data.LuluCssSheet
@@ -138,31 +140,38 @@ internal fun MigrationHomeV2(
     LaunchedEffect(widgetRevision) {
         if (widgetRevision > 0L) widgets = LuluDesktopWidgetStore.load(context)
     }
-    val roleNotes = remember(widgets, authoredNoteRevision) {
-        widgets.mapNotNull { card ->
-            LuluWidgetRoleActions.readNote(context, card)?.let { card.id to it.content }
-        }.toMap()
+    val roleNotes by produceState(emptyMap<String, String>(), widgets, authoredNoteRevision) {
+        value = withContext(Dispatchers.IO) {
+            widgets.mapNotNull { card ->
+                LuluWidgetRoleActions.readNote(context, card)?.let { card.id to it.content }
+            }.toMap()
+        }
     }
-    val dailyReadings = remember(widgets, today, dailyReadingRevision) {
-        widgets.mapNotNull { card ->
-            LuluWidgetDailyRole.read(context, card, today)?.let { card.id to it }
-        }.toMap()
+    val dailyReadings by produceState(emptyMap<String, LuluWidgetDailyReading>(), widgets, today, dailyReadingRevision) {
+        value = withContext(Dispatchers.IO) {
+            widgets.mapNotNull { card ->
+                LuluWidgetDailyRole.read(context, card, today)?.let { card.id to it }
+            }.toMap()
+        }
     }
     LaunchedEffect(startupReady, today, widgets.map { listOf(it.id, it.characterId, it.sign.toString(),
         it.dailyReadingEnabled.toString()) }) {
         if (!startupReady) return@LaunchedEffect
         // Opening the desktop must never issue a second paid horoscope request.
         // WorkManager handles today's missing reading and each next local morning.
-        runCatching { LuluWidgetDailyRole.schedule(context, widgets) }
+        withContext(Dispatchers.IO) { runCatching { LuluWidgetDailyRole.schedule(context, widgets) } }
     }
     var showWidgetPicker by remember { mutableStateOf(false) }
     var editingWidgetId by remember { mutableStateOf<String?>(null) }
     var showingWidgetPlanner by remember { mutableStateOf(false) }
     val todoRevision by SelfTodoStore.revision.collectAsState()
-    val widgetTodayTasks = remember(todoRevision, today) {
-        SelfTodoStore.readForRole(context)?.let { saved ->
-            SelfTodoCalendar.allPending(saved, today).filter { it.date == today }
-        }.orEmpty()
+    val hasPlanner = widgets.any { it.kind == LuluWidgetKind.PLANNER }
+    val widgetTodayTasks by produceState(emptyList<TodoOccurrence>(), hasPlanner, todoRevision, today) {
+        value = if (hasPlanner) withContext(Dispatchers.IO) {
+            SelfTodoStore.readForRole(context)?.let { saved ->
+                SelfTodoCalendar.allPending(saved, today).filter { it.date == today }
+            }.orEmpty()
+        } else emptyList()
     }
     val onWidgetTodoCheck: (TodoOccurrence) -> Unit = { occurrence ->
         if (!SelfTodoStore.completeFromWidget(context, occurrence.task.id, occurrence.date)) {

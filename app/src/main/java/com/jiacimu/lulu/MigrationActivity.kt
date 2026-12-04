@@ -86,6 +86,7 @@ class MigrationActivity : ComponentActivity() {
     private var runtimeInitialized = false
     private val runtimeReady = androidx.compose.runtime.mutableStateOf(false)
     private val desktopReady = androidx.compose.runtime.mutableStateOf(false)
+    private val diagnosticsReady = androidx.compose.runtime.mutableStateOf(false)
     private var xhsBrowserSessionInitialized = false
     internal fun browserSession(): XhsAppBrowserSession {
         xhsBrowserSessionInitialized = true
@@ -138,18 +139,20 @@ class MigrationActivity : ComponentActivity() {
             com.jiacimu.lulu.data.UserInteractionPresenceStore.initialize(applicationContext)
             com.jiacimu.lulu.data.UserInteractionPresenceStore.setAppVisible(true)
         }
-        resumePeripheral("居民每日低频自主安排") {
-            com.jiacimu.lulu.data.ResidentDailyDecision.schedule(applicationContext)
-        }
         resumePeripheral("后台陪伴前台服务（受 Android 设备限制）") {
             com.jiacimu.lulu.data.BackgroundCompanionControl.refresh(applicationContext)
         }
         resumePeripheral("恢复专注计时的屏幕查看通知") {
             com.jiacimu.lulu.system.LuluStudyWatch.restoreNotification(applicationContext)
         }
-        resumePeripheral("精确闹钟恢复") {
-            com.jiacimu.lulu.system.LuluAlarmSystem.initialize(applicationContext)
-            CommitmentTaskStore.reconcileAfterRestart()
+        lifecycleScope.launch(Dispatchers.IO) {
+            resumePeripheral("精确闹钟恢复") {
+                com.jiacimu.lulu.system.LuluAlarmSystem.initialize(applicationContext)
+                CommitmentTaskStore.reconcileAfterRestart()
+            }
+            resumePeripheral("居民每日低频自主安排") {
+                com.jiacimu.lulu.data.ResidentDailyDecision.schedule(applicationContext)
+            }
         }
         resumePeripheral("自序计时器") {
             PomodoroCompanionSessions.syncCountdownClock()
@@ -235,6 +238,7 @@ class MigrationActivity : ComponentActivity() {
                     incomingSharedNote = incomingSharedNote.value,
                     onSharedNoteHandled = { incomingSharedNote.value = null },
                     startupReady = runtimeReady.value,
+                    diagnosticsReady = diagnosticsReady.value,
                 )
                 if (runtimeReady.value) ProactiveIncomingCallOverlay()
             }
@@ -242,15 +246,16 @@ class MigrationActivity : ComponentActivity() {
         lifecycleScope.launch(Dispatchers.IO) {
         try {
         StartupFailureRecovery.stage("启动安全与旧数据保护")
-        UserDataUpgradeGuard.protectBeforeStoresInitialize(appContext)
         LuluAppPreferencesStore.initialize(appContext)
         com.jiacimu.lulu.data.LuluAppearanceStore.initialize(appContext)
         com.jiacimu.lulu.data.LuluCssStore.initialize(appContext)
         UserProfileContext.initialize(appContext)
         // Use saved appearance on the first frame; keep remaining runtime work on IO.
         withContext(Dispatchers.Main) { desktopReady.value = true }
+        UserDataUpgradeGuard.protectBeforeStoresInitialize(appContext)
         DigitalLifeProfileStore.initialize(appContext)
         LuluRepositories.initialize(appContext)
+        withContext(Dispatchers.Main) { diagnosticsReady.value = true }
         LuluRepositories.lexicon.initialize(appContext)
         LuluRepositories.worldBook.initialize(appContext)
         LegacyConversationMigration.migrateSavedState(appContext)
@@ -350,6 +355,7 @@ class MigrationActivity : ComponentActivity() {
             withContext(Dispatchers.Main) {
                 runtimeInitialized = false
                 runtimeReady.value = false
+                diagnosticsReady.value = false
                 desktopReady.value = false
                 // Keep all existing stores intact when the new version fails.
                 StartupFailureRecovery.recordCurrent(appContext, error)

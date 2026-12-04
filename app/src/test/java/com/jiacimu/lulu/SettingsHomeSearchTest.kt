@@ -6,6 +6,11 @@ import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class SettingsHomeSearchTest {
+    @Test fun settingsAndDiagnosticsCanOpenWhileChatStoresAreStarting() {
+        assertEquals(setOf(MigrationRoute.Settings, MigrationRoute.Performance),
+            MigrationRoute.entries.filter { it.opensDuringStartup }.toSet())
+    }
+
 
     @Test fun everySettingsDestinationIsStillReachableAndGrouped() {
         assertEquals(

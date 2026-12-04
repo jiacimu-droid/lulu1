@@ -51,6 +51,18 @@ internal fun chatErrorNotice(raw: String): String {
             .containsMatchIn(message)) {
         return "接口响应中断或超时，结果未能确认；可能已计费，本次未自动重试"
     }
+    if (message.contains("local_acp_transport_closed", ignoreCase = true) ||
+        message.contains("ACP process closed the transport", ignoreCase = true)) {
+        return if (message.contains("any_prompt_bytes_sent=0")) {
+            "本地 CLI 连接已断开，本轮正文尚未交给 CLI"
+        } else {
+            "本地 CLI 连接已断开，本轮生成结果未确认，可能已计费"
+        }
+    }
+    if (Regex("""(?i)broken pipe|\bEPIPE\b""").containsMatchIn(message)) {
+        return if (message.contains("请求正文尚未发送")) "接口连接已断开，本轮请求正文尚未发送"
+        else "接口连接已断开，本轮生成结果未确认，可能已计费"
+    }
     val hint = when {
         Regex("(?i)insufficient_quota|quota[_ -](?:exceeded|exhausted)|quota.*(?:used up|depleted)|额度已耗尽|配额耗尽").containsMatchIn(message) -> "模型额度已用完"
         Regex("(?i)Local ACP busy|local_acp_busy").containsMatchIn(message) -> "本地 CLI 正在处理其他请求"
