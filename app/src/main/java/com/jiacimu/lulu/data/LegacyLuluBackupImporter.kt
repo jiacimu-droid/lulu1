@@ -235,9 +235,8 @@ object LegacyLuluBackupImporter {
             }
             if (imported.length() == 0) return 0
 
-            val prefs = context.getSharedPreferences("lulu_memory_store", Context.MODE_PRIVATE)
-            val root = runCatching { JSONObject(prefs.getString("state_v1", null).orEmpty()) }
-                .getOrElse { JSONObject() }
+            val prefs = context.getSharedPreferences(MemorySnapshotStorage.PREFS_NAME, Context.MODE_PRIVATE)
+            val root = MemorySnapshotStorage.readRoot(context, prefs)
             val entries = root.optJSONArray("entries") ?: JSONArray()
             val dedupe = buildSet {
                 for (index in 0 until entries.length()) {
@@ -256,7 +255,7 @@ object LegacyLuluBackupImporter {
             root.put("entries", entries)
             if (!root.has("policies")) root.put("policies", JSONObject())
             if (!root.has("processedMessageIds")) root.put("processedMessageIds", JSONObject())
-            check(prefs.edit().putString("state_v1", root.toString()).commit()) { "写入旧记忆失败" }
+            if (count > 0) MemorySnapshotStorage.writeRoot(context, prefs, root)
             return count
         }
     }

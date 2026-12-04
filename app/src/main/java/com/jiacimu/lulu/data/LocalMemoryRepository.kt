@@ -1,6 +1,9 @@
 package com.jiacimu.lulu.data
 
 import android.content.Context
+import android.util.JsonReader
+import android.util.JsonToken
+import android.util.JsonWriter
 import com.jiacimu.lulu.ai.CompanionContextMode
 import com.jiacimu.lulu.ai.LuluAiServices
 import com.jiacimu.lulu.ai.ModelConnection
@@ -19,6 +22,10 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
+import java.io.FileOutputStream
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.time.Instant
 import java.util.UUID
 
@@ -42,6 +49,7 @@ class LocalMemoryRepository internal constructor(
     private var advancedPrefs: android.content.SharedPreferences? = null
     private var appContext: Context? = null
     private val lock = Any()
+    private var persistenceReadFailure: Exception? = null
 
     val debugState: StateFlow<MemoryDebugState> = debugFlow.asStateFlow()
 
@@ -51,12 +59,23 @@ class LocalMemoryRepository internal constructor(
             appContext = context.applicationContext
             prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             advancedPrefs = context.applicationContext.getSharedPreferences("lulu_advanced_settings", Context.MODE_PRIVATE)
-            state.value = decode(prefs?.getString(KEY_STATE, null))
+            state.value = try {
+                val entries = mutableListOf<MemoryEntry>()
+                val metadata = MemorySnapshotStorage.read(context.applicationContext, prefs!!) { item ->
+                    entries.add(decodeEntry(item))
+                }
+                decode(metadata, entries)
+            } catch (error: Exception) {
+                // Never replace an unreadable archive with an empty snapshot.
+                persistenceReadFailure = error
+                android.util.Log.e("LocalMemoryRepository", "Memory archive could not be read; writes disabled", error)
+                MemoryStoreState()
+            }
             MemoryRecallUsageStore.initialize(context)
             MemoryInspectionStore.setChangeListener { characterId ->
                 if (debugFlow.value.characterId == characterId) refreshInspection(characterId)
             }
-            refreshDebug("记忆存档已载入")
+            refreshDebug(if (persistenceReadFailure == null) "记忆存档已载入" else "记忆存档读取失败，已保护原文件不被覆盖", lastError = persistenceReadFailure?.message)
         }
     }
 
@@ -1081,9 +1100,18 @@ class LocalMemoryRepository internal constructor(
 
     private fun mutate(transform: (MemoryStoreState) -> MemoryStoreState) {
         synchronized(lock) {
-            val next = transform(state.value)
+            check(persistenceReadFailure == null) { "记忆存档读取失败，已禁止覆盖原记录" }
+            val previous = state.value
+            val next = transform(previous)
+            // Maintenance and empty extraction frequently return the same state.
+            // Do not allocate a second full archive for a no-op.
+            if (next === previous || next == previous) return
             prefs?.let { storage ->
-                check(storage.edit().putString(KEY_STATE, encode(next).toString()).commit()) { "记忆保存失败，保留批次等待重试" }
+                MemorySnapshotStorage.write(
+                    checkNotNull(appContext), storage,
+                    encode(next.copy(entries = emptyList())),
+                    next.entries.asSequence().map(::encodeEntry),
+                )
             }
             state.value = next
         }
@@ -1207,11 +1235,8 @@ class LocalMemoryRepository internal constructor(
             value.deletedMemoryIds.forEach { (role, ids) -> put(role, JSONArray(ids.toList())) }
         })
 
-    private fun decode(raw: String?): MemoryStoreState {
-        if (raw.isNullOrBlank()) return MemoryStoreState()
-        return runCatching {
-            val root = JSONObject(raw)
-            val entries = root.optJSONArray("entries").decodeObjects { item -> decodeEntry(item) }
+    private fun decode(root: JSONObject, entries: List<MemoryEntry>): MemoryStoreState {
+        return run {
             val policiesObject = root.optJSONObject("policies") ?: JSONObject()
             val policies = buildMap {
                 val keys = policiesObject.keys()
@@ -1300,7 +1325,7 @@ class LocalMemoryRepository internal constructor(
                     }
                 }.orEmpty(),
             )
-        }.getOrDefault(MemoryStoreState())
+        }
     }
 
     private fun encodePolicy(policy: MemoryPolicy): JSONObject = JSONObject()
@@ -1373,8 +1398,156 @@ class LocalMemoryRepository internal constructor(
 
     private companion object {
         const val PREFS_NAME = "lulu_memory_store"
-        const val KEY_STATE = "state_v1"
         const val INSPECTION_MARKER = "\n\n【记忆检查】"
+    }
+}
+
+
+/**
+ * The preference file keeps the migration marker and extraction timestamps;
+ * memory snapshots are streamed into a private, atomically replaced file.
+ * A marker is committed only after the complete new file is durable. Old
+ * backups without a marker continue to read the legacy preference value.
+ */
+internal object MemorySnapshotStorage {
+    const val PREFS_NAME = "lulu_memory_store"
+    const val LEGACY_KEY = "state_v1"
+    const val FILE_KEY = "state_file_v2"
+    private const val FILE_NAME = "memory-state-v2.json"
+    private fun file(context: Context) = File(context.filesDir, FILE_NAME)
+
+    fun read(
+        context: Context,
+        prefs: android.content.SharedPreferences,
+        onEntry: (JSONObject) -> Unit,
+    ): JSONObject {
+        val metadata = JSONObject()
+        val source = if (prefs.getBoolean(FILE_KEY, false)) {
+            file(context).bufferedReader(Charsets.UTF_8)
+        } else {
+            val raw = prefs.getString(LEGACY_KEY, null)
+            if (raw.isNullOrBlank()) return metadata
+            raw.reader()
+        }
+        JsonReader(source).use { reader ->
+            reader.beginObject()
+            while (reader.hasNext()) {
+                val name = reader.nextName()
+                if (name == "entries") {
+                    if (reader.peek() == JsonToken.NULL) {
+                        reader.nextNull()
+                    } else {
+                        reader.beginArray()
+                        while (reader.hasNext()) {
+                            val item = readValue(reader)
+                            if (item is JSONObject) onEntry(item)
+                        }
+                        reader.endArray()
+                    }
+                } else {
+                    metadata.put(name, readValue(reader))
+                }
+            }
+            reader.endObject()
+            check(reader.peek() == JsonToken.END_DOCUMENT) { "记忆存档存在未读取数据" }
+        }
+        return metadata
+    }
+
+    // Only the explicit legacy import/JSON export paths need a materialized root.
+    fun readRoot(context: Context, prefs: android.content.SharedPreferences): JSONObject {
+        val entries = JSONArray()
+        return read(context, prefs) { entries.put(it) }.put("entries", entries)
+    }
+
+    fun legacyExport(context: Context, prefs: android.content.SharedPreferences): String? =
+        if (prefs.getBoolean(FILE_KEY, false)) file(context).readText(Charsets.UTF_8)
+        else prefs.getString(LEGACY_KEY, null)
+
+    fun writeRoot(context: Context, prefs: android.content.SharedPreferences, root: JSONObject) {
+        val entries = root.optJSONArray("entries") ?: JSONArray()
+        write(context, prefs, root, (0 until entries.length()).asSequence().mapNotNull { entries.optJSONObject(it) })
+    }
+
+    @Synchronized
+    fun write(
+        context: Context,
+        prefs: android.content.SharedPreferences,
+        metadata: JSONObject,
+        entries: Sequence<JSONObject>,
+    ) {
+        val target = file(context)
+        val temp = File.createTempFile("memory-state-", ".tmp", target.parentFile)
+        try {
+            FileOutputStream(temp).use { output ->
+                val writer = JsonWriter(output.writer(Charsets.UTF_8).buffered())
+                writer.beginObject()
+                writer.name("entries").beginArray()
+                entries.forEach { writeValue(writer, it) }
+                writer.endArray()
+                metadata.keys().forEach { key ->
+                    if (key != "entries") {
+                        writer.name(key)
+                        writeValue(writer, metadata.get(key))
+                    }
+                }
+                writer.endObject()
+                writer.flush()
+                output.fd.sync()
+            }
+            // The old archive stays readable if serialization or the disk fails.
+            Files.move(temp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            if (!prefs.getBoolean(FILE_KEY, false) || prefs.contains(LEGACY_KEY)) {
+                check(prefs.edit().putBoolean(FILE_KEY, true).remove(LEGACY_KEY).commit()) {
+                    "记忆存档迁移标记保存失败，保留批次等待重试"
+                }
+            }
+        } finally {
+            temp.delete()
+        }
+    }
+
+    private fun writeValue(writer: JsonWriter, value: Any?) {
+        when {
+            value == null || value === JSONObject.NULL -> writer.nullValue()
+            value is JSONObject -> {
+                writer.beginObject()
+                value.keys().forEach { key ->
+                    writer.name(key)
+                    writeValue(writer, value.get(key))
+                }
+                writer.endObject()
+            }
+            value is JSONArray -> {
+                writer.beginArray()
+                for (i in 0 until value.length()) writeValue(writer, value.get(i))
+                writer.endArray()
+            }
+            value is Boolean -> writer.value(value)
+            value is Number -> writer.value(value)
+            value is String -> writer.value(value)
+            else -> error("Unsupported memory JSON value")
+        }
+    }
+
+    private fun readValue(reader: JsonReader): Any = when (reader.peek()) {
+        JsonToken.BEGIN_OBJECT -> JSONObject().apply {
+            reader.beginObject()
+            while (reader.hasNext()) put(reader.nextName(), readValue(reader))
+            reader.endObject()
+        }
+        JsonToken.BEGIN_ARRAY -> JSONArray().apply {
+            reader.beginArray()
+            while (reader.hasNext()) put(readValue(reader))
+            reader.endArray()
+        }
+        JsonToken.STRING -> reader.nextString()
+        JsonToken.BOOLEAN -> reader.nextBoolean()
+        JsonToken.NUMBER -> reader.nextString().let { number ->
+            number.toLongOrNull() ?: number.toDouble()
+        }
+        JsonToken.NULL -> { reader.nextNull(); JSONObject.NULL }
+        else -> error("Invalid memory JSON token: ${reader.peek()}")
     }
 }
 
