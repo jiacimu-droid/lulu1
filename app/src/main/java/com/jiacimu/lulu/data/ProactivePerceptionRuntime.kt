@@ -579,7 +579,8 @@ object ProactivePerceptionRuntime {
             }
             val requiredToolReceipt = if (!requiredInteractionEvidenceId.isNullOrBlank())
                 SharedExperienceTimeline.eventsByIds(targetCharacterId, listOf(requiredInteractionEvidenceId))
-                    .firstOrNull(SearchReceiptFeedback::completedEvidence) else null
+                    .firstOrNull { SearchReceiptFeedback.completedEvidence(it) ||
+                        SearchReceiptFeedback.needsImmediatePerception(it) } else null
             if (requiredToolReceipt != null) {
                 // A queued receipt may already have been included by the preceding
                 // chat or tool-result turn while this coroutine waited for the lock.
@@ -1992,7 +1993,9 @@ object ProactivePerceptionRuntime {
                 trigger.startsWith("刚结束的电话") -> "通话结束"
                 trigger.startsWith("实际数字世界到访") -> "数字世界到访"
                 trigger.startsWith("角色时间间隔") -> "后台定时"
-                !requiredInteractionEvidenceId.isNullOrBlank() && observedWorld.any { it.id == requiredInteractionEvidenceId && SearchReceiptFeedback.completedEvidence(it) } -> "工具结果续感知"
+                !requiredInteractionEvidenceId.isNullOrBlank() && observedWorld.any { it.id == requiredInteractionEvidenceId &&
+                    (SearchReceiptFeedback.completedEvidence(it) ||
+                        SearchReceiptFeedback.needsImmediatePerception(it)) } -> "工具结果续感知"
                 trigger.contains("到期复查") -> "计划到期复查"
                 trigger.contains("用户手动唤醒") -> "手动唤醒"
                 else -> "其他独立触发"
