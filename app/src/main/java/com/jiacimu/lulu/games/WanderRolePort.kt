@@ -168,7 +168,12 @@ class WanderRolePort(context: Context) {
         val tea = handMode == "tea"
         val teaPhase = data.optString("teaPhase")
         val teaSeat = tea && teaPhase == "seat"
-        val teaChoice = if (teaSeat) "teaseat" else "teavisit"
+        val teaCup = tea && teaPhase == "cup"
+        val teaChoice = when {
+            teaCup -> "teacup"
+            teaSeat -> "teaseat"
+            else -> "teavisit"
+        }
         val stationPhase = data.optString("stationPhase")
         val handChoice = if (handMode == "handwalk") "walkhands" else "holdhands"
         if (handInvite) {
@@ -179,7 +184,7 @@ class WanderRolePort(context: Context) {
         } else if (tea) {
             if (!foreground || !data.optBoolean("voiceForeground") || !session.matches(SESSION) ||
                 data.optInt("stage") != 2 || data.optInt("chapter", -1) != 4 ||
-                teaPhase !in setOf("visit", "seat") || options.length() != 2 ||
+                teaPhase !in setOf("visit", "seat", "cup") || options.length() != 2 ||
                 ids.size != 2 || ids.toSet() != setOf("wait", teaChoice)) {
                 error("这次茶间邀请已不合适"); return
             }
@@ -196,9 +201,9 @@ class WanderRolePort(context: Context) {
             .put(JSONObject().put("id", "street").put("label",
                 if (stationPhase == "inspect") "去闸机旁的导视下看路牌" else "去西口外的同伴位，会合"))
         else if (tea) JSONArray()
-            .put(JSONObject().put("id", "wait").put("label", if (teaSeat) "先不坐" else "先留在现在的位置"))
+            .put(JSONObject().put("id", "wait").put("label", when { teaCup -> "这次先不喝"; teaSeat -> "先不坐"; else -> "先留在现在的位置" }))
             .put(JSONObject().put("id", teaChoice).put("label",
-                if (teaSeat) "在茶桌另一边坐一会儿" else "走进茶间，到茶桌另一侧"))
+                when { teaCup -> "一起端杯喝一口茶"; teaSeat -> "在茶桌另一边坐一会儿"; else -> "走进茶间，到茶桌另一侧" }))
         else options
         fun teaPosition(key: String): JSONObject? {
             val p = data.optJSONObject(key) ?: return null
@@ -206,6 +211,13 @@ class WanderRolePort(context: Context) {
             val x = p.optDouble("x")
             val z = p.optDouble("z")
             if (!node.matches(TEA_NODE) || x !in -500.0..500.0 || z !in -500.0..500.0) return null
+            if (teaCup) {
+                val player = key == "player"
+                val seat = if (player) "tea_player_pad_ready" else "tea_companion_pad_ready"
+                val seatX = if (player) -45.27 else -43.31
+                val seatZ = if (player) -1.44 else -1.45
+                if (node != seat || kotlin.math.abs(x-seatX) > 0.06 || kotlin.math.abs(z-seatZ) > 0.06) return null
+            }
             return JSONObject().put("node", node).put("x", x).put("z", z)
         }
         val teaPlayer = if (tea) teaPosition("player") else null
@@ -224,11 +236,13 @@ class WanderRolePort(context: Context) {
         if (station) facts.put("现场", if (stationPhase == "inspect")
             "在真实站厅里，玩家问你要不要去看闸机旁的另一块导视。也可以等或跟随；实际到达后才可读牌。"
         else "两处导视已经看过，玩家问你要不要去西口外会合。也可以等或跟随；实际到达另一个站位才算会合。")
-        if (tea) facts.put("现场", if (teaSeat)
-            "两个人已经各自在西边茶间停好。玩家问你想不想在茶桌旁坐一会儿。可以不坐；同意后也要各自走到坐垫旁，真实坐下才算完成。"
-        else "玩家已在西边茶间相框旁停好，问你要不要进来。你可以留在现在的位置，也可以亲自走进茶间，到茶桌另一侧。")
+        if (tea) facts.put("现场", when {
+            teaCup -> "在游戏里的西边茶间，你们已经各自坐在茶桌两侧。玩家问你要不要也端起茶杯喝一口。可以不喝；愿意则等游戏执行，才算一起喝过。"
+            teaSeat -> "两个人已经各自在西边茶间停好。玩家问你想不想在茶桌旁坐一会儿。可以不坐；同意后也要各自走到坐垫旁，真实坐下才算完成。"
+            else -> "玩家已在西边茶间相框旁停好，问你要不要进来。你可以留在现在的位置，也可以亲自走进茶间，到茶桌另一侧。"
+        })
         val teaInstruction = if (tea)
-            "这是玩家明确问的一次茶间邀请。只选 wait 或 $teaChoice，允许拒绝。不要假称已经到达、坐下或挂好相片。"
+            "这是玩家明确问的一次茶间邀请。只选 wait 或 $teaChoice，允许拒绝。不要假称已经到达、坐下、喝过茶或挂好相片。"
         else ""
         val stationInstruction = if (station)
             "这是玩家在站里当面问的一次选择。只选给出的 wait、follow、street，不要假称已读到路牌或已会合。"
