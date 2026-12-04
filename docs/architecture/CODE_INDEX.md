@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`2b81c03d3b74d795730befc71d820bfc9d5cadd0`
+- 基准提交：`96b89bed09c6002e13bf45e4b9c5ce03d9a6ad91`
 - 分支：`main`
 - 已索引文件：1548
-- 已索引代码/文本行：346622
+- 已索引代码/文本行：346685
 - 已发现符号：5265
 
 | 文件 | 行数 | 符号数 |
@@ -1280,7 +1280,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/MemoryExtractionCheckpointTest.kt` | 350 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/MemoryLifecycleIntegrationTest.kt` | 217 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/MemoryPatternNotesTest.kt` | 220 | 16 |
-| `app/src/test/java/com/jiacimu/lulu/data/MemoryPeriodSynthesisTest.kt` | 44 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/data/MemoryPeriodSynthesisTest.kt` | 107 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/MemoryRecallGatingTest.kt` | 59 | 4 |
 | `app/src/test/java/com/jiacimu/lulu/data/MemoryRecallIntegrationTest.kt` | 269 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/MemoryRecallLifecycleTest.kt` | 145 | 2 |
