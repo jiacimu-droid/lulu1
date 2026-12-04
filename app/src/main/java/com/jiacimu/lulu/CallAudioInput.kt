@@ -76,6 +76,8 @@ internal class CallAudioInput(private val scope: CoroutineScope) {
                 var rollingRms = 0.0
                 var rollingVariation = 0.0
                 var steadyFrames = 0
+                var lastMeterAt = -200L
+                var lastMeterAllowed: Boolean? = null
                 // Split uploads into continuous PCM chunks; a chunk boundary is NOT
                 // a silence or a conversational turn boundary.
                 while (isActive && epoch == generation) {
@@ -84,7 +86,15 @@ internal class CallAudioInput(private val scope: CoroutineScope) {
                     check(count > 0) { "麦克风读取失败（$count）" }
                     val rms = sqrt((0 until count).sumOf { samples[it].toDouble() * samples[it] } / count)
                     val allowed = accept()
-                    withContext(Dispatchers.Main) { if (epoch == generation) onLevel(if (allowed) PhoneMicSegmentPolicy.displayLevel(rms) else 0f) }
+                    // Throttle only the UI meter, never the PCM, VAD or ASR frames.
+                    val meterAt = android.os.SystemClock.elapsedRealtime()
+                    if (meterAt - lastMeterAt >= 200L || lastMeterAllowed != allowed) {
+                        lastMeterAt = meterAt
+                        lastMeterAllowed = allowed
+                        withContext(Dispatchers.Main) {
+                            if (epoch == generation) onLevel(if (allowed) PhoneMicSegmentPolicy.displayLevel(rms) else 0f)
+                        }
+                    }
                     val frame = ByteBuffer.allocate(count * 2).order(ByteOrder.LITTLE_ENDIAN).apply {
                         for (i in 0 until count) putShort(if (allowed) samples[i] else 0)
                     }.array()

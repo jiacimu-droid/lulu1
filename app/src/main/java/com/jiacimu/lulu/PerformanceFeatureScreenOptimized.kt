@@ -75,6 +75,19 @@ fun OptimizedPerformanceFeatureScreen(onBack: () -> Unit) {
 
 @Composable
 private fun FastErrorTab(onClear: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val runtimeCrash by produceState<String?>(null, context) {
+        value = kotlinx.coroutines.withContext(Dispatchers.IO) { StartupFailureRecovery.latestRuntime(context) }
+    }
+    runtimeCrash?.let { trace ->
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("上次运行期崩溃已记录", modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.error)
+            TextButton(onClick = {
+                context.getSystemService(android.content.ClipboardManager::class.java)
+                    ?.setPrimaryClip(android.content.ClipData.newPlainText("Lulu runtime crash", trace))
+            }) { Text("复制崩溃日志") }
+        }
+    }
     val records by LuluRepositories.performance.errorRecords.collectAsState(initial = emptyList())
     var expandedId by rememberSaveable { mutableStateOf<String?>(null) }
     PaginatedPerformanceList(

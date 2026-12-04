@@ -95,12 +95,14 @@ fun MigratedChatHubScreenV2(
     val conversations by MigratedDomainStores.chat.conversations.collectAsState()
     val unreadRevision by ChatUnreadStore.revision.collectAsState()
     val unreadMoments by MomentsStore.unreadCharacterPosts.collectAsState()
-    val totalUnreadMessages = remember(conversations, characters, unreadRevision) {
-        ownerVisibleQqConversations(conversations, characters.keys).sumOf { conversation ->
-            ChatUnreadStore.unreadCount(
-                conversationId = conversation.id,
-                messages = MigratedDomainStores.chat.messages(conversation.id).value,
-            )
+    val totalUnreadMessages by produceState(0, conversations, characters, unreadRevision) {
+        value = withContext(Dispatchers.Default) {
+            ownerVisibleQqConversations(conversations, characters.keys).sumOf { conversation ->
+                ChatUnreadStore.unreadCount(
+                    conversationId = conversation.id,
+                    messages = MigratedDomainStores.chat.messages(conversation.id).value,
+                )
+            }
         }
     }
     var showFavorites by rememberSaveable { mutableStateOf(false) }
