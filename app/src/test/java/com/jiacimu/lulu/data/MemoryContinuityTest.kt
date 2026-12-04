@@ -22,6 +22,37 @@ class MemoryContinuityTest {
     private fun memory(id: String, content: String, source: String = "手动") = MemoryEntry(id, "role", content,
         MemoryKind.Fact, source, null, Instant.now(), 8, false, true)
 
+    @Test fun legacySnapshotMigratesWithoutDroppingRowsAndNoOpMaintenanceDoesNotWrite() = runBlocking {
+        val context = RuntimeEnvironment.getApplication() as Context
+        val prefs = context.getSharedPreferences(MemorySnapshotStorage.PREFS_NAME, Context.MODE_PRIVATE)
+        val role = "large-archive"
+        val payload = "保留完整记忆和\\\"引号\\\"、换行\n".repeat(8192)
+        val legacy = org.json.JSONObject()
+            .put("entries", org.json.JSONArray().put(org.json.JSONObject()
+                .put("id", "legacy-memory").put("characterId", role)
+                .put("content", payload).put("kind", "Fact").put("source", "手动")
+                .put("createdAt", "2026-11-15T03:00:00Z")))
+            .put("processedMessageIds", org.json.JSONObject().put(role, org.json.JSONArray().put("event-1")))
+        assertTrue(prefs.edit().clear().putString(MemorySnapshotStorage.LEGACY_KEY, legacy.toString()).commit())
+        val repository = LocalMemoryRepository().apply { initialize(context) }
+        assertEquals(payload, repository.snapshot(role).single().content)
+        assertEquals(0, repository.maintain(role))
+        assertFalse("No-op must not serialize or migrate a snapshot", prefs.getBoolean(MemorySnapshotStorage.FILE_KEY, false))
+        repository.save(memory("new-memory", "新的记忆").copy(characterId = role))
+        assertTrue(prefs.getBoolean(MemorySnapshotStorage.FILE_KEY, false))
+        assertFalse(prefs.contains(MemorySnapshotStorage.LEGACY_KEY))
+        val restored = LocalMemoryRepository().apply { initialize(context) }
+        assertEquals(2, restored.snapshot(role).size)
+        assertEquals(payload, restored.snapshot(role).single { it.id == "legacy-memory" }.content)
+        assertEquals("event-1", MemorySnapshotStorage.readRoot(context, prefs)
+            .getJSONObject("processedMessageIds").getJSONArray(role).getString(0))
+        val file = java.io.File(context.filesDir, "memory-state-v2.json")
+        assertTrue(file.setLastModified(100000L))
+        val unchanged = file.lastModified()
+        assertEquals(0, restored.maintain(role))
+        assertEquals(unchanged, file.lastModified())
+    }
+
     @Test fun thirtyCoreFactsSurviveOrdinaryAndCompactPromptBudgets() = runBlocking {
         val context = RuntimeEnvironment.getApplication() as Context
         LuluRepositories.initialize(context)

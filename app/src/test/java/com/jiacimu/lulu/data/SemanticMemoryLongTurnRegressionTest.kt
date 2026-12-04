@@ -195,7 +195,7 @@ class SemanticMemoryLongTurnRegressionTest {
             assertTrue("Only first complete subrequest should advance",
                 remaining in 1..14)
             val prefs = app.getSharedPreferences("lulu_memory_store", Context.MODE_PRIVATE)
-            val disk = JSONObject(prefs.getString("state_v1", "{}")!!)
+            val disk = MemorySnapshotStorage.readRoot(app, prefs)
             assertEquals(remaining, disk.getJSONObject("deferredExtraction").getJSONObject(role).length())
             var clock = Instant.now()
             val reloaded = LocalMemoryRepository { clock }.apply { initialize(app) }
@@ -221,7 +221,7 @@ class SemanticMemoryLongTurnRegressionTest {
             reloaded.summarizeNow(role)
             assertEquals(0, reloaded.pendingMessageCount(role))
             assertEquals(3, server.requestCount)
-            val after = JSONObject(prefs.getString("state_v1", "{}")!!)
+            val after = MemorySnapshotStorage.readRoot(app, prefs)
             assertFalse(after.getJSONObject("extractionContinuationTurns").has(role))
             assertTrue(reloaded.hasUnprocessedEvents(role)) // Protected last five remain.
         } finally { server.shutdown() }
