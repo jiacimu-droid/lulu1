@@ -164,6 +164,8 @@ class WanderRolePort(context: Context) {
         val ids = (0 until options.length()).mapNotNull { options.optJSONObject(it)?.optString("id") }
         val handMode = data.optString("interaction")
         val handInvite = handMode == "handhold" || handMode == "handwalk"
+        val station = handMode == "station"
+        val stationPhase = data.optString("stationPhase")
         val handChoice = if (handMode == "handwalk") "walkhands" else "holdhands"
         if (handInvite) {
             if (!foreground || !session.matches(SESSION) || data.optInt("stage") != 2 ||
@@ -171,14 +173,32 @@ class WanderRolePort(context: Context) {
                 error("这次牵手邀请已不合适"); return
             }
         } else if (ids.size != options.length() || ids.any { it !in ACTIONS }) { error("当前路线资料不完整");return }
+        if (station && (!foreground || !data.optBoolean("voiceForeground") || !session.matches(SESSION) ||
+            data.optInt("stage") != 2 || data.optInt("chapter", -1) != 4 ||
+            stationPhase !in setOf("inspect", "reunite") || ids.size != 3 ||
+            ids.toSet() != setOf("wait", "follow", "street"))) {
+            error("这次站内路线已不合适"); return
+        }
+        val stationOptions = if (station) JSONArray()
+            .put(JSONObject().put("id", "wait").put("label", "先在这里等一会儿"))
+            .put(JSONObject().put("id", "follow").put("label", "先跟着玩家走"))
+            .put(JSONObject().put("id", "street").put("label",
+                if (stationPhase == "inspect") "去闸机旁的导视下看路牌" else "去西口外的同伴位，会合"))
+        else options
         val facts = JSONObject().put("任务阶段",data.optInt("stage").coerceIn(0,2))
             .put("纪念册章节",data.optInt("chapter",-1).coerceIn(-1,4))
             .put("玩家位置", data.optJSONObject("player"))
             .put("本人位置", data.optJSONObject("companion"))
-            .put("可选动作", options)
+            .put("可选动作", stationOptions)
         if (handInvite) facts.put("现场", if (handMode == "handwalk")
             "玩家本人邀请你牵着手沿平路慢走一小段。没有经过同意不会开始，走开或松手会停下。"
         else "玩家本人在灯下向你邀请原地牵手，可以答应，也可以暂不牵手。")
+        if (station) facts.put("现场", if (stationPhase == "inspect")
+            "在真实站厅里，玩家问你要不要去看闸机旁的另一块导视。也可以等或跟随；实际到达后才可读牌。"
+        else "两处导视已经看过，玩家问你要不要去西口外会合。也可以等或跟随；实际到达另一个站位才算会合。")
+        val stationInstruction = if (station)
+            "这是玩家在站里当面问的一次选择。只选给出的 wait、follow、street，不要假称已读到路牌或已会合。"
+        else ""
         val handInstruction = if (handInvite)
             "这是一次可拒绝的牵手邀请。请根据你自己的意愿在 $handChoice 与 wait 中选择。用将要做的口吻，只有游戏确认手部接触、确实执行后才算成功。"
         else ""
@@ -190,7 +210,7 @@ class WanderRolePort(context: Context) {
                 val reply = withTimeout(20_000) {
                     LuluAiServices.gateway.generate(
                         characterId=role, facts=facts.toString(),
-                        instruction="你和玩家正在《与你漫游》的真实街区。根据现场，从可选动作里选一个 actionId。阶段0要分开点亮两灯，阶段1要会合，阶段2可探索；纪念册章节2要在街尾分别站好拼合夹页，章节3在鸟居分开站好把夹页写入。不要说尚未执行的动作已经完成。$handInstruction 只返回 JSON：{\"actionId\":\"合法id\",\"speech\":\"你自然会说的话，或空字符串\"}。",
+                        instruction="你和玩家正在《与你漫游》的真实街区。根据现场，从可选动作里选一个 actionId。阶段0要分开点亮两灯，阶段1要会合，阶段2可探索；纪念册章节2要在街尾分别站好拼合夹页，章节3在鸟居分开站好把夹页写入。不要说尚未执行的动作已经完成。$handInstruction$stationInstruction 只返回 JSON：{\"actionId\":\"合法id\",\"speech\":\"你自然会说的话，或空字符串\"}。",
                         source="游戏 · 与你漫游",title="与你漫游·选择下一步",usage=ModelUsage.Game,
                         contextMode=CompanionContextMode.Full,maxTokens=300,
                     ).getOrThrow()
@@ -198,6 +218,7 @@ class WanderRolePort(context: Context) {
                 val choice=GameActorChoiceCodec.parse(reply.text)
                 if(choice==null || choice.actionId !in ids) error("角色没有选当前可用的动作")
                 else if(role !in MigratedDomainStores.characters.settings.value) error("这位角色已不在通讯录里")
+                else if(station && (!foreground || voiceEpoch != epoch)) error("这次站内选择已取消")
                 else if(handInvite && (!foreground || voiceEpoch != epoch)) error("这次牵手邀请已经取消")
                 else {
                     val words = choice.speech.trim().take(130)
