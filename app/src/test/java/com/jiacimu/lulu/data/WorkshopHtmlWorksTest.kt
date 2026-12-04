@@ -16,6 +16,28 @@ class WorkshopHtmlWorksTest {
         JSONObject().put("op","work_create").put("title",title).put("html",html).put("publish",publish)
     private fun op(name: String, id: String, version: Int = 1) =
         JSONObject().put("op",name).put("id",id).put("expectedVersion",version)
+    @Test fun fullscreenBodyStyleSurvivesOuterHtmlNormalization() {
+        val raw = """<html><body style="background:#234567;min-height:100vh"><main>作品</main></body></html>"""
+        val clean = WorkshopHtmlWorks.sanitize(raw)
+        assertTrue(clean.contains("body{background:#234567;min-height:100vh}"))
+        assertEquals(clean, WorkshopHtmlWorks.sanitize(clean))
+        assertTrue(WorkshopHtmlWorks.document(clean).contains("min-height:100dvh"))
+    }
+
+    @Test fun onlyPersistedRoleAuthoredCardsProveDelivery() {
+        val role = "role-work"
+        val card = "[作品|${UUID.randomUUID()}|1]"
+        val ref = requireNotNull(WorkshopHtmlWorks.giftRef(card))
+        val actual = LuluChatMessage(conversationId = "private", sender = LuluChatMessage.Sender.Character,
+            content = card, authorCharacterId = role)
+        assertTrue(WorkshopHtmlWorks.deliveredCards(role, emptyList()).isEmpty())
+        assertTrue(WorkshopHtmlWorks.deliveredCards(role, listOf(
+            actual.copy(status = LuluChatMessage.Status.Failed),
+            actual.copy(onBehalfByOwner = true), actual.copy(authorCharacterId = "other")
+        )).isEmpty())
+        assertEquals(setOf(ref), WorkshopHtmlWorks.deliveredCards(role, listOf(actual)))
+    }
+
     @Test fun offlineArtworkSupportsLocalInteractionWhileKeepingItsExportIsolated() {
         val clean = WorkshopHtmlWorks.sanitize(create().getString("html"))
         assertEquals(clean, WorkshopHtmlWorks.sanitize(clean))
