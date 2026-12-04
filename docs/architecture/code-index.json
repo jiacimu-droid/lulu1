@@ -5359,7 +5359,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryPeriodSynthesis.kt",
-        "line": 45
+        "line": 46
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicContractBoard.kt",
@@ -14731,7 +14731,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryPeriodSynthesis.kt",
-        "line": 50
+        "line": 51
       }
     ],
     "report": [
@@ -14835,7 +14835,7 @@
     "range": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryPeriodSynthesis.kt",
-        "line": 34
+        "line": 35
       }
     ],
     "observedSince": [
@@ -41617,20 +41617,20 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryPeriodSynthesis.kt",
-      "lines": 233,
-      "sha256": "d1473d23e9f33eb62a1e0d28b27e69f9e3ca270cf01018317498b4360311019c",
+      "lines": 288,
+      "sha256": "b71ba8cb156b30e6f72a8bb36afdcc31c9526d2f46e772256ba414738fe295af",
       "symbols": [
         {
           "name": "range",
-          "line": 34
+          "line": 35
         },
         {
           "name": "status",
-          "line": 45
+          "line": 46
         },
         {
           "name": "clearRole",
-          "line": 50
+          "line": 51
         }
       ]
     },

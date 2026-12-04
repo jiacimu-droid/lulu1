@@ -455,17 +455,21 @@ object RelevantMemoryRecall {
         val embedQuery = memoryTemporalQuery(cleanQuery).trim().takeIf { it.length >= 2 } ?: cleanQuery
         val queryKey = connection.baseUrl.trimEnd('/') + "|" + connection.model + "|" + embedQuery
         val cachedQuery = synchronized(queryEmbeddingCache) { queryEmbeddingCache[queryKey] }
+        if (cachedQuery == null && MemoryModelRuntime.embeddingBackoffMillis(connection) > 0)
+            return EmbeddingRankResult(notes = notes + "向量线路退避中，本次使用本地召回")
         val queryResult = if (cachedQuery == null) {
             com.jiacimu.lulu.ai.LuluAiServices.gateway.embed(connection, listOf(embedQuery))
         } else null
+        val failure = queryResult?.exceptionOrNull()
+        if (failure is kotlinx.coroutines.CancellationException) throw failure
         val queryVector = cachedQuery ?: queryResult?.getOrNull()?.singleOrNull()
-            ?: return EmbeddingRankResult(notes = notes + listOf(
-                "查询向量获取失败，保留本地召回：" +
-                    queryResult?.exceptionOrNull()?.javaClass?.simpleName.orEmpty()))
-        if (queryVector.isEmpty() || queryVector.any { !it.isFinite() } || queryVector.none { it != 0f })
-            return EmbeddingRankResult(notes = notes + "查询向量无效，保留本地召回")
-        if (cachedQuery == null) synchronized(queryEmbeddingCache) {
-            queryEmbeddingCache[queryKey] = queryVector
+        if (queryVector == null || !MemoryModelRuntime.validEmbeddingBatch(listOf(queryVector), 1)) {
+            MemoryModelRuntime.noteEmbeddingFailure(connection)
+            return EmbeddingRankResult(notes = notes + "查询向量失败或无效，保留本地召回")
+        }
+        if (cachedQuery == null) {
+            MemoryModelRuntime.noteEmbeddingSuccess(connection)
+            synchronized(queryEmbeddingCache) { queryEmbeddingCache[queryKey] = queryVector }
         }
 
         val matchedExcerpts = mutableMapOf<String, String>()
