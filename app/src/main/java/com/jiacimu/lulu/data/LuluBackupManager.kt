@@ -29,10 +29,15 @@ object LuluBackupManager {
         val stores = JSONObject()
         names.forEach { name ->
             val values = JSONObject()
-            appContext.getSharedPreferences(name, Context.MODE_PRIVATE)
-                .all
+            val preferences = appContext.getSharedPreferences(name, Context.MODE_PRIVATE)
+            preferences.all
                 .toSortedMap()
                 .forEach { (key, value) -> values.put(key, encodeValue(value)) }
+            if (name == MemorySnapshotStorage.PREFS_NAME && preferences.getBoolean(MemorySnapshotStorage.FILE_KEY, false)) {
+                // JSON backups remain compatible with the old preference-only format.
+                values.remove(MemorySnapshotStorage.FILE_KEY)
+                values.put(MemorySnapshotStorage.LEGACY_KEY, encodeValue(MemorySnapshotStorage.legacyExport(appContext, preferences)))
+            }
             stores.put(name, values)
         }
 
