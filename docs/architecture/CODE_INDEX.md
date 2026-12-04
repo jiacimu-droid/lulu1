@@ -187,7 +187,7 @@
 | `app/src/main/java/com/jiacimu/lulu/MeetingReplyTaskManager.kt` | 80 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/MeetingTopBarControls.kt` | 228 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/MeetingVoicePlayback.kt` | 198 | 9 |
-| `app/src/main/java/com/jiacimu/lulu/MemoryManagementComponents.kt` | 569 | 0 |
+| `app/src/main/java/com/jiacimu/lulu/MemoryManagementComponents.kt` | 585 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/MigratedChatHubScreenV2.kt` | 631 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/MigratedChatTopBarCompat.kt` | 39 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/MigratedFeatureScreens.kt` | 261 | 3 |
@@ -535,14 +535,14 @@
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryAuxiliaryIndex.kt` | 46 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryContextPolicy.kt` | 159 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryEmbeddingIndex.kt` | 176 | 11 |
-| `app/src/main/java/com/jiacimu/lulu/data/MemoryEmbeddingLifecycle.kt` | 275 | 4 |
+| `app/src/main/java/com/jiacimu/lulu/data/MemoryEmbeddingLifecycle.kt` | 284 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryEvidenceSelection.kt` | 110 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryExtractionJobStore.kt` | 177 | 11 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryExtractionTurnView.kt` | 102 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryInspectionStore.kt` | 112 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryModelRuntime.kt` | 63 | 10 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryPatternNotes.kt` | 212 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/data/MemoryPeriodSynthesis.kt` | 288 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/data/MemoryPeriodSynthesis.kt` | 292 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryRecallUsageStore.kt` | 131 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt` | 359 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemorySemanticConsolidation.kt` | 539 | 7 |

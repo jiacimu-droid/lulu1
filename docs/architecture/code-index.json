@@ -1239,7 +1239,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEmbeddingLifecycle.kt",
-        "line": 127
+        "line": 132
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryExtractionJobStore.kt",
@@ -14724,10 +14724,16 @@
         "line": 151
       }
     ],
+    "stopManual": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEmbeddingLifecycle.kt",
+        "line": 40
+      }
+    ],
     "startManual": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEmbeddingLifecycle.kt",
-        "line": 69
+        "line": 71
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySemanticConsolidation.kt",
@@ -14737,7 +14743,7 @@
     "clearRole": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEmbeddingLifecycle.kt",
-        "line": 117
+        "line": 121
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryPeriodSynthesis.kt",
@@ -14747,7 +14753,7 @@
     "report": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEmbeddingLifecycle.kt",
-        "line": 210
+        "line": 215
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemorySemanticConsolidation.kt",
@@ -32517,8 +32523,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/MemoryManagementComponents.kt",
-      "lines": 569,
-      "sha256": "c3e4a8d28b1f482990ad17048e3d839b05d5d7001343212c327ff927deffc266",
+      "lines": 585,
+      "sha256": "6eadae434911967089fe523a77097fd528c33268991bdeee5f595a553e9bba95",
       "symbols": []
     },
     {
@@ -41456,24 +41462,28 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEmbeddingLifecycle.kt",
-      "lines": 275,
-      "sha256": "d6e7119daf1a15dbd04b46a28e4cc0bb651f5b81a3065c70b652285e33e2094b",
+      "lines": 284,
+      "sha256": "ff843f134ec3c7738245327f157183c7c7c599083a3a1c24914b1df4ec65569e",
       "symbols": [
         {
+          "name": "stopManual",
+          "line": 40
+        },
+        {
           "name": "startManual",
-          "line": 69
+          "line": 71
         },
         {
           "name": "clearRole",
-          "line": 117
+          "line": 121
         },
         {
           "name": "initialize",
-          "line": 127
+          "line": 132
         },
         {
           "name": "report",
-          "line": 210
+          "line": 215
         }
       ]
     },
@@ -41665,8 +41675,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryPeriodSynthesis.kt",
-      "lines": 288,
-      "sha256": "b71ba8cb156b30e6f72a8bb36afdcc31c9526d2f46e772256ba414738fe295af",
+      "lines": 292,
+      "sha256": "698ffe9ecd86036a248b14083e9ab88795c02579af3c1533321f7a5f160177bb",
       "symbols": [
         {
           "name": "range",
