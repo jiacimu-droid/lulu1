@@ -3,6 +3,14 @@ name: Lulu APK
 on:
   workflow_dispatch:
     inputs:
+      private_wander:
+        description: 'Embed the approved private Wander resource archive'
+        type: boolean
+        default: true
+      wander_pack_sha256:
+        description: 'SHA-256 of the verified private city-pack.zip'
+        type: string
+        required: false
       full_tests:
         description: 'Run complete JVM/Robolectric regression tests and Android Lint Vital'
         type: boolean
@@ -31,6 +39,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Stage the verified private Wander pack
+        if: inputs.private_wander
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WANDER_PACK_PIN: ${{ inputs.wander_pack_sha256 }}
+        run: bash tools/wander/private-ci.sh stage
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -92,7 +106,8 @@ jobs:
             sleep "$((attempt * 5))"
           done
 
-      - name: Prepare authorized Wander built-in assets
+      - name: Prepare authorized public Wander built-in assets
+        if: '!inputs.private_wander'
         shell: bash
         run: |
           set -euo pipefail
@@ -141,6 +156,7 @@ jobs:
           fi
 
       - name: Upload temporary APK
+        if: '!inputs.private_wander'
         id: apk_upload
         continue-on-error: true
         uses: actions/upload-artifact@v4
@@ -275,6 +291,7 @@ jobs:
         if: (github.ref_name == 'main' || github.ref_name == 'game') && github.event_name != 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
+          PRIVATE_WANDER: ${{ inputs.private_wander }}
           RELEASE_NUMBER: ${{ github.run_number }}
         run: |
           set -euo pipefail
@@ -296,6 +313,7 @@ jobs:
           # test/build; re-check the tag each time in case creation succeeded
           # on the server before the request failed.
           publish_release() {
+            if [[ "$PRIVATE_WANDER" == true ]]; then bash tools/wander/private-ci.sh guard || return; fi
             if gh release view "$tag" >/dev/null 2>&1; then
               gh release upload "$tag" apk-artifacts/*.apk --clobber || return
               gh release edit "$tag" "${release_flags[@]}" --title "$title" --notes "$notes" || return
