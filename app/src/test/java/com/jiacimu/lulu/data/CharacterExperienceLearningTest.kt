@@ -255,6 +255,19 @@ class CharacterExperienceLearningTest {
         assertEquals(expected, CharacterLearningLedger.listInsights(role).map { it.sourceEvidenceId }.toSet())
     }
 
+    @Test fun receiptKeysetSeeksForwardWithoutSkippingTiedTimestamps() {
+        val first = tool("a", seconds = 10)
+        val second = tool("b", seconds = 10)
+        val third = tool("c", seconds = 11)
+        val future = now.plusSeconds(60)
+        val sources = CharacterExperienceLearning.receiptSources
+        val page = SharedExperienceTimeline.perceptionKeyPage(role, future, limit = 1, sources = sources)
+        assertEquals(listOf(first.id), page.map { it.id })
+        val next = SharedExperienceTimeline.perceptionKeyPage(role, future, page.single(), limit = 2, sources = sources)
+        assertEquals(listOf(second.id, third.id), next.map { it.id })
+        assertTrue(SharedExperienceTimeline.perceptionKeyPage(role, future, next.last(), sources = sources).isEmpty())
+    }
+
     @Test fun structuredOnlyResultsReachTheNextDecisionWithoutRepublishingPrivatePayloads() {
         val result = JSONObject().put("success", true).put("count", 1)
             .put("notifications", "这条具体通知不进入通用经验提示")

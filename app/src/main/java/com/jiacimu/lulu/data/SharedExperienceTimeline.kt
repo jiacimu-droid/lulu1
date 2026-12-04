@@ -337,7 +337,9 @@ object SharedExperienceTimeline {
             add("evidence_kind IN (?, ?)")
             if (sources.isNotEmpty()) add("source IN (${sources.joinToString(",") { "?" }})")
             if (birth != null) add("occurred_at >= ?")
-            if (after != null) add("(occurred_at > ? OR (occurred_at = ? AND id > ?))")
+            // Make the lower bound explicit so each page seeks into the time index.
+            // The ID still breaks ties between events with the same millisecond.
+            if (after != null) add("occurred_at >= ? AND (occurred_at > ? OR id > ?)")
         }.joinToString(" AND ")
         val args = buildList {
             add(characterId)

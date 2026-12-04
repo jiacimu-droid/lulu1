@@ -303,10 +303,10 @@ internal object CharacterExperienceLearning {
      */
     fun recentActionAwareness(characterId: String, now: Instant = Instant.now(),
         excluded: Set<String> = emptySet(), compactForDecision: Boolean = false): String {
+        val recentSince = now.minus(java.time.Duration.ofHours(2))
         val receipts = eligible(characterId,
-            SharedExperienceTimeline.recentToolResults(characterId, now, 48), excluded)
-            .filter { !it.occurredAt.isAfter(now) &&
-                java.time.Duration.between(it.occurredAt, now) <= java.time.Duration.ofHours(2) }
+            SharedExperienceTimeline.recentExperienceReceiptEvents(characterId, recentSince, now, 48), excluded)
+            .filter { !it.occurredAt.isAfter(now) && !it.occurredAt.isBefore(recentSince) }
             .sortedByDescending { it.occurredAt }.distinctBy { it.id }.take(8)
         val games = if (excluded.isEmpty()) com.jiacimu.lulu.games.LuluGames.store.state.value.records
             .filter { it.characterId == characterId &&

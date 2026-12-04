@@ -19,8 +19,12 @@ import com.jiacimu.lulu.data.SharedExperienceTimeline
 import com.jiacimu.lulu.data.TimelineStatementOwnership
 import com.jiacimu.lulu.data.EventEvidenceKind
 import com.jiacimu.lulu.data.MigratedDomainStores
+import com.jiacimu.lulu.data.RoleDayScheduleStore
 import com.jiacimu.lulu.data.UserRoutinePatterns
+import java.net.SocketTimeoutException
 import java.time.Instant
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -54,6 +58,7 @@ internal object ToolDecision {
         "gig_work", "read_self_preface", "evolve_behavior_policy",
     )
     private const val TIMEOUT_MILLIS = 6_000L
+    private const val RESULT_BUDGET_MILLIS = 1_000L
     internal fun routingBudgetMillis(interactive: Boolean): Long =
         if (interactive) 2_500L else TIMEOUT_MILLIS
 
@@ -424,9 +429,17 @@ internal object ToolDecision {
         if (text.contains("data:image/", ignoreCase = true) || text.contains("⟪CHAT_IMAGE:"))
             "[聊天图片；本次不发送图像或编码]" else text.takeLast(limit)
 
-    private fun buildActorState(context: Context, characterId: String, sceneLabel: String,
+    internal fun recentPrivateDialogue(dialogue: List<ModelConversationMessage>): String =
+        // The last user turn is already carried separately in latestUserText.
+        dialogue.dropLast(1).takeLast(4).joinToString("\n") { turn ->
+            val speaker = if (turn.role == ModelConversationMessage.Role.USER) "用户" else "角色本人"
+            "$speaker：${decisionText(turn.content, 320)}"
+        }
+
+    private fun buildActorState(characterId: String, sceneLabel: String,
                                 latestUserText: String, pendingIntentions: List<String>,
-                                opportunityHints: String, offered: Set<String>): JSONObject {
+                                opportunityHints: String, offered: Set<String>,
+                                privateDialogue: List<ModelConversationMessage>?): JSONObject {
         val now = Instant.now()
         val character = MigratedDomainStores.characters.get(characterId)
         val profile = CharacterDevelopmentStore.effectiveProfile(characterId)
@@ -436,7 +449,7 @@ internal object ToolDecision {
         val prior = actorPrior(character.persona, fields, CharacterSocialRelationship.promptSection(characterId),
             CharacterIdentityStore.identities.value[characterId].orEmpty())
         val resident = characterId.startsWith("resident:")
-        val recent = SharedExperienceTimeline.withoutRecalledGroupSpeech(
+        val recent = privateDialogue?.let(::recentPrivateDialogue) ?: SharedExperienceTimeline.withoutRecalledGroupSpeech(
             SharedExperienceTimeline.recentStatementEvents(characterId, now, 40))
             .filter { event ->
                 when (event.evidenceKind) {
@@ -505,16 +518,18 @@ internal object ToolDecision {
         }
     }
 
-    internal suspend fun exchange(apiKey: String, body: String, endpoint: String = ENDPOINT): JSONObject =
-        withTimeoutOrNull(TIMEOUT_MILLIS) {
-            ModelPostTransport.executeCancellable(
-                url = endpoint, headers = mapOf("x-goog-api-key" to apiKey),
-                body = body, readTimeoutMillis = TIMEOUT_MILLIS.toInt(),
-            ) { response ->
-                check(response.isSuccessful) { "Gemini Decisions 返回 HTTP ${response.code}" }
-                JSONObject(checkNotNull(response.body).string())
-            }
-        } ?: error("Gemini Decisions 请求超时")
+    private class DecisionHttpError(val status: Int) : IllegalStateException("HTTP $status")
+
+    internal suspend fun exchange(
+        apiKey: String, body: String, endpoint: String = ENDPOINT,
+        onTiming: ((ModelPostTransport.Timing) -> Unit)? = null,
+    ): JSONObject = ModelPostTransport.executeCancellable(
+        url = endpoint, headers = mapOf("x-goog-api-key" to apiKey),
+        body = body, readTimeoutMillis = TIMEOUT_MILLIS.toInt(), onTiming = onTiming,
+    ) { response ->
+        if (!response.isSuccessful) throw DecisionHttpError(response.code)
+        JSONObject(checkNotNull(response.body).string())
+    }
 
     /**
      * null means the routing pass was unavailable; an empty set is a valid result.
@@ -542,157 +557,196 @@ internal object ToolDecision {
         attentionCandidates: List<CharacterUnfinishedActionContext.Cue>? = null,
         sceneAllowedTools: Set<String>? = null,
         compactActorFallback: Boolean = false,
+        privateDialogue: List<ModelConversationMessage>? = null,
     ): Route? {
         if (!enabled(context) || characterId.startsWith("resident:") && sceneAllowedTools == null) return null
         val routeKey = configurationId(context) ?: return null
         if (!timeoutCooldown.allows(routeKey, android.os.SystemClock.elapsedRealtime())) return null
+        val configuration = availableConfigurations(LuluAiServices.connectionStore.library.value)
+            .firstOrNull { it.id == routeKey } ?: return null
         val started = System.nanoTime()
         val requestId = UUID.randomUUID().toString()
         val budget = routingBudgetMillis(allowInCall || latestUserText.isNotBlank())
-        return withinRoutingBudget(timeoutMillis = budget, onTimeout = {
-            timeoutCooldown.timedOut(routeKey, android.os.SystemClock.elapsedRealtime())
-            val timeout = com.jiacimu.lulu.data.PerformanceTimingRecord(
-                stage = "Decision·整段超时",
-                durationMillis = (System.nanoTime() - started) / 1_000_000,
-                detail = if (compactActorFallback) "角色继续判断，精简本轮可选背景；同配置60秒内跳过可选筛选"
-                    else "角色继续使用完整上下文；同配置60秒内跳过可选筛选",
-                traceId = turnTraceId,
-                requestId = requestId,
-                model = MODEL,
-                source = SOURCE,
-                provider = GOOGLE_HOST,
-                status = "超时",
-            )
-            routingScope.launch(Dispatchers.IO) {
-                LuluRepositories.performance.recordTimings(listOf(timeout))
+        val stages = mutableListOf<Pair<String, Long>>()
+        val networkStarted = AtomicBoolean()
+        val transport = AtomicReference<ModelPostTransport.Timing?>()
+        var phase = ""
+        var bodyBytes = 0L
+        var timedOut = false
+
+        suspend fun <T : Any> runPhase(stage: String, timeoutMillis: Long, work: suspend () -> T?): T? {
+            phase = stage
+            val start = System.nanoTime()
+            try {
+                return withinRoutingBudget(timeoutMillis, onTimeout = { timedOut = true }, route = work)
+            } finally {
+                stages += stage to (System.nanoTime() - start) / 1_000_000
             }
-        }) {
-            routeWithinBudget(context, characterId, sceneLabel, latestUserText, turnTraceId,
-                allowInCall, pendingIntentions, opportunityHints, attentionCandidates, sceneAllowedTools,
-                started, requestId)
+        }
+
+        fun recordFailure(error: Exception? = null): Route? {
+            val transportError = error as? ModelPostTransportException
+            val timeout = timedOut || transportError?.cause is SocketTimeoutException
+            if (timeout && phase == "Decision·网络等待" && networkStarted.get()) {
+                timeoutCooldown.timedOut(routeKey, android.os.SystemClock.elapsedRealtime())
+            }
+            val reason = when {
+                timeout && !networkStarted.get() -> "Decision 本地准备或排队超时，尚未发起 Google 请求"
+                phase == "Decision·网络等待" && timeout -> "Decision Google 请求等待超时"
+                phase == "Decision·结果整理" && timeout -> "Decision 本地结果整理超时"
+                error is DecisionHttpError -> "Decision Google 返回 HTTP ${error.status}"
+                else -> "${phase}失败"
+            }
+            val fallback = if (compactActorFallback) "角色继续判断并精简可选背景" else "角色继续判断"
+            val elapsed = (System.nanoTime() - started) / 1_000_000
+            val measured = stages + transport.get()?.stages().orEmpty()
+            routingScope.launch(Dispatchers.IO) {
+                runCatching {
+                    LuluRepositories.performance.recordFailedGeneration(
+                        source = SOURCE, title = "$reason。$fallback。",
+                        model = MODEL, provider = GOOGLE_HOST, durationMillis = elapsed,
+                        requestId = requestId, traceId = turnTraceId, requestBodyBytes = bodyBytes,
+                        networkStages = measured, failureStatus = if (timeout) "超时" else "失败",
+                    )
+                }.onFailure { if (it is CancellationException) throw it }
+            }
+            return null
+        }
+
+        return try {
+            // Local data work and the native HTTP request each get their own deadline.
+            // A slow local read must neither eat Google's response window nor cool down the provider.
+            val prepared = runPhase("Decision·输入准备", budget) {
+                prepareRoute(context, characterId, sceneLabel, latestUserText, allowInCall, pendingIntentions,
+                    opportunityHints, attentionCandidates, sceneAllowedTools, privateDialogue)
+            } ?: return recordFailure()
+            bodyBytes = prepared.bodyBytes
+            val result = runPhase("Decision·网络等待", budget) {
+                currentCoroutineContext().ensureActive()
+                networkStarted.set(true)
+                exchange(configuration.apiKey, prepared.body, onTiming = transport::set)
+            } ?: return recordFailure()
+            val resolved = runPhase("Decision·结果整理", RESULT_BUDGET_MILLIS) {
+                val scores = probabilities(result, prepared.questionKeys)
+                val route = withGrantedTools(
+                    routeFromScores(scores, prepared.heavyTools, prepared.cues,
+                        prepared.dueTools.intersect(prepared.heavyTools)), prepared.tools,
+                )
+                val stillEnabled = enabled(context) && configurationId(context) == routeKey &&
+                    availableConfigurations(LuluAiServices.connectionStore.library.value).contains(configuration)
+                ResolvedDecision(route, scores, stillEnabled)
+            } ?: return recordFailure()
+            val elapsed = (System.nanoTime() - started) / 1_000_000
+            val measured = stages.drop(2) + transport.get()?.stages().orEmpty()
+            val preparationMillis = stages[0].second
+            val requestMillis = stages[1].second
+            routingScope.launch(Dispatchers.IO) {
+                runCatching {
+                    recordSuccess(sceneLabel, turnTraceId, requestId, result, prepared, resolved,
+                        elapsed, preparationMillis, requestMillis, measured)
+                }.onFailure { if (it is CancellationException) throw it }
+            }
+            resolved.route.takeIf { resolved.stillEnabled }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            recordFailure(error)
         }
     }
 
-    private suspend fun routeWithinBudget(
+    private data class DecisionInput(
+        val body: String,
+        val bodyBytes: Long,
+        val questionChars: Int,
+        val questionKeys: Set<String>,
+        val cues: List<CharacterUnfinishedActionContext.Cue>,
+        val tools: List<Capability>,
+        val heavyTools: Set<String>,
+        val dueTools: Set<String>,
+    )
+
+    private data class ResolvedDecision(
+        val route: Route,
+        val scores: Map<String, Double>,
+        val stillEnabled: Boolean,
+    )
+
+    private suspend fun prepareRoute(
         context: Context, characterId: String, sceneLabel: String, latestUserText: String,
-        turnTraceId: String, allowInCall: Boolean, pendingIntentions: List<String>,
-        opportunityHints: String, attentionCandidates: List<CharacterUnfinishedActionContext.Cue>?,
-        sceneAllowedTools: Set<String>?, started: Long, requestId: String,
-    ): Route? {
-        val configuration = availableConfigurations(LuluAiServices.connectionStore.library.value)
-            .firstOrNull { it.id == configurationId(context) } ?: return null
-        var bytes = 0L
-        var requestStarted: Long? = null
-        var responseReceived: Long? = null
-        return try {
-            val tools = CapabilityRegistry.decisionCapabilities(
-                context, characterId, userRequested = latestUserText.isNotBlank(),
-            ).filter { (it.name != "ring_in_call_wake" || allowInCall) &&
-                (sceneAllowedTools == null || it.name in sceneAllowedTools) }
-            val offered = tools.mapTo(hashSetOf()) { it.name }
-            val cues = attentionCandidates ?: CharacterUnfinishedActionContext.candidates(context, characterId, limit = 18)
-            val state = buildActorState(context, characterId, sceneLabel, latestUserText,
-                pendingIntentions.ifEmpty { cues.take(4).map { it.title } }, opportunityHints, offered)
-            // All lightweight granted tools stay always-visible; Decision only routes heavy multi-subcommand manuals & heavy context materials.
-            currentCoroutineContext().ensureActive()
-            val heavyTools = tools.filter { it.name in HEAVY_MANUAL_TOOLS }
-            val payload = batch(state.toString(), heavyTools)
-            val questions = payload.getJSONObject("questions")
-            attentionQuestions(cues).forEach { (key, question) ->
-                questions.put(key, JSONObject().put("type", "noul").put("instructions", question))
-            }
-            materialQuestions.forEach { (key, question) ->
-                questions.put("material_$key", JSONObject().put("type", "noul").put("instructions", question))
-            }
-            motiveQuestionsPayload().forEach { (key, question) ->
-                questions.put(key, JSONObject().put("type", "noul").put("instructions", question))
-            }
-            cognitionQuestionsPayload().forEach { (key, question) ->
-                questions.put(key, JSONObject().put("type", "noul").put("instructions", question))
-            }
-            val body = payload.toString()
-            val questionChars = payload.getJSONObject("questions").toString().length
-            val otherChars = body.length - questionChars
-            bytes = body.toByteArray(Charsets.UTF_8).size.toLong()
-            val sentAt = System.nanoTime()
-            currentCoroutineContext().ensureActive()
-            requestStarted = sentAt
-            val result = exchange(configuration.apiKey, body)
-            val received = System.nanoTime()
-            responseReceived = received
-            val usage = result.optJSONObject("usage")
-            val cached = GeminiUsageRequestPolicy.cachedInput(result)
-            val preparationMillis = (sentAt - started) / 1_000_000
-            val requestMillis = (received - sentAt) / 1_000_000
-            val scores = probabilities(result, questions.keys().asSequence().toSet())
-            // Only actual persisted due plans identify exact tool names. This is
-            // documentation protection, not an instruction to execute the plan.
-            val now = Instant.now()
-            val duePlans = com.jiacimu.lulu.data.RoleDayScheduleStore.plans(context, characterId, now)
-                .filter { it.status in setOf("planned", "due") && !it.dueAt.isAfter(now) }
-            val dueTools = duePlans
-                .map { CapabilityRegistry.scheduledActionName(it.activityAction) }
-                .filter { it in offered }.toCollection(linkedSetOf())
-            // Stale-plan housekeeping is a real option, not an automatic model choice.
-            // Keep both existing permitted controls visible even when Decision scores are low.
-            if (com.jiacimu.lulu.data.RoleDayScheduleStore.staleDuePlans(duePlans, now).isNotEmpty()) {
-                dueTools.addAll(setOf("cancel_personal_activity", "reschedule_personal_activity").intersect(offered))
-            }
-            val heavyOffered = heavyTools.mapTo(hashSetOf()) { it.name }
-            val dueHeavy = dueTools.intersect(heavyOffered)
-            val preliminary = routeFromScores(scores, heavyOffered, cues, dueHeavy)
-            val route = withGrantedTools(preliminary, tools)
-            val selected = route.tools
-            val stillEnabled = enabled(context) &&
-                configurationId(context) == configuration.id &&
-                availableConfigurations(LuluAiServices.connectionStore.library.value).contains(configuration)
-            currentCoroutineContext().ensureActive()
-            val finished = System.nanoTime()
-            runCatching {
-                LuluRepositories.performance.recordGeneration(
-                    source = SOURCE, title = "$sceneLabel · 认知 ${route.cognitiveMode.label} · 候选 ${selected.size}/${tools.size} · " +
-                        selected.joinToString("、") { name ->
-                            scores[name]?.let { "$name:${(it * 100).toInt()}%" } ?: "$name:保留"
-                        }.ifBlank { "无" } +
-                        " · 问题 ${questions.length()} · 注意 ${route.attention.size}/${cues.size} · 到期资料 ${dueTools.size} · 资料 ${route.materials.joinToString("、").ifBlank { "无" }}" +
-                        " · 动机 " + route.motiveScores.entries.sortedByDescending { it.value }.take(3)
-                            .joinToString("、") { "${motiveQuestions.getValue(it.key).label}:${(it.value * 100).toInt()}" },
-                    model = MODEL, provider = GOOGLE_HOST,
-                    reportedInputTokens = usage?.optInt("total_input_tokens") ?: 0,
-                    reportedOutputTokens = usage?.optInt("total_output_tokens") ?: 0,
-                    cachedTokens = cached ?: 0,
-                    cacheReported = cached != null,
-                    estimatedInputTokens = (body.length / 1.8).toInt(), estimatedOutputTokens = 0,
-                    breakdown = listOf(
-                        com.jiacimu.lulu.data.TokenBreakdownItem("Decision 现场与共同标准", otherChars, (otherChars / 1.8).toInt()),
-                        com.jiacimu.lulu.data.TokenBreakdownItem("Decision 工具问题", questionChars, (questionChars / 1.8).toInt()),
-                    ), promptMillis = preparationMillis, modelMillis = requestMillis,
-                    totalMillis = (finished - started) / 1_000_000, requestBodyBytes = bytes,
-                    networkStages = listOf("Decision·结果整理" to (finished - received) / 1_000_000),
-                    contextMode = "动机注意与候选工具 · Gemini Decisions", turnTraceId = turnTraceId, requestId = requestId,
-                )
-            }.onFailure { if (it is CancellationException) throw it }
-            route.takeIf { stillEnabled }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            val finished = System.nanoTime()
-            val sentAt = requestStarted
-            val received = responseReceived
-            val stages = buildList {
-                add("Decision·输入准备" to ((sentAt ?: finished) - started) / 1_000_000)
-                if (sentAt != null) add("Decision·网络等待" to ((received ?: finished) - sentAt) / 1_000_000)
-                if (received != null) add("Decision·结果整理" to (finished - received) / 1_000_000)
-            }
-            runCatching {
-                LuluRepositories.performance.recordFailedGeneration(
-                    source = SOURCE, title = "$sceneLabel · 已继续使用原工具目录",
-                    model = MODEL, provider = GOOGLE_HOST, durationMillis = (finished - started) / 1_000_000,
-                    requestId = requestId, traceId = turnTraceId, requestBodyBytes = bytes,
-                    networkStages = stages,
-                )
-            }.onFailure { if (it is CancellationException) throw it }
-            null
+        allowInCall: Boolean, pendingIntentions: List<String>, opportunityHints: String,
+        attentionCandidates: List<CharacterUnfinishedActionContext.Cue>?, sceneAllowedTools: Set<String>?,
+        privateDialogue: List<ModelConversationMessage>?,
+    ): DecisionInput {
+        val tools = CapabilityRegistry.decisionCapabilities(
+            context, characterId, userRequested = latestUserText.isNotBlank(),
+        ).filter { (it.name != "ring_in_call_wake" || allowInCall) &&
+            (sceneAllowedTools == null || it.name in sceneAllowedTools) }
+        val offered = tools.mapTo(hashSetOf()) { it.name }
+        val cues = attentionCandidates ?: CharacterUnfinishedActionContext.candidates(context, characterId, limit = 18)
+        val state = buildActorState(characterId, sceneLabel, latestUserText,
+            pendingIntentions.ifEmpty { cues.take(4).map { it.title } }, opportunityHints, offered, privateDialogue)
+        currentCoroutineContext().ensureActive()
+        val heavyTools = tools.filter { it.name in HEAVY_MANUAL_TOOLS }
+        val payload = batch(state.toString(), heavyTools)
+        val questions = payload.getJSONObject("questions")
+        attentionQuestions(cues).forEach { (key, question) ->
+            questions.put(key, JSONObject().put("type", "noul").put("instructions", question))
         }
+        materialQuestions.forEach { (key, question) ->
+            questions.put("material_$key", JSONObject().put("type", "noul").put("instructions", question))
+        }
+        motiveQuestionsPayload().forEach { (key, question) ->
+            questions.put(key, JSONObject().put("type", "noul").put("instructions", question))
+        }
+        cognitionQuestionsPayload().forEach { (key, question) ->
+            questions.put(key, JSONObject().put("type", "noul").put("instructions", question))
+        }
+        // Resolve due tools before making a paid call. Keep the exact tool and housekeeping
+        // controls visible regardless of screening scores.
+        val now = Instant.now()
+        val duePlans = RoleDayScheduleStore.plans(context, characterId, now)
+            .filter { it.status in setOf("planned", "due") && !it.dueAt.isAfter(now) }
+        val dueTools = duePlans
+            .map { CapabilityRegistry.scheduledActionName(it.activityAction) }
+            .filter { it in offered }.toCollection(linkedSetOf())
+        if (RoleDayScheduleStore.staleDuePlans(duePlans, now).isNotEmpty()) {
+            dueTools.addAll(setOf("cancel_personal_activity", "reschedule_personal_activity").intersect(offered))
+        }
+        val body = payload.toString()
+        return DecisionInput(body, body.toByteArray(Charsets.UTF_8).size.toLong(), questions.toString().length,
+            questions.keys().asSequence().toSet(), cues, tools, heavyTools.mapTo(hashSetOf()) { it.name }, dueTools)
+    }
+
+    private suspend fun recordSuccess(
+        sceneLabel: String, turnTraceId: String, requestId: String,
+        result: JSONObject, prepared: DecisionInput, resolved: ResolvedDecision,
+        elapsed: Long, preparationMillis: Long, requestMillis: Long, networkStages: List<Pair<String, Long>>,
+    ) {
+        val route = resolved.route
+        val selected = route.tools
+        val usage = result.optJSONObject("usage")
+        val cached = GeminiUsageRequestPolicy.cachedInput(result)
+        val otherChars = prepared.body.length - prepared.questionChars
+        LuluRepositories.performance.recordGeneration(
+            source = SOURCE, title = "$sceneLabel · 认知 ${route.cognitiveMode.label} · 候选 ${selected.size}/${prepared.tools.size} · " +
+                selected.joinToString("、") { name ->
+                    resolved.scores[name]?.let { "$name:${(it * 100).toInt()}%" } ?: "$name:保留"
+                }.ifBlank { "无" } +
+                " · 问题 ${prepared.questionKeys.size} · 注意 ${route.attention.size}/${prepared.cues.size} · 到期资料 ${prepared.dueTools.size} · 资料 ${route.materials.joinToString("、").ifBlank { "无" }}" +
+                " · 动机 " + route.motiveScores.entries.sortedByDescending { it.value }.take(3)
+                    .joinToString("、") { "${motiveQuestions.getValue(it.key).label}:${(it.value * 100).toInt()}" },
+            model = MODEL, provider = GOOGLE_HOST,
+            reportedInputTokens = usage?.optInt("total_input_tokens") ?: 0,
+            reportedOutputTokens = usage?.optInt("total_output_tokens") ?: 0,
+            cachedTokens = cached ?: 0,
+            cacheReported = cached != null,
+            estimatedInputTokens = (prepared.body.length / 1.8).toInt(), estimatedOutputTokens = 0,
+            breakdown = listOf(
+                com.jiacimu.lulu.data.TokenBreakdownItem("Decision 现场与共同标准", otherChars, (otherChars / 1.8).toInt()),
+                com.jiacimu.lulu.data.TokenBreakdownItem("Decision 工具问题", prepared.questionChars, (prepared.questionChars / 1.8).toInt()),
+            ), promptMillis = preparationMillis, modelMillis = requestMillis,
+            totalMillis = elapsed, requestBodyBytes = prepared.bodyBytes, networkStages = networkStages,
+            contextMode = "动机注意与候选工具 · Gemini Decisions", turnTraceId = turnTraceId, requestId = requestId,
+        )
     }
 }

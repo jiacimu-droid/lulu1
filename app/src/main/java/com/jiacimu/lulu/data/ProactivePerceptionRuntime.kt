@@ -2026,6 +2026,8 @@ object ProactivePerceptionRuntime {
                             if (toolUserText.isNotBlank()) "在线私聊" else "后台主动感知",
                             toolUserText, turnTraceId,
                             pendingIntentions = unfinishedChoices.take(4).map { it.title },
+                            attentionCandidates = unfinishedChoices.takeIf { privateDialogue.isNotEmpty() },
+                            privateDialogue = privateDialogue.takeIf { it.isNotEmpty() },
                             compactActorFallback = compactLiveBridge,
                             opportunityHints = "数字世界地点=$currentLocation；在场互动=${salientInteraction != null}；待收私信=${pendingMail.size}；可读章节=${readingBooks.size}；已加入群聊=${availableGroups.size}；近期自主行动=${recentAutonomousActions.takeLast(3).joinToString("、")}；待回顾工具=${toolMethodsOffered.mapNotNull { CharacterExperienceLearning.receipt(it)?.tool }.distinct().joinToString("、")}",
                         )

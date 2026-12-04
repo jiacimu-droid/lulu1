@@ -538,6 +538,8 @@ private fun FastDurationTab(onClear: () -> Unit) {
 }
 
 private fun apiTimingHint(call: ApiTimingCall): String {
+    if (call.source == "工具 Decision" && call.status != "成功" &&
+        call.outcome?.stage == "API调用失败") return call.outcome?.detail.orEmpty()
     if (call.status != "成功") return "查看报错日志中的 HTTP 状态和失败阶段。"
     val overlap = call.duration("APK·资料读取与召回重叠") ?: 0L
     val responseWait = call.records.filter { it.stage == "等待响应头（中转站+模型）" }

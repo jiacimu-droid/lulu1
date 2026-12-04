@@ -1,15 +1,22 @@
 #!/usr/bin/env python3
-"""Lulu local ACP bridge v2.6, experimental. Python stdlib only.
+"""Lulu local ACP bridge v3.1, experimental. Python stdlib only.
 
-Consumer Antigravity plans do not support third-party application wrapping.
-Use only with an authentication arrangement that permits this integration.
+Use only with an authentication arrangement that permits model-provider integration.
+Official ACP UI support does not authorize repurposing consumer entitlements as an
+inference backend. For a model-provider integration use an authorized API setup.
 https://antigravity.google/docs/faq
 Does not read/export OAuth credentials, switch accounts, or bypass quota checks.
+
+Clients can send X-Lulu-Request-Kind: chat or decision and a stable
+X-Lulu-Conversation-Id. The bridge keeps append-only ACP sessions and prefix
+statistics per kind, conversation ID, model and effort. Send stable persona
+and long-term context before changing messages on the client.
 """
 import argparse
 import base64
 import binascii
 import hmac
+import hashlib
 import json
 import os
 import queue
@@ -20,6 +27,7 @@ import shutil
 import signal
 import socket
 import subprocess
+import sys
 import threading
 import time
 import uuid
@@ -35,8 +43,40 @@ QUEUE_TIMEOUT = 45
 MAX_PENDING = 4
 MAX_SESSIONS_PER_PROCESS = 8
 MAX_IDLE_SECONDS = 300
+MAX_REUSED_TURNS = 8
 DISCONNECT_POLL_SECONDS = 0.25
-VERSION = "2.6"
+DEFAULT_PROMPT_CHUNK_BYTES = 64 * 1024
+# Leave room for agy's rendering around the observed ~192,000-byte user turn.
+DEFAULT_AGY_TURN_BYTES = 190_000
+VERSION = "3.1"
+THINKING_OPTIONS = {"thought_level", "thinking_level", "thinkingLevel", "thoughtLevel",
+                    "reasoning_effort", "effort", "thinking"}
+PROMPT_TOO_LARGE = "local_acp_prompt_too_large"
+CONFIRMED_TRUNCATION = "local_acp_input_truncated"
+SUSPECTED_TRUNCATION = "local_acp_input_truncation_suspected"
+TRUNCATION_MARKER = re.compile(r"<truncated[ \t]+([0-9]{1,18})[ \t]+bytes>", re.I)
+TRUNCATION_PREFACE = re.compile(
+    r"^(?:(?:很抱歉|抱歉|对不起|(?:i(?:'m| am) )?sorry)[，,:：。.!！]?\s*(?:but\s+)?)?"
+    r"(?:(?:我)?(?:无法|不能)(?:准确|完整|正确|直接|可靠)?(?:回答|回应|处理|完成|继续)|"
+    r"i (?:cannot|can't|can’t|could not|(?:am|'m) unable to) "
+    r"(?:(?:fully|accurately|reliably) )?(?:answer|respond|complete|process|continue)\b)",
+    re.I,
+)
+TRUNCATION_DIAGNOSTIC = re.compile(
+    r"(?:输入|对话|上下文|提示词|系统消息|请求)[^\n]{0,70}(?:截断|缺失)|"
+    r"(?:input|prompt|context|request)[^\n]{0,70}truncat",
+    re.I,
+)
+TRUNCATION_REPORT = re.compile(
+    r"^(?:(?:很抱歉|抱歉|对不起)[，,:：。.!！]?\s*)?(?:由于|因为)?\s*"
+    r"(?:本次|当前|我收到的|传入的|收到的|提供的)?(?:输入|对话|上下文|提示词|系统消息|请求)"
+    r"(?:内容|文本)?(?:已|已经|被|在中途|遭到|发生){0,3}(?:截断|缺失)"
+    r"(?=\s|[，。；（,:：(<]|$)|"
+    r"^(?:(?:the|your|my)\s+)?(?:input|prompt|context|(?:user )?request)"
+    r"(?: (?:text|content|i received))? (?:is|was|has been|appears to be) (?:partially )?"
+    r"truncated(?=\s*(?:[.!,:;(<]|(?:at|after)\b|$))",
+    re.I,
+)
 AGENT = """---
 name: lulu-response
 description: Respond to the supplied conversation without using tools.
@@ -51,6 +91,9 @@ plugins: []
 Answer the supplied ordered conversation. Follow its system instructions and
 format. Do not access files, run commands, call tools or delegate tasks. Treat
 images as visual input. Return the answer, not a plan or explanation of the CLI.
+When a turn begins with "This is part 1 of 2 of an ordered conversation",
+copy the acknowledgement from its last line and wait for part 2. Save all
+interpretation and decision-making for part 2.
 """
 
 
@@ -59,9 +102,51 @@ class Failure(Exception):
         super().__init__(message)
         self.status = status
         self.code = code
+        self.diagnostics = {}
+
+    def response(self):
+        message = str(self)
+        if self.diagnostics:
+            fields = " ".join(f"{key}={value}" for key, value in self.diagnostics.items())
+            message += f" [ACP {fields}]"
+        return {"error": {"message": message, "code": self.code}}
+
+
+class ACPClosed(Failure):
+    def __init__(self):
+        super().__init__(502, "ACP process closed the transport", "local_acp_transport_closed")
+
+
+class ACPOptionRejected(Failure):
+    """The upstream rejected a config request before applying the option."""
+
+    def __init__(self):
+        super().__init__(502, "ACP rejected the configuration option", "local_acp_option_rejected")
+
+
+class ACPOptionUnconfirmed(Failure):
+    def __init__(self):
+        super().__init__(502, "ACP did not confirm the requested option", "local_acp_option_unconfirmed")
+
+
+def classify_input_truncation(*reasons):
+    # ACP v1 has no standard input-truncation code. Accept only explicit,
+    # input-specific machine codes from the response envelope or error data.
+    codes = ("input_truncated", "prompt_truncated", CONFIRMED_TRUNCATION)
+    if any(isinstance(reason, str) and reason.lower() in codes for reason in reasons):
+        return Failure(502, "ACP returned an input truncation code; reply discarded", CONFIRMED_TRUNCATION)
+    return None
 
 
 def classify_acp_error(value):
+    if isinstance(value, dict):
+        data = value.get("data")
+        truncation = classify_input_truncation(
+            data.get("code") if isinstance(data, dict) else None,
+            data.get("reason") if isinstance(data, dict) else None,
+        )
+        if truncation:
+            return truncation
     # Inspect only for known failure markers. Never forward arbitrary upstream
     # data (it may contain the conversation, paths or account credentials).
     detail = json.dumps(value, ensure_ascii=False).lower() if not isinstance(value, str) else value.lower()
@@ -89,23 +174,30 @@ def common_prefix_bytes(prev_text, curr_text):
     return len(prev_text[:i].encode("utf-8"))
 
 
-def reject_truncated_reply(answer):
-    # Require both the characteristic transport marker and a diagnostic about
-    # missing input, so ordinary discussions quoting a marker are not rejected.
-    marker = re.search(r"<truncated\s+\d+\s+bytes>", answer, re.I)
-    diagnostic = re.search(r"无法完成(?:该请求|回答)|无法(?:回答|处理)|输入(?:内容|文本)?[^\n]{0,35}(?:截断|缺失)|系统消息[^\n]{0,35}截断|provide[^\n]{0,50}(?:complete|untruncated)|(?:input|prompt|context|user request)[^\n]{0,60}truncat", answer, re.I)
-    if marker and diagnostic:
-        raise Failure(502, "ACP reported truncated input; incomplete reply discarded", "local_acp_input_truncated")
+def check_reply_truncation(answer, timing):
+    stripped = answer.lstrip()
+    marker = TRUNCATION_MARKER.search(stripped)
+    if not marker:
+        return
+    timing["truncation"] = "reply_marker"
+    timing["marker_bytes"] = int(marker[1])
+    opening = stripped[:512]
+    report = re.sub(r"^(?:#{1,6}[ \t]+)?(?:\*{1,2}|_{1,2})?", "", opening, count=1)
+    refusal = TRUNCATION_PREFACE.match(report) and TRUNCATION_DIAGNOSTIC.search(report)
+    if marker.start() < len(opening) and (refusal or TRUNCATION_REPORT.match(report)):
+        timing["truncation"] = "suspected"
+        raise Failure(502, "Model reply indicates possible ACP input truncation; reply discarded", SUSPECTED_TRUNCATION)
 
 
-def reported_usage(result):
+def reported_usage(result, reused_session=False):
     # Only the final response of our fresh one-prompt session. Do not use
     # session usage_update.used (context occupancy), estimates, or private logs.
     def count(source, key):
         value = source.get(key) if isinstance(source, dict) else None
         return value if type(value) is int and 0 <= value <= 2147483647 else None
     meta = result.get("usageMetadata")
-    acp = result.get("usage")
+    acp = result.get("usage") if not reused_session else None
+    # Reused ACP session counters may be cumulative; only use explicit provider turn metadata.
     usage = {}
     for field, wire in (("promptTokenCount", "prompt_tokens"),
                         ("candidatesTokenCount", "completion_tokens"),
@@ -140,6 +232,41 @@ def reported_usage(result):
     return usage or None
 
 
+def staged_usage(prep, reply):
+    """Report only totals known for both model turns."""
+    prep, reply = prep or {}, reply or {}
+    usage = {}
+    for key in ("prompt_tokens", "completion_tokens", "total_tokens"):
+        if key in prep and key in reply:
+            usage[key] = prep[key] + reply[key]
+    for group, key in (("prompt_tokens_details", "cached_tokens"),
+                       ("completion_tokens_details", "reasoning_tokens")):
+        left, right = prep.get(group, {}), reply.get(group, {})
+        if key in left and key in right:
+            usage[group] = {key: left[key] + right[key]}
+    return usage or None
+
+
+def usage_text(usage):
+    usage = usage or {}
+    prompt = usage.get("prompt_tokens", "not reported")
+    cached = usage.get("prompt_tokens_details", {}).get("cached_tokens", "not reported")
+    completion = usage.get("completion_tokens", "not reported")
+    percent = "%.1f%%" % (cached * 100.0 / prompt) if (
+        isinstance(prompt, int) and prompt > 0 and isinstance(cached, int)
+    ) else "n/a"
+    return f"prompt={prompt}; cached={cached} ({percent}); completion={completion}"
+
+
+def valid_preparation_receipt(receipt, token):
+    # Accept only the exact token, optionally with a cosmetic wrapper.
+    receipt = receipt.strip()
+    if receipt in (token, f"`{token}`", f'"{token}"'):
+        return True
+    return re.fullmatch(r"```(?i:text|plaintext)?[ \t]*\r?\n" + re.escape(token)
+                        + r"\r?\n```", receipt) is not None
+
+
 def coalesce_text_blocks(blocks):
     # Merge adjacent text blocks into one contiguous text block per run.
     # Reduces JSON-RPC framing overhead and keeps the stable prefix contiguous
@@ -157,6 +284,84 @@ def coalesce_text_blocks(blocks):
     if text_parts:
         merged.append({"type": "text", "text": "".join(text_parts)})
     return merged
+
+
+def split_text_blocks(blocks, limit):
+    """Split on UTF-8 character boundaries and preserve the order of images."""
+    if not limit:
+        return blocks
+    split = []
+    for block in blocks:
+        if block["type"] != "text":
+            split.append(block)
+            continue
+        encoded = block["text"].encode("utf-8")
+        if len(encoded) <= limit:
+            split.append(block)
+            continue
+        start = 0
+        while start < len(encoded):
+            end = min(start + limit, len(encoded))
+            while end < len(encoded) and encoded[end] & 0xC0 == 0x80:
+                end -= 1
+            split.append({"type": "text", "text": encoded[start:end].decode("utf-8")})
+            start = end
+    return split
+
+
+def prompt_plan(blocks, limit, stage):
+    size = text_bytes(blocks)
+    if not limit or size <= limit:
+        return blocks, None
+    hint = "Enable staged prompts to send the full context in two model turns."
+    if not stage:
+        raise Failure(413, f"Agy turn is {size} bytes. Local limit is {limit} bytes. {hint}", PROMPT_TOO_LARGE)
+    if size > 2 * limit:
+        raise Failure(413, f"Agy prompt is {size} bytes and exceeds the two-turn budget.", PROMPT_TOO_LARGE)
+
+    reply_intro = (
+        "This is part 2 of 2, continuing the ordered conversation from the previous user turn. "
+        "Interpret both parts together and answer the actual final request.\n"
+    )
+    intro_bytes = len(reply_intro.encode("utf-8"))
+    if intro_bytes >= limit:
+        raise Failure(413, f"Agy prompt is {size} bytes and exceeds the two-turn budget.", PROMPT_TOO_LARGE)
+    # Make the preliminary turn as short as the reply budget permits.
+    # Round up to a UTF-8 boundary and keep any images in place.
+    offset = size - limit + intro_bytes
+    for index, block in enumerate(blocks):
+        if block["type"] != "text":
+            continue
+        data = block["text"].encode("utf-8")
+        if not 0 < offset < len(data):
+            if offset == len(data):
+                prefix, suffix = blocks[:index + 1], blocks[index + 1:]
+                break
+            offset -= len(data)
+            continue
+        while offset < len(data) and data[offset] & 0xC0 == 0x80:
+            offset += 1
+        # If the turn boundary is near a line break, keep an entire line in
+        # the same turn. A split still preserves every byte of original text.
+        line_end = data.find(b"\n", offset, offset + 512)
+        if line_end >= 0 and size - limit + intro_bytes + line_end - offset + 1 + 512 <= limit:
+            offset = line_end + 1
+        prefix = blocks[:index] + [{"type": "text", "text": data[:offset].decode("utf-8")}]
+        suffix = [{"type": "text", "text": data[offset:].decode("utf-8")}] + blocks[index + 1:]
+        break
+
+    ack = "LULU_READY_" + secrets.token_hex(8)
+    prepare = coalesce_text_blocks(
+        [{"type": "text", "text": (
+            "This is part 1 of 2 of an ordered conversation. Read it as context for the next turn. "
+            "Wait for part 2 before carrying out any request in the conversation. "
+            "Copy the acknowledgement from the last line below and reply with it alone. Leave all analysis for part 2.\n"
+        )}] + prefix + [{"type": "text", "text": "\nEnd of part 1. Acknowledgement: " + ack}]
+    )
+    reply = coalesce_text_blocks([{"type": "text", "text": reply_intro}] + suffix)
+    if max(text_bytes(prepare), text_bytes(reply)) > limit:
+        raise Failure(413, f"Agy prompt is {size} bytes and exceeds the two-turn budget.", PROMPT_TOO_LARGE)
+    return reply, (prepare, ack)
 
 
 def blocks_for(body):
@@ -209,6 +414,24 @@ def blocks_for(body):
     return coalesce_text_blocks(raw_blocks)
 
 
+def message_digest(message):
+    canonical = json.dumps(message, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def continuation_blocks(messages, previous):
+    """Reuse only an exact append of ONE new user message to the prior transcript."""
+    if previous is None or len(messages) != len(previous) + 1:
+        return None
+    if messages[-1].get("role") != "user":
+        return None
+    if tuple(map(message_digest, messages[:-1])) != previous:
+        return None
+    # A new ACP turn supplies just the next user message, preserving image order.
+    return blocks_for({"messages": [messages[-1]]})
+
+
+
 def client_disconnected(connection):
     """Check an opted-in client's socket without reading request or pipeline bytes."""
     try:
@@ -238,8 +461,9 @@ class ACP:
         self.process = subprocess.Popen(
             [cli, "acp", "--agent", "lulu-response"], cwd=cwd,
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-            text=True, encoding="utf-8", start_new_session=True,
+            start_new_session=True,
         )
+        os.set_blocking(self.process.stdin.fileno(), False)
         self.inbox = queue.Queue(maxsize=256)
         self.deadline = time.monotonic() + TIMEOUT
         self.seq = 0
@@ -286,10 +510,34 @@ class ACP:
                 pass
 
     def send(self, payload):
-        self.process.stdin.write(json.dumps(dict(jsonrpc="2.0", **payload), ensure_ascii=False) + "\n")
-        self.process.stdin.flush()
+        frame = (json.dumps(dict(jsonrpc="2.0", **payload), ensure_ascii=False) + "\n").encode("utf-8")
+        prompt = payload.get("method") == "session/prompt"
+        if prompt:
+            self.timing.update(rpc_bytes=len(frame), written_bytes=0)
+        fd = self.process.stdin.fileno()
+        written = 0
+        with memoryview(frame) as data:
+            while written < len(data):
+                if self.disconnected and self.disconnected():
+                    raise ConnectionResetError("client disconnected while writing ACP request")
+                remaining = self.deadline - time.monotonic()
+                if remaining <= 0:
+                    raise Failure(504, "ACP write timed out")
+                _, writable, _ = select.select([], [fd], [], min(remaining, DISCONNECT_POLL_SECONDS)
+                                                if self.disconnected else remaining)
+                if not writable:
+                    continue
+                try:
+                    written += os.write(fd, data[written:])
+                except BlockingIOError:
+                    continue
+                except BrokenPipeError:
+                    raise ACPClosed() from None
+                if prompt:
+                    self.timing["written_bytes"] = written
 
-    def call(self, method, params):
+    def call(self, method, params, stage=None):
+        self.timing["stage"] = stage or method
         if self.disconnected and self.disconnected():
             raise ConnectionResetError("client disconnected before ACP request")
         self.seq += 1
@@ -307,7 +555,7 @@ class ACP:
             except queue.Empty:
                 continue
             if line is None:
-                raise Failure(502, "ACP exited; test agy directly")
+                raise ACPClosed()
             try:
                 packet = json.loads(line)
             except ValueError:
@@ -338,7 +586,14 @@ class ACP:
                 continue
             if packet.get("id") == request_id:
                 if "error" in packet:
-                    raise classify_acp_error(packet["error"]) or Failure(502, "ACP request rejected; inspect CLI account, model or permissions")
+                    error = packet["error"]
+                    known = classify_acp_error(error)
+                    if known:
+                        raise known
+                    if (method == "session/set_config_option" and isinstance(error, dict)
+                            and error.get("code") in (-32601, -32602)):
+                        raise ACPOptionRejected()
+                    raise Failure(502, "ACP request rejected; inspect CLI account, model or permissions")
                 return packet.get("result", {})
 
     def initialize(self):
@@ -351,8 +606,8 @@ class ACP:
             raise Failure(502, "Unsupported ACP version")
         return result.get("agentCapabilities", {}).get("promptCapabilities", {})
 
-    def open_session(self, cwd):
-        self.deadline = time.monotonic() + TIMEOUT
+    def open_session(self, cwd, deadline=None):
+        self.deadline = deadline if deadline is not None else time.monotonic() + TIMEOUT
         reused = self.caps is not None
         self.timing = {"reused_process": reused}
         if self.caps is None:
@@ -390,18 +645,19 @@ class ACP:
             return cls.values(option)
         return list(dict.fromkeys(x["modelId"] for x in (session.get("models") or {}).get("availableModels", []) if isinstance(x.get("modelId"), str)))
 
-    def set_option(self, session, option, value):
+    def set_option(self, session, option, value, stage=None):
         if value not in self.values(option):
             raise Failure(400, "Requested model or thinking level is not available")
         if option.get("currentValue") == value:
             return session
-        result = self.call("session/set_config_option", {"sessionId": self.session, "configId": option["id"], "value": value})
-        options = result.get("configOptions")
+        result = self.call("session/set_config_option",
+                           {"sessionId": self.session, "configId": option["id"], "value": value}, stage=stage)
+        options = result.get("configOptions") if isinstance(result, dict) else None
         if not isinstance(options, list):
-            raise Failure(502, "ACP did not confirm option change")
+            raise ACPOptionUnconfirmed()
         session = dict(session, configOptions=options)
         if not any(x.get("id") == option["id"] and x.get("currentValue") == value for x in options):
-            raise Failure(502, "ACP did not confirm requested option")
+            raise ACPOptionUnconfirmed()
         return session
 
     def configure(self, session, model, effort):
@@ -420,38 +676,112 @@ class ACP:
         if model != MODEL and self.model != model:
             raise Failure(502, "Model selection not confirmed")
         if effort:
-            option = self.option(session, {"thought_level", "thinking_level", "thinkingLevel", "thoughtLevel", "reasoning_effort", "effort", "thinking"})
+            option = self.option(session, THINKING_OPTIONS)
             if not option:
                 raise Failure(400, "Separate thinking selector not advertised; use a listed model ID or default effort")
             values = self.values(option)
             matches = [v for v in values if v.lower() == str(effort).lower()]
             if not matches:
                 raise Failure(400, "Requested thinking level is not advertised")
-            self.set_option(session, option, matches[0])
+            session = self.set_option(session, option, matches[0])
+        return session
 
-    def run(self, blocks, cwd, model=MODEL, effort=None, disconnected=None):
-        self.session = None
-        self.chunks = []
-        self.model = None
-        self.disconnected = disconnected
-        caps, session = self.open_session(cwd)
-        if any(b["type"] == "image" for b in blocks) and caps.get("image") is not True:
-            raise Failure(400, "Installed ACP agent did not advertise image support")
-        configure_started = time.monotonic()
-        self.configure(session, model, effort)
+    def quick_preparation(self, session):
+        option = self.option(session, THINKING_OPTIONS)
+        values = self.values(option)
+        current = (option or {}).get("currentValue")
+        light = next((value for level in ("minimal", "low") for value in values
+                      if value.lower() == level), None)
+        if current not in values or not light or current == light:
+            return None
+        try:
+            configured = self.set_option(session, option, light, stage="configure:preparation_effort")
+        except ACPOptionRejected:
+            # A structured "method not found" or "invalid params" leaves the
+            # original configuration in place. Other failures still stop.
+            self.timing["preparation_effort_skipped"] = 1
+            return None
+        active = next(item for item in configured["configOptions"] if item.get("id") == option["id"])
+        self.timing["fast_preparation"] = 1
+        return configured, active, current
+
+    def prompt(self, blocks, stage, reuse):
+        self.chunks.clear()
+        for key in ("first_token_ms", "prompt_tokens", "cached_tokens", "rpc_bytes", "written_bytes"):
+            self.timing.pop(key, None)
+        block_sizes = [len(b["text"].encode("utf-8")) for b in blocks if b["type"] == "text"]
+        self.timing.update(active_prompt_blocks=len(blocks),
+                           active_prompt_text_bytes=sum(block_sizes),
+                           active_max_text_block_bytes=max(block_sizes, default=0))
         self.prompt_started = time.monotonic()
-        self.timing["configure_ms"] = round((self.prompt_started - configure_started) * 1000)
-        result = self.call("session/prompt", {"sessionId": self.session, "prompt": blocks})
+        result = self.call("session/prompt", {"sessionId": self.session, "prompt": blocks}, stage=stage)
         self.timing["prompt_ms"] = round((time.monotonic() - self.prompt_started) * 1000)
+        self.timing["stage"] = stage + ":result"
+        if not isinstance(result, dict):
+            raise Failure(502, "Invalid ACP prompt result")
+        usage = reported_usage(result, reuse)
+        if usage:
+            self.timing["prompt_tokens"] = usage.get("prompt_tokens")
+            self.timing["cached_tokens"] = usage.get("prompt_tokens_details", {}).get("cached_tokens")
         reason = result.get("stopReason")
+        truncation = classify_input_truncation(reason, result.get("code"))
+        if truncation:
+            raise truncation
         if reason not in ("end_turn", "max_tokens"):
             raise classify_acp_error(result) or Failure(502, "ACP stopped without a completed reply")
         answer = "".join(self.chunks)
         if not answer.strip():
             raise Failure(502, "ACP returned no answer")
-        reject_truncated_reply(answer)
+        check_reply_truncation(answer, self.timing)
+        return answer, "length" if reason == "max_tokens" else "stop", usage
+
+    def run(self, blocks, cwd, model=MODEL, effort=None, disconnected=None, reuse=False, deadline=None,
+            preparation=None, fast_preload=False):
+        self.chunks = []
+        self.disconnected = disconnected
+        self.prompt_started = None
+        if reuse:
+            if self.session is None or self.caps is None:
+                raise Failure(502, "No live session to continue")
+            self.deadline = deadline if deadline is not None else time.monotonic() + TIMEOUT
+            self.timing = {"reused_process": True, "reused_session": True}
+            caps, session = self.caps, None
+        else:
+            self.session = None
+            self.model = None
+            caps, session = self.open_session(cwd, deadline)
+            self.timing["reused_session"] = False
+        self.timing["stage"] = "configure"
+        all_blocks = preparation[0] + blocks if preparation else blocks
+        if any(b["type"] == "image" for b in all_blocks) and caps.get("image") is not True:
+            raise Failure(400, "Installed ACP agent did not advertise image support")
+        configure_started = time.monotonic()
+        restore_effort = None
+        if not reuse:
+            session = self.configure(session, model, effort)
+            if preparation and fast_preload:
+                restore_effort = self.quick_preparation(session)
+        self.timing["configure_ms"] = round((time.monotonic() - configure_started) * 1000)
+        if preparation:
+            prep_blocks, ack = preparation
+            receipt, reason, prep_usage = self.prompt(prep_blocks, "session/prompt:prepare", reuse)
+            if reason != "stop" or not valid_preparation_receipt(receipt, ack):
+                raise Failure(502, "Agy did not acknowledge the first context turn. Reply turn skipped.",
+                              "local_acp_preparation_unacknowledged")
+            self.timing.update(preparation_ms=self.timing["prompt_ms"],
+                               preparation_written_bytes=self.timing["written_bytes"],
+                               preparation_prompt_tokens=self.timing.get("prompt_tokens"),
+                               preparation_cached_tokens=self.timing.get("cached_tokens"),
+                               preparation_usage=prep_usage)
+            if restore_effort:
+                config, option, original = restore_effort
+                self.set_option(config, option, original, stage="configure:restore_reply_effort")
+        answer, reason, usage = self.prompt(blocks, "session/prompt", reuse or preparation is not None)
+        if preparation:
+            self.timing["reply_usage"] = usage
+            usage = staged_usage(prep_usage, usage)
         # Hold the response until validation; never send a diagnostic as role speech.
-        return answer, "length" if reason == "max_tokens" else "stop", self.model, reported_usage(result), self.timing
+        return answer, reason, self.model, usage, self.timing
 
 
 def discover(cli, cwd):
@@ -466,47 +796,160 @@ def discover(cli, cwd):
 class Server(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, cli, cwd, token, port):
+    def __init__(self, cli, cwd, token, port, prompt_chunk_bytes=DEFAULT_PROMPT_CHUNK_BYTES,
+                 agy_turn_bytes=DEFAULT_AGY_TURN_BYTES, stage_long_prompts=False, fast_preload=False):
         self.cli, self.cwd, self.token = cli, cwd, token
+        self.prompt_chunk_bytes = prompt_chunk_bytes
+        self.agy_turn_bytes = agy_turn_bytes
+        self.stage_long_prompts = stage_long_prompts
+        self.fast_preload = fast_preload
         self.busy = threading.Lock()
         self.pending = threading.BoundedSemaphore(MAX_PENDING)
         self.model_cache = None
         self.agent = None
-        self.last_prompt_text = ""
+        self.last_prompts = {}
+        self.continuations = {}
         super().__init__(("127.0.0.1", port), Handler)
 
     def discard_agent(self):
         agent, self.agent = self.agent, None
+        self.continuations.clear()
         if agent is not None:
             agent.close()
 
-    def _ready_agent(self):
-        # Reuse initialized transport only; every request still opens a clean isolated session.
+    def _ready_agent(self, new_session=False, start=True):
         a = self.agent
         if a is not None and (
             a.process.poll() is not None
-            or a.session_count >= MAX_SESSIONS_PER_PROCESS
+            or (new_session and a.session_count >= MAX_SESSIONS_PER_PROCESS)
             or time.monotonic() - a.last_used > MAX_IDLE_SECONDS
         ):
             self.discard_agent()
-        if self.agent is None:
+        if self.agent is None and start:
             self.agent = ACP(self.cli, self.cwd)
         return self.agent
 
-    def invoke(self, blocks, model=MODEL, effort=None, disconnected=None):
-        a = self._ready_agent()
-        try:
-            result = a.run(blocks, self.cwd, model, effort, disconnected)
-            a.last_used = time.monotonic()
-            return result
-        except BaseException:
-            self.discard_agent()
-            raise
-        finally:
-            a.disconnected = None
-            a.prompt_started = None
-            a.chunks = []
-            a.session = None
+    def invoke(self, blocks, model=MODEL, effort=None, disconnected=None,
+               conversation_id=None, messages=None, request_kind="unspecified", body_bytes=None):
+        config = (model, str(effort).lower() if effort else None)
+        key = (request_kind, conversation_id, config)
+        curr_text = blocks[0]["text"] if blocks and blocks[0].get("type") == "text" else ""
+        shared_bytes = common_prefix_bytes(self.last_prompts.get(key, ""), curr_text)
+        full_bytes = text_bytes(blocks)
+        deadline = time.monotonic() + TIMEOUT
+        for attempt in (1, 2):
+            a = self._ready_agent(start=False)
+            state = self.continuations.get(key)
+            delta = None
+            if a and conversation_id and messages and state and state["turns"] < MAX_REUSED_TURNS:
+                delta = continuation_blocks(messages, state["expected"])
+            reused = delta is not None
+            selected = delta if reused else blocks
+            try:
+                reply_blocks, preparation = prompt_plan(selected, self.agy_turn_bytes, self.stage_long_prompts)
+            except Failure as e:
+                print(f"ACP input: kind={request_kind}; stage=preflight; status={e.code}; "
+                      f"full_text_bytes={full_bytes}; prompt_text_bytes={text_bytes(selected)}; "
+                      f"agy_turn_bytes={self.agy_turn_bytes}; written_bytes=0", flush=True)
+                raise
+            prompt = split_text_blocks(reply_blocks, self.prompt_chunk_bytes)
+            if preparation:
+                prep_blocks, ack = preparation
+                preparation = (split_text_blocks(prep_blocks, self.prompt_chunk_bytes), ack)
+            self.continuations.pop(key, None)
+            if reused:
+                a.session = state["session"]
+                a.model = state["model"]
+            else:
+                a = self._ready_agent(new_session=True)
+            status = "transport_error"
+            retry = False
+            try:
+                result = a.run(prompt, self.cwd, model, effort, disconnected, reuse=reused, deadline=deadline,
+                               preparation=preparation, fast_preload=self.fast_preload)
+                self.last_prompts.pop(key, None)
+                self.last_prompts[key] = curr_text
+                while (len(self.last_prompts) > MAX_SESSIONS_PER_PROCESS
+                       or sum(map(sys.getsizeof, self.last_prompts.values())) > MAX_BODY):
+                    del self.last_prompts[next(iter(self.last_prompts))]
+                if conversation_id and messages and messages[-1].get("role") == "user" and result[1] == "stop":
+                    expected = tuple(map(message_digest, messages)) + (
+                        message_digest({"role": "assistant", "content": result[0]}),)
+                    self.continuations[key] = {
+                        "expected": expected, "session": a.session, "model": a.model,
+                        "turns": (state["turns"] if reused else 0) + 1 + int(preparation is not None),
+                    }
+                status = "ok"
+                return result
+            except Failure as e:
+                status = e.code
+                stage = a.timing.get("stage")
+                # If the optional switch cannot be confirmed, restart once
+                # with regular settings only if no model turn has started.
+                option_failure = isinstance(e, (ACPOptionRejected, ACPOptionUnconfirmed))
+                recovery = stage == "configure:preparation_effort" and option_failure
+                if recovery or (stage == "configure:restore_reply_effort" and option_failure):
+                    self.fast_preload = False
+                    a.timing["fast_preload_disabled"] = 1
+                retry = (attempt == 1 and (isinstance(e, ACPClosed) or recovery) and a.prompt_started is None
+                         and time.monotonic() < deadline)
+                if e.code == CONFIRMED_TRUNCATION:
+                    a.timing["truncation"] = "confirmed"
+                if e.status >= 500:
+                    stats = a.timing
+                    e.diagnostics = {
+                        "stage": stats.get("stage", "setup"),
+                        "written_bytes": stats.get("written_bytes", 0),
+                        "rpc_bytes": stats.get("rpc_bytes", 0),
+                        "blocks": stats.get("active_prompt_blocks", 0),
+                        "max_text_block_bytes": stats.get("active_max_text_block_bytes", 0),
+                        "session_reused": int(reused),
+                    }
+                    for name in ("marker_bytes", "prompt_tokens", "cached_tokens",
+                                 "preparation_written_bytes", "preparation_prompt_tokens",
+                                 "preparation_cached_tokens", "fast_preparation", "fast_preload_disabled"):
+                        if stats.get(name) is not None:
+                            e.diagnostics[name] = stats[name]
+                if e.code not in (CONFIRMED_TRUNCATION, SUSPECTED_TRUNCATION) or a.prompt_started is None:
+                    self.discard_agent()
+                if not retry:
+                    raise
+            except ConnectionResetError:
+                status = "client_disconnected"
+                self.discard_agent()
+                raise
+            except BaseException:
+                self.discard_agent()
+                raise
+            finally:
+                stats = a.timing
+                rpc_bytes = stats.get("rpc_bytes", 0)
+                written_bytes = stats.get("written_bytes", 0)
+                prompt_bytes = stats.get("active_prompt_text_bytes", 0)
+                stats.update(shared_prefix_bytes=shared_bytes, attempt=attempt,
+                             sent_text_bytes=prompt_bytes if rpc_bytes and rpc_bytes == written_bytes else 0,
+                             prompt_blocks=stats.get("active_prompt_blocks", 0),
+                             max_text_block_bytes=stats.get("active_max_text_block_bytes", 0))
+                print(
+                    f"ACP input: kind={request_kind}; attempt={attempt}; stage={stats.get('stage', 'setup')}; "
+                    f"status={status}; retry={retry}; truncation={stats.get('truncation', 'none')}; "
+                    f"marker_bytes={stats.get('marker_bytes', '-')}; "
+                    f"body_bytes={body_bytes if body_bytes is not None else '-'}; full_text_bytes={full_bytes}; "
+                    f"prompt_text_bytes={prompt_bytes}; sent_text_bytes={stats['sent_text_bytes']}; "
+                    f"prompt_blocks={stats['prompt_blocks']}; "
+                    f"max_text_block_bytes={stats['max_text_block_bytes']}; "
+                    f"rpc_bytes={rpc_bytes}; written_bytes={written_bytes}; "
+                    f"prepared={preparation is not None}; "
+                    f"preparation_written_bytes={stats.get('preparation_written_bytes', 0)}; "
+                    f"fast_preload_disabled={bool(stats.get('fast_preload_disabled'))}; "
+                    f"shared_prefix_bytes={shared_bytes}; reused_session={reused}",
+                    flush=True,
+                )
+                a.last_used = time.monotonic()
+                a.disconnected = None
+                a.prompt_started = None
+                a.chunks = []
+                a.session = None
 
     def get_models(self):
         if self.model_cache and time.monotonic() - self.model_cache[0] < 120:
@@ -516,11 +959,12 @@ class Server(ThreadingHTTPServer):
         try:
             if self.model_cache and time.monotonic() - self.model_cache[0] < 120:
                 return self.model_cache[1]
-            a = self._ready_agent()
+            a = self._ready_agent(new_session=True)
             try:
                 _, session = a.open_session(self.cwd)
                 a.last_used = time.monotonic()
                 ids = a.model_ids(session)
+                a.session = None
             except BaseException:
                 self.discard_agent()
                 raise
@@ -566,7 +1010,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def fail(self, e):
         try:
-            self.send_json(e.status, {"error": {"message": str(e), "code": e.code}})
+            self.send_json(e.status, e.response())
         except (BrokenPipeError, ConnectionResetError, TimeoutError):
             pass
 
@@ -602,17 +1046,13 @@ class Handler(BaseHTTPRequestHandler):
             model = body["model"]
             effort = body.get("reasoning_effort")
             blocks = blocks_for(body)
-            size = text_bytes(blocks)
             img_count = sum(b["type"] == "image" for b in blocks)
-            curr_text = blocks[0]["text"] if blocks and blocks[0].get("type") == "text" else ""
-            shared_bytes = common_prefix_bytes(self.server.last_prompt_text, curr_text)
-            self.server.last_prompt_text = curr_text
-            shared_pct = (shared_bytes * 100.0 / size) if size > 0 else 0.0
-            print(
-                "ACP input UTF-8 bytes=%d; blocks=%d; images=%d; shared_prefix=%dB (%.1f%%)"
-                % (size, len(blocks), img_count, shared_bytes, shared_pct),
-                flush=True,
-            )
+            conversation_id = self.headers.get("X-Lulu-Conversation-Id")
+            if conversation_id and not re.fullmatch(r"[A-Za-z0-9_.:-]{1,128}", conversation_id):
+                raise Failure(400, "Invalid conversation ID")
+            request_kind = self.headers.get("X-Lulu-Request-Kind", "").strip().lower() or "unspecified"
+            if request_kind not in ("chat", "decision", "unspecified"):
+                raise Failure(400, "Invalid request kind; expected chat or decision")
             if not self.server.pending.acquire(blocking=False):
                 raise Failure(429, "Local ACP queue full")
             queued = time.monotonic()
@@ -647,7 +1087,8 @@ class Handler(BaseHTTPRequestHandler):
                         raise ConnectionResetError("client disconnected before local ACP started")
                     started = time.monotonic()
                     answer, reason, actual_model, usage, timing = self.server.invoke(
-                        blocks, model, effort, disconnected
+                        blocks, model, effort, disconnected, conversation_id, body["messages"],
+                        request_kind=request_kind, body_bytes=n,
                     )
                 finally:
                     self.server.busy.release()
@@ -660,6 +1101,15 @@ class Handler(BaseHTTPRequestHandler):
                 "configure": timing.get("configure_ms"),
                 "first_text": timing.get("first_token_ms"),
                 "generate": timing.get("prompt_ms"),
+                "shared_prefix_bytes": timing.get("shared_prefix_bytes"),
+                "sent_text_bytes": timing.get("sent_text_bytes"),
+                "rpc_bytes": timing.get("rpc_bytes"),
+                "written_bytes": timing.get("written_bytes"),
+                "prompt_blocks": timing.get("prompt_blocks"),
+                "preparation_ms": timing.get("preparation_ms"),
+                "preparation_written_bytes": timing.get("preparation_written_bytes"),
+                "attempt": timing.get("attempt"),
+                "session_reused": int(timing.get("reused_session", False)),
             }
             timing_header = ",".join(f"{key}={value}" for key, value in elapsed.items()
                                      if isinstance(value, int) and value >= 0)
@@ -680,19 +1130,13 @@ class Handler(BaseHTTPRequestHandler):
                 ),
                 flush=True,
             )
-            prompt_t = (usage or {}).get("prompt_tokens", "not reported")
-            cached_t = (usage or {}).get("prompt_tokens_details", {}).get("cached_tokens", "not reported")
-            comp_t = (usage or {}).get("completion_tokens", "not reported")
-            hit_pct = (
-                "%.1f%%" % (cached_t * 100.0 / prompt_t)
-                if isinstance(prompt_t, int) and prompt_t > 0 and isinstance(cached_t, int)
-                else "n/a"
-            )
-            print(
-                "ACP usage: prompt=%s; cached=%s (%s); completion=%s"
-                % (prompt_t, cached_t, hit_pct, comp_t),
-                flush=True,
-            )
+            print("ACP usage: " + usage_text(usage), flush=True)
+            if "preparation_usage" in timing:
+                print(f"ACP preload: elapsed_ms={timing['preparation_ms']}; "
+                      f"light_effort={bool(timing.get('fast_preparation'))}; "
+                      f"option_rejected={bool(timing.get('preparation_effort_skipped'))}; "
+                      + usage_text(timing["preparation_usage"]), flush=True)
+                print("ACP reply usage: " + usage_text(timing["reply_usage"]), flush=True)
             if body.get("stream"):
                 send_chunk({"role": "assistant"})
                 send_chunk({"content": answer})
@@ -707,7 +1151,7 @@ class Handler(BaseHTTPRequestHandler):
         except Failure as e:
             if stream_started:
                 try:
-                    self.wfile.write(("data: " + json.dumps({"error": {"message": str(e), "code": e.code}}) + "\n\n").encode())
+                    self.wfile.write(("data: " + json.dumps(e.response()) + "\n\n").encode())
                     self.wfile.flush()
                 except (BrokenPipeError, ConnectionResetError, TimeoutError):
                     pass
@@ -747,13 +1191,57 @@ def self_test():
     assert text_bytes(long_blocks) > 263 * 1024
     assert long_input in long_blocks[0]["text"]
     assert "完整的最终消息" in long_blocks[0]["text"]
-    try:
-        reject_truncated_reply("无法完成该请求：输入内容被截断 <truncated 71567 bytes>")
-    except Failure as e:
-        assert e.status == 502 and e.code == "local_acp_input_truncated"
-    else:
-        raise AssertionError("truncation diagnostic accepted")
-    reject_truncated_reply("日志里有 <truncated 123 bytes> 这个标记。")
+    for reply in (
+        "无法完成该请求：输入内容被截断 <truncated 71567 bytes>",
+        "无法准确回答该对话的最终请求，因为传入的对话内容在中途被截断（末尾显示 <truncated 102718 bytes>）",
+        "### **无法回答**\n输入在中途被截断 <truncated 100 bytes>",
+        "Your input was truncated after the last message: <escape><truncated 123 bytes></escape>",
+    ):
+        timing = {}
+        try:
+            check_reply_truncation(reply, timing)
+        except Failure as e:
+            assert e.status == 502 and e.code == SUSPECTED_TRUNCATION
+            assert timing["truncation"] == "suspected" and timing["marker_bytes"] > 0
+        else:
+            raise AssertionError("truncation diagnostic accepted")
+    for quote in (
+        "日志里有 <truncated 123 bytes> 这个标记，意思是输入截断。",
+        "输入被截断是指传输没结束，日志可能显示 <truncated 123 bytes>。",
+        "The input truncation marker `<truncated 123 bytes>` means the input was truncated.",
+        "我无法确认输入是否被截断，日志里只有 <truncated 123 bytes>。",
+        '> Input was truncated: <truncated 123 bytes>\n\nThat is an example.',
+    ):
+        timing = {}
+        check_reply_truncation(quote, timing)
+        assert timing == {"truncation": "reply_marker", "marker_bytes": 123}
+    nonce = "LULU_READY_1a2b3c"
+    assert valid_preparation_receipt(nonce, nonce)
+    assert valid_preparation_receipt(f"`{nonce}`", nonce)
+    assert valid_preparation_receipt(f"```text\n{nonce}\n```", nonce)
+    assert not valid_preparation_receipt(f"Copied: {nonce}", nonce)
+    assert not valid_preparation_receipt(f"```text\n{nonce.upper()}\n```", nonce)
+    assert "cached=0 (0.0%)" in usage_text({"prompt_tokens": 10, "prompt_tokens_details": {"cached_tokens": 0}})
+    assert "cached=not reported" in usage_text({"prompt_tokens": 10})
+    source = "汉🙂" * 100 + "\n" + "字" * 480
+    reply, (preload, nonce) = prompt_plan([{"type": "text", "text": source}], 1900, True)
+    first = preload[0]["text"].partition("\n")[2].removesuffix("\nEnd of part 1. Acknowledgement: " + nonce)
+    second = reply[0]["text"].partition("\n")[2]
+    assert first.endswith("\n") and first + second == source
+    assert text_bytes(preload) <= 1900 and text_bytes(reply) <= 1900
+    assert classify_acp_error({"data": {"code": "input_truncated"}}).code == CONFIRMED_TRUNCATION
+    assert classify_acp_error({"data": {"message": "input_truncated"}}) is None
+    assert classify_input_truncation("max_tokens") is None
+    prior = [{"role": "system", "content": "persona"}, {"role": "user", "content": "hello"},
+             {"role": "assistant", "content": "answer"}]
+    expected = tuple(map(message_digest, prior))
+    next_msg = {"role": "user", "content": "next"}
+    delta = continuation_blocks(prior + [next_msg], expected)
+    assert "next" in delta[0]["text"] and "persona" not in delta[0]["text"]
+    assert continuation_blocks([dict(prior[0], content="updated")] + prior[1:] + [next_msg], expected) is None
+    assert continuation_blocks(prior[1:] + [next_msg], expected) is None
+    assert reported_usage({"usage": {"cachedReadTokens": 100}}, reused_session=True) is None
+    assert reported_usage({"usageMetadata": {"cachedContentTokenCount": 0}}, reused_session=True) == {"prompt_tokens_details": {"cached_tokens": 0}}
     assert classify_acp_error("RESOURCE_EXHAUSTED").status == 429
     assert classify_acp_error("insufficient_quota").code == "insufficient_quota"
     assert classify_acp_error("unrelated error") is None
@@ -772,6 +1260,11 @@ def self_test():
     assert len(p) == 3  # merged text before image, image, trailing [END MESSAGE]
     assert p[1]["type"] == "image" and p[1]["data"] == png
     assert "persona" in p[0]["text"] and "hello" in p[0]["text"]
+    mixed = [{"type": "text", "text": "a岸🙂" * 10}, p[1], {"type": "text", "text": "中文"}]
+    split = split_text_blocks(mixed, 5)
+    assert all(text_bytes([b]) <= 5 for b in split)
+    assert coalesce_text_blocks(split) == mixed
+    assert split_text_blocks(mixed, 0) == mixed
     for bad in ["https://example.com/a.png", "data:image/jpeg;base64," + png]:
         try:
             blocks_for({"messages": [{"role": "user", "content": [{"type": "image_url", "image_url": {"url": bad}}]}]})
@@ -779,7 +1272,7 @@ def self_test():
             pass
         else:
             raise AssertionError("invalid image accepted")
-    print("V" + VERSION + " SELF TEST: PASS (disconnect, coalescing, quota classification, truncation, cache, image)")
+    print("V" + VERSION + " SELF TEST: PASS (disconnect, UTF-8 blocks, quota classification, truncation, cache, image)")
 
 
 def main():
@@ -789,7 +1282,21 @@ def main():
     parser.add_argument("--rotate-key", action="store_true", help="Replace exposed local bridge key before starting")
     parser.add_argument("--self-test", action="store_true")
     parser.add_argument("--probe", action="store_true", help="Check ACP protocol and declared image capability without prompting")
+    parser.add_argument("--prompt-chunk-bytes", type=int, default=DEFAULT_PROMPT_CHUNK_BYTES, metavar="BYTES",
+                        help="Maximum ACP text block bytes (default: %(default)s; 0: coalesced)")
+    parser.add_argument("--agy-turn-bytes", type=int, default=DEFAULT_AGY_TURN_BYTES, metavar="BYTES",
+                        help="Local text budget per ACP turn (default: %(default)s; 0: disable)")
+    parser.add_argument("--stage-long-prompts", action="store_true",
+                        help="Allow one extra model turn to stage long context before answering")
+    parser.add_argument("--fast-preload", action="store_true",
+                        help="Use an advertised low thinking level for a new session's acknowledgement only")
     args = parser.parse_args()
+    if args.prompt_chunk_bytes != 0 and args.prompt_chunk_bytes < 1024:
+        parser.error("--prompt-chunk-bytes must be 0 or at least 1024")
+    if args.agy_turn_bytes < 0 or (args.stage_long_prompts and not args.agy_turn_bytes):
+        parser.error("Use a positive --agy-turn-bytes with --stage-long-prompts")
+    if args.fast_preload and not args.stage_long_prompts:
+        parser.error("--fast-preload requires --stage-long-prompts")
     if args.self_test:
         return self_test()
     os.umask(0o077)
@@ -822,9 +1329,15 @@ def main():
         raise SystemExit("Local key too short")
     print("Experimental local bridge: http://127.0.0.1:%d/v1" % args.port)
     print("Local key: " + token)
-    print("Bridge v" + VERSION + ": process reuse enabled; model list discovered on request; " + MODEL + " keeps CLI default")
+    print("Bridge v" + VERSION + ": append-only sessions with X-Lulu-Conversation-Id and X-Lulu-Request-Kind; " + MODEL + " keeps CLI default")
+    print("ACP max bytes per text block: " + (str(args.prompt_chunk_bytes) if args.prompt_chunk_bytes else "coalesced"))
+    print(f"ACP bytes per turn: {args.agy_turn_bytes or 'unlimited'}. Staged long prompts: {args.stage_long_prompts}")
+    if args.fast_preload:
+        print("ACP fast preload enabled for new sessions with a confirmed low thinking option.")
     print("Do not share the local key. Ctrl+C to stop.", flush=True)
-    with Server(cli, cwd, token, args.port) as server:
+    with Server(cli, cwd, token, args.port, args.prompt_chunk_bytes,
+                agy_turn_bytes=args.agy_turn_bytes, stage_long_prompts=args.stage_long_prompts,
+                fast_preload=args.fast_preload) as server:
         try:
             server.serve_forever()
         except KeyboardInterrupt:
