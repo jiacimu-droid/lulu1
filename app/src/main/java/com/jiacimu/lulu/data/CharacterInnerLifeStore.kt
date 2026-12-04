@@ -1532,6 +1532,7 @@ object CharacterInnerLifeStore {
         val commonGround = appraisal?.optString("commonGroundUpdate").orEmpty().trim()
         val concernAssessment = (appraisal?.opt("concernAssessment") as? String).orEmpty().trim().take(240)
         val interpreted = CharacterDeliberationContext.conciseAppraisal(appraisal)
+        val momentDrives = CharacterMotiveDrive.normalizeMoment(appraisal?.optJSONArray("drives"))
         val expression = appraisal?.optJSONObject("expression")
         val hasExpression = listOf("stance", "subtext", "device", "restraint")
             .any { expression?.optString(it)?.isNotBlank() == true }
@@ -1539,7 +1540,7 @@ object CharacterInnerLifeStore {
         if (!hasStateDelta && thought.isBlank() && focus.isBlank() && meaning.isBlank() &&
             responseAim.isBlank() && move.isBlank() && effectiveReason.isBlank() &&
             interpreted == null && !hasExpression && concernAssessment.isBlank() &&
-            !CharacterOpenConcernRuntime.hasProposals(appraisal) &&
+            !CharacterOpenConcernRuntime.hasProposals(appraisal) && momentDrives.length() == 0 &&
             appraisal?.optJSONObject("ownActivity") == null &&
             appraisal?.optJSONObject("shareWish") == null &&
             (appraisal?.optJSONArray("privateIdeas")?.length() ?: 0) == 0) return
@@ -1588,6 +1589,14 @@ object CharacterInnerLifeStore {
         // Keep them on the original causal event, not in a second desire Store.
         interpreted?.optJSONArray("privateIdeas")?.let {
             appraisalTrace.put("privateIdeas", it)
+        }
+        if (momentDrives.length() > 0) {
+            val source = SharedExperienceTimeline.eventsByIds(characterId, listOf(evidenceId))
+                .firstOrNull { it.id == evidenceId && !it.occurredAt.isAfter(now) && it.revision > 0 }
+            if (source != null) {
+                appraisalTrace.put("drives", momentDrives)
+                entry.put("driveEvidenceRevision", source.revision)
+            }
         }
         if (appraisalTrace.length() > 0) entry.put("appraisal", appraisalTrace)
         val options = JSONArray()

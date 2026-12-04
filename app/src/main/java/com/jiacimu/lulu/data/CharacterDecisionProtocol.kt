@@ -39,6 +39,7 @@ internal object CharacterDecisionProtocol {
         6. 可选表达交接 appraisal.expression 用 stance / subtext 留下当下真实态度和话外音；沉默也可以有想法，表达层只承接已经选定的意思。
         7. 真实边界：行动成败看真实回执（响铃≠已醒，工具失败就如实告知或换办法）。本人的跨轮结果目标写入 innerLife.motives，用 successCondition 写清达成条件，可用 strategyIfStalled 留下受阻时的备选办法；履行已有责任时以 commitmentTaskId 关联原责任。选择 achieve 时沿原目标 ID，填写 reason 与支持实际达成的 outcomeEvidenceId。
         ${CharacterThoughtActionHandoff.runtimeGuidance}
+        ${CharacterMotiveDrive.momentGuidance}
     """.trimIndent() + "\n" + CharacterExperienceLearning.runtimeInstruction +
         "\n" + CharacterExplorationContinuity.runtimeGuidance
 
