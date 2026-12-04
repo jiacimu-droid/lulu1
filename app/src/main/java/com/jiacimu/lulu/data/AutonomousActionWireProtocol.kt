@@ -629,6 +629,26 @@ internal object AutonomousActionWireProtocol {
                 result.optString("content").isNotBlank())
                 result.put("journalContent", result.optString("content"))
         }
+        // A sole, explicitly authored top-level nextAction is a real choice,
+        // even when a provider omitted the redundant outer action label.
+        // Do not promote private prose, dependent actions, or reorder steps.
+        if (result.optString("action").isBlank() && result.optString("tool").isBlank() &&
+            (result.optJSONArray("steps")?.length() ?: 0) == 0 &&
+            (result.optJSONArray("sideActions")?.length() ?: 0) == 0) {
+            val chosen = result.optJSONObject("nextAction")?.let(::normalizeStep)
+            if (chosen != null && !chosen.optBoolean("requiresPreviousSuccess", false) &&
+                CapabilityRegistry.find(chosen.optString("tool")) != null) {
+                result.put("action", "tool")
+                result.put("tool", chosen.optString("tool"))
+                result.put("args", chosen.optJSONObject("args") ?: JSONObject())
+                // The primary path now owns this request, so don't enqueue it twice.
+                for (key in listOf("motiveId", "motiveRef", "concernId", "experienceId",
+                    "curiosity", "learningApplication", "reason")) {
+                    if (!result.has(key) && chosen.has(key)) result.put(key, chosen.opt(key))
+                }
+                result.remove("nextAction")
+            }
+        }
         return CharacterThoughtActionHandoff.withPrimaryActionOwnership(result)
     }
 }
