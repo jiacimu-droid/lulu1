@@ -98,7 +98,7 @@ internal fun onlineRenewalDecisionInstruction(): String = """
     若选择 sleep：尚未交接的定时责任在 nextChecks 写 taskId、at、reason；当下仍需跟进的未定时责任同样可用原 taskId 登记静默复查；想在未来重新考虑的挂心写真实 threadId（新挂心用 topicKey）、带时区偏移的 at 与 reason。已有有效日程不要重复创建。提醒已送达不代表她已入睡；拒接/结束的来电不是仍在响铃。若本人仍想达到实际效果，先考虑未尝试的合适能力及真实后续安排；明确拒绝某种接触时尊重，不借别的工具绕开拒绝。只写心声不等于实际排期。
     同轮仍可先用 steps 发送消息、做工具、回家，再休眠；每项凭回执，失败不得自称已回家或目标已达成。数字世界地点不会因休眠瞬移；也可选择留在朋友家。是否发消息、继续在线或安静休眠由你本人选择，尊重明确拒绝，不循环同一句关心。
     不能因有挂心就被迫续时，也不能把时间到了当作所有挂心自动完成。休眠只退出在线窗口：本人真想达到实际效果的活跃目标，沿同一 motiveId 写清下一次 reviewAfter 或 reviewEverySeconds；若确实不需要额外关注，可明确降频0、暂停或放下并给理由。没有明确复查时刻的普通挂心和目标留到共享的下一次普通感知，不额外启动1分半或2分半的补查。需要及时关心可选择挂心reviewSoon（一分钟），目标reviewEverySeconds只选60或300；可按实际情况停止。动作完成不等于目标达成：道歉不等于被原谅，叫醒响铃不等于已经醒。未确认目标时，由本人决定再核实、行动或安排有新证据可查的复议；无变化且已有后续闹钟时可以休眠。
-    开启自适应时，休眠可在同一 onlineDecision 选填 nextWakeAt（未来带时区ISO时刻），用户设的间隔只是基准，不是必须到点；无事可以延长至基准的2–3倍，有明确日程或关心可更早。真实消息、既有目标复查、日程和责任不受此休眠计划阻挡。没有新的需要就不用制造行动或另加短间隔复查。
+    开启自适应时，休眠可在同一 onlineDecision 选填 nextWakeAt（未来带时区ISO时刻），用户设的间隔只是基准，不是必须到点；具体何时醒来完全由本人结合自己的生活、愿望与时效选择，可以早于或晚于基准，没有固定倍数或最长时长。真实消息、既有目标复查、日程和责任不受此休眠计划阻挡。没有新的需要就不用制造行动或另加短间隔复查。
     onlineDecision.choice 和 reason 均为必填，continue/sleep 由你本人选择；字段缺失时程序只会请你补正，不会代替你选择休眠。
 """.trimIndent()
 
@@ -264,7 +264,7 @@ internal fun proactiveDecisionInstruction(
         if (offered("digital_world_action")) {
             appendLine("如果主动建家具，选择 action=digital_world、worldAction=build_home_item、itemType、name、appearance、position；或选 tool=digital_world_action，将同样字段放入 args（steps 同理）。name 与 appearance 必填，缺项失败；只写在 reason/lifeScene/innerThought 不会建设。")
         }
-        appendLine("开启角色自适应时，onlineDecision.choice=sleep 可选 nextWakeAt（未来带时区ISO时间），在用户基准内自主提前或延长至三倍；关闭则按用户基准。真实日程与目标复查不受此限制。")
+        appendLine("开启角色自适应时，onlineDecision.choice=sleep 可选 nextWakeAt（未来带时区ISO时间），用户间隔仅作参考，本人自由选择任意有效的未来时刻，无固定倍数或最长时长；关闭则按用户基准。真实日程与目标复查不受此限制。")
         if (directPrivateChat && selectedTools != null && "go_offline" !in selectedTools) {
             appendLine("【本轮即时休眠】确已无事可续且对方意愿适合结束时，可同轮填 onlineDecision={\"choice\":\"sleep\",\"reason\":\"本人真实理由\",\"nextChecks\":[]} 立即下线；否则省略。")
         } else {

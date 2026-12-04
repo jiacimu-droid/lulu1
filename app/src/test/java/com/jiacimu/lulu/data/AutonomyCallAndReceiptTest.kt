@@ -145,7 +145,7 @@ class AutonomyCallAndReceiptTest {
         assertTrue(DigitalWorldLifeEventStore.isImmediatelyWitnessed(tick("roach")))
         assertFalse(DigitalWorldLifeEventStore.isAmbientMoment(tick("roach")))
     }
-    @Test fun authoredSleepMayBeTwoOrThreeTimesUserBaselineOnlyWhenAdaptive() {
+    @Test fun authoredSleepAllowsAnyFutureTimeOnlyWhenAdaptive() {
         val at = java.time.Instant.parse("2026-12-04T09:00:00Z")
         val policy = ProactivePerceptionPolicy(intervalValue = 1, intervalUnit = PerceptionIntervalUnit.Hours)
         val twoHours = at.plusSeconds(7200)
@@ -153,7 +153,12 @@ class AutonomyCallAndReceiptTest {
         assertEquals(twoHours, validAuthoredWakeAt(policy, at, twoHours))
         assertEquals(threeHours, validAuthoredWakeAt(policy, at, threeHours))
         assertNull(validAuthoredWakeAt(policy.copy(adaptiveFrequency = false), at, twoHours))
-        assertNull(validAuthoredWakeAt(policy, at, at.plusSeconds(10801)))
-        assertNull(validAuthoredWakeAt(policy, at, at.plusSeconds(30)))
+        assertEquals(at.plusSeconds(30), validAuthoredWakeAt(policy, at, at.plusSeconds(30)))
+        assertEquals(at.plusSeconds(10801), validAuthoredWakeAt(policy, at, at.plusSeconds(10801)))
+        assertEquals(at.plusSeconds(86400), validAuthoredWakeAt(policy, at, at.plusSeconds(86400)))
+        assertEquals(at.plusSeconds(7 * 86400), validAuthoredWakeAt(policy, at, at.plusSeconds(7 * 86400)))
+        assertNull(validAuthoredWakeAt(policy, at, at))
+        assertNull(validAuthoredWakeAt(policy, at, at.minusSeconds(1)))
+        assertNull(validAuthoredWakeAt(policy, at, java.time.Instant.MAX))
     }
 }
