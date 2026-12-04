@@ -112,14 +112,26 @@ fun QqStyleChatDetailScreen(
     val userAvatar = remember { userProfilePrefs.getString("avatar_text", "我").orEmpty().ifBlank { "我" }.take(2) }
     val userAvatarUri = remember { userProfilePrefs.getString("avatar_uri", null) }
     val messages by MigratedDomainStores.chat.messages(conversationId).collectAsState()
-    val visibleMessages = remember(messages) {
-        val recalledIds = recalledMessageIds(messages)
-        messages.filterNot { it.id in recalledIds || isPrivateWorldObservationNotice(it) }
+    // Display paging is independent of the model's complete persisted history.
+    val recalledIds = remember(messages) { recalledMessageIds(messages) }
+    var runWindow by rememberSaveable(conversationId) { mutableIntStateOf(40) }
+    val visiblePage = remember(messages, recalledIds, runWindow) {
+        messages.asReversed().asSequence()
+            .filterNot { it.id in recalledIds || isPrivateWorldObservationNotice(it) }
+            .take(runWindow + 1).toList()
     }
-    val displayRuns = remember(visibleMessages) { groupChatReceiptRuns(visibleMessages) }
-    // Quote previews are evaluated for each visible lazy row. Index messages once
-    // per actual history change instead of repeatedly scanning the full archive.
-    val messageById = remember(messages) { messages.associateBy { it.id } }
+    val visibleMessages = remember(visiblePage, runWindow) {
+        visiblePage.take(runWindow).asReversed()
+    }
+    val windowedRuns = remember(visibleMessages) { groupChatReceiptRuns(visibleMessages) }
+    val loadMoreVisible = visiblePage.size > runWindow
+    // Only resolve quote IDs needed by the current page; don't allocate an
+    // ID map for years of unrelated chat each time a bubble arrives.
+    val messageById = remember(messages, visibleMessages) {
+        val wanted = visibleMessages.mapNotNull { it.replyToMessageId }.toHashSet()
+        if (wanted.isEmpty()) emptyMap() else messages.asSequence()
+            .filter { it.id in wanted }.associateBy { it.id }
+    }
     val conversations by MigratedDomainStores.chat.conversations.collectAsState()
     val characters by MigratedDomainStores.characters.settings.collectAsState()
     val preferences by LuluAppPreferencesStore.state.collectAsState()
@@ -224,10 +236,6 @@ fun QqStyleChatDetailScreen(
     // stays in the timeline and the stores; only this window is capped.
     // The newest runs render; older runs load on demand. Display-only:
     // model context and stored history are untouched.
-    var runWindow by rememberSaveable(conversationId) { mutableIntStateOf(120) }
-    val windowedRuns = remember(displayRuns, runWindow) { displayRuns.takeLast(runWindow) }
-    val windowStart = displayRuns.size - windowedRuns.size
-    val loadMoreVisible = windowedRuns.size < displayRuns.size
     // Both the group announcement and the history button are real LazyColumn
     // items. They must participate in scroll indexes rather than float above text.
     val chatListHeaderCount = (if (groupChat?.announcement.isNullOrBlank()) 0 else 1) +
@@ -357,7 +365,7 @@ fun QqStyleChatDetailScreen(
     }
     var selectedMessage by remember { mutableStateOf<LuluChatMessage?>(null) }
     var replyingToId by rememberSaveable(conversationId) { mutableStateOf<String?>(null) }
-    val replyingTo = replyingToId?.let(messageById::get)
+    val replyingTo = remember(replyingToId, messages) { replyingToId?.let { id -> messages.lastOrNull { it.id == id } } }
     var multiSelectMode by remember { mutableStateOf(false) }
     var selectedMessageIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var forwardingMessages by remember { mutableStateOf<List<LuluChatMessage>?>(null) }
@@ -637,16 +645,10 @@ fun QqStyleChatDetailScreen(
         return
     }
 
-    // markConversationRead durably commits SharedPreferences. Keep disk I/O off
-    // Compose's main dispatcher when opening a conversation or returning from IME.
-    LaunchedEffect(conversationId) {
-        withContext(Dispatchers.IO) {
-            MigratedDomainStores.chat.markConversationRead(conversationId)
-        }
-    }
-    LaunchedEffect(conversationId, visibleMessages.size, preferences.autoScrollChat) {
-        val count = visibleMessages.size
-        if (count == 0) {
+    // Read receipts are owned by ChatUnreadVisibilityEffect.
+    LaunchedEffect(conversationId, windowedRuns.lastOrNull()?.messages?.lastOrNull()?.id, preferences.autoScrollChat) {
+        val count = messages.size
+        if (windowedRuns.isEmpty()) {
             previousVisibleCount = 0
             return@LaunchedEffect
         }
@@ -821,12 +823,12 @@ fun QqStyleChatDetailScreen(
                         TextButton(onClick = { multiSelectMode = false; selectedMessageIds = emptySet() }) { Text("取消", color = QqInk) }
                         TextButton(
                             enabled = selectedMessageIds.isNotEmpty(),
-                            onClick = { forwardingMessages = visibleMessages.filter { it.id in selectedMessageIds } },
+                            onClick = { forwardingMessages = messages.filter { it.id in selectedMessageIds && it.id !in recalledIds } },
                         ) { Icon(Icons.Outlined.Share, null); Spacer(Modifier.width(4.dp)); Text("转发") }
                         TextButton(
                             enabled = selectedMessageIds.isNotEmpty(),
                             onClick = {
-                                val selected = visibleMessages.filter { it.id in selectedMessageIds && !it.favorite }
+                                val selected = messages.filter { it.id in selectedMessageIds && it.id !in recalledIds && !it.favorite }
                                 val failed = selected.count { !MigratedDomainStores.chat.toggleFavorite(it.id) }
                                 scope.launch { snackbar.showSnackbar(if (failed == 0) "已加入我的收藏" else "有 $failed 条消息未能保存收藏，请重试") }
                                 multiSelectMode = false
@@ -987,7 +989,7 @@ fun QqStyleChatDetailScreen(
                                     windowedRuns.getOrNull(item.index - chatListHeaderCount)
                                         ?.let { run -> run.key to item.offset }
                                 }
-                                runWindow += 120
+                                runWindow += 40
                             },
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                         ) {

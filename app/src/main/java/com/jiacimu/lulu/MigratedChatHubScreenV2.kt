@@ -86,6 +86,7 @@ fun MigratedChatHubScreenV2(
     onCreateCharacter: () -> Unit,
     onWorldBook: (String) -> Unit,
     onOpenSettings: () -> Unit,
+    runtimeReady: Boolean = true,
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(selectedTab) {
@@ -95,7 +96,8 @@ fun MigratedChatHubScreenV2(
     val conversations by MigratedDomainStores.chat.conversations.collectAsState()
     val unreadRevision by ChatUnreadStore.revision.collectAsState()
     val unreadMoments by MomentsStore.unreadCharacterPosts.collectAsState()
-    val totalUnreadMessages by produceState(0, conversations, characters, unreadRevision) {
+    val totalUnreadMessages by produceState(0, conversations, characters, unreadRevision, runtimeReady) {
+        if (!runtimeReady) return@produceState
         value = withContext(Dispatchers.Default) {
             ownerVisibleQqConversations(conversations, characters.keys).sumOf { conversation ->
                 ChatUnreadStore.unreadCount(
@@ -108,7 +110,7 @@ fun MigratedChatHubScreenV2(
     var showFavorites by rememberSaveable { mutableStateOf(false) }
     var showCreateGroup by remember { mutableStateOf(false) }
 
-    if (showFavorites) {
+    if (runtimeReady && showFavorites) {
         UserMessageFavoritesScreen(onBack = { showFavorites = false })
         return
     }
@@ -125,7 +127,7 @@ fun MigratedChatHubScreenV2(
                                 onClick = {
                                     if (selectedTab == 0) showCreateGroup = true else onCreateCharacter()
                                 },
-                                enabled = selectedTab != 0 || characters.size >= 2,
+                                enabled = runtimeReady && (selectedTab != 0 || characters.size >= 2),
                             ) {
                                 Icon(
                                     if (selectedTab == 0) Icons.Outlined.GroupAdd else Icons.Outlined.PersonAdd,
@@ -139,12 +141,12 @@ fun MigratedChatHubScreenV2(
         bottomBar = {
             ChatHubV2Navigation(selectedTab, ChatHubLabels,
                 badgeCounts = mapOf(0 to totalUnreadMessages, 2 to unreadMoments),
-                onSelect = { selectedTab = it })
+                onSelect = { if (runtimeReady || it == 0) selectedTab = it })
         },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).imePadding()) {
-            when (selectedTab) {
-                0 -> ChatHubV2Messages(onOpenConversation, onCreateCharacter = onCreateCharacter)
+            when (if (runtimeReady) selectedTab else 0) {
+                0 -> ChatHubV2Messages(onOpenConversation, onCreateCharacter = onCreateCharacter, runtimeReady = runtimeReady)
                 1 -> ChatHubV2Characters(onCharacterSettings, onWorldBook, onOpenConversation)
                 2 -> MomentsScreen()
                 else -> ChatHubV2Profile(onFavorites = { showFavorites = true })
@@ -152,7 +154,7 @@ fun MigratedChatHubScreenV2(
         }
     }
 
-    if (showCreateGroup) {
+    if (runtimeReady && showCreateGroup) {
         ChatHubV2CreateGroupDialog(
             characters = characters.values.sortedBy(CharacterSettings::displayName),
             onDismiss = { showCreateGroup = false },
@@ -236,7 +238,7 @@ internal fun ownerVisibleQqConversations(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ChatHubV2Messages(onOpenConversation: (String) -> Unit, onCreateCharacter: () -> Unit) {
+private fun ChatHubV2Messages(onOpenConversation: (String) -> Unit, onCreateCharacter: () -> Unit, runtimeReady: Boolean = true) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val conversations by MigratedDomainStores.chat.conversations.collectAsState()
@@ -253,8 +255,9 @@ private fun ChatHubV2Messages(onOpenConversation: (String) -> Unit, onCreateChar
     // Do not subscribe to and scan entire message histories inside lazy rows
     // each time the list scrolls and reuses a composition.
     val unreadCounts by produceState<Map<String, Int>>(
-        initialValue = emptyMap(), conversations, characters, unreadRevision
+        initialValue = emptyMap(), conversations, characters, unreadRevision, runtimeReady
     ) {
+        if (!runtimeReady) return@produceState
         value = withContext(Dispatchers.Default) {
             ownerVisibleQqConversations(conversations, characters.keys).associate { conversation ->
                 conversation.id to ChatUnreadStore.unreadCount(
@@ -274,14 +277,14 @@ private fun ChatHubV2Messages(onOpenConversation: (String) -> Unit, onCreateChar
                 ChatHubV2Card {
                     Text("还没有聊天", fontWeight = FontWeight.Bold)
                     Text("还没有角色或聊天记录。创建自己的角色后，就能从这里开始聊天。", color = LuluColors.Muted)
-                    Button(onClick = onCreateCharacter) { Text("创建第一位角色") }
+                    Button(onClick = onCreateCharacter, enabled = runtimeReady) { Text("创建第一位角色") }
                 }
             }
         } else {
             items(sorted, key = LuluConversation::id, contentType = { "conversation" }) { conversation ->
                 val character = characters[conversation.characterId] ?: MigratedDomainStores.characters.get(conversation.characterId)
-                val nickname = remember(conversation.characterId, character.displayName, lifeStates) {
-                    CharacterLifeStore.state(conversation.characterId).optJSONObject("socialNames")
+                val nickname = remember(conversation.characterId, character.displayName, lifeStates, runtimeReady) {
+                    if (!runtimeReady) character.displayName else CharacterLifeStore.state(conversation.characterId).optJSONObject("socialNames")
                         ?.optString("selfNickname").orEmpty().ifBlank { character.displayName }
                 }
                 val group = conversation.groupChat
@@ -305,13 +308,8 @@ private fun ChatHubV2Messages(onOpenConversation: (String) -> Unit, onCreateChar
                             if (privateOnline) "在线" else "离线"
                         } else "$onlineCount 人在线",
                         statusOnline = if (group == null) privateOnline else onlineCount > 0,
-                        onOpen = {
-                            ChatUnreadStore.markRead(conversation.id,
-                                MigratedDomainStores.chat.messages(conversation.id).value)
-                            MigratedDomainStores.chat.markConversationRead(conversation.id)
-                            onOpenConversation(conversation.id)
-                        },
-                        onMore = { menuConversationId = conversation.id },
+                        onOpen = { onOpenConversation(conversation.id) },
+                        onMore = { if (runtimeReady) menuConversationId = conversation.id },
                     )
                     DropdownMenu(expanded = menuConversationId == conversation.id, onDismissRequest = { menuConversationId = null }) {
                         DropdownMenuItem(

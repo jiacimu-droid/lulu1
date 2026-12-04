@@ -70,6 +70,7 @@ fun LuluMigrationRootAppV2(
     onSharedNoteHandled: () -> Unit = {},
     startupReady: Boolean = true,
     diagnosticsReady: Boolean = startupReady,
+    chatDataReady: Boolean = startupReady,
 ) {
     val context = LocalContext.current
     val deepLinkRoute = remember(initialRouteName) {
@@ -277,12 +278,12 @@ fun LuluMigrationRootAppV2(
         val pendingRoute = pendingStartupRoute
         pendingStartupConversation = null
         pendingStartupRoute = null
-        if (pendingConversation != null || pendingRoute != null) {
+        if (pendingConversation != null) {
+            routeStack = listOf(MigrationRoute.Home.name, MigrationRoute.Chat.name)
+            openConversation(pendingConversation)
+        } else if (pendingRoute != null && routeStack.lastOrNull() != pendingRoute.name) {
             routeStack = listOf(MigrationRoute.Home.name)
-            if (pendingConversation != null) {
-                routeStack = listOf(MigrationRoute.Home.name, MigrationRoute.Chat.name)
-                openConversation(pendingConversation)
-            } else if (pendingRoute != null && pendingRoute != MigrationRoute.Home) openDesktopTarget(pendingRoute)
+            if (pendingRoute != MigrationRoute.Home) openDesktopTarget(pendingRoute)
         }
     }
 
@@ -394,9 +395,16 @@ fun LuluMigrationRootAppV2(
                                     startupReady = startupReady,
                                 )
 
-                                MigrationRoute.Chat -> if (startupReady) MigratedChatHubScreenV2(
+                                MigrationRoute.Chat -> if (chatDataReady || startupReady) MigratedChatHubScreenV2(
                                     onBack = ::popRoute,
-                                    onOpenConversation = ::openConversation,
+                                    runtimeReady = startupReady,
+                                    onOpenConversation = { id ->
+                                        if (startupReady) openConversation(id)
+                                        else {
+                                            pendingStartupRoute = null
+                                            pendingStartupConversation = id
+                                        }
+                                    },
                                     onCharacterSettings = { characterId ->
                                         selectedCharacterId = characterId
                                         pushRoute(MigrationRoute.CharacterSettings)
@@ -407,7 +415,7 @@ fun LuluMigrationRootAppV2(
                                         pushRoute(MigrationRoute.WorldBook)
                                     },
                                     onOpenSettings = { pushRoute(MigrationRoute.Settings) },
-                                ) else StartupPageLoading("聊天", "正在准备本地聊天数据与角色服务", ::popRoute)
+                                ) else StartupPageLoading("聊天", "正在读取本地会话", ::popRoute)
 
                                 MigrationRoute.CharacterCreate -> CharacterCreateScreen(
                                     onBack = ::popRoute,
