@@ -15,6 +15,43 @@ import org.robolectric.annotation.Config
 @Config(manifest = Config.NONE, sdk = [28])
 class ChatHistoryLegacyCompatibilityTest {
 
+    @Test fun currentSnapshotStartupDoesNotRewriteAndReusesParsedHistory() {
+        val app: Context = RuntimeEnvironment.getApplication()
+        val prefs = app.getSharedPreferences("lulu_chat_store", Context.MODE_PRIVATE)
+        val previous = prefs.getString("state_v1", null)
+        val raw = """{ "conversations": [], "messages": {} }"""
+        try {
+            assertTrue(prefs.edit().putString("state_v1", raw).commit())
+            val prepared = requireNotNull(LegacyConversationMigration.migrateSavedState(app))
+            assertEquals(raw, prepared.raw)
+            assertEquals(raw, prefs.getString("state_v1", null))
+            InMemoryLuluChatStore().initialize(app, prepared)
+            assertEquals(raw, prefs.getString("state_v1", null))
+            // A stale prepared root must not conceal a newer damaged archive.
+            assertTrue(prefs.edit().putString("state_v1", "damaged").commit())
+            val reopened = InMemoryLuluChatStore()
+            reopened.initialize(app, prepared)
+            runCatching { reopened.setConversationPinned("lulu-main", true) }
+            assertEquals("damaged", prefs.getString("state_v1", null))
+        } finally {
+            val edit = prefs.edit()
+            if (previous == null) edit.remove("state_v1") else edit.putString("state_v1", previous)
+            assertTrue(edit.commit())
+        }
+    }
+
+    @Test fun backfillSkipsOnlyCompleteUnchangedEvents() {
+        val at = java.time.Instant.parse("2026-12-01T00:00:00Z")
+        val message = LuluChatMessage("message", "chat", LuluChatMessage.Sender.User, "hello", createdAt = at)
+        val event = SharedTimelineEvent("message", "role", "私聊", "用户", "hello", at,
+            sessionId = "chat", source = "message", evidenceKind = EventEvidenceKind.UserStatement)
+        assertTrue(SharedExperienceTimeline.isCompleteChatBackfill(event, message, "hello"))
+        assertFalse(SharedExperienceTimeline.isCompleteChatBackfill(event.copy(sessionId = ""), message, "hello"))
+        assertFalse(SharedExperienceTimeline.isCompleteChatBackfill(event.copy(evidenceKind = EventEvidenceKind.Legacy), message, "hello"))
+        assertFalse(SharedExperienceTimeline.isCompleteChatBackfill(event, message, "edited"))
+        assertFalse(SharedExperienceTimeline.isCompleteChatBackfill(event.copy(occurredAt = at.minusSeconds(1)), message, "hello"))
+    }
+
     @Test fun blankButPresentLegacySnapshotMustNotBeReplacedByDefaults() {
         val app: Context = RuntimeEnvironment.getApplication()
         val prefs = app.getSharedPreferences("lulu_chat_store", Context.MODE_PRIVATE)
