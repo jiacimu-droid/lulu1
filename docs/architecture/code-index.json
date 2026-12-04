@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-04T04:36:02.726007+00:00",
-  "commit": "2c9dae28e667d0af4672424ca33bae68b6c7fdc9",
+  "generatedAt": "2026-12-04T04:42:27.140156+00:00",
+  "commit": "1c990ee5bf298e9845c030390703fd8fd60f2974",
   "branch": "main",
-  "sourceFingerprint": "33475334115fdebe12c49ce99fa115f74fe3151abd1210d5102c9ca84d2c3851",
+  "sourceFingerprint": "edd209a8b77a541864b3405727a0701ece05d0e958afd769a5a20dfb40d16af1",
   "summary": {
     "files": 1564,
-    "lines": 350890,
+    "lines": 350900,
     "symbols": 5311
   },
   "symbolIndex": {
@@ -56688,8 +56688,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt",
-      "lines": 2469,
-      "sha256": "44b584b61e50e3d1974931e5739784fa37d660563a38a40abc56c87337819d35",
+      "lines": 2479,
+      "sha256": "73ca488c09b5b4b096b36f30be92efd4eb3d15f17425b9ff35efac06de0e6ae7",
       "symbols": [
         {
           "name": "ConversationExpressionGatewayTest",

@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`2c9dae28e667d0af4672424ca33bae68b6c7fdc9`
+- 基准提交：`1c990ee5bf298e9845c030390703fd8fd60f2974`
 - 分支：`main`
 - 已索引文件：1564
-- 已索引代码/文本行：350890
+- 已索引代码/文本行：350900
 - 已发现符号：5311
 
 | 文件 | 行数 | 符号数 |
@@ -1229,7 +1229,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/CompanionPresenceFreshnessTest.kt` | 186 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/CompanionPresenceThoughtHistoryTest.kt` | 165 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/ConversationDominantImpulseTest.kt` | 41 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt` | 2469 | 40 |
+| `app/src/test/java/com/jiacimu/lulu/data/ConversationExpressionGatewayTest.kt` | 2479 | 40 |
 | `app/src/test/java/com/jiacimu/lulu/data/ConversationGroundingEngineTest.kt` | 37 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ConversationNaturalnessGateTest.kt` | 365 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/ConversationTurnEconomyTest.kt` | 55 | 1 |
