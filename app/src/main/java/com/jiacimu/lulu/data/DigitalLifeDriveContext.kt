@@ -209,7 +209,6 @@ internal object DigitalLifeDriveContext {
             authoredDrives = CharacterMotiveDrive.allReadings(characterId, innerSnapshot, now),
             foodWant = body?.foodWant,
             drinkWant = body?.drinkWant,
-            sharingUrge = CharacterLifeFollowThroughStore.sharingUrge(characterId, now),
             shanghaiHour = now.atZone(java.time.ZoneId.of("Asia/Shanghai")).hour,
         )
     }

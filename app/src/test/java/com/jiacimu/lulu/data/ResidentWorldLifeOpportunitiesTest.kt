@@ -33,7 +33,8 @@ class ResidentWorldLifeOpportunitiesTest {
             verifiedShareContext = "experienceId=own-verified-memory；自己实际读过一段文字",
         )
         assertTrue(prompt.contains("单调感=88/100"))
-        assertTrue(prompt.contains("分享冲动=65/100"))
+        assertFalse(prompt.contains("分享冲动=65/100"))
+        assertTrue(prompt.contains("欲望由本人判断"))
         assertTrue(prompt.contains("activityId=courtyard_walk"))
         assertTrue(prompt.contains("activityId=garden_pause"))
         assertTrue(prompt.contains("worldAction:observe_scene"))

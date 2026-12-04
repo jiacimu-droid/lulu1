@@ -485,7 +485,7 @@ internal object ToolDecision {
         val intentions = pendingIntentions
         val readings = if (resident) com.jiacimu.lulu.data.CharacterMotiveDrive.allReadings(characterId, mind, now)
             else com.jiacimu.lulu.data.DigitalLifeDriveContext.readings(characterId, character.displayName, now)
-        val drives = readings.joinToString("\n") { "${it.kind.label}=${it.displayValue()}；依据=${it.basis}（生活线索或本人自评，不是行动命令）" }
+        val drives = readings.joinToString("\n") { "${it.kind.label}=${it.displayValue()}；依据=${it.basis}（身体模拟或主模型上次本人自评；Decision不得重新评定欲望，只筛注意资料）" }
         val shareEvidence = if (com.jiacimu.lulu.data.DigitalLifeProfileStore.isEnabled(characterId)) {
             com.jiacimu.lulu.data.CharacterLifeFollowThroughStore.briefContext(characterId, now)
         } else ""

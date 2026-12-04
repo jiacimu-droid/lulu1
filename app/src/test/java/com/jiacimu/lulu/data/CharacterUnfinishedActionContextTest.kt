@@ -216,11 +216,11 @@ class CharacterUnfinishedActionContextTest {
         assertTrue("high-urge real events must reach the common decision",
             choices.any { it.kind == "想分享" && it.id in ids &&
                 it.detail.contains("experienceId=") })
-        assertTrue("saturated urge must influence the attention ranking without auto-posting",
+        assertFalse("Accumulated experiences must not be mistaken for an authored wish",
             choices.any { it.kind == "想分享" && it.id in ids && it.attentionPriority >= 35 })
         val privateChat = CharacterLifeFollowThroughStore.briefContext(role, now)
         assertTrue("private chat must receive the same concrete urge as proactive decisions",
-            privateChat.contains("累计分享冲动≈100/100"))
+            privateChat.contains("未分享经历只是素材"))
         assertTrue(privateChat.contains("experienceId="))
         // The existing sender still owns execution; perception cannot mark anything shared.
         assertTrue(CharacterLifeFollowThroughStore.auditSnapshot(role)

@@ -144,7 +144,7 @@ class CharacterLifeFollowThroughStoreTest {
             .put("why", "这件事很想讲给别人听").put("intensity", 90))
         val wished = CharacterLifeFollowThroughStore.sharingUrge(role, now)
         assertTrue(wished > accumulated)
-        assertTrue(CharacterLifeFollowThroughStore.context(role, now).contains("当前分享冲动≈"))
+        assertFalse(CharacterLifeFollowThroughStore.context(role, now).contains("当前分享冲动≈"))
         CharacterLifeFollowThroughStore.recordShareWish(role, JSONObject()
             .put("experienceId", ids[1]).put("status", "released")
             .put("why", "决定保留给自己"))
@@ -169,8 +169,9 @@ class CharacterLifeFollowThroughStoreTest {
         assertTrue(choices.first().contains("message/moment/group_message"))
         val highNeed = CharacterLifeFollowThroughStore.context(role, now)
         assertTrue(highNeed.contains("尚未分享"))
-        assertTrue("A full sharing gauge should offer a concrete thought impulse",
-            highNeed.contains("鲜明的分享冲动") && highNeed.contains("appraisal.privateIdeas"))
+        assertTrue("Real experiences should be available without imposing a desire",
+            highNeed.contains("不等于有分享欲") && highNeed.contains("appraisal.privateIdeas"))
+        assertFalse(highNeed.contains("鲜明的分享冲动"))
         assertTrue("Sharing while replying is a selectable parallel action, not an automatic post",
             highNeed.contains("并行选择其他独立动作") && highNeed.contains("只凭冲动不能写已发送回执"))
         // Context/urge is never itself evidence of an actual outgoing message.

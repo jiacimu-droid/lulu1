@@ -104,7 +104,6 @@ internal object CharacterUnfinishedActionContext {
         // Use the SAME sources as the sharing-urge gauge, not only 'held'.
         // An open experience that contributes to a saturated urge must have a
         // chance to enter the next real decision. This is a cue, not auto-send.
-        val shareImpulse = CharacterLifeFollowThroughStore.sharingUrge(role, now)
         val shareIds = CharacterLifeFollowThroughStore.sharingCandidates(role, now)
             .mapTo(hashSetOf()) { it.optString("id") }
         CharacterLifeFollowThroughStore.auditSnapshot(role)
@@ -113,10 +112,10 @@ internal object CharacterUnfinishedActionContext {
                 cues += Cue("想分享", share.optString("id"), share.optString("fact"),
                     "experienceId=${share.optString("id")}；" +
                         (if (held) "本人明确想分享：${share.optString("shareWhy")}；尚未有发送回执；"
-                        else "这件真实经历形成了累计分享欲，但尚未明确决定分享；") +
+                        else "这件真实经历可供选择，但尚未明确想分享；") +
                         "若现在本人真想分享，可选择私聊message、好友可见朋友圈moment或有真实groupId的群聊，并附experienceId；不想说可以暂缓或放下",
                     at(share, "occurredAt"),
-                    attentionPriority = if (held) 45 else if (shareImpulse >= 85.0) 35 else 4)
+                    attentionPriority = if (held) 45 else 4)
             }
         return CharacterAttentionWorkingSet.select(cues.filter { !it.at.isAfter(now) }.sortedBy { it.at },
             limit, now, ProactivePerceptionPolicyStore.get(role).onlinePulseSeconds.toLong(),
