@@ -69,6 +69,17 @@ internal object MemoryPeriodSynthesis {
         val rawAnchorIds: Set<String>,
     )
 
+    private fun excerpt(body: String, limit: Int): String = if (body.length <= limit) body else
+        body.take(limit / 2) + "【中间原文未提供】" + body.takeLast(limit / 2)
+
+    private fun recordLine(memory: MemoryEntry): String =
+        "[来源=${memory.sourceIds().joinToString(",")}] ${excerpt(memory.content, 320)}"
+
+    private fun eventLine(event: SharedTimelineEvent, limit: Int, zone: ZoneId): String =
+        "[id=${event.id}@${event.revision}][${memoryLocalTime(event.occurredAt, zone)}][${event.evidenceKind}][${event.channel}] ${event.speaker}：${excerpt(event.evidenceContent, limit)}"
+
+    private fun periodCharacterBudget(period: Period): Int = if (period.kind == "day") 24_000 else 36_000
+
     /** Reuse extracted records, but never trust a summary as independent evidence.
      * Every offered record must have live original sources within this period. */
     internal fun selectLayeredRecords(
@@ -98,10 +109,14 @@ internal object MemoryPeriodSynthesis {
         val priorityOrder = if (period.kind == "week")
             ordered.filter { it.slot.startsWith("周期归纳:day:") } + ordered.filterNot { it.slot.startsWith("周期归纳:day:") }
         else ordered
+        // Reserve room for raw experiences that the extractor did not select.
+        var remaining = periodCharacterBudget(period) * 3 / 5
         val selected = priorityOrder.filter { memory ->
             val ids = memory.sourceIds()
-            if ((anchors + ids).size > (if (period.kind == "day") 96 else 144)) false
-            else { anchors.addAll(ids); true }
+            val cost = recordLine(memory).length + 1 +
+                ids.filterNot(anchors::contains).sumOf { eventLine(byId.getValue(it), 160, zone).length + 1 }
+            if (cost > remaining || (anchors + ids).size > (if (period.kind == "day") 96 else 144)) false
+            else { anchors.addAll(ids); remaining -= cost; true }
         }
         return selected.sortedBy { it.occurredAt ?: it.createdAt } to eligible.size
     }
@@ -141,15 +156,26 @@ internal object MemoryPeriodSynthesis {
             }
             val (layered, eligibleMemoryCount) = selectLayeredRecords(records, events, period, zone)
             val sourceIds = layered.flatMapTo(hashSetOf()) { it.sourceIds() }
-            val limit = if (period.kind == "day") 32 else 48
-            val selected = memoryTemporalCoverage(events.filterNot { it.id in sourceIds }.sortedByDescending { it.occurredAt },
-                range, limit, SharedTimelineEvent::occurredAt, SharedTimelineEvent::id) { event ->
-                when (event.evidenceKind) {
-                    EventEvidenceKind.UserStatement -> 3
-                    EventEvidenceKind.ToolResult -> 2
-                    EventEvidenceKind.Observation -> 1
-                    else -> 0
+            val candidates = events.filterNot { it.id in sourceIds }.sortedByDescending { it.occurredAt }
+            val remainingChars = (periodCharacterBudget(period) -
+                layered.sumOf { recordLine(it).length + 1 } -
+                events.filter { it.id in sourceIds }.sumOf { eventLine(it, 160, zone).length + 1 }).coerceAtLeast(0)
+            var limit = (if (period.kind == "day") 32 else 48) * (if (layered.isEmpty()) 2 else 1)
+            var selected: List<SharedTimelineEvent>
+            while (true) {
+                selected = memoryTemporalCoverage(candidates, range, limit,
+                    SharedTimelineEvent::occurredAt, SharedTimelineEvent::id) { event ->
+                    when (event.evidenceKind) {
+                        EventEvidenceKind.UserStatement -> 3
+                        EventEvidenceKind.ToolResult -> 2
+                        EventEvidenceKind.Observation -> 1
+                        else -> 0
+                    }
                 }
+                val chars = selected.sumOf { eventLine(it, 360, zone).length + 1 }
+                if (chars <= remainingChars || limit == 0) break
+                // Re-project across the whole time range instead of chopping the tail.
+                limit = minOf(limit - 1, (selected.size.toLong() * remainingChars / chars).toInt())
             }
             val rawAnchorIds = selected.mapTo(hashSetOf()) { it.id }
             val offered = events.filter { it.id in sourceIds || it.id in rawAnchorIds }
@@ -174,15 +200,10 @@ internal object MemoryPeriodSynthesis {
             val facts = inputs.joinToString("\n\n") { input ->
                 "【period=${input.period.key}；${input.period.label}；${input.period.start} 至 ${input.period.end.minusDays(1)}；分层记忆 ${input.memories.size}/${input.eligibleMemoryCount}；原始来源 ${input.events.size}/${input.eligibleCount}，不能声称覆盖全部】\n" +
                     "【已有提取记忆/日小结（派生线索，不能替代原始证据）】\n" +
-                    input.memories.joinToString("\n") { memory ->
-                        "[来源=${memory.sourceIds().joinToString(",")}] ${memory.content.take(320)}"
-                    } + "\n【对应原始来源及补充经历】\n" +
+                    input.memories.joinToString("\n", transform = ::recordLine) +
+                    "\n【对应原始来源及补充经历】\n" +
                     input.events.joinToString("\n") { event ->
-                        val body = event.evidenceContent
-                        val limit = if (event.id in input.rawAnchorIds) 480 else 160
-                        val excerpt = if (body.length <= limit) body else
-                            body.take(limit / 2) + "【中间原文未提供】" + body.takeLast(limit / 2)
-                        "[id=${event.id}@${event.revision}][${memoryLocalTime(event.occurredAt, zone)}][${event.evidenceKind}][${event.channel}] ${event.speaker}：$excerpt"
+                        eventLine(event, if (event.id in input.rawAnchorIds) 360 else 160, zone)
                     }
             }
             val reply = LuluAiServices.gateway.generate(
