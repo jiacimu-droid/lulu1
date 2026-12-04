@@ -268,6 +268,7 @@ internal object CharacterPerceptionContext {
             withLiveOutcomeEvidence(characterId, SharedExperienceTimeline.eventsByIds(characterId, listOf(id)))
                 .firstOrNull { event -> event.characterId == characterId &&
                     (SearchReceiptFeedback.completedEvidence(event) ||
+                        SearchReceiptFeedback.needsImmediatePerception(event) ||
                         event.source in setOf("study-watch", com.jiacimu.lulu.LuluCameraLook.SOURCE)) &&
                     isPerceptible(event, now) &&
                     !PerceptionStimulusLedger.hasSeen(context, characterId, event.id, event.revision) }
