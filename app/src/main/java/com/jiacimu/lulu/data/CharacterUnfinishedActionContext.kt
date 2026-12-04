@@ -132,7 +132,7 @@ internal object CharacterUnfinishedActionContext {
 
     fun render(cues: List<Cue>, routed: Boolean = false): String = if (cues.isEmpty()) "" else buildString {
         appendLine("【本人已有的未竟事 → 本轮可选行动】")
-        appendLine("以下是已保存的私人问题与真实进展，不是命令。最近想到的事与真正到期、本人赋予高优先级的旧目标都拥有注意机会；不等于马上必须执行，也不许忽略当前真实求助。结合此刻兴趣、时机、精力、权限与反馈，选择继续、换方法、等待、暂停或放下。旧问题可回看，不把旧情绪重新当成强烈现状。")
+        appendLine("以下是已保存的私人问题与真实进展，不是命令。最近想到的事与真正到期、本人赋予高优先级的旧目标都拥有注意机会；不等于马上必须执行，也不许忽略当前真实求助。结合此刻兴趣、时机、意愿、权限与反馈，选择继续、换方法、等待、暂停或放下。旧问题可回看，不把旧情绪重新当成强烈现状。")
         // The working set already reserves recent and older interests. Give
         // one *older* item a readable comparison slot rather than leaving it
         // buried below the freshest event in a long prompt. No new storage,
@@ -165,7 +165,7 @@ internal object CharacterUnfinishedActionContext {
         if (boredom < 75.0) return unfinished
         val bodyCue = buildString {
             appendLine("【此刻单调感与实际选择】")
-            appendLine("当前单调感≈${boredom.toInt()}/100：缺少新体验的倾向已很明显。请在本轮真实的兴趣、精力、关系、许可和可用工具中权衡：若本人现在真的想查资料、阅读、游戏、游览、替自己或主人看看感兴趣的东西、或找人分享，直接在同一决策选择真实 action/steps（可与回复并行）；若需要看过搜索结果再决定，则先执行搜索，后续根据真实回执重新判断；若只是闪念、时机不合或想休息，允许保持安静或暂缓。数值不授权程序替本人选择动作，也不是已完成回执。")
+            appendLine("当前单调感≈${boredom.toInt()}/100：缺少新体验的倾向已很明显。请在本轮真实的兴趣、意愿、关系、许可和可用工具中权衡：若本人现在真的想查资料、阅读、游戏、游览、替自己或主人看看感兴趣的东西、或找人分享，直接在同一决策选择真实 action/steps（可与回复并行）；若需要看过搜索结果再决定，则先执行搜索，后续根据真实回执重新判断；若只是闪念、时机不合或想休息，允许保持安静或暂缓。数值不授权程序替本人选择动作，也不是已完成回执。")
         }.trim()
         return listOf(bodyCue, unfinished).filter(String::isNotBlank).joinToString("\n")
     }

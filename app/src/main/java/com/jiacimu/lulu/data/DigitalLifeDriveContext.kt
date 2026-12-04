@@ -206,8 +206,6 @@ internal object DigitalLifeDriveContext {
             gameKnown = lastGame != null,
             recentInteractions = recentInteractions,
             authoredDrives = CharacterMotiveDrive.readings(characterId, innerSnapshot?.optJSONArray("motives"), now),
-            energy = body?.energy,
-            sleepPressure = body?.sleepPressure,
             foodWant = body?.foodWant,
             drinkWant = body?.drinkWant,
             sharingUrge = CharacterLifeFollowThroughStore.sharingUrge(characterId, now),

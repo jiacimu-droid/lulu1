@@ -155,8 +155,7 @@ internal object ResidentDailyRoutine {
                 body = body.copy(recoveryMode = "offline_sleep", recoveryUntil = null)
             } else if (plan.slot in setOf("morning", "afternoon", "shift", "late_shift")) {
                 com.jiacimu.lulu.games.SkyfallLedger(app).credit("role:$characterId", resident.name, 180, "duty-$characterId-$key")
-                body = body.copy(energy = (body.energy - 3.0).coerceAtLeast(0.0),
-                    comfort = (body.comfort - 1.5).coerceAtLeast(0.0))
+                body = body.copy(comfort = (body.comfort - 1.5).coerceAtLeast(0.0))
             }
             CharacterLifeStore.saveBodyState(characterId, body.toJson(),
                 cause = "原住民真实日程：" + activity)

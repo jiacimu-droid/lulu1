@@ -568,7 +568,7 @@ fun CharacterSettingsScreenV2(
                         color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                     val body = EmbodiedBodyRuntime.sensorySnapshot(characterId)
                     if (body != null) {
-                        Text("精力 ${body.energy.toInt()}  ·  单调感 ${body.boredom.toInt()}",
+                        Text("单调感 ${body.boredom.toInt()}",
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
