@@ -483,12 +483,11 @@ internal object ToolDecision {
         val duties = CommitmentTaskStore.active(characterId)
             .joinToString("\n") { "- ${it.goal.take(140)}（${it.status}）；执行时刻=${it.dueAt}；复查=${it.nextCheckAt}；完成条件=${it.completionCondition.take(100)}；已尝试=${it.attemptCount}；最近结果=${it.lastActionResult.take(120)}" }
         val intentions = pendingIntentions
-        val readings = if (resident) com.jiacimu.lulu.data.CharacterMotiveDrive.readings(characterId, mind.optJSONArray("motives"), now)
+        val readings = if (resident) com.jiacimu.lulu.data.CharacterMotiveDrive.allReadings(characterId, mind, now)
             else com.jiacimu.lulu.data.DigitalLifeDriveContext.readings(characterId, character.displayName, now)
         val drives = readings.joinToString("\n") { "${it.kind.label}=${it.displayValue()}；依据=${it.basis}（生活线索或本人自评，不是行动命令）" }
         val shareEvidence = if (com.jiacimu.lulu.data.DigitalLifeProfileStore.isEnabled(characterId)) {
-            "分享欲=${com.jiacimu.lulu.data.CharacterLifeFollowThroughStore.sharingUrge(characterId, now).toInt()}/100\n" +
-                com.jiacimu.lulu.data.CharacterLifeFollowThroughStore.briefContext(characterId, now)
+            com.jiacimu.lulu.data.CharacterLifeFollowThroughStore.briefContext(characterId, now)
         } else ""
         val lifeDesires = com.jiacimu.lulu.data.EmbodiedBodyRuntime.sensorySnapshot(characterId, now)?.let {
             com.jiacimu.lulu.data.EmbodiedBodyPhysics.appetitePrompt(it) + "\n" +

@@ -10,8 +10,8 @@ package com.jiacimu.lulu.data
 * overrides a model decision. Phase 1 only delivers the snapshot alongside
 * the existing soft life-rhythm text; behaviour is unchanged.
 *
-* Every input must come from a real timeline event, a real task state, or
-* a real stored count. No drive is invented from a guess. All times are
+* Psychological desire is authored by the character, not calculated from event gaps.
+* Real events and counts remain contextual evidence. All times are
 * Shanghai time, per the user's standing choice.
 */
 internal enum class DriveKind(val label: String) {
@@ -80,7 +80,7 @@ val sharingUrge: Double? = null,
 
 internal data class DriveReading(
 val kind: DriveKind,
-/** 0.0 = fully satisfied, 1.0 = saturated. Always clamped to [0, 1]. */
+/** 0.0 = no current desire, 1.0 = very strong desire; unknown is separate. Always clamped to [0, 1]. */
 val value: Double,
 /** Human basis for the number, e.g. "上次社交约30小时前". */
 val basis: String,
@@ -95,25 +95,19 @@ internal object DriveState {
 * It is a reading label for the model, not an auto-send switch. */
 const val STRONG_THRESHOLD = 0.75
 
-private fun gapValue(gapHours: Long, saturationHours: Long): Double =
-(gapHours.toDouble() / saturationHours.toDouble()).coerceIn(0.0, 1.0)
-
-private fun countValue(count: Int, saturationCount: Int): Double =
-(count.toDouble() / saturationCount.toDouble()).coerceIn(0.0, 1.0)
-
 fun snapshot(input: DriveInput): List<DriveReading> {
 val base = listOfNotNull(
 DriveReading(
 DriveKind.AFFILIATION,
-if (input.directContactKnown) gapValue(input.socialGapHours, 48) else 0.0,
+0.0,
 if (input.directContactKnown) "距上次和主人直接交流约${input.socialGapHours}小时" else "近期未见直接交流记录（不能推定孤独或被拒绝）",
-evidenceKnown = input.directContactKnown,
+evidenceKnown = false,
 ),
 DriveReading(
 DriveKind.PEER_AFFILIATION,
-input.peerSocialGapHours?.let { gapValue(it, 72) } ?: 0.0,
+0.0,
 input.peerSocialGapHours?.let { "距上次群聊或同伴交往约${it}小时" } ?: "近期未见伙伴社交记录",
-evidenceKnown = input.peerSocialGapHours != null,
+evidenceKnown = false,
 ),
 input.foodWant?.let {
 DriveReading(DriveKind.FOOD, (it / 100.0).coerceIn(0.0, 1.0), "当前食欲约${it.toInt()}/100")
@@ -123,23 +117,24 @@ DriveReading(DriveKind.DRINK, (it / 100.0).coerceIn(0.0, 1.0), "当前饮水欲�
 },
 DriveReading(
 DriveKind.CURIOSITY,
-maxOf(if (input.explorationKnown) gapValue(input.explorationGapHours, 48) else 0.0, countValue(input.openQuestions, 4)),
+0.0,
 if (input.explorationKnown) "距上次探索约${input.explorationGapHours}小时（${input.explorationLabel}）；待解好奇${input.openQuestions}项" else "近期未见探索记录；待解好奇${input.openQuestions}项",
-evidenceKnown = input.explorationKnown || input.openQuestions > 0,
+evidenceKnown = false,
 ),
 DriveReading(
 DriveKind.PLAY,
-if (input.gameKnown) gapValue(input.gameGapHours, 48) else 0.0,
+0.0,
 if (input.gameKnown) "距上次玩乐/游戏约${input.gameGapHours}小时" else "近期未见玩乐记录",
-evidenceKnown = input.gameKnown,
+evidenceKnown = false,
 ),
 input.sharingUrge?.let {
-DriveReading(DriveKind.EXPRESSION, (it / 100.0).coerceIn(0.0, 1.0), "未分享真实经历冲动约${it.toInt()}/100")
+DriveReading(DriveKind.EXPRESSION, 0.0, "有待分享经历的积累线索（不是本人表达欲）", evidenceKnown = false)
 },
 DriveReading(
 DriveKind.CARE,
-countValue(input.openItems, 5),
+0.0,
 "当前挂心/动机链与未完事项共${input.openItems}件",
+evidenceKnown = false,
 ),
 )
 val authored = input.authoredDrives.filter { it.evidenceKnown && it.value.isFinite() && it.value in 0.0..1.0 }
@@ -159,7 +154,7 @@ readings.filter { it.evidenceKnown }.maxByOrNull { it.value}
 /** Short rendering for the prompt. Readings only; no instruction to act. */
 fun render(readings: List<DriveReading>): String {
 if (readings.isEmpty()) return ""
-return readings.joinToString("\n", prefix = "【角色当前欲求｜生活线索与本人自评，非心理实测，按人设与当下决定】\n") { reading ->
+return readings.joinToString("\n", prefix = "【角色当前欲求｜上次本人自评与生活线索，非心理实测，按人设与当下决定】\n") { reading ->
     "- ${reading.kind.label}（${reading.displayValue()}）：${reading.basis}"
 }
 }

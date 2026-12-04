@@ -15,15 +15,75 @@ internal object CharacterMotiveDrive {
         "express" to DriveKind.EXPRESSION,
     )
 
+    // Momentary wishes are independent of long-lived goals. Keep assessments
+    // on the existing causal transition, not a new motive or model request.
+    private val momentKinds = DriveKind.entries.associateBy { it.name.lowercase(java.util.Locale.ROOT) }
+
+    const val momentGuidance = "【本人欲求】结合原始人设、关系、成长经验、上次自评、此刻情绪及真实互动质量，自行理解想要什么；亲近不是爱意评分，也不是未交流倒计时：愉快相处可增强亲近，联系过不代表满足，不联系也不代表孤独。玩心、探索、交往、分享、关照等同理；挂心数量不代表关照强度，经历数量不代表想分享。食欲饮水有模拟身体线索，本人可结合口味和情境评价欲望。首次尚未自评或有实质变化时，在现有 appraisal.drives 中只写自己有把握的维度，例如 [{kind:'affiliation',strength:85,why:'简短本人缘由'}]（实际输出合法JSON）；kind可用 affiliation|peer_affiliation|curiosity|user_curiosity|care|play|growth|rest|autonomy|creation|giving|collection|achievement|expression|food|drink，strength为0..100。0表示本人确实没有这个当下愿望；不确定或未变化可省略，旧自评只作参考。无须为欲望新建目标，不按数值自动行动，不每轮逐项填表。"
+
+    internal fun normalizeMoment(raw: JSONArray?): JSONArray = JSONArray().apply {
+        val seen = mutableSetOf<String>()
+        if (raw != null) for (i in 0 until minOf(raw.length(), 24)) {
+            val item = raw.optJSONObject(i) ?: continue
+            val kind = item.optString("kind")
+            val strength = (item.opt("strength") as? Number)?.toDouble() ?: continue
+            val why = (item.opt("why") as? String).orEmpty().trim().take(140)
+            if (kind !in momentKinds || !strength.isFinite() || strength !in 0.0..100.0 ||
+                why.isBlank() || !seen.add(kind)) continue
+            put(JSONObject().put("kind", kind).put("strength", strength).put("why", why))
+        }
+    }
+
+    internal fun projectMoment(transitions: JSONArray?, now: Instant,
+                               sourceIsLive: (String, Long) -> Boolean): List<DriveReading> {
+        val latest = linkedMapOf<DriveKind, Pair<Instant, DriveReading>>()
+        if (transitions != null) for (i in transitions.length() - 1 downTo 0) {
+            val entry = transitions.optJSONObject(i) ?: continue
+            val raw = entry.optJSONObject("appraisal")?.optJSONArray("drives") ?: continue
+            val at = runCatching { Instant.parse(entry.optString("at")) }.getOrNull() ?: continue
+            val source = entry.optString("evidenceId")
+            val revision = entry.optLong("driveEvidenceRevision")
+            if (at.isAfter(now) || source.isBlank() || revision <= 0 || !sourceIsLive(source, revision)) continue
+            val valid = normalizeMoment(raw)
+            for (j in 0 until valid.length()) {
+                val item = valid.optJSONObject(j) ?: continue
+                val kind = momentKinds[item.optString("kind")] ?: continue
+                if (latest[kind]?.first?.let { !at.isAfter(it) } == true) continue
+                latest[kind] = at to DriveReading(kind, item.optDouble("strength") / 100.0,
+                    "本人上次自评（${at.atZone(java.time.ZoneId.of("Asia/Shanghai")).toLocalDateTime().toString().take(16).replace('T', ' ')}）：${item.optString("why")}")
+            }
+        }
+        return latest.values.map { it.second }
+    }
+
+    fun momentReadings(role: String, root: JSONObject?, now: Instant): List<DriveReading> {
+        val transitions = root?.optJSONArray("causalTransitions") ?: return emptyList()
+        val ids = (0 until transitions.length()).mapNotNull { i ->
+            transitions.optJSONObject(i)?.takeIf { it.optJSONObject("appraisal")?.optJSONArray("drives") != null }
+                ?.optString("evidenceId")?.takeIf(String::isNotBlank)
+        }.distinct()
+        if (ids.isEmpty()) return emptyList()
+        val events = SharedExperienceTimeline.eventsByIds(role, ids).associateBy { it.id }
+        val live = CharacterPerceptionContext.liveEvidenceIds(role, ids)
+        return projectMoment(transitions, now) { id, revision ->
+            id in live && events[id]?.let { it.revision == revision && !it.occurredAt.isAfter(now) } == true
+        }
+    }
+
+    fun allReadings(role: String, root: JSONObject?, now: Instant): List<DriveReading> =
+        (momentReadings(role, root, now) + readings(role, root?.optJSONArray("motives"), now))
+            .distinctBy { it.kind }
+
     const val guidance = "若本人确有跨轮目标，可在原 innerLife.motives 的 start/revise 中选填 driveKind=create|give|collect|achieve|express（创作、赠予、收藏、成就、表达），以及自己此刻的 driveStrength=0..100；不确定则省略数值，不必给每个目标分类或新建目标。回执改变愿望时沿原ID revise；实际完成/暂停/放下沿原协议，不因工具成功自动判定满足。"
 
     fun missingLabels(readings: List<DriveReading>): String = kinds.values
         .filter { kind -> readings.none { it.kind == kind } }.joinToString("、") { it.label }
 
     fun residentContext(role: String, now: Instant = Instant.now()): String = buildString {
-        val readings = readings(role, CharacterInnerLifeStore.snapshot(role).optJSONArray("motives"), now)
+        val readings = allReadings(role, CharacterInnerLifeStore.snapshot(role), now)
         appendLine(DriveState.render(readings))
         appendLine(guidance)
+        appendLine(momentGuidance)
     }.trim()
 
     private val fields = listOf("driveKind", "driveStrength", "driveEvidenceId", "driveEvidenceRevision", "driveAssessedAt")

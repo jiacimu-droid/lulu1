@@ -643,7 +643,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 2559
+        "line": 2568
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeFollowThroughStore.kt",
@@ -2575,7 +2575,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DriveState.kt",
-        "line": 160
+        "line": 155
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryEvidenceSelection.kt",
@@ -2998,6 +2998,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DAssets.kt",
         "line": 366
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
+        "line": 63
       }
     ],
     "ArchiveEntry": [
@@ -4221,7 +4225,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveDrive.kt",
-        "line": 30
+        "line": 90
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ApocalypseChapterSummaryV5.kt",
@@ -5103,7 +5107,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveDrive.kt",
-        "line": 32
+        "line": 92
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldActivityStateStore.kt",
@@ -7931,7 +7935,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DriveState.kt",
-        "line": 103
+        "line": 97
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/InMemoryRepositories.kt",
@@ -8257,7 +8261,7 @@
     "recordFailure": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 587
+        "line": 586
       }
     ],
     "VisionModelService": [
@@ -9151,7 +9155,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1852
+        "line": 1861
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/SleepCallContinuationPolicyTest.kt",
@@ -9351,31 +9355,31 @@
     "expressionContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
-        "line": 127
+        "line": 128
       }
     ],
     "usesSeparateExpression": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
-        "line": 191
+        "line": 192
       }
     ],
     "chatAction": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
-        "line": 192
+        "line": 193
       }
     ],
     "groupIsExplicitlySilent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
-        "line": 207
+        "line": 208
       }
     ],
     "speechIntent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
-        "line": 212
+        "line": 213
       }
     ],
     "conciseAppraisal": [
@@ -10063,7 +10067,7 @@
     "completed": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 1862
+        "line": 1871
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt",
@@ -10085,13 +10089,13 @@
     "axis": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 2010
+        "line": 2019
       }
     ],
     "key": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 2030
+        "line": 2039
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DevelopmentEvidence.kt",
@@ -10109,7 +10113,7 @@
     "compactContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-        "line": 2385
+        "line": 2394
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterLifeStore.kt",
@@ -10427,7 +10431,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveDrive.kt",
-        "line": 53
+        "line": 113
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterRelationshipPreferences.kt",
@@ -10486,26 +10490,38 @@
         "line": 41
       }
     ],
+    "momentReadings": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveDrive.kt",
+        "line": 58
+      }
+    ],
+    "allReadings": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveDrive.kt",
+        "line": 72
+      }
+    ],
     "missingLabels": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveDrive.kt",
-        "line": 19
+        "line": 78
       }
     ],
     "residentContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveDrive.kt",
-        "line": 22
+        "line": 81
       }
     ],
     "readings": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveDrive.kt",
-        "line": 59
+        "line": 119
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt",
-        "line": 105
+        "line": 106
       }
     ],
     "applyPlan": [
@@ -12301,7 +12317,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt",
-        "line": 139
+        "line": 140
       }
     ],
     "gapHours": [
@@ -13057,7 +13073,7 @@
     "strongest": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/DriveState.kt",
-        "line": 155
+        "line": 150
       }
     ],
     "toJson": [
@@ -26427,67 +26443,7 @@
     "DriveStateTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
-        "line": 13
-      }
-    ],
-    "valuesAreClampedToZeroAndOne": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
-        "line": 19
-      }
-    ],
-    "affiliationUsesMostRecentSocialContact": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
-        "line": 29
-      }
-    ],
-    "curiosityUsesRealExplorationAndOpenQuestions": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
-        "line": 40
-      }
-    ],
-    "directAndPeerContactHaveSeparateEvidence": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
-        "line": 49
-      }
-    ],
-    "bodilyAndSharingReadingsRequireTheirOwnInputs": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
-        "line": 59
-      }
-    ],
-    "careGrowsWithOpenItemsAndCaps": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
-        "line": 70
-      }
-    ],
-    "sharedSnapshotContainsTheEightCurrentDriveDimensions": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
-        "line": 77
-      }
-    ],
-    "missingRecentEvidenceDoesNotInventLastContactOrExploration": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
-        "line": 85
-      }
-    ],
-    "strongThresholdIsConservative": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
-        "line": 94
-      }
-    ],
-    "unknownEvidenceCannotBecomeAHighDriveOrSuppressAuthoredWishes": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
-        "line": 104
+        "line": 10
       }
     ],
     "EmbodiedBodyPhysicsTest": [
@@ -35204,8 +35160,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-      "lines": 754,
-      "sha256": "33f5b27768dbec8c08b398616066c386f43e0633e91b0db078de0398c69bcb57",
+      "lines": 753,
+      "sha256": "d400d19031bade6cfc8bbca6687eb1f0da57a58cbb20525bcab43b0854d6f673",
       "symbols": [
         {
           "name": "enabled",
@@ -35237,7 +35193,7 @@
         },
         {
           "name": "recordFailure",
-          "line": 587
+          "line": 586
         }
       ]
     },
@@ -36178,23 +36134,23 @@
         },
         {
           "name": "expressionContext",
-          "line": 127
+          "line": 128
         },
         {
           "name": "usesSeparateExpression",
-          "line": 191
-        },
-        {
-          "name": "chatAction",
           "line": 192
         },
         {
+          "name": "chatAction",
+          "line": 193
+        },
+        {
           "name": "groupIsExplicitlySilent",
-          "line": 207
+          "line": 208
         },
         {
           "name": "speechIntent",
-          "line": 212
+          "line": 213
         }
       ]
     },
@@ -36738,8 +36694,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt",
-      "lines": 2740,
-      "sha256": "bc50f9df0ad4a8ee9e0eb091002040c5750456de7d6e69a047bbdaf954166a46",
+      "lines": 2749,
+      "sha256": "dcb217cd231d56130aeb147a29b335d2813c0e57d1b19ee931aa001d951357e2",
       "symbols": [
         {
           "name": "CharacterInnerLifeStore",
@@ -36775,27 +36731,27 @@
         },
         {
           "name": "eligible",
-          "line": 1852
+          "line": 1861
         },
         {
           "name": "completed",
-          "line": 1862
+          "line": 1871
         },
         {
           "name": "axis",
-          "line": 2010
+          "line": 2019
         },
         {
           "name": "key",
-          "line": 2030
+          "line": 2039
         },
         {
           "name": "compactContext",
-          "line": 2385
+          "line": 2394
         },
         {
           "name": "context",
-          "line": 2559
+          "line": 2568
         }
       ]
     },
@@ -37207,32 +37163,40 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveDrive.kt",
-      "lines": 95,
-      "sha256": "1af99681af9595f0e4a2c2ac6ad4ad0de4f57d5f981ee854989d7819f1b26392",
+      "lines": 155,
+      "sha256": "0df3753f9bdc9eb74f51fbca7660afce2516cef36152dfa88e6cd10a7c63c114",
       "symbols": [
         {
+          "name": "momentReadings",
+          "line": 58
+        },
+        {
+          "name": "allReadings",
+          "line": 72
+        },
+        {
           "name": "missingLabels",
-          "line": 19
+          "line": 78
         },
         {
           "name": "residentContext",
-          "line": 22
+          "line": 81
         },
         {
           "name": "clear",
-          "line": 30
+          "line": 90
         },
         {
           "name": "apply",
-          "line": 32
+          "line": 92
         },
         {
           "name": "invalidate",
-          "line": 53
+          "line": 113
         },
         {
           "name": "readings",
-          "line": 59
+          "line": 119
         }
       ]
     },
@@ -39208,8 +39172,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt",
-      "lines": 218,
-      "sha256": "d8e9af3948f39cac62e306b133f34199c0b80e4f57611a926c445cf04b9ad72a",
+      "lines": 219,
+      "sha256": "e6fd81f272bb6c0e23ab7edf7b87046891a2ba9d618cfa1192651ede54d8daf0",
       "symbols": [
         {
           "name": "promptSection",
@@ -39233,11 +39197,11 @@
         },
         {
           "name": "readings",
-          "line": 105
+          "line": 106
         },
         {
           "name": "lastOwn",
-          "line": 139
+          "line": 140
         }
       ]
     },
@@ -39959,8 +39923,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DriveState.kt",
-      "lines": 167,
-      "sha256": "264d1b5a565d011c0a7ff4b0588fcf02f482ad777b67af7a8349c3c1441fdb8b",
+      "lines": 162,
+      "sha256": "d92bbb8ec4ecbb068bee8207fea585d0f54050be6764478767a58d24c327d198",
       "symbols": [
         {
           "name": "displayValue",
@@ -39968,15 +39932,15 @@
         },
         {
           "name": "snapshot",
-          "line": 103
+          "line": 97
         },
         {
           "name": "strongest",
-          "line": 155
+          "line": 150
         },
         {
           "name": "render",
-          "line": 160
+          "line": 155
         }
       ]
     },
@@ -56369,52 +56333,16 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt",
-      "lines": 120,
-      "sha256": "26629e3d52f8c7721106a1a0eaaba9e5a04422a79ce290249571717c7ec90200",
+      "lines": 76,
+      "sha256": "11aafe58e8ff9d27c6eb307e70e2a6b0caf7e759fac687d643666ed6d16aae23",
       "symbols": [
         {
           "name": "DriveStateTest",
-          "line": 13
+          "line": 10
         },
         {
-          "name": "valuesAreClampedToZeroAndOne",
-          "line": 19
-        },
-        {
-          "name": "affiliationUsesMostRecentSocialContact",
-          "line": 29
-        },
-        {
-          "name": "curiosityUsesRealExplorationAndOpenQuestions",
-          "line": 40
-        },
-        {
-          "name": "directAndPeerContactHaveSeparateEvidence",
-          "line": 49
-        },
-        {
-          "name": "bodilyAndSharingReadingsRequireTheirOwnInputs",
-          "line": 59
-        },
-        {
-          "name": "careGrowsWithOpenItemsAndCaps",
-          "line": 70
-        },
-        {
-          "name": "sharedSnapshotContainsTheEightCurrentDriveDimensions",
-          "line": 77
-        },
-        {
-          "name": "missingRecentEvidenceDoesNotInventLastContactOrExploration",
-          "line": 85
-        },
-        {
-          "name": "strongThresholdIsConservative",
-          "line": 94
-        },
-        {
-          "name": "unknownEvidenceCannotBecomeAHighDriveOrSuppressAuthoredWishes",
-          "line": 104
+          "name": "entry",
+          "line": 63
         }
       ]
     },
