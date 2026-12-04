@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-04T09:01:37.979170+00:00",
-  "commit": "3205bc4cb1b96e59d4956cf7c6dd939d2105082a",
+  "generatedAt": "2026-12-04T09:02:33.646472+00:00",
+  "commit": "8826f559741343d7e6450cf3ea76684237094501",
   "branch": "main",
-  "sourceFingerprint": "9482a44689fc2e15eaf16977f87be0880861c2a5d256cd9e6277c4ddaeae68c3",
+  "sourceFingerprint": "c04befcafb3b27f6c05c900cfc5ad75309f691a2661bdab85d321f90845c44c2",
   "summary": {
     "files": 1548,
-    "lines": 346784,
+    "lines": 346814,
     "symbols": 5266
   },
   "symbolIndex": {
@@ -25,7 +25,7 @@
     "start": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CallAudioInput.kt",
-        "line": 22
+        "line": 23
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CallAudioRoute.kt",
@@ -91,13 +91,13 @@
     "bindInput": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CallAudioInput.kt",
-        "line": 48
+        "line": 54
       }
     ],
     "stop": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CallAudioInput.kt",
-        "line": 222
+        "line": 237
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CallAudioRoute.kt",
@@ -4851,13 +4851,13 @@
     "LuluVoiceCallScreen": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt",
-        "line": 69
+        "line": 70
       }
     ],
     "installCoreIfNeeded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt",
-        "line": 113
+        "line": 114
       }
     ],
     "scheduleDeferredMedia": [
@@ -29219,20 +29219,20 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CallAudioInput.kt",
-      "lines": 242,
-      "sha256": "b1475e48a0e3dc770708386115521f7621ac6dc64fd58c0bb4084bf501bd41e0",
+      "lines": 259,
+      "sha256": "037a8542f6fe6b51ffaa4ab94aa52d5d0643bce96e56565ae348008458c165a3",
       "symbols": [
         {
           "name": "start",
-          "line": 22
+          "line": 23
         },
         {
           "name": "bindInput",
-          "line": 48
+          "line": 54
         },
         {
           "name": "stop",
-          "line": 222
+          "line": 237
         }
       ]
     },
@@ -32285,16 +32285,16 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt",
-      "lines": 825,
-      "sha256": "0b85f1908780b4f14110bf84a096b53fa05ece9c0586e61d877c45cc1ebf6171",
+      "lines": 826,
+      "sha256": "6e369cfe3d95dc53aba5fb866c000628d399549b736079c14d82557906fab34e",
       "symbols": [
         {
           "name": "LuluVoiceCallScreen",
-          "line": 69
+          "line": 70
         },
         {
           "name": "installCoreIfNeeded",
-          "line": 113
+          "line": 114
         }
       ]
     },
@@ -53565,8 +53565,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/PhoneCallTranscriptFilterTest.kt",
-      "lines": 41,
-      "sha256": "613b83eb67fd3a680e5e2da1f99d3df62e9ad7181d7df4a23d20b5b6c1bf2687",
+      "lines": 53,
+      "sha256": "d8a7bcfb90ecdbcdbd934754662f48cca807765ab5d1352864f8a9b3f337a49c",
       "symbols": [
         {
           "name": "PhoneCallTranscriptFilterTest",
