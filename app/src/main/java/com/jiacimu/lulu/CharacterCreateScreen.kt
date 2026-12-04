@@ -276,9 +276,9 @@ internal fun CharacterCreateScreen(
                         CharacterV2Switch("允许主动感知", perceptionEnabled) {
                             perceptionEnabled = it
                         }
-                        CharacterV2Switch("由角色自适应频率", adaptiveFrequency,
+                        CharacterV2Switch("角色自主调整作息", adaptiveFrequency,
                             enabled = perceptionEnabled) { adaptiveFrequency = it }
-                        CharacterV2Switch("夜间勿扰", quietHours,
+                        CharacterV2Switch(if (adaptiveFrequency) "夜间作息参考" else "夜间固定作息", quietHours,
                             enabled = perceptionEnabled) { quietHours = it }
                         if (perceptionEnabled) {
                             CharacterV2IntervalRow(
@@ -298,10 +298,10 @@ internal fun CharacterCreateScreen(
                                 }
                             }
                             if (quietHours) {
-                                CharacterV2TimeRow("勿扰开始", quietStartMinutesOfDay) {
+                                CharacterV2TimeRow("参考入睡时间", quietStartMinutesOfDay) {
                                     quietStartMinutesOfDay = it
                                 }
-                                CharacterV2TimeRow("勿扰结束", quietEndMinutesOfDay) {
+                                CharacterV2TimeRow("参考起床时间", quietEndMinutesOfDay) {
                                     quietEndMinutesOfDay = it
                                 }
                             }

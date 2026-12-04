@@ -399,7 +399,7 @@ internal object CompanionActionRuntime {
         appendLine("- save_photo：你自己的手机有独立相册。确实想收藏用户发来的某张图片，可用 args={\"messageId\":\"这张真实聊天图片的消息ID\"}；若是你刚通过 image_search 搜到的照片，用 args={\"searchId\":\"本人真实搜图返回的searchId\",\"index\":0}，执行器才下载并真正保存。不可编造消息ID/搜索ID，不能替别的角色保存，也不能只说一句‘收藏啦’冒充执行成功。\u0020")
         appendLine("- write_phone_memo：本人手机备忘录支持 op=create,title,content,kind=memo|life|responsibility；op=list,query(可选),offset(可选) 查本人旧条目；op=read,memoId 读完整原文；op=update,memoId,title/content/kind(只传修改字段) 原地更新。用户更正同一事项时优先更新真实ID，找不到先查，不用新建代替修改。长正文先读完整原文再编辑，保留无关内容。备忘录不自动变为日程、闹钟或完成凭据，真实回执才算保存。")
         CharacterLifeStore.phoneMemoContext(characterId).takeIf(String::isNotBlank)?.let { appendLine(it) }
-        appendLine("- go_offline，args={\"nextChecks\":[{\"taskId\":\"已有责任ID\",\"at\":\"本人选择的带时区偏移ISO时间\",\"reason\":\"本人理由\"}]}：角色自主结束在线感知并进入待机，不等于本人困倦或实际睡着。先权衡仍在意的未解事项、及时性、对方真实意愿和本人生活；仍想跟进则继续在线或安排复查。没有继续在线的理由时可直接下线。有尚未交接的责任时，须为每项设置未来的静默核实闹钟后才会成功下线；已有实际闹钟或本人日程的无需重建。不必等五分钟到期；要先告别就先回复，再把 go_offline 作为 steps 最后一步，依赖消息真正送达。已安排的本人日程会在准确时间唤醒你，例如15点阅读、18点见朋友；两项之间不用为了默认两小时感知额外上线。只有**实际由你自己自主选择的近期生活活动**才能让其独立唤醒接管兜底感知；用户交代的提醒不算。无本人近期计划时才使用可调自适应唤醒。不会清除记忆、未读、计划或唤醒闹钟；通话中需先挂断。")
+        appendLine("- go_offline，args={\"nextChecks\":[{\"taskId\":\"已有责任ID\",\"at\":\"本人选择的带时区偏移ISO时间\",\"reason\":\"本人理由\"}]}：可选 nextWakeAt 为本人选定的任意未来带时区ISO时刻（自适应开启时生效）。白天休眠与夜间作息同为参考，不强制按模板睡醒。角色自主结束在线感知并进入待机，不等于本人困倦或实际睡着。先权衡仍在意的未解事项、及时性、对方真实意愿和本人生活；仍想跟进则继续在线或安排复查。没有继续在线的理由时可直接下线。有尚未交接的责任时，须为每项设置未来的静默核实闹钟后才会成功下线；已有实际闹钟或本人日程的无需重建。不必等五分钟到期；要先告别就先回复，再把 go_offline 作为 steps 最后一步，依赖消息真正送达。已安排的本人日程会在准确时间唤醒你，例如15点阅读、18点见朋友；两项之间不用为了默认两小时感知额外上线。只有**实际由你自己自主选择的近期生活活动**才能让其独立唤醒接管兜底感知；用户交代的提醒不算。无本人近期计划时才使用可调自适应唤醒。不会清除记忆、未读、计划或唤醒闹钟；通话中需先挂断。")
         val unassignedSleepResponsibilities = CompanionSleepHandoff.uncovered(
             context, characterId, java.time.Instant.now())
         if (unassignedSleepResponsibilities.isNotEmpty()) {
@@ -647,14 +647,26 @@ internal object CompanionActionRuntime {
             "go_offline" -> {
                 val studyAt = args.optString("studyWatchNextAt").trim()
                     .takeIf(String::isNotBlank)?.let(Instant::parse)
+                val wakeRaw = args.optString("nextWakeAt").trim()
+                val wakeAt = wakeRaw.takeIf(String::isNotBlank)?.let {
+                    runCatching { Instant.parse(it) }.getOrNull()
+                }
                 val success = CompanionOnlineStore.goOfflineByChoice(characterId, now,
                     args.optJSONArray("nextChecks"))
+                val wakeNote = if (success) {
+                    val saved = ProactivePerceptionRuntime.persistAuthoredWake(context, characterId, Instant.now(), wakeAt)
+                    when {
+                        saved -> "；本人下次普通醒来计划已保存：$wakeAt"
+                        wakeRaw.isNotBlank() -> "；指定醒来时间未保存（须开启自适应并提供有效未来时刻），沿用普通调度"
+                        else -> ""
+                    }
+                } else ""
                 val studyNote = if (success && studyAt != null) {
                     if (com.jiacimu.lulu.system.LuluStudyWatch.chooseNextCheck(context, characterId, studyAt, now)) {
                         "；下次专注回看已安排到 $studyAt"
                     } else "；专注回看未安排，请核对本次授权和专注结束时间，选择有效的未来时刻"
                 } else ""
-                CompanionActionResult(success, if (success) "角色自主休眠成功，在线状态已关闭$studyNote"
+                CompanionActionResult(success, if (success) "角色自主休眠成功，在线状态已关闭$wakeNote$studyNote"
                     else "休眠未执行：仍有责任缺少实际后续安排，或当前正在通话；可用 nextChecks 为未交接任务安排下一次核查")
             }
             "learn_topic" -> AutonomousLearningRuntime.execute(context, characterId, args)

@@ -93,7 +93,7 @@ internal data class CharacterMotiveReview(val id: String, val dueAt: Instant, va
 
         /** Quiet hours move a review opportunity, without authorizing a social action. */
         fun eligibleAt(due: Instant, policy: ProactivePerceptionPolicy, zone: ZoneId): Instant {
-            if (!policy.quietHoursEnabled) return due
+            if (!policy.enforcesQuietHours) return due
             fun quiet(minutes: Int): Boolean {
                 val start = policy.quietStartMinutesOfDay
                 val end = policy.quietEndMinutesOfDay
