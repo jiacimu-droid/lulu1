@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-21T07:10:02.695699+00:00",
-  "commit": "b01e7b9",
+  "generatedAt": "2026-12-04T04:38:48.455773+00:00",
+  "commit": "8eb7303e74863781a3d1a6800a0d61cb4323e0b2",
   "branch": "game",
-  "sourceFingerprint": "59adb3123a33334d29585c81914f1b1719c45e65923684c3412b3b318b304116",
+  "sourceFingerprint": "0bcd502d03523f50c2a2349d8ad57d73c4beba80a56391c15f21b8c1e29e1ab1",
   "summary": {
-    "files": 1520,
-    "lines": 326562,
-    "symbols": 4635
+    "files": 1546,
+    "lines": 346710,
+    "symbols": 5286
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -58,10 +58,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ProactivePerceptionRuntime.kt",
         "line": 142
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/ExpeditionRules.kt",
-        "line": 95
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GameAmbientAudio.kt",
@@ -217,7 +213,15 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ArcadeAndroidScreen.kt",
-        "line": 61
+        "line": 69
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallGameScreen.kt",
+        "line": 135
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt",
+        "line": 36
       }
     ],
     "preferredMicrophoneType": [
@@ -262,6 +266,10 @@
         "line": 29
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
+        "line": 104
+      },
+      {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PersonalMiniTheater.kt",
         "line": 141
       },
@@ -296,12 +304,8 @@
         "line": 713
       },
       {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandTravel.kt",
-        "line": 125
-      },
-      {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicCoopTravel.kt",
-        "line": 137
+        "line": 140
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAlarmSystem.kt",
@@ -494,6 +498,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallSoundEngine.kt",
         "line": 101
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
+        "line": 928
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterLifeStoreTest.kt",
@@ -968,10 +976,6 @@
         "line": 57
       },
       {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandBuildingControls.kt",
-        "line": 77
-      },
-      {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicArsenal.kt",
         "line": 11
       },
@@ -1319,7 +1323,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 951
+        "line": 960
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/health/GadgetbridgeHealthStore.kt",
@@ -1940,20 +1944,16 @@
         "line": 144
       },
       {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/BlockIslandScreen.kt",
-        "line": 160
-      },
-      {
         "path": "app/src/main/java/com/jiacimu/lulu/games/CinematicApocalypseGame.kt",
         "line": 106
       },
       {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/ExpeditionScreen.kt",
-        "line": 51
-      },
-      {
         "path": "app/src/main/java/com/jiacimu/lulu/games/FormalRoleplayCampaignV2.kt",
         "line": 230
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
+        "line": 423
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
@@ -2068,6 +2068,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldPixelVenueArt.kt",
         "line": 13
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
+        "line": 226
       }
     ],
     "shadow": [
@@ -2193,7 +2197,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSelfActivityRuntime.kt",
-        "line": 387
+        "line": 384
       },
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluDisplayFrameBuffer.kt",
@@ -2275,7 +2279,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ArcadePresentation.kt",
-        "line": 196
+        "line": 167
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/AutonomousDuelGames.kt",
@@ -2332,10 +2336,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ReadingChatReceiptFormatter.kt",
         "line": 43
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandBuildingControls.kt",
-        "line": 35
       }
     ],
     "commit": [
@@ -2484,10 +2484,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ElevenLabsSingingSvc.kt",
         "line": 60
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandGarden.kt",
-        "line": 25
       }
     ],
     "requireReady": [
@@ -2610,14 +2606,6 @@
         "line": 57
       },
       {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/AutonomousAffordanceContextTest.kt",
-        "line": 10
-      },
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/AutonomousAffordanceContextTest.kt",
-        "line": 37
-      },
-      {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterExperienceLearningTest.kt",
         "line": 147
       }
@@ -2648,6 +2636,14 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/IslandCompanionVoice.kt",
         "line": 120
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/WanderAssetLab.kt",
+        "line": 126
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
+        "line": 355
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt",
@@ -2874,10 +2870,6 @@
         "line": 74
       },
       {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandGarden.kt",
-        "line": 29
-      },
-      {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeScreen.kt",
         "line": 137
       }
@@ -3069,7 +3061,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicCompanionPanel.kt",
-        "line": 67
+        "line": 76
       },
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellTextInput.kt",
@@ -3124,12 +3116,12 @@
         "line": 103
       },
       {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandActorPlay.kt",
-        "line": 22
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicActorPlay.kt",
+        "line": 25
       },
       {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicActorPlay.kt",
-        "line": 16
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
+        "line": 275
       }
     ],
     "ambientMoodPose": [
@@ -3166,10 +3158,6 @@
         "line": 173
       },
       {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterSelfActivityRuntimeTest.kt",
-        "line": 319
-      },
-      {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentDailyContinuityTest.kt",
         "line": 1788
       }
@@ -3202,10 +3190,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/Live2DDialoguePlan.kt",
         "line": 24
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandHouseProjects.kt",
-        "line": 148
       }
     ],
     "errors": [
@@ -3274,16 +3258,8 @@
         "line": 7
       },
       {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandHouseProjects.kt",
-        "line": 184
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandTravel.kt",
-        "line": 85
-      },
-      {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicCoopTravel.kt",
-        "line": 78
+        "line": 81
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/system/LuluVirtualSocialActionsTest.kt",
@@ -3301,95 +3277,11 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 421
+        "line": 424
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterInnerHistoryArchive.kt",
         "line": 71
-      }
-    ],
-    "record": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/Live2DModelDiagnosticDialog.kt",
-        "line": 116
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/StartupFailureRecovery.kt",
-        "line": 74
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/WatchTogetherRoom.kt",
-        "line": 190
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExpressionContinuity.kt",
-        "line": 60
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterObservedMoment.kt",
-        "line": 36
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
-        "line": 168
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/WorldFirstExplorationMemory.kt",
-        "line": 35
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeEpisodeStore.kt",
-        "line": 140
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/GameSessionInterruption.kt",
-        "line": 29
-      },
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/AutonomousAffordanceContextTest.kt",
-        "line": 194
-      },
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterLearningLedgerTest.kt",
-        "line": 171
-      },
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/MemoryRecallIntegrationTest.kt",
-        "line": 48
-      },
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/MemoryRecallLifecycleTest.kt",
-        "line": 53
-      },
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/NarrativeMemoryRecallIntegrationTest.kt",
-        "line": 34
-      },
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/TimelineLedgerTest.kt",
-        "line": 27
-      },
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/TimelineLedgerTest.kt",
-        "line": 229
-      },
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/WanxiangCharacterContinuityTest.kt",
-        "line": 121
-      },
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt",
-        "line": 566
-      },
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/games/YachtMatchContinuityTest.kt",
-        "line": 185
-      }
-    ],
-    "attemptReload": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/Live2DModelDiagnosticDialog.kt",
-        "line": 121
       }
     ],
     "readRigProfiles": [
@@ -3446,6 +3338,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldVisitorSceneContext.kt",
         "line": 32
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicCompanionPanel.kt",
+        "line": 494
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/UserInteractionPresenceTest.kt",
@@ -3511,27 +3407,23 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ArcadePresentation.kt",
-        "line": 145
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandHouseProjects.kt",
-        "line": 34
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandWildlife.kt",
-        "line": 23
+        "line": 138
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeLedger.kt",
-        "line": 41
+        "line": 42
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 226
+        "line": 240
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicSoloReplay.kt",
         "line": 60
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeArt.kt",
+        "line": 202
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
@@ -4240,10 +4132,6 @@
         "line": 287
       },
       {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandSupplyCaches.kt",
-        "line": 46
-      },
-      {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
         "line": 26
       },
@@ -4269,7 +4157,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 943
+        "line": 1233
       }
     ],
     "pending": [
@@ -4562,6 +4450,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/FormalRoleplayCampaignV2.kt",
         "line": 179
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeArt.kt",
+        "line": 201
       },
       {
         "path": "app/src/main/java/com/wangzan101/mika/core/adb/AdbConnectPort.kt",
@@ -5010,6 +4902,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallSession.kt",
         "line": 629
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
+        "line": 97
       }
     ],
     "cancelDial": [
@@ -5181,7 +5077,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ArcadeAndroidScreen.kt",
-        "line": 65
+        "line": 73
       },
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellTextInput.kt",
@@ -5268,12 +5164,8 @@
         "line": 9
       },
       {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandActorPlay.kt",
-        "line": 204
-      },
-      {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicActorPlay.kt",
-        "line": 174
+        "line": 187
       }
     ],
     "reachedItem": [
@@ -5889,7 +5781,7 @@
     "openReceiptLink": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/QqChatMessageComponents.kt",
-        "line": 984
+        "line": 983
       }
     ],
     "import": [
@@ -6514,6 +6406,10 @@
         "line": 37
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicExpedition.kt",
+        "line": 91
+      },
+      {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCompanionSessions.kt",
         "line": 445
       },
@@ -6804,10 +6700,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/XhsNoteReadiness.kt",
         "line": 7
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandGuardianEncounter.kt",
-        "line": 17
       }
     ],
     "recordCurrent": [
@@ -6857,7 +6749,7 @@
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/AutonomousAffordanceContextTest.kt",
-        "line": 286
+        "line": 194
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterInnerLifeStoreTest.kt",
@@ -6958,12 +6850,8 @@
         "line": 18
       },
       {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandActorPlay.kt",
-        "line": 188
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandInvitation.kt",
-        "line": 14
+        "path": "app/src/main/java/com/jiacimu/lulu/games/GameActorChoice.kt",
+        "line": 18
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicLobbyInvitation.kt",
@@ -7050,10 +6938,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StickerImportManifest.kt",
         "line": 81
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/ExpeditionRules.kt",
-        "line": 47
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeArt.kt",
@@ -7489,7 +7373,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSelfActivityRuntime.kt",
-        "line": 225
+        "line": 222
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/CallExternalResultPolicyTest.kt",
@@ -7580,24 +7464,8 @@
         "line": 625
       },
       {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandHouseProjects.kt",
-        "line": 247
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandRareEvents.kt",
-        "line": 15
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandTravel.kt",
-        "line": 138
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandWildlife.kt",
-        "line": 123
-      },
-      {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicCoopTravel.kt",
-        "line": 213
+        "line": 219
       }
     ],
     "watchedThrough": [
@@ -7660,20 +7528,12 @@
         "line": 180
       },
       {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandGarden.kt",
-        "line": 52
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandProgression.kt",
-        "line": 43
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandTravel.kt",
-        "line": 45
-      },
-      {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicCoopTravel.kt",
         "line": 16
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
+        "line": 66
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCountdownCompletion.kt",
@@ -7974,6 +7834,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ToolRouter.kt",
         "line": 696
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
+        "line": 392
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluSharedWebLinks.kt",
@@ -8469,7 +8333,7 @@
     "recordFailure": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-        "line": 586
+        "line": 587
       }
     ],
     "VisionModelService": [
@@ -9022,10 +8886,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeEpisodeStore.kt",
         "line": 110
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandWorkbenchRecipes.kt",
-        "line": 26
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
@@ -9734,10 +9594,6 @@
         "line": 24
       },
       {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandGuardianEncounter.kt",
-        "line": 21
-      },
-      {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluStrictMode.kt",
         "line": 136
       },
@@ -9961,7 +9817,7 @@
     "age": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 325
+        "line": 328
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionContactClock.kt",
@@ -9975,7 +9831,7 @@
     "recentContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 350
+        "line": 353
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/SharedExperienceTimeline.kt",
@@ -9989,13 +9845,13 @@
     "pendingMethods": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 369
+        "line": 372
       }
     ],
     "reviewContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 388
+        "line": 391
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/health/HealthRolePerception.kt",
@@ -10005,19 +9861,19 @@
     "reviewMethods": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 399
+        "line": 402
       }
     ],
     "immediateMethods": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 414
+        "line": 417
       }
     ],
     "dependenciesValid": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-        "line": 529
+        "line": 532
       }
     ],
     "proposals": [
@@ -10880,6 +10736,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveState.kt",
         "line": 45
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
+        "line": 230
       }
     ],
     "focus": [
@@ -11140,10 +11000,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterRecordProjection.kt",
         "line": 14
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/BlockIslandRules.kt",
-        "line": 161
       }
     ],
     "remembered": [
@@ -11162,10 +11018,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterRecordProjection.kt",
         "line": 85
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandGarden.kt",
-        "line": 34
       }
     ],
     "influences": [
@@ -11279,13 +11131,13 @@
     "latestConsideration": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSelfActivityRuntime.kt",
-        "line": 342
+        "line": 339
       }
     ],
     "CharacterSelfActivityWorker": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSelfActivityRuntime.kt",
-        "line": 453
+        "line": 450
       }
     ],
     "CharacterSocialRelationshipSnapshot": [
@@ -11473,7 +11325,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 28
+        "line": 31
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/ResidentAutonomyBoundaryTest.kt",
@@ -13308,14 +13160,6 @@
         "line": 26
       },
       {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/BlockIslandRules.kt",
-        "line": 46
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/ExpeditionRules.kt",
-        "line": 49
-      },
-      {
         "path": "app/src/main/java/com/jiacimu/lulu/games/IslandTeamInbox.kt",
         "line": 41
       },
@@ -13332,14 +13176,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt",
         "line": 39
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/BlockIslandRules.kt",
-        "line": 81
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/ExpeditionRules.kt",
-        "line": 62
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/IslandTeamInbox.kt",
@@ -14374,10 +14210,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LuluCssRuntime.kt",
         "line": 15
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandProgression.kt",
-        "line": 37
       }
     ],
     "imageToken": [
@@ -14533,7 +14365,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 192
+        "line": 203
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt",
@@ -14976,6 +14808,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ApocalypseChapterSummaryV5.kt",
         "line": 45
+      },
+      {
+        "path": "preview/arcade/browser/Json.kt",
+        "line": 27
       }
     ],
     "hasLegacy": [
@@ -16794,10 +16630,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentDailyDecision.kt",
         "line": 723
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/BlockIslandRules.kt",
-        "line": 378
       }
     ],
     "allowedLeisureLocation": [
@@ -17633,7 +17465,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 171
+        "line": 204
       }
     ],
     "giftRef": [
@@ -18122,16 +17954,6 @@
         "line": 270
       }
     ],
-    "has": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/ApocalypseChapterSummaryV5.kt",
-        "line": 45
-      },
-      {
-        "path": "preview/arcade/browser/Json.kt",
-        "line": 27
-      }
-    ],
     "upsert": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ApocalypseChapterSummaryV5.kt",
@@ -18420,42 +18242,22 @@
         "line": 484
       }
     ],
-    "coast": [
+    "cloister": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ArcadeMaps.kt",
         "line": 10
       }
     ],
-    "tile": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/ArcadeMaps.kt",
-        "line": 27
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 191
-      },
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/games/IslandTargetActionTest.kt",
-        "line": 16
-      }
-    ],
-    "cloister": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/ArcadeMaps.kt",
-        "line": 55
-      }
-    ],
     "room": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ArcadeMaps.kt",
-        "line": 59
+        "line": 13
       }
     ],
     "annotate": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ArcadePresentation.kt",
-        "line": 185
+        "line": 156
       }
     ],
     "Match": [
@@ -18468,178 +18270,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/AutonomousDuelGames.kt",
         "line": 108
-      }
-    ],
-    "origin": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/BlockIslandArt.kt",
-        "line": 164
-      }
-    ],
-    "center": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/BlockIslandArt.kt",
-        "line": 168
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/ExpeditionScreen.kt",
-        "line": 365
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeArt.kt",
-        "line": 138
-      }
-    ],
-    "actorCenter": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/BlockIslandArt.kt",
-        "line": 169
-      }
-    ],
-    "next": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/BlockIslandRules.kt",
-        "line": 174
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandExpeditionTrail.kt",
-        "line": 68
-      }
-    ],
-    "newWorld": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/BlockIslandRules.kt",
-        "line": 221
-      }
-    ],
-    "BlockIslandState": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/BlockIslandRules.kt",
-        "line": 266
-      }
-    ],
-    "setCompanionMode": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/BlockIslandRules.kt",
-        "line": 277
-      }
-    ],
-    "isWalkable": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/BlockIslandRules.kt",
-        "line": 286
-      }
-    ],
-    "isSwimmable": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/BlockIslandRules.kt",
-        "line": 296
-      }
-    ],
-    "canPlaceBuilding": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/BlockIslandRules.kt",
-        "line": 316
-      }
-    ],
-    "canBuild": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/BlockIslandRules.kt",
-        "line": 340
-      }
-    ],
-    "canPlantAt": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/BlockIslandRules.kt",
-        "line": 347
-      }
-    ],
-    "canRemoveAt": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/BlockIslandRules.kt",
-        "line": 362
-      }
-    ],
-    "act": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/BlockIslandRules.kt",
-        "line": 374
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/CharacterNarrativeGames.kt",
-        "line": 44
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/ExpeditionRules.kt",
-        "line": 142
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 417
-      },
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/games/ArcadeNativeGameTest.kt",
-        "line": 102
-      },
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/games/ArcadeNativeGameTest.kt",
-        "line": 144
-      }
-    ],
-    "near": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/BlockIslandRules.kt",
-        "line": 379
-      }
-    ],
-    "nextStep": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/BlockIslandRules.kt",
-        "line": 911
-      }
-    ],
-    "occupiedByOther": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/BlockIslandRules.kt",
-        "line": 917
-      }
-    ],
-    "actionName": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/BlockIslandRules.kt",
-        "line": 956
-      }
-    ],
-    "playSound": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/BlockIslandScreen.kt",
-        "line": 74
-      }
-    ],
-    "perform": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/BlockIslandScreen.kt",
-        "line": 165
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/FormalRoleplayCampaignV2.kt",
-        "line": 467
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt",
-        "line": 2548
-      }
-    ],
-    "dot": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/BlockIslandScreen.kt",
-        "line": 1148
-      }
-    ],
-    "targetFor": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/BlockIslandScreen.kt",
-        "line": 1305
       }
     ],
     "persistMatch": [
@@ -18672,42 +18302,48 @@
         "line": 813
       }
     ],
+    "act": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/CharacterNarrativeGames.kt",
+        "line": 44
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
+        "line": 444
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/games/ArcadeNativeGameTest.kt",
+        "line": 84
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/games/ArcadeNativeGameTest.kt",
+        "line": 107
+      }
+    ],
     "finishAdventure": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/CharacterNarrativeGames.kt",
         "line": 84
       }
     ],
-    "readIsland": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/CharacterSoloWorldPlay.kt",
-        "line": 36
-      }
-    ],
     "readRelic": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/CharacterSoloWorldPlay.kt",
-        "line": 40
+        "line": 35
       }
     ],
     "distance": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/CharacterSoloWorldPlay.kt",
-        "line": 124
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandExpeditionTrail.kt",
-        "line": 58
+        "line": 119
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 344
-      }
-    ],
-    "dist": [
+        "line": 368
+      },
       {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/CharacterSoloWorldPlay.kt",
-        "line": 284
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
+        "line": 143
       }
     ],
     "partyFor": [
@@ -18728,36 +18364,14 @@
         "line": 160
       }
     ],
-    "index": [
+    "perform": [
       {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/ExpeditionRules.kt",
-        "line": 45
+        "path": "app/src/main/java/com/jiacimu/lulu/games/FormalRoleplayCampaignV2.kt",
+        "line": 467
       },
       {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 189
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/study/TheaterCanonEvidence.kt",
-        "line": 16
-      }
-    ],
-    "inBounds": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/ExpeditionRules.kt",
-        "line": 46
-      }
-    ],
-    "adjacent": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/ExpeditionRules.kt",
-        "line": 48
-      }
-    ],
-    "withPartners": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/ExpeditionRules.kt",
-        "line": 132
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAccessibilityService.kt",
+        "line": 2548
       }
     ],
     "canTick": [
@@ -18772,52 +18386,34 @@
         "line": 31
       }
     ],
-    "islandMemberHasPlan": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/GameCoopPacing.kt",
-        "line": 39
-      }
-    ],
-    "islandHasPlan": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/GameCoopPacing.kt",
-        "line": 44
-      }
-    ],
     "relicImmediateThreat": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GameCoopPacing.kt",
-        "line": 61
+        "line": 47
       }
     ],
     "relicHeldDecisionDue": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GameCoopPacing.kt",
-        "line": 65
+        "line": 51
       }
     ],
     "relicTickActors": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GameCoopPacing.kt",
-        "line": 78
+        "line": 64
       }
     ],
     "relicHasPlan": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GameCoopPacing.kt",
-        "line": 85
-      }
-    ],
-    "islandThreat": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/GameCoopPacing.kt",
-        "line": 91
+        "line": 71
       }
     ],
     "relicThreat": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GameCoopPacing.kt",
-        "line": 94
+        "line": 75
       }
     ],
     "recordPartyJoined": [
@@ -18889,7 +18485,7 @@
     "scoredHistory": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GameLocalRankings.kt",
-        "line": 43
+        "line": 42
       }
     ],
     "attach": [
@@ -18962,46 +18558,6 @@
         "line": 19
       }
     ],
-    "eventPrefix": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandActorPlay.kt",
-        "line": 21
-      }
-    ],
-    "applyLive": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandActorPlay.kt",
-        "line": 313
-      }
-    ],
-    "facts": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandActorPlay.kt",
-        "line": 319
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicActorPlay.kt",
-        "line": 328
-      }
-    ],
-    "cycle": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandBuildingControls.kt",
-        "line": 72
-      }
-    ],
-    "awardCompleted": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandChallengeBoard.kt",
-        "line": 57
-      }
-    ],
-    "submitPlayerMessage": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandCompanionPanel.kt",
-        "line": 77
-      }
-    ],
     "setSpeakingListener": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/IslandCompanionVoice.kt",
@@ -19012,34 +18568,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/IslandCompanionVoice.kt",
         "line": 63
-      }
-    ],
-    "position": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandExpeditionTrail.kt",
-        "line": 50
-      }
-    ],
-    "reached": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandExpeditionTrail.kt",
-        "line": 66
-      }
-    ],
-    "completedCount": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandExpeditionTrail.kt",
-        "line": 71
-      }
-    ],
-    "tileAt": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandFollowCamera.kt",
-        "line": 21
       },
       {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicMapCamera.kt",
-        "line": 8
+        "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
+        "line": 56
       }
     ],
     "setListener": [
@@ -19072,346 +18604,10 @@
         "line": 136
       }
     ],
-    "json": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandGarden.kt",
-        "line": 13
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandHouseProjects.kt",
-        "line": 23
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandProgression.kt",
-        "line": 39
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandTravel.kt",
-        "line": 17
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandWildlife.kt",
-        "line": 17
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicCoopTravel.kt",
-        "line": 11
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeLedger.kt",
-        "line": 31
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 73
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 82
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 93
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 101
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 108
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 115
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 125
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 141
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 198
-      }
-    ],
-    "season": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandGarden.kt",
-        "line": 18
-      }
-    ],
-    "growthTurns": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandGarden.kt",
-        "line": 21
-      }
-    ],
-    "harvestYield": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandGarden.kt",
-        "line": 23
-      }
-    ],
-    "canInteract": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandGarden.kt",
-        "line": 46
-      }
-    ],
-    "remainingRequirements": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandGuardianEncounter.kt",
-        "line": 24
-      }
-    ],
-    "spawnIfReady": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandGuardianEncounter.kt",
-        "line": 35
-      }
-    ],
-    "recordVictory": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandGuardianEncounter.kt",
-        "line": 67
-      }
-    ],
-    "impendingHeavyAttack": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandGuardianEncounter.kt",
-        "line": 71
-      }
-    ],
-    "withoutPart": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandHouseProjects.kt",
-        "line": 30
-      }
-    ],
-    "styleName": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandHouseProjects.kt",
-        "line": 64
-      }
-    ],
-    "canStartPlayer": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandHouseProjects.kt",
-        "line": 68
-      }
-    ],
-    "nextPlayerPart": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandHouseProjects.kt",
-        "line": 82
-      }
-    ],
-    "canPlayerBuildNext": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandHouseProjects.kt",
-        "line": 88
-      }
-    ],
-    "canPlacePart": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandHouseProjects.kt",
-        "line": 96
-      }
-    ],
-    "partCost": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandHouseProjects.kt",
-        "line": 107
-      }
-    ],
-    "placePart": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandHouseProjects.kt",
-        "line": 111
-      }
-    ],
-    "totalSteps": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandHouseProjects.kt",
-        "line": 133
-      }
-    ],
-    "progressFraction": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandHouseProjects.kt",
-        "line": 139
-      }
-    ],
-    "progress": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandHouseProjects.kt",
-        "line": 143
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
-        "line": 122
-      }
-    ],
-    "sites": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandHouseProjects.kt",
-        "line": 157
-      }
-    ],
-    "isChangeAction": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandHouseProjects.kt",
-        "line": 180
-      }
-    ],
-    "blockedHint": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandManualMovement.kt",
-        "line": 13
-      }
-    ],
-    "destination": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandManualMovement.kt",
-        "line": 41
-      }
-    ],
-    "crystalVein": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandProgression.kt",
-        "line": 11
-      }
-    ],
-    "crystalLampProtects": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandProgression.kt",
-        "line": 13
-      }
-    ],
-    "foundCrystalText": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandProgression.kt",
-        "line": 19
-      }
-    ],
-    "isEmpty": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandProgression.kt",
-        "line": 36
-      }
-    ],
-    "arrives": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandRareEvents.kt",
-        "line": 12
-      }
-    ],
-    "generate": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandSupplyCaches.kt",
-        "line": 10
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandWildlife.kt",
-        "line": 81
-      },
-      {
-        "path": "app/src/main/java/com/wangzan101/mika/core/adb/AdbIdentity.kt",
-        "line": 47
-      }
-    ],
-    "remaining": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandSupplyCaches.kt",
-        "line": 51
-      }
-    ],
     "forRole": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/IslandTeamInbox.kt",
         "line": 19
-      }
-    ],
-    "atlasFrame": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandTerrainPalette.kt",
-        "line": 10
-      }
-    ],
-    "reachableWood": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandTravel.kt",
-        "line": 26
-      }
-    ],
-    "afterChoice": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandTravel.kt",
-        "line": 66
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicCoopTravel.kt",
-        "line": 58
-      }
-    ],
-    "stopAll": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandTravel.kt",
-        "line": 129
-      }
-    ],
-    "name": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandWildlife.kt",
-        "line": 43
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
-        "line": 93
-      },
-      {
-        "path": "app/src/main/java/com/wangzan101/mika/core/adb/AdbMessage.kt",
-        "line": 45
-      }
-    ],
-    "requiredFeeds": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandWildlife.kt",
-        "line": 49
-      }
-    ],
-    "feed": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandWildlife.kt",
-        "line": 50
-      }
-    ],
-    "canFeed": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandWildlife.kt",
-        "line": 57
-      }
-    ],
-    "hasNearbyHome": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandWildlife.kt",
-        "line": 66
-      }
-    ],
-    "canGift": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandWildlife.kt",
-        "line": 73
-      }
-    ],
-    "canCraft": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/IslandWorkbenchRecipes.kt",
-        "line": 27
       }
     ],
     "GameModelConnectionStatus": [
@@ -19429,7 +18625,7 @@
     "GameInvitationCatalog": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 51
+        "line": 50
       }
     ],
     "title": [
@@ -19439,7 +18635,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 77
+        "line": 76
       }
     ],
     "AutonomousGameCatalog": [
@@ -19451,223 +18647,223 @@
     "LuluGameRecord": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 79
+        "line": 78
       }
     ],
     "AutonomousGameResult": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 96
+        "line": 95
       }
     ],
     "MemoryMatchState": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 105
+        "line": 104
       }
     ],
     "MemoryTurn": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 128
+        "line": 127
       }
     ],
     "MoodGuessRound": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 162
+        "line": 161
       }
     ],
     "LuluGameState": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 170
+        "line": 169
       }
     ],
     "LuluGameStore": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 181
+        "line": 180
       }
     ],
     "activeGameContext": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 299
+        "line": 308
       }
     ],
     "setPlayWithCharacter": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 301
+        "line": 310
       }
     ],
     "selectCharacter": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 303
+        "line": 312
       }
     ],
     "selectCharacters": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 308
+        "line": 317
       }
     ],
     "startMemoryMatch": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 321
+        "line": 330
       }
     ],
     "interruptMemoryMatch": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 338
+        "line": 347
       }
     ],
     "memorySoloBestMoves": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 346
+        "line": 355
       }
     ],
     "openMemoryCard": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 354
+        "line": 363
       }
     ],
     "openCharacterMemoryCard": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 359
+        "line": 368
       }
     ],
     "closeUnmatchedCards": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 455
+        "line": 464
       }
     ],
     "resetMemoryMatch": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 476
+        "line": 485
       }
     ],
     "answerMood": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 478
+        "line": 487
       }
     ],
     "resetMoodGuess": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 492
+        "line": 501
       }
     ],
     "recordExternalGame": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 494
+        "line": 503
       }
     ],
     "playAutonomousGame": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 628
+        "line": 637
       }
     ],
     "attachCharacterReply": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 796
+        "line": 805
       }
     ],
     "clearRecords": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 814
+        "line": 823
       }
     ],
     "LuluGames": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-        "line": 944
-      }
-    ],
-    "BlockIsland": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
-        "line": 50
+        "line": 953
       }
     ],
     "RelicEscape": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
-        "line": 51
+        "line": 50
       }
     ],
-    "Roleplay": [
+    "StarBridge": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
         "line": 52
       }
     ],
-    "TurtleSoup": [
+    "Roleplay": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
         "line": 53
       }
     ],
-    "YachtDice": [
+    "TurtleSoup": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
         "line": 54
       }
     ],
-    "Skyfall": [
+    "YachtDice": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
         "line": 55
       }
     ],
-    "Gomoku": [
+    "Skyfall": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
         "line": 56
       }
     ],
-    "MemoryMatch": [
+    "Gomoku": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
         "line": 57
       }
     ],
-    "Records": [
+    "MemoryMatch": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
         "line": 58
       }
     ],
-    "Replay": [
+    "Records": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
         "line": 59
       }
     ],
+    "Replay": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
+        "line": 60
+      }
+    ],
     "LuluGamesApp": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
-        "line": 102
+        "line": 103
       }
     ],
     "stepBack": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
-        "line": 126
+        "line": 127
       }
     ],
     "LuluGamesAppV2": [
@@ -19679,7 +18875,17 @@
     "acted": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicActorPlay.kt",
-        "line": 12
+        "line": 21
+      }
+    ],
+    "facts": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicActorPlay.kt",
+        "line": 363
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/SoupGeneration.kt",
+        "line": 120
       }
     ],
     "description": [
@@ -19721,19 +18927,19 @@
     "damage": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicArsenal.kt",
-        "line": 65
+        "line": 66
       }
     ],
     "monsterName": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicArsenal.kt",
-        "line": 82
+        "line": 91
       }
     ],
     "monsterDrop": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicArsenal.kt",
-        "line": 85
+        "line": 94
       }
     ],
     "glintCount": [
@@ -19857,43 +19063,99 @@
     "weaponSkillName": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicCombatSkills.kt",
-        "line": 56
+        "line": 57
       }
     ],
     "weaponSkillTargets": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicCombatSkills.kt",
-        "line": 66
+        "line": 67
       }
     ],
     "canWeaponSkill": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicCombatSkills.kt",
-        "line": 72
+        "line": 73
       }
     ],
     "weaponSkillHint": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicCombatSkills.kt",
-        "line": 78
+        "line": 79
       }
     ],
     "professionAvailable": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicCombatSkills.kt",
-        "line": 85
+        "line": 86
       }
     ],
     "professionHint": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicCombatSkills.kt",
-        "line": 95
+        "line": 101
+      }
+    ],
+    "isMoving": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicCompanionPanel.kt",
+        "line": 484
       }
     ],
     "bagProgress": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicContractBoard.kt",
         "line": 33
+      }
+    ],
+    "json": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicCoopTravel.kt",
+        "line": 11
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeLedger.kt",
+        "line": 32
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
+        "line": 76
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
+        "line": 85
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
+        "line": 96
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
+        "line": 104
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
+        "line": 111
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
+        "line": 118
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
+        "line": 128
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
+        "line": 144
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
+        "line": 209
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
+        "line": 59
       }
     ],
     "target": [
@@ -19918,10 +19180,22 @@
         "line": 52
       }
     ],
+    "afterChoice": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicCoopTravel.kt",
+        "line": 60
+      }
+    ],
     "moveStep": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicCoopTravel.kt",
-        "line": 144
+        "line": 147
+      }
+    ],
+    "center": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeArt.kt",
+        "line": 138
       }
     ],
     "inViewport": [
@@ -19933,145 +19207,189 @@
     "satchelCost": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeLedger.kt",
-        "line": 87
+        "line": 89
       }
     ],
     "syncExperiences": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeLedger.kt",
-        "line": 244
+        "line": 281
       }
     ],
     "namesFor": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 51
+        "line": 54
       }
     ],
     "isCrownJewel": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 52
+        "line": 55
       }
     ],
     "displayGrade": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 55
+        "line": 58
       }
     ],
     "displayRank": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 65
+        "line": 68
       }
     ],
     "onMob": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 130
+        "line": 133
       }
     ],
     "onActor": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 133
+        "line": 136
+      }
+    ],
+    "index": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
+        "line": 200
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/study/TheaterCanonEvidence.kt",
+        "line": 16
       }
     ],
     "bounds": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 190
+        "line": 201
       }
     ],
-    "visible": [
+    "tile": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 193
+        "line": 202
       }
     ],
     "log": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 196
+        "line": 207
       }
     ],
     "observeLens": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 306
+        "line": 330
       }
     ],
     "unseal": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 322
+        "line": 346
       }
     ],
     "heroCapacity": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 343
+        "line": 367
       }
     ],
     "allyReadyToExtract": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 346
+        "line": 370
       }
     ],
     "reveal": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 348
+        "line": 372
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicExpedition.kt",
+        "line": 253
       }
     ],
     "canSurvey": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 358
+        "line": 384
       }
     ],
     "openSteps": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 367
+        "line": 393
       }
     ],
     "openingGlowGrade": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 369
+        "line": 395
       }
     ],
     "treasure": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 378
+        "line": 404
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicExpedition.kt",
+        "line": 59
       }
     ],
     "enemyThreatRange": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 864
+        "line": 1077
       }
     ],
     "canEnemyStrike": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 865
+        "line": 1078
+      }
+    ],
+    "canStep": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
+        "line": 1169
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
+        "line": 158
+      }
+    ],
+    "adjacentSteps": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
+        "line": 1174
       }
     ],
     "path": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 944
+        "line": 1180
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
+        "line": 185
       }
     ],
-    "abandon": [
+    "advanceAfterPlayerEscape": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-        "line": 980
+        "line": 1203
+      }
+    ],
+    "markArrivals": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
+        "line": 1208
       }
     ],
     "interact": [
@@ -20108,6 +19426,88 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeWorld.kt",
         "line": 47
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicExpedition.kt",
+        "line": 99
+      }
+    ],
+    "prismChance": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicExpedition.kt",
+        "line": 46
+      }
+    ],
+    "prismValue": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicExpedition.kt",
+        "line": 52
+      }
+    ],
+    "mobMaxHp": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicExpedition.kt",
+        "line": 77
+      }
+    ],
+    "link": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicExpedition.kt",
+        "line": 102
+      }
+    ],
+    "site": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicExpedition.kt",
+        "line": 107
+      }
+    ],
+    "travel": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicExpedition.kt",
+        "line": 211
+      }
+    ],
+    "crossing": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicExpedition.kt",
+        "line": 220
+      }
+    ],
+    "pass": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicExpedition.kt",
+        "line": 224
+      }
+    ],
+    "linkTarget": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicExpedition.kt",
+        "line": 236
+      }
+    ],
+    "usePower": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicExpedition.kt",
+        "line": 246
+      }
+    ],
+    "near": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicExpedition.kt",
+        "line": 252
+      }
+    ],
+    "breach": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicExpedition.kt",
+        "line": 280
+      }
+    ],
+    "tileAt": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/RelicMapCamera.kt",
+        "line": 8
       }
     ],
     "forPhase": [
@@ -20182,6 +19582,38 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicTreasureArt.kt",
         "line": 61
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeArt.kt",
+        "line": 134
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeArt.kt",
+        "line": 150
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeArt.kt",
+        "line": 166
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeArt.kt",
+        "line": 167
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeArt.kt",
+        "line": 168
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeArt.kt",
+        "line": 169
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeArt.kt",
+        "line": 170
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeArt.kt",
+        "line": 196
       }
     ],
     "stroke": [
@@ -20284,6 +19716,12 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
         "line": 115
+      }
+    ],
+    "progress": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
+        "line": 122
       }
     ],
     "earliestResultAt": [
@@ -20536,6 +19974,10 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SkyfallLedger.kt",
         "line": 834
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
+        "line": 205
       }
     ],
     "settleRoleDuel": [
@@ -20576,6 +20018,140 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/SoupHostGuide.kt",
         "line": 21
+      }
+    ],
+    "assign": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeArt.kt",
+        "line": 112
+      }
+    ],
+    "restorePosition": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
+        "line": 79
+      }
+    ],
+    "plate": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
+        "line": 95
+      }
+    ],
+    "otherPlate": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
+        "line": 96
+      }
+    ],
+    "fragment": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
+        "line": 98
+      }
+    ],
+    "locationName": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
+        "line": 122
+      }
+    ],
+    "nearby": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
+        "line": 126
+      }
+    ],
+    "directionalStep": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
+        "line": 133
+      }
+    ],
+    "elevation": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
+        "line": 146
+      }
+    ],
+    "neighbors": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
+        "line": 157
+      }
+    ],
+    "walkable": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
+        "line": 167
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/WorldFollowPath.kt",
+        "line": 13
+      }
+    ],
+    "landmarks": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
+        "line": 235
+      }
+    ],
+    "nearBell": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
+        "line": 244
+      }
+    ],
+    "ring": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
+        "line": 245
+      }
+    ],
+    "nearRelay": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
+        "line": 254
+      }
+    ],
+    "light": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
+        "line": 255
+      }
+    ],
+    "reachable": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
+        "line": 263
+      }
+    ],
+    "clue": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
+        "line": 290
+      }
+    ],
+    "loadBundledAtlas": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
+        "line": 408
+      }
+    ],
+    "ask": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
+        "line": 461
+      }
+    ],
+    "actor": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
+        "line": 761
+      },
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/WorldHomeEditorTest.kt",
+        "line": 53
       }
     ],
     "canAcceptRuling": [
@@ -20630,6 +20206,16 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
         "line": 430
+      }
+    ],
+    "name": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt",
+        "line": 93
+      },
+      {
+        "path": "app/src/main/java/com/wangzan101/mika/core/adb/AdbMessage.kt",
+        "line": 45
       }
     ],
     "hostName": [
@@ -20710,10 +20296,40 @@
         "line": 588
       }
     ],
-    "walkable": [
+    "Source": [
       {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/WorldFollowPath.kt",
+        "path": "app/src/main/java/com/jiacimu/lulu/games/WanderPackStore.java",
         "line": 13
+      }
+    ],
+    "WanderRolePort": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
+        "line": 28
+      }
+    ],
+    "answer": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
+        "line": 108
+      }
+    ],
+    "error": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
+        "line": 109
+      }
+    ],
+    "lights": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
+        "line": 214
+      }
+    ],
+    "scenePosition": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
+        "line": 243
       }
     ],
     "stepped": [
@@ -20767,7 +20383,11 @@
     "JSONObject": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/health/GadgetbridgeHealthStore.kt",
-        "line": 158
+        "line": 161
+      },
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/system/LuluBackgroundPhoneSession.kt",
+        "line": 955
       },
       {
         "path": "preview/arcade/browser/Json.kt",
@@ -23877,7 +23497,7 @@
       },
       {
         "path": "preview/arcade/RulesPreview.kt",
-        "line": 93
+        "line": 81
       }
     ],
     "userOfTopApp": [
@@ -24020,6 +23640,12 @@
       {
         "path": "app/src/main/java/com/wangzan101/mika/core/adb/AdbIdentity.kt",
         "line": 31
+      }
+    ],
+    "generate": [
+      {
+        "path": "app/src/main/java/com/wangzan101/mika/core/adb/AdbIdentity.kt",
+        "line": 47
       }
     ],
     "fromPkcs8": [
@@ -25408,12 +25034,6 @@
         "line": 8
       }
     ],
-    "actor": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/WorldHomeEditorTest.kt",
-        "line": 53
-      }
-    ],
     "WorldLifeEpisodeParagraphsTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/WorldLifeEpisodeParagraphsTest.kt",
@@ -26382,12 +26002,6 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterSelfActivityRuntimeTest.kt",
         "line": 12
-      }
-    ],
-    "chosen": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterSelfActivityRuntimeTest.kt",
-        "line": 287
       }
     ],
     "CharacterSocialActionOpportunitiesTest": [
@@ -28632,28 +28246,22 @@
         "line": 5
       }
     ],
+    "ArcadeGameLifecycleTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/games/ArcadeGameLifecycleTest.kt",
+        "line": 15
+      }
+    ],
     "ArcadeNativeGameTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/games/ArcadeNativeGameTest.kt",
         "line": 16
       }
     ],
-    "step": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/games/ArcadeNativeGameTest.kt",
-        "line": 161
-      }
-    ],
     "AutonomousDuelGamesTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/games/AutonomousDuelGamesTest.kt",
         "line": 24
-      }
-    ],
-    "BlockIslandRulesTest": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/games/BlockIslandRulesTest.kt",
-        "line": 12
       }
     ],
     "CharacterSoloWorldPlayTest": [
@@ -28674,15 +28282,15 @@
         "line": 13
       }
     ],
-    "ExpeditionRulesTest": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/games/ExpeditionRulesTest.kt",
-        "line": 12
-      }
-    ],
     "ExplorationPlaytest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/games/ExplorationPlaytest.kt",
+        "line": 12
+      }
+    ],
+    "GameActorChoiceCodecTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/games/GameActorChoiceCodecTest.kt",
         "line": 12
       }
     ],
@@ -28752,118 +28360,10 @@
         "line": 10
       }
     ],
-    "IslandActorPlayTest": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/games/IslandActorPlayTest.kt",
-        "line": 12
-      }
-    ],
-    "IslandCampRestTest": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/games/IslandCampRestTest.kt",
-        "line": 12
-      }
-    ],
-    "IslandFollowCameraTest": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/games/IslandFollowCameraTest.kt",
-        "line": 5
-      }
-    ],
-    "IslandGardenTest": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/games/IslandGardenTest.kt",
-        "line": 11
-      }
-    ],
-    "IslandHarvestPlanTest": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/games/IslandHarvestPlanTest.kt",
-        "line": 12
-      }
-    ],
-    "IslandHouseActorInterruptionTest": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/games/IslandHouseActorInterruptionTest.kt",
-        "line": 12
-      }
-    ],
-    "IslandHouseProjectsTest": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/games/IslandHouseProjectsTest.kt",
-        "line": 12
-      }
-    ],
-    "IslandInvitationTest": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/games/IslandInvitationTest.kt",
-        "line": 11
-      }
-    ],
-    "IslandManualMovementTest": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/games/IslandManualMovementTest.kt",
-        "line": 11
-      }
-    ],
-    "IslandPlayerHouseTest": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/games/IslandPlayerHouseTest.kt",
-        "line": 11
-      }
-    ],
-    "IslandProgressionTest": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/games/IslandProgressionTest.kt",
-        "line": 11
-      }
-    ],
-    "IslandRareEventsTest": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/games/IslandRareEventsTest.kt",
-        "line": 11
-      }
-    ],
-    "IslandSpeechBubbleTest": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/games/IslandSpeechBubbleTest.kt",
-        "line": 8
-      }
-    ],
-    "IslandTargetActionTest": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/games/IslandTargetActionTest.kt",
-        "line": 11
-      }
-    ],
     "IslandTeamInboxTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/games/IslandTeamInboxTest.kt",
         "line": 11
-      }
-    ],
-    "IslandTeamSpeechWakeTest": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/games/IslandTeamSpeechWakeTest.kt",
-        "line": 6
-      }
-    ],
-    "IslandTravelTest": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/games/IslandTravelTest.kt",
-        "line": 12
-      }
-    ],
-    "IslandWorkbenchRecipesTest": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/games/IslandWorkbenchRecipesTest.kt",
-        "line": 12
-      }
-    ],
-    "beside": [
-      {
-        "path": "app/src/test/java/com/jiacimu/lulu/games/IslandWorkbenchRecipesTest.kt",
-        "line": 107
       }
     ],
     "MemoryMatchIndependentDeckTest": [
@@ -28924,6 +28424,12 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/games/RelicEscapeRulesTest.kt",
         "line": 14
+      }
+    ],
+    "RelicExpeditionTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/games/RelicExpeditionTest.kt",
+        "line": 7
       }
     ],
     "RelicIdleCompanionLootTest": [
@@ -28992,6 +28498,12 @@
         "line": 15
       }
     ],
+    "RelicTacticalDecisionTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/games/RelicTacticalDecisionTest.kt",
+        "line": 5
+      }
+    ],
     "RelicTensionPresentationTest": [
       {
         "path": "app/src/test/java/com/jiacimu/lulu/games/RelicTensionPresentationTest.kt",
@@ -29014,6 +28526,12 @@
       {
         "path": "app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt",
         "line": 50
+      }
+    ],
+    "StarBridgeRulesTest": [
+      {
+        "path": "app/src/test/java/com/jiacimu/lulu/games/StarBridgeRulesTest.kt",
+        "line": 11
       }
     ],
     "TurtleSoupRoomTest": [
@@ -29594,16 +29112,10 @@
         "line": 538
       }
     ],
-    "Island": [
-      {
-        "path": "preview/arcade/RulesPreview.kt",
-        "line": 10
-      }
-    ],
     "Relic": [
       {
         "path": "preview/arcade/RulesPreview.kt",
-        "line": 11
+        "line": 10
       }
     ],
     "arcadeRequest": [
@@ -29761,25 +29273,19 @@
         "path": "preview/arcade/browser/Json.kt",
         "line": 54
       }
-    ],
-    "Mesh": [
-      {
-        "path": "preview/arcade/island-map.js",
-        "line": 53
-      }
     ]
   },
   "files": [
     {
       "path": "app/build.gradle.kts",
-      "lines": 259,
-      "sha256": "20501ed908efab09186d00a418ed292d14126b1fe21c7f9f5dce511ac453284c",
+      "lines": 286,
+      "sha256": "9ef20e478a2ead2ef35b4e2fe8fecdadcb861b5bf32d43a19b6004bffecd01d8",
       "symbols": []
     },
     {
       "path": "app/src/main/AndroidManifest.xml",
-      "lines": 315,
-      "sha256": "bfc9e3fd8ddc4db1a1f20d46c85ccbe8108a7f0d3557c2f0445da9b5df906e29",
+      "lines": 316,
+      "sha256": "c7531d0f9279294a91088056af55b58cbd714a16b2078424546d5fdc7801ad87",
       "symbols": []
     },
     {
@@ -29792,6 +29298,18 @@
       "path": "app/src/main/assets/live2d/stage.html",
       "lines": 17,
       "sha256": "191e488d29e3db294137d41313a4e6817b9cfdab7df65b730b502c818262c13f",
+      "symbols": []
+    },
+    {
+      "path": "app/src/main/assets/wander/index.html",
+      "lines": 115,
+      "sha256": "997cfc4bdc23d9754bd9065dd357a2dc1264fe07a9d6fee54d0d56e06b654b85",
+      "symbols": []
+    },
+    {
+      "path": "app/src/main/assets/wander/lab.html",
+      "lines": 8,
+      "sha256": "a5447242f7685a7a36c53e0f139f530ca0974d4872f91fcdcf2019ec76f74f53",
       "symbols": []
     },
     {
@@ -30642,7 +30160,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/DigitalWorldArcadeScreen.kt",
       "lines": 102,
-      "sha256": "c35fb01fe141d00e9ef6a99d02bb018af02e862369d4e4f558fe0531e38d02fa",
+      "sha256": "1e708424127c5630ff8e296f88e42e3502719287edce3c9d494dd21935ac5f62",
       "symbols": []
     },
     {
@@ -33865,12 +33383,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/QqChatMessageComponents.kt",
-      "lines": 1112,
-      "sha256": "0502d646874fbc37b92c9c92aa6710aea90694ec8e3d7a4d5e938f1d36c16b8a",
+      "lines": 1111,
+      "sha256": "12433e08fc900d989e8ee8676a514554e99147d83fff45425b78b2f573c53b24",
       "symbols": [
         {
           "name": "openReceiptLink",
-          "line": 984
+          "line": 983
         }
       ]
     },
@@ -35445,7 +34963,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/CompanionModelGateway.kt",
       "lines": 2261,
-      "sha256": "8c8296456c02c6584ca2e7690567953e821a74a3258a2d926973fb2701659500",
+      "sha256": "40ad32c37bab0e258f1f84f9ef5b24795f48df49008f1abc46fe3e064712b6b0",
       "symbols": [
         {
           "name": "ApiConfiguration",
@@ -35932,8 +35450,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt",
-      "lines": 753,
-      "sha256": "86435702d9b25abf3916d47e6197062f8d99b5e61df5a9828672fcda8cc36c3b",
+      "lines": 754,
+      "sha256": "e4455a5830443025741a6074837bc03e1dc761e0ef8e5896516dee3428c587f3",
       "symbols": [
         {
           "name": "enabled",
@@ -35965,7 +35483,7 @@
         },
         {
           "name": "recordFailure",
-          "line": 586
+          "line": 587
         }
       ]
     },
@@ -36261,7 +35779,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousAffordanceContext.kt",
       "lines": 207,
-      "sha256": "309631e6258b71b423eaf59e9dd4104f34d326f7fe8bca67d186cd04a6c5cffa",
+      "sha256": "8cbe7c17c81a192c0e51ac36e92316c191873838075363f8f67d383156d093d6",
       "symbols": [
         {
           "name": "recentSoloGames",
@@ -36421,7 +35939,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/AutonomousSocialRuntime.kt",
       "lines": 1065,
-      "sha256": "e5af04ebe39b9201969741de9a60e3df8ebfe67fa15fd7deb27331cac52973ff",
+      "sha256": "f88e9820b3abb8fa3d6c12c94c646177f9495315f8c414046be73f557724e81c",
       "symbols": []
     },
     {
@@ -36906,7 +36424,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
       "lines": 216,
-      "sha256": "1095858e75bf7e5120dabba545ff19f6c2234f81c6c9aa5db8cfd36be4bc767c",
+      "sha256": "4617187fe23d14a7df2a709b9f27efb7c548f5bcf2768c63a91c9e1659488d45",
       "symbols": [
         {
           "name": "hasAuthoredMomentaryIdea",
@@ -37174,8 +36692,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterExperienceLearning.kt",
-      "lines": 539,
-      "sha256": "015bb0a40796eae4cc8f233b8cb797bf21b3e3a35543b79e92249c8e5e11b648",
+      "lines": 542,
+      "sha256": "db47f3c2c573fbbfd81ee70b6417986ec95bb31d590066696235e03114e6dc15",
       "symbols": [
         {
           "name": "Receipt",
@@ -37199,35 +36717,35 @@
         },
         {
           "name": "age",
-          "line": 325
+          "line": 328
         },
         {
           "name": "recentContext",
-          "line": 350
+          "line": 353
         },
         {
           "name": "pendingMethods",
-          "line": 369
+          "line": 372
         },
         {
           "name": "reviewContext",
-          "line": 388
+          "line": 391
         },
         {
           "name": "reviewMethods",
-          "line": 399
+          "line": 402
         },
         {
           "name": "immediateMethods",
-          "line": 414
+          "line": 417
         },
         {
           "name": "prepare",
-          "line": 421
+          "line": 424
         },
         {
           "name": "dependenciesValid",
-          "line": 529
+          "line": 532
         }
       ]
     },
@@ -38505,8 +38023,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSelfActivityRuntime.kt",
-      "lines": 578,
-      "sha256": "81e9ef9f3366867bcaf86d6d774819a23f806e083b48abf0081f154427f2c501",
+      "lines": 575,
+      "sha256": "ce2ef030b7e9cba33f55821852f266d907970207833b629279034f6df62e2d4e",
       "symbols": [
         {
           "name": "parse",
@@ -38514,19 +38032,19 @@
         },
         {
           "name": "offer",
-          "line": 225
+          "line": 222
         },
         {
           "name": "latestConsideration",
-          "line": 342
+          "line": 339
         },
         {
           "name": "latest",
-          "line": 387
+          "line": 384
         },
         {
           "name": "CharacterSelfActivityWorker",
-          "line": 453
+          "line": 450
         }
       ]
     },
@@ -39375,7 +38893,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
       "lines": 2409,
-      "sha256": "2f4d4a7d4a5bc303719cc9b65c0a73172cf9b180312538a32a7c0c90205991aa",
+      "sha256": "24cf7b6c27514eaf03389613037bf6d17af172c5f0d139afa98b0be1230a63d6",
       "symbols": [
         {
           "name": "asJson",
@@ -40092,7 +39610,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/DigitalWorldActivityStateStore.kt",
       "lines": 423,
-      "sha256": "2795d1ece44d017981406b647a71f5fd10f6e469183ef3842e801d649a472394",
+      "sha256": "0f857e6e8dd0f7f039607ed533755b0cdcefdbc0982e0a002ca9fdb2ed67ffc0",
       "symbols": [
         {
           "name": "initialize",
@@ -44118,7 +43636,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/ResidentDailyDecision.kt",
       "lines": 2613,
-      "sha256": "28431c417aeecff33000b42de84d23e5f226a27ee39612cce3a0d8efafad28f3",
+      "sha256": "620fb5e7996cd2c58df0617ddea0f8af521a6c242ca76eda054aec732f395843",
       "symbols": [
         {
           "name": "DayRecovery",
@@ -46407,64 +45925,56 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/ArcadeAndroidScreen.kt",
-      "lines": 222,
-      "sha256": "f075314c112269700f29fc0b4debb6a1ad4542734278624d8819797242b7eade",
+      "lines": 296,
+      "sha256": "fedfd2dff447e5b7c1f62748f44d51dcffd1300417c455f7d5881a17084a32ee",
       "symbols": [
         {
           "name": "refresh",
-          "line": 61
+          "line": 69
         },
         {
           "name": "back",
-          "line": 65
+          "line": 73
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/ArcadeMaps.kt",
-      "lines": 94,
-      "sha256": "ff56508f7a235c0925c6e0527f101a610032a090a53ce159463fdda382dfd8a4",
+      "lines": 48,
+      "sha256": "418101d17cf4dc22a7e5ec9ccf55880456e49eb0ae419315d044714b901e8ec1",
       "symbols": [
         {
-          "name": "coast",
+          "name": "cloister",
           "line": 10
         },
         {
-          "name": "tile",
-          "line": 27
-        },
-        {
-          "name": "cloister",
-          "line": 55
-        },
-        {
           "name": "room",
-          "line": 59
+          "line": 13
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/ArcadeNativeGame.kt",
-      "lines": 190,
-      "sha256": "13cabc7dd38cc8d70f29720f297e61f37df5a438419fd09ae0c90dbddde6d85d",
+      "lines": 217,
+      "sha256": "904342ec18448157455ff93f5e229b4b09c7913e040ee561348d471d841d6496",
       "symbols": []
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/ArcadePresentation.kt",
-      "lines": 240,
-      "sha256": "c2a462c7ac63cace740fe63898a623b23233bcf167edc24d1fab0974df740978",
+      "lines": 218,
+      "sha256": "aa5c4c433c031747ac7957b5b3409a8ea8426dcc93f81fe841f1aaf7e05a6d0d",
       "symbols": [
         {
           "name": "read",
-          "line": 145
+          "line": 138
         },
         {
           "name": "annotate",
-          "line": 185
+          "line": 156
         },
         {
           "name": "play",
-          "line": 196
+          "line": 167
         }
       ]
     },
@@ -46484,141 +45994,6 @@
         {
           "name": "Invite",
           "line": 108
-        }
-      ]
-    },
-    {
-      "path": "app/src/main/java/com/jiacimu/lulu/games/BlockIslandArt.kt",
-      "lines": 1445,
-      "sha256": "ac3f1ce28a9abb6971f935051ae4ca7721b4fef161538837568d2c57e2a2d2e2",
-      "symbols": [
-        {
-          "name": "origin",
-          "line": 164
-        },
-        {
-          "name": "center",
-          "line": 168
-        },
-        {
-          "name": "actorCenter",
-          "line": 169
-        }
-      ]
-    },
-    {
-      "path": "app/src/main/java/com/jiacimu/lulu/games/BlockIslandLobby.kt",
-      "lines": 348,
-      "sha256": "1185ef48bdd2b03432f72d100b35fe5e939cbfcb545ba02bed4b95482e640640",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/java/com/jiacimu/lulu/games/BlockIslandRules.kt",
-      "lines": 964,
-      "sha256": "701a681a8101af6999d6cac14d3817e095222fcd601511c2b3303379c4582147",
-      "symbols": [
-        {
-          "name": "toJson",
-          "line": 46
-        },
-        {
-          "name": "fromJson",
-          "line": 81
-        },
-        {
-          "name": "fromLegacy",
-          "line": 161
-        },
-        {
-          "name": "next",
-          "line": 174
-        },
-        {
-          "name": "newWorld",
-          "line": 221
-        },
-        {
-          "name": "BlockIslandState",
-          "line": 266
-        },
-        {
-          "name": "setCompanionMode",
-          "line": 277
-        },
-        {
-          "name": "isWalkable",
-          "line": 286
-        },
-        {
-          "name": "isSwimmable",
-          "line": 296
-        },
-        {
-          "name": "canPlaceBuilding",
-          "line": 316
-        },
-        {
-          "name": "canBuild",
-          "line": 340
-        },
-        {
-          "name": "canPlantAt",
-          "line": 347
-        },
-        {
-          "name": "canRemoveAt",
-          "line": 362
-        },
-        {
-          "name": "act",
-          "line": 374
-        },
-        {
-          "name": "reject",
-          "line": 378
-        },
-        {
-          "name": "near",
-          "line": 379
-        },
-        {
-          "name": "nextStep",
-          "line": 911
-        },
-        {
-          "name": "occupiedByOther",
-          "line": 917
-        },
-        {
-          "name": "actionName",
-          "line": 956
-        }
-      ]
-    },
-    {
-      "path": "app/src/main/java/com/jiacimu/lulu/games/BlockIslandScreen.kt",
-      "lines": 1351,
-      "sha256": "c0aa7019ab2d454c2c95b1947a48c972acb25c5440edfc049aa37ccfeb948c48",
-      "symbols": [
-        {
-          "name": "playSound",
-          "line": 74
-        },
-        {
-          "name": "save",
-          "line": 160
-        },
-        {
-          "name": "perform",
-          "line": 165
-        },
-        {
-          "name": "dot",
-          "line": 1148
-        },
-        {
-          "name": "targetFor",
-          "line": 1305
         }
       ]
     },
@@ -46678,28 +46053,20 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/CharacterSoloWorldPlay.kt",
-      "lines": 374,
-      "sha256": "b4d22141d23414d14a9e506066643d4ebcdf79b5b5c395af45202a753717fbb9",
+      "lines": 244,
+      "sha256": "12efcec64e9c9fffaecd8da470b3a113dcf2afe4e1fe7637be32f728557b7545",
       "symbols": [
         {
           "name": "play",
           "line": 24
         },
         {
-          "name": "readIsland",
-          "line": 36
-        },
-        {
           "name": "readRelic",
-          "line": 40
+          "line": 35
         },
         {
           "name": "distance",
-          "line": 124
-        },
-        {
-          "name": "dist",
-          "line": 284
+          "line": 119
         }
       ]
     },
@@ -46735,64 +46102,6 @@
       ]
     },
     {
-      "path": "app/src/main/java/com/jiacimu/lulu/games/ExpeditionRules.kt",
-      "lines": 313,
-      "sha256": "69491265886e5fc23cb2c708060353b50138b8e3c8024fd408545303ea117e88",
-      "symbols": [
-        {
-          "name": "index",
-          "line": 45
-        },
-        {
-          "name": "inBounds",
-          "line": 46
-        },
-        {
-          "name": "cell",
-          "line": 47
-        },
-        {
-          "name": "adjacent",
-          "line": 48
-        },
-        {
-          "name": "toJson",
-          "line": 49
-        },
-        {
-          "name": "fromJson",
-          "line": 62
-        },
-        {
-          "name": "start",
-          "line": 95
-        },
-        {
-          "name": "withPartners",
-          "line": 132
-        },
-        {
-          "name": "act",
-          "line": 142
-        }
-      ]
-    },
-    {
-      "path": "app/src/main/java/com/jiacimu/lulu/games/ExpeditionScreen.kt",
-      "lines": 421,
-      "sha256": "3d909c4bfab07cb538008c36f3d37ce2f4fbb1ea9cc7a7537c72038617b694f4",
-      "symbols": [
-        {
-          "name": "save",
-          "line": 51
-        },
-        {
-          "name": "center",
-          "line": 365
-        }
-      ]
-    },
-    {
       "path": "app/src/main/java/com/jiacimu/lulu/games/FormalRoleplayCampaignV2.kt",
       "lines": 916,
       "sha256": "b44e393e45dada592bee3e54ea591c16d0bf5bf5dce94b45885a59144fb55a4f",
@@ -46812,6 +46121,17 @@
         {
           "name": "perform",
           "line": 467
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/games/GameActorChoice.kt",
+      "lines": 33,
+      "sha256": "e2f5e29fa7efbaa12d400e8af3e2e66f3cd0157f254b960e10b7a58017bb27fd",
+      "symbols": [
+        {
+          "name": "parse",
+          "line": 18
         }
       ]
     },
@@ -46852,8 +46172,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/GameCoopPacing.kt",
-      "lines": 107,
-      "sha256": "8ee619543e35e80b57ca4c86fef64b4ccde7439cacfc4fa8d3c3b86026f804db",
+      "lines": 90,
+      "sha256": "0c7826ef6e6b5790642b1ceed455377b89257d3b449f95601615325023c62d52",
       "symbols": [
         {
           "name": "canTick",
@@ -46864,36 +46184,24 @@
           "line": 31
         },
         {
-          "name": "islandMemberHasPlan",
-          "line": 39
-        },
-        {
-          "name": "islandHasPlan",
-          "line": 44
-        },
-        {
           "name": "relicImmediateThreat",
-          "line": 61
+          "line": 47
         },
         {
           "name": "relicHeldDecisionDue",
-          "line": 65
+          "line": 51
         },
         {
           "name": "relicTickActors",
-          "line": 78
+          "line": 64
         },
         {
           "name": "relicHasPlan",
-          "line": 85
-        },
-        {
-          "name": "islandThreat",
-          "line": 91
+          "line": 71
         },
         {
           "name": "relicThreat",
-          "line": 94
+          "line": 75
         }
       ]
     },
@@ -46963,14 +46271,14 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/GameLobbyScenery.kt",
-      "lines": 288,
-      "sha256": "0766761579135a49b116996e1caa78b32a333e676db76c21b1d72c6c7fb0e8ff",
+      "lines": 137,
+      "sha256": "3b74d30c734f26dde8f682da5c1d684e74f51d8da5b05240aaee2d668d63b48a",
       "symbols": []
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/GameLocalRankings.kt",
-      "lines": 129,
-      "sha256": "524c1f639cb8c73d80c03f2e34d9b1608d60c14a27e03c775881036709957256",
+      "lines": 128,
+      "sha256": "db025b9110db22f0c00696ce8a17b8e689e15f95a9dd81c14f1512930a20c261",
       "symbols": [
         {
           "name": "typeFor",
@@ -46978,7 +46286,7 @@
         },
         {
           "name": "scoredHistory",
-          "line": 43
+          "line": 42
         }
       ]
     },
@@ -47042,7 +46350,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/GameTeamConversationTimeline.kt",
       "lines": 181,
-      "sha256": "639fe5de56849d9a068023cbfc6b1cce38edfb9e432cbe54737cf0e23a08845b",
+      "sha256": "922734d068e517ae32c32e2eca22da20c33c0ffbe8ecd70e2ac9f5a5d117882e",
       "symbols": [
         {
           "name": "recordOwner",
@@ -47119,78 +46427,6 @@
       "symbols": []
     },
     {
-      "path": "app/src/main/java/com/jiacimu/lulu/games/IslandActorPlay.kt",
-      "lines": 380,
-      "sha256": "e46a9201314e75e50b3e0b521f053b02e59deb5324dc36d23fd2221e965f24f1",
-      "symbols": [
-        {
-          "name": "eventPrefix",
-          "line": 21
-        },
-        {
-          "name": "options",
-          "line": 22
-        },
-        {
-          "name": "parse",
-          "line": 188
-        },
-        {
-          "name": "apply",
-          "line": 204
-        },
-        {
-          "name": "applyLive",
-          "line": 313
-        },
-        {
-          "name": "facts",
-          "line": 319
-        }
-      ]
-    },
-    {
-      "path": "app/src/main/java/com/jiacimu/lulu/games/IslandBuildingControls.kt",
-      "lines": 81,
-      "sha256": "2375f65eafc971a053bb41dbdcd2378b9cc9a5b7810b85079c5fbaf38842c0f3",
-      "symbols": [
-        {
-          "name": "preview",
-          "line": 35
-        },
-        {
-          "name": "cycle",
-          "line": 72
-        },
-        {
-          "name": "label",
-          "line": 77
-        }
-      ]
-    },
-    {
-      "path": "app/src/main/java/com/jiacimu/lulu/games/IslandChallengeBoard.kt",
-      "lines": 75,
-      "sha256": "9a6963972631f1cac8dd781f45c9208a3ae1b5362c9248a009d69ec765b6df41",
-      "symbols": [
-        {
-          "name": "awardCompleted",
-          "line": 57
-        }
-      ]
-    },
-    {
-      "path": "app/src/main/java/com/jiacimu/lulu/games/IslandCompanionPanel.kt",
-      "lines": 426,
-      "sha256": "920e9b26935b97aa2ba00fa666a9b09d815478f46416462a5dd652f2c8b583c0",
-      "symbols": [
-        {
-          "name": "submitPlayerMessage",
-          "line": 77
-        }
-      ]
-    },
-    {
       "path": "app/src/main/java/com/jiacimu/lulu/games/IslandCompanionVoice.kt",
       "lines": 151,
       "sha256": "6ac42b8461d54bbcc13c4c6413a61622dd8b076c223a43a33eda3e1144a27d63",
@@ -47218,44 +46454,6 @@
         {
           "name": "close",
           "line": 120
-        }
-      ]
-    },
-    {
-      "path": "app/src/main/java/com/jiacimu/lulu/games/IslandExpeditionTrail.kt",
-      "lines": 75,
-      "sha256": "0e694e3570a4ef2f416d680e8811e910bc39093cd4d8db9bec45e241fe0338b0",
-      "symbols": [
-        {
-          "name": "position",
-          "line": 50
-        },
-        {
-          "name": "distance",
-          "line": 58
-        },
-        {
-          "name": "reached",
-          "line": 66
-        },
-        {
-          "name": "next",
-          "line": 68
-        },
-        {
-          "name": "completedCount",
-          "line": 71
-        }
-      ]
-    },
-    {
-      "path": "app/src/main/java/com/jiacimu/lulu/games/IslandFollowCamera.kt",
-      "lines": 47,
-      "sha256": "fd2449d35c24d6337f567d9d9b57afad097ab90c375c6c92bc7e19fb59bf9378",
-      "symbols": [
-        {
-          "name": "tileAt",
-          "line": 21
         }
       ]
     },
@@ -47315,260 +46513,6 @@
       ]
     },
     {
-      "path": "app/src/main/java/com/jiacimu/lulu/games/IslandGarden.kt",
-      "lines": 71,
-      "sha256": "325171eaab74e7de2eb15fc1e694a46b3f0dc30e6e544053ce636b6b4c20245b",
-      "symbols": [
-        {
-          "name": "json",
-          "line": 13
-        },
-        {
-          "name": "season",
-          "line": 18
-        },
-        {
-          "name": "growthTurns",
-          "line": 21
-        },
-        {
-          "name": "harvestYield",
-          "line": 23
-        },
-        {
-          "name": "isReady",
-          "line": 25
-        },
-        {
-          "name": "action",
-          "line": 29
-        },
-        {
-          "name": "actionLabel",
-          "line": 34
-        },
-        {
-          "name": "canInteract",
-          "line": 46
-        },
-        {
-          "name": "restore",
-          "line": 52
-        }
-      ]
-    },
-    {
-      "path": "app/src/main/java/com/jiacimu/lulu/games/IslandGuardianEncounter.kt",
-      "lines": 75,
-      "sha256": "f72222c8a8e6c0512de5bbf6002a0750a96af77e50d7a14c865cee89d6141302",
-      "symbols": [
-        {
-          "name": "ready",
-          "line": 17
-        },
-        {
-          "name": "active",
-          "line": 21
-        },
-        {
-          "name": "remainingRequirements",
-          "line": 24
-        },
-        {
-          "name": "spawnIfReady",
-          "line": 35
-        },
-        {
-          "name": "recordVictory",
-          "line": 67
-        },
-        {
-          "name": "impendingHeavyAttack",
-          "line": 71
-        }
-      ]
-    },
-    {
-      "path": "app/src/main/java/com/jiacimu/lulu/games/IslandHouseProjects.kt",
-      "lines": 309,
-      "sha256": "779804b909dbadf4115a4223e83cbe95d0b2d8f6cd77a99f6ad610125a8cd4fe",
-      "symbols": [
-        {
-          "name": "json",
-          "line": 23
-        },
-        {
-          "name": "withoutPart",
-          "line": 30
-        },
-        {
-          "name": "read",
-          "line": 34
-        },
-        {
-          "name": "styleName",
-          "line": 64
-        },
-        {
-          "name": "canStartPlayer",
-          "line": 68
-        },
-        {
-          "name": "nextPlayerPart",
-          "line": 82
-        },
-        {
-          "name": "canPlayerBuildNext",
-          "line": 88
-        },
-        {
-          "name": "canPlacePart",
-          "line": 96
-        },
-        {
-          "name": "partCost",
-          "line": 107
-        },
-        {
-          "name": "placePart",
-          "line": 111
-        },
-        {
-          "name": "totalSteps",
-          "line": 133
-        },
-        {
-          "name": "progressFraction",
-          "line": 139
-        },
-        {
-          "name": "progress",
-          "line": 143
-        },
-        {
-          "name": "parts",
-          "line": 148
-        },
-        {
-          "name": "sites",
-          "line": 157
-        },
-        {
-          "name": "isChangeAction",
-          "line": 180
-        },
-        {
-          "name": "choose",
-          "line": 184
-        },
-        {
-          "name": "advance",
-          "line": 247
-        }
-      ]
-    },
-    {
-      "path": "app/src/main/java/com/jiacimu/lulu/games/IslandInvitation.kt",
-      "lines": 56,
-      "sha256": "10cff6674eb7cd9a1f850a0c9e5356c6dfc41beb0f28102dd0bc9138c343bff6",
-      "symbols": [
-        {
-          "name": "parse",
-          "line": 14
-        }
-      ]
-    },
-    {
-      "path": "app/src/main/java/com/jiacimu/lulu/games/IslandManualMovement.kt",
-      "lines": 55,
-      "sha256": "48d9fb1770b4b90b2389b2ca96f1ece4535fd5dadf210599014e67b46126bfc9",
-      "symbols": [
-        {
-          "name": "blockedHint",
-          "line": 13
-        },
-        {
-          "name": "destination",
-          "line": 41
-        }
-      ]
-    },
-    {
-      "path": "app/src/main/java/com/jiacimu/lulu/games/IslandProgression.kt",
-      "lines": 61,
-      "sha256": "9787f034617686c783da70974292cb57f62dcbf3803613e75abfabdd31ff1e23",
-      "symbols": [
-        {
-          "name": "crystalVein",
-          "line": 11
-        },
-        {
-          "name": "crystalLampProtects",
-          "line": 13
-        },
-        {
-          "name": "foundCrystalText",
-          "line": 19
-        },
-        {
-          "name": "isEmpty",
-          "line": 36
-        },
-        {
-          "name": "merge",
-          "line": 37
-        },
-        {
-          "name": "json",
-          "line": 39
-        },
-        {
-          "name": "restore",
-          "line": 43
-        }
-      ]
-    },
-    {
-      "path": "app/src/main/java/com/jiacimu/lulu/games/IslandRareEvents.kt",
-      "lines": 45,
-      "sha256": "4618503086ed82a64b4195eb17dc4dea232864a0d606fceae9457f1b3450d170",
-      "symbols": [
-        {
-          "name": "arrives",
-          "line": 12
-        },
-        {
-          "name": "advance",
-          "line": 15
-        }
-      ]
-    },
-    {
-      "path": "app/src/main/java/com/jiacimu/lulu/games/IslandSupplyCaches.kt",
-      "lines": 55,
-      "sha256": "31b82e580828fa8b75190ac97a6fc9c9239c4ea27eabc271c12a4f596b6fc347",
-      "symbols": [
-        {
-          "name": "generate",
-          "line": 10
-        },
-        {
-          "name": "available",
-          "line": 46
-        },
-        {
-          "name": "remaining",
-          "line": 51
-        }
-      ]
-    },
-    {
-      "path": "app/src/main/java/com/jiacimu/lulu/games/IslandTargetAction.kt",
-      "lines": 146,
-      "sha256": "8642cf4ceabe44f408bf9b947eac35e04caa86a8332b473a656def3d628d3619",
-      "symbols": []
-    },
-    {
       "path": "app/src/main/java/com/jiacimu/lulu/games/IslandTeamInbox.kt",
       "lines": 66,
       "sha256": "901884c8cc93737bb47149122c6bdc40d2f88d6131428a823307d0db966be85e",
@@ -47600,118 +46544,6 @@
       ]
     },
     {
-      "path": "app/src/main/java/com/jiacimu/lulu/games/IslandTerrainPalette.kt",
-      "lines": 26,
-      "sha256": "941243f72ea9aac314f29ca3d00160321b52471efc4b7faff6d731ef027b9b61",
-      "symbols": [
-        {
-          "name": "atlasFrame",
-          "line": 10
-        }
-      ]
-    },
-    {
-      "path": "app/src/main/java/com/jiacimu/lulu/games/IslandTravel.kt",
-      "lines": 231,
-      "sha256": "e9a6956bc72ded824251b5beb29c9ba428a9d9cf910d7b0da6495063ad254f83",
-      "symbols": [
-        {
-          "name": "json",
-          "line": 17
-        },
-        {
-          "name": "reachableWood",
-          "line": 26
-        },
-        {
-          "name": "restore",
-          "line": 45
-        },
-        {
-          "name": "afterChoice",
-          "line": 66
-        },
-        {
-          "name": "choose",
-          "line": 85
-        },
-        {
-          "name": "cancel",
-          "line": 125
-        },
-        {
-          "name": "stopAll",
-          "line": 129
-        },
-        {
-          "name": "advance",
-          "line": 138
-        }
-      ]
-    },
-    {
-      "path": "app/src/main/java/com/jiacimu/lulu/games/IslandWildlife.kt",
-      "lines": 166,
-      "sha256": "e784ce08132c3ac98faf5a8f46501a1e699cb65756ec4d07d8062619c11c19e2",
-      "symbols": [
-        {
-          "name": "json",
-          "line": 17
-        },
-        {
-          "name": "read",
-          "line": 23
-        },
-        {
-          "name": "name",
-          "line": 43
-        },
-        {
-          "name": "requiredFeeds",
-          "line": 49
-        },
-        {
-          "name": "feed",
-          "line": 50
-        },
-        {
-          "name": "canFeed",
-          "line": 57
-        },
-        {
-          "name": "hasNearbyHome",
-          "line": 66
-        },
-        {
-          "name": "canGift",
-          "line": 73
-        },
-        {
-          "name": "generate",
-          "line": 81
-        },
-        {
-          "name": "advance",
-          "line": 123
-        }
-      ]
-    },
-    {
-      "path": "app/src/main/java/com/jiacimu/lulu/games/IslandWorkbenchRecipes.kt",
-      "lines": 39,
-      "sha256": "af5bd649fffa254d55529720008397137bf3d088504eaa55c05b30a86b4b6666",
-      "symbols": [
-        {
-          "name": "find",
-          "line": 26
-        },
-        {
-          "name": "canCraft",
-          "line": 27
-        }
-      ]
-    },
-    {
       "path": "app/src/main/java/com/jiacimu/lulu/games/LegacyGameModelConnection.kt",
       "lines": 52,
       "sha256": "af9cc18e0df9b086cd1fdcb9b8d7e7db67fe32481fb5b77358746ca5e61137af",
@@ -47730,8 +46562,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
-      "lines": 860,
-      "sha256": "7568003f33283859d94d91f54e29f1e48ffb31830f4f67384a1d755d9918a01d",
+      "lines": 964,
+      "sha256": "687d635a506d0f6517b49a0bb510fb193f2d98bb255445b8dec52d22dadbd73b",
       "symbols": [
         {
           "name": "available",
@@ -47743,7 +46575,7 @@
         },
         {
           "name": "GameInvitationCatalog",
-          "line": 51
+          "line": 50
         },
         {
           "name": "title",
@@ -47755,177 +46587,177 @@
         },
         {
           "name": "title",
-          "line": 77
+          "line": 76
         },
         {
           "name": "LuluGameRecord",
-          "line": 79
+          "line": 78
         },
         {
           "name": "AutonomousGameResult",
-          "line": 96
+          "line": 95
         },
         {
           "name": "MemoryMatchState",
-          "line": 105
+          "line": 104
         },
         {
           "name": "MemoryTurn",
-          "line": 128
+          "line": 127
         },
         {
           "name": "MoodGuessRound",
-          "line": 162
+          "line": 161
         },
         {
           "name": "LuluGameState",
-          "line": 170
+          "line": 169
         },
         {
           "name": "LuluGameStore",
-          "line": 181
+          "line": 180
         },
         {
           "name": "activeGameContext",
-          "line": 299
-        },
-        {
-          "name": "setPlayWithCharacter",
-          "line": 301
-        },
-        {
-          "name": "selectCharacter",
-          "line": 303
-        },
-        {
-          "name": "selectCharacters",
           "line": 308
         },
         {
+          "name": "setPlayWithCharacter",
+          "line": 310
+        },
+        {
+          "name": "selectCharacter",
+          "line": 312
+        },
+        {
+          "name": "selectCharacters",
+          "line": 317
+        },
+        {
           "name": "startMemoryMatch",
-          "line": 321
+          "line": 330
         },
         {
           "name": "interruptMemoryMatch",
-          "line": 338
+          "line": 347
         },
         {
           "name": "memorySoloBestMoves",
-          "line": 346
+          "line": 355
         },
         {
           "name": "openMemoryCard",
-          "line": 354
+          "line": 363
         },
         {
           "name": "openCharacterMemoryCard",
-          "line": 359
+          "line": 368
         },
         {
           "name": "closeUnmatchedCards",
-          "line": 455
+          "line": 464
         },
         {
           "name": "resetMemoryMatch",
-          "line": 476
+          "line": 485
         },
         {
           "name": "answerMood",
-          "line": 478
+          "line": 487
         },
         {
           "name": "resetMoodGuess",
-          "line": 492
+          "line": 501
         },
         {
           "name": "recordExternalGame",
-          "line": 494
+          "line": 503
         },
         {
           "name": "playAutonomousGame",
-          "line": 628
+          "line": 637
         },
         {
           "name": "attachCharacterReply",
-          "line": 796
+          "line": 805
         },
         {
           "name": "clearRecords",
-          "line": 814
+          "line": 823
         },
         {
           "name": "LuluGames",
-          "line": 944
+          "line": 953
         },
         {
           "name": "initialize",
-          "line": 951
+          "line": 960
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesApp.kt",
-      "lines": 960,
-      "sha256": "c85d7176db9b804f4bb1e14145746a9fe5adc9096e7cf458467a3298e062108f",
+      "lines": 1129,
+      "sha256": "ae9da2f9dfb20b84a3f562d2d68da83866e1a6c0716e61f9f6a981eb25f4a335",
       "symbols": [
         {
           "name": "Home",
           "line": 49
         },
         {
-          "name": "BlockIsland",
+          "name": "RelicEscape",
           "line": 50
         },
         {
-          "name": "RelicEscape",
-          "line": 51
-        },
-        {
-          "name": "Roleplay",
+          "name": "StarBridge",
           "line": 52
         },
         {
-          "name": "TurtleSoup",
+          "name": "Roleplay",
           "line": 53
         },
         {
-          "name": "YachtDice",
+          "name": "TurtleSoup",
           "line": 54
         },
         {
-          "name": "Skyfall",
+          "name": "YachtDice",
           "line": 55
         },
         {
-          "name": "Gomoku",
+          "name": "Skyfall",
           "line": 56
         },
         {
-          "name": "MemoryMatch",
+          "name": "Gomoku",
           "line": 57
         },
         {
-          "name": "Records",
+          "name": "MemoryMatch",
           "line": 58
         },
         {
-          "name": "Replay",
+          "name": "Records",
           "line": 59
         },
         {
+          "name": "Replay",
+          "line": 60
+        },
+        {
           "name": "LuluGamesApp",
-          "line": 102
+          "line": 103
         },
         {
           "name": "stepBack",
-          "line": 126
+          "line": 127
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGamesAppV2.kt",
-      "lines": 935,
-      "sha256": "493071c807112badf0dae85fe3f35972f7d3928ad2ec2adc4d7cfbbef709a754",
+      "lines": 933,
+      "sha256": "75a22e5901d4ce29325876c0e5a8be8d121a805b56e954def86af1bb524edadf",
       "symbols": [
         {
           "name": "LuluGamesAppV2",
@@ -47934,32 +46766,38 @@
       ]
     },
     {
+      "path": "app/src/main/java/com/jiacimu/lulu/games/PrivateWanderActivity.java",
+      "lines": 237,
+      "sha256": "0d00a9701d53d752cfd69cb9030b992bdc31de283407d108a3d70437788a031f",
+      "symbols": []
+    },
+    {
       "path": "app/src/main/java/com/jiacimu/lulu/games/RelicActorPlay.kt",
-      "lines": 382,
-      "sha256": "bf5bfe9c17b7a660e411b14200921e82434835ff6ed02f1a0d0d7fe2a83dfba5",
+      "lines": 531,
+      "sha256": "0e39e60957eaac862b9af280489903fb6ce6c2f945e68830978ebbf5a3deabe6",
       "symbols": [
         {
           "name": "acted",
-          "line": 12
+          "line": 21
         },
         {
           "name": "options",
-          "line": 16
+          "line": 25
         },
         {
           "name": "apply",
-          "line": 174
+          "line": 187
         },
         {
           "name": "facts",
-          "line": 328
+          "line": 363
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/RelicArsenal.kt",
-      "lines": 94,
-      "sha256": "36200a760cb9025eb7e760541e2914e8eeefb771d30d14f92a6ecec051a0a554",
+      "lines": 103,
+      "sha256": "4eb52dbba531756f375949b961f785f6c19bca77147446b2f8ee8e125f3fb836",
       "symbols": [
         {
           "name": "label",
@@ -47991,15 +46829,15 @@
         },
         {
           "name": "damage",
-          "line": 65
+          "line": 66
         },
         {
           "name": "monsterName",
-          "line": 82
+          "line": 91
         },
         {
           "name": "monsterDrop",
-          "line": 85
+          "line": 94
         }
       ]
     },
@@ -48118,8 +46956,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/RelicCombatSkills.kt",
-      "lines": 104,
-      "sha256": "d0637b7b9c301cb997fc3492a9b80c8130776cc7809525f18c23acc4127d92d6",
+      "lines": 110,
+      "sha256": "1fab2c63ac3ccac5183414b2c11393b226709e714b30b375359e6ea09f1a6a16",
       "symbols": [
         {
           "name": "isContinuousTravelGesture",
@@ -48139,38 +46977,46 @@
         },
         {
           "name": "weaponSkillName",
-          "line": 56
+          "line": 57
         },
         {
           "name": "weaponSkillTargets",
-          "line": 66
+          "line": 67
         },
         {
           "name": "canWeaponSkill",
-          "line": 72
+          "line": 73
         },
         {
           "name": "weaponSkillHint",
-          "line": 78
+          "line": 79
         },
         {
           "name": "professionAvailable",
-          "line": 85
+          "line": 86
         },
         {
           "name": "professionHint",
-          "line": 95
+          "line": 101
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/RelicCompanionPanel.kt",
-      "lines": 358,
-      "sha256": "70f91bc995f03f3c2f923b7037dddce3a9ced4c53cb774ad023f29747a9a85c3",
+      "lines": 511,
+      "sha256": "238055abc927821378ef9d76da79a9778d1bdab83b88667907bf5c7f526b6743",
       "symbols": [
         {
           "name": "send",
-          "line": 67
+          "line": 76
+        },
+        {
+          "name": "isMoving",
+          "line": 484
+        },
+        {
+          "name": "describe",
+          "line": 494
         }
       ]
     },
@@ -48199,8 +47045,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/RelicCoopTravel.kt",
-      "lines": 304,
-      "sha256": "f26b35e0ba382589de88c429d1a0acd7197c05e7ee511b1888dc58b967ddb0fe",
+      "lines": 314,
+      "sha256": "140ba3140e03a5cbd5c5db12cfc203f9e19e46285ca987b59942ec68f82d4ada",
       "symbols": [
         {
           "name": "json",
@@ -48224,23 +47070,23 @@
         },
         {
           "name": "afterChoice",
-          "line": 58
+          "line": 60
         },
         {
           "name": "choose",
-          "line": 78
+          "line": 81
         },
         {
           "name": "cancel",
-          "line": 137
+          "line": 140
         },
         {
           "name": "moveStep",
-          "line": 144
+          "line": 147
         },
         {
           "name": "advance",
-          "line": 213
+          "line": 219
         }
       ]
     },
@@ -48269,189 +47115,205 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeLedger.kt",
-      "lines": 288,
-      "sha256": "d7f060acd7422dada5b8e4709cdbbd836b5415716f6f2103029fa589a2c557c5",
+      "lines": 325,
+      "sha256": "163e5945a5ce066a884c3c216b72ef399ad70f06ecaaa7d9cde70d50d4f2ab35",
       "symbols": [
         {
           "name": "json",
-          "line": 31
+          "line": 32
         },
         {
           "name": "read",
-          "line": 41
+          "line": 42
         },
         {
           "name": "satchelCost",
-          "line": 87
+          "line": 89
         },
         {
           "name": "syncExperiences",
-          "line": 244
+          "line": 281
         }
       ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeLobby.kt",
-      "lines": 486,
-      "sha256": "53fb0e1a2632433a92f472f21ce41fcabe2c193fe9c329ceb75da4fb675959d5",
+      "lines": 482,
+      "sha256": "dbc0f06b0a62ebee0d3fb3a15306a2b02c9e3cf43f278f6bac9a81df54c4363d",
       "symbols": []
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeRules.kt",
-      "lines": 983,
-      "sha256": "72e62087cad33de6263188d41e85a8d157ab693870d7de1c863efa94efadecea",
+      "lines": 1236,
+      "sha256": "7efa486a0c169bd61bd9328beb6faf8dcbf6d384c6792db7b03f1eeee644665c",
       "symbols": [
         {
           "name": "at",
-          "line": 28
+          "line": 31
         },
         {
           "name": "namesFor",
-          "line": 51
+          "line": 54
         },
         {
           "name": "isCrownJewel",
-          "line": 52
-        },
-        {
-          "name": "displayGrade",
           "line": 55
         },
         {
+          "name": "displayGrade",
+          "line": 58
+        },
+        {
           "name": "displayRank",
-          "line": 65
+          "line": 68
         },
         {
           "name": "json",
-          "line": 73
+          "line": 76
         },
         {
           "name": "json",
-          "line": 82
+          "line": 85
         },
         {
           "name": "json",
-          "line": 93
+          "line": 96
         },
         {
           "name": "json",
-          "line": 101
+          "line": 104
         },
         {
           "name": "json",
-          "line": 108
+          "line": 111
         },
         {
           "name": "json",
-          "line": 115
+          "line": 118
         },
         {
           "name": "json",
-          "line": 125
+          "line": 128
         },
         {
           "name": "onMob",
-          "line": 130
-        },
-        {
-          "name": "onActor",
           "line": 133
         },
         {
+          "name": "onActor",
+          "line": 136
+        },
+        {
           "name": "json",
-          "line": 141
+          "line": 144
         },
         {
           "name": "index",
-          "line": 189
+          "line": 200
         },
         {
           "name": "bounds",
-          "line": 190
+          "line": 201
         },
         {
           "name": "tile",
-          "line": 191
+          "line": 202
         },
         {
           "name": "walk",
-          "line": 192
+          "line": 203
         },
         {
           "name": "visible",
-          "line": 193
+          "line": 204
         },
         {
           "name": "log",
-          "line": 196
+          "line": 207
         },
         {
           "name": "json",
-          "line": 198
+          "line": 209
         },
         {
           "name": "read",
-          "line": 226
+          "line": 240
         },
         {
           "name": "observeLens",
-          "line": 306
+          "line": 330
         },
         {
           "name": "unseal",
-          "line": 322
-        },
-        {
-          "name": "heroCapacity",
-          "line": 343
-        },
-        {
-          "name": "distance",
-          "line": 344
-        },
-        {
-          "name": "allyReadyToExtract",
           "line": 346
         },
         {
-          "name": "reveal",
-          "line": 348
-        },
-        {
-          "name": "canSurvey",
-          "line": 358
-        },
-        {
-          "name": "openSteps",
+          "name": "heroCapacity",
           "line": 367
         },
         {
+          "name": "distance",
+          "line": 368
+        },
+        {
+          "name": "allyReadyToExtract",
+          "line": 370
+        },
+        {
+          "name": "reveal",
+          "line": 372
+        },
+        {
+          "name": "canSurvey",
+          "line": 384
+        },
+        {
+          "name": "openSteps",
+          "line": 393
+        },
+        {
           "name": "openingGlowGrade",
-          "line": 369
+          "line": 395
         },
         {
           "name": "treasure",
-          "line": 378
+          "line": 404
         },
         {
           "name": "act",
-          "line": 417
+          "line": 444
         },
         {
           "name": "enemyThreatRange",
-          "line": 864
+          "line": 1077
         },
         {
           "name": "canEnemyStrike",
-          "line": 865
+          "line": 1078
+        },
+        {
+          "name": "canStep",
+          "line": 1169
+        },
+        {
+          "name": "adjacentSteps",
+          "line": 1174
         },
         {
           "name": "path",
-          "line": 944
+          "line": 1180
+        },
+        {
+          "name": "advanceAfterPlayerEscape",
+          "line": 1203
+        },
+        {
+          "name": "markArrivals",
+          "line": 1208
         },
         {
           "name": "abandon",
-          "line": 980
+          "line": 1233
         }
       ]
     },
@@ -48477,7 +47339,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/RelicEscapeWorld.kt",
       "lines": 249,
-      "sha256": "4a65388471bd9f30fe7137c239674b7ea8b5f45287a42f6d740db322fff034b4",
+      "sha256": "e3cecfe7a4723a9d1cffd2c5531e6ae40276758bfde70f6b0cb729cb7efafcdc",
       "symbols": [
         {
           "name": "monsterCount",
@@ -48502,6 +47364,77 @@
         {
           "name": "carve",
           "line": 47
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/games/RelicExpedition.kt",
+      "lines": 287,
+      "sha256": "43c4444b50a7cebca05884ccbbbeb550ab7742e6ffad65dfa2f2a5d95f8276f5",
+      "symbols": [
+        {
+          "name": "prismChance",
+          "line": 46
+        },
+        {
+          "name": "prismValue",
+          "line": 52
+        },
+        {
+          "name": "treasure",
+          "line": 59
+        },
+        {
+          "name": "mobMaxHp",
+          "line": 77
+        },
+        {
+          "name": "create",
+          "line": 91
+        },
+        {
+          "name": "carve",
+          "line": 99
+        },
+        {
+          "name": "link",
+          "line": 102
+        },
+        {
+          "name": "site",
+          "line": 107
+        },
+        {
+          "name": "travel",
+          "line": 211
+        },
+        {
+          "name": "crossing",
+          "line": 220
+        },
+        {
+          "name": "pass",
+          "line": 224
+        },
+        {
+          "name": "linkTarget",
+          "line": 236
+        },
+        {
+          "name": "usePower",
+          "line": 246
+        },
+        {
+          "name": "near",
+          "line": 252
+        },
+        {
+          "name": "reveal",
+          "line": 253
+        },
+        {
+          "name": "breach",
+          "line": 280
         }
       ]
     },
@@ -48591,8 +47524,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/RelicQuickAction.kt",
-      "lines": 217,
-      "sha256": "171f3475a350f5918d2784c750ca7a2ea8b12e8ca3c8a9cf176e7110a5e87bae",
+      "lines": 222,
+      "sha256": "04523ee1f5369324ed0640c01c5cb168dc0057042e389062e01f6dc1f2d71e76",
       "symbols": []
     },
     {
@@ -49049,6 +47982,196 @@
       "symbols": []
     },
     {
+      "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeArt.kt",
+      "lines": 212,
+      "sha256": "390ece39385a70a7adcf6ba3278f5f221f1a97dbd0b30ce3abc1f715a983d5e5",
+      "symbols": [
+        {
+          "name": "assign",
+          "line": 112
+        },
+        {
+          "name": "DrawScope",
+          "line": 134
+        },
+        {
+          "name": "DrawScope",
+          "line": 150
+        },
+        {
+          "name": "DrawScope",
+          "line": 166
+        },
+        {
+          "name": "DrawScope",
+          "line": 167
+        },
+        {
+          "name": "DrawScope",
+          "line": 168
+        },
+        {
+          "name": "DrawScope",
+          "line": 169
+        },
+        {
+          "name": "DrawScope",
+          "line": 170
+        },
+        {
+          "name": "DrawScope",
+          "line": 196
+        },
+        {
+          "name": "load",
+          "line": 201
+        },
+        {
+          "name": "read",
+          "line": 202
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
+      "lines": 960,
+      "sha256": "12864033900b33e8a323b9745b386b37ce11f41e63160b2b2ff5571b78cacd7d",
+      "symbols": [
+        {
+          "name": "json",
+          "line": 59
+        },
+        {
+          "name": "restore",
+          "line": 66
+        },
+        {
+          "name": "restorePosition",
+          "line": 79
+        },
+        {
+          "name": "plate",
+          "line": 95
+        },
+        {
+          "name": "otherPlate",
+          "line": 96
+        },
+        {
+          "name": "dial",
+          "line": 97
+        },
+        {
+          "name": "fragment",
+          "line": 98
+        },
+        {
+          "name": "locationName",
+          "line": 122
+        },
+        {
+          "name": "nearby",
+          "line": 126
+        },
+        {
+          "name": "directionalStep",
+          "line": 133
+        },
+        {
+          "name": "distance",
+          "line": 143
+        },
+        {
+          "name": "elevation",
+          "line": 146
+        },
+        {
+          "name": "neighbors",
+          "line": 157
+        },
+        {
+          "name": "canStep",
+          "line": 158
+        },
+        {
+          "name": "walkable",
+          "line": 167
+        },
+        {
+          "name": "path",
+          "line": 185
+        },
+        {
+          "name": "settle",
+          "line": 205
+        },
+        {
+          "name": "step",
+          "line": 226
+        },
+        {
+          "name": "rotate",
+          "line": 230
+        },
+        {
+          "name": "landmarks",
+          "line": 235
+        },
+        {
+          "name": "nearBell",
+          "line": 244
+        },
+        {
+          "name": "ring",
+          "line": 245
+        },
+        {
+          "name": "nearRelay",
+          "line": 254
+        },
+        {
+          "name": "light",
+          "line": 255
+        },
+        {
+          "name": "reachable",
+          "line": 263
+        },
+        {
+          "name": "options",
+          "line": 275
+        },
+        {
+          "name": "clue",
+          "line": 290
+        },
+        {
+          "name": "project",
+          "line": 392
+        },
+        {
+          "name": "loadBundledAtlas",
+          "line": 408
+        },
+        {
+          "name": "save",
+          "line": 423
+        },
+        {
+          "name": "ask",
+          "line": 461
+        },
+        {
+          "name": "actor",
+          "line": 761
+        },
+        {
+          "name": "update",
+          "line": 928
+        }
+      ]
+    },
+    {
       "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
       "lines": 522,
       "sha256": "546c5c801f6ba63b42a32d3e3f4ce31231d8adbff2fb9306e341c391b9e0e857",
@@ -49195,6 +48318,73 @@
       "lines": 518,
       "sha256": "9a50e2c8875db221803449e7e68a791e3fb37043522f14e76765b06b6f9d0f55",
       "symbols": []
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/games/WanderAssetLab.kt",
+      "lines": 136,
+      "sha256": "b1400213db6925462aaad042444491579c0a91fb0201524bcb35f6806b355bcb",
+      "symbols": [
+        {
+          "name": "close",
+          "line": 126
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/games/WanderModelExport.java",
+      "lines": 117,
+      "sha256": "7ce632d2afbf836a7d81147102724461160249ca9a2486a86bbba35530477064",
+      "symbols": []
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/games/WanderPackStore.java",
+      "lines": 159,
+      "sha256": "44fd9723259cb0158e4e104f82d6d3d22da612a2aa6d35028ae724156f4c138d",
+      "symbols": [
+        {
+          "name": "Source",
+          "line": 13
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
+      "lines": 372,
+      "sha256": "7b06e4801bcf9de110560d8b40a34da9e28b7195303106d9fb151ff2e9531388",
+      "symbols": [
+        {
+          "name": "WanderRolePort",
+          "line": 28
+        },
+        {
+          "name": "setForeground",
+          "line": 56
+        },
+        {
+          "name": "request",
+          "line": 104
+        },
+        {
+          "name": "answer",
+          "line": 108
+        },
+        {
+          "name": "error",
+          "line": 109
+        },
+        {
+          "name": "lights",
+          "line": 214
+        },
+        {
+          "name": "scenePosition",
+          "line": 243
+        },
+        {
+          "name": "close",
+          "line": 355
+        }
+      ]
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/WorldFollowPath.kt",
@@ -55559,19 +54749,11 @@
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/AutonomousAffordanceContextTest.kt",
       "lines": 255,
-      "sha256": "6b38b2b82c03cfc671cd847a9ecd2d45b98de443da959e184facaf0e0ff3af3d",
+      "sha256": "6b6679dfa4ec169b14ff43620e66b7407a217257f905e9acee6a340f35a548e5",
       "symbols": [
         {
           "name": "AutonomousAffordanceContextTest",
           "line": 7
-        },
-        {
-          "name": "render",
-          "line": 10
-        },
-        {
-          "name": "render",
-          "line": 37
         },
         {
           "name": "record",
@@ -56750,19 +55932,11 @@
     {
       "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterSelfActivityRuntimeTest.kt",
       "lines": 286,
-      "sha256": "6db160c0f611820fb721cdbb2214b152d0207aef9117e23ed7ca01dd727467be",
+      "sha256": "4d86619be826c112a172e49c19c5da893ce742232dfaad853c9e13af4ddb3fbd",
       "symbols": [
         {
           "name": "CharacterSelfActivityRuntimeTest",
           "line": 12
-        },
-        {
-          "name": "chosen",
-          "line": 287
-        },
-        {
-          "name": "choice",
-          "line": 319
         }
       ]
     },
@@ -59967,9 +59141,20 @@
       ]
     },
     {
+      "path": "app/src/test/java/com/jiacimu/lulu/games/ArcadeGameLifecycleTest.kt",
+      "lines": 50,
+      "sha256": "ec86b7d4a1f835d5ec64174dd088bac87e77b35b1eb0681da81049bf20455b81",
+      "symbols": [
+        {
+          "name": "ArcadeGameLifecycleTest",
+          "line": 15
+        }
+      ]
+    },
+    {
       "path": "app/src/test/java/com/jiacimu/lulu/games/ArcadeNativeGameTest.kt",
-      "lines": 171,
-      "sha256": "c7d78ac9eb88948e717faf808cdcb428b94478920824eab0bf778b4dc5e36910",
+      "lines": 120,
+      "sha256": "36c743508048f7d29a689bcbfbcc2807f2b3c9680f9abdc289253a9b0bfe1909",
       "symbols": [
         {
           "name": "ArcadeNativeGameTest",
@@ -59977,15 +59162,11 @@
         },
         {
           "name": "act",
-          "line": 102
+          "line": 84
         },
         {
           "name": "act",
-          "line": 144
-        },
-        {
-          "name": "step",
-          "line": 161
+          "line": 107
         }
       ]
     },
@@ -60001,20 +59182,9 @@
       ]
     },
     {
-      "path": "app/src/test/java/com/jiacimu/lulu/games/BlockIslandRulesTest.kt",
-      "lines": 748,
-      "sha256": "41848b31e23663c0aef3c13314283024b0f9195e5a2f6e8a9f152b2abfa6e73c",
-      "symbols": [
-        {
-          "name": "BlockIslandRulesTest",
-          "line": 12
-        }
-      ]
-    },
-    {
       "path": "app/src/test/java/com/jiacimu/lulu/games/CharacterSoloWorldPlayTest.kt",
-      "lines": 273,
-      "sha256": "bb300fda39a35651e2bedb6e875d880a5a345d56ab6dae29de0b9fbf7b09272e",
+      "lines": 181,
+      "sha256": "a792fd1ec699eb6878cd7cb1758b59f5b94c686e8c9fdfffa24e101fd8aed743",
       "symbols": [
         {
           "name": "CharacterSoloWorldPlayTest",
@@ -60024,8 +59194,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/games/CompanionCoopCombatTest.kt",
-      "lines": 136,
-      "sha256": "2e512f0b0b8c0e82283efa15e7b8670eb7b813973fbb62197cfc045e0aec9093",
+      "lines": 88,
+      "sha256": "6bafc76dd81069a55771074148737581ea29ed4681e0de1f4706077048e698f0",
       "symbols": [
         {
           "name": "CompanionCoopCombatTest",
@@ -60035,8 +59205,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/games/CoopRouteContinuationTest.kt",
-      "lines": 269,
-      "sha256": "4c480f1e9687713d41404c50cb03010f96921aadeecdc9905dcb347426f922be",
+      "lines": 203,
+      "sha256": "eb49bbbea823f352dff47da4d4208af9e4019aa35826625cddbecda88431bc7e",
       "symbols": [
         {
           "name": "CoopRouteContinuationTest",
@@ -60045,20 +59215,9 @@
       ]
     },
     {
-      "path": "app/src/test/java/com/jiacimu/lulu/games/ExpeditionRulesTest.kt",
-      "lines": 88,
-      "sha256": "e2843a812f1247ff1200c67520b872dbd19a7a8c3924e3ff41d8553c88156e54",
-      "symbols": [
-        {
-          "name": "ExpeditionRulesTest",
-          "line": 12
-        }
-      ]
-    },
-    {
       "path": "app/src/test/java/com/jiacimu/lulu/games/ExplorationPlaytest.kt",
-      "lines": 70,
-      "sha256": "7f0f142e6119154479b3af541fe47858acb88cc43c19c2d99d8b864bfb3cce2f",
+      "lines": 30,
+      "sha256": "862c7e1a9bcb0b430af2f7b385897b355917c965540de165f002406ad110ec28",
       "symbols": [
         {
           "name": "ExplorationPlaytest",
@@ -60067,9 +59226,20 @@
       ]
     },
     {
+      "path": "app/src/test/java/com/jiacimu/lulu/games/GameActorChoiceCodecTest.kt",
+      "lines": 23,
+      "sha256": "243950bf8b1e3c2959cd457ac434ccac86f00fcfd60389c0cf4734f7fcbdf887",
+      "symbols": [
+        {
+          "name": "GameActorChoiceCodecTest",
+          "line": 12
+        }
+      ]
+    },
+    {
       "path": "app/src/test/java/com/jiacimu/lulu/games/GameCoopPacingTest.kt",
-      "lines": 245,
-      "sha256": "ff37ca49f976e8061c6a83898dc8a742811f9824116c898b4f61df2b8676d783",
+      "lines": 214,
+      "sha256": "df70e41a99c8534f60762cc08c4946c92ac641ef80171d4944654d43ca0feb42",
       "symbols": [
         {
           "name": "GameCoopPacingTest",
@@ -60090,8 +59260,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/games/GameInvitationContinuityTest.kt",
-      "lines": 130,
-      "sha256": "40f548d5b7583dac7c1e3b3b6ee92bef08164826e096d72e2ec9703011bbf00c",
+      "lines": 143,
+      "sha256": "ea5113799cd194586c2566eb78e24494a804a9edce8ef036d2d63cdc069b0fd4",
       "symbols": [
         {
           "name": "GameInvitationContinuityTest",
@@ -60123,8 +59293,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/games/GameOrientationPolicyTest.kt",
-      "lines": 54,
-      "sha256": "9aee9507380aebbb93a38d7d5e3a1910caa2baf98c878fc61677d047e9d5d8e3",
+      "lines": 55,
+      "sha256": "29d7f635ae015c46aa698f285a5eb9093b6e6949013dfae5cdba402d8b85bdf2",
       "symbols": [
         {
           "name": "GameOrientationPolicyTest",
@@ -60157,7 +59327,7 @@
     {
       "path": "app/src/test/java/com/jiacimu/lulu/games/GameTeamConversationTimelineTest.kt",
       "lines": 255,
-      "sha256": "c153727965864a9f5c23d7cca1668a0c2023aba7e73d8812571c4460b0fc140d",
+      "sha256": "0b82e45475ba3628d045f1aafdc22d5d8e38ee734a0d071c39f61baa2b77063d",
       "symbols": [
         {
           "name": "GameTeamConversationTimelineTest",
@@ -60188,164 +59358,6 @@
       ]
     },
     {
-      "path": "app/src/test/java/com/jiacimu/lulu/games/IslandActorPlayTest.kt",
-      "lines": 174,
-      "sha256": "33323edfb0a9b6dea078ab561b688795dac5c014a294e5854b9e6a44ec601a3b",
-      "symbols": [
-        {
-          "name": "IslandActorPlayTest",
-          "line": 12
-        }
-      ]
-    },
-    {
-      "path": "app/src/test/java/com/jiacimu/lulu/games/IslandCampRestTest.kt",
-      "lines": 47,
-      "sha256": "859e406212a1bee7cc63dad855bb8c696fd7ad71f78f9eecea80338d1fc3ff53",
-      "symbols": [
-        {
-          "name": "IslandCampRestTest",
-          "line": 12
-        }
-      ]
-    },
-    {
-      "path": "app/src/test/java/com/jiacimu/lulu/games/IslandFollowCameraTest.kt",
-      "lines": 51,
-      "sha256": "10cd4ee7bac384a533e19cdbd69246481544c1caa728df0fbea307fb28c24c7a",
-      "symbols": [
-        {
-          "name": "IslandFollowCameraTest",
-          "line": 5
-        }
-      ]
-    },
-    {
-      "path": "app/src/test/java/com/jiacimu/lulu/games/IslandGardenTest.kt",
-      "lines": 80,
-      "sha256": "3f3fd36afb5a838c65fbcff236f6031acb94b2d594fdca772ec8a49fae6b3cfa",
-      "symbols": [
-        {
-          "name": "IslandGardenTest",
-          "line": 11
-        }
-      ]
-    },
-    {
-      "path": "app/src/test/java/com/jiacimu/lulu/games/IslandHarvestPlanTest.kt",
-      "lines": 96,
-      "sha256": "0d8cd59ccaf1f081e7210cdaf33076bcfe1fc96e79287ae4cec95567ac0b27e8",
-      "symbols": [
-        {
-          "name": "IslandHarvestPlanTest",
-          "line": 12
-        }
-      ]
-    },
-    {
-      "path": "app/src/test/java/com/jiacimu/lulu/games/IslandHouseActorInterruptionTest.kt",
-      "lines": 41,
-      "sha256": "dd3d07e65807d88dd0f3a8c591b5b44fdd6c88704ea0c52db3953146a0cfcc46",
-      "symbols": [
-        {
-          "name": "IslandHouseActorInterruptionTest",
-          "line": 12
-        }
-      ]
-    },
-    {
-      "path": "app/src/test/java/com/jiacimu/lulu/games/IslandHouseProjectsTest.kt",
-      "lines": 650,
-      "sha256": "04cb472c490608772e49d168fde5307f09ae7bab30eb6ac097166e6fc9953890",
-      "symbols": [
-        {
-          "name": "IslandHouseProjectsTest",
-          "line": 12
-        }
-      ]
-    },
-    {
-      "path": "app/src/test/java/com/jiacimu/lulu/games/IslandInvitationTest.kt",
-      "lines": 32,
-      "sha256": "3c7460f4f738782cd03f72ac0797e2401ec82f789e2cabc4a6ab54f13be9872e",
-      "symbols": [
-        {
-          "name": "IslandInvitationTest",
-          "line": 11
-        }
-      ]
-    },
-    {
-      "path": "app/src/test/java/com/jiacimu/lulu/games/IslandManualMovementTest.kt",
-      "lines": 88,
-      "sha256": "6d55a0d9f47f5cddb1ab5ae03d81bfcf0e9c21b8266ad986a1fa64f3baa1fccf",
-      "symbols": [
-        {
-          "name": "IslandManualMovementTest",
-          "line": 11
-        }
-      ]
-    },
-    {
-      "path": "app/src/test/java/com/jiacimu/lulu/games/IslandPlayerHouseTest.kt",
-      "lines": 114,
-      "sha256": "a2db18c1bdb3f250a93dd8c84796b088cc9bf0f5974d297162fd7196ae2a13ec",
-      "symbols": [
-        {
-          "name": "IslandPlayerHouseTest",
-          "line": 11
-        }
-      ]
-    },
-    {
-      "path": "app/src/test/java/com/jiacimu/lulu/games/IslandProgressionTest.kt",
-      "lines": 199,
-      "sha256": "913d01a7ad90da7adfd1dfd49cfec57bb31caa97793f18bf1015a72145ff488c",
-      "symbols": [
-        {
-          "name": "IslandProgressionTest",
-          "line": 11
-        }
-      ]
-    },
-    {
-      "path": "app/src/test/java/com/jiacimu/lulu/games/IslandRareEventsTest.kt",
-      "lines": 89,
-      "sha256": "6ecc72e76c2ac196079d8e1c188727bfa870ee1b13c8bc066c96905aff8eed5e",
-      "symbols": [
-        {
-          "name": "IslandRareEventsTest",
-          "line": 11
-        }
-      ]
-    },
-    {
-      "path": "app/src/test/java/com/jiacimu/lulu/games/IslandSpeechBubbleTest.kt",
-      "lines": 26,
-      "sha256": "be80fb5b7dc8c7e9f4a711901c2f893a07b2eed95de42bb2911f7ecc657ba2a0",
-      "symbols": [
-        {
-          "name": "IslandSpeechBubbleTest",
-          "line": 8
-        }
-      ]
-    },
-    {
-      "path": "app/src/test/java/com/jiacimu/lulu/games/IslandTargetActionTest.kt",
-      "lines": 338,
-      "sha256": "1fca226a7a84b77a9ee59b26361943bf878d848f3a997c313de015f5154ad65d",
-      "symbols": [
-        {
-          "name": "IslandTargetActionTest",
-          "line": 11
-        },
-        {
-          "name": "tile",
-          "line": 16
-        }
-      ]
-    },
-    {
       "path": "app/src/test/java/com/jiacimu/lulu/games/IslandTeamInboxTest.kt",
       "lines": 50,
       "sha256": "c3f5e0d6cd4d3c5304b62e51856588e2fb496f8cb7cb7f43cc04715ad52c407a",
@@ -60353,43 +59365,6 @@
         {
           "name": "IslandTeamInboxTest",
           "line": 11
-        }
-      ]
-    },
-    {
-      "path": "app/src/test/java/com/jiacimu/lulu/games/IslandTeamSpeechWakeTest.kt",
-      "lines": 16,
-      "sha256": "ec49fca93012c886e83e620a76344addb874f4f144f43f71511b3b19cbfb1ca3",
-      "symbols": [
-        {
-          "name": "IslandTeamSpeechWakeTest",
-          "line": 6
-        }
-      ]
-    },
-    {
-      "path": "app/src/test/java/com/jiacimu/lulu/games/IslandTravelTest.kt",
-      "lines": 148,
-      "sha256": "3a68bd1c8911d09c96f1febe6ccd6fbf485d4e865a009ece010e1b9c86763982",
-      "symbols": [
-        {
-          "name": "IslandTravelTest",
-          "line": 12
-        }
-      ]
-    },
-    {
-      "path": "app/src/test/java/com/jiacimu/lulu/games/IslandWorkbenchRecipesTest.kt",
-      "lines": 136,
-      "sha256": "78ce643d7bbfebc45460ffd486f0006df7a22099378afbefeaf0198fad2e57ac",
-      "symbols": [
-        {
-          "name": "IslandWorkbenchRecipesTest",
-          "line": 12
-        },
-        {
-          "name": "beside",
-          "line": 107
         }
       ]
     },
@@ -60428,8 +59403,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/games/RelicActorPlayTest.kt",
-      "lines": 351,
-      "sha256": "881ed3a2f56ecf8eef39b54c17af146293d9070eac1f97bc81fb47a2494b82c0",
+      "lines": 410,
+      "sha256": "f8cb5a6f07ade9e09f04a80827a724876301d9d453cf9b1d5d96ee5278087312",
       "symbols": [
         {
           "name": "RelicActorPlayTest",
@@ -60500,6 +59475,17 @@
         {
           "name": "RelicEscapeRulesTest",
           "line": 14
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/games/RelicExpeditionTest.kt",
+      "lines": 113,
+      "sha256": "144ff1836b7ba948586e29ace43a48aa312e0be64741b6f37579951cd04a89f1",
+      "symbols": [
+        {
+          "name": "RelicExpeditionTest",
+          "line": 7
         }
       ]
     },
@@ -60625,6 +59611,17 @@
       ]
     },
     {
+      "path": "app/src/test/java/com/jiacimu/lulu/games/RelicTacticalDecisionTest.kt",
+      "lines": 24,
+      "sha256": "04fe3662e35f2a50ef866286164d6045ad1f50170a3af667ad553177c6f0c484",
+      "symbols": [
+        {
+          "name": "RelicTacticalDecisionTest",
+          "line": 5
+        }
+      ]
+    },
+    {
       "path": "app/src/test/java/com/jiacimu/lulu/games/RelicTensionPresentationTest.kt",
       "lines": 55,
       "sha256": "aa90ae78b74a7770274b430242e677f4bb9573775727b965d7e9a13e2df57a48",
@@ -60662,6 +59659,17 @@
         {
           "name": "record",
           "line": 566
+        }
+      ]
+    },
+    {
+      "path": "app/src/test/java/com/jiacimu/lulu/games/StarBridgeRulesTest.kt",
+      "lines": 193,
+      "sha256": "f0e387590092193a8816a2a75eb229be861c4d808fe467d86e7bf7c9dbd99b3d",
+      "symbols": [
+        {
+          "name": "StarBridgeRulesTest",
+          "line": 11
         }
       ]
     },
@@ -61716,45 +60724,35 @@
     },
     {
       "path": "preview/arcade/RulesPreview.kt",
-      "lines": 98,
-      "sha256": "ad67bf5a46383f9ae1a77691885c3d52f0d91aa96908ca1d6a2d18850d35bc00",
+      "lines": 86,
+      "sha256": "30d05957fa0b958a66421d5440730d95c0676834950dc64d7df42ce01c965003",
       "symbols": [
         {
-          "name": "Island",
+          "name": "Relic",
           "line": 10
         },
         {
-          "name": "Relic",
-          "line": 11
-        },
-        {
           "name": "main",
-          "line": 93
+          "line": 81
         }
       ]
     },
     {
       "path": "preview/arcade/arcade.css",
-      "lines": 183,
-      "sha256": "e859b76cf9512770db095dfa06a0eb867c3d2a3996e8bcea97a9b809052ce607",
+      "lines": 412,
+      "sha256": "912ecd16cb9687dde808b555800933618dd9b7dd82b6629852b8d642fff1dd4c",
       "symbols": []
     },
     {
       "path": "preview/arcade/arcade.js",
-      "lines": 981,
-      "sha256": "ee0b73604f9650bb2008a6540df299d4b6ef1c75af8d0966f88e25375ad56bc4",
+      "lines": 1102,
+      "sha256": "78e8b1e85df97d2ce89321b2980d50aea28effefb5021c18788f86a7f97cad9e",
       "symbols": []
     },
     {
       "path": "preview/arcade/art/create_assets.py",
       "lines": 303,
       "sha256": "cb7ddcbba3032543707b8a09cb1dbed8f8f6dc885368ba251032266a624b581a",
-      "symbols": []
-    },
-    {
-      "path": "preview/arcade/art/island-meshes.json",
-      "lines": 1,
-      "sha256": "40deced33c7f50ff77a213ca04dc5991f323a394bde6d0617cd82620ec38e8c1",
       "symbols": []
     },
     {
@@ -61922,31 +60920,20 @@
     },
     {
       "path": "preview/arcade/chest-show.js",
-      "lines": 457,
-      "sha256": "d8ea74130309ebfe1740cfb5dee8fbd353c65f1c83a1116d82699c3118b8ad07",
+      "lines": 568,
+      "sha256": "3a90805bfadaad86aea90852cb6eafea4b1f8151da7b85ca6abb4973b80fef20",
       "symbols": []
     },
     {
       "path": "preview/arcade/index.html",
-      "lines": 152,
-      "sha256": "72f7c1681a6b616a576342a105cd5463ebcad1b38ed0c89a7299bbc1abcb913f",
+      "lines": 184,
+      "sha256": "eac4aeadb285f5bab6a55ac079a54060885cb2d1c33eb1e6c34976db70274a2b",
       "symbols": []
     },
     {
-      "path": "preview/arcade/island-map.js",
-      "lines": 629,
-      "sha256": "bfc69dc52c2acf50003f9dbb8bcf976b0884e58fa8f2adcd9dc6d9f82a9b6fdd",
-      "symbols": [
-        {
-          "name": "Mesh",
-          "line": 53
-        }
-      ]
-    },
-    {
       "path": "preview/arcade/relic-map.js",
-      "lines": 344,
-      "sha256": "11422aab86cc932ba336c6339dbe06924a2c0a12c589fb6c10e64b5732ab5d32",
+      "lines": 519,
+      "sha256": "0b25ed0128af57857546dd46a059fd99b38d3c98bc2fcbc56f6c2566901ddafe",
       "symbols": []
     },
     {
