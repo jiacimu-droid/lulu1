@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-04T08:25:02.504087+00:00",
-  "commit": "427600cd3d3fd1500008cb6be75c90caf5a25a2a",
+  "generatedAt": "2026-12-04T08:57:19.016224+00:00",
+  "commit": "2abe4c9ce23c55d065394acb710212bbab5cd55e",
   "branch": "main",
-  "sourceFingerprint": "cc6b2ea949a715bd40fcd5893e378deb4f9469f6225d0e15bc66c2f8de336abb",
+  "sourceFingerprint": "1d5d27a34dc96220eb02e8c0ff5579275a2e400dd93a484e7035757c0596b3ff",
   "summary": {
     "files": 1548,
-    "lines": 346412,
+    "lines": 346467,
     "symbols": 5259
   },
   "symbolIndex": {
@@ -5337,7 +5337,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryPeriodSynthesis.kt",
-        "line": 45
+        "line": 46
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/RelicContractBoard.kt",
@@ -14745,7 +14745,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryPeriodSynthesis.kt",
-        "line": 50
+        "line": 51
       }
     ],
     "report": [
@@ -14849,7 +14849,7 @@
     "range": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryPeriodSynthesis.kt",
-        "line": 34
+        "line": 35
       }
     ],
     "observedSince": [
@@ -41677,20 +41677,20 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryPeriodSynthesis.kt",
-      "lines": 233,
-      "sha256": "d1473d23e9f33eb62a1e0d28b27e69f9e3ca270cf01018317498b4360311019c",
+      "lines": 288,
+      "sha256": "b71ba8cb156b30e6f72a8bb36afdcc31c9526d2f46e772256ba414738fe295af",
       "symbols": [
         {
           "name": "range",
-          "line": 34
+          "line": 35
         },
         {
           "name": "status",
-          "line": 45
+          "line": 46
         },
         {
           "name": "clearRole",
-          "line": 50
+          "line": 51
         }
       ]
     },

@@ -1,9 +1,9 @@
 # Lulu1 代码索引
 
-- 基准提交：`427600cd3d3fd1500008cb6be75c90caf5a25a2a`
+- 基准提交：`2abe4c9ce23c55d065394acb710212bbab5cd55e`
 - 分支：`main`
 - 已索引文件：1548
-- 已索引代码/文本行：346412
+- 已索引代码/文本行：346467
 - 已发现符号：5259
 
 | 文件 | 行数 | 符号数 |
@@ -538,7 +538,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryInspectionStore.kt` | 112 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryModelRuntime.kt` | 33 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryPatternNotes.kt` | 212 | 2 |
-| `app/src/main/java/com/jiacimu/lulu/data/MemoryPeriodSynthesis.kt` | 233 | 3 |
+| `app/src/main/java/com/jiacimu/lulu/data/MemoryPeriodSynthesis.kt` | 288 | 3 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemoryRecallUsageStore.kt` | 131 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemorySearchQuery.kt` | 359 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/data/MemorySemanticConsolidation.kt` | 539 | 7 |
