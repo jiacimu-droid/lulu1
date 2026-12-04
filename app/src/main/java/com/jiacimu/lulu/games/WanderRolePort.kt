@@ -165,12 +165,20 @@ class WanderRolePort(context: Context) {
         val handMode = data.optString("interaction")
         val handInvite = handMode == "handhold" || handMode == "handwalk"
         val station = handMode == "station"
+        val tea = handMode == "tea"
         val stationPhase = data.optString("stationPhase")
         val handChoice = if (handMode == "handwalk") "walkhands" else "holdhands"
         if (handInvite) {
             if (!foreground || !session.matches(SESSION) || data.optInt("stage") != 2 ||
                 data.optInt("chapter", -1) != 4 || options.length() != 2 || ids.size != 2 || ids.toSet() != setOf(handChoice, "wait")) {
                 error("这次牵手邀请已不合适"); return
+            }
+        } else if (tea) {
+            if (!foreground || !data.optBoolean("voiceForeground") || !session.matches(SESSION) ||
+                data.optInt("stage") != 2 || data.optInt("chapter", -1) != 4 ||
+                data.optString("teaPhase") != "visit" || options.length() != 2 ||
+                ids.size != 2 || ids.toSet() != setOf("wait", "teavisit")) {
+                error("这次茶间邀请已不合适"); return
             }
         } else if (ids.size != options.length() || ids.any { it !in ACTIONS }) { error("当前路线资料不完整");return }
         if (station && (!foreground || !data.optBoolean("voiceForeground") || !session.matches(SESSION) ||
@@ -179,23 +187,44 @@ class WanderRolePort(context: Context) {
             ids.toSet() != setOf("wait", "follow", "street"))) {
             error("这次站内路线已不合适"); return
         }
-        val stationOptions = if (station) JSONArray()
+        val actorOptions = if (station) JSONArray()
             .put(JSONObject().put("id", "wait").put("label", "先在这里等一会儿"))
             .put(JSONObject().put("id", "follow").put("label", "先跟着玩家走"))
             .put(JSONObject().put("id", "street").put("label",
                 if (stationPhase == "inspect") "去闸机旁的导视下看路牌" else "去西口外的同伴位，会合"))
+        else if (tea) JSONArray()
+            .put(JSONObject().put("id", "wait").put("label", "先留在现在的位置"))
+            .put(JSONObject().put("id", "teavisit").put("label", "走进茶间，到茶桌另一侧"))
         else options
+        fun teaPosition(key: String): JSONObject? {
+            val p = data.optJSONObject(key) ?: return null
+            val node = p.optString("node")
+            val x = p.optDouble("x")
+            val z = p.optDouble("z")
+            if (!node.matches(TEA_NODE) || x !in -500.0..500.0 || z !in -500.0..500.0) return null
+            return JSONObject().put("node", node).put("x", x).put("z", z)
+        }
+        val teaPlayer = if (tea) teaPosition("player") else null
+        val teaPartner = if (tea) teaPosition("companion") else null
+        if (tea && (teaPlayer == null || teaPartner == null)) {
+            error("这次茶间位置资料不完整"); return
+        }
         val facts = JSONObject().put("任务阶段",data.optInt("stage").coerceIn(0,2))
             .put("纪念册章节",data.optInt("chapter",-1).coerceIn(-1,4))
-            .put("玩家位置", data.optJSONObject("player"))
-            .put("本人位置", data.optJSONObject("companion"))
-            .put("可选动作", stationOptions)
+            .put("玩家位置", if (tea) teaPlayer else data.optJSONObject("player"))
+            .put("本人位置", if (tea) teaPartner else data.optJSONObject("companion"))
+            .put("可选动作", actorOptions)
         if (handInvite) facts.put("现场", if (handMode == "handwalk")
             "玩家本人邀请你牵着手沿平路慢走一小段。没有经过同意不会开始，走开或松手会停下。"
         else "玩家本人在灯下向你邀请原地牵手，可以答应，也可以暂不牵手。")
         if (station) facts.put("现场", if (stationPhase == "inspect")
             "在真实站厅里，玩家问你要不要去看闸机旁的另一块导视。也可以等或跟随；实际到达后才可读牌。"
         else "两处导视已经看过，玩家问你要不要去西口外会合。也可以等或跟随；实际到达另一个站位才算会合。")
+        if (tea) facts.put("现场",
+            "玩家已在西边茶间相框旁停好，问你要不要进来。你可以留在现在的位置，也可以亲自走进茶间，到茶桌另一侧。")
+        val teaInstruction = if (tea)
+            "这是玩家明确问的一次茶间邀请。只选 wait 或 teavisit，允许不来。不要假称已经到达、坐下或挂好相片。"
+        else ""
         val stationInstruction = if (station)
             "这是玩家在站里当面问的一次选择。只选给出的 wait、follow、street，不要假称已读到路牌或已会合。"
         else ""
@@ -210,7 +239,7 @@ class WanderRolePort(context: Context) {
                 val reply = withTimeout(20_000) {
                     LuluAiServices.gateway.generate(
                         characterId=role, facts=facts.toString(),
-                        instruction="你和玩家正在《与你漫游》的真实街区。根据现场，从可选动作里选一个 actionId。阶段0要分开点亮两灯，阶段1要会合，阶段2可探索；纪念册章节2要在街尾分别站好拼合夹页，章节3在鸟居分开站好把夹页写入。不要说尚未执行的动作已经完成。$handInstruction$stationInstruction 只返回 JSON：{\"actionId\":\"合法id\",\"speech\":\"你自然会说的话，或空字符串\"}。",
+                        instruction="你和玩家正在《与你漫游》的真实街区。根据现场，从可选动作里选一个 actionId。阶段0要分开点亮两灯，阶段1要会合，阶段2可探索；纪念册章节2要在街尾分别站好拼合夹页，章节3在鸟居分开站好把夹页写入。不要说尚未执行的动作已经完成。$handInstruction$stationInstruction$teaInstruction 只返回 JSON：{\"actionId\":\"合法id\",\"speech\":\"你自然会说的话，或空字符串\"}。",
                         source="游戏 · 与你漫游",title="与你漫游·选择下一步",usage=ModelUsage.Game,
                         contextMode=CompanionContextMode.Full,maxTokens=300,
                     ).getOrThrow()
@@ -219,6 +248,7 @@ class WanderRolePort(context: Context) {
                 if(choice==null || choice.actionId !in ids) error("角色没有选当前可用的动作")
                 else if(role !in MigratedDomainStores.characters.settings.value) error("这位角色已不在通讯录里")
                 else if(station && (!foreground || voiceEpoch != epoch)) error("这次站内选择已取消")
+                else if(tea && (!foreground || voiceEpoch != epoch)) error("这次茶间选择已取消")
                 else if(handInvite && (!foreground || voiceEpoch != epoch)) error("这次牵手邀请已经取消")
                 else {
                     val words = choice.speech.trim().take(130)
@@ -254,6 +284,7 @@ class WanderRolePort(context: Context) {
     private companion object {
         const val FIRST_LANTERN = "在《与你漫游》中，角色按自己选定的路线抵达鸟居人行道，与玩家一起把「第一盏为你留的灯」写进纪念册。"
         val SESSION = Regex("[0-9]{10,16}-[a-z0-9]{1,8}")
+        val TEA_NODE = Regex("[A-Za-z0-9_-]{1,96}")
         val ACTIONS=setOf("wait","follow","west","east","gate","street","end")
     }
 }
