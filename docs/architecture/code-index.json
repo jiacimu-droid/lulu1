@@ -93,7 +93,7 @@
     "stop": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CallAudioInput.kt",
-        "line": 212
+        "line": 222
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/CallAudioRoute.kt",
@@ -2193,7 +2193,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StartupFailureRecovery.kt",
-        "line": 58
+        "line": 61
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterSelfActivityRuntime.kt",
@@ -4519,55 +4519,55 @@
     "characterIdForConversation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 163
+        "line": 165
       }
     ],
     "selectConversationCharacter": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 169
+        "line": 171
       }
     ],
     "pushRoute": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 173
+        "line": 175
       }
     ],
     "openConversation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 177
+        "line": 179
       }
     ],
     "openDesktopTarget": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 184
+        "line": 186
       }
     ],
     "popRoute": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 201
+        "line": 203
       }
     ],
     "closeChatDetail": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 206
+        "line": 211
       }
     ],
     "replaceTop": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 214
+        "line": 219
       }
     ],
     "openActivePomodoro": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-        "line": 218
+        "line": 223
       }
     ],
     "LuluSettingsHomeScreen": [
@@ -4835,13 +4835,13 @@
     "LuluVoiceCallScreen": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt",
-        "line": 66
+        "line": 69
       }
     ],
     "installCoreIfNeeded": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt",
-        "line": 109
+        "line": 113
       }
     ],
     "scheduleDeferredMedia": [
@@ -5411,7 +5411,7 @@
     "duration": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreenOptimized.kt",
-        "line": 362
+        "line": 375
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/ChatTimingTrace.kt",
@@ -5453,7 +5453,7 @@
     "isConfirmedSpeech": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/PhoneCallTranscriptFilter.kt",
-        "line": 31
+        "line": 47
       }
     ],
     "PhoneInspectionScreen": [
@@ -6651,13 +6651,13 @@
     "install": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StartupFailureRecovery.kt",
-        "line": 35
+        "line": 36
       }
     ],
     "stage": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StartupFailureRecovery.kt",
-        "line": 51
+        "line": 54
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/LearningCompetencyPolicy.kt",
@@ -6675,7 +6675,7 @@
     "ready": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StartupFailureRecovery.kt",
-        "line": 53
+        "line": 56
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/XhsNoteReadiness.kt",
@@ -6685,19 +6685,25 @@
     "recordCurrent": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StartupFailureRecovery.kt",
-        "line": 61
+        "line": 64
+      }
+    ],
+    "latestRuntime": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/StartupFailureRecovery.kt",
+        "line": 66
       }
     ],
     "recordWarning": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StartupFailureRecovery.kt",
-        "line": 65
+        "line": 85
       }
     ],
     "record": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StartupFailureRecovery.kt",
-        "line": 74
+        "line": 94
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/WatchTogetherRoom.kt",
@@ -6779,7 +6785,7 @@
     "display": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StartupFailureRecovery.kt",
-        "line": 86
+        "line": 106
       }
     ],
     "withField": [
@@ -29153,8 +29159,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/CallAudioInput.kt",
-      "lines": 232,
-      "sha256": "a3b8ca5a44253967b51e04c4a9d9b513ad0c842419e5c01cada8d34400e9547d",
+      "lines": 242,
+      "sha256": "b1475e48a0e3dc770708386115521f7621ac6dc64fd58c0bb4084bf501bd41e0",
       "symbols": [
         {
           "name": "start",
@@ -29166,7 +29172,7 @@
         },
         {
           "name": "stop",
-          "line": 212
+          "line": 222
         }
       ]
     },
@@ -31888,8 +31894,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluMigrationRootAppV2.kt",
-      "lines": 688,
-      "sha256": "5d74dbcddae16c7b5d5248ff9fb3a39610c0bed4a1ca732e25b11556c03806f6",
+      "lines": 694,
+      "sha256": "0679299d05717fb184c70910115f64055d8d30d933e8f2bfcf13fecf0ed8dd21",
       "symbols": [
         {
           "name": "LuluMigrationRootAppV2",
@@ -31897,39 +31903,39 @@
         },
         {
           "name": "characterIdForConversation",
-          "line": 163
+          "line": 165
         },
         {
           "name": "selectConversationCharacter",
-          "line": 169
+          "line": 171
         },
         {
           "name": "pushRoute",
-          "line": 173
+          "line": 175
         },
         {
           "name": "openConversation",
-          "line": 177
+          "line": 179
         },
         {
           "name": "openDesktopTarget",
-          "line": 184
+          "line": 186
         },
         {
           "name": "popRoute",
-          "line": 201
+          "line": 203
         },
         {
           "name": "closeChatDetail",
-          "line": 206
+          "line": 211
         },
         {
           "name": "replaceTop",
-          "line": 214
+          "line": 219
         },
         {
           "name": "openActivePomodoro",
-          "line": 218
+          "line": 223
         }
       ]
     },
@@ -32219,16 +32225,16 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/LuluVoiceCallScreen.kt",
-      "lines": 814,
-      "sha256": "b27942bb1bf947b1586fb2d2eb9a1b04f6c52740ba65220ef02a099bffe2ce91",
+      "lines": 825,
+      "sha256": "0b85f1908780b4f14110bf84a096b53fa05ece9c0586e61d877c45cc1ebf6171",
       "symbols": [
         {
           "name": "LuluVoiceCallScreen",
-          "line": 66
+          "line": 69
         },
         {
           "name": "installCoreIfNeeded",
-          "line": 109
+          "line": 113
         }
       ]
     },
@@ -32529,8 +32535,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/MigratedChatHubScreenV2.kt",
-      "lines": 631,
-      "sha256": "8d266677cf351d7faadce320e07d42755f692cfeb131b23388ee1056c7af5de6",
+      "lines": 633,
+      "sha256": "0dc6bf0c3e3f23ebeeb4863f178dfa1008a4c0bb8d9c8a5875cf374f218602fb",
       "symbols": [
         {
           "name": "MigratedChatHubScreenV2",
@@ -32791,8 +32797,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/PerformanceFeatureScreenOptimized.kt",
-      "lines": 677,
-      "sha256": "42a1f70842eb41921cefa46062ed947525f0dac7a046b4e2f98316c23f3f911f",
+      "lines": 690,
+      "sha256": "4f1fdc5bfd7217767cf93fc1b2a438822380c6e21162b61384c26ec5fe407729",
       "symbols": [
         {
           "name": "OptimizedPerformanceFeatureScreen",
@@ -32800,7 +32806,7 @@
         },
         {
           "name": "duration",
-          "line": 362
+          "line": 375
         }
       ]
     },
@@ -32829,12 +32835,12 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/PhoneCallTranscriptFilter.kt",
-      "lines": 41,
-      "sha256": "84f792ab3f6d932b85be8284a1858d1935a4efd0c7a101b0c3d1a9a399ad3514",
+      "lines": 57,
+      "sha256": "b765111a5b56871bbf5fb7ff9257fc52dae5536e0f9491bf868d8878514e159c",
       "symbols": [
         {
           "name": "isConfirmedSpeech",
-          "line": 31
+          "line": 47
         }
       ]
     },
@@ -33964,40 +33970,44 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/StartupFailureRecovery.kt",
-      "lines": 114,
-      "sha256": "3be2464467fc0d7016fb9bf16a4e4395597e21fa6aecb9bd9991775f8fbbc35d",
+      "lines": 134,
+      "sha256": "31438dc67de284eede01784915954da7cb871f14888b7ba91e349a7558ffd116",
       "symbols": [
         {
           "name": "install",
-          "line": 35
+          "line": 36
         },
         {
           "name": "stage",
-          "line": 51
+          "line": 54
         },
         {
           "name": "ready",
-          "line": 53
+          "line": 56
         },
         {
           "name": "latest",
-          "line": 58
-        },
-        {
-          "name": "recordCurrent",
           "line": 61
         },
         {
+          "name": "recordCurrent",
+          "line": 64
+        },
+        {
+          "name": "latestRuntime",
+          "line": 66
+        },
+        {
           "name": "recordWarning",
-          "line": 65
+          "line": 85
         },
         {
           "name": "record",
-          "line": 74
+          "line": 94
         },
         {
           "name": "display",
-          "line": 86
+          "line": 106
         }
       ]
     },
@@ -41675,8 +41685,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/MemoryPeriodSynthesis.kt",
-      "lines": 292,
-      "sha256": "698ffe9ecd86036a248b14083e9ab88795c02579af3c1533321f7a5f160177bb",
+      "lines": 313,
+      "sha256": "35abfa6dd5894475303c78e33da32b32a36f59f34d6233499a8ca22a03167f82",
       "symbols": [
         {
           "name": "range",
