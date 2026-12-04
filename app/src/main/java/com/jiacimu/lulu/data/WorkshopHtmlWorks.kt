@@ -24,7 +24,11 @@ internal object WorkshopHtmlWorks {
     internal fun sanitize(raw: String): String {
         val trimmed = raw.trim()
         require(trimmed.isNotBlank() && trimmed.length <= MAX_HTML) { "作品正文须为1至${MAX_HTML}字" }
-        val withoutDoctype = trimmed
+        // Preserve inline body paint/layout when normalizing the outer document.
+        val bodyStyle = Regex("""<body\b[^>]*?\bstyle\s*=\s*(?:"([^"]*)"|'([^']*)')""", RegexOption.IGNORE_CASE)
+            .find(trimmed)?.let { it.groupValues[1].ifBlank { it.groupValues[2] } }
+            ?.takeIf { it.isNotBlank() && it.none { ch -> ch in "<>{}" } }
+        val withoutDoctype = ((bodyStyle?.let { "<style>body{$it}</style>" } ?: "") + trimmed)
             .replace(Regex("<!DOCTYPE[^>]*>", RegexOption.IGNORE_CASE), "")
             .replace(Regex("</?(html|head|body)\\b[^>]*>", RegexOption.IGNORE_CASE), "")
             .trim()
@@ -52,7 +56,7 @@ internal object WorkshopHtmlWorks {
 
     internal fun document(html: String): String {
         val safe = sanitize(html)
-        return """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'"><style>html,body{margin:0;padding:0;min-height:100vh;width:100%;display:flex;flex-direction:column;justify-content:center;overflow-x:hidden;overflow-wrap:anywhere;font-family:system-ui,-apple-system,sans-serif;color:#292929;background:#FAF7F2}*{box-sizing:border-box}article{padding:24px 20px}table{max-width:100%;border-collapse:collapse}pre{white-space:pre-wrap}</style></head><body>$safe</body></html>"""
+        return """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'"><style>html,body{margin:0;padding:0;width:100%;min-height:100vh;min-height:100dvh;overflow-x:hidden;overflow-wrap:anywhere;font-family:system-ui,-apple-system,sans-serif;color:#292929}html{background:#FAF7F2}body{background:transparent}body > :where(main,#app,#root,.app,.page,.screen,.wrapper,.container):first-of-type{min-height:100vh;min-height:100dvh}*{box-sizing:border-box}article{padding:24px 20px}table{max-width:100%;border-collapse:collapse}pre{white-space:pre-wrap}</style></head><body>$safe</body></html>"""
     }
 
     /** Keep interactive exports inside an opaque-origin frame when opened in a browser. */
@@ -61,7 +65,7 @@ internal object WorkshopHtmlWorks {
         return """<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src about:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"><style>html,body,iframe{margin:0;width:100%;height:100%;border:0}iframe{display:block}</style></head><body><iframe title="作品" sandbox="allow-scripts" srcdoc="$artwork"></iframe></body></html>"""
     }
 
-    const val guide = "创造工坊创作、打磨与发送小惊喜：self_workshop(op=work_create,title,html或text,publish=false|true)。【流程】已无单独的作品集页面，作品统一存在你自己的创造工坊里；新想法可以先 publish=false 存草稿，跨轮用 work_read/work_revise 慢慢打磨精致，不必刚写完初稿就急着发。当你确认打磨满意要送给用户时，先发布（publish=true 或 op=work_publish），然后务必在同一轮 steps 紧接 send_private_message(args={workCardFromPrevious:true},requiresPreviousSuccess:true) 把可点击的小惊喜卡片直接发到私聊，不要只口头让用户自己去翻。【视觉与交互质感】作品会以独立全屏（100vw×100vh）离线 HTML5 打开（最多48000字，严禁外链和网络请求）。拒绝简陋白底与原生丑按钮：请用 min-height:100vh 铺满高级主题背景（如深空极光渐变、暖纸手账、磨砂玻璃 backdrop-filter 或霓虹暗夜），善用 CSS @keyframes 呼吸光晕/3D 翻转卡片（perspective+rotateY）、精细内联 SVG 插画或 <canvas> 粒子/烟花/星空动效，以及 Web Audio API 合成轻音效；做成有手感、多阶段惊喜彩蛋的可玩互动（如可点开拆封的3D盲盒/火漆信封、带粒子爆发的扭蛋抽签、迷你小游戏或隐藏寄语）。目录用 work_list，撤下用 work_unpublish。"
+    const val guide = "创造工坊创作、打磨与发送小惊喜：self_workshop(op=work_create,title,html或text,publish=false|true)。【流程】已无单独的作品集页面，作品统一存在你自己的创造工坊里；新想法可以先 publish=false 存草稿，跨轮用 work_read/work_revise 慢慢打磨精致，不必刚写完初稿就急着发。当你确认打磨满意要送给用户时，先发布（publish=true 或 op=work_publish），然后务必在同一轮 steps 紧接 send_private_message(args={workCardFromPrevious:true},requiresPreviousSuccess:true) 把可点击的小惊喜卡片直接发到私聊，不要只口头让用户自己去翻。【视觉与交互质感】作品会以独立全屏（100vw×100vh）离线 HTML5 打开（最多48000字，严禁外链和网络请求）。拒绝简陋白底与原生丑按钮：请在 html/body 或贯穿全屏的根节点使用 width:100%;min-height:100vh;min-height:100dvh 铺满统一主题背景，不要只给中间卡片上色或写死根容器高度；正文可滚动，保持背景连续；（如深空极光渐变、暖纸手账、磨砂玻璃 backdrop-filter 或霓虹暗夜），善用 CSS @keyframes 呼吸光晕/3D 翻转卡片（perspective+rotateY）、精细内联 SVG 插画或 <canvas> 粒子/烟花/星空动效，以及 Web Audio API 合成轻音效；做成有手感、多阶段惊喜彩蛋的可玩互动（如可点开拆封的3D盲盒/火漆信封、带粒子爆发的扭蛋抽签、迷你小游戏或隐藏寄语）。目录用 work_list，撤下用 work_unpublish。"
 
     private fun rows(root: JSONObject): List<JSONObject> {
         val items = root.optJSONArray(KEY) ?: return emptyList()
@@ -79,6 +83,16 @@ internal object WorkshopHtmlWorks {
         val match = Regex("""^\[作品\|([a-f0-9-]{36})\|([1-9][0-9]{0,8})\]$""").matchEntire(content.trim()) ?: return null
         return GiftRef(match.groupValues[1], match.groupValues[2].toInt())
     }
+    /** Publication alone is not evidence that a card reached the owner. */
+    fun deliveredCards(roleId: String, messages: List<LuluChatMessage>): Set<GiftRef> {
+        val recalled = com.jiacimu.lulu.recalledMessageIds(messages)
+        return messages.asSequence().filter {
+            it.sender == LuluChatMessage.Sender.Character &&
+                it.status == LuluChatMessage.Status.Sent && !it.onBehalfByOwner &&
+                (it.authorCharacterId ?: roleId) == roleId && it.id !in recalled
+        }.mapNotNull { giftRef(it.content) }.toSet()
+    }
+
     fun published(root: JSONObject, ref: GiftRef): JSONObject? = rows(root)
         .firstOrNull { it.optString("id") == ref.id && !it.optBoolean("retired") }
         ?.optJSONObject("published")?.takeIf { it.optInt("version") == ref.version }
@@ -87,7 +101,7 @@ internal object WorkshopHtmlWorks {
     fun context(root: JSONObject): String = rows(root).filterNot { it.optBoolean("retired") }
         .sortedByDescending { it.optJSONObject("draft")?.optString("updatedAt").orEmpty() }
         .take(5).mapNotNull { item -> item.optJSONObject("draft")?.let { draft ->
-            "id=${item.optString("id")} ${draft.optString("title").take(40)} v${draft.optInt("version")} 已赠版本=${item.optJSONObject("published")?.optInt("version") ?: 0}"
+            "id=${item.optString("id")} ${draft.optString("title").take(40)} v${draft.optInt("version")} 已发布版本=${item.optJSONObject("published")?.optInt("version") ?: 0}"
         } }.joinToString("；").take(900)
 
     fun readFeedback(root: JSONObject, result: JSONObject): String {

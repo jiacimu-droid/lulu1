@@ -319,7 +319,7 @@ private fun WorldChatDialog(
 ) {
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = true),
     ) {
         Box(Modifier.fillMaxSize()) {
             Box(Modifier.matchParentSize().clickable(onClick = onDismiss))
@@ -334,7 +334,9 @@ private fun WorldChatDialog(
             ) {
                 val sheetHeight = maxHeight * .88f
                 Surface(
-                    modifier = Modifier.widthIn(max = 500.dp).fillMaxWidth().heightIn(max = sheetHeight),
+                    modifier = Modifier.widthIn(max = 500.dp).fillMaxWidth()
+                        .then(if (fixedFooter != null) Modifier.height(sheetHeight.coerceAtMost(460.dp))
+                            else Modifier.heightIn(max = sheetHeight)),
                     shape = RoundedCornerShape(24.dp),
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -349,7 +351,7 @@ private fun WorldChatDialog(
                         if (fixedFooter == null) {
                             content()
                         } else {
-                            Column(Modifier.fillMaxWidth().weight(1f, fill = false)
+                            Column(Modifier.fillMaxWidth().weight(1f)
                                 .verticalScroll(rememberScrollState()),
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                                 content = content)

@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.jiacimu.lulu.data.MigratedDomainStores
 import com.jiacimu.lulu.data.CharacterLifeStore
 import com.jiacimu.lulu.data.WorkshopHtmlWorks
 import kotlinx.coroutines.Dispatchers
@@ -54,6 +55,8 @@ internal fun WorkshopHtmlPreview(html: String, modifier: Modifier = Modifier) {
             modifier = modifier,
             factory = { context ->
                 WebView(context).apply {
+                    layoutParams = android.view.ViewGroup.LayoutParams(-1, -1)
+                    setBackgroundColor(android.graphics.Color.TRANSPARENT)
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = false
                     settings.allowFileAccess = false
@@ -94,28 +97,28 @@ internal fun FullScreenWorkshopViewer(
             decorFitsSystemWindows = false,
         ),
     ) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .background(paperBg)
-                .statusBarsPadding()
-                .navigationBarsPadding(),
-        ) {
+        Box(Modifier.fillMaxSize().background(paperBg)) {
+            WorkshopHtmlPreview(html, Modifier.matchParentSize())
             Row(
                 modifier = Modifier
+                    .align(Alignment.TopCenter)
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .statusBarsPadding()
                     .padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                IconButton(onClick = onDismiss) {
-                    Icon(Icons.Outlined.ArrowBack, contentDescription = "返回", tint = inkColor)
+                Surface(shape = CircleShape, color = paperBg.copy(alpha = .90f)) {
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Outlined.ArrowBack, contentDescription = "返回", tint = inkColor)
+                    }
                 }
                 if (onExport != null || onArchive != null) {
                     Box {
-                        IconButton(onClick = { menuExpanded = true }) {
-                            Icon(Icons.Outlined.MoreHoriz, contentDescription = "更多", tint = inkColor)
+                        Surface(shape = CircleShape, color = paperBg.copy(alpha = .90f)) {
+                            IconButton(onClick = { menuExpanded = true }) {
+                                Icon(Icons.Outlined.MoreHoriz, contentDescription = "更多", tint = inkColor)
+                            }
                         }
                         DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                             if (onExport != null) {
@@ -136,7 +139,6 @@ internal fun FullScreenWorkshopViewer(
                     Spacer(Modifier.size(48.dp))
                 }
             }
-            WorkshopHtmlPreview(html, Modifier.fillMaxWidth().weight(1f))
         }
     }
 }
@@ -146,6 +148,15 @@ internal fun RoleWorkshopWorks(roleId: String, publishedOnly: Boolean, modifier:
     val states by CharacterLifeStore.states.collectAsState()
     val works = remember(roleId, states, publishedOnly) {
         WorkshopHtmlWorks.visible(CharacterLifeStore.state(roleId), publishedOnly)
+    }
+    val conversations by MigratedDomainStores.chat.conversations.collectAsState()
+    val delivered = mutableSetOf<WorkshopHtmlWorks.GiftRef>()
+    conversations.filter { it.characterId == roleId && it.groupChat == null &&
+        it.parentConversationId == null && !it.id.endsWith("-study-focus") }.forEach { room ->
+        key(room.id) {
+            val messages by MigratedDomainStores.chat.messages(room.id).collectAsState()
+            delivered += WorkshopHtmlWorks.deliveredCards(roleId, messages)
+        }
     }
     var openId by rememberSaveable(roleId, publishedOnly) { mutableStateOf("") }
     var reviewOpen by rememberSaveable(roleId, publishedOnly) { mutableStateOf(false) }
@@ -177,7 +188,7 @@ internal fun RoleWorkshopWorks(roleId: String, publishedOnly: Boolean, modifier:
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             RolePhoneHeading(if (publishedOnly) "送给我的作品" else "创造工坊",
-                "${works.size} 件${if (publishedOnly) "已赠送作品" else "角色创作"} · 点击全屏打开")
+                "${works.size} 件${if (publishedOnly) "已发布作品" else "角色创作"} · 点击全屏打开")
             if (!publishedOnly) TextButton(onClick = { reviewOpen = true }) { Text("工具与经验 · 来源核查") }
         }
         if (works.isEmpty()) item {
@@ -191,8 +202,13 @@ internal fun RoleWorkshopWorks(roleId: String, publishedOnly: Boolean, modifier:
                     Text("互动作品  ·  v${work.optInt("version")}", fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(work.optString("title"), fontSize = 20.sp, fontWeight = FontWeight.Medium)
-                    Text(if (publishedOnly) "点开全屏体验" else
-                        if (work.optInt("published") > 0) "已送出 v${work.optInt("published")} · 点开全屏体验" else "工坊打磨中（草稿）· 点开全屏预览",
+                    val publishedVersion = work.optInt("published")
+                    val sent = WorkshopHtmlWorks.GiftRef(work.optString("id"), publishedVersion) in delivered
+                    Text(when {
+                        publishedVersion <= 0 -> "工坊打磨中（草稿）· 点开全屏预览"
+                        sent -> "已送出 v$publishedVersion · 点开全屏体验"
+                        else -> "已发布 v$publishedVersion · 私聊尚未送达"
+                    },
                         fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
