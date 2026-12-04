@@ -10,7 +10,6 @@ on:
 
 permissions:
   contents: write
-  actions: write
 
 concurrency:
   group: lulu-main-into-game
@@ -96,16 +95,6 @@ jobs:
           done
           exit 1
 
-      - name: Build the updated game APK
+      - name: Record manual APK policy
         if: steps.merge.outputs.build == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          # GITHUB_TOKEN pushes do not trigger another workflow's push event.
-          for attempt in 1 2 3; do
-            if gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref game; then
-              exit 0
-            fi
-            sleep "$((attempt * 3))"
-          done
-          exit 1
+        run: echo 'Game source synced. APK compilation is manual to preserve the private repository build quota.' >> "$GITHUB_STEP_SUMMARY"
