@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
@@ -319,15 +320,55 @@ private fun tilePath(a:Offset,t:Float,down:Float=0f)=Path().apply{
     moveTo(a.x,a.y-t*.5f+down);lineTo(a.x+t,a.y+down)
     lineTo(a.x,a.y+t*.5f+down);lineTo(a.x-t,a.y+down);close()
 }
-private fun DrawScope.tile(a:Offset,t:Float,c:Color,depth:Float){
-    // The exposed cliff is rendered independently of the surface. Interior
-    // tiles are shallow; only the actual island boundary has a tall stone wall.
-    drawPath(tilePath(a,t,depth),Color(0xFF9291AC))
-    drawPath(Path().apply{moveTo(a.x-t,a.y);lineTo(a.x,a.y+t*.5f);lineTo(a.x,a.y+t*.5f+depth);lineTo(a.x-t,a.y+depth);close()},Color(0xFFC1AFC4))
-    drawPath(Path().apply{moveTo(a.x+t,a.y);lineTo(a.x,a.y+t*.5f);lineTo(a.x,a.y+t*.5f+depth);lineTo(a.x+t,a.y+depth);close()},Color(0xFFA29DBB))
-    drawPath(tilePath(a,t),c)
-    drawPath(tilePath(a,t),Color(0xFFFDF6EC).copy(alpha=.35f),
-        style=androidx.compose.ui.graphics.drawscope.Stroke(width=1f))
+// Navigation cells are not visible tiles. Cache continuous terrain fills
+// and exposed cliff faces in world units, then transform them with the camera.
+private class StarTerrainLayer {
+    val leftWall=Path()
+    val rightWall=Path()
+    val surfaces=linkedMapOf<Color,Path>()
+}
+internal fun starCliffDepth(s:StarRun,cell:StarCell,neighbor:StarCell):Float {
+    if(!StarBridgeRules.walkable(s,neighbor))return if(cell.x%15 in 12..14) .28f else 1.65f
+    return (StarBridgeRules.elevation(cell)-StarBridgeRules.elevation(neighbor)).coerceAtLeast(0)*.52f
+}
+private fun starTerrain(s:StarRun,camera:Int):List<StarTerrainLayer>{
+    val layers=List(3){StarTerrainLayer()}
+    val palette=listOf(Color(0xFFF1DCC5),Color(0xFFE0DAEE),Color(0xFFD3DCEB),Color(0xFFF8E5C8))
+    val (ex,ey)=cameraDelta(1,0,(4-camera) and 3)
+    val (fx,fy)=cameraDelta(0,1,(4-camera) and 3)
+    fun wall(path:Path,a:Offset,b:Offset,depth:Float){
+        if(depth<=0f)return
+        path.moveTo(a.x,a.y);path.lineTo(b.x,b.y)
+        path.lineTo(b.x,b.y+depth);path.lineTo(a.x,a.y+depth);path.close()
+    }
+    for(y in StarBridgeRules.minY..StarBridgeRules.maxY)for(x in 0..53){
+        val cell=StarCell(x,y)
+        if(!StarBridgeRules.walkable(s,cell))continue
+        val z=StarBridgeRules.elevation(cell)
+        val layer=layers[z]
+        val a=starVisualOffset(x.toFloat(),y.toFloat(),z.toFloat(),1f,camera)
+        val local=x%15
+        val chapter=(x/15).coerceIn(0,3)
+        val garden=chapter==0 && local<12 && (y in 2..4 || y in 12..14 || local in 0..2 || y<=-5 || y>=21)
+        val color=if(garden)Color(0xFFCFD5A4) else palette[chapter]
+        layer.surfaces.getOrPut(color){Path()}.addPath(tilePath(a,1f))
+        val bottom=a+Offset(0f,.5f)
+        wall(layer.rightWall,a+Offset(1f,0f),bottom,starCliffDepth(s,cell,StarCell(x+ex,y+ey)))
+        wall(layer.leftWall,bottom,a-Offset(1f,0f),starCliffDepth(s,cell,StarCell(x+fx,y+fy)))
+    }
+    return layers
+}
+private fun DrawScope.drawStarTerrain(layers:List<StarTerrainLayer>,origin:Offset,t:Float){
+    withTransform({
+        translate(origin.x,origin.y)
+        scale(t,t,pivot=Offset.Zero)
+    }){
+        for(layer in layers){
+            drawPath(layer.leftWall,Color(0xFFC1AFC4))
+            drawPath(layer.rightWall,Color(0xFFA29DBB))
+            for((color,path) in layer.surfaces)drawPath(path,color)
+        }
+    }
 }
 private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale:Float=1.5f){
     if(atlas==null)return
@@ -567,6 +608,7 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
         StarBridgeRules.nearby(state,state.player,if(zoom<1f)18 else 14)
             .sortedBy{val (dx,dy)=cameraDelta(it.x,it.y,camera);dx+dy}
     }
+    val terrain=remember(state.opened,camera){starTerrain(state,camera)}
     val scenicCells=remember(assets,state.player,camera){
         assets.scenicAssets.filter{StarBridgeRules.distance(it.cell,state.player)<=19}
             .sortedBy{val (dx,dy)=cameraDelta(it.cell.x,it.cell.y,camera);dx+dy}
@@ -609,39 +651,21 @@ private fun DrawScope.sprite(atlas:ImageBitmap?,index:Int,a:Offset,t:Float,scale
                     if((x+y)%3==0)arch(56,point+Offset(0f,t*.5f),t*1.5f)
                 }
             }
+            val origin=Offset(size.width*.5f,size.height*.60f)-
+                starVisualOffset(playerX,playerY,playerZ,t,camera)
+            drawStarTerrain(terrain,origin,t)
+            // Keep stair entrances; remove repeated procedural ground decorations.
             for(cell in cells){
                 val x=cell.x;val y=cell.y
-                val a=project(cell,size.width,size.height,t)
-                if(a.x < -t*4 || a.x>size.width+t*4 || a.y< -t*6 || a.y>size.height+t*4)continue
-                val chapter=(x/15).coerceIn(0,3)
                 val local=x%15
-                val (ex,ey)=cameraDelta(1,0,(4-camera) and 3)
-                val (fx,fy)=cameraDelta(0,1,(4-camera) and 3)
-                val edge=!StarBridgeRules.walkable(state,StarCell(x+ex,y+ey)) ||
-                    !StarBridgeRules.walkable(state,StarCell(x+fx,y+fy))
-                val bridge=local in 12..14
-                val base=listOf(Color(0xFFF1DCC5),Color(0xFFE0DAEE),Color(0xFFD3DCEB),Color(0xFFF8E5C8))[chapter]
-                val garden=chapter==0 && (y in 2..4 || y in 12..14 || local in 0..2)
-                val color=if(garden)Color(0xFFCFD5A4) else base
-                tile(a,t,if((x+y)%2==0)color else color.copy(red=color.red*.97f,green=color.green*.97f),
-                    if(bridge)t*.28f else if(edge)t*1.65f else t*(.10f+
-                        maxOf(0,StarBridgeRules.elevation(cell)-minOf(
-                            StarBridgeRules.elevation(StarCell(x+ex,y+ey)),
-                            StarBridgeRules.elevation(StarCell(x+fx,y+fy))))*.52f))
-                val texture=when{
-                    bridge -> 2
-                    garden -> if((x+y)%4==0)6 else if((x+y)%3==0)5 else 4
-                    chapter==1 -> if((x+y)%5==0)0 else 2
-                    chapter==2 -> if((x+y)%5==0)1 else if((x+y)%3==0)3 else 2
-                    else -> if((x+y)%4==0)8 else 3
-                }
-                if(bridge||(garden&&(x+y)%4==0)||(!garden&&(x+y)%9==0))with(assets){ground(texture,a,t)}
+                if(y!=8 && local!=5 && local!=9)continue
                 if(StarBridgeRules.neighbors(cell).any{
                     StarBridgeRules.walkable(state,it)&&StarBridgeRules.elevation(it)==StarBridgeRules.elevation(cell)-1
-                } && (y==8 || local==5 || local==9)){
-                    with(assets){arch(if(camera%2==0)8 else 11,a,t*1.8f)}
+                }){
+                    val a=project(cell,size.width,size.height,t)
+                    if(a.x >= -t*3 && a.x<=size.width+t*3 && a.y>=-t*3 && a.y<=size.height+t*3)
+                        with(assets){arch(if(camera%2==0)8 else 11,a,t*1.8f)}
                 }
-                if(edge&&!bridge&&(x+y)%11==0)with(assets){arch(23+(x+y)%4,a+Offset(0f,t*1.3f),t*1.9f)}
             }
             // Draw all indexed artwork on separate ornamental ledges. None of
             // these positions belongs to the pathfinder or the puzzle engine.
