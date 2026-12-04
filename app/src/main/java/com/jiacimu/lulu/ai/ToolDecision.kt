@@ -436,7 +436,7 @@ internal object ToolDecision {
             "$speaker：${decisionText(turn.content, 320)}"
         }
 
-    private fun buildActorState(characterId: String, sceneLabel: String,
+    private fun buildActorState(context: Context, characterId: String, sceneLabel: String,
                                 latestUserText: String, pendingIntentions: List<String>,
                                 opportunityHints: String, offered: Set<String>,
                                 privateDialogue: List<ModelConversationMessage>?): JSONObject {
@@ -508,7 +508,8 @@ internal object ToolDecision {
         return actorState(sceneLabel, latestUserText, duties, intentions, opportunityHints, prior, recent,
             presence, wishes, concerns, CharacterLearningLedger.decisionMethodCues(characterId, offered),
             if (resident) "" else UserRoutinePatterns.nearTimeContext(characterId, now),
-            com.jiacimu.lulu.data.CharacterExperienceLearning.recentActionAwareness(characterId, now, compactForDecision = true), lifeDesires, drives, shareEvidence, growthCues).apply {
+            com.jiacimu.lulu.data.CharacterExperienceLearning.recentActionAwareness(context, characterId, now,
+                compactForDecision = true), lifeDesires, drives, shareEvidence, growthCues).apply {
             put("currentLocalTime", now.atZone(java.time.ZoneId.systemDefault()).toString())
             if ("self_workshop" in offered) {
                 val known = com.jiacimu.lulu.data.SelfWorkshop.decisionContext(
@@ -683,7 +684,7 @@ internal object ToolDecision {
             (sceneAllowedTools == null || it.name in sceneAllowedTools) }
         val offered = tools.mapTo(hashSetOf()) { it.name }
         val cues = attentionCandidates ?: CharacterUnfinishedActionContext.candidates(context, characterId, limit = 18)
-        val state = buildActorState(characterId, sceneLabel, latestUserText,
+        val state = buildActorState(context, characterId, sceneLabel, latestUserText,
             pendingIntentions.ifEmpty { cues.take(4).map { it.title } }, opportunityHints, offered, privateDialogue)
         currentCoroutineContext().ensureActive()
         val heavyTools = tools.filter { it.name in HEAVY_MANUAL_TOOLS }
