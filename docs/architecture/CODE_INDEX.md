@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`bef194f464189c1ed4ed66dc280ca1625504acce`
+- 基准提交：`683b3a77a1eb930c6c17f54ad74796653866be55`
 - 分支：`main`
 - 已索引文件：1551
-- 已索引代码/文本行：347434
-- 已发现符号：5274
+- 已索引代码/文本行：347455
+- 已发现符号：5267
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -329,7 +329,7 @@
 | `app/src/main/java/com/jiacimu/lulu/ai/PromptInputAudit.kt` | 284 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/ai/RelayRequestPressurePolicy.kt` | 429 | 17 |
 | `app/src/main/java/com/jiacimu/lulu/ai/ScopedModelSelections.kt` | 210 | 22 |
-| `app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt` | 754 | 8 |
+| `app/src/main/java/com/jiacimu/lulu/ai/ToolDecision.kt` | 753 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/ai/VisionModelService.kt` | 391 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/core/LuluContracts.kt` | 177 | 32 |
 | `app/src/main/java/com/jiacimu/lulu/data/ActorTurnProtocol.kt` | 72 | 5 |
@@ -366,7 +366,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterContinuityRuntime.kt` | 183 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterConversationAgency.kt` | 83 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterCuriosityRuntime.kt` | 895 | 7 |
-| `app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt` | 216 | 6 |
+| `app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt` | 217 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterDeliberationContext.kt` | 140 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRecall.kt` | 76 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterDevelopmentRuntime.kt` | 586 | 15 |
@@ -384,7 +384,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterIdentityStore.kt` | 110 | 5 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterInitiativeRuntime.kt` | 209 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterInnerHistoryArchive.kt` | 198 | 9 |
-| `app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt` | 2740 | 14 |
+| `app/src/main/java/com/jiacimu/lulu/data/CharacterInnerLifeStore.kt` | 2749 | 14 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterIntentionContinuation.kt` | 29 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterLearningAgenda.kt` | 302 | 9 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterLearningLedger.kt` | 1040 | 8 |
@@ -399,7 +399,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterMomentSnapshot.kt` | 213 | 6 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterMotivationOwnership.kt` | 47 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveDeliberation.kt` | 51 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveDrive.kt` | 95 | 6 |
+| `app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveDrive.kt` | 155 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveProgress.kt` | 293 | 10 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveReview.kt` | 227 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/data/CharacterMotiveState.kt` | 98 | 6 |
@@ -469,7 +469,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/DeviceSituationHistory.kt` | 113 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalCafeMenu.kt` | 36 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalFurnitureCatalog.kt` | 231 | 6 |
-| `app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt` | 218 | 7 |
+| `app/src/main/java/com/jiacimu/lulu/data/DigitalLifeDriveContext.kt` | 219 | 7 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalLifeProfileStore.kt` | 290 | 17 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldActionId.kt` | 7 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldActivityCatalog.kt` | 275 | 5 |
@@ -491,7 +491,7 @@
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldResidentEpisodeStore.kt` | 183 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldResidentInteractionRuntime.kt` | 273 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/data/DigitalWorldStore.kt` | 1481 | 48 |
-| `app/src/main/java/com/jiacimu/lulu/data/DriveState.kt` | 167 | 4 |
+| `app/src/main/java/com/jiacimu/lulu/data/DriveState.kt` | 162 | 4 |
 | `app/src/main/java/com/jiacimu/lulu/data/EmbodiedBodyRuntime.kt` | 387 | 26 |
 | `app/src/main/java/com/jiacimu/lulu/data/ExperienceApplicationPolicy.kt` | 268 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/data/GigWorkLedger.kt` | 173 | 5 |
@@ -1247,7 +1247,7 @@
 | `app/src/test/java/com/jiacimu/lulu/data/DigitalWorldPersistentIncidentContextTest.kt` | 79 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/DigitalWorldReadingRouteTest.kt` | 33 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/DigitalWorldResidentEpisodeStoreTest.kt` | 96 | 1 |
-| `app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt` | 120 | 11 |
+| `app/src/test/java/com/jiacimu/lulu/data/DriveStateTest.kt` | 76 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/data/EmbodiedBodyPhysicsTest.kt` | 365 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/FreshInstallNeutralDefaultsTest.kt` | 73 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/data/GigWorkLedgerTest.kt` | 101 | 1 |
