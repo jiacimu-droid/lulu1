@@ -15,6 +15,27 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [28])
 class SearchReceiptFeedbackTest {
+    @Test fun criticalActionFailureReachesFeedbackWithoutPretendingToBeARead() {
+        fun event(tool: String, status: String, success: Boolean): SharedTimelineEvent {
+            val result = JSONObject().put("success", success).put("status", status)
+                .put("summary", "actual executor result")
+            val execution = JSONObject().put("tool", tool).put("status", status)
+                .put("result", result)
+            return SharedTimelineEvent("action-result", "role", "实际工具执行", "执行器",
+                execution.toString(), java.time.Instant.now(), source = "tool-router",
+                evidenceKind = EventEvidenceKind.ToolResult)
+        }
+        for (tool in listOf("strict_supervision", "start_call", "create_alarm",
+            "send_private_message", "publish_moment", "look_camera")) {
+            val failure = event(tool, "failed", false)
+            assertTrue(tool, SearchReceiptFeedback.needsImmediatePerception(failure))
+            assertFalse(tool, SearchReceiptFeedback.completedEvidence(failure))
+            assertFalse(tool, SearchReceiptFeedback.needsImmediatePerception(event(tool, "pending", true)))
+            assertFalse(tool, SearchReceiptFeedback.needsImmediatePerception(event(tool, "succeeded", true)))
+            assertFalse(tool, SearchReceiptFeedback.needsImmediatePerception(event(tool, "waiting_user", false)))
+        }
+    }
+
     @Test fun cancellingAnAcceptedSearchDoesNotSeparateItsToolReceiptFromFinalReply() = runBlocking {
         val toolStarted = CompletableDeferred<Unit>()
         val allowToolToFinish = CompletableDeferred<Unit>()
