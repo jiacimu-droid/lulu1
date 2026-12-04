@@ -32,6 +32,18 @@ class PhoneCallTranscriptFilterTest {
         assertFalse(PhoneTranscriptEvidence.isConfirmedSpeech("  "))
     }
 
+    @Test fun boundedCaptionsMatchFullFilterEvenWithInterleavedHistory() {
+        val all = (0L..40L).map { index ->
+            item(if (index % 5L == 0L) -1L else index,
+                if (index % 3L == 0L) LuluChatMessage.Sender.System else LuluChatMessage.Sender.Character)
+        }
+        for (limit in listOf(0, 1, 12, 100)) {
+            assertEquals(actualPhoneCaptions(all, start).takeLast(limit), recentPhoneCaptions(all, start, limit))
+        }
+        assertTrue(recentPhoneCaptions(all, null, 12).isEmpty())
+        assertTrue(recentPhoneCaptions(emptyList(), start, 12).isEmpty())
+    }
+
     @Test fun systemNoticesNeverAppearAsPhoneSpeech() {
         val all = listOf(item(0, LuluChatMessage.Sender.System),
             item(2, LuluChatMessage.Sender.Character))

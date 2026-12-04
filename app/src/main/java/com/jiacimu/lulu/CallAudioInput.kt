@@ -16,6 +16,7 @@ import kotlin.math.sqrt
 /** Captures real PCM. Meter is measured input, never a simulated listening animation. */
 internal class CallAudioInput(private val scope: CoroutineScope) {
     private var job: Job? = null
+    private val recorderLock = Any()
     @Volatile private var recorder: AudioRecord? = null
     @Volatile private var generation = 0L
     @SuppressLint("MissingPermission")
@@ -28,6 +29,7 @@ internal class CallAudioInput(private val scope: CoroutineScope) {
         val epoch = generation
         job = scope.launch(Dispatchers.IO) {
             var audio: AudioRecord? = null
+            var registered = false
             var echo: AcousticEchoCanceler? = null
             var noise: NoiseSuppressor? = null
             try {
@@ -39,7 +41,11 @@ internal class CallAudioInput(private val scope: CoroutineScope) {
                 audio = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, 16000,
                     AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(minimum, 6400))
                 check(audio.state == AudioRecord.STATE_INITIALIZED) { "麦克风初始化失败，可能被其他应用占用" }
-                recorder = audio
+                synchronized(recorderLock) {
+                    if (epoch != generation || !isActive) throw CancellationException("Capture replaced")
+                    recorder = audio
+                    registered = true
+                }
                 val activeAudio = checkNotNull(audio)
                 // The call output may switch from speaker to headset mid-call.
                 // Route microphone capture independently; choosing an earpiece
@@ -213,9 +219,18 @@ internal class CallAudioInput(private val scope: CoroutineScope) {
                     if (epoch == generation) onError(error.message.orEmpty())
                 }
             } finally {
-                echo?.release(); noise?.release()
-                runCatching { audio?.stop() }; audio?.release()
-                if (recorder === audio) recorder = null
+                runCatching { echo?.release() }
+                runCatching { noise?.release() }
+                // stop() may already have released this exact recorder. Only
+                // its current owner releases it; a cancelled old capture must
+                // never release a replacement recorder or release twice.
+                synchronized(recorderLock) {
+                    if (!registered || recorder === audio) {
+                        if (recorder === audio) recorder = null
+                        runCatching { audio?.stop() }
+                        runCatching { audio?.release() }
+                    }
+                }
             }
         }
     }
@@ -225,10 +240,12 @@ internal class CallAudioInput(private val scope: CoroutineScope) {
         job?.cancel()
         job = null
         // Relinquish the privacy-sensitive AudioRecord immediately on mute.
-        val old = recorder
-        recorder = null
-        runCatching { old?.stop() }
-        runCatching { old?.release() }
+        synchronized(recorderLock) {
+            val old = recorder
+            recorder = null
+            runCatching { old?.stop() }
+            runCatching { old?.release() }
+        }
     }
 }
 
