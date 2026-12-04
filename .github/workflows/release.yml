@@ -1,18 +1,6 @@
 name: Lulu APK
 
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - '**/*.md'
-      - 'docs/**'
-      - 'preview/**'
-      # Test-only edits do not need a new installable APK.
-      - 'app/src/test/**'
-      - 'app/src/androidTest/**'
-      - 'tools/live2d/test/**'
-  schedule:
-    - cron: '17 19 * * *'
   workflow_dispatch:
     inputs:
       full_tests:
