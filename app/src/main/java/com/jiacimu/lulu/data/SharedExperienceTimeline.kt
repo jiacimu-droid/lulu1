@@ -58,11 +58,48 @@ object SharedExperienceTimeline {
 
     fun backfillChatHistory() {
         MigratedDomainStores.chat.conversations.value.forEach { conversation ->
-            MigratedDomainStores.chat.messages(conversation.id).value.forEach { message ->
-                recordConversationMessage(conversation, message, triggerExtraction = false)
+            val messages = MigratedDomainStores.chat.messages(conversation.id).value
+            for (batch in messages.chunked(120)) {
+                // Query existing canonical events in bounded batches. Missing,
+                // changed or legacy rows still go through the original repair
+                // path, including ownership, birth and withdrawal checks.
+                val group = conversation.groupChat
+                val owners = if (group == null) batch.map {
+                    it.authorCharacterId ?: conversation.characterId
+                }.distinct() else group.members.map(LuluGroupMember::characterId).distinct()
+                val existing = owners.associateWith { owner ->
+                    val ids = if (group == null) batch.filter {
+                        (it.authorCharacterId ?: conversation.characterId) == owner
+                    }.map { it.id } else batch.map { "${it.id}:group:$owner" }
+                    eventsByIds(owner, ids).associateBy { it.id }
+                }
+                for (message in batch) {
+                    if (message.sender == LuluChatMessage.Sender.System &&
+                        (message.content.startsWith("[共同活动]") ||
+                            message.content.startsWith("[群聊通知]"))) continue
+                    if (!message.onBehalfByOwner && message.sender == LuluChatMessage.Sender.Character &&
+                        message.id.startsWith("voice-sleep-")) continue
+                    val expectedOwners = if (group == null)
+                        listOf(message.authorCharacterId ?: conversation.characterId) else owners
+                    val content = qqForwardContextText(message.content).trim()
+                    val unchanged = expectedOwners.all { owner ->
+                        val id = if (group == null) message.id else "${message.id}:group:$owner"
+                        val prior = existing[owner]?.get(id)
+                        prior != null && isCompleteChatBackfill(prior, message, content)
+                    }
+                    if (!unchanged) recordConversationMessage(conversation, message, triggerExtraction = false)
+                }
             }
         }
-     }
+    }
+
+    internal fun isCompleteChatBackfill(
+        prior: SharedTimelineEvent,
+        message: LuluChatMessage,
+        readableContent: String,
+    ): Boolean = prior.content == readableContent &&
+        prior.occurredAt.toEpochMilli() == message.createdAt.toEpochMilli() &&
+        prior.sessionId.isNotBlank() && prior.evidenceKind != EventEvidenceKind.Legacy
 
     fun recordConversationMessage(
         conversation: LuluConversation,

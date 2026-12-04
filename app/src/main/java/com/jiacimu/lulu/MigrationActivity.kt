@@ -222,17 +222,17 @@ class MigrationActivity : ComponentActivity() {
         UserProfileContext.initialize(appContext)
         // Use saved appearance on the first frame; keep remaining runtime work on IO.
         withContext(Dispatchers.Main) { desktopReady.value = true }
+        StartupFailureRecovery.stage("本地聊天与人物列表")
+        MigratedDomainStores.initialize(appContext, LegacyConversationMigration.migrateSavedState(appContext))
+        withContext(Dispatchers.Main) { chatDataReady.value = true }
         UserDataUpgradeGuard.protectBeforeStoresInitialize(appContext)
         DigitalLifeProfileStore.initialize(appContext)
         LuluRepositories.initialize(appContext)
         withContext(Dispatchers.Main) { diagnosticsReady.value = true }
         LuluRepositories.lexicon.initialize(appContext)
         LuluRepositories.worldBook.initialize(appContext)
-        LegacyConversationMigration.migrateSavedState(appContext)
         StartupFailureRecovery.stage("原始时间线与人物配置")
         SharedExperienceTimeline.initialize(appContext)
-        MigratedDomainStores.initialize(appContext)
-        withContext(Dispatchers.Main) { chatDataReady.value = true }
         CharacterIdentityStore.initialize(appContext)
         DigitalWorldStore.initialize(appContext)
         MomentsStore.initialize(appContext)

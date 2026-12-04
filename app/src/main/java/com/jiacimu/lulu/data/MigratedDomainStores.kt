@@ -138,7 +138,9 @@ class InMemoryLuluChatStore : LuluChatStore {
 
     override val conversations: StateFlow<List<LuluConversation>> = conversationState.asStateFlow()
 
-    fun initialize(context: Context) {
+    fun initialize(context: Context) = initialize(context, null)
+
+    internal fun initialize(context: Context, prepared: LegacyConversationMigration.PreparedSnapshot?) {
         synchronized(lock) {
             val application = context.applicationContext
             // Robolectric and process-restoration test hosts can supply a new
@@ -150,12 +152,12 @@ class InMemoryLuluChatStore : LuluChatStore {
             appContext = application
             prefs = application.getSharedPreferences(CHAT_PREFS, Context.MODE_PRIVATE)
             unreadableChatSnapshot = false
-            val loaded = decode(prefs?.getString(CHAT_STATE, null))
+            val loaded = decode(prefs?.getString(CHAT_STATE, null), prepared)
             conversationState.value = loaded.first
                 .map { conversation ->
                     val lastMessage = loaded.second[conversation.id]
                         .orEmpty()
-                        .filter { it.status == LuluChatMessage.Status.Sent }
+                        .asSequence().filter { it.status == LuluChatMessage.Status.Sent }
                         .maxByOrNull(LuluChatMessage::createdAt)
                     if (lastMessage == null) {
                         conversation
@@ -1061,13 +1063,16 @@ class InMemoryLuluChatStore : LuluChatStore {
             },
         )
 
-    private fun decode(raw: String?): Pair<List<LuluConversation>, Map<String, List<LuluChatMessage>>> {
+    private fun decode(
+        raw: String?,
+        prepared: LegacyConversationMigration.PreparedSnapshot? = null,
+    ): Pair<List<LuluConversation>, Map<String, List<LuluChatMessage>>> {
         if (raw == null) return emptyList<LuluConversation>() to emptyMap()
         // A present but blank state_v1 is unreadable data, not a fresh install.
         // Route it through the existing decode failure guard so later writes
         // cannot overwrite the only surviving snapshot.
         return runCatching {
-            val root = JSONObject(raw)
+            val root = prepared?.takeIf { it.raw == raw }?.root ?: JSONObject(raw)
             require(root.optJSONArray("conversations") != null && root.optJSONObject("messages") != null) {
                 "聊天历史结构不完整"
             }
@@ -1091,6 +1096,8 @@ class InMemoryLuluChatStore : LuluChatStore {
                 decodeConversation(item)
             }
             val messagesObject = root.getJSONObject("messages")
+            val senders = LuluChatMessage.Sender.entries.mapTo(hashSetOf()) { it.name }
+            val statuses = LuluChatMessage.Status.entries.mapTo(hashSetOf()) { it.name }
             val messages = buildMap {
                 val keys = messagesObject.keys()
                 while (keys.hasNext()) {
@@ -1103,10 +1110,10 @@ class InMemoryLuluChatStore : LuluChatStore {
                             "消息原始正文缺失或类型无效"
                         }
                         require(item.optString("conversationId") == conversationId) { "消息归属与会话不一致" }
-                        require(item.optString("sender") in LuluChatMessage.Sender.entries.map { it.name }) {
+                        require(item.optString("sender") in senders) {
                             "消息发送者无效"
                         }
-                        require(item.optString("status") in LuluChatMessage.Status.entries.map { it.name }) {
+                        require(item.optString("status") in statuses) {
                             "消息状态无效"
                         }
                         // The permissive decoder substitutes now() for an invalid time.
@@ -1415,8 +1422,10 @@ object MigratedDomainStores {
     val characters = CharacterSettingsStore()
     val worldBookRules = CharacterWorldBookRuleStore()
 
-    fun initialize(context: Context) {
-        chat.initialize(context)
+    fun initialize(context: Context) = initialize(context, null)
+
+    internal fun initialize(context: Context, prepared: LegacyConversationMigration.PreparedSnapshot?) {
+        chat.initialize(context, prepared)
         characters.initialize(context)
         chat.migrateUserFavorites()
     }

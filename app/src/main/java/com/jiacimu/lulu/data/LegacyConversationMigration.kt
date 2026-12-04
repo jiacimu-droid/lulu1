@@ -14,19 +14,30 @@ object LegacyConversationMigration {
     private const val PREFS_NAME = "lulu_chat_store"
     private const val STATE_KEY = "state_v1"
 
-    fun migrateSavedState(context: Context) {
+    internal data class PreparedSnapshot(val raw: String, val root: JSONObject)
+
+    internal fun migrateSavedState(context: Context): PreparedSnapshot? {
         val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val raw = prefs.getString(STATE_KEY, null) ?: return
-        val root = runCatching { JSONObject(raw) }.getOrNull() ?: return
-        val sourceConversations = root.optJSONArray("conversations") ?: return
-        val messagesRoot = root.optJSONObject("messages") ?: JSONObject()
+        val raw = prefs.getString(STATE_KEY, null) ?: return null
+        val root = runCatching { JSONObject(raw) }.getOrNull() ?: return null
+        val sourceConversations = root.optJSONArray("conversations") ?: return null
+        val messagesRoot = root.optJSONObject("messages") ?: return null
+
+        // The common current-format startup does not need to rewrite the
+        // entire archive. Keep the parsed root for the strict store decoder.
+        val needsMigration = (0 until sourceConversations.length()).any { index ->
+            val item = sourceConversations.optJSONObject(index)
+            item != null && (item.stringOrNull("parentConversationId") != null ||
+                item.optString("id").endsWith("-study-focus"))
+        }
+        if (!needsMigration) return PreparedSnapshot(raw, root)
 
         val all = buildList {
             for (index in 0 until sourceConversations.length()) {
                 sourceConversations.optJSONObject(index)?.let { add(JSONObject(it.toString())) }
             }
         }
-        if (all.isEmpty()) return
+        if (all.isEmpty()) return PreparedSnapshot(raw, root)
 
         val byId = all.associateBy { it.optString("id") }
         val legacyIds = all
@@ -146,7 +157,9 @@ object LegacyConversationMigration {
             ),
         )
         root.put("messages", messagesRoot)
-        prefs.edit().putString(STATE_KEY, root.toString()).commit()
+        val migrated = root.toString()
+        if (!prefs.edit().putString(STATE_KEY, migrated).commit()) return null
+        return PreparedSnapshot(migrated, root)
     }
 
     private fun JSONArray?.toMessageObjects(): List<JSONObject> {
