@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-04T14:37:56.807837+00:00",
-  "commit": "c5bb1f1a27926779164e815b24b70aa4880d54fc",
+  "generatedAt": "2026-12-04T15:55:40.440632+00:00",
+  "commit": "f2c2427de64872bcf62edaf2fe4eadf74ef2ec00",
   "branch": "game",
-  "sourceFingerprint": "0c0258699f7ae37fc6952c5e3e9dad03b4c5404d1cf88206fe151abc0a0caff7",
+  "sourceFingerprint": "180731e46bee50600221e0ee7e23a09a867af944fb1f30951ebbd622ce07bb72",
   "summary": {
     "files": 1533,
-    "lines": 343469,
-    "symbols": 5252
+    "lines": 343500,
+    "symbols": 5245
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -36125,8 +36125,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
-      "lines": 216,
-      "sha256": "178b9cb64dd5ab8721875e8bea66604f695b570fac795232926df281fdbe30f2",
+      "lines": 217,
+      "sha256": "4bdb0fa222f35fecf5b5a895ae351cce14c04c2817aacedab7fc7a5aa1064cec",
       "symbols": [
         {
           "name": "hasAuthoredMomentaryIdea",
@@ -47944,8 +47944,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/WanderPackStore.java",
-      "lines": 159,
-      "sha256": "44fd9723259cb0158e4e104f82d6d3d22da612a2aa6d35028ae724156f4c138d",
+      "lines": 171,
+      "sha256": "24eada53eb59c4609ea82aaa6a2377f45a517e88945dce036d771efaf1cbfd76",
       "symbols": [
         {
           "name": "Source",
