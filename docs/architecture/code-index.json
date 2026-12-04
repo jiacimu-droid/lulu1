@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-04T04:38:48.455773+00:00",
-  "commit": "8eb7303e74863781a3d1a6800a0d61cb4323e0b2",
+  "generatedAt": "2026-12-04T14:22:23.509942+00:00",
+  "commit": "b6f96476b80942747a19a6aafbabb97b6485601a",
   "branch": "game",
-  "sourceFingerprint": "0bcd502d03523f50c2a2349d8ad57d73c4beba80a56391c15f21b8c1e29e1ab1",
+  "sourceFingerprint": "f7779eaa2c78c26846223414f519c43795b807ccc0cfda6ca58508e4f33e6d25",
   "summary": {
-    "files": 1546,
-    "lines": 346710,
-    "symbols": 5286
+    "files": 1533,
+    "lines": 343442,
+    "symbols": 5252
   },
   "symbolIndex": {
     "AvatarPresentation": [
@@ -501,7 +501,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
-        "line": 928
+        "line": 1024
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/data/CharacterLifeStoreTest.kt",
@@ -1961,7 +1961,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
-        "line": 423
+        "line": 510
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt",
@@ -2079,7 +2079,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
-        "line": 226
+        "line": 227
       }
     ],
     "shadow": [
@@ -2651,7 +2651,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 355
+        "line": 406
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluAppLockEnforcer.kt",
@@ -3125,7 +3125,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
-        "line": 275
+        "line": 276
       }
     ],
     "ambientMoodPose": [
@@ -4132,10 +4132,6 @@
         "line": 13
       },
       {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/XhsReadingEngine.kt",
-        "line": 287
-      },
-      {
         "path": "app/src/main/java/com/jiacimu/lulu/games/LuluGameStore.kt",
         "line": 26
       },
@@ -4905,7 +4901,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
-        "line": 97
+        "line": 98
       }
     ],
     "cancelDial": [
@@ -5040,44 +5036,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorkshopHtmlWorks.kt",
         "line": 116
-      }
-    ],
-    "loadList": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/LuluXhsNativeReaderScreen.kt",
-        "line": 132
-      }
-    ],
-    "browserNavigation": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/LuluXhsNativeReaderScreen.kt",
-        "line": 201
-      }
-    ],
-    "nativeBrowserClient": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/LuluXhsNativeReaderScreen.kt",
-        "line": 237
-      }
-    ],
-    "startNativeReadTest": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/LuluXhsNativeReaderScreen.kt",
-        "line": 271
-      }
-    ],
-    "back": [
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/LuluXhsNativeReaderScreen.kt",
-        "line": 349
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/games/ArcadeAndroidScreen.kt",
-        "line": 73
-      },
-      {
-        "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellTextInput.kt",
-        "line": 104
       }
     ],
     "PendingTouch": [
@@ -6700,10 +6658,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/StartupFailureRecovery.kt",
         "line": 56
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/XhsNoteReadiness.kt",
-        "line": 7
       }
     ],
     "recordCurrent": [
@@ -6854,10 +6808,6 @@
       {
         "path": "app/src/main/java/com/jiacimu/lulu/data/WorldLifeStoryCommit.kt",
         "line": 29
-      },
-      {
-        "path": "app/src/main/java/com/jiacimu/lulu/data/XhsExplicitReadRequest.kt",
-        "line": 18
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/GameActorChoice.kt",
@@ -7338,6 +7288,10 @@
         "line": 31
       },
       {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
+        "line": 316
+      },
+      {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellTouchInput.kt",
         "line": 20
       },
@@ -7539,7 +7493,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
-        "line": 66
+        "line": 67
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/study/PomodoroCountdownCompletion.kt",
@@ -7807,7 +7761,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
-        "line": 392
+        "line": 479
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/system/LuluSharedWebLinks.kt",
@@ -10697,7 +10651,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
-        "line": 230
+        "line": 231
       }
     ],
     "focus": [
@@ -18096,6 +18050,16 @@
         "line": 484
       }
     ],
+    "back": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/ArcadeAndroidScreen.kt",
+        "line": 73
+      },
+      {
+        "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellTextInput.kt",
+        "line": 104
+      }
+    ],
     "cloister": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/ArcadeMaps.kt",
@@ -18197,7 +18161,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
-        "line": 143
+        "line": 144
       }
     ],
     "partyFor": [
@@ -19009,7 +18973,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
-        "line": 59
+        "line": 60
       }
     ],
     "target": [
@@ -19215,7 +19179,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
-        "line": 158
+        "line": 159
       }
     ],
     "adjacentSteps": [
@@ -19231,7 +19195,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
-        "line": 185
+        "line": 186
       }
     ],
     "advanceAfterPlayerEscape": [
@@ -19831,7 +19795,7 @@
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
-        "line": 205
+        "line": 206
       }
     ],
     "settleRoleDuel": [
@@ -19883,61 +19847,61 @@
     "restorePosition": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
-        "line": 79
+        "line": 80
       }
     ],
     "plate": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
-        "line": 95
+        "line": 96
       }
     ],
     "otherPlate": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
-        "line": 96
+        "line": 97
       }
     ],
     "fragment": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
-        "line": 98
+        "line": 99
       }
     ],
     "locationName": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
-        "line": 122
+        "line": 123
       }
     ],
     "nearby": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
-        "line": 126
+        "line": 127
       }
     ],
     "directionalStep": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
-        "line": 133
+        "line": 134
       }
     ],
     "elevation": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
-        "line": 146
+        "line": 147
       }
     ],
     "neighbors": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
-        "line": 157
+        "line": 158
       }
     ],
     "walkable": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
-        "line": 167
+        "line": 168
       },
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WorldFollowPath.kt",
@@ -19947,61 +19911,73 @@
     "landmarks": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
-        "line": 235
+        "line": 236
       }
     ],
     "nearBell": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
-        "line": 244
+        "line": 245
       }
     ],
     "ring": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
-        "line": 245
+        "line": 246
       }
     ],
     "nearRelay": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
-        "line": 254
+        "line": 255
       }
     ],
     "light": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
-        "line": 255
+        "line": 256
       }
     ],
     "reachable": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
-        "line": 263
+        "line": 264
       }
     ],
     "clue": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
-        "line": 290
+        "line": 291
+      }
+    ],
+    "wall": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
+        "line": 384
       }
     ],
     "loadBundledAtlas": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
-        "line": 408
+        "line": 495
+      }
+    ],
+    "movePlayer": [
+      {
+        "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
+        "line": 532
       }
     ],
     "ask": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
-        "line": 461
+        "line": 565
       }
     ],
     "actor": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
-        "line": 761
+        "line": 857
       },
       {
         "path": "app/src/test/java/com/jiacimu/lulu/WorldHomeEditorTest.kt",
@@ -20177,13 +20153,13 @@
     "lights": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 214
+        "line": 228
       }
     ],
     "scenePosition": [
       {
         "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-        "line": 243
+        "line": 274
       }
     ],
     "stepped": [
@@ -23370,12 +23346,6 @@
       {
         "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellTextInput.kt",
         "line": 35
-      }
-    ],
-    "back": [
-      {
-        "path": "app/src/main/java/com/wangzan101/mika/cap/phone/shell/LuluShellTextInput.kt",
-        "line": 104
       }
     ],
     "paste": [
@@ -28940,12 +28910,6 @@
         "line": 8
       }
     ],
-    "XHR": [
-      {
-        "path": "scripts/test_xhs_reader.js",
-        "line": 538
-      }
-    ],
     "Relic": [
       {
         "path": "preview/arcade/RulesPreview.kt",
@@ -29144,18 +29108,6 @@
       "path": "app/src/main/assets/wander/lab.html",
       "lines": 8,
       "sha256": "a5447242f7685a7a36c53e0f139f530ca0974d4872f91fcdcf2019ec76f74f53",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/xhs-browser-route.js",
-      "lines": 92,
-      "sha256": "d9ac3c8ade47959e8de0e5ba9a8a366a0fe54755f87b97a6671ef23200585f13",
-      "symbols": []
-    },
-    {
-      "path": "app/src/main/assets/xhs-reader.js",
-      "lines": 452,
-      "sha256": "d0ef5d68d05762dabaa1640dced9ef4141907a04cacf5485504e27daf61c93a0",
       "symbols": []
     },
     {
@@ -36218,7 +36170,7 @@
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CharacterDecisionProtocol.kt",
       "lines": 216,
-      "sha256": "4617187fe23d14a7df2a709b9f27efb7c548f5bcf2768c63a91c9e1659488d45",
+      "sha256": "178b9cb64dd5ab8721875e8bea66604f695b570fac795232926df281fdbe30f2",
       "symbols": [
         {
           "name": "hasAuthoredMomentaryIdea",
@@ -38686,8 +38638,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/data/CompanionActionRuntime.kt",
-      "lines": 2409,
-      "sha256": "24cf7b6c27514eaf03389613037bf6d17af172c5f0d139afa98b0be1230a63d6",
+      "lines": 2336,
+      "sha256": "9ef90d1311a300b3ea6c01cf73a323c05b859ba8582f3bec0620c11eb23cfdee",
       "symbols": [
         {
           "name": "asJson",
@@ -47712,140 +47664,152 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt",
-      "lines": 960,
-      "sha256": "12864033900b33e8a323b9745b386b37ce11f41e63160b2b2ff5571b78cacd7d",
+      "lines": 1056,
+      "sha256": "b23c14b3559d2f9de824b735980cbb337f57284c2de409e387e65423a445ab7b",
       "symbols": [
         {
           "name": "json",
-          "line": 59
+          "line": 60
         },
         {
           "name": "restore",
-          "line": 66
+          "line": 67
         },
         {
           "name": "restorePosition",
-          "line": 79
+          "line": 80
         },
         {
           "name": "plate",
-          "line": 95
-        },
-        {
-          "name": "otherPlate",
           "line": 96
         },
         {
-          "name": "dial",
+          "name": "otherPlate",
           "line": 97
         },
         {
-          "name": "fragment",
+          "name": "dial",
           "line": 98
         },
         {
+          "name": "fragment",
+          "line": 99
+        },
+        {
           "name": "locationName",
-          "line": 122
+          "line": 123
         },
         {
           "name": "nearby",
-          "line": 126
+          "line": 127
         },
         {
           "name": "directionalStep",
-          "line": 133
+          "line": 134
         },
         {
           "name": "distance",
-          "line": 143
+          "line": 144
         },
         {
           "name": "elevation",
-          "line": 146
+          "line": 147
         },
         {
           "name": "neighbors",
-          "line": 157
-        },
-        {
-          "name": "canStep",
           "line": 158
         },
         {
+          "name": "canStep",
+          "line": 159
+        },
+        {
           "name": "walkable",
-          "line": 167
+          "line": 168
         },
         {
           "name": "path",
-          "line": 185
+          "line": 186
         },
         {
           "name": "settle",
-          "line": 205
+          "line": 206
         },
         {
           "name": "step",
-          "line": 226
+          "line": 227
         },
         {
           "name": "rotate",
-          "line": 230
+          "line": 231
         },
         {
           "name": "landmarks",
-          "line": 235
+          "line": 236
         },
         {
           "name": "nearBell",
-          "line": 244
-        },
-        {
-          "name": "ring",
           "line": 245
         },
         {
-          "name": "nearRelay",
-          "line": 254
+          "name": "ring",
+          "line": 246
         },
         {
-          "name": "light",
+          "name": "nearRelay",
           "line": 255
         },
         {
+          "name": "light",
+          "line": 256
+        },
+        {
           "name": "reachable",
-          "line": 263
+          "line": 264
         },
         {
           "name": "options",
-          "line": 275
+          "line": 276
         },
         {
           "name": "clue",
-          "line": 290
+          "line": 291
+        },
+        {
+          "name": "allowed",
+          "line": 316
+        },
+        {
+          "name": "wall",
+          "line": 384
         },
         {
           "name": "project",
-          "line": 392
+          "line": 479
         },
         {
           "name": "loadBundledAtlas",
-          "line": 408
+          "line": 495
         },
         {
           "name": "save",
-          "line": 423
+          "line": 510
+        },
+        {
+          "name": "movePlayer",
+          "line": 532
         },
         {
           "name": "ask",
-          "line": 461
+          "line": 565
         },
         {
           "name": "actor",
-          "line": 761
+          "line": 857
         },
         {
           "name": "update",
-          "line": 928
+          "line": 1024
         }
       ]
     },
@@ -48027,8 +47991,8 @@
     },
     {
       "path": "app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt",
-      "lines": 372,
-      "sha256": "7b06e4801bcf9de110560d8b40a34da9e28b7195303106d9fb151ff2e9531388",
+      "lines": 425,
+      "sha256": "ba3833632e7a40fff811578c4596da215d0ed8bb89afd2afaad04351bd608e44",
       "symbols": [
         {
           "name": "WanderRolePort",
@@ -48052,15 +48016,15 @@
         },
         {
           "name": "lights",
-          "line": 214
+          "line": 228
         },
         {
           "name": "scenePosition",
-          "line": 243
+          "line": 274
         },
         {
           "name": "close",
-          "line": 355
+          "line": 406
         }
       ]
     },
@@ -59284,8 +59248,8 @@
     },
     {
       "path": "app/src/test/java/com/jiacimu/lulu/games/StarBridgeRulesTest.kt",
-      "lines": 193,
-      "sha256": "f0e387590092193a8816a2a75eb229be861c4d808fe467d86e7bf7c9dbd99b3d",
+      "lines": 232,
+      "sha256": "d5631489cf8d07bcfdc07ebcebb7199ce00f16ddac7dd2c67e778e6bb1827cc3",
       "symbols": [
         {
           "name": "StarBridgeRulesTest",

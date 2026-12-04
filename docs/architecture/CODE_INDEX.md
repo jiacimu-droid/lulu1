@@ -1,10 +1,10 @@
 # Lulu1 代码索引
 
-- 基准提交：`8eb7303e74863781a3d1a6800a0d61cb4323e0b2`
+- 基准提交：`b6f96476b80942747a19a6aafbabb97b6485601a`
 - 分支：`game`
-- 已索引文件：1546
-- 已索引代码/文本行：346710
-- 已发现符号：5286
+- 已索引文件：1533
+- 已索引代码/文本行：343442
+- 已发现符号：5252
 
 | 文件 | 行数 | 符号数 |
 |---|---:|---:|
@@ -14,8 +14,6 @@
 | `app/src/main/assets/live2d/stage.html` | 17 | 0 |
 | `app/src/main/assets/wander/index.html` | 115 | 0 |
 | `app/src/main/assets/wander/lab.html` | 8 | 0 |
-| `app/src/main/assets/xhs-browser-route.js` | 92 | 0 |
-| `app/src/main/assets/xhs-reader.js` | 452 | 0 |
 | `app/src/main/cpp/cubism_native_probe.cpp` | 33 | 0 |
 | `app/src/main/cpp/whisper_jni.cpp` | 94 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/AutomaticVoiceForeground.kt` | 67 | 0 |
@@ -773,14 +771,14 @@
 | `app/src/main/java/com/jiacimu/lulu/games/SoupHostGuide.kt` | 32 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/games/SoupStoryCases.kt` | 168 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/StarBridgeArt.kt` | 212 | 11 |
-| `app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt` | 960 | 33 |
+| `app/src/main/java/com/jiacimu/lulu/games/StarBridgeScreen.kt` | 1056 | 36 |
 | `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomModel.kt` | 522 | 16 |
 | `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupRoomScreen.kt` | 812 | 16 |
 | `app/src/main/java/com/jiacimu/lulu/games/TurtleSoupTable.kt` | 518 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/WanderAssetLab.kt` | 136 | 1 |
 | `app/src/main/java/com/jiacimu/lulu/games/WanderModelExport.java` | 117 | 0 |
 | `app/src/main/java/com/jiacimu/lulu/games/WanderPackStore.java` | 159 | 1 |
-| `app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt` | 372 | 8 |
+| `app/src/main/java/com/jiacimu/lulu/games/WanderRolePort.kt` | 425 | 8 |
 | `app/src/main/java/com/jiacimu/lulu/games/WorldFollowPath.kt` | 56 | 2 |
 | `app/src/main/java/com/jiacimu/lulu/games/WorldPixelPerson.kt` | 304 | 12 |
 | `app/src/main/java/com/jiacimu/lulu/games/YachtMatchSnapshot.kt` | 95 | 3 |
@@ -1436,7 +1434,7 @@
 | `app/src/test/java/com/jiacimu/lulu/games/RelicTensionPresentationTest.kt` | 55 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/RelicVaultPersistenceTest.kt` | 135 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/SkyfallLedgerTest.kt` | 584 | 3 |
-| `app/src/test/java/com/jiacimu/lulu/games/StarBridgeRulesTest.kt` | 193 | 1 |
+| `app/src/test/java/com/jiacimu/lulu/games/StarBridgeRulesTest.kt` | 232 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/TurtleSoupRoomTest.kt` | 672 | 1 |
 | `app/src/test/java/com/jiacimu/lulu/games/YachtMatchContinuityTest.kt` | 222 | 2 |
 | `app/src/test/java/com/jiacimu/lulu/health/HealthRolePerceptionTest.kt` | 56 | 1 |
