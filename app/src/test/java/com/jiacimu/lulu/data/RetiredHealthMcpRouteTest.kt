@@ -40,3 +40,21 @@ class RetiredHealthMcpRouteTest {
             .getString("health:last", "").orEmpty().isNotBlank())
     }
 }
+
+@RunWith(RobolectricTestRunner::class)
+@Config(manifest = Config.NONE, sdk = [28])
+class RetiredXhsMcpRouteTest {
+    @Test fun oldReaderSettingsCannotRestoreTheRemovedToolOrMcp() {
+        val context = RuntimeEnvironment.getApplication() as Context
+        context.getSharedPreferences("lulu_external_mcp_v1", Context.MODE_PRIVATE)
+            .edit().putString("xiaohongshu:url", "http://127.0.0.1:49999/mcp")
+            .putString("custom_mcp_servers_v2", org.json.JSONArray().put(JSONObject()
+                .put("id", "xiaohongshu").put("url", "http://127.0.0.1:49999/mcp")
+            ).toString()).commit()
+        assertFalse(LuluExternalMcp.configured(context, "xiaohongshu"))
+        assertFalse(LuluExternalMcp.listCustomServers(context).any { it.optString("id") == "xiaohongshu" })
+        assertFalse(CapabilityRegistry.canChoose("read_xiaohongshu"))
+        assertFalse(CapabilityRegistry.canChoose("share_xiaohongshu"))
+        assertTrue(CapabilityRegistry.canChoose("background_phone"))
+    }
+}

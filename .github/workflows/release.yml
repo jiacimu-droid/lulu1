@@ -247,7 +247,6 @@ jobs:
           node tools/live2d/test/parameters.mjs
           node tools/live2d/test/touch-hit.mjs
           bash scripts/test_ci_gradle_stall_watch.sh
-          node scripts/test_xhs_reader.js
           python scripts/test_timeline_migration.py
           : > ci-logs/gradle-regression.log
           bash scripts/ci_gradle_stall_watch.sh \

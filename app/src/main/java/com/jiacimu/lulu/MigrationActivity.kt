@@ -45,16 +45,6 @@ import com.jiacimu.lulu.study.StarWishStores
 import com.jiacimu.lulu.system.LuluDeviceToolBridge
 
 class MigrationActivity : ComponentActivity() {
-    // Activity-scoped owner survives Settings -> Chat -> Settings navigation.
-    // All XHS screens reuse the same WebView; it is never a singleton with a
-    // leaked Activity and is destroyed only when this Activity is destroyed.
-    internal val xhsAppBrowserSession by lazy { XhsAppBrowserSession(this) }
-
-    override fun onDestroy() {
-        if (xhsBrowserSessionInitialized) xhsAppBrowserSession.destroy()
-        super.onDestroy()
-    }
-
     // Android share-sheet note awaiting a recipient. Never treat a link as verified article content.
     private val incomingSharedNote = androidx.compose.runtime.mutableStateOf<String?>(null)
     // SingleTop receives activity-receipt links through onNewIntent. A fixed
@@ -87,12 +77,6 @@ class MigrationActivity : ComponentActivity() {
     private val runtimeReady = androidx.compose.runtime.mutableStateOf(false)
     private val desktopReady = androidx.compose.runtime.mutableStateOf(false)
     private val diagnosticsReady = androidx.compose.runtime.mutableStateOf(false)
-    private var xhsBrowserSessionInitialized = false
-    internal fun browserSession(): XhsAppBrowserSession {
-        xhsBrowserSessionInitialized = true
-        return xhsAppBrowserSession
-    }
-
     /**
      * Device/OEM foreground-service, WebView and alarm failures are not reasons
      * to crash the Activity or destroy character data. Every sub-system keeps
@@ -119,21 +103,6 @@ class MigrationActivity : ComponentActivity() {
         VoiceWakeHandoff.consumeIfVisible(this)
         resumePeripheral("角色前台感知检查") {
             ProactivePerceptionScheduler.startForegroundChecks(applicationContext)
-        }
-        resumePeripheral("小红书前台会话恢复") {
-            com.jiacimu.lulu.data.XhsReadingEngine.resume(this)
-        }
-        resumePeripheral("小红书 WebView 预热") {
-            if (com.jiacimu.lulu.data.XhsReadingEngine.localEnabled(this)) {
-                window.decorView.post {
-                    if (!isFinishing && !isDestroyed &&
-                        com.jiacimu.lulu.data.XhsReadingEngine.localEnabled(this)) {
-                        resumePeripheral("小红书 WebView 加载") {
-                            browserSession().prepareForForeground()
-                        }
-                    }
-                }
-            }
         }
         resumePeripheral("用户在线状态") {
             com.jiacimu.lulu.data.UserInteractionPresenceStore.initialize(applicationContext)
@@ -166,7 +135,6 @@ class MigrationActivity : ComponentActivity() {
             super.onPause()
             return
         }
-        com.jiacimu.lulu.data.XhsReadingEngine.pause(this)
         com.jiacimu.lulu.data.UserInteractionPresenceStore.setAppVisible(false)
         // A foreground banner must never reappear as a stale message after
         // returning from another app; Android retains the real notification.

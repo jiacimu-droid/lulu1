@@ -70,7 +70,7 @@ fun LuluVisionSettingsScreen(onBack: () -> Unit) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Outlined.Visibility, null, tint = Color(0xFF292929))
                             Spacer(Modifier.width(9.dp))
-                            Text("图片理解 · 聊天 / 小红书", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            Text("图片理解", fontSize = 18.sp, fontWeight = FontWeight.Bold)
                         }
                         Text(
                             "当前聊天模型：$chatModel",
@@ -91,8 +91,8 @@ fun LuluVisionSettingsScreen(onBack: () -> Unit) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("专用识图模型（可选）", fontSize = 17.sp, fontWeight = FontWeight.Bold)
                         Text(if (baseUrl.isNotBlank() && apiKey.isNotBlank() && model.isNotBlank())
-                            "当前小红书图片使用独立模型：$model"
-                            else "当前小红书图片跟随聊天模型：$chatModel",
+                            "当前识图使用独立模型：$model"
+                            else "当前识图跟随聊天模型：$chatModel",
                             color = Color(0xFF3C7667), fontSize = 13.sp)
                         TextButton(onClick = { customExpanded = !customExpanded }) {
                             Text(if (customExpanded) "收起独立模型设置" else "更换识图模型（需要时再配）")
