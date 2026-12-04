@@ -116,6 +116,7 @@ internal data class OnlineActionRepairHandoff(
     val reason: String,
     val nextChecks: JSONArray?,
     val studyWatchNextAt: Instant? = null,
+    val nextWakeAt: Instant? = null,
 )
 
 internal fun onlineHandoffAfterActionRepair(
@@ -314,6 +315,7 @@ object ProactivePerceptionRuntime {
         val onlineChoiceReason: String = "",
         val onlineNextChecks: org.json.JSONArray? = null,
         val studyWatchNextAt: Instant? = null,
+        val nextWakeAt: Instant? = null,
         val lifeSceneTitle: String = "",
         val lifeScene: String = "",
     )
@@ -979,7 +981,13 @@ object ProactivePerceptionRuntime {
             )
         } else 1.0
         val interval = policy.intervalMinutes(timingVariation)
-        val ordinaryDue = deferPastQuietHours(anchor.plus(Duration.ofMinutes(interval)), policy)
+        val authoredAt = prefs.getLong("authored_wake_chosen_$characterId", 0L)
+        val authoredDue = prefs.getLong("authored_wake_due_$characterId", 0L)
+        val authored = if (offline && policy.adaptiveFrequency &&
+            authoredAt > 0L && anchor.toEpochMilli() <= authoredAt &&
+            prefs.getLong("authored_wake_base_$characterId", -1L) == policy.baseIntervalMinutes &&
+            authoredDue > authoredAt) Instant.ofEpochMilli(authoredDue) else null
+        val ordinaryDue = deferPastQuietHours(authored ?: anchor.plus(Duration.ofMinutes(interval)), policy)
         val requestedSelfDue = if (offline)
             RoleDayScheduleStore.nextSelfDirectedWakeAt(context, characterId, now) else null
         val studyDue = studyWakeAt(context, characterId, now, policy, lastEvaluation?.toEpochMilli() ?: 0L)
@@ -987,7 +995,7 @@ object ProactivePerceptionRuntime {
         val eligibleSelfDue = requestedSelfDue?.takeIf { studyDue == null && it == chosenDue }
         // Reconcile the old personal-only plans on upgrade, without rerolling
         // a stable chosen deadline on every foreground clock check.
-        val signature = "${policy.normalized()}:${ZoneId.systemDefault().id}:self-directed=${eligibleSelfDue ?: "none"}:study=${studyDue ?: "none"}:v6"
+        val signature = "${policy.normalized()}:${ZoneId.systemDefault().id}:self-directed=${eligibleSelfDue ?: "none"}:study=${studyDue ?: "none"}:authored=${authored ?: "none"}:v7"
         val plan = PerceptionWakePlanStore.resolve(characterId, anchor, signature) {
             val selectedMinutes = Duration.between(anchor, chosenDue).toMinutes().coerceAtLeast(1L)
             PerceptionWakePlan(characterId, anchor, chosenDue, selectedMinutes, signature)
@@ -1927,6 +1935,8 @@ object ProactivePerceptionRuntime {
                     appendLine(onlineTurnLifeInstruction(compact = compactCommitmentGuide))
                 }
                 if (onlineExpiryAtMillis > 0L) {
+                    val wakePolicy = ProactivePerceptionPolicyStore.get(characterId)
+                    appendLine("主动感知基准：${wakePolicy.baseIntervalMinutes}分钟；角色自适应=${wakePolicy.adaptiveFrequency}。开启时可在本轮自主选下一次普通醒来时间，关闭时遵循用户基准。")
                     appendLine(onlineRenewalDecisionInstruction())
                     if (onlineUnread.messageIds.isEmpty() && observedWorld.isEmpty() &&
                         pendingMail.isEmpty() && privateInput.isBlank()) {
@@ -2293,10 +2303,10 @@ object ProactivePerceptionRuntime {
                     onlineHandoffAfterActionRepair(
                         original = OnlineActionRepairHandoff(
                             original.onlineChoice, original.onlineChoiceReason, original.onlineNextChecks,
-                            original.studyWatchNextAt),
+                            original.studyWatchNextAt, original.nextWakeAt),
                         correction = OnlineActionRepairHandoff(
                             validCorrection.onlineChoice, validCorrection.onlineChoiceReason,
-                            validCorrection.onlineNextChecks, validCorrection.studyWatchNextAt),
+                            validCorrection.onlineNextChecks, validCorrection.studyWatchNextAt, validCorrection.nextWakeAt),
                         onlyFixingActionFields = missingBuildFields.isNotEmpty() ||
                             missingPlanFields.isNotEmpty() || missingPhoneVerb,
                     )
@@ -2323,6 +2333,7 @@ object ProactivePerceptionRuntime {
                     onlineChoiceReason = onlineHandoff.reason,
                     onlineNextChecks = onlineHandoff.nextChecks,
                     studyWatchNextAt = onlineHandoff.studyWatchNextAt,
+                    nextWakeAt = onlineHandoff.nextWakeAt,
                 )
             }
         } else null
@@ -3413,6 +3424,20 @@ object ProactivePerceptionRuntime {
         if (!saveCommitmentBeforeAction && (execution.success || execution.deliveredReply))
             persistTurnCommitments()
         fun saveStudyCheckAfterSleep(at: Instant) {
+            val wakePolicy = ProactivePerceptionPolicyStore.get(characterId)
+            val wakeAt = validAuthoredWakeAt(wakePolicy, at, decision.nextWakeAt)
+            val wakePrefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val editor = wakePrefs.edit()
+            if (wakeAt != null) {
+                editor.putLong("authored_wake_chosen_$characterId", at.toEpochMilli())
+                    .putLong("authored_wake_due_$characterId", wakeAt.toEpochMilli())
+                    .putLong("authored_wake_base_$characterId", wakePolicy.baseIntervalMinutes)
+            } else {
+                editor.remove("authored_wake_chosen_$characterId").remove("authored_wake_due_$characterId")
+                    .remove("authored_wake_base_$characterId")
+            }
+            editor.apply()
+            ProactivePerceptionScheduler.scheduleNextDue(appContext)
             val next = decision.studyWatchNextAt ?: return
             if (!com.jiacimu.lulu.system.LuluStudyWatch.chooseNextCheck(appContext, characterId, next, at)) {
                 CompanionPresenceStore.recordPerceptionAttempt(characterId,
@@ -4916,6 +4941,8 @@ object ProactivePerceptionRuntime {
             onlineChoiceReason = json.optJSONObject("onlineDecision")?.optString("reason")
                 ?.trim()?.take(220).orEmpty(),
             onlineNextChecks = json.optJSONObject("onlineDecision")?.optJSONArray("nextChecks"),
+            nextWakeAt = json.optJSONObject("onlineDecision")?.optString("nextWakeAt")
+                ?.trim()?.takeIf(String::isNotBlank)?.let { runCatching { Instant.parse(it) }.getOrNull() },
             studyWatchNextAt = json.optJSONObject("onlineDecision")?.optString("studyWatchNextAt")
                 ?.trim()?.takeIf(String::isNotBlank)?.let { runCatching { Instant.parse(it) }.getOrNull() },
             lifeSceneTitle = json.optString("lifeSceneTitle").trim().take(70),
@@ -5041,8 +5068,17 @@ internal fun adaptivePerceptionMultiplier(
         hasConcern -> 0.85
         minutesSinceUserContact != null && minutesSinceUserContact <= 240 -> 0.9
         minutesSinceUserContact != null && minutesSinceUserContact > 72 * 60 -> 1.1
+        minutesSinceUserContact != null && minutesSinceUserContact > 240 -> 2.0
         else -> 1.0
     }
-    return (jitter.coerceIn(0.85, 1.15) * engagement).coerceIn(0.55, 1.4)
+    return (jitter.coerceIn(0.85, 1.15) * engagement).coerceIn(0.3, 3.0)
 }
 
+
+/** A role's own ordinary sleep deadline never cancels real events or duties. */
+internal fun validAuthoredWakeAt(policy: ProactivePerceptionPolicy, now: Instant, requested: Instant?): Instant? {
+    if (!policy.enabled || !policy.adaptiveFrequency || requested == null) return null
+    val earliest = now.plusSeconds(60)
+    val latest = now.plus(Duration.ofMinutes(maxOf(5L, policy.baseIntervalMinutes * 3L)))
+    return requested.takeIf { !it.isBefore(earliest) && !it.isAfter(latest) }
+}

@@ -65,6 +65,8 @@ private val quickConcernDeliveryGrace = Duration.ofMinutes(3)
 
 internal fun RoleDayPlan.concernStillOpen(now: Instant): Boolean {
     if (!isConcernCheck()) return true
+    // Retired automatic sleep recovery is not a role-authored appointment.
+    if (recoveryConcernCheck) return false
     if (quickConcernCheck && now.isAfter(dueAt.plus(quickConcernDeliveryGrace))) return false
     return CharacterOpenConcernRuntime.active(
         CharacterInnerLifeStore.snapshot(characterId).optJSONArray("openConcerns"), now,
@@ -145,7 +147,7 @@ object RoleDayScheduleStore {
             val revised = when {
                 plan.isConcernCheck() && !plan.concernStillOpen(now) ->
                     plan.copy(status = "expired", resolvedAt = now,
-                        resultSummary = "原挂心已结束或超时，自动归档")
+                        resultSummary = if (plan.recoveryConcernCheck) "旧自动休眠补查已并入普通感知；原挂心保留" else "原挂心已结束或超时，自动归档")
                 plan.repeat == "daily" && age > Duration.ofHours(12) ->
                     // Preserve the preceding real receipt (if any); rolling a missed
                     // occurrence is not a new execution and must not create one.
@@ -436,37 +438,6 @@ object RoleDayScheduleStore {
             concernId = concern.getString("id"), originEvidenceId = decisionEvent.id,
             originEvidenceRevision = decisionEvent.revision, quickConcernCheck = true,
         )
-    }
-
-    /** Bounded, grounded recovery for an actionable concern. No timer prose
-     * can manufacture new urgency, and a linked goal owns its own clock. */
-    @Synchronized
-    internal fun ensureConcernSleepHandoff(context: Context, characterId: String, now: Instant) {
-        val state = CharacterInnerLifeStore.snapshot(characterId)
-        val active = CharacterOpenConcernRuntime.active(state.optJSONArray("openConcerns"), now)
-        val existing = plans(context, characterId, now)
-        for (concern in active) {
-            val id = concern.optString("id")
-            if (id.isBlank() || existing.any { it.concernId == id && it.status in setOf("planned", "due") &&
-                    it.lastWakeHandoffAt == null && it.concernStillOpen(now) }) continue
-            // An explicitly linked goal (including paused/released) is the
-            // authority; a concern must not secretly restart its clock.
-            if (concern.optString("motiveId").isNotBlank()) continue
-            val outcome = concern.optJSONObject("lastOutcome")
-            if (concern.optString("possibleNextStep").isBlank() && outcome == null) continue
-            val sourceId = outcome?.optString("id").orEmpty().ifBlank { concern.optString("evidenceId") }
-            val source = SharedExperienceTimeline.eventsByIds(characterId, listOf(sourceId))
-                .singleOrNull() ?: continue
-            if (source.occurredAt.isAfter(now) || source.occurredAt.isBefore(now.minusSeconds(1800))) continue
-            if (source.source in setOf("online-awareness", "background-awareness", "strict-mode")) continue
-            if (existing.any { it.concernId == id && it.originEvidenceId == sourceId &&
-                    it.originEvidenceRevision == source.revision }) continue
-            arrange(context, characterId, "休眠交接 · " + concern.optString("focus").take(80),
-                "执行器保底复查机会：原关注仍未解决；由本人判断实际效果、是否继续或停止",
-                now.plusSeconds(150), now, concernId = id,
-                originEvidenceId = sourceId, originEvidenceRevision = source.revision,
-                quickConcernCheck = true, recoveryConcernCheck = true)
-        }
     }
 
     internal fun hasImminentQuickConcernCheck(context: Context, characterId: String,

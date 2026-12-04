@@ -1172,7 +1172,6 @@ internal object CompanionSleepHandoff {
         if (ProactivePerceptionPolicyStore.get(characterId).enabled) {
             runCatching {
                 CharacterInnerLifeStore.ensureMotiveSleepHandoff(characterId, now)
-                RoleDayScheduleStore.ensureConcernSleepHandoff(context, characterId, now)
             }.onFailure {
                 return Result(false, "目标休眠交接未保存：${it.message.orEmpty().take(100)}")
             }

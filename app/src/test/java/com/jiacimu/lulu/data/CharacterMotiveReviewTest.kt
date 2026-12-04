@@ -23,22 +23,16 @@ class CharacterMotiveReviewTest {
             put("createdAt", now.minusSeconds(60).toString())
             put("status", "waiting_feedback")
         }
+        m.put("sleepReviewAt", now.plusSeconds(150).toString())
+        assertNull(CharacterMotiveReview.from(m))
         assertTrue(CharacterMotiveProgress.ensureSleepHandoff(m, now))
-        val recovery = CharacterMotiveReview.from(m)!!
-        assertTrue(recovery.sleepRecovery)
-        assertEquals(now.plusSeconds(150), recovery.dueAt)
-        assertFalse(CharacterMotiveProgress.ensureSleepHandoff(m, now.plusSeconds(10)))
-        CharacterMotiveProgress.consumeAttentionDue(m, recovery.dueAt)
-        assertFalse(CharacterMotiveProgress.ensureSleepHandoff(m, recovery.dueAt))
-        assertEquals("waiting_feedback", m.optString("status"))
-        m.put("outcomes", JSONArray().put(JSONObject().put("id", "new-real-attempt")
-            .put("at", recovery.dueAt.toString())))
-        assertTrue(CharacterMotiveProgress.ensureSleepHandoff(m, recovery.dueAt))
-        CharacterMotiveProgress.applyPlan(m, JSONObject().put("reviewEverySeconds", 0),
-            "role-chose-normal", recovery.dueAt)
         assertFalse(m.has("sleepReviewAt"))
-        assertFalse(CharacterMotiveProgress.ensureSleepHandoff(m, recovery.dueAt))
-        m.put("status", "paused")
+        assertFalse(CharacterMotiveProgress.ensureSleepHandoff(m, now.plusSeconds(10)))
+        assertEquals("waiting_feedback", m.optString("status"))
+        CharacterMotiveProgress.applyPlan(m, JSONObject().put("reviewEverySeconds", 150), "legacy", now)
+        assertEquals(300L, CharacterMotiveProgress.attentionInterval(m))
+        assertEquals(now.plusSeconds(300), CharacterMotiveReview.from(m)!!.dueAt)
+        CharacterMotiveProgress.applyPlan(m, JSONObject().put("reviewEverySeconds", 0), "normal", now)
         assertNull(CharacterMotiveReview.from(m))
     }
 
