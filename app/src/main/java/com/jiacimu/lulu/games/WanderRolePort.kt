@@ -270,6 +270,8 @@ class WanderRolePort(context: Context) {
         val handInvite = handMode == "handhold" || handMode == "handwalk"
         val station = handMode == "station"
         val roam = handMode == "roam"
+        val meal = handMode == "homeMeal"
+        val food = when (data.optString("mealChoice")) { "kelp" -> "昆布饭团"; "salmon" -> "三文鱼饭团"; else -> null }
         val east = handMode == "east"
         val arcade = handMode == "arcade"
         val south = handMode == "southlights"
@@ -287,7 +289,13 @@ class WanderRolePort(context: Context) {
         }
         val stationPhase = data.optString("stationPhase")
         val handChoice = if (handMode == "handwalk") "walkhands" else "holdhands"
-        if (handInvite) {
+        if (meal) {
+            if (!foreground || !data.optBoolean("voiceForeground") || !session.matches(SESSION) ||
+                data.optInt("stage") != 2 || data.optInt("chapter", -1) != 4 || food == null ||
+                options.length() != 2 || ids.size != 2 || ids.toSet() != setOf("wait", "homeMeal")) {
+                error("这次小屋吃饭邀请已不合适"); return
+            }
+        } else if (handInvite) {
             if (!foreground || !session.matches(SESSION) || data.optInt("stage") != 2 ||
                 data.optInt("chapter", -1) != 4 || options.length() != 2 || ids.size != 2 || ids.toSet() != setOf(handChoice, "wait")) {
                 error("这次牵手邀请已不合适"); return
@@ -357,7 +365,10 @@ class WanderRolePort(context: Context) {
             southMask != southOrder.take(southStep - 1).fold(0) { mask, lamp -> mask or (1 shl lamp) })) {
             error("当前接线进度不完整"); return
         }
-        val actorOptions = if (roam) JSONArray().apply {
+        val actorOptions = if (meal) JSONArray()
+            .put(JSONObject().put("id", "wait").put("label", "这次先不吃，把那半份留在桌上"))
+            .put(JSONObject().put("id", "homeMeal").put("label", "去河畔小屋餐碟旁，吃我那半份饭团"))
+        else if (roam) JSONArray().apply {
             for (i in ids.indices) {
                 val id = ids[i]
                 val label = when (id) {
@@ -398,6 +409,10 @@ class WanderRolePort(context: Context) {
             val x = p.optDouble("x")
             val z = p.optDouble("z")
             if (!node.matches(TEA_NODE) || x !in -500.0..500.0 || z !in -500.0..500.0) return null
+            if (meal) {
+                if (key == "player" && (node != "home_meal_you" || kotlin.math.hypot(x+42.05,z-11.75)>.36)) return null
+                if (key == "companion" && kotlin.math.hypot(x+39.95,z-11.75)>34.4) return null
+            }
             if (arcade) {
                 val player = key == "player"
                 val name = if (player) "arcade_left_pad" else "arcade_right_pad"
@@ -424,17 +439,21 @@ class WanderRolePort(context: Context) {
             }
             return JSONObject().put("node", node).put("x", x).put("z", z)
         }
-        val exactScene = tea || east || arcade || south || roam
+        val exactScene = tea || east || arcade || south || roam || meal
         val scenePlayer = if (exactScene) scenePosition("player") else null
         val scenePartner = if (exactScene) scenePosition("companion") else null
         if (exactScene && (scenePlayer == null || scenePartner == null)) {
-            error(when { roam -> "当前街区位置资料不完整"; south -> "两人尚未在各自接线位站好"; arcade -> "两人尚未在各自街机前站好"; east -> "这次东广场位置资料不完整"; else -> "这次茶间位置资料不完整" }); return
+            error(when { meal -> "当前小屋餐位资料不完整"; roam -> "当前街区位置资料不完整"; south -> "两人尚未在各自接线位站好"; arcade -> "两人尚未在各自街机前站好"; east -> "这次东广场位置资料不完整"; else -> "这次茶间位置资料不完整" }); return
         }
         val facts = JSONObject().put("任务阶段",data.optInt("stage").coerceIn(0,2))
             .put("纪念册章节",data.optInt("chapter",-1).coerceIn(-1,4))
             .put("玩家位置", if (exactScene) scenePlayer else data.optJSONObject("player"))
             .put("本人位置", if (exactScene) scenePartner else data.optJSONObject("companion"))
             .put("可选动作", actorOptions)
+        val mealInstruction = if (meal) {
+            facts.put("现场", "玩家在河畔小屋实际买回并分好了$food，玩家已经站在自己的餐碟旁。留给你的那半份还在木桌另一边。")
+            "玩家明确问你要不要吃自己的那半份；由你自己决定，只选 wait 或 homeMeal。游戏会处理真正到桌边和取食的动作，不要提前说已经吃过。"
+        } else ""
         if (handInvite) facts.put("现场", if (handMode == "handwalk")
             "玩家本人邀请你牵着手沿平路慢走一小段。没有经过同意不会开始，走开或松手会停下。"
         else "玩家本人在灯下向你邀请原地牵手，可以答应，也可以暂不牵手。")
@@ -487,12 +506,12 @@ class WanderRolePort(context: Context) {
         val epoch = voiceEpoch
         scope.launch {
             try {
-                val storyGuide = if (roam) "" else
+                val storyGuide = if (roam || meal) "" else
                     "阶段0要分开点亮两灯，阶段1要会合，阶段2可探索；纪念册章节2要在街尾分别站好拼合夹页，章节3在鸟居分开站好把夹页写入。"
                 val reply = withTimeout(20_000) {
                     LuluAiServices.gateway.generate(
                         characterId=role, facts=facts.toString(),
-                        instruction="你和玩家正在《与你漫游》的真实街区。根据现场，从可选动作里选一个 actionId。${storyGuide}不要说尚未执行的动作已经完成。$roamInstruction$handInstruction$stationInstruction$teaInstruction$eastInstruction$arcadeInstruction$southInstruction 只返回 JSON：{\"actionId\":\"合法id\",\"speech\":\"你自然会说的话，或空字符串\"}。",
+                        instruction="你和玩家正在《与你漫游》的真实街区。根据现场，从可选动作里选一个 actionId。${storyGuide}不要说尚未执行的动作已经完成。$roamInstruction$handInstruction$stationInstruction$teaInstruction$eastInstruction$arcadeInstruction$southInstruction$mealInstruction 只返回 JSON：{\"actionId\":\"合法id\",\"speech\":\"你自然会说的话，或空字符串\"}。",
                         source="游戏 · 与你漫游",title="与你漫游·选择下一步",usage=ModelUsage.Game,
                         connectionOverride=modelChoice()?.let(LuluAiServices.connectionStore::resolveConnection),
                         contextMode=CompanionContextMode.Full,maxTokens=300,
@@ -501,6 +520,7 @@ class WanderRolePort(context: Context) {
                 val choice=GameActorChoiceCodec.parse(reply.text)
                 if(choice==null || choice.actionId !in ids) error("角色没有选当前可用的动作")
                 else if(role !in MigratedDomainStores.characters.settings.value) error("这位角色已不在通讯录里")
+                else if(meal && (!foreground || voiceEpoch != epoch)) error("这次小屋吃饭邀请已取消")
                 else if(roam && (!foreground || voiceEpoch != epoch)) error("这次自由探索已取消")
                 else if(station && (!foreground || voiceEpoch != epoch)) error("这次站内选择已取消")
                 else if(south && (!foreground || voiceEpoch != epoch)) error("这次南街接线已取消")
